@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FREE_API } from "../services/generation";
 import { workerFetch } from "../services/worker-request";
 import { useAi, useFreeOffer } from "./ai";
@@ -11,6 +11,7 @@ import { BILLING as T } from "./Credits.messages";
 import { Text } from "./RichText";
 import styles from "./Billing.module.css";
 import { Badge, Button, Card, Notice, PageHeader } from "../ui";
+import { DataGrid, type GridColumn } from "../ui/DataGrid";
 
 const c = classes(styles);
 
@@ -94,6 +95,13 @@ export function BillingPanel() {
 
   const rate = state?.creditsPerUsd ?? 100;
   const credits = (micro: number) => toCredits(micro, rate);
+  const historyColumns = useMemo<GridColumn<HistoryEntry>[]>(() => [
+    { field: "createdAt", headerName: T.activity.columns.date, minWidth: 100, flex: 1, initialSort: "desc", valueFormatter: (p) => new Date(p.value as number).toLocaleDateString() },
+    { colId: "what", headerName: T.activity.columns.what, minWidth: 140, flex: 2, wrapText: true, autoHeight: true, valueGetter: (p) => (p.data ? describe(p.data) : "") },
+    { field: "amountMicro", headerName: T.activity.columns.credits, minWidth: 100, flex: 1, type: "rightAligned",
+      cellClass: (p) => c("num", (p.value as number) > 0 && "plus"),
+      valueFormatter: (p) => `${(p.value as number) > 0 ? "+" : "−"}${count(Math.abs(toCredits(p.value as number, rate)))}` },
+  ], [rate]);
 
   async function confirmRefund() {
     const unused = credits(balance);
@@ -234,18 +242,9 @@ export function BillingPanel() {
       <Card as="section" className={c("billing-activity")} aria-labelledby="activity-title">
         <h3 id="activity-title">{T.activity.title}</h3>
         {state && state.history.length > 0 ? (
-          <table className={c("billing-table")} data-testid="credits-history" data-help-private>
-            <thead><tr><th>{T.activity.columns.date}</th><th>{T.activity.columns.what}</th><th className={c("num")}>{T.activity.columns.credits}</th></tr></thead>
-            <tbody>
-              {state.history.map((entry) => (
-                <tr key={entry.id}>
-                  <td>{new Date(entry.createdAt).toLocaleDateString()}</td>
-                  <td>{describe(entry)}</td>
-                  <td className={c("num", entry.amountMicro > 0 && "plus")}>{entry.amountMicro > 0 ? "+" : "−"}{count(Math.abs(credits(entry.amountMicro)))}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div data-help-private>
+            <DataGrid rows={state.history} columns={historyColumns} rowId={(entry) => entry.id} label={T.activity.title} testId="credits-history" pageSize={20} />
+          </div>
         ) : (
           <p className={c("muted small")}>{loaded ? T.activity.empty : T.activity.loading}</p>
         )}

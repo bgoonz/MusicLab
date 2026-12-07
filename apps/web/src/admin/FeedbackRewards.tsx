@@ -1,5 +1,5 @@
 import { doc, getDoc, type Firestore } from "firebase/firestore";
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useServices } from "../app/services";
 import { classes } from "../app/classes";
 import { Card } from "../ui";
@@ -15,12 +15,12 @@ import {
   type AdminRewardList,
   type RewardStatus,
 } from "../services/reward-feedback";
+import { RewardsGrid } from "./AdminGrids";
 import styles from "./AdminPage.module.css";
 
 const c = classes(styles);
 
 const FILTERS: [RewardStatus | "all", string][] = [["new", "New"], ["awarded", "Awarded"], ["declined", "Not used"], ["all", "All"]];
-const TOPIC: Record<AdminRewardFeedback["topic"], string> = { promotion: "Banner", "paid-limit": "AI limit report" };
 
 /**
  * Feedback for credits: the promotion banner (Firestore announcements/promotion, admins), and the
@@ -99,6 +99,7 @@ function RewardList({ db }: { db: Firestore }) {
   const [credits, setCredits] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
+  const toggle = useCallback((id: string) => setOpen((current) => (current === id ? null : id)), []);
 
   const load = useCallback(async () => {
     setError("");
@@ -160,6 +161,8 @@ function RewardList({ db }: { db: Firestore }) {
   }
 
   const items = list?.enabled ? list.items.filter((item) => filter === "all" || item.status === filter) : [];
+  // The open message stays open when its status changes (awarded, not used), even if the filter hides its row.
+  const opened = list?.enabled ? list.items.find((item) => item.id === open) : undefined;
   const count = (status: RewardStatus) => (list?.enabled ? list.items.filter((item) => item.status === status).length : 0);
   const fallback = list?.enabled ? list.defaultCredits : 500;
   const max = list?.enabled ? list.maxCredits : 2500;
@@ -178,58 +181,36 @@ function RewardList({ db }: { db: Firestore }) {
         ))}
       </div>
       {error && <p className={c("error small")} role="alert">{error}</p>}
-      {items.length === 0 ? <p className={c("muted small")}>Nothing here.</p> : (
-        <table className={c("admin-table rewards")} data-testid="reward-table">
-          <thead><tr><th>When</th><th>Who</th><th>From</th><th>Feedback</th><th>Status</th><th /></tr></thead>
-          <tbody>
-            {items.map((item) => {
-              const isOpen = open === item.id;
-              const amount = Number(credits[item.id] ?? fallback);
-              const valid = Number.isInteger(amount) && amount >= 1 && amount <= max;
-              return (
-                <Fragment key={item.id}>
-                  <tr>
-                    <td title={new Date(item.createdAt).toLocaleString()}>{timeAgo(item.createdAt)}</td>
-                    <td>{names[item.uid] || <code>{item.uid.slice(0, 8)}</code>}</td>
-                    <td>{TOPIC[item.topic]}</td>
-                    <td>{item.message.length > 90 ? `${item.message.slice(0, 89)}…` : item.message}</td>
-                    <td>{item.status === "awarded" ? <span className={c("good")}>{item.awardedCredits ?? ""} credits</span> : item.status === "declined" ? "Not used" : "New"}</td>
-                    <td><button type="button" className={c("link")} aria-expanded={isOpen} data-testid="reward-open" onClick={() => setOpen(isOpen ? null : item.id)}>{isOpen ? "Hide" : "Read"}</button></td>
-                  </tr>
-                  {isOpen && (
-                    <tr className={c("user-detail")}>
-                      <td colSpan={6}>
-                        <div className={c("reward-detail")}>
-                          <p className={c("muted small")}>
-                            {names[item.uid] || "Unnamed account"} · <code>{item.uid}</code> · {new Date(item.createdAt).toLocaleString()}{item.page ? <> · from <code>{item.page}</code></> : null}
-                          </p>
-                          <p className={c("reward-message")} data-testid="reward-full">{item.message}</p>
-                          {item.status === "awarded" ? (
-                            <p className={c("small good")}>Awarded {item.awardedCredits ?? ""} credits{item.decidedAt ? ` ${timeAgo(item.decidedAt)}` : ""}.</p>
-                          ) : (
-                            <div className={c("row")}>
-                              <label className={c("field inline-field")}>
-                                <span className={c("field-label")}>Credits</span>
-                                <input type="number" min={1} max={max} step={1} value={credits[item.id] ?? String(fallback)} data-testid="reward-credits" onChange={(event) => setCredits((current) => ({ ...current, [item.id]: event.target.value }))} />
-                              </label>
-                              <button type="button" className={c("primary")} disabled={!valid || busy === item.id} data-testid="reward-award" onClick={() => void award(item, amount)}>
-                                {busy === item.id ? "Working…" : `Award ${valid ? amount : ""} credits`}
-                              </button>
-                              {item.status === "new"
-                                ? <button type="button" disabled={busy === item.id} data-testid="reward-decline" onClick={() => void act(item.id, (token) => decideRewardFeedback(token, item.id, "declined"))}>Not used</button>
-                                : <button type="button" disabled={busy === item.id} onClick={() => void act(item.id, (token) => decideRewardFeedback(token, item.id, "new"))}>Back to new</button>}
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </table>
-      )}
+      {items.length === 0 ? <p className={c("muted small")}>Nothing here.</p> : <RewardsGrid items={items} names={names} open={open} onToggle={toggle} />}
+      {opened && (() => {
+        const item = opened;
+        const amount = Number(credits[item.id] ?? fallback);
+        const valid = Number.isInteger(amount) && amount >= 1 && amount <= max;
+        return (
+          <div className={c("grid-detail reward-detail")} data-testid="reward-detail" role="region" aria-label="Feedback message">
+            <p className={c("muted small")}>
+              {names[item.uid] || "Unnamed account"} · <code>{item.uid}</code> · {new Date(item.createdAt).toLocaleString()}{item.page ? <> · from <code>{item.page}</code></> : null}
+            </p>
+            <p className={c("reward-message")} data-testid="reward-full">{item.message}</p>
+            {item.status === "awarded" ? (
+              <p className={c("small good")}>Awarded {item.awardedCredits ?? ""} credits{item.decidedAt ? ` ${timeAgo(item.decidedAt)}` : ""}.</p>
+            ) : (
+              <div className={c("row")}>
+                <label className={c("field inline-field")}>
+                  <span className={c("field-label")}>Credits</span>
+                  <input type="number" min={1} max={max} step={1} value={credits[item.id] ?? String(fallback)} data-testid="reward-credits" onChange={(event) => setCredits((current) => ({ ...current, [item.id]: event.target.value }))} />
+                </label>
+                <button type="button" className={c("primary")} disabled={!valid || busy === item.id} data-testid="reward-award" onClick={() => void award(item, amount)}>
+                  {busy === item.id ? "Working…" : `Award ${valid ? amount : ""} credits`}
+                </button>
+                {item.status === "new"
+                  ? <button type="button" disabled={busy === item.id} data-testid="reward-decline" onClick={() => void act(item.id, (token) => decideRewardFeedback(token, item.id, "declined"))}>Not used</button>
+                  : <button type="button" disabled={busy === item.id} onClick={() => void act(item.id, (token) => decideRewardFeedback(token, item.id, "new"))}>Back to new</button>}
+              </div>
+            )}
+          </div>
+        );
+      })()}
       {dialog}
     </div>
   );

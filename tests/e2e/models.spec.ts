@@ -38,8 +38,13 @@ test("the model comparison shows a run's results, totals, and plays a tool", asy
   await expect(table).toContainText("Fast Tool");
   await expect(table).toContainText("12s · 1.0¢ · 2.0k out");
   await expect(table).toContainText("Failed: The model's tool still had problems");
+  // Totals are their own grid, one row per model; sorting by Built puts the failed one first.
+  const totals = page.getByTestId("bench-totals");
+  await expect(totals).toContainText("Fast model");
   await expect(page.getByTestId("bench-total").first()).toContainText("1/1 built");
   await expect(page.getByTestId("bench-total").nth(1)).toContainText("0/1 built");
+  await totals.getByRole("columnheader", { name: "Built" }).click();
+  await expect(page.getByTestId("bench-total").first()).toContainText("0/1 built");
 
   await page.getByTestId("bench-open").click();
   await expect(toolFrame(page).locator("#ok")).toHaveText("Fast Tool plays", { timeout: 15_000 });

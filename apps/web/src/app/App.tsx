@@ -138,6 +138,7 @@ export function preloadPage(pathname: string): Promise<void> {
 
 // Local development only; left out of the live site's build.
 const DevModelsPage = import.meta.env.DEV ? lazy(() => import("../admin/DevModelsPage")) : null;
+const DevGridsPage = import.meta.env.DEV ? lazy(() => import("../admin/DevGridsPage")) : null;
 
 function Footer() {
   const location = useLocation();
@@ -252,6 +253,7 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/admin" element={<AdminPage />} />
                 {DevModelsPage && <Route path="/dev/models" element={<Suspense fallback={null}><DatabaseRoute><DevModelsPage /></DatabaseRoute></Suspense>} />}
+                {DevGridsPage && <Route path="/dev/grids" element={<Suspense fallback={null}><DevGridsPage /></Suspense>} />}
                 <Route path="/templates" element={<TemplatesPage />} />
                 <Route path="/templates/:file" element={<ToolPage />} />
                 <Route path="/templates/:file/edit" element={<WorkshopPage />} />

@@ -18,13 +18,15 @@ import {
   type Query,
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
 import { SANDBOX_ORIGIN } from "../config";
 import { usePageMeta } from "../app/page-meta";
 import { timeAgo } from "../library/files";
 import { COUNTERS, dayKey, type Counter } from "../services/analytics";
+import { AccountsGrid, AdminsGrid, DaysGrid, HealthGrid, HelpGrid, PublishedGrid, RecordsGrid, ReportsGrid, ServicesGrid, TotalsGrid, type HelpPeriod, type ReportRow } from "./AdminGrids";
+import { analyticsTotals, dayRows, sumDays, type DayCounts } from "./admin-grids";
 import type { PublishedTool } from "../services/community";
 import { firebaseConfig } from "../services/firebase";
 import type { Profile } from "../services/profiles";
@@ -42,7 +44,7 @@ import { AdminChat } from "./AdminChat";
 import { Advertising } from "./AdvertisingPanel";
 import { Changelog } from "./Changelog";
 import { FeedbackRewards } from "./FeedbackRewards";
-import { SERVICE_GROUPS, servicesFor, type Service } from "./services";
+import { servicesFor, type Service } from "./services";
 import { FEEDBACK_FORM } from "../app/ContactForm";
 import { classes } from "../app/classes";
 import { Card, PageHeader } from "../ui";
@@ -127,6 +129,16 @@ function Admins({ db }: { db: Firestore }) {
     }
   }
 
+  const you = user.email?.toLowerCase();
+  const rows = useMemo(() => [
+    { email: OWNER_EMAIL, role: "Owner" as const, you: you === OWNER_EMAIL },
+    ...(emails ?? []).map((email) => ({ email, role: "Admin" as const, you: email === you })),
+  ], [emails, you]);
+  const remove = (email: string) => {
+    void confirm({ title: `Remove ${email} as an admin?`, body: <p>They won't be able to open this page.</p>, action: "Remove admin" })
+      .then((ok) => { if (ok) void save((emails ?? []).filter((e) => e !== email), `${email} is no longer an admin.`); });
+  };
+
   async function add() {
     const email = draft.trim().toLowerCase();
     if (!EMAIL.test(email)) return setMessage("That doesn't look like an email address.");
@@ -140,18 +152,7 @@ function Admins({ db }: { db: Firestore }) {
       {dialog}
       <h2 id="admins-title">Admins</h2>
       <p className={c("muted small")}>People who can open this page, by the email of the Google account they sign in with.</p>
-      <ul className={c("admin-list")} data-testid="admin-emails">
-        <li><span>{OWNER_EMAIL} <span className={c("muted small")}>(owner, always an admin)</span></span></li>
-        {(emails ?? []).map((email) => (
-          <li key={email}>
-            <span>{email}{email === user.email?.toLowerCase() && <span className={c("muted small")}> (you)</span>}</span>
-            <button type="button" className={c("danger")} onClick={() => {
-              void confirm({ title: `Remove ${email} as an admin?`, body: <p>They won't be able to open this page.</p>, action: "Remove admin" })
-                .then((ok) => { if (ok) void save((emails ?? []).filter((e) => e !== email), `${email} is no longer an admin.`); });
-            }}>Remove</button>
-          </li>
-        ))}
-      </ul>
+      <AdminsGrid rows={rows} onRemove={remove} />
       <form className={c("row")} onSubmit={(event) => { event.preventDefault(); void add(); }}>
         <input type="email" aria-label="Email to add as admin" placeholder="name@example.com" value={draft} data-testid="admin-email-input" onChange={(event) => setDraft(event.target.value)} />
         <button type="submit" disabled={!draft.trim() || emails === null}>Add admin</button>
@@ -210,7 +211,6 @@ function Usage({ db }: { db: Firestore }) {
   );
 }
 
-interface HelpPeriod { period: "day" | "week" | "month"; days: number; questions: number; answered: number; people: number; credits: number }
 
 /** Page help (the ? chat): questions asked and credits used, from the Worker's ledger. Staff accounts only. */
 function PageHelpUsage() {
@@ -225,36 +225,20 @@ function PageHelpUsage() {
       setStats(json?.enabled ? json.periods : "none");
     }).catch(() => setStats("none"));
   }, [auth]);
-  const label = { day: "Last day", week: "7 days", month: "30 days" } as const;
   return (
     <div data-testid="help-stats">
       <h3>Page help</h3>
       {stats === null ? <p className={c("muted")}>…</p>
         : stats === "none" ? <p className={c("muted small")}>Not available (no Worker or no credits ledger configured).</p>
         : stats === "staff" ? <p className={c("muted small")}>Only staff accounts (STAFF_UIDS on the Worker) can see page help counts.</p>
-        : (
-          <table className={c("admin-table")}>
-            <thead><tr><th /><th>Questions</th><th>Answered</th><th>People</th><th>Credits used</th></tr></thead>
-            <tbody>
-              {stats.map((p) => (
-                <tr key={p.period}>
-                  <th>{label[p.period]}</th>
-                  <td>{p.questions.toLocaleString()}</td>
-                  <td>{p.answered.toLocaleString()}</td>
-                  <td>{p.people.toLocaleString()}</td>
-                  <td>{p.credits.toLocaleString()}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+        : <HelpGrid periods={stats} />}
     </div>
   );
 }
 
 // ---------- analytics ----------
 
-type DayCounts = Partial<Record<Counter, number>> & { day: string };
+const ALL_COUNTERS = Object.keys(COUNTERS) as Counter[];
 
 function Analytics({ db }: { db: Firestore }) {
   const [days, setDays] = useState<DayCounts[] | null>(null);
@@ -265,12 +249,8 @@ function Analytics({ db }: { db: Firestore }) {
       .catch((e: unknown) => setError((e as Error).message));
   }, [db]);
 
-  const total = useMemo(() => {
-    const sum = {} as Record<Counter, number>;
-    for (const key of Object.keys(COUNTERS) as Counter[]) sum[key] = (days ?? []).reduce((n, d) => n + (d[key] ?? 0), 0);
-    return sum;
-  }, [days]);
-  const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "–");
+  const totals = useMemo(() => analyticsTotals(sumDays(days ?? [], ALL_COUNTERS)), [days]);
+  const byDay = useMemo(() => dayRows(days ?? [], ALL_COUNTERS), [days]);
 
   return (
     <Card as="section" pad="lg" id="analytics" className={c("admin-card")} aria-labelledby="analytics-title">
@@ -278,64 +258,12 @@ function Analytics({ db }: { db: Firestore }) {
       {error && <p className={c("error")}>{error}</p>}
       {days === null && !error ? <p className={c("muted")}>Loading…</p> : days && (
         <>
-          <div className={c("analytics-grid")}>
-            <div>
-              <h3>Where visits come from</h3>
-              <table className={c("admin-table")}>
-                <tbody>
-                  <tr><th>Visits</th><td>{total.visits}</td></tr>
-                  <tr><th>Search</th><td>{total.visits_search} <span className={c("muted")}>{pct(total.visits_search, total.visits)}</span></td></tr>
-                  <tr><th>Social</th><td>{total.visits_social} <span className={c("muted")}>{pct(total.visits_social, total.visits)}</span></td></tr>
-                  <tr><th>Direct</th><td>{total.visits_direct} <span className={c("muted")}>{pct(total.visits_direct, total.visits)}</span></td></tr>
-                  <tr><th>Other sites</th><td>{total.visits_other} <span className={c("muted")}>{pct(total.visits_other, total.visits)}</span></td></tr>
-                </tbody>
-              </table>
-            </div>
-            <div>
-              <h3>Landing pages</h3>
-              <table className={c("admin-table")}>
-                <tbody>
-                  <tr><th>Home</th><td>{total.land_home}</td></tr>
-                  <tr><th>Practice pages</th><td>{total.land_practice}</td></tr>
-                  <tr><th>Community</th><td>{total.land_community}</td></tr>
-                  <tr><th>Other</th><td>{total.land_other}</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <div>
-              <h3>Practice funnel</h3>
-              <table className={c("admin-table")}>
-                <tbody>
-                  <tr><th>Visits</th><td>{total.visits}</td></tr>
-                  <tr><th>Tools opened</th><td>{total.tool_opened}</td></tr>
-                  <tr><th>Routines started</th><td>{total.routine_started}</td></tr>
-                  <tr><th>Sessions finished</th><td>{total.session_completed} <span className={c("muted")}>{pct(total.session_completed, total.routine_started)} of started</span></td></tr>
-                </tbody>
-              </table>
-            </div>
-            <div>
-              <h3>AI generation</h3>
-              <table className={c("admin-table")}>
-                <tbody>
-                  <tr><th>Builds started</th><td>{total.gen_started}</td></tr>
-                  <tr><th>Finished</th><td>{total.gen_completed} <span className={c("muted")}>{pct(total.gen_completed, total.gen_started)}</span></td></tr>
-                  <tr><th>Failed</th><td>{total.gen_failed}</td></tr>
-                  <tr><th>Average time</th><td>{total.gen_completed ? `${Math.round(total.gen_ms / total.gen_completed / 1000)} s` : "–"}</td></tr>
-                  <tr><th>Reported cost</th><td>${(total.gen_cost_micro_usd / 1e6).toFixed(2)}</td></tr>
-                  <tr><th>Lessons cleaned up</th><td>{total.lesson_cleaned}</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <TotalsGrid rows={totals} />
           {days.length > 0 ? (
-            <table className={c("admin-table by-day")}>
-              <thead><tr><th>Day</th><th>Visits</th><th>Search</th><th>Tools opened</th><th>Sessions</th><th>Builds</th><th>Failed</th></tr></thead>
-              <tbody>
-                {days.slice(0, 14).map((d) => (
-                  <tr key={d.day}><td>{d.day}</td><td>{d.visits ?? 0}</td><td>{d.visits_search ?? 0}</td><td>{d.tool_opened ?? 0}</td><td>{d.session_completed ?? 0}</td><td>{d.gen_started ?? 0}</td><td>{d.gen_failed ?? 0}</td></tr>
-                ))}
-              </tbody>
-            </table>
+            <>
+              <h3>By day</h3>
+              <DaysGrid rows={byDay} />
+            </>
           ) : (
             <p className={c("muted small")}>No visits counted yet. Only the live site counts (not localhost), and only from this release on.</p>
           )}
@@ -368,29 +296,25 @@ function Users({ db }: { db: Firestore }) {
     }
   }
   useEffect(() => { void load(null); }, [db]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toggle = useCallback((uid: string) => setOpen((current) => (current === uid ? null : uid)), []);
+  const openProfile = rows.find((p) => p.uid === open);
 
   return (
     <Card as="section" pad="lg" id="users" className={c("admin-card")} aria-labelledby="users-title">
       <h2 id="users-title">Accounts</h2>
       {error && <p className={c("error")}>{error}</p>}
-      <table className={c("admin-table users")}>
-        <thead><tr><th>Name</th><th>Id</th><th>First seen</th><th>Last active</th><th>Last practiced</th><th /></tr></thead>
-        <tbody>
-          {rows.map((profile) => (
-            <UserRow key={profile.uid} db={db} profile={profile} open={open === profile.uid} onToggle={() => setOpen(open === profile.uid ? null : profile.uid)} />
-          ))}
-        </tbody>
-      </table>
+      <AccountsGrid profiles={rows} open={open} onToggle={toggle} />
+      {openProfile && <UserDetail key={openProfile.uid} db={db} profile={openProfile} />}
       {rows.length === 0 && !error && <p className={c("muted small")}>No accounts have signed in since profiles were added.</p>}
       {more && rows.length > 0 && <button type="button" onClick={() => void load(cursor)}>Load more</button>}
     </Card>
   );
 }
 
-function UserRow({ db, profile, open, onToggle }: { db: Firestore; profile: Profile; open: boolean; onToggle: () => void }) {
+/** The open account's counts and recent tools, under the grid (Community AG Grid has no detail rows). */
+function UserDetail({ db, profile }: { db: Firestore; profile: Profile }) {
   const [detail, setDetail] = useState<{ counts: Record<string, number>; tools: string[] } | null>(null);
   useEffect(() => {
-    if (!open || detail) return;
     const sub = (name: string) => collection(db, "users", profile.uid, name);
     void Promise.all([
       ...["tools", "lessons", "routines", "sessions"].map((name) => getCountFromServer(sub(name)).then((s) => [name, s.data().count] as const)),
@@ -402,31 +326,18 @@ function UserRow({ db, profile, open, onToggle }: { db: Firestore; profile: Prof
         tools: tools.docs.map((d) => String((d.data() as { title?: string }).title ?? d.id)),
       });
     }).catch(() => setDetail({ counts: {}, tools: [] }));
-  }, [open, detail, db, profile.uid]);
+  }, [db, profile.uid]);
 
   return (
-    <>
-      <tr>
-        <td>{profile.name}</td>
-        <td><code>{profile.uid.slice(0, 8)}</code></td>
-        <td>{new Date(profile.createdAt).toLocaleDateString()}</td>
-        <td>{timeAgo(profile.lastActiveAt)}</td>
-        <td>{profile.lastPracticedAt ? timeAgo(profile.lastPracticedAt) : "–"}</td>
-        <td><button type="button" className={c("link")} aria-expanded={open} onClick={onToggle}>{open ? "Hide" : "Details"}</button></td>
-      </tr>
-      {open && (
-        <tr className={c("user-detail")}>
-          <td colSpan={6}>
-            {!detail ? "Loading…" : (
-              <>
-                {Object.entries(detail.counts).map(([name, n]) => `${n} ${name}`).join(" · ") || "No data"}
-                {detail.tools.length > 0 && <div className={c("muted small")}>Recent tools: {detail.tools.join(", ")}</div>}
-              </>
-            )}
-          </td>
-        </tr>
+    <div className={c("grid-detail")} data-testid="user-detail" role="region" aria-label={`${profile.name}'s details`}>
+      <strong>{profile.name} <code className={c("muted")}>{profile.uid}</code></strong>
+      {!detail ? <span className={c("muted")}>Loading…</span> : (
+        <>
+          <span>{Object.entries(detail.counts).map(([name, n]) => `${n} ${name}`).join(" · ") || "No data"}</span>
+          {detail.tools.length > 0 && <span className={c("muted small")}>Recent tools: {detail.tools.join(", ")}</span>}
+        </>
       )}
-    </>
+    </div>
   );
 }
 
@@ -501,10 +412,21 @@ function Moderation({ db }: { db: Firestore }) {
     await refresh();
   }
 
-  async function dismiss(report: Report) {
+  async function dismiss(report: Pick<Report, "id">) {
     await updateDoc(doc(db, "reports", report.id), { status: "dismissed", resolvedAt: Date.now() });
     await refresh();
   }
+
+  // Stable callbacks, so the grids keep their sort while the page re-renders.
+  const act = useRef({ dismiss, unpublish, moderate, lift });
+  act.current = { dismiss, unpublish, moderate, lift };
+  const onDismiss = useCallback((row: ReportRow) => void act.current.dismiss(row), []);
+  const onUnpublishReport = useCallback((row: ReportRow) => { if (row.entry) void act.current.unpublish(row.entry.id, row.entry.title, row.id); }, []);
+  const onWarn = useCallback((entry: PublishedTool) => void act.current.moderate(entry, "warned"), []);
+  const onBan = useCallback((entry: PublishedTool) => void act.current.moderate(entry, "banned"), []);
+  const onUnpublishTool = useCallback((entry: PublishedTool) => void act.current.unpublish(entry.id, entry.title), []);
+  const onLift = useCallback((record: ModerationRecord) => void act.current.lift(record), []);
+  const reportRows = useMemo<ReportRow[] | null>(() => reports && reports.map((r) => ({ ...r, entry: titles[r.publishedId] ?? null })), [reports, titles]);
 
   return (
     <Card as="section" pad="lg" id="moderation" className={c("admin-card")} aria-labelledby="moderation-title">
@@ -512,58 +434,11 @@ function Moderation({ db }: { db: Firestore }) {
       <h2 id="moderation-title">Moderation</h2>
       {message && <p className={c("small")} role="status">{message}</p>}
       <h3>Open reports</h3>
-      {reports === null ? <p className={c("muted")}>Loading…</p> : reports.length === 0 ? <p className={c("muted small")}>No open reports.</p> : (
-        <ul className={c("admin-list")}>
-          {reports.map((report) => {
-            const entry = titles[report.publishedId];
-            return (
-              <li key={report.id}>
-                <div>
-                  <strong>{entry ? <Link to={`/community/${entry.id}`}>{entry.title}</Link> : "(already unpublished)"}</strong>
-                  {entry && <span className={c("muted small")}> by {entry.ownerName}</span>}
-                  <div>{report.reason}</div>
-                  <div className={c("muted small")}>Reported {timeAgo(report.createdAt)} by <code>{report.reporterId.slice(0, 8)}</code></div>
-                </div>
-                <div className={c("row")}>
-                  <button type="button" onClick={() => void dismiss(report)}>Dismiss</button>
-                  {entry && <button type="button" className={c("danger")} onClick={() => void unpublish(entry.id, entry.title, report.id)}>Unpublish</button>}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <ReportsGrid rows={reportRows} onDismiss={onDismiss} onUnpublish={onUnpublishReport} />
       <h3>Published tools ({published.length})</h3>
-      {published.length === 0 ? <p className={c("muted small")}>Nothing published yet.</p> : (
-        <ul className={c("admin-list")}>
-          {published.map((entry) => (
-            <li key={entry.id}>
-              <div>
-                <Link to={`/community/${entry.id}`}>{entry.title}</Link> <span className={c("muted small")}>by {entry.ownerName} · v{entry.version} · {timeAgo(entry.updatedAt)}</span>
-              </div>
-              <div className={c("row")}>
-                <button type="button" className={c("danger button-sm")} onClick={() => void moderate(entry, "warned")}>Warn publisher…</button>
-                <button type="button" className={c("danger button-sm")} onClick={() => void moderate(entry, "banned")}>Ban publisher…</button>
-                <button type="button" className={c("danger button-sm")} onClick={() => void unpublish(entry.id, entry.title)}>Unpublish</button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      <PublishedGrid rows={published} onWarn={onWarn} onBan={onBan} onUnpublish={onUnpublishTool} />
       <h3>Warned and banned publishers ({records.length})</h3>
-      {records.length === 0 ? <p className={c("muted small")}>None.</p> : (
-        <ul className={c("admin-list")} data-testid="moderation-records">
-          {records.map((record) => (
-            <li key={record.uid}>
-              <div>
-                <strong>{record.name}</strong> <span className={c("muted small")}>{record.status} {timeAgo(record.at)} by {record.by}</span>
-                {record.note && <div className={c("small")}>{record.note}</div>}
-              </div>
-              <button type="button" className={c("small-button")} onClick={() => void lift(record)}>Lift</button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <RecordsGrid rows={records} onLift={onLift} />
     </Card>
   );
 }
@@ -735,7 +610,7 @@ function FlagsSection({ db }: { db: Firestore }) {
 }
 
 /** The shared free-AI budget for this period, from the Worker, with an alert as it runs low. */
-function FreeBudget() {
+function useFreeBudget(): ReactNode {
   const { auth } = useServices();
   const [budget, setBudget] = useState<{ period: string; spentMicro: number; reservedMicro: number; capMicro: number; resetsAt: string } | null | "none">(null);
   useEffect(() => {
@@ -745,15 +620,15 @@ function FreeBudget() {
       setBudget(response.ok ? await response.json() : "none");
     }).catch(() => setBudget("none"));
   }, [auth]);
-  if (budget === null) return <td>…</td>;
-  if (budget === "none") return <td className={c("muted")}>Not available (no free-AI Worker configured)</td>;
+  if (budget === null) return "…";
+  if (budget === "none") return <span className={c("muted")}>Not available (no free-AI Worker configured)</span>;
   const level = budgetLevel(budget.spentMicro, budget.reservedMicro, budget.capMicro);
   const dollars = (micro: number) => `$${(micro / 1e6).toFixed(2)}`;
   return (
-    <td data-testid="free-budget" className={c(level === "ok" ? "" : level === "warning" ? "warn" : "error")}>
+    <span data-testid="free-budget" className={c(level === "ok" ? "" : level === "warning" ? "warn" : "error")}>
       {dollars(budget.spentMicro + budget.reservedMicro)} of {dollars(budget.capMicro)} used ({budget.period})
       {level !== "ok" && ` · ${level === "urgent" ? "Nearly used up" : "Running low"}: new users will be refused when it's gone. It resets ${new Date(budget.resetsAt).toLocaleDateString()}; raise MONTHLY_CAP_USD to add more.`}
-    </td>
+    </span>
   );
 }
 
@@ -761,7 +636,7 @@ function FreeBudget() {
  * The platform's OpenRouter credit, from the Worker. Paid AI pauses at the stop level; OpenRouter's
  * auto top-up (in its credit settings) should refill it before that.
  */
-function UpstreamCredit() {
+function useUpstreamCredit(): ReactNode {
   const { auth } = useServices();
   const [credit, setCredit] = useState<{ level: "ok" | "low" | "out" | "unknown"; remainingUsd: number | null; lowUsd: number; stopUsd: number } | null | "none">(null);
   useEffect(() => {
@@ -771,18 +646,18 @@ function UpstreamCredit() {
       setCredit(response.ok ? await response.json() : "none");
     }).catch(() => setCredit("none"));
   }, [auth]);
-  if (credit === null) return <td>…</td>;
-  if (credit === "none") return <td className={c("muted")}>Not available (no Worker configured)</td>;
+  if (credit === null) return "…";
+  if (credit === "none") return <span className={c("muted")}>Not available (no Worker configured)</span>;
   if (credit.level === "unknown" || credit.remainingUsd === null) {
-    return <td className={c("muted")} data-testid="upstream-credit">Unknown: add an OPENROUTER_MANAGEMENT_KEY secret, or a credit limit on the API key, so the Worker can see it.</td>;
+    return <span className={c("muted")} data-testid="upstream-credit">Unknown: add an OPENROUTER_MANAGEMENT_KEY secret, or a credit limit on the API key, so the Worker can see it.</span>;
   }
   const usd = (n: number) => `$${n.toFixed(2)}`;
   return (
-    <td data-testid="upstream-credit" className={c(credit.level === "ok" ? "" : credit.level === "low" ? "warn" : "error")}>
+    <span data-testid="upstream-credit" className={c(credit.level === "ok" ? "" : credit.level === "low" ? "warn" : "error")}>
       {usd(credit.remainingUsd)} left
       {credit.level === "low" && ` · Running low (under ${usd(credit.lowUsd)}). Check OpenRouter's auto top-up is on.`}
       {credit.level === "out" && ` · Paid AI is paused (under ${usd(credit.stopUsd)}). Add credit on OpenRouter.`}
-    </td>
+    </span>
   );
 }
 
@@ -792,6 +667,8 @@ function Health() {
   const [deploy, setDeploy] = useState<{ deployedAt?: string; commit?: string } | null | "none">(null);
   const [sandbox, setSandbox] = useState<{ ok: boolean; ms: number } | null>(null);
   const project = firebaseConfig()?.projectId ?? "";
+  const freeBudget = useFreeBudget();
+  const upstream = useUpstreamCredit();
 
   useEffect(() => {
     fetch("/deploy-meta.json", { cache: "no-store" })
@@ -807,26 +684,12 @@ function Health() {
   return (
     <Card as="section" pad="lg" id="health" className={c("admin-card")} aria-labelledby="health-title">
       <h2 id="health-title">Deployment health</h2>
-      <table className={c("admin-table")}>
-        <tbody>
-          <tr>
-            <th>Last app deploy</th>
-            <td>{deploy === null ? "…" : deploy === "none" ? "Not recorded (local development)" : `${deploy.deployedAt ? new Date(deploy.deployedAt).toLocaleString() : "?"}${deploy.commit ? ` · ${deploy.commit}` : ""}`}</td>
-          </tr>
-          <tr>
-            <th>Free AI budget</th>
-            <FreeBudget />
-          </tr>
-          <tr>
-            <th>OpenRouter credit</th>
-            <UpstreamCredit />
-          </tr>
-          <tr>
-            <th>Sandbox ({SANDBOX_ORIGIN.replace(/^https?:\/\//, "")})</th>
-            <td>{sandbox === null ? "…" : sandbox.ok ? <span className={c("good")}>Responding ({sandbox.ms} ms)</span> : <span className={c("error")}>Not responding</span>}</td>
-          </tr>
-        </tbody>
-      </table>
+      <HealthGrid rows={[
+        { check: "Last app deploy", status: deploy === null ? "…" : deploy === "none" ? "Not recorded (local development)" : `${deploy.deployedAt ? new Date(deploy.deployedAt).toLocaleString() : "?"}${deploy.commit ? ` · ${deploy.commit}` : ""}` },
+        { check: "Free AI budget", status: freeBudget },
+        { check: "OpenRouter credit", status: upstream },
+        { check: `Sandbox (${SANDBOX_ORIGIN.replace(/^https?:\/\//, "")})`, status: sandbox === null ? "…" : sandbox.ok ? <span className={c("good")}>Responding ({sandbox.ms} ms)</span> : <span className={c("error")}>Not responding</span> },
+      ]} />
       <ul className={c("admin-links")}>
         {project && <li><a href={`https://console.firebase.google.com/project/${project}/overview`} target="_blank" rel="noreferrer">Firebase console</a></li>}
         {project && <li><a href={`https://console.firebase.google.com/project/${project}/firestore/databases/-default-/usage`} target="_blank" rel="noreferrer">Firestore usage (free plan limits)</a></li>}
@@ -842,8 +705,9 @@ function Health() {
 
 /** Every outside service and tool Practice Lab uses, with its dashboards and whether it's set up here. */
 function Services() {
-  const config = firebaseConfig();
-  const services = servicesFor({
+  const services = useMemo(() => {
+    const config = firebaseConfig();
+    return servicesFor({
     firebaseProject: config?.projectId ?? "",
     measurementId: config?.measurementId ?? "",
     siteUrl: import.meta.env.VITE_SITE_URL || location.origin,
@@ -852,8 +716,8 @@ function Services() {
     formspreeForm: FEEDBACK_FORM,
     cloudflareAnalytics: Boolean(import.meta.env.VITE_CF_ANALYTICS_TOKEN),
     repo: "bgoonz/MusicLab",
-  });
-  const [filter, setFilter] = useState("");
+    });
+  }, []);
   const [reach, setReach] = useState<Record<string, boolean | null>>({});
 
   // Check that the services with a public address answer (sandbox, Worker).
@@ -867,9 +731,7 @@ function Services() {
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
-  const shown = services.filter((s) => words.every((w) => `${s.name} ${s.usedFor} ${s.group}`.toLowerCase().includes(w)));
-  const status = (s: Service) => {
+  const status = useCallback((s: Service) => {
     if (s.branch) return <span className={c("muted")}>On branch <code>{s.branch}</code></span>;
     if (s.name in reach) {
       const ok = reach[s.name];
@@ -878,7 +740,7 @@ function Services() {
     if (s.configured === true) return <span className={c("good")}>Set up</span>;
     if (s.configured === false) return <span className={c("muted")}>Not set up in this build</span>;
     return null;
-  };
+  }, [reach]);
 
   return (
     <Card as="section" pad="lg" id="services" className={c("admin-card")} aria-labelledby="services-title">
@@ -887,31 +749,7 @@ function Services() {
         Everything Practice Lab is built and run with, and where to manage it. Links open each service's own dashboard (sign in there with the
         account that owns it). Keep <code>apps/web/src/admin/services.ts</code> in step when a service is added or dropped.
       </p>
-      <input type="search" value={filter} placeholder="Filter: firebase, analytics, payments…" aria-label="Filter services" onChange={(event) => setFilter(event.target.value)} />
-      {SERVICE_GROUPS.map((group) => {
-        const items = shown.filter((s) => s.group === group);
-        if (!items.length) return null;
-        return (
-          <div key={group}>
-            <h3>{group}</h3>
-            <ul className={c("admin-list")} data-testid={`services-${group}`}>
-              {items.map((service) => (
-                <li key={service.name} className={c("service")}>
-                  <div className={c("service-copy")}>
-                    <strong>{service.name}</strong>
-                    <span className={c("small")}>{service.usedFor}</span>
-                    {service.details && <span className={c("muted small")}>{service.details.join(" · ")}</span>}
-                    <span className={c("row small service-links")}>
-                      {service.links.map((link) => <a key={link.url} href={link.url} target="_blank" rel="noreferrer">{link.label}</a>)}
-                    </span>
-                  </div>
-                  <span className={c("small")}>{status(service)}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        );
-      })}
+      <ServicesGrid services={services} status={status} />
     </Card>
   );
 }
