@@ -1,4 +1,5 @@
 import { createScreenAwake } from "./wake-lock";
+import { passPageKeys } from "./page-keys";
 import { LOOPER_EMPTY, TAKES_IDLE, settingDefaultsFromPreferences, type LooperState, type Excerpt, type ReviewItem, type InputSource, type MediaControl, type MediaOffer, type MediaState, type SettingValues, type TakesState, type Theme, type Tool, type Video, type VideoControl } from "@practice-lab/protocol";
 import { useUserSettings } from "../app/settings";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
@@ -151,6 +152,12 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   const [askingRecord, setAskingRecord] = useState(false);
   // lab.export: the app's own "Save Groove 3.mid?" before any file reaches the musician's device.
   const { confirm, dialog: saveDialog } = useConfirm();
+  // Space, K and 1–9 pressed on the page (nothing focused) go to the tool, not to scrolling. Only the
+  // page's main tool (the one with the app's bar) takes them.
+  useEffect(() => {
+    if (!toolbar) return;
+    return passPageKeys(() => container.current, (key) => controller.current?.pressKey(key) ?? false);
+  }, [toolbar]);
   // What page help knows about this tool (its frame can't be read): manifest, presets, errors.
   const helpId = useRef<string | null>(null);
   useEffect(() => {

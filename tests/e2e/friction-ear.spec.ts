@@ -10,17 +10,18 @@ async function openTemplate(page: Page, file: string) {
   return toolFrame(page);
 }
 
-/** The first screen of each ear trainer: its one filled button, and what stays hidden until it can do something. */
-const FIRST_SCREENS: { file: string; primary: string; hidden: string[] }[] = [
+/** The first screen of each ear trainer: its one filled button, and what stays hidden (or, where hiding it
+ *  would make the row jump on a phone, disabled) until it can do something. */
+const FIRST_SCREENS: { file: string; primary: string; hidden: string[]; disabled?: string[] }[] = [
   { file: "interval-ear", primary: "#start", hidden: ["#replay"] },
   { file: "chord-quality-ear", primary: "#start", hidden: ["#replay"] },
   { file: "scale-ear", primary: "#start", hidden: ["#replay"] },
-  { file: "functional-ear", primary: "#start", hidden: ["#replay", "#cadence-again"] },
+  { file: "functional-ear", primary: "#start", hidden: [], disabled: ["#replay", "#cadence-again"] },
   { file: "echo-phrase", primary: "#start", hidden: ["#replay", "#pad"] },
   { file: "pop-schema-ear", primary: "#next", hidden: ["#stop"] },
 ];
 
-for (const { file, primary, hidden } of FIRST_SCREENS) {
+for (const { file, primary, hidden, disabled = [] } of FIRST_SCREENS) {
   test(`${file}: the first screen shows Start without scrolling, labels every select, and fits a phone`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`/templates/${file}`);
@@ -32,6 +33,7 @@ for (const { file, primary, hidden } of FIRST_SCREENS) {
     expect(box.y + box.height).toBeLessThanOrEqual(800);
     await expect(frame.locator("button.lab-primary:visible")).toHaveCount(1);
     for (const selector of hidden) await expect(frame.locator(selector)).toBeHidden();
+    for (const selector of disabled) await expect(frame.locator(selector)).toBeDisabled();
     // Advanced (where there is one) starts closed.
     await expect(frame.locator("details#advanced[open]")).toHaveCount(0);
     // Every select has a name a screen reader and a sighted player can both find.

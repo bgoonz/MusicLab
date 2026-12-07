@@ -556,6 +556,12 @@
   function persist() {
     lab.save({ best, level: $("level").value, bpm: lab.clock.bpm, speed: $("speed").value, mode: $("mode").value, passage: Number($("passage").value), scan: Number($("scan").value) });
   }
+  // A tempo change is saved as it happens (once the − / + hold settles), so a reload keeps it.
+  let tempoSave = 0;
+  document.querySelector("lab-tempo").addEventListener("change", () => {
+    window.clearTimeout(tempoSave);
+    tempoSave = window.setTimeout(() => { persist(); }, 400);
+  });
   $("level").addEventListener("change", () => { lab.clock.stop(); if (oneTake()) newPassage(); else newRhythm(); });
 
   // A routine opens the drill at its own tempo and level; otherwise use the last ones.

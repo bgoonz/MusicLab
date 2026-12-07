@@ -51,6 +51,7 @@ import { audioTimeToWallClock, wallClockToAudioTime } from "./input/time";
 import { announce } from "./ui/announce";
 import { defineComponents } from "./ui/components";
 import { installStyles } from "./ui/styles";
+import { installShortcuts } from "./ui/keys";
 
 export type { BeatInfo, BeatCallback, Clock } from "./clock";
 export type { Meter, Position, RangeOptions, TempoPlan } from "./position";
@@ -413,6 +414,7 @@ export function installLab(host: LabHost): Lab {
   Object.defineProperty(window, "lab", { value: Object.freeze(lab), writable: false, configurable: false });
   installStyles();
   defineComponents(lab);
+  installShortcuts();
 
   // Browsers only start audio after a user gesture; resume on each one. On a touch screen a finger
   // going down doesn't count as one (Safari waits for it to lift), so the lift and the click also

@@ -1184,6 +1184,12 @@ A card is due when `Date.now() >= due`. Ask due cards lowest box first, then a f
 
 ## UI components
 
+**Shortcut keys, built in.** K starts and stops (the first visible `<lab-play-button>`, else the first
+visible `button.lab-primary`); Space does the same when no control has focus. 1–9 answer in `.lab-choices`.
+They also work when pressed on the app's page around the tool. A tool that uses one of these keys itself
+(Space to tap the beat) listens on `document` and calls `event.preventDefault()`; the built-in shortcut
+then leaves that key alone.
+
 The base stylesheet styles plain `button`, `input`, `select` and headings, and adds helper
 classes: `lab-card`, `lab-row`, `lab-stack`, `lab-center`, `lab-grid`, `lab-big`, `lab-label`,
 `lab-muted`, `lab-good`, `lab-bad`, and `button.lab-primary`, `.lab-correct`, `.lab-wrong`.
@@ -1197,7 +1203,7 @@ Use these for the parts most tools share, instead of styling your own; keep only
 - `.lab-feedback`: the line that says right or wrong, centred and bold, keeping its height while empty (add `lab-good`/`lab-bad` for colour; `lab-feedback-start` aligns it left inside a left-aligned card; `lab-quiet` makes it a plain muted status line).
 - `.lab-stats`: a row of numbers, each `<div><span class="lab-label">Streak</span><strong>4</strong></div>`.
 - `.lab-readout`: one big note, numeral or time (`.lab-readout-md`, `.lab-readout-sm` or `--lab-readout-size` for smaller).
-- `.lab-choices`: a grid of answer buttons, two to a row on a phone (`--lab-choice-min`, `--lab-choice-min-phone` set the column width).
+- `.lab-choices`: a grid of answer buttons, two to a row on a phone (`--lab-choice-min`, `--lab-choice-min-phone` set the column width). Keys 1–9 press the n-th visible answer, and with a mouse each shows its number; keep answers as direct `<button>` children (hide unused ones with `hidden`).
 - `.lab-pad`: one big tap target (tap along, "I played it"); `.hit` or `aria-pressed="true"` lights it.
 - `.lab-chips`: toggles that stay on, `button[aria-pressed]` or `<label>` around a checkbox or radio; `.lab-segmented` for one of a few.
 - `.lab-progress`: a bar that fills, `<div class="lab-progress"><span style="width: 40%"></span></div>` (or set `--lab-progress`).
@@ -1213,10 +1219,10 @@ Theme sizes match the site: `--lab-space-1`…`-12` (4px steps), `--lab-radius-x
 
 | Element | Attributes | API / events |
 |---|---|---|
-| `<lab-play-button clock count-in="1" play-label="Start drone" stop-label="Stop drone">` | `clock` controls `lab.clock`; otherwise emits `toggle`. Labels name the button in each state (default Play / Stop); the label is the state, so it has no `aria-pressed` | `.playing` |
+| `<lab-play-button clock count-in="1" play-label="Start drone" stop-label="Stop drone">` | `clock` controls `lab.clock`; otherwise emits `toggle`. Labels name the button in each state (default Play / Stop); the label is the state, so it has no `aria-pressed`. During a count-in the button shows the beat number (1 2 3 4) | `.playing` |
 | `<lab-tempo clock min max value>` | `clock` binds to `lab.clock.bpm` | `.value`; `change` → `{ bpm }`. The number can be typed (Enter to set, Escape to undo); − and + repeat while held; tap tempo counts on press and averages up to 8 taps. |
 | `<lab-slider label min max step value unit>` | | `.value` (number); native `input`/`change` |
-| `<lab-beats clock beats>` | `clock` lights beats automatically | `.highlight(i, { dim })`, `.clear()` |
+| `<lab-beats clock beats>` | `clock` lights beats automatically; during a count-in the lit dot shows its number | `.highlight(i, { dim })`, `.clear()` |
 | `<lab-pads rows="Kick,Snare" steps="16" pattern="x...\|..X.">` | `x` on, `X` accent | `.value` (rows × steps of 0/1/2), `.highlight(step)`, `.clear()`; `change`. A pad keeps focus as it cycles, and screen readers hear "accent" |
 | `<lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c\|all\|none" midi>` | `sound` plays pressed keys; `midi` also takes keys from a MIDI keyboard (after `lab.midi.start()`) | `.highlight(notes, "active"\|"good"\|"bad"\|"hint")`, `.clear(mark?)`; `note` → `{ note, midi, pitchClass, source: "pointer" \| "midi" }` |
 | `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" sound labels>` | string 0 = lowest (players call the highest string 1; the board's labels do). Inlays, fret numbers and arrow-key play are built in | `.mark({ string, fret } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |

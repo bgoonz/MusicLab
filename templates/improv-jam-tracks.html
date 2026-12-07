@@ -153,6 +153,12 @@
   /** A key's name for this vamp: flats for major keys, the usual spelling for minor ones. */
   const keyName = (key) => (isMinor() ? MINOR_KEYS : KEYS)[lab.theory.Note.chroma(key)];
   const preferences = () => ({ ...Object.fromEntries(Object.entries(select).map(([k, el]) => [k, el.value])), pentatonic: $("pentatonic").checked, bpm: lab.clock.bpm });
+  // A tempo change is saved as it happens (once the − / + hold settles), so a reload keeps it.
+  let tempoSave = 0;
+  document.querySelector("lab-tempo").addEventListener("change", () => {
+    window.clearTimeout(tempoSave);
+    tempoSave = window.setTimeout(() => { lab.save(preferences()); }, 400);
+  });
 
   lab.load().then((saved) => {
     const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };

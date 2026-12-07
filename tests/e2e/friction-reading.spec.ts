@@ -180,7 +180,7 @@ test("the flashcards wait for Next after a miss, and a session can be ended earl
   // A click while the frame is still sizing itself to the tool can miss, so retry until the session starts.
   await expect(async () => {
     if ((await frame.locator("#start").textContent()) === "Start session") await frame.locator("#start").click();
-    await expect(frame.locator("#choices button")).toHaveCount(4, { timeout: 1_000 });
+    await expect(frame.locator("#choices button:not(.placeholder)")).toHaveCount(4, { timeout: 1_000 });
   }).toPass();
   await expect(frame.locator("#start")).toHaveText("Next");
   await expect(frame.locator("#start")).toBeDisabled();
@@ -188,7 +188,7 @@ test("the flashcards wait for Next after a miss, and a session can be ended earl
   // The deck can't change mid-session.
   await expect(frame.locator("#deck")).toBeDisabled();
   const right = (await sandbox.evaluate("card.answer")) as string;
-  await frame.locator("#choices button").filter({ hasNotText: new RegExp(`^${right}$`) }).first().click();
+  await frame.locator("#choices button:not(.placeholder)").filter({ hasNotText: new RegExp(`^${right}$`) }).first().click();
   await expect(frame.locator("#feedback")).toHaveText(`It's ${right}. You'll see it again this session.`);
   await page.waitForTimeout(3_000);
   await expect(frame.locator("#feedback")).toContainText(`It's ${right}`);

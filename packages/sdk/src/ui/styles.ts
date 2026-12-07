@@ -167,6 +167,15 @@ label:has(> :is(input, select, textarea):disabled) { color: var(--lab-muted); cu
 .lab-choices { display: grid; gap: var(--lab-space-2); grid-template-columns: repeat(var(--lab-choice-repeat, auto-fill), minmax(min(var(--lab-choice-min, 130px), 100%), 1fr)); }
 .lab-choices > button { padding: var(--lab-space-3) var(--lab-space-2); min-width: 0; }
 .lab-choices > button small { display: block; font-weight: 400; color: inherit; opacity: 0.85; }
+/* With a mouse and keyboard, each of the first nine answers shows its number key (ui/keys.ts). */
+@media (hover: hover) and (pointer: fine) {
+  .lab-choices { counter-reset: lab-choice; }
+  .lab-choices > button:not([hidden], .placeholder) { position: relative; counter-increment: lab-choice; }
+  .lab-choices > button:nth-child(-n + 9 of :not([hidden], .placeholder))::after {
+    content: counter(lab-choice); position: absolute; top: 3px; left: 6px;
+    font: 600 10px/1 var(--lab-mono); opacity: 0.55; pointer-events: none;
+  }
+}
 
 /* A big tap target (tap along, "I played it"). Not the step buttons inside <lab-pads>. */
 .lab-pad:not(lab-pads .lab-pad) {
@@ -246,6 +255,10 @@ lab-beats .lab-beat { width: 18px; height: 18px; border-radius: 50%; background:
 lab-beats .lab-beat.accent { width: 24px; height: 24px; }
 lab-beats .lab-beat.on { background: var(--lab-accent); border-color: var(--lab-accent); transform: scale(1.15); }
 lab-beats .lab-beat.on.dim { background: transparent; border-color: var(--lab-accent); }
+/* Count-in: the lit dot shows its number, in the highlight colour, so it reads as "not yet". */
+lab-beats.counting .lab-beat { display: inline-grid; place-items: center; font: 700 11px/1 var(--lab-font); }
+lab-beats.counting .lab-beat.on { background: var(--lab-warn); border-color: var(--lab-warn); color: var(--lab-warn-ink); }
+lab-play-button .lab-play.counting .lab-play-count { font: 700 1.9rem/1 var(--lab-display, var(--lab-font)); font-variant-numeric: tabular-nums; }
 
 /* Wide instruments scroll only inside themselves; the edge with more to see fades out. */
 lab-pads, lab-fretboard { max-width: 100%; overscroll-behavior-x: contain; }

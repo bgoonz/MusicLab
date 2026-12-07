@@ -141,6 +141,12 @@
   let best = {};
 
   const preferences = () => ({ ratio: ratioSelect.value, bpm: lab.clock.bpm, play: playSelect.value, input: inputSelect.value, guide: guide.checked, listenFirst: listenFirst.checked, best });
+  // A tempo change is saved as it happens (once the − / + hold settles), so a reload keeps it.
+  let tempoSave = 0;
+  document.querySelector("lab-tempo").addEventListener("change", () => {
+    window.clearTimeout(tempoSave);
+    tempoSave = window.setTimeout(() => { lab.save(preferences()); }, 400);
+  });
   lab.load().then((saved) => {
     best = saved?.best ?? {};
     const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };

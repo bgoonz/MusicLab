@@ -32,6 +32,7 @@ import {
   type ExportResult,
   type ReviewItem,
   type HostToSandbox,
+  type ShortcutKey,
   type Excerpt,
   type SessionResult,
   type SettingValues,
@@ -240,6 +241,13 @@ export class SandboxController {
   sendVideoState(state: VideoState) {
     if (!this.#options.tool.manifest.permissions.includes("video")) return;
     if (this.#ready && this.#status === "running") this.#post({ type: "input", event: { kind: "video", state } });
+  }
+
+  /** Pass a shortcut key (Space, K, 1–9) pressed on the page to the tool. False when it isn't running. */
+  pressKey(key: ShortcutKey): boolean {
+    if (!this.#ready || this.#status !== "running") return false;
+    this.#post({ type: "key", key });
+    return true;
   }
 
   setTheme(theme: Theme) {
