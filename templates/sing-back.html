@@ -470,16 +470,18 @@
     // The best level is the highest one sung right (before any move up it earned).
     if (allRight && mode !== "note") bests[mode] = Math.max(bests[mode], change ? level() - 1 : level());
 
-    const what = mode === "note" ? pretty(current.notes[0]) : mode === "interval" ? `a ${current.label}` : `that melody`;
+    const what = mode === "note" ? pretty(current.notes[0]) : mode === "interval" ? `${/^[aeiou]/i.test(current.label) ? "an" : "a"} ${current.label}` : `that melody`;
     const detail = results.filter((r) => !r.ok).map((r) => r.sung === null
       ? `${pretty(r.target)} wasn't heard`
       : Math.abs(r.cents) >= 50 ? `${pretty(r.target)} came out as ${pretty(r.sung)}` : `${pretty(r.target)} was ${Math.abs(r.cents)} cents ${r.cents > 0 ? "sharp" : "flat"}`).join("; ");
+    // A note too short to measure counts as not heard: say how to fix that, not just that it happened.
+    const hint = results.some((r) => r.sung === null) ? " Hold each note about half a second." : "";
     if (mode === "note") {
-      $("verdict").textContent = allRight ? `In tune: ${what}, within ${tolerance} cents.` : `Not quite: ${detail}.`;
+      $("verdict").textContent = allRight ? `In tune: ${what}, within ${tolerance} cents.` : `Not quite: ${detail}.${hint}`;
     } else {
       $("verdict").textContent = allRight
         ? `In tune: ${what}, every note within ${tolerance} cents.${change}`
-        : `${good} of ${results.length} in tune (${what}): ${detail}.${change}`;
+        : `${good} of ${results.length} in tune (${what}): ${detail}.${hint}${change}`;
     }
     $("prompt").textContent = allRight ? "Nice" : "Hear it again, or press Next";
     lab.announce($("verdict").textContent);

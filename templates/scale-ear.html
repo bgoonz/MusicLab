@@ -175,15 +175,16 @@
     $("best").textContent = best;
   }
 
-  function notes() {
-    const up = lab.theory.scaleNotes(`${current.root} ${current.scale.scale}`, 3);
+  function notes(scale = current.scale) {
+    const up = lab.theory.scaleNotes(`${current.root} ${scale.scale}`, 3);
     return $("direction").value === "updown" ? [...up, ...up.slice(0, -1).reverse()] : up;
   }
 
-  function play() {
+  /** Play the question; after an answer, any choice plays from the same root so you can compare. */
+  function play(scale = current.scale) {
     drone?.stop();
     drone = $("drone").checked ? lab.sound.drone(`${current.root}2`, { waveform: "triangle", volume: 0.25 }) : null;
-    const end = lab.sound.sequence(notes(), { gap: 0.3, duration: 0.35, time: lab.clock.now() + 0.3 });
+    const end = lab.sound.sequence(notes(scale), { gap: 0.3, duration: 0.35, time: lab.clock.now() + 0.3 });
     if (drone) {
       const droneRef = drone;
       setTimeout(() => droneRef.stop(0.6), (end - lab.clock.now() + 0.4) * 1000);
@@ -207,7 +208,7 @@
   }
 
   function answer(scale, button) {
-    if (answered) return;
+    if (answered) return play(scale);
     answered = true;
     total += 1;
     const right = scale === current.scale;
@@ -224,9 +225,9 @@
     report();
     [...$("choices").children].forEach((choice, i) => {
       if (enabled()[i] === current.scale) choice.classList.add("lab-correct");
-      choice.disabled = true;
     });
-    $("feedback").textContent = right ? `Correct: ${current.root} ${current.scale.name.toLowerCase()}.` : `That was ${current.root} ${current.scale.name.toLowerCase()}.`;
+    // The choices stay live: each now plays its own scale from the same root.
+    $("feedback").textContent = right ? `Correct: ${current.root} ${current.scale.name.toLowerCase()}.` : `That was ${current.root} ${current.scale.name.toLowerCase()}. Tap your answer to hear the difference.`;
     $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
     $("notes").textContent = lab.theory.scaleNotes(`${current.root} ${current.scale.scale}`, 3).map((n) => lab.theory.Note.pitchClass(n)).join(" ");
     $("start").disabled = false;

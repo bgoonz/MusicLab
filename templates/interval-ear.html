@@ -182,8 +182,9 @@
     $("best").textContent = best;
   }
 
-  function play() {
-    const { root, interval } = current;
+  /** Play the question; after an answer, any choice plays from the same note so you can compare. */
+  function play(interval = current.interval) {
+    const { root } = current;
     const top = root + interval.semitones;
     const mode = current.direction;
     const instrument = $("sound").value;
@@ -214,7 +215,7 @@
   }
 
   function answer(interval, button) {
-    if (answered) return;
+    if (answered) return play(interval);
     answered = true;
     total += 1;
     const isRight = interval === current.interval;
@@ -232,9 +233,9 @@
     }
     report();
     $("choices").querySelector(`[data-semitones="${current.interval.semitones}"]`).classList.add("lab-correct");
-    $("feedback").textContent = isRight ? "Correct!" : `That was a ${current.interval.name}.`;
+    $("feedback").textContent = isRight ? "Correct!" : `That was ${/^[aeiou]/i.test(current.interval.name) ? "an" : "a"} ${current.interval.name}. Tap your answer to hear the difference.`;
     $("feedback").className = `lab-feedback ${isRight ? "lab-good" : "lab-bad"}`;
-    for (const choice of $("choices").children) choice.disabled = true;
+    // The choices stay live: each now plays its own interval from the same note.
     $("start").disabled = false;
     render();
   }

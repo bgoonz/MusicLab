@@ -156,8 +156,9 @@
     $("best").textContent = best;
   }
 
-  function play() {
-    const notes = lab.theory.chordNotes(current.root + current.quality.symbol, 3);
+  /** Play the question; after an answer, any choice plays on the same root so you can compare. */
+  function play(quality = current.quality) {
+    const notes = lab.theory.chordNotes(current.root + quality.symbol, 3);
     if ($("mode").value === "broken") {
       const end = lab.sound.sequence(notes, { gap: 0.32, duration: 0.45 });
       lab.sound.notes(notes, "2n", end + 0.15);
@@ -182,7 +183,7 @@
   }
 
   function answer(quality, button) {
-    if (answered) return;
+    if (answered) return play(quality);
     answered = true;
     total += 1;
     const right = quality === current.quality;
@@ -199,10 +200,10 @@
     report();
     [...$("choices").children].forEach((choice, i) => {
       if (enabled()[i] === current.quality) choice.classList.add("lab-correct");
-      choice.disabled = true;
     });
+    // The choices stay live: each now plays its own chord on the same root.
     const chordName = `${current.root} ${current.quality.name.toLowerCase()}`;
-    $("feedback").textContent = right ? `Correct: ${chordName}.` : `That was ${chordName}.`;
+    $("feedback").textContent = right ? `Correct: ${chordName}.` : `That was ${chordName}. Tap your answer to hear the difference.`;
     $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
     $("start").disabled = false;
     render();

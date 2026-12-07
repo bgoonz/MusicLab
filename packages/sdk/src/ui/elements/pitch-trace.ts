@@ -125,7 +125,7 @@ export function pitchTrace({ mic, tuning }: Pick<Deps, "mic" | "tuning">) {
       this.classList.toggle("empty", this.#points.length === 0);
     }
     #label(midi: number, top: number, target: boolean) {
-      return `<span class="${target ? "lab-trace-label target" : "lab-trace-label"}" style="top:${((top / HEIGHT) * 100).toFixed(2)}%">${Note.fromMidiSharps(midi)}</span>`;
+      return `<span class="${target ? "lab-trace-label target" : "lab-trace-label"}" style="top:${((top / HEIGHT) * 100).toFixed(2)}%">${Note.fromMidiSharps(midi).replace("#", "♯")}</span>`;
     }
     /** The accessible name: what the last reading was, at most twice a second. */
     #describe() {
@@ -146,7 +146,8 @@ export function pitchTrace({ mic, tuning }: Pick<Deps, "mic" | "tuning">) {
       }
       const { note, cents } = centsOff(last.pitch, this.targets);
       const off = cents === 0 ? "in tune" : `${Math.abs(cents)} cents ${cents > 0 ? "sharp" : "flat"}`;
-      this.setAttribute("aria-label", `Pitch trace: ${Note.fromMidiSharps(Math.round(last.pitch))}, ${off}${this.targets.length ? ` of ${Note.fromMidiSharps(note)}` : ""}`);
+      const spoken = (midi: number) => Note.fromMidiSharps(midi).replace("#", " sharp ");
+      this.setAttribute("aria-label", `Pitch trace: ${spoken(Math.round(last.pitch))}, ${off}${this.targets.length ? ` of ${spoken(note)}` : ""}`);
     }
   }
   return PitchTrace;

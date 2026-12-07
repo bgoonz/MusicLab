@@ -31,7 +31,8 @@ export function pads() {
         const row = this.#value[r];
         if (!row) return;
         row[s] = ((row[s] ?? 0) + 1) % 3;
-        this.#render();
+        // Change the pad in place, so it keeps keyboard focus (Space or Enter again cycles it on).
+        this.#paint(pad, r, s);
         emit(this, "change", { value: this.value, row: r, step: s });
       });
       this.#render();
@@ -41,8 +42,20 @@ export function pads() {
       this.innerHTML = this.#value.map((row, r) => `
         <div class="lab-pads-row">
           ${names.length ? `<span class="lab-pads-name">${escapeHtml(names[r] ?? "")}</span>` : ""}
-          ${row.map((v, s) => `<button type="button" class="lab-pad v${v}${s > 0 && s % 4 === 0 ? " group" : ""}${s % 8 === 0 ? " line" : ""}" data-row="${r}" data-step="${s}" aria-label="${escapeHtml(names[r] ?? "Row " + (r + 1))} step ${s + 1}" aria-pressed="${v > 0}"></button>`).join("")}
+          ${row.map((v, s) => `<button type="button" class="lab-pad v${v}${s > 0 && s % 4 === 0 ? " group" : ""}${s % 8 === 0 ? " line" : ""}" data-row="${r}" data-step="${s}" aria-label="${escapeHtml(this.#label(r, s, v))}" aria-pressed="${v > 0}"></button>`).join("")}
         </div>`).join("");
+    }
+    /** "Snare step 3", plus ", accent" for an accented step (aria-pressed says whether it's on). */
+    #label(r: number, s: number, v: number) {
+      const names = (this.getAttribute("rows") ?? "").split(",").map((name) => name.trim()).filter(Boolean);
+      return `${names[r] ?? "Row " + (r + 1)} step ${s + 1}${v === 2 ? ", accent" : ""}`;
+    }
+    #paint(pad: HTMLElement, r: number, s: number) {
+      const v = this.#value[r]?.[s] ?? 0;
+      pad.classList.remove("v0", "v1", "v2");
+      pad.classList.add(`v${v}`);
+      pad.setAttribute("aria-pressed", String(v > 0));
+      pad.setAttribute("aria-label", this.#label(r, s, v));
     }
     /** Outline step `index` across all rows (the playhead). */
     highlight(index: number) {

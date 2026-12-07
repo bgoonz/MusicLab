@@ -58,8 +58,8 @@ test("Stop silences the band at once, even the bar it had already queued", async
   const play = frame.locator("lab-play-button button");
   // A click into the tool right after it redraws can be lost; press until it's playing.
   const press = (pressed: "true" | "false") => expect(async () => {
-    if ((await play.getAttribute("aria-pressed")) !== pressed) await play.click();
-    await expect(play).toHaveAttribute("aria-pressed", pressed, { timeout: 1_000 });
+    if ((await play.getAttribute("data-playing")) !== pressed) await play.click();
+    await expect(play).toHaveAttribute("data-playing", pressed, { timeout: 1_000 });
   }).toPass({ timeout: 10_000 });
   await press("true");
   await expect(frame.locator("#current")).toHaveText("C", { timeout: 10_000 });

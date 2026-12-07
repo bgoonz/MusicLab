@@ -6,7 +6,7 @@
   "title": "Spaced-Repetition Theory Quiz",
   "description": "Flashcards for key signatures, intervals, chord spelling and scale degrees that come back on a schedule: cards you miss return the same day, cards you know wait days or weeks.",
   "category": "Theory",
-  "instructions": "Pick a deck and press Start session, then answer each card: a miss comes back later in the session, and a right answer waits longer each time you know it (box 2 up to two days, box 5 over a month). Come back daily: the quiz asks only what's due, plus a few new cards.",
+  "instructions": "Pick a deck and press Start session, then answer each card: a miss comes back later in the session, and a right answer waits longer each time you know it (a day or two at first, over a month once you know it well). Come back daily: the quiz asks only what's due, plus a few new cards.",
   "review": true,
   "settings": [
     { "key": "deck", "label": "Deck", "type": "select", "default": "keys",
@@ -47,7 +47,7 @@
       </label>
     <div class="deck-state">
       <div class="due" id="due" role="status"></div>
-      <div class="boxes" id="boxes" aria-label="Cards in each box"></div>
+      <div class="boxes" id="boxes" aria-label="Cards at each level"></div>
     </div>
   </div>
   <div class="lab-card card">
@@ -189,6 +189,8 @@
   // Cards missed in recent sessions, as their prompts ("C up to A♭?"), are asked first when due or not.
   const REVIEW = new Set(lab.review);
 
+  /** Plain names for the five boxes, so the musician never has to learn what "box 3" means. */
+  const LEVELS = ["New", "Learning", "Familiar", "Good", "Strong", "Mastered"];
   function drawBoxes() {
     const counts = [0, 0, 0, 0, 0, 0];
     let due = 0;
@@ -201,7 +203,9 @@
       const box = document.createElement("span");
       box.className = "box";
       box.id = `box-${i}`;
-      box.innerHTML = `<strong>${n}</strong> ${i === 0 ? "new" : `in box ${i}`}`;
+      box.innerHTML = `<strong>${n}</strong> ${LEVELS[i].toLowerCase()}`;
+      // Empty levels say nothing, except "new" (it shows the deck isn't started).
+      box.hidden = n === 0 && i > 0;
       return box;
     }));
     $("due").textContent = due ? `${due} ${due === 1 ? "card is" : "cards are"} due today.` : counts[0] ? "Nothing due: start a session to learn new cards." : "Nothing due today. Come back tomorrow.";
@@ -237,7 +241,7 @@
     answered = false;
     const s = state(card);
     $("progress").textContent = `Card ${session.asked + 1} · ${session.queue.length} left after this`;
-    $("card-box").textContent = s ? `Box ${s.box}` : "New card";
+    $("card-box").textContent = s ? LEVELS[s.box] ?? "" : "New card";
     $("prompt").textContent = card.prompt;
     $("feedback").textContent = "";
     $("feedback").className = "lab-feedback";
@@ -278,10 +282,10 @@
     }
     const wait = step.days;
     $("feedback").textContent = right
-      ? `Correct. Box ${box}: back ${wait === 1 ? "tomorrow" : `in ${wait} days`}.`
-      : `It's ${card.answer}. Back to box 1: you'll see it again this session.`;
+      ? `Correct: back ${wait === 1 ? "tomorrow" : `in ${wait} days`}.`
+      : `It's ${card.answer}. You'll see it again this session.`;
     $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
-    $("card-box").textContent = `Box ${box}`;
+    $("card-box").textContent = LEVELS[box] ?? "";
     $("start").disabled = false;
     $("start").focus();
     if (card.sound) playCard();
@@ -327,7 +331,7 @@
     const right = sessions.reduce((s, x) => s + x.right, 0) + session.right;
     const learned = deck().filter((c) => (state(c)?.box ?? 0) >= 4).length;
     lab.result({
-      summary: `${right} of ${asked} cards right in ${select.deck.selectedOptions[0].textContent.toLowerCase()}, ${learned} of ${deck().length} in box 4 or 5`,
+      summary: `${right} of ${asked} cards right in ${select.deck.selectedOptions[0].textContent.toLowerCase()}, ${learned} of ${deck().length} strong or mastered`,
       attempts: asked,
       correct: right,
       measurements: { "cards in box 4 or 5": learned, "cards in the deck": deck().length },

@@ -32,7 +32,7 @@ test("the play-along opens on Play, tempo, the chords box and Examples, counts i
 
   await frame.locator("lab-tempo input[type=range]").fill("120");
   await play.click();
-  await expect(play).toHaveAttribute("aria-pressed", "true");
+  await expect(play).toHaveAttribute("data-playing", "true");
   // The count-in shows its beats big, where the chord will be.
   await expect(frame.locator("#bar")).toHaveText("Count-in", { timeout: 4_000 });
   await expect(frame.locator("#current")).toHaveText(/^[1-4]$/);
@@ -40,7 +40,7 @@ test("the play-along opens on Play, tempo, the chords box and Examples, counts i
   await expect(frame.locator("#current")).toHaveText("C", { timeout: 6_000 });
   await expect(frame.locator("#next")).toHaveText("Next: G");
   await play.click();
-  await expect(play).toHaveAttribute("aria-pressed", "false");
+  await expect(play).toHaveAttribute("data-playing", "false");
   await expect(frame.locator("#bar")).toHaveText("Ready");
 });
 
@@ -83,8 +83,8 @@ test("the play-along loops the hard part, ramping the tempo each pass", async ({
   // The second pass is 10 BPM faster (180 + 10, under the 195 target).
   await expect(frame.locator("#bar")).toHaveText(/pass 2 of 2 · 190 BPM$/, { timeout: 8_000 });
   // After two passes it stops by itself and the starting tempo comes back.
-  await expect(frame.locator("lab-play-button button")).toHaveAttribute("aria-pressed", "false", { timeout: 8_000 });
-  await expect(frame.locator("lab-tempo strong")).toHaveText("180");
+  await expect(frame.locator("lab-play-button button")).toHaveAttribute("data-playing", "false", { timeout: 8_000 });
+  await expect(frame.locator("lab-tempo .lab-tempo-number")).toHaveValue("180");
   // Stop looping is one click, outside Advanced.
   await frame.locator("#loop-off").click();
   await expect(frame.locator("#loop")).not.toBeChecked();

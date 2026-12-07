@@ -50,9 +50,12 @@ registerProcessor("lab-input", LabInput);`;
 
 function explain(error: unknown): Error {
   const name = (error as { name?: string })?.name;
-  if (name === "NotAllowedError" || name === "SecurityError") return new Error("Microphone access was blocked. Allow the microphone for this site in the browser to use this tool.");
+  if (name === "NotAllowedError" || name === "SecurityError") return new Error("Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again.");
   if (name === "NotFoundError") return new Error("No microphone was found. Connect one and try again.");
-  if (name === "NotReadableError") return new Error("The microphone is in use by another app.");
+  if (name === "NotReadableError" || name === "AbortError") return new Error("The microphone is in use by another app. Close that app (or a call) and try again.");
+  if (name === "OverconstrainedError") return new Error("That microphone isn't available. Choose another one and try again.");
+  // No getUserMedia at all (an in-app browser, an old phone): its message is a bare "Not supported".
+  if (name === "NotSupportedError" || typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) return new Error("This browser can't use the microphone here. Open the page in Safari, Chrome or Firefox and try again.");
   return error instanceof Error ? error : new Error(String(error));
 }
 

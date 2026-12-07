@@ -146,5 +146,5 @@ test("a pitch trace fed by the tool splits at gaps and marks what's off the targ
   await expect(trace.locator(".lab-trace-line polyline")).toHaveCount(2);
   await expect(trace.locator(".lab-trace-line polyline.on-target")).toHaveCount(1);
   await expect(trace.locator(".lab-trace-label").first()).toHaveText("A3");
-  await expect(trace).toHaveAttribute("aria-label", "Pitch trace: C#4, 50 cents sharp of C4");
+  await expect(trace).toHaveAttribute("aria-label", "Pitch trace: C sharp 4, 50 cents sharp of C4");
 });

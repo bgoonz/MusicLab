@@ -23,7 +23,7 @@ async function start(page: Page, frame: Frame) {
   const play = frame.locator("lab-play-button button");
   await expect(async () => {
     if (!(await sandboxFrame(page).evaluate("lab.clock.running"))) await play.click();
-    await expect(play).toHaveAttribute("aria-pressed", "true", { timeout: 1_500 });
+    await expect(play).toHaveAttribute("data-playing", "true", { timeout: 1_500 });
   }).toPass();
 }
 
@@ -60,7 +60,7 @@ test("the silent-bar metronome opens on Play, tempo and a Tap the beat pad, with
   expect(await sandboxFrame(page).evaluate("lab.mic.active")).toBe(false);
 
   await start(page, frame);
-  await expect(play).toHaveAttribute("aria-pressed", "true");
+  await expect(play).toHaveAttribute("data-playing", "true");
   await expect(pad).toHaveText("Tap the beat (Space)");
   await expect(pad).toBeEnabled();
   await play.click();
@@ -71,12 +71,12 @@ test("the metronome clock runs and counts in", async ({ page }) => {
   const frame = await openGapClick(page);
   const play = frame.locator("lab-play-button button");
   await start(page, frame);
-  await expect(play).toHaveAttribute("aria-pressed", "true");
+  await expect(play).toHaveAttribute("data-playing", "true");
   await expect(frame.locator("#state")).toHaveText(/Count-in|Bar \d/);
   await expect(frame.locator("#state")).toHaveText(/Bar \d of 2/, { timeout: 6_000 });
   await expect(frame.locator("lab-beats .lab-beat.on")).toHaveCount(1);
   await play.click();
-  await expect(play).toHaveAttribute("aria-pressed", "false");
+  await expect(play).toHaveAttribute("data-playing", "false");
   await expect(frame.locator("#state")).toHaveText(/Press play/);
 });
 
@@ -134,7 +134,7 @@ test("the public gap click reports practice only after playback and a complete s
   await frame.locator("#step input[type=range]").fill("2");
   await start(page, frame);
   // With no silent bars the ramp can advance a cycle, but that is not an activation.
-  await expect(frame.locator("lab-tempo strong")).toHaveText("212");
+  await expect(frame.locator("lab-tempo .lab-tempo-number")).toHaveValue("212");
   await play.click();
   await expect(root).not.toHaveAttribute("data-gap-milestone-1", "seen");
 
@@ -187,7 +187,7 @@ test("Space taps the beat while playing", async ({ page }) => {
   await expect.poll(() => sandbox.evaluate("cycleBeats.length"), { timeout: 10_000, intervals: [20] }).toBeGreaterThanOrEqual(1);
   await frame.locator("#pad").press("Space");
   await expect.poll(() => sandbox.evaluate("played.length")).toBe(1);
-  await expect(frame.locator("lab-play-button button")).toHaveAttribute("aria-pressed", "true");
+  await expect(frame.locator("lab-play-button button")).toHaveAttribute("data-playing", "true");
 });
 
 test("the microphone listens only when chosen, and its onsets count as beats played", async ({ page }) => {

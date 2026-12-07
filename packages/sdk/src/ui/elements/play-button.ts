@@ -38,8 +38,10 @@ export function playButton({ clock }: Pick<Deps, "clock">) {
       // play-label / stop-label name each state ("Start drone" / "Stop drone"); label names both.
       const label = this.getAttribute(this.#playing ? "stop-label" : "play-label") ?? this.getAttribute("label") ?? (this.#playing ? "Stop" : "Play");
       this.#button.innerHTML = this.#playing ? STOP_ICON : PLAY_ICON;
+      // The label already says what a press does ("Stop"), so no aria-pressed: a toggle state on top
+      // of a changing label reads as "Stop, pressed" (WAI-ARIA warns against using both).
       this.#button.setAttribute("aria-label", label);
-      this.#button.setAttribute("aria-pressed", String(this.#playing));
+      this.#button.dataset.playing = String(this.#playing);
     }
   }
   return PlayButton;
