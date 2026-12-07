@@ -399,21 +399,21 @@ test("the functional ear trainer sets the key, asks a degree and resolves it to 
   await expect(frame.locator("#choices button")).toHaveCount(3);
   await frame.locator("#start").click();
   await expect(frame.locator("#key-name")).toHaveText("Key: D major");
-  const name = (await sandbox.evaluate("current.degree.name")) as string;
+  const name = (await sandbox.evaluate("current.degrees[current.step].name")) as string;
   await frame.locator(`#choices button[data-name="${name}"]`).click();
   await expect(frame.locator("#feedback")).toHaveText(new RegExp(`^Correct: ${name} \\((do|mi|sol)\\)\\. It( resolves|'s home)`));
   await expect(frame.locator("#score")).toHaveText("1 / 1");
   // A wrong answer marks both buttons and names the degree.
   await frame.locator("#start").click();
-  const right = (await sandbox.evaluate("current.degree.name")) as string;
+  const right = (await sandbox.evaluate("current.degrees[current.step].name")) as string;
   await frame.locator(`#choices button:not([data-name="${right}"])`).first().click();
   await expect(frame.locator("#feedback")).toHaveText(new RegExp(`^That was ${right} `));
   await expect(frame.locator("#choices .lab-wrong")).toHaveCount(1);
   await expect(frame.locator("#choices .lab-correct")).toHaveCount(1);
   await expect(frame.locator("#streak")).toHaveText("0");
   // 5 walks up to the octave; 3 walks down.
-  expect(await sandbox.evaluate("current = { degree: DEGREES[7], midi: tonicMidi + 7 }; resolution()")).toEqual([7, 9, 11, 12]);
-  expect(await sandbox.evaluate("current = { degree: DEGREES[4], midi: tonicMidi + 4 }; resolution()")).toEqual([4, 2, 0]);
+  expect(await sandbox.evaluate("current = { degrees: [DEGREES[7]], midis: [tonicMidi + 7], step: 0 }; resolution()")).toEqual([7, 9, 11, 12]);
+  expect(await sandbox.evaluate("current = { degrees: [DEGREES[4]], midis: [tonicMidi + 4], step: 0 }; resolution()")).toEqual([4, 2, 0]);
 });
 
 test("the live chord checker distinguishes strummed C and Cm on one open microphone", async ({ page }) => {

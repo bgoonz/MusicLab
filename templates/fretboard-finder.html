@@ -127,10 +127,15 @@
       missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([item]) => item),
     });
   }
-  const persist = () => lab.save({
-    best, mode, instrument: instrumentId, strings: chosen, maxFret: $("maxFret").value, play: $("play").checked,
-    weighted: $("weighted").checked, tally: tally.toJSON(),
-  });
+  // Saved a moment after the last change, so quick answering (Show me, Next, Show me…) is one save, not many.
+  let saveTimer = 0;
+  const persist = () => {
+    window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(() => lab.save({
+      best, mode, instrument: instrumentId, strings: chosen, maxFret: $("maxFret").value, play: $("play").checked,
+      weighted: $("weighted").checked, tally: tally.toJSON(),
+    }).catch(() => {}), 400);
+  };
 
   /** A new neck for the instrument (its tuning is read when the element is built). */
   function buildNeck() {
