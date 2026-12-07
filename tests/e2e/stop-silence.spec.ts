@@ -1,0 +1,78 @@
+import { expect, test, type Frame, type Page } from "@playwright/test";
+import { status, toolFrame } from "./helpers";
+
+// Listen to what reaches the speakers: every connection to an AudioContext's destination is also fed
+// to an analyser, in every frame (the tool runs in the sandbox frame).
+const tapScript = () => {
+  const connect = AudioNode.prototype.connect as (this: AudioNode, ...args: unknown[]) => unknown;
+  const taps: AnalyserNode[] = [];
+  const tapped = new WeakMap<BaseAudioContext, AnalyserNode>();
+  (AudioNode.prototype as unknown as { connect: unknown }).connect = function (this: AudioNode, ...args: unknown[]) {
+    const result = connect.apply(this, args);
+    if (args[0] instanceof AudioDestinationNode) {
+      let tap = tapped.get(this.context);
+      if (!tap) {
+        tap = this.context.createAnalyser();
+        tap.fftSize = 2048;
+        tapped.set(this.context, tap);
+        taps.push(tap);
+      }
+      connect.call(this, tap);
+    }
+    return result;
+  };
+  (window as unknown as { audioPeak: () => number }).audioPeak = () => {
+    let peak = 0;
+    for (const tap of taps) {
+      const data = new Float32Array(tap.fftSize);
+      tap.getFloatTimeDomainData(data);
+      for (const value of data) peak = Math.max(peak, Math.abs(value));
+    }
+    return peak;
+  };
+};
+
+/** The loudest sample heard over `ms` milliseconds. */
+async function peakOver(frame: Frame, ms: number) {
+  return frame.evaluate(async (duration) => {
+    const read = (window as unknown as { audioPeak: () => number }).audioPeak;
+    let peak = 0;
+    const end = performance.now() + duration;
+    while (performance.now() < end) {
+      peak = Math.max(peak, read());
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    return peak;
+  }, ms);
+}
+
+const sandboxFrame = (page: Page) => page.frames().find((f) => f.url().includes("/run"))!;
+
+test("Stop silences the band at once, even the bar it had already queued", async ({ page }) => {
+  await page.addInitScript(tapScript);
+  await page.goto("/templates/chord-play-along/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  // Slow, so each downbeat queues four seconds of band.
+  await frame.locator("lab-tempo input[type=range]").fill("60");
+  const play = frame.locator("lab-play-button button");
+  // A click into the tool right after it redraws can be lost; press until it's playing.
+  const press = (pressed: "true" | "false") => expect(async () => {
+    if ((await play.getAttribute("aria-pressed")) !== pressed) await play.click();
+    await expect(play).toHaveAttribute("aria-pressed", pressed, { timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
+  await press("true");
+  await expect(frame.locator("#current")).toHaveText("C", { timeout: 10_000 });
+  const sandbox = sandboxFrame(page);
+  expect(await peakOver(sandbox, 600)).toBeGreaterThan(0.01);
+
+  await press("false");
+  // Allow the 30 ms fade and the click's round trip, then nothing should be heard.
+  await page.waitForTimeout(150);
+  expect(await peakOver(sandbox, 1500)).toBeLessThan(0.002);
+
+  // And Play works again afterwards.
+  await press("true");
+  await expect(frame.locator("#current")).toHaveText("C", { timeout: 10_000 });
+  expect(await peakOver(sandbox, 600)).toBeGreaterThan(0.01);
+});

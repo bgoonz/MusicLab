@@ -173,3 +173,37 @@ test("a drill's timer waits for the tool to play, and holds while the tool is st
   await expect(status).toBeHidden();
   await practiceOverASecond(page);
 });
+
+test("skipping the last drill after practicing it names it in the pick-up note", async ({ page }) => {
+  await page.goto("/calendar");
+  await page.getByTestId("starter-routine").click();
+  const frame = toolFrame(page);
+  await expect(frame.locator("#direction")).toHaveValue("up", { timeout: 15_000 });
+  await page.getByTestId("next-drill").click();
+  await page.getByTestId("next-drill").click();
+  await expect(page.getByTestId("drill-title")).toHaveText("Chord Play-Along");
+  await expect(frame.locator("#progression")).toHaveValue("C G Am F", { timeout: 15_000 });
+  await frame.getByRole("button", { name: "Play", exact: true }).click();
+  await practiceOverASecond(page);
+  await page.getByRole("button", { name: "Skip", exact: true }).click();
+  await expect(page.getByTestId("recap")).toBeVisible();
+  await expect(page.getByTestId("pick-up-note")).toHaveValue(/Skipped: .*Chord Play-Along/);
+});
+
+test("saving a session still finishes when the routine was deleted while it played", async ({ page, context }) => {
+  await page.goto("/calendar");
+  await page.getByTestId("starter-routine").click();
+  await expect(toolFrame(page).locator("#direction")).toHaveValue("up", { timeout: 15_000 });
+
+  // Delete every routine from another tab.
+  const other = await context.newPage();
+  await other.goto("/settings");
+  await other.getByTestId("delete-routines").click();
+  await other.getByTestId("confirm-ok").click();
+  await expect(other.getByTestId("settings-status")).toBeVisible();
+  await other.close();
+
+  await page.getByText("End the session now").click();
+  await page.getByTestId("save-session").click();
+  await expect(page).toHaveURL(/\/calendar$/);
+});

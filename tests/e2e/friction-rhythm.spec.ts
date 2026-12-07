@@ -184,6 +184,9 @@ test("groove pads saves four bars as MIDI and as audio, only after the musician 
   const wav = readFileSync(await (await download).path());
   expect(wav.subarray(0, 4).toString("latin1")).toBe("RIFF");
   expect(wav.subarray(8, 12).toString("latin1")).toBe("WAVE");
+  // The whole groove is in it, not only its first moment: the fourth bar (from 8 s at 92 BPM) has sound.
+  const byteRate = wav.readUInt32LE(28);
+  expect(wav.subarray(44 + byteRate * 8, 44 + byteRate * 10).some((byte) => byte !== 0)).toBe(true);
 });
 
 test("groove pads has no horizontal overflow at 390px", async ({ page }) => {

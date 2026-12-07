@@ -508,7 +508,8 @@ Durations are Tone times (`"8n"`, `"2n"`) or seconds. `time` defaults to now.
 | `instruments` / `drums` | The available names. |
 | `drone(pitch, { waveform, volume, fade })` | A synthesized sustained tone that never runs out. Returns `{ setPitch, setVolume, stop }`. |
 | `volume` | Master volume 0–1. |
-| `stopAll()` | Silence everything. |
+| `cancelScheduled()` | Silence the music now: drop notes queued ahead, release playing ones, fade tails and echoes. Drones carry on. `lab.clock`'s stop and pause call it. |
+| `stopAll()` | Silence everything: `cancelScheduled()` and stop every drone. |
 
 **Sampled instruments** (real recordings from MuseScore's SoundFont): `piano`, `electric-piano`,
 `organ`, `vibraphone`, `marimba`, `nylon-guitar`, `steel-guitar`, `electric-guitar`,

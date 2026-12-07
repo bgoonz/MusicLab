@@ -1,4 +1,5 @@
 import { Chord, Note } from "tonal";
+import { splitSlash } from "./chord-symbol";
 
 /**
  * Instrument voicings: keyboard inversions within a range, guitar chord shapes, and choosing the
@@ -16,7 +17,7 @@ const chroma = (pc: string) => Note.chroma(pc);
 
 /** Pitch classes (0–11) of a chord symbol and its bass (the root, or the slash bass). */
 export function chordParts(symbol: string): { root: number; bass: number; tones: number[]; fifth: number | null } {
-  const [main, slash] = symbol.split("/");
+  const [main, slash] = splitSlash(symbol);
   const chord = Chord.get(main!);
   if (chord.empty || !chord.tonic) throw new RangeError(`Unknown chord "${symbol}"`);
   const tones = [...new Set(chord.notes.map(chroma))];

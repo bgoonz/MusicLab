@@ -133,3 +133,17 @@ describe("style text and the country and funk patterns", () => {
     expect(STYLES.funk!.comping).toBe("funk");
   });
 });
+
+describe("bug hunt 2", () => {
+  it("slice trims notes that would ring past the cut", () => {
+    const bar = COMPING.sustain!.slice(0, 2);
+    expect(Math.max(...bar.events.map((e) => e.beat + (e.duration ?? 0)))).toBeLessThanOrEqual(2);
+    expect(pattern([{ beat: 1, duration: 3 }]).slice(0, 2).events[0]!.duration).toBe(1);
+  });
+
+  it("reads 6/9 as one chord, not a chord over a bass note called 9", () => {
+    expect(transposeChord("C6/9", 2)).toBe("D6/9");
+    expect(transposeChord("C/E", 2)).toBe("D/F#");
+    expect(transposeChord("C6/9/E", 2)).toBe("D6/9/F#");
+  });
+});

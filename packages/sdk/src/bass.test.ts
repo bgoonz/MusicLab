@@ -93,3 +93,11 @@ describe("chord scales", () => {
     expect(chordScale("Q7")).toEqual([]);
   });
 });
+
+describe("6/9 chords", () => {
+  it("walks under a 6/9 chord from its root", () => {
+    const line = walkingBass("D6/9", "G7");
+    expect(line.length).toBeGreaterThan(0);
+    expect(Note.chroma(Note.fromMidi(line[0]!))).toBe(Note.chroma("D"));
+  });
+});
