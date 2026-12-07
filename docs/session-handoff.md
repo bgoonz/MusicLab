@@ -94,7 +94,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
-- Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree, merged into main 6 December; more work continues there. Everything app-only sits behind `IS_NATIVE` (`apps/web/src/platform.ts`) or in `apps/web/src/native/` and `apps/mobile/`; the website build has none of it. Shared files it touches: `app/App.tsx`, `app/settings.tsx`, `app/SettingsPage*`, `app/PageBack.tsx`, `app/Sidebar.module.css`, `global.css`, `main.tsx`, `vite.config.ts`, `prerender.ts`, the Library/Templates/Your tools/Community pages, `package-lock.json`. No deploy.
 
 ## Work in progress
 
@@ -176,15 +175,20 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
     (PageSpeed's shared API quota was used up). The popup-blocked message uses plain words
     (`app/sign-in-error.ts`). The homepage font and deferred Firestore follow-up (`a38dfcc`) shipped in `a2f6250`.
     Local follow-up `516e431` is deployed in `ea98730`. Cold homepage JS was 321.3 KiB Brotli locally, including idle downloads (21.3 KiB over the 300 KiB budget; Firestore is still 142.5 KiB). Recheck live PageSpeed, hosted transfer size, real-device audio, live sign-in and first-practice attribution. A real-phone Share sheet was not checked.
-13. **Mobile apps (in progress; branch `capacitor-app`, merged into main 6 December):** plan [capacitor-app.md](plans/capacitor-app.md)
+13. **Mobile apps (paused, all on `main`; the `capacitor-app` branch and worktree were removed 6 December):** plan [capacitor-app.md](plans/capacitor-app.md)
     (bundled Capacitor 9; no AI in the app; Library, Community, Templates, the rest behind Beta features).
     Accounts: **individual** (Bryan, 6 December). Built so far: the native web build, `apps/mobile` with
     generated iOS and Android projects, a bottom tab bar, safe areas, splash and icon, Android back button,
     iOS swipe-back, links out in an in-app browser. Runs in the iPhone 18 Pro simulator and the Android 37
-    emulator (Xcode 27.2 and Android Studio 2026.2 installed on Bryan's Mac). Next: the app origins in
-    `deploy.json` `appOrigins` and the Worker's `APP_ORIGINS` (needs Bryan's OK: sandbox and Worker deploys),
-    native sign-in, then the plan's [spike](plans/capacitor-app.md#the-spike-what-to-prove-first) on real
-    phones. Bryan opens the Apple and Google developer accounts and recruits 12+ Android testers.
+    emulator (Xcode 27.2 and Android Studio 2026.2 installed on Bryan's Mac). App origins are live (sandbox `f3aec297`, Worker `d87e2a1e`; `/free/checkout` refuses them). Tools open in
+    the iOS app (checked in the simulator; Android, sound and the mic not checked). Run steps:
+    `apps/mobile/README.md`. Start new app work in a fresh worktree from `main`. Bryan copies
+    `apps/web/.env.local` into it (without it, Community is empty), or build from the main folder.
+    **Waiting on Bryan:** sign in to Xcode with his Apple ID (the Mac has no signing identity yet), create the
+    App Store Connect record, and send a TestFlight build first. Open the Google Play account and recruit
+    12+ Android testers. **Before store review:** native sign-in (Google sign-in doesn't work in the app),
+    app wording for the "This website…" and "$5 of credits" banners, then the plan's
+    [spike](plans/capacitor-app.md#the-spike-what-to-prove-first) on real phones.
 14. **GitHub feedback:** [issue #15](https://github.com/bgoonz/MusicLab/issues/15) and the playlist follow-up are
     in the live release `b0f26df` and on `main`. Issue #12 (the $5 pack charging $5.33) is the tax-inclusive price
     already live since `f82dc53`; the GitHub issue is still open.
