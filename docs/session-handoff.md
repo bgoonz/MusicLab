@@ -102,6 +102,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
+- Bryan / Mac, desktop app (Claude, bug hunt 5, branch `claude/bug-hunt-5` in `.claude/worktrees/bug-hunt-5`): bug-hunt K and L (`packages/sdk/src/index.ts` takes, `count-in.ts`), then fixes in code merged on 7 December (build reliability, live lessons, quick wins, funnel); `docs/plans/bug-hunt-2026-12-06.md`. Not deploying.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
