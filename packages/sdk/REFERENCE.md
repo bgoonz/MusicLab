@@ -534,7 +534,7 @@ and score. Events are `{ beat, duration?, velocity?, pitch?, drum?, chord? }` (b
 
 | Make | |
 |---|---|
-| `rhythm("x.x.X--.", { step, pitch?, drum?, chord? })` | `x` note, `X` accent, `g` ghost note, `.` rest, `-` holds; each character is `step` beats (default 0.25). |
+| `rhythm("x.x.X--.", { step, pitch?, drum?, chord? })` | `x` note, `X` accent, `g` ghost note, `.` rest, `-` holds what came before (a note, or a rest after `.`); each character is `step` beats (default 0.25). |
 | `drums({ kick: "x...x...", snare: "..x...x." }, { step: 0.5 })` | A groove, one grid per drum. |
 | `melody(["C4", "E4", null, "G4"], { step: 0.5 })` | Notes in a row; `null` is a rest. |
 | `pattern(events, { beats })` | Anything else. `chord: true` means "the current chord" (comping). |

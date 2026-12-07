@@ -150,24 +150,30 @@ export function pattern(events: readonly PatternEvent[], options: { beats?: numb
 
 /**
  * A rhythm from a grid string: "x" a note, "X" an accent, "g" a ghost note (very soft), "." a rest,
- * "-" holds the previous note; spaces and "|" are ignored. Each character is `step` beats (default 0.25, a sixteenth).
- * rhythm("x.x.X--.") → hits on 0, 0.5 and 1 (held for 0.75).
+ * "-" holds whatever came before it: it lengthens a note, and after a rest (or at the start) it lengthens
+ * the rest. Spaces and "|" are ignored. Each character is `step` beats (default 0.25, a sixteenth).
+ * rhythm("x.x.X--.") → hits on 0, 0.5 and 1 (held for 0.75); rhythm("x.--x") → hits on 0 and 1.
  */
 export function rhythm(grid: string, options: { step?: number; pitch?: string | number; drum?: string; chord?: string | true } = {}): Pattern {
   const step = options.step ?? 0.25;
   const cells = [...grid.replace(/[\s|]/g, "")];
   const events: PatternEvent[] = [];
+  // Whether a "-" here holds a note (true) or a rest (false: nothing sounds).
+  let holding = false;
   cells.forEach((cell, i) => {
     if (cell === "x" || cell === "X" || cell === "g") {
+      holding = true;
       events.push({
         beat: i * step, duration: step, velocity: cell === "X" ? 1 : cell === "g" ? 0.3 : 0.7,
         ...(options.pitch !== undefined ? { pitch: options.pitch } : {}),
         ...(options.drum ? { drum: options.drum } : {}),
         ...(options.chord !== undefined ? { chord: options.chord } : {}),
       });
-    } else if (cell === "-" && events.length) {
-      events[events.length - 1]!.duration! += step;
-    } else if (cell !== "." && cell !== "-") {
+    } else if (cell === "-") {
+      if (holding) events[events.length - 1]!.duration! += step;
+    } else if (cell === ".") {
+      holding = false;
+    } else {
       throw new RangeError(`rhythm: unknown character "${cell}" (use x X g . -)`);
     }
   });

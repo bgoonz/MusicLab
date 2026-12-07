@@ -15,6 +15,7 @@ import type { SandboxEvent } from "../sandbox/controller";
 import { ToolIntro } from "../tool/ToolIntro";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { useCountOpened } from "../tool/useCountOpened";
+import { useKeepScore } from "../tool/KeepScore";
 import { shareImage, usePageMeta } from "../app/page-meta";
 import { SKILL_NAMES, pageBySlug, practiceImageSrc, practicePageTitle, relatedPages } from "./seo";
 import { TEMPLATES } from "./templates";
@@ -50,6 +51,8 @@ export function PracticePage() {
   const [excerpt, setExcerpt] = useState<Excerpt | null | undefined>(undefined);
   usePageMeta(page ? practicePageTitle(page) : "Not found | Practice Lab", page?.description ?? "", { index: Boolean(page), ...(page ? { image: shareImage(practiceImageSrc(page)) } : {}) });
   useCountOpened(Boolean(tool), analytics);
+  // Signed out, a finished score asks to sign in rather than staying on the device without a word.
+  const keepScore = useKeepScore(manifest?.id ?? null);
   useEffect(() => {
     if (page && manifest) rememberOpened(user.id, `/practice/${page.slug}`, manifest.title);
   }, [page, manifest, user.id]);
@@ -69,7 +72,8 @@ export function PracticePage() {
       <div className={c("tool-head", "practice-head")}>
         <div>
           <p className={c("crumbs")}><Link to="/">Practice Lab</Link> / {page.skills.map((s) => SKILL_NAMES[s]).join(" · ")}</p>
-          <h1 data-testid="practice-title">{page.title}</h1>
+          {/* The tool's own short name, as in its bar and full screen; the longer search phrase stays in <title>. */}
+          <h1 data-testid="practice-title">{manifest.title}</h1>
           <p className={c("muted")}>{page.description}</p>
           <PermissionBadges permissions={manifest.permissions} />
         </div>
@@ -81,10 +85,12 @@ export function PracticePage() {
       <ToolIntro permissions={manifest.permissions} instructions={manifest.instructions} />
       {manifest.excerpt && <div className="tool-before"><ExcerptPicker toolKey={`template:${page.file}`} onChange={setExcerpt} /></div>}
       <div className={c("tool-stage")}>
-        {tool && (!manifest.excerpt || excerpt !== undefined)
-          ? <ToolFrame tool={tool} theme={theme} progress={progress} excerpt={excerpt ?? null} onEvent={isGapClick ? onGapClickResult : undefined} />
+        {tool && (!manifest.excerpt || excerpt !== undefined) && keepScore.ready
+          ? <ToolFrame tool={tool} theme={theme} progress={progress} excerpt={excerpt ?? null}
+            onEvent={(event) => { keepScore.onEvent(event); if (isGapClick) onGapClickResult(event); }} onActivity={keepScore.onActivity} />
           : <p className={c("muted")} role="status">Loading the tool…</p>}
       </div>
+      {keepScore.prompt}
       <div className={c("practice-copy")}>
         <section>
           <h2>What it trains</h2>

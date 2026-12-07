@@ -6,6 +6,7 @@ import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
 import { usePageMeta } from "../app/page-meta";
 import { ToolFrame } from "../sandbox/ToolFrame";
+import { useKeepScore } from "../tool/KeepScore";
 import { communityImageUrl, communityKey, searchIndexable, type PublishedTool, type RatingSummary } from "../services/community";
 import { asNewTool, showableImage } from "../services/tools";
 import { ToolIntro } from "../tool/ToolIntro";
@@ -48,6 +49,8 @@ export function CommunityToolPage() {
   const image = entry && showableImage(entry.image) ? communityImageUrl(entry.id) : undefined;
   usePageMeta(entry ? `${entry.title} | Practice Lab community` : "Practice Lab community", entry?.description ?? "", { index: indexable, ...(image ? { image } : {}) });
   useCountOpened(Boolean(entry), analytics);
+  // Signed out, a finished score asks to sign in rather than staying on the device without a word.
+  const keepScore = useKeepScore(publishedId ? `community:${publishedId}` : null);
 
   useEffect(() => {
     let live = true;
@@ -148,8 +151,12 @@ export function CommunityToolPage() {
       {message && <Notice role="status">{message}</Notice>}
       <ToolIntro permissions={entry.tool.manifest.permissions} instructions={entry.tool.manifest.instructions} />
       <div className="tool-stage">
-        <ToolFrame tool={entry.tool} theme={theme} progress={progress} storageKey={`community:${entry.id}`} />
+        {keepScore.ready
+          ? <ToolFrame tool={entry.tool} theme={theme} progress={progress} storageKey={`community:${entry.id}`}
+            onEvent={keepScore.onEvent} onActivity={keepScore.onActivity} />
+          : <p className="muted" role="status">Loading the tool…</p>}
       </div>
+      {keepScore.prompt}
       <Ratings toolKey={communityKey(entry.id)} ownerId={entry.ownerId} onChange={setRating} />
       {!IS_NATIVE && <Suspense fallback={null}><RelatedPractice category={entry.category} instrument={entry.instrument} /></Suspense>}
     </main>

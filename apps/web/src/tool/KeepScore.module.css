@@ -1,0 +1,11 @@
+/* "Sign in to keep your score" (KeepScore.tsx): floats at the bottom of the screen, so asking moves nothing
+   on the page and the tool stays playable; above the phone tab bar. */
+.keep-score {
+  position: fixed; z-index: 50; left: 50%; transform: translateX(-50%);
+  bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  width: max-content; max-width: min(560px, calc(100vw - 32px));
+  padding: var(--space-2) var(--space-3); box-shadow: var(--shadow-pop);
+}
+@media (max-width: 960px), (max-height: 500px) {
+  .keep-score { bottom: calc(72px + env(safe-area-inset-bottom)); }
+}

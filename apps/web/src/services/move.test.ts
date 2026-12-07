@@ -129,6 +129,18 @@ describe("moving the rest of a guest's progress and scores", () => {
     expect(await device.progress.list()).toEqual([]);
   });
 
+  it("moves only the named progress entries when asked (keeping a public page's score)", async () => {
+    const device = new MemoryProgress();
+    const account = new MemoryProgress();
+    await device.save("gap-click-ramp", { best: 96 });
+    await device.save("community:abc", { level: 3 });
+    expect(await moveDeviceProgress(device, account, ["gap-click-ramp"])).toBe(1);
+    expect(await account.load("gap-click-ramp")).toEqual({ best: 96 });
+    expect(await account.load("community:abc")).toBeNull();
+    // The rest stays on the device for the Library's "move to your account" offer.
+    expect(await device.list()).toEqual([{ toolId: "community:abc", data: { level: 3 } }]);
+  });
+
   it("re-owns a guest's lesson scores so they show on the moved lessons", async () => {
     const name = `move-scores-${++n}`;
     const guest = new IndexedDbRecords<ScoreRecord>("guest-s", "scores", name);

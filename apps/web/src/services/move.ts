@@ -63,11 +63,13 @@ export async function moveDeviceTools(
  * Move the rest of what tools saved on this device: templates (`gap-click-ramp`…), community tools
  * (`community:<id>`) and anything else not moved with a guest tool. An entry the account already has
  * is kept as the account has it. Each entry leaves the device once handled. Returns how many were copied.
- * Run after moveDeviceTools, which moves (and renames) the guest's own tools' progress.
+ * Run after moveDeviceTools, which moves (and renames) the guest's own tools' progress. With `only`,
+ * just those entries move (a public page's score after "Sign in to keep your score").
  */
-export async function moveDeviceProgress(from: ProgressRepository, to: ProgressRepository): Promise<number> {
+export async function moveDeviceProgress(from: ProgressRepository, to: ProgressRepository, only?: readonly string[]): Promise<number> {
   let copied = 0;
   for (const { toolId, data } of await from.list()) {
+    if (only && !only.includes(toolId)) continue;
     if (data !== null && (await to.load(toolId)) === null) {
       await to.save(toolId, data);
       copied += 1;
