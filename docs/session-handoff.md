@@ -106,7 +106,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 ## Work in progress
 
-- **`claude/refund-fix-3050b4`** (worktree `.claude/worktrees/bug-hunt-832d26`): merged into `main` (`d9059db`) and live (Worker `b225e87d`, still in every later Worker deploy). Delete the worktree and branch only with Bryan's OK.
 - **`claude/admin-decisions`**: merged into `main` (`23a99c8`) and live. The worktree `.claude/worktrees/admin-decisions` is still there (its `node_modules` are symlinks); delete it and the branch only with Bryan's OK.
 
 _Every unfinished piece of work that isn't merged into `main`: branches, worktrees with changes, stashes. A
