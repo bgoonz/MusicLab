@@ -42,7 +42,6 @@ import { useIsAdmin } from "./access";
 import { ModelLab } from "./ModelLab";
 import { AdminChat } from "./AdminChat";
 import { Advertising } from "./AdvertisingPanel";
-import { Changelog } from "./Changelog";
 import { FeedbackRewards } from "./FeedbackRewards";
 import { servicesFor, type Service } from "./services";
 import { FEEDBACK_FORM } from "../app/ContactForm";
@@ -68,12 +67,12 @@ const since = (days: number) => Date.now() - days * DAY;
  * (/admin, /admin/people, …). Only the open group's sections mount, so only they read Firestore.
  */
 const SECTION_GROUP: Record<string, GroupId> = {
-  attention: "home", numbers: "home", recent: "home",
+  attention: "home", numbers: "home", recent: "home", changes: "home",
   users: "people", moderation: "people", admins: "people",
   limits: "money", payments: "money", rewards: "money",
   announcements: "messages", flags: "messages",
   usage: "growth", analytics: "growth", advertising: "growth",
-  setup: "system", health: "system", services: "system", models: "system", changes: "system", chat: "system", log: "system",
+  setup: "system", health: "system", services: "system", models: "system", chat: "system", log: "system",
 };
 
 export function AdminPage() {
@@ -106,7 +105,7 @@ export function AdminPage() {
       {group === "money" && <><MoneyLimits /><AdminMoneySection /><FeedbackRewards db={db} /></>}
       {group === "messages" && <><Announcements db={db} /><FlagsSection db={db} /></>}
       {group === "growth" && <><Usage db={db} /><Analytics db={db} /><SearchEngines db={db} /><Advertising /></>}
-      {group === "system" && <><SetupStatus db={db} /><Health /><AdminLog db={db} /><Services /><ModelLab db={db} /><Changelog /><AdminChat /></>}
+      {group === "system" && <><SetupStatus db={db} /><Health /><AdminLog db={db} /><Services /><ModelLab db={db} /><AdminChat /></>}
     </main>
   );
 }

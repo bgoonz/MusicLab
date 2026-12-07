@@ -12,6 +12,7 @@ import { Badge, Card, Notice } from "../ui";
 import { ADS_REVIEW } from "./advertising";
 import { recentAdminLog, type AdminLogEntry } from "./audit-log";
 import { attentionItems, daysUntil, usd, type AdminOverview, type AttentionItem } from "./home";
+import { Changelog } from "./Changelog";
 import styles from "./AdminPage.module.css";
 
 const c = classes(styles);
@@ -129,6 +130,8 @@ export function HomeView({ items, loading, overview, numbers, log, now }: {
         <h2 id="recent-title">Recent admin actions</h2>
         <AdminLogList log={log} />
       </Card>
+
+      <Changelog open />
     </>
   );
 }

@@ -30,7 +30,7 @@ type Cell = ICellRendererParams<ChangeRow>;
  * Changes since you last opened the admin page (in this browser) are marked New, and the last
  * 7 days are highlighted.
  */
-export function Changelog() {
+export function Changelog({ open: startOpen = false }: { open?: boolean }) {
   const [entries, setEntries] = useState<ChangeEntry[] | null>(null);
   // When you last looked, read once: the highlights stay while you're on the page.
   const [lastSeen] = useState(readSeen);
@@ -94,9 +94,9 @@ export function Changelog() {
 
   return (
     <Card as="section" pad="lg" id="changes" className={c("admin-card")} aria-labelledby="changes-title" data-testid="changelog">
-      {/* Closed to start with: it's long, and the admin page's own sections come first. The count
-          of new changes is in the summary, so you can see there's something new without opening it. */}
-      <details className={c("changelog")}>
+      {/* On Home it starts open; the summary still folds it away, and its count of new changes shows
+          there's something new while it's folded. */}
+      <details className={c("changelog")} open={startOpen}>
         <summary>
           <h2 id="changes-title">Change log</h2>
           {newCount > 0 && <span className={c("badge tone-accent")} data-testid="changelog-new-count">{newCount} new since your last visit</span>}

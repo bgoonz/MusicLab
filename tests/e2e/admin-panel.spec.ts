@@ -27,10 +27,8 @@ test("admin Home lists what needs attention, worst first, and the limits", async
 
 test("admin change log is a paged, searchable table with each commit's message on request", async ({ page }) => {
   // The real git history of this checkout, read when the dev server built the page.
+  // It's on Home, open to start with.
   await page.goto("/dev/admin");
-  await page.getByRole("navigation", { name: "Admin sections" }).getByRole("link", { name: "System" }).click();
-  const log = page.getByTestId("changelog");
-  await log.locator("summary").first().click();
   const table = page.getByTestId("changelog-table");
   const summary = table.locator(".ag-paging-row-summary-panel");
   await expect(summary).toContainText(/1 to 25 of \d+/);
@@ -59,6 +57,7 @@ for (const [name, size] of [["phone", { width: 375, height: 812 }], ["desktop", 
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto("/dev/admin");
       await expect(page.getByTestId("admin-numbers")).toContainText("41");
+      await expect(page.getByTestId("changelog-table").locator(".ag-paging-row-summary-panel")).toContainText(/1 to 25 of \d+/);
       await noSidewaysScroll(page);
       await shot(page, `home-${name}-${scheme}`);
 
