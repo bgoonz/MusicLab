@@ -96,6 +96,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Bryan / Mac, desktop app (Claude, monetization fixes): worktree `.claude/worktrees/monetization-fixes` on `claude/monetization-fixes`: `/pricing` page, homepage hero copy, promotion banner audience, `FREE_TIERS` (2 Opus high), About FAQ link. Nothing on `main` until Bryan reviews.
 
 ## Work in progress
 
