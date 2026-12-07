@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { runTool, toolFile, toolFrame } from "./helpers";
 
 // lab.takes: the app records the (fake) microphone, keeps the take on this device and plays it back.
@@ -113,4 +113,83 @@ test("the app's Stop on the recording sign ends a take the tool started", async 
   await expect(indicator).toHaveCount(0);
   await expect(page.getByTestId("takes-panel").getByTestId("take-row")).toHaveCount(1);
   await expect(frame.locator("#state")).toHaveText("idle 1");
+});
+
+/** Counts the app's open microphone tracks (the page itself, not the tool's frame). */
+async function watchMicrophone(page: Page) {
+  await page.addInitScript(() => {
+    if (window.top !== window || !navigator.mediaDevices) return;
+    const tracks: MediaStreamTrack[] = [];
+    const open = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async (constraints) => {
+      const stream = await open(constraints);
+      tracks.push(...stream.getTracks());
+      return stream;
+    };
+    (window as unknown as { liveTracks: () => number }).liveTracks = () => tracks.filter((track) => track.readyState === "live").length;
+  });
+  return () => page.evaluate(() => (window as unknown as { liveTracks: () => number }).liveTracks());
+}
+
+test("a tool that stops responding while recording a take lets the microphone go and keeps the take", async ({ page }) => {
+  const liveTracks = await watchMicrophone(page);
+  await runTool(page, toolFile("takes-freeze", `
+    <button id="record">Record</button>
+    <button id="freeze">Freeze</button>
+    <pre id="out"></pre>
+    <script>
+      document.getElementById("record").onclick = () => lab.takes.record({ name: "Before the freeze" }).then(() => { document.getElementById("out").textContent = "started"; });
+      document.getElementById("freeze").onclick = () => setTimeout(() => { while (true) {} }, 200);
+    </script>`, { permissions: ["record"] }));
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Record" }).click();
+  await expect(frame.locator("#out")).toHaveText("started");
+  await expect(page.getByTestId("recording")).toContainText("Recording a take");
+  expect(await liveTracks()).toBeGreaterThan(0);
+  await page.waitForTimeout(1_200);
+  await frame.getByRole("button", { name: "Freeze" }).click();
+  await expect(page.getByRole("alert")).toContainText("stopped responding", { timeout: 15_000 });
+  // The recording sign is gone with the tool, so the microphone must be too.
+  await expect.poll(liveTracks, { timeout: 5_000 }).toBe(0);
+  // The take so far was kept. (The browser may need a moment to tear down the frozen process.)
+  await page.getByRole("button", { name: "Restart tool" }).click();
+  await expect(page.getByTestId("takes-panel").getByTestId("take-row")).toHaveCount(1, { timeout: 15_000 });
+  await expect(page.getByTestId("takes-panel")).toContainText("Before the freeze");
+});
+
+test("two of the app's questions at once are asked in turn, and both answer", async ({ page }) => {
+  await runTool(page, toolFile("takes-two-questions", `
+    <button id="record">Record</button>
+    <button id="stop">Stop</button>
+    <button id="both">Export and save</button>
+    <pre id="out"></pre>
+    <script>
+      let last = null;
+      const answers = [];
+      const show = () => { document.getElementById("out").textContent = answers.join(" | "); };
+      document.getElementById("record").onclick = () => lab.takes.record({ name: "Run" });
+      document.getElementById("stop").onclick = async () => { last = await lab.takes.stop(); answers.push("stopped"); show(); };
+      document.getElementById("both").onclick = () => {
+        lab.export({ name: "notes", type: "txt", data: "hi" }).then((r) => { answers.push("export " + r.saved); show(); }, (e) => { answers.push("export error " + e.message); show(); });
+        lab.takes.save(last).then((r) => { answers.push("take " + r.saved); show(); }, (e) => { answers.push("take error " + e.message); show(); });
+      };
+    </script>`, { permissions: ["record", "export"] }));
+  const frame = toolFrame(page);
+  const out = frame.locator("#out");
+  await frame.getByRole("button", { name: "Record" }).click();
+  await expect(page.getByTestId("recording")).toContainText("Recording a take");
+  await page.waitForTimeout(1_000);
+  await frame.getByRole("button", { name: "Stop" }).click();
+  await expect(out).toHaveText("stopped");
+
+  await frame.getByRole("button", { name: "Export and save" }).click();
+  const dialog = page.getByTestId("confirm-dialog");
+  await expect(dialog.getByRole("heading")).toHaveText("Save notes.txt?");
+  await page.getByTestId("confirm-cancel").click();
+  await expect(out).toContainText("export false");
+  // The second question waited its turn instead of replacing the first.
+  await expect(dialog.getByRole("heading")).toHaveText(/^Save Run\.(webm|m4a)\?$/);
+  await page.getByTestId("confirm-cancel").click();
+  await expect(out).toHaveText("stopped | export false | take false");
+  await expect(dialog).toHaveCount(0);
 });

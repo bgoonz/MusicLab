@@ -291,6 +291,10 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
         if (event.kind === "input-asking" && event.source === "microphone") setAskingMic(event.asking);
         if (event.kind === "status" && FAILURE_TITLES[event.status]) {
           setListening({ microphone: false, midi: false });
+          // The recording signs are hidden while it's stopped, so nothing may go on recording or
+          // looping: a take in progress is ended and kept, as when the tool is closed.
+          takes?.dispose();
+          loop?.dispose();
           stopPlaying();
         }
         if (event.kind === "activity") {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { classes } from "./classes";
 import { Modal } from "./Modal";
 import { Button } from "../ui";
+import { ConfirmQueue, type PendingQuestion } from "./confirm-queue";
 import styles from "./ConfirmDialog.module.css";
 
 const c = classes(styles);
@@ -27,20 +28,20 @@ export interface ConfirmRequest {
  * With a `note`, `ask({...})` resolves to the note typed (null on Cancel), replacing window.prompt.
  */
 export function useConfirm() {
-  const [request, setRequest] = useState<(ConfirmRequest & { resolve: (ok: boolean, note: string) => void }) | null>(null);
+  const [shown, setShown] = useState<PendingQuestion<ConfirmRequest> | null>(null);
+  // Questions wait their turn: a second one never replaces (and strands) the first.
+  const [queue] = useState(() => new ConfirmQueue<ConfirmRequest>(setShown));
+  // Leaving the page answers "no" to anything still waiting.
+  useEffect(() => {
+    queue.open();
+    return () => queue.dispose();
+  }, [queue]);
 
-  const confirm = useCallback((next: ConfirmRequest) => new Promise<boolean>((resolve) => setRequest({ ...next, resolve: (ok) => resolve(ok) })), []);
+  const confirm = useCallback((next: ConfirmRequest) => new Promise<boolean>((resolve) => queue.add(next, (ok) => resolve(ok))), [queue]);
   const ask = useCallback((next: ConfirmRequest & { note: NonNullable<ConfirmRequest["note"]> }) =>
-    new Promise<string | null>((resolve) => setRequest({ ...next, resolve: (ok, note) => resolve(ok ? note : null) })), []);
+    new Promise<string | null>((resolve) => queue.add(next, (ok, note) => resolve(ok ? note : null))), [queue]);
 
-  const close = useCallback((ok: boolean, note = "") => {
-    setRequest((current) => {
-      current?.resolve(ok, note);
-      return null;
-    });
-  }, []);
-
-  const dialog = request ? <ConfirmDialog request={request} onClose={close} /> : null;
+  const dialog = shown ? <ConfirmDialog key={shown.id} request={shown.request} onClose={(ok, note) => queue.close(ok, note, shown.id)} /> : null;
   return { confirm, ask, dialog };
 }
 
