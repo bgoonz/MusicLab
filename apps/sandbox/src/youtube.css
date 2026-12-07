@@ -2,12 +2,12 @@
 html {
   color-scheme: light;
   --bg: #ffffff; --surface: #ffffff; --surface-2: #f0f0eb; --ink: #16181d; --muted: #4a4f5c;
-  --line: #e2e2dc; --accent: #3b4bdb; --accent-ink: #ffffff;
+  --line: #e2e2dc; --accent: #16181d; --accent-ink: #ffffff;
 }
 html[data-theme="dark"] {
   color-scheme: dark;
   --bg: #1a1d23; --surface: #22252c; --surface-2: #2a2e36; --ink: #f1f1ec; --muted: #b3b7c0;
-  --line: #2c3038; --accent: #8f9bff; --accent-ink: #11131a;
+  --line: #2c3038; --accent: #f1f1ec; --accent-ink: #11131a;
 }
 /* The video takes whatever height the controls leave, so the player never needs a scrollbar. */
 body {

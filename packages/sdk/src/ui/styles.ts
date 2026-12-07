@@ -16,10 +16,10 @@ export const BASE_CSS = String.raw`
   --lab-subtle: #5a5f6b;
   --lab-line: #e2e2dc;
   --lab-line-strong: #d6d6cf;
-  --lab-accent: #3b4bdb;
-  --lab-accent-hover: #2a37a8;
+  --lab-accent: #16181d;
+  --lab-accent-hover: #3a3e48;
   --lab-accent-ink: #ffffff;
-  --lab-accent-soft: #e4e7fb;
+  --lab-accent-soft: #e6e6e1;
   --lab-good: #3f6212;
   --lab-good-ink: #ffffff;
   --lab-good-soft: #eef6d8;
@@ -60,10 +60,10 @@ export const BASE_CSS = String.raw`
   --lab-subtle: #a3a7b0;
   --lab-line: #2c3038;
   --lab-line-strong: #3a3f4a;
-  --lab-accent: #8f9bff;
-  --lab-accent-hover: #b0b8ff;
+  --lab-accent: #f1f1ec;
+  --lab-accent-hover: #ffffff;
   --lab-accent-ink: #11131a;
-  --lab-accent-soft: #262c52;
+  --lab-accent-soft: #2e3138;
   --lab-good: #a7d65a;
   --lab-good-ink: #11131a;
   --lab-good-soft: #1f2a14;
