@@ -106,11 +106,11 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 - Bryan / Mac, desktop app (Claude, template competitor research): worktree `.claude/worktrees/template-competitors` on `claude/template-competitors`: `docs/plans/template-competitor-research.md` (new), `templates/*.html` (the ones the doc lists), `packages/sdk`, new `tests/e2e/competitor-*.spec.ts`.
-- Bryan / Mac, desktop app (Claude, paid-hold decisions, branch `claude/paid-hold` in `.claude/worktrees/paid-hold`): `apps/worker/src/` (`app.ts` metered/paidRun, `config.ts`, `store.ts` visitor cap, `ledger.ts` if needed, tests), `docs/features/credits.md`, `docs/plans/build-reliability.md`, `docs/code-architecture/08-ai-generation.md`. Not deploying; the orchestrator merges.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
 
+- **`claude/paid-hold`** (worktree `.claude/worktrees/paid-hold`, commit `d69f5f9`, not merged, not deployed): Bryan's paid-hold decisions: a $2 build hold, a paid retry after a drop within the hold, only the known cost charged, visitor fixes outside the daily limit. Worker only, plus `wrangler.toml` `PAID_BUILD_HOLD_USD`; no migration. Next step: the orchestrator checks, merges, adds a rollback row and deploys the Worker. Details in [credits.md](features/credits.md#paid-hold-decisions-7-december-2026).
 - **Merged, worktree kept while its session is open:** `claude/live-precall` (worktree `.claude/worktrees/ag-grid-tables-fe8e7a`, Live lessons session) and `claude/community-seo` (worktree `.claude/worktrees/brave-feistel-9b2bd8`, Exposure session). Both are live. Remove each when its session is archived.
 
 _Every unfinished piece of work that isn't merged into `main`: branches, worktrees with changes, stashes. A
