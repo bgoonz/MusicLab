@@ -85,6 +85,11 @@ test("a Guitar Pro file's tracks, strings, frets and techniques reach the Tab Ri
   await expect(frame.locator("#riff option:checked")).toHaveText(/^From your score: GP Riff/);
   await inTool(page, "[lab.excerpt.hasTab, lab.excerpt.tuning, lab.excerpt.capo, lab.excerpt.tempo, lab.excerpt.tempoMarks, lab.excerpt.bars, lab.excerpt.notes.length]")
     .toEqual([true, [40, 45, 50, 55, 59, 64], 2, 100, [{ start: 4, bpm: 140 }], 4, 14]);
+  // It starts at the song's own tempo, and says how far a slower practice tempo is from it.
+  await expect(frame.locator("#of-song")).toHaveText("100% of the song's 100");
+  await frame.locator("lab-tempo .lab-tempo-number").fill("60");
+  await frame.locator("lab-tempo .lab-tempo-number").press("Enter");
+  await expect(frame.locator("#of-song")).toHaveText("60% of the song's 100");
   await inTool(page, "lab.excerpt.notes.slice(0, 6).map((n) => [n.start, n.pitches, n.frets, n.fingers ?? null])").toEqual([
     [0, [45, 49, 69], [{ string: 6, fret: 3 }, { string: 5, fret: 2 }, { string: 1, fret: 3 }], [2, 1, 3]],
     [1, [64], [{ string: 3, fret: 7, bend: 2 }], null],
@@ -116,6 +121,8 @@ test("the public practice page has the same import, and the song reaches the too
   const frame = toolFrame(page);
   await expect(frame.locator("#riff")).toHaveValue("score", { timeout: 10_000 });
   await expect(frame.locator("lab-tab .lab-tab-note text").first()).toHaveText("2");
+  // This file gives no tempo, so there's no "% of the song" to show.
+  await expect(frame.locator("#of-song")).toHaveText("");
 });
 
 test("paste text tab and practice it in the Tab Riff Trainer", async ({ page }) => {

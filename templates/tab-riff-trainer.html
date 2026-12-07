@@ -66,6 +66,7 @@
 
   <div class="bar-row">
     <lab-tempo id="tempo" value="70" min="40" max="240"></lab-tempo>
+    <span class="lab-muted" id="of-song"></span>
     <label><input type="checkbox" id="sound" checked /> Play the riff</label>
     <label id="tone-row">Sound <select id="tone">
       <option value="acoustic">Acoustic</option><option value="clean">Clean electric</option>
@@ -706,6 +707,7 @@
         report();
       }
       $("tempo").value = effective;
+      showShare();
       $("status").textContent = `Loop ${pass + 1} at ${effective} BPM${bestBpm ? ` · best ${bestBpm}` : ""}`;
     });
   }, { duringCountIn: true });
@@ -789,6 +791,7 @@
   }, { duringCountIn: true });
 
   $("riff").addEventListener("change", () => {
+    showShare();
     lab.clock.stop();
     loop = null;
     const riff = riffOf($("riff").value);
@@ -802,6 +805,12 @@
     setTab($("custom").value);
     load({ keepCursor: true });
   });
+  /** For a song whose file gives its tempo: how close to full speed ("60% of the song's 120"). */
+  function showShare() {
+    const song = $("riff").value === "score" && lab.excerpt?.tempo >= 40 ? Math.round(lab.excerpt.tempo) : 0;
+    $("of-song").textContent = song ? `${Math.round((100 * Number($("tempo").value)) / song)}% of the song's ${song}` : "";
+  }
+  $("tempo").addEventListener("change", showShare);
   $("tempo").addEventListener("change", () => {
     if (lab.clock.running) pendingBpm = Number($("tempo").value);
     else lab.clock.bpm = Number($("tempo").value);
@@ -836,6 +845,7 @@
       if (!saved?.trainer?.top || saved.trainer.top < marked) saved = { ...saved, trainer: { ...(saved?.trainer ?? {}), top: marked } };
     }
     if (thisScore) scoreKey = thisScore;
+    showShare();
     $("sound").checked = start.sound !== false;
     $("tone").value = TONES[saved?.tone] ? saved.tone : "acoustic";
     $("click").checked = saved?.click !== false;
