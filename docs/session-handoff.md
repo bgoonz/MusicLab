@@ -308,6 +308,11 @@ They are in [rules.md](rules.md).
 
 ## Log
 
+### 7 December 2026 · Bryan / Mac, desktop app (Opus, orchestrator) (bug hunt deploy)
+
+- Bug hunt (`4b0a495`) live: app `d998e43` (01:05 UTC), Worker `8f89f07a-c194-4a85-9821-1f012477f89b` (no migrations). Rollback row `d998e43` (app `b77f83b`, Worker `2586018b`). The Worker also carries `main`'s SDK `REFERENCE.md` and templates since its last deploy. Not pushed.
+- Open from the bug hunt: 12 written-up findings in `plans/bug-hunt-2026-12-06.md` (two on refunds); `tests/e2e/templates.spec.ts:241` (Gap Click Ramp slider aria-valuetext) fails after the mobile-first changes, for the iPhone review.
+
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, bug hunt)
 
 - Bug hunt over the app, sandbox/SDK, Worker and Firestore rules; report in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md). Merged into `main` as `4b0a495`; **not deployed** (the orchestrator deploys app and Worker).
