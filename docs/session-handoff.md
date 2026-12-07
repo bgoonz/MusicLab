@@ -107,7 +107,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - Bryan / Mac, desktop app (Claude, template competitor research): worktree `.claude/worktrees/template-competitors` on `claude/template-competitors`: `docs/plans/template-competitor-research.md` (new), `templates/*.html` (the ones the doc lists), `packages/sdk`, new `tests/e2e/competitor-*.spec.ts`.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
-- Bryan / Mac, desktop app (Claude, UX decisions): worktree `.claude/worktrees/ux-decisions-893fcf` on `claude/ux-decisions-893fcf`: `apps/web/src/library/PracticePage.tsx`, `apps/web/src/community/CommunityToolPage.tsx`, a new keep-score prompt in `apps/web/src/tool/`, `apps/web/src/services/move.ts`, `apps/web/src/sandbox/ToolFrame.*` (mic note, listening sign on phones), `packages/protocol/src/youtube.ts`, `rhythm()` in `packages/sdk/src/patterns.ts` (+ its tests and REFERENCE.md lines), `apps/web/src/services/public-profiles.ts`, related e2e specs.
 
 ## Work in progress
 
@@ -120,6 +119,8 @@ worktree or stash without Bryan's OK. Cleaned up 6 December ~22:50 UTC with Brya
 **Unmerged branches:** none of this session's (`claude/admin-panel` is merged in `c6b65fe`; its worktree `.claude/worktrees/admin-panel` can go once Bryan OKs it). Others: `capacitor-app` was removed 6 December with Bryan's OK: all its code is on `main`;
 its one handoff-only commit `e0b13d3` is in `~/Documents/Practice Lab backups/2026-12-06-capacitor-app.bundle`
 (its `.claude/launch.json` beside it). Start new app work from a fresh worktree of `main`.
+
+**Waiting for the orchestrator:** `claude/ux-decisions-893fcf` (worktree `.claude/worktrees/ux-decisions-893fcf`): Bryan's six UX decisions of 7 December, see [ux-decisions-2026-12-07.md](plans/ux-decisions-2026-12-07.md). Next: review and merge; it ships in sandbox (SDK `rhythm()`), app, and Worker (`REFERENCE.md`).
 
 **Stashes:** none.
 
@@ -240,6 +241,8 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 ## Decisions and gotchas
 
+- **Rhythm grids (7 Dec, Bryan):** in `lab.patterns.rhythm()`, `-` after `.` (or at the start) lengthens the rest; it never reaches back to the note before the rest. No template relied on the old reading. See [ux-decisions-2026-12-07.md](plans/ux-decisions-2026-12-07.md).
+- **Keep-score card needs accounts (7 Dec):** "Sign in to keep your score" on public tool pages shows only where Firebase sign-in is set up, so in a worktree without `.env.local` the e2e test only checks that nothing is asked. Run `ux-decisions.spec.ts` in the main checkout to see the card itself.
 - **Code-split with `lazyChunk`, not bare `lazy()` (7 Dec):** `lazyChunk(() => import("./X"), (m) => m.X)` and `lazyRoute(load, pick)` (`app/chunk-recovery.ts`) turn a chunk missing after a deploy into a reload of the same address, or a "just updated" message; a bare `lazy()` shows "Something went wrong". Don't `preventDefault` `vite:preloadError`: the importer then gets an empty module.
 - **Long Worker streams must be in `waitUntil` from the start (7 Dec):** Cloudflare cancels a request's unfinished promises when the browser disconnects. Settling only in `finally` stranded runs (slot or hold kept for 15 minutes, then a "busy" refusal). See [build-reliability.md](plans/build-reliability.md).
 
@@ -348,6 +351,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude, UX decisions)
+
+- Built Bryan's six UX decisions on `claude/ux-decisions-893fcf` (not merged, pushed or deployed): sign-in-to-keep-your-score card on `/practice` and `/community` pages, the practice page H1 is the tool's short name (search titles unchanged), clearer mic note and no separate mic screen, the Listening sign floats over the tool on phones, more YouTube link forms (`youtubeVideoId`), and `-` after a rest extends the rest. Template audit: nothing used `.-`. Typecheck, unit tests and the related browser specs pass on spare ports, (476 passed in the wide run; `library.spec.ts:50` passed on rerun) except the known `.env.local` ones (`public.spec.ts` rating sign-in, `models.spec.ts`) and `media.spec.ts:41` (Song Chord Map, "media.transcribe timed out"), which fails the same way on the base commit `ef110d7`, so it isn't this branch. Not checked: the keep-score card itself in a browser (needs Firebase sign-in), and a real phone. Details: [ux-decisions-2026-12-07.md](plans/ux-decisions-2026-12-07.md).
 
 ### 7 December 2026 · Bryan / Mac, Codex (release checks deploy)
 
