@@ -119,6 +119,8 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 ## Work in progress
 
+- **Waiting for Bryan's review, not merged:** `claude/phone-settings-panel-proposal` (worktree `.claude/worktrees/ux-decisions-893fcf`, tip `a7c10083`, on top of `05a0202a`): phones get a Settings panel (settings and How to use slide in from the left, opened from the tool bar) and a smaller SDK size scale; desktop unchanged. Screenshots went to the orchestrator. Deploy needs **sandbox, Worker and app** together. Next: Bryan OKs, then convert the remaining templates and lower the phone-fit ratchet.
+- **Parked, superseded:** `wip/phone-fit-wave2a-squeeze` (commit `efc3d794`, no worktree): per-template phone squeezing for note-ear, keyboard-shapes, fretboard-shapes, roman-numeral-decoder, tab-riff-trainer, stopped when the panel approach replaced it. Keep for reference; delete with Bryan's OK.
 - **Waiting for Bryan's review, not merged:** `claude/admin-docs-polish` (worktree `.claude/worktrees/admin-docs-polish`, tip `d7f6e0b1`, contains `main` as of `95f3701d`): Admin → Docs polish and round 2 (contents tree, sanitized HTML, Previous/Next, Related, noindex hardening). Deploy needs **hosting headers (firebase.json), the Worker, then the app**. Bryan merges and deploys.
 - **Merged and deployed 8 Dec:** `claude/mtn-gaps` (worktree `.claude/worktrees/mtn-gaps`, merge `93f0fcfd`, live from `163ec1f1`). Worktree and branch kept; remove with Bryan's OK.
 - **Merged 8 Dec, deploy with the orchestrator:** `claude/admin-docs` (worktree `.claude/worktrees/admin-docs`, merge `9fa0e712`): Admin → Docs. Needs the **Worker** (it serves the docs) and then the **app**. Worktree and branch kept; remove with Bryan's OK.
