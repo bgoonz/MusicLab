@@ -52,6 +52,8 @@ const slugs = {
   "note-ear": "note-ear-training",
   "staff-paper": "printable-staff-paper",
   "tone-row-matrix": "twelve-tone-matrix-calculator",
+  "staff-writer": "write-notes-intervals-chords-on-staff",
+  "theory-calculator": "music-theory-calculator",
 } as const;
 
 export function practiceRoute(file: keyof typeof slugs) {
