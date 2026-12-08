@@ -31,11 +31,26 @@ export async function sharePage(page: SharedLink, browser = navigator) {
 /** Public pages: post the link to a social site. */
 export function socialLinks({ title, url }: SharedLink): ShareTarget[] {
   return [
-    { name: "X", href: `https://x.com/intent/tweet?${new URLSearchParams({ text: title, url })}` },
-    { name: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?${new URLSearchParams({ u: url })}` },
-    { name: "Reddit", href: `https://www.reddit.com/submit?${new URLSearchParams({ title, url })}` },
-    { name: "Bluesky", href: `https://bsky.app/intent/compose?${new URLSearchParams({ text: `${title} ${url}` })}` },
-    { name: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?${new URLSearchParams({ url })}` },
+    {
+      name: "X",
+      href: `https://x.com/intent/tweet?${new URLSearchParams({ text: title, url })}`,
+    },
+    {
+      name: "Facebook",
+      href: `https://www.facebook.com/sharer/sharer.php?${new URLSearchParams({ u: url })}`,
+    },
+    {
+      name: "Reddit",
+      href: `https://www.reddit.com/submit?${new URLSearchParams({ title, url })}`,
+    },
+    {
+      name: "Bluesky",
+      href: `https://bsky.app/intent/compose?${new URLSearchParams({ text: `${title} ${url}` })}`,
+    },
+    {
+      name: "LinkedIn",
+      href: `https://www.linkedin.com/sharing/share-offsite/?${new URLSearchParams({ url })}`,
+    },
   ].map((target) => ({ ...target, label: `Share on ${target.name}` }));
 }
 
@@ -47,10 +62,26 @@ export function socialLinks({ title, url }: SharedLink): ShareTarget[] {
 export function messageLinks({ title, url, text }: SharedLink): ShareTarget[] {
   const body = `${text ?? title} ${url}`;
   return [
-    { name: "Text message", label: "Text message", href: `sms:?&body=${encodeURIComponent(body)}` },
-    { name: "Email", label: "Email", href: `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}` },
-    { name: "WhatsApp", label: "WhatsApp", href: `https://wa.me/?${new URLSearchParams({ text: body })}` },
-    { name: "Telegram", label: "Telegram", href: `https://t.me/share/url?${new URLSearchParams({ url, text: text ?? title })}` },
+    {
+      name: "Text message",
+      label: "Text message",
+      href: `sms:?&body=${encodeURIComponent(body)}`,
+    },
+    {
+      name: "Email",
+      label: "Email",
+      href: `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`,
+    },
+    {
+      name: "WhatsApp",
+      label: "WhatsApp",
+      href: `https://wa.me/?${new URLSearchParams({ text: body })}`,
+    },
+    {
+      name: "Telegram",
+      label: "Telegram",
+      href: `https://t.me/share/url?${new URLSearchParams({ url, text: text ?? title })}`,
+    },
   ];
 }
 
@@ -58,7 +89,13 @@ export function messageLinks({ title, url, text }: SharedLink): ShareTarget[] {
  * A Share button with a menu: the given targets, Copy link, and the device's share sheet where there is one.
  * Used for every public page (social targets) and for a live lesson's invite (message targets).
  */
-export function ShareMenu({ page, targets, label = "Share", panelLabel = "Share this page", toggleClassName = "page-share-toggle" }: {
+export function ShareMenu({
+  page,
+  targets,
+  label = "Share",
+  panelLabel = "Share this page",
+  toggleClassName = "page-share-toggle",
+}: {
   page: SharedLink;
   targets: ShareTarget[];
   label?: string;
@@ -88,34 +125,83 @@ export function ShareMenu({ page, targets, label = "Share", panelLabel = "Share 
 
   return (
     // Escape is handled here rather than by Popover, so focus goes back to Share.
-    <Popover className="page-share" open={open} onDismiss={() => setOpen(false)} closeOnEscape={false} onKeyDown={(event) => {
-      if (!open || event.key !== "Escape") return;
-      event.stopPropagation();
-      setOpen(false);
-      trigger.current?.focus();
-    }}>
-      <button ref={trigger} className={toggleClassName} type="button" aria-expanded={open} aria-controls={open ? id : undefined}
+    <Popover
+      className="page-share"
+      open={open}
+      onDismiss={() => setOpen(false)}
+      closeOnEscape={false}
+      onKeyDown={(event) => {
+        if (!open || event.key !== "Escape") return;
+        event.stopPropagation();
+        setOpen(false);
+        trigger.current?.focus();
+      }}
+    >
+      <button
+        ref={trigger}
+        className={toggleClassName}
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
         onClick={() => {
           setMessage("");
-          setAlign((trigger.current?.getBoundingClientRect().right ?? Infinity) < 240 ? "start" : "end");
+          setAlign(
+            (trigger.current?.getBoundingClientRect().right ?? Infinity) < 240
+              ? "start"
+              : "end",
+          );
           setOpen(!open);
-        }}>{label}</button>
+        }}
+      >
+        {label}
+      </button>
       {open && (
-        <div className="page-share-panel pop-surface" id={id} role="group" aria-label={panelLabel} data-align={align}>
+        <div
+          className="page-share-panel pop-surface"
+          id={id}
+          role="group"
+          aria-label={panelLabel}
+          data-align={align}
+        >
           {targets.map(({ name, label: targetLabel, href }) => {
             // App links (sms:, mailto:) open the device's app; web ones a new tab. Either way this page stays.
             const web = href.startsWith("https:");
-            return <a key={name} href={href} {...(web ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{targetLabel}</a>;
+            return (
+              <a
+                key={name}
+                href={href}
+                {...(web
+                  ? { target: "_blank", rel: "noopener noreferrer" }
+                  : {})}
+              >
+                {targetLabel}
+              </a>
+            );
           })}
           <div className="page-share-actions">
-            <button type="button" onClick={async () => setMessage(await copyPageLink(page.url))}>Copy link</button>
+            <button
+              type="button"
+              onClick={async () => setMessage(await copyPageLink(page.url))}
+            >
+              Copy link
+            </button>
             {typeof navigator.share === "function" && (
-              <button type="button" onClick={async () => setMessage(await sharePage(page))}>More sharing options</button>
+              <button
+                type="button"
+                onClick={async () => setMessage(await sharePage(page))}
+              >
+                More sharing options
+              </button>
             )}
           </div>
           <span role="status">{message}</span>
           {message === "Couldn’t copy automatically" && (
-            <input readOnly aria-label="Page link" value={page.url} onFocus={(event) => event.currentTarget.select()} />
+            <input
+              readOnly
+              aria-label="Page link"
+              value={page.url}
+              onFocus={(event) => event.currentTarget.select()}
+            />
           )}
         </div>
       )}
@@ -125,5 +211,7 @@ export function ShareMenu({ page, targets, label = "Share", panelLabel = "Share 
 
 export function PageShare() {
   const page = usePublicPage();
-  return page && <ShareMenu key={page.url} page={page} targets={socialLinks(page)} />;
+  return (
+    page && <ShareMenu key={page.url} page={page} targets={socialLinks(page)} />
+  );
 }

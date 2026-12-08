@@ -1,14 +1,22 @@
-import { PROMPT_IMAGE_LIMITS, PromptImagesSchema } from "@practice-lab/protocol";
+import {
+  PROMPT_IMAGE_LIMITS,
+  PromptImagesSchema,
+} from "@practice-lab/protocol";
 
 /** Used when the only thing pasted is a picture. */
-export const PICTURE_ONLY_PROMPT = "Build a practice tool like the attached picture.";
+export const PICTURE_ONLY_PROMPT =
+  "Build a practice tool like the attached picture.";
 
 const READ_ERROR = "Couldn't read that picture. Try a JPEG or PNG screenshot.";
 const TOO_BIG = "That picture is too large. Try a smaller one.";
 const TOO_MANY = "You can attach up to 3 pictures. Remove one to add another.";
 
 interface TransferLike {
-  items?: ArrayLike<{ kind: string; type: string; getAsFile?: () => File | null }>;
+  items?: ArrayLike<{
+    kind: string;
+    type: string;
+    getAsFile?: () => File | null;
+  }>;
   files?: ArrayLike<File>;
   types?: ArrayLike<string>;
 }
@@ -37,20 +45,25 @@ export function imageFilesFromTransfer(data: TransferLike | null): File[] {
   if (data.items) {
     for (let i = 0; i < data.items.length; i++) {
       const item = data.items[i];
-      if (!item || item.kind !== "file" || !item.type.startsWith("image/")) continue;
+      if (!item || item.kind !== "file" || !item.type.startsWith("image/"))
+        continue;
       const file = item.getAsFile?.();
       if (file) fromItems.push(file);
     }
   }
   if (fromItems.length) return fromItems;
-  return Array.from(data.files ?? []).filter((file) => file.type.startsWith("image/"));
+  return Array.from(data.files ?? []).filter((file) =>
+    file.type.startsWith("image/"),
+  );
 }
 
 /**
  * Shrink until the data URL fits PROMPT_IMAGE_LIMITS. `render` draws at the given long edge
  * and JPEG quality and returns a data URL.
  */
-export async function shrinkDataUrl(render: (edge: number, quality: number) => Promise<string>): Promise<string> {
+export async function shrinkDataUrl(
+  render: (edge: number, quality: number) => Promise<string>,
+): Promise<string> {
   let edge = 1280;
   let quality = 0.72;
   for (let attempt = 0; attempt < 6; attempt++) {
@@ -67,10 +80,14 @@ export async function preparePromptImage(file: Blob): Promise<string> {
   if (!file.type.startsWith("image/")) throw new Error("That isn't a picture.");
   const source = await decodeImage(file);
   try {
-    const width = source instanceof HTMLImageElement ? source.naturalWidth : source.width;
-    const height = source instanceof HTMLImageElement ? source.naturalHeight : source.height;
+    const width =
+      source instanceof HTMLImageElement ? source.naturalWidth : source.width;
+    const height =
+      source instanceof HTMLImageElement ? source.naturalHeight : source.height;
     if (!width || !height) throw new Error(READ_ERROR);
-    return await shrinkDataUrl((edge, quality) => drawJpeg(source, width, height, edge, quality));
+    return await shrinkDataUrl((edge, quality) =>
+      drawJpeg(source, width, height, edge, quality),
+    );
   } finally {
     if ("close" in source) source.close();
   }
@@ -84,7 +101,8 @@ export async function addPromptImages(
   const room = PROMPT_IMAGE_LIMITS.maxCount - current.length;
   if (room <= 0) return { images: [...current], error: TOO_MANY };
   const pictures = files.filter((file) => file.type.startsWith("image/"));
-  if (!pictures.length) return { images: [...current], error: "That isn't a picture." };
+  if (!pictures.length)
+    return { images: [...current], error: "That isn't a picture." };
   const next = [...current];
   let error: string | undefined;
   for (const file of pictures.slice(0, room)) {
@@ -98,7 +116,9 @@ export async function addPromptImages(
   return error ? { images: next, error } : { images: next };
 }
 
-async function decodeImage(file: Blob): Promise<ImageBitmap | HTMLImageElement> {
+async function decodeImage(
+  file: Blob,
+): Promise<ImageBitmap | HTMLImageElement> {
   if (typeof createImageBitmap === "function") {
     try {
       return await createImageBitmap(file);
@@ -119,7 +139,13 @@ async function decodeImage(file: Blob): Promise<ImageBitmap | HTMLImageElement> 
   }
 }
 
-function drawJpeg(source: CanvasImageSource, sourceWidth: number, sourceHeight: number, edge: number, quality: number): Promise<string> {
+function drawJpeg(
+  source: CanvasImageSource,
+  sourceWidth: number,
+  sourceHeight: number,
+  edge: number,
+  quality: number,
+): Promise<string> {
   const scale = Math.min(1, edge / Math.max(sourceWidth, sourceHeight));
   const width = Math.max(1, Math.round(sourceWidth * scale));
   const height = Math.max(1, Math.round(sourceHeight * scale));
@@ -132,15 +158,19 @@ function drawJpeg(source: CanvasImageSource, sourceWidth: number, sourceHeight: 
   context.fillRect(0, 0, width, height);
   context.drawImage(source, 0, 0, width, height);
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (!blob) {
-        reject(new Error(READ_ERROR));
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.onerror = () => reject(new Error(READ_ERROR));
-      reader.readAsDataURL(blob);
-    }, "image/jpeg", quality);
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          reject(new Error(READ_ERROR));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error(READ_ERROR));
+        reader.readAsDataURL(blob);
+      },
+      "image/jpeg",
+      quality,
+    );
   });
 }

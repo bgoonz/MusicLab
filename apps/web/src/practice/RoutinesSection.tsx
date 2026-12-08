@@ -3,7 +3,13 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useServices } from "../app/services";
 import { timeAgo } from "../library/files";
-import { newRoutine, starterRoutine, totalMinutes, type RoutineRecord, type SessionRecord } from "../services/routines";
+import {
+  newRoutine,
+  starterRoutine,
+  totalMinutes,
+  type RoutineRecord,
+  type SessionRecord,
+} from "../services/routines";
 import { classes } from "../app/classes";
 import { Button, ButtonLink, EmptyState, Field, Notice, Section } from "../ui";
 import styles from "./RoutinesSection.module.css";
@@ -16,7 +22,11 @@ const c = classes(styles);
  * Your routines and where you left off: the practice part of the calendar page
  * (it used to be the Today page). `refreshKey` reloads it after the calendar or planner changes data.
  */
-export function RoutinesSection({ refreshKey = 0, draggable = false, starter = true }: {
+export function RoutinesSection({
+  refreshKey = 0,
+  draggable = false,
+  starter = true,
+}: {
   refreshKey?: number;
   /** Cards can be dragged onto the calendar. */
   draggable?: boolean;
@@ -34,13 +44,29 @@ export function RoutinesSection({ refreshKey = 0, draggable = false, starter = t
 
   useEffect(() => {
     setList(null);
-    void routines.list().then((all) => setList(all.sort((a, b) => (b.lastPracticedAt ?? b.updatedAt) - (a.lastPracticedAt ?? a.updatedAt))));
-    void sessions.list().then((all) => setLast(all.sort((a, b) => b.endedAt - a.endedAt)[0] ?? null));
+    void routines
+      .list()
+      .then((all) =>
+        setList(
+          all.sort(
+            (a, b) =>
+              (b.lastPracticedAt ?? b.updatedAt) -
+              (a.lastPracticedAt ?? a.updatedAt),
+          ),
+        ),
+      );
+    void sessions
+      .list()
+      .then((all) =>
+        setLast(all.sort((a, b) => b.endedAt - a.endedAt)[0] ?? null),
+      );
   }, [routines, sessions, refreshKey]);
 
   async function create(routine: RoutineRecord, then: "edit" | "play") {
     const saved = await routines.save(routine);
-    navigate(then === "edit" ? `/routines/${saved.id}` : `/routines/${saved.id}/play`);
+    navigate(
+      then === "edit" ? `/routines/${saved.id}` : `/routines/${saved.id}/play`,
+    );
   }
 
   return (
@@ -48,7 +74,17 @@ export function RoutinesSection({ refreshKey = 0, draggable = false, starter = t
       className={c("routines-section")}
       title="Your routines"
       sub="Routines open each drill with its settings and a timer, and end with a recap of what you did."
-      action={!naming && <Button variant="primary" data-testid="new-routine" onClick={() => setNaming(true)}>New routine</Button>}
+      action={
+        !naming && (
+          <Button
+            variant="primary"
+            data-testid="new-routine"
+            onClick={() => setNaming(true)}
+          >
+            New routine
+          </Button>
+        )
+      }
     >
       {naming && (
         <form
@@ -70,49 +106,110 @@ export function RoutinesSection({ refreshKey = 0, draggable = false, starter = t
               placeholder="Morning technique"
               data-testid="new-routine-name"
               onChange={(event) => setName(event.target.value)}
-              onKeyDown={(event) => { if (event.key === "Escape") { setNaming(false); setName(""); } }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  setNaming(false);
+                  setName("");
+                }
+              }}
             />
           </Field>
-          <Button type="submit" variant="primary" disabled={!name.trim()} data-testid="create-routine">Create</Button>
-          <Button onClick={() => { setNaming(false); setName(""); }}>Cancel</Button>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={!name.trim()}
+            data-testid="create-routine"
+          >
+            Create
+          </Button>
+          <Button
+            onClick={() => {
+              setNaming(false);
+              setName("");
+            }}
+          >
+            Cancel
+          </Button>
         </form>
       )}
 
       {last && (
         <Notice data-testid="pick-up">
-          <strong>Last time</strong>: {last.routineTitle}, {timeAgo(last.endedAt)}.{" "}
+          <strong>Last time</strong>: {last.routineTitle},{" "}
+          {timeAgo(last.endedAt)}.{" "}
           {last.pickUp ? <>Pick up with: {last.pickUp}</> : null}
         </Notice>
       )}
 
-      {list === null ? <LoadingStatus>Loading your routines…</LoadingStatus> : list.length === 0 ? (
-        <EmptyState action={
-          <div className={c("row center")}>
-            {starter && (
-              <Button variant="primary" data-testid="starter-routine" onClick={() => void create(starterRoutine(user.id), "play")}>
-                Start the 10-minute warm-up
-              </Button>
-            )}
-            <Link to="/lessons">From a lesson</Link>
-          </div>
-        }>
-          No routines yet. Start with a ready-made warm-up, build your own, or make one from a lesson's practice plan.
+      {list === null ? (
+        <LoadingStatus>Loading your routines…</LoadingStatus>
+      ) : list.length === 0 ? (
+        <EmptyState
+          action={
+            <div className={c("row center")}>
+              {starter && (
+                <Button
+                  variant="primary"
+                  data-testid="starter-routine"
+                  onClick={() => void create(starterRoutine(user.id), "play")}
+                >
+                  Start the 10-minute warm-up
+                </Button>
+              )}
+              <Link to="/lessons">From a lesson</Link>
+            </div>
+          }
+        >
+          No routines yet. Start with a ready-made warm-up, build your own, or
+          make one from a lesson's practice plan.
         </EmptyState>
       ) : (
         <div className={c("cards")} data-testid="routines">
           {list.map((routine) => {
-            const canStart = routine.drills.length > 0 || hasVideoResources(routine);
+            const canStart =
+              routine.drills.length > 0 || hasVideoResources(routine);
             return (
-              <div key={routine.id} className={c(`card routine-card${draggable ? " draggable" : ""}`)} data-testid="routine-card" draggable={draggable}
-                title={draggable ? `Drag "${routine.title}" onto a day to plan it` : undefined}
-                onDragStart={(event) => { event.dataTransfer.setData(ROUTINE_TYPE, routine.id); event.dataTransfer.effectAllowed = "copy"; }}>
-                <span className={c("card-category")}>{totalMinutes(routine)} min · {routine.drills.length} {routine.drills.length === 1 ? "drill" : "drills"}</span>
+              <div
+                key={routine.id}
+                className={c(
+                  `card routine-card${draggable ? " draggable" : ""}`,
+                )}
+                data-testid="routine-card"
+                draggable={draggable}
+                title={
+                  draggable
+                    ? `Drag "${routine.title}" onto a day to plan it`
+                    : undefined
+                }
+                onDragStart={(event) => {
+                  event.dataTransfer.setData(ROUTINE_TYPE, routine.id);
+                  event.dataTransfer.effectAllowed = "copy";
+                }}
+              >
+                <span className={c("card-category")}>
+                  {totalMinutes(routine)} min · {routine.drills.length}{" "}
+                  {routine.drills.length === 1 ? "drill" : "drills"}
+                </span>
                 <strong>{routine.title}</strong>
-                <span className={c("card-description")}>{routine.drills.map((d) => d.title).join(" → ") || (canStart ? "YouTube practice" : "No drills yet")}</span>
-                <span className={c("card-meta")}>{routine.lastPracticedAt ? `Practiced ${timeAgo(routine.lastPracticedAt)}` : "Not practiced yet"}</span>
+                <span className={c("card-description")}>
+                  {routine.drills.map((d) => d.title).join(" → ") ||
+                    (canStart ? "YouTube practice" : "No drills yet")}
+                </span>
+                <span className={c("card-meta")}>
+                  {routine.lastPracticedAt
+                    ? `Practiced ${timeAgo(routine.lastPracticedAt)}`
+                    : "Not practiced yet"}
+                </span>
                 <div className={c("row")}>
-                  <ButtonLink variant="primary" to={`/routines/${routine.id}/play`} className={canStart ? undefined : "disabled"} aria-disabled={!canStart}
-                    onClick={(event) => { if (!canStart) event.preventDefault(); }}>
+                  <ButtonLink
+                    variant="primary"
+                    to={`/routines/${routine.id}/play`}
+                    className={canStart ? undefined : "disabled"}
+                    aria-disabled={!canStart}
+                    onClick={(event) => {
+                      if (!canStart) event.preventDefault();
+                    }}
+                  >
                     Start
                   </ButtonLink>
                   <ButtonLink to={`/routines/${routine.id}`}>Edit</ButtonLink>
@@ -122,7 +219,6 @@ export function RoutinesSection({ refreshKey = 0, draggable = false, starter = t
           })}
         </div>
       )}
-
     </Section>
   );
 }

@@ -8,7 +8,9 @@ export { LEGAL_UPDATED } from "./messages";
 
 /** A legal page drawn from its text in messages.ts. */
 function Legal({ doc }: { doc: LegalDocument }) {
-  usePageMeta(doc.meta.title, doc.meta.description, { image: shareImage("/social/home.png") });
+  usePageMeta(doc.meta.title, doc.meta.description, {
+    image: shareImage("/social/home.png"),
+  });
   return (
     <main className={`page narrow legal ${styles.legal}`}>
       <PageHeader title={doc.title}>
@@ -16,11 +18,15 @@ function Legal({ doc }: { doc: LegalDocument }) {
       </PageHeader>
       {doc.sections.map((section, i) => (
         <section key={section.heading}>
-          <h2>{i + 1}. {section.heading}</h2>
+          <h2>
+            {i + 1}. {section.heading}
+          </h2>
           <RichText blocks={section.body} />
         </section>
       ))}
-      <p className="muted small"><Text>{doc.footer}</Text></p>
+      <p className="muted small">
+        <Text>{doc.footer}</Text>
+      </p>
     </main>
   );
 }

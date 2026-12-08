@@ -25,7 +25,8 @@ const browserTimers: SessionTimers = {
  * and leaving the page kept recording.
  */
 export class RecordingSession {
-  #run: { alive: boolean; cleanups: (() => void)[]; timers: unknown[] } | null = null;
+  #run: { alive: boolean; cleanups: (() => void)[]; timers: unknown[] } | null =
+    null;
   readonly #timers: SessionTimers;
 
   constructor(timers: SessionTimers = browserTimers) {
@@ -40,18 +41,28 @@ export class RecordingSession {
   /** Start a take; null while one is already starting or recording. */
   begin(): RecordingRun | null {
     if (this.#run) return null;
-    const run = { alive: true, cleanups: [] as (() => void)[], timers: [] as unknown[] };
+    const run = {
+      alive: true,
+      cleanups: [] as (() => void)[],
+      timers: [] as unknown[],
+    };
     this.#run = run;
     const timers = this.#timers;
     return {
-      get alive() { return run.alive; },
+      get alive() {
+        return run.alive;
+      },
       onEnd(cleanup) {
         if (run.alive) run.cleanups.push(cleanup);
         else cleanup();
       },
       later(action, ms) {
         if (!run.alive) return;
-        run.timers.push(timers.setTimeout(() => { if (run.alive) action(); }, ms));
+        run.timers.push(
+          timers.setTimeout(() => {
+            if (run.alive) action();
+          }, ms),
+        );
       },
     };
   }

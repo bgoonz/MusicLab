@@ -5,7 +5,11 @@
  * `**bold**`, `*emphasis*`, `` `code` `` and `[label](/path)`. Links that start with `/` stay inside
  * the app; anything else opens as an ordinary link.
  */
-export type Block = string | { h2: string } | { ul: readonly string[] } | { ol: readonly string[] };
+export type Block =
+  | string
+  | { h2: string }
+  | { ul: readonly string[] }
+  | { ol: readonly string[] };
 
 export type Inline =
   | { kind: "text"; text: string }
@@ -23,7 +27,8 @@ export type LinkPolicy = (href: string) => "app" | "web" | null;
  * In-app paths stay inside the app; http(s) opens as a normal link.
  */
 export const openableHref: LinkPolicy = (href) => {
-  if (href.startsWith("/") && !href.startsWith("//") && !href.includes("\\")) return "app";
+  if (href.startsWith("/") && !href.startsWith("//") && !href.includes("\\"))
+    return "app";
   try {
     const url = new URL(href);
     if (url.protocol === "https:" || url.protocol === "http:") return "web";
@@ -42,7 +47,8 @@ export function isSitePath(href: string): boolean {
  * Page help's rule: only this site's own paths become links. Anything else stays text, because a
  * community tool can plant text that ends up in an answer.
  */
-export const sitePathOnly: LinkPolicy = (href) => (isSitePath(href) ? "app" : null);
+export const sitePathOnly: LinkPolicy = (href) =>
+  isSitePath(href) ? "app" : null;
 
 /** Splits one string of page text into plain text, bold, emphasis, code and links. */
 export function parseInline(source: string): Inline[] {
@@ -50,15 +56,18 @@ export function parseInline(source: string): Inline[] {
   let last = 0;
   for (const match of source.matchAll(TOKEN)) {
     const start = match.index ?? 0;
-    if (start > last) out.push({ kind: "text", text: source.slice(last, start) });
+    if (start > last)
+      out.push({ kind: "text", text: source.slice(last, start) });
     const [, strong, em, code, label, href] = match;
-    if (strong !== undefined) out.push({ kind: "strong", children: parseInline(strong) });
-    else if (em !== undefined) out.push({ kind: "em", children: parseInline(em) });
+    if (strong !== undefined)
+      out.push({ kind: "strong", children: parseInline(strong) });
+    else if (em !== undefined)
+      out.push({ kind: "em", children: parseInline(em) });
     else if (code !== undefined) out.push({ kind: "code", text: code });
     else out.push({ kind: "link", href: href!, children: parseInline(label!) });
     last = start + match[0].length;
   }
-  if (last < source.length) out.push({ kind: "text", text: source.slice(last) });
+  if (last < source.length)
+    out.push({ kind: "text", text: source.slice(last) });
   return out;
 }
-

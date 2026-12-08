@@ -11,7 +11,10 @@ const tool = parseToolFile(
 );
 
 describe("exported tool file", () => {
-  const html = standaloneToolDocument(tool, "window.__player = true;", { page: pageCss, sdk: BASE_CSS });
+  const html = standaloneToolDocument(tool, "window.__player = true;", {
+    page: pageCss,
+    sdk: BASE_CSS,
+  });
 
   it("includes the site page styles and the SDK styles", () => {
     expect(html).toContain('id="lab-page"');

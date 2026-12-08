@@ -20,7 +20,11 @@ export interface ScoreRecord extends OwnedRecord {
 export const LESSON_SCORE_MAX = 5;
 
 /** Read a chosen file into a score for `lessonId`; throws a plain-language Error when it isn't MusicXML. */
-export async function scoreFromFile(ownerId: string, lessonId: string, file: { name: string; size?: number; arrayBuffer(): Promise<ArrayBuffer> }): Promise<ScoreRecord> {
+export async function scoreFromFile(
+  ownerId: string,
+  lessonId: string,
+  file: { name: string; size?: number; arrayBuffer(): Promise<ArrayBuffer> },
+): Promise<ScoreRecord> {
   const xml = await readScoreText(file);
   let title = "";
   try {
@@ -28,16 +32,32 @@ export async function scoreFromFile(ownerId: string, lessonId: string, file: { n
     if (!parsed.parts.length) throw new Error("no parts");
     title = parsed.title;
   } catch {
-    throw new Error("That file isn't a MusicXML score. Export MusicXML (.musicxml or .mxl) from your notation program and choose that.");
+    throw new Error(
+      "That file isn't a MusicXML score. Export MusicXML (.musicxml or .mxl) from your notation program and choose that.",
+    );
   }
   const now = Date.now();
   return {
-    id: `score-${crypto.randomUUID().slice(0, 12)}`, ownerId, updatedAt: now, createdAt: now, lessonId,
-    title: (title || file.name.replace(/\.(musicxml|xml|mxl)$/i, "")).slice(0, 120), fileName: file.name.slice(0, 200), xml,
+    id: `score-${crypto.randomUUID().slice(0, 12)}`,
+    ownerId,
+    updatedAt: now,
+    createdAt: now,
+    lessonId,
+    title: (title || file.name.replace(/\.(musicxml|xml|mxl)$/i, "")).slice(
+      0,
+      120,
+    ),
+    fileName: file.name.slice(0, 200),
+    xml,
   };
 }
 
 /** A lesson's scores, oldest first. */
-export async function lessonScores(scores: RecordRepository<ScoreRecord>, lessonId: string) {
-  return (await scores.list()).filter((score) => score.lessonId === lessonId).sort((a, b) => a.createdAt - b.createdAt);
+export async function lessonScores(
+  scores: RecordRepository<ScoreRecord>,
+  lessonId: string,
+) {
+  return (await scores.list())
+    .filter((score) => score.lessonId === lessonId)
+    .sort((a, b) => a.createdAt - b.createdAt);
 }

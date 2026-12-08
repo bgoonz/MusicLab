@@ -10,11 +10,18 @@ export interface ShelfTool {
  * tool doesn't (updatedAt in services/tools.ts and firestore.ts). Bryan, 8 December.
  */
 export function byNewest<T extends ShelfTool>(a: T, b: T) {
-  return b.updatedAt - a.updatedAt || b.createdAt - a.createdAt || a.id.localeCompare(b.id);
+  return (
+    b.updatedAt - a.updatedAt ||
+    b.createdAt - a.createdAt ||
+    a.id.localeCompare(b.id)
+  );
 }
 
 /** Where one of your tools came from, for its card. */
-export function toolSource(basedOn: string | undefined, templateIds: ReadonlySet<string>): "yours" | "template" | "community" {
+export function toolSource(
+  basedOn: string | undefined,
+  templateIds: ReadonlySet<string>,
+): "yours" | "template" | "community" {
   if (!basedOn) return "yours";
   return templateIds.has(basedOn) ? "template" : "community";
 }

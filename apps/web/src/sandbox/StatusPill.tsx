@@ -10,7 +10,12 @@ const c = classes(styles);
  * a take, the looper); `place` says where it sits when it floats over the tool (in the tool bar it
  * sits in the bar's row instead).
  */
-export function StatusPill({ place, testId, dot = "md", children }: {
+export function StatusPill({
+  place,
+  testId,
+  dot = "md",
+  children,
+}: {
   place: "listening" | "takes" | "looper";
   testId: string;
   /** The pulsing dot: small for listening, larger for recording. */
@@ -18,7 +23,11 @@ export function StatusPill({ place, testId, dot = "md", children }: {
   children: ReactNode;
 }) {
   return (
-    <div className={c(`status-pill at-${place}`)} role="status" data-testid={testId}>
+    <div
+      className={c(`status-pill at-${place}`)}
+      role="status"
+      data-testid={testId}
+    >
       <span className={c(`status-pill-dot dot-${dot}`)} aria-hidden="true" />
       {children}
     </div>
@@ -26,6 +35,16 @@ export function StatusPill({ place, testId, dot = "md", children }: {
 }
 
 /** A Stop button inside the sign. */
-export function StatusPillButton({ onClick, children }: { onClick?: () => void; children: ReactNode }) {
-  return <button type="button" className={c("status-pill-button")} onClick={onClick}>{children}</button>;
+export function StatusPillButton({
+  onClick,
+  children,
+}: {
+  onClick?: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button type="button" className={c("status-pill-button")} onClick={onClick}>
+      {children}
+    </button>
+  );
 }

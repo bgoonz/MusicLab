@@ -35,27 +35,54 @@ export interface StatsSample {
 }
 
 type Entry = Record<string, unknown>;
-const num = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : null);
+const num = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value) ? value : null;
 
-export function readStats(report: { forEach(cb: (entry: Entry) => void): void }, last: StatsSample | null): { stats: CallStats; sample: StatsSample | null } {
-  const stats: CallStats = { rttMs: null, bufferMs: null, audioKbps: null, route: null, lossPct: null, glitchPct: null, videoIn: null, limitedBy: null };
+export function readStats(
+  report: { forEach(cb: (entry: Entry) => void): void },
+  last: StatsSample | null,
+): { stats: CallStats; sample: StatsSample | null } {
+  const stats: CallStats = {
+    rttMs: null,
+    bufferMs: null,
+    audioKbps: null,
+    route: null,
+    lossPct: null,
+    glitchPct: null,
+    videoIn: null,
+    limitedBy: null,
+  };
   const byId = new Map<string, Entry>();
   report.forEach((entry) => byId.set(entry.id as string, entry));
   let selectedPairId: string | null = null;
   report.forEach((entry) => {
-    if (entry.type === "transport" && typeof entry.selectedCandidatePairId === "string") selectedPairId = entry.selectedCandidatePairId;
+    if (
+      entry.type === "transport" &&
+      typeof entry.selectedCandidatePairId === "string"
+    )
+      selectedPairId = entry.selectedCandidatePairId;
   });
   let sample: StatsSample | null = null;
   report.forEach((entry) => {
     // The pair in use: the transport names it (Chrome, Safari); Firefox marks it "selected".
-    const isPair = entry.type === "candidate-pair" && (selectedPairId ? entry.id === selectedPairId : entry.state === "succeeded" && (entry.selected || entry.nominated));
+    const isPair =
+      entry.type === "candidate-pair" &&
+      (selectedPairId
+        ? entry.id === selectedPairId
+        : entry.state === "succeeded" && (entry.selected || entry.nominated));
     if (isPair) {
       const rtt = num(entry.currentRoundTripTime);
       if (rtt !== null) stats.rttMs = Math.round(rtt * 1000);
       const remote = byId.get(entry.remoteCandidateId as string);
       const localCandidate = byId.get(entry.localCandidateId as string);
       // A relay on either end means the call goes through a TURN server.
-      if (remote || localCandidate) stats.route = localCandidate?.candidateType === "relay" ? "relay" : String(remote?.candidateType ?? localCandidate?.candidateType ?? "");
+      if (remote || localCandidate)
+        stats.route =
+          localCandidate?.candidateType === "relay"
+            ? "relay"
+            : String(
+                remote?.candidateType ?? localCandidate?.candidateType ?? "",
+              );
     }
     if (entry.type === "inbound-rtp" && entry.kind === "audio") {
       const now: StatsSample = {
@@ -67,21 +94,34 @@ export function readStats(report: { forEach(cb: (entry: Entry) => void): void },
         concealed: num(entry.concealedSamples) ?? 0,
       };
       if (last && now.time > last.time) {
-        stats.audioKbps = Math.round(((now.bytes - last.bytes) * 8) / (now.time - last.time));
+        stats.audioKbps = Math.round(
+          ((now.bytes - last.bytes) * 8) / (now.time - last.time),
+        );
         const got = now.received - last.received;
         const lost = Math.max(0, now.lost - last.lost);
         if (got + lost > 0) stats.lossPct = round1((lost / (got + lost)) * 100);
         const played = now.samples - last.samples;
-        if (played > 0) stats.glitchPct = round1((Math.max(0, now.concealed - last.concealed) / played) * 100);
+        if (played > 0)
+          stats.glitchPct = round1(
+            (Math.max(0, now.concealed - last.concealed) / played) * 100,
+          );
       }
       sample = now;
       const emitted = num(entry.jitterBufferEmittedCount) ?? 0;
-      if (emitted > 0) stats.bufferMs = Math.round(((num(entry.jitterBufferDelay) ?? 0) / emitted) * 1000);
+      if (emitted > 0)
+        stats.bufferMs = Math.round(
+          ((num(entry.jitterBufferDelay) ?? 0) / emitted) * 1000,
+        );
     }
     if (entry.type === "inbound-rtp" && entry.kind === "video") {
       const width = num(entry.frameWidth);
       const height = num(entry.frameHeight);
-      if (width && height) stats.videoIn = { width, height, fps: Math.round(num(entry.framesPerSecond) ?? 0) };
+      if (width && height)
+        stats.videoIn = {
+          width,
+          height,
+          fps: Math.round(num(entry.framesPerSecond) ?? 0),
+        };
     }
     if (entry.type === "outbound-rtp" && entry.kind === "video") {
       const reason = entry.qualityLimitationReason;
@@ -98,7 +138,9 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
  * (loss and made-up audio are heard as glitches) and a delay short enough to talk over. Thresholds
  * follow Jitsi's connection quality (loss above 2 % is noticeable, above 8 % is poor).
  */
-export function callQuality(stats: Pick<CallStats, "rttMs" | "lossPct" | "glitchPct">): Quality {
+export function callQuality(
+  stats: Pick<CallStats, "rttMs" | "lossPct" | "glitchPct">,
+): Quality {
   const loss = stats.lossPct ?? 0;
   const glitch = stats.glitchPct ?? 0;
   const rtt = stats.rttMs ?? 0;
@@ -108,7 +150,17 @@ export function callQuality(stats: Pick<CallStats, "rttMs" | "lossPct" | "glitch
 }
 
 export function sameStats(a: CallStats, b: CallStats) {
-  return a.rttMs === b.rttMs && a.bufferMs === b.bufferMs && a.audioKbps === b.audioKbps && a.route === b.route && a.lossPct === b.lossPct
-    && a.glitchPct === b.glitchPct && a.limitedBy === b.limitedBy && a.quality === b.quality
-    && a.videoIn?.width === b.videoIn?.width && a.videoIn?.height === b.videoIn?.height && a.videoIn?.fps === b.videoIn?.fps;
+  return (
+    a.rttMs === b.rttMs &&
+    a.bufferMs === b.bufferMs &&
+    a.audioKbps === b.audioKbps &&
+    a.route === b.route &&
+    a.lossPct === b.lossPct &&
+    a.glitchPct === b.glitchPct &&
+    a.limitedBy === b.limitedBy &&
+    a.quality === b.quality &&
+    a.videoIn?.width === b.videoIn?.width &&
+    a.videoIn?.height === b.videoIn?.height &&
+    a.videoIn?.fps === b.videoIn?.fps
+  );
 }

@@ -27,7 +27,10 @@ describe("tipFor", () => {
       const tip = tipFor(pattern.replace(/:\w+/g, "x"), off);
       if (!tip) continue;
       expect(tip.body, tip.id).not.toMatch(/\bAI\b/);
-      expect(tip.pairs.some((p) => p.ai), tip.id).toBe(false);
+      expect(
+        tip.pairs.some((p) => p.ai),
+        tip.id,
+      ).toBe(false);
     }
   });
   it("leaves out account-only links for guests", () => {
@@ -36,9 +39,11 @@ describe("tipFor", () => {
     expect(tipFor("/lessons", on)!.pairs.map((p) => p.to)).toContain("/live");
   });
   it("links only to pages that exist", () => {
-    const known = /^\/(|new|calendar|lessons(\/new)?|videos|live|audio|community|discover|profile|posts\/new|settings(#\w+)?|guides|start)$/;
+    const known =
+      /^\/(|new|calendar|lessons(\/new)?|videos|live|audio|community|discover|profile|posts\/new|settings(#\w+)?|guides|start)$/;
     for (const pattern of TIP_PATTERNS) {
-      for (const pair of tipFor(pattern.replace(/:\w+/g, "x"), on)?.pairs ?? []) expect(pair.to, pattern).toMatch(known);
+      for (const pair of tipFor(pattern.replace(/:\w+/g, "x"), on)?.pairs ?? [])
+        expect(pair.to, pattern).toMatch(known);
     }
   });
 });
@@ -47,17 +52,32 @@ describe("workflowsFor", () => {
   it("drops AI workflows and steps with No AI on", () => {
     const ids = workflowsFor(off).map((w) => w.id);
     expect(ids).not.toContain("make");
-    expect(workflowsFor(off).flatMap((w) => w.steps).some((s) => s.ai)).toBe(false);
+    expect(
+      workflowsFor(off)
+        .flatMap((w) => w.steps)
+        .some((s) => s.ai),
+    ).toBe(false);
     expect(workflowsFor(on).map((w) => w.id)).toContain("make");
   });
   it("flags workflows that need an account for guests", () => {
-    expect(workflowsFor({ aiOff: false, signedIn: false }).find((w) => w.id === "teach")?.needsAccount).toBe(true);
-    expect(workflowsFor(on).find((w) => w.id === "teach")?.needsAccount).toBeFalsy();
+    expect(
+      workflowsFor({ aiOff: false, signedIn: false }).find(
+        (w) => w.id === "teach",
+      )?.needsAccount,
+    ).toBe(true);
+    expect(
+      workflowsFor(on).find((w) => w.id === "teach")?.needsAccount,
+    ).toBeFalsy();
   });
 });
 
 describe("help wording matches the sidebar", () => {
-  const sidebarName = new Map([...MAIN_NAV, ...MORE_NAV, ...FOOT_NAV].map((item) => [item.to, item.label]));
+  const sidebarName = new Map(
+    [...MAIN_NAV, ...MORE_NAV, ...FOOT_NAV].map((item) => [
+      item.to,
+      item.label,
+    ]),
+  );
   const samplePath = (pattern: string) => pattern.replace(/:[A-Za-z]+/g, "x1");
 
   // A link named after a sidebar page goes to that page (action links such as "Build a tool" are fine).
@@ -69,7 +89,10 @@ describe("help wording matches the sidebar", () => {
       for (const context of [on, off]) {
         for (const pair of tipFor(samplePath(pattern), context)?.pairs ?? []) {
           const page = pageOf.get(pair.label);
-          if (page && pair.to.split("#")[0] !== page) wrong.push(`${pattern}: "${pair.label}" links ${pair.to}, not ${page}`);
+          if (page && pair.to.split("#")[0] !== page)
+            wrong.push(
+              `${pattern}: "${pair.label}" links ${pair.to}, not ${page}`,
+            );
         }
       }
     }
@@ -77,15 +100,28 @@ describe("help wording matches the sidebar", () => {
   });
 
   it("Guides steps that name a page use the sidebar's name for it", () => {
-    const wrong = workflowsFor(on).flatMap((w) => w.steps)
-      .filter((step) => pageOf.has(step.label) && step.to.split("#")[0] !== pageOf.get(step.label))
+    const wrong = workflowsFor(on)
+      .flatMap((w) => w.steps)
+      .filter(
+        (step) =>
+          pageOf.has(step.label) &&
+          step.to.split("#")[0] !== pageOf.get(step.label),
+      )
       .map((step) => `"${step.label}" links ${step.to}`);
     expect(wrong).toEqual([]);
   });
 
   it("the glossary has the core terms once each", () => {
     const terms = GLOSSARY.map((g) => g.term);
-    expect(terms).toEqual(expect.arrayContaining(["Tool", "Template", "Routine", "Drill", "Session"]));
+    expect(terms).toEqual(
+      expect.arrayContaining([
+        "Tool",
+        "Template",
+        "Routine",
+        "Drill",
+        "Session",
+      ]),
+    );
     expect(new Set(terms).size).toBe(terms.length);
   });
 });
@@ -93,7 +129,8 @@ describe("help wording matches the sidebar", () => {
 describe("page help's sidebar", () => {
   it("matches the real sidebar", async () => {
     const { SIDEBAR } = await import("@practice-lab/protocol");
-    const plain = (items: readonly { to: string; label: string }[]) => items.map(({ to, label }) => ({ to, label }));
+    const plain = (items: readonly { to: string; label: string }[]) =>
+      items.map(({ to, label }) => ({ to, label }));
     expect(plain(SIDEBAR.main)).toEqual(plain(MAIN_NAV));
     expect(plain(SIDEBAR.more)).toEqual(plain(MORE_NAV));
     expect(plain(SIDEBAR.foot)).toEqual(plain(FOOT_NAV));
@@ -104,11 +141,15 @@ describe("page help's hidden pages", () => {
   it("match the unfinished features' pages", async () => {
     const { HELP_HIDDEN_PATHS } = await import("@practice-lab/protocol");
     const { UNFINISHED } = await import("./features");
-    expect([...HELP_HIDDEN_PATHS].sort()).toEqual(Object.values(UNFINISHED).flat().sort());
+    expect([...HELP_HIDDEN_PATHS].sort()).toEqual(
+      Object.values(UNFINISHED).flat().sort(),
+    );
   });
 
   it("lists every unfinished feature as a flag the admin page can toggle", async () => {
     const { FEATURE_FLAGS, UNFINISHED } = await import("./features");
-    expect(FEATURE_FLAGS.map((flag) => flag.name).sort()).toEqual(Object.keys(UNFINISHED).sort());
+    expect(FEATURE_FLAGS.map((flag) => flag.name).sort()).toEqual(
+      Object.keys(UNFINISHED).sort(),
+    );
   });
 });

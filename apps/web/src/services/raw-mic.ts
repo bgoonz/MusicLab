@@ -5,10 +5,16 @@
  * Voice processing is off: echo cancellation and noise suppression remove the very notes the tools
  * are trying to hear, and automatic gain pumps the level of a sustained note.
  */
-export const RAW_AUDIO = Object.freeze({ echoCancellation: false, noiseSuppression: false, autoGainControl: false });
+export const RAW_AUDIO = Object.freeze({
+  echoCancellation: false,
+  noiseSuppression: false,
+  autoGainControl: false,
+});
 
 /** Audio constraints without voice processing, plus any extra (a device, a channel count, a sample rate). */
-export function rawAudio(extra: MediaTrackConstraints = {}): MediaTrackConstraints {
+export function rawAudio(
+  extra: MediaTrackConstraints = {},
+): MediaTrackConstraints {
   return { ...RAW_AUDIO, ...extra };
 }
 
@@ -33,7 +39,9 @@ export function stopTracks(stream: MediaStream | null | undefined) {
 
 /** Load an AudioWorklet module from its source text. The processors stay with their callers. */
 export async function addWorklet(context: BaseAudioContext, source: string) {
-  const url = URL.createObjectURL(new Blob([source], { type: "application/javascript" }));
+  const url = URL.createObjectURL(
+    new Blob([source], { type: "application/javascript" }),
+  );
   try {
     await context.audioWorklet.addModule(url);
   } finally {

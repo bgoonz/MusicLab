@@ -28,10 +28,12 @@ export interface VideoResources {
   playlistIds?: string[];
 }
 
-export const hasVideoResources = ({ videos, playlistIds }: VideoResources) => Boolean(videos?.length || playlistIds?.length);
+export const hasVideoResources = ({ videos, playlistIds }: VideoResources) =>
+  Boolean(videos?.length || playlistIds?.length);
 
 export const savedVideoId = (videoId: string) => `youtube-${videoId}`;
-export const youtubeWatchUrl = (videoId: string) => `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+export const youtubeWatchUrl = (videoId: string) =>
+  `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
 
 /** A still from YouTube's public image host. No lookup; only a bare video id is accepted. */
 export function youtubeThumbnailUrl(videoId: string): string | null {
@@ -39,42 +41,88 @@ export function youtubeThumbnailUrl(videoId: string): string | null {
   return `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
 }
 
-export const isPlaylistId = (value: unknown): value is string => typeof value === "string" && /^playlist-[0-9a-f]{32}$/.test(value);
+export const isPlaylistId = (value: unknown): value is string =>
+  typeof value === "string" && /^playlist-[0-9a-f]{32}$/.test(value);
 
-export function newVideoPlaylist(ownerId: string, title: string): VideoPlaylist {
-  return { id: `playlist-${crypto.randomUUID().replaceAll("-", "")}`, ownerId, title, videos: [], updatedAt: Date.now() };
+export function newVideoPlaylist(
+  ownerId: string,
+  title: string,
+): VideoPlaylist {
+  return {
+    id: `playlist-${crypto.randomUUID().replaceAll("-", "")}`,
+    ownerId,
+    title,
+    videos: [],
+    updatedAt: Date.now(),
+  };
 }
 
 export function isVideoReference(value: unknown): value is VideoReference {
   if (!value || typeof value !== "object") return false;
   const { videoId, title } = value as Partial<VideoReference>;
-  return typeof videoId === "string" && youtubeVideoId(videoId) === videoId
-    && typeof title === "string" && title.trim().length > 0 && title.length <= VIDEO_TITLE_MAX;
+  return (
+    typeof videoId === "string" &&
+    youtubeVideoId(videoId) === videoId &&
+    typeof title === "string" &&
+    title.trim().length > 0 &&
+    title.length <= VIDEO_TITLE_MAX
+  );
 }
 
 export function isSavedVideo(value: unknown): value is SavedVideo {
   if (!isVideoReference(value)) return false;
   const { id, category, updatedAt, ownerId } = value as Partial<SavedVideo>;
-  return id === savedVideoId(value.videoId) && typeof category === "string" && category.length <= VIDEO_CATEGORY_MAX
-    && typeof ownerId === "string" && typeof updatedAt === "number" && Number.isSafeInteger(updatedAt);
+  return (
+    id === savedVideoId(value.videoId) &&
+    typeof category === "string" &&
+    category.length <= VIDEO_CATEGORY_MAX &&
+    typeof ownerId === "string" &&
+    typeof updatedAt === "number" &&
+    Number.isSafeInteger(updatedAt)
+  );
 }
 
-export function isVideoList(value: unknown, max: number): value is VideoReference[] {
-  return Array.isArray(value) && value.length <= max && value.every(isVideoReference)
-    && new Set(value.map(({ videoId }) => videoId)).size === value.length;
+export function isVideoList(
+  value: unknown,
+  max: number,
+): value is VideoReference[] {
+  return (
+    Array.isArray(value) &&
+    value.length <= max &&
+    value.every(isVideoReference) &&
+    new Set(value.map(({ videoId }) => videoId)).size === value.length
+  );
 }
 
 export function isVideoPlaylist(value: unknown): value is VideoPlaylist {
   if (!value || typeof value !== "object") return false;
-  const { id, ownerId, updatedAt, title, videos } = value as Partial<VideoPlaylist>;
-  return isPlaylistId(id) && typeof ownerId === "string" && typeof updatedAt === "number" && Number.isSafeInteger(updatedAt)
-    && typeof title === "string" && title.trim().length > 0 && title.length <= VIDEO_TITLE_MAX && isVideoList(videos, PLAYLIST_VIDEO_MAX);
+  const { id, ownerId, updatedAt, title, videos } =
+    value as Partial<VideoPlaylist>;
+  return (
+    isPlaylistId(id) &&
+    typeof ownerId === "string" &&
+    typeof updatedAt === "number" &&
+    Number.isSafeInteger(updatedAt) &&
+    typeof title === "string" &&
+    title.trim().length > 0 &&
+    title.length <= VIDEO_TITLE_MAX &&
+    isVideoList(videos, PLAYLIST_VIDEO_MAX)
+  );
 }
 
-export const toVideoReference = ({ videoId, title }: VideoReference): VideoReference => ({ videoId, title });
+export const toVideoReference = ({
+  videoId,
+  title,
+}: VideoReference): VideoReference => ({ videoId, title });
 
-export function appendVideo(videos: VideoReference[], video: VideoReference, limit: number): VideoReference[] {
-  if (videos.some((item) => item.videoId === video.videoId)) throw new Error("This video is already here.");
-  if (videos.length >= limit) throw new Error(`This list can hold up to ${limit} videos.`);
+export function appendVideo(
+  videos: VideoReference[],
+  video: VideoReference,
+  limit: number,
+): VideoReference[] {
+  if (videos.some((item) => item.videoId === video.videoId))
+    throw new Error("This video is already here.");
+  if (videos.length >= limit)
+    throw new Error(`This list can hold up to ${limit} videos.`);
   return [...videos, toVideoReference(video)];
 }

@@ -280,6 +280,17 @@ Two more sections, at the top:
 - **Ask AI** (`admin/AdminChat.tsx`): a chat about the website for staff, with a model picker and the
   cost of each answer. It calls the Worker's staff-only `/free/admin/chat` (see
   [AI generation](08-ai-generation.md#admin-chat)); the conversation stays in `sessionStorage`.
+- **Docs** (`admin/AdminDocs.tsx`, the **Docs** group at `/admin/docs`, since 8 December): the whole
+  `docs/` folder, readable in the browser. The files come from the Worker's staff-only
+  `GET /free/admin/docs` (the list: path, title from the first `# ` heading, kind, size) and
+  `GET /free/admin/docs/file?path=docs/…` (Markdown as JSON text, pictures and PDFs as files), both
+  `no-store`. `apps/worker/src/docs-library.ts` bundles every `.md`, picture and PDF in `docs/` at
+  build time, so the docs are as of the last **Worker** deploy, and they are never in the public site's
+  files (anyone can download those). Markdown is drawn with `marked` (`admin/docs.ts`), raw HTML in a
+  doc shown as text, never run; headings get GitHub-style ids. Links between docs stay in Docs
+  (`?doc=docs/…#section`, so they can be shared), links to code are marked and not followed, web links
+  open in a new tab, and pictures load through the same staff-only route. `/dev/admin` shows it with
+  made-up docs (`tests/e2e/admin-docs.spec.ts`). Admins not on `STAFF_UIDS` see a note instead.
 
 ## Conventions in this app
 

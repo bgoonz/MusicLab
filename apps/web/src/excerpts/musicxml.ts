@@ -1,4 +1,9 @@
-import { LIMITS_EXCERPT, type Excerpt, type ExcerptFret, type ExcerptMeter } from "@practice-lab/protocol";
+import {
+  LIMITS_EXCERPT,
+  type Excerpt,
+  type ExcerptFret,
+  type ExcerptMeter,
+} from "@practice-lab/protocol";
 import { child, children, parseXml, textOf, type XmlElement } from "./xml";
 import { EPSILON, groupChords, keyName, round } from "./score-events";
 
@@ -52,8 +57,23 @@ export interface ParsedScore {
   parts: ParsedPart[];
 }
 
-const STEPS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-const BEAT_UNITS: Record<string, number> = { whole: 4, half: 2, quarter: 1, eighth: 0.5, "16th": 0.25, "32nd": 0.125 };
+const STEPS: Record<string, number> = {
+  C: 0,
+  D: 2,
+  E: 4,
+  F: 5,
+  G: 7,
+  A: 9,
+  B: 11,
+};
+const BEAT_UNITS: Record<string, number> = {
+  whole: 4,
+  half: 2,
+  quarter: 1,
+  eighth: 0.5,
+  "16th": 0.25,
+  "32nd": 0.125,
+};
 
 function clefOf(element: XmlElement): Clef {
   const sign = textOf(element, "sign");
@@ -65,9 +85,19 @@ function clefOf(element: XmlElement): Clef {
 }
 
 function meterOf(element: XmlElement): ExcerptMeter | null {
-  const beats = Number(textOf(element, "beats")?.split("+").reduce((sum, n) => sum + Number(n), 0));
+  const beats = Number(
+    textOf(element, "beats")
+      ?.split("+")
+      .reduce((sum, n) => sum + Number(n), 0),
+  );
   const unit = Number(textOf(element, "beat-type"));
-  if (!Number.isInteger(beats) || beats < 1 || beats > 32 || ![1, 2, 4, 8, 16, 32].includes(unit)) return null;
+  if (
+    !Number.isInteger(beats) ||
+    beats < 1 ||
+    beats > 32 ||
+    ![1, 2, 4, 8, 16, 32].includes(unit)
+  )
+    return null;
   return { beats, unit: unit as ExcerptMeter["unit"] };
 }
 
@@ -79,7 +109,8 @@ function tempoFrom(element: XmlElement): number | null {
     const metronome = child(type, "metronome");
     const perMinute = Number(textOf(metronome, "per-minute"));
     const unit = BEAT_UNITS[textOf(metronome, "beat-unit") ?? ""];
-    if (Number.isFinite(perMinute) && perMinute > 0 && unit) return perMinute * unit * (child(metronome, "beat-unit-dot") ? 1.5 : 1);
+    if (Number.isFinite(perMinute) && perMinute > 0 && unit)
+      return perMinute * unit * (child(metronome, "beat-unit-dot") ? 1.5 : 1);
   }
   return null;
 }
@@ -98,14 +129,22 @@ interface RawNote {
 
 const intIn = (text: string | undefined, min: number, max: number) => {
   const value = Number(text?.trim());
-  return text !== undefined && Number.isInteger(value) && value >= min && value <= max ? value : undefined;
+  return text !== undefined &&
+    Number.isInteger(value) &&
+    value >= min &&
+    value <= max
+    ? value
+    : undefined;
 };
 
-const technicalOf = (note: XmlElement) => children(note, "notations").flatMap((n) => children(n, "technical"));
+const technicalOf = (note: XmlElement) =>
+  children(note, "notations").flatMap((n) => children(n, "technical"));
 
 /** The fingering number marked on a note (the first, if it shows a finger change), or null. */
 function fingerOf(note: XmlElement): number | null {
-  const fingering = technicalOf(note).map((t) => child(t, "fingering")).find(Boolean);
+  const fingering = technicalOf(note)
+    .map((t) => child(t, "fingering"))
+    .find(Boolean);
   return intIn(fingering?.text, 0, 5) ?? null;
 }
 
@@ -113,34 +152,63 @@ function fingerOf(note: XmlElement): number | null {
 function fretOf(note: XmlElement): ExcerptFret | null {
   const notations = children(note, "notations");
   const technical = technicalOf(note);
-  const first = (name: string) => technical.map((t) => child(t, name)).find(Boolean);
+  const first = (name: string) =>
+    technical.map((t) => child(t, name)).find(Boolean);
   const string = intIn(first("string")?.text, 1, 12);
   const fret = intIn(first("fret")?.text, 0, 36);
   if (string === undefined || fret === undefined) return null;
   const result: ExcerptFret = { string, fret };
   const bend = first("bend");
   const alter = Number(textOf(bend, "bend-alter"));
-  if (bend && !child(bend, "release") && Number.isFinite(alter) && alter > 0) result.bend = Math.round(Math.min(5, Math.max(0.25, alter)) * 4) / 4;
-  const starts = (elements: (XmlElement | undefined)[]) => elements.some((e) => e?.attrs.type === "start");
-  if (starts(technical.flatMap((t) => children(t, "hammer-on")))) result.hammer = true;
-  if (starts(technical.flatMap((t) => children(t, "pull-off")))) result.pull = true;
-  if (starts(notations.flatMap((n) => [...children(n, "slide"), ...children(n, "glissando")]))) result.slide = true;
+  if (bend && !child(bend, "release") && Number.isFinite(alter) && alter > 0)
+    result.bend = Math.round(Math.min(5, Math.max(0.25, alter)) * 4) / 4;
+  const starts = (elements: (XmlElement | undefined)[]) =>
+    elements.some((e) => e?.attrs.type === "start");
+  if (starts(technical.flatMap((t) => children(t, "hammer-on"))))
+    result.hammer = true;
+  if (starts(technical.flatMap((t) => children(t, "pull-off"))))
+    result.pull = true;
+  if (
+    starts(
+      notations.flatMap((n) => [
+        ...children(n, "slide"),
+        ...children(n, "glissando"),
+      ]),
+    )
+  )
+    result.slide = true;
   return result;
 }
 
 /** Open strings (MIDI, lowest first) and capo from `<staff-details>`. */
 function stringsOf(details: XmlElement): { tuning?: number[]; capo?: number } {
   const lines = intIn(textOf(details, "staff-lines"), 1, 12);
-  const tuned = children(details, "staff-tuning").map((t) => {
-    const step = STEPS[textOf(t, "tuning-step") ?? ""];
-    const octave = Number(textOf(t, "tuning-octave"));
-    const line = Number(t.attrs.line);
-    if (step === undefined || !Number.isFinite(octave) || !Number.isInteger(line)) return null;
-    return { line, midi: Math.round((octave + 1) * 12 + step + Number(textOf(t, "tuning-alter") ?? 0)) };
-  }).filter((t): t is { line: number; midi: number } => t !== null && t.midi >= 0 && t.midi <= 127);
+  const tuned = children(details, "staff-tuning")
+    .map((t) => {
+      const step = STEPS[textOf(t, "tuning-step") ?? ""];
+      const octave = Number(textOf(t, "tuning-octave"));
+      const line = Number(t.attrs.line);
+      if (
+        step === undefined ||
+        !Number.isFinite(octave) ||
+        !Number.isInteger(line)
+      )
+        return null;
+      return {
+        line,
+        midi: Math.round(
+          (octave + 1) * 12 + step + Number(textOf(t, "tuning-alter") ?? 0),
+        ),
+      };
+    })
+    .filter(
+      (t): t is { line: number; midi: number } =>
+        t !== null && t.midi >= 0 && t.midi <= 127,
+    );
   const result: { tuning?: number[]; capo?: number } = {};
   // Line 1 is the lowest line of the staff: the lowest string.
-  if (tuned.length && (!lines || tuned.length === lines) && tuned.length <= 12) result.tuning = tuned.sort((a, b) => a.line - b.line).map((t) => t.midi);
+  if (tuned.length && (!lines || tuned.length === lines) && tuned.length <= 12)
+    result.tuning = tuned.sort((a, b) => a.line - b.line).map((t) => t.midi);
   const capo = intIn(textOf(details, "capo"), 0, 24);
   if (capo !== undefined) result.capo = capo;
   return result;
@@ -148,12 +216,29 @@ function stringsOf(details: XmlElement): { tuning?: number[]; capo?: number } {
 
 export function parseMusicXml(source: string): ParsedScore {
   const root = parseXml(source);
-  if (root.name === "score-timewise") throw new Error("This MusicXML is in the timewise layout. Export it again as standard (partwise) MusicXML.");
-  if (root.name !== "score-partwise") throw new Error("This doesn't look like a MusicXML score.");
+  if (root.name === "score-timewise")
+    throw new Error(
+      "This MusicXML is in the timewise layout. Export it again as standard (partwise) MusicXML.",
+    );
+  if (root.name !== "score-partwise")
+    throw new Error("This doesn't look like a MusicXML score.");
 
-  const title = textOf(child(root, "work"), "work-title") || textOf(root, "movement-title")
-    || children(root, "credit").map((c) => textOf(c, "credit-words")).find(Boolean) || "Untitled";
-  const partNames = new Map(children(child(root, "part-list"), "score-part").map((p) => [p.attrs.id ?? "", textOf(p, "part-name") || textOf(p, "part-abbreviation") || p.attrs.id || "Part"]));
+  const title =
+    textOf(child(root, "work"), "work-title") ||
+    textOf(root, "movement-title") ||
+    children(root, "credit")
+      .map((c) => textOf(c, "credit-words"))
+      .find(Boolean) ||
+    "Untitled";
+  const partNames = new Map(
+    children(child(root, "part-list"), "score-part").map((p) => [
+      p.attrs.id ?? "",
+      textOf(p, "part-name") ||
+        textOf(p, "part-abbreviation") ||
+        p.attrs.id ||
+        "Part",
+    ]),
+  );
   const tempoMarks = new Map<number, number>();
   const parts: ParsedPart[] = [];
 
@@ -167,7 +252,9 @@ export function parseMusicXml(source: string): ParsedScore {
     const clefs = new Map<number, Clef>([[1, "treble"]]);
     const strings = new Map<number, { tuning?: number[]; capo?: number }>();
     let pieceStart = 0;
-    const measures: (Omit<ParsedMeasure, "clef"> & { clefs: Map<number, Clef> })[] = [];
+    const measures: (Omit<ParsedMeasure, "clef"> & {
+      clefs: Map<number, Clef>;
+    })[] = [];
     const raw: RawNote[] = [];
 
     for (const measure of children(part, "measure")) {
@@ -180,18 +267,24 @@ export function parseMusicXml(source: string): ParsedScore {
         if (element.name === "attributes") {
           divisions = Number(textOf(element, "divisions")) || divisions;
           const k = child(element, "key");
-          if (k && textOf(k, "fifths") !== undefined) key = keyName(Number(textOf(k, "fifths")), textOf(k, "mode"));
+          if (k && textOf(k, "fifths") !== undefined)
+            key = keyName(Number(textOf(k, "fifths")), textOf(k, "mode"));
           const time = child(element, "time");
           if (time) meter = meterOf(time) ?? meter;
           staves = Number(textOf(element, "staves")) || staves;
-          for (const clef of children(element, "clef")) clefs.set(Number(clef.attrs.number ?? 1), clefOf(clef));
+          for (const clef of children(element, "clef"))
+            clefs.set(Number(clef.attrs.number ?? 1), clefOf(clef));
           for (const details of children(element, "staff-details")) {
             const staff = Number(details.attrs.number ?? 1);
-            strings.set(staff, { ...strings.get(staff), ...stringsOf(details) });
+            strings.set(staff, {
+              ...strings.get(staff),
+              ...stringsOf(details),
+            });
           }
         } else if (element.name === "direction" || element.name === "sound") {
           const bpm = tempoFrom(element);
-          if (bpm !== null) tempoMarks.set(round(pieceStart + pos / divisions), bpm);
+          if (bpm !== null)
+            tempoMarks.set(round(pieceStart + pos / divisions), bpm);
         } else if (element.name === "backup") {
           pos -= Number(textOf(element, "duration")) || 0;
         } else if (element.name === "forward") {
@@ -202,15 +295,24 @@ export function parseMusicXml(source: string): ParsedScore {
           const duration = Number(textOf(element, "duration")) || 0;
           const isChord = Boolean(child(element, "chord"));
           const start = isChord ? previousStart : pos;
-          if (!isChord) { previousStart = pos; pos += duration; }
+          if (!isChord) {
+            previousStart = pos;
+            pos += duration;
+          }
           furthest = Math.max(furthest, pos);
           const pitch = child(element, "pitch");
-          if (child(element, "rest") || child(element, "cue") || !pitch) continue;
+          if (child(element, "rest") || child(element, "cue") || !pitch)
+            continue;
           const step = STEPS[textOf(pitch, "step") ?? ""];
           const octave = Number(textOf(pitch, "octave"));
           if (step === undefined || !Number.isFinite(octave)) continue;
-          const midi = Math.round((octave + 1) * 12 + step + Number(textOf(pitch, "alter") ?? 0));
-          const ties = [...children(element, "tie"), ...children(child(element, "notations"), "tied")].map((t) => t.attrs.type);
+          const midi = Math.round(
+            (octave + 1) * 12 + step + Number(textOf(pitch, "alter") ?? 0),
+          );
+          const ties = [
+            ...children(element, "tie"),
+            ...children(child(element, "notations"), "tied"),
+          ].map((t) => t.attrs.type);
           raw.push({
             staff: Number(textOf(element, "staff") ?? 1),
             start: round(pieceStart + start / divisions),
@@ -226,7 +328,14 @@ export function parseMusicXml(source: string): ParsedScore {
       }
       const nominal = (meter.beats * 4) / meter.unit;
       const length = furthest > 0 ? round(furthest / divisions) : nominal;
-      measures.push({ number: measure.attrs.number ?? String(index + 1), start: round(pieceStart), length, meter: { ...meter }, key, clefs: new Map(clefs) });
+      measures.push({
+        number: measure.attrs.number ?? String(index + 1),
+        start: round(pieceStart),
+        length,
+        meter: { ...meter },
+        key,
+        clefs: new Map(clefs),
+      });
       pieceStart += length;
     }
 
@@ -234,12 +343,20 @@ export function parseMusicXml(source: string): ParsedScore {
     for (let staff = 1; staff <= staffCount; staff++) {
       const notes = joinNotes(raw.filter((n) => n.staff === staff));
       if (!notes.length && staffCount > 1) continue;
-      const handName = staffCount === 2 ? (staff === 1 ? "right hand" : "left hand") : `staff ${staff}`;
+      const handName =
+        staffCount === 2
+          ? staff === 1
+            ? "right hand"
+            : "left hand"
+          : `staff ${staff}`;
       const tab = strings.get(staff);
       parts.push({
         id: staffCount > 1 ? `${id}-s${staff}` : id,
         name: staffCount > 1 ? `${name} (${handName})` : name,
-        measures: measures.map(({ clefs: measureClefs, ...m }) => ({ ...m, clef: measureClefs.get(staff) ?? measureClefs.get(1) ?? "treble" })),
+        measures: measures.map(({ clefs: measureClefs, ...m }) => ({
+          ...m,
+          clef: measureClefs.get(staff) ?? measureClefs.get(1) ?? "treble",
+        })),
         notes,
         tempoMarks: [],
         ...(tab?.tuning ? { tuning: tab.tuning } : {}),
@@ -247,8 +364,11 @@ export function parseMusicXml(source: string): ParsedScore {
       });
     }
   }
-  if (!parts.length) throw new Error("This score has no parts with notes in it.");
-  const marks = [...tempoMarks].sort((a, b) => a[0] - b[0]).map(([start, bpm]) => ({ start, bpm: Math.round(bpm * 100) / 100 }));
+  if (!parts.length)
+    throw new Error("This score has no parts with notes in it.");
+  const marks = [...tempoMarks]
+    .sort((a, b) => a[0] - b[0])
+    .map(([start, bpm]) => ({ start, bpm: Math.round(bpm * 100) / 100 }));
   for (const part of parts) part.tempoMarks = marks;
   return { title: title.slice(0, 120), parts };
 }
@@ -259,60 +379,115 @@ function joinNotes(raw: RawNote[]): ParsedNote[] {
   const joined: (RawNote & { open: boolean })[] = [];
   for (const note of sorted) {
     if (note.tieStop) {
-      const from = joined.find((n) => n.open && n.midi === note.midi && Math.abs(n.start + n.length - note.start) < EPSILON);
+      const from = joined.find(
+        (n) =>
+          n.open &&
+          n.midi === note.midi &&
+          Math.abs(n.start + n.length - note.start) < EPSILON,
+      );
       if (from) {
         from.length = round(from.length + note.length);
         from.open = note.tieStart;
         // A hammer-on or slide can start from the tied end of a note.
         if (from.fret && note.fret) {
-          for (const move of ["hammer", "pull", "slide"] as const) if (note.fret[move]) from.fret[move] = true;
+          for (const move of ["hammer", "pull", "slide"] as const)
+            if (note.fret[move]) from.fret[move] = true;
         }
         continue;
       }
     }
     joined.push({ ...note, open: note.tieStart });
   }
-  return groupChords(joined.map((n) => ({ start: n.start, length: n.length, measure: n.measure, midi: n.midi, fret: n.fret, finger: n.finger })));
+  return groupChords(
+    joined.map((n) => ({
+      start: n.start,
+      length: n.length,
+      measure: n.measure,
+      midi: n.midi,
+      fret: n.fret,
+      finger: n.finger,
+    })),
+  );
 }
 
 /** A passage of a part: measures `from` to `to` (indexes, inclusive), rebased to start at 0. */
-export function excerptFrom(part: ParsedPart, title: string, from = 0, to = part.measures.length - 1): Excerpt {
+export function excerptFrom(
+  part: ParsedPart,
+  title: string,
+  from = 0,
+  to = part.measures.length - 1,
+): Excerpt {
   const first = Math.max(0, Math.min(from, part.measures.length - 1));
   const last = Math.max(first, Math.min(to, part.measures.length - 1));
-  if (last - first + 1 > LIMITS_EXCERPT.measures) throw new Error(`Choose at most ${LIMITS_EXCERPT.measures} measures.`);
+  if (last - first + 1 > LIMITS_EXCERPT.measures)
+    throw new Error(`Choose at most ${LIMITS_EXCERPT.measures} measures.`);
   const base = part.measures[first]!.start;
   const end = part.measures[last]!.start + part.measures[last]!.length;
-  const notes = part.notes.filter((n) => n.measure >= first && n.measure <= last);
-  if (notes.length > LIMITS_EXCERPT.notes) throw new Error(`That passage has ${notes.length} notes; choose fewer measures (at most ${LIMITS_EXCERPT.notes} notes).`);
-  const before = part.tempoMarks.filter((m) => m.start <= base + EPSILON).at(-1);
+  const notes = part.notes.filter(
+    (n) => n.measure >= first && n.measure <= last,
+  );
+  if (notes.length > LIMITS_EXCERPT.notes)
+    throw new Error(
+      `That passage has ${notes.length} notes; choose fewer measures (at most ${LIMITS_EXCERPT.notes} notes).`,
+    );
+  const before = part.tempoMarks
+    .filter((m) => m.start <= base + EPSILON)
+    .at(-1);
   return {
     title: title.slice(0, 120),
     part: part.name.slice(0, 80),
     clef: part.measures[first]!.clef,
-    tempo: before?.bpm ?? part.tempoMarks.find((m) => m.start < end)?.bpm ?? null,
-    tempoMarks: part.tempoMarks.filter((m) => m.start > base + EPSILON && m.start < end - EPSILON).map((m) => ({ start: round(m.start - base), bpm: m.bpm })),
-    measures: part.measures.slice(first, last + 1).map((m) => ({ number: m.number.slice(0, 12), start: round(m.start - base), length: m.length, meter: m.meter, key: m.key })),
-    notes: notes.map((n) => ({ start: round(n.start - base), length: Math.min(256, n.length), measure: n.measure - first, pitches: n.pitches, ...(n.frets ? { frets: n.frets } : {}), ...(n.fingers ? { fingers: n.fingers } : {}) })),
+    tempo:
+      before?.bpm ?? part.tempoMarks.find((m) => m.start < end)?.bpm ?? null,
+    tempoMarks: part.tempoMarks
+      .filter((m) => m.start > base + EPSILON && m.start < end - EPSILON)
+      .map((m) => ({ start: round(m.start - base), bpm: m.bpm })),
+    measures: part.measures
+      .slice(first, last + 1)
+      .map((m) => ({
+        number: m.number.slice(0, 12),
+        start: round(m.start - base),
+        length: m.length,
+        meter: m.meter,
+        key: m.key,
+      })),
+    notes: notes.map((n) => ({
+      start: round(n.start - base),
+      length: Math.min(256, n.length),
+      measure: n.measure - first,
+      pitches: n.pitches,
+      ...(n.frets ? { frets: n.frets } : {}),
+      ...(n.fingers ? { fingers: n.fingers } : {}),
+    })),
     ...(part.tuning ? { tuning: part.tuning } : {}),
     ...(part.capo !== undefined ? { capo: part.capo } : {}),
   };
 }
 
 /** The largest score file read (compressed or not), and the most MusicXML or tab text parsed. */
-export const SCORE_FILE_LIMITS = { fileBytes: 20 * 1024 * 1024, textChars: 50 * 1024 * 1024 };
+export const SCORE_FILE_LIMITS = {
+  fileBytes: 20 * 1024 * 1024,
+  textChars: 50 * 1024 * 1024,
+};
 
 /** Read an imported file: MusicXML (.musicxml, .xml, .mxl), Guitar Pro or text tab (see read-score.ts). */
 export { readScoreFile } from "./read-score";
 
 /** A file's text: UTF-16 when it starts with a UTF-16 byte order mark (some notation programs save MusicXML that way), otherwise UTF-8. */
 export function decodeText(bytes: Uint8Array): string {
-  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
-  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
+  if (bytes[0] === 0xff && bytes[1] === 0xfe)
+    return new TextDecoder("utf-16le").decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff)
+    return new TextDecoder("utf-16be").decode(bytes);
   return new TextDecoder().decode(bytes);
 }
 
 /** The MusicXML text of an imported file, unzipped when it's .mxl, within the same limits. */
-export async function readScoreText(file: { name: string; size?: number; arrayBuffer(): Promise<ArrayBuffer> }): Promise<string> {
+export async function readScoreText(file: {
+  name: string;
+  size?: number;
+  arrayBuffer(): Promise<ArrayBuffer>;
+}): Promise<string> {
   const tooBig = "This score file is too large (at most 20 MB).";
   if ((file.size ?? 0) > SCORE_FILE_LIMITS.fileBytes) throw new Error(tooBig);
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -325,6 +500,7 @@ export async function readScoreText(file: { name: string; size?: number; arrayBu
   } else {
     text = decodeText(bytes);
   }
-  if (text.length > SCORE_FILE_LIMITS.textChars) throw new Error("This score is too large to read.");
+  if (text.length > SCORE_FILE_LIMITS.textChars)
+    throw new Error("This score is too large to read.");
   return text;
 }

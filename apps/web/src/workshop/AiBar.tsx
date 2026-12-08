@@ -57,13 +57,18 @@ interface AiBarProps {
 }
 
 function price(model: ModelInfo | undefined) {
-  if (!model || model.inputPrice === null || model.outputPrice === null) return null;
+  if (!model || model.inputPrice === null || model.outputPrice === null)
+    return null;
   return `$${model.inputPrice} in · $${model.outputPrice} out per M tokens`;
 }
 
 function describeUsage(usage: GenerateUsage) {
-  const k = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
-  const cost = usage.cost !== undefined ? ` · $${usage.cost.toFixed(usage.cost < 0.01 ? 4 : 3)}` : "";
+  const k = (n: number) =>
+    n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
+  const cost =
+    usage.cost !== undefined
+      ? ` · $${usage.cost.toFixed(usage.cost < 0.01 ? 4 : 3)}`
+      : "";
   return `${usage.model} · ${k(usage.promptTokens)} in (${k(usage.cachedTokens)} cached) · ${k(usage.completionTokens)} out${cost}`;
 }
 
@@ -79,30 +84,60 @@ export function AiBar(props: AiBarProps) {
   const { pictures } = props;
   const requestText = promptWithPictures(prompt, pictures.images.length);
   // With no AI yet, Build stays pressable: it asks for AI (sign in or a key) and keeps the prompt.
-  const ownKey = ai.payer === "key" && (keySource === "browser" || keySource === "server");
-  const canGenerate = !state.busy && !pictures.busy && requestText.length > 0 && (keySource !== "none" || Boolean(props.onNeedAi));
+  const ownKey =
+    ai.payer === "key" && (keySource === "browser" || keySource === "server");
+  const canGenerate =
+    !state.busy &&
+    !pictures.busy &&
+    requestText.length > 0 &&
+    (keySource !== "none" || Boolean(props.onNeedAi));
   const needAi = keySource === "none" ? props.onNeedAi : undefined;
-  const create = () => (needAi ? needAi() : props.onCreate(requestText, lesson, pictures.images));
-  const refine = () => (needAi ? needAi() : props.onRefine(requestText, pictures.images));
+  const create = () =>
+    needAi ? needAi() : props.onCreate(requestText, lesson, pictures.images);
+  const refine = () =>
+    needAi ? needAi() : props.onRefine(requestText, pictures.images);
 
   return (
-    <Card as="section" className={c("ai-bar")} aria-label="Build with AI" data-ai-bar>
-      <div className={c("ai-input")} onDragOver={pictures.onDragOver} onDrop={pictures.onDrop}>
+    <Card
+      as="section"
+      className={c("ai-bar")}
+      aria-label="Build with AI"
+      data-ai-bar
+    >
+      <div
+        className={c("ai-input")}
+        onDragOver={pictures.onDragOver}
+        onDrop={pictures.onDrop}
+      >
         <textarea
           data-testid="ai-prompt"
           rows={2}
           value={prompt}
-          placeholder={props.hasTool ? "Describe a change, or paste a picture of what you want…" : "Describe a practice tool to build, or paste a picture of one…"}
+          placeholder={
+            props.hasTool
+              ? "Describe a change, or paste a picture of what you want…"
+              : "Describe a practice tool to build, or paste a picture of one…"
+          }
           onChange={(event) => setPrompt(event.target.value)}
           onPaste={pictures.onPaste}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && canGenerate) {
+            if (
+              event.key === "Enter" &&
+              (event.metaKey || event.ctrlKey) &&
+              canGenerate
+            ) {
               if (props.hasTool) refine();
               else create();
             }
           }}
         />
-        <PromptPictures images={pictures.images} error={pictures.error} busy={pictures.busy} add={pictures.add} remove={pictures.remove} />
+        <PromptPictures
+          images={pictures.images}
+          error={pictures.error}
+          busy={pictures.busy}
+          add={pictures.add}
+          remove={pictures.remove}
+        />
         {showLesson && (
           <div className={c("row ai-lesson-pick")}>
             {saved.length > 0 ? (
@@ -112,14 +147,27 @@ export function AiBar(props: AiBarProps) {
                 value=""
                 onChange={(event) => {
                   const picked = saved.find((l) => l.id === event.target.value);
-                  if (picked) setLesson(`Lesson: ${picked.title} (${picked.lessonDate})\n\n${picked.notes}`.slice(0, 30_000));
+                  if (picked)
+                    setLesson(
+                      `Lesson: ${picked.title} (${picked.lessonDate})\n\n${picked.notes}`.slice(
+                        0,
+                        30_000,
+                      ),
+                    );
                 }}
               >
                 <option value="">Use notes from a saved lesson…</option>
-                {saved.map((l) => <option key={l.id} value={l.id}>{l.title} · {l.lessonDate}</option>)}
+                {saved.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.title} · {l.lessonDate}
+                  </option>
+                ))}
               </select>
             ) : null}
-            <span className={c("muted small")}><Link to="/lessons/new">Save a lesson</Link> to get cleaned-up notes and a practice plan.</span>
+            <span className={c("muted small")}>
+              <Link to="/lessons/new">Save a lesson</Link> to get cleaned-up
+              notes and a practice plan.
+            </span>
           </div>
         )}
         {showLesson && (
@@ -138,25 +186,42 @@ export function AiBar(props: AiBarProps) {
         <div className={c("row")}>
           {state.busy ? (
             <Button onClick={props.onCancel}>Cancel</Button>
-          ) : (
-            // The main action fits the workspace: Build on an empty one, Change on an existing tool.
-            props.hasTool ? (
-              <>
-                <Button variant="primary" data-testid="ai-refine" disabled={!canGenerate} onClick={refine}>
-                  Change this tool
-                </Button>
-                <Button data-testid="ai-create" disabled={!canGenerate} onClick={create}>
-                  Build a new tool instead
-                </Button>
-                {props.publish && (
-                  <PublishPanel key={props.publish.version.id} inline record={props.publish.record} version={props.publish.version} />
-                )}
-              </>
-            ) : (
-              <Button variant="primary" data-testid="ai-create" disabled={!canGenerate} onClick={create}>
-                Build tool
+          ) : // The main action fits the workspace: Build on an empty one, Change on an existing tool.
+          props.hasTool ? (
+            <>
+              <Button
+                variant="primary"
+                data-testid="ai-refine"
+                disabled={!canGenerate}
+                onClick={refine}
+              >
+                Change this tool
               </Button>
-            )
+              <Button
+                data-testid="ai-create"
+                disabled={!canGenerate}
+                onClick={create}
+              >
+                Build a new tool instead
+              </Button>
+              {props.publish && (
+                <PublishPanel
+                  key={props.publish.version.id}
+                  inline
+                  record={props.publish.record}
+                  version={props.publish.version}
+                />
+              )}
+            </>
+          ) : (
+            <Button
+              variant="primary"
+              data-testid="ai-create"
+              disabled={!canGenerate}
+              onClick={create}
+            >
+              Build tool
+            </Button>
           )}
           <Button variant="link" onClick={() => setShowLesson(!showLesson)}>
             {showLesson ? "Hide lesson notes" : "+ Lesson notes"}
@@ -172,14 +237,36 @@ export function AiBar(props: AiBarProps) {
         {state.busy && (
           <LoadingStatus announce={false}>
             {state.message ?? "Working…"}
-            {state.chars ? ` · ${(state.chars / 1000).toFixed(1)}k characters written` : ""}
+            {state.chars
+              ? ` · ${(state.chars / 1000).toFixed(1)}k characters written`
+              : ""}
           </LoadingStatus>
         )}
-        {!state.busy && state.error && <Notice tone="bad"><RequestError message={state.error} replaceable={state.replaceable} onReplace={props.onReplace} /></Notice>}
-        {!state.busy && !state.error && state.summary && <Notice tone="good">{state.summary}</Notice>}
+        {!state.busy && state.error && (
+          <Notice tone="bad">
+            <RequestError
+              message={state.error}
+              replaceable={state.replaceable}
+              onReplace={props.onReplace}
+            />
+          </Notice>
+        )}
+        {!state.busy && !state.error && state.summary && (
+          <Notice tone="good">{state.summary}</Notice>
+        )}
 
-        {!state.busy && state.usage && ownKey && <span className={c("muted usage")}>{describeUsage(state.usage)}</span>}
-        {selected && !state.busy && !state.usage && ownKey && price(selected) && <span className={c("muted usage")}>{selected.name} · {price(selected)}</span>}
+        {!state.busy && state.usage && ownKey && (
+          <span className={c("muted usage")}>{describeUsage(state.usage)}</span>
+        )}
+        {selected &&
+          !state.busy &&
+          !state.usage &&
+          ownKey &&
+          price(selected) && (
+            <span className={c("muted usage")}>
+              {selected.name} · {price(selected)}
+            </span>
+          )}
       </div>
       <AiUsage kind="build" />
     </Card>

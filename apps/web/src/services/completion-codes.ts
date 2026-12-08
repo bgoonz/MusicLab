@@ -37,32 +37,60 @@ export interface VerifiedCode {
   results?: DrillScore[];
 }
 
-async function post<T>(api: string, path: string, idToken: string | null, body: unknown): Promise<T | null> {
+async function post<T>(
+  api: string,
+  path: string,
+  idToken: string | null,
+  body: unknown,
+): Promise<T | null> {
   if (!api || !idToken) return null;
   try {
-    const response = await workerFetch(path, { api, idToken, body, appCheck: true });
+    const response = await workerFetch(path, {
+      api,
+      idToken,
+      body,
+      appCheck: true,
+    });
     return response.ok ? ((await response.json()) as T) : null;
   } catch {
     return null;
   }
 }
 
-export async function startPractice(api: string, idToken: string | null, shareId: string): Promise<string | null> {
-  return (await post<{ token?: string }>(api, "/free/practice/start", idToken, { shareId }))?.token ?? null;
+export async function startPractice(
+  api: string,
+  idToken: string | null,
+  shareId: string,
+): Promise<string | null> {
+  return (
+    (
+      await post<{ token?: string }>(api, "/free/practice/start", idToken, {
+        shareId,
+      })
+    )?.token ?? null
+  );
 }
 
 const count = (value: number | undefined) =>
-  typeof value === "number" && Number.isFinite(value) ? Math.min(SCORE_MAX, Math.max(0, Math.floor(value))) : undefined;
+  typeof value === "number" && Number.isFinite(value)
+    ? Math.min(SCORE_MAX, Math.max(0, Math.floor(value)))
+    : undefined;
 
 /** The scores to sign: each drill whose tool reported right answers, attempts or reps (at most 12). */
-export function scoresFrom(outcomes: readonly Pick<DrillOutcome, "title" | "result">[]): DrillScore[] {
+export function scoresFrom(
+  outcomes: readonly Pick<DrillOutcome, "title" | "result">[],
+): DrillScore[] {
   const scores: DrillScore[] = [];
   for (const outcome of outcomes) {
     const correct = count(outcome.result?.correct);
     const attempts = count(outcome.result?.attempts);
     const reps = count(outcome.result?.reps);
     const title = outcome.title.trim().slice(0, SCORE_TITLE);
-    if (!title || (correct === undefined && attempts === undefined && reps === undefined)) continue;
+    if (
+      !title ||
+      (correct === undefined && attempts === undefined && reps === undefined)
+    )
+      continue;
     scores.push({
       title,
       ...(correct !== undefined ? { correct } : {}),
@@ -74,22 +102,47 @@ export function scoresFrom(outcomes: readonly Pick<DrillOutcome, "title" | "resu
   return scores;
 }
 
-export async function finishPractice(api: string, idToken: string | null, token: string, seconds: number, title: string, results: DrillScore[] = []): Promise<{ code: string; seconds: number } | null> {
-  const result = await post<{ code?: string; seconds?: number }>(api, "/free/practice/finish", idToken, { token, seconds, title, ...(results.length ? { results } : {}) });
-  return result?.code ? { code: result.code, seconds: result.seconds ?? 0 } : null;
+export async function finishPractice(
+  api: string,
+  idToken: string | null,
+  token: string,
+  seconds: number,
+  title: string,
+  results: DrillScore[] = [],
+): Promise<{ code: string; seconds: number } | null> {
+  const result = await post<{ code?: string; seconds?: number }>(
+    api,
+    "/free/practice/finish",
+    idToken,
+    { token, seconds, title, ...(results.length ? { results } : {}) },
+  );
+  return result?.code
+    ? { code: result.code, seconds: result.seconds ?? 0 }
+    : null;
 }
 
-export async function verifyCode(api: string, idToken: string | null, code: string): Promise<VerifiedCode | null> {
-  return post<VerifiedCode>(api, "/free/practice/verify", idToken, { code: code.trim() });
+export async function verifyCode(
+  api: string,
+  idToken: string | null,
+  code: string,
+): Promise<VerifiedCode | null> {
+  return post<VerifiedCode>(api, "/free/practice/verify", idToken, {
+    code: code.trim(),
+  });
 }
 
 /** One plain line for a drill's score: "Interval Reader: 18 of 20 right", "Gap Click Ramp: 6 reps". */
 export function describeScore(score: DrillScore): string {
   const parts: string[] = [];
-  if (score.correct !== undefined && score.attempts !== undefined) parts.push(`${score.correct} of ${score.attempts} right`);
+  if (score.correct !== undefined && score.attempts !== undefined)
+    parts.push(`${score.correct} of ${score.attempts} right`);
   else if (score.correct !== undefined) parts.push(`${score.correct} right`);
-  else if (score.attempts !== undefined) parts.push(`${score.attempts} ${score.attempts === 1 ? "attempt" : "attempts"}`);
-  if (score.reps !== undefined) parts.push(`${score.reps} ${score.reps === 1 ? "rep" : "reps"}`);
+  else if (score.attempts !== undefined)
+    parts.push(
+      `${score.attempts} ${score.attempts === 1 ? "attempt" : "attempts"}`,
+    );
+  if (score.reps !== undefined)
+    parts.push(`${score.reps} ${score.reps === 1 ? "rep" : "reps"}`);
   return `${score.title}: ${parts.join(", ")}`;
 }
 
@@ -97,17 +150,39 @@ export function describeScore(score: DrillScore): string {
  * What a teacher reads about a checked code for one of their routines: a sentence, and for codes
  * that carry scores, one line per drill.
  */
-export function describeCode(result: VerifiedCode | null, shareId: string, expectedUid?: string): { ok: boolean; text: string; lines?: string[] } {
+export function describeCode(
+  result: VerifiedCode | null,
+  shareId: string,
+  expectedUid?: string,
+): { ok: boolean; text: string; lines?: string[] } {
   if (!result) return { ok: false, text: "Couldn't check the code right now." };
-  if (!result.valid) return { ok: false, text: "This code doesn't check out: it was changed or isn't a Practice Lab code." };
-  if (result.shareId !== shareId) return { ok: false, text: "This code is for a different routine." };
-  if (expectedUid && result.uid !== expectedUid) return { ok: false, text: "This code belongs to a different student." };
+  if (!result.valid)
+    return {
+      ok: false,
+      text: "This code doesn't check out: it was changed or isn't a Practice Lab code.",
+    };
+  if (result.shareId !== shareId)
+    return { ok: false, text: "This code is for a different routine." };
+  if (expectedUid && result.uid !== expectedUid)
+    return { ok: false, text: "This code belongs to a different student." };
   const minutes = Math.floor((result.seconds ?? 0) / 60);
-  const when = result.at ? new Date(result.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";
-  const report = `Signed time report: at least ${minutes} min with “${result.title ?? "this routine"}” open${when ? `, finished ${when}` : ""}.`;
-  const scores = Array.isArray(result.results) ? result.results.filter((r) => r && typeof r.title === "string") : [];
+  const when = result.at
+    ? new Date(result.at).toLocaleString(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short",
+      })
+    : "";
+  const report = `Signed time report: at least ${minutes} min with “${
+    result.title ?? "this routine"
+  }” open${when ? `, finished ${when}` : ""}.`;
+  const scores = Array.isArray(result.results)
+    ? result.results.filter((r) => r && typeof r.title === "string")
+    : [];
   if (!scores.length) {
-    return { ok: true, text: `${report} Practice Lab signed this; it reports elapsed time only, not whether anyone practiced.` };
+    return {
+      ok: true,
+      text: `${report} Practice Lab signed this; it reports elapsed time only, not whether anyone practiced.`,
+    };
   }
   return {
     ok: true,

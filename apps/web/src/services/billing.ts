@@ -15,21 +15,43 @@ export interface RefundResult {
  * Refund all unused credit you paid for, straight back to the card(s) that paid (decision 13; no
  * approval needed). Null when there was nothing to refund or the request failed.
  */
-export async function requestCreditRefund(idToken: string | null, reason: "requested" | "account_deleted", note = ""): Promise<RefundResult | null> {
+export async function requestCreditRefund(
+  idToken: string | null,
+  reason: "requested" | "account_deleted",
+  note = "",
+): Promise<RefundResult | null> {
   if (!FREE_API || !idToken) return null;
-  const response = await workerFetch("/free/credits/refund", { idToken, body: { reason, note }, appCheck: true });
+  const response = await workerFetch("/free/credits/refund", {
+    idToken,
+    body: { reason, note },
+    appCheck: true,
+  });
   if (!response.ok) return null;
   const json = (await response.json()) as Partial<RefundResult>;
-  return { amountMicro: json.amountMicro ?? 0, refundedCents: json.refundedCents ?? 0, currency: json.currency ?? "usd", pendingMicro: json.pendingMicro ?? 0 };
+  return {
+    amountMicro: json.amountMicro ?? 0,
+    refundedCents: json.refundedCents ?? 0,
+    currency: json.currency ?? "usd",
+    pendingMicro: json.pendingMicro ?? 0,
+  };
 }
 
 /**
  * Start a Stripe checkout for a credit pack: the address to send the buyer to. Throws the Worker's
  * message (or `failed(status)`) when it refuses, e.g. without a valid App Check token.
  */
-export async function startCheckout(idToken: string | null, pack: string, failed: (status: number) => string): Promise<string> {
-  const response = await workerFetch("/free/checkout", { idToken, body: { pack }, appCheck: true });
+export async function startCheckout(
+  idToken: string | null,
+  pack: string,
+  failed: (status: number) => string,
+): Promise<string> {
+  const response = await workerFetch("/free/checkout", {
+    idToken,
+    body: { pack },
+    appCheck: true,
+  });
   const json = (await response.json()) as { url?: string; error?: string };
-  if (!response.ok || !json.url) throw new Error(json.error ?? failed(response.status));
+  if (!response.ok || !json.url)
+    throw new Error(json.error ?? failed(response.status));
   return json.url;
 }

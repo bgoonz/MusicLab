@@ -3,8 +3,17 @@ import { attentionItems, daysUntil, groupOf, type AdminOverview } from "./home";
 
 const NOW = Date.parse("2026-12-07T12:00:00Z");
 
-const overview = (change: Partial<AdminOverview> = {}, reports: Partial<NonNullable<AdminOverview["reports"]>> = {}): AdminOverview => ({
-  freeBudget: { period: "2026-12", capMicro: 15_000_000, spentMicro: 1_000_000, reservedMicro: 0, resetsAt: "2027-01-01T00:00:00Z" },
+const overview = (
+  change: Partial<AdminOverview> = {},
+  reports: Partial<NonNullable<AdminOverview["reports"]>> = {},
+): AdminOverview => ({
+  freeBudget: {
+    period: "2026-12",
+    capMicro: 15_000_000,
+    spentMicro: 1_000_000,
+    reservedMicro: 0,
+    resetsAt: "2027-01-01T00:00:00Z",
+  },
   adminChat: { spentMicro: 0, capUsd: 10 },
   upstream: { level: "ok", remainingUsd: 120, lowUsd: 20, stopUsd: 5 },
   paidKey: { limitUsd: 300, expiresOn: "2027-05-31" },
@@ -37,14 +46,35 @@ describe("admin Home", () => {
   });
 
   it("is empty when nothing is waiting", () => {
-    expect(attentionItems({ overview: overview(), openReports: 0, sandboxOk: true, adsCheckedAt: NOW, now: NOW })).toEqual([]);
+    expect(
+      attentionItems({
+        overview: overview(),
+        openReports: 0,
+        sandboxOk: true,
+        adsCheckedAt: NOW,
+        now: NOW,
+      }),
+    ).toEqual([]);
   });
 
   it("lists what's waiting, worst first", () => {
     const items = attentionItems({
       overview: overview(
-        { freeBudget: { period: "2026-12", capMicro: 15_000_000, spentMicro: 12_500_000, reservedMicro: 0, resetsAt: "" }, setup: { paidKey: true, relay: false } },
-        { refunds: { open: 1, openMicro: 4_000_000 }, rewardFeedback: { new: 3 }, disputes: { open: 1 } },
+        {
+          freeBudget: {
+            period: "2026-12",
+            capMicro: 15_000_000,
+            spentMicro: 12_500_000,
+            reservedMicro: 0,
+            resetsAt: "",
+          },
+          setup: { paidKey: true, relay: false },
+        },
+        {
+          refunds: { open: 1, openMicro: 4_000_000 },
+          rewardFeedback: { new: 3 },
+          disputes: { open: 1 },
+        },
       ),
       openReports: 2,
       sandboxOk: true,
@@ -66,7 +96,14 @@ describe("admin Home", () => {
   });
 
   it("warns as the paid key's expiry nears, and when it has passed", () => {
-    const near = (now: number) => attentionItems({ overview: overview(), openReports: 0, sandboxOk: null, adsCheckedAt: null, now }).find((i) => i.id === "paidKey");
+    const near = (now: number) =>
+      attentionItems({
+        overview: overview(),
+        openReports: 0,
+        sandboxOk: null,
+        adsCheckedAt: null,
+        now,
+      }).find((i) => i.id === "paidKey");
     expect(near(Date.parse("2027-03-01T00:00:00Z"))).toBeUndefined();
     expect(near(Date.parse("2027-04-15T00:00:00Z"))?.tone).toBe("warning");
     expect(near(Date.parse("2027-05-25T00:00:00Z"))?.tone).toBe("danger");

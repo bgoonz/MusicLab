@@ -1,4 +1,8 @@
-import { embedToolSource, serializeToolFile, type Tool } from "@practice-lab/protocol";
+import {
+  embedToolSource,
+  serializeToolFile,
+  type Tool,
+} from "@practice-lab/protocol";
 
 /**
  * The downloaded file is the tool, sitting on the site's page the way the tool stage does.
@@ -17,11 +21,18 @@ body {
 `;
 
 function escapeText(value: string) {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
 
 /** A single HTML file: site styles, SDK styles, the original tool, and the player that runs it. */
-export function standaloneToolDocument(tool: Tool, runtime: string, styles: { page: string; sdk: string }): string {
+export function standaloneToolDocument(
+  tool: Tool,
+  runtime: string,
+  styles: { page: string; sdk: string },
+): string {
   const title = escapeText(tool.manifest.title);
   const source = embedToolSource(serializeToolFile(tool));
   const player = runtime.replace(/<\/script/gi, "<\\/script");

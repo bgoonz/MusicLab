@@ -1,132 +1,451 @@
-.live-home { max-width: 880px; }
-.live-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
-.live-list li { display: flex; flex-direction: column; gap: var(--space-0); }
+.live-home {
+  max-width: 880px;
+}
+.live-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.live-list li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0);
+}
 
-.live-room { max-width: 1280px; }
-.live-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-4); align-items: start; }
-@media (max-width: 900px) { .live-layout { grid-template-columns: 1fr; } }
+.live-room {
+  max-width: 1280px;
+}
+.live-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--space-4);
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .live-layout {
+    grid-template-columns: 1fr;
+  }
+}
 
 /* The video stage is black in both themes, like a video player. --stage-* fall back to their values until
    they're tokens in :root. */
-.stage { position: relative; aspect-ratio: 16 / 9; background: var(--stage-bg, #000); border-radius: var(--radius); overflow: hidden; }
-.stage video { width: 100%; height: 100%; object-fit: contain; background: var(--stage-bg, #000); }
-.stage-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--stage-muted, #c4c4c4); text-align: center; padding: var(--space-6); }
-.self {
-  position: absolute; right: var(--space-3); bottom: var(--space-3); width: 24%; min-width: 120px; aspect-ratio: 16 / 9; border-radius: var(--radius-sm); overflow: hidden;
-  border: 2px solid color-mix(in srgb, var(--stage-ink, #eee) 60%, transparent); background: var(--stage-bar, #111);
+.stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--stage-bg, #000);
+  border-radius: var(--radius);
+  overflow: hidden;
 }
-.self video { transform: scaleX(-1); }
-.self video.unmirrored { transform: none; }
+.stage video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--stage-bg, #000);
+}
+.stage-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--stage-muted, #c4c4c4);
+  text-align: center;
+  padding: var(--space-6);
+}
+.self {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  width: 24%;
+  min-width: 120px;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 2px solid color-mix(in srgb, var(--stage-ink, #eee) 60%, transparent);
+  background: var(--stage-bar, #111);
+}
+.self video {
+  transform: scaleX(-1);
+}
+.self video.unmirrored {
+  transform: none;
+}
 /* Your microphone level along the bottom of your picture; red at the top of the range (clipping). */
-.level { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: color-mix(in srgb, var(--stage-bg, #000) 60%, transparent); }
-.level > span { display: block; height: 100%; background: var(--good); transform: scaleX(0); transform-origin: left; transition: transform 60ms linear; }
-.level > span[data-clip="true"] { background: var(--bad); }
+.level {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: color-mix(in srgb, var(--stage-bg, #000) 60%, transparent);
+}
+.level > span {
+  display: block;
+  height: 100%;
+  background: var(--good);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 60ms linear;
+}
+.level > span[data-clip="true"] {
+  background: var(--bad);
+}
 /* One flash per beat of the shared click, driven by CSS alone. */
-.beat-light { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); opacity: .15; animation: beat-flash linear infinite; }
-@keyframes beat-flash { 0% { opacity: 1; } 25% { opacity: .15; } 100% { opacity: .15; } }
-@media (prefers-reduced-motion: reduce) { .beat-light { animation: none; opacity: .6; } }
-.call-settings { margin-top: var(--space-2); }
-.call-settings summary { cursor: pointer; font-size: var(--text-sm); }
-.settings-grid { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: var(--space-2); }
-.settings-grid label:not(.row) { display: grid; gap: var(--space-1); }
-.settings-grid select, .settings-grid input[type="range"] { width: 100%; }
-.play-blocked { position: absolute; inset: 0; display: grid; place-items: center; background: var(--backdrop); }
+.beat-light {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.15;
+  animation: beat-flash linear infinite;
+}
+@keyframes beat-flash {
+  0% {
+    opacity: 1;
+  }
+  25% {
+    opacity: 0.15;
+  }
+  100% {
+    opacity: 0.15;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .beat-light {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+.call-settings {
+  margin-top: var(--space-2);
+}
+.call-settings summary {
+  cursor: pointer;
+  font-size: var(--text-sm);
+}
+.settings-grid {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  margin-top: var(--space-2);
+}
+.settings-grid label:not(.row) {
+  display: grid;
+  gap: var(--space-1);
+}
+.settings-grid select,
+.settings-grid input[type="range"] {
+  width: 100%;
+}
+.play-blocked {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--backdrop);
+}
 
 /* The call (video and its controls); full screen shows only this, above everything else on the page
    (the AI-off ribbon is 1000). */
-.call { display: grid; gap: var(--space-3); }
+.call {
+  display: grid;
+  gap: var(--space-3);
+}
 .call.full {
-  position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; gap: 0;
-  width: 100%; height: 100%; background: var(--stage-bg, #000); color: var(--stage-ink, #eee); color-scheme: dark;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--stage-bg, #000);
+  color: var(--stage-ink, #eee);
+  color-scheme: dark;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-.call.full .stage { flex: 1; min-height: 0; aspect-ratio: auto; border-radius: 0; }
-.call.full .controls { padding: var(--space-2) var(--space-3); background: var(--stage-bar, #111); }
-.call.full :global(.muted) { color: var(--stage-muted, #c4c4c4); }
-.call.full .controls + .controls { padding-top: 0; }
-.exit-full { position: absolute; top: calc(var(--space-3) + env(safe-area-inset-top)); left: calc(var(--space-3) + env(safe-area-inset-left)); z-index: 3; }
+.call.full .stage {
+  flex: 1;
+  min-height: 0;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+.call.full .controls {
+  padding: var(--space-2) var(--space-3);
+  background: var(--stage-bar, #111);
+}
+.call.full :global(.muted) {
+  color: var(--stage-muted, #c4c4c4);
+}
+.call.full .controls + .controls {
+  padding-top: 0;
+}
+.exit-full {
+  position: absolute;
+  top: calc(var(--space-3) + env(safe-area-inset-top));
+  left: calc(var(--space-3) + env(safe-area-inset-left));
+  z-index: 3;
+}
 .call.full .full-notice {
-  position: absolute; top: calc(var(--space-3) + env(safe-area-inset-top)); right: calc(var(--space-3) + env(safe-area-inset-right)); z-index: 3;
-  color: inherit; background: color-mix(in srgb, var(--stage-bg, #000) 70%, transparent);
+  position: absolute;
+  top: calc(var(--space-3) + env(safe-area-inset-top));
+  right: calc(var(--space-3) + env(safe-area-inset-right));
+  z-index: 3;
+  color: inherit;
+  background: color-mix(in srgb, var(--stage-bg, #000) 70%, transparent);
 }
-.call.full .full-notice :global(.notice-body) { color: var(--stage-ink, #eee); }
+.call.full .full-notice :global(.notice-body) {
+  color: var(--stage-ink, #eee);
+}
 
-.controls { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
-.controls .on { border-color: var(--accent); }
-.bpm { width: 70px; }
-.status { display: inline-flex; align-items: center; gap: var(--space-1h); font-size: var(--text-sm); }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-.dot.good { background: var(--good); }
-.dot.warn { background: var(--warn); }
-.dot.bad { background: var(--bad); }
-.rec-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--rec); animation: pulse 1.2s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: 0.35; } }
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.controls .on {
+  border-color: var(--accent);
+}
+.bpm {
+  width: 70px;
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1h);
+  font-size: var(--text-sm);
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.dot.good {
+  background: var(--good);
+}
+.dot.warn {
+  background: var(--warn);
+}
+.dot.bad {
+  background: var(--bad);
+}
+.rec-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--rec);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
 
 /* Someone is recording: a notice with the recording colour. */
-:global(.notice).rec-notice { border-color: var(--rec); }
+:global(.notice).rec-notice {
+  border-color: var(--rec);
+}
 
-.side { display: grid; gap: var(--space-3); }
-.transcript h2, .recording h2 { font-size: var(--text-xl); }
-.lines { max-height: 380px; overflow-y: auto; display: grid; gap: var(--space-1h); font-size: var(--text-md); line-height: 1.45; }
-.lines p { margin: 0; }
-.interim { color: var(--muted); font-style: italic; }
-.live-invite { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; flex: 1 1 320px; }
-.live-invite input { flex: 1; min-width: 220px; font-size: var(--text-sm); }
+.side {
+  display: grid;
+  gap: var(--space-3);
+}
+.transcript h2,
+.recording h2 {
+  font-size: var(--text-xl);
+}
+.lines {
+  max-height: 380px;
+  overflow-y: auto;
+  display: grid;
+  gap: var(--space-1h);
+  font-size: var(--text-md);
+  line-height: 1.45;
+}
+.lines p {
+  margin: 0;
+}
+.interim {
+  color: var(--muted);
+  font-style: italic;
+}
+.live-invite {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  align-items: center;
+  flex: 1 1 320px;
+}
+.live-invite input {
+  flex: 1;
+  min-width: 220px;
+  font-size: var(--text-sm);
+}
 /* Touch screens: the call's controls stay clear of the phone's home bar and rounded corners (env() is 0
    on the website, which doesn't use viewport-fit=cover). */
 @media (pointer: coarse) {
-  .call.full { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+  .call.full {
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
 }
 
 /* Phones: the title takes the whole line and the button goes under it, so neither is squeezed. */
 @media (max-width: 520px) {
-  .start-row { flex-wrap: wrap; }
-  .start-row > input { flex: 1 1 100%; }
+  .start-row {
+    flex-wrap: wrap;
+  }
+  .start-row > input {
+    flex: 1 1 100%;
+  }
 }
 
 /* "You're muted" over the call when you talk or play without unmuting. */
 .muted-hint {
-  position: absolute; left: var(--space-3); top: var(--space-3); display: flex; align-items: center; gap: var(--space-2);
-  padding: var(--space-1h) var(--space-3); border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--stage-bg, #000) 80%, transparent); color: var(--stage-ink, #eee);
+  position: absolute;
+  left: var(--space-3);
+  top: var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1h) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--stage-bg, #000) 80%, transparent);
+  color: var(--stage-ink, #eee);
 }
 
 /* The pre-call check: your picture beside the settings, stacked on phones. */
-.precall { display: grid; gap: var(--space-3); }
-.precall h2 { margin: 0; }
-.precall-grid { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
-@media (max-width: 760px) { .precall-grid { grid-template-columns: 1fr; } }
-.precall-preview video { transform: scaleX(-1); }
-.precall-controls { display: grid; gap: var(--space-3); }
-.precall-controls label:not(.row) { display: grid; gap: var(--space-1); }
-.precall-controls select { width: 100%; }
+.precall {
+  display: grid;
+  gap: var(--space-3);
+}
+.precall h2 {
+  margin: 0;
+}
+.precall-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+}
+@media (max-width: 760px) {
+  .precall-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.precall-preview video {
+  transform: scaleX(-1);
+}
+.precall-controls {
+  display: grid;
+  gap: var(--space-3);
+}
+.precall-controls label:not(.row) {
+  display: grid;
+  gap: var(--space-1);
+}
+.precall-controls select {
+  width: 100%;
+}
 
 /* The lesson in a small window while you use the rest of the site (FloatingCall). It opens in the
    bottom-right corner, above the phone tab bar; once dragged, it's placed by left/top. Above the page
    help panel (40), below full screen (2000) and dialogs. */
 .float {
-  position: fixed; right: var(--space-4); bottom: calc(var(--tab-bar-height, 0px) + var(--space-4)); z-index: 50;
-  width: min(372px, calc(100vw - 16px)); display: grid; gap: var(--space-2); padding: var(--space-2);
-  background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: var(--shadow-pop);
+  position: fixed;
+  right: var(--space-4);
+  bottom: calc(var(--tab-bar-height, 0px) + var(--space-4));
+  z-index: 50;
+  width: min(372px, calc(100vw - 16px));
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-pop);
 }
 .float-bar {
-  display: flex; align-items: center; gap: var(--space-2); min-width: 0; cursor: grab; touch-action: none; user-select: none;
-  -webkit-user-select: none; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2); margin: calc(-1 * var(--space-1));
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  margin: calc(-1 * var(--space-1));
   border-radius: var(--radius-sm, 6px);
 }
-.float-bar:active { cursor: grabbing; }
-.float-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.float-title { display: grid; min-width: 0; flex: 1; line-height: 1.25; }
-.float-title > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.float-stage[hidden] { display: none; }
-.float .self { width: 30%; min-width: 72px; right: var(--space-1h); bottom: var(--space-1h); }
-.float .stage-empty { padding: var(--space-3); font-size: var(--text-sm); }
-.float-controls { display: flex; flex-wrap: wrap; gap: var(--space-1h); align-items: center; }
-.float-controls > p { flex-basis: 100%; margin: 0; }
-.float-controls button { font-size: var(--text-sm); }
-.float-note { display: flex; align-items: center; gap: var(--space-1h); margin: 0; }
-.float.folded { width: min(280px, calc(100vw - 16px)); }
+.float-bar:active {
+  cursor: grabbing;
+}
+.float-bar:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.float-title {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  line-height: 1.25;
+}
+.float-title > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.float-stage[hidden] {
+  display: none;
+}
+.float .self {
+  width: 30%;
+  min-width: 72px;
+  right: var(--space-1h);
+  bottom: var(--space-1h);
+}
+.float .stage-empty {
+  padding: var(--space-3);
+  font-size: var(--text-sm);
+}
+.float-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1h);
+  align-items: center;
+}
+.float-controls > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.float-controls button {
+  font-size: var(--text-sm);
+}
+.float-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1h);
+  margin: 0;
+}
+.float.folded {
+  width: min(280px, calc(100vw - 16px));
+}
 @media (prefers-reduced-motion: no-preference) {
-  .float { animation: float-in 160ms ease-out; }
-  @keyframes float-in { from { opacity: 0; transform: translateY(8px); } }
+  .float {
+    animation: float-in 160ms ease-out;
+  }
+  @keyframes float-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
 }

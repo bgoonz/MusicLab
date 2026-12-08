@@ -8,49 +8,149 @@
   font-size: var(--text-md);
   animation: banner-in 180ms ease-out;
 }
-.site-banner.warning { --tint: var(--highlight); background: color-mix(in srgb, var(--highlight) 22%, var(--surface)); }
-.site-banner.info { --tint: var(--ink); background: var(--surface-2); border-bottom-color: var(--line); }
+.site-banner.warning {
+  --tint: var(--highlight);
+  background: color-mix(in srgb, var(--highlight) 22%, var(--surface));
+}
+.site-banner.info {
+  --tint: var(--ink);
+  background: var(--surface-2);
+  border-bottom-color: var(--line);
+}
 .inner {
-  display: flex; align-items: center; gap: var(--space-3);
-  max-width: 1200px; margin: 0 auto; padding: var(--space-2) var(--gutter);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-2) var(--gutter);
 }
 .icon {
-  flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
-  background: var(--accent); color: var(--accent-ink);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
 }
-.info .icon { background: var(--panel); color: var(--panel-ink); }
-.warning .icon { background: var(--highlight); color: var(--highlight-ink); }
-.body { flex: 1; min-width: 0; display: flex; align-items: flex-end; gap: var(--space-1h); line-height: 1.45; }
-.body :global(.announcement-text) { min-width: 0; }
-.body :global(.announcement-text.clamped) { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; }
-.body :global(button.link) { flex: none; padding: 0 var(--space-0); font-size: var(--text-sm); }
+.info .icon {
+  background: var(--panel);
+  color: var(--panel-ink);
+}
+.warning .icon {
+  background: var(--highlight);
+  color: var(--highlight-ink);
+}
+.body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1h);
+  line-height: 1.45;
+}
+.body :global(.announcement-text) {
+  min-width: 0;
+}
+.body :global(.announcement-text.clamped) {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+.body :global(button.link) {
+  flex: none;
+  padding: 0 var(--space-0);
+  font-size: var(--text-sm);
+}
 /* The action is a small shared button (size sm); it only keeps to one line here. */
-.action { flex: none; }
-.action :global(a.button), .action button { white-space: nowrap; }
+.action {
+  flex: none;
+}
+.action :global(a.button),
+.action button {
+  white-space: nowrap;
+}
 /* The × (an IconButton, ghost): its hover shade shows on every tone, the grey one included. */
-.close:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.close:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
 /* Phones: one compact row per banner (icon, one line of text with More, the action, ×), so two banners take
    about a hundred pixels instead of half the first screen. More still shows the whole text. */
 @media (max-width: 640px) {
-  .inner { gap: var(--space-2); padding: var(--space-1h) var(--space-1h) var(--space-1h) var(--space-3); min-height: 48px; }
-  .icon { width: 24px; height: 24px; }
-  .icon :global(svg) { width: 14px; height: 14px; }
-  .site-banner { font-size: var(--text-sm); }
-  .body { line-height: 1.35; }
-  .action :global(a.button), .action button { position: relative; min-height: 32px; }
-  .action :global(a.button)::after, .action button::after { content: ""; position: absolute; inset: -6px -2px; }
+  .inner {
+    gap: var(--space-2);
+    padding: var(--space-1h) var(--space-1h) var(--space-1h) var(--space-3);
+    min-height: 48px;
+  }
+  .icon {
+    width: 24px;
+    height: 24px;
+  }
+  .icon :global(svg) {
+    width: 14px;
+    height: 14px;
+  }
+  .site-banner {
+    font-size: var(--text-sm);
+  }
+  .body {
+    line-height: 1.35;
+  }
+  .action :global(a.button),
+  .action button {
+    position: relative;
+    min-height: 32px;
+  }
+  .action :global(a.button)::after,
+  .action button::after {
+    content: "";
+    position: absolute;
+    inset: -6px -2px;
+  }
   /* Opened with More: the text takes the row (icon, text, ×) and the action moves under it, instead of
      squeezing the text into a narrow column beside the button. */
-  .inner:has(:global(.announcement-text:not(.clamped))) { flex-wrap: wrap; align-items: flex-start; row-gap: var(--space-1h); }
-  .inner:has(:global(.announcement-text:not(.clamped))) .body { flex: 1 1 calc(100% - 76px); }
-  .inner:has(:global(.announcement-text:not(.clamped))) .close { order: 1; }
-  .inner:has(:global(.announcement-text:not(.clamped))) .action { order: 2; margin-left: var(--space-8); margin-bottom: var(--space-1); }
+  .inner:has(:global(.announcement-text:not(.clamped))) {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    row-gap: var(--space-1h);
+  }
+  .inner:has(:global(.announcement-text:not(.clamped))) .body {
+    flex: 1 1 calc(100% - 76px);
+  }
+  .inner:has(:global(.announcement-text:not(.clamped))) .close {
+    order: 1;
+  }
+  .inner:has(:global(.announcement-text:not(.clamped))) .action {
+    order: 2;
+    margin-left: var(--space-8);
+    margin-bottom: var(--space-1);
+  }
 }
 /* Touch screens: More keeps its size (the 44px minimum pushed the text below the icon's line); an
    invisible ring makes it a finger-sized target. The × is an IconButton, which has its own ring. */
 @media (pointer: coarse) {
-  .body :global(button.link) { min-height: 0; position: relative; }
-  .body :global(button.link)::after { content: ""; position: absolute; inset: -12px -6px; }
+  .body :global(button.link) {
+    min-height: 0;
+    position: relative;
+  }
+  .body :global(button.link)::after {
+    content: "";
+    position: absolute;
+    inset: -12px -6px;
+  }
 }
-@keyframes banner-in { from { opacity: 0; transform: translateY(-4px); } }
-@media (prefers-reduced-motion: reduce) { .site-banner { animation: none; } }
+@keyframes banner-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-banner {
+    animation: none;
+  }
+}

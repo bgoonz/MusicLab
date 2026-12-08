@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { afterStartup } from "../services/after-startup";
-import { isStuck, markNewerBuildLive, onRecoveryChange } from "./chunk-recovery";
+import {
+  isStuck,
+  markNewerBuildLive,
+  onRecoveryChange,
+} from "./chunk-recovery";
 import { classes } from "./classes";
 import { Button } from "../ui";
 import styles from "./UpdateBanner.module.css";
@@ -58,7 +62,9 @@ export function UpdateBanner() {
     };
     // The first check records the deployed commit; it waits until the page is on screen.
     const cancel = afterStartup(() => void check());
-    const onVisible = () => { if (document.visibilityState === "visible") void check(); };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void check();
+    };
     document.addEventListener("visibilitychange", onVisible);
     const timer = window.setInterval(() => void check(), CHECK_EVERY_MS);
     return () => {
@@ -71,21 +77,38 @@ export function UpdateBanner() {
 
   if (stuck) {
     return (
-      <div className={c("update-banner")} role="alert" data-testid="update-banner">
-        <span>Practice Lab was just updated. Reload to get the new version; anything you were building carries on.</span>
-        <Button variant="primary" size="sm" onClick={() => location.reload()}>Reload</Button>
+      <div
+        className={c("update-banner")}
+        role="alert"
+        data-testid="update-banner"
+      >
+        <span>
+          Practice Lab was just updated. Reload to get the new version; anything
+          you were building carries on.
+        </span>
+        <Button variant="primary" size="sm" onClick={() => location.reload()}>
+          Reload
+        </Button>
       </div>
     );
   }
   if (!update?.commit || dismissed === update.commit) return null;
   const commit = update.commit;
   return (
-    <div className={c("update-banner")} role="status" data-testid="update-banner">
+    <div
+      className={c("update-banner")}
+      role="status"
+      data-testid="update-banner"
+    >
       <span>
         A new version of Practice Lab is available.
-        {update.change ? <strong className={c("change")}>{update.change}</strong> : null}
+        {update.change ? (
+          <strong className={c("change")}>{update.change}</strong>
+        ) : null}
       </span>
-      <Button variant="primary" size="sm" onClick={() => location.reload()}>Reload</Button>
+      <Button variant="primary" size="sm" onClick={() => location.reload()}>
+        Reload
+      </Button>
       <Button
         variant="link"
         onClick={() => {

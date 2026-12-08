@@ -1,0 +1,78 @@
+// The whole docs/ folder, bundled into the Worker by Vite at build time (like admin-docs.ts), for
+// Admin → Docs. Staff only (GET /free/admin/docs): the docs are internal, so they are never part of
+// the public site's files. Refreshed on every Worker deploy. Markdown as text; pictures and PDFs as
+// data: URLs, served back as files.
+
+const texts = import.meta.glob<string>("../../../docs/**/*.md", { query: "?raw", import: "default", eager: true });
+const binaries = import.meta.glob<string>("../../../docs/**/*.{png,jpg,jpeg,gif,webp,svg,pdf}", { query: "?inline", import: "default", eager: true });
+
+export type DocKind = "markdown" | "image" | "pdf";
+
+export interface DocEntry {
+  /** Repository path, like "docs/rules.md". */
+  path: string;
+  /** The first "# " heading of a Markdown file, else the file name. */
+  title: string;
+  kind: DocKind;
+  bytes: number;
+}
+
+export interface DocsLibrary {
+  list(): DocEntry[];
+  /** A Markdown file's text, or null. */
+  text(path: string): string | null;
+  /** A picture or PDF: its bytes and type, or null. */
+  file(path: string): { type: string; body: Uint8Array<ArrayBuffer> } | null;
+}
+
+const repoPath = (path: string) => path.replace(/^(\.\.\/)+/, "");
+const fileName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+
+export function titleOf(path: string, text: string): string {
+  const heading = /^#\s+(.+?)\s*#*\s*$/m.exec(text);
+  return heading ? heading[1]!.trim() : fileName(path);
+}
+
+function decodeDataUrl(url: string): { type: string; body: Uint8Array<ArrayBuffer> } | null {
+  const match = /^data:([^;,]+)(;base64)?,(.*)$/s.exec(url);
+  if (!match) return null;
+  const [, type, base64, data] = match;
+  if (base64) {
+    const raw = atob(data!);
+    const body = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) body[i] = raw.charCodeAt(i);
+    return { type: type!, body };
+  }
+  return { type: type!, body: new TextEncoder().encode(decodeURIComponent(data!)) };
+}
+
+/** How many bytes a data: URL holds, without decoding it. */
+function decodedBytes(url: string): number {
+  const comma = url.indexOf(",");
+  const data = url.slice(comma + 1);
+  if (!url.slice(0, comma).endsWith(";base64")) return decodeURIComponent(data).length;
+  const padding = data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0;
+  return (data.length * 3) / 4 - padding;
+}
+
+/** A library from repository-path → content maps (the real one below; tests pass their own). */
+export function createDocsLibrary(markdown: Record<string, string>, files: Record<string, string>): DocsLibrary {
+  const md = new Map(Object.entries(markdown).map(([p, t]) => [repoPath(p), t]));
+  const bin = new Map(Object.entries(files).map(([p, u]) => [repoPath(p), u]));
+  // Worked out on first use, not at every Worker start (most requests never open Docs).
+  let entries: DocEntry[] | null = null;
+  const list = () => (entries ??= [
+    ...[...md].map(([path, text]): DocEntry => ({ path, title: titleOf(path, text), kind: "markdown", bytes: new TextEncoder().encode(text).length })),
+    ...[...bin].map(([path, url]): DocEntry => ({ path, title: fileName(path), kind: path.endsWith(".pdf") ? "pdf" : "image", bytes: decodedBytes(url) })),
+  ].sort((a, b) => a.path.localeCompare(b.path)));
+  return {
+    list,
+    text: (path) => md.get(path) ?? null,
+    file: (path) => {
+      const url = bin.get(path);
+      return url ? decodeDataUrl(url) : null;
+    },
+  };
+}
+
+export const docsLibrary = createDocsLibrary(texts, binaries);

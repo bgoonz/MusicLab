@@ -10,19 +10,35 @@ export const GROUPS = [
   { id: "messages", label: "Messages" },
   { id: "growth", label: "Growth" },
   { id: "system", label: "System" },
+  { id: "docs", label: "Docs" },
 ] as const;
 
 export type GroupId = (typeof GROUPS)[number]["id"];
 
 export const groupOf = (param: string | undefined): GroupId | null =>
-  param === undefined ? "home" : (GROUPS.find((g) => g.id === param)?.id ?? null);
+  param === undefined
+    ? "home"
+    : (GROUPS.find((g) => g.id === param)?.id ?? null);
 
 /** What GET /free/admin/overview answers (apps/worker/src/app.ts). */
 export interface AdminOverview {
-  freeBudget: { period: string; capMicro: number; spentMicro: number; reservedMicro: number; resetsAt: string };
+  freeBudget: {
+    period: string;
+    capMicro: number;
+    spentMicro: number;
+    reservedMicro: number;
+    resetsAt: string;
+  };
   adminChat: { spentMicro: number; capUsd: number };
   /** remainingUsd is the smaller of the account's credit (accountUsd) and what's left of the paid key's limit (keyUsd). */
-  upstream: { level: "ok" | "low" | "out" | "unknown"; remainingUsd: number | null; accountUsd?: number | null; keyUsd?: number | null; lowUsd: number; stopUsd: number };
+  upstream: {
+    level: "ok" | "low" | "out" | "unknown";
+    remainingUsd: number | null;
+    accountUsd?: number | null;
+    keyUsd?: number | null;
+    lowUsd: number;
+    stopUsd: number;
+  };
   paidKey: { limitUsd: number; expiresOn: string };
   billingLive: boolean;
   setup: Partial<Record<SetupKey, boolean>>;
@@ -41,34 +57,101 @@ export interface AdminOverview {
   } | null;
 }
 
-export type SetupKey = "paidKey" | "managementKey" | "relay" | "stripe" | "stripeWebhook" | "completionCodes" | "feedbackIssues" | "staff";
+export type SetupKey =
+  | "paidKey"
+  | "managementKey"
+  | "relay"
+  | "stripe"
+  | "stripeWebhook"
+  | "completionCodes"
+  | "feedbackIssues"
+  | "staff";
 
 /** The Worker's yes/no setup flags, in the words the Setup list uses, and what each one unlocks. */
 export const SETUP_ITEMS: { key: SetupKey; label: string; why: string }[] = [
-  { key: "paidKey", label: "Paid OpenRouter key (OPENROUTER_PAID_KEY)", why: "Paid AI, page help and the admin chat" },
-  { key: "managementKey", label: "OpenRouter management key (OPENROUTER_MANAGEMENT_KEY)", why: "Shows the OpenRouter balance here" },
-  { key: "relay", label: "Live-lesson relay (TURN_KEY_ID, TURN_KEY_API_TOKEN)", why: "Calls that can't connect directly" },
-  { key: "stripe", label: "Stripe secret key", why: "Selling credit and refunds to cards" },
-  { key: "stripeWebhook", label: "Stripe webhook secret", why: "Purchases add credit" },
-  { key: "completionCodes", label: "Completion codes (PRACTICE_CODE_SECRET)", why: "Certified shared routines" },
-  { key: "feedbackIssues", label: "GitHub token for feedback issues", why: "Feedback becomes GitHub issues" },
-  { key: "staff", label: "Staff accounts (STAFF_UIDS)", why: "Worker numbers and Award buttons here" },
+  {
+    key: "paidKey",
+    label: "Paid OpenRouter key (OPENROUTER_PAID_KEY)",
+    why: "Paid AI, page help and the admin chat",
+  },
+  {
+    key: "managementKey",
+    label: "OpenRouter management key (OPENROUTER_MANAGEMENT_KEY)",
+    why: "Shows the OpenRouter balance here",
+  },
+  {
+    key: "relay",
+    label: "Live-lesson relay (TURN_KEY_ID, TURN_KEY_API_TOKEN)",
+    why: "Calls that can't connect directly",
+  },
+  {
+    key: "stripe",
+    label: "Stripe secret key",
+    why: "Selling credit and refunds to cards",
+  },
+  {
+    key: "stripeWebhook",
+    label: "Stripe webhook secret",
+    why: "Purchases add credit",
+  },
+  {
+    key: "completionCodes",
+    label: "Completion codes (PRACTICE_CODE_SECRET)",
+    why: "Certified shared routines",
+  },
+  {
+    key: "feedbackIssues",
+    label: "GitHub token for feedback issues",
+    why: "Feedback becomes GitHub issues",
+  },
+  {
+    key: "staff",
+    label: "Staff accounts (STAFF_UIDS)",
+    why: "Worker numbers and Award buttons here",
+  },
 ];
 
 /** Settings the panel can't read; Bryan ticks them, with the date, in admin/setup. */
 export const MANUAL_CHECKS = [
-  { id: "ttl", label: "Firestore 30-day deletion (TTL) on liveLessons, transcript, signals", how: "Google Cloud Shell: see handoff open task 2" },
-  { id: "topup", label: "OpenRouter auto top-up on (below $25, add $50)", how: "OpenRouter → Settings → Credits" },
-  { id: "paidKeyLimit", label: "Paid key's $300 limit and 31 May 2027 expiry still right", how: "OpenRouter → Keys → MusicLabPaidAutoTopUp" },
-  { id: "bing", label: "Bing sitemap and IndexNow", how: "Bing Webmaster Tools; docs/features/search-and-indexing.md" },
-  { id: "salesTax", label: "NJ sales tax return filed this quarter", how: "Due quarterly even with no sales" },
+  {
+    id: "ttl",
+    label:
+      "Firestore 30-day deletion (TTL) on liveLessons, transcript, signals",
+    how: "Google Cloud Shell: see handoff open task 2",
+  },
+  {
+    id: "topup",
+    label: "OpenRouter auto top-up on (below $25, add $50)",
+    how: "OpenRouter → Settings → Credits",
+  },
+  {
+    id: "paidKeyLimit",
+    label: "Paid key's $300 limit and 31 May 2027 expiry still right",
+    how: "OpenRouter → Keys → MusicLabPaidAutoTopUp",
+  },
+  {
+    id: "bing",
+    label: "Bing sitemap and IndexNow",
+    how: "Bing Webmaster Tools; docs/features/search-and-indexing.md",
+  },
+  {
+    id: "salesTax",
+    label: "NJ sales tax return filed this quarter",
+    how: "Due quarterly even with no sales",
+  },
 ] as const;
 
 export type Tone = "danger" | "warning" | "info";
-export interface AttentionItem { id: string; tone: Tone; text: string; group: GroupId }
+export interface AttentionItem {
+  id: string;
+  tone: Tone;
+  text: string;
+  group: GroupId;
+}
 
 const DAY = 86_400_000;
-export const usd = (micro: number) => `${micro < 0 ? "−" : ""}$${(Math.abs(micro) / 1e6).toFixed(2)}`;
+export const usd = (micro: number) =>
+  `${micro < 0 ? "−" : ""}$${(Math.abs(micro) / 1e6).toFixed(2)}`;
 
 /** Whole days from `now` to the end of `isoDay` (UTC); negative once it has passed. */
 export function daysUntil(isoDay: string, now: number): number {
@@ -88,36 +171,130 @@ export interface AttentionInput {
  * Everything waiting on an admin, worst first. Each line links to its group. Unknowns (a count that
  * didn't load) are left out rather than guessed.
  */
-export function attentionItems({ overview, openReports, sandboxOk, adsCheckedAt, now }: AttentionInput): AttentionItem[] {
+export function attentionItems({
+  overview,
+  openReports,
+  sandboxOk,
+  adsCheckedAt,
+  now,
+}: AttentionInput): AttentionItem[] {
   const items: AttentionItem[] = [];
-  const add = (id: string, tone: Tone, text: string, group: GroupId) => items.push({ id, tone, text, group });
-  const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+  const add = (id: string, tone: Tone, text: string, group: GroupId) =>
+    items.push({ id, tone, text, group });
+  const plural = (n: number, one: string, many = `${one}s`) =>
+    `${n} ${n === 1 ? one : many}`;
 
-  if (sandboxOk === false) add("sandbox", "danger", "The sandbox isn't responding: tools can't open.", "system");
+  if (sandboxOk === false)
+    add(
+      "sandbox",
+      "danger",
+      "The sandbox isn't responding: tools can't open.",
+      "system",
+    );
   if (overview) {
     const r = overview.reports;
-    if (r?.refunds.open) add("refunds", "danger", `${plural(r.refunds.open, "refund request")} to make by hand in Stripe (${usd(r.refunds.openMicro)} of credit).`, "money");
-    if (r?.disputes?.open) add("disputes", "danger", `${plural(r.disputes.open, "card dispute")} open: answer in Stripe before its deadline.`, "money");
-    if (r?.shortfalls.open) add("shortfalls", "danger", `${plural(r.shortfalls.open, "credit shortfall")} to resolve (${usd(r.shortfalls.openMicro)}).`, "money");
+    if (r?.refunds.open)
+      add(
+        "refunds",
+        "danger",
+        `${plural(r.refunds.open, "refund request")} to make by hand in Stripe (${usd(r.refunds.openMicro)} of credit).`,
+        "money",
+      );
+    if (r?.disputes?.open)
+      add(
+        "disputes",
+        "danger",
+        `${plural(r.disputes.open, "card dispute")} open: answer in Stripe before its deadline.`,
+        "money",
+      );
+    if (r?.shortfalls.open)
+      add(
+        "shortfalls",
+        "danger",
+        `${plural(r.shortfalls.open, "credit shortfall")} to resolve (${usd(r.shortfalls.openMicro)}).`,
+        "money",
+      );
 
     const { spentMicro, reservedMicro, capMicro } = overview.freeBudget;
     const used = capMicro ? (spentMicro + reservedMicro) / capMicro : 0;
-    if (used >= 1) add("free", "danger", `Free AI is used up for ${overview.freeBudget.period}: new people are refused until it resets.`, "money");
-    else if (used >= 0.8) add("free", "warning", `Free AI is ${Math.round(used * 100)}% used (${usd(spentMicro + reservedMicro)} of ${usd(capMicro)}).`, "money");
+    if (used >= 1)
+      add(
+        "free",
+        "danger",
+        `Free AI is used up for ${overview.freeBudget.period}: new people are refused until it resets.`,
+        "money",
+      );
+    else if (used >= 0.8)
+      add(
+        "free",
+        "warning",
+        `Free AI is ${Math.round(used * 100)}% used (${usd(spentMicro + reservedMicro)} of ${usd(capMicro)}).`,
+        "money",
+      );
 
     const days = daysUntil(overview.paidKey.expiresOn, now);
-    if (days <= 0) add("paidKey", "danger", "The paid OpenRouter key has expired: paid AI stops. Renew it on OpenRouter.", "money");
-    else if (days <= 60) add("paidKey", days <= 14 ? "danger" : "warning", `The paid OpenRouter key expires in ${plural(days, "day")} (${overview.paidKey.expiresOn}). Renew or raise it.`, "money");
+    if (days <= 0)
+      add(
+        "paidKey",
+        "danger",
+        "The paid OpenRouter key has expired: paid AI stops. Renew it on OpenRouter.",
+        "money",
+      );
+    else if (days <= 60)
+      add(
+        "paidKey",
+        days <= 14 ? "danger" : "warning",
+        `The paid OpenRouter key expires in ${plural(days, "day")} (${overview.paidKey.expiresOn}). Renew or raise it.`,
+        "money",
+      );
 
-    if (overview.upstream.level === "out") add("upstream", "danger", "OpenRouter credit is out: paid AI is paused. Add credit on OpenRouter.", "money");
-    else if (overview.upstream.level === "low") add("upstream", "warning", "OpenRouter credit is running low. Check auto top-up.", "money");
+    if (overview.upstream.level === "out")
+      add(
+        "upstream",
+        "danger",
+        "OpenRouter credit is out: paid AI is paused. Add credit on OpenRouter.",
+        "money",
+      );
+    else if (overview.upstream.level === "low")
+      add(
+        "upstream",
+        "warning",
+        "OpenRouter credit is running low. Check auto top-up.",
+        "money",
+      );
 
-    if (r?.rewardFeedback.new) add("rewards", "info", `${plural(r.rewardFeedback.new, "feedback message")} waiting for an award decision.`, "money");
-    const missing = SETUP_ITEMS.filter((item) => overview.setup[item.key] === false).length;
-    if (missing) add("setup", "info", `${plural(missing, "Worker setting")} not set up.`, "system");
+    if (r?.rewardFeedback.new)
+      add(
+        "rewards",
+        "info",
+        `${plural(r.rewardFeedback.new, "feedback message")} waiting for an award decision.`,
+        "money",
+      );
+    const missing = SETUP_ITEMS.filter(
+      (item) => overview.setup[item.key] === false,
+    ).length;
+    if (missing)
+      add(
+        "setup",
+        "info",
+        `${plural(missing, "Worker setting")} not set up.`,
+        "system",
+      );
   }
-  if (openReports) add("reports", "warning", `${plural(openReports, "open report")} on community tools.`, "people");
-  if (adsCheckedAt !== null && now - adsCheckedAt > 7 * DAY) add("ads", "info", `The Advertising snapshot is ${Math.floor((now - adsCheckedAt) / DAY)} days old: recheck Google Ads.`, "growth");
+  if (openReports)
+    add(
+      "reports",
+      "warning",
+      `${plural(openReports, "open report")} on community tools.`,
+      "people",
+    );
+  if (adsCheckedAt !== null && now - adsCheckedAt > 7 * DAY)
+    add(
+      "ads",
+      "info",
+      `The Advertising snapshot is ${Math.floor((now - adsCheckedAt) / DAY)} days old: recheck Google Ads.`,
+      "growth",
+    );
 
   const rank: Record<Tone, number> = { danger: 0, warning: 1, info: 2 };
   return items.sort((a, b) => rank[a.tone] - rank[b.tone]);

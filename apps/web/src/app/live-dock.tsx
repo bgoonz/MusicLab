@@ -1,4 +1,13 @@
-import { Component, createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  Component,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { useServices } from "./services";
 
 /**
@@ -59,22 +68,37 @@ export function LiveDockProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<DockState | null>(null);
 
   const open = useCallback((entry: DockEntry) => {
-    setState((current) => (current?.key === entry.key ? { ...current, render: entry.render, onPage: true } : { ...entry, onPage: true, slot: null }));
+    setState((current) =>
+      current?.key === entry.key
+        ? { ...current, render: entry.render, onPage: true }
+        : { ...entry, onPage: true, slot: null },
+    );
   }, []);
   const setSlot = useCallback((key: string, slot: HTMLElement | null) => {
-    setState((current) => (current?.key === key && current.slot !== slot ? { ...current, slot } : current));
+    setState((current) =>
+      current?.key === key && current.slot !== slot
+        ? { ...current, slot }
+        : current,
+    );
   }, []);
   const leave = useCallback((key: string) => {
-    setState((current) => (current?.key === key ? { ...current, onPage: false } : current));
+    setState((current) =>
+      current?.key === key ? { ...current, onPage: false } : current,
+    );
   }, []);
   const close = useCallback((key: string) => {
     setState((current) => (current?.key === key ? null : current));
   }, []);
-  const api = useMemo(() => ({ open, setSlot, leave, close }), [open, setSlot, leave, close]);
+  const api = useMemo(
+    () => ({ open, setSlot, leave, close }),
+    [open, setSlot, leave, close],
+  );
 
   return (
     <LiveDockContext.Provider value={api}>
-      <LiveDockStateContext.Provider value={state}>{children}</LiveDockStateContext.Provider>
+      <LiveDockStateContext.Provider value={state}>
+        {children}
+      </LiveDockStateContext.Provider>
     </LiveDockContext.Provider>
   );
 }
@@ -102,7 +126,10 @@ export function LiveDockHost() {
  * The lesson is drawn outside the page's own error boundary (that one resets on every page change,
  * which would hang up). If the lesson breaks, it closes rather than taking the whole app with it.
  */
-class DockBoundary extends Component<{ children: ReactNode; onError: () => void }, { failed: boolean }> {
+class DockBoundary extends Component<
+  { children: ReactNode; onError: () => void },
+  { failed: boolean }
+> {
   state = { failed: false };
 
   static getDerivedStateFromError() {

@@ -2,8 +2,15 @@ import { useEffect, useMemo, useState } from "react";
 import { FREE_API } from "../services/generation";
 import { workerFetch } from "../services/worker-request";
 import { reportCreditPurchase } from "../services/firebase";
-import { checkoutParams, reportFunnel, reportFunnelOnce } from "../services/funnel";
-import { purchaseFromReturn, withoutPurchaseDetails } from "../services/purchase-measurement";
+import {
+  checkoutParams,
+  reportFunnel,
+  reportFunnelOnce,
+} from "../services/funnel";
+import {
+  purchaseFromReturn,
+  withoutPurchaseDetails,
+} from "../services/purchase-measurement";
 import { useAi, useFreeOffer } from "./ai";
 import { useConfirm } from "./ConfirmDialog";
 import { explainFree } from "./free-ai";
@@ -50,15 +57,32 @@ export function toCredits(micro: number, creditsPerUsd = 100) {
 }
 
 export { requestCreditRefund, type RefundResult } from "../services/billing";
-import { requestCreditRefund, startCheckout, type RefundResult } from "../services/billing";
+import {
+  requestCreditRefund,
+  startCheckout,
+  type RefundResult,
+} from "../services/billing";
 
 function describe(entry: HistoryEntry) {
   switch (entry.kind) {
-    case "purchase": return T.activity.kinds.purchase;
-    case "usage": return entry.ref?.startsWith("turn:") ? T.activity.kinds.relay : entry.ref?.startsWith("help:") ? T.activity.kinds.help : T.activity.kinds.usage;
-    case "refund": return entry.amountMicro > 0 ? T.activity.kinds.refundFailed : T.activity.kinds.refund;
-    case "grant": return T.activity.kinds.grant;
-    default: return entry.note ? entry.note[0]!.toUpperCase() + entry.note.slice(1) : T.activity.kinds.other;
+    case "purchase":
+      return T.activity.kinds.purchase;
+    case "usage":
+      return entry.ref?.startsWith("turn:")
+        ? T.activity.kinds.relay
+        : entry.ref?.startsWith("help:")
+          ? T.activity.kinds.help
+          : T.activity.kinds.usage;
+    case "refund":
+      return entry.amountMicro > 0
+        ? T.activity.kinds.refundFailed
+        : T.activity.kinds.refund;
+    case "grant":
+      return T.activity.kinds.grant;
+    default:
+      return entry.note
+        ? entry.note[0]!.toUpperCase() + entry.note.slice(1)
+        : T.activity.kinds.other;
   }
 }
 
@@ -84,39 +108,90 @@ export function BillingPanel() {
   // Back from Stripe with a pack bought: count it once for Google Analytics (and the Google Ads conversion),
   // then drop the pack and price from the address so a reload or a copied link doesn't count it again.
   useEffect(() => {
-    if (new URLSearchParams(location.search).get("credits") === "cancelled") reportFunnelOnce("checkout_cancelled");
+    if (new URLSearchParams(location.search).get("credits") === "cancelled")
+      reportFunnelOnce("checkout_cancelled");
     const purchase = purchaseFromReturn(location.search);
     if (!purchase) return;
     reportCreditPurchase(purchase);
-    history.replaceState(history.state, "", `${location.pathname}${withoutPurchaseDetails(location.search)}${location.hash}`);
+    history.replaceState(
+      history.state,
+      "",
+      `${location.pathname}${withoutPurchaseDetails(location.search)}${location.hash}`,
+    );
   }, []);
 
   useEffect(() => {
-    if (!FREE_API || user.isGuest) { setLoaded(true); return; }
+    if (!FREE_API || user.isGuest) {
+      setLoaded(true);
+      return;
+    }
     let live = true;
-    void auth.idToken().then(async (token) => {
-      if (!token) return;
-      const response = await workerFetch("/free/credits", { idToken: token, appCheck: false });
-      if (live && response.ok) setState((await response.json()) as CreditsState);
-    }).catch(() => {}).finally(() => { if (live) setLoaded(true); });
-    return () => { live = false; };
+    void auth
+      .idToken()
+      .then(async (token) => {
+        if (!token) return;
+        const response = await workerFetch("/free/credits", {
+          idToken: token,
+          appCheck: false,
+        });
+        if (live && response.ok)
+          setState((await response.json()) as CreditsState);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (live) setLoaded(true);
+      });
+    return () => {
+      live = false;
+    };
   }, [auth, user]);
 
   const rate = state?.creditsPerUsd ?? 100;
   const credits = (micro: number) => toCredits(micro, rate);
-  const historyColumns = useMemo<GridColumn<HistoryEntry>[]>(() => [
-    { field: "createdAt", headerName: T.activity.columns.date, minWidth: 100, flex: 1, initialSort: "desc", valueFormatter: (p) => new Date(p.value as number).toLocaleDateString() },
-    { colId: "what", headerName: T.activity.columns.what, minWidth: 140, flex: 2, wrapText: true, autoHeight: true, valueGetter: (p) => (p.data ? describe(p.data) : "") },
-    { field: "amountMicro", headerName: T.activity.columns.credits, minWidth: 100, flex: 1, type: "rightAligned",
-      cellClass: (p) => c("num", (p.value as number) > 0 && "plus"),
-      valueFormatter: (p) => `${(p.value as number) > 0 ? "+" : "−"}${count(Math.abs(toCredits(p.value as number, rate)))}` },
-  ], [rate]);
+  const historyColumns = useMemo<GridColumn<HistoryEntry>[]>(
+    () => [
+      {
+        field: "createdAt",
+        headerName: T.activity.columns.date,
+        minWidth: 100,
+        flex: 1,
+        initialSort: "desc",
+        valueFormatter: (p) => new Date(p.value as number).toLocaleDateString(),
+      },
+      {
+        colId: "what",
+        headerName: T.activity.columns.what,
+        minWidth: 140,
+        flex: 2,
+        wrapText: true,
+        autoHeight: true,
+        valueGetter: (p) => (p.data ? describe(p.data) : ""),
+      },
+      {
+        field: "amountMicro",
+        headerName: T.activity.columns.credits,
+        minWidth: 100,
+        flex: 1,
+        type: "rightAligned",
+        cellClass: (p) => c("num", (p.value as number) > 0 && "plus"),
+        valueFormatter: (p) =>
+          `${(p.value as number) > 0 ? "+" : "−"}${count(Math.abs(toCredits(p.value as number, rate)))}`,
+      },
+    ],
+    [rate],
+  );
 
   async function confirmRefund() {
     const unused = credits(balance);
     const ok = await confirm({
       title: T.refunds.confirm.title(count(unused)),
-      body: <>{T.refunds.confirm.body(count(unused), money(unused)).map((line) => <p key={line}>{line}</p>)}</>,
+      body: (
+        <>
+          {T.refunds.confirm.body(count(unused), money(unused)).map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </>
+      ),
       action: T.refunds.confirm.action,
     });
     if (ok) await askRefund();
@@ -124,23 +199,39 @@ export function BillingPanel() {
 
   async function askRefund() {
     setRefund("busy");
-    const result = await requestCreditRefund(await auth.idToken().catch(() => null), "requested").catch(() => null);
+    const result = await requestCreditRefund(
+      await auth.idToken().catch(() => null),
+      "requested",
+    ).catch(() => null);
     if (result === null) {
       setRefund("idle");
       setError(T.refunds.failed);
       return;
     }
     setRefund(result);
-    setState((current) => (current ? { ...current, availableMicro: Math.max(0, current.availableMicro - result.amountMicro) } : current));
+    setState((current) =>
+      current
+        ? {
+            ...current,
+            availableMicro: Math.max(
+              0,
+              current.availableMicro - result.amountMicro,
+            ),
+          }
+        : current,
+    );
   }
 
   async function buy(pack: string) {
     setBusy(pack);
     setError("");
     const priced = state?.packs?.find((p) => p.id === pack);
-    if (priced) reportFunnel("begin_checkout", checkoutParams(priced, "settings"));
+    if (priced)
+      reportFunnel("begin_checkout", checkoutParams(priced, "settings"));
     try {
-      location.assign(await startCheckout(await auth.idToken(), pack, T.buy.failed));
+      location.assign(
+        await startCheckout(await auth.idToken(), pack, T.buy.failed),
+      );
     } catch (e) {
       setError((e as Error).message);
       setBusy("");
@@ -153,7 +244,14 @@ export function BillingPanel() {
         <BillingHeader />
         <Card className={c("billing-card")}>
           <p>{T.guest.body}</p>
-          {auth.canSignIn && <Button variant="primary" onClick={() => void auth.signIn().catch(() => {})}>{T.guest.signIn}</Button>}
+          {auth.canSignIn && (
+            <Button
+              variant="primary"
+              onClick={() => void auth.signIn().catch(() => {})}
+            >
+              {T.guest.signIn}
+            </Button>
+          )}
         </Card>
       </div>
     );
@@ -166,63 +264,127 @@ export function BillingPanel() {
   return (
     <div className={c("billing")} data-testid="billing">
       <BillingHeader />
-      {returned === "bought" && <Notice role="status">{T.returned.bought}</Notice>}
-      {returned === "cancelled" && <Notice role="status">{T.returned.cancelled}</Notice>}
+      {returned === "bought" && (
+        <Notice role="status">{T.returned.bought}</Notice>
+      )}
+      {returned === "cancelled" && (
+        <Notice role="status">{T.returned.cancelled}</Notice>
+      )}
 
       <div className={c("billing-summary")}>
-        <Card as="section" className={c("billing-card")} aria-labelledby="plan-title">
-          <span className="eyebrow" id="plan-title">{T.plan.label}</span>
+        <Card
+          as="section"
+          className={c("billing-card")}
+          aria-labelledby="plan-title"
+        >
+          <span className="eyebrow" id="plan-title">
+            {T.plan.label}
+          </span>
           <strong className={c("billing-value")}>{T.plan.name}</strong>
           {ownKey ? (
             <p className={c("muted small")}>{T.plan.ownKey}</p>
           ) : free ? (
             <ul className={c("billing-meters")}>
-              <Meter label={T.plan.builds} left={free.remaining} total={free.limit} />
-              <Meter label={T.plan.assists} left={free.assists.remaining} total={free.assists.limit} />
+              <Meter
+                label={T.plan.builds}
+                left={free.remaining}
+                total={free.limit}
+              />
+              <Meter
+                label={T.plan.assists}
+                left={free.assists.remaining}
+                total={free.assists.limit}
+              />
             </ul>
           ) : (
             <p className={c("muted small")}>{T.plan.fallback}</p>
           )}
           {(free || freeOffer) && (
-            <details className={c("billing-details small")} data-testid="free-ai">
+            <details
+              className={c("billing-details small")}
+              data-testid="free-ai"
+            >
               <summary>{T.plan.details}</summary>
               <ul>
-                {explainFree(free
-                  ? { limit: free.limit, tiers: free.tiers, repairsPerBuild: free.repairsPerBuild, assists: { ...free.assists, builds: free.assists.limit } }
-                  : freeOffer!).map((point) => <li key={point}>{point}</li>)}
+                {explainFree(
+                  free
+                    ? {
+                        limit: free.limit,
+                        tiers: free.tiers,
+                        repairsPerBuild: free.repairsPerBuild,
+                        assists: {
+                          ...free.assists,
+                          builds: free.assists.limit,
+                        },
+                      }
+                    : freeOffer!,
+                ).map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
               </ul>
             </details>
           )}
         </Card>
 
-        <Card as="section" className={c("billing-card")} aria-labelledby="credits-title" data-testid="credits">
-          <span className="eyebrow" id="credits-title">{T.credits.label}</span>
-          <strong className={c("billing-value")} data-testid="credits-balance">{loaded ? count(credits(balance)) : T.credits.loading}</strong>
+        <Card
+          as="section"
+          className={c("billing-card")}
+          aria-labelledby="credits-title"
+          data-testid="credits"
+        >
+          <span className="eyebrow" id="credits-title">
+            {T.credits.label}
+          </span>
+          <strong className={c("billing-value")} data-testid="credits-balance">
+            {loaded ? count(credits(balance)) : T.credits.loading}
+          </strong>
           <p className={c("muted small")}>
             {balance > 0 ? T.credits.balance(builds(balance)) : T.credits.none}
           </p>
-          {state && balance === 0 && state.history.length > 0 && <p className={c("small warn")} role="status" data-testid="credits-low">{T.credits.out}</p>}
+          {state && balance === 0 && state.history.length > 0 && (
+            <p
+              className={c("small warn")}
+              role="status"
+              data-testid="credits-low"
+            >
+              {T.credits.out}
+            </p>
+          )}
         </Card>
       </div>
 
       <Card as="section" aria-labelledby="buy-title">
         <h3 id="buy-title">{T.buy.title}</h3>
         <ul className={c("billing-options")}>
-          {state?.purchasesOpen && state.packs.map((pack) => (
-            <li key={pack.id} className={c("billing-option")}>
-              <div>
-                <strong>{T.buy.pack(count(pack.priceCents))}</strong>
-                <span className={c("muted small")}>{T.buy.packBuilds(builds(pack.creditMicro))}</span>
-              </div>
-              <div className={c("billing-pack-price")}>
-                <span className={c("billing-price")}>{money(pack.priceCents)}</span>
-                <span className={c("muted small")}>{state.packPricesIncludeTax ? T.buy.taxIncluded : T.buy.plusTax}</span>
-              </div>
-              <Button variant="primary" disabled={Boolean(busy)} data-testid={`buy-${pack.id}`} onClick={() => void buy(pack.id)}>
-                {busy === pack.id ? T.buy.opening : T.buy.button}
-              </Button>
-            </li>
-          ))}
+          {state?.purchasesOpen &&
+            state.packs.map((pack) => (
+              <li key={pack.id} className={c("billing-option")}>
+                <div>
+                  <strong>{T.buy.pack(count(pack.priceCents))}</strong>
+                  <span className={c("muted small")}>
+                    {T.buy.packBuilds(builds(pack.creditMicro))}
+                  </span>
+                </div>
+                <div className={c("billing-pack-price")}>
+                  <span className={c("billing-price")}>
+                    {money(pack.priceCents)}
+                  </span>
+                  <span className={c("muted small")}>
+                    {state.packPricesIncludeTax
+                      ? T.buy.taxIncluded
+                      : T.buy.plusTax}
+                  </span>
+                </div>
+                <Button
+                  variant="primary"
+                  disabled={Boolean(busy)}
+                  data-testid={`buy-${pack.id}`}
+                  onClick={() => void buy(pack.id)}
+                >
+                  {busy === pack.id ? T.buy.opening : T.buy.button}
+                </Button>
+              </li>
+            ))}
           {loaded && !state?.purchasesOpen && (
             <li className={c("billing-option muted")}>
               <div>
@@ -231,7 +393,10 @@ export function BillingPanel() {
               </div>
             </li>
           )}
-          <li className={c("billing-option muted")} data-testid="membership-soon">
+          <li
+            className={c("billing-option muted")}
+            data-testid="membership-soon"
+          >
             <div>
               <strong>{T.buy.membershipTitle}</strong>
               <span className={c("small")}>{T.buy.membership}</span>
@@ -239,49 +404,86 @@ export function BillingPanel() {
             <Badge>{T.buy.soon}</Badge>
           </li>
         </ul>
-        {state?.purchasesOpen && <p className={c("muted small")}>{T.buy.checkout}</p>}
-        {error && <p className={c("error small")} role="alert">{error}</p>}
+        {state?.purchasesOpen && (
+          <p className={c("muted small")}>{T.buy.checkout}</p>
+        )}
+        {error && (
+          <p className={c("error small")} role="alert">
+            {error}
+          </p>
+        )}
       </Card>
 
       <Card as="section" aria-labelledby="uses-title">
         <h3 id="uses-title">{T.uses.title}</h3>
         <ol className={c("small")} data-testid="credits-explainer">
-          {T.uses.steps.map((step) => <li key={step}><Text>{step}</Text></li>)}
+          {T.uses.steps.map((step) => (
+            <li key={step}>
+              <Text>{step}</Text>
+            </li>
+          ))}
         </ol>
       </Card>
 
-      <Card as="section" className={c("billing-activity")} aria-labelledby="activity-title">
+      <Card
+        as="section"
+        className={c("billing-activity")}
+        aria-labelledby="activity-title"
+      >
         <h3 id="activity-title">{T.activity.title}</h3>
         {state && state.history.length > 0 ? (
           <div data-help-private>
-            <DataGrid rows={state.history} columns={historyColumns} rowId={(entry) => entry.id} label={T.activity.title} testId="credits-history" pageSize={20} />
+            <DataGrid
+              rows={state.history}
+              columns={historyColumns}
+              rowId={(entry) => entry.id}
+              label={T.activity.title}
+              testId="credits-history"
+              pageSize={20}
+            />
           </div>
         ) : (
-          <p className={c("muted small")}>{loaded ? T.activity.empty : T.activity.loading}</p>
+          <p className={c("muted small")}>
+            {loaded ? T.activity.empty : T.activity.loading}
+          </p>
         )}
       </Card>
 
       <Card as="section" aria-labelledby="refund-title" data-testid="refunds">
         <h3 id="refund-title">{T.refunds.title}</h3>
         <ul className={c("billing-policy small")}>
-          {T.refunds.policy.map((line) => <li key={line}><Text>{line}</Text></li>)}
+          {T.refunds.policy.map((line) => (
+            <li key={line}>
+              <Text>{line}</Text>
+            </li>
+          ))}
         </ul>
         {typeof refund === "object" ? (
           <Notice role="status" data-testid="refund-done" data-help-private>
-            {refund.refundedCents > 0 && T.refunds.refunded(money(refund.refundedCents))}
-            {refund.pendingMicro > 0 && T.refunds.pending(count(credits(refund.pendingMicro)))}
+            {refund.refundedCents > 0 &&
+              T.refunds.refunded(money(refund.refundedCents))}
+            {refund.pendingMicro > 0 &&
+              T.refunds.pending(count(credits(refund.pendingMicro)))}
           </Notice>
-        ) : balance > 0 && (
-          <div className={c("billing-option")}>
-            <div data-help-private>
-              <strong>{T.refunds.unused(count(credits(balance)))}</strong>
-              <span className={c("muted small")}>{T.refunds.unusedValue(money(credits(balance)))}</span>
+        ) : (
+          balance > 0 && (
+            <div className={c("billing-option")}>
+              <div data-help-private>
+                <strong>{T.refunds.unused(count(credits(balance)))}</strong>
+                <span className={c("muted small")}>
+                  {T.refunds.unusedValue(money(credits(balance)))}
+                </span>
+              </div>
+              <span />
+              <Button
+                data-testid="refund-request"
+                disabled={refund === "busy"}
+                onClick={() => void confirmRefund()}
+              >
+                {refund === "busy" ? T.refunds.busy : T.refunds.button}
+              </Button>
             </div>
-            <span />
-            <Button data-testid="refund-request" disabled={refund === "busy"} onClick={() => void confirmRefund()}>
-              {refund === "busy" ? T.refunds.busy : T.refunds.button}
-            </Button>
-          </div>
+          )
         )}
       </Card>
       {dialog}
@@ -295,7 +497,15 @@ function BillingHeader() {
   );
 }
 
-function Meter({ label, left, total }: { label: string; left: number; total: number }) {
+function Meter({
+  label,
+  left,
+  total,
+}: {
+  label: string;
+  left: number;
+  total: number;
+}) {
   const share = total > 0 ? Math.max(0, Math.min(1, left / total)) : 0;
   return (
     <li>
@@ -303,7 +513,14 @@ function Meter({ label, left, total }: { label: string; left: number; total: num
         <span>{label}</span>
         <span className={c("muted")}>{T.plan.left(left, total)}</span>
       </div>
-      <div className={c("billing-meter")} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={left}>
+      <div
+        className={c("billing-meter")}
+        role="meter"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={left}
+      >
         <span style={{ width: `${share * 100}%` }} />
       </div>
     </li>

@@ -31,7 +31,7 @@
   .now { display: grid; grid-template-columns: 1fr 1fr; gap: var(--lab-space-3); text-align: center; }
   .now strong { display: block; }
   .coming.soon { color: var(--lab-accent); }
-  .scale { text-align: center; font: 600 var(--lab-text-lg) var(--lab-mono); }
+  .scale { grid-column: 1 / -1; text-align: center; font: 600 var(--lab-text-lg) var(--lab-mono); }
   .controls { display: grid; grid-template-columns: auto 1fr minmax(150px, 220px); gap: var(--lab-space-6); align-items: center; }
   .controls > label { display: grid; gap: var(--lab-space-1h); }
   .controls select { width: 100%; }
@@ -48,13 +48,44 @@
     .keys-row span { flex: 0 0 calc((100% - 5 * var(--lab-space-1h)) / 6); box-sizing: border-box; text-align: center; padding: var(--lab-space-1h) 0; font-size: var(--lab-text-base); }
   }
   @media (max-width: 640px) { .controls { grid-template-columns: 1fr; justify-items: center; } .controls > label { justify-self: stretch; } .now strong { --lab-readout-size: 2.25rem; } }
+  /* Phones: the band, the key and the scale on one screen. Play sits beside a one-row tempo (its slider and
+     Tap under the number), the vamp's name beside its menu, the key and chord on one line with the scale
+     under them, one octave of keys (the scale is the same in each), and the twelve keys in one row. */
+  @media (max-width: 520px) {
+    .jam { gap: 8px; }
+    .controls { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "play tempo" "vamp vamp"; gap: 10px 12px; justify-items: stretch; }
+    .controls lab-play-button { grid-area: play; align-self: center; }
+    .controls lab-tempo { grid-area: tempo; max-width: none; margin: 0; display: grid; gap: 4px 8px; align-items: center;
+      grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "minus value plus" "bottom bottom bottom"; }
+    .controls lab-tempo .lab-tempo-top { display: contents; }
+    .controls lab-tempo .lab-tempo-bottom { grid-area: bottom; margin: 0; }
+    .controls lab-tempo .lab-tempo-step:first-child { grid-area: minus; }
+    .controls lab-tempo .lab-tempo-step:last-child { grid-area: plus; }
+    .controls lab-tempo .lab-tempo-value { grid-area: value; display: flex; align-items: baseline; justify-content: center; gap: 4px; }
+    .controls lab-tempo .lab-tempo-number { width: 3ch; margin: 0; font-size: 2rem; }
+    .controls lab-tempo input[type="range"] { min-width: 0; }
+    .controls lab-tempo .lab-tempo-tap { padding-inline: 10px; }
+    #vamp-field { grid-area: vamp; display: grid !important; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
+    .coming { min-height: 0; font-size: var(--lab-text-md); }
+    .now { grid-template-columns: auto auto; justify-content: center; column-gap: 28px; row-gap: 2px; padding-block: 8px; }
+    .now > div:not(.scale) { display: flex; align-items: baseline; gap: 8px; }
+    .now strong { --lab-readout-size: 2rem; }
+    .scale { font-size: var(--lab-text-md); }
+    #view lab-keyboard .lab-keys { height: 78px; }
+    #view lab-fretboard .lab-frets, #view lab-fretboard .lab-inlays { min-width: 0; }
+    #view lab-fretboard .lab-fret { height: 17px; font-size: 0; }
+    #view lab-fretboard .lab-fret span { min-width: 14px; height: 14px; }
+    #view lab-fretboard .lab-inlay { width: 8px; height: 8px; margin: -4px 0 0 -4px; top: 50% !important; }
+    .keys-row { flex-wrap: nowrap; gap: 3px; }
+    .keys-row span { flex: 1 1 0; min-width: 0; padding: 4px 0; font-size: var(--lab-text-sm); }
+  }
 </style>
 
 <div class="jam">
   <div class="lab-card controls">
     <lab-play-button clock count-in="1"></lab-play-button>
     <lab-tempo clock min="50" max="240" value="100"></lab-tempo>
-    <label><span class="lab-label">Vamp</span>
+    <label id="vamp-field"><span class="lab-label">Vamp</span>
       <select id="vamp">
         <option value="blues">12-bar blues</option>
         <option value="ii-V-I">ii–V–I</option>
@@ -70,8 +101,8 @@
   <div class="lab-card now">
     <div><span class="lab-label">Key</span><strong class="lab-readout lab-readout-md" id="key">C</strong></div>
     <div><span class="lab-label">Chord</span><strong class="lab-readout lab-readout-md" id="chord">–</strong></div>
+    <div class="scale" id="scale"></div>
   </div>
-  <div class="scale" id="scale"></div>
   <div id="view"></div>
   <div class="keys-row" id="order-row" aria-label="Keys in the order they come"></div>
 
@@ -215,7 +246,9 @@
     const kind = select.show.value;
     if (kind === "none") { $("view").replaceChildren(); view = null; return; }
     view = document.createElement(kind === "keyboard" ? "lab-keyboard" : "lab-fretboard");
-    if (kind === "keyboard") { view.setAttribute("from", "C3"); view.setAttribute("to", "B5"); view.setAttribute("labels", "all"); }
+    // Phones: one octave (every octave shows the same scale), so the keys are big enough without octave buttons.
+    const narrow = matchMedia("(max-width: 520px)").matches;
+    if (kind === "keyboard") { view.setAttribute("from", narrow ? "C4" : "C3"); view.setAttribute("to", narrow ? "B4" : "B5"); view.setAttribute("labels", "all"); }
     else view.setAttribute("frets", "12");
     $("view").replaceChildren(view);
     shownKey = null;

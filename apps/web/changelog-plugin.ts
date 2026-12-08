@@ -2,7 +2,12 @@ import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Plugin } from "vite";
-import { GIT_LOG_FORMAT, latestSiteChange, parseGitLog, type ChangeEntry } from "./src/admin/change-log.ts";
+import {
+  GIT_LOG_FORMAT,
+  latestSiteChange,
+  parseGitLog,
+  type ChangeEntry,
+} from "./src/admin/change-log.ts";
 
 const ID = "virtual:practice-lab-changelog";
 const RESOLVED = `\0${ID}`;
@@ -34,14 +39,33 @@ export function changelog(options: { count?: number } = {}): Plugin {
     closeBundle() {
       if (!building || !outDir || entries.length === 0) return;
       const change = latestSiteChange(entries);
-      writeFileSync(join(outDir, "latest-change.json"), JSON.stringify(change ? { hash: change.hash, subject: change.subject } : null));
+      writeFileSync(
+        join(outDir, "latest-change.json"),
+        JSON.stringify(
+          change ? { hash: change.hash, subject: change.subject } : null,
+        ),
+      );
     },
   };
 }
 
 function readChanges(count: number): ChangeEntry[] {
   try {
-    const output = execFileSync("git", ["log", `-n${count}`, "--no-merges", "--name-only", `--format=${GIT_LOG_FORMAT}`], { cwd: import.meta.dirname, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
+    const output = execFileSync(
+      "git",
+      [
+        "log",
+        `-n${count}`,
+        "--no-merges",
+        "--name-only",
+        `--format=${GIT_LOG_FORMAT}`,
+      ],
+      {
+        cwd: import.meta.dirname,
+        encoding: "utf8",
+        maxBuffer: 16 * 1024 * 1024,
+      },
+    );
     return parseGitLog(output);
   } catch {
     return [];

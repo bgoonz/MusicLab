@@ -17,7 +17,13 @@ export const REPORT_REASONS = [
  * Reporting a published tool: a reason, optional details, and what happens next. The reason and
  * details are sent as one text (at most 500 characters), the shape the database already accepts.
  */
-export function ReportForm({ onSend, onCancel }: { onSend: (reason: string) => Promise<void>; onCancel: () => void }) {
+export function ReportForm({
+  onSend,
+  onCancel,
+}: {
+  onSend: (reason: string) => Promise<void>;
+  onCancel: () => void;
+}) {
   const [reason, setReason] = useState("");
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
@@ -28,7 +34,9 @@ export function ReportForm({ onSend, onCancel }: { onSend: (reason: string) => P
     setBusy(true);
     setError("");
     try {
-      await onSend(`${reason}${details.trim() ? `: ${details.trim()}` : ""}`.slice(0, 500));
+      await onSend(
+        `${reason}${details.trim() ? `: ${details.trim()}` : ""}`.slice(0, 500),
+      );
     } catch (e) {
       setError(`Couldn't send the report: ${(e as Error).message}`);
       setBusy(false);
@@ -36,27 +44,63 @@ export function ReportForm({ onSend, onCancel }: { onSend: (reason: string) => P
   }
 
   return (
-    <Card as="form" className={c("report-form")} data-testid="report-form" aria-labelledby="report-title" onSubmit={(event: FormEvent) => { event.preventDefault(); void submit(); }}>
+    <Card
+      as="form"
+      className={c("report-form")}
+      data-testid="report-form"
+      aria-labelledby="report-title"
+      onSubmit={(event: FormEvent) => {
+        event.preventDefault();
+        void submit();
+      }}
+    >
       <h2 id="report-title">Report this tool</h2>
       <fieldset className="choice-group">
         <legend>What's wrong?</legend>
         {REPORT_REASONS.map((r) => (
           <label key={r} className="inline">
-            <input type="radio" name="report-reason" value={r} checked={reason === r} onChange={() => setReason(r)} /> {r}
+            <input
+              type="radio"
+              name="report-reason"
+              value={r}
+              checked={reason === r}
+              onChange={() => setReason(r)}
+            />{" "}
+            {r}
           </label>
         ))}
       </fieldset>
       <Field label="Details (optional)">
-        <textarea rows={3} maxLength={400} value={details} data-testid="report-details" onChange={(event) => setDetails(event.target.value)} />
+        <textarea
+          rows={3}
+          maxLength={400}
+          value={details}
+          data-testid="report-details"
+          onChange={(event) => setDetails(event.target.value)}
+        />
       </Field>
       <p className="muted small">
-        Reports go privately to the people who run Practice Lab, not to the publisher. If the tool breaks the rules it is taken down;
-        the publisher isn't told who reported it.
+        Reports go privately to the people who run Practice Lab, not to the
+        publisher. If the tool breaks the rules it is taken down; the publisher
+        isn't told who reported it.
       </p>
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="row">
-        <Button type="submit" variant="primary" data-testid="report-send" disabled={!reason || busy}>{busy ? "Sending…" : "Send report"}</Button>
-        <Button onClick={onCancel} disabled={busy}>Cancel</Button>
+        <Button
+          type="submit"
+          variant="primary"
+          data-testid="report-send"
+          disabled={!reason || busy}
+        >
+          {busy ? "Sending…" : "Send report"}
+        </Button>
+        <Button onClick={onCancel} disabled={busy}>
+          Cancel
+        </Button>
       </div>
     </Card>
   );

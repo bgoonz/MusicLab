@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { excerptFrom, parseMusicXml, readScoreFile } from "./musicxml";
 import { parseXml } from "./xml";
 
-const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
+const fixture = (name: string) =>
+  readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
 const melody = parseMusicXml(fixture("melody.musicxml").toString("utf8"));
 const trio = parseMusicXml(fixture("trio.musicxml").toString("utf8"));
 const lick = parseMusicXml(fixture("tab.musicxml").toString("utf8"));
@@ -14,7 +15,16 @@ describe("MusicXML", () => {
     expect(melody.title).toBe("Little Tune & Friends");
     const [flute] = melody.parts;
     expect(flute!.name).toBe("Flute");
-    expect(flute!.measures.map((m) => [m.number, m.start, m.length, `${m.meter.beats}/${m.meter.unit}`, m.key, m.clef])).toEqual([
+    expect(
+      flute!.measures.map((m) => [
+        m.number,
+        m.start,
+        m.length,
+        `${m.meter.beats}/${m.meter.unit}`,
+        m.key,
+        m.clef,
+      ]),
+    ).toEqual([
       ["0", 0, 1, "4/4", "G", "treble"], // a one-beat pickup
       ["1", 1, 4, "4/4", "G", "treble"],
       ["2", 5, 4, "4/4", "G", "treble"],
@@ -24,21 +34,31 @@ describe("MusicXML", () => {
   });
 
   it("joins ties, keeps dotted lengths, skips rests and grace notes, and groups chords", () => {
-    expect(melody.parts[0]!.notes.map((n) => [n.start, n.length, n.measure, n.pitches])).toEqual([
-      [0, 1, 0, [74]],        // D5 pickup
-      [1, 1.5, 1, [67]],      // dotted quarter G4
-      [2.5, 0.5, 1, [69]],    // eighth A4
-      [3, 3, 1, [71]],        // B4 half tied over the bar to a quarter
-      [7, 2, 2, [72, 76]],    // C5+E5 chord after a rest
+    expect(
+      melody.parts[0]!.notes.map((n) => [
+        n.start,
+        n.length,
+        n.measure,
+        n.pitches,
+      ]),
+    ).toEqual([
+      [0, 1, 0, [74]], // D5 pickup
+      [1, 1.5, 1, [67]], // dotted quarter G4
+      [2.5, 0.5, 1, [69]], // eighth A4
+      [3, 3, 1, [71]], // B4 half tied over the bar to a quarter
+      [7, 2, 2, [72, 76]], // C5+E5 chord after a rest
       [9, 1, 3, [74]],
-      [10, 0.5, 3, [76]],     // (the grace note before it takes no time)
-      [10.5, 0.5, 3, [78]],   // F#5
+      [10, 0.5, 3, [76]], // (the grace note before it takes no time)
+      [10.5, 0.5, 3, [78]], // F#5
       [11, 1, 3, [79]],
     ]);
   });
 
   it("reads tempo marks from sound and metronome directions", () => {
-    expect(melody.parts[0]!.tempoMarks).toEqual([{ start: 0, bpm: 96 }, { start: 9, bpm: 120 }]);
+    expect(melody.parts[0]!.tempoMarks).toEqual([
+      { start: 0, bpm: 96 },
+      { start: 9, bpm: 120 },
+    ]);
   });
 
   it("offers every part, and each staff of a piano part, to choose from", () => {
@@ -49,20 +69,49 @@ describe("MusicXML", () => {
       ["P3-s1", "Piano (right hand)", "treble"],
       ["P3-s2", "Piano (left hand)", "bass"],
     ]);
-    expect(trio.parts[0]!.measures[0]).toMatchObject({ meter: { beats: 6, unit: 8 }, length: 3, key: "Gm" });
+    expect(trio.parts[0]!.measures[0]).toMatchObject({
+      meter: { beats: 6, unit: 8 },
+      length: 3,
+      key: "Gm",
+    });
     // Two voices on one staff (with <backup>) become chords where they start together.
-    expect(trio.parts[2]!.notes.map((n) => [n.start, n.length, n.pitches])).toEqual([[0, 3, [70, 74]], [1.5, 1.5, [69]]]);
-    expect(trio.parts[3]!.notes.map((n) => [n.start, n.pitches])).toEqual([[0, [43]]]);
+    expect(
+      trio.parts[2]!.notes.map((n) => [n.start, n.length, n.pitches]),
+    ).toEqual([
+      [0, 3, [70, 74]],
+      [1.5, 1.5, [69]],
+    ]);
+    expect(trio.parts[3]!.notes.map((n) => [n.start, n.pitches])).toEqual([
+      [0, [43]],
+    ]);
   });
 
   it("cuts a passage of chosen measures, rebased to start at 0, with the tempo in effect", () => {
     const excerpt = excerptFrom(melody.parts[0]!, "Bars 2–3", 2, 3);
     expect(ExcerptSchema.parse(excerpt)).toEqual(excerpt);
-    expect(excerpt).toMatchObject({ title: "Bars 2–3", part: "Flute", clef: "treble", tempo: 96, tempoMarks: [{ start: 4, bpm: 120 }] });
-    expect(excerpt.measures.map((m) => [m.number, m.start, m.length])).toEqual([["2", 0, 4], ["3", 4, 3]]);
+    expect(excerpt).toMatchObject({
+      title: "Bars 2–3",
+      part: "Flute",
+      clef: "treble",
+      tempo: 96,
+      tempoMarks: [{ start: 4, bpm: 120 }],
+    });
+    expect(excerpt.measures.map((m) => [m.number, m.start, m.length])).toEqual([
+      ["2", 0, 4],
+      ["3", 4, 3],
+    ]);
     // The tied B4 starts before the passage, so it isn't in it.
-    expect(excerpt.notes.map((n) => [n.start, n.measure, n.pitches])).toEqual([[2, 0, [72, 76]], [4, 1, [74]], [5, 1, [76]], [5.5, 1, [78]], [6, 1, [79]]]);
-    expect(excerptFrom(melody.parts[0]!, "All")).toMatchObject({ tempo: 96, tempoMarks: [{ start: 9, bpm: 120 }] });
+    expect(excerpt.notes.map((n) => [n.start, n.measure, n.pitches])).toEqual([
+      [2, 0, [72, 76]],
+      [4, 1, [74]],
+      [5, 1, [76]],
+      [5.5, 1, [78]],
+      [6, 1, [79]],
+    ]);
+    expect(excerptFrom(melody.parts[0]!, "All")).toMatchObject({
+      tempo: 96,
+      tempoMarks: [{ start: 9, bpm: 120 }],
+    });
   });
 
   it("keeps string, fret, finger, bends, hammer-ons, pull-offs and slides from <technical>", () => {
@@ -75,7 +124,15 @@ describe("MusicXML", () => {
       [[57], [{ string: 3, fret: 2 }], [1]],
       [[62], [{ string: 2, fret: 3, bend: 2 }], [3]],
       // A chord: one entry per pitch, lowest pitch first like `pitches`.
-      [[40, 47, 52], [{ string: 6, fret: 0 }, { string: 5, fret: 2 }, { string: 4, fret: 2 }], [null, 2, 3]],
+      [
+        [40, 47, 52],
+        [
+          { string: 6, fret: 0 },
+          { string: 5, fret: 2 },
+          { string: 4, fret: 2 },
+        ],
+        [null, 2, 3],
+      ],
       [[61], [{ string: 2, fret: 2, slide: true }], undefined],
       [[62], [{ string: 2, fret: 3 }], undefined],
       [[67], undefined, undefined], // no tab data or fingering: neither field
@@ -83,14 +140,22 @@ describe("MusicXML", () => {
     const excerpt = excerptFrom(guitar!, "Lick", 0, 1);
     expect(ExcerptSchema.parse(excerpt)).toEqual(excerpt);
     expect(excerpt).toMatchObject({ tuning: [40, 45, 50, 55, 59, 64] });
-    expect(excerpt.notes[4]).toMatchObject({ frets: { length: 3 }, fingers: [null, 2, 3] });
+    expect(excerpt.notes[4]).toMatchObject({
+      frets: { length: 3 },
+      fingers: [null, 2, 3],
+    });
     // Parts without tab data carry none of it, so older excerpts look the same.
     expect(excerptFrom(melody.parts[0]!, "All")).not.toHaveProperty("tuning");
-    expect(excerptFrom(melody.parts[0]!, "All").notes.some((n) => "frets" in n || "fingers" in n)).toBe(false);
+    expect(
+      excerptFrom(melody.parts[0]!, "All").notes.some(
+        (n) => "frets" in n || "fingers" in n,
+      ),
+    ).toBe(false);
   });
 
   it("reads a capo, a chord missing a fret, and leaves out what it can't use", () => {
-    const score = parseMusicXml(`<score-partwise><part-list><score-part id="P1"><part-name>Bass</part-name></score-part></part-list><part id="P1"><measure number="1">
+    const score =
+      parseMusicXml(`<score-partwise><part-list><score-part id="P1"><part-name>Bass</part-name></score-part></part-list><part id="P1"><measure number="1">
       <attributes><divisions>1</divisions><staff-details><staff-lines>4</staff-lines>
         <staff-tuning line="1"><tuning-step>E</tuning-step><tuning-octave>1</tuning-octave></staff-tuning>
         <staff-tuning line="2"><tuning-step>A</tuning-step><tuning-octave>1</tuning-octave></staff-tuning>
@@ -105,49 +170,115 @@ describe("MusicXML", () => {
     </measure></part></score-partwise>`);
     const [bass] = score.parts;
     expect(bass).toMatchObject({ tuning: [28, 33, 38, 43], capo: 3 });
-    expect(bass!.notes.map((n) => n.frets)).toEqual([[{ string: 4, fret: 0 }, null], undefined, undefined, [{ string: 3, fret: 2 }]]);
-    expect(bass!.notes.map((n) => n.fingers)).toEqual([[1, null], undefined, undefined, undefined]); // "7" isn't a finger
-    expect(ExcerptSchema.parse(excerptFrom(bass!, "Bass"))).toMatchObject({ capo: 3 });
+    expect(bass!.notes.map((n) => n.frets)).toEqual([
+      [{ string: 4, fret: 0 }, null],
+      undefined,
+      undefined,
+      [{ string: 3, fret: 2 }],
+    ]);
+    expect(bass!.notes.map((n) => n.fingers)).toEqual([
+      [1, null],
+      undefined,
+      undefined,
+      undefined,
+    ]); // "7" isn't a finger
+    expect(ExcerptSchema.parse(excerptFrom(bass!, "Bass"))).toMatchObject({
+      capo: 3,
+    });
   });
 
   it("keeps piano fingering, which has no string or fret", () => {
-    const score = parseMusicXml(`<score-partwise><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1"><measure number="1">
+    const score =
+      parseMusicXml(`<score-partwise><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1"><measure number="1">
       <attributes><divisions>1</divisions></attributes>
       <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><notations><technical><fingering>1</fingering></technical></notations></note>
       <note><chord/><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><notations><technical><fingering>5</fingering></technical></notations></note>
       <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><notations><technical><fingering substitution="yes">2</fingering></technical></notations></note>
     </measure></part></score-partwise>`);
-    expect(score.parts[0]!.notes.map((n) => [n.pitches, n.fingers, n.frets])).toEqual([[[60, 67], [1, 5], undefined], [[62], [2], undefined]]);
+    expect(
+      score.parts[0]!.notes.map((n) => [n.pitches, n.fingers, n.frets]),
+    ).toEqual([
+      [[60, 67], [1, 5], undefined],
+      [[62], [2], undefined],
+    ]);
   });
 
   it("still reads excerpts saved before tab data", () => {
-    const old = { title: "Old", part: "Flute", clef: "treble", tempo: null, tempoMarks: [], measures: [{ number: "1", start: 0, length: 4, meter: { beats: 4, unit: 4 }, key: null }], notes: [{ start: 0, length: 1, measure: 0, pitches: [60] }] };
+    const old = {
+      title: "Old",
+      part: "Flute",
+      clef: "treble",
+      tempo: null,
+      tempoMarks: [],
+      measures: [
+        {
+          number: "1",
+          start: 0,
+          length: 4,
+          meter: { beats: 4, unit: 4 },
+          key: null,
+        },
+      ],
+      notes: [{ start: 0, length: 1, measure: 0, pitches: [60] }],
+    };
     expect(ExcerptSchema.parse(old)).toEqual(old);
-    expect(ExcerptSchema.safeParse({ ...old, notes: [{ ...old.notes[0], frets: [{ string: 13, fret: 0 }] }] }).success).toBe(false);
+    expect(
+      ExcerptSchema.safeParse({
+        ...old,
+        notes: [{ ...old.notes[0], frets: [{ string: 13, fret: 0 }] }],
+      }).success,
+    ).toBe(false);
   });
 
   it("reads compressed .mxl files", async () => {
     const bytes = fixture("melody.mxl");
-    const score = await readScoreFile({ name: "melody.mxl", arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer });
+    const score = await readScoreFile({
+      name: "melody.mxl",
+      arrayBuffer: async () =>
+        bytes.buffer.slice(
+          bytes.byteOffset,
+          bytes.byteOffset + bytes.byteLength,
+        ) as ArrayBuffer,
+    });
     expect(score).toEqual(melody);
   });
 
   it("explains files it can't use", () => {
-    expect(() => parseMusicXml("<html><body/></html>")).toThrow(/doesn't look like a MusicXML score/);
+    expect(() => parseMusicXml("<html><body/></html>")).toThrow(
+      /doesn't look like a MusicXML score/,
+    );
     expect(() => parseMusicXml("<score-timewise/>")).toThrow(/timewise/);
-    expect(() => parseMusicXml("<score-partwise><part-list/></score-partwise>")).toThrow(/no parts with notes/);
+    expect(() =>
+      parseMusicXml("<score-partwise><part-list/></score-partwise>"),
+    ).toThrow(/no parts with notes/);
     expect(() => parseXml("<a><b></a>")).toThrow(/doesn't match/);
     expect(() => parseXml("<a>")).toThrow(/never closed/);
   });
 
   it("reads MusicXML saved as UTF-16 (little- or big-endian, with a byte order mark)", async () => {
-    const xml = fixture("melody.musicxml").toString("utf8").replace(/encoding="UTF-8"/i, 'encoding="UTF-16"');
-    const le = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(xml, "utf16le")]);
-    const be = Buffer.from(le); be.swap16();
-    for (const [name, bytes] of [["melody.musicxml", le], ["melody.xml", be], ["no-extension", le]] as const) {
-      const score = await readScoreFile({ name, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer });
+    const xml = fixture("melody.musicxml")
+      .toString("utf8")
+      .replace(/encoding="UTF-8"/i, 'encoding="UTF-16"');
+    const le = Buffer.concat([
+      Buffer.from([0xff, 0xfe]),
+      Buffer.from(xml, "utf16le"),
+    ]);
+    const be = Buffer.from(le);
+    be.swap16();
+    for (const [name, bytes] of [
+      ["melody.musicxml", le],
+      ["melody.xml", be],
+      ["no-extension", le],
+    ] as const) {
+      const score = await readScoreFile({
+        name,
+        arrayBuffer: async () =>
+          bytes.buffer.slice(
+            bytes.byteOffset,
+            bytes.byteOffset + bytes.byteLength,
+          ) as ArrayBuffer,
+      });
       expect(score.title).toBe("Little Tune & Friends");
     }
   });
 });
-

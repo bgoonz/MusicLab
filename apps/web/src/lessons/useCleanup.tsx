@@ -1,4 +1,8 @@
-import { ModelIdSchema, type GenerateUsage, type LessonDigest } from "@practice-lab/protocol";
+import {
+  ModelIdSchema,
+  type GenerateUsage,
+  type LessonDigest,
+} from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { useAi } from "../app/ai";
 import { RequestError } from "../app/RequestError";
@@ -24,7 +28,10 @@ export function useLessonCleanup() {
 
   useEffect(() => () => abort.current?.abort(), []);
 
-  async function run(transcript: string, replace = false): Promise<{ digest: LessonDigest; usage?: GenerateUsage } | null> {
+  async function run(
+    transcript: string,
+    replace = false,
+  ): Promise<{ digest: LessonDigest; usage?: GenerateUsage } | null> {
     last.current = transcript;
     const generator = ai.assistGenerator();
     if (!generator) {
@@ -32,7 +39,10 @@ export function useLessonCleanup() {
       return null;
     }
     if (!ModelIdSchema.safeParse(ai.model).success) {
-      setState({ busy: false, error: `"${ai.model}" isn't a valid OpenRouter model id. Change it in the Workshop's model box.` });
+      setState({
+        busy: false,
+        error: `"${ai.model}" isn't a valid OpenRouter model id. Change it in the Workshop's model box.`,
+      });
       return null;
     }
     abort.current?.abort();
@@ -40,18 +50,35 @@ export function useLessonCleanup() {
     abort.current = controller;
     setState({ busy: true, message: "Starting…" });
     try {
-      const result = await generator.digestLesson({ transcript, model: ai.model, effort: ai.effort, ...(ai.about ? { about: ai.about } : {}) }, (event) => {
-        if (event.type === "status") setState((s) => ({ ...s, message: event.message }));
-        if (event.type === "progress") setState((s) => ({ ...s, chars: event.chars }));
-      }, controller.signal, replace ? { replace: true } : undefined);
+      const result = await generator.digestLesson(
+        {
+          transcript,
+          model: ai.model,
+          effort: ai.effort,
+          ...(ai.about ? { about: ai.about } : {}),
+        },
+        (event) => {
+          if (event.type === "status")
+            setState((s) => ({ ...s, message: event.message }));
+          if (event.type === "progress")
+            setState((s) => ({ ...s, chars: event.chars }));
+        },
+        controller.signal,
+        replace ? { replace: true } : undefined,
+      );
       setState({ busy: false });
       analytics.count("lesson_cleaned");
       return result;
     } catch (error) {
       setState({
         busy: false,
-        error: controller.signal.aborted ? "Cancelled." : (error as Error).message,
-        replaceable: !controller.signal.aborted && error instanceof ServerError && error.replaceable,
+        error: controller.signal.aborted
+          ? "Cancelled."
+          : (error as Error).message,
+        replaceable:
+          !controller.signal.aborted &&
+          error instanceof ServerError &&
+          error.replaceable,
       });
       return null;
     } finally {
@@ -65,23 +92,42 @@ export function useLessonCleanup() {
     run,
     cancel: () => abort.current?.abort(),
     /** Stop the free run that's already going and clean up this transcript instead. */
-    replaceRunning: () => { if (last.current) void run(last.current, true); },
+    replaceRunning: () => {
+      if (last.current) void run(last.current, true);
+    },
     hasKey: ai.assistSource !== "none",
     ready: ai.ready,
     openKeySettings: ai.openKeySettings,
   };
 }
 
-export function CleanupStatus({ state, onReplace }: { state: CleanupState; onReplace?: () => void }) {
+export function CleanupStatus({
+  state,
+  onReplace,
+}: {
+  state: CleanupState;
+  onReplace?: () => void;
+}) {
   if (state.busy) {
     return (
       <span className="busy" role="status" data-testid="cleanup-status">
         <span className="spinner" aria-hidden="true" />
         {state.message ?? "Working…"}
-        {state.chars ? ` · ${(state.chars / 1000).toFixed(1)}k characters written` : ""}
+        {state.chars
+          ? ` · ${(state.chars / 1000).toFixed(1)}k characters written`
+          : ""}
       </span>
     );
   }
-  if (state.error) return <span role="alert" data-testid="cleanup-status"><RequestError message={state.error} replaceable={state.replaceable} onReplace={onReplace} /></span>;
+  if (state.error)
+    return (
+      <span role="alert" data-testid="cleanup-status">
+        <RequestError
+          message={state.error}
+          replaceable={state.replaceable}
+          onReplace={onReplace}
+        />
+      </span>
+    );
   return null;
 }

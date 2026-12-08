@@ -38,7 +38,9 @@ const key = (owner: string) => `practice-lab:build-history:${owner}`;
 
 function read(owner: string): BuildEntry[] {
   try {
-    const parsed = JSON.parse(localStorage.getItem(key(owner)) ?? "[]") as BuildEntry[];
+    const parsed = JSON.parse(
+      localStorage.getItem(key(owner)) ?? "[]",
+    ) as BuildEntry[];
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
@@ -56,17 +58,41 @@ function write(owner: string, entries: BuildEntry[]) {
 /** Newest first, capped, with cut-off runs marked failed (pure). */
 export function normalize(entries: BuildEntry[], now: number): BuildEntry[] {
   return [...entries]
-    .map((entry) => (entry.status === "running" && now - entry.startedAt > STALE_MS ? { ...entry, status: "failed" as const, finishedAt: entry.startedAt, error: entry.error ?? "Interrupted (the page was closed)." } : entry))
+    .map((entry) =>
+      entry.status === "running" && now - entry.startedAt > STALE_MS
+        ? {
+            ...entry,
+            status: "failed" as const,
+            finishedAt: entry.startedAt,
+            error: entry.error ?? "Interrupted (the page was closed).",
+          }
+        : entry,
+    )
     .sort((a, b) => b.startedAt - a.startedAt)
     .slice(0, MAX_ENTRIES);
 }
 
 /** Apply a change to one entry (pure). */
-export function update(entries: BuildEntry[], id: string, change: Partial<BuildEntry>): BuildEntry[] {
-  return entries.map((entry) => (entry.id === id ? { ...entry, ...change } : entry));
+export function update(
+  entries: BuildEntry[],
+  id: string,
+  change: Partial<BuildEntry>,
+): BuildEntry[] {
+  return entries.map((entry) =>
+    entry.id === id ? { ...entry, ...change } : entry,
+  );
 }
 
-export function startBuild(owner: string, input: { mode: BuildEntry["mode"]; prompt?: string; model: string; baseToolId?: string }, now = Date.now()): BuildEntry {
+export function startBuild(
+  owner: string,
+  input: {
+    mode: BuildEntry["mode"];
+    prompt?: string;
+    model: string;
+    baseToolId?: string;
+  },
+  now = Date.now(),
+): BuildEntry {
   const entry: BuildEntry = {
     id: `build-${crypto.randomUUID().slice(0, 10)}`,
     mode: input.mode,
@@ -84,8 +110,24 @@ export function startBuild(owner: string, input: { mode: BuildEntry["mode"]; pro
   return entry;
 }
 
-export function finishBuild(owner: string, id: string, result: { status: Exclude<BuildStatus, "running">; toolId?: string; title?: string; error?: string }, now = Date.now()) {
-  const entries = update(read(owner), id, { status: result.status, finishedAt: now, toolId: result.toolId ?? null, title: result.title ?? null, error: result.error?.slice(0, 300) ?? null });
+export function finishBuild(
+  owner: string,
+  id: string,
+  result: {
+    status: Exclude<BuildStatus, "running">;
+    toolId?: string;
+    title?: string;
+    error?: string;
+  },
+  now = Date.now(),
+) {
+  const entries = update(read(owner), id, {
+    status: result.status,
+    finishedAt: now,
+    toolId: result.toolId ?? null,
+    title: result.title ?? null,
+    error: result.error?.slice(0, 300) ?? null,
+  });
   write(owner, normalize(entries, now));
   if (workshopsOpen === 0) {
     const entry = entries.find((e) => e.id === id);
@@ -102,12 +144,16 @@ const finishedListeners = new Set<(entry: BuildEntry) => void>();
 export function useWorkshopPresence() {
   useEffect(() => {
     workshopsOpen++;
-    return () => { workshopsOpen--; };
+    return () => {
+      workshopsOpen--;
+    };
   }, []);
 }
 
 /** Hear about builds that finished while no Workshop was open. */
 export function onBackgroundFinish(listener: (entry: BuildEntry) => void) {
   finishedListeners.add(listener);
-  return () => { finishedListeners.delete(listener); };
+  return () => {
+    finishedListeners.delete(listener);
+  };
 }

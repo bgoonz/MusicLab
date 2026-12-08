@@ -17,7 +17,8 @@ export function afterStartup(task: () => void, timeout = 3000): () => void {
   };
   const whenIdle = () => {
     if (cancelled) return;
-    if (typeof window.requestIdleCallback === "function") idleId = window.requestIdleCallback(run, { timeout });
+    if (typeof window.requestIdleCallback === "function")
+      idleId = window.requestIdleCallback(run, { timeout });
     else timerId = window.setTimeout(run, 200);
   };
   if (document.readyState === "complete") whenIdle();

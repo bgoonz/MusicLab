@@ -1,15 +1,40 @@
-.lesson-new { max-width: 880px; }
+.lesson-new {
+  max-width: 880px;
+}
 /* The date keeps its width; the title takes the rest of the row. */
-.lesson-new :global(.field-row) > .date-field { flex: 0 1 200px; }
-.lesson-new :global(.field-row) > .title-field { flex: 1 1 260px; }
+.lesson-new :global(.field-row) > .date-field {
+  flex: 0 1 200px;
+}
+.lesson-new :global(.field-row) > .title-field {
+  flex: 1 1 260px;
+}
 /* The paste box is a .field written out (its label has a button in it); the box itself is the shared textarea. */
-.lesson-paste textarea { resize: vertical; min-height: 240px; line-height: 1.5; font-size: var(--text-base); font-weight: 400; }
+.lesson-paste textarea {
+  resize: vertical;
+  min-height: 240px;
+  line-height: 1.5;
+  font-size: var(--text-base);
+  font-weight: 400;
+}
 @media (max-width: 720px) {
-  .lesson-new :global(.field-row) > .date-field { flex-basis: 100%; }
+  .lesson-new :global(.field-row) > .date-field {
+    flex-basis: 100%;
+  }
   /* A shorter box (it still grows), so Clean up with AI is on the first screen once text is in. */
-  .lesson-paste textarea { min-height: 180px; height: 220px; }
+  .lesson-paste textarea {
+    min-height: 180px;
+    height: 220px;
+  }
   /* Clean up with AI full width; Options and Save without AI share the row under it. */
-  .lesson-new > :global(.row) > button:global(.primary) { flex: 1 1 100%; min-height: 48px; font-size: var(--text-lg); }
-  .lesson-new > :global(.row) > :not(:global(.primary)) { flex: 1 1 auto; }
-  .lesson-new > :global(.row) :global([data-ai-options]) > button { width: 100%; }
+  .lesson-new > :global(.row) > button:global(.primary) {
+    flex: 1 1 100%;
+    min-height: 48px;
+    font-size: var(--text-lg);
+  }
+  .lesson-new > :global(.row) > :not(:global(.primary)) {
+    flex: 1 1 auto;
+  }
+  .lesson-new > :global(.row) :global([data-ai-options]) > button {
+    width: 100%;
+  }
 }

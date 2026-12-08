@@ -2,7 +2,12 @@ import type { Excerpt } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { useServices } from "../app/services";
 import { classes } from "../app/classes";
-import { barsLabel, newExcerptRecord, toExcerpt, type ExcerptRecord } from "../services/excerpts";
+import {
+  barsLabel,
+  newExcerptRecord,
+  toExcerpt,
+  type ExcerptRecord,
+} from "../services/excerpts";
 import type { ParsedPart, ParsedScore } from "./musicxml";
 import { readPastedTab, readScoreFile } from "./read-score";
 import styles from "./ExcerptPicker.module.css";
@@ -12,16 +17,41 @@ import { Button, Card, Field } from "../ui";
 const c = classes(styles);
 
 type Editing =
-  | { mode: "new"; score: ParsedScore; fileName: string; part: number; from: number; to: number; title: string | null }
-  | { mode: "edit"; record: ExcerptRecord; from: number; to: number; title: string };
+  | {
+      mode: "new";
+      score: ParsedScore;
+      fileName: string;
+      part: number;
+      from: number;
+      to: number;
+      title: string | null;
+    }
+  | {
+      mode: "edit";
+      record: ExcerptRecord;
+      from: number;
+      to: number;
+      title: string;
+    };
 
 const chosenKey = (toolKey: string) => `practice-lab:excerpt-for:${toolKey}`;
 
 /** Files the import button offers: MusicXML, Guitar Pro and text tab (read-score.ts tells them apart). */
 const SCORE_ACCEPT = [
-  ".musicxml", ".xml", ".mxl", "application/vnd.recordare.musicxml+xml", "application/vnd.recordare.musicxml",
-  ".gp", ".gp3", ".gp4", ".gp5", ".gpx", ".gtp",
-  ".txt", ".tab", "text/plain",
+  ".musicxml",
+  ".xml",
+  ".mxl",
+  "application/vnd.recordare.musicxml+xml",
+  "application/vnd.recordare.musicxml",
+  ".gp",
+  ".gp3",
+  ".gp4",
+  ".gp5",
+  ".gpx",
+  ".gtp",
+  ".txt",
+  ".tab",
+  "text/plain",
 ].join(",");
 
 const PASTE_EXAMPLE = `e|-----0---|---------|
@@ -36,11 +66,19 @@ E|---------|---------|`;
  * imported excerpts, or import a file (MusicXML, Guitar Pro or text tab) or paste text tab, and
  * choose a part and bars. The choice is remembered for the tool on this device.
  */
-export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange: (excerpt: Excerpt | null) => void }) {
+export function ExcerptPicker({
+  toolKey,
+  onChange,
+}: {
+  toolKey: string;
+  onChange: (excerpt: Excerpt | null) => void;
+}) {
   const { confirm, dialog } = useConfirm();
   const { excerpts } = useServices();
   const [records, setRecords] = useState<ExcerptRecord[] | null>(null);
-  const [selected, setSelected] = useState<string>(() => localStorage.getItem(chosenKey(toolKey)) ?? "");
+  const [selected, setSelected] = useState<string>(
+    () => localStorage.getItem(chosenKey(toolKey)) ?? "",
+  );
   const [editing, setEditing] = useState<Editing | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -52,8 +90,12 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
 
   useEffect(() => {
     let live = true;
-    void excerpts.list().then((list) => { if (live) setRecords(list.sort((a, b) => b.updatedAt - a.updatedAt)); });
-    return () => { live = false; };
+    void excerpts.list().then((list) => {
+      if (live) setRecords(list.sort((a, b) => b.updatedAt - a.updatedAt));
+    });
+    return () => {
+      live = false;
+    };
   }, [excerpts]);
 
   // Tell the page what the tool should get whenever the choice (or the record) changes.
@@ -61,7 +103,10 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
   const currentKey = current ? `${current.id}:${current.updatedAt}` : "";
   useEffect(() => {
     if (records === null) return;
-    if (!current) { latest.current(null); return; }
+    if (!current) {
+      latest.current(null);
+      return;
+    }
     try {
       latest.current(toExcerpt(current));
       setError(null);
@@ -79,7 +124,14 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
   }
 
   function startEditing(score: ParsedScore, fileName: string) {
-    setEditing({ mode: "new", score, fileName, part: 0, ...firstBars(score.parts[0]!), title: null });
+    setEditing({
+      mode: "new",
+      score,
+      fileName,
+      part: 0,
+      ...firstBars(score.parts[0]!),
+      title: null,
+    });
   }
 
   async function onFile(file: File | undefined) {
@@ -97,9 +149,21 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
     }
   }
 
-  const editingPart: ParsedPart | null = editing ? (editing.mode === "new" ? editing.score.parts[editing.part]! : editing.record.source) : null;
-  const defaultTitle = editing?.mode === "new" && editingPart ? `${editing.score.title}, ${barsLabel({ source: editingPart, from: editing.from, to: editing.to })}` : "";
-  const noteCount = editing && editingPart ? editingPart.notes.filter((n) => n.measure >= editing.from && n.measure <= editing.to).length : 0;
+  const editingPart: ParsedPart | null = editing
+    ? editing.mode === "new"
+      ? editing.score.parts[editing.part]!
+      : editing.record.source
+    : null;
+  const defaultTitle =
+    editing?.mode === "new" && editingPart
+      ? `${editing.score.title}, ${barsLabel({ source: editingPart, from: editing.from, to: editing.to })}`
+      : "";
+  const noteCount =
+    editing && editingPart
+      ? editingPart.notes.filter(
+          (n) => n.measure >= editing.from && n.measure <= editing.to,
+        ).length
+      : 0;
 
   function readPasted() {
     setError(null);
@@ -117,12 +181,29 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
     setError(null);
     setBusy(true);
     try {
-      const record = editing.mode === "new"
-        ? newExcerptRecord("", { title: editing.title ?? defaultTitle, pieceTitle: editing.score.title, fileName: editing.fileName, part: editingPart, from: editing.from, to: editing.to })
-        : { ...editing.record, title: editing.title.trim().slice(0, 120) || editing.record.pieceTitle, from: editing.from, to: editing.to };
+      const record =
+        editing.mode === "new"
+          ? newExcerptRecord("", {
+              title: editing.title ?? defaultTitle,
+              pieceTitle: editing.score.title,
+              fileName: editing.fileName,
+              part: editingPart,
+              from: editing.from,
+              to: editing.to,
+            })
+          : {
+              ...editing.record,
+              title:
+                editing.title.trim().slice(0, 120) || editing.record.pieceTitle,
+              from: editing.from,
+              to: editing.to,
+            };
       toExcerpt(record); // check it fits before saving
       const saved = await excerpts.save(record);
-      setRecords((list) => [saved, ...(list ?? []).filter((r) => r.id !== saved.id)]);
+      setRecords((list) => [
+        saved,
+        ...(list ?? []).filter((r) => r.id !== saved.id),
+      ]);
       choose(saved.id);
       setEditing(null);
     } catch (e) {
@@ -133,50 +214,145 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
   }
 
   async function remove(record: ExcerptRecord) {
-    if (!(await confirm({ title: `Delete "${record.title}"?`, body: <p>Tools that use it go back to their own material.</p>, action: "Delete passage" }))) return;
+    if (
+      !(await confirm({
+        title: `Delete "${record.title}"?`,
+        body: <p>Tools that use it go back to their own material.</p>,
+        action: "Delete passage",
+      }))
+    )
+      return;
     await excerpts.remove(record.id);
     setRecords((list) => (list ?? []).filter((r) => r.id !== record.id));
     choose("");
   }
 
-  const measureOptions = editingPart?.measures.map((m, i) => <option key={i} value={i}>{m.number}</option>);
+  const measureOptions = editingPart?.measures.map((m, i) => (
+    <option key={i} value={i}>
+      {m.number}
+    </option>
+  ));
 
   return (
-    <Card as="section" pad="sm" className={c("excerpt-picker")} data-testid="excerpt-picker" aria-label="Passage of music">
+    <Card
+      as="section"
+      pad="sm"
+      className={c("excerpt-picker")}
+      data-testid="excerpt-picker"
+      aria-label="Passage of music"
+    >
       {dialog}
       <div className={c("row excerpt-row")}>
         <label className={c("excerpt-choice")}>
           <span className="field-label">Music</span>
-          <select value={current ? selected : ""} data-testid="excerpt-select" onChange={(event) => choose(event.target.value)} disabled={records === null}>
+          <select
+            value={current ? selected : ""}
+            data-testid="excerpt-select"
+            onChange={(event) => choose(event.target.value)}
+            disabled={records === null}
+          >
             <option value="">The tool's own</option>
-            {records?.map((record) => <option key={record.id} value={record.id}>{record.title}</option>)}
+            {records?.map((record) => (
+              <option key={record.id} value={record.id}>
+                {record.title}
+              </option>
+            ))}
           </select>
         </label>
         {current && (
           <>
-            <span className={c("muted small")} data-testid="excerpt-summary">{current.source.name} · {barsLabel(current)}</span>
-            <Button size="sm" onClick={() => setEditing({ mode: "edit", record: current, from: current.from, to: current.to, title: current.title })}>Change bars</Button>
-            <Button size="sm" variant="danger" onClick={() => void remove(current)}>Delete</Button>
+            <span className={c("muted small")} data-testid="excerpt-summary">
+              {current.source.name} · {barsLabel(current)}
+            </span>
+            <Button
+              size="sm"
+              onClick={() =>
+                setEditing({
+                  mode: "edit",
+                  record: current,
+                  from: current.from,
+                  to: current.to,
+                  title: current.title,
+                })
+              }
+            >
+              Change bars
+            </Button>
+            <Button
+              size="sm"
+              variant="danger"
+              onClick={() => void remove(current)}
+            >
+              Delete
+            </Button>
           </>
         )}
-        <Button size="sm" data-testid="excerpt-import" disabled={busy} onClick={() => fileInput.current?.click()}
-          title="MusicXML (.musicxml, .mxl), Guitar Pro (.gp, .gp5, .gpx…) or text tab (.txt)" aria-label="Import score or tab…">
-          <span className={c("label-long")}>Import score or tab…</span><span className={c("label-short")} aria-hidden="true">Import file…</span>
+        <Button
+          size="sm"
+          data-testid="excerpt-import"
+          disabled={busy}
+          onClick={() => fileInput.current?.click()}
+          title="MusicXML (.musicxml, .mxl), Guitar Pro (.gp, .gp5, .gpx…) or text tab (.txt)"
+          aria-label="Import score or tab…"
+        >
+          <span className={c("label-long")}>Import score or tab…</span>
+          <span className={c("label-short")} aria-hidden="true">
+            Import file…
+          </span>
         </Button>
-        <Button size="sm" data-testid="excerpt-paste" aria-expanded={pasting} disabled={busy} onClick={() => { setPasting(!pasting); setError(null); }}>Paste tab</Button>
-        <input ref={fileInput} type="file" hidden accept={SCORE_ACCEPT} data-testid="excerpt-file"
-          onChange={(event) => void onFile(event.target.files?.[0])} />
+        <Button
+          size="sm"
+          data-testid="excerpt-paste"
+          aria-expanded={pasting}
+          disabled={busy}
+          onClick={() => {
+            setPasting(!pasting);
+            setError(null);
+          }}
+        >
+          Paste tab
+        </Button>
+        <input
+          ref={fileInput}
+          type="file"
+          hidden
+          accept={SCORE_ACCEPT}
+          data-testid="excerpt-file"
+          onChange={(event) => void onFile(event.target.files?.[0])}
+        />
       </div>
 
       {pasting && (
         <div className={c("excerpt-paste")}>
           <Field label="Paste text tab (one line per string)">
-            <textarea data-testid="excerpt-paste-text" rows={8} spellCheck={false} autoCapitalize="off" autoCorrect="off" placeholder={PASTE_EXAMPLE}
-              value={pasted} onChange={(event) => setPasted(event.target.value)} />
+            <textarea
+              data-testid="excerpt-paste-text"
+              rows={8}
+              spellCheck={false}
+              autoCapitalize="off"
+              autoCorrect="off"
+              placeholder={PASTE_EXAMPLE}
+              value={pasted}
+              onChange={(event) => setPasted(event.target.value)}
+            />
           </Field>
           <div className={c("row")}>
-            <Button variant="primary" data-testid="excerpt-paste-read" disabled={!pasted.trim()} onClick={readPasted}>Read tab</Button>
-            <Button onClick={() => { setPasting(false); setError(null); }}>Cancel</Button>
+            <Button
+              variant="primary"
+              data-testid="excerpt-paste-read"
+              disabled={!pasted.trim()}
+              onClick={readPasted}
+            >
+              Read tab
+            </Button>
+            <Button
+              onClick={() => {
+                setPasting(false);
+                setError(null);
+              }}
+            >
+              Cancel
+            </Button>
           </div>
         </div>
       )}
@@ -185,44 +361,118 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
         <div className={c("excerpt-form")} data-testid="excerpt-form">
           {editing.mode === "new" && editing.score.parts.length > 1 && (
             <Field label="Part">
-              <select value={editing.part} data-testid="excerpt-part" onChange={(event) => {
-                const part = Number(event.target.value);
-                setEditing({ ...editing, part, ...firstBars(editing.score.parts[part]!) });
-              }}>
-                {editing.score.parts.map((part, i) => <option key={part.id} value={i}>{part.name}</option>)}
+              <select
+                value={editing.part}
+                data-testid="excerpt-part"
+                onChange={(event) => {
+                  const part = Number(event.target.value);
+                  setEditing({
+                    ...editing,
+                    part,
+                    ...firstBars(editing.score.parts[part]!),
+                  });
+                }}
+              >
+                {editing.score.parts.map((part, i) => (
+                  <option key={part.id} value={i}>
+                    {part.name}
+                  </option>
+                ))}
               </select>
             </Field>
           )}
           <Field label="From bar">
-            <select value={editing.from} data-testid="excerpt-from" onChange={(event) => { const from = Number(event.target.value); setEditing({ ...editing, from, to: Math.max(from, editing.to) }); }}>{measureOptions}</select>
+            <select
+              value={editing.from}
+              data-testid="excerpt-from"
+              onChange={(event) => {
+                const from = Number(event.target.value);
+                setEditing({
+                  ...editing,
+                  from,
+                  to: Math.max(from, editing.to),
+                });
+              }}
+            >
+              {measureOptions}
+            </select>
           </Field>
           <Field label="To bar">
-            <select value={editing.to} data-testid="excerpt-to" onChange={(event) => { const to = Number(event.target.value); setEditing({ ...editing, to, from: Math.min(to, editing.from) }); }}>{measureOptions}</select>
+            <select
+              value={editing.to}
+              data-testid="excerpt-to"
+              onChange={(event) => {
+                const to = Number(event.target.value);
+                setEditing({
+                  ...editing,
+                  to,
+                  from: Math.min(to, editing.from),
+                });
+              }}
+            >
+              {measureOptions}
+            </select>
           </Field>
           <Field label="Name" className={c("excerpt-title")}>
-            <input type="text" maxLength={120} data-testid="excerpt-title" value={editing.mode === "new" ? editing.title ?? defaultTitle : editing.title}
-              onChange={(event) => setEditing({ ...editing, title: event.target.value } as Editing)} />
+            <input
+              type="text"
+              maxLength={120}
+              data-testid="excerpt-title"
+              value={
+                editing.mode === "new"
+                  ? (editing.title ?? defaultTitle)
+                  : editing.title
+              }
+              onChange={(event) =>
+                setEditing({ ...editing, title: event.target.value } as Editing)
+              }
+            />
           </Field>
-          <span className={c("muted small")}>{editingPart.measures.length} bars in all; {noteCount} notes chosen.</span>
+          <span className={c("muted small")}>
+            {editingPart.measures.length} bars in all; {noteCount} notes chosen.
+          </span>
           {noteCount === 0 && (
             <p className={c("muted small")} data-testid="excerpt-empty">
-              Bars {editingPart.measures[editing.from]?.number}–{editingPart.measures[editing.to]?.number} have no notes in this part: choose other bars{editing.mode === "new" && editing.score.parts.length > 1 ? " or another part" : ""}.
+              Bars {editingPart.measures[editing.from]?.number}–
+              {editingPart.measures[editing.to]?.number} have no notes in this
+              part: choose other bars
+              {editing.mode === "new" && editing.score.parts.length > 1
+                ? " or another part"
+                : ""}
+              .
             </p>
           )}
           {editingPart.skipped?.length ? (
             <p className={c("muted small")} data-testid="excerpt-skipped">
-              Not in the passage: {editingPart.skipped.join(", ")}. The rest plays as written.
+              Not in the passage: {editingPart.skipped.join(", ")}. The rest
+              plays as written.
             </p>
           ) : null}
           <div className={c("row")}>
-            <Button variant="primary" data-testid="excerpt-save" disabled={busy || noteCount === 0} onClick={() => void save()}>Use these bars</Button>
+            <Button
+              variant="primary"
+              data-testid="excerpt-save"
+              disabled={busy || noteCount === 0}
+              onClick={() => void save()}
+            >
+              Use these bars
+            </Button>
             <Button onClick={() => setEditing(null)}>Cancel</Button>
           </div>
         </div>
       )}
-      {error && <p className="error" role="alert" data-testid="excerpt-error">{error}</p>}
+      {error && (
+        <p className="error" role="alert" data-testid="excerpt-error">
+          {error}
+        </p>
+      )}
       {!current && !editing && !pasting && (
-        <p className={c("muted small")} data-testid="excerpt-hint">This tool can work with a passage of real music. Import MusicXML (.musicxml or .mxl) exported from MuseScore, Sibelius, Finale or Dorico, a Guitar Pro file (.gp, .gp5, .gpx…) or a text tab (.txt), or paste tab copied from a tab site.</p>
+        <p className={c("muted small")} data-testid="excerpt-hint">
+          This tool can work with a passage of real music. Import MusicXML
+          (.musicxml or .mxl) exported from MuseScore, Sibelius, Finale or
+          Dorico, a Guitar Pro file (.gp, .gp5, .gpx…) or a text tab (.txt), or
+          paste tab copied from a tab site.
+        </p>
       )}
     </Card>
   );
@@ -231,7 +481,10 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
 /** Up to eight bars starting at the part's first note (a score often opens with empty bars). */
 function firstBars(part: ParsedPart): { from: number; to: number } {
   const last = part.measures.length - 1;
-  const first = part.notes.reduce((lowest, note) => Math.min(lowest, note.measure), Infinity);
+  const first = part.notes.reduce(
+    (lowest, note) => Math.min(lowest, note.measure),
+    Infinity,
+  );
   const from = Number.isFinite(first) ? Math.min(last, Math.max(0, first)) : 0;
   return { from, to: Math.min(last, from + 7) };
 }

@@ -3,7 +3,8 @@ import type { Plugin } from "vite";
 
 const QUERY = "?lab-manifest";
 /** The same block parseToolFile reads (packages/protocol/src/tool-file.ts). */
-const MANIFEST_TAG = /<script\s+type=["']application\/lab-manifest["']\s*>([\s\S]*?)<\/script>/i;
+const MANIFEST_TAG =
+  /<script\s+type=["']application\/lab-manifest["']\s*>([\s\S]*?)<\/script>/i;
 
 /**
  * `import manifest from "x.html?lab-manifest"` gives just a tool file's manifest: its title,
@@ -21,12 +22,17 @@ export function templateManifests(): Plugin {
       const source = await readFile(file, "utf8");
       const match = MANIFEST_TAG.exec(source);
       let value: { manifest: unknown } | { error: string };
-      if (!match) value = { error: 'Missing <script type="application/lab-manifest"> block.' };
+      if (!match)
+        value = {
+          error: 'Missing <script type="application/lab-manifest"> block.',
+        };
       else {
         try {
           value = { manifest: JSON.parse(match[1] ?? "") };
         } catch (error) {
-          value = { error: `Manifest is not valid JSON: ${(error as Error).message}` };
+          value = {
+            error: `Manifest is not valid JSON: ${(error as Error).message}`,
+          };
         }
       }
       return `export default ${JSON.stringify(value)};`;

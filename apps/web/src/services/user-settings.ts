@@ -36,7 +36,9 @@ export function legacySettings(): Partial<UserSettings> {
   const theme = localStorage.getItem("practice-lab:theme");
   if (theme === "light" || theme === "dark") result.theme = theme;
   try {
-    const ai = JSON.parse(localStorage.getItem("practice-lab:ai-settings") ?? "{}") as { model?: string; effort?: string };
+    const ai = JSON.parse(
+      localStorage.getItem("practice-lab:ai-settings") ?? "{}",
+    ) as { model?: string; effort?: string };
     if (ai.model) result.preferredModel = ai.model;
     if (ai.effort) result.effort = ai.effort;
   } catch {

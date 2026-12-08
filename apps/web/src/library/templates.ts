@@ -1,5 +1,12 @@
 import { isTemplateAvailable } from "../../../../templates/feature-flags";
-import { CATEGORIES, ToolManifestSchema, parseToolFile, type Category, type Tool, type ToolManifest } from "@practice-lab/protocol";
+import {
+  CATEGORIES,
+  ToolManifestSchema,
+  parseToolFile,
+  type Category,
+  type Tool,
+  type ToolManifest,
+} from "@practice-lab/protocol";
 
 /**
  * A template as the app lists and searches it: its manifest (title, category, description,
@@ -16,8 +23,14 @@ type ManifestModule = { manifest: unknown } | { error: string };
 
 // Templates live at the repo root (templates/) because the AI server will read them too.
 // "?lab-manifest" gives just the manifest (template-manifests.ts); "?raw" the whole file, on demand.
-const manifests = import.meta.glob<ManifestModule>("../../../../templates/*.html", { query: "?lab-manifest", import: "default", eager: true });
-const sources = import.meta.glob<string>("../../../../templates/*.html", { query: "?raw", import: "default" });
+const manifests = import.meta.glob<ManifestModule>(
+  "../../../../templates/*.html",
+  { query: "?lab-manifest", import: "default", eager: true },
+);
+const sources = import.meta.glob<string>("../../../../templates/*.html", {
+  query: "?raw",
+  import: "default",
+});
 
 const fileOf = (path: string) => path.replace(/^.*\/|\.html$/g, "");
 
@@ -26,7 +39,8 @@ export const TEMPLATES: Template[] = Object.entries(manifests)
   .map(([path, value]) => {
     const file = fileOf(path);
     let tool: Template["tool"] = null;
-    if ("error" in value) console.error(`Template ${file} is invalid:`, value.error);
+    if ("error" in value)
+      console.error(`Template ${file} is invalid:`, value.error);
     else {
       const parsed = ToolManifestSchema.safeParse(value.manifest);
       if (parsed.success) tool = { manifest: parsed.data };
@@ -34,11 +48,17 @@ export const TEMPLATES: Template[] = Object.entries(manifests)
     }
     return { file, tool };
   })
-  .sort((a, b) => (a.tool?.manifest.title ?? a.file).localeCompare(b.tool?.manifest.title ?? b.file));
+  .sort((a, b) =>
+    (a.tool?.manifest.title ?? a.file).localeCompare(
+      b.tool?.manifest.title ?? b.file,
+    ),
+  );
 
-const loaders = new Map(Object.entries(sources)
-  .map(([path, load]) => [fileOf(path), load] as const)
-  .filter(([file]) => isTemplateAvailable(file)));
+const loaders = new Map(
+  Object.entries(sources)
+    .map(([path, load]) => [fileOf(path), load] as const)
+    .filter(([file]) => isTemplateAvailable(file)),
+);
 const loading = new Map<string, Promise<Tool | null>>();
 const loaded = new Map<string, Tool | null>();
 
@@ -57,23 +77,29 @@ export const RETIRED_TEMPLATES: Readonly<Record<string, string>> = {
 };
 
 /** Settings that make a merged template open the way the retired one did (added under a routine's own values). */
-export const RETIRED_PRESETS: Readonly<Record<string, Readonly<Record<string, string | number | boolean>>>> = {
+export const RETIRED_PRESETS: Readonly<
+  Record<string, Readonly<Record<string, string | number | boolean>>>
+> = {
   "note-reading-race": { mode: "race" },
   "tuner-long-tones": { hold: true },
   "chart-play-along": { drums: "swing", bass: "walking" },
 };
 
 /** Settings a retired template named differently from the one it was merged into: old key to new key. */
-export const RETIRED_KEYS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+export const RETIRED_KEYS: Readonly<
+  Record<string, Readonly<Record<string, string>>>
+> = {
   "chart-play-along": { chart: "progression", groove: "drums" },
   "youtube-practice": { video: "link" },
 };
 
 /** The template a file name means now: itself, or the one it was merged into. */
-export const currentTemplate = (file: string) => (loaders.has(file) ? file : RETIRED_TEMPLATES[file] ?? file);
+export const currentTemplate = (file: string) =>
+  loaders.has(file) ? file : (RETIRED_TEMPLATES[file] ?? file);
 
 /** A template's manifest by file name, following merged templates. */
-export const templateManifest = (file: string) => TEMPLATES.find((t) => t.file === currentTemplate(file))?.tool?.manifest;
+export const templateManifest = (file: string) =>
+  TEMPLATES.find((t) => t.file === currentTemplate(file))?.tool?.manifest;
 
 /** A template's whole tool (manifest and HTML), loaded the first time; null when there's no valid template by that name. */
 export function loadTemplate(name: string): Promise<Tool | null> {
@@ -84,16 +110,19 @@ export function loadTemplate(name: string): Promise<Tool | null> {
     tool = !load
       ? Promise.resolve(null)
       : load().then((source) => {
-        try {
-          return parseToolFile(source);
-        } catch (error) {
-          console.error(`Template ${file} is invalid:`, error);
-          return null;
-        }
-      });
+          try {
+            return parseToolFile(source);
+          } catch (error) {
+            console.error(`Template ${file} is invalid:`, error);
+            return null;
+          }
+        });
     loading.set(file, tool);
     // A failed download (offline) is forgotten, so opening the template again retries.
-    tool.then((result) => loaded.set(file, result), () => loading.delete(file));
+    tool.then(
+      (result) => loaded.set(file, result),
+      () => loading.delete(file),
+    );
   }
   return tool;
 }
@@ -104,15 +133,25 @@ export function loadedTemplate(file: string): Tool | null | undefined {
 }
 
 /** Every template's file, for building tools in the browser (the AI prompt includes them). */
-export function loadTemplateSources(): Promise<{ file: string; source: string }[]> {
-  return Promise.all(TEMPLATES.map(async ({ file }) => ({ file, source: await loaders.get(file)!() })));
+export function loadTemplateSources(): Promise<
+  { file: string; source: string }[]
+> {
+  return Promise.all(
+    TEMPLATES.map(async ({ file }) => ({
+      file,
+      source: await loaders.get(file)!(),
+    })),
+  );
 }
 
 /** Templates grouped by category, in the order categories are defined. Invalid files go last. */
 export function groupByCategory(templates: Template[]) {
-  const groups: { category: Category | "Invalid"; templates: Template[] }[] = [];
+  const groups: { category: Category | "Invalid"; templates: Template[] }[] =
+    [];
   for (const category of [...CATEGORIES, "Invalid" as const]) {
-    const members = templates.filter((t) => (t.tool?.manifest.category ?? "Invalid") === category);
+    const members = templates.filter(
+      (t) => (t.tool?.manifest.category ?? "Invalid") === category,
+    );
     if (members.length) groups.push({ category, templates: members });
   }
   return groups;

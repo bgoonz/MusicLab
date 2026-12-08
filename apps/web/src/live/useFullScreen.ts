@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type RefObject } from "react";
+import { IS_NATIVE } from "../platform";
 
 /**
  * Full screen for the call: the video with its controls, so mute, camera and leave stay in reach.
@@ -15,15 +16,25 @@ type FullScreenDocument = Document & {
   webkitFullscreenEnabled?: boolean;
   webkitExitFullscreen?: () => Promise<void> | void;
 };
-type FullScreenElement = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
+type FullScreenElement = HTMLElement & {
+  webkitRequestFullscreen?: () => Promise<void> | void;
+};
 
 export type FullScreenMode = "off" | "native" | "fill";
 
 const fsDocument = () => document as FullScreenDocument;
-const currentElement = () => fsDocument().fullscreenElement ?? fsDocument().webkitFullscreenElement ?? null;
+const currentElement = () =>
+  fsDocument().fullscreenElement ??
+  fsDocument().webkitFullscreenElement ??
+  null;
 
-/** Whether this browser can make an element (not only a video) full screen. */
-export function canFullScreenElement(): boolean {
+/**
+ * Whether this browser can make an element (not only a video) full screen. Never in the iOS and
+ * Android apps: the web view already fills the screen, and on iOS WebKit's element full screen
+ * aborts the app (it moves the web view out of the view controller that owns it).
+ */
+export function canFullScreenElement(native = IS_NATIVE): boolean {
+  if (native) return false;
   const doc = fsDocument();
   return Boolean(doc.fullscreenEnabled ?? doc.webkitFullscreenEnabled);
 }
@@ -33,7 +44,14 @@ export function useFullScreen(ref: RefObject<HTMLElement | null>) {
 
   // Follow the browser: Esc, the browser's own exit, or another element taking over.
   useEffect(() => {
-    const onChange = () => setMode((now) => (currentElement() && currentElement() === ref.current ? "native" : now === "native" ? "off" : now));
+    const onChange = () =>
+      setMode((now) =>
+        currentElement() && currentElement() === ref.current
+          ? "native"
+          : now === "native"
+            ? "off"
+            : now,
+      );
     document.addEventListener("fullscreenchange", onChange);
     document.addEventListener("webkitfullscreenchange", onChange);
     return () => {
@@ -45,7 +63,9 @@ export function useFullScreen(ref: RefObject<HTMLElement | null>) {
   // The CSS version: Esc leaves it, and the page behind doesn't scroll.
   useEffect(() => {
     if (mode !== "fill") return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setMode("off"); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMode("off");
+    };
     const root = document.documentElement;
     const overflow = root.style.overflow;
     root.style.overflow = "hidden";
@@ -59,7 +79,8 @@ export function useFullScreen(ref: RefObject<HTMLElement | null>) {
   const enter = useCallback(async () => {
     const element = ref.current as FullScreenElement | null;
     if (!element) return;
-    const request = element.requestFullscreen ?? element.webkitRequestFullscreen;
+    const request =
+      element.requestFullscreen ?? element.webkitRequestFullscreen;
     if (canFullScreenElement() && request) {
       try {
         await request.call(element);
@@ -85,5 +106,11 @@ export function useFullScreen(ref: RefObject<HTMLElement | null>) {
     setMode("off");
   }, [ref]);
 
-  return { mode, on: mode !== "off", enter, exit, toggle: mode === "off" ? enter : exit };
+  return {
+    mode,
+    on: mode !== "off",
+    enter,
+    exit,
+    toggle: mode === "off" ? enter : exit,
+  };
 }

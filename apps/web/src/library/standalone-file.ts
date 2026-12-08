@@ -5,5 +5,8 @@ import { standaloneToolDocument } from "./standalone-document";
 
 /** The exported file, with this app's page stylesheet and the SDK stylesheet filled in. */
 export function exportedToolDocument(tool: Tool, runtime: string): string {
-  return standaloneToolDocument(tool, runtime, { page: pageCss, sdk: BASE_CSS });
+  return standaloneToolDocument(tool, runtime, {
+    page: pageCss,
+    sdk: BASE_CSS,
+  });
 }

@@ -625,6 +625,39 @@ select {
     width: 100%; min-width: 0; max-width: none; font-size: max(16px, 1rem); color: var(--lab-ink);
   }
 }
+/*
+ * Phones: every tool's core fits one screen without scrolling (Bryan, 8 December 2026). The page gives a
+ * tool roughly 500px of height on a 667pt iPhone, so space, headings and the big controls tighten here,
+ * for every tool at once. Touch targets stay at least 44px.
+ */
+@media (max-width: 520px) {
+  :root {
+    --lab-space-4: 12px; --lab-space-5: 14px; --lab-space-6: 18px; --lab-space-8: 24px; --lab-space-10: 28px; --lab-space-12: 32px;
+    --lab-text-2xl: 19px; --lab-text-3xl: 23px;
+  }
+  body { padding: 10px; line-height: 1.45; }
+  .lab-card { padding: 12px; }
+  details.lab-card > summary { margin: -12px; padding: 12px; }
+  details.lab-card[open] > summary { margin-bottom: 4px; padding-bottom: 8px; }
+  p { margin-bottom: 0.5em; }
+  h1, h2, h3 { margin-bottom: 0.3em; }
+  .lab-big { font-size: 2.25rem; }
+  /* Settings two to a row (a lone last one takes the row), names in tighter capitals. */
+  /* Set here, not through --lab-settings-min: tools set that for wide screens, which left one field a row. */
+  .lab-settings { grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr)); gap: 10px; }
+  .lab-settings .lab-label, .lab-settings > label:has(> select, > input[type="text"]) { letter-spacing: 0.03em; }
+  .lab-settings > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .lab-tiles > * { padding: 8px 6px; }
+  .lab-tiles > * > strong { font-size: var(--lab-text-xl); }
+  button.lab-primary { min-height: 48px; }
+  lab-play-button .lab-play { width: 64px; height: 64px; }
+  lab-play-button .lab-play svg { width: 26px; height: 26px; }
+  lab-tempo .lab-tempo-number { font-size: 2.5rem; }
+  lab-tempo .lab-tempo-step { width: 48px; height: 48px; }
+  lab-tempo .lab-tempo-bottom { gap: 10px; margin-top: 8px; }
+  lab-keyboard .lab-keys { height: 150px; }
+  lab-tuner .lab-tuner-note strong { font-size: 3.5rem; }
+}
 `;
 
 export function installStyles() {

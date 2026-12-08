@@ -12,6 +12,7 @@ import styles from "./AboutPage.module.css";
 import { ButtonLink, PageHeader, Section } from "../ui";
 import { Icon } from "./icons";
 import { useAiOff } from "./settings";
+import { IS_NATIVE } from "../platform";
 import { PopularTools } from "../library/PopularTools";
 import { PRACTICE_PAGES } from "../library/seo";
 
@@ -23,7 +24,9 @@ const DESCRIPTION =
 
 /** A short public About page: what Practice Lab is, how data is handled, and a contact form. */
 export function AboutPage() {
-  usePageMeta(`About ${SITE_NAME}`, DESCRIPTION, { image: shareImage(PAGE_ART.about) });
+  usePageMeta(`About ${SITE_NAME}`, DESCRIPTION, {
+    image: shareImage(PAGE_ART.about),
+  });
   const { progress } = useServices();
   const { theme } = useTheme();
   // The demo is a real tool, live: it shows what Practice Lab makes better than a video, and never goes stale.
@@ -32,72 +35,170 @@ export function AboutPage() {
 
   return (
     <main className={c("page narrow about")}>
-      <PageHeader title={TITLE} lede={<>
-        Practice Lab Music is a set of free music practice tools that run in your browser: metronomes, ear trainers, tuners and
-        rhythm drills, with no account needed.{" "}
-        {aiOff
-          ? "Keep the ones you like, put them in a routine, and plan it on your calendar."
-          : "When you need something more specific, describe it and AI builds a practice tool made for you."}
-      </>} actions={
-        <div className={c("about-actions")}>
-          <ButtonLink to="/practice/metronome-with-silent-bars" variant="primary" size="lg" icon={<Icon name="play" size={18} />} data-testid="about-start-drill">
-            Try a two-minute drill
-          </ButtonLink>
-          <ButtonLink to="/templates" size="lg" data-testid="about-browse">Browse {PRACTICE_PAGES.length} free tools</ButtonLink>
-          {!aiOff && <ButtonLink to="/" variant="ghost" icon={<Icon name="build" size={18} />} data-testid="about-build">Build your own tool</ButtonLink>}
-        </div>
-      } />
+      <PageHeader
+        title={TITLE}
+        lede={
+          <>
+            Practice Lab Music is a set of free music practice tools
+            {IS_NATIVE ? "" : " that run in your browser"}: metronomes, ear
+            trainers, tuners and rhythm drills, with no account needed.{" "}
+            {aiOff
+              ? "Keep the ones you like, put them in a routine, and plan it on your calendar."
+              : "When you need something more specific, describe it and AI builds a practice tool made for you."}
+          </>
+        }
+        actions={
+          <div className={c("about-actions")}>
+            <ButtonLink
+              to="/practice/metronome-with-silent-bars"
+              variant="primary"
+              size="lg"
+              icon={<Icon name="play" size={18} />}
+              data-testid="about-start-drill"
+            >
+              Try a two-minute drill
+            </ButtonLink>
+            <ButtonLink to="/templates" size="lg" data-testid="about-browse">
+              Browse {PRACTICE_PAGES.length} free tools
+            </ButtonLink>
+            {!aiOff && (
+              <ButtonLink
+                to="/"
+                variant="ghost"
+                icon={<Icon name="build" size={18} />}
+                data-testid="about-build"
+              >
+                Build your own tool
+              </ButtonLink>
+            )}
+          </div>
+        }
+      />
 
-      <Section id="start" title="Start practicing" headingId="start-title"
-        sub="Each tool opens straight away, free and without signing in. Your progress is saved in this browser.">
+      <Section
+        id="start"
+        title="Start practicing"
+        headingId="start-title"
+        sub={`Each tool opens straight away, free and without signing in. Your progress is saved ${IS_NATIVE ? "on this device" : "in this browser"}.`}
+      >
         <PopularTools testId="about-popular" />
       </Section>
 
       {demo && (
         <Section id="demo" title="Try one right here" headingId="demo-title">
           <p>
-            This is a real Practice Lab tool, running on this page: the Interval Ear Trainer. Press Start, listen, and pick the
-            interval. No account needed.
+            This is a real Practice Lab tool, running on this page: the Interval
+            Ear Trainer. Press Start, listen, and pick the interval. No account
+            needed.
           </p>
           <div className={c("about-demo")} data-testid="about-demo">
             <ToolFrame tool={demo} theme={theme} progress={progress} />
           </div>
           <p className={c("muted small")}>
-            Every tool works like this. Keep the ones you like, put them in a routine with a few minutes each, and plan the routine
-            on your calendar. <Link to="/guides">How it all fits together</Link> · <Link to="/practice/interval-ear-training">Open it full size</Link>
+            Every tool works like this. Keep the ones you like, put them in a
+            routine with a few minutes each, and plan the routine on your
+            calendar. <Link to="/guides">How it all fits together</Link> ·{" "}
+            <Link to="/practice/interval-ear-training">Open it full size</Link>
           </p>
         </Section>
       )}
 
-      <Section title="What you can do">
-        <ul>
-          <li><strong>Build a tool</strong> from a sentence, or start from one of the <Link to="/templates">ready-made templates</Link>.</li>
-          <li><strong>Turn a lesson into a plan.</strong> <Link to="/lessons/new">Paste your notes or a transcript</Link> to get clean notes and drills.</li>
-          <li><strong>Practice on a schedule</strong> with routines and the <Link to="/calendar">practice calendar</Link>.</li>
-          <li><strong>Share and find tools</strong> in the <Link to="/community">community library</Link>.</li>
-        </ul>
-        <p>
-          New here? The <Link to="/guides">guides</Link> walk through <Link to="/guides/build-a-tool">building a tool</Link>,{" "}
-          <Link to="/guides/practice-routines">practicing with routines</Link>, <Link to="/guides/lessons-to-routines">turning a lesson into a routine</Link>{" "}
-          and <Link to="/guides/save-and-share">saving and sharing</Link>. Developers: see the <Link to="/guides/developers">developer guide</Link>.
-        </p>
-      </Section>
+      {/* The app has no builder, lessons AI or pricing (docs/plans/capacitor-app.md), so it says what it does have. */}
+      {IS_NATIVE ? (
+        <Section title="What you can do">
+          <ul>
+            <li>
+              <strong>Practice with ready-made tools</strong> from the{" "}
+              <Link to="/templates">templates</Link>.
+            </li>
+            <li>
+              <strong>Find tools other musicians made</strong> in the{" "}
+              <Link to="/community">community library</Link>.
+            </li>
+            <li>
+              <strong>Make your own</strong> on practicelabmusic.com: sign in
+              with the same account and it shows up in your library here.
+            </li>
+          </ul>
+          <p>
+            New here? The <Link to="/guides">guides</Link> walk through{" "}
+            <Link to="/guides/practice-routines">practicing with routines</Link>{" "}
+            and <Link to="/guides/save-and-share">saving and sharing</Link>.
+          </p>
+        </Section>
+      ) : (
+        <>
+          <Section title="What you can do">
+            <ul>
+              <li>
+                <strong>Build a tool</strong> from a sentence, or start from one
+                of the <Link to="/templates">ready-made templates</Link>.
+              </li>
+              <li>
+                <strong>Turn a lesson into a plan.</strong>{" "}
+                <Link to="/lessons/new">Paste your notes or a transcript</Link>{" "}
+                to get clean notes and drills.
+              </li>
+              <li>
+                <strong>Practice on a schedule</strong> with routines and the{" "}
+                <Link to="/calendar">practice calendar</Link>.
+              </li>
+              <li>
+                <strong>Share and find tools</strong> in the{" "}
+                <Link to="/community">community library</Link>.
+              </li>
+            </ul>
+            <p>
+              New here? The <Link to="/guides">guides</Link> walk through{" "}
+              <Link to="/guides/build-a-tool">building a tool</Link>,{" "}
+              <Link to="/guides/practice-routines">
+                practicing with routines
+              </Link>
+              ,{" "}
+              <Link to="/guides/lessons-to-routines">
+                turning a lesson into a routine
+              </Link>{" "}
+              and <Link to="/guides/save-and-share">saving and sharing</Link>.
+              Developers: see the{" "}
+              <Link to="/guides/developers">developer guide</Link>.
+            </p>
+          </Section>
 
-      <Section title={ABOUT_FAQ.cost.question}>
-        <p>{ABOUT_FAQ.cost.answer}</p>
-        <p><Link to="/pricing" data-testid="about-pricing">See pricing</Link> · <Link to="/templates">Browse the free practice tools</Link></p>
-      </Section>
+          <Section title={ABOUT_FAQ.cost.question}>
+            <p>{ABOUT_FAQ.cost.answer}</p>
+            <p>
+              <Link to="/pricing" data-testid="about-pricing">
+                See pricing
+              </Link>{" "}
+              · <Link to="/templates">Browse the free practice tools</Link>
+            </p>
+          </Section>
+        </>
+      )}
 
       <Section title="Your data">
         <h3>{ABOUT_FAQ.data.question}</h3>
         <p>{ABOUT_FAQ.data.answer}</p>
         <ul>
-          <li>If you use your own OpenRouter key, it is encrypted in your browser.</li>
+          {!IS_NATIVE && (
+            <li>
+              If you use your own OpenRouter key, it is encrypted in your
+              browser.
+            </li>
+          )}
           <li>
-            Every tool runs in a locked-down sandbox on a separate site. It can't read your key, your account or your
-            other tools. If a tool uses the microphone, it gets pitch and timing from the app, never the raw audio.
+            Every tool runs in a locked-down sandbox on a separate site. It
+            can't read your key, your account or your other tools. If a tool
+            uses the microphone, it gets pitch and timing from the app, never
+            the raw audio.
           </li>
-          <li>You can export or delete everything from <Link to="/settings">Settings</Link>. <Link to="/guides/your-data">Where your data goes</Link> explains each place it's kept, and the <Link to="/privacy">privacy policy</Link> has the details.</li>
+          <li>
+            You can export or delete everything from{" "}
+            <Link to="/settings">Settings</Link>.{" "}
+            <Link to="/guides/your-data">Where your data goes</Link> explains
+            each place it's kept, and the{" "}
+            <Link to="/privacy">privacy policy</Link> has the details.
+          </li>
         </ul>
       </Section>
 
@@ -107,11 +208,22 @@ export function AboutPage() {
           page="/about"
           intro={
             <>
-              <p className={c("muted")}>Questions, ideas, bugs, or a tool you wish existed: it goes straight to the person who builds Practice Lab.</p>
-              <p className={c("muted")}>This form is also the private place to report a security problem. It is emailed and is not posted on GitHub. Don't include a live key or password.</p>
+              <p className={c("muted")}>
+                Questions, ideas, bugs, or a tool you wish existed: it goes
+                straight to the person who builds Practice Lab.
+              </p>
+              <p className={c("muted")}>
+                This form is also the private place to report a security
+                problem. It is emailed and is not posted on GitHub. Don't
+                include a live key or password.
+              </p>
             </>
           }
-          sent={<p data-testid="feedback-sent">Thanks! Your message was sent. You can send another below.</p>}
+          sent={
+            <p data-testid="feedback-sent">
+              Thanks! Your message was sent. You can send another below.
+            </p>
+          }
         />
       </Section>
     </main>

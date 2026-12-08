@@ -431,3 +431,34 @@ test("a reported community tool stays public but leaves search until it has been
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await expect(page.getByTestId("report")).toBeVisible();
 });
+
+test("Unpublish and Delete sit on their own row at opposite edges, on the card and the tool's page", async ({ page }) => {
+  await runTool(page, toolFile("edges-abc123", `<p>mine</p>`, { title: "Edge Check Drill", category: "Rhythm" }));
+  await page.goto("/t/edges-abc123");
+  await page.getByTestId("publish").click();
+  await page.getByTestId("publish-name").fill("Sam");
+  await page.getByTestId("confirm-publish").click();
+  await expect(page.getByTestId("publish-panel")).toContainText("Published (version 1)");
+
+  // Left edges line up with the card's other content, right edges with its other edge; same row.
+  async function opposite(scope: import("@playwright/test").Locator, unpublishId: string) {
+    const unpublish = await scope.getByTestId(unpublishId).boundingBox();
+    const del = await scope.getByTestId(unpublishId === "card-unpublish" ? "card-delete" : "delete-tool").boundingBox();
+    const row = await scope.getByTestId(unpublishId).locator("..").boundingBox();
+    expect(unpublish && del && row).toBeTruthy();
+    expect(Math.abs(unpublish!.y - del!.y)).toBeLessThan(4);
+    expect(unpublish!.x - row!.x).toBeLessThan(4);
+    expect(row!.x + row!.width - (del!.x + del!.width)).toBeLessThan(4);
+  }
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/community");
+    const card = page.getByTestId("community-card").filter({ hasText: "Edge Check Drill" });
+    await opposite(card, "card-unpublish");
+    if (process.env.SHOT_DIR) await card.screenshot({ path: `${process.env.SHOT_DIR}/card-${width}.png` });
+    await card.locator("h3 a").click();
+    await expect(page.getByTestId("community-title")).toHaveText("Edge Check Drill");
+    await opposite(page.locator("main"), "unpublish-tool");
+    if (process.env.SHOT_DIR) await page.locator("main").screenshot({ path: `${process.env.SHOT_DIR}/page-${width}.png` });
+  }
+});

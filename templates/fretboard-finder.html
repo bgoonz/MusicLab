@@ -25,6 +25,7 @@
   .finder > * { min-width: 0; }
   .question { justify-content: space-between; align-items: center; min-height: 44px; }
   .modes { justify-content: space-between; align-items: center; }
+  .modes .streak { margin-inline-start: auto; }
   .lab-choices { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--lab-space-1h); }
   .lab-choices > button { padding: var(--lab-space-2) 0; }
   #feedback { flex: 1 1 14em; text-align: start; }
@@ -38,6 +39,21 @@
     lab-fretboard .lab-frets, lab-fretboard .lab-inlays { min-width: 0; }
     lab-fretboard .lab-fret span { min-width: 18px; height: 18px; }
   }
+  /* Phones: the mode, the question, the names and the whole neck on one screen. The streak shares the mode's
+     row, the question's row keeps room for Next so nothing moves when it appears, the neck's strings sit
+     closer, and the two folded cards share a row until one is opened. */
+  @media (max-width: 520px) {
+    .finder { gap: 8px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .finder > * { grid-column: 1 / -1; }
+    .finder > details:not([open]) { grid-column: auto; align-self: start; }
+    .modes { gap: 8px; }
+    .modes .streak .lab-label { letter-spacing: 0.02em; }
+    .question { min-height: 48px; flex-wrap: nowrap; gap: 8px; }
+    #feedback { flex: 1 1 auto; min-width: 0; font-size: var(--lab-text-md); line-height: 1.35; }
+    .lab-choices > button { min-height: 46px; padding: 0; }
+    lab-fretboard .lab-fret { height: 26px; }
+    lab-fretboard .lab-inlay { top: 50% !important; }
+  }
 </style>
 
 <div class="finder">
@@ -46,13 +62,13 @@
       <button type="button" id="mode-name" aria-pressed="true">Name it</button>
       <button type="button" id="mode-find" aria-pressed="false">Find it</button>
     </div>
+    <span class="lab-num streak"><span class="lab-label">Streak</span> <strong id="streak">0</strong> · <span class="lab-label">Best</span> <strong id="best">0</strong></span>
     <button type="button" id="listen" hidden>Listen</button>
   </div>
   <div class="lab-row question">
     <div class="lab-feedback" id="feedback" role="status">What note is this?</div>
     <button type="button" id="reveal" hidden>Show me</button>
     <button class="lab-primary" id="next" hidden>Next</button>
-    <span class="lab-num"><span class="lab-label">Streak</span> <strong id="streak">0</strong> · <span class="lab-label">Best</span> <strong id="best">0</strong></span>
   </div>
   <div class="lab-choices" id="names" role="group" aria-label="Note names"></div>
   <div id="neck-slot"></div>

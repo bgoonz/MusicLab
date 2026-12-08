@@ -13,26 +13,41 @@ import { ExcerptPicker } from "./ExcerptPicker";
  *
  * Use: put `home` where the picker goes on the page, and pass `onFullPageSlot` to the ToolFrame.
  */
-export function usePassageSlot(toolKey: string | null, onChange: (excerpt: Excerpt | null) => void): {
+export function usePassageSlot(
+  toolKey: string | null,
+  onChange: (excerpt: Excerpt | null) => void,
+): {
   home: ReactNode;
   onFullPageSlot: (slot: HTMLElement | null) => void;
 } {
   const [homeEl, setHomeEl] = useState<HTMLDivElement | null>(null);
   const [fullPageEl, setFullPageEl] = useState<HTMLElement | null>(null);
-  const [box] = useState(() => (typeof document === "undefined" ? null : document.createElement("div")));
+  const [box] = useState(() =>
+    typeof document === "undefined" ? null : document.createElement("div"),
+  );
 
   useLayoutEffect(() => {
     const place = fullPageEl ?? homeEl;
     if (!box || !place) return;
     place.appendChild(box);
-    return () => { if (box.parentNode === place) place.removeChild(box); };
+    return () => {
+      if (box.parentNode === place) place.removeChild(box);
+    };
   }, [box, homeEl, fullPageEl]);
 
   if (!toolKey) return { home: null, onFullPageSlot: setFullPageEl };
   return {
     home: (
       <div className="tool-before" ref={setHomeEl}>
-        {box && createPortal(<ExcerptPicker key={toolKey} toolKey={toolKey} onChange={onChange} />, box)}
+        {box &&
+          createPortal(
+            <ExcerptPicker
+              key={toolKey}
+              toolKey={toolKey}
+              onChange={onChange}
+            />,
+            box,
+          )}
       </div>
     ),
     onFullPageSlot: setFullPageEl,

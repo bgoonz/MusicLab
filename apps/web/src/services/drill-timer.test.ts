@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { READY_TIMER, drillTimer, timerCounting, timerStatus, type DrillTimer, type DrillTimerEvent } from "./drill-timer";
+import {
+  READY_TIMER,
+  drillTimer,
+  timerCounting,
+  timerStatus,
+  type DrillTimer,
+  type DrillTimerEvent,
+} from "./drill-timer";
 
-const run = (...events: DrillTimerEvent[]): DrillTimer => events.reduce(drillTimer, READY_TIMER);
+const run = (...events: DrillTimerEvent[]): DrillTimer =>
+  events.reduce(drillTimer, READY_TIMER);
 
 describe("drill timer", () => {
   it("waits until the tool plays", () => {
@@ -16,7 +24,8 @@ describe("drill timer", () => {
   });
 
   it("doesn't count before it starts, whatever else happens", () => {
-    for (const event of ["tool-stop", "pause", "resume"] as const) expect(run(event)).toEqual(READY_TIMER);
+    for (const event of ["tool-stop", "pause", "resume"] as const)
+      expect(run(event)).toEqual(READY_TIMER);
   });
 
   it("holds while the tool is stopped and carries on when it plays again", () => {

@@ -50,7 +50,9 @@ let database: Promise<IDBPDatabase<Schema>> | null = null;
 function db() {
   database ??= openDB<Schema>("practice-lab-tool-takes", 1, {
     upgrade(store) {
-      store.createObjectStore("takes", { keyPath: "id" }).createIndex("byOwner", "owner");
+      store
+        .createObjectStore("takes", { keyPath: "id" })
+        .createIndex("byOwner", "owner");
     },
   });
   return database;
@@ -59,7 +61,9 @@ function db() {
 /** The device's take store (IndexedDB). */
 export const deviceTakeStore: TakeStore = {
   async all() {
-    return (await (await db()).getAll("takes")).sort((a, b) => a.createdAt - b.createdAt);
+    return (await (await db()).getAll("takes")).sort(
+      (a, b) => a.createdAt - b.createdAt,
+    );
   },
   async get(id) {
     return (await db()).get("takes", id);
@@ -76,18 +80,31 @@ export const deviceTakeStore: TakeStore = {
 export function memoryTakeStore(initial: StoredTake[] = []): TakeStore {
   const takes = new Map(initial.map((take) => [take.id, take]));
   return {
-    all: async () => [...takes.values()].sort((a, b) => a.createdAt - b.createdAt),
+    all: async () =>
+      [...takes.values()].sort((a, b) => a.createdAt - b.createdAt),
     get: async (id) => takes.get(id),
-    put: async (take) => { takes.set(take.id, take); },
-    delete: async (id) => { takes.delete(id); },
+    put: async (take) => {
+      takes.set(take.id, take);
+    },
+    delete: async (id) => {
+      takes.delete(id);
+    },
   };
 }
 
 /** What a tool may know about a take: never the audio. */
 export function summarizeTake(take: StoredTake, owner: string): TakeSummary {
   return {
-    id: take.id, name: take.name, note: take.note, createdAt: take.createdAt, duration: take.duration,
-    startBar: take.startBar, bpm: take.bpm, rate: take.rate, refStart: take.refStart, tool: take.tool.slice(0, 80),
+    id: take.id,
+    name: take.name,
+    note: take.note,
+    createdAt: take.createdAt,
+    duration: take.duration,
+    startBar: take.startBar,
+    bpm: take.bpm,
+    rate: take.rate,
+    refStart: take.refStart,
+    tool: take.tool.slice(0, 80),
     mine: take.owner === owner,
   };
 }

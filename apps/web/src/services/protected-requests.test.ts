@@ -16,21 +16,31 @@ vi.mock("./app-check", () => ({
   setAppCheckApp: vi.fn(),
 }));
 
-const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
+const fetchMock =
+  vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
 /** What the next request answers: JSON, or newline-delimited events for a streamed request. */
 let reply: () => Response = () => Response.json({});
 
 function sentTo(path: string): RequestInit {
   const call = fetchMock.mock.calls.find(([url]) => url === `${API}${path}`);
-  if (!call) throw new Error(`No request to ${path}; got ${fetchMock.mock.calls.map(([url]) => url).join(", ")}`);
+  if (!call)
+    throw new Error(
+      `No request to ${path}; got ${fetchMock.mock.calls.map(([url]) => url).join(", ")}`,
+    );
   return call[1] ?? {};
 }
 
 function expectAppCheck(path: string) {
-  expect(sentTo(path).headers).toMatchObject({ Authorization: "Bearer id-token", ...HEADER });
+  expect(sentTo(path).headers).toMatchObject({
+    Authorization: "Bearer id-token",
+    ...HEADER,
+  });
 }
 
-const stream = (...events: object[]) => () => new Response(events.map((event) => `${JSON.stringify(event)}\n`).join(""));
+const stream =
+  (...events: object[]) =>
+  () =>
+    new Response(events.map((event) => `${JSON.stringify(event)}\n`).join(""));
 
 beforeEach(() => {
   vi.resetModules();
@@ -44,7 +54,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const tool: Tool = { manifest: { id: "t", version: 1, sdkVersion: "0", title: "T", description: "D", category: "Rhythm" }, html: "<p>Hi</p>" } as Tool;
+const tool: Tool = {
+  manifest: {
+    id: "t",
+    version: 1,
+    sdkVersion: "0",
+    title: "T",
+    description: "D",
+    category: "Rhythm",
+  },
+  html: "<p>Hi</p>",
+} as Tool;
 const signal = new AbortController().signal;
 
 describe("requests the Worker checks with App Check", () => {
@@ -55,31 +75,61 @@ describe("requests the Worker checks with App Check", () => {
     await generator.generate({ prompt: "x" } as never, () => {}, signal);
     expectAppCheck("/free/generate");
     reply = stream({ type: "lesson", digest: {} });
-    await generator.digestLesson({ transcript: "x" } as never, () => {}, signal);
+    await generator.digestLesson(
+      { transcript: "x" } as never,
+      () => {},
+      signal,
+    );
     expectAppCheck("/free/lesson");
     reply = stream({ type: "plan", plan: {} });
     await generator.plan({ messages: [] } as never, () => {}, signal);
     expectAppCheck("/free/plan");
     fetchMock.mockClear();
     reply = stream({ type: "tool", tool, summary: "" });
-    await generator.generate({ prompt: "x", mode: "create" } as never, () => {}, signal, { replace: true });
-    expect(sentTo("/free/generate").headers).toMatchObject({ "X-Replace-Running": "1", Authorization: "Bearer id-token" });
+    await generator.generate(
+      { prompt: "x", mode: "create" } as never,
+      () => {},
+      signal,
+      { replace: true },
+    );
+    expect(sentTo("/free/generate").headers).toMatchObject({
+      "X-Replace-Running": "1",
+      Authorization: "Bearer id-token",
+    });
   });
 
   it("checkout and refunds", async () => {
     const { requestCreditRefund, startCheckout } = await import("./billing");
     reply = () => Response.json({ url: "https://checkout.stripe.test/pay" });
-    expect(await startCheckout("id-token", "credits-500", (status) => `failed ${status}`)).toBe("https://checkout.stripe.test/pay");
+    expect(
+      await startCheckout(
+        "id-token",
+        "credits-500",
+        (status) => `failed ${status}`,
+      ),
+    ).toBe("https://checkout.stripe.test/pay");
     expectAppCheck("/free/checkout");
-    reply = () => Response.json({ amountMicro: 1, refundedCents: 1, currency: "usd", pendingMicro: 0 });
+    reply = () =>
+      Response.json({
+        amountMicro: 1,
+        refundedCents: 1,
+        currency: "usd",
+        pendingMicro: 0,
+      });
     await requestCreditRefund("id-token", "requested");
     expectAppCheck("/free/credits/refund");
   });
 
   it("a refused checkout shows the Worker's reason", async () => {
     const { startCheckout } = await import("./billing");
-    reply = () => Response.json({ error: "Reload the page and try again.", code: "app_check" }, { status: 403 });
-    await expect(startCheckout("id-token", "credits-500", (status) => `failed ${status}`)).rejects.toThrow("Reload the page");
+    reply = () =>
+      Response.json(
+        { error: "Reload the page and try again.", code: "app_check" },
+        { status: 403 },
+      );
+    await expect(
+      startCheckout("id-token", "credits-500", (status) => `failed ${status}`),
+    ).rejects.toThrow("Reload the page");
   });
 
   it("publishing to the community (the moderation check)", async () => {
@@ -92,20 +142,36 @@ describe("requests the Worker checks with App Check", () => {
   it("page help", async () => {
     const { askHelp } = await import("./help");
     reply = stream({ type: "answer", text: "Here's how." });
-    const request: HelpRequest = { messages: [{ role: "user", text: "How?" }], path: "/" } as HelpRequest;
+    const request: HelpRequest = {
+      messages: [{ role: "user", text: "How?" }],
+      path: "/",
+    } as HelpRequest;
     await askHelp(request, "id-token", signal, () => {});
     expectAppCheck("/free/help");
   });
 
   it("the admin chat", async () => {
     const { askAdminChat } = await import("./admin-chat");
-    reply = stream({ type: "answer", text: "In apps/worker.", model: "m", monthSpentUsd: 0 });
-    expect(await askAdminChat({ messages: [{ role: "user", text: "Where?" }] }, "id-token", signal, () => {})).toMatchObject({ text: "In apps/worker." });
+    reply = stream({
+      type: "answer",
+      text: "In apps/worker.",
+      model: "m",
+      monthSpentUsd: 0,
+    });
+    expect(
+      await askAdminChat(
+        { messages: [{ role: "user", text: "Where?" }] },
+        "id-token",
+        signal,
+        () => {},
+      ),
+    ).toMatchObject({ text: "In apps/worker." });
     expectAppCheck("/free/admin/chat");
   });
 
   it("completion codes for shared routines", async () => {
-    const { finishPractice, startPractice, verifyCode } = await import("./completion-codes");
+    const { finishPractice, startPractice, verifyCode } =
+      await import("./completion-codes");
     reply = () => Response.json({ token: "t", code: "c", seconds: 60 });
     await startPractice(API, "id-token", "share-1");
     expectAppCheck("/free/practice/start");
@@ -120,13 +186,20 @@ describe("requests the Worker checks with App Check", () => {
 
   it("the live-lesson relay", async () => {
     const { buyRelayHour } = await import("../live/useIceServers");
-    reply = () => Response.json({ iceServers: { urls: "turn:relay.test" }, expiresAt: 1 });
-    expect(await buyRelayHour("id-token")).toEqual({ iceServers: [{ urls: "turn:relay.test" }], expiresAt: 1 });
+    reply = () =>
+      Response.json({ iceServers: { urls: "turn:relay.test" }, expiresAt: 1 });
+    expect(await buyRelayHour("id-token")).toEqual({
+      iceServers: [{ urls: "turn:relay.test" }],
+      expiresAt: 1,
+    });
     expectAppCheck("/free/turn");
     // A purchase id, so a retry returns the hour already paid for (security audit, task 32).
     fetchMock.mockClear();
     await buyRelayHour("id-token", "purchase-123", "room-1");
     // And the lesson it's for: the Worker sells the relay only to someone in it.
-    expect(JSON.parse(String(sentTo("/free/turn").body))).toEqual({ requestId: "purchase-123", roomId: "room-1" });
+    expect(JSON.parse(String(sentTo("/free/turn").body))).toEqual({
+      requestId: "purchase-123",
+      roomId: "room-1",
+    });
   });
 });

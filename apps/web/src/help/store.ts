@@ -29,8 +29,14 @@ let state: HelpState = load();
 
 function load(): HelpState {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as { messages?: HelpMessage[] } | null;
-    return { open: false, messages: Array.isArray(saved?.messages) ? saved.messages.slice(-60) : [], pending: null };
+    const saved = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as {
+      messages?: HelpMessage[];
+    } | null;
+    return {
+      open: false,
+      messages: Array.isArray(saved?.messages) ? saved.messages.slice(-60) : [],
+      pending: null,
+    };
   } catch {
     return { open: false, messages: [], pending: null };
   }
@@ -39,7 +45,12 @@ function load(): HelpState {
 function set(change: Partial<HelpState>) {
   state = { ...state, ...change };
   try {
-    sessionStorage.setItem(KEY, JSON.stringify({ messages: state.messages.filter((m) => m.role !== "card").slice(-60) }));
+    sessionStorage.setItem(
+      KEY,
+      JSON.stringify({
+        messages: state.messages.filter((m) => m.role !== "card").slice(-60),
+      }),
+    );
   } catch {
     // Storage full or blocked: the chat still works, it just won't survive a reload.
   }
@@ -47,10 +58,13 @@ function set(change: Partial<HelpState>) {
 }
 
 export function useHelp(): HelpState {
-  return useSyncExternalStore((listener) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  }, () => state);
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => state,
+  );
 }
 
 export const helpState = () => state;

@@ -1,14 +1,60 @@
 /* A published tool's page: a card with what it is and who made it, then the tool, then ratings. */
-.back { margin: 0; }
-.back a { display: inline-flex; align-items: center; gap: var(--space-1h); min-height: 44px; }
-.back svg { transform: rotate(180deg); }
-.head h1 { font-size: var(--title-tool); overflow-wrap: anywhere; }
-.byline { margin: 0; font-family: var(--mono); font-size: var(--text-sm); color: var(--subtle); overflow-wrap: anywhere; }
-.pills { display: flex; gap: var(--space-1h); flex-wrap: wrap; }
-.actions { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; margin-top: var(--space-2); }
-.note { margin: 0; font-size: var(--text-sm); color: var(--muted); }
+.back {
+  margin: 0;
+}
+.back a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1h);
+  min-height: 44px;
+}
+.back svg {
+  transform: rotate(180deg);
+}
+.head h1 {
+  font-size: var(--title-tool);
+  overflow-wrap: anywhere;
+}
+.byline {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: var(--text-sm);
+  color: var(--subtle);
+  overflow-wrap: anywhere;
+}
+.pills {
+  display: flex;
+  gap: var(--space-1h);
+  flex-wrap: wrap;
+}
+.actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: var(--space-2);
+}
+.owner-links {
+  flex: 1 0 100%;
+  order: 99;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+.note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
 @media (max-width: 720px) {
   /* Phones put a tool page's exercise first (global.css); here the card saying what it is comes before it. */
-  :global(.tool-page) > .back, :global(.tool-page) > .head, :global(.tool-page) > .link-panel { order: 0; }
-  .head h1 { font-size: var(--text-3xl); }
+  :global(.tool-page) > .back,
+  :global(.tool-page) > .head,
+  :global(.tool-page) > .link-panel {
+    order: 0;
+  }
+  .head h1 {
+    font-size: var(--text-3xl);
+  }
 }

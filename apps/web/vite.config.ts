@@ -8,7 +8,9 @@ import { changelog } from "./changelog-plugin.ts";
 import { templateAdded } from "./template-added-plugin.ts";
 
 const TEMPLATES = fileURLToPath(new URL("../../templates", import.meta.url));
-const BENCH_RESULTS = fileURLToPath(new URL("../../bench/results", import.meta.url));
+const BENCH_RESULTS = fileURLToPath(
+  new URL("../../bench/results", import.meta.url),
+);
 
 /** Dev server only: lets the admin dashboard read runs from `npm run bench` (bench/results/*.json). */
 function benchFiles(): Plugin {
@@ -18,13 +20,24 @@ function benchFiles(): Plugin {
     configureServer(server) {
       server.middlewares.use("/__bench", async (request, response) => {
         try {
-          const name = decodeURIComponent((request.url ?? "/").replace(/^\//, "").split("?")[0]!);
+          const name = decodeURIComponent(
+            (request.url ?? "/").replace(/^\//, "").split("?")[0]!,
+          );
           if (!name) {
-            const files = (await readdir(BENCH_RESULTS).catch(() => [] as string[])).filter((f) => f.endsWith(".json")).sort().reverse();
-            const runs = await Promise.all(files.map(async (f) => {
-              const run = JSON.parse(await readFile(`${BENCH_RESULTS}/${f}`, "utf8")) as Record<string, unknown>;
-              return { ...run, results: undefined };
-            }));
+            const files = (
+              await readdir(BENCH_RESULTS).catch(() => [] as string[])
+            )
+              .filter((f) => f.endsWith(".json"))
+              .sort()
+              .reverse();
+            const runs = await Promise.all(
+              files.map(async (f) => {
+                const run = JSON.parse(
+                  await readFile(`${BENCH_RESULTS}/${f}`, "utf8"),
+                ) as Record<string, unknown>;
+                return { ...run, results: undefined };
+              }),
+            );
             response.setHeader("Content-Type", "application/json");
             response.end(JSON.stringify(runs));
             return;
@@ -46,7 +59,10 @@ function benchFiles(): Plugin {
  * that stay on the website. App.tsx never imports them there, but Rollup still emits a chunk for a dynamic
  * import in a dead branch, so their code would ship inside the app unused. Each becomes an empty module.
  */
-const WEB_ONLY_PAGES = ["/src/workshop/WorkshopPage.tsx", "/src/admin/AdminPage.tsx"];
+const WEB_ONLY_PAGES = [
+  "/src/workshop/WorkshopPage.tsx",
+  "/src/admin/AdminPage.tsx",
+];
 function leaveOutOfNative(): Plugin {
   const stub = "\0practice-lab:web-only-page";
   return {
@@ -54,11 +70,19 @@ function leaveOutOfNative(): Plugin {
     apply: () => process.env.VITE_TARGET === "native",
     enforce: "pre",
     async resolveId(source, importer, options) {
-      const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
-      return resolved && WEB_ONLY_PAGES.some((page) => resolved.id.endsWith(page)) ? stub : null;
+      const resolved = await this.resolve(source, importer, {
+        ...options,
+        skipSelf: true,
+      });
+      return resolved &&
+        WEB_ONLY_PAGES.some((page) => resolved.id.endsWith(page))
+        ? stub
+        : null;
     },
     load(id) {
-      return id === stub ? "export const WorkshopPage = () => null; export const AdminPage = () => null;" : null;
+      return id === stub
+        ? "export const WorkshopPage = () => null; export const AdminPage = () => null;"
+        : null;
     },
   };
 }
@@ -68,14 +92,20 @@ function leaveOutOfWebsite(): Plugin {
   const stub = "\0practice-lab:native-only";
   return {
     name: "practice-lab:leave-out-of-website",
-    apply: (_config, env) => env.command === "build" && process.env.VITE_TARGET !== "native",
+    apply: (_config, env) =>
+      env.command === "build" && process.env.VITE_TARGET !== "native",
     enforce: "pre",
     async resolveId(source, importer, options) {
-      const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
+      const resolved = await this.resolve(source, importer, {
+        ...options,
+        skipSelf: true,
+      });
       return resolved?.id.endsWith("/src/native/shell.ts") ? stub : null;
     },
     load(id) {
-      return id === stub ? "export const startNativeShell = () => {}; export const hideSplash = () => {};" : null;
+      return id === stub
+        ? "export const startNativeShell = () => {}; export const hideSplash = () => {};"
+        : null;
     },
   };
 }
@@ -102,7 +132,12 @@ export default defineConfig({
     watchTemplates(),
     benchFiles(),
     // Set by scripts/build-prod.mjs from deploy.json.
-    publicPages({ templatesDir: TEMPLATES, siteUrl: process.env.VITE_SITE_URL, analyticsToken: process.env.VITE_CF_ANALYTICS_TOKEN, native: process.env.VITE_TARGET === "native" }),
+    publicPages({
+      templatesDir: TEMPLATES,
+      siteUrl: process.env.VITE_SITE_URL,
+      analyticsToken: process.env.VITE_CF_ANALYTICS_TOKEN,
+      native: process.env.VITE_TARGET === "native",
+    }),
   ],
   // scripts/build-prod.mjs native builds the iOS and Android app into dist-native, so it never
   // overwrites the website build in dist that Firebase Hosting deploys.

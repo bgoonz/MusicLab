@@ -9,7 +9,11 @@ const c = classes(styles);
 function inline(text: string): ReactNode {
   const parts = text.split(/(\*\*[^*]+\*\*)/g);
   return parts.map((part, i) =>
-    part.startsWith("**") && part.endsWith("**") && part.length > 4 ? <strong key={i}>{part.slice(2, -2)}</strong> : <Fragment key={i}>{part}</Fragment>,
+    part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
+      <strong key={i}>{part.slice(2, -2)}</strong>
+    ) : (
+      <Fragment key={i}>{part}</Fragment>
+    ),
   );
 }
 
@@ -22,7 +26,8 @@ export function parseNotes(source: string): Block[] {
   const blocks: Block[] = [];
   let paragraph: string[] = [];
   const flush = () => {
-    if (paragraph.length) blocks.push({ kind: "paragraph", text: paragraph.join(" ") });
+    if (paragraph.length)
+      blocks.push({ kind: "paragraph", text: paragraph.join(" ") });
     paragraph = [];
   };
   for (const raw of source.split(/\r?\n/)) {
@@ -35,13 +40,18 @@ export function parseNotes(source: string): Block[] {
     } else if (heading) {
       flush();
       // The page has h1 and section h2s, so "#" and "##" are h3, "###" h4, "####" h5.
-      blocks.push({ kind: "heading", level: Math.min(5, Math.max(3, heading[1]!.length + 1)) as 3 | 4 | 5, text: heading[2]! });
+      blocks.push({
+        kind: "heading",
+        level: Math.min(5, Math.max(3, heading[1]!.length + 1)) as 3 | 4 | 5,
+        text: heading[2]!,
+      });
     } else if (bullet || numbered) {
       flush();
       const ordered = Boolean(numbered);
       const last = blocks.at(-1);
       const text = (bullet ?? numbered)![1]!;
-      if (last?.kind === "list" && last.ordered === ordered) last.items.push(text);
+      if (last?.kind === "list" && last.ordered === ordered)
+        last.items.push(text);
       else blocks.push({ kind: "list", ordered, items: [text] });
     } else {
       paragraph.push(line);
@@ -54,7 +64,11 @@ export function parseNotes(source: string): Block[] {
 /** Lesson notes in light Markdown: headings, bullet and numbered lists, paragraphs and bold. */
 export function Notes({ source }: { source: string }) {
   return (
-    <Card className={c("lesson-notes")} data-testid="lesson-notes" data-help-private>
+    <Card
+      className={c("lesson-notes")}
+      data-testid="lesson-notes"
+      data-help-private
+    >
       {parseNotes(source).map((block, i) => {
         if (block.kind === "heading") {
           const Tag = `h${block.level}` as const;
@@ -62,7 +76,13 @@ export function Notes({ source }: { source: string }) {
         }
         if (block.kind === "list") {
           const Tag = block.ordered ? "ol" : "ul";
-          return <Tag key={i}>{block.items.map((item, j) => <li key={j}>{inline(item)}</li>)}</Tag>;
+          return (
+            <Tag key={i}>
+              {block.items.map((item, j) => (
+                <li key={j}>{inline(item)}</li>
+              ))}
+            </Tag>
+          );
         }
         return <p key={i}>{inline(block.text)}</p>;
       })}

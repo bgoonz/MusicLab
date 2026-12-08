@@ -17,7 +17,10 @@ import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 export class StaleChunkError extends Error {
   readonly stale = true;
   constructor(cause?: unknown) {
-    super("Practice Lab was updated while this page was open, so part of it couldn't load.", { cause });
+    super(
+      "Practice Lab was updated while this page was open, so part of it couldn't load.",
+      { cause },
+    );
     this.name = "StaleChunkError";
   }
 }
@@ -39,7 +42,10 @@ export function isChunkLoadError(error: unknown): boolean {
   if ((error as { stale?: unknown }).stale === true) return true;
   if ((error as { name?: unknown }).name === "ChunkLoadError") return true;
   const message = (error as { message?: unknown }).message;
-  return typeof message === "string" && CHUNK_MESSAGES.some((pattern) => pattern.test(message));
+  return (
+    typeof message === "string" &&
+    CHUNK_MESSAGES.some((pattern) => pattern.test(message))
+  );
 }
 
 export interface RecoveryEnv {
@@ -60,7 +66,9 @@ export const RETRY_SAME_BUILD_MS = 10 * 60_000;
 
 /** The hashed URL of the app's entry script, which every deploy changes. */
 function currentBuild(): string {
-  const entry = document.querySelector<HTMLScriptElement>('script[type="module"][src*="/assets/"]');
+  const entry = document.querySelector<HTMLScriptElement>(
+    'script[type="module"][src*="/assets/"]',
+  );
   return entry?.src ?? import.meta.url;
 }
 
@@ -96,7 +104,8 @@ function lastReload(env: RecoveryEnv): Reloaded | null {
   if (!raw) return null;
   try {
     const value = JSON.parse(raw) as Partial<Reloaded>;
-    if (typeof value.build === "string" && typeof value.at === "number") return { build: value.build, at: value.at };
+    if (typeof value.build === "string" && typeof value.at === "number")
+      return { build: value.build, at: value.at };
   } catch {
     // An older app stored a bare timestamp; any build differs from it.
   }
@@ -152,7 +161,10 @@ export function recoverFromStaleChunk(): boolean {
     }
     return false;
   }
-  e.write(RELOADED_KEY, JSON.stringify({ build, at: e.now() } satisfies Reloaded));
+  e.write(
+    RELOADED_KEY,
+    JSON.stringify({ build, at: e.now() } satisfies Reloaded),
+  );
   reloading = true;
   for (const listener of listeners) listener();
   e.reload();
@@ -164,7 +176,10 @@ export function recoverFromStaleChunk(): boolean {
  * Vite's preload helper returns when something cancels its `vite:preloadError`), starts the recovery
  * and rejects with a StaleChunkError, which PageErrorBoundary shows as "just updated".
  */
-export async function loadChunk<M, T>(load: () => Promise<M>, pick: (module: M) => T): Promise<T> {
+export async function loadChunk<M, T>(
+  load: () => Promise<M>,
+  pick: (module: M) => T,
+): Promise<T> {
   let module: M;
   try {
     module = await load();
@@ -182,8 +197,13 @@ export async function loadChunk<M, T>(load: () => Promise<M>, pick: (module: M) 
 }
 
 /** React.lazy for a named export, with the stale-chunk recovery of loadChunk. */
-export function lazyChunk<M, P extends object>(load: () => Promise<M>, pick: (module: M) => ComponentType<P>): LazyExoticComponent<ComponentType<P>> {
-  return lazy(() => loadChunk(load, pick).then((component) => ({ default: component })));
+export function lazyChunk<M, P extends object>(
+  load: () => Promise<M>,
+  pick: (module: M) => ComponentType<P>,
+): LazyExoticComponent<ComponentType<P>> {
+  return lazy(() =>
+    loadChunk(load, pick).then((component) => ({ default: component })),
+  );
 }
 
 let newerBuildLive = false;

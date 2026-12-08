@@ -113,7 +113,7 @@ const PRACTICE_DETAILS: Record<string, string> = {
   "sing-back":
     "Sing-back ear training for intervals and short melodies. Hear the prompt, sing it, and the microphone checks every note in cents. Tighten or loosen the allowed error, and the level moves up or down with how the notes land. Switch from intervals to melodies when the easier levels are solid. Audio stays on your device and is not uploaded. Free in the browser, with no account. The step between naming an interval and singing it in tune. Sing intervals for a few minutes at a looser cents tolerance. When you reach a higher level, switch to short melodies, and tighten the tolerance when most notes are landing. The level moves with you, so the drill stays at the edge of what you can sing.",
 
-  "looper":
+  looper:
     "Free online looper pedal in the browser. Record a loop from a microphone, an audio interface, a MIDI keyboard, or an audio file. Stack overdubs, undo a layer, mute one part, and save the mix as a WAV if you want a copy. The loop does not drift, so a rushed bar is obvious the next time around. No account. Sound stays on your device unless you choose to save the file. For vamps, bass lines, and improvising over yourself. Record a two-bar chord vamp at a slow tempo, overdub a bass line, then improvise over both. Mute the chords and keep the groove with only the bass. Because the loop never drifts, every rushed bar is still there on the next pass.",
 
   "accidental-helper":
@@ -205,7 +205,7 @@ const GUIDE_DETAILS: Record<string, string> = {
   "your-data":
     "Where your Practice Lab Music data goes. Without an account, tools, versions, progress, lessons, routines, and settings stay in this browser. Your OpenRouter key, if you add one, stays on the device, encrypted, and is not sent to Practice Lab. Signing in with Google moves that practice data into your account so it follows you to other devices. Only you can read it. When you build or change a tool, clean up a lesson, or use the planner, what you typed goes to OpenRouter and the model you chose. With the hosted AI it goes through Practice Lab's server, which keeps the cost and the new tool's title, not the text you typed. Only what you publish, and ratings you write, are public. Tools run in a sandbox and do not receive raw microphone audio. Settings can export or delete your data, including your account.",
 
-  "developers":
+  developers:
     "Developer guide for Practice Lab Music. It explains how the repository fits together: the web app, the sandbox that runs tool code on a separate site, the local generation API, the Cloudflare Worker for hosted AI, and the shared protocol, SDK, and generator packages. The built-in templates are the examples. It covers how to run the app locally, how a tool is one HTML file with a manifest and a locked-down iframe, where guest data and signed-in data live, and how generation goes through OpenRouter, either with your own key or through the Worker. Setup on a new machine and the notes on public pages and search indexing are linked from the guide.",
 };
 

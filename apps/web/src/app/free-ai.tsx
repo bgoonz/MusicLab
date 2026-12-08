@@ -14,23 +14,32 @@ import styles from "./free-ai.module.css";
 const c = classes(styles);
 
 /** A model's name for people ("Claude Opus 5.5"), from the model guide when it's there. */
-export const modelName = (id: string) => guideFor(id)?.name ?? id.replace(/^.*\//, "");
+export const modelName = (id: string) =>
+  guideFor(id)?.name ?? id.replace(/^.*\//, "");
 
 const withTag = (id: string) => {
   const tag = guideFor(id)?.tag;
   return tag ? `${modelName(id)} (${tag.toLowerCase()})` : modelName(id);
 };
 
-const sum = (tiers: FreeTier[]) => tiers.reduce((total, tier) => total + tier.builds, 0);
+const sum = (tiers: FreeTier[]) =>
+  tiers.reduce((total, tier) => total + tier.builds, 0);
 
 /** "the first 2 on Claude Opus 5.5 (best quality), then 10 on GPT-6.2 Sol (fastest)" */
 function tierList(tiers: { model: string; builds: number }[]) {
-  return tiers.map((tier, i) => `${i === 0 ? (tiers.length > 1 ? "the first " : "") : "then "}${tier.builds} on ${withTag(tier.model)}`).join(", ");
+  return tiers
+    .map(
+      (tier, i) =>
+        `${i === 0 ? (tiers.length > 1 ? "the first " : "") : "then "}${tier.builds} on ${withTag(tier.model)}`,
+    )
+    .join(", ");
 }
 
 /** After "N free AI tool builds": " on Claude Opus 5.5 (best quality)" for one model, else ": the first 2 on …, then …". */
 export function buildsOn(tiers: { model: string; builds: number }[]) {
-  return tiers.length === 1 ? ` on ${withTag(tiers[0]!.model)}` : `: ${tierList(tiers)}`;
+  return tiers.length === 1
+    ? ` on ${withTag(tiers[0]!.model)}`
+    : `: ${tierList(tiers)}`;
 }
 
 /** "2 free AI tool builds on Claude Opus 5.5 (best quality)", for the pricing page. */
@@ -53,10 +62,25 @@ export function explainFree(offer: FreeOffer & { repairsPerBuild?: number }) {
 }
 
 /** A short line with what's left and a "How free AI works" explanation underneath. */
-export function FreeAiNote({ status, offer }: { status: FreeStatus | null; offer: FreeOffer | null }) {
+export function FreeAiNote({
+  status,
+  offer,
+}: {
+  status: FreeStatus | null;
+  offer: FreeOffer | null;
+}) {
   const about = status ?? offer;
   if (!about) return null;
-  const explained = explainFree(status ? { limit: status.limit, tiers: status.tiers, repairsPerBuild: status.repairsPerBuild, assists: { ...status.assists, builds: status.assists.limit } } : offer!);
+  const explained = explainFree(
+    status
+      ? {
+          limit: status.limit,
+          tiers: status.tiers,
+          repairsPerBuild: status.repairsPerBuild,
+          assists: { ...status.assists, builds: status.assists.limit },
+        }
+      : offer!,
+  );
   return (
     <details className={c("free-ai muted small")} data-testid="free-ai">
       <summary>
@@ -64,7 +88,11 @@ export function FreeAiNote({ status, offer }: { status: FreeStatus | null; offer
           ? `You have ${status.remaining} free AI tool ${status.remaining === 1 ? "build" : "builds"} left, and ${status.assists.remaining} free AI ${status.assists.remaining === 1 ? "request" : "requests"} for lessons and the planner.`
           : "How free AI works"}
       </summary>
-      <ul>{explained.map((point) => <li key={point}>{point}</li>)}</ul>
+      <ul>
+        {explained.map((point) => (
+          <li key={point}>{point}</li>
+        ))}
+      </ul>
     </details>
   );
 }
@@ -74,7 +102,17 @@ export function FreeAiNote({ status, offer }: { status: FreeStatus | null; offer
  * left), or why it can't run, with sign-in and key buttons and the "How free AI works" explanation.
  * `kind` is "build" for making and changing tools, "assist" for everything else (lesson notes, the planner).
  */
-export function AiUsage({ kind, explain = true, compact = false, children }: { kind: "build" | "assist"; explain?: boolean; compact?: boolean; children?: ReactNode }) {
+export function AiUsage({
+  kind,
+  explain = true,
+  compact = false,
+  children,
+}: {
+  kind: "build" | "assist";
+  explain?: boolean;
+  compact?: boolean;
+  children?: ReactNode;
+}) {
   const ai = useAi();
   const { user, auth } = useServices();
   const aiOff = useAiOff();
@@ -83,70 +121,249 @@ export function AiUsage({ kind, explain = true, compact = false, children }: { k
   useWarmAppCheck(!compact && !aiOff && !user.isGuest);
   const source = kind === "build" ? ai.toolSource : ai.assistSource;
   // A signed-in person whose free builds are used and who isn't on their own key or credits: the paid moment.
-  const outOfBuilds = Boolean(ai.ready && !aiOff && kind === "build" && !user.isGuest && ai.free && ai.free.remaining === 0 && (source === "free" || source === "none"));
+  const outOfBuilds = Boolean(
+    ai.ready &&
+    !aiOff &&
+    kind === "build" &&
+    !user.isGuest &&
+    ai.free &&
+    ai.free.remaining === 0 &&
+    (source === "free" || source === "none"),
+  );
   useEffect(() => {
     if (outOfBuilds) reportFunnelOnce("free_builds_used");
   }, [outOfBuilds]);
   if (!ai.ready || aiOff) return null;
   const why = kind === "build" ? ai.freeMessage : ai.assistMessage;
-  const what = kind === "build" ? "Building tools" : "Lesson notes and the planner";
-  const note = explain && (ai.free || freeOffer) ? <FreeAiNote status={ai.free} offer={freeOffer} /> : null;
+  const what =
+    kind === "build" ? "Building tools" : "Lesson notes and the planner";
+  const note =
+    explain && (ai.free || freeOffer) ? (
+      <FreeAiNote status={ai.free} offer={freeOffer} />
+    ) : null;
 
   let line: ReactNode;
-  if (source === "browser") line = <>Uses your OpenRouter key: you pay OpenRouter for each request, at the model you choose. {children}</>;
-  else if (source === "server") line = <>Uses this server's OpenRouter key. {children}</>;
-  else if (source === "credits") line = <>Uses your paid credits, at the model and effort in Options. <Link to="/settings#billing">Plan &amp; billing</Link> shows what's left. {children}</>;
-  else if (source === "free" && ai.free && (kind === "build" ? ai.free.remaining + (ai.free.repairsRemaining ?? 0) : ai.free.assists.remaining) === 0) {
+  if (source === "browser")
+    line = (
+      <>
+        Uses your OpenRouter key: you pay OpenRouter for each request, at the
+        model you choose. {children}
+      </>
+    );
+  else if (source === "server")
+    line = <>Uses this server's OpenRouter key. {children}</>;
+  else if (source === "credits")
+    line = (
+      <>
+        Uses your paid credits, at the model and effort in Options.{" "}
+        <Link to="/settings#billing">Plan &amp; billing</Link> shows what's
+        left. {children}
+      </>
+    );
+  else if (
+    source === "free" &&
+    ai.free &&
+    (kind === "build"
+      ? ai.free.remaining + (ai.free.repairsRemaining ?? 0)
+      : ai.free.assists.remaining) === 0
+  ) {
     // The free allowance is used up and the account has credits: the same service now charges them.
-    line = <>Your free AI is used up, so this uses your credits. <Link to="/settings#billing">Plan &amp; billing</Link> shows what's left. {children}</>;
+    line = (
+      <>
+        Your free AI is used up, so this uses your credits.{" "}
+        <Link to="/settings#billing">Plan &amp; billing</Link> shows what's
+        left. {children}
+      </>
+    );
   } else if (source === "free" && ai.free) {
-    line = kind === "build"
-      ? ai.free.remaining > 0
-        ? <>Free build: {ai.free.remaining} of {ai.free.limit} left. Fixing a tool the free AI made is free ({ai.free.repairsPerBuild} per build).</>
-        : <>Your {ai.free.limit} free tool builds are used. Fixing errors in them stays free ({ai.free.repairsRemaining ?? 0} left); for a new build or a change, buy credits or <button type="button" className={c("link")} onClick={ai.openKeySettings}>add your own key</button>. <BuyCreditsButton offer={freeOffer} placement="free_builds_used" /></>
-      : <>Free AI request: {ai.free.assists.remaining} of {ai.free.assists.limit} left for lesson notes and the planner.</>;
+    line =
+      kind === "build" ? (
+        ai.free.remaining > 0 ? (
+          <>
+            Free build: {ai.free.remaining} of {ai.free.limit} left. Fixing a
+            tool the free AI made is free ({ai.free.repairsPerBuild} per build).
+          </>
+        ) : (
+          <>
+            Your {ai.free.limit} free tool builds are used. Fixing errors in
+            them stays free ({ai.free.repairsRemaining ?? 0} left); for a new
+            build or a change, buy credits or{" "}
+            <button
+              type="button"
+              className={c("link")}
+              onClick={ai.openKeySettings}
+            >
+              add your own key
+            </button>
+            .{" "}
+            <BuyCreditsButton offer={freeOffer} placement="free_builds_used" />
+          </>
+        )
+      ) : (
+        <>
+          Free AI request: {ai.free.assists.remaining} of{" "}
+          {ai.free.assists.limit} left for lesson notes and the planner.
+        </>
+      );
   } else if (source === "free" && kind === "build" && user.isGuest) {
     // A visitor's one trial build runs on the free AI without an account: say so, not "needs a key".
-    line = <>One free build to try, no account needed.{auth.canSignIn && <> <button type="button" className={c("link")} onClick={() => void auth.signIn()}>Sign in</button> for more.</>}</>;
+    line = (
+      <>
+        One free build to try, no account needed.
+        {auth.canSignIn && (
+          <>
+            {" "}
+            <button
+              type="button"
+              className={c("link")}
+              onClick={() => void auth.signIn()}
+            >
+              Sign in
+            </button>{" "}
+            for more.
+          </>
+        )}
+      </>
+    );
   } else {
     line = (
       <>
         {why ?? `${what} needs an OpenRouter API key.`}{" "}
-        {user.isGuest && auth.canSignIn && freeOffer && <><button type="button" className={c("link")} onClick={() => void auth.signIn()}>Sign in</button>{" · "}</>}
-        <button type="button" className={c("link")} onClick={ai.openKeySettings}>Add a key</button>
-        {outOfBuilds && <> <BuyCreditsButton offer={freeOffer} placement="free_builds_used" /></>}
+        {user.isGuest && auth.canSignIn && freeOffer && (
+          <>
+            <button
+              type="button"
+              className={c("link")}
+              onClick={() => void auth.signIn()}
+            >
+              Sign in
+            </button>
+            {" · "}
+          </>
+        )}
+        <button
+          type="button"
+          className={c("link")}
+          onClick={ai.openKeySettings}
+        >
+          Add a key
+        </button>
+        {outOfBuilds && (
+          <>
+            {" "}
+            <BuyCreditsButton offer={freeOffer} placement="free_builds_used" />
+          </>
+        )}
       </>
     );
   }
   // Compact (the Library): one quiet line. The whole story is in Settings › Plan & billing.
   if (compact) {
-    const builds = freeOffer ? freeOffer.tiers.reduce((total, tier) => total + tier.builds, 0) : 0;
+    const builds = freeOffer
+      ? freeOffer.tiers.reduce((total, tier) => total + tier.builds, 0)
+      : 0;
     const billing = <Link to="/settings#billing">Plan &amp; billing</Link>;
     let short: ReactNode;
     if (source === "credits") {
       short = <>Uses your paid credits · {billing}</>;
     } else if (source === "free" && ai.free) {
-      short = kind === "build" && ai.free.remaining > 0
-        ? <>{ai.free.remaining} of {ai.free.limit} free tool builds left · {billing}</>
-        : kind === "build"
-          ? <>Your {ai.free.limit} free tool builds are used · <Link to="/settings#billing">Buy credits</Link> to keep building</>
-          : ai.free.assists.remaining > 0
-          ? <>{ai.free.assists.remaining} of {ai.free.assists.limit} free AI requests left · {billing}</>
-          : <>Your free AI is used up, so building uses your credits · {billing}</>;
+      short =
+        kind === "build" && ai.free.remaining > 0 ? (
+          <>
+            {ai.free.remaining} of {ai.free.limit} free tool builds left ·{" "}
+            {billing}
+          </>
+        ) : kind === "build" ? (
+          <>
+            Your {ai.free.limit} free tool builds are used ·{" "}
+            <Link to="/settings#billing">Buy credits</Link> to keep building
+          </>
+        ) : ai.free.assists.remaining > 0 ? (
+          <>
+            {ai.free.assists.remaining} of {ai.free.assists.limit} free AI
+            requests left · {billing}
+          </>
+        ) : (
+          <>
+            Your free AI is used up, so building uses your credits · {billing}
+          </>
+        );
     } else if (user.isGuest) {
       // Until the offer loads (and in the pre-rendered page) say "free builds" without a number, not "needs a key".
-      short = auth.canSignIn
-        ? <><button type="button" className={c("link")} onClick={() => void auth.signIn()}>Sign in</button> to get {freeOffer ? `${builds} ` : ""}free AI tool builds, or <button type="button" className={c("link")} onClick={ai.openKeySettings}>add your own key</button>.</>
-        : <>Building tools needs an OpenRouter key. <button type="button" className={c("link")} onClick={ai.openKeySettings}>Add a key</button></>;
+      short = auth.canSignIn ? (
+        <>
+          <button
+            type="button"
+            className={c("link")}
+            onClick={() => void auth.signIn()}
+          >
+            Sign in
+          </button>{" "}
+          to get {freeOffer ? `${builds} ` : ""}free AI tool builds, or{" "}
+          <button
+            type="button"
+            className={c("link")}
+            onClick={ai.openKeySettings}
+          >
+            add your own key
+          </button>
+          .
+        </>
+      ) : (
+        <>
+          Building tools needs an OpenRouter key.{" "}
+          <button
+            type="button"
+            className={c("link")}
+            onClick={ai.openKeySettings}
+          >
+            Add a key
+          </button>
+        </>
+      );
     } else {
-      short = ai.free?.credits
-        ? <>You've used all your free AI. Buy credits in {billing}, or <button type="button" className={c("link")} onClick={ai.openKeySettings}>add your own key</button>.</>
-        : <>You've used all your free AI. <button type="button" className={c("link")} onClick={ai.openKeySettings}>Add your own key</button> to keep building.</>;
+      short = ai.free?.credits ? (
+        <>
+          You've used all your free AI. Buy credits in {billing}, or{" "}
+          <button
+            type="button"
+            className={c("link")}
+            onClick={ai.openKeySettings}
+          >
+            add your own key
+          </button>
+          .
+        </>
+      ) : (
+        <>
+          You've used all your free AI.{" "}
+          <button
+            type="button"
+            className={c("link")}
+            onClick={ai.openKeySettings}
+          >
+            Add your own key
+          </button>{" "}
+          to keep building.
+        </>
+      );
     }
-    return <p className={c("ai-usage muted small")} data-testid={`ai-usage-${kind}`} data-source={source}>{short}</p>;
+    return (
+      <p
+        className={c("ai-usage muted small")}
+        data-testid={`ai-usage-${kind}`}
+        data-source={source}
+      >
+        {short}
+      </p>
+    );
   }
   return (
-    <div className={c("ai-usage muted small")} data-testid={`ai-usage-${kind}`} data-source={source}>
+    <div
+      className={c("ai-usage muted small")}
+      data-testid={`ai-usage-${kind}`}
+      data-source={source}
+    >
       <p>{line}</p>
       {source === "free" && note}
     </div>

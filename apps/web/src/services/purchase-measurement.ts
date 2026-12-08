@@ -17,7 +17,13 @@ export function purchaseFromReturn(search: string): PurchaseReturn | null {
   if (params.get("credits") !== "bought") return null;
   const pack = params.get("pack") ?? "";
   const cents = Number(params.get("cents"));
-  if (!PACK_ID.test(pack) || !Number.isInteger(cents) || cents <= 0 || cents > 100_000) return null;
+  if (
+    !PACK_ID.test(pack) ||
+    !Number.isInteger(cents) ||
+    cents <= 0 ||
+    cents > 100_000
+  )
+    return null;
   return { pack, cents };
 }
 
@@ -34,12 +40,23 @@ export function withoutPurchaseDetails(search: string): string {
  * The event's parameters, in the shape GA4's recommended `purchase` event expects. `transactionId` is a
  * random id made in the browser (GA4 drops repeats of one id); it is not linked to the buyer or to Stripe.
  */
-export function purchaseEventParams({ pack, cents }: PurchaseReturn, transactionId: string) {
+export function purchaseEventParams(
+  { pack, cents }: PurchaseReturn,
+  transactionId: string,
+) {
   const value = cents / 100;
   return {
     transaction_id: transactionId,
     currency: "USD",
     value,
-    items: [{ item_id: pack, item_name: `Credit pack (${pack})`, item_category: "credits", price: value, quantity: 1 }],
+    items: [
+      {
+        item_id: pack,
+        item_name: `Credit pack (${pack})`,
+        item_category: "credits",
+        price: value,
+        quantity: 1,
+      },
+    ],
   };
 }

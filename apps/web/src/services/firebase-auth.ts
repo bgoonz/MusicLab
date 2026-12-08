@@ -19,7 +19,12 @@ import {
   type PopupRedirectResolver,
   type User,
 } from "firebase/auth";
-import { guestUser, opensPopupsOnlyOnClick, type AppUser, type LoadedAuth } from "./auth";
+import {
+  guestUser,
+  opensPopupsOnlyOnClick,
+  type AppUser,
+  type LoadedAuth,
+} from "./auth";
 import { reportFunnel } from "./funnel";
 
 /**
@@ -29,14 +34,25 @@ import { reportFunnel } from "./funnel";
 export function startFirebaseAuth(app: FirebaseApp, emulators: string | null) {
   // getAuth() would also set up the sign-in popup, which loads Google's iframe and scripts on every
   // visit. The same storage, without the popup: sign-in passes it in when someone signs in.
-  const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence] });
-  if (emulators) connectAuthEmulator(auth, `http://${emulators}:9099`, { disableWarnings: true });
+  const auth = initializeAuth(app, {
+    persistence: [
+      indexedDBLocalPersistence,
+      browserLocalPersistence,
+      browserSessionPersistence,
+    ],
+  });
+  if (emulators)
+    connectAuthEmulator(auth, `http://${emulators}:9099`, {
+      disableWarnings: true,
+    });
   return {
     service: new FirebaseAuthService(auth),
     /** The live-lesson browser tests only (emulators): sign in as a made-up person. */
     async testSignIn(email: string) {
       const password = "emulator-only";
-      await signInWithEmailAndPassword(auth, email, password).catch(() => createUserWithEmailAndPassword(auth, email, password));
+      await signInWithEmailAndPassword(auth, email, password).catch(() =>
+        createUserWithEmailAndPassword(auth, email, password),
+      );
     },
   };
 }
@@ -45,7 +61,10 @@ export function startFirebaseAuth(app: FirebaseApp, emulators: string | null) {
 export const RECENT_SIGN_IN_MS = 4 * 60_000;
 
 /** Whether a sign-in at `lastSignInTime` (Firebase's metadata string) is recent enough to delete the account. */
-export function signedInRecently(lastSignInTime: string | undefined, now: number): boolean {
+export function signedInRecently(
+  lastSignInTime: string | undefined,
+  now: number,
+): boolean {
   const at = lastSignInTime ? Date.parse(lastSignInTime) : NaN;
   return Number.isFinite(at) && now - at >= 0 && now - at < RECENT_SIGN_IN_MS;
 }
@@ -57,7 +76,11 @@ function toAppUser(user: User): AppUser {
     email: user.email ?? undefined,
     photoUrl: user.photoURL ?? undefined,
     isGuest: false,
-    returning: returningSignIn(user.metadata.creationTime, user.metadata.lastSignInTime, Date.now()),
+    returning: returningSignIn(
+      user.metadata.creationTime,
+      user.metadata.lastSignInTime,
+      Date.now(),
+    ),
   };
 }
 
@@ -68,7 +91,11 @@ export const RETURNING_AFTER_MS = 24 * 60 * 60 * 1000;
  * Whether the person has come back: this sign-in came after the one that created the account
  * (Firebase's metadata strings), or the account is at least a day old (people who stay signed in).
  */
-export function returningSignIn(creationTime: string | undefined, lastSignInTime: string | undefined, now?: number): boolean {
+export function returningSignIn(
+  creationTime: string | undefined,
+  lastSignInTime: string | undefined,
+  now?: number,
+): boolean {
   const created = creationTime ? Date.parse(creationTime) : NaN;
   const last = lastSignInTime ? Date.parse(lastSignInTime) : NaN;
   if (!Number.isFinite(created)) return false;
@@ -118,21 +145,32 @@ export class FirebaseAuthService implements LoadedAuth {
 
   constructor(private readonly auth: Auth) {
     let resolveReady!: () => void;
-    this.ready = new Promise((resolve) => { resolveReady = resolve; });
+    this.ready = new Promise((resolve) => {
+      resolveReady = resolve;
+    });
     onAuthStateChanged(auth, (user) => {
       this.#user = user ? toAppUser(user) : guestUser();
       this.#ready = true;
       resolveReady();
       for (const listener of this.#listeners) listener(this.#user);
     });
-    if (typeof window !== "undefined" && opensPopupsOnlyOnClick(navigator.userAgent)) {
+    if (
+      typeof window !== "undefined" &&
+      opensPopupsOnlyOnClick(navigator.userAgent)
+    ) {
       const early = () => {
         window.removeEventListener("pointerdown", early, true);
         window.removeEventListener("keydown", early, true);
         if (this.#user.isGuest) this.preparePopup();
       };
-      window.addEventListener("pointerdown", early, { capture: true, passive: true });
-      window.addEventListener("keydown", early, { capture: true, passive: true });
+      window.addEventListener("pointerdown", early, {
+        capture: true,
+        passive: true,
+      });
+      window.addEventListener("keydown", early, {
+        capture: true,
+        passive: true,
+      });
     }
   }
 
@@ -161,14 +199,23 @@ export class FirebaseAuthService implements LoadedAuth {
 
   onChange(listener: (user: AppUser) => void) {
     this.#listeners.add(listener);
-    return () => { this.#listeners.delete(listener); };
+    return () => {
+      this.#listeners.delete(listener);
+    };
   }
 
   async signIn() {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
-    const result = await signInWithPopup(this.auth, provider, sharedPopupResolver());
-    reportFunnel(getAdditionalUserInfo(result)?.isNewUser ? "sign_up" : "login", { method: "google" });
+    const result = await signInWithPopup(
+      this.auth,
+      provider,
+      sharedPopupResolver(),
+    );
+    reportFunnel(
+      getAdditionalUserInfo(result)?.isNewUser ? "sign_up" : "login",
+      { method: "google" },
+    );
   }
 
   async signOut() {
@@ -185,7 +232,11 @@ export class FirebaseAuthService implements LoadedAuth {
     // Firebase refuses to delete an account signed in more than about 5 minutes ago.
     if (signedInRecently(user.metadata.lastSignInTime, Date.now())) return;
     // No await before this: the popup has to open within the click (phones and Safari).
-    await reauthenticateWithPopup(user, new GoogleAuthProvider(), sharedPopupResolver());
+    await reauthenticateWithPopup(
+      user,
+      new GoogleAuthProvider(),
+      sharedPopupResolver(),
+    );
   }
 
   async deleteAccount() {

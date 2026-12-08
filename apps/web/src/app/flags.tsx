@@ -16,9 +16,15 @@ export function useFlag(name: string, fallback = false): boolean {
     let active = true;
     let stop: (() => void) | undefined;
     const cancel = afterStartup(() => {
-      void Promise.all([loadDb(), import("../services/moderation")]).then(([db, { watchFlags }]) => {
-        if (active) stop = watchFlags(db, (next) => { cache = next; setFlags(next); });
-      }).catch(() => {});
+      void Promise.all([loadDb(), import("../services/moderation")])
+        .then(([db, { watchFlags }]) => {
+          if (active)
+            stop = watchFlags(db, (next) => {
+              cache = next;
+              setFlags(next);
+            });
+        })
+        .catch(() => {});
     });
     return () => {
       active = false;

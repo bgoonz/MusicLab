@@ -28,7 +28,9 @@ export function Sidebar() {
   useEffect(() => setMenuOpen(false), [location.pathname]);
   useEffect(() => {
     if (!menuOpen) return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setMenuOpen(false); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [menuOpen]);
@@ -36,36 +38,81 @@ export function Sidebar() {
   const { settings } = useUserSettings();
   const beta = settings.betaFeatures;
   // More appears only once the musician turns on a beta feature in Settings.
-  const more = beta.length === 0 ? [] : MORE_NAV.filter((item) => !isHiddenPath(item.to, hidden) && (!item.beta || beta.includes(item.beta)));
+  const more =
+    beta.length === 0
+      ? []
+      : MORE_NAV.filter(
+          (item) =>
+            !isHiddenPath(item.to, hidden) &&
+            (!item.beta || beta.includes(item.beta)),
+        );
 
-  const onMorePage = more.some((item) => location.pathname === item.to || location.pathname.startsWith(`${item.to}/`));
-  const [moreOpen, setMoreOpen] = useState(() => onMorePage || localStorage.getItem(MORE_KEY) === "open");
+  const onMorePage = more.some(
+    (item) =>
+      location.pathname === item.to ||
+      location.pathname.startsWith(`${item.to}/`),
+  );
+  const [moreOpen, setMoreOpen] = useState(
+    () => onMorePage || localStorage.getItem(MORE_KEY) === "open",
+  );
   // Arriving on one of More's pages opens it; the button can still close it there.
-  useEffect(() => { if (onMorePage) setMoreOpen(true); }, [location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (onMorePage) setMoreOpen(true);
+  }, [location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggleMore = () => {
     const next = !moreOpen;
     setMoreOpen(next);
-    try { localStorage.setItem(MORE_KEY, next ? "open" : "closed"); } catch { /* fine */ }
+    try {
+      localStorage.setItem(MORE_KEY, next ? "open" : "closed");
+    } catch {
+      /* fine */
+    }
   };
 
   const link = (item: NavItem) => (
-    <NavLink key={item.to} to={item.to} end={item.end} className={c("nav-link")} data-testid={item.testId}>
+    <NavLink
+      key={item.to}
+      to={item.to}
+      end={item.end}
+      className={c("nav-link")}
+      data-testid={item.testId}
+    >
       <Icon name={item.icon} />
       <span>{item.label}</span>
     </NavLink>
   );
 
   return (
-    <aside className={c(`sidebar${menuOpen ? " menu-open" : ""}`)} data-testid="app-header">
+    <aside
+      className={c(`sidebar${menuOpen ? " menu-open" : ""}`)}
+      data-testid="app-header"
+    >
       <div className={c("top")}>
         <Link to="/" className={c("brand")}>
-          <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true" className={c("logo")}>
+          <svg
+            width="34"
+            height="34"
+            viewBox="0 0 34 34"
+            aria-hidden="true"
+            className={c("logo")}
+          >
             <rect width="34" height="34" rx="9" fill="#16181D" />
-            <path d="M11 26 L15.5 8 H18.5 L23 26 Z" fill="none" stroke="#FFC24B" strokeWidth="2" strokeLinejoin="round" />
-            <path d="M17 22 L22 12" stroke="#F4F4F0" strokeWidth="2" strokeLinecap="round" />
+            <path
+              d="M11 26 L15.5 8 H18.5 L23 26 Z"
+              fill="none"
+              stroke="#FFC24B"
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M17 22 L22 12"
+              stroke="#F4F4F0"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
             <circle cx="22" cy="12" r="1.8" fill="#F4F4F0" />
           </svg>
-          Practice Lab
+          <span className={c("brand-name")}>Practice Lab</span>
         </Link>
         <button
           type="button"
@@ -84,11 +131,23 @@ export function Sidebar() {
           {MAIN_NAV.map(link)}
           {more.length > 0 && (
             <>
-              <button type="button" className={c(`more-button${moreOpen ? " open" : ""}`)} aria-expanded={moreOpen} aria-controls="more-pages" data-testid="all-pages-button" onClick={toggleMore}>
+              <button
+                type="button"
+                className={c(`more-button${moreOpen ? " open" : ""}`)}
+                aria-expanded={moreOpen}
+                aria-controls="more-pages"
+                data-testid="all-pages-button"
+                onClick={toggleMore}
+              >
                 <Icon name="more" />
                 <span>More</span>
               </button>
-              <div id="more-pages" className={c("more")} hidden={!moreOpen} data-testid="all-pages">
+              <div
+                id="more-pages"
+                className={c("more")}
+                hidden={!moreOpen}
+                data-testid="all-pages"
+              >
                 {more.map(link)}
               </div>
             </>
@@ -96,24 +155,53 @@ export function Sidebar() {
         </nav>
         <div className={c("bottom")}>
           {FEEDBACK_FORM && (
-            <NavLink to="/feedback" state={{ from: location.pathname }} className={c("nav-link")} data-testid="sidebar-feedback">
+            <NavLink
+              to="/feedback"
+              state={{ from: location.pathname }}
+              className={c("nav-link")}
+              data-testid="sidebar-feedback"
+            >
               <Icon name="feedback" />
               <span>Feedback</span>
             </NavLink>
           )}
-          <button type="button" className={c("nav-link")} onClick={cycle} title="Switch between light, dark and your system's setting">
+          <button
+            type="button"
+            className={c("nav-link")}
+            onClick={cycle}
+            title="Switch between light, dark and your system's setting"
+          >
             <Icon name="theme" />
-            <span>Theme: {mode === "system" ? "Auto" : mode === "dark" ? "Dark" : "Light"}</span>
+            <span>
+              Theme:{" "}
+              {mode === "system" ? "Auto" : mode === "dark" ? "Dark" : "Light"}
+            </span>
           </button>
           <NavLink to="/settings" className={c("nav-link")}>
             <Icon name="settings" />
             <span>Settings</span>
           </NavLink>
-          {isAdmin && link({ to: "/admin", label: "Admin", icon: "admin", testId: "nav-admin" })}
-          <div className={c("account")}><AccountButton /></div>
+          {isAdmin &&
+            link({
+              to: "/admin",
+              label: "Admin",
+              icon: "admin",
+              testId: "nav-admin",
+            })}
+          <div className={c("account")}>
+            <AccountButton />
+          </div>
         </div>
       </div>
-      {menuOpen && <button type="button" className={c("scrim")} aria-label="Close menu" tabIndex={-1} onClick={() => setMenuOpen(false)} />}
+      {menuOpen && (
+        <button
+          type="button"
+          className={c("scrim")}
+          aria-label="Close menu"
+          tabIndex={-1}
+          onClick={() => setMenuOpen(false)}
+        />
+      )}
     </aside>
   );
 }

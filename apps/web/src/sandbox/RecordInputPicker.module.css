@@ -1,9 +1,36 @@
 /* Under a tool that records takes: which input, and its level. */
-.record-input { margin-top: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); }
-.record-input summary { cursor: pointer; }
-.row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2) var(--space-3); margin-top: var(--space-2); }
-.row > :global(.field) { flex: 1 1 180px; }
-.meter { flex: 1 1 160px; height: 16px; }
-.muted { color: var(--muted); font-size: var(--text-sm); margin: var(--space-1h) 0 0; }
-.muted:empty { display: none; }
-.input-error { margin: var(--space-1h) 0 0; }
+.record-input {
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.record-input summary {
+  cursor: pointer;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-2);
+}
+.row > :global(.field) {
+  flex: 1 1 180px;
+}
+.meter {
+  flex: 1 1 160px;
+  height: 16px;
+}
+.muted {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  margin: var(--space-1h) 0 0;
+}
+.muted:empty {
+  display: none;
+}
+.input-error {
+  margin: var(--space-1h) 0 0;
+}

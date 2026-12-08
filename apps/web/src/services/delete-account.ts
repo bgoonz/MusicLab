@@ -27,7 +27,9 @@ export class SignInNotConfirmedError extends Error {
  * Call from the click that confirms the deletion, with no await before it, so the sign-in popup can
  * still open on phones and Safari.
  */
-export async function deleteAccountInOrder(steps: AccountDeletionSteps): Promise<void> {
+export async function deleteAccountInOrder(
+  steps: AccountDeletionSteps,
+): Promise<void> {
   try {
     await steps.confirmSignIn();
   } catch (error) {

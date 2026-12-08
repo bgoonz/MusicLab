@@ -14,23 +14,47 @@ export interface RecordInput {
   channel: number;
 }
 
-export const DEFAULT_RECORD_INPUT: RecordInput = { deviceId: "", label: "Default microphone", channel: 0 };
+export const DEFAULT_RECORD_INPUT: RecordInput = {
+  deviceId: "",
+  label: "Default microphone",
+  channel: 0,
+};
 const KEY = "practice-lab:record-input";
 
-export function loadRecordInput(storage: Pick<Storage, "getItem"> | undefined = globalThis.localStorage): RecordInput {
+export function loadRecordInput(
+  storage: Pick<Storage, "getItem"> | undefined = globalThis.localStorage,
+): RecordInput {
   try {
-    const raw = JSON.parse(storage?.getItem(KEY) ?? "null") as Partial<RecordInput> | null;
+    const raw = JSON.parse(
+      storage?.getItem(KEY) ?? "null",
+    ) as Partial<RecordInput> | null;
     if (!raw || typeof raw !== "object") return DEFAULT_RECORD_INPUT;
-    const channel = Number.isInteger(raw.channel) && raw.channel! >= 0 && raw.channel! <= INPUT_CHANNELS_MAX ? raw.channel! : 0;
-    const deviceId = typeof raw.deviceId === "string" ? raw.deviceId.slice(0, 200) : "";
-    const label = typeof raw.label === "string" && raw.label.trim() ? raw.label.slice(0, 120) : DEFAULT_RECORD_INPUT.label;
-    return { deviceId, label: deviceId ? label : DEFAULT_RECORD_INPUT.label, channel };
+    const channel =
+      Number.isInteger(raw.channel) &&
+      raw.channel! >= 0 &&
+      raw.channel! <= INPUT_CHANNELS_MAX
+        ? raw.channel!
+        : 0;
+    const deviceId =
+      typeof raw.deviceId === "string" ? raw.deviceId.slice(0, 200) : "";
+    const label =
+      typeof raw.label === "string" && raw.label.trim()
+        ? raw.label.slice(0, 120)
+        : DEFAULT_RECORD_INPUT.label;
+    return {
+      deviceId,
+      label: deviceId ? label : DEFAULT_RECORD_INPUT.label,
+      channel,
+    };
   } catch {
     return DEFAULT_RECORD_INPUT;
   }
 }
 
-export function saveRecordInput(input: RecordInput, storage: Pick<Storage, "setItem"> | undefined = globalThis.localStorage) {
+export function saveRecordInput(
+  input: RecordInput,
+  storage: Pick<Storage, "setItem"> | undefined = globalThis.localStorage,
+) {
   try {
     storage?.setItem(KEY, JSON.stringify(input));
   } catch {
@@ -43,7 +67,10 @@ export function saveRecordInput(input: RecordInput, storage: Pick<Storage, "setI
  * an interface, ask for enough channels to include it; mixed, ask for stereo (most interfaces open
  * as two channels in the browser).
  */
-export function inputConstraints(deviceId: string | undefined, channel: number): MediaTrackConstraints {
+export function inputConstraints(
+  deviceId: string | undefined,
+  channel: number,
+): MediaTrackConstraints {
   const audio = rawAudio({ channelCount: { ideal: Math.max(2, channel) } });
   if (deviceId) audio.deviceId = { exact: deviceId };
   return audio;
@@ -64,19 +91,26 @@ export interface OpenInput {
  * channels goes through the app's own audio graph, which picks the chosen input or mixes them all
  * (a chosen input the device doesn't have is mixed too).
  */
-export async function openRecordInput(input: RecordInput, options: { meter?: boolean } = {}): Promise<OpenInput> {
-  const raw = await mediaDevicesOrThrow().getUserMedia({ audio: inputConstraints(input.deviceId || undefined, input.channel) });
+export async function openRecordInput(
+  input: RecordInput,
+  options: { meter?: boolean } = {},
+): Promise<OpenInput> {
+  const raw = await mediaDevicesOrThrow().getUserMedia({
+    audio: inputConstraints(input.deviceId || undefined, input.channel),
+  });
   const track = raw.getAudioTracks()[0];
   const channels = Math.max(1, track?.getSettings().channelCount ?? 1);
   const stopRaw = () => stopTracks(raw);
-  if (channels <= 1 && !options.meter) return { stream: raw, channels, level: () => 0, stop: stopRaw };
+  if (channels <= 1 && !options.meter)
+    return { stream: raw, channels, level: () => 0, stop: stopRaw };
 
   let context: AudioContext;
   try {
     context = new AudioContext();
     await context.resume().catch(() => {});
   } catch (error) {
-    if (channels <= 1) return { stream: raw, channels, level: () => 0, stop: stopRaw };
+    if (channels <= 1)
+      return { stream: raw, channels, level: () => 0, stop: stopRaw };
     stopRaw();
     throw error;
   }
@@ -133,17 +167,31 @@ export async function openRecordInput(input: RecordInput, options: { meter?: boo
 }
 
 /** Audio inputs on this device. `ask` opens the browser's microphone prompt first, so they have names. */
-export async function listRecordInputs(ask: boolean): Promise<{ id: string; label: string }[]> {
+export async function listRecordInputs(
+  ask: boolean,
+): Promise<{ id: string; label: string }[]> {
   if (ask) {
-    stopTracks(await mediaDevicesOrThrow().getUserMedia({ audio: inputConstraints(undefined, 0) }));
+    stopTracks(
+      await mediaDevicesOrThrow().getUserMedia({
+        audio: inputConstraints(undefined, 0),
+      }),
+    );
   }
   if (!navigator.mediaDevices?.enumerateDevices) return [];
   const devices: { id: string; label: string }[] = [];
   let count = 0;
   for (const device of await navigator.mediaDevices.enumerateDevices()) {
-    if (device.kind !== "audioinput" || !device.deviceId || device.deviceId === "default") continue;
+    if (
+      device.kind !== "audioinput" ||
+      !device.deviceId ||
+      device.deviceId === "default"
+    )
+      continue;
     count += 1;
-    devices.push({ id: device.deviceId.slice(0, 200), label: (device.label || `Input ${count}`).slice(0, 120) });
+    devices.push({
+      id: device.deviceId.slice(0, 200),
+      label: (device.label || `Input ${count}`).slice(0, 120),
+    });
     if (devices.length >= 32) break;
   }
   return devices;

@@ -1,4 +1,8 @@
-import { EXPORT_TYPES, formatFileSize, type ExportFile } from "@practice-lab/protocol";
+import {
+  EXPORT_TYPES,
+  formatFileSize,
+  type ExportFile,
+} from "@practice-lab/protocol";
 import { downloadBlob } from "../services/download";
 
 /**
@@ -36,7 +40,10 @@ export function createExportGate(options: {
   let cancelledAt = -Infinity;
   let declines = 0;
   return async (file: ExportFile): Promise<boolean> => {
-    const wait = Math.min(EXPORT_MAX_COOLDOWN_MS, EXPORT_COOLDOWN_MS * 2 ** Math.max(0, declines - 1));
+    const wait = Math.min(
+      EXPORT_MAX_COOLDOWN_MS,
+      EXPORT_COOLDOWN_MS * 2 ** Math.max(0, declines - 1),
+    );
     if (now() - cancelledAt < wait) return false;
     const ok = await options.confirm(file);
     if (options.alive && !options.alive()) return false;
@@ -55,7 +62,17 @@ export function createExportGate(options: {
  * Download a file from the app's own page (the sandbox can't). The link's URL is kept for a while
  * before it's released: Safari starts the download after the click returns.
  */
-export function downloadFile(file: ExportFile, doc: Document = document, release: (url: string) => void = (url) => window.setTimeout(() => URL.revokeObjectURL(url), 60_000)) {
+export function downloadFile(
+  file: ExportFile,
+  doc: Document = document,
+  release: (url: string) => void = (url) =>
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000),
+) {
   // A copy, so the Blob owns plain memory (the bytes may be a view on a larger buffer).
-  downloadBlob(file.name, new Blob([file.bytes.slice()], { type: file.mime }), doc, release);
+  downloadBlob(
+    file.name,
+    new Blob([file.bytes.slice()], { type: file.mime }),
+    doc,
+    release,
+  );
 }

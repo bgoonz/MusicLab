@@ -1,4 +1,8 @@
-import { MarkersSchema, tidyMarkers, type Marker } from "@practice-lab/protocol";
+import {
+  MarkersSchema,
+  tidyMarkers,
+  type Marker,
+} from "@practice-lab/protocol";
 
 /**
  * Markers belong to the recording, not the tool (phase 16): they're saved on this device, keyed by
@@ -13,14 +17,21 @@ const MAX_RECORDINGS = 200;
 type Saved = Record<string, { markers: Marker[]; at: number }>;
 
 /** The key a local file's markers are saved under. */
-export function mediaMarkerKey(file: { name: string; size: number }, duration: number): string {
+export function mediaMarkerKey(
+  file: { name: string; size: number },
+  duration: number,
+): string {
   return `file:${file.name}:${file.size}:${Math.round(duration)}`;
 }
 
 function read(): Saved {
   try {
-    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as unknown;
-    return value && typeof value === "object" && !Array.isArray(value) ? (value as Saved) : {};
+    const value = JSON.parse(
+      localStorage.getItem(STORAGE_KEY) ?? "{}",
+    ) as unknown;
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? (value as Saved)
+      : {};
   } catch {
     return {};
   }
@@ -35,7 +46,9 @@ export function saveMarkers(key: string, markers: readonly Marker[]): void {
   const saved = read();
   if (markers.length) saved[key] = { markers: [...markers], at: Date.now() };
   else delete saved[key];
-  const kept = Object.entries(saved).sort(([, a], [, b]) => (b.at ?? 0) - (a.at ?? 0)).slice(0, MAX_RECORDINGS);
+  const kept = Object.entries(saved)
+    .sort(([, a], [, b]) => (b.at ?? 0) - (a.at ?? 0))
+    .slice(0, MAX_RECORDINGS);
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(kept)));
   } catch {

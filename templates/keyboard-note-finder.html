@@ -23,6 +23,37 @@
   .sprint { font-weight: 700; }
   .lab-choices { --lab-choice-min: 72px; --lab-choice-min-phone: 72px; }
   .lab-choices > button { font-size: var(--lab-text-xl); }
+  /* Phones: the settings, the note, the names and the keys on one screen, in one grid. The streak and best
+     flank the note; Next shares the feedback's row (kept tall enough for it, so nothing moves); the names sit
+     in one row (two with sharps and flats). One octave of keys shows (any octave counts, and a lit key brings
+     its octave into view), so the keyboard's octave buttons are left out here. */
+  @media (max-width: 520px) {
+    .finder { gap: 8px; grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-areas: "ask ask ask sprint sprint sprint" "acc acc acc lab lab lab" "streak streak target target best best" "fb fb fb fb next next" "names names names names names names" "keys keys keys keys keys keys"; }
+    .top, .top > .lab-row { display: contents; }
+    .top label:has(#direction) { grid-area: ask; }
+    .top label:has(#accidentals) { grid-area: acc; }
+    .top label:has(#labels) { grid-area: lab; }
+    .top > .lab-row:last-child > span { display: grid; justify-items: center; align-content: center; text-align: center; gap: 2px; }
+    .top > .lab-row:last-child > span:first-child { grid-area: streak; }
+    .top > .lab-row:last-child > span:nth-child(2) { grid-area: best; }
+    .top > .lab-row:last-child > span strong { font: 700 var(--lab-text-2xl)/1 var(--lab-display); }
+    #sprint { grid-area: sprint; align-self: end; padding-inline: 8px; }
+    .target { grid-area: target; }
+    .target .lab-readout { --lab-readout-size: 3.5rem; }
+    #clock { min-height: 1.3em; }
+    #feedback { grid-area: fb; min-height: 48px; display: grid; align-items: center; }
+    .finder:has(#next[hidden]) #feedback { grid-column: 1 / -1; }
+    .lab-center { grid-area: next; }
+    #names { grid-area: names; grid-template-columns: repeat(auto-fit, minmax(40px, 1fr)); gap: 4px; }
+    #names:has(> :nth-child(8)) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    #names > button { min-height: 44px; padding: 0; }
+    #keys-host { grid-area: keys; }
+    #keys-host .lab-keys-nav { display: none; }
+    /* Naming, the keys only show the lit one: shorter, to leave room for the names. */
+    .finder:has(#names:not([hidden])) { row-gap: 6px; }
+    .finder:has(#names:not([hidden])) #keys-host .lab-keys { height: 84px; }
+  }
 </style>
 
 <div class="finder">

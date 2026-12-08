@@ -1,10 +1,32 @@
-.tools-page { gap: var(--space-6); }
+.tools-page {
+  gap: var(--space-6);
+}
 /* The search sits on the right of the header, under the text on a phone. */
-.head :global(.page-header-actions) { flex: 0 1 360px; min-width: 0; }
-.search { width: 100%; }
-.count { font-family: var(--mono); font-size: var(--text-sm); color: var(--subtle); }
-.actions { display: grid; gap: var(--space-1h); justify-items: start; }
-.hint { margin: 0; max-width: 460px; font-size: var(--text-sm); color: var(--muted); }
+.head :global(.page-header-actions) {
+  flex: 0 1 360px;
+  min-width: 0;
+}
+.search {
+  width: 100%;
+}
+.count {
+  font-family: var(--mono);
+  font-size: var(--text-sm);
+  color: var(--subtle);
+}
+.actions {
+  display: grid;
+  gap: var(--space-1h);
+  justify-items: start;
+}
+.hint {
+  margin: 0;
+  max-width: 460px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
 @media (max-width: 720px) {
-  .head :global(.page-header-actions) { flex-basis: 100%; }
+  .head :global(.page-header-actions) {
+    flex-basis: 100%;
+  }
 }

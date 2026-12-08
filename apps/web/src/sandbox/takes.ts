@@ -12,7 +12,11 @@ import {
 import { bucketPeaks, roundPeak } from "../services/peaks";
 import { isNoMicrophone } from "../services/raw-mic";
 import { loadRecordInput, openRecordInput } from "../services/record-input";
-import { summarizeTake, type StoredTake, type TakeStore } from "../services/tool-takes";
+import {
+  summarizeTake,
+  type StoredTake,
+  type TakeStore,
+} from "../services/tool-takes";
 import { transcribeBlob } from "./transcribe";
 
 /**
@@ -24,7 +28,11 @@ import { transcribeBlob } from "./transcribe";
 /** The reference recording (lab.media's player), when the tool has one open. */
 export interface TakeReference {
   /** Start playing at wall-clock `at`; from `time`, or else its loop start (or where it is). Null when nothing is open. */
-  start(at: number, time?: number, rate?: number): { time: number; rate: number } | null;
+  start(
+    at: number,
+    time?: number,
+    rate?: number,
+  ): { time: number; rate: number } | null;
   stop(): void;
 }
 
@@ -39,7 +47,10 @@ export interface TakeEnv {
   revokeUrl(url: string): void;
   peaks(blob: Blob): Promise<number[]>;
   /** The notes in seconds `from`–`to` of the file, each time plus `offset` (transcribe.ts). */
-  transcribe(blob: Blob, options: { from?: number; to?: number; offset?: number }): Promise<Transcription>;
+  transcribe(
+    blob: Blob,
+    options: { from?: number; to?: number; offset?: number },
+  ): Promise<Transcription>;
   /** This device's microphone latency in ms. */
   latencyMs(): number;
   setTimeout(fn: () => void, ms: number): number;
@@ -74,7 +85,12 @@ export interface TakeHostOptions {
   store: TakeStore;
   env: TakeEnv;
   /** Ask the musician (the app's own dialog). */
-  confirm(prompt: { title: string; body: string; action: string; tone: "primary" | "danger" }): Promise<boolean>;
+  confirm(prompt: {
+    title: string;
+    body: string;
+    action: string;
+    tone: "primary" | "danger";
+  }): Promise<boolean>;
   download(name: string, blob: Blob): void;
   reference?: TakeReference;
   onChange?(): void;
@@ -125,7 +141,8 @@ interface Playing {
   reference: boolean;
 }
 
-const newTakeId = () => `take-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+const newTakeId = () =>
+  `take-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
 
 export class TakeHost {
   readonly #o: TakeHostOptions;
@@ -159,12 +176,14 @@ export class TakeHost {
   async handle(request: TakesRequest, activated: boolean): Promise<unknown> {
     switch (request.action) {
       case "record": {
-        if (!activated) throw new Error("Start a take from a button the musician presses.");
+        if (!activated)
+          throw new Error("Start a take from a button the musician presses.");
         const { id, startAt } = await this.record(request);
         return { id, startAt };
       }
       case "listen":
-        if (!activated) throw new Error("Listen from a button the musician presses.");
+        if (!activated)
+          throw new Error("Listen from a button the musician presses.");
         return this.listen(request.seconds);
       case "stop":
         return this.stop();
@@ -175,7 +194,10 @@ export class TakeHost {
         return this.list(request.all === true);
       case "get": {
         const take = await this.#visible(request.id);
-        return { ...summarizeTake(take, this.#o.owner), data: take.data ?? null };
+        return {
+          ...summarizeTake(take, this.#o.owner),
+          data: take.data ?? null,
+        };
       }
       case "peaks":
         return [...(await this.#visible(request.id)).peaks];
@@ -186,11 +208,18 @@ export class TakeHost {
         await this.#update(await this.#own(request.id), { note: request.note });
         return null;
       case "data":
-        await this.#update(await this.#own(request.id), { data: request.data ?? null });
+        await this.#update(await this.#own(request.id), {
+          data: request.data ?? null,
+        });
         return null;
       case "remove": {
         const take = await this.#own(request.id);
-        const ok = await this.#ask({ title: `Delete “${take.name}”?`, body: `“${this.#o.toolTitle}” wants to delete this take from your device. This can't be undone.`, action: "Delete", tone: "danger" });
+        const ok = await this.#ask({
+          title: `Delete “${take.name}”?`,
+          body: `“${this.#o.toolTitle}” wants to delete this take from your device. This can't be undone.`,
+          action: "Delete",
+          tone: "danger",
+        });
         if (ok) await this.remove(take.id);
         return ok;
       }
@@ -206,7 +235,12 @@ export class TakeHost {
       case "save": {
         const take = await this.#visible(request.id);
         const name = this.fileName(take);
-        const ok = await this.#ask({ title: `Save ${name}?`, body: `“${this.#o.toolTitle}” wants to save your take (${Math.round(take.bytes / 1_000) || 1} KB) to your device.`, action: "Save", tone: "primary" });
+        const ok = await this.#ask({
+          title: `Save ${name}?`,
+          body: `“${this.#o.toolTitle}” wants to save your take (${Math.round(take.bytes / 1_000) || 1} KB) to your device.`,
+          action: "Save",
+          tone: "primary",
+        });
         if (ok) this.#o.download(name, take.blob);
         return { saved: ok, name };
       }
@@ -215,15 +249,31 @@ export class TakeHost {
 
   // ---------- recording ----------
 
-  async record(options: { startAt?: number; name?: string; startBar?: number; bpm?: number; maxSeconds?: number; withReference?: boolean }) {
+  async record(options: {
+    startAt?: number;
+    name?: string;
+    startBar?: number;
+    bpm?: number;
+    maxSeconds?: number;
+    withReference?: boolean;
+  }) {
     const { env } = this.#o;
-    if (this.#recording) throw new Error("Already recording a take. Stop it first.");
-    if (this.#listening) throw new Error("Still listening. Wait for it to finish.");
+    if (this.#recording)
+      throw new Error("Already recording a take. Stop it first.");
+    if (this.#listening)
+      throw new Error("Still listening. Wait for it to finish.");
     const now = env.now();
-    if (now - this.#lastStart < START_GAP_MS) throw new Error("Wait a moment before starting another take.");
-    if (now - this.#refusedAt < REFUSED_PAUSE_MS) throw new Error("The microphone was refused. Allow it in the browser, then try again.");
+    if (now - this.#lastStart < START_GAP_MS)
+      throw new Error("Wait a moment before starting another take.");
+    if (now - this.#refusedAt < REFUSED_PAUSE_MS)
+      throw new Error(
+        "The microphone was refused. Allow it in the browser, then try again.",
+      );
     const startAt = options.startAt ?? now;
-    if (startAt < now - 1_000 || startAt > now + TAKES_LIMITS.maxLeadMs) throw new Error(`A take must begin within ${TAKES_LIMITS.maxLeadMs / 1000} seconds.`);
+    if (startAt < now - 1_000 || startAt > now + TAKES_LIMITS.maxLeadMs)
+      throw new Error(
+        `A take must begin within ${TAKES_LIMITS.maxLeadMs / 1000} seconds.`,
+      );
     const all = await this.#o.store.all();
     const room = takesRoom(all);
     if (!room.ok) throw new Error(room.error);
@@ -236,7 +286,9 @@ export class TakeHost {
     } catch (error) {
       this.#refusedAt = env.now();
       if (isNoMicrophone(error)) throw error;
-      throw new Error(`Couldn't open the microphone: ${error instanceof Error ? error.message : "refused"}.`);
+      throw new Error(
+        `Couldn't open the microphone: ${error instanceof Error ? error.message : "refused"}.`,
+      );
     }
     if (this.#disposed) {
       input.stop();
@@ -244,31 +296,45 @@ export class TakeHost {
     }
     const recorder = env.createRecorder(input.stream);
     let finish: (summary: TakeSummary | null) => void = () => {};
-    const done = new Promise<TakeSummary | null>((resolve) => { finish = resolve; });
+    const done = new Promise<TakeSummary | null>((resolve) => {
+      finish = resolve;
+    });
     const recording: Recording = {
       id: newTakeId(),
-      name: options.name ?? nextTakeName(all.filter((take) => take.owner === this.#o.owner)),
-      input, recorder, chunks: [], bytes: 0,
+      name:
+        options.name ??
+        nextTakeName(all.filter((take) => take.owner === this.#o.owner)),
+      input,
+      recorder,
+      chunks: [],
+      bytes: 0,
       recordedFrom: env.now(),
       startAt: Math.max(startAt, env.now()),
-      maxSeconds: Math.min(TAKES_LIMITS.maxSeconds, options.maxSeconds ?? TAKES_LIMITS.defaultSeconds),
+      maxSeconds: Math.min(
+        TAKES_LIMITS.maxSeconds,
+        options.maxSeconds ?? TAKES_LIMITS.defaultSeconds,
+      ),
       startBar: options.startBar ?? null,
       bpm: options.bpm ?? null,
       reference: null,
-      done, finish,
+      done,
+      finish,
     };
     // The take begins at the time asked for; recording starts now, so a count-in is in the audio and skipped on replay.
-    recording.startAt = startAt < recording.recordedFrom ? recording.recordedFrom : startAt;
+    recording.startAt =
+      startAt < recording.recordedFrom ? recording.recordedFrom : startAt;
     recorder.ondataavailable = (event) => {
       if (!event.data.size) return;
       recording.chunks.push(event.data);
       recording.bytes += event.data.size;
-      if (recording.bytes >= TAKES_LIMITS.maxBytes) void this.stop("The take got too large and stopped.");
+      if (recording.bytes >= TAKES_LIMITS.maxBytes)
+        void this.stop("The take got too large and stopped.");
     };
     recorder.onstop = () => void this.#save(recording);
     recorder.start(1_000);
     this.#recording = recording;
-    if (options.withReference && this.#o.reference) recording.reference = this.#o.reference.start(recording.startAt);
+    if (options.withReference && this.#o.reference)
+      recording.reference = this.#o.reference.start(recording.startAt);
     this.#tick();
     return { id: recording.id, startAt: recording.startAt };
   }
@@ -282,12 +348,20 @@ export class TakeHost {
    */
   async listen(seconds: number): Promise<Transcription> {
     const { env } = this.#o;
-    if (this.#recording) throw new Error("Already recording a take. Stop it first.");
+    if (this.#recording)
+      throw new Error("Already recording a take. Stop it first.");
     if (this.#listening) throw new Error("Already listening.");
     const now = env.now();
-    if (now - this.#lastStart < START_GAP_MS) throw new Error("Wait a moment before listening again.");
-    if (now - this.#refusedAt < REFUSED_PAUSE_MS) throw new Error("The microphone was refused. Allow it in the browser, then try again.");
-    const length = Math.max(TAKES_LIMITS.listenMin, Math.min(TAKES_LIMITS.listenMax, seconds));
+    if (now - this.#lastStart < START_GAP_MS)
+      throw new Error("Wait a moment before listening again.");
+    if (now - this.#refusedAt < REFUSED_PAUSE_MS)
+      throw new Error(
+        "The microphone was refused. Allow it in the browser, then try again.",
+      );
+    const length = Math.max(
+      TAKES_LIMITS.listenMin,
+      Math.min(TAKES_LIMITS.listenMax, seconds),
+    );
     this.#lastStart = now;
     this.#stopPlaying();
 
@@ -297,28 +371,48 @@ export class TakeHost {
     } catch (error) {
       this.#refusedAt = env.now();
       if (isNoMicrophone(error)) throw error;
-      throw new Error(`Couldn't open the microphone: ${error instanceof Error ? error.message : "refused"}.`);
+      throw new Error(
+        `Couldn't open the microphone: ${error instanceof Error ? error.message : "refused"}.`,
+      );
     }
     if (this.#disposed) {
       input.stop();
       throw new Error("The tool was closed.");
     }
     const recorder = env.createRecorder(input.stream);
-    let resolve: (value: Transcription | PromiseLike<Transcription>) => void = () => {};
+    let resolve: (
+      value: Transcription | PromiseLike<Transcription>,
+    ) => void = () => {};
     let reject: (error: unknown) => void = () => {};
-    const done = new Promise<Transcription>((yes, no) => { resolve = yes; reject = no; });
-    const listening: Listening = { input, recorder, chunks: [], startAt: env.now(), timer: null, done };
-    recorder.ondataavailable = (event) => { if (event.data.size) listening.chunks.push(event.data); };
+    const done = new Promise<Transcription>((yes, no) => {
+      resolve = yes;
+      reject = no;
+    });
+    const listening: Listening = {
+      input,
+      recorder,
+      chunks: [],
+      startAt: env.now(),
+      timer: null,
+      done,
+    };
+    recorder.ondataavailable = (event) => {
+      if (event.data.size) listening.chunks.push(event.data);
+    };
     recorder.onstop = () => {
       input.stop();
       if (listening.timer !== null) env.clearTimeout(listening.timer);
       if (this.#listening === listening) this.#listening = null;
       this.#emit();
-      const mime = recorder.mimeType || listening.chunks[0]?.type || "audio/webm";
+      const mime =
+        recorder.mimeType || listening.chunks[0]?.type || "audio/webm";
       const blob = new Blob(listening.chunks, { type: mime });
       listening.chunks = [];
       if (this.#disposed) return reject(new Error("The tool was closed."));
-      if (!blob.size) return reject(new Error("Nothing was heard. Check the microphone and try again."));
+      if (!blob.size)
+        return reject(
+          new Error("Nothing was heard. Check the microphone and try again."),
+        );
       // As a take's offset: skip what the device's latency puts at the start, so times are of the playing.
       const offset = Math.max(0, env.latencyMs() / 1000);
       resolve(env.transcribe(blob, { from: offset, offset: -offset }));
@@ -358,15 +452,25 @@ export class TakeHost {
     recording.input.stop();
     const stoppedAt = env.now();
     this.#recording = null;
-    const duration = Math.max(0, Math.min(recording.maxSeconds, (stoppedAt - recording.startAt) / 1000));
+    const duration = Math.max(
+      0,
+      Math.min(recording.maxSeconds, (stoppedAt - recording.startAt) / 1000),
+    );
     if (!recording.chunks.length || duration < 0.2) {
       recording.finish(null);
-      this.#emit({ stopped: recording.reason ?? "The take was too short to keep." });
+      this.#emit({
+        stopped: recording.reason ?? "The take was too short to keep.",
+      });
       return;
     }
-    const mime = recording.recorder.mimeType || recording.chunks[0]?.type || "audio/webm";
+    const mime =
+      recording.recorder.mimeType || recording.chunks[0]?.type || "audio/webm";
     const blob = new Blob(recording.chunks, { type: mime });
-    const offset = Math.max(0, (recording.startAt - recording.recordedFrom) / 1000 + env.latencyMs() / 1000);
+    const offset = Math.max(
+      0,
+      (recording.startAt - recording.recordedFrom) / 1000 +
+        env.latencyMs() / 1000,
+    );
     let peaks: number[] = [];
     try {
       peaks = await env.peaks(blob);
@@ -374,50 +478,105 @@ export class TakeHost {
       peaks = [];
     }
     const take: StoredTake = {
-      id: recording.id, owner: this.#o.owner, tool: this.#o.toolTitle, name: recording.name, note: "",
-      createdAt: Date.now(), duration, startBar: recording.startBar, bpm: recording.bpm,
-      rate: recording.reference?.rate ?? 1, refStart: recording.reference?.time ?? null,
-      offset, mime, bytes: blob.size, blob, peaks: trimPeaks(peaks, offset, duration), data: null,
+      id: recording.id,
+      owner: this.#o.owner,
+      tool: this.#o.toolTitle,
+      name: recording.name,
+      note: "",
+      createdAt: Date.now(),
+      duration,
+      startBar: recording.startBar,
+      bpm: recording.bpm,
+      rate: recording.reference?.rate ?? 1,
+      refStart: recording.reference?.time ?? null,
+      offset,
+      mime,
+      bytes: blob.size,
+      blob,
+      peaks: trimPeaks(peaks, offset, duration),
+      data: null,
     };
     try {
       await this.#o.store.put(take);
     } catch {
       recording.finish(null);
-      this.#emit({ stopped: "This browser couldn't keep the take (storage is full or blocked)." });
+      this.#emit({
+        stopped:
+          "This browser couldn't keep the take (storage is full or blocked).",
+      });
       return;
     }
     await this.#refreshCount();
     const summary = summarizeTake(take, this.#o.owner);
     recording.finish(summary);
-    this.#emit({ finished: summary, ...(recording.reason ? { stopped: recording.reason } : {}) });
+    this.#emit({
+      finished: summary,
+      ...(recording.reason ? { stopped: recording.reason } : {}),
+    });
     this.#o.onChange?.();
   }
 
   // ---------- playing ----------
 
-  async play(take: StoredTake, options: { from?: number; startAt?: number; withReference?: boolean; volume?: number } = {}) {
+  async play(
+    take: StoredTake,
+    options: {
+      from?: number;
+      startAt?: number;
+      withReference?: boolean;
+      volume?: number;
+    } = {},
+  ) {
     const { env } = this.#o;
-    if (this.#recording) throw new Error("Stop recording before playing a take.");
-    if (this.#listening) throw new Error("Wait for listening to finish before playing a take.");
+    if (this.#recording)
+      throw new Error("Stop recording before playing a take.");
+    if (this.#listening)
+      throw new Error("Wait for listening to finish before playing a take.");
     this.#stopPlaying();
     const from = Math.min(options.from ?? 0, take.duration);
     const now = env.now();
-    const startAt = Math.min(now + TAKES_LIMITS.maxLeadMs, Math.max(now, options.startAt ?? now));
+    const startAt = Math.min(
+      now + TAKES_LIMITS.maxLeadMs,
+      Math.max(now, options.startAt ?? now),
+    );
     const audio = env.createAudio();
     const url = env.objectUrl(take.blob);
     audio.src = url;
     audio.volume = options.volume ?? 1;
-    const playing: Playing = { take, audio, url, startAt, timer: null, reference: false };
+    const playing: Playing = {
+      take,
+      audio,
+      url,
+      startAt,
+      timer: null,
+      reference: false,
+    };
     this.#playing = playing;
-    audio.onended = () => { if (this.#playing === playing) { this.#stopPlaying(); this.#emit(); } };
+    audio.onended = () => {
+      if (this.#playing === playing) {
+        this.#stopPlaying();
+        this.#emit();
+      }
+    };
     if (options.withReference && take.refStart !== null && this.#o.reference) {
-      playing.reference = this.#o.reference.start(startAt, take.refStart + from * take.rate, take.rate) !== null;
+      playing.reference =
+        this.#o.reference.start(
+          startAt,
+          take.refStart + from * take.rate,
+          take.rate,
+        ) !== null;
     }
     const begin = () => {
       if (this.#playing !== playing) return;
       playing.timer = null;
-      audio.currentTime = take.offset + from + Math.max(0, (env.now() - startAt) / 1000);
-      audio.play().catch(() => { if (this.#playing === playing) { this.#stopPlaying(); this.#emit({ stopped: "The browser wouldn't play the take." }); } });
+      audio.currentTime =
+        take.offset + from + Math.max(0, (env.now() - startAt) / 1000);
+      audio.play().catch(() => {
+        if (this.#playing === playing) {
+          this.#stopPlaying();
+          this.#emit({ stopped: "The browser wouldn't play the take." });
+        }
+      });
     };
     const wait = startAt - now;
     if (wait > 5) playing.timer = env.setTimeout(begin, wait);
@@ -441,7 +600,11 @@ export class TakeHost {
   /** This tool's takes, or every take on the device (community tools only ever see their own). */
   async list(all = false): Promise<TakeSummary[]> {
     const takes = await this.#o.store.all();
-    return takes.filter((take) => take.owner === this.#o.owner || (all && !this.community)).map((take) => summarizeTake(take, this.#o.owner));
+    return takes
+      .filter(
+        (take) => take.owner === this.#o.owner || (all && !this.community),
+      )
+      .map((take) => summarizeTake(take, this.#o.owner));
   }
 
   async remove(id: string) {
@@ -453,7 +616,9 @@ export class TakeHost {
   }
 
   async rename(id: string, name: string) {
-    await this.#update(await this.#own(id), { name: name.trim().slice(0, 60) || "Take" });
+    await this.#update(await this.#own(id), {
+      name: name.trim().slice(0, 60) || "Take",
+    });
   }
 
   /** Download a take: the musician pressed Save in the app's own list, so no question. */
@@ -467,16 +632,23 @@ export class TakeHost {
   }
 
   fileName(take: Pick<StoredTake, "name" | "mime">) {
-    const base = take.name.replace(/[<>:"/\\|?*\u0000-\u001f]+/g, "-").replace(/^[.\s-]+/, "").trim().slice(0, 60) || "Take";
+    const base =
+      take.name
+        .replace(/[<>:"/\\|?*\u0000-\u001f]+/g, "-")
+        .replace(/^[.\s-]+/, "")
+        .trim()
+        .slice(0, 60) || "Take";
     return `${base}.${takeExtension(take.mime)}`;
   }
 
   dispose() {
     this.#disposed = true;
     // A take in progress is kept: it's the musician's playing.
-    if (this.#recording?.recorder.state === "recording") this.#recording.recorder.stop();
+    if (this.#recording?.recorder.state === "recording")
+      this.#recording.recorder.stop();
     if (this.#recording?.reference) this.#o.reference?.stop();
-    if (this.#listening?.recorder.state === "recording") this.#listening.recorder.stop();
+    if (this.#listening?.recorder.state === "recording")
+      this.#listening.recorder.stop();
     this.#stopPlaying();
     if (this.#ticker !== null) this.#o.env.clearInterval(this.#ticker);
     this.#ticker = null;
@@ -486,25 +658,39 @@ export class TakeHost {
 
   async #visible(id: string) {
     const take = await this.#o.store.get(id);
-    if (!take || (take.owner !== this.#o.owner && this.community)) throw new Error("There's no take with that id.");
+    if (!take || (take.owner !== this.#o.owner && this.community))
+      throw new Error("There's no take with that id.");
     return take;
   }
 
   async #own(id: string) {
     const take = await this.#o.store.get(id);
-    if (!take || take.owner !== this.#o.owner) throw new Error("There's no take of this tool with that id.");
+    if (!take || take.owner !== this.#o.owner)
+      throw new Error("There's no take of this tool with that id.");
     return take;
   }
 
-  async #update(take: StoredTake, change: Partial<Pick<StoredTake, "name" | "note" | "data">>) {
+  async #update(
+    take: StoredTake,
+    change: Partial<Pick<StoredTake, "name" | "note" | "data">>,
+  ) {
     await this.#o.store.put({ ...take, ...change });
     this.#o.onChange?.();
   }
 
   /** One question at a time, and a pause after each Cancel so a tool can't nag. */
-  async #ask(prompt: { title: string; body: string; action: string; tone: "primary" | "danger" }) {
-    if (this.#asking) throw new Error("Already asking the musician. Wait for an answer.");
-    const wait = Math.min(60_000, ASK_COOLDOWN_MS * 2 ** Math.max(0, this.#declines - 1));
+  async #ask(prompt: {
+    title: string;
+    body: string;
+    action: string;
+    tone: "primary" | "danger";
+  }) {
+    if (this.#asking)
+      throw new Error("Already asking the musician. Wait for an answer.");
+    const wait = Math.min(
+      60_000,
+      ASK_COOLDOWN_MS * 2 ** Math.max(0, this.#declines - 1),
+    );
     if (this.#o.env.now() - this.#declinedAt < wait) return false;
     this.#asking = true;
     try {
@@ -523,7 +709,9 @@ export class TakeHost {
 
   async #refreshCount() {
     try {
-      this.#count = (await this.#o.store.all()).filter((take) => take.owner === this.#o.owner).length;
+      this.#count = (await this.#o.store.all()).filter(
+        (take) => take.owner === this.#o.owner,
+      ).length;
     } catch {
       this.#count = 0;
     }
@@ -540,7 +728,11 @@ export class TakeHost {
         return;
       }
       const recording = this.#recording;
-      if (recording && (this.#o.env.now() - recording.startAt) / 1000 >= recording.maxSeconds) void this.stop("The take reached its time limit and stopped.");
+      if (
+        recording &&
+        (this.#o.env.now() - recording.startAt) / 1000 >= recording.maxSeconds
+      )
+        void this.stop("The take reached its time limit and stopped.");
       this.#emit();
     }, 100);
   }
@@ -551,15 +743,34 @@ export class TakeHost {
     const recording = this.#recording;
     const playing = this.#playing;
     const listening = this.#listening;
-    const clamp = (time: number) => Math.round(Math.max(-60, Math.min(86_400, time)) * 1000) / 1000;
+    const clamp = (time: number) =>
+      Math.round(Math.max(-60, Math.min(86_400, time)) * 1000) / 1000;
     let state: TakesState;
     if (listening) {
-      state = { status: "recording", take: null, time: clamp((now - listening.startAt) / 1000), count: this.#count };
+      state = {
+        status: "recording",
+        take: null,
+        time: clamp((now - listening.startAt) / 1000),
+        count: this.#count,
+      };
     } else if (recording) {
-      state = { status: now < recording.startAt ? "waiting" : "recording", take: recording.id, time: clamp((now - recording.startAt) / 1000), count: this.#count };
+      state = {
+        status: now < recording.startAt ? "waiting" : "recording",
+        take: recording.id,
+        time: clamp((now - recording.startAt) / 1000),
+        count: this.#count,
+      };
     } else if (playing) {
-      const time = playing.audio.paused && now < playing.startAt ? 0 : playing.audio.currentTime - playing.take.offset;
-      state = { status: "playing", take: playing.take.id, time: clamp(Math.max(0, time)), count: this.#count };
+      const time =
+        playing.audio.paused && now < playing.startAt
+          ? 0
+          : playing.audio.currentTime - playing.take.offset;
+      state = {
+        status: "playing",
+        take: playing.take.id,
+        time: clamp(Math.max(0, time)),
+        count: this.#count,
+      };
     } else {
       state = { status: "idle", take: null, time: 0, count: this.#count };
     }
@@ -570,24 +781,41 @@ export class TakeHost {
 }
 
 /** The peaks of the take's music only: skip the count-in at the start. */
-export function trimPeaks(peaks: readonly number[], offset: number, duration: number): number[] {
+export function trimPeaks(
+  peaks: readonly number[],
+  offset: number,
+  duration: number,
+): number[] {
   if (!peaks.length) return [];
   const total = offset + duration;
   const from = total > 0 ? Math.floor((offset / total) * peaks.length) : 0;
   const music = peaks.slice(from);
   if (music.length <= TAKES_LIMITS.peaks) return music.map(roundPeak);
-  return bucketPeaks([music], TAKES_LIMITS.peaks, { edges: "fractional", round: true });
+  return bucketPeaks([music], TAKES_LIMITS.peaks, {
+    edges: "fractional",
+    round: true,
+  });
 }
 
 /** The real browser: the microphone without voice processing, MediaRecorder, an audio element. */
-export function browserTakeEnv(latencyMs: () => number, waveform: (channels: Float32Array[], buckets: number) => number[]): TakeEnv {
+export function browserTakeEnv(
+  latencyMs: () => number,
+  waveform: (channels: Float32Array[], buckets: number) => number[],
+): TakeEnv {
   return {
     now: () => performance.timeOrigin + performance.now(),
     openInput: () => openRecordInput(loadRecordInput()),
     createRecorder(stream) {
       const types = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"];
-      const mimeType = types.find((type) => typeof MediaRecorder.isTypeSupported === "function" && MediaRecorder.isTypeSupported(type));
-      return new MediaRecorder(stream, mimeType ? { mimeType } : undefined) as unknown as MediaRecorderLike;
+      const mimeType = types.find(
+        (type) =>
+          typeof MediaRecorder.isTypeSupported === "function" &&
+          MediaRecorder.isTypeSupported(type),
+      );
+      return new MediaRecorder(
+        stream,
+        mimeType ? { mimeType } : undefined,
+      ) as unknown as MediaRecorderLike;
     },
     createAudio: () => new Audio() as unknown as AudioLike,
     objectUrl: (blob) => URL.createObjectURL(blob),
@@ -595,7 +823,12 @@ export function browserTakeEnv(latencyMs: () => number, waveform: (channels: Flo
     async peaks(blob) {
       const context = new OfflineAudioContext(1, 1, 44_100);
       const buffer = await context.decodeAudioData(await blob.arrayBuffer());
-      return waveform(Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i)), TAKES_LIMITS.peaks * 4);
+      return waveform(
+        Array.from({ length: buffer.numberOfChannels }, (_, i) =>
+          buffer.getChannelData(i),
+        ),
+        TAKES_LIMITS.peaks * 4,
+      );
     },
     transcribe: (blob, options) => transcribeBlob(blob, options),
     latencyMs,

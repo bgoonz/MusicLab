@@ -7,7 +7,8 @@ export interface ZipEntry {
 const CRC_TABLE = new Uint32Array(256);
 for (let n = 0; n < 256; n++) {
   let crc = n;
-  for (let bit = 0; bit < 8; bit++) crc = crc & 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
+  for (let bit = 0; bit < 8; bit++)
+    crc = crc & 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
   CRC_TABLE[n] = crc >>> 0;
 }
 
@@ -23,7 +24,12 @@ function u16(value: number) {
 }
 
 function u32(value: number) {
-  return Uint8Array.of(value & 0xff, (value >>> 8) & 0xff, (value >>> 16) & 0xff, (value >>> 24) & 0xff);
+  return Uint8Array.of(
+    value & 0xff,
+    (value >>> 8) & 0xff,
+    (value >>> 16) & 0xff,
+    (value >>> 24) & 0xff,
+  );
 }
 
 function concat(parts: Uint8Array[]) {
@@ -40,7 +46,10 @@ function concat(parts: Uint8Array[]) {
 function dosStamp(date: Date) {
   const year = Math.min(2107, Math.max(1980, date.getFullYear()));
   return {
-    time: (date.getHours() << 11) | (date.getMinutes() << 5) | (date.getSeconds() >>> 1),
+    time:
+      (date.getHours() << 11) |
+      (date.getMinutes() << 5) |
+      (date.getSeconds() >>> 1),
     date: ((year - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate(),
   };
 }
@@ -49,7 +58,10 @@ function dosStamp(date: Date) {
  * A zip of uncompressed files. The browser can save it, and any unzipper can open it.
  * Bit 11 marks the names as UTF-8, so titles with accents keep their spelling.
  */
-export function zipStored(entries: ZipEntry[], modified = new Date()): Uint8Array {
+export function zipStored(
+  entries: ZipEntry[],
+  modified = new Date(),
+): Uint8Array {
   const stamp = dosStamp(modified);
   const encoder = new TextEncoder();
   const locals: Uint8Array[] = [];
@@ -75,26 +87,28 @@ export function zipStored(entries: ZipEntry[], modified = new Date()): Uint8Arra
       entry.bytes,
     ]);
     locals.push(local);
-    central.push(concat([
-      u32(0x02014b50),
-      u16(20),
-      u16(20),
-      u16(0x0800),
-      u16(0),
-      u16(stamp.time),
-      u16(stamp.date),
-      u32(crc),
-      u32(entry.bytes.length),
-      u32(entry.bytes.length),
-      u16(name.length),
-      u16(0),
-      u16(0),
-      u16(0),
-      u16(0),
-      u32(0),
-      u32(offset),
-      name,
-    ]));
+    central.push(
+      concat([
+        u32(0x02014b50),
+        u16(20),
+        u16(20),
+        u16(0x0800),
+        u16(0),
+        u16(stamp.time),
+        u16(stamp.date),
+        u32(crc),
+        u32(entry.bytes.length),
+        u32(entry.bytes.length),
+        u16(name.length),
+        u16(0),
+        u16(0),
+        u16(0),
+        u16(0),
+        u32(0),
+        u32(offset),
+        name,
+      ]),
+    );
     offset += local.length;
   }
 

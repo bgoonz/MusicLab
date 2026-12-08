@@ -23,7 +23,10 @@ export type FunnelEvent =
   | "begin_checkout"
   | "checkout_cancelled";
 
-export type FunnelParams = Record<string, string | number | boolean | { [key: string]: string | number }[]>;
+export type FunnelParams = Record<
+  string,
+  string | number | boolean | { [key: string]: string | number }[]
+>;
 
 type Sender = (event: FunnelEvent, params: FunnelParams) => void;
 
@@ -44,7 +47,11 @@ export function reportFunnel(event: FunnelEvent, params: FunnelParams = {}) {
 }
 
 /** The same event at most once per tab (sessionStorage), e.g. reaching the end of the free builds. */
-export function reportFunnelOnce(event: FunnelEvent, params: FunnelParams = {}, storage: Pick<Storage, "getItem" | "setItem"> | null = safeSession()) {
+export function reportFunnelOnce(
+  event: FunnelEvent,
+  params: FunnelParams = {},
+  storage: Pick<Storage, "getItem" | "setItem"> | null = safeSession(),
+) {
   const key = `practice-lab:funnel:${event}`;
   if (sentOnce.has(key)) return;
   try {
@@ -66,13 +73,24 @@ function safeSession() {
 }
 
 /** GA4's recommended `begin_checkout` parameters for a credit pack (the same shape as `purchase`). */
-export function checkoutParams(pack: { id: string; priceCents: number }, placement: string): FunnelParams {
+export function checkoutParams(
+  pack: { id: string; priceCents: number },
+  placement: string,
+): FunnelParams {
   const value = pack.priceCents / 100;
   return {
     currency: "USD",
     value,
     placement,
-    items: [{ item_id: pack.id, item_name: `Credit pack (${pack.id})`, item_category: "credits", price: value, quantity: 1 }],
+    items: [
+      {
+        item_id: pack.id,
+        item_name: `Credit pack (${pack.id})`,
+        item_category: "credits",
+        price: value,
+        quantity: 1,
+      },
+    ],
   };
 }
 

@@ -5,7 +5,13 @@ import { useLayoutEffect, useRef, useState } from "react";
  * SiteBanner.module.css). More appears only when the text really doesn't fit, and shows the rest.
  * Warnings (maintenance, outages) always show whole.
  */
-export function BannerText({ text, whole = false }: { text: string; whole?: boolean }) {
+export function BannerText({
+  text,
+  whole = false,
+}: {
+  text: string;
+  whole?: boolean;
+}) {
   const ref = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
   const [overflows, setOverflows] = useState(false);
@@ -13,7 +19,11 @@ export function BannerText({ text, whole = false }: { text: string; whole?: bool
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element || whole || open) return;
-    const measure = () => setOverflows(element.scrollHeight > element.clientHeight + 1 || element.scrollWidth > element.clientWidth + 1);
+    const measure = () =>
+      setOverflows(
+        element.scrollHeight > element.clientHeight + 1 ||
+          element.scrollWidth > element.clientWidth + 1,
+      );
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
@@ -24,9 +34,19 @@ export function BannerText({ text, whole = false }: { text: string; whole?: bool
   const clamped = !whole && !open;
   return (
     <>
-      <span ref={ref} className={clamped ? "announcement-text clamped" : "announcement-text"}>{text}</span>
+      <span
+        ref={ref}
+        className={clamped ? "announcement-text clamped" : "announcement-text"}
+      >
+        {text}
+      </span>
       {!whole && (open || overflows) && (
-        <button type="button" className="link" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button
+          type="button"
+          className="link"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
           {open ? "Less" : "More"}
         </button>
       )}

@@ -1,17 +1,64 @@
-.account { position: relative; }
-.account-button { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1); }
-.account-button img, .account-initial { width: 26px; height: 26px; border-radius: 50%; }
-.account-initial { display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: var(--text-sm); }
+.account {
+  position: relative;
+}
+.account-button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+}
+.account-button img,
+.account-initial {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+}
+.account-initial {
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  font-size: var(--text-sm);
+}
 /* The surface is the shared .pop-surface. The account button sits at the bottom of the sidebar, so the
    menu opens upward from its left edge. */
 .account-menu {
-  position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 30; width: max-content; min-width: 240px; max-width: min(320px, calc(100vw - 24px));
-  display: grid; gap: var(--space-1h); padding: var(--space-4);
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 30;
+  width: max-content;
+  min-width: 240px;
+  max-width: min(320px, calc(100vw - 24px));
+  display: grid;
+  gap: var(--space-1h);
+  padding: var(--space-4);
 }
-.account-menu button { justify-self: start; margin-top: var(--space-1h); }
-.account-error { position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 30; width: 280px; font-size: var(--text-sm); padding: var(--space-2) var(--space-3); }
-.account .account-error { color: var(--bad); }
+.account-menu button {
+  justify-self: start;
+  margin-top: var(--space-1h);
+}
+.account-error {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  z-index: 30;
+  width: 280px;
+  font-size: var(--text-sm);
+  padding: var(--space-2) var(--space-3);
+}
+.account .account-error {
+  color: var(--bad);
+}
 @media (max-width: 960px) {
-  .account-error { max-width: calc(100vw - 32px); }
+  .account-error {
+    max-width: calc(100vw - 32px);
+  }
 }
-.device-status { margin: var(--space-1h) 0 0; font-size: var(--text-xs); color: var(--side-muted, var(--muted)); text-align: center; }
+.device-status {
+  margin: var(--space-1h) 0 0;
+  font-size: var(--text-xs);
+  color: var(--side-muted, var(--muted));
+  text-align: center;
+}

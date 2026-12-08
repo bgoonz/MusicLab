@@ -29,13 +29,26 @@ export function PageTip() {
   const open = pinned || hovered;
 
   // Closed whenever you arrive on a page.
-  useEffect(() => { setPinned(false); setHovered(false); }, [tip?.id]);
+  useEffect(() => {
+    setPinned(false);
+    setHovered(false);
+  }, [tip?.id]);
 
-  if (!loaded || !tip || !settings.pageTips || settings.hiddenTips.includes(tip.id)) return null;
+  if (
+    !loaded ||
+    !tip ||
+    !settings.pageTips ||
+    settings.hiddenTips.includes(tip.id)
+  )
+    return null;
 
-  const hide = () => update({ hiddenTips: [...settings.hiddenTips, tip.id].slice(-60) });
+  const hide = () =>
+    update({ hiddenTips: [...settings.hiddenTips, tip.id].slice(-60) });
   const toggle = () => {
-    if (pinned) { setPinned(false); setHovered(false); } else setPinned(true);
+    if (pinned) {
+      setPinned(false);
+      setHovered(false);
+    } else setPinned(true);
   };
 
   return (
@@ -43,14 +56,21 @@ export function PageTip() {
     <Popover
       as="aside"
       open={pinned}
-      onDismiss={() => { setPinned(false); setHovered(false); }}
+      onDismiss={() => {
+        setPinned(false);
+        setHovered(false);
+      }}
       className={`page-tip${open ? " open" : ""}`}
       aria-label="Tip for this page"
       data-testid="page-tip"
       data-tip={tip.id}
       // Only a mouse hovers; a tap would otherwise open the tip and leave it stuck open.
-      onPointerEnter={(event) => { if (event.pointerType === "mouse") setHovered(true); }}
-      onPointerLeave={(event) => { if (event.pointerType === "mouse") setHovered(false); }}
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse") setHovered(true);
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === "mouse") setHovered(false);
+      }}
     >
       {/* No tooltip: hovering already opens the tip. */}
       <IconButton
@@ -71,7 +91,9 @@ export function PageTip() {
           <p>{tip.body}</p>
           {tip.steps.length > 0 && (
             <ol className="page-tip-steps">
-              {tip.steps.map((step) => <li key={step.text}>{step.text}</li>)}
+              {tip.steps.map((step) => (
+                <li key={step.text}>{step.text}</li>
+              ))}
             </ol>
           )}
           {tip.pairs.length > 0 && (
@@ -80,7 +102,8 @@ export function PageTip() {
               <ul>
                 {tip.pairs.map((pair) => (
                   <li key={pair.to + pair.label}>
-                    <Link to={pair.to}>{pair.label}</Link> <span className="muted small">— {pair.why}</span>
+                    <Link to={pair.to}>{pair.label}</Link>{" "}
+                    <span className="muted small">— {pair.why}</span>
                   </li>
                 ))}
               </ul>
@@ -98,7 +121,9 @@ export function PageTip() {
                 setHovered(false);
               }}
             >
-              <label className="sr-only" htmlFor="page-tip-question">Ask about this page</label>
+              <label className="sr-only" htmlFor="page-tip-question">
+                Ask about this page
+              </label>
               <input
                 id="page-tip-question"
                 value={question}
@@ -109,14 +134,22 @@ export function PageTip() {
                 onFocus={() => setPinned(true)}
                 onChange={(event) => setQuestion(event.target.value)}
               />
-              <Button type="submit" data-testid="page-tip-ask-send">Ask</Button>
+              <Button type="submit" data-testid="page-tip-ask-send">
+                Ask
+              </Button>
             </form>
           )}
           <p className="small page-tip-foot">
-            <Link to="/guides" data-testid="page-tip-start">How everything fits together →</Link>
-            <Button variant="link" data-testid="page-tip-hide" onClick={hide}>Hide on this page</Button>
+            <Link to="/guides" data-testid="page-tip-start">
+              How everything fits together →
+            </Link>
+            <Button variant="link" data-testid="page-tip-hide" onClick={hide}>
+              Hide on this page
+            </Button>
           </p>
-          <p className="small muted">Turn tips off in <Link to="/settings#appearance">Settings</Link>.</p>
+          <p className="small muted">
+            Turn tips off in <Link to="/settings#appearance">Settings</Link>.
+          </p>
         </div>
       )}
     </Popover>

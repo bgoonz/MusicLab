@@ -1,5 +1,14 @@
-import type { SessionResult, SettingValues, Tool } from "@practice-lab/protocol";
-import { RETIRED_KEYS, RETIRED_PRESETS, TEMPLATES, loadTemplate } from "../library/templates";
+import type {
+  SessionResult,
+  SettingValues,
+  Tool,
+} from "@practice-lab/protocol";
+import {
+  RETIRED_KEYS,
+  RETIRED_PRESETS,
+  TEMPLATES,
+  loadTemplate,
+} from "../library/templates";
 
 const TEMPLATE_FILES = new Set(TEMPLATES.map((t) => t.file));
 import type { LessonRecord } from "./lessons";
@@ -12,7 +21,8 @@ import type { VideoResources } from "./youtube-library";
  * for a number of minutes. Playing one records a session with what each drill reported.
  */
 
-export type DrillSource = { kind: "template"; file: string } | { kind: "tool"; id: string };
+export type DrillSource =
+  { kind: "template"; file: string } | { kind: "tool"; id: string };
 
 export interface Drill {
   id: string;
@@ -65,36 +75,80 @@ export interface SessionRecord extends OwnedRecord {
 export const MAX_DRILLS = 30;
 const shortId = () => crypto.randomUUID().slice(0, 8);
 
-export function newRoutine(ownerId: string, title = "New routine", drills: Drill[] = [], lessonId: string | null = null): RoutineRecord {
+export function newRoutine(
+  ownerId: string,
+  title = "New routine",
+  drills: Drill[] = [],
+  lessonId: string | null = null,
+): RoutineRecord {
   const now = Date.now();
-  return { id: `routine-${crypto.randomUUID().slice(0, 12)}`, ownerId, title, drills, lessonId, createdAt: now, updatedAt: now, lastPracticedAt: null };
+  return {
+    id: `routine-${crypto.randomUUID().slice(0, 12)}`,
+    ownerId,
+    title,
+    drills,
+    lessonId,
+    createdAt: now,
+    updatedAt: now,
+    lastPracticedAt: null,
+  };
 }
 
 /** A drill's preset settings, plus what a merged template needs to open as the retired one did. */
-export function drillSettings(drill: Pick<Drill, "source" | "settings">): SettingValues | null {
-  const file = drill.source.kind === "template" && !TEMPLATE_FILES.has(drill.source.file) ? drill.source.file : null;
+export function drillSettings(
+  drill: Pick<Drill, "source" | "settings">,
+): SettingValues | null {
+  const file =
+    drill.source.kind === "template" && !TEMPLATE_FILES.has(drill.source.file)
+      ? drill.source.file
+      : null;
   if (!file) return drill.settings;
   const keys = RETIRED_KEYS[file] ?? {};
   const renamed: SettingValues = {};
-  for (const [key, value] of Object.entries(drill.settings ?? {})) renamed[keys[key] ?? key] = value;
+  for (const [key, value] of Object.entries(drill.settings ?? {}))
+    renamed[keys[key] ?? key] = value;
   const extra = RETIRED_PRESETS[file];
   return extra || drill.settings ? { ...(extra ?? {}), ...renamed } : null;
 }
 
-export function newDrill(source: DrillSource, title: string, minutes = 5, settings: SettingValues | null = null, goal = ""): Drill {
+export function newDrill(
+  source: DrillSource,
+  title: string,
+  minutes = 5,
+  settings: SettingValues | null = null,
+  goal = "",
+): Drill {
   return { id: shortId(), source, title, minutes, settings, goal };
 }
 
-export function newSession(ownerId: string, routine: RoutineRecord): SessionRecord {
+export function newSession(
+  ownerId: string,
+  routine: RoutineRecord,
+): SessionRecord {
   const now = Date.now();
-  return { id: `session-${crypto.randomUUID().slice(0, 12)}`, ownerId, routineId: routine.id, routineTitle: routine.title, startedAt: now, endedAt: now, drills: [], pickUp: "", updatedAt: now };
+  return {
+    id: `session-${crypto.randomUUID().slice(0, 12)}`,
+    ownerId,
+    routineId: routine.id,
+    routineTitle: routine.title,
+    startedAt: now,
+    endedAt: now,
+    drills: [],
+    pickUp: "",
+    updatedAt: now,
+  };
 }
 
-export const totalMinutes = (routine: RoutineRecord) => routine.drills.reduce((sum, drill) => sum + drill.minutes, 0);
-export const sourceKey = (source: DrillSource) => (source.kind === "template" ? `template:${source.file}` : `tool:${source.id}`);
+export const totalMinutes = (routine: RoutineRecord) =>
+  routine.drills.reduce((sum, drill) => sum + drill.minutes, 0);
+export const sourceKey = (source: DrillSource) =>
+  source.kind === "template" ? `template:${source.file}` : `tool:${source.id}`;
 
 /** The tool a drill opens: a built-in template, or the current version of one of yours. */
-export async function loadDrillTool(source: DrillSource, tools: ToolRepository): Promise<Tool | null> {
+export async function loadDrillTool(
+  source: DrillSource,
+  tools: ToolRepository,
+): Promise<Tool | null> {
   if (source.kind === "template") return loadTemplate(source.file);
   return (await tools.current(source.id))?.tool ?? null;
 }
@@ -102,20 +156,84 @@ export async function loadDrillTool(source: DrillSource, tools: ToolRepository):
 /** The 10-minute warm-up from the ideas doc: intervals, rhythm, then chord changes. */
 export function starterRoutine(ownerId: string): RoutineRecord {
   return newRoutine(ownerId, "10-minute warm-up", [
-    newDrill({ kind: "template", file: "interval-ear" }, "Interval Ear Trainer", 2, { direction: "up", focus: "all", sound: "piano" }, "Name each interval before replaying"),
-    newDrill({ kind: "template", file: "rhythm-reading" }, "Rhythm Reading", 3, { bpm: 72, speed: "100", level: "1", mode: "practice", passage: 1, scan: 8 }, "A clean run under 30 ms average"),
-    newDrill({ kind: "template", file: "chord-play-along" }, "Chord Play-Along", 5, { progression: "C G Am F", bpm: 80, barsPerChord: 1, drums: "pop", style: "sustain", sound: "piano", loop: false, loopFrom: 1, loopTo: 2, loopRepeat: "4", rampStep: 0, rampTo: 120, speed: "100", keys: "off", bass: "roots", chords: true }, "Change on the downbeat without stopping"),
+    newDrill(
+      { kind: "template", file: "interval-ear" },
+      "Interval Ear Trainer",
+      2,
+      { direction: "up", focus: "all", sound: "piano" },
+      "Name each interval before replaying",
+    ),
+    newDrill(
+      { kind: "template", file: "rhythm-reading" },
+      "Rhythm Reading",
+      3,
+      {
+        bpm: 72,
+        speed: "100",
+        level: "1",
+        mode: "practice",
+        passage: 1,
+        scan: 8,
+      },
+      "A clean run under 30 ms average",
+    ),
+    newDrill(
+      { kind: "template", file: "chord-play-along" },
+      "Chord Play-Along",
+      5,
+      {
+        progression: "C G Am F",
+        bpm: 80,
+        barsPerChord: 1,
+        drums: "pop",
+        style: "sustain",
+        sound: "piano",
+        loop: false,
+        loopFrom: 1,
+        loopTo: 2,
+        loopRepeat: "4",
+        rampStep: 0,
+        rampTo: 120,
+        speed: "100",
+        keys: "off",
+        bass: "roots",
+        chords: true,
+      },
+      "Change on the downbeat without stopping",
+    ),
   ]);
 }
 
 /** A routine from a lesson's practice plan: every item that has a tool or a template becomes a drill. */
-export function routineFromLesson(ownerId: string, lesson: LessonRecord): RoutineRecord {
+export function routineFromLesson(
+  ownerId: string,
+  lesson: LessonRecord,
+): RoutineRecord {
   const drills = lesson.plan.flatMap((item) => {
-    const source: DrillSource | null = item.toolId ? { kind: "tool", id: item.toolId } : item.template ? { kind: "template", file: item.template } : null;
-    return source ? [newDrill(source, item.title, item.minutes ?? 5, null, [item.title, item.details].filter(Boolean).join(". ").slice(0, 300))] : [];
+    const source: DrillSource | null = item.toolId
+      ? { kind: "tool", id: item.toolId }
+      : item.template
+        ? { kind: "template", file: item.template }
+        : null;
+    return source
+      ? [
+          newDrill(
+            source,
+            item.title,
+            item.minutes ?? 5,
+            null,
+            [item.title, item.details].filter(Boolean).join(". ").slice(0, 300),
+          ),
+        ]
+      : [];
   });
   return {
-    ...newRoutine(ownerId, `Practice: ${lesson.title}`.slice(0, 120), drills.slice(0, MAX_DRILLS), lesson.id),
+    ...newRoutine(
+      ownerId,
+      `Practice: ${lesson.title}`.slice(0, 120),
+      drills.slice(0, MAX_DRILLS),
+      lesson.id,
+    ),
     ...(lesson.videos && { videos: lesson.videos }),
     ...(lesson.playlistIds && { playlistIds: lesson.playlistIds }),
   };
@@ -128,25 +246,43 @@ const REVIEW_SESSIONS = 5;
  * What a drill's tool missed most in its recent sessions (from any routine), most often missed
  * first, so the tool can bring those items back.
  */
-export function recentMissed(sessions: SessionRecord[], source: DrillSource, limit = 8): string[] {
+export function recentMissed(
+  sessions: SessionRecord[],
+  source: DrillSource,
+  limit = 8,
+): string[] {
   const key = sourceKey(source);
   const outcomes = [...sessions]
     .sort((a, b) => b.endedAt - a.endedAt)
-    .flatMap((s) => s.drills.filter((d) => sourceKey(d.source) === key && d.result?.missed?.length))
+    .flatMap((s) =>
+      s.drills.filter(
+        (d) => sourceKey(d.source) === key && d.result?.missed?.length,
+      ),
+    )
     .slice(0, REVIEW_SESSIONS);
   const counts = new Map<string, number>();
-  for (const outcome of outcomes) for (const item of outcome.result!.missed!) counts.set(item, (counts.get(item) ?? 0) + 1);
-  return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([item]) => item);
+  for (const outcome of outcomes)
+    for (const item of outcome.result!.missed!)
+      counts.set(item, (counts.get(item) ?? 0) + 1);
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([item]) => item);
 }
 
 /** Suggested "pick up next time" text from what the drills reported. */
 export function suggestPickUp(outcomes: DrillOutcome[]): string {
-  const missed = outcomes.flatMap((o) => (o.result?.missed ?? []).slice(0, 3).map((item) => `${item} (${o.title})`));
+  const missed = outcomes.flatMap((o) =>
+    (o.result?.missed ?? []).slice(0, 3).map((item) => `${item} (${o.title})`),
+  );
   const skipped = outcomes.filter((o) => o.skipped).map((o) => o.title);
   return [
     missed.length ? `Review: ${missed.slice(0, 6).join(", ")}.` : "",
     skipped.length ? `Skipped: ${skipped.join(", ")}.` : "",
-  ].filter(Boolean).join(" ");
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
-export const formatSeconds = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+export const formatSeconds = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;

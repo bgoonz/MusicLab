@@ -6,7 +6,10 @@ import styles from "./TabBar.module.css";
 
 const c = classes(styles);
 
-const TABS: readonly NavItem[] = [...MAIN_NAV, { to: "/settings", label: "Settings", icon: "settings" }];
+const TABS: readonly NavItem[] = [
+  ...MAIN_NAV,
+  { to: "/settings", label: "Settings", icon: "settings" },
+];
 /** The tabs' own pages, which show no back button in the app (PageBack.tsx). */
 export const TAB_PATHS: readonly string[] = TABS.map((tab) => tab.to);
 
@@ -18,7 +21,13 @@ export function TabBar() {
   return (
     <nav className={c("tab-bar")} aria-label="Tabs" data-testid="tab-bar">
       {TABS.map((tab) => (
-        <NavLink key={tab.to} to={tab.to} end={tab.end} className={c("tab")} data-testid={`tab-${tab.label.toLowerCase()}`}>
+        <NavLink
+          key={tab.to}
+          to={tab.to}
+          end={tab.end}
+          className={c("tab")}
+          data-testid={`tab-${tab.label.toLowerCase()}`}
+        >
           <Icon name={tab.icon} size={24} />
           <span>{tab.label}</span>
         </NavLink>

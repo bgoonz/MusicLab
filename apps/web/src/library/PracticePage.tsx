@@ -19,7 +19,13 @@ import { useCountOpened } from "../tool/useCountOpened";
 import { useKeepScore } from "../tool/KeepScore";
 import { useSettingsLink } from "../tool/SettingsLink";
 import { shareImage, usePageMeta } from "../app/page-meta";
-import { SKILL_NAMES, pageBySlug, practiceImageSrc, practicePageTitle, relatedPages } from "./seo";
+import {
+  SKILL_NAMES,
+  pageBySlug,
+  practiceImageSrc,
+  practicePageTitle,
+  relatedPages,
+} from "./seo";
 import { TEMPLATES } from "./templates";
 import { useTemplateTool } from "./useTemplate";
 import { classes } from "../app/classes";
@@ -44,28 +50,51 @@ export function PracticePage() {
   const { slug = "" } = useParams();
   const page = pageBySlug(slug);
   // The manifest comes with the app; the tool's HTML loads with the page (preloaded when the visit lands here).
-  const manifest = page ? TEMPLATES.find((t) => t.file === page.file)?.tool?.manifest : undefined;
+  const manifest = page
+    ? TEMPLATES.find((t) => t.file === page.file)?.tool?.manifest
+    : undefined;
   const tool = useTemplateTool(page && manifest ? page.file : null);
   const { progress, analytics, user } = useServices();
   const { theme } = useTheme();
   // Tools that take a passage (Tab Riff Trainer): the same import as on the template page, kept under the
   // same key, so a song opened on either page is there on both. Undefined until the saved one is read.
   const [excerpt, setExcerpt] = useState<Excerpt | null | undefined>(undefined);
-  const passage = usePassageSlot(page && manifest?.excerpt ? `template:${page.file}` : null, setExcerpt);
-  usePageMeta(page ? practicePageTitle(page) : "Not found | Practice Lab", page?.description ?? "", { index: Boolean(page), ...(page ? { image: shareImage(practiceImageSrc(page)) } : {}) });
+  const passage = usePassageSlot(
+    page && manifest?.excerpt ? `template:${page.file}` : null,
+    setExcerpt,
+  );
+  usePageMeta(
+    page ? practicePageTitle(page) : "Not found | Practice Lab",
+    page?.description ?? "",
+    {
+      index: Boolean(page),
+      ...(page ? { image: shareImage(practiceImageSrc(page)) } : {}),
+    },
+  );
   useCountOpened(Boolean(tool), analytics);
   // Signed out, a finished score asks to sign in rather than staying on the device without a word.
   const keepScore = useKeepScore(manifest?.id ?? null);
   // "Link with settings", and the settings a link opened this page with.
-  const settingsLink = useSettingsLink(manifest?.settings, { idPrefix: "practice" });
+  const settingsLink = useSettingsLink(manifest?.settings, {
+    idPrefix: "practice",
+  });
   useEffect(() => {
-    if (page && manifest) rememberOpened(user.id, `/practice/${page.slug}`, manifest.title);
+    if (page && manifest)
+      rememberOpened(user.id, `/practice/${page.slug}`, manifest.title);
   }, [page, manifest, user.id]);
 
   if (!page || !manifest || tool === null) {
     return (
       <main className={c("page narrow")}>
-        <PageHeader title="Not found" lede={<>That practice page doesn't exist. <Link to="/">See all tools</Link>.</>} />
+        <PageHeader
+          title="Not found"
+          lede={
+            <>
+              That practice page doesn't exist.{" "}
+              <Link to="/">See all tools</Link>.
+            </>
+          }
+        />
       </main>
     );
   }
@@ -76,7 +105,10 @@ export function PracticePage() {
     <main className={c("page tool-page practice-page")}>
       <div className={c("tool-head", "practice-head")}>
         <div>
-          <p className={c("crumbs")}><Link to="/">Practice Lab</Link> / {page.skills.map((s) => SKILL_NAMES[s]).join(" · ")}</p>
+          <p className={c("crumbs")}>
+            <Link to="/">Practice Lab</Link> /{" "}
+            {page.skills.map((s) => SKILL_NAMES[s]).join(" · ")}
+          </p>
           {/* The tool's own short name, as in its bar and full screen; the longer search phrase stays in <title>. */}
           <h1 data-testid="practice-title">{manifest.title}</h1>
           <p className={c("muted")}>{page.description}</p>
@@ -85,18 +117,40 @@ export function PracticePage() {
         <div className={c("row")}>
           {/* Secondary: the tool's own Start is the page's main action. */}
           {settingsLink.button}
-          {!IS_NATIVE && <ButtonLink to={`/templates/${page.file}/edit`}>{aiOff ? "Customize" : "Customize with AI"}</ButtonLink>}
+          {!IS_NATIVE && (
+            <ButtonLink to={`/templates/${page.file}/edit`}>
+              {aiOff ? "Customize" : "Customize with AI"}
+            </ButtonLink>
+          )}
         </div>
       </div>
       {settingsLink.panel}
-      <ToolIntro permissions={manifest.permissions} instructions={manifest.instructions} />
+      <ToolIntro
+        permissions={manifest.permissions}
+        instructions={manifest.instructions}
+      />
       {passage.home}
       {settingsLink.notice}
       <div className={c("tool-stage")}>
-        {tool && (!manifest.excerpt || excerpt !== undefined) && keepScore.ready
-          ? <ToolFrame tool={tool} theme={theme} progress={progress} settings={settingsLink.settings} excerpt={excerpt ?? null} onFullPageSlot={passage.onFullPageSlot}
-            onEvent={(event) => { keepScore.onEvent(event); if (isGapClick) onGapClickResult(event); }} onActivity={keepScore.onActivity} />
-          : <LoadingStatus>Loading the tool…</LoadingStatus>}
+        {tool &&
+        (!manifest.excerpt || excerpt !== undefined) &&
+        keepScore.ready ? (
+          <ToolFrame
+            tool={tool}
+            theme={theme}
+            progress={progress}
+            settings={settingsLink.settings}
+            excerpt={excerpt ?? null}
+            onFullPageSlot={passage.onFullPageSlot}
+            onEvent={(event) => {
+              keepScore.onEvent(event);
+              if (isGapClick) onGapClickResult(event);
+            }}
+            onActivity={keepScore.onActivity}
+          />
+        ) : (
+          <LoadingStatus>Loading the tool…</LoadingStatus>
+        )}
       </div>
       {keepScore.prompt}
       <div className={c("practice-copy")}>
@@ -107,23 +161,32 @@ export function PracticePage() {
         <section>
           <h2>Try this</h2>
           <p>{page.example}</p>
-          {page.guide && <p><Link to={`/guides/${page.guide.slug}`}>{page.guide.label}</Link></p>}
+          {page.guide && (
+            <p>
+              <Link to={`/guides/${page.guide.slug}`}>{page.guide.label}</Link>
+            </p>
+          )}
         </section>
         <section>
           <h2>Related practice</h2>
           <ul>
             {relatedPages(page).map((other) => (
-              <li key={other.slug}><Link to={`/practice/${other.slug}`}>{other.title}</Link></li>
+              <li key={other.slug}>
+                <Link to={`/practice/${other.slug}`}>{other.title}</Link>
+              </li>
             ))}
           </ul>
         </section>
-        {!aiOff && <section>
-          <h2>Need something different?</h2>
-          <p>
-            Describe what you want to practice, or paste notes from a lesson, and Practice Lab builds a tool for it.{" "}
-            <Link to="/">Build your own</Link>.
-          </p>
-        </section>}
+        {!aiOff && (
+          <section>
+            <h2>Need something different?</h2>
+            <p>
+              Describe what you want to practice, or paste notes from a lesson,
+              and Practice Lab builds a tool for it.{" "}
+              <Link to="/">Build your own</Link>.
+            </p>
+          </section>
+        )}
       </div>
       <Ratings toolKey={templateKey(page.file)} />
     </main>

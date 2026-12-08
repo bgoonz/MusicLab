@@ -18,13 +18,31 @@ import {
   type RoutineRecord,
 } from "../services/routines";
 import { dueReview, type ScheduledItem } from "../services/review";
-import { READY_TIMER, drillTimer, timerCounting, timerStatus, type DrillTimer } from "../services/drill-timer";
+import {
+  READY_TIMER,
+  drillTimer,
+  timerCounting,
+  timerStatus,
+  type DrillTimer,
+} from "../services/drill-timer";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
-import { Badge, Button, ButtonLink, Card, Field, Notice, PageHeader } from "../ui";
+import {
+  Badge,
+  Button,
+  ButtonLink,
+  Card,
+  Field,
+  Notice,
+  PageHeader,
+} from "../ui";
 import styles from "./PlayRoutinePage.module.css";
 import { recapFrom, sendRecap } from "../services/shared-routines";
-import { finishPractice, scoresFrom, startPractice } from "../services/completion-codes";
+import {
+  finishPractice,
+  scoresFrom,
+  startPractice,
+} from "../services/completion-codes";
 import { rememberOpened } from "../services/recent";
 import { FREE_API } from "../services/generation";
 
@@ -54,15 +72,29 @@ function chime() {
 
 /** Practice a routine: each drill in turn with its settings and a timer, then a recap. */
 export function PlayRoutinePage() {
-  usePageMeta("Practicing | Practice Lab", "Play through a practice routine.", { index: false });
+  usePageMeta("Practicing | Practice Lab", "Play through a practice routine.", {
+    index: false,
+  });
   const { routineId } = useParams();
-  const { routines, sessions, tools, progress, user, analytics, profiles, db, auth } = useServices();
+  const {
+    routines,
+    sessions,
+    tools,
+    progress,
+    user,
+    analytics,
+    profiles,
+    db,
+    auth,
+  } = useServices();
   // For a routine a teacher shared: whether to send them this recap (the student chooses; off by default).
   const [sendToTeacher, setSendToTeacher] = useState(false);
   const { theme } = useTheme();
   const { settings: preferences } = useUserSettings();
   const navigate = useNavigate();
-  const [routine, setRoutine] = useState<RoutineRecord | null | undefined>(undefined);
+  const [routine, setRoutine] = useState<RoutineRecord | null | undefined>(
+    undefined,
+  );
   const [drillTools, setDrillTools] = useState<(Tool | null)[]>([]);
   /** Per drill: what to bring back this time, with each item's review box. */
   const [reviews, setReviews] = useState<ScheduledItem[][]>([]);
@@ -80,7 +112,11 @@ export function PlayRoutinePage() {
   const startedAt = useRef(Date.now());
   // A shared routine: the Worker's start token, and the signed code once it's finished (decision 8).
   const proofStart = useRef<Promise<string | null> | null>(null);
-  const [proof, setProof] = useState<{ code: string; seconds: number; scores: number } | null>(null);
+  const [proof, setProof] = useState<{
+    code: string;
+    seconds: number;
+    scores: number;
+  } | null>(null);
   const [copied, setCopied] = useState(false);
   const chimed = useRef(new Set<number>());
 
@@ -91,11 +127,23 @@ export function PlayRoutinePage() {
       if (!found) return;
       if (found.drills.length) analytics.count("routine_started");
       if (found.sharedFrom && !user.isGuest && !proofStart.current) {
-        proofStart.current = auth.idToken().then((token) => startPractice(FREE_API, token, found.sharedFrom!.id)).catch(() => null);
+        proofStart.current = auth
+          .idToken()
+          .then((token) => startPractice(FREE_API, token, found.sharedFrom!.id))
+          .catch(() => null);
       }
       setSeconds(found.drills.map(() => 0));
-      const [loadedTools, history] = await Promise.all([Promise.all(found.drills.map((d) => loadDrillTool(d.source, tools))), sessions.list()]);
-      setReviews(found.drills.map((d, i) => (loadedTools[i]?.manifest.review && d.review !== false ? dueReview(history, d.source) : [])));
+      const [loadedTools, history] = await Promise.all([
+        Promise.all(found.drills.map((d) => loadDrillTool(d.source, tools))),
+        sessions.list(),
+      ]);
+      setReviews(
+        found.drills.map((d, i) =>
+          loadedTools[i]?.manifest.review && d.review !== false
+            ? dueReview(history, d.source)
+            : [],
+        ),
+      );
       setDrillTools(loadedTools);
     });
   }, [routineId, routines, tools, sessions]);
@@ -104,7 +152,8 @@ export function PlayRoutinePage() {
   useEffect(() => {
     if (phase !== "practice" || !routine) return;
     const drill = routine.drills[index];
-    if (drill?.source.kind === "tool") rememberOpened(user.id, `/t/${drill.source.id}`, drill.title);
+    if (drill?.source.kind === "tool")
+      rememberOpened(user.id, `/t/${drill.source.id}`, drill.title);
   }, [phase, routine, index, user.id]);
 
   // Count practice time for the current drill while its timer runs, never on the recap.
@@ -115,7 +164,9 @@ export function PlayRoutinePage() {
       const now = performance.now();
       const delta = (now - last) / 1000;
       last = now;
-      setSeconds((current) => current.map((value, i) => (i === index ? value + delta : value)));
+      setSeconds((current) =>
+        current.map((value, i) => (i === index ? value + delta : value)),
+      );
     }, 250);
     return () => window.clearInterval(timer);
   }, [phase, counting, index, routine]);
@@ -134,16 +185,27 @@ export function PlayRoutinePage() {
 
   if (routine === undefined) return <main className={c("page")} />;
   if (routine && routine.drills.length === 0 && hasVideoResources(routine)) {
-    return <main className={c("page play-routine")}>
-      <PageHeader crumbs={[{ label: "Edit routine", to: `/routines/${routine.id}` }]} title={routine.title} />
-      <VideoResources resources={routine} kind="routine" />
-    </main>;
+    return (
+      <main className={c("page play-routine")}>
+        <PageHeader
+          crumbs={[{ label: "Edit routine", to: `/routines/${routine.id}` }]}
+          title={routine.title}
+        />
+        <VideoResources resources={routine} kind="routine" />
+      </main>
+    );
   }
   if (routine === null || routine.drills.length === 0) {
     return (
       <main className={c("page narrow")}>
-        <PageHeader title={routine ? "This routine has no drills" : "Routine not found"}
-          lede={<Link to={routine ? `/routines/${routine.id}` : "/calendar"}>{routine ? "Add some drills" : "Back to the calendar"}</Link>} />
+        <PageHeader
+          title={routine ? "This routine has no drills" : "Routine not found"}
+          lede={
+            <Link to={routine ? `/routines/${routine.id}` : "/calendar"}>
+              {routine ? "Add some drills" : "Back to the calendar"}
+            </Link>
+          }
+        />
       </main>
     );
   }
@@ -158,7 +220,9 @@ export function PlayRoutinePage() {
       seconds: Math.round(seconds[i] ?? 0),
       skipped: skippedNow.has(d.id) || (seconds[i] ?? 0) < 1,
       result: results[d.id] ?? null,
-      ...(reviews[i]?.length ? { reviewed: reviews[i]!.map((item) => item.item) } : {}),
+      ...(reviews[i]?.length
+        ? { reviewed: reviews[i]!.map((item) => item.item) }
+        : {}),
     }));
 
   function advance(skip: boolean) {
@@ -180,7 +244,14 @@ export function PlayRoutinePage() {
       const scores = scoresFrom(list);
       void proofStart.current.then(async (token) => {
         if (!token) return;
-        const done = await finishPractice(FREE_API, await auth.idToken().catch(() => null), token, total, routine.title, scores);
+        const done = await finishPractice(
+          FREE_API,
+          await auth.idToken().catch(() => null),
+          token,
+          total,
+          routine.title,
+          scores,
+        );
         if (done) setProof({ ...done, scores: scores.length });
       });
     }
@@ -190,12 +261,23 @@ export function PlayRoutinePage() {
     if (!routine) return;
     setSaving(true);
     try {
-      const session = { ...newSession(user.id, routine), startedAt: startedAt.current, endedAt: Date.now(), drills: outcomes(), pickUp: pickUp.trim().slice(0, 2000) };
+      const session = {
+        ...newSession(user.id, routine),
+        startedAt: startedAt.current,
+        endedAt: Date.now(),
+        drills: outcomes(),
+        pickUp: pickUp.trim().slice(0, 2000),
+      };
       await sessions.save(session);
       // The routine may have been deleted while it was played; the session is saved either way.
-      await routines.patch(routine.id, { lastPracticedAt: session.endedAt }).catch(() => {});
+      await routines
+        .patch(routine.id, { lastPracticedAt: session.endedAt })
+        .catch(() => {});
       if (sendToTeacher && routine.sharedFrom && db && !user.isGuest) {
-        await sendRecap(db, routine.sharedFrom.id, { ...recapFrom(session, user, user.name), ...(proof ? { proof: proof.code } : {}) }).catch(() => {});
+        await sendRecap(db, routine.sharedFrom.id, {
+          ...recapFrom(session, user, user.name),
+          ...(proof ? { proof: proof.code } : {}),
+        }).catch(() => {});
       }
       analytics.count("session_completed");
       void profiles.practiced(user).catch(() => {});
@@ -210,46 +292,98 @@ export function PlayRoutinePage() {
     const totalSeconds = list.reduce((sum, o) => sum + o.seconds, 0);
     return (
       <main className={c("page recap")}>
-        <PageHeader crumbs={[{ label: "Calendar", to: "/calendar" }]} title="Nice work" lede={`${routine.title}: ${formatSeconds(totalSeconds)} of practice.`} />
+        <PageHeader
+          crumbs={[{ label: "Calendar", to: "/calendar" }]}
+          title="Nice work"
+          lede={`${routine.title}: ${formatSeconds(totalSeconds)} of practice.`}
+        />
         <SignInNudge />
         <ol className={c("recap-list")} data-testid="recap">
           {list.map((o) => (
-            <Card as="li" pad="sm" key={o.drillId} className={c(o.skipped ? "skipped" : "")}>
+            <Card
+              as="li"
+              pad="sm"
+              key={o.drillId}
+              className={c(o.skipped ? "skipped" : "")}
+            >
               <div className={c("recap-head")}>
                 <strong>{o.title}</strong>
-                <span className={c("muted small")}>{o.skipped ? "Skipped" : `${formatSeconds(o.seconds)} of ${o.plannedMinutes}:00`}</span>
+                <span className={c("muted small")}>
+                  {o.skipped
+                    ? "Skipped"
+                    : `${formatSeconds(o.seconds)} of ${o.plannedMinutes}:00`}
+                </span>
               </div>
               {o.result?.summary && <p>{o.result.summary}</p>}
-              {o.result?.attempts ? <p className={c("muted small")}>{Math.round(((o.result.correct ?? 0) / o.result.attempts) * 100)}% right</p> : null}
+              {o.result?.attempts ? (
+                <p className={c("muted small")}>
+                  {Math.round(
+                    ((o.result.correct ?? 0) / o.result.attempts) * 100,
+                  )}
+                  % right
+                </p>
+              ) : null}
               {o.reviewed?.length && !o.skipped ? (
                 <p className={c("small")} data-testid="reviewed">
                   Brought back: {o.reviewed.join(", ")}.{" "}
                   {(() => {
-                    const still = o.reviewed.filter((item) => o.result?.missed?.includes(item));
-                    const known = o.reviewed.filter((item) => o.result?.correctItems?.includes(item) && !still.includes(item));
+                    const still = o.reviewed.filter((item) =>
+                      o.result?.missed?.includes(item),
+                    );
+                    const known = o.reviewed.filter(
+                      (item) =>
+                        o.result?.correctItems?.includes(item) &&
+                        !still.includes(item),
+                    );
                     return (
                       <>
-                        {still.length ? <>Still tricky: {still.join(", ")}. </> : o.result ? <>None of them missed this time. </> : null}
-                        {known.length ? <>Moved up a box: {known.join(", ")}.</> : null}
+                        {still.length ? (
+                          <>Still tricky: {still.join(", ")}. </>
+                        ) : o.result ? (
+                          <>None of them missed this time. </>
+                        ) : null}
+                        {known.length ? (
+                          <>Moved up a box: {known.join(", ")}.</>
+                        ) : null}
                       </>
                     );
                   })()}
                 </p>
               ) : null}
               {o.result?.missed?.length ? (
-                <div className={c("row wrap")}>{o.result.missed.slice(0, 8).map((m) => <Badge key={m}>{m}</Badge>)}</div>
+                <div className={c("row wrap")}>
+                  {o.result.missed.slice(0, 8).map((m) => (
+                    <Badge key={m}>{m}</Badge>
+                  ))}
+                </div>
               ) : null}
-              {!o.skipped && !o.result && <p className={c("muted small")}>This tool doesn't report results.</p>}
+              {!o.skipped && !o.result && (
+                <p className={c("muted small")}>
+                  This tool doesn't report results.
+                </p>
+              )}
             </Card>
           ))}
         </ol>
         <Field label="Where to pick up next time">
-          <textarea rows={3} maxLength={2000} value={pickUp} data-testid="pick-up-note" placeholder="e.g. Rhythm level 2 at 76 BPM; minor 6ths still shaky"
-            onChange={(event) => setPickUp(event.target.value)} />
+          <textarea
+            rows={3}
+            maxLength={2000}
+            value={pickUp}
+            data-testid="pick-up-note"
+            placeholder="e.g. Rhythm level 2 at 76 BPM; minor 6ths still shaky"
+            onChange={(event) => setPickUp(event.target.value)}
+          />
         </Field>
         {routine.sharedFrom && (
           <label className={c("row small")}>
-            <input type="checkbox" checked={sendToTeacher} disabled={user.isGuest} data-testid="send-recap" onChange={(event) => setSendToTeacher(event.target.checked)} />
+            <input
+              type="checkbox"
+              checked={sendToTeacher}
+              disabled={user.isGuest}
+              data-testid="send-recap"
+              onChange={(event) => setSendToTeacher(event.target.checked)}
+            />
             {user.isGuest
               ? `Sign in to send this recap to ${routine.sharedFrom.ownerName}`
               : `Send this recap to ${routine.sharedFrom.ownerName} (drill titles, time, results and your note; not your saved progress)`}
@@ -258,22 +392,45 @@ export function PlayRoutinePage() {
         {routine.sharedFrom && proof && (
           <div className={c("small")} data-testid="completion-code">
             <p>
-              Completion code for {routine.sharedFrom.ownerName} (a signed time report): Practice Lab signed at least{" "}
+              Completion code for {routine.sharedFrom.ownerName} (a signed time
+              report): Practice Lab signed at least{" "}
               {Math.floor(proof.seconds / 60)} min with this routine open
-              {proof.scores ? ", and the scores your tools reported on this device, so they can't be edited afterwards" : ""}—not proof
-              you practiced or how you played. It goes with your recap if you send it, or copy it to send another way.
+              {proof.scores
+                ? ", and the scores your tools reported on this device, so they can't be edited afterwards"
+                : ""}
+              —not proof you practiced or how you played. It goes with your
+              recap if you send it, or copy it to send another way.
             </p>
             <div className={c("row")}>
-              <code className={c("proof-code")}>{proof.code.slice(0, 24)}…</code>
-              <button type="button" onClick={() => void navigator.clipboard.writeText(proof.code).then(() => setCopied(true)).catch(() => {})}>
+              <code className={c("proof-code")}>
+                {proof.code.slice(0, 24)}…
+              </code>
+              <button
+                type="button"
+                onClick={() =>
+                  void navigator.clipboard
+                    .writeText(proof.code)
+                    .then(() => setCopied(true))
+                    .catch(() => {})
+                }
+              >
                 {copied ? "Copied" : "Copy code"}
               </button>
             </div>
           </div>
         )}
         <div className={c("row")}>
-          <Button variant="primary" data-testid="save-session" disabled={saving} onClick={() => void save()}>Save and finish</Button>
-          <Button onClick={() => setPhase("practice")}>Back to the drills</Button>
+          <Button
+            variant="primary"
+            data-testid="save-session"
+            disabled={saving}
+            onClick={() => void save()}
+          >
+            Save and finish
+          </Button>
+          <Button onClick={() => setPhase("practice")}>
+            Back to the drills
+          </Button>
           <ButtonLink to="/calendar">Discard</ButtonLink>
         </div>
       </main>
@@ -285,55 +442,143 @@ export function PlayRoutinePage() {
     <main className={c("page play-routine")}>
       <div className={c("play-head")}>
         <div>
-          <p className={c("crumbs")}><Link to="/calendar">Calendar</Link> / {routine.title}</p>
-          <h1 data-testid="drill-title">{tool?.manifest.title ?? drill!.title}</h1>
-          <p className={c("muted small")}>Drill {index + 1} of {routine.drills.length}{drill!.goal ? <> · <strong>Goal:</strong> {drill!.goal}</> : null}</p>
-          {reviews[index]?.length ? <p className={c("small review-note")} data-testid="review-note">Bringing back: {reviews[index]!.map((item) => item.item).join(", ")}</p> : null}
+          <p className={c("crumbs")}>
+            <Link to="/calendar">Calendar</Link> / {routine.title}
+          </p>
+          <h1 data-testid="drill-title">
+            {tool?.manifest.title ?? drill!.title}
+          </h1>
+          <p className={c("muted small")}>
+            Drill {index + 1} of {routine.drills.length}
+            {drill!.goal ? (
+              <>
+                {" "}
+                · <strong>Goal:</strong> {drill!.goal}
+              </>
+            ) : null}
+          </p>
+          {reviews[index]?.length ? (
+            <p className={c("small review-note")} data-testid="review-note">
+              Bringing back:{" "}
+              {reviews[index]!.map((item) => item.item).join(", ")}
+            </p>
+          ) : null}
         </div>
         <div className={c("play-timer")}>
-          <span className={c(`clock${timeUp ? " over" : ""}${counting ? "" : " waiting"}`)} data-testid="drill-timer">
+          <span
+            className={c(
+              `clock${timeUp ? " over" : ""}${counting ? "" : " waiting"}`,
+            )}
+            data-testid="drill-timer"
+          >
             {preferences.timerMode === "count-up"
               ? `${formatSeconds(spent)} / ${formatSeconds(planned)}`
-              : timeUp ? `+${formatSeconds(spent - planned)}` : formatSeconds(planned - spent)}
+              : timeUp
+                ? `+${formatSeconds(spent - planned)}`
+                : formatSeconds(planned - spent)}
           </span>
-          {timerStatus(timer) && <p className={c("muted small timer-status")} role="status" data-testid="drill-timer-status">{timerStatus(timer)}</p>}
+          {timerStatus(timer) && (
+            <p
+              className={c("muted small timer-status")}
+              role="status"
+              data-testid="drill-timer-status"
+            >
+              {timerStatus(timer)}
+            </p>
+          )}
           <div className={c("row")}>
             {timer.started ? (
-              <button type="button" data-testid="pause-drill" onClick={() => setTimer((t) => drillTimer(t, counting ? "pause" : "resume"))}>
+              <button
+                type="button"
+                data-testid="pause-drill"
+                onClick={() =>
+                  setTimer((t) => drillTimer(t, counting ? "pause" : "resume"))
+                }
+              >
                 {counting ? "Pause" : "Resume"}
               </button>
             ) : (
-              <Button variant="primary" data-testid="start-drill" onClick={() => setTimer((t) => drillTimer(t, "start"))}>Start drill</Button>
+              <Button
+                variant="primary"
+                data-testid="start-drill"
+                onClick={() => setTimer((t) => drillTimer(t, "start"))}
+              >
+                Start drill
+              </Button>
             )}
-            <button type="button" onClick={() => advance(true)}>Skip</button>
-            <Button variant={timer.started ? "primary" : "secondary"} data-testid="next-drill" onClick={() => advance(false)}>
+            <button type="button" onClick={() => advance(true)}>
+              Skip
+            </button>
+            <Button
+              variant={timer.started ? "primary" : "secondary"}
+              data-testid="next-drill"
+              onClick={() => advance(false)}
+            >
               {index + 1 < routine.drills.length ? "Next drill" : "Finish"}
             </Button>
           </div>
         </div>
       </div>
       <div className={c("drill-progress")} aria-hidden="true">
-        {routine.drills.map((d, i) => <span key={d.id} className={c(i < index ? "done" : i === index ? "current" : "")} />)}
+        {routine.drills.map((d, i) => (
+          <span
+            key={d.id}
+            className={c(i < index ? "done" : i === index ? "current" : "")}
+          />
+        ))}
       </div>
       {timeUp && (
         <Notice role="status" data-testid="time-up">
-          Time's up for this drill. Finish your phrase, then go to the {index + 1 < routine.drills.length ? "next drill" : "recap"}.
+          Time's up for this drill. Finish your phrase, then go to the{" "}
+          {index + 1 < routine.drills.length ? "next drill" : "recap"}.
         </Notice>
       )}
-      {hasVideoResources(routine) && <details className={c("routine-references")} onToggle={(event) => setReferencesOpen(event.currentTarget.open)}>
-        <summary>Routine videos and playlists</summary>
-        {referencesOpen && <VideoResources resources={routine} kind="routine" />}
-      </details>}
+      {hasVideoResources(routine) && (
+        <details
+          className={c("routine-references")}
+          onToggle={(event) => setReferencesOpen(event.currentTarget.open)}
+        >
+          <summary>Routine videos and playlists</summary>
+          {referencesOpen && (
+            <VideoResources resources={routine} kind="routine" />
+          )}
+        </details>
+      )}
       <div className={c("tool-stage")}>
         {tool ? (
-          <ToolFrame key={drill!.id} tool={tool} theme={theme} progress={progress} settings={drillSettings(drill!)} review={reviews[index]}
-            onEvent={(event) => { if (event.kind === "result") setResults((current) => ({ ...current, [drill!.id]: event.result })); }}
-            onActivity={(change) => setTimer((t) => drillTimer(t, change === "start" ? "tool-start" : "tool-stop"))} />
+          <ToolFrame
+            key={drill!.id}
+            tool={tool}
+            theme={theme}
+            progress={progress}
+            settings={drillSettings(drill!)}
+            review={reviews[index]}
+            onEvent={(event) => {
+              if (event.kind === "result")
+                setResults((current) => ({
+                  ...current,
+                  [drill!.id]: event.result,
+                }));
+            }}
+            onActivity={(change) =>
+              setTimer((t) =>
+                drillTimer(t, change === "start" ? "tool-start" : "tool-stop"),
+              )
+            }
+          />
         ) : drillTools.length ? (
-          <div className={c("pg-stopped")}><p>This drill's tool couldn't be found. Skip it, or fix the routine.</p></div>
+          <div className={c("pg-stopped")}>
+            <p>
+              This drill's tool couldn't be found. Skip it, or fix the routine.
+            </p>
+          </div>
         ) : null}
       </div>
-      <p className={c("muted small")}><Button variant="link" onClick={() => finish()}>End the session now</Button></p>
+      <p className={c("muted small")}>
+        <Button variant="link" onClick={() => finish()}>
+          End the session now
+        </Button>
+      </p>
     </main>
   );
 }

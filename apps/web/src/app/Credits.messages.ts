@@ -5,19 +5,25 @@
  */
 export const BILLING = {
   title: "Plan & billing",
-  intro: "What you have, what's left, and what you can buy. Questions about a payment? [Contact us](/feedback).",
+  intro:
+    "What you have, what's left, and what you can buy. Questions about a payment? [Contact us](/feedback).",
 
-  guest: { body: "Your plan and credits belong to your account.", signIn: "Sign in with Google" },
+  guest: {
+    body: "Your plan and credits belong to your account.",
+    signIn: "Sign in with Google",
+  },
 
   returned: {
-    bought: "Thanks for your purchase. Your credits appear below as soon as Stripe confirms the payment, usually within a few seconds. Reload if they don't.",
+    bought:
+      "Thanks for your purchase. Your credits appear below as soon as Stripe confirms the payment, usually within a few seconds. Reload if they don't.",
     cancelled: "Checkout was cancelled. You weren't charged.",
   },
 
   plan: {
     label: "Your plan",
     name: "Free",
-    ownKey: "You've added your own OpenRouter key, so AI requests use it and OpenRouter bills you directly. Your free allowance and credits aren't used.",
+    ownKey:
+      "You've added your own OpenRouter key, so AI requests use it and OpenRouter bills you directly. Your free allowance and credits aren't used.",
     builds: "Tool builds",
     assists: "Lesson notes and planner requests",
     fallback: "Includes free tool builds and AI requests to get you started.",
@@ -28,7 +34,8 @@ export const BILLING = {
   credits: {
     label: "Credits",
     loading: "…",
-    balance: (builds: number) => `About ${builds} tool builds on Claude Opus 5.5 at medium effort. Credits never expire.`,
+    balance: (builds: number) =>
+      `About ${builds} tool builds on Claude Opus 5.5 at medium effort. Credits never expire.`,
     none: "Credits pay for AI once your free allowance is used. They never expire.",
     out: "You're out of credits.",
   },
@@ -42,11 +49,13 @@ export const BILLING = {
     closedTitle: "Credit packs",
     closed: "Buying credits isn't open yet.",
     membershipTitle: "Membership",
-    membership: "A monthly plan with more included. Coming later; cancel any time.",
+    membership:
+      "A monthly plan with more included. Coming later; cancel any time.",
     soon: "Coming soon",
     taxIncluded: "Includes applicable tax",
     plusTax: "Plus applicable tax",
-    checkout: "Review your total in Stripe before paying. Stripe handles your card details.",
+    checkout:
+      "Review your total in Stripe before paying. Stripe handles your card details.",
     failed: (status: number) => `The server answered ${status}`,
   },
 
@@ -62,7 +71,8 @@ export const BILLING = {
   activity: {
     title: "Activity",
     columns: { date: "Date", what: "What", credits: "Credits" },
-    empty: "Nothing yet. Purchases and the credits each request uses appear here.",
+    empty:
+      "Nothing yet. Purchases and the credits each request uses appear here.",
     loading: "Loading…",
     kinds: {
       purchase: "Credit pack",
@@ -84,12 +94,16 @@ export const BILLING = {
       "**Deleting your account** refunds your unused credits automatically.",
     ],
     unused: (credits: string) => `${credits} unused credits`,
-    unusedValue: (money: string) => `About ${money}, based on what you originally paid`,
+    unusedValue: (money: string) =>
+      `About ${money}, based on what you originally paid`,
     button: "Refund unused credits",
     busy: "Refunding…",
-    refunded: (money: string) => `Refunded ${money} to your card. Banks usually show it within 5–10 business days. `,
-    pending: (credits: string) => `We couldn't refund ${credits} credits automatically, so we'll refund them to your card by hand within 10 days.`,
-    failed: "Couldn't refund your credits. Try again, or use the contact form on the About page.",
+    refunded: (money: string) =>
+      `Refunded ${money} to your card. Banks usually show it within 5–10 business days. `,
+    pending: (credits: string) =>
+      `We couldn't refund ${credits} credits automatically, so we'll refund them to your card by hand within 10 days.`,
+    failed:
+      "Couldn't refund your credits. Try again, or use the contact form on the About page.",
     confirm: {
       title: (credits: string) => `Refund ${credits} unused credits?`,
       body: (credits: string, money: string) => [
