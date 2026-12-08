@@ -51,9 +51,10 @@ export function SignInCard({
         </IconButton>
       </div>
       <p>
-        Sign in to get{" "}
-        {builds > 0 ? `${builds} free AI tool builds` : "free AI tool builds"}.
-        Anything you've already saved on this device comes with you.
+        Free AI needs an account. Sign in to get{" "}
+        {builds > 0 ? `${builds} free AI tool builds` : "free AI tool builds"};
+        anything you've already saved on this device comes with you. Or build
+        without signing in, using your own OpenRouter key.
       </p>
       <Button
         variant="primary"

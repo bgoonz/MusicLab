@@ -36,6 +36,9 @@ export interface AdminOverview {
     remainingUsd: number | null;
     accountUsd?: number | null;
     keyUsd?: number | null;
+    /** Whether the account's balance could be read (it needs OPENROUTER_MANAGEMENT_KEY). */
+    account?: "known" | "unknown";
+    accountProblem?: "no_management_key" | "read_failed";
     lowUsd: number;
     stopUsd: number;
   };
@@ -260,6 +263,17 @@ export function attentionItems({
         "upstream",
         "warning",
         "OpenRouter credit is running low. Check auto top-up.",
+        "money",
+      );
+    // 8 December 2026: without the management key only the paid key's own limit was visible, and
+    // the shared account ran dry unseen.
+    if (overview.upstream.account === "unknown")
+      add(
+        "upstreamAccount",
+        "warning",
+        overview.upstream.accountProblem === "read_failed"
+          ? "OpenRouter account balance couldn't be read just now: paid AI can't pause before the account runs out."
+          : "OpenRouter account balance not visible: add OPENROUTER_MANAGEMENT_KEY, or paid AI can't pause before the account runs out.",
         "money",
       );
 

@@ -40,6 +40,14 @@ export function alertLines({ reports, budget, upstream, now }: AlertInput): stri
   else if (used >= 0.8) lines.push(`Free AI is ${Math.round(used * 100)}% used (${usd(budget.spentMicro + budget.reservedMicro)} of ${usd(budget.capMicro)}).`);
   if (upstream?.level === "out") lines.push("OpenRouter credit is out: paid AI is paused. Add credit on OpenRouter or raise the paid key's limit.");
   else if (upstream?.level === "low") lines.push(`OpenRouter credit is low: ${upstream.remainingUsd === null ? "unknown" : `$${upstream.remainingUsd.toFixed(2)}`} left. Check auto top-up and the paid key's $${PAID_KEY.limitUsd} limit.`);
+  // 8 December 2026: the account ran dry while only the paid key's own limit was visible.
+  if (upstream?.account === "unknown") {
+    lines.push(
+      upstream.accountProblem === "read_failed"
+        ? "OpenRouter's account balance couldn't be read today, so paid AI can't pause before the account runs out. Check the management key on OpenRouter."
+        : "OpenRouter's account balance isn't visible: add OPENROUTER_MANAGEMENT_KEY (cd apps/worker && npx wrangler secret put OPENROUTER_MANAGEMENT_KEY), or paid AI can't pause before the account runs out.",
+    );
+  }
   const days = daysUntil(PAID_KEY.expiresOn, now);
   if (days < 0) lines.push(`The paid OpenRouter key expired on ${PAID_KEY.expiresOn}: paid AI has stopped. Renew it on OpenRouter.`);
   else if (days === 0) lines.push(`The paid OpenRouter key expires today (${PAID_KEY.expiresOn}). Renew it on OpenRouter.`);

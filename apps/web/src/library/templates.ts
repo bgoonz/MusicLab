@@ -76,6 +76,15 @@ export const RETIRED_TEMPLATES: Readonly<Record<string, string>> = {
   "media-speed-trainer": "transcribe-helper",
 };
 
+/**
+ * Templates taken out of the catalog with nothing to replace them. A tool someone customized from one
+ * keeps its own copy and still runs; this only keeps its card saying it came from a template.
+ */
+export const REMOVED_TEMPLATES: ReadonlySet<string> = new Set([
+  "twelve-tone-matrix", // 5 December 2026
+  "tone-row-matrix", // 8 December 2026, Bryan
+]);
+
 /** Settings that make a merged template open the way the retired one did (added under a routine's own values). */
 export const RETIRED_PRESETS: Readonly<
   Record<string, Readonly<Record<string, string | number | boolean>>>

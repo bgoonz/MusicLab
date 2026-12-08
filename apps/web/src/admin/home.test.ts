@@ -57,6 +57,34 @@ describe("admin Home", () => {
     ).toEqual([]);
   });
 
+  it("warns when the OpenRouter account's balance isn't visible (no management key)", () => {
+    const items = (account: AdminOverview["upstream"]) =>
+      attentionItems({
+        overview: overview({ upstream: account }),
+        openReports: 0,
+        sandboxOk: true,
+        adsCheckedAt: NOW,
+        now: NOW,
+      });
+    const base = { level: "ok" as const, remainingUsd: 270, lowUsd: 20, stopUsd: 5 };
+    expect(
+      items({ ...base, account: "unknown", accountProblem: "no_management_key" }),
+    ).toEqual([
+      expect.objectContaining({
+        id: "upstreamAccount",
+        tone: "warning",
+        text: expect.stringContaining(
+          "account balance not visible: add OPENROUTER_MANAGEMENT_KEY",
+        ),
+      }),
+    ]);
+    expect(
+      items({ ...base, account: "unknown", accountProblem: "read_failed" })[0]
+        ?.text,
+    ).toContain("couldn't be read");
+    expect(items({ ...base, account: "known" })).toEqual([]);
+  });
+
   it("lists what's waiting, worst first", () => {
     const items = attentionItems({
       overview: overview(

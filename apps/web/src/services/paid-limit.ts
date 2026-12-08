@@ -4,6 +4,12 @@
  * `PaidLimitNotice` (mounted once in the app) offers the person a refund or a reward for reporting it.
  */
 export const PAID_LIMIT_CODE = "paid_limit";
+/**
+ * The AI provider's content check refused the request (OpenRouter's 403 "flagged"), free or paid.
+ * Not a spending limit: no credits were used, and there's no refund or reward to offer, so it's
+ * shown like any other error (its message says so) and never opens `PaidLimitNotice`.
+ */
+export const CONTENT_REFUSED_CODE = "content_refused";
 const EVENT = "practice-lab:paid-limit";
 
 /** An error from the Worker that keeps its machine-readable code. */

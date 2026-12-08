@@ -1,6 +1,11 @@
 import {
   LIMITS,
+  MEMORY_LIMITS,
+  MemoryIdSchema,
+  MemoryNameSchema,
+  MemoryShelfSchema,
   parseUserSettings,
+  type MemoryRecord,
   type UserSettings,
 } from "@practice-lab/protocol";
 import type { CalendarWeek } from "./calendar";
@@ -8,6 +13,7 @@ import { unpublishTool, type CommunityRepository } from "./community";
 import { downloadBlob } from "./download";
 import type { ExcerptRecord } from "./excerpts";
 import type { LessonRecord, LessonRepository } from "./lessons";
+import type { MemoryFileStore, MemoryRepository } from "./memory";
 import type { ProgressRepository } from "./progress";
 import type { RecordRepository } from "./records";
 import type { RoutineRecord, SessionRecord } from "./routines";
@@ -51,6 +57,10 @@ export interface DataStores {
   playlists?: RecordRepository<VideoPlaylist>;
   /** Score files attached to lessons (this device only; not exported). */
   scores?: RecordRepository<ScoreRecord>;
+  /** What tools keep with lab.memory (names and data are exported; files aren't). */
+  memory?: MemoryRepository;
+  /** Files tools keep with lab.memory, on this device. */
+  memoryFiles?: MemoryFileStore;
 }
 
 export const EXPORT_FORMAT = "practice-lab-export";
@@ -71,6 +81,8 @@ export interface DataExport {
   /** Saved YouTube videos (older exports don't have them). */
   videos?: SavedVideo[];
   playlists?: VideoPlaylist[];
+  /** What tools kept with lab.memory, without files (older exports don't have them). */
+  memory?: MemoryRecord[];
   settings: UserSettings | null;
 }
 
@@ -106,6 +118,9 @@ export async function exportAll(stores: DataStores): Promise<DataExport> {
     stores.settings.load(),
   ]);
   const deleted = new Set((await stores.tools.listDeleted()).map((t) => t.id));
+  const memory = ((await stores.memory?.list()) ?? [])
+    .filter((item) => !deleted.has(item.tool))
+    .map(({ ownerId: _owner, ...record }) => record);
   return {
     format: EXPORT_FORMAT,
     version: 1,
@@ -119,6 +134,7 @@ export async function exportAll(stores: DataStores): Promise<DataExport> {
     excerpts,
     videos,
     playlists,
+    memory,
     settings,
   };
 }
@@ -154,6 +170,7 @@ export const RESTORE_LIMITS = {
   videos: 10_000,
   playlists: 1_000,
   progress: 2_000,
+  memory: 20_000,
 };
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -283,6 +300,40 @@ function validateExport(data: DataExport) {
     ).every(isVideoPlaylist)
   )
     fail("a video playlist is incomplete");
+  if (
+    !list(
+      data.memory ?? [],
+      "items kept by tools",
+      RESTORE_LIMITS.memory,
+    ).every(isMemoryRecord)
+  )
+    fail("an item kept by a tool is incomplete");
+}
+
+/** A lab.memory item as exported: the shape the app stores, within the limits a tool's request has. */
+function isMemoryRecord(value: unknown): value is MemoryRecord {
+  if (!isObject(value)) return false;
+  const { id, tool, shelf, name, json, size, file, createdAt, updatedAt } =
+    value;
+  return (
+    MemoryIdSchema.safeParse(id).success &&
+    isId(tool) &&
+    MemoryShelfSchema.safeParse(shelf).success &&
+    MemoryNameSchema.safeParse(name).success &&
+    typeof json === "string" &&
+    json.length <= MEMORY_LIMITS.dataBytes &&
+    typeof size === "number" &&
+    typeof createdAt === "number" &&
+    typeof updatedAt === "number" &&
+    (file === null ||
+      (isObject(file) &&
+        typeof file.name === "string" &&
+        file.name.length <= MEMORY_LIMITS.nameChars &&
+        typeof file.type === "string" &&
+        file.type.length <= 100 &&
+        typeof file.size === "number" &&
+        file.size <= MEMORY_LIMITS.fileBytes))
+  );
 }
 
 export function parseExport(text: string): DataExport {
@@ -309,6 +360,7 @@ export function parseExport(text: string): DataExport {
     excerpts: Array.isArray(data.excerpts) ? data.excerpts : [],
     videos: data.videos ?? [],
     playlists: data.playlists ?? [],
+    memory: Array.isArray(data.memory) ? data.memory : [],
     settings: data.settings ? parseUserSettings(data.settings) : null,
   };
   validateExport(parsed);
@@ -468,15 +520,39 @@ export async function importAll(
       counts.videos += 1;
     }
   }
+  // Items tools kept come back without their files (an export doesn't carry files); one already here is kept.
+  if (stores.memory) {
+    for (const item of data.memory ?? []) {
+      if (await stores.memory.get(item.id)) {
+        counts.skipped += 1;
+        continue;
+      }
+      const { id, tool, shelf, name, json, size, createdAt, updatedAt } = item;
+      await stores.memory.save({
+        id,
+        tool: renamed.get(tool) ?? tool,
+        shelf,
+        name,
+        json,
+        size,
+        file: item.file
+          ? { name: item.file.name, type: item.file.type, size: item.file.size }
+          : null,
+        createdAt,
+        updatedAt,
+      });
+    }
+  }
   return counts;
 }
 
 /**
- * Every tool, the ones in Recently deleted too, and everything tools saved; with an account, the ones
- * published are taken out of the community first.
+ * Every tool, the ones in Recently deleted too, everything tools saved, and what they kept with
+ * lab.memory (items and this device's files); with an account, the ones published are taken out of the
+ * community first.
  */
 export async function deleteAllTools(
-  stores: Pick<DataStores, "tools" | "progress">,
+  stores: Pick<DataStores, "tools" | "progress" | "memory" | "memoryFiles">,
   account?: { repository: CommunityRepository; uid: string },
 ) {
   for (const tool of [
@@ -487,6 +563,10 @@ export async function deleteAllTools(
     await stores.tools.remove(tool.id);
   }
   await stores.progress.clearAll();
+  for (const item of (await stores.memory?.list()) ?? [])
+    await stores.memory!.remove(item.id);
+  for (const file of (await stores.memoryFiles?.list()) ?? [])
+    await stores.memoryFiles!.remove(file.id);
 }
 
 /** Every lesson, and the score files attached to them (kept on this device). */

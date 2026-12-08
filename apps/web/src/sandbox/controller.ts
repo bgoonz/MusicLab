@@ -11,7 +11,10 @@ import {
   VideoRequestSchema,
   TakesRequestSchema,
   LooperRequestSchema,
+  MemoryRequestSchema,
   ViewRequestSchema,
+  handleMemoryRequest,
+  type MemoryBackend,
   TranscribeRangeSchema,
   audioStateOf,
   type Transcription,
@@ -152,6 +155,11 @@ export interface SandboxOptions {
   takes?: {
     handle(request: TakesRequest, activated: boolean): Promise<unknown>;
   };
+  /**
+   * Where lab.memory keeps this person's items and files (services/memory.ts). Items are filed under
+   * the storage key, like progress. Without it, lab.memory isn't available here.
+   */
+  memory?: MemoryBackend;
   /** The app's looper for this tool (lab.looper, "record" permission), with the same press check as takes. */
   looper?: {
     handle(request: LooperRequest, activated: boolean): Promise<unknown>;
@@ -1011,6 +1019,29 @@ export class SandboxController {
         if (this.#calibrating)
           return respond(false, undefined, "Already measuring.");
         return respond(true, await this.calibrate());
+      }
+      if (method === "memory") {
+        const parsed = MemoryRequestSchema.safeParse(params);
+        if (!parsed.success)
+          return respond(
+            false,
+            undefined,
+            `Invalid lab.memory request: ${parsed.error.issues[0]?.message ?? "unknown"}`,
+          );
+        if (!this.#options.memory)
+          return respond(
+            false,
+            undefined,
+            "Keeping things between visits isn't available here.",
+          );
+        return respond(
+          true,
+          await handleMemoryRequest(
+            this.#options.memory,
+            storageKey,
+            parsed.data,
+          ),
+        );
       }
       if (method === "storage.load") {
         respond(true, await this.#options.progress.load(storageKey));

@@ -1,4 +1,4 @@
-import { Chord } from "tonal";
+import { Chord, Note, Scale } from "tonal";
 import { describe, expect, it } from "vitest";
 import { parseLength } from "./notation";
 import { rhythm } from "./patterns";
@@ -21,24 +21,86 @@ describe("progression", () => {
     expect(symbols(randomizer.seeded(1).progression(options))).not.toEqual(symbols(randomizer.seeded(2).progression(options)));
   });
 
-  it("starts at home and ends on the dominant, using only I, IV and V when asked", () => {
+  it("starts at home and ends on V or IV, using only I, IV and V when asked", () => {
     for (let seed = 1; seed <= 12; seed++) {
       const rolled = randomizer.seeded(seed).progression({ key: "C", mode: "major", level: "simple", bars: 4 });
       expect(rolled.chords[0]).toMatchObject({ numeral: "I", symbol: "C", degree: 0 });
-      expect(rolled.chords[3]).toMatchObject({ numeral: "V", symbol: "G", degree: 4 });
+      expect(["G", "F"]).toContain(rolled.chords[3]!.symbol);
       for (const numeral of numerals(rolled)) expect(["I", "IV", "V"]).toContain(numeral);
+    }
+  });
+
+  it("plays common progressions, with I–V–vi–IV and I–vi–IV–V among the most rolled", () => {
+    const counts = new Map<string, number>();
+    for (let seed = 1; seed <= 400; seed++) {
+      const key = numerals(randomizer.seeded(seed).progression({ key: "C", level: "diatonic", bars: 4 })).join("–");
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([key]) => key);
+    expect(top).toContain("I–V–vi–IV");
+    expect(top).toContain("I–vi–IV–V");
+    // Still varied: plenty of different progressions come up.
+    expect(counts.size).toBeGreaterThanOrEqual(8);
+  });
+
+  it("over many rolls, stays in the key, never repeats a chord and ends on a cadence", () => {
+    const chromas = (notes: readonly string[]) => new Set(notes.map((note) => Note.chroma(note)));
+    let rolls = 0;
+    for (const mode of ["major", "minor"] as const) {
+      for (const key of ["C", "G", "Bb", "E", "F#"]) {
+        // Minor: the natural minor plus the raised 7th of the harmonic minor (a major V, vii°).
+        const scale = mode === "major"
+          ? chromas(Scale.get(`${key} major`).notes)
+          : new Set([...chromas(Scale.get(`${key} minor`).notes), ...chromas(Scale.get(`${key} harmonic minor`).notes)]);
+        for (const level of ["simple", "diatonic", "sevenths", "color"] as const) {
+          for (const bars of [2, 3, 4, 5, 8]) {
+            for (let seed = 1; seed <= 30; seed++) {
+              const roll = randomizer.seeded(`${seed}-${key}`).progression({ key, mode, level, bars });
+              const label = `${key} ${mode} ${level} ${bars}: ${numerals(roll).join(" ")}`;
+              rolls++;
+              roll.chords.forEach((chord, index) => {
+                if (chord.function === "secondary" || chord.function === "borrowed") {
+                  expect(level, label).toBe("color");
+                  return;
+                }
+                for (const note of Chord.get(chord.symbol).notes) expect(scale.has(Note.chroma(note)), `${label} ${chord.symbol}`).toBe(true);
+                if (chord.degree === 4) expect(Chord.get(chord.symbol).quality, label).toBe("Major");
+                const next = roll.chords[(index + 1) % roll.chords.length]!;
+                expect(next.symbol, label).not.toBe(chord.symbol);
+              });
+              const first = roll.chords[0]!;
+              const last = roll.chords.at(-1)!;
+              expect(first.degree, label).toBe(0);
+              // Back to the start: V–I (or vii°–I, or ♭VII–I in color) or IV–I.
+              expect(last.degree === 4 || last.degree === 6 || last.degree === 3 || last.numeral === "bVII", label).toBe(true);
+            }
+          }
+        }
+      }
+    }
+    expect(rolls).toBe(6000);
+  });
+
+  it("fills a phrase no common progression fits, still without repeats and ending on a cadence", () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const roll = randomizer.seeded(seed).progression({ key: "D", bars: 4, locked: [null, "vii°", null, null] });
+      expect(roll.chords[1]!.numeral).toBe("vii°");
+      expect(roll.chords[0]!.numeral).toBe("I");
+      expect(["V", "IV", "vii°"]).toContain(roll.chords[3]!.numeral);
+      roll.chords.forEach((chord, index) => expect(roll.chords[index + 1]?.symbol).not.toBe(chord.symbol));
     }
   });
 
   it("uses a major V in minor, and seventh chords when asked", () => {
     const simple = randomizer.seeded(4).progression({ key: "A", mode: "minor", level: "simple", bars: 4 });
     expect(simple.chords[0]).toMatchObject({ numeral: "i", symbol: "Am" });
-    expect(simple.chords.at(-1)).toMatchObject({ numeral: "V", symbol: "E" });
+    expect(["E", "Dm"]).toContain(simple.chords.at(-1)!.symbol);
+    expect(simple.chords.find((chord) => chord.numeral === "V")?.symbol ?? "E").toBe("E");
     expect(numerals(simple).every((numeral) => ["i", "iv", "V"].includes(numeral))).toBe(true);
 
     const sevenths = randomizer.seeded(4).progression({ key: "C", level: "sevenths", bars: 4 });
     expect(sevenths.chords[0]!.symbol).toBe("Cmaj7");
-    expect(sevenths.chords.at(-1)!.symbol).toBe("G7");
+    expect(["G7", "Fmaj7"]).toContain(sevenths.chords.at(-1)!.symbol);
     expect(sevenths.chords.every((chord) => /7|ø|°/.test(chord.numeral))).toBe(true);
   });
 

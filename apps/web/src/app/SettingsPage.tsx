@@ -25,6 +25,7 @@ import { useAi, useFreeOffer, useModels } from "./ai";
 import { AiUsage } from "./free-ai";
 import { BillingPanel, requestCreditRefund } from "./Credits";
 import { KeySettings } from "./KeySettings";
+import { ToolMemoryPanel } from "./ToolMemory";
 import { useConfirm } from "./ConfirmDialog";
 import { useServices } from "./services";
 import { deletePublicProfile } from "../services/public-profiles";
@@ -691,6 +692,7 @@ export function SettingsPage() {
                       }
                     />
                   </div>
+                  <ToolMemoryPanel />
                   {!user.isGuest && (
                     <div>
                       <strong>{T.data.clearTitle}</strong>

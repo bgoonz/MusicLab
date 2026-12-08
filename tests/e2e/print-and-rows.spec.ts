@@ -43,35 +43,3 @@ test("staff paper offers tab staves with a TAB clef", async ({ page }) => {
   await expect(frame.locator("#summary")).toHaveText(/staves with tab a page/);
   await expect(frame.locator("#sheet svg text", { hasText: /^T$/ }).first()).toBeAttached();
 });
-
-test("the tone row matrix reads a row, labels its forms and saves a PDF", async ({ page }) => {
-  const frame = await open(page, "tone-row-matrix", "Tone Row Matrix");
-  // Schoenberg's Suite op. 25, typed as numbers.
-  await frame.locator("#row").fill("4 5 7 1 6 3 8 2 e 0 9 t");
-  await expect(frame.locator("#row-status")).toHaveText(/Row complete/);
-  const firstRow = frame.locator("#matrix tbody tr").first().locator("td");
-  await expect(firstRow).toHaveText(["E", "F", "G", "C♯", "F♯", "D♯", "G♯", "D", "B", "C", "A", "A♯"]);
-  // Its inversion runs down the first column.
-  await expect(frame.locator("#matrix tbody tr td:first-of-type")).toHaveText(["E", "D♯", "C♯", "G", "D", "F", "C", "F♯", "A", "G♯", "B", "A♯"]);
-
-  // Numbers count from the row's first note; flats respell the forms.
-  await frame.locator("#show button[data-value=numbers]").click();
-  await frame.locator("#accidentals button[data-value=flats]").click();
-  await expect(firstRow).toHaveText(["0", "1", "3", "9", "2", "e", "4", "t", "7", "8", "5", "6"]);
-  // The labels are buttons, so the keyboard picks a form too (and the frame still resizing to its content can't move one from under the mouse).
-  await frame.locator("#matrix tfoot button", { hasText: /^RI3$/ }).press("Enter");
-  await expect(frame.locator("#form-name")).toHaveText("RI3: column 3, bottom to top");
-  await expect(frame.locator("#form-notes")).toHaveText(/^D♭ D B C A E♭ A♭ F B♭ E G♭ G/);
-  await expect(frame.locator("#matrix td.on")).toHaveCount(12);
-  await expect(frame.locator("#play")).toHaveText("Play RI3");
-
-  // Mistakes are named, and the last complete row stays up.
-  await frame.locator("#row").fill("C D E E");
-  await expect(frame.locator("#row-status")).toHaveText(/E is in the row twice/);
-  await expect(firstRow).toHaveText(["0", "1", "3", "9", "2", "e", "4", "t", "7", "8", "5", "6"]);
-  await frame.locator("#row").fill("4 5 7 1 6 3 8 2 e 0 9 t");
-
-  const pdf = await saveFile(page, () => frame.locator("#save").click());
-  expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
-  await expect(frame.locator("#save-status")).toHaveText(/^Saved .*\.pdf\.$/);
-});

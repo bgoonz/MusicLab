@@ -65,7 +65,6 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "fretboard-shapes": ["Name the shape on the neck", "#kind, #neck-host, #roots, #qualities"],
   "note-ear": ["Hear a note and name it", ".ear > .top, .ask, #choices, .ear > .actions"],
   "staff-paper": ["Print blank staff paper", ".paper"],
-  "tone-row-matrix": ["Every form of a twelve-tone row", "#matrix"],
   "staff-writer": ["Write it on the staff", "#modes, #prompt, #work"],
   "theory-calculator": ["Name any set of notes", "#typed, #headline, #facts"],
 };

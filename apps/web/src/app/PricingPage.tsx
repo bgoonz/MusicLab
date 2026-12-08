@@ -45,6 +45,10 @@ export function PricingPage() {
             <li>The community library</li>
             <li>Routines, the practice calendar and recaps</li>
             <li>Saved in this browser</li>
+            <li>
+              AI tool builds with your own OpenRouter key (free AI needs an
+              account)
+            </li>
           </ul>
           <ButtonLink
             to="/practice/metronome-with-silent-bars"
@@ -72,7 +76,10 @@ export function PricingPage() {
                 ? `${offer.assists.builds} free AI requests for lesson notes and the practice planner`
                 : "Free AI requests for lesson notes and the practice planner"}
             </li>
-            <li>Once per account, while the shared free budget lasts</li>
+            <li>
+              Free AI needs an account: once per account, while the shared free
+              budget lasts
+            </li>
           </ul>
           <ButtonLink to="/" variant="primary">
             Build a tool

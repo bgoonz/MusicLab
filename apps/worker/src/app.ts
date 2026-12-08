@@ -37,11 +37,11 @@ import { stream } from "hono/streaming";
 import type { z } from "zod";
 import type { VerifyAppCheck, VerifyToken } from "./auth";
 import { budgetPeriod, tierFor, toMicro, type FreeConfig } from "./config";
-import { VISITOR_PREFIX, type FreeStore, type RunKind } from "./store";
-import { visitorNetwork } from "./visitor";
+import type { FreeStore, RunKind } from "./store";
 import { RELAY_PREFIX, type CreditLedger } from "./ledger";
 import type { PaymentRecords } from "./payments";
-import type { UpstreamCredit } from "./upstream";
+import { ACCOUNT_UNKNOWN_MESSAGE, type UpstreamCredit } from "./upstream";
+import { CONTENT_REFUSED, classifyRefusal, upstreamReason } from "./refusals";
 import { PACK_PRICE_IS_TOTAL, createCheckoutSession, createRefund, paymentCharge, verifyStripeSignature } from "./stripe";
 import { MAX_SESSION_MS, cleanScores, creditedSeconds, open, openCode, sign, signCode, type StartToken } from "./codes";
 import { MODERATION_LIMITS, moderationPrompt, parseVerdict } from "./moderation";
@@ -115,13 +115,13 @@ export interface FreeAppDeps {
   runDeadlineMs?: number;
 }
 
-type Env = { Variables: { uid: string; visitor: boolean } };
+type Env = { Variables: { uid: string } };
 
 /** The iOS and Android apps' page origins (Capacitor: iOS, then Android). They're in APP_ORIGINS, but never buy. */
 export const NATIVE_APP_ORIGINS: readonly string[] = ["capacitor://localhost", "https://localhost"];
 
 const REFUSALS: Record<FreeRefusal, { status: 401 | 403 | 409 | 503; message: (d: { kind: RunKind; limit: number; model: string; resetsAt: string }) => string }> = {
-  signed_out: { status: 401, message: () => "Sign in to use your free AI requests." },
+  signed_out: { status: 401, message: () => "Free AI needs an account. Sign in to get your free builds, or use your own OpenRouter key without signing in." },
   used_up: {
     status: 403,
     message: ({ kind, limit, model }) =>
@@ -148,9 +148,9 @@ const REFUSALS: Record<FreeRefusal, { status: 401 | 403 | 409 | 503; message: (d
  */
 const PAID_LIMIT = "Practice Lab is still in testing, so its AI spending has set limits, and paid AI just reached one. This request didn't use any of your credits. You can get your unused credits refunded, or report it and we'll add $5 of credits to your account.";
 
-/** OpenRouter refusing for money reasons: out of credit (402) or the key's spending limit (403). */
+/** OpenRouter refusing for money reasons: out of credit (402) or the key's spending limit (403, not moderation). */
 function isSpendingLimit(error: unknown) {
-  return error instanceof OpenRouterError && (error.status === 402 || error.status === 403);
+  return classifyRefusal(error) === "spending_limit";
 }
 
 const APP_CHECK_FAILED = "This request couldn't be confirmed as coming from the Practice Lab app. Reload the page and try again.";
@@ -327,17 +327,8 @@ export function createFreeApp(deps: FreeAppDeps) {
     const origin = c.req.header("origin");
     if (!origin || !config.appOrigins.includes(origin)) return c.json({ error: "Requests from other sites aren't allowed." }, 403);
     const token = /^Bearer (.+)$/.exec(c.req.header("authorization") ?? "")?.[1];
-    const ip = c.req.header("cf-connecting-ip");
-    if (ip && !c.req.header("authorization") && c.req.method === "POST" && c.req.path === "/free/generate") {
-      const appToken = c.req.header("x-firebase-appcheck");
-      if (!appToken || !deps.verifyAppCheck || !(await deps.verifyAppCheck(appToken))) {
-        return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
-      }
-      // One trial per network: an IPv4 address, or an IPv6 /64 (visitor.ts).
-      c.set("uid", `${VISITOR_PREFIX}${await fingerprint(visitorNetwork(ip))}`);
-      c.set("visitor", true);
-      return next();
-    }
+    // Free AI is for signed-in accounts only (Bryan, 8 December 2026). The signed-out visitor trial
+    // build is gone: without an account, people build with their own OpenRouter key.
     const user = token ? await deps.verify(token) : null;
     if (!user) return c.json({ error: REFUSALS.signed_out.message({ kind: "build", limit: 0, model: "", resetsAt: "" }), code: "signed_out" }, 401);
     c.set("uid", user.uid);
@@ -475,7 +466,9 @@ export function createFreeApp(deps: FreeAppDeps) {
     const credit = deps.upstream ? await deps.upstream() : null;
     // The amount is business information: staff see it, everyone else only whether it's fine.
     const staff = Boolean(deps.staff?.includes(c.get("uid")));
-    return c.json({ level: credit?.level ?? "unknown", remainingUsd: staff ? (credit?.remainingUsd ?? null) : null, lowUsd: config.billing.upstreamLowUsd, stopUsd: config.billing.upstreamStopUsd });
+    // Staff also see whether the account's balance is visible at all (it needs the management key).
+    const account = staff ? { account: credit?.account ?? "unknown", ...(credit?.account === "known" ? {} : { accountNote: ACCOUNT_UNKNOWN_MESSAGE }) } : {};
+    return c.json({ level: credit?.level ?? "unknown", remainingUsd: staff ? (credit?.remainingUsd ?? null) : null, ...account, lowUsd: config.billing.upstreamLowUsd, stopUsd: config.billing.upstreamStopUsd });
   });
 
   app.get("/free/budget", async (c) => {
@@ -643,24 +636,17 @@ export function createFreeApp(deps: FreeAppDeps) {
     const at = now();
     const { period, capMicro, resetsAt } = budgetPeriod(config, at);
     const asked = kind;
-    const visitor = c.get("visitor");
-    const limits = visitor ? { ...config.limits, builds: 1, failures: 1 } : config.limits;
+    const limits = config.limits;
     // Paid credits, chosen in the app: don't touch the one-time free allowance.
-    if (!visitor && chosen?.payWith === "credits") {
+    if (chosen?.payWith === "credits") {
       if (billingFor(uid) && deps.ledger) return paidRun(c, work, failure, chosen, buildHold(kind));
       return c.json({ error: "Paid credits aren't available for this account. Buy credits in Settings, or choose free AI or your own key.", code: "no_credits" }, 402);
     }
     const reserveMicro = toMicro(kind === "assist" ? config.assistReserveUsd : config.reserveUsd);
     const id = newId();
     const wantsReplace = c.req.header("X-Replace-Running") === "1";
-    // Visitors' trial builds, all together, are capped per UTC day (VISITOR_DAILY_BUILDS).
-    // Only builds count toward the visitors' daily limit; fixing a trial tool doesn't (Bryan, 7 December).
-    const visitorCap = visitor && kind === "build" ? { since: Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()), max: config.visitorDailyBuilds } : undefined;
-    const begin = (replace = false) => store.begin({ id, uid, kind, period, capMicro, reserveMicro, limits, now: at.getTime(), replace, ...(visitorCap ? { visitorCap } : {}) });
+    const begin = (replace = false) => store.begin({ id, uid, kind, period, capMicro, reserveMicro, limits, now: at.getTime(), replace });
     let begun = await begin();
-    if (visitor && !begun.ok && (begun.reason === "used_up" || begun.reason === "failing")) {
-      return c.json({ error: "This network’s visitor trial has been used. Sign in for more free builds.", code: "signed_out" }, 401);
-    }
     // Choosing free AI never falls through onto paid credits. Omitting payWith keeps the old order.
     if (!begun.ok && begun.reason === "used_up" && chosen?.payWith !== "free" && billingFor(uid) && deps.ledger) return paidRun(c, work, failure, chosen, buildHold(kind));
     // The person asked to stop the run that's going and start this one. The slot is taken here;
@@ -668,9 +654,6 @@ export function createFreeApp(deps: FreeAppDeps) {
     if (!begun.ok && begun.reason === "busy" && wantsReplace) begun = await begin(true);
     if (!begun.ok) {
       const reason = begun.reason;
-      if (reason === "visitor_cap") {
-        return c.json({ error: "Today's visitor trial builds have all been used. Sign in for your own free builds, or try again tomorrow.", code: "visitor_daily_limit" }, 429);
-      }
       const refusal = REFUSALS[reason];
       return c.json({
         error: refusal.message({ kind: asked, limit: config.limits.assists, model: config.assists.model.replace(/^.*\//, ""), resetsAt }),
@@ -683,9 +666,9 @@ export function createFreeApp(deps: FreeAppDeps) {
     // (their 3rd build, the 3rd slot), a fix the model that made the tool, and anything on the
     // fallback the backup model. The user's slot is held now, so their counts can't change.
     const { builds } = await store.usage(uid);
-    const tier = visitor ? config.visitor : kind === "assist" ? config.assists : kind === "repair" ? repairTier! : tierFor(config.tiers, builds);
-    return respond(c, tier, work, failure, reserveMicro, (outcome, costMicro) =>
-      store.finish({ id, uid, kind, period, reserveMicro, costMicro, ...outcome, model: tier.model, now: now().getTime() }), undefined, deps.chat, false, { uid, runId: id });
+    const tier = kind === "assist" ? config.assists : kind === "repair" ? repairTier! : tierFor(config.tiers, builds);
+    return respond(c, tier, work, failure, reserveMicro, ({ reason, ...outcome }, costMicro) =>
+      store.finish({ id, uid, kind, period, reserveMicro, costMicro, ...outcome, ...(reason && outcome.error ? { error: `${outcome.error} [${reason}]` } : {}), model: tier.model, now: now().getTime() }), undefined, deps.chat, false, { uid, runId: id });
   }
 
   /** A paid tool build or fix holds up to PAID_BUILD_HOLD_USD; lesson notes and the planner the usual hold. */
@@ -711,7 +694,13 @@ export function createFreeApp(deps: FreeAppDeps) {
     const ledger = deps.ledger!;
     const uid = c.get("uid");
     if (!(await appChecked(c))) return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
-    if ((await deps.upstream?.())?.level === "out") {
+    // Pause before failing: out, or a known balance below what this request may cost (its hold or
+    // the stop line, whichever is higher). On 8 December the account had $2.82 and every paid
+    // request failed upstream instead.
+    const credit = await deps.upstream?.();
+    const mayCostUsd = Math.max(config.billing.upstreamStopUsd, options.holdUpToUsd ?? 0, options.holdUsd ?? config.billing.holdUsd);
+    if (credit?.level === "out" || (credit?.remainingUsd != null && credit.remainingUsd < mayCostUsd)) {
+      console.error(JSON.stringify({ event: "paid_paused", uid, level: credit.level, remainingUsd: credit.remainingUsd, accountUsd: credit.accountUsd, keyUsd: credit.keyUsd, mayCostUsd }));
       return c.json({ error: PAID_LIMIT, code: "paid_limit" }, 503);
     }
     const holdId = `${options.prefix ?? ""}${newId()}`;
@@ -735,7 +724,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     return respond(c, tier, work, failure, holdMicro, async (outcome, costMicro, upstreamMicro) => {
       // `late`: if the hold expired meanwhile, a delivered result is still charged (capped at the hold).
       // The buyer pays only the known cost; `upstreamMicro` also counts calls whose cost wasn't reported.
-      await ledger.settle({ id: holdId, costMicro, upstreamMicro, ok: outcome.ok, now: now().getTime(), late: true });
+      await ledger.settle({ id: holdId, costMicro, upstreamMicro, ok: outcome.ok, now: now().getTime(), late: true, ...(outcome.reason ? { reason: outcome.reason } : {}) });
     }, { stopAtUsd: holdUsd / 2, unknownCallUsd: holdUsd / 4, maxTokens: options.maxTokens ?? config.billing.paidMaxTokens }, deps.paidChat ?? deps.chat, true);
   }
 
@@ -746,7 +735,8 @@ export function createFreeApp(deps: FreeAppDeps) {
     work: (tier: FreeTier, chat: ChatModel, signal: AbortSignal, send: (event: E) => Promise<unknown>) => Promise<{ title: string; outputHash?: string }>,
     failure: string,
     reserveMicro: number,
-    settle: (outcome: { ok: boolean; title?: string; error?: string; outputHash?: string }, costMicro: number, upstreamMicro: number) => Promise<unknown>,
+    /** `reason`: why it failed upstream (status, OpenRouter's code and message), for D1. */
+    settle: (outcome: { ok: boolean; title?: string; error?: string; outputHash?: string; reason?: string }, costMicro: number, upstreamMicro: number) => Promise<unknown>,
     limits?: { stopAtUsd: number; maxTokens: number; unknownCallUsd: number },
     upstreamChat: ChatModel = deps.chat,
     paid = false,
@@ -771,7 +761,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       const watchAbort = new AbortController();
       out.onAbort(() => controller.abort());
       const send = (event: E) => out.write(`${JSON.stringify(event)}\n`);
-      let outcome: { ok: boolean; title?: string; error?: string; outputHash?: string } = { ok: false, error: "Cancelled" };
+      let outcome: { ok: boolean; title?: string; error?: string; outputHash?: string; reason?: string } = { ok: false, error: "Cancelled" };
       let replaced = false;
       const lostSlot = async () => {
         if (!slot || replaced || watchAbort.signal.aborted) return replaced;
@@ -828,10 +818,15 @@ export function createFreeApp(deps: FreeAppDeps) {
           outcome = { ok: false, error: TIMED_OUT_MESSAGE };
           await send({ type: "error", message: TIMED_OUT_MESSAGE } as unknown as E).catch(() => {});
         } else {
-          const limited = paid && isSpendingLimit(error);
-          const message = limited ? PAID_LIMIT : failureMessage(error, failure);
-          outcome = { ok: false, error: message };
-          if (!controller.signal.aborted) await send({ type: "error", message, ...(limited ? { code: "paid_limit" } : {}) } as unknown as E);
+          // Tell a money limit from a moderation refusal (8 December: both showed "Paid AI reached
+          // a limit"), and log why for `wrangler tail`: status, OpenRouter's code and message, no prompt.
+          const refusal = classifyRefusal(error);
+          const reason = upstreamReason(error);
+          if (!controller.signal.aborted) console.error(JSON.stringify({ event: paid ? "paid_failed" : "free_failed", uid: slot?.uid ?? c.get("uid"), model: tier.model, refusal, reason }));
+          const code = refusal === "content_refused" ? "content_refused" : paid && refusal === "spending_limit" ? "paid_limit" : undefined;
+          const message = code === "content_refused" ? CONTENT_REFUSED : code === "paid_limit" ? PAID_LIMIT : failureMessage(error, failure);
+          outcome = { ok: false, error: message, reason };
+          if (!controller.signal.aborted) await send({ type: "error", message, ...(code ? { code } : {}) } as unknown as E);
         }
       } finally {
         clearTimeout(deadline);
@@ -866,11 +861,6 @@ export function createFreeApp(deps: FreeAppDeps) {
     let kind: RunKind = "build";
     let repairTier: FreeTier | undefined;
     const madeWith = read.data.mode === "repair" ? await store.madeBy(c.get("uid"), await fingerprint(read.data.base.html)) : null;
-    // A visitor may only build, and have the app fix the errors of the trial tool it just built for
-    // them (before this, that automatic fix was refused and the trial ended on a broken tool).
-    if (c.get("visitor") && read.data.mode !== "create" && !madeWith) {
-      return c.json({ error: "Sign in to change or fix a tool with AI.", code: "signed_out" }, 401);
-    }
     if (read.data.mode === "repair") {
       if (madeWith) {
         kind = "repair";
@@ -968,7 +958,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     return c.json({
       freeBudget: { period, capMicro, resetsAt, ...budget },
       adminChat: { spentMicro: chatBudget.spentMicro, capUsd: config.adminChat.monthlyCapUsd },
-      upstream: { level: credit?.level ?? "unknown", remainingUsd: credit?.remainingUsd ?? null, accountUsd: credit?.accountUsd ?? null, keyUsd: credit?.keyUsd ?? null, lowUsd: config.billing.upstreamLowUsd, stopUsd: config.billing.upstreamStopUsd },
+      upstream: { level: credit?.level ?? "unknown", remainingUsd: credit?.remainingUsd ?? null, accountUsd: credit?.accountUsd ?? null, keyUsd: credit?.keyUsd ?? null, account: credit?.account ?? "unknown", ...(credit?.accountProblem ? { accountProblem: credit.accountProblem } : {}), lowUsd: config.billing.upstreamLowUsd, stopUsd: config.billing.upstreamStopUsd },
       paidKey: PAID_KEY,
       billingLive: config.billing.live,
       setup: deps.setup ?? {},

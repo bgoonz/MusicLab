@@ -90,10 +90,13 @@ paying customers. So:
   (`/free/upstream`) reads the paid key when there's no management key.
 - **Free caps: $15** for the launch period (to 31 December) and **$15 every month** after (`LAUNCH_CAP_USD`,
   `MONTHLY_CAP_USD`; raised from $10 on 4 December), below the free key's $20 so people see "budget used up"
-  before OpenRouter refuses. Visitor trial builds (one per network, signed out) share it. (30 November said
+  before OpenRouter refuses. (Visitor trial builds, one per network signed out, shared it until they were removed on 8 December.) (30 November said
   $10; 1 December's "decision 16" had raised it to $100.)
 - **Paid AI is prepaid:** credit is held before each request and packs are cost + 40%, so it can't lose money;
   the one exposure is a dispute after the credit was spent.
+- **Both keys share one account balance.** The paid key's $300 is only a per-key cap: on 8 December 2026
+  the account fell to $2.82 (auto top-up off) and paid requests failed although the key had about $270
+  left. Only the management key lets the Worker see the account balance (next section).
 - ⚠️ **REMINDER: paid key limits.** the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. Before then: raise or renew it (or make it monthly) and
   `npx wrangler secret put OPENROUTER_PAID_KEY --name practice-lab-free` for a new key.
 - Later, with sales data: let the free pool grow with revenue (e.g. $10 + a share of last month's markup), and
@@ -110,6 +113,47 @@ says Practice Lab is still in testing with set spending limits; the request uses
 - **Report it, get $5 of credits:** opens `/feedback` with the reward form (topic `paid-limit`). Since
   6 December it is kept by the Worker like the promotion's feedback (below) and awarded from the admin
   page; before that it was an email and `scripts/grant-credits.mjs` by hand (still works).
+
+### Money limit or moderation refusal (8 December 2026)
+
+On 8 December the OpenRouter account ran out ($2.82, auto top-up off). Paid requests failed upstream
+within a second or two, and users saw "Paid AI reached a limit". The Worker's pause at
+`UPSTREAM_STOP_USD` didn't fire because `OPENROUTER_MANAGEMENT_KEY` wasn't set, so it only saw the paid
+key's own limit (about $270 left). Fixed:
+
+- **Refusals told apart** (`apps/worker/src/refusals.ts`). A 402, or a 403 that isn't moderation (the
+  key's limit), is a spending limit: paid runs answer `paid_limit` as above. A 403 from the provider's
+  content check (OpenRouter's "flagged" error, with moderation `reasons`) answers code
+  **`content_refused`**, free or paid: "The AI provider's content check refused this request, so it
+  wasn't run. No credits were used. Try rewording it." It offers no refund or reward and doesn't open
+  `PaidLimitNotice` (`CONTENT_REFUSED_CODE` in `services/paid-limit.ts`). A free 402 keeps its own
+  message.
+- **The reason is recorded.** Every failed paid or free run logs one `console.error` JSON line
+  (`paid_failed` / `free_failed`, or `paid_paused` for the pre-check): uid, model, and the reason:
+  HTTP status, OpenRouter's code, message, moderation reasons, provider. It never includes the prompt or
+  the flagged input. `wrangler tail` shows it. D1 keeps it too: `credit_holds.failure_reason` (migration
+  `0014_hold_failure_reason.sql`) for paid holds, and appended in brackets to `free_runs.error` for free
+  runs.
+- **Pause before failing.** A paid request is refused with `paid_limit` before anything runs when the
+  credit check says `out`, or when the known remaining balance is below what it may cost: its hold
+  (`PAID_BUILD_HOLD_USD` for builds, `PAID_HOLD_USD` otherwise) or `UPSTREAM_STOP_USD`, whichever is
+  higher.
+- **Unknown balance is visible.** Without the management key `upstream.ts` reports
+  `account: "unknown"` (`accountProblem: "no_management_key"`, or `"read_failed"` if the read failed).
+  Paid AI isn't blocked then, but the admin Home's Needs attention says "OpenRouter account balance not
+  visible: add OPENROUTER_MANAGEMENT_KEY", `/free/upstream` tells staff the same (`accountNote`), and the
+  daily alert email warns every day until it's set (alongside the low/out warning and the paid key's
+  expiry reminder).
+
+**Bryan's step (only he can do it):** create a management key at openrouter.ai → Settings → Management
+keys, then paste it in your own terminal:
+
+```bash
+cd apps/worker && npx wrangler secret put OPENROUTER_MANAGEMENT_KEY
+```
+
+No redeploy is needed for a secret; the next check (cached a minute) reads the account balance. Also
+turn on OpenRouter's auto top-up with its threshold above `UPSTREAM_LOW_USD`.
 
 ## Feedback rewards (6 December 2026)
 
@@ -141,7 +185,20 @@ expires 31 May 2027). Like every grant, it isn't refundable.
 
 `apps/worker/src/ledger.test.ts` runs the real SQL on Node's SQLite: idempotent purchases, holds capped and settled once, insufficient holds, free failures and expiry, and refusing negative balances.
 
+## Free AI is accounts only (8 December 2026)
+
+Bryan: "you need to log in to get the two free uses." The signed-out visitor trial build is removed
+(Worker: no `visitor:` uids, no `VISITOR_TIER` / `VISITOR_DAILY_BUILDS`; app: no "one free build to
+try"). Signed-in accounts keep their 2 free builds (Opus 5.5 high) and the DeepSeek lesson/planner
+requests. Signed out, Build opens the sign-in card: **Sign in** for the free builds, or **Use my own
+OpenRouter key** (bring-your-own-key works without an account, as before). Every message says free AI
+needs an account: the Worker's `signed_out`, the builder's AI line, "How free AI works", Pricing, the
+About FAQ, the build guide and the page-help facts. Moving a guest's work into a new account is
+unchanged.
+
 ## Funnel events, inline buy button, Opus visitor trial (7 December 2026)
+
+*(The visitor trial below was removed on 8 December 2026; see above.)*
 
 - **Funnel events** (`apps/web/src/services/funnel.ts`, Google Analytics on the live site only): `sign_up` / `login`, `build_start` / `build_done` / `build_failed` (mode, who pays: visitor, free, credits, browser or server key; a failure's code, never its message), `free_builds_used` (once a tab), `begin_checkout` (pack, price, where: `settings` or `free_builds_used`), `checkout_cancelled`, and `purchase` (`purchase-measurement.ts`). No account, email, prompt or payment detail is sent.
 - **Inline buy button** (`app/BuyCredits.tsx`): where a signed-in person's free builds run out, "Buy 500 credits, $5.00" goes straight to Stripe Checkout for the smallest pack on sale (`GET /free/offer` packs), with "Other packs" linking to Plan & billing. Not in the iOS and Android apps.
@@ -149,7 +206,7 @@ expires 31 May 2027). Like every grant, it isn't refundable.
 
 ## Paid hold decisions (7 December 2026)
 
-Bryan's answers to the questions in [build reliability](../plans/build-reliability.md#not-changed-for-bryan-to-decide):
+Bryan's answers to the questions in [build reliability](../archive/archive-build-reliability.md#paid-hold-findings-and-decisions):
 
 | Question | Answer | What it does (`apps/worker/src/app.ts`) |
 |---|---|---|

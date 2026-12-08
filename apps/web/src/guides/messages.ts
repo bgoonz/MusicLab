@@ -51,7 +51,7 @@ export const GUIDES: readonly Guide[] = [
       {
         ol: [
           `On the [Library](/), answer *What do you want to practice?* in a sentence: "a metronome that drops out every fourth bar", "flashcards for notes on the bass clef up to two ledger lines", "trade fours with me over a blues in F".`,
-          "Press **Build tool**. Sign in to use the free hosted AI allowance when available. You can buy credits in [Plan & billing](/settings#billing) or add your own OpenRouter key in [AI settings](/settings#ai). Under *Advanced* you can pick the model and how hard it thinks.",
+          "Press **Build tool**. Free AI tool builds need an account: sign in to use the free hosted AI allowance when available. Without signing in, add your own OpenRouter key. You can buy credits in [Plan & billing](/settings#billing) or add your own OpenRouter key in [AI settings](/settings#ai). Under *Advanced* you can pick the model and how hard it thinks.",
           `The tool opens in the Workshop. Try it. If it isn't right, describe the change ("make the clicks louder, add a tempo slider") and press **Change this tool**. Every result is kept as a version you can switch back to.`,
           "If a tool shows an error, it goes back to the AI for up to two automatic fixes, or press **Fix with AI** in its console.",
         ],

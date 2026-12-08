@@ -621,7 +621,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     title: "Fretboard Intervals and Chords – Name the Shape",
     searchTitle: "Fretboard Interval and Chord Shapes",
     description:
-      "Name the note, interval or chord marked on the neck of a guitar, bass, ukulele or banjo. Interval shapes along a string, across strings or in one position.",
+      "Name the note, interval or chord marked on a guitar, bass, ukulele or banjo neck. Intervals up to two octaves; pick which ones, and misses come back.",
     trains:
       "Turning the shapes under your fingers into intervals and chords you can name, on the instrument you actually play.",
     example:
@@ -651,18 +651,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example:
       "Print two pages of grand staff at a large staff size for theory homework, or guitar staff with tab for writing out a riff you transcribed.",
     skills: ["reading"],
-  },
-  {
-    ...practiceRoute("tone-row-matrix"),
-    title: "Twelve-Tone Matrix Calculator – Tone Row Forms",
-    searchTitle: "Twelve-Tone Matrix Calculator",
-    description:
-      "Build the 12×12 matrix of any tone row with every prime, retrograde, inversion and retrograde inversion labelled. Hear any form and print the matrix.",
-    trains:
-      "Finding and reading the forms of a twelve-tone row for analysis or composition: primes, retrogrades, inversions and retrograde inversions.",
-    example:
-      "Load Webern's Symphony op. 21, find the form that starts on A in inversion, play it, then print the matrix for your analysis notes.",
-    skills: ["harmony", "reading"],
   },
   {
     ...practiceRoute("staff-writer"),

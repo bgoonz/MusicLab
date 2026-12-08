@@ -1,32 +1,82 @@
 .tools-page {
-  gap: var(--space-6);
+  gap: var(--space-5, 24px);
 }
-/* The search sits on the right of the header, under the text on a phone. */
-.head :global(.page-header-actions) {
-  flex: 0 1 360px;
+
+/* One toolbar under the header: search and count on the left, the file actions on the right. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.toolbar-find {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1 1 360px;
   min-width: 0;
 }
 .search {
-  width: 100%;
+  flex: 0 1 420px;
+  min-width: 0;
 }
 .count {
-  font-family: var(--mono);
-  font-size: var(--text-sm);
-  color: var(--subtle);
-}
-.actions {
-  display: grid;
-  gap: var(--space-1h);
-  justify-items: start;
-}
-.hint {
-  margin: 0;
-  max-width: 460px;
+  flex: none;
   font-size: var(--text-sm);
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-@media (max-width: 720px) {
-  .head :global(.page-header-actions) {
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+.toolbar-error {
+  margin: calc(-1 * var(--space-2)) 0 0;
+}
+
+.empty {
+  padding: var(--space-8, 48px) var(--space-5, 24px);
+}
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .toolbar {
+    gap: var(--space-2);
+    padding-bottom: var(--space-3);
+  }
+  .toolbar-find {
     flex-basis: 100%;
+  }
+  .search {
+    flex: 1 1 auto;
+  }
+  .toolbar-actions {
+    flex: 1 1 100%;
+  }
+  .toolbar-actions > :global(.button) {
+    flex: 1 1 0;
+    justify-content: center;
   }
 }

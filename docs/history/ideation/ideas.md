@@ -27,7 +27,7 @@ Publish a public catalog with one indexable page per built-in tool. Start with p
 ## User feedback
 
 Add a clearly reachable feedback form using [Formspree](https://formspree.io/) that delivers
-messages to `bryan.guner@gmail.com`. This shipped under [Settings and feedback](../roadmap.md#phase-10--settings-and-feedback).
+messages to Bryan's own email address. This shipped under [Settings and feedback](../roadmap.md#phase-10--settings-and-feedback).
 Configure and verify the recipient in Formspree, include submission and error states, and collect only
 the information needed to respond.
 

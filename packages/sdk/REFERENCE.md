@@ -27,6 +27,7 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | **A looper pedal**: record a loop, overdub layers, mute, undo, half speed, reverse, save a WAV | `lab.looper` | `"record"` |
 | Presets from a routine, results, bringing back missed items, flashcard scheduling, accuracy per answer (asking weak ones more) | `lab.settings`, `lab.result`, `lab.review`, `lab.spaced`, `lab.tally`, `<lab-accuracy>` | — |
 | Saving progress | `lab.save`, `lab.load` | — |
+| **Keeping things the musician makes or opens** (saved riffs, scores, logs, their files), kept between visits and listed for them | `lab.memory`, `<lab-shelf>` | — |
 | **Giving the musician a file**: MIDI, WAV audio of a passage, MusicXML, ABC, SVG, PNG, a PDF to print, CSV, text | `lab.export`, `lab.notation.toMidi`, `lab.render.wav`, `lab.pdf` | `"export"` |
 | Ready-made controls: play button, tempo, beats, pads, keyboard, fretboard, staff, score, tuner, pitch trace | `<lab-*>` elements | — |
 | A musician's own MusicXML score (from MuseScore, Sibelius, Finale, Dorico) that draws whole and plays with a cursor | `<lab-sheet>` | — |
@@ -68,7 +69,8 @@ older, smaller versions of these two; they still work, but new tools use `lab.vi
   Web Audio, keyboard and pointer input.
 - It has no network access: `fetch`, XHR, WebSocket and loading remote images, fonts or scripts
   are all blocked. Everything it needs must be inline or come from the SDK.
-- No `localStorage`, cookies or IndexedDB. Use `lab.save` / `lab.load`.
+- No `localStorage`, cookies or IndexedDB. Use `lab.save` / `lab.load` for progress and settings,
+  and `lab.memory` for things the musician keeps (riffs, scores, files).
 - No `alert`, `confirm`, `prompt`, popups, forms that submit, or navigation. Show messages in
   the page instead.
 - No `eval` or `new Function`.
@@ -814,7 +816,7 @@ const roll = lab.randomizer.seeded(lab.settings.get("passage")).prompt({
 
 | Call | Returns |
 |---|---|
-| `progression({ key, mode, level, bars, locked, seed })` | Chords in one key. Starts on the tonic and ends on a chord that leads back to the first, unless those spots are locked. `locked: ["I", null, "V"]` keeps those numerals and rolls the rest. "simple" is only I, IV and V (i, iv and a major V in minor). "sevenths" uses the diatonic sevenths. "color" starts from triads and may replace a chord with `V7` of the next chord, a borrowed `iv` or `bVII` in major, or a borrowed major `IV` in minor. |
+| `progression({ key, mode, level, bars, locked, seed })` | Chords in one key, built from common progressions picked at random by weight (I–V–vi–IV, I–vi–IV–V, I–vi–ii–V, I–IV–I–V, i–VI–iv–V, i–iv–VI–V…), four chords to a phrase (5 is 3 + 2). Each phrase starts on the tonic and ends on V or IV, so it resolves (V–I or IV–I) into the next phrase and back to the start; no chord comes twice in a row. A phrase whose locks no common progression fits is filled by tonic–predominant–dominant pull instead, still ending on a chord that leads on. `locked: ["I", null, "V"]` keeps those numerals and rolls the rest. "simple" is only I, IV and V (i, iv and a major V in minor). "sevenths" uses the diatonic sevenths. "color" starts from triads and may replace a chord with `V7` of the next chord, a borrowed `iv` or `bVII` in major, or a borrowed major `IV` in minor. |
 | `rhythm({ beats, subdivision, density, rests, ties, seed })` | One bar. `cells` are `{ beat, duration, rest }`. `grid` plays with `lab.patterns.rhythm(grid, { step })` — `step` is 1/2, 1/4 or 1/3. `ties: false` keeps each note inside one beat. |
 | `melody({ key, mode, range, motion, rhythm, endOnTonic, seed })` | A scale lick. Major uses the major scale, minor the natural minor. `motion` is "step", "mixed" or "leap". `range` is MIDI notes, default 60–72. Rests follow `rhythm`. The last note is the tonic when the range has one. |
 | `prompt({ ...progression, ...rhythm, motion, range })` | All three. The lick uses the rolled key and the one-bar rhythm, so you can repeat it over the changes. |
@@ -1125,6 +1127,64 @@ meter while the notes keep their real timing.
 Persist JSON (≤ 100 KB) per tool and per user. `save` replaces what was there, and `load`
 resolves to the saved value or `null`. Save at meaningful moments (a new best score, a
 changed setting), not on every frame. More than 10 calls per second are rejected.
+
+## `lab.memory`: things kept between visits
+
+When the musician makes or opens things they'll want next time (riffs they wrote, scores they
+opened, a practice log), keep each one as an item on a named **shelf**. Use `lab.save` for the
+tool's own state (settings, best score); use `lab.memory` for a list of the musician's things.
+
+```js
+const riffs = lab.memory("riffs");                      // a shelf: lower-case letters, digits, dashes
+const item = await riffs.add({ name: "Blues in A", data: { tab, bpm: 90 } });
+await riffs.list();            // [{ id, name, createdAt, updatedAt, size, file }], last changed first
+const kept = await riffs.get(item);       // { …item, data } or null
+await riffs.update(item, { name: "Blues in A (slow)", data: { tab, bpm: 70 } });
+await riffs.put("Warm-up", data);         // updates the item called "Warm-up", or adds it
+await riffs.remove(item);                 // true if it was there
+await riffs.clear();
+riffs.onChange((items) => …);             // after this tool adds, changes or removes items
+```
+
+- An item is a `name` (≤ 120 characters), `data` (any JSON, ≤ 100 KB) and, optionally, one
+  `file` (≤ 10 MB): a `File` from `<input type="file">`, a `Blob`, bytes (`Uint8Array`,
+  `ArrayBuffer`) or text, with `fileName` / `fileType` when it isn't a `File`.
+  `await riffs.file(item)` gives it back as a `File` (or `null`).
+- Pass an item or its `id` anywhere an item is asked for.
+- **Where it lives is the app's choice.** Signed in, names and data follow the musician's account
+  to every device; as a guest they stay on this device and move into the account when they sign
+  in. **Files stay on the device they were added on**: elsewhere `item.file.here` is `false` and
+  `file()` is `null`, so say "Open the file here to keep it on this device too."
+- A tool sees only its own items (a published community tool has its own, separate from yours).
+  Each tool keeps up to 200 items, 5 MB of data and 50 MB of files.
+  `await lab.memory.usage()` → `{ items, dataBytes, fileBytes, synced, limits }`.
+- The musician can see and delete what each tool keeps in Settings. The app's Reset doesn't
+  remove it.
+- Every call returns a promise; mistakes (a bad shelf name, too much data) throw with a message.
+  Requests the app is too busy for are tried again by themselves.
+
+`<lab-shelf shelf="riffs">` lists a shelf for the musician, with Open, Rename and Delete (Delete
+asks again), and keeps itself up to date. It fires `open` with `{ item }`; load it with `get` or
+`file`. A shelf isn't part of a round, so on phones mark its card `data-lab-settings` and it goes into
+the Settings panel with the other settings; one kept on screen (`data-lab-inline`) shows about three items
+and scrolls in its own box:
+
+```html
+<section class="lab-card" data-lab-settings><h2 class="lab-label">My riffs</h2>
+  <lab-shelf id="mine" shelf="riffs" empty="Riffs you save show up here."></lab-shelf></section>
+<script>
+  const riffs = lab.memory("riffs");
+  const mine = document.getElementById("mine");
+  document.getElementById("save").addEventListener("click", async () => {
+    const item = await riffs.add({ name: nameField.value || "My riff", data: { tab: editor.notes } });
+    mine.current = item.id;           // highlight the one that's open
+  });
+  mine.addEventListener("open", async (event) => {
+    const item = await riffs.get(event.detail.item);
+    if (item) editor.notes = item.data.tab;
+  });
+</script>
+```
 
 ## `lab.export`: saving files
 
@@ -1447,6 +1507,7 @@ are the colour of a lit piano key (keys stay white and black in both themes), ha
 | `<lab-lanes source="media" seconds="8" editable>` (`source` is `media`, `video` or `clock`; without one, set `.time`) | Timed chords, lyrics or cues in named lanes, sliding past a playhead a quarter of the way in; what's sounding is highlighted (`aria-current`). Tapping an item seeks the player there. With `editable`, a focused item moves with ← → (Shift: a second) and Delete removes it | `.show([{ name, items: [{ time, end?, text, words? }] }])` (seconds; an item lasts until the next unless it has `end`; a lyric line can add `words: [{ time, text }]`, each word's start in seconds, and the word being sung lights up karaoke-style, `.lab-lane-word-current`, with those already sung `.lab-lane-word-sung`; screen readers hear the line, not each word), `.place(lane, text, time = now)` to tap chords in while listening, `.seek(s)`, `.time`, `.lanes`; `seek` → `{ time }`, `change` → `{ lanes }` (save them with `lab.save`) |
 | `<lab-note-highway for="keys" lead="3">` (or `from`/`to` like `<lab-keyboard>`) | Notes fall onto a line and land when they should be played, Synthesia-style. Put it right above a `<lab-keyboard id="keys">`: with `for`, each note falls over its own key (and follows the keyboard's octave window on a phone). Or put it right above a `<lab-fretboard id="neck">` with `for="neck"`: each note falls onto its fret, shows the fret number (and the string number in its corner) and is coloured by string; give `{ string, fret }` (string 0 is the lowest, as `<lab-fretboard>`'s `mark` takes it) or just a pitch, which goes on the highest string that reaches it (notes off the neck are left out). Moves while `lab.clock` runs; screen readers hear the next note ("G2, string 6 fret 3") | `.show([{ time, pitch, duration?, id?, string?, fret? }])` (audio-clock times, as `score.expected()` and clock callbacks give), `.mark(result)` colours by `lab.score.match` id, `.clear()`, `.notes` |
 | `<lab-pitch-trace live seconds="6" targets="A4 C5" tolerance="20" from="G3" to="D5">` | Pitch over time, newest at the right: a line on every semitone, target notes with a shaded band of ± `tolerance` cents, the trace green where it sits on a target. `live` follows `lab.mic` (needs the microphone permission and `lab.mic.start()`); `from`/`to` fix the range (otherwise it fits the targets and what was heard). Screen readers hear the last note and how far off it was | `.add({ time, pitch, clarity? })` (pitch as fractional MIDI, as in `lab.analysis`), `.show(points)`, `.clear()`, `.points` |
+| `<lab-shelf shelf="riffs" empty="Nothing kept yet" current="mem-…" no-rename no-delete>` | One `lab.memory` shelf for the musician, last changed first: each item's name, date and file size (or "file on another device"), with Rename (Enter saves, Escape cancels) and Delete (asks again). The open item (`current`) is highlighted. Updates itself when the tool changes the shelf | `open` → `{ item }`, `delete` → `{ item }`, `change` → `{ items }`; `.items`, `.current` (id), `.refresh()` |
 | `<lab-accuracy empty="No answers yet">` | How often each item was answered right: one row per item with its name, a bar and a percentage, coloured good (85% and up), fair (60–84%) or weak (below 60%); an item not asked yet shows –. Screen readers hear "minor 3rd: 7 of 10 right". Before any rows it shows the `empty` text | `.show(entries)` with `[{ item, label?, right, total }]`, which `lab.tally`'s `entries(items)` gives (add `label` for a friendlier name), `.entries`, `.clear()` |
 | `<lab-tuner target="A4" tolerance="10" reference="442" temperament="just" key="D" transpose="Bb" names="solfege" history="4" instrument="guitar">` | Needs the microphone permission. Shows the note, whole cents (as hardware tuners do) and an in-tune zone; has its own Start listening button. The needle eases over about a quarter of a second so a held note doesn't flicker, and jumps when the note actually changes. Tuning attributes as in `lab.tuning` (on top of `lab.tuning.set`); `target` is written pitch and wins over `instrument`. `instrument` is an id from `lab.tuning.instruments`: open strings, or written pitch for a wind. `history` adds a small strip of the last 4 seconds of cents (`history="8"`: 2–30 s) with the in-tune zone shaded; the line breaks at silences and note changes, and screen readers hear a summary (time in tune, average sharp or flat, wobble) at most once a second | `pitch` → `{ note, name, written, hz, cents, inTune, string }`; `cents` is whole cents; `string` is the course name, or null. `.clearHistory()` |
 
@@ -1622,8 +1683,9 @@ endings play in order. Bars count from 1.
   starting there, so `<lab-keyboard>.highlight(notes)` can light them.
 - Set the controls from settings with `.configure({ from, to, loop, countIn, click, rate })` before or
   after loading; `.options` reads them back.
-- A score can be larger than `lab.save` holds (100 KB). Gzip `.xml` with `CompressionStream` and save it
-  only if it fits; otherwise save the file name and ask for the file again.
+- Keep the scores a musician opens with `lab.memory`: the file (gzip `.xml` with `CompressionStream`
+  to save room) and that score's `.options` as data, listed with `<lab-shelf>`. The Score Player
+  template does this.
 - Pitches follow the written notes; a transposing part (B♭ clarinet, horn) plays as written.
 - In a tool file exported to run on its own, the sheet says it only works inside Practice Lab.
 

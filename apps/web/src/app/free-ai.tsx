@@ -53,6 +53,7 @@ export function explainFree(offer: FreeOffer & { repairsPerBuild?: number }) {
   const backup = modelName(offer.assists.model);
   return [
     `Every account gets ${sum(offer.tiers)} free AI tool builds${buildsOn(offer.tiers)}. Building or changing a tool counts as one.`,
+    "Free AI needs an account: sign in with Google to use it. Without signing in, you can still build with your own OpenRouter key.",
     `Fixing errors in a tool the free AI made for you is free: ${fixes} fixes per build, on the model that built it. Fixing any other tool (a template, or one you've edited) counts as a build.`,
     `You also get ${offer.assists.builds} free AI requests on ${backup} for lesson notes and the practice planner. They don't cover building: after your free builds, build with paid credits (packs from $5) or your own OpenRouter key.`,
     "Requests that fail don't use up anything, but after several, free AI pauses for your account.",
@@ -205,26 +206,6 @@ export function AiUsage({
           {ai.free.assists.limit} left for lesson notes and the planner.
         </>
       );
-  } else if (source === "free" && kind === "build" && user.isGuest) {
-    // A visitor's one trial build runs on the free AI without an account: say so, not "needs a key".
-    line = (
-      <>
-        One free build to try, no account needed.
-        {auth.canSignIn && (
-          <>
-            {" "}
-            <button
-              type="button"
-              className={c("link")}
-              onClick={() => void auth.signIn()}
-            >
-              Sign in
-            </button>{" "}
-            for more.
-          </>
-        )}
-      </>
-    );
   } else {
     line = (
       <>

@@ -16,6 +16,7 @@ import {
 } from "../services/move";
 import { moveCalendarWeeks } from "../services/calendar";
 import { moveRecords } from "../services/records";
+import { moveDeviceMemory } from "../services/memory";
 import type { DrillSource } from "../services/routines";
 import { lastOpened } from "../services/recent";
 import { purgeExpired, type ToolRecord } from "../services/tools";
@@ -31,7 +32,7 @@ import {
   HOME_TITLE,
   PAGE_ART,
 } from "./site-meta";
-import { TEMPLATES } from "./templates";
+import { REMOVED_TEMPLATES, TEMPLATES } from "./templates";
 import { templatePath } from "./TemplatesPage";
 import { matchTemplate } from "./template-match";
 import { byNewest, toolSource } from "./shelf";
@@ -58,9 +59,10 @@ const HomeIntro = lazyChunk(
   (m) => m.HomeIntro,
 );
 
-const TEMPLATE_IDS = new Set(
-  TEMPLATES.flatMap((t) => (t.tool ? [t.tool.manifest.id] : [])),
-);
+const TEMPLATE_IDS = new Set([
+  ...TEMPLATES.flatMap((t) => (t.tool ? [t.tool.manifest.id] : [])),
+  ...REMOVED_TEMPLATES,
+]);
 const PREVIEW_COUNT = 5;
 
 /** Home: start a new tool, open one of yours, or browse templates. */
@@ -110,6 +112,7 @@ export function LibraryPage() {
         device.videos.list(),
         device.playlists.list(),
         device.scores.list(),
+        device.memory.list(),
       ]).then(async (lists) => {
         // Progress saved by templates and community tools counts too (a guest's own tools' progress moves with them).
         const progress = await otherProgressCount(
@@ -177,6 +180,12 @@ export function LibraryPage() {
       }));
       await moveCalendarWeeks(device.calendar, services.calendar);
       await moveRecords(device.excerpts, services.excerpts);
+      // What tools kept with lab.memory: items into the account, files handed to it on this device.
+      await moveDeviceMemory(
+        { records: device.memory, files: device.memoryFiles },
+        { records: services.memory, files: services.memoryFiles },
+        renamed,
+      );
       for (const video of await device.videos.list()) {
         if (!(await services.videos.get(video.id)))
           await services.videos.save(video);

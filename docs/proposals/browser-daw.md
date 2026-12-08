@@ -54,7 +54,7 @@ and the repository README:
 - **AGPL-3.0-or-later.** Use, modify, and distribute it, including over a network, as long as the
   combined work is released under AGPL-compatible terms. Running it privately has no extra duty.
 - **A commercial licence** for closed-source software or a closed SaaS product. Request it from
-  `andre.michelle@opendaw.org` with the company, the product, and the expected volume.
+  openDAW's maintainer (contact on [opendaw.org](https://opendaw.org)) with the company, the product, and the expected volume.
 
 The Matchering mastering port (GPL-3.0, by Sergree) is part of the studio only, not the SDK, and
 the commercial licence does not cover it.

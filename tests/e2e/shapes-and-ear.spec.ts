@@ -71,6 +71,34 @@ test("fretboard shapes names notes, intervals and chords on four instruments", a
   await noErrors(page);
 });
 
+test("fretboard intervals go to two octaves, ask only the ticked ones, and ask a miss again", async ({ page }) => {
+  const { frame, sandbox } = await open(page, "fretboard-shapes", "Fretboard Shapes");
+  await frame.locator("#range").selectOption("two");
+  await expect(frame.locator("#pick-list input")).toHaveCount(24);
+  // Thirds in two octaves, then untick down to a minor 10th, major 10th and perfect 11th.
+  await frame.locator("#set").selectOption("small");
+  await expect(frame.locator("#pick-list input:checked")).toHaveCount(8);
+  for (const id of ["2m", "2M", "3m", "3M", "9m", "9M"]) await frame.locator(`#pick-list input[data-id="${id}"]`).press("Space");
+  await frame.locator('#pick-list input[data-id="11P"]').press("Space");
+  await expect(frame.locator("#set")).toHaveValue("custom");
+  await expect(frame.locator("#pick-list input:checked")).toHaveCount(3);
+  const ids = ["10m", "10M", "11P"];
+  const asked = () => sandbox.evaluate("current.item.id") as Promise<string>;
+  const missed = await asked();
+  expect(ids).toContain(missed);
+  // Miss it, answer the next one right: the missed one is asked again straight after.
+  await frame.locator(`#qualities [data-id="${ids.find((id) => id !== missed)}"]`).press("Enter");
+  await expect(frame.locator("#feedback")).toHaveText(/^It's /);
+  await frame.locator("#next").press("Enter");
+  const between = await asked();
+  expect(between).not.toBe(missed);
+  await frame.locator(`#qualities [data-id="${between}"]`).press("Enter");
+  await expect(frame.locator("#feedback")).toHaveText(/^Yes: /);
+  await frame.locator("#next").press("Enter");
+  expect(await asked()).toBe(missed);
+  await noErrors(page);
+});
+
 test("note ear trainer names the note heard, and finds it on the keyboard", async ({ page }) => {
   const { frame, sandbox } = await open(page, "note-ear", "Note Ear Trainer");
   await frame.locator("#start").press("Enter");

@@ -174,13 +174,15 @@ on 4 December), on its own OpenRouter key.
 shares one `"launch"` row, and each UTC calendar month after that has its own `"YYYY-MM"`. Keeping
 both at $15 through December means spending already recorded this month stays on one counter.
 
-### The visitor trial
+### No visitor trial (removed 8 December 2026)
 
-A request with **no `Authorization` header** but a valid App Check token may run one
-`POST /free/generate` with `mode: "create"` (and, since 7 December, fixes of the tool it built), keyed `visitor:{sha256(network)}`, where the network is the IPv4 address or the IPv6 /64 (`visitor.ts`). It gets
-`{ ...limits, builds: 1, failures: 1 }`, always the assist model, and the assist reservation.
-Changing a tool, or fixing one it didn't build, answers `signed_out`. It spends the same shared free budget, and all visitors together get at
-most `VISITOR_DAILY_BUILDS` (10) trial builds a UTC day (`visitor_daily_limit`, 429); fixes don't count toward it.
+Free AI is for signed-in accounts only (Bryan, 8 December). A request with no `Authorization`
+header gets `401 signed_out` ("Free AI needs an account. Sign in to get your free builds, or use your
+own OpenRouter key without signing in."). Until then, a signed-out visitor with a valid App Check token
+got one trial build keyed `visitor:{sha256(network)}`, capped by `VISITOR_TIER` and
+`VISITOR_DAILY_BUILDS`; that code, `visitor.ts` and those vars are gone. Old `visitor:*` rows stay in D1
+as history. In the app, a signed-out person who presses Build sees the sign-in card: "Sign in" for the
+free builds, or "Use my own OpenRouter key".
 
 ### Two keys, two kinds of cap
 
