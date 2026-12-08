@@ -16,6 +16,7 @@ import {
 } from "../services/move";
 import { moveCalendarWeeks } from "../services/calendar";
 import { moveRecords } from "../services/records";
+import { moveDeviceMemory } from "../services/memory";
 import type { DrillSource } from "../services/routines";
 import { lastOpened } from "../services/recent";
 import { purgeExpired, type ToolRecord } from "../services/tools";
@@ -110,6 +111,7 @@ export function LibraryPage() {
         device.videos.list(),
         device.playlists.list(),
         device.scores.list(),
+        device.memory.list(),
       ]).then(async (lists) => {
         // Progress saved by templates and community tools counts too (a guest's own tools' progress moves with them).
         const progress = await otherProgressCount(
@@ -177,6 +179,12 @@ export function LibraryPage() {
       }));
       await moveCalendarWeeks(device.calendar, services.calendar);
       await moveRecords(device.excerpts, services.excerpts);
+      // What tools kept with lab.memory: items into the account, files handed to it on this device.
+      await moveDeviceMemory(
+        { records: device.memory, files: device.memoryFiles },
+        { records: services.memory, files: services.memoryFiles },
+        renamed,
+      );
       for (const video of await device.videos.list()) {
         if (!(await services.videos.get(video.id)))
           await services.videos.save(video);

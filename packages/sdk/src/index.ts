@@ -47,6 +47,7 @@ import { createAudio } from "./audio";
 import { createVideo } from "./video";
 import { createMedia } from "./media";
 import { createTakes } from "./takes";
+import { createMemory } from "./memory";
 import { createLooper } from "./looper";
 import { createView } from "./view";
 import { audioTimeToWallClock, wallClockToAudioTime } from "./input/time";
@@ -87,6 +88,7 @@ export type { VideoLinkInfo, VideoOptions } from "./video";
 export type { MidiNotes, MidiOptions, MidiTrack, NotationItem } from "./midi-file";
 export type { Passage, Render, RenderOptions } from "./render";
 export type { PlayOptions, RecordOptions, TakeSummary, TakesState } from "./takes";
+export type { Memory, MemoryAdd, MemoryChange, MemoryFile, MemoryItem, MemoryItemWithData, MemoryUsage, Shelf } from "./memory";
 export type { LooperLayer, LooperRecordOptions, LooperSources, LooperState } from "./looper";
 export type { BarSummary, ExpectedNote, ExtraNote, MatchOptions, MatchResult, NoteRating, NoteResult, PassSummary, PlayedInput } from "./input/match";
 export { matchPerformance } from "./input/match";
@@ -410,6 +412,14 @@ function createLab(host: LabHost) {
       const sent = data instanceof Uint8Array ? data.slice() : data;
       return (await host.request("file.export", { name: file.name, type: file.type, data: sent })) as ExportResult;
     },
+
+    /**
+     * Things kept between visits, on named shelves: const riffs = lab.memory("riffs"); then
+     * riffs.add({ name, data, file }), list(), get(id), update(id, change), put(name, data),
+     * remove(id), file(id), clear(), onChange(fn). Signed in, items follow the musician's account;
+     * files stay on the device they were added on. lab.memory.usage(). Show a shelf with <lab-shelf>.
+     */
+    memory: createMemory(host.request),
 
     /** Load what this tool last saved, or null. */
     async load<T = unknown>(): Promise<T | null> {

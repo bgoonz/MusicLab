@@ -15,6 +15,7 @@ import { noteHighway } from "./elements/note-highway";
 import { lanes } from "./elements/lanes";
 import { sheet } from "./elements/sheet";
 import { accuracy } from "./elements/accuracy";
+import { shelf } from "./elements/shelf";
 import type { Deps } from "./elements/shared";
 
 export type { Mark } from "./elements/shared";
@@ -39,6 +40,7 @@ export function defineComponents(deps: Deps) {
     ["lab-lanes", lanes(deps)],
     ["lab-sheet", sheet(deps)],
     ["lab-accuracy", accuracy()],
+    ["lab-shelf", shelf(deps)],
   ];
   for (const [name, constructor] of definitions) {
     if (!customElements.get(name)) customElements.define(name, constructor);

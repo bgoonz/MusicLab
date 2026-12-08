@@ -6,12 +6,16 @@ import { CHROMIUM_MUTE, FIREFOX_MUTE } from "./tests/mute";
  * emulators (Auth and Firestore with the real firestore.rules), with Chromium's fake camera and
  * microphone. Needs Java for the emulators. Run with `npm run test:e2e:live`.
  *
- * Ports: the app on E2E_LIVE_PORT (default 5363); the emulators on 9099 (Auth) and 8080 (Firestore),
+ * Ports: the app on E2E_LIVE_PORT (default 5363), the sandbox on E2E_LIVE_SANDBOX_PORT (5364); the emulators on 9099 (Auth) and 8080 (Firestore),
  * as in firebase.emulators.json.
  */
 const PORT = Number(process.env.E2E_LIVE_PORT ?? 5363);
 const ORIGIN = `http://localhost:${PORT}`;
 const PROJECT = "demo-practice-lab";
+// Tools run in the sandbox (tool-memory.spec.ts): built into its own folder for this port, so the shared
+// dev sandbox and its build are left alone.
+const SANDBOX_PORT = Number(process.env.E2E_LIVE_SANDBOX_PORT ?? 5364);
+const SANDBOX_ORIGIN = `http://127.0.0.1:${SANDBOX_PORT}`;
 
 export default defineConfig({
   testDir: "tests/live",
@@ -30,7 +34,14 @@ export default defineConfig({
       name: "chromium",
       use: {
         ...devices["Desktop Chrome"],
-        launchOptions: { args: [CHROMIUM_MUTE, "--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] },
+        launchOptions: {
+          args: [
+            CHROMIUM_MUTE,
+            "--autoplay-policy=no-user-gesture-required",
+            "--use-fake-ui-for-media-stream",
+            "--use-fake-device-for-media-stream",
+          ],
+        },
       },
     },
     {
@@ -61,6 +72,18 @@ export default defineConfig({
       gracefulShutdown: { signal: "SIGINT", timeout: 15_000 },
     },
     {
+      command:
+        "npm run build -w @practice-lab/sandbox -- --bypass-lock && npm run serve -w @practice-lab/sandbox",
+      url: `${SANDBOX_ORIGIN}/run.html`,
+      env: {
+        SANDBOX_ORIGIN,
+        APP_ORIGINS: ORIGIN,
+        SANDBOX_OUT_DIR: `dist-e2e-${SANDBOX_PORT}`,
+      },
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
       command: `npm run dev -w @practice-lab/web -- --port ${PORT} --strictPort`,
       url: ORIGIN,
       // Variables set here win over apps/web/.env.local, so this never touches the real project.
@@ -71,6 +94,7 @@ export default defineConfig({
         VITE_FIREBASE_AUTH_DOMAIN: `${PROJECT}.firebaseapp.com`,
         VITE_FIREBASE_MEASUREMENT_ID: "",
         VITE_FIREBASE_EMULATORS: "127.0.0.1",
+        VITE_SANDBOX_ORIGIN: SANDBOX_ORIGIN,
         VITE_APP_CHECK_SITE_KEY: "",
         VITE_FREE_API: "",
       },

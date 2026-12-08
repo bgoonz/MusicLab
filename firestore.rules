@@ -151,6 +151,31 @@ service cloud.firestore {
         && request.resource.data.json.size() <= 100000;
     }
 
+    // What tools keep with lab.memory: one item per document, its data as JSON text. Files stay on
+    // the device. The app checks the per-tool limits; these keep any one write small and well formed.
+    match /users/{uid}/memory/{itemId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && itemId.matches('^mem-[a-z0-9]{8,40}$')
+        && request.resource.data.keys().hasOnly(['id', 'ownerId', 'tool', 'shelf', 'name', 'json', 'size', 'file', 'createdAt', 'updatedAt'])
+        && request.resource.data.id == itemId
+        && request.resource.data.ownerId == uid
+        && request.resource.data.tool is string && request.resource.data.tool.size() > 0 && request.resource.data.tool.size() <= 200
+        && request.resource.data.shelf is string && request.resource.data.shelf.matches('^[a-z0-9][a-z0-9-]{0,39}$')
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
+        && request.resource.data.json is string && request.resource.data.json.size() <= 100000
+        && request.resource.data.size is int && request.resource.data.size >= 0 && request.resource.data.size <= 100000
+        && (request.resource.data.file == null
+          || (request.resource.data.file.keys().hasOnly(['name', 'type', 'size'])
+            && request.resource.data.file.name is string && request.resource.data.file.name.size() <= 120
+            && request.resource.data.file.type is string && request.resource.data.file.type.size() <= 100
+            && request.resource.data.file.size is int && request.resource.data.file.size >= 0 && request.resource.data.file.size <= 10000000))
+        && request.resource.data.createdAt is int
+        && request.resource.data.updatedAt is int
+        // An item stays with the tool and shelf it was made on.
+        && (resource == null || (resource.data.tool == request.resource.data.tool && resource.data.shelf == request.resource.data.shelf));
+    }
+
     // Lessons: what the user pasted, cleaned-up notes and a practice plan.
     match /users/{uid}/lessons/{lessonId} {
       allow read, delete: if isOwner(uid);

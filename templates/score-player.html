@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
 {
   "id": "score-player",
-  "version": 2,
+  "version": 3,
   "sdkVersion": "0",
   "title": "Score Player",
   "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: a cursor follows the notes, and you can loop bars, slow it down, count in and mute parts.",
   "category": "Play-along",
   "permissions": ["midi"],
-  "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or Try a sample score. Press Play or the space bar; under Practice options, loop a few bars, slow them down and speed up each pass. Untick a part to play it yourself, or with a MIDI keyboard tick Wait for me so the cursor waits for your notes.",
+  "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or Try a sample score. Press Play or the space bar; under Practice options, loop a few bars, slow them down and speed up each pass. Untick a part to play it yourself, or with a MIDI keyboard tick Wait for me so the cursor waits for your notes. Every score you open is kept under Your scores (on a phone, in Settings), with its own speed and loop, so next time it's one press away.",
   "settings": [
     { "key": "speed", "label": "Speed", "type": "number", "default": 100, "min": 25, "max": 200, "unit": "%" },
     { "key": "loop", "label": "Loop", "type": "select", "default": "off",
@@ -28,6 +28,7 @@
   .player { display: grid; gap: var(--lab-space-3); min-width: 0; }
   .player > * { min-width: 0; }
   .note { margin: 0; }
+  #library h2 { margin: 0 0 var(--lab-space-2); }
   /* Phones: the score scrolls in its own box under the controls, so Play and Stop stay on screen with it
      (the cursor's line is kept in view, see "move" below). Full page still gives it the whole screen. */
   @media (max-width: 520px) {
@@ -43,6 +44,10 @@
     <span class="lab-muted">No file to hand?</span>
     <button id="sample" type="button">Try a sample score</button>
   </div>
+  <section class="lab-card" id="library" aria-labelledby="library-title" data-lab-settings hidden>
+    <h2 class="lab-label" id="library-title">Your scores</h2>
+    <lab-shelf id="scores" shelf="scores" empty="Scores you open are kept here."></lab-shelf>
+  </section>
   <lab-keyboard id="keys" from="A0" to="C8" labels="c" hidden></lab-keyboard>
   <p class="lab-label note" id="note"></p>
 </div>
@@ -64,18 +69,63 @@
     to: Number(values.to) || undefined,
   });
 
-  // The score is kept gzipped, so most single pieces fit in the tool's saved data.
-  async function pack(text) {
+  // Every score the musician opens is kept on the "scores" shelf (lab.memory): the MusicXML,
+  // gzipped, as the item's file, and that score's speed, loop and speed trainer as its data.
+  const shelf = lab.memory("scores");
+  const library = document.getElementById("library");
+  const list = document.getElementById("scores");
+  let current = null;   // the kept score that's open, or null (the sample, or none yet)
+  let opening = false;  // a kept score is being drawn: don't keep it again
+
+  async function gzip(text) {
     const stream = new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
-    const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
-    let binary = "";
-    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    return btoa(binary);
+    return new Uint8Array(await new Response(stream).arrayBuffer());
   }
-  async function unpack(base64) {
-    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-    return new Response(stream).text();
+  async function gunzip(blob) {
+    return new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  }
+  // Older versions kept one score in lab.save as base64.
+  async function unpackBase64(base64) {
+    return gunzip(new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))]));
+  }
+  const practice = () => { const { rate, loop, ramp } = sheet.options; return { rate, loop, ramp }; };
+
+  list.addEventListener("change", (event) => { library.hidden = event.detail.items.length === 0; });
+  list.addEventListener("open", (event) => { openKept(event.detail.item).catch((error) => { note.textContent = error.message; }); });
+
+  /** Draw a kept score with its own speed and loop (unless a routine set them). */
+  async function openKept(item, fromLastTime = false) {
+    if (!item.file) return;
+    if (!item.file.here) {
+      note.textContent = `"${item.name}" was kept on another device. Open the file here to keep it on this one too.`;
+      return;
+    }
+    const [file, kept] = await Promise.all([shelf.file(item), shelf.get(item)]);
+    if (!file || !kept) { note.textContent = "That score isn't kept any more."; return; }
+    if (sheet.playing) sheet.stop();
+    flush();
+    if (!lab.settings.preset && kept.data?.rate) sheet.configure(kept.data);
+    opening = true;
+    try { await sheet.load(await gunzip(file), item.file.name.replace(/\.gz$/, "")); }
+    catch { note.textContent = `"${item.name}" couldn't be opened. Open the file again.`; return; }
+    finally { opening = false; }
+    current = item.id;
+    list.current = item.id;
+    if (fromLastTime) note.textContent = `${note.textContent} (${item.name}, from last time)`;
+    persist();
+  }
+
+  /** Keep the score just opened from a file: a new item, or the one already kept from a file of that name. */
+  async function keepOpened(info) {
+    const name = info.title || sheet.fileName;
+    const file = await gzip(sheet.xml);
+    const fileName = `${sheet.fileName}.gz`;
+    const same = (await shelf.list()).find((item) => item.file?.name === fileName);
+    const item = same
+      ? await shelf.update(same, { name, file, fileName, fileType: "application/gzip", data: practice() })
+      : await shelf.add({ name, data: practice(), file, fileName, fileType: "application/gzip" });
+    current = item.id;
+    list.current = item.id;
   }
 
   // A short built-in score (two parts, so muting one shows), for trying the player without a file.
@@ -99,13 +149,12 @@
     const info = event.detail;
     document.getElementById("starter").hidden = true;
     note.textContent = `${info.title || sheet.fileName || "Score"}: ${info.bars} bars, ${info.parts.length} part${info.parts.length === 1 ? "" : "s"}, marked ♩ = ${info.bpm}.`;
+    if (opening) return;
+    current = null;
+    list.current = "";
     if (!sheet.fileName) return;
-    const gz = await pack(sheet.xml);
-    if (gz.length < 90_000) kept = { name: sheet.fileName, gz };
-    else {
-      kept = { name: sheet.fileName };
-      note.textContent += " This score is too big to keep, so open it again next time.";
-    }
+    try { await keepOpened(info); }
+    catch (error) { note.textContent += ` It couldn't be kept for next time: ${error.message}`; }
     persist();
   });
 
@@ -129,13 +178,27 @@
     }
   });
   sheet.addEventListener("layout", () => persist());
+  // Speed, loop and speed trainer changed in the practice options: kept with this score.
+  sheet.addEventListener("change", (event) => { if (event.target.type !== "file") persist(); });
   sheet.addEventListener("stop", (event) => { keys.clear(); persist(); report(event.detail); });
 
-  // The score and the musician's last speed and loop, unless a routine set them.
-  let kept = {};
+  // Which kept score was open and the layout, for next time; the open score's speed and loop go with it.
+  let saving = null, pending = null;
+  function flush() {
+    clearTimeout(saving);
+    if (!pending) return;
+    const { id, data } = pending;
+    pending = null;
+    shelf.update(id, { data }).catch(() => {});
+  }
   function persist() {
-    const { rate, loop, ramp } = sheet.options;
-    lab.save({ ...kept, rate, loop, ramp, layout: sheet.layout });
+    lab.save({ last: current, layout: sheet.layout }).catch(() => {});
+    // Another score's change still waiting goes now, so it isn't lost.
+    if (pending && pending.id !== current) flush();
+    if (!current) return;
+    pending = { id: current, data: practice() };
+    clearTimeout(saving);
+    saving = setTimeout(flush, 400);
   }
 
   function report(waited) {
@@ -165,14 +228,20 @@
   });
 
   lab.load().then(async (saved) => {
-    if (!lab.settings.preset && saved?.rate) sheet.configure({ rate: saved.rate, loop: saved.loop, ramp: saved.ramp });
     if (saved?.layout === "pages") sheet.layout = "pages";
-    if (saved?.name) kept = saved.gz ? { name: saved.name, gz: saved.gz } : { name: saved.name };
-    if (saved?.gz) {
-      try { await sheet.load(await unpack(saved.gz)); note.textContent = `${note.textContent} (${saved.name}, from last time)`; }
-      catch { note.textContent = "The saved score couldn't be opened. Open the file again."; }
-    } else if (saved?.name) {
-      note.textContent = `Last time: ${saved.name}. Open it again to carry on.`;
+    let last = saved?.last ?? null;
+    // Version 2 kept one score in its saved data: move it onto the shelf once.
+    if (saved?.gz && saved.name) {
+      try {
+        const text = await unpackBase64(saved.gz);
+        const item = await shelf.add({ name: saved.name, data: { rate: saved.rate, loop: saved.loop, ramp: saved.ramp }, file: await gzip(text), fileName: `${saved.name}.gz`, fileType: "application/gzip" });
+        last = item.id;
+        await lab.save({ last, layout: saved.layout });
+      } catch { /* leave it; the musician can open the file again */ }
     }
+    const items = await shelf.list();
+    const item = items.find((kept) => kept.id === last);
+    if (item?.file?.here) await openKept(item, true).catch(() => {});
+    else if (item) note.textContent = `Last time: ${item.name}. Pick it under Your scores (in Settings on a phone), or open the file again.`;
   });
 </script>

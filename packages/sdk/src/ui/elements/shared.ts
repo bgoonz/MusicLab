@@ -10,6 +10,7 @@ import type { createVideo } from "../../video";
 import type { TuningOptions } from "../../tuning";
 import { noteLabel, type NamingSystem } from "../../note-names";
 import type { View } from "../../view";
+import type { Memory } from "../../memory";
 
 export interface Deps {
   clock: Clock;
@@ -22,6 +23,7 @@ export interface Deps {
   media: ReturnType<typeof createMedia>;
   video: ReturnType<typeof createVideo>;
   view: View;
+  memory: Memory;
 }
 
 export type Mark = "active" | "good" | "bad" | "hint";

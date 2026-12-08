@@ -20,7 +20,10 @@ goal: a tool can do anything with its own page and its own saved data, and nothi
    our own hosting logs.
 4. **Host-side protocol** (`apps/web/src/sandbox/controller.ts`). Every message from the frame
    must come from that iframe with origin `"null"` and pass a zod schema. Storage requests are
-   size-limited (100 KB) and rate-limited (10/s), and console output is capped.
+   size-limited (100 KB) and rate-limited (10/s), and console output is capped. `lab.memory`
+   requests (items and files a tool keeps) go through the same rate limit and are filed by the host
+   under the tool's storage key, so a tool reaches only its own items; ids are made by the host, and
+   sizes and counts are capped per tool and per device ([tool memory](../features/tool-memory.md)).
 5. **Watchdogs.** The host pings the tool every second and removes the iframe after 4 s of
    silence. A second `load` event means the tool navigated its frame; it is removed
    immediately.
