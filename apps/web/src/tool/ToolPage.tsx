@@ -1,5 +1,5 @@
 import type { Excerpt, Tool } from "@practice-lab/protocol";
-import { IS_NATIVE } from "../platform";
+import { IS_NATIVE, siteUrl } from "../platform";
 import { useAiOff } from "../app/settings";
 import { usePassageSlot } from "../excerpts/passage-slot";
 import { useEffect, useState } from "react";
@@ -144,6 +144,10 @@ export function ToolPage() {
         <div className="row">
           {!IS_NATIVE && <ButtonLink to={editPath} variant="primary" data-testid="edit-tool">
             {loaded.kind === "template" ? "Customize" : aiOff ? "Edit" : "Change with AI"}
+          </ButtonLink>}
+          {/* The app has no builder: changing a tool happens on the website (BuildOnWebsite.tsx says why). */}
+          {IS_NATIVE && <ButtonLink href={siteUrl(editPath, true)} data-testid="edit-on-website">
+            {loaded.kind === "template" ? "Customize on the website" : "Change on the website"}
           </ButtonLink>}
           <Button onClick={() => downloadTool(tool)}>Export</Button>
           {loaded.kind === "saved" && <Button variant="danger" onClick={() => void remove()}>Delete</Button>}
