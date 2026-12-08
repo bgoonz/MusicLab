@@ -758,7 +758,8 @@ select {
 .lab-panel-body details > :not(summary) { margin-top: 0; }
 .lab-panel-body label:has(> input[type="checkbox"], > input[type="radio"]) { min-height: 40px; }
 .lab-panel-help { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--lab-line); font-size: 14px; color: var(--lab-muted); }
-.lab-panel-body:empty + .lab-panel-help { margin-top: 0; padding-top: 0; border-top: 0; }
+/* No divider when there are no settings to show (none moved, or all of them hidden for now). */
+.lab-panel-body:not(:has(> :not([hidden]))) + .lab-panel-help { margin-top: 0; padding-top: 0; border-top: 0; }
 .lab-panel-help h3 { margin: 0 0 4px; font-size: 15px; color: var(--lab-ink); }
 .lab-panel-help p { margin: 0; white-space: pre-line; }
 @media (prefers-reduced-motion: reduce) { .lab-panel-scrim, .lab-panel-sheet { transition: none; } }

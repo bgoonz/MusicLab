@@ -32,8 +32,8 @@
   .log li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Touch screens: the one-symbol buttons are circles, not wide pills. */
   @media (pointer: coarse) { #minus, #plus { padding: 0; } }
-  /* Phones: the timer, its buttons and this block's settings on one screen; the log of past blocks
-     comes after Advanced and scrolls inside itself. */
+  /* Phones: the timer and its buttons; this block's settings and the log of past blocks (scrolling
+     inside itself) in the Settings panel. */
   @media (max-width: 520px) {
     .timer { gap: 10px; }
     .clock { gap: 8px; }
@@ -42,7 +42,9 @@
     .reps strong { font-size: var(--lab-text-2xl); }
     .settings.lab-card { padding: 0; border: 0; background: none; }
     .settings { gap: 8px; }
-    .log-card { order: 1; }
+    /* Recent sessions and the chime wait in the Settings panel with the goal and length. */
+    #advanced label { max-width: none; }
+    #checkin { width: 100%; }
     .log-head { margin-bottom: 4px; gap: 4px 10px; }
     .log-head h3 { font-size: var(--lab-text-base); }
     .log-head #week { font-size: var(--lab-text-sm); }
@@ -74,7 +76,7 @@
     <lab-slider id="minutes" label="Length" min="1" max="30" value="10" unit="min"></lab-slider>
   </div>
 
-  <div class="lab-card log-card">
+  <div class="lab-card log-card" data-lab-settings>
     <div class="lab-row log-head">
       <h3>Recent sessions</h3>
       <span class="lab-muted" id="week"></span>

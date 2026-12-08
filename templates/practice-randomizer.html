@@ -81,7 +81,9 @@
     .rhythm-head .lab-label { line-height: 1.3; }
     .cell { height: 36px; }
     .main-settings.lab-card { padding: 0; border: 0; background: none; }
-    .lab-settings.main-settings { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+    /* New chords and New rhythm keep their width; the names beside them wrap instead. */
+    .heading .again, .rhythm-head .again { flex: none; }
+    .heading .lab-label, .rhythm-head .lab-label { min-width: 0; }
     #advanced lab-keyboard { margin-top: 10px; }
   }
 </style>

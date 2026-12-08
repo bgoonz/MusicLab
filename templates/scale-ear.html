@@ -33,6 +33,11 @@
     .ear { gap: 8px; }
     .lab-stats strong { font-size: var(--lab-text-2xl); }
     #feedback { min-height: 2.9em; line-height: 1.45; }
+    /* Scales, Root drone and Your scales wait in the Settings panel (names above, full width); their
+       empty row goes. */
+    .selects:not(:has(> *)) { display: none; }
+    label.field:has(> select) { display: grid; gap: 4px; }
+    label.field > select { width: 100%; }
   }
 </style>
 
@@ -46,8 +51,8 @@
     <button class="lab-primary" id="start">Start</button>
     <button id="replay" hidden>Replay</button>
   </div>
-  <div class="lab-row" style="justify-content: center">
-    <label class="field"><span class="lab-label">Scales</span>
+  <div class="lab-row selects" style="justify-content: center">
+    <label class="field" data-lab-settings><span class="lab-label">Scales</span>
       <select id="set">
         <option value="bright-modes">Major, Dorian, Mixolydian</option>
         <option value="basics">Major, minor, pentatonics</option>
@@ -59,12 +64,12 @@
         <option value="custom">Choose your own…</option>
       </select>
     </label>
-    <label class="field"><input type="checkbox" id="drone" checked /> Root drone</label>
+    <label class="field" data-lab-settings><input type="checkbox" id="drone" checked /> Root drone</label>
   </div>
   <div class="lab-feedback" id="feedback" role="status"></div>
   <div class="notes" id="notes"></div>
   <div class="lab-choices" id="choices"></div>
-  <details class="lab-card" id="progress">
+  <details class="lab-card" id="progress" data-lab-settings>
     <summary>Your scales <span class="lab-muted" id="weak"></span></summary>
     <lab-accuracy id="accuracy"></lab-accuracy>
     <label class="weighting"><input type="checkbox" id="weighted" checked /> Ask the ones I miss more often</label>

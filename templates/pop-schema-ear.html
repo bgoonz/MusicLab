@@ -55,13 +55,12 @@
   @media (max-width: 520px) {
     .lab-choices { --lab-choice-min-phone: 30%; }
     .lab-choices > button { min-height: 56px; padding-block: 6px; }
-    /* One screen: Play and Genre share a row (the script moves Genre up, phones only). */
     .ear { gap: 10px; }
     .lab-stats strong { font-size: var(--lab-text-2xl); }
-    .play-row { flex-wrap: nowrap; align-items: end; }
-    .play-row > button { flex: 0 0 auto; }
-    .play-row > .field { flex: 1 1 0; }
+    /* Genre waits in the Settings panel (name above, full width); its empty row goes. */
     .play-row + .lab-row:not(:has(*)) { display: none; }
+    .field { display: grid; gap: 4px; }
+    .field > select { width: 100%; }
   }
 </style>
 
@@ -77,7 +76,7 @@
     <button id="stop" hidden>Stop</button>
   </div>
   <div class="lab-row" style="justify-content: center">
-    <label class="field"><span class="lab-label">Genre</span>
+    <label class="field" data-lab-settings><span class="lab-label">Genre</span>
       <select id="set">
         <option value="all">All genres</option>
         <option value="pop">Pop</option>
@@ -402,16 +401,4 @@
   drawBars();
   showLegend();
   render();
-
-  // Phones: Genre moves up beside Play, so the answers sit under it on one screen. The same node,
-  // moved back on a wide screen.
-  const phone = matchMedia("(max-width: 520px)");
-  const genre = $("set").closest("label");
-  const genreRow = genre.parentElement;
-  const place = () => {
-    if (phone.matches) document.querySelector(".play-row").append(genre);
-    else genreRow.append(genre);
-  };
-  if (phone.matches) place();
-  phone.addEventListener("change", place);
 </script>

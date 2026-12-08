@@ -69,6 +69,9 @@
     lab-score { min-height: 90px; }
     #last { min-height: 1.4em; font-size: var(--lab-text-md); }
     .lab-pad#pad { min-height: 64px; padding: 8px; }
+    /* Clef and How you play wait in the Settings panel (names above, full width): Start has the row. */
+    label:has(> #clef, > #input) { display: grid; gap: 4px; }
+    label > :is(#clef, #input) { width: 100%; }
   }
 </style>
 
@@ -76,8 +79,8 @@
   <div class="lab-card lab-stack">
     <div class="lab-row controls">
       <button class="lab-primary" id="play">Start</button>
-      <label><span class="lab-label">Clef</span><select id="clef"><option value="treble">Treble</option><option value="bass">Bass</option></select></label>
-      <label><span class="lab-label">How you play</span>
+      <label data-lab-settings><span class="lab-label">Clef</span><select id="clef"><option value="treble">Treble</option><option value="bass">Bass</option></select></label>
+      <label data-lab-settings><span class="lab-label">How you play</span>
         <select id="input">
           <option value="tap">Tap the rhythm</option>
           <option value="midi">MIDI keyboard</option>

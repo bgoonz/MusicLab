@@ -50,13 +50,16 @@
     /* Two answers to a row, so a long answer ("C up to A♭") stays on one line and Start doesn't move. */
     .card .lab-choices { gap: 8px; --lab-choice-min-phone: 40%; }
     .card .lab-feedback { font-size: var(--lab-text-md); line-height: 1.35; }
+    /* The deck waits in the Settings panel (name above, full width); its state stays on screen. */
+    label:has(> #deck) { display: grid; gap: 4px; }
+    label > #deck { width: 100%; }
   }
   .lab-choices button.placeholder { visibility: hidden; }
 </style>
 
 <div class="srs">
   <div class="lab-row top">
-    <label><span class="lab-label">Deck</span>
+    <label data-lab-settings><span class="lab-label">Deck</span>
         <select id="deck">
           <option value="keys">Key signatures</option>
           <option value="intervals">Intervals by name</option>
