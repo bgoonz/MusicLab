@@ -297,7 +297,7 @@ export function ExcerptPicker({
         >
           <span className={c("label-long")}>Import score or tab…</span>
           <span className={c("label-short")} aria-hidden="true">
-            Import file…
+            Import…
           </span>
         </Button>
         <Button

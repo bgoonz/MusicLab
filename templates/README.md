@@ -83,6 +83,14 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
   YouTube changes speed, Instagram can only be shown); a file the musician has goes through
   `lab.media`. Never embed or fetch media in the tool itself.
 - No network, `localStorage`, dialogs or `eval`. `templates.test.ts` enforces this.
+- Fit one phone screen. On a 390×844 iPhone the tool gets about 520px of height, and everything needed for
+  a round (the main button, what's being asked, the answers or pad, the feedback) fits in it with no
+  scrolling, before and after Start. Put the main button beside a compact tempo or its two main choices,
+  answers three or four to a row, scores in one short `.lab-stats` row, and secondary settings in
+  `<details id="advanced">` on phones. Keep room for feedback and results from the start (a `min-height`),
+  so nothing grows once it runs. Phone layout goes in `@media (max-width: 520px)`; if a control has to move
+  on a phone, move the one existing element with `matchMedia("(max-width: 520px)")` and leave the desktop
+  markup as it is. Touch targets stay at least 44px. `tests/e2e/phone-fit.spec.ts` measures every template.
 
 ## Adding a template
 

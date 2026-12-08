@@ -1227,12 +1227,19 @@ light/dark mode.
 
 Use these for the parts most tools share, instead of styling your own; keep only layout that's truly yours:
 
+**Phones.** A tool must fit one phone screen: about 520px of height at 390px wide, with no scrolling to use
+it, before or after Start. The SDK's classes and components tighten themselves under 520px wide (spacing,
+`.lab-stats`, `.lab-choices`, `<lab-fretboard>`, `<lab-tempo>`), which is one more reason to use them rather
+than your own CSS. Lay out the rest for it in `@media (max-width: 520px)`: the main button beside the tempo
+or the main choice, answers three or four to a row, settings two to a row, secondary options in
+`<details id="advanced">`, and room kept for feedback so nothing grows while it runs.
+
 - `.lab-settings`: a grid of `<label>`s, each the label text then its `select`/`input` (checkbox labels sit inline; `.lab-wide` spans the row; `--lab-settings-min` sets the column width).
 - `<details class="lab-card" id="advanced"><summary>Advanced</summary>…</details>`: the folded settings card; the summary is styled and spaced for you.
 - `.lab-feedback`: the line that says right or wrong, centred and bold, keeping its height while empty (add `lab-good`/`lab-bad` for colour; `lab-feedback-start` aligns it left inside a left-aligned card; `lab-quiet` makes it a plain muted status line).
 - `.lab-stats`: a row of numbers, each `<div><span class="lab-label">Streak</span><strong>4</strong></div>`.
 - `.lab-readout`: one big note, numeral or time (`.lab-readout-md`, `.lab-readout-sm` or `--lab-readout-size` for smaller).
-- `.lab-choices`: a grid of answer buttons, two to a row on a phone (`--lab-choice-min`, `--lab-choice-min-phone` set the column width). Keys 1–9 press the n-th visible answer, and with a mouse each shows its number; keep answers as direct `<button>` children (hide unused ones with `hidden`).
+- `.lab-choices`: a grid of answer buttons, four to a row on a phone, each at least 72px wide (`--lab-choice-min` and `--lab-choice-min-phone` set the column width). Keys 1–9 press the n-th visible answer, and with a mouse each shows its number; keep answers as direct `<button>` children (hide unused ones with `hidden`).
 - `.lab-pad`: one big tap target (tap along, "I played it"); `.hit` or `aria-pressed="true"` lights it.
 - `.lab-chips`: toggles that stay on, `button[aria-pressed]` or `<label>` around a checkbox or radio; `.lab-segmented` for one of a few.
 - `.lab-progress`: a bar that fills, `<div class="lab-progress"><span style="width: 40%"></span></div>` (or set `--lab-progress`).
