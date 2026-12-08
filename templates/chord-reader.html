@@ -164,6 +164,9 @@
     $("clef").value = selected;
     if (!$("clef").value) $("clef").value = "treble";
   }
+  // The drawn key signature is only placed right on these clefs; on the rarer ones the notes carry their own accidentals.
+  const SIGNATURE_CLEFS = ["treble", "treble-8", "bass", "alto", "tenor", "grand"];
+  const signatureOn = (key) => (SIGNATURE_CLEFS.includes($("clef").value) ? key : "C");
   const stepOf = (note) => { const n = Note.get(note); return n.oct * 7 + n.step; };
   /** Lowest and highest staff positions for notes: the staff and a ledger line either side. */
   function range(clef) {
@@ -422,7 +425,7 @@
   const inversionText = (q) => ($("figures").checked ? FIGURES[kindOf(q.type)][q.inversion] : INVERSION_NAMES[q.inversion]);
   function draw(withName) {
     staff.setAttribute("clef", $("clef").value);
-    staff.setAttribute("key", current.key);
+    staff.setAttribute("key", signatureOn(current.key));
     // Short enough to fit under one chord: inversions as slash chords (C/E); the feedback line says it in words.
     const label = withName ? `${symbolOf(current)}${current.inversion ? `/${noteText(current.pcs[current.inversion])}` : ""}` : null;
     staff.show([`${current.notes.join("+")}:4`], [label]);

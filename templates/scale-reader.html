@@ -168,6 +168,9 @@
     if (!$("clef").value) $("clef").value = "treble";
   }
   // Notes are placed by staff position: letter steps counted from C0.
+  // The drawn key signature is only placed right on these clefs; on the rarer ones the notes carry their own accidentals.
+  const SIGNATURE_CLEFS = ["treble", "treble-8", "bass", "alto", "tenor", "grand"];
+  const signatureOn = (key) => (SIGNATURE_CLEFS.includes($("clef").value) ? key : "C");
   const stepOf = (note) => { const n = Note.get(note); return n.oct * 7 + n.step; };
   /** Lowest and highest staff positions: one ledger line either side, or two when one isn't enough. */
   function range(clef, ledgers) {
@@ -442,7 +445,7 @@
     const show = (el, notes) => {
       if (el.getAttribute("scale") !== scale) el.setAttribute("scale", scale);
       el.setAttribute("clef", $("clef").value);
-      el.setAttribute("key", current.key);
+      el.setAttribute("key", signatureOn(current.key));
       el.show(notes.map((n) => (n === "|" ? n : `${n}:4`)), labelled ? notes.filter((n) => n !== "|").map((n) => degree(current.tonic, n)) : []);
     };
     // Up and back down is 15 notes: on a phone the way down goes on a second line.
