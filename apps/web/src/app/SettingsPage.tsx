@@ -370,7 +370,7 @@ export function SettingsPage() {
                 <strong>{T.danger.bulkTitle}</strong>
                 <p className={c("muted small")}>{T.danger.bulkBody}</p>
                 <div className={c("row")}>
-                  <Button variant="danger" data-testid="delete-tools" onClick={() => void confirmDelete(T.danger.bulk.tools.what, T.danger.bulk.tools.action, () => deleteAllTools(stores))}>{T.danger.bulk.tools.action}</Button>
+                  <Button variant="danger" data-testid="delete-tools" onClick={() => void confirmDelete(T.danger.bulk.tools.what, T.danger.bulk.tools.action, () => deleteAllTools(stores, { repository: services.community, uid: user.id }))}>{T.danger.bulk.tools.action}</Button>
                   <Button variant="danger" data-testid="delete-lessons" onClick={() => void confirmDelete(T.danger.bulk.lessons.what, T.danger.bulk.lessons.action, () => deleteAllLessons(stores))}>{T.danger.bulk.lessons.action}</Button>
                   <Button variant="danger" data-testid="delete-routines" onClick={() => void confirmDelete(T.danger.bulk.routines.what, T.danger.bulk.routines.action, () => deleteAllRoutines(stores, unshareAllRoutines))}>{T.danger.bulk.routines.action}</Button>
                 </div>

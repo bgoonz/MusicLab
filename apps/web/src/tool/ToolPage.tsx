@@ -13,7 +13,7 @@ import { useThumbnailCapture } from "./useThumbnailCapture";
 import type { ToolRecord, ToolVersionRecord } from "../services/tools";
 import { PublishPanel } from "../community/PublishPanel";
 import { Ratings } from "../community/Ratings";
-import { templateKey } from "../services/community";
+import { publishedId, templateKey } from "../services/community";
 import { ToolIntro } from "./ToolIntro";
 import { PermissionBadges } from "./PermissionBadges";
 import { useCountOpened } from "./useCountOpened";
@@ -34,7 +34,7 @@ export function ToolPage() {
   const aiOff = useAiOff();
   usePageMeta("Tool | Practice Lab", "A practice tool in your library.", { index: false });
   const { id, file } = useParams();
-  const { tools, progress, analytics, user } = useServices();
+  const { tools, progress, analytics, user, community } = useServices();
   const { theme } = useTheme();
   const navigate = useNavigate();
   const [loaded, setLoaded] = useState<Loaded>(() => {
@@ -100,11 +100,27 @@ export function ToolPage() {
   async function remove() {
     if (loaded.kind !== "saved") return;
     const { title } = loaded.record;
+    // A published tool comes out of the community with it, so Community never lists a deleted tool.
+    const entryId = publishedId(user.id, loaded.record.id);
+    const published = await community.get(entryId).then((entry) => entry?.ownerId === user.id, () => false);
     if (!(await confirm({
       title: `Delete "${title}"?`,
-      body: <p>This can't be undone.</p>,
-      action: "Delete tool",
+      body: (
+        <>
+          <p>This can't be undone.</p>
+          {published && <p data-testid="delete-published-note">It's published, so it's also taken out of the community. Copies other people added stay theirs.</p>}
+        </>
+      ),
+      action: published ? "Delete and unpublish" : "Delete tool",
     }))) return;
+    if (published) {
+      try {
+        await community.unpublish(entryId);
+      } catch (error) {
+        await confirm({ title: "Couldn't delete it", body: <p>It couldn't be taken out of the community ({(error as Error).message}), so it wasn't deleted. Try again.</p>, action: "OK", tone: "primary" });
+        return;
+      }
+    }
     await tools.remove(loaded.record.id);
     forgetOpened(user.id, `/t/${loaded.record.id}`);
     navigate("/");

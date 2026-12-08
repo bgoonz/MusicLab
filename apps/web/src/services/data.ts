@@ -1,6 +1,6 @@
 import { LIMITS, parseUserSettings, type UserSettings } from "@practice-lab/protocol";
 import type { CalendarWeek } from "./calendar";
-import type { CommunityRepository } from "./community";
+import { unpublishTool, type CommunityRepository } from "./community";
 import { downloadBlob } from "./download";
 import type { ExcerptRecord } from "./excerpts";
 import type { LessonRecord, LessonRepository } from "./lessons";
@@ -248,8 +248,12 @@ export async function importAll(stores: DataStores, data: DataExport, onProgress
   return counts;
 }
 
-export async function deleteAllTools(stores: Pick<DataStores, "tools" | "progress">) {
-  for (const tool of await stores.tools.list()) await stores.tools.remove(tool.id);
+/** Every tool; with an account, the ones published are taken out of the community first. */
+export async function deleteAllTools(stores: Pick<DataStores, "tools" | "progress">, account?: { repository: CommunityRepository; uid: string }) {
+  for (const tool of await stores.tools.list()) {
+    if (account) await unpublishTool(account.repository, account.uid, tool.id);
+    await stores.tools.remove(tool.id);
+  }
   await stores.progress.clearAll();
 }
 
