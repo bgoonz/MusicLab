@@ -40,6 +40,22 @@
     .lab-choices > button { padding: var(--lab-space-2) var(--lab-space-1); }
     .question .notes { --lab-readout-size: 1.7rem; }
   }
+  /* Phones: one screen. The seven answers four to a row (two rows, not three), tighter spacing, and the
+     answer line in a size that keeps it to one line. */
+  @media (max-width: 520px) {
+    .decoder { gap: 8px; }
+    .decoder > .lab-row:first-child { row-gap: 4px; }
+    .decoder > .lab-row:first-child > .lab-row { row-gap: 0; column-gap: 10px; }
+    .question { gap: 0; }
+    .question .lab-readout { line-height: 1.05; }
+    #answers.lab-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    #answers.lab-choices > button { font-size: var(--lab-text-lg); padding-inline: 2px; }
+    #feedback { font-size: var(--lab-text-md); min-height: 2.7em; display: grid; place-items: center; line-height: 1.35; }
+    /* Next beside Hear, not above it: the long Hear label wraps inside its button instead. */
+    .next-row { flex-wrap: nowrap !important; gap: 8px; }
+    .next-row > #next { flex: none; }
+    .next-row > #hear { min-width: 0; line-height: 1.2; padding-block: 4px; }
+  }
 </style>
 
 <div class="decoder">
@@ -68,7 +84,7 @@
   <div class="lab-choices" id="answers"></div>
   <div class="lab-feedback" id="feedback" role="status"></div>
   <p class="lab-muted why" id="why"></p>
-  <div class="lab-row" style="justify-content: center; flex-wrap: wrap"><button class="lab-primary" id="next" hidden>Next</button><button id="hear">Hear the progression I – this chord – I</button></div>
+  <div class="lab-row next-row" style="justify-content: center; flex-wrap: wrap"><button class="lab-primary" id="next" hidden>Next</button><button id="hear">Hear the progression I – this chord – I</button></div>
 </div>
 
 <script>

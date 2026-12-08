@@ -24,6 +24,15 @@
   @media (max-width: 560px) {
     #answers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
+  /* Phones: one screen, with room kept for the staff that shows the answer. */
+  @media (max-width: 520px) {
+    .helper { gap: 8px; }
+    .question { gap: 0; }
+    .question .lab-readout { line-height: 1.05; }
+    #answers { gap: 8px; }
+    /* Tall enough for the staff that shows the answer, so nothing moves when it appears. */
+    .staff-card { min-height: 100px; padding: 4px 8px; }
+  }
 </style>
 
 <div class="helper">
@@ -49,6 +58,13 @@
 </div>
 
 <script>
+  // Phones only: a smaller staff, so the answer fits under the buttons without scrolling.
+  {
+    const phone = matchMedia("(max-width: 520px)");
+    const size = () => document.getElementById("staff").setAttribute("scale", phone.matches ? "1.1" : "1.6");
+    if (phone.matches) size();
+    phone.addEventListener("change", size);
+  }
   const $ = (id) => document.getElementById(id);
   const LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
   const MAJOR = ["C", "G", "D", "A", "E", "B", "F", "Bb", "Eb", "Ab"];

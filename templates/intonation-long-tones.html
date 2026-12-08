@@ -50,6 +50,25 @@
     th, td { padding: var(--lab-space-2) var(--lab-space-1); }
     th { font-size: var(--lab-text-md); }
     .lean { width: 40px; margin-left: var(--lab-space-1); }
+    /* One screen: Start and Drone on a row, Key and Instrument side by side, the tuner and the hold ring
+       side by side, and the map a fixed box that scrolls inside as it fills. */
+    .tones { gap: 10px; }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; align-items: end; }
+    .controls > #listen { grid-row: 1; grid-column: 1; }
+    .controls > label.toggle { grid-row: 1; grid-column: 2; justify-self: start; min-height: 44px; }
+    .controls label.pick { grid-row: 2; }
+    #last { font-size: 15px; line-height: 1.4; min-height: 2.8em; }
+    .top { grid-template-columns: 1fr auto; gap: 10px; justify-items: stretch; align-items: center; }
+    #tuner { gap: 6px; }
+    #tuner .lab-tuner-note strong { font-size: 2.25rem; }
+    #tuner .lab-tuner-cents { font-size: 1.1rem; }
+    #tuner .lab-tuner-scale { height: 32px; }
+    .ring { width: 92px; height: 92px; }
+    .ring strong { font-size: var(--lab-text-xl); }
+    .map-card { height: 112px; overflow-y: auto; padding-block: 0 8px; }
+    .map-card thead th { position: sticky; top: 0; z-index: 1; background: var(--lab-sunken); font-size: 13px; white-space: nowrap; }
+    .map-card td { white-space: nowrap; padding-block: 6px; }
+    #session { margin: 6px 0 0; font-size: 13px; }
   }
 </style>
 
@@ -77,7 +96,7 @@
     </div>
   </div>
 
-  <div class="lab-card">
+  <div class="lab-card map-card">
     <table class="lab-num">
       <thead><tr><th>Note</th><th>Times</th><th>Sharp or flat</th><th>Steady within</th></tr></thead>
       <tbody id="map"><tr><td colspan="4" class="lab-muted">Nothing measured yet.</td></tr></tbody>

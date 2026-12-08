@@ -31,7 +31,9 @@
   .weighting { display: flex; gap: var(--lab-space-1h); align-items: center; margin-top: var(--lab-space-3); font-size: var(--lab-text-sm); }
   /* Phones: Start (and Replay) get their own row above the settings. */
   @media (max-width: 520px) {
-    .ear { gap: var(--lab-space-4); }
+    .ear { gap: 8px; }
+    .lab-stats strong { font-size: var(--lab-text-2xl); }
+    #feedback { min-height: 2.9em; line-height: 1.45; }
     #start, #replay { flex: 1 1 40%; max-width: 280px; }
     .ear > .lab-row { row-gap: var(--lab-space-2); }
     .ear > .lab-row select { flex: 1 1 40%; min-width: 0; }

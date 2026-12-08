@@ -88,3 +88,34 @@
     display: inline;
   }
 }
+/* Phones, choosing nothing yet: one row, the Music menu beside Import and Paste tab, so the tool starts about
+   200px higher (Bryan, 8 December 2026: every tool in one phone screen). The menu's name is still read out;
+   the long explanation waits for a wider screen (Import's own name says what it takes). */
+@media (max-width: 520px) {
+  .excerpt-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .excerpt-choice {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .excerpt-choice > :global(.field-label) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .excerpt-row > [data-testid="excerpt-import"] {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .excerpt-row > [data-testid="excerpt-paste"] {
+    grid-row: 1;
+    grid-column: 3;
+  }
+  .excerpt-picker [data-testid="excerpt-hint"] {
+    display: none;
+  }
+}

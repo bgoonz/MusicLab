@@ -23,9 +23,14 @@
 <style>
   .writer { display: grid; gap: var(--lab-space-4); }
   .prompt { font-family: var(--lab-display); font-size: var(--lab-text-3xl); font-weight: 700; margin: 0; }
-  /* Phones: each setting on its own line, the slider full width. */
+  /* Phones: the key, the staff, Check and the settings on one screen. The settings two to a row; the
+     answer line keeps room for two lines, so Check doesn't move when it's marked. */
   @media (max-width: 520px) {
-    .lab-settings { grid-template-columns: minmax(0, 1fr); }
+    .writer { gap: 10px; }
+    .lab-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
+    .lab-settings > :last-child:nth-child(odd) { grid-column: auto; }
+    #feedback { min-height: 2.7em; display: grid; place-items: center; line-height: 1.35; }
+    #feedback:empty { min-height: 0; }
   }
   /* The staff's keyboard shortcuts stay for screen readers (aria-describedby) but not on screen:
      the How to practice line says letters work. */

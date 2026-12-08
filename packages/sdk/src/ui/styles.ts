@@ -657,6 +657,19 @@ select {
   lab-tempo .lab-tempo-bottom { gap: 10px; margin-top: 8px; }
   lab-keyboard .lab-keys { height: 150px; }
   lab-tuner .lab-tuner-note strong { font-size: 3.5rem; }
+  /* Scores and streaks: one short row of numbers, not a band of big ones. */
+  .lab-stats { gap: 2px var(--lab-space-6); }
+  .lab-stats > * { gap: 0; }
+  .lab-stats strong { font-size: var(--lab-text-2xl); }
+  /* Answers at least 72px wide (four to a row on a 390px phone), 44px tall (a tool's own
+     --lab-choice-min-phone still wins), so a set of twelve takes three rows instead of six; two or three
+     answers share the row between them. */
+  .lab-choices { grid-template-columns: repeat(var(--lab-choice-repeat, auto-fit), minmax(min(var(--lab-choice-min-phone, 72px), 100%), 1fr)); gap: 6px; }
+  .lab-choices > button { min-height: 44px; padding: 6px 4px; }
+  /* The neck: six strings in about 160px instead of 220px; each fret is still a full fret wide. */
+  lab-fretboard .lab-fret { height: 26px; }
+  lab-fretboard .lab-fret span { min-width: 22px; height: 22px; font-size: 0.65rem; }
+  .lab-row { gap: 8px 10px; }
 }
 `;
 

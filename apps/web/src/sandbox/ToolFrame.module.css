@@ -36,19 +36,20 @@
   min-width: 0;
   flex: 0 1 auto;
 }
-/* Phones, on a tool page: the bar carries the tool's name (the page's own title is hidden, global.css), so
-   the tool starts right under the app's top bar. Elsewhere (desktop, Community, lessons) it stays hidden. */
+/* Phones, on a tool page (a template, your tool, a Community tool): the bar carries the tool's name (the
+   page's own title is hidden or follows the tool, global.css and CommunityToolPage.module.css), so the tool
+   starts right under the app's top bar. Elsewhere (desktop, lessons, routines) it stays hidden. */
 .tool-bar-title-phone {
   display: none;
 }
 @media (max-width: 720px) {
-  :global(.tool-page:has(> .tool-head)) .tool-bar-title-phone {
+  :global(.tool-page) .tool-bar-title-phone {
     display: block;
     flex: 1 1 0;
     font-family: var(--display);
     font-size: var(--text-lg);
   }
-  :global(.tool-page:has(> .tool-head))
+  :global(.tool-page)
     .tool-bar:has(.tool-bar-title-phone)
     .tool-bar-gap {
     display: none;
