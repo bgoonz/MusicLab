@@ -43,14 +43,51 @@
   .cell.b { background: color-mix(in srgb, var(--lab-ink) 22%, var(--lab-surface-2)); }
   .cell.both { background: var(--lab-accent); color: var(--lab-accent-ink); }
   .pads { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--lab-space-3); }
+  .act { display: grid; gap: var(--lab-space-5); }
   .feedback { display: grid; gap: var(--lab-space-1h); text-align: center; }
   .feedback strong { font-size: var(--lab-text-2xl); }
   .status { min-height: 1.3em; font-size: var(--lab-text-md); }
   @media (max-width: 640px) { .top { grid-template-columns: 1fr; justify-items: center; } .row { grid-template-columns: 5.5em 1fr; } }
-  /* Phones: the two pickers use the card's width instead of a narrow centred column. */
+  /* Phones: the whole trainer on one screen. Play beside the two pickers, the tempo in one row under
+     them, a slimmer diagram and pad, and the score in a fixed space so nothing moves while it runs. */
   @media (max-width: 520px) {
-    .top { gap: var(--lab-space-4); }
-    .top > .choose { justify-self: stretch; }
+    .poly, .act { gap: 8px; }
+    .top.lab-card, .rows.lab-card, .feedback.lab-card { padding: 0; border: 0; background: none; }
+    .top { grid-template-columns: auto minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 10px 8px; justify-items: stretch; align-items: end; }
+    .top > lab-play-button { grid-row: 1; grid-column: 1; }
+    .top lab-play-button .lab-play { width: 58px; height: 58px; }
+    .top > .choose { display: contents; }
+    .top > lab-tempo { grid-row: 2; grid-column: 1 / -1; }
+    .choose select { padding-left: 0.5em; padding-right: 1.7em; background-position: right 0.55em center; }
+    .choose .lab-label { letter-spacing: 0.03em; }
+    /* The tempo in one row: − 60 + , its slider, Tap tempo. */
+    .top lab-tempo { max-width: none; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .top lab-tempo .lab-tempo-top { gap: 6px; flex: none; }
+    .top lab-tempo .lab-tempo-step { width: 44px; height: 44px; }
+    .top lab-tempo .lab-tempo-value { display: grid; justify-items: center; line-height: 1; }
+    .top lab-tempo .lab-tempo-value .lab-label { font-size: 11px; line-height: 1; }
+    .top lab-tempo .lab-tempo-number { width: 3ch; margin: 0; font-size: 1.75rem; }
+    .top lab-tempo .lab-tempo-bottom { flex: 1; min-width: 0; margin: 0; gap: 8px; }
+    .top lab-tempo input[type="range"] { min-width: 0; }
+    .top lab-tempo .lab-tempo-tap { padding-inline: 8px; }
+    .rows { gap: 6px; }
+    .row { grid-template-columns: 4.8em 1fr; gap: 6px; }
+    .rows { gap: 4px; }
+    .row > .lab-label { letter-spacing: 0.02em; line-height: 1.2; }
+    .track { height: 24px; }
+    .dot { width: 18px; height: 18px; margin: -9px 0 0 -9px; }
+    .cell { height: 22px; overflow: hidden; }
+    /* Over twelve steps the numbers don't fit a phone: the colours carry the pattern. */
+    .grid.dense .cell { font-size: 0; }
+    #counting { margin: 0; font-size: var(--lab-text-sm); }
+    .pads { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+    .lab-pad:not(lab-pads .lab-pad).pad { min-height: 48px; padding: 8px; font-size: var(--lab-text-lg); }
+    /* Room for the longest messages, kept from the start. */
+    .feedback { gap: 2px; min-height: 92px; align-content: start; }
+    .feedback #state { font: 500 var(--lab-text-sm)/1.3 var(--lab-font); letter-spacing: normal; text-transform: none; }
+    .feedback strong.lab-feedback { font-size: var(--lab-text-base); line-height: 1.3; min-height: 1.3em; }
+    .feedback #cycle, .feedback #session { font-size: var(--lab-text-sm); line-height: 1.3; }
+    .status:empty { display: none; }
   }
 </style>
 
@@ -88,16 +125,18 @@
     <p class="lab-muted" id="counting"></p>
   </div>
 
-  <div class="pads" id="pads">
-    <button class="pad lab-pad" id="pad-a">High voice (F)</button>
-    <button class="pad lab-pad" id="pad-b">Low voice (J)</button>
-  </div>
+  <div class="act">
+    <div class="pads" id="pads">
+      <button class="pad lab-pad" id="pad-a">High voice (F)</button>
+      <button class="pad lab-pad" id="pad-b">Low voice (J)</button>
+    </div>
 
-  <div class="lab-card feedback">
-    <span class="lab-label" id="state">Press play. You get one bar of count-in.</span>
-    <strong class="lab-feedback lab-num" id="last" role="status"></strong>
-    <span id="cycle"></span>
-    <span class="lab-muted" id="session"></span>
+    <div class="lab-card feedback">
+      <span class="lab-label" id="state">Press play. You get one bar of count-in.</span>
+      <strong class="lab-feedback lab-num" id="last" role="status"></strong>
+      <span id="cycle"></span>
+      <span class="lab-muted" id="session"></span>
+    </div>
   </div>
 
   <div class="status lab-bad" id="error" role="status"></div>
@@ -182,7 +221,8 @@
     }
     // The shared pulse: a × b steps; voice A plays every b-th step, voice B every a-th.
     const steps = a * b;
-    $("grid").style.gridTemplateColumns = `repeat(${steps}, 1fr)`;
+    $("grid").style.gridTemplateColumns = `repeat(${steps}, minmax(0, 1fr))`;
+    $("grid").classList.toggle("dense", steps > 12);
     $("grid").replaceChildren(...Array.from({ length: steps }, (_, i) => {
       const cell = document.createElement("div");
       const inA = i % b === 0, inB = i % a === 0;

@@ -34,6 +34,22 @@
   .settings { --lab-settings-min: 180px; min-width: 0; margin: 0; }
   lab-play-button { align-self: center; }
   #hint { min-height: 2.8em; }
+  /* Phones: on one screen. Play beside what's happening, the two number settings side by side. */
+  @media (max-width: 520px) {
+    .modulation { gap: 10px; }
+    .stage.lab-card, .settings.lab-card { padding: 0; border: 0; background: none; }
+    .stage { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; align-items: center; text-align: start; }
+    .stage > .tempos, .stage > #relationship { grid-column: 1 / -1; }
+    .stage > #relationship { text-align: center; font-size: var(--lab-text-md); line-height: 1.35; }
+    .stage > lab-play-button { grid-column: 1; grid-row: 3 / 5; }
+    .stage > .phase { grid-column: 2; font-size: var(--lab-text-xl); align-self: end; }
+    .stage > #hint { grid-column: 2; align-self: start; min-height: 2.6em; font-size: var(--lab-text-sm); line-height: 1.3; }
+    .tempos .lab-label { letter-spacing: 0.03em; }
+    #settings.lab-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
+    #settings > label:has(#pivot) { grid-column: 1 / -1; grid-row: 2; }
+    #settings > label:has(#bars) { grid-column: 2; grid-row: 1; }
+    #settings .lab-label { letter-spacing: 0.02em; font-size: var(--lab-text-xs); }
+  }
 </style>
 
 <div class="modulation">

@@ -39,6 +39,30 @@
   .col.none .bar { display: none; }
   .legend { display: flex; flex-wrap: wrap; gap: var(--lab-space-1) var(--lab-space-3); justify-content: space-between; font-size: var(--lab-text-sm); }
   .settings { --lab-settings-min: 180px; }
+  /* Phones: Play beside the tempo, a slimmer pad and chart, and room kept for the result so nothing
+     moves when the first cycle is scored. */
+  @media (max-width: 520px) {
+    .ramp { gap: 10px; }
+    .ramp > .lab-center { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: center; }
+    .ramp > .lab-center > :is(lab-beats, .state) { grid-column: 1 / -1; }
+    .ramp lab-tempo { max-width: none; margin: 0; display: grid; gap: 4px 8px; align-items: center;
+      grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "minus value plus" "bottom bottom bottom"; }
+    .ramp lab-tempo .lab-tempo-top { display: contents; }
+    .ramp lab-tempo .lab-tempo-step:first-child { grid-area: minus; }
+    .ramp lab-tempo .lab-tempo-step:last-child { grid-area: plus; }
+    .ramp lab-tempo .lab-tempo-step { width: 44px; height: 44px; }
+    .ramp lab-tempo .lab-tempo-value { grid-area: value; display: flex; align-items: baseline; justify-content: center; gap: 4px; }
+    .ramp lab-tempo .lab-tempo-number { width: 3ch; margin: 0; font-size: 2rem; }
+    .ramp lab-tempo .lab-tempo-bottom { grid-area: bottom; margin: 0; }
+    .ramp lab-tempo input[type="range"] { min-width: 0; }
+    .ramp lab-tempo .lab-tempo-tap { padding-inline: 10px; }
+    .lab-pad:not(lab-pads .lab-pad).pad { min-height: 64px; }
+    .ramp > .lab-stack { gap: 6px; min-height: 172px; }
+    .verdict { font-size: var(--lab-text-md); line-height: 1.35; }
+    .chart { height: 48px; }
+    .legend { font-size: var(--lab-text-xs); }
+    #summary { margin: 0; font-size: var(--lab-text-sm); line-height: 1.35; }
+  }
 </style>
 
 <div class="ramp">
