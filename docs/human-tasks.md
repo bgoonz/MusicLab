@@ -304,7 +304,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 <a id="f6"></a>
 - [ ] **F6. Mobile app track**, only if you're going ahead. Decided so far: Capacitor, Library/Community/Templates only, no AI builder, individual developer accounts.
   - Accounts and tools:
-    - Sign in to Xcode with your Apple ID. You already have the Apple Developer account.
+    - ~~Sign in to Xcode with your Apple ID.~~ Done 8 December: Xcode sees the paid individual team.
     - Create the App Store Connect record.
     - Open a Google Play Console account ($25 plus an identity check).
     - Recruit 12–20 Android testers for the 14-day closed test. This is the longest wait in the plan.

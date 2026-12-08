@@ -220,8 +220,8 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
     the iOS app (checked in the simulator; Android, sound and the mic not checked). Run steps:
     `apps/mobile/README.md`. Start new app work in a fresh worktree from `main`. Bryan copies
     `apps/web/.env.local` into it (without it, Community is empty), or build from the main folder.
-    **Waiting on Bryan:** sign in to Xcode with his Apple ID (the Mac has no signing identity yet), create the
-    App Store Connect record, and send a TestFlight build first. Open the Google Play account and recruit
+    **Waiting on Bryan:** Xcode is signed in (8 December; paid individual team, but no signing certificate
+    or profile yet: the first signed build creates them), create the App Store Connect record, and send a TestFlight build first. Open the Google Play account and recruit
     12+ Android testers. **Before store review:** native sign-in (Google sign-in doesn't work in the app),
     app wording for the "This website…" and "$5 of credits" banners, then the plan's
     [spike](plans/capacitor-app.md#the-spike-what-to-prove-first) on real phones.
