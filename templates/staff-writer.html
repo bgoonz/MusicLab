@@ -50,6 +50,8 @@
   #progress summary .lab-muted { font-weight: 400; }
   #progress lab-accuracy { margin-top: var(--lab-space-3); }
   .lab-settings { --lab-settings-min: 180px; }
+  /* The SDK's phone style shows every named field with display: grid !important; keep the other modes' options hidden. */
+  .writer [data-for][hidden] { display: none !important; }
   /* The staff's keyboard help stays for screen readers (aria-describedby); How to practice says letters work. */
   #entry .lab-staff-input-help { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   @media (max-width: 640px) {
@@ -90,7 +92,7 @@
     <lab-staff-input id="entry" clef="treble"></lab-staff-input>
     <div class="lab-card answer" id="answer-card" hidden>
       <h3 class="lab-label">The answer</h3>
-      <lab-staff id="answer" clef="treble" scale="1.2"></lab-staff>
+      <lab-staff id="answer" clef="treble"></lab-staff>
     </div>
   </div>
 
@@ -229,6 +231,12 @@
   const names = () => $("names").value;
   /** A note as the musician reads it, in the chosen naming system: "F♯4", "Fis4", "Fa♯4". */
   const say = (note) => lab.theory.noteLabel(note, { names: names() });
+  /** Letter names for labels kept across sessions (review, results), whatever the naming system. */
+  const letter = (note) => lab.theory.noteLabel(note, { names: "letter" });
+  const an = (words) => (/^[aeiou]|^8|^11|^18/i.test(words) ? `an ${words}` : `a ${words}`);
+  /** abcjs draws key signatures in the right place on these clefs only. */
+  const SIGNATURE_CLEFS = ["treble", "treble-8", "bass", "alto", "tenor", "grand"];
+  const signatureOn = () => $("signature").checked && SIGNATURE_CLEFS.includes($("clef").value);
   /** Pitch classes with octaves, each a step above the one before: ["A","C","E"] from A3 → A3 C4 E4. */
   function stack(pcs, octave) {
     let previous = -Infinity;
@@ -263,13 +271,13 @@
     const starts = STARTS[$("accidentals").value] ?? STARTS.common;
     const list = [];
     if (mode === "note") {
-      for (const pc of starts) list.push({ mode, pc, kind: Note.get(pc).name, label: `Note ${say(pc)}` });
+      for (const pc of starts) list.push({ mode, pc, kind: Note.get(pc).name, label: letter(pc) });
     } else if (mode === "interval") {
       const dirs = $("direction").value === "both" ? ["up", "down"] : [$("direction").value];
       for (const { ivl, name } of INTERVALS.filter((i) => (INTERVAL_SETS[$("intervals").value] ?? INTERVAL_SETS.all).includes(i.ivl))) {
         for (const dir of dirs) for (const pc of starts) {
           const target = Note.transpose(pc, dir === "up" ? ivl : `-${ivl}`);
-          if (writable(target)) list.push({ mode, pc, ivl, name, dir, kind: name, label: `${name} ${dir === "up" ? "above" : "below"} ${say(pc)}` });
+          if (writable(target)) list.push({ mode, pc, ivl, name, dir, kind: name, label: `${name} ${dir === "up" ? "above" : "below"} ${letter(pc)}` });
         }
       }
     } else if (mode === "scale") {
@@ -279,7 +287,7 @@
           const down = scale.down ? Scale.get(`${tonic} ${scale.down}`).notes : up;
           const parent = Note.transpose(tonic, scale.parent);
           if (![...up, ...down].every(writable) || Math.abs(Key.majorKey(parent).alteration) > 7) continue;
-          list.push({ mode, tonic, scale, up, down, parent, kind: scale.name, label: `${say(tonic)} ${scale.name} scale` });
+          list.push({ mode, tonic, scale, up, down, parent, kind: scale.name, label: `${letter(tonic)} ${scale.name} scale` });
         }
       }
     } else {
@@ -290,7 +298,7 @@
           if (!pcs.length || !pcs.every(writable)) continue;
           const invs = inversions ? pcs.map((_, i) => i) : [0];
           for (const inv of invs) {
-            list.push({ mode, root, chord, pcs, inv, kind: chord.name, label: `${say(root)} ${chord.name}${inv ? `, ${INVERSIONS[inv]}` : ""}` });
+            list.push({ mode, root, chord, pcs, inv, kind: chord.name, label: `${letter(root)} ${chord.name}${inv ? `, ${INVERSIONS[inv]}` : ""}` });
           }
         }
       }
@@ -331,14 +339,15 @@
       return { text: `Write ${say(any ? q.pc : q.answer[0])}`, hint: any ? "In any octave." : "In that octave." };
     }
     if (q.mode === "interval") {
-      return { text: `A ${q.name} ${q.dir === "up" ? "above" : "below"} ${say(q.given[0])}`, hint: "Add the note to the one on the staff." };
+      const text = `${an(q.name)} ${q.dir === "up" ? "above" : "below"} ${say(q.given[0])}`;
+      return { text: text[0].toUpperCase() + text.slice(1), hint: "Add the note to the one on the staff." };
     }
     if (q.mode === "scale") {
       const both = $("descending").checked;
       const melodic = q.scale.down && both ? " (back down as natural minor)" : "";
       return {
         text: `${say(q.tonic)} ${q.scale.name}`,
-        hint: `Write it ${both ? "up an octave and back down" : "up an octave"} from the tonic${melodic}${$("signature").checked ? ", with the key signature" : ""}.`,
+        hint: `Write it ${both ? "up an octave and back down" : "up an octave"} from the tonic${melodic}${signatureOn() ? ". The key signature is there for you" : $("signature").checked ? ". (This clef shows no key signature: write every sharp and flat)" : ""}.`,
       };
     }
     const symbol = `${say(q.root)}${q.chord.symbol}${q.inv ? `/${say(q.answer[0].replace(/\d+$/, ""))}` : ""}`;
@@ -397,7 +406,7 @@
   }
 
   /** The staff's key: the scale's key signature when asked for, otherwise none. */
-  const staffKey = () => (current?.mode === "scale" && $("signature").checked ? current.parent : "C");
+  const staffKey = () => (current?.mode === "scale" && signatureOn() ? current.parent : "C");
 
   function next() {
     clearTimeout(autoNext);
@@ -472,12 +481,12 @@
       if (rest.length === 0) return { ok: false, why: null };
       if (rest.length > 1) return { ok: false, why: "Add just one note to the one given." };
       const [n] = rest, want = q.answer[1];
-      if (same(n, want)) return { ok: true, why: `Right: ${say(q.given[0])} to ${say(want)} is a ${q.name}.` };
-      if (Note.midi(n) === Note.midi(want)) return { ok: false, why: `Not quite: ${spelledAs(n, want)}. A ${q.name} spans ${q.ivl[0] === "8" ? "eight" : q.ivl[0]} letter names.` };
+      if (same(n, want)) return { ok: true, why: `Right: ${say(q.given[0])} to ${say(want)} is ${an(q.name)}.` };
+      if (Note.midi(n) === Note.midi(want)) return { ok: false, why: `Not quite: ${spelledAs(n, want)}. ${an(q.name)[0].toUpperCase()}${an(q.name).slice(1)} spans ${q.ivl[0] === "8" ? "eight" : q.ivl[0]} letter names.` };
       const ivl = lab.theory.Interval.distance(q.dir === "up" ? q.given[0] : n, q.dir === "up" ? n : q.given[0]);
       const named = lab.theory.Interval.get(ivl);
-      const what = named.empty || named.dir < 0 ? "" : ` (a ${INTERVALS.find((i) => i.ivl === named.name)?.name ?? named.name} ${q.dir === "up" ? "above" : "below"})`;
-      return { ok: false, why: `That's ${say(n)}${what}; a ${q.name} ${q.dir === "up" ? "above" : "below"} ${say(q.given[0])} is ${say(want)}.` };
+      const what = named.empty || named.dir < 0 ? "" : ` (${an(INTERVALS.find((i) => i.ivl === named.name)?.name ?? named.name)} ${q.dir === "up" ? "above" : "below"})`;
+      return { ok: false, why: `That's ${say(n)}${what}; ${an(q.name)} ${q.dir === "up" ? "above" : "below"} ${say(q.given[0])} is ${say(want)}.` };
     }
     if (q.mode === "scale") {
       let wrote = [...notes];
@@ -671,8 +680,7 @@
   });
   $("reset").addEventListener("click", () => {
     if (!current) return;
-    entry.value = answered ? "" : current.given.join(" ");
-    if (answered) entry.value = current.given.join(" ");
+    entry.value = current.given.join(" ");
     entry.querySelector(".lab-staff-input-staff")?.focus();
   });
   // Enter checks (and moves on once checked) from the staff or anywhere outside a control.

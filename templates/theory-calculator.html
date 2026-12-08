@@ -42,8 +42,6 @@
   .keys-scroll { overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: var(--lab-space-1); }
   /* Every key at least 33px wide, so the keyboard never shows just a window of itself; a phone scrolls the keys sideways. */
   .keys-scroll lab-keyboard { display: block; min-width: calc(var(--whites, 14) * 33px); }
-  /* Lit keys in the warm warn colour, which shows on both ivory and ebony in either theme. */
-  .keys-scroll .lab-key.active { background: var(--lab-warn); color: var(--lab-warn-ink); }
   .about { display: grid; gap: var(--lab-space-3); }
   .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--lab-space-2) var(--lab-space-3); margin: 0; }
   .facts dt { font-family: var(--lab-mono); font-size: var(--lab-text-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--lab-muted); padding-top: 0.3em; }
@@ -51,7 +49,7 @@
   .facts dd strong { font-family: var(--lab-display); font-size: var(--lab-text-lg); }
   .facts dd .lab-muted { display: block; font-size: var(--lab-text-sm); }
   .headline { font-family: var(--lab-display); font-size: var(--lab-text-2xl); font-weight: 700; line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
-  .fig { display: inline-flex; flex-direction: column; vertical-align: middle; font-size: 0.55em; line-height: 0.95; margin-left: 0.05em; text-align: left; }
+  .fig { display: inline-flex; flex-direction: column; vertical-align: middle; font-size: 0.62em; line-height: 0.95; margin-left: 0.05em; text-align: left; }
   .sup { font-size: 0.6em; vertical-align: super; line-height: 0; }
   .chips-list { display: flex; flex-wrap: wrap; gap: var(--lab-space-1) var(--lab-space-4); }
   .chips-list > span { white-space: nowrap; }
@@ -532,7 +530,7 @@
 
     // Chords
     const analysis = list.length >= 3 ? analyzeIn(list) : null;
-    const chord = nameChord(list);
+    const chord = scaleLike ? null : nameChord(list);
     if (chord) {
       const symbol = chordSymbol(chord);
       const sound = chord.spelled ? "" : `<span class="lab-muted">Spelled ${pcs.map((p) => escape(say(p, false))).join(" ")}, it isn't written as ${escape(article(chord.type))} chord would be (${chord.tones.map((t) => escape(say(t, false))).join(" ")}); it only sounds like one.</span>`;
@@ -566,13 +564,14 @@
     // Scales
     if (built?.kind === "scale") {
       facts.push(row("Scale", `<strong>${escape(say(built.tonic, false))} ${escape(built.label.toLowerCase())}</strong><span class="lab-muted">${escape(stepsOf(built.pcs))}</span>`));
-      if (!headline || kind !== "chord") headline = escape(`${say(built.tonic, false)} ${built.label.toLowerCase()}`);
+      headline = escape(`${say(built.tonic, false)} ${built.label.toLowerCase()}`);
       if (built.pcs.length === 7) facts.push(row("Its chords", `<span class="chips-list">${triadsOf(built.pcs).map((t) => `<span>${numeralHtml(t.numeral)} ${escape(t.symbol)}</span>`).join("")}</span>`));
       kind = "scale";
     } else if (detected.length) {
       const [first] = detected.map((s) => Scale.get(s));
       facts.push(row("Scale", `<strong>${detected.map((s) => escape(`${say(Scale.get(s).tonic, false)} ${Scale.get(s).type}`)).join(", ")}</strong><span class="lab-muted">${escape(stepsOf(first.notes))}</span>`));
-      if (!chord) { headline = escape(`${say(first.tonic, false)} ${first.type}`); kind = "scale"; }
+      headline = escape(`${say(first.tonic, false)} ${first.type}`);
+      kind = "scale";
     }
 
     if (pcs.length >= 2) {
@@ -747,8 +746,10 @@
   });
   $("ch-type").addEventListener("change", fillInversions);
   for (const id of BUILD_IDS) $(id).addEventListener("change", applyBuild);
+  /** abcjs draws key signatures in the right place on these clefs only; elsewhere each note carries its sign. */
+  const SIGNATURE_CLEFS = ["treble", "treble-8", "bass", "alto", "tenor", "grand"];
   function staffKey() {
-    if (!$("keysig").checked) return "C";
+    if (!$("keysig").checked || !SIGNATURE_CLEFS.includes($("clef").value)) return "C";
     return isMinor() ? `${tonic()}m` : tonic();
   }
   $("key").addEventListener("change", () => {
@@ -760,6 +761,7 @@
   $("keysig").addEventListener("change", () => { entry.setAttribute("key", staffKey()); persist(); });
   $("clef").addEventListener("change", () => {
     entry.setAttribute("clef", $("clef").value);
+    entry.setAttribute("key", staffKey());
     // Built notes move to the middle of the new staff; your own notes stay where you put them.
     if (lastFrom === "build") applyBuild();
     else persist();
