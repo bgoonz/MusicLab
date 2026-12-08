@@ -24,7 +24,7 @@ describe("daily alert", () => {
     const lines = alertLines({
       reports: { ...quiet, refunds: { open: 1, openMicro: 5_000_000 }, disputes: { open: 2 } },
       budget: { ...budget, spentMicro: 12_500_000 },
-      upstream: { level: "low", remainingUsd: 4.5, accountUsd: null, keyUsd: 4.5, checkedAt: now },
+      upstream: { level: "low", remainingUsd: 4.5, accountUsd: 4.5, keyUsd: 270, account: "known", checkedAt: now },
       now,
     });
     expect(lines[0]).toContain("1 refund request to refund");
@@ -32,6 +32,20 @@ describe("daily alert", () => {
     expect(lines.join("\n")).toContain("Free AI is 83% used");
     expect(lines.join("\n")).toContain("$4.50 left");
     expect(lines.at(-1)).toContain("2 feedback messages");
+  });
+
+  it("warns when OpenRouter credit is out, and when the account's balance can't be seen", () => {
+    const lines = (upstream: Parameters<typeof alertLines>[0]["upstream"]) => alertLines({ reports: quiet, budget, upstream, now });
+    expect(lines({ level: "out", remainingUsd: 2.82, accountUsd: 2.82, keyUsd: 270, account: "known", checkedAt: now })[0]).toContain("OpenRouter credit is out: paid AI is paused");
+    expect(lines({ level: "ok", remainingUsd: 270, accountUsd: null, keyUsd: 270, account: "unknown", accountProblem: "no_management_key", checkedAt: now })[0]).toContain(
+      "add OPENROUTER_MANAGEMENT_KEY (cd apps/worker && npx wrangler secret put OPENROUTER_MANAGEMENT_KEY)",
+    );
+    expect(lines({ level: "ok", remainingUsd: 270, accountUsd: null, keyUsd: 270, account: "unknown", accountProblem: "read_failed", checkedAt: now })[0]).toContain("couldn't be read today");
+    expect(lines({ level: "ok", remainingUsd: 120, accountUsd: 120, keyUsd: 270, account: "known", checkedAt: now })).toEqual([]);
+    // The paid key's expiry reminder still goes out alongside.
+    const later = alertLines({ reports: quiet, budget, upstream: { level: "ok", remainingUsd: 270, accountUsd: null, keyUsd: 270, account: "unknown", accountProblem: "no_management_key", checkedAt: now }, now: Date.parse("2027-05-24T13:00:00Z") });
+    expect(later.join("\n")).toContain("expires in 7 days");
+    expect(later.join("\n")).toContain("OPENROUTER_MANAGEMENT_KEY");
   });
 
   it("reminds about the paid key only on the reminder days, then daily from the day it expires", () => {

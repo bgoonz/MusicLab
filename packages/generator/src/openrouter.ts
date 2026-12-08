@@ -54,10 +54,37 @@ export class OpenRouterError extends Error {
    * the provider sent mid-stream, a network failure, or a stream that dropped before finishing.
    */
   readonly transient: boolean;
-  constructor(message: string, readonly status?: number, transient?: boolean) {
+  /**
+   * What OpenRouter itself said, for logs and telling refusals apart (a 402 out of credit, a 403 key
+   * limit, a 403 moderation refusal): its error code, its message, and the moderation reasons. The
+   * flagged input OpenRouter may echo back is never kept (it's the user's prompt).
+   */
+  readonly upstream?: UpstreamErrorDetail;
+  constructor(message: string, readonly status?: number, transient?: boolean, upstream?: UpstreamErrorDetail) {
     super(message);
     this.transient = transient ?? (status !== undefined && isTransientStatus(status));
+    if (upstream) this.upstream = upstream;
   }
+}
+
+export interface UpstreamErrorDetail {
+  code?: number | string;
+  message?: string;
+  /** Moderation categories OpenRouter gives when it flags a request (metadata.reasons). */
+  reasons?: string[];
+  provider?: string;
+}
+
+/** OpenRouter's error body ({ error: { code, message, metadata } }) as kept on OpenRouterError. */
+export function upstreamDetail(error: { code?: unknown; message?: unknown; metadata?: unknown } | null | undefined): UpstreamErrorDetail | undefined {
+  if (!error || typeof error !== "object") return undefined;
+  const metadata = (error.metadata && typeof error.metadata === "object" ? error.metadata : {}) as { reasons?: unknown; provider_name?: unknown };
+  const detail: UpstreamErrorDetail = {};
+  if (typeof error.code === "number" || typeof error.code === "string") detail.code = error.code;
+  if (typeof error.message === "string") detail.message = error.message.slice(0, 500);
+  if (Array.isArray(metadata.reasons)) detail.reasons = metadata.reasons.filter((r): r is string => typeof r === "string").slice(0, 10);
+  if (typeof metadata.provider_name === "string") detail.provider = metadata.provider_name;
+  return Object.keys(detail).length ? detail : undefined;
 }
 
 /** HTTP statuses that mean "try again": timeouts, rate limits, and the provider's own failures. */
@@ -78,7 +105,7 @@ function explain(status: number, message: string) {
 }
 
 interface StreamChunk {
-  error?: { code?: number | string; message?: string };
+  error?: { code?: number | string; message?: string; metadata?: unknown };
   choices?: { delta?: { content?: string | null }; finish_reason?: string | null }[];
   usage?: {
     prompt_tokens?: number;
@@ -122,8 +149,8 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
       }
 
       if (!response.ok || !response.body) {
-        const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
-        throw new OpenRouterError(explain(response.status, body?.error?.message ?? response.statusText), response.status);
+        const body = (await response.json().catch(() => null)) as { error?: { code?: unknown; message?: string; metadata?: unknown } } | null;
+        throw new OpenRouterError(explain(response.status, body?.error?.message ?? response.statusText), response.status, undefined, upstreamDetail(body?.error));
       }
 
       let text = "";
@@ -146,7 +173,7 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
         } catch {
           throw new OpenRouterError("The model service sent a garbled reply.", undefined, true);
         }
-        if (chunk.error) throw new OpenRouterError(`The model stopped with an error: ${chunk.error.message ?? chunk.error.code}`, undefined, true);
+        if (chunk.error) throw new OpenRouterError(`The model stopped with an error: ${chunk.error.message ?? chunk.error.code}`, undefined, true, upstreamDetail(chunk.error));
         const choice = chunk.choices?.[0];
         if (choice?.delta?.content) {
           text += choice.delta.content;

@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ChatModel, CompletionRequest } from "@practice-lab/generator";
 import type { FreeStatus, GenerateEvent } from "@practice-lab/protocol";
 import { OpenRouterError } from "@practice-lab/generator";
@@ -11,6 +11,7 @@ import type { LessonRoom, ReadLessonRoom } from "./lesson-room";
 import { PaymentRecords } from "./payments";
 import { stripeSignature } from "./stripe";
 import { d1 } from "./test-d1";
+import type { UpstreamCredit } from "./upstream";
 import { AdminReports } from "./admin-reports";
 import { sign, type CompletionCode } from "./codes";
 import { createDocsLibrary, docsLibrary, linkTargets, titleOf } from "./docs-library";
@@ -31,7 +32,7 @@ const fix = (base: unknown) => ({ mode: "repair", base, errors: ["Oops"] });
 const LESSON_REPLY = "```json\n" + JSON.stringify({ title: "Ear training", summary: "We worked on fifths.", topics: ["intervals"], notes: "## Fifths", plan: [] }) + "\n```";
 const PLAN_REPLY = '```json\n{"reply":"Rest tomorrow.","actions":[]}\n```';
 
-function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; staff?: string[]; docs?: boolean; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch; lessonRooms?: ReadLessonRoom }; paidChat?: ChatModel; chat?: ChatModel; adminReports?: boolean; runDeadlineMs?: number; indexNow?: { key: string; fetch?: typeof fetch }; waitUntil?: (promise: Promise<unknown>) => void } = {}) {
+function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; staff?: string[]; docs?: boolean; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch; lessonRooms?: ReadLessonRoom }; paidChat?: ChatModel; chat?: ChatModel; adminReports?: boolean; runDeadlineMs?: number; indexNow?: { key: string; fetch?: typeof fetch }; waitUntil?: (promise: Promise<unknown>) => void; upstream?: () => Promise<UpstreamCredit> } = {}) {
   const config: FreeConfig = {
     ...readConfig({ FIREBASE_PROJECT_ID: "p", APP_ORIGINS: APP, LAUNCH_ENDS: "2026-12-31" }),
     ...options.config,
@@ -66,6 +67,7 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
     ...(options.runDeadlineMs ? { runDeadlineMs: options.runDeadlineMs } : {}),
     ...(options.indexNow ? { indexNow: options.indexNow } : {}),
     ...(options.waitUntil ? { waitUntil: options.waitUntil } : {}),
+    ...(options.upstream ? { upstream: options.upstream } : {}),
     retrySleep: async () => {},
     now: () => clock,
   });
@@ -109,6 +111,31 @@ async function visitFrom(app: ReturnType<typeof createFreeApp>, ip: string) {
 }
 
 describe("free builds", () => {
+  it("tells a free user their request was refused by the provider's content check, and records why", async () => {
+    const flagged: ChatModel = { complete: async () => { throw new OpenRouterError("OpenRouter error 403: flagged", 403, undefined, { code: 403, message: "Your input was flagged for \"harassment\".", reasons: ["harassment"] }); } };
+    const t = setup({ chat: flagged });
+    const logged: string[] = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((line: unknown) => void logged.push(String(line)));
+    const result = await t.build("ann");
+    spy.mockRestore();
+    expect(result.events?.at(-1)).toMatchObject({ type: "error", code: "content_refused" });
+    expect(JSON.stringify(result.events)).toContain("content check refused");
+    const row = await t.db.prepare("SELECT error FROM free_runs WHERE uid = ?").bind("ann").first<{ error: string }>();
+    expect(row?.error).toContain("[content_refused: status 403; code 403; reasons harassment");
+    expect(logged.find((l) => l.includes("free_failed"))).toContain('"refusal":"content_refused"');
+  });
+
+  it("keeps a free 402's own message (no paid_limit offer for free AI)", async () => {
+    const broke: ChatModel = { complete: async () => { throw new OpenRouterError("Your OpenRouter account is out of credits.", 402, undefined, { code: 402, message: "Insufficient credits" }); } };
+    const t = setup({ chat: broke });
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const result = await t.build("ann");
+    spy.mockRestore();
+    const last = result.events?.at(-1) as { code?: string; message?: string } | undefined;
+    expect(last?.code).toBeUndefined();
+    expect(last?.message).toContain("out of credits");
+  });
+
   it("gives a verified visitor one build without using their account allowance", async () => {
     const t = setup();
     const visit = (token: string) => t.app.request("/free/generate", {
@@ -1062,17 +1089,26 @@ describe("testing payments on the live site", () => {
 });
 
 describe("paid requests stay within bounds", () => {
-  const paidSetup = (cost: number, reply?: string, paidChat?: ChatModel) => {
-    const ledger = new CreditLedger(d1());
+  const paidSetup = (cost: number, reply?: string, paidChat?: ChatModel, extra: { upstream?: () => Promise<UpstreamCredit>; billing?: Partial<FreeConfig["billing"]> } = {}) => {
+    const ledgerDb = d1();
+    const ledger = new CreditLedger(ledgerDb);
     const t = setup({
       ledger,
       cost,
       ...(reply ? { reply } : {}),
       ...(paidChat ? { paidChat } : {}),
-      config: { billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, live: true, holdUsd: 1, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000 } },
+      ...(extra.upstream ? { upstream: extra.upstream } : {}),
+      config: { billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, live: true, holdUsd: 1, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000, ...extra.billing } },
     });
     Object.assign(t.store, { begin: async () => ({ ok: false as const, reason: "used_up" as const }) });
-    return { ...t, ledger };
+    const failureReasons = async () => ((await ledgerDb.prepare("SELECT failure_reason AS reason FROM credit_holds ORDER BY created_at").all()).results as { reason: string | null }[]).map((r) => r.reason);
+    return { ...t, ledger, failureReasons };
+  };
+  const credit = (remainingUsd: number | null, extra: Partial<UpstreamCredit> = {}): UpstreamCredit => ({ level: remainingUsd === null ? "unknown" : remainingUsd <= 0.5 ? "out" : remainingUsd <= 20 ? "low" : "ok", remainingUsd, accountUsd: remainingUsd, keyUsd: 270, account: "known", checkedAt: 0, ...extra });
+  const quietErrors = () => {
+    const logged: string[] = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((line: unknown) => void logged.push(String(line)));
+    return { logged, restore: () => spy.mockRestore() };
   };
 
   it("uses only the server's paid models and caps each call's output", async () => {
@@ -1139,6 +1175,79 @@ describe("paid requests stay within bounds", () => {
     expect(result.events?.at(-1)).toMatchObject({ type: "error", code: "paid_limit" });
     expect(JSON.stringify(result.events)).toContain("still in testing");
     expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
+  });
+
+  it("answers paid_limit to a 402 (out of credit) and records why on the hold", async () => {
+    const broke: ChatModel = { complete: async () => { throw new OpenRouterError("Your OpenRouter account is out of credits.", 402, undefined, { code: 402, message: "Insufficient credits. Add more using https://openrouter.ai/credits" }); } };
+    const t = paidSetup(0.1, undefined, broke);
+    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const errors = quietErrors();
+    const result = await t.build("a", { mode: "create", prompt: "a secret drone idea", model: "openai/gpt-6.2-sol", effort: "high" });
+    errors.restore();
+    expect(result.events?.at(-1)).toMatchObject({ type: "error", code: "paid_limit" });
+    expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
+    expect((await t.failureReasons())[0]).toMatch(/^spending_limit: status 402; code 402; Insufficient credits/);
+    const line = errors.logged.find((l) => l.includes("paid_failed"));
+    expect(line).toContain('"uid":"a"');
+    expect(line).toContain("status 402");
+    expect(line).not.toContain("secret drone");
+  });
+
+  it("tells a moderation refusal (403, flagged) apart from a spending limit: no refund or reward offer", async () => {
+    const flagged: ChatModel = {
+      complete: async () => {
+        throw new OpenRouterError("OpenRouter error 403: flagged", 403, undefined, { code: 403, message: 'openai/gpt-6.2-sol requires moderation on OpenAI. Your input was flagged for "violence". No credits were charged.', reasons: ["violence"], provider: "OpenAI" });
+      },
+    };
+    const t = paidSetup(0.1, undefined, flagged);
+    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const errors = quietErrors();
+    const result = await t.build("a");
+    errors.restore();
+    expect(result.events?.at(-1)).toMatchObject({ type: "error", code: "content_refused" });
+    const text = JSON.stringify(result.events);
+    expect(text).toContain("content check refused");
+    expect(text).toContain("No credits were used");
+    expect(text).not.toContain("still in testing");
+    expect(text).not.toContain("refund");
+    expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
+    expect((await t.failureReasons())[0]).toMatch(/^content_refused: status 403; code 403; reasons violence; provider OpenAI/);
+    expect(errors.logged.some((l) => l.includes("content_refused"))).toBe(true);
+  });
+
+  it("pauses paid AI before it fails when the known balance is below what a build can cost", async () => {
+    // Stop line $0.50, a build holds up to $2: $1.50 left is above the stop line but below the hold.
+    const billing = { upstreamStopUsd: 0.5, buildHoldUsd: 2 };
+    const low = paidSetup(0.1, undefined, undefined, { billing, upstream: async () => credit(1.5) });
+    await low.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const errors = quietErrors();
+    expect(await low.build("a")).toMatchObject({ status: 503, json: { code: "paid_limit" } });
+    errors.restore();
+    expect(low.calls).toHaveLength(0);
+    expect(errors.logged.some((l) => l.includes("paid_paused"))).toBe(true);
+    // At or under the stop line too.
+    const out = paidSetup(0.1, undefined, undefined, { billing, upstream: async () => credit(0.4) });
+    await out.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const quiet = quietErrors();
+    expect(await out.build("a")).toMatchObject({ status: 503, json: { code: "paid_limit" } });
+    quiet.restore();
+    // Enough for the hold: runs.
+    const fine = paidSetup(0.1, undefined, undefined, { billing, upstream: async () => credit(3) });
+    await fine.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    expect((await fine.build("a")).status).toBe(200);
+  });
+
+  it("doesn't block paid AI when the account's balance is unknown (no management key), and staff see why", async () => {
+    const unknown = credit(270, { level: "ok", accountUsd: null, account: "unknown", accountProblem: "no_management_key" });
+    const t = paidSetup(0.1, undefined, undefined, { upstream: async () => unknown });
+    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    expect((await t.build("a")).status).toBe(200);
+    const staff = setup({ staff: ["boss"], upstream: async () => unknown });
+    const seen = (await (await staff.request("/free/upstream", { user: "boss" })).json()) as Record<string, unknown>;
+    expect(seen).toMatchObject({ account: "unknown", accountNote: "Account balance not visible: add OPENROUTER_MANAGEMENT_KEY." });
+    const other = (await (await staff.request("/free/upstream", { user: "ann" })).json()) as Record<string, unknown>;
+    expect(other.account).toBeUndefined();
+    expect(other.remainingUsd).toBeNull();
   });
 
   it("runs one paid request at a time per account", async () => {
