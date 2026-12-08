@@ -61,7 +61,7 @@ for (const [name, size] of [["phone", { width: 375, height: 812 }], ["desktop", 
       await noSidewaysScroll(page);
       await shot(page, `home-${name}-${scheme}`);
 
-      await page.getByRole("link", { name: "Money" }).click();
+      await page.getByRole("link", { name: "Money", exact: true }).click();
       await expect(page.getByTestId("money-refunds")).toContainText("Open");
       await expect(page.getByTestId("money-purchases").getByRole("link", { name: "Stripe" }).first()).toHaveAttribute("href", /dashboard\.stripe\.com\/payments\/pi_/);
       await expect(page.getByTestId("money-refunds").getByRole("link", { name: "Refund in Stripe" })).toHaveAttribute("href", "https://dashboard.stripe.com/payments/pi_3Test1");
@@ -70,14 +70,14 @@ for (const [name, size] of [["phone", { width: 375, height: 812 }], ["desktop", 
       await noSidewaysScroll(page);
       await shot(page, `money-${name}-${scheme}`);
 
-      await page.getByRole("link", { name: "People" }).click();
+      await page.getByRole("link", { name: "People", exact: true }).click();
       await expect(page.getByTestId("account-results").getByRole("link", { name: "Ada Lovelace" })).toHaveAttribute("href", "/admin/people/u1aaaaaaaaaaaaaaaaaaaa");
       await expect(page.getByTestId("account-page")).toContainText("Free builds used");
       await expect(page.getByTestId("account-entries")).toContainText("Bought");
       await noSidewaysScroll(page);
       await shot(page, `account-${name}-${scheme}`);
 
-      await page.getByRole("link", { name: "System" }).click();
+      await page.getByRole("link", { name: "System", exact: true }).click();
       await expect(page.getByTestId("admin-setup")).toContainText("Not set");
       await noSidewaysScroll(page);
       await shot(page, `setup-${name}-${scheme}`);
