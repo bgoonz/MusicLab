@@ -36,6 +36,20 @@
   .countdown { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--lab-surface) 85%, transparent); border-radius: inherit; }
   .stars { font-size: var(--lab-text-3xl); letter-spacing: 0.15em; text-align: center; color: var(--lab-accent); }
   .listen { justify-content: center; }
+  /* Phones: the note and the keys on one screen. Clef and Race in one row, the counts in one line under
+     them (the race's too, so nothing moves when it starts), a smaller staff and keyboard; the MIDI
+     button (phones seldom have one plugged in) waits under Advanced. */
+  @media (max-width: 520px) {
+    .reader { gap: 8px; }
+    .top { gap: 6px; }
+    .top > .lab-row:first-child { flex-wrap: nowrap; gap: 8px; width: 100%; }
+    .top #clef { flex: 1 1 0; min-width: 0; }
+    .top .stats { flex-wrap: nowrap; gap: 4px 12px; width: 100%; white-space: nowrap; min-height: 1.5em; overflow: hidden; }
+    .top .stats .lab-label { letter-spacing: 0.02em; }
+    .staff-card { padding: 0 var(--lab-space-2); }
+    lab-keyboard .lab-keys { height: 128px; }
+    .phone-midi { display: block; margin-top: var(--lab-space-3); }
+  }
 </style>
 
 <div class="reader">
@@ -100,6 +114,25 @@
 
 <script>
   const $ = (id) => document.getElementById(id);
+  // Phones only: a smaller staff, and the MIDI button under Advanced (phones seldom have a MIDI keyboard
+  // plugged in). Wider screens keep the markup as written.
+  {
+    const phone = matchMedia("(max-width: 520px)");
+    const midiHome = document.createElement("div");
+    midiHome.className = "phone-midi";
+    const place = () => {
+      if (phone.matches) {
+        $("advanced").append(midiHome);
+        midiHome.append($("connect"));
+      } else {
+        $("race-button").before($("connect"));
+        midiHome.remove();
+      }
+      $("staff").setAttribute("scale", phone.matches ? "1.3" : "1.6");
+    };
+    if (phone.matches) place();
+    phone.addEventListener("change", place);
+  }
   // Lowest and highest natural note on each staff: on it, with one ledger line, and with two.
   const RANGES = {
     treble: { staff: ["E4", "F5"], one: ["C4", "A5"], ledger: ["A3", "C6"] },
