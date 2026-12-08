@@ -32,6 +32,14 @@ Change a rule only when Bryan decides one, and say so in the handoff log.
 
 ## The shared checkout and worktrees
 
+- **Heavy runs go one at a time on this Mac (8 December: it ran out of memory twice).** Run the full
+  Playwright or live suite, the full root vitest, `npm run build` and every deploy through
+  `scripts/heavy.sh`, e.g. `scripts/heavy.sh npx playwright test --workers=2` or
+  `scripts/heavy.sh npx vitest run --maxWorkers=4`. A second caller waits for the first. Single spec files
+  and typecheck don't need it.
+- **Keep the load small.** Run at most one subagent at a time (not four in parallel), stop the dev
+  servers, watchers and background runs you started once you're done with them, and don't leave
+  `vite build --watch` running in a worktree you've finished with.
 - **Many sessions share the main checkout** (`/Users/bryan/Documents/Music Tool`, on `main`). Never switch
   its branch, reset it, or stash there (the stash stack is shared by every worktree). Never restore or
   discard files you didn't change.
