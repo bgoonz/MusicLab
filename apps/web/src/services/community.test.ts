@@ -2,7 +2,9 @@ import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
 import { openDB } from "idb";
-import { DeviceCommunity, communityKey, forModeration, orphanedEntries, parsePublished, publishedId, searchIndexable, templateKey, unpublishTool, validPublished } from "./community";
+import type { AppUser } from "./auth";
+import type { ToolRecord } from "./tools";
+import { DeviceCommunity, communityKey, forModeration, orphanedEntries, parsePublished, publishedId, searchIndexable, templateKey, unpublishOrphans, unpublishTool, validPublished } from "./community";
 
 const tool = parseToolFile(`<script type="application/lab-manifest">{"id":"drill-abc","version":2,"sdkVersion":"0","title":"Drill","description":"A drill.","category":"Rhythm"}</script><p>x</p>`);
 let n = 0;
@@ -42,6 +44,34 @@ describe("community", () => {
     const list = await community.list();
     expect(orphanedEntries(list, "me", ["kept-one"]).map((e) => e.toolId)).toEqual(["gone-one"]);
     expect(orphanedEntries(list, "me", ["kept-one", "gone-one"])).toEqual([]);
+  });
+
+  describe("unpublishOrphans", () => {
+    const me = { id: "me", name: "Me", isGuest: false } as AppUser;
+    const entry = (ownerId: string, toolId: string) => ({ id: publishedId(ownerId, toolId), ownerId, ownerName: "Sam", toolId, version: 1, title: toolId, description: "", category: "Rhythm" as const, tool });
+    const library = (live: string[], deleted: string[] = []) => ({
+      list: async () => live.map((id) => ({ id }) as ToolRecord),
+      listDeleted: async () => deleted.map((id) => ({ id }) as ToolRecord),
+    });
+    async function seeded() {
+      const community = new DeviceCommunity(`community-${++n}`);
+      for (const e of [entry("me", "kept-one"), entry("me", "gone-one"), entry("me", "binned-one"), entry("other", "gone-two")]) await community.publish(e);
+      return community;
+    }
+
+    it("takes the owner's entries whose tool is gone or in Recently deleted out, and nobody else's", async () => {
+      const community = await seeded();
+      const removed = await unpublishOrphans(community, me, library(["kept-one"], ["binned-one"]));
+      expect(removed.sort()).toEqual([publishedId("me", "binned-one"), publishedId("me", "gone-one")].sort());
+      expect((await community.list()).map((e) => e.toolId).sort()).toEqual(["gone-two", "kept-one"]);
+    });
+
+    it("leaves everything when the library fails to load or comes back completely empty", async () => {
+      const community = await seeded();
+      await expect(unpublishOrphans(community, me, { list: async () => { throw new Error("offline"); }, listDeleted: async () => [] })).rejects.toThrow("offline");
+      expect(await unpublishOrphans(community, me, library([], []))).toEqual([]);
+      expect(await community.list()).toHaveLength(4);
+    });
   });
 
   it("averages ratings out of 10, one review per person, and rejects other numbers", async () => {

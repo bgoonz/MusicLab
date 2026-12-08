@@ -1,16 +1,15 @@
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { CATEGORIES } from "@practice-lab/protocol";
 import { IS_NATIVE, siteUrl } from "../platform";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useServices } from "../app/services";
 import { shareImage, usePageMeta } from "../app/page-meta";
 import { Icon } from "../app/icons";
 import { timeAgo } from "../library/files";
-import { INSTRUMENTS, LEVELS, RATING_MAX, communityKey, formatRating, rankScore, type PublishedTool, type RatingSummary } from "../services/community";
+import { sweepOrphansOnce, INSTRUMENTS, LEVELS, RATING_MAX, communityKey, formatRating, rankScore, type PublishedTool, type RatingSummary } from "../services/community";
 import { asNewTool, showableImage, type ToolRecord, type ToolVersionRecord } from "../services/tools";
 import { PublishPanel } from "./PublishPanel";
-import { OrphanedNotice } from "./OrphanedNotice";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { useTheme } from "../app/theme";
 import { RatingBadge } from "./Ratings";
@@ -73,10 +72,23 @@ export function CommunityPage() {
   const setSort = (value: Sort) => setParam("sort", value === "new" ? "" : value);
   usePageMeta("Community tools | Practice Lab", "Practice tools other musicians built and shared, rated out of 10.", { image: shareImage(PAGE_ART.community) });
 
+  // Your entries whose tool you deleted come out of the community as you open it (unpublishOrphans).
+  const swept = useRef(new Set<string>());
+  useEffect(() => {
+    let live = true;
+    sweepOrphansOnce(community, user, myTools).then((ids) => {
+      if (!live || !ids.length) return;
+      for (const id of ids) swept.current.add(id);
+      setTools((list) => list?.filter((t) => !swept.current.has(t.id)) ?? null);
+    }, () => {});
+    return () => { live = false; };
+  }, [community, user, myTools]);
+
   useEffect(() => {
     let live = true;
     if (reload === 0) setTools(null);
-    community.list().then((list) => {
+    community.list().then((all) => {
+      const list = all.filter((tool) => !swept.current.has(tool.id));
       if (!live) return;
       setTools(list);
       for (const tool of list) {
@@ -189,7 +201,6 @@ export function CommunityPage() {
 
       {error && <p className={c("error")} role="alert">Couldn't load the community: {error}</p>}
       {unpublishError && <p className={c("error")} role="alert">{unpublishError}</p>}
-      <OrphanedNotice published={tools} onRemoved={(ids) => setTools((list) => list?.filter((t) => !ids.includes(t.id)) ?? null)} />
       {tools === null && !error ? (
         <LoadingStatus>Loading…</LoadingStatus>
       ) : tools?.length === 0 ? (
