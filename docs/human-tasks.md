@@ -308,6 +308,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
     - Create the App Store Connect record.
     - Open a Google Play Console account ($25 plus an identity check).
     - Recruit 12–20 Android testers for the 14-day closed test. This is the longest wait in the plan.
+    - ~~Register your iPhone for development.~~ Done 8 December: Developer Mode on, the app installs on it.
     - Install Android Studio. Have a real iPhone, an Android phone, wired and Bluetooth headphones and a MIDI keyboard ready.
   - Decisions: the open Capacitor questions #3, #5–#13 ([capacitor-app.md](plans/capacitor-app.md) decisions table). The **bundle ID is permanent**.
   - Name: check "Practice Lab Music" is available as an App Store name and as a trademark.
