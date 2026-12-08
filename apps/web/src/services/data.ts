@@ -54,6 +54,7 @@ export interface DataExport {
   settings: UserSettings | null;
 }
 
+/** Tools in Recently deleted are left out, with what they saved: the export is your library as it is. */
 export async function exportAll(stores: DataStores): Promise<DataExport> {
   const records = await stores.tools.list();
   const [tools, progress, lessons, routines, sessions, calendar, excerpts, videos, playlists, settings] = await Promise.all([
@@ -68,7 +69,8 @@ export async function exportAll(stores: DataStores): Promise<DataExport> {
     stores.playlists?.list() ?? Promise.resolve([]),
     stores.settings.load(),
   ]);
-  return { format: EXPORT_FORMAT, version: 1, exportedAt: new Date().toISOString(), tools, progress, lessons, routines, sessions, calendar, excerpts, videos, playlists, settings };
+  const deleted = new Set((await stores.tools.listDeleted()).map((t) => t.id));
+  return { format: EXPORT_FORMAT, version: 1, exportedAt: new Date().toISOString(), tools, progress: progress.filter((p) => !deleted.has(p.toolId)), lessons, routines, sessions, calendar, excerpts, videos, playlists, settings };
 }
 
 export function downloadExport(data: DataExport) {
@@ -182,7 +184,8 @@ export async function importAll(stores: DataStores, data: DataExport, onProgress
   for (const [index, { record, versions }] of data.tools.entries()) {
     onProgress?.(`Importing tool ${index + 1} of ${data.tools.length}…`);
     if (!versions?.length) { counts.skipped += 1; continue; }
-    const taken = (await stores.tools.get(record.id)) !== null;
+    // A deleted tool waiting in Recently deleted keeps its id, so the import becomes a copy.
+    const taken = (await stores.tools.get(record.id, { includeDeleted: true })) !== null;
     const id = taken ? newToolId(record.title) : record.id;
     if (taken) renamed.set(record.id, id);
     for (const version of [...versions].sort((a, b) => a.number - b.number)) {
@@ -248,8 +251,9 @@ export async function importAll(stores: DataStores, data: DataExport, onProgress
   return counts;
 }
 
+/** Every tool, the ones in Recently deleted too, and everything tools saved. */
 export async function deleteAllTools(stores: Pick<DataStores, "tools" | "progress">) {
-  for (const tool of await stores.tools.list()) await stores.tools.remove(tool.id);
+  for (const tool of [...(await stores.tools.list()), ...(await stores.tools.listDeleted())]) await stores.tools.remove(tool.id);
   await stores.progress.clearAll();
 }
 

@@ -23,7 +23,22 @@ export interface ToolRecord {
   basedOn?: string;
   /** A picture of the tool, taken when a version built with AI first ran: its card image. */
   thumbnail?: ToolThumbnail;
+  /**
+   * When it was deleted: it waits in Recently deleted, out of every list and picker, until restored
+   * or purged DELETED_KEEP_MS later. Its version and saved progress are kept meanwhile.
+   */
+  deletedAt?: number;
 }
+
+/** How long a deleted tool can be restored: 30 days. */
+export const DELETED_KEEP_DAYS = 30;
+export const DELETED_KEEP_MS = DELETED_KEEP_DAYS * 86_400_000;
+
+/** Whole days left before a deleted tool is purged (0 on its last day or after). */
+export const daysLeft = (deletedAt: number, now = Date.now()) => Math.max(0, Math.ceil((deletedAt + DELETED_KEEP_MS - now) / 86_400_000));
+
+/** Whether a deleted tool's 30 days are up. */
+export const expired = (record: Pick<ToolRecord, "deletedAt">, now = Date.now()) => record.deletedAt !== undefined && now - record.deletedAt >= DELETED_KEEP_MS;
 
 export interface ToolThumbnail {
   /** A JPEG data: URL, SNAPSHOT_SIZE (800 × 420). */
@@ -85,10 +100,13 @@ export interface NewVersion {
 }
 
 export interface ToolRepository {
-  /** The owner's tools, most recently changed first. */
+  /** The owner's tools, most recently changed first; deleted tools are left out. */
   list(): Promise<ToolRecord[]>;
-  get(id: string): Promise<ToolRecord | null>;
-  /** A tool's versions, oldest first. */
+  /** The deleted tools waiting in Recently deleted, most recently deleted first. */
+  listDeleted(): Promise<ToolRecord[]>;
+  /** A tool, or null; a deleted tool only with `includeDeleted` (to check an id is free, or to restore it). */
+  get(id: string, options?: { includeDeleted?: boolean }): Promise<ToolRecord | null>;
+  /** A tool's versions, oldest first (a deleted tool's too). */
   versions(toolId: string): Promise<ToolVersionRecord[]>;
   /** The version the tool currently shows. */
   current(toolId: string): Promise<ToolVersionRecord | null>;
@@ -104,8 +122,27 @@ export interface ToolRepository {
   keepOnly(toolId: string, versionId: string): Promise<{ record: ToolRecord; version: ToolVersionRecord }>;
   /** Keep a picture of the tool (its card image). */
   setThumbnail(toolId: string, thumbnail: ToolThumbnail): Promise<void>;
-  /** Delete a tool and all its versions. */
+  /** Move a tool to Recently deleted (soft delete): it keeps its version and progress. */
+  trash(toolId: string, at?: number): Promise<void>;
+  /** Bring a deleted tool back. */
+  restore(toolId: string): Promise<void>;
+  /** Delete a tool and all its versions for good. */
   remove(toolId: string): Promise<void>;
+}
+
+/**
+ * Delete for good every tool deleted 30 or more days ago, and what it saved. Runs when the library
+ * loads (there is no server job: guests' tools live only in the browser). Returns how many went.
+ */
+export async function purgeExpired(tools: ToolRepository, progress?: { clear(toolId: string): Promise<void> }, now = Date.now()): Promise<number> {
+  let purged = 0;
+  for (const record of await tools.listDeleted()) {
+    if (!expired(record, now)) continue;
+    await tools.remove(record.id);
+    await progress?.clear(record.id).catch(() => {});
+    purged += 1;
+  }
+  return purged;
 }
 
 interface Schema extends DBSchema {
@@ -127,18 +164,26 @@ export class IndexedDbToolRepository implements ToolRepository {
     });
   }
 
+  async #all() {
+    return (await this.#db).getAllFromIndex("tools", "byOwner", this.ownerId);
+  }
+
   async list() {
-    const tools = await (await this.#db).getAllFromIndex("tools", "byOwner", this.ownerId);
-    return tools.sort((a, b) => b.updatedAt - a.updatedAt);
+    return (await this.#all()).filter((t) => t.deletedAt === undefined).sort((a, b) => b.updatedAt - a.updatedAt);
   }
 
-  async get(id: string) {
+  async listDeleted() {
+    return (await this.#all()).filter((t) => t.deletedAt !== undefined).sort((a, b) => b.deletedAt! - a.deletedAt!);
+  }
+
+  async get(id: string, options: { includeDeleted?: boolean } = {}) {
     const tool = await (await this.#db).get("tools", id);
-    return tool && tool.ownerId === this.ownerId ? tool : null;
+    return tool && tool.ownerId === this.ownerId && (options.includeDeleted || tool.deletedAt === undefined) ? tool : null;
   }
 
+  // A deleted tool's versions are still there (to move or restore it); `current` and `get` hide it.
   async versions(toolId: string) {
-    if (!(await this.get(toolId))) return [];
+    if (!(await this.get(toolId, { includeDeleted: true }))) return [];
     const versions = await (await this.#db).getAllFromIndex("versions", "byTool", toolId);
     return versions.sort((a, b) => a.number - b.number);
   }
@@ -177,6 +222,8 @@ export class IndexedDbToolRepository implements ToolRepository {
       ...((existing?.basedOn ?? input.basedOn) ? { basedOn: existing?.basedOn ?? input.basedOn } : {}),
       // The last picture stays until the new version has its own.
       ...(existing?.thumbnail ? { thumbnail: existing.thumbnail } : {}),
+      // A save never brings a deleted tool back by itself (a build finishing in another tab); Restore does.
+      ...(existing?.deletedAt !== undefined ? { deletedAt: existing.deletedAt } : {}),
     };
     await tx.objectStore("versions").put(version);
     await tx.objectStore("tools").put(record);
@@ -225,6 +272,25 @@ export class IndexedDbToolRepository implements ToolRepository {
     const record = await tx.store.get(toolId);
     if (!record || record.ownerId !== this.ownerId) return;
     await tx.store.put({ ...record, thumbnail });
+    await tx.done;
+  }
+
+  async trash(toolId: string, at = Date.now()) {
+    const db = await this.#db;
+    const tx = db.transaction("tools", "readwrite");
+    const record = await tx.store.get(toolId);
+    if (!record || record.ownerId !== this.ownerId) return;
+    await tx.store.put({ ...record, deletedAt: at });
+    await tx.done;
+  }
+
+  async restore(toolId: string) {
+    const db = await this.#db;
+    const tx = db.transaction("tools", "readwrite");
+    const record = await tx.store.get(toolId);
+    if (!record || record.ownerId !== this.ownerId) return;
+    const { deletedAt: _, ...rest } = record;
+    await tx.store.put(rest);
     await tx.done;
   }
 
