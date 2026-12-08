@@ -220,7 +220,7 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
       )}
       {error && <p className="error" role="alert" data-testid="excerpt-error">{error}</p>}
       {!current && !editing && !pasting && (
-        <p className={c("muted small")}>This tool can work with a passage of real music. Import MusicXML (.musicxml or .mxl) exported from MuseScore, Sibelius, Finale or Dorico, a Guitar Pro file (.gp, .gp5, .gpx…) or a text tab (.txt), or paste tab copied from a tab site.</p>
+        <p className={c("muted small")} data-testid="excerpt-hint">This tool can work with a passage of real music. Import MusicXML (.musicxml or .mxl) exported from MuseScore, Sibelius, Finale or Dorico, a Guitar Pro file (.gp, .gp5, .gpx…) or a text tab (.txt), or paste tab copied from a tab site.</p>
       )}
     </Card>
   );

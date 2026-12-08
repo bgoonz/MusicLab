@@ -7,6 +7,8 @@ import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
 import { usePageMeta } from "../app/page-meta";
 import { ToolFrame } from "../sandbox/ToolFrame";
+import type { Excerpt } from "@practice-lab/protocol";
+import { usePassageSlot } from "../excerpts/passage-slot";
 import { useKeepScore } from "../tool/KeepScore";
 import { communityImageUrl, communityKey, searchIndexable, type PublishedTool, type RatingSummary } from "../services/community";
 import { asNewTool, showableImage } from "../services/tools";
@@ -52,6 +54,10 @@ export function CommunityToolPage() {
   useCountOpened(Boolean(entry), analytics);
   // Signed out, a finished score asks to sign in rather than staying on the device without a word.
   const keepScore = useKeepScore(publishedId ? `community:${publishedId}` : null);
+  // Tools that take a passage of music (Tab Riff Trainer): Import and Paste tab, as on the template page.
+  // Undefined until the picker has read the saved choice.
+  const [excerpt, setExcerpt] = useState<Excerpt | null | undefined>(undefined);
+  const passage = usePassageSlot(entry?.tool.manifest.excerpt ? `community:${entry.id}` : null, setExcerpt);
 
   useEffect(() => {
     let live = true;
@@ -151,9 +157,11 @@ export function CommunityToolPage() {
       {reporting && <ReportForm onSend={report} onCancel={() => setReporting(false)} />}
       {message && <Notice role="status">{message}</Notice>}
       <ToolIntro permissions={entry.tool.manifest.permissions} instructions={entry.tool.manifest.instructions} />
+      {passage.home}
       <div className="tool-stage">
-        {keepScore.ready
+        {keepScore.ready && (!entry.tool.manifest.excerpt || excerpt !== undefined)
           ? <ToolFrame tool={entry.tool} theme={theme} progress={progress} storageKey={`community:${entry.id}`}
+            excerpt={excerpt ?? null} onFullPageSlot={passage.onFullPageSlot}
             onEvent={keepScore.onEvent} onActivity={keepScore.onActivity} />
           : <LoadingStatus>Loading the tool…</LoadingStatus>}
       </div>

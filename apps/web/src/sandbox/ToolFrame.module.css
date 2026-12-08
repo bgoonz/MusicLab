@@ -18,6 +18,11 @@
 .tool-bar-status > * { position: static !important; inset: auto !important; box-shadow: none !important; margin: 0 !important; }
 /* Full page sits above everything else the site floats (the AI ribbon is at 1000). */
 .tool-frame[data-full-page] { z-index: 10000; }
+/* Full page: the page's passage picker (Import, Paste tab) under the bar, kept short so the tool keeps the
+   screen; it scrolls on its own while bars are being chosen. */
+.tool-frame-passage { flex: none; max-height: 45dvh; overflow-y: auto; border-bottom: 1px solid var(--line); }
+.tool-frame-passage :global([data-testid="excerpt-picker"]) { border: 0; border-radius: 0; box-shadow: none; }
+.tool-frame-passage :global([data-testid="excerpt-hint"]) { display: none; }
 /* Full page: the tool takes whatever the Exit bar and this bar leave, whatever height it reported. */
 .tool-frame[data-full-page] .tool-frame-host { flex: 1 1 auto; height: auto; min-height: 0; }
 /* Reset, Full screen, Open tuner: small buttons (ui/Button size="sm") with an icon. */
