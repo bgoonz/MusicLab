@@ -109,6 +109,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Claude / Mac (tool-memory session): branch `claude/mtn-gaps` (worktree `.claude/worktrees/mtn-gaps`): SDK notation/theory/naming/export/fretboard/sounds, new theory templates, export types in `packages/protocol` and the app, completion codes with scores in the Worker. Will merge and deploy (Bryan's OK, 8 December).
 
 ## Work in progress
 
