@@ -109,7 +109,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- **Mobile app session (worktree `ux-decisions-893fcf`, branch `claude/mobile-app-store-submission-dc6bcb`), proposal for Bryan, 8 December:** phones get a Settings panel (SDK `ui/panel.ts`, the tool bar's Settings button, protocol `panel` messages) and a smaller SDK density scale; touches `packages/sdk/src/ui/styles.ts`, `packages/protocol/src/messages.ts`, `apps/sandbox/src/run.ts`, `apps/web/src/sandbox/{ToolFrame.tsx,controller.ts,ToolFrame.module.css}`, `templates/README.md`, `packages/sdk/REFERENCE.md`, `packages/generator/src/prompt.ts`, `tests/e2e/phone-fit.spec.ts`, `templates/interval-ear.html`. Not for merge until Bryan has seen the screenshots.
+- **Mobile app session (worktree `ux-decisions-893fcf`, branch `claude/phone-panel-templates` from main `2090eb91`), 8 December:** converting the templates to the phone Settings panel (Bryan approved): marking settings `data-lab-settings`, fitting the 14 still too tall, lowering the phone-fit ratchet. Touches `templates/*.html` and `tests/e2e/phone-fit.spec.ts`; helpers work one batch at a time.
 
 
 
@@ -119,7 +119,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 ## Work in progress
 
-- **Waiting for Bryan's review, not merged:** `claude/phone-settings-panel-proposal` (worktree `.claude/worktrees/ux-decisions-893fcf`, tip `a7c10083`, on top of `05a0202a`): phones get a Settings panel (settings and How to use slide in from the left, opened from the tool bar) and a smaller SDK size scale; desktop unchanged. Screenshots went to the orchestrator. Deploy needs **sandbox, Worker and app** together. Next: Bryan OKs, then convert the remaining templates and lower the phone-fit ratchet.
+- **Merged 8 Dec (Bryan approved), deploy with the orchestrator:** `claude/phone-settings-panel-proposal` (worktree `.claude/worktrees/ux-decisions-893fcf`, tip `a7c10083`, merge `2090eb91`): phone Settings panel and smaller SDK scale. Branch kept; remove with Bryan's OK. Follow-up in progress: `claude/phone-panel-templates` (same worktree) converts the templates.
 - **Parked, superseded:** `wip/phone-fit-wave2a-squeeze` (commit `efc3d794`, no worktree): per-template phone squeezing for note-ear, keyboard-shapes, fretboard-shapes, roman-numeral-decoder, tab-riff-trainer, stopped when the panel approach replaced it. Keep for reference; delete with Bryan's OK.
 - **Waiting for Bryan's review, not merged:** `claude/admin-docs-polish` (worktree `.claude/worktrees/admin-docs-polish`, tip `d7f6e0b1`, contains `main` as of `95f3701d`): Admin → Docs polish and round 2 (contents tree, sanitized HTML, Previous/Next, Related, noindex hardening). Deploy needs **hosting headers (firebase.json), the Worker, then the app**. Bryan merges and deploys.
 - **Merged and deployed 8 Dec:** `claude/mtn-gaps` (worktree `.claude/worktrees/mtn-gaps`, merge `93f0fcfd`, live from `163ec1f1`). Worktree and branch kept; remove with Bryan's OK.
