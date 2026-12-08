@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GUIDE_SLUGS } from "./src/guides/slugs.ts";
-import { SITEMAP_OPEN, communityJsonLd, fillShell, headTags, llmsTxt, pageImagePath, publicPages, sitemapEntry, type CommunityFacts } from "./prerender.ts";
+import { SITEMAP_OPEN, communityJsonLd, fillShell, headTags, homeJsonLd, llmsTxt, pageImagePath, practiceJsonLd, primaryImage, publicPages, sitemapEntry, type CommunityFacts } from "./prerender.ts";
 import { PAGE_ART, PRACTICE_PAGES, guideArt, practiceImageSrc, robotsContent } from "./src/library/seo.ts";
 
 describe("fillShell", () => {
@@ -138,5 +138,34 @@ describe("sitemap images", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("primaryImageOfPage (the page's preferred thumbnail in structured data)", () => {
+  type Node = Record<string, unknown> & { "@type": string };
+  const graph = (data: object) => (data as { "@graph": Node[] })["@graph"];
+  const webPage = (data: object) => graph(data).find((node) => node["@type"] === "WebPage");
+
+  it("describes a picture with its size: 1200 × 630 for the site's art, 800 × 420 for a community picture", () => {
+    expect(primaryImage(`${SITE}/social/home.jpg`, "Home")).toEqual({ "@type": "ImageObject", url: `${SITE}/social/home.jpg`, contentUrl: `${SITE}/social/home.jpg`, width: 1200, height: 630, caption: "Home" });
+    expect(primaryImage("https://worker.example/community-image/a.jpg")).toMatchObject({ width: 800, height: 420 });
+  });
+
+  it("the home page's WebPage points at its og:image and its app", () => {
+    const page = webPage(homeJsonLd(SITE))!;
+    expect(page).toMatchObject({ "@id": `${SITE}/#webpage`, url: `${SITE}/`, primaryImageOfPage: { url: `${SITE}${PAGE_ART.home}` }, mainEntity: { "@id": `${SITE}/#app` } });
+    expect(graph(homeJsonLd(SITE)).some((node) => node["@id"] === `${SITE}/#app` && node["@type"] === "WebApplication")).toBe(true);
+  });
+
+  it("every practice page's WebPage uses its own picture", () => {
+    for (const page of PRACTICE_PAGES) {
+      expect(webPage(practiceJsonLd(page, SITE))!.primaryImageOfPage, page.slug).toMatchObject({ url: `${SITE}${practiceImageSrc(page)}`, width: 1200, height: 630 });
+    }
+  });
+
+  it("a community tool gets one only when it has a picture", () => {
+    const image = "https://worker.example/community-image/sam-drill-1.jpg";
+    expect(webPage(communityJsonLd(tool({ image }), SITE))).toMatchObject({ primaryImageOfPage: { url: image, width: 800, height: 420 }, mainEntity: { "@id": `${SITE}/community/sam-drill-1#app` } });
+    expect(webPage(communityJsonLd(tool(), SITE))).toBeUndefined();
   });
 });

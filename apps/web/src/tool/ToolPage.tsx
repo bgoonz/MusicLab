@@ -1,7 +1,7 @@
 import type { Excerpt, Tool } from "@practice-lab/protocol";
 import { IS_NATIVE } from "../platform";
 import { useAiOff } from "../app/settings";
-import { ExcerptPicker } from "../excerpts/ExcerptPicker";
+import { usePassageSlot } from "../excerpts/passage-slot";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
@@ -13,7 +13,7 @@ import { useThumbnailCapture } from "./useThumbnailCapture";
 import type { ToolRecord, ToolVersionRecord } from "../services/tools";
 import { PublishPanel } from "../community/PublishPanel";
 import { Ratings } from "../community/Ratings";
-import { templateKey } from "../services/community";
+import { publishedId, templateKey } from "../services/community";
 import { ToolIntro } from "./ToolIntro";
 import { PermissionBadges } from "./PermissionBadges";
 import { useCountOpened } from "./useCountOpened";
@@ -34,7 +34,7 @@ export function ToolPage() {
   const aiOff = useAiOff();
   usePageMeta("Tool | Practice Lab", "A practice tool in your library.", { index: false });
   const { id, file } = useParams();
-  const { tools, progress, analytics, user } = useServices();
+  const { tools, progress, analytics, user, community } = useServices();
   const { theme } = useTheme();
   const navigate = useNavigate();
   const [loaded, setLoaded] = useState<Loaded>(() => {
@@ -44,6 +44,12 @@ export function ToolPage() {
   });
   // For tools that use a passage of music: undefined until the picker knows which one.
   const [excerpt, setExcerpt] = useState<Excerpt | null | undefined>(undefined);
+  // On the page above the tool, and under the bar in full screen.
+  const passage = usePassageSlot(
+    loaded.kind === "saved" && loaded.tool.manifest.excerpt ? `tool:${loaded.record.id}`
+      : loaded.kind === "template" && loaded.tool.manifest.excerpt ? `template:${loaded.file}` : null,
+    setExcerpt,
+  );
 
   useEffect(() => {
     let live = true;
@@ -94,11 +100,27 @@ export function ToolPage() {
   async function remove() {
     if (loaded.kind !== "saved") return;
     const { title } = loaded.record;
+    // A published tool comes out of the community with it, so Community never lists a deleted tool.
+    const entryId = publishedId(user.id, loaded.record.id);
+    const published = await community.get(entryId).then((entry) => entry?.ownerId === user.id, () => false);
     if (!(await confirm({
       title: `Delete "${title}"?`,
-      body: <p>This can't be undone.</p>,
-      action: "Delete tool",
+      body: (
+        <>
+          <p>This can't be undone.</p>
+          {published && <p data-testid="delete-published-note">It's published, so it's also taken out of the community. Copies other people added stay theirs.</p>}
+        </>
+      ),
+      action: published ? "Delete and unpublish" : "Delete tool",
     }))) return;
+    if (published) {
+      try {
+        await community.unpublish(entryId);
+      } catch (error) {
+        await confirm({ title: "Couldn't delete it", body: <p>It couldn't be taken out of the community ({(error as Error).message}), so it wasn't deleted. Try again.</p>, action: "OK", tone: "primary" });
+        return;
+      }
+    }
     await tools.remove(loaded.record.id);
     forgetOpened(user.id, `/t/${loaded.record.id}`);
     navigate("/");
@@ -129,9 +151,9 @@ export function ToolPage() {
       </div>
       {!IS_NATIVE && loaded.kind === "saved" && <PublishPanel record={loaded.record} version={loaded.version} />}
       <ToolIntro permissions={tool.manifest.permissions} instructions={tool.manifest.instructions} />
-      {tool.manifest.excerpt && <div className="tool-before"><ExcerptPicker toolKey={loaded.kind === "saved" ? `tool:${loaded.record.id}` : `template:${loaded.file}`} onChange={setExcerpt} /></div>}
+      {passage.home}
       <div className="tool-stage">
-        {(!tool.manifest.excerpt || excerpt !== undefined) && <ToolFrame tool={tool} theme={theme} progress={progress} excerpt={excerpt ?? null} onSnapshot={snapshot} />}
+        {(!tool.manifest.excerpt || excerpt !== undefined) && <ToolFrame tool={tool} theme={theme} progress={progress} excerpt={excerpt ?? null} onSnapshot={snapshot} onFullPageSlot={passage.onFullPageSlot} />}
       </div>
       {loaded.kind === "template" && <Ratings toolKey={templateKey(loaded.file)} />}
     </main>

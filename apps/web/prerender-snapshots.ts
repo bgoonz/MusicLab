@@ -21,7 +21,7 @@ import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
 import { GUIDE_SLUGS } from "./src/guides/slugs";
 import { chromium } from "@playwright/test";
-import { communityJsonLd, fillShell, headTags, homeJsonLd, llmsTxt, pageImagePath, practiceJsonLd, sitemapEntry, sitemapUrl, type CommunityFacts } from "./prerender.ts";
+import { communityJsonLd, fillShell, headTags, homeJsonLd, llmsTxt, pageImagePath, practiceJsonLd, primaryImage, sitemapEntry, sitemapUrl, type CommunityFacts } from "./prerender.ts";
 import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/public-faq.ts";
 import { HOME_DESCRIPTION, HOME_TITLE, PAGE_ART, PRACTICE_PAGES, guideArt } from "./src/library/seo.ts";
 import { ABOUT_DETAIL, COMMUNITY_DETAIL, GUIDES_DETAIL, PRIVACY_DETAIL, TEMPLATES_DETAIL, TERMS_DETAIL, guideDetail } from "./src/library/search-details.ts";
@@ -46,7 +46,7 @@ function faqJsonLd(meta: PageMeta, detail: string, type: "AboutPage" | "Collecti
     description: detail,
     abstract: meta.description,
     url: meta.url,
-    ...(image ? { image } : {}),
+    ...(image ? { image, primaryImageOfPage: primaryImage(image, meta.title) } : {}),
     mainEntity: entries.map(({ question, answer }) => ({
       "@type": "Question",
       name: question,
@@ -67,8 +67,8 @@ const PAGE_LIST: { path: string; jsonLd?: (meta: PageMeta) => object }[] = [
   { path: "/pricing", jsonLd: ({ title, description, url }: PageMeta) => ({ "@context": "https://schema.org", "@type": "WebPage", name: title, description, url }) },
   { path: "/terms", jsonLd: ({ title, description, url }: PageMeta) => ({ "@context": "https://schema.org", "@type": "WebPage", name: title, description: TERMS_DETAIL, abstract: description, url }) },
   { path: "/privacy", jsonLd: ({ title, description, url }: PageMeta) => ({ "@context": "https://schema.org", "@type": "WebPage", name: title, description: PRIVACY_DETAIL, abstract: description, url }) },
-  { path: "/community", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description: COMMUNITY_DETAIL, abstract: description, url, image: `${site}${PAGE_ART.community}` }) },
-  { path: "/templates", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description: TEMPLATES_DETAIL, abstract: description, url, image: `${site}${PAGE_ART.templates}` }) },
+  { path: "/community", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description: COMMUNITY_DETAIL, abstract: description, url, image: `${site}${PAGE_ART.community}`, primaryImageOfPage: primaryImage(`${site}${PAGE_ART.community}`, title) }) },
+  { path: "/templates", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description: TEMPLATES_DETAIL, abstract: description, url, image: `${site}${PAGE_ART.templates}`, primaryImageOfPage: primaryImage(`${site}${PAGE_ART.templates}`, title) }) },
   // One page per built-in tool.
   ...PRACTICE_PAGES.map((p) => ({ path: `/practice/${p.slug}`, jsonLd: () => practiceJsonLd(p, site) })),
 ];

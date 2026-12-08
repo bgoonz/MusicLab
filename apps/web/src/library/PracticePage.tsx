@@ -1,7 +1,7 @@
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useState } from "react";
 import type { Excerpt } from "@practice-lab/protocol";
-import { ExcerptPicker } from "../excerpts/ExcerptPicker";
+import { usePassageSlot } from "../excerpts/passage-slot";
 import { IS_NATIVE } from "../platform";
 import { useAiOff } from "../app/settings";
 import { Link, useParams } from "react-router";
@@ -50,6 +50,7 @@ export function PracticePage() {
   // Tools that take a passage (Tab Riff Trainer): the same import as on the template page, kept under the
   // same key, so a song opened on either page is there on both. Undefined until the saved one is read.
   const [excerpt, setExcerpt] = useState<Excerpt | null | undefined>(undefined);
+  const passage = usePassageSlot(page && manifest?.excerpt ? `template:${page.file}` : null, setExcerpt);
   usePageMeta(page ? practicePageTitle(page) : "Not found | Practice Lab", page?.description ?? "", { index: Boolean(page), ...(page ? { image: shareImage(practiceImageSrc(page)) } : {}) });
   useCountOpened(Boolean(tool), analytics);
   // Signed out, a finished score asks to sign in rather than staying on the device without a word.
@@ -84,10 +85,10 @@ export function PracticePage() {
         </div>
       </div>
       <ToolIntro permissions={manifest.permissions} instructions={manifest.instructions} />
-      {manifest.excerpt && <div className="tool-before"><ExcerptPicker toolKey={`template:${page.file}`} onChange={setExcerpt} /></div>}
+      {passage.home}
       <div className={c("tool-stage")}>
         {tool && (!manifest.excerpt || excerpt !== undefined) && keepScore.ready
-          ? <ToolFrame tool={tool} theme={theme} progress={progress} excerpt={excerpt ?? null}
+          ? <ToolFrame tool={tool} theme={theme} progress={progress} excerpt={excerpt ?? null} onFullPageSlot={passage.onFullPageSlot}
             onEvent={(event) => { keepScore.onEvent(event); if (isGapClick) onGapClickResult(event); }} onActivity={keepScore.onActivity} />
           : <LoadingStatus>Loading the tool…</LoadingStatus>}
       </div>
