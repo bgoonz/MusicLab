@@ -551,7 +551,9 @@ test("the wait-mode play-along waits for each note and chord, then scores playin
   await frame.locator("#mode").selectOption("time");
   await expect(frame.locator("lab-note-highway")).toBeVisible();
   await frame.locator("lab-tempo input[type=range]").fill("160");
-  await frame.locator("#go").click();
+  // By keyboard: the frame resizes as the note highway appears, and the page can scroll back under a
+  // mouse click, which then lands on the page heading instead of Start.
+  await frame.locator("#go").press("Enter");
   await expect.poll(() => sandbox.evaluate("expected.length"), { timeout: 8_000, intervals: [20] }).toBe(15);
   await sandbox.evaluate("for (const e of expected) press(e.pitch, e.time + 0.02)");
   await expect(frame.locator("#verdict")).toHaveText(/^Score \d+: 15 of 15 notes right, 20 ms off on average/, { timeout: 10_000 });
