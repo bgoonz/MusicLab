@@ -160,7 +160,9 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
           </>
         )}
         <Button size="sm" data-testid="excerpt-import" disabled={busy} onClick={() => fileInput.current?.click()}
-          title="MusicXML (.musicxml, .mxl), Guitar Pro (.gp, .gp5, .gpx…) or text tab (.txt)">Import score or tab…</Button>
+          title="MusicXML (.musicxml, .mxl), Guitar Pro (.gp, .gp5, .gpx…) or text tab (.txt)" aria-label="Import score or tab…">
+          <span className={c("label-long")}>Import score or tab…</span><span className={c("label-short")} aria-hidden="true">Import file…</span>
+        </Button>
         <Button size="sm" data-testid="excerpt-paste" aria-expanded={pasting} disabled={busy} onClick={() => { setPasting(!pasting); setError(null); }}>Paste tab</Button>
         <input ref={fileInput} type="file" hidden accept={SCORE_ACCEPT} data-testid="excerpt-file"
           onChange={(event) => void onFile(event.target.files?.[0])} />
