@@ -59,10 +59,26 @@
   .lab-settings { --lab-settings-min: 160px; }
   #entry .lab-staff-input-help { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   @media (max-width: 520px) {
-    .facts { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
-    .facts dd { margin-bottom: var(--lab-space-2); }
     .headline { font-size: var(--lab-text-xl); }
     .build .lab-segmented > button { padding-inline: var(--lab-space-1); }
+    .about { gap: var(--lab-space-2); }
+    /* The answer is the card's title on a phone. */
+    #about-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .write { grid-template-columns: minmax(0, 1fr); }
+    /* The note tools in one row that scrolls sideways: sharps, flats, Chord and Delete first, the note lengths
+       (which don't change what the notes are) after them. */
+    #entry .lab-staff-input-tools {
+      flex-wrap: nowrap; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+      mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    }
+    #entry .lab-staff-input-tools::-webkit-scrollbar { display: none; }
+    #entry .lab-staff-input-tools button { flex: none; min-width: 44px; min-height: 44px; padding: 0 10px; font-size: 15px; }
+    #entry .lab-staff-input-tools button:not(.lab-staff-input-pitched, [data-action="delete"]) { order: 1; }
+    .actions { flex-wrap: nowrap; gap: 6px; }
+    .actions > button { flex: 1 0 auto; padding-inline: 8px; font-size: 14px; white-space: nowrap; }
+    .fold > summary { box-sizing: border-box; min-height: 44px; padding-block: 11px; cursor: pointer; font-weight: 600; color: var(--lab-muted); }
+    #more-entry[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lab-space-3); }
   }
 </style>
 
@@ -92,7 +108,7 @@
 
   <div class="main">
     <section class="lab-card write" aria-labelledby="write-title">
-      <div class="write-head">
+      <div class="write-head" data-lab-settings>
         <h2 id="write-title">Notes</h2>
         <div class="lab-segmented" role="group" aria-label="Write the notes" id="layout">
           <button type="button" data-layout="chord" aria-pressed="true">Together</button>
@@ -100,6 +116,8 @@
         </div>
       </div>
       <lab-staff-input id="entry" clef="treble"></lab-staff-input>
+      <!-- Phones only: the keyboard and the typing box fold away here, so the staff and what it is share the screen. -->
+      <details class="fold" id="more-entry" hidden><summary>Piano keys, or type them</summary></details>
       <label class="typed"><span class="lab-label">Or type them</span>
         <input id="typed" type="text" autocomplete="off" spellcheck="false" placeholder="C E G B♭ or F#3 A3 C4 D4" aria-describedby="typed-help" />
         <span class="lab-muted" id="typed-help">Letters with # or b; add an octave number to place them.</span>
@@ -116,10 +134,12 @@
       <h2 id="about-title">What it is</h2>
       <p class="headline" id="headline" aria-live="polite">…</p>
       <dl class="facts" id="facts"></dl>
+      <!-- Phones only: the rest of what it is, folded. -->
+      <details class="fold" id="more-facts" hidden><summary>More about these notes</summary><dl class="facts" id="facts-more"></dl></details>
     </section>
   </div>
 
-  <section class="lab-card build" aria-labelledby="build-title">
+  <section class="lab-card build" aria-labelledby="build-title" data-lab-settings>
     <h2 id="build-title">Build</h2>
     <div class="lab-segmented" role="group" aria-label="What to build" id="builds">
       <button type="button" data-build="interval" aria-pressed="false">Interval</button>
@@ -196,6 +216,7 @@
   const $ = (id) => document.getElementById(id);
   const { Note, Chord, Scale, Interval, Key } = lab.theory;
   const entry = $("entry");
+  const phone = matchMedia("(max-width: 520px)");
   lab.sound.load("piano");
 
   const LETTERS = "CDEFGAB";
@@ -475,6 +496,31 @@
     return `<dt>${escape(label)}</dt><dd>${html}</dd>`;
   }
 
+  /** A phone keeps on screen what the notes are and what they are in the key, without the explanations;
+      those and the other facts fold into "More about these notes". A wider screen shows them all. */
+  const MAIN_FACT = /^<dt>(Start|Chord|Interval|Scale|In the key|In (?!other keys)[^<]*)<\/dt>/;
+  function showFacts(rows) {
+    if (!phone.matches) {
+      $("facts").innerHTML = rows.join("");
+      $("facts-more").replaceChildren();
+      $("more-facts").hidden = true;
+      return;
+    }
+    const main = document.createElement("template");
+    main.innerHTML = rows.filter((r) => MAIN_FACT.test(r)).join("");
+    const more = [];
+    for (const dd of main.content.querySelectorAll("dd")) {
+      const notes = [...dd.querySelectorAll(":scope > .lab-muted")];
+      if (!notes.length) continue;
+      more.push(row(dd.previousElementSibling.textContent, notes.map((n) => n.innerHTML).join(" ")));
+      for (const n of notes) n.remove();
+    }
+    more.push(...rows.filter((r) => !MAIN_FACT.test(r)));
+    $("facts").replaceChildren(main.content);
+    $("facts-more").innerHTML = more.join("");
+    $("more-facts").hidden = !more.length;
+  }
+
   function describe() {
     const list = sorted();
     const pcs = [...new Set(list.map(pc))];
@@ -483,7 +529,7 @@
     let kind = null;
     if (!list.length) {
       $("headline").textContent = "Write, tap or type some notes";
-      $("facts").innerHTML = row("Start", "Tap the staff or the keys, type notes in the box, or build something below.");
+      showFacts([row("Start", "Tap the staff or the keys, type notes in the box, or build something below.")]);
       report();
       return;
     }
@@ -580,7 +626,7 @@
     }
     if (!headline) headline = list.map((n) => escape(say(n))).join(" ");
     $("headline").innerHTML = headline;
-    $("facts").innerHTML = facts.join("");
+    showFacts(facts);
 
     if (!starting && kind && kind !== "note") {
       const label = $("headline").textContent;
@@ -767,6 +813,19 @@
     else persist();
   });
   $("names").addEventListener("change", () => { describe(); persist(); });
+
+  // ---- phones -------------------------------------------------------------------------------
+  // The keyboard and the typing box fold into "Piano keys, or type them" (the same nodes, moved back on a wider screen).
+  const typedLabel = $("typed").closest("label");
+  function placeForPhone() {
+    const fold = $("more-entry");
+    if (phone.matches) fold.append(typedLabel, $("keys-host"));
+    else fold.before(typedLabel, $("keys-host"));
+    fold.hidden = !phone.matches;
+  }
+  placeForPhone();
+  phone.addEventListener("change", () => { placeForPhone(); describe(); });
+  $("more-entry").addEventListener("toggle", () => { if ($("more-entry").open) reveal(sorted().map((n) => Note.midi(n))); });
 
   // ---- starting -----------------------------------------------------------------------------
   for (const select of document.querySelectorAll(".note-select")) fillNoteSelect(select, "C");

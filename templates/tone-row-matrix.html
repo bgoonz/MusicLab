@@ -67,10 +67,31 @@
   .form-notes { margin: 0; font-family: var(--lab-mono); font-size: var(--lab-text-sm); overflow-wrap: anywhere; }
   .actions { display: flex; flex-wrap: wrap; gap: var(--lab-space-2); align-items: center; }
   #advanced .lab-settings { --lab-settings-min: 190px; }
+  @media (max-width: 520px) {
+    /* The legend says what "How to use" in the Settings panel says. */
+    .legend { display: none; }
+    .matrix td, .matrix th { height: 1.9em; }
+    /* Form, Play and Save PDF in one line; the select names itself ("P0"), its label is for screen readers. */
+    .form-line { align-items: center; }
+    .form-line > label:has(#form) { flex: 1 1 0; min-width: 0; }
+    .form-line > label > .lab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .form-line > label > select { width: 100%; min-width: 0; }
+    .form-line > button, #save-line > button { flex: none; padding-inline: 12px; }
+    /* Word of a save takes the line under them. */
+    .form-line #save-line { display: contents; }
+    #save-status { flex: 1 1 100%; }
+    #save-status:empty { display: none; }
+    .fold > summary { box-sizing: border-box; min-height: 44px; padding-block: 11px; cursor: pointer; font-weight: 600; color: var(--lab-muted); }
+    #on-staff[open] { display: grid; gap: var(--lab-space-2); }
+    /* In the Settings panel: the row field takes the width, Random and Famous rows share the next line. */
+    .entry-line > label { flex-basis: 100%; min-width: 0; }
+    .entry-line .buttons { flex: 1 1 100%; flex-wrap: nowrap; min-width: 0; }
+    .entry-line .buttons select { flex: 1 1 auto; min-width: 0; }
+  }
 </style>
 
 <div class="matrix-tool">
-  <div class="entry">
+  <div class="entry" data-lab-settings>
     <div class="entry-line">
       <label><span class="lab-label">Row</span>
         <input type="text" id="row" autocomplete="off" spellcheck="false" maxlength="120"
@@ -121,9 +142,11 @@
     <p class="form-name" id="form-name" aria-live="polite"></p>
     <p class="form-notes" id="form-notes"></p>
     <lab-staff id="staff" clef="treble"></lab-staff>
+    <!-- Phones only: the form's notes and staff fold here, so the matrix and Play share the screen. -->
+    <details class="fold" id="on-staff" hidden><summary>Its notes on the staff</summary></details>
   </div>
 
-  <div class="actions">
+  <div class="actions" id="save-line">
     <button id="save">Save PDF</button>
     <span class="lab-muted" id="save-status" role="status"></span>
   </div>
@@ -589,6 +612,26 @@
       $("save").disabled = false;
     }
   });
+
+  // ---- Phones ---------------------------------------------------------------------------------
+  // The form's notes and staff fold into "Its notes on the staff", Save PDF joins Form and Play (the same nodes,
+  // moved back on a wider screen).
+  const phone = matchMedia("(max-width: 520px)");
+  function placeForPhone() {
+    const fold = $("on-staff");
+    if (phone.matches) {
+      fold.append($("form-notes"), $("staff"));
+      document.querySelector(".form-line").append($("save-line"));
+    } else {
+      fold.before($("form-notes"), $("staff"));
+      document.querySelector(".form").after($("save-line"));
+    }
+    fold.hidden = !phone.matches;
+  }
+  placeForPhone();
+  phone.addEventListener("change", () => { placeForPhone(); if (matrix) drawForm(); });
+  // The staff lays itself out at its width, which it has only once its card is open.
+  $("on-staff").addEventListener("toggle", () => { if ($("on-staff").open && matrix) drawForm(); });
 
   // ---- Start ----------------------------------------------------------------------------------
   // A routine or a teacher's link opens it with their row; otherwise the musician's last one.

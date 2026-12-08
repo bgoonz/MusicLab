@@ -50,6 +50,9 @@
     .top .lab-segmented > button { flex: 1; }
     .actions > button { flex: 1 1 28%; }
     .ask .lab-readout { --lab-readout-size: 1.6rem; }
+    .ear { gap: var(--lab-space-2); }
+    /* Its choices wait in the Settings panel, so the empty line goes. */
+    .selects:not(:has(> *)) { display: none; }
   }
 </style>
 
@@ -60,17 +63,17 @@
       <button type="button" data-answer="find" aria-pressed="false">Find it</button>
     </div>
     <div class="selects">
-      <select id="instrument" aria-label="Instrument"></select>
-      <select id="reference" aria-label="Before each note">
+      <select id="instrument" aria-label="Instrument" data-lab-settings></select>
+      <select id="reference" aria-label="Before each note" data-lab-settings>
         <option value="none">No reference</option>
         <option value="note">Key note first</option>
         <option value="chord">Key chord first</option>
       </select>
-      <select id="noteSet" aria-label="Notes"></select>
-      <select id="key" aria-label="Key"></select>
+      <select id="noteSet" aria-label="Notes" data-lab-settings></select>
+      <select id="key" aria-label="Key" data-lab-settings></select>
     </div>
   </div>
-  <div class="pick" id="pick" hidden>
+  <div class="pick" id="pick" hidden data-lab-settings>
     <span class="lab-label">Practise these (at least two)</span>
     <div class="lab-chips" id="pick-list" role="group" aria-label="Practise these"></div>
   </div>
@@ -93,7 +96,7 @@
     <button type="button" id="challenge" aria-pressed="false">60-second challenge</button>
   </div>
   <div id="keys-host"></div>
-  <details class="lab-card" id="progress">
+  <details class="lab-card" id="progress" data-lab-settings>
     <summary>Your notes <span class="lab-muted" id="weak"></span></summary>
     <lab-accuracy id="accuracy"></lab-accuracy>
   </details>

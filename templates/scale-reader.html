@@ -54,6 +54,19 @@
     .lab-settings { grid-template-columns: minmax(0, 1fr); }
     .top .lab-stats { column-gap: var(--lab-space-4); }
     #rowTonic .lab-choices > button { min-height: 44px; }
+    /* Tonics six to a row. The buttons say what they are, so the
+       rows' names are for screen readers. */
+    #rowTonic .lab-choices { --lab-choice-min-phone: 14%; }
+    .answers { gap: var(--lab-space-2); }
+    .answers .lab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .answers .lab-choices > button small { display: inline; margin-left: 0.4em; }
+    /* Scales four to a row; a long name (with its ✓) takes two lines in the same height. */
+    #rowType .lab-choices { --lab-choice-min-phone: 22%; }
+    #rowType .lab-choices > button { padding: 4px 2px; font-size: 14px; line-height: 1.15; }
+    .staff-card { padding-block: 0; }
+    .degrees { margin-bottom: 4px; }
+    .reader { gap: var(--lab-space-2); }
+    #feedback { font-size: 13px; font-weight: 500; line-height: 1.3; }
   }
 </style>
 
@@ -115,7 +128,7 @@
     </fieldset>
   </div>
 
-  <details class="lab-card" id="progress">
+  <details class="lab-card" id="progress" data-lab-settings>
     <summary>Your scales <span class="lab-muted" id="weak"></span></summary>
     <lab-accuracy id="accuracy" empty="Answer a few to see how each scale is going."></lab-accuracy>
   </details>
@@ -612,6 +625,14 @@
   $("challenge").addEventListener("click", () => (challenge ? endChallenge(false) : startChallenge()));
 
   // A routine opens the reader with its own settings; otherwise use the player's last choices.
+  // Phones draw the staff a size smaller, so the scale and every answer share one screen.
+  const phone = matchMedia("(max-width: 520px)");
+  function fitPhone() {
+    for (const id of ["staff", "staffDown"]) $(id).setAttribute("scale", phone.matches ? "1.2" : "1.6");
+  }
+  fitPhone();
+  phone.addEventListener("change", fitPhone);
+
   lab.load().then((saved) => {
     best = saved?.best ?? 0;
     bests = saved?.bests && typeof saved.bests === "object" ? saved.bests : {};

@@ -55,6 +55,16 @@
     .lab-settings { grid-template-columns: minmax(0, 1fr); }
     .top .lab-stats { column-gap: var(--lab-space-4); }
     #rowRoot .lab-choices > button { min-height: 44px; }
+    /* Roots six to a row, each quality on one line with its symbol. The buttons say what they are, so the rows' names are for screen readers. */
+    #rowRoot .lab-choices { --lab-choice-min-phone: 14%; }
+    .answers .lab-choices > button small { display: inline; margin-left: 0.4em; }
+    .answers { gap: var(--lab-space-2); }
+    .answers .lab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .staff-card { padding-block: 0; }
+    /* What to do, or how it went, beside Hear it and Next. */
+    .actions { flex-wrap: nowrap; align-items: center; }
+    .actions > #feedback { flex: 1 1 auto; min-width: 0; text-align: start; line-height: 1.3; }
+    .actions > button { flex: none; }
   }
 </style>
 
@@ -109,7 +119,7 @@
     </fieldset>
   </div>
 
-  <details class="lab-card" id="progress">
+  <details class="lab-card" id="progress" data-lab-settings>
     <summary>Your chords <span class="lab-muted" id="weak"></span></summary>
     <lab-accuracy id="accuracy" empty="Answer a few to see how each chord is going."></lab-accuracy>
   </details>
@@ -586,6 +596,17 @@
   $("hear").addEventListener("click", play);
   $("next").addEventListener("click", () => { $("next").textContent = "Next"; next(); });
   $("challenge").addEventListener("click", () => (challenge ? endChallenge(false) : startChallenge()));
+
+  // Phones draw the staff a size smaller, so the chord and every answer share one screen.
+  const phone = matchMedia("(max-width: 520px)");
+  // The feedback sits in the line with Hear it and Next there (the same node, moved back on a wider screen).
+  function fitPhone() {
+    $("staff").setAttribute("scale", phone.matches ? "1.3" : "2");
+    if (phone.matches) $("hear").before($("feedback"));
+    else document.querySelector(".staff-card").after($("feedback"));
+  }
+  fitPhone();
+  phone.addEventListener("change", fitPhone);
 
   // A routine opens the reader with its own settings; otherwise use the player's last choices.
   lab.load().then((saved) => {

@@ -25,17 +25,10 @@ const STILL_TOO_TALL: Record<string, number> = {
   "rhythm-reading": 185,
   "wait-mode-play-along": 240,
   "roman-numeral-decoder": 55,
-  "note-ear": 255,
-  "keyboard-shapes": 325,
   "staff-writer": 340,
-  "fretboard-shapes": 345,
   "key-signature-reader": 475,
-  "scale-reader": 530,
   "staff-paper": 585,
-  "chord-reader": 590,
   "interval-reader": 680,
-  "tone-row-matrix": 830,
-  "theory-calculator": 1195,
 };
 
 const templatesDir = fileURLToPath(new URL("../../templates/", import.meta.url));
