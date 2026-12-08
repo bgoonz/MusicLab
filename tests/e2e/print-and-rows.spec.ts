@@ -58,7 +58,8 @@ test("the tone row matrix reads a row, labels its forms and saves a PDF", async 
   await frame.locator("#show button[data-value=numbers]").click();
   await frame.locator("#accidentals button[data-value=flats]").click();
   await expect(firstRow).toHaveText(["0", "1", "3", "9", "2", "e", "4", "t", "7", "8", "5", "6"]);
-  await frame.locator("#matrix tfoot button", { hasText: /^RI3$/ }).click();
+  // The labels are buttons, so the keyboard picks a form too (and the frame still resizing to its content can't move one from under the mouse).
+  await frame.locator("#matrix tfoot button", { hasText: /^RI3$/ }).press("Enter");
   await expect(frame.locator("#form-name")).toHaveText("RI3: column 3, bottom to top");
   await expect(frame.locator("#form-notes")).toHaveText(/^D♭ D B C A E♭ A♭ F B♭ E G♭ G/);
   await expect(frame.locator("#matrix td.on")).toHaveCount(12);

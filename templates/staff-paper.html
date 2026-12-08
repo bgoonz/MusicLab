@@ -365,7 +365,10 @@
 
   const persist = () => { if (!lab.settings.preset) lab.save(options()); };
   let saveTimer = 0;
+  // Set by the musician's first change, so settings that load late don't undo it.
+  let touched = false;
   function changed({ restaff = false } = {}) {
+    touched = true;
     if (restaff) fillStaves();
     render();
     window.clearTimeout(saveTimer);
@@ -427,6 +430,13 @@
     const defaults = { ...lab.settings.values };
     if (!saved && !lab.settings.preset && !/^en-(US|CA)|^es-(MX|US)|^fr-CA/.test(navigator.language || "")) defaults.page = "a4";
     const start = lab.settings.preset ? lab.settings.values : { ...defaults, ...saved };
+    if (!touched) applyStart(start);
+    fillStaves();
+    render();
+    await loadGlyphs();
+    render();
+  });
+  function applyStart(start) {
     $("paper").value = start.paper;
     $("clef").value = start.clef;
     $("clefs").checked = start.clefs !== false;
@@ -438,9 +448,5 @@
     $("pages").value = start.pages ?? 1;
     for (const b of sizeButtons) b.setAttribute("aria-pressed", String(b.dataset.size === start.size));
     wantedStaves = String(start.staves ?? "auto");
-    fillStaves();
-    render();
-    await loadGlyphs();
-    render();
-  });
+  }
 </script>

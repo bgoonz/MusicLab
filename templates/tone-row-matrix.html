@@ -405,10 +405,11 @@
     changed();
   }
 
-  $("row").addEventListener("input", () => { if (readInput()) changed(); });
+  $("row").addEventListener("input", () => { touched = true; if (readInput()) changed(); });
   $("notes").addEventListener("click", (event) => {
     const button = event.target.closest("button[data-pc]");
     if (!button) return;
+    touched = true;
     const pc = Number(button.dataset.pc);
     const { pcs, numeric } = parseRow($("row").value);
     if (pcs.length >= 12 && new Set(pcs).size === 12) {
@@ -423,12 +424,13 @@
     if (readInput()) changed();
   });
   $("undo").addEventListener("click", () => {
+    touched = true;
     const tokens = $("row").value.trim().split(/[\s,;]+/).filter(Boolean);
     tokens.pop();
     $("row").value = tokens.join(" ");
     readInput();
   });
-  $("clear").addEventListener("click", () => { $("row").value = ""; readInput(); $("row").focus(); });
+  $("clear").addEventListener("click", () => { touched = true; $("row").value = ""; readInput(); $("row").focus(); });
   $("random").addEventListener("click", () => setRow(lab.random.shuffle([...Array(12).keys()]).map(spell).join(" ")));
   $("famous").addEventListener("change", () => {
     if (!$("famous").value) return;
@@ -524,7 +526,10 @@
 
   // Saved for next time (not while a routine or a teacher's link chose the settings).
   let saveTimer = 0;
+  // Set by the musician's first change, so settings that load late don't undo it.
+  let touched = false;
   function changed() {
+    touched = true;
     if (lab.settings.preset) return;
     window.clearTimeout(saveTimer);
     saveTimer = window.setTimeout(() => lab.save({ ...opts, row: matrix ? matrix.row.map((pc) => spell(pc)).join(" ") : "" }), 600);
@@ -588,6 +593,7 @@
   // ---- Start ----------------------------------------------------------------------------------
   // A routine or a teacher's link opens it with their row; otherwise the musician's last one.
   lab.load().then((saved) => {
+    if (touched) { lab.sound.load(opts.instrument); return; }
     const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
     for (const key of Object.keys(opts)) if (start[key] !== undefined) opts[key] = start[key];
     opts.bpm = Math.min(240, Math.max(40, Number(opts.bpm) || 100));
