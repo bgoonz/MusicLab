@@ -130,3 +130,183 @@
 .tool-card:hover .source-label {
   background: var(--surface);
 }
+
+/* ---- Your tools: a grid of cards, like Templates and Community ---- */
+.tool-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2) var(--space-2) var(--space-1h);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-xs), var(--edge);
+  transition:
+    border-color var(--dur-2) var(--ease-out),
+    transform var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out);
+}
+.tile:hover {
+  border-color: color-mix(in srgb, var(--ink) 45%, var(--line));
+  transform: translateY(-2px);
+  box-shadow: var(--shadow), var(--edge);
+}
+/* A card's open ⋯ menu drops over the card below it: lift that card above its neighbours, or
+   the next card's whole-card link catches the tap (the hover lift makes each card its own layer). */
+.tile:has([aria-expanded="true"]),
+.tile:focus-within {
+  z-index: 3;
+}
+.tile:focus-within:has(.tile-link:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tile-link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--ink);
+  text-decoration: none;
+  outline: none;
+}
+/* The whole card opens the tool; the badges' link and the ⋯ menu sit above this. */
+.tile-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.tile-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 40 / 21;
+  height: auto;
+  border-radius: var(--radius);
+  object-fit: cover;
+  object-position: top left;
+  background: var(--art-placeholder, var(--surface-2));
+  border: 1px solid var(--line);
+}
+/* No picture yet (not built with AI): the category's short tag on a quiet panel. */
+.tile-placeholder {
+  display: grid;
+  place-items: center;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 11px, color-mix(in srgb, var(--line) 70%, transparent) 11px 12px),
+    var(--surface-2);
+}
+.tile-tag {
+  padding: var(--space-1) var(--space-2h, 10px);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.tile-title {
+  padding: var(--space-1) var(--space-1) 0;
+  font-family: var(--display);
+  font-size: var(--text-lg, 17px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tile-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1h);
+  min-height: 22px;
+  padding: 0 var(--space-1);
+}
+.tile-category {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+/* Status badges in the body font: the shape and colours of the design system's badge. */
+.tile-badge {
+  position: relative;
+  z-index: 1;
+  font-family: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1;
+  padding: 5px var(--space-2);
+}
+.tile-badge.published {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1h);
+  border-radius: var(--radius-pill);
+  background: var(--good-soft);
+  color: var(--good);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.tile-badge.published:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.tile-rating {
+  font-weight: 500;
+  color: var(--muted);
+}
+.tile-rating > * {
+  font-size: inherit;
+}
+.tile-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding: var(--space-1h) var(--space-1) 0;
+  border-top: 1px solid var(--line);
+}
+/* Two lines on every card: when you last practiced it, then when it was made (and changed). */
+.tile-meta {
+  display: grid;
+  min-width: 0;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--muted);
+}
+.tile-meta > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tile-meta > span:first-child {
+  color: var(--ink);
+  font-weight: 500;
+}
+.tool-menu {
+  position: relative;
+  z-index: 2;
+  flex: none;
+}
+@media (max-width: 600px) {
+  .tool-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+}
