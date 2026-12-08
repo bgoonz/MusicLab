@@ -4,6 +4,8 @@
 .pg-toolbar h1, .pg-toolbar :global(.lede) { overflow-wrap: anywhere; }
 .pg-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); flex-wrap: wrap; min-width: 0; max-width: 100%; }
 .pg-actions > * { flex: 0 0 auto; }
+/* Delete in the danger colour, like Delete on the tool's page. */
+.pg-actions > .pg-delete { color: var(--bad); }
 /* Grow into free space only, so the status and buttons stay on this row when they fit. */
 .pg-stage:global(.tool-stage) { border-radius: var(--radius-lg); }
 .pg-stage.idle { height: 560px; }

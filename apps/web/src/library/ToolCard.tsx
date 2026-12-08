@@ -12,6 +12,7 @@ import { classes } from "../app/classes";
 import { Badge } from "../ui";
 import styles from "./ToolCard.module.css";
 import { useConfirm } from "../app/ConfirmDialog";
+import { useDeleteTool } from "../tool/useDeleteTool";
 
 const c = classes(styles);
 
@@ -38,8 +39,9 @@ const day = (timestamp: number) => {
  * One of your tools in the library, as a row: opens the tool, says where it came from and when you last
  * practiced it, and keeps the rarer actions (publish, change, export) in a ⋯ menu.
  */
-export function ToolCard({ tool, source = "yours", lastPracticed }: { tool: ToolRecord; source?: ToolSource; lastPracticed?: number }) {
+export function ToolCard({ tool, source = "yours", lastPracticed, onDeleted }: { tool: ToolRecord; source?: ToolSource; lastPracticed?: number; onDeleted?: () => void }) {
   const { confirm, dialog } = useConfirm();
+  const { deleteTool, dialog: deleteDialog } = useDeleteTool();
   const aiOff = useAiOff();
   const { community, user, auth, tools } = useServices();
   const navigate = useNavigate();
@@ -102,6 +104,7 @@ export function ToolCard({ tool, source = "yours", lastPracticed }: { tool: Tool
   return (
     <div className={c("tool-card", picture && "with-picture")} data-testid="tool-card">
       {dialog}
+      {deleteDialog}
       <Link to={`/t/${tool.id}`} className={c("card-link")} title={`${tool.title}\n${practiced} · ${meta}`}>
         {picture
           ? <img className={c("tool-picture")} src={picture} alt="" width={84} height={44} decoding="async" data-testid="card-picture" />
@@ -139,6 +142,7 @@ export function ToolCard({ tool, source = "yours", lastPracticed }: { tool: Tool
           {!IS_NATIVE && published === false && <MenuItem testId="card-publish" disabled={state === "busy"} onSelect={() => void publish()}>Publish to the community…</MenuItem>}
           {published === true && <MenuItem onSelect={() => navigate(`/community/${id}`)}>Open in the community</MenuItem>}
           <MenuItem onSelect={() => void exportFile()}>Export tool file</MenuItem>
+          <MenuItem danger testId="card-delete" onSelect={() => void deleteTool(tool).then((ok) => ok && onDeleted?.())}>Delete…</MenuItem>
         </Menu>
       </div>
     </div>

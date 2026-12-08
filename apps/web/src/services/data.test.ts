@@ -137,8 +137,26 @@ describe("export and import", () => {
     expect((await community.list()).map((e) => e.ownerId)).toEqual(["someoneelse"]);
   });
 
-  it("deletes everything", async () => {
+  it("leaves deleted tools and their progress out of an export, and imports over a deleted id as a copy", async () => {
+    await source.tools.addVersion({ tool: tool("gone", "x"), label: "Built", kind: "created" });
+    await source.progress.save("gone", { best: 1 });
+    await source.tools.trash("gone", 1_000);
+    const data = await exportAll(source);
+    expect(data.tools.map((t) => t.record.id)).toEqual(["drill"]);
+    expect(data.progress.map((p) => p.toolId)).toEqual(["drill"]);
+
+    // An older export that still has the tool: the one in Recently deleted stays as it is.
+    const old = parseExport(JSON.stringify({ ...data, tools: [{ record: { ...data.tools[0]!.record, id: "gone" }, versions: data.tools[0]!.versions }] }));
+    await importAll(source, old);
+    expect((await source.tools.listDeleted()).map((t) => [t.id, t.deletedAt])).toEqual([["gone", 1_000]]);
+    expect((await source.tools.list()).some((t) => t.basedOn === "gone")).toBe(true);
+  });
+
+  it("deletes everything, Recently deleted too", async () => {
+    await source.tools.addVersion({ tool: tool("gone", "x"), label: "Built", kind: "created" });
+    await source.tools.trash("gone");
     await deleteEverything(source);
+    expect(await source.tools.listDeleted()).toEqual([]);
     expect(await source.tools.list()).toEqual([]);
     expect(await source.lessons.list()).toEqual([]);
     expect(await source.routines.list()).toEqual([]);

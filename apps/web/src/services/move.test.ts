@@ -45,6 +45,25 @@ describe("moveDeviceTools", () => {
     expect(await device.progress.load("drill")).toBeNull();
   });
 
+  it("moves a deleted tool into the account's Recently deleted, keeping the day it was deleted", async () => {
+    const device = store("guest-del");
+    const account = store("uid-del");
+    await device.tools.addVersion({ tool: tool("gone", "Gone"), label: "Built", kind: "created" });
+    await device.progress.save("gone", { best: 5 });
+    await device.tools.trash("gone", 4_000);
+    // The account already has that id in its own Recently deleted: the guest's gets a new one.
+    await account.tools.addVersion({ tool: tool("gone", "Account Gone"), label: "Mine", kind: "created" });
+    await account.tools.trash("gone", 1_000);
+
+    expect(await moveDeviceTools(device, account)).toBe(1);
+    expect(await account.tools.list()).toEqual([]);
+    const deleted = await account.tools.listDeleted();
+    expect(deleted.map((t) => [t.title, t.deletedAt])).toEqual([["Gone", 4_000], ["Account Gone", 1_000]]);
+    expect(deleted[0]!.id).toMatch(/^gone-[0-9a-f]{6}$/);
+    expect(await account.progress.load(deleted[0]!.id)).toEqual({ best: 5 });
+    expect(await device.tools.listDeleted()).toEqual([]);
+  });
+
   it("gives a tool a new id when the account already has that id", async () => {
     const device = store("guest-2");
     const account = store("uid-2");

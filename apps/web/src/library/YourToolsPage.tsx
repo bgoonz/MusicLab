@@ -14,6 +14,7 @@ import { matchesQuery } from "./TemplatesPage";
 import { TEMPLATES } from "./templates";
 import { byNewest, toolSource } from "./shelf";
 import { ToolCard, ToolList } from "./ToolCard";
+import { RecentlyDeleted } from "./RecentlyDeleted";
 import { Button, EmptyState, PageHeader } from "../ui";
 import { SearchField } from "./SearchField";
 import styles from "./YourToolsPage.module.css";
@@ -35,6 +36,8 @@ export function YourToolsPage() {
   const fileInput = useRef<HTMLInputElement>(null);
   const exportLock = useRef(false);
   const opened = useMemo(() => lastOpened(user.id), [user.id]);
+  // Bumped when a tool is deleted here, so Recently deleted lists it.
+  const [deletedVersion, setDeletedVersion] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -119,10 +122,13 @@ export function YourToolsPage() {
       ) : (
         <ToolList data-testid="all-tools">
           {shown.map((tool) => (
-            <ToolCard key={tool.id} tool={tool} source={toolSource(tool.basedOn, TEMPLATE_IDS)} lastPracticed={opened.get(`/t/${tool.id}`)} />
+            <ToolCard key={tool.id} tool={tool} source={toolSource(tool.basedOn, TEMPLATE_IDS)} lastPracticed={opened.get(`/t/${tool.id}`)}
+              onDeleted={() => { setMine((list) => list?.filter((t) => t.id !== tool.id) ?? null); setDeletedVersion((n) => n + 1); }} />
           ))}
         </ToolList>
       )}
+
+      <RecentlyDeleted version={deletedVersion} onRestored={(record) => setMine((list) => (list ? [...list.filter((t) => t.id !== record.id), record] : list))} />
     </main>
   );
 }

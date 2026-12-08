@@ -47,14 +47,25 @@ export class FirestoreToolRepository implements ToolRepository {
     return collection(this.db, "users", this.uid, "tools", toolId, "versions");
   }
 
-  async list() {
+  async #all() {
     const snapshot = await getDocs(query(this.#tools(), orderBy("updatedAt", "desc")));
     return snapshot.docs.map((d) => d.data() as ToolRecord);
   }
 
-  async get(id: string) {
+  // Firestore can't query for a missing field, so deleted tools are filtered here (an account has few).
+  async list() {
+    return (await this.#all()).filter((t) => t.deletedAt === undefined);
+  }
+
+  async listDeleted() {
+    return (await this.#all()).filter((t) => t.deletedAt !== undefined).sort((a, b) => b.deletedAt! - a.deletedAt!);
+  }
+
+  async get(id: string, options: { includeDeleted?: boolean } = {}) {
     const snapshot = await getDoc(this.#tool(id));
-    return snapshot.exists() ? (snapshot.data() as ToolRecord) : null;
+    if (!snapshot.exists()) return null;
+    const record = snapshot.data() as ToolRecord;
+    return options.includeDeleted || record.deletedAt === undefined ? record : null;
   }
 
   async versions(toolId: string) {
@@ -71,7 +82,7 @@ export class FirestoreToolRepository implements ToolRepository {
 
   async addVersion(input: NewVersion) {
     const id = input.tool.manifest.id;
-    const existing = await this.get(id);
+    const existing = await this.get(id, { includeDeleted: true });
     const now = Date.now();
     const number = (existing?.versionCount ?? 0) + 1;
     const versionRef = doc(this.#versions(id));
@@ -95,6 +106,8 @@ export class FirestoreToolRepository implements ToolRepository {
       ...(basedOn ? { basedOn } : {}),
       // The last picture stays until the new version has its own.
       ...(existing?.thumbnail ? { thumbnail: existing.thumbnail } : {}),
+      // A save never brings a deleted tool back by itself (a build finishing in another tab); Restore does.
+      ...(existing?.deletedAt !== undefined ? { deletedAt: existing.deletedAt } : {}),
     };
     const batch = writeBatch(this.db);
     batch.set(versionRef, version);
@@ -139,6 +152,14 @@ export class FirestoreToolRepository implements ToolRepository {
 
   async setThumbnail(toolId: string, thumbnail: ToolThumbnail) {
     await updateDoc(this.#tool(toolId), { thumbnail });
+  }
+
+  async trash(toolId: string, at = Date.now()) {
+    await updateDoc(this.#tool(toolId), { deletedAt: at });
+  }
+
+  async restore(toolId: string) {
+    await updateDoc(this.#tool(toolId), { deletedAt: deleteField() });
   }
 
   async remove(toolId: string) {

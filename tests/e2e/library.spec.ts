@@ -166,7 +166,7 @@ test("tools export to a file, import back as a new version, and can be deleted",
   await page.getByTestId("import-file").setInputFiles({ name: "notes.html", mimeType: "text/html", buffer: Buffer.from("<p>just notes</p>") });
   await expect(page.getByRole("alert")).toContainText("isn't a valid tool file");
 
-  // Delete asks first in the app's own dialog (Cancel keeps the tool), then removes it everywhere.
+  // Delete asks first in the app's own dialog (Cancel keeps the tool), then takes it out of every list.
   await page.goto("/t/shareable-drill");
   await page.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByTestId("confirm-dialog")).toContainText('Delete "Shareable Drill"?');
@@ -176,10 +176,12 @@ test("tools export to a file, import back as a new version, and can be deleted",
   await expect(page).toHaveURL(/\/t\/shareable-drill$/);
   await page.getByRole("button", { name: "Delete" }).click();
   await page.getByTestId("confirm-ok").click();
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByTestId("my-tools")).not.toContainText("Shareable Drill");
+  // It waits in Recently deleted (delete-restore.spec.ts covers restoring and the 30-day purge).
+  await expect(page).toHaveURL(/\/tools$/);
+  await expect(page.getByTestId("all-tools")).not.toContainText("Shareable Drill");
+  await expect(page.getByTestId("recently-deleted")).toContainText("Shareable Drill");
   await page.goto("/t/shareable-drill");
-  await expect(page.getByRole("heading", { name: "Tool not found" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: '"Shareable Drill" is in Recently deleted' })).toBeVisible();
 });
 
 test("the Workshop gives the tool the page; code and console open on demand", async ({ page }) => {

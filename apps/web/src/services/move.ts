@@ -21,16 +21,18 @@ export async function moveDeviceTools(
   /** Old id → new id for renamed tools. Pass the map from an earlier attempt to resume it. */
   renamed: Map<string, string> = new Map(),
 ): Promise<number> {
-  const tools = await from.tools.list();
+  // Deleted tools move too and stay in Recently deleted, keeping the day they were deleted, so the
+  // musician can still restore them from the account until their 30 days are up.
+  const tools = [...(await from.tools.list()), ...(await from.tools.listDeleted())];
   let done = 0;
   for (const record of [...tools].reverse()) {
     const versions = await from.tools.versions(record.id);
     if (versions.length === 0) continue;
     // Resume an earlier attempt: the copy may already be in the account.
     const earlier = renamed.get(record.id) ?? record.id;
-    const existing = (await to.tools.get(earlier)) !== null ? await to.tools.versions(earlier) : [];
+    const existing = (await to.tools.get(earlier, { includeDeleted: true })) !== null ? await to.tools.versions(earlier) : [];
     const resumed = existing.length > 0 && alreadyCopied(versions, existing);
-    const taken = !resumed && (await to.tools.get(record.id)) !== null;
+    const taken = !resumed && (await to.tools.get(record.id, { includeDeleted: true })) !== null;
     const id = resumed ? earlier : taken ? newToolId(record.title) : record.id;
     if (id !== record.id) renamed.set(record.id, id);
     // The guest's selected version; on a resume, its number in the earlier copy (same order).
@@ -50,11 +52,14 @@ export async function moveDeviceTools(
     const moved = await to.tools.versions(id);
     const current = moved.find((v) => v.number === currentNumber);
     if (current && current.number !== moved.length) await to.tools.setCurrent(id, current.id);
+    if (record.deletedAt !== undefined) await to.tools.trash(id, record.deletedAt);
     const saved = await from.progress.load(record.id);
     if (saved !== null && (await to.progress.load(id)) === null) await to.progress.save(id, saved);
     await from.tools.remove(record.id);
     await from.progress.clear(record.id);
-    onProgress?.(++done, tools.length);
+    // Counted outside the call: `onProgress?.(++done)` skips the ++ when there is no callback.
+    done += 1;
+    onProgress?.(done, tools.length);
   }
   return done;
 }

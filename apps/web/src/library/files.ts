@@ -83,9 +83,11 @@ export async function importToolFile(file: File, tools: ToolRepository, template
     throw new Error("That file is too large to be a tool file.");
   }
   const parsed = parseToolFile(text);
-  const existing = await tools.get(parsed.manifest.id);
+  const found = await tools.get(parsed.manifest.id, { includeDeleted: true });
+  // A tool in Recently deleted stays there untouched: the file comes in as a new tool.
+  const existing = found && found.deletedAt === undefined ? found : null;
   // Never import under a template's id, so a copy can't be confused with the original.
-  const tool = templateIds.has(parsed.manifest.id) ? asNewTool(parsed) : parsed;
+  const tool = templateIds.has(parsed.manifest.id) || (found && !existing) ? asNewTool(parsed) : parsed;
   const { record, version } = await tools.addVersion({ tool, label: existing ? `Imported ${file.name}` : `Imported from ${file.name}`, kind: "imported" });
   return existing ? (await tools.keepOnly(record.id, version.id)).record : record;
 }
