@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useConfirm } from "../app/ConfirmDialog";
 import { useServices } from "../app/services";
-import { publishedId } from "../services/community";
+import { publishedId, unpublishTool } from "../services/community";
 import { forgetOpened } from "../services/recent";
 import { DELETED_KEEP_DAYS, type ToolRecord } from "../services/tools";
 
@@ -33,15 +33,16 @@ export function useDeleteTool() {
           {published && (
             <p data-testid="delete-published-note">
               <strong>It's published to the community.</strong> Deleting it takes it out of the community now. Restoring it
-              later won't publish it again; ratings stay attached in case you do.
+              later won't publish it again; ratings stay attached in case you do. Copies other people added stay theirs.
             </p>
           )}
         </>
       ),
       action: published ? "Delete and unpublish" : "Delete tool",
     }))) return false;
+    // Unpublished first: if that fails, nothing is deleted, so Community never lists a deleted tool.
     try {
-      if (published) await community.unpublish(id);
+      if (published) await unpublishTool(community, user.id, record.id);
       await tools.trash(record.id);
     } catch (error) {
       await confirm({

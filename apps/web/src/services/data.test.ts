@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
 import { addSlot, emptyWeek, withDay, type CalendarWeek } from "./calendar";
 import type { CommunityRepository } from "./community";
-import { deleteAllLessons, deleteEverything, exportAll, importAll, parseExport } from "./data";
+import { deleteAllLessons, deleteAllTools, deleteEverything, exportAll, importAll, parseExport } from "./data";
+import { DeviceCommunity, publishedId } from "./community";
 import type { ScoreRecord } from "./scores";
 import { IndexedDbLessonRepository, newLesson } from "./lessons";
 import type { ProgressRepository } from "./progress";
@@ -123,6 +124,17 @@ describe("export and import", () => {
     expect(() => parseExport(JSON.stringify(badTool))).toThrow(/larger than a tool may be/);
     const badVideo = { ...good, lessons: [{ id: "l1", plan: [], videos: [{ videoId: "https://example.com", title: "Video" }] }] };
     expect(() => parseExport(JSON.stringify(badVideo))).toThrow(/invalid video links/);
+  });
+
+  it("deleting all tools takes the published ones out of the community, and only the owner's", async () => {
+    const community = new DeviceCommunity(`data-community-${n}`);
+    const [record] = await source.tools.list();
+    const entry = (ownerId: string) => ({ id: publishedId(ownerId, record!.id), ownerId, ownerName: "Sam", toolId: record!.id, version: 1, title: "Drill", description: "", category: "Rhythm" as const, tool: tool("drill", "v1") });
+    await community.publish(entry("a"));
+    await community.publish(entry("someoneelse"));
+    await deleteAllTools(source, { repository: community, uid: "a" });
+    expect(await source.tools.list()).toEqual([]);
+    expect((await community.list()).map((e) => e.ownerId)).toEqual(["someoneelse"]);
   });
 
   it("leaves deleted tools and their progress out of an export, and imports over a deleted id as a copy", async () => {

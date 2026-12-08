@@ -90,6 +90,80 @@ test("unpublishing takes a tool out of the community", async ({ page }) => {
   await expect(page.getByText("Nobody has published a tool yet")).toBeVisible();
 });
 
+test("deleting a published tool takes it off Community, its page says it's gone, and copies stay", async ({ page }) => {
+  await runTool(page, toolFile("gone-drill-bb2222", `<p>gone</p>`, { title: "Gone Drill", category: "Technique" }));
+  await page.goto("/t/gone-drill-bb2222");
+  await page.getByTestId("publish").click();
+  await page.getByTestId("confirm-publish").click();
+  await page.getByTestId("view-published").click();
+  await expect(page.getByTestId("community-title")).toHaveText("Gone Drill");
+  const entryUrl = page.url();
+
+  // Someone else adds a copy before it's deleted.
+  const owner = await page.evaluate(() => localStorage.getItem("practice-lab:guest-id"));
+  await switchPerson(page);
+  await page.getByTestId("add-to-library").click();
+  await expect(page.getByTestId("tool-title")).toHaveText("Gone Drill");
+  const copyUrl = page.url();
+  const copier = await page.evaluate(() => localStorage.getItem("practice-lab:guest-id"));
+
+  // The publisher deletes it; the dialog says it's unpublished too.
+  await page.evaluate((id) => localStorage.setItem("practice-lab:guest-id", id!), owner);
+  await page.goto("/t/gone-drill-bb2222");
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByTestId("delete-published-note")).toContainText("takes it out of the community");
+  await expect(page.getByTestId("confirm-ok")).toHaveText("Delete and unpublish");
+  await page.getByTestId("confirm-ok").click();
+  // It waits in Recently deleted on Your tools (delete-restore.spec.ts).
+  await expect(page).toHaveURL(/\/tools$/);
+
+  await page.goto("/community");
+  await expect(page.getByText("Nobody has published a tool yet")).toBeVisible();
+  await page.goto(entryUrl);
+  await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
+  await expect(page.getByText("This tool isn't published any more")).toBeVisible();
+
+  // The other person's copy is still theirs.
+  await page.evaluate((id) => localStorage.setItem("practice-lab:guest-id", id!), copier);
+  await page.goto(copyUrl);
+  await expect(page.getByTestId("tool-title")).toHaveText("Gone Drill");
+});
+
+test("a tool deleted before delete unpublished: its owner is offered to take the entry off", async ({ page }) => {
+  await runTool(page, toolFile("stale-drill-cc3333", `<p>stale</p>`, { title: "Stale Drill", category: "Technique" }));
+  await page.goto("/t/stale-drill-cc3333");
+  await page.getByTestId("publish").click();
+  await page.getByTestId("confirm-publish").click();
+  await expect(page.getByTestId("publish-panel")).toContainText("Published (version 1)");
+
+  // The old delete: the tool and its versions go, the community entry stays.
+  await page.evaluate(() => new Promise<void>((done, fail) => {
+    const open = indexedDB.open("practice-lab", 1);
+    open.onerror = () => fail(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction(["tools"], "readwrite");
+      tx.objectStore("tools").delete("stale-drill-cc3333");
+      tx.oncomplete = () => { open.result.close(); done(); };
+      tx.onerror = () => fail(tx.error);
+    };
+  }));
+
+  // Someone else sees no notice (only the owner can tell the tool is gone).
+  const owner = await page.evaluate(() => localStorage.getItem("practice-lab:guest-id"));
+  await switchPerson(page);
+  await page.goto("/community");
+  await expect(page.getByTestId("community-list")).toContainText("Stale Drill");
+  await expect(page.getByTestId("orphaned-notice")).toHaveCount(0);
+
+  await page.evaluate((id) => localStorage.setItem("practice-lab:guest-id", id!), owner);
+  await page.reload();
+  await expect(page.getByTestId("orphaned-notice")).toContainText("Stale Drill");
+  await page.getByTestId("orphaned-unpublish").click();
+  await page.getByTestId("confirm-ok").click();
+  await expect(page.getByTestId("orphaned-notice")).toHaveCount(0);
+  await expect(page.getByText("Nobody has published a tool yet")).toBeVisible();
+});
+
 test("tools in the library can be published straight from their card", async ({ page }) => {
   await runTool(page, toolFile("card-drill-abc123", `<p>card</p>`, { title: "Card Drill", category: "Rhythm" }));
   await page.goto("/");

@@ -428,6 +428,29 @@ export async function addPublishedImage(community: CommunityRepository, user: Ap
 }
 
 /**
+ * Deleting one of your tools takes its community entry off too: its card, its /community/<id> page,
+ * search and the sitemap (the next build's prerender lists only entries that exist). Ratings stay in
+ * reviews/ and copies people added to their libraries stay theirs. True when there was one to remove.
+ */
+export async function unpublishTool(community: CommunityRepository, uid: string, toolId: string): Promise<boolean> {
+  const id = publishedId(uid, toolId);
+  const entry = await community.get(id);
+  if (!entry || entry.ownerId !== uid) return false;
+  await community.unpublish(id);
+  return true;
+}
+
+/**
+ * Your community entries whose tool isn't in your library any more: tools deleted before deleting
+ * unpublished them (bug of 8 December). Only the owner can tell, since a library is private, so the
+ * Community page offers them a button to take these off (OrphanedNotice).
+ */
+export function orphanedEntries(published: readonly PublishedTool[], uid: string, libraryToolIds: Iterable<string>): PublishedTool[] {
+  const have = new Set(libraryToolIds);
+  return published.filter((entry) => entry.ownerId === uid && !have.has(entry.toolId));
+}
+
+/**
  * The score "Top rated" sorts by: the average pulled towards a middling 6/10 by three imaginary
  * ratings, so one 10/10 doesn't outrank many 9s. Unrated tools come last.
  */

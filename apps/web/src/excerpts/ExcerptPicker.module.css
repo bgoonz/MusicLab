@@ -18,7 +18,9 @@
 @media (max-width: 520px) {
   .excerpt-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); align-items: stretch; }
   .excerpt-choice, .excerpt-row > :global(.muted) { grid-column: 1 / -1; }
-  .excerpt-choice select { flex: 1; min-width: 0; max-width: none; }
+  /* The name above the menu, as in every form, not a small word beside a big box. */
+  .excerpt-choice { display: grid; gap: var(--space-1); align-items: stretch; }
+  .excerpt-choice select { width: 100%; min-width: 0; max-width: none; }
   .excerpt-row > button { width: 100%; min-height: 44px; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .label-long { display: none; }
   .label-short { display: inline; }

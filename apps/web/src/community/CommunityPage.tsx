@@ -10,6 +10,7 @@ import { timeAgo } from "../library/files";
 import { INSTRUMENTS, LEVELS, RATING_MAX, communityKey, formatRating, rankScore, type PublishedTool, type RatingSummary } from "../services/community";
 import { asNewTool, showableImage, type ToolRecord, type ToolVersionRecord } from "../services/tools";
 import { PublishPanel } from "./PublishPanel";
+import { OrphanedNotice } from "./OrphanedNotice";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { useTheme } from "../app/theme";
 import { RatingBadge } from "./Ratings";
@@ -188,6 +189,7 @@ export function CommunityPage() {
 
       {error && <p className={c("error")} role="alert">Couldn't load the community: {error}</p>}
       {unpublishError && <p className={c("error")} role="alert">{unpublishError}</p>}
+      <OrphanedNotice published={tools} onRemoved={(ids) => setTools((list) => list?.filter((t) => !ids.includes(t.id)) ?? null)} />
       {tools === null && !error ? (
         <LoadingStatus>Loading…</LoadingStatus>
       ) : tools?.length === 0 ? (
