@@ -435,7 +435,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
               icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
                 <path d="M4 10v4M8 6v12M12 3v18M16 6v12M20 10v4" />
               </svg>}>
-              Open tuner
+              <span className={c("tool-bar-label")}>Open tuner</span>
             </Button>
           )}
         </ToolBar>

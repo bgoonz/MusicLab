@@ -281,6 +281,14 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
   .tool-page .tool-head > :first-child > * { order: 2; margin: 0; }
   .tool-page .tool-head > :first-child > :is(.crumbs, h1) { order: 0; }
   .tool-page .tool-head > :first-child > h1 { margin-top: -8px; }
+  /* The tool's bar shows its name (ToolFrame.module.css), so the page's crumbs and title step aside and the
+     tool starts at the top of the screen. The h1 stays for screen readers. */
+  .tool-page:has(> .tool-stage [data-testid="tool-bar"]) > .tool-head > :first-child > .crumbs { display: none; }
+  /* The tool starts just below the row of ←, Share and ? (as PageBack.module.css does), never under it. */
+  .tool-page:has(> .tool-stage [data-testid="tool-bar"]) { padding-top: var(--space-12); }
+  .tool-page:has(> .tool-stage [data-testid="tool-bar"]) > .tool-head > :first-child > h1 {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0;
+  }
   .page:not(.tool-page) h1 { font-size: clamp(28px, 7.4vw, 34px); }
 }
 /* Phones: dialogs come up from the bottom as sheets, within thumb reach, and never taller than the

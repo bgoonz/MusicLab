@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type RefObject } from "react";
+import { IS_NATIVE } from "../platform";
 
 /**
  * Full screen for the call: the video with its controls, so mute, camera and leave stay in reach.
@@ -22,8 +23,13 @@ export type FullScreenMode = "off" | "native" | "fill";
 const fsDocument = () => document as FullScreenDocument;
 const currentElement = () => fsDocument().fullscreenElement ?? fsDocument().webkitFullscreenElement ?? null;
 
-/** Whether this browser can make an element (not only a video) full screen. */
-export function canFullScreenElement(): boolean {
+/**
+ * Whether this browser can make an element (not only a video) full screen. Never in the iOS and
+ * Android apps: the web view already fills the screen, and on iOS WebKit's element full screen
+ * aborts the app (it moves the web view out of the view controller that owns it).
+ */
+export function canFullScreenElement(native = IS_NATIVE): boolean {
+  if (native) return false;
   const doc = fsDocument();
   return Boolean(doc.fullscreenEnabled ?? doc.webkitFullscreenEnabled);
 }

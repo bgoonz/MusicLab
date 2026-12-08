@@ -12,6 +12,13 @@
   padding-left: max(var(--space-3), env(safe-area-inset-left)); padding-right: max(var(--space-3), env(safe-area-inset-right));
 }
 .tool-bar-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 0 1 auto; }
+/* Phones, on a tool page: the bar carries the tool's name (the page's own title is hidden, global.css), so
+   the tool starts right under the app's top bar. Elsewhere (desktop, Community, lessons) it stays hidden. */
+.tool-bar-title-phone { display: none; }
+@media (max-width: 720px) {
+  :global(.tool-page:has(> .tool-head)) .tool-bar-title-phone { display: block; flex: 1 1 0; font-family: var(--display); font-size: var(--text-lg); }
+  :global(.tool-page:has(> .tool-head)) .tool-bar:has(.tool-bar-title-phone) .tool-bar-gap { display: none; }
+}
 .tool-bar-full-page .tool-bar-gap { flex: 1 0 0; min-width: var(--space-1); }
 /* Listening and recording signs sit in the bar's row (left), not floating over its buttons. */
 .tool-bar-status { display: contents; }
@@ -32,6 +39,13 @@
 @media (max-width: 520px) {
   .tool-bar { gap: var(--space-1h); padding: var(--space-1h) var(--space-2); flex-wrap: nowrap; }
   .tool-bar-button { gap: var(--space-1h); padding: var(--space-1h) var(--space-2); white-space: nowrap; }
+  /* Icons only, each a 44px square, so the name fits beside them (the words stay for screen readers and
+     tests). Full page keeps its words: Exit full screen has no icon. */
+  .tool-bar:not(.tool-bar-full-page) .tool-bar-button:has(.tool-bar-label) { width: 44px; height: 44px; min-height: 44px; padding: 0; flex: none; }
+  .tool-bar:not(.tool-bar-full-page) .tool-bar-label {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .tool-bar:not(.tool-bar-full-page) .tool-bar-button svg { width: 20px; height: 20px; }
   /* While listening or recording, the sign floats over the top of the tool, just under the bar, so
      pressing Start moves nothing: the bar keeps one row and the tool stays where it was (Bryan,
      7 December 2026; matches UX batch 2's "buttons stay put"). Never over Reset or Full screen. */
