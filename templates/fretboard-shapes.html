@@ -6,7 +6,7 @@
   "title": "Fretboard Shapes",
   "description": "Frets light up on a guitar, bass, ukulele or banjo neck and you name what they make: a note, an interval or a chord. Learn the shapes under your fingers, spelled the right way from the root.",
   "category": "Theory",
-  "instructions": "Look at the marked frets (press Play to hear them) and name them: the note, the interval from the lower note to the higher, or the chord's root and then its kind. Start low on the neck with a few shapes, then add frets and shapes under Advanced as they get easy; the ones you miss come back more often. Try the 60-second challenge and beat your best.",
+  "instructions": "Look at the marked frets (press Play to hear them) and name them: the note, the interval from the lower note to the higher, or the chord's root and then its kind. Tick just the ones you want to practise, and for intervals choose one octave or two. Start low on the neck with a few shapes, then add frets under Advanced as they get easy. A shape you miss comes back two questions later and once more soon after, and the ones you miss most are asked most. Try the 60-second challenge and beat your best.",
   "review": true,
   "settings": [
     { "key": "mode", "label": "Practise", "type": "select", "default": "intervals",
@@ -17,7 +17,9 @@
     { "key": "noteSet", "label": "Notes", "type": "select", "default": "naturals",
       "options": [{ "value": "naturals", "label": "Natural notes only" }, { "value": "all", "label": "All twelve notes" }] },
     { "key": "intervalSet", "label": "Intervals", "type": "select", "default": "all",
-      "options": [{ "value": "all", "label": "All, up to the octave" }, { "value": "small", "label": "Seconds and thirds" }, { "value": "perfect", "label": "Fourths, fifths, octave" }, { "value": "large", "label": "Sixths and sevenths" }] },
+      "options": [{ "value": "all", "label": "All" }, { "value": "small", "label": "Seconds and thirds" }, { "value": "perfect", "label": "Fourths, fifths, octave" }, { "value": "large", "label": "Sixths and sevenths" }] },
+    { "key": "range", "label": "Intervals up to", "type": "select", "default": "one",
+      "options": [{ "value": "one", "label": "One octave" }, { "value": "two", "label": "Two octaves (9ths to 15ths too)" }] },
     { "key": "spread", "label": "Interval shapes", "type": "select", "default": "any",
       "options": [{ "value": "any", "label": "Anywhere in one hand position" }, { "value": "same", "label": "Along one string" }, { "value": "next", "label": "On neighbouring strings" }] },
     { "key": "chordSet", "label": "Chords", "type": "select", "default": "triads",
@@ -59,6 +61,8 @@
     .step:has(> #back[hidden]) { display: none; }
     /* Answers one line each; a long one (with its ✓) takes two in the same height. */
     #qualities > button { padding: 4px 2px; font-size: 14px; line-height: 1.15; }
+    /* Two octaves of intervals: three to a row, so they still fit one screen. */
+    #qualities.many { --lab-choice-min-phone: 30%; }
     /* Its choices wait in the Settings panel, so the empty line goes. */
     .top:not(:has(> *)) { display: none; }
     .phone-only { display: block; }
@@ -82,8 +86,12 @@
       <option value="banjo">Banjo</option>
     </select>
     <select id="set" aria-label="Which ones" data-lab-settings></select>
+    <select id="range" aria-label="Intervals up to" data-lab-settings>
+      <option value="one">Up to an octave</option>
+      <option value="two">Up to two octaves</option>
+    </select>
   </div>
-  <div class="pick" id="pick" hidden data-lab-settings>
+  <div class="pick" id="pick" data-lab-settings>
     <span class="lab-label">Practise these (at least two)</span>
     <div class="lab-chips" id="pick-list" role="group" aria-label="Practise these"></div>
   </div>
@@ -161,7 +169,16 @@
     { id: "5P", semis: 7, name: "perfect 5th" }, { id: "6m", semis: 8, name: "minor 6th" },
     { id: "6M", semis: 9, name: "major 6th" }, { id: "7m", semis: 10, name: "minor 7th" },
     { id: "7M", semis: 11, name: "major 7th" }, { id: "8P", semis: 12, name: "octave" },
+    // The second octave: each simple interval plus an octave.
+    { id: "9m", semis: 13, name: "minor 9th" }, { id: "9M", semis: 14, name: "major 9th" },
+    { id: "10m", semis: 15, name: "minor 10th" }, { id: "10M", semis: 16, name: "major 10th" },
+    { id: "11P", semis: 17, name: "perfect 11th" }, { id: "11A", semis: 18, name: "augmented 11th" },
+    { id: "12P", semis: 19, name: "perfect 12th" }, { id: "13m", semis: 20, name: "minor 13th" },
+    { id: "13M", semis: 21, name: "major 13th" }, { id: "14m", semis: 22, name: "minor 14th" },
+    { id: "14M", semis: 23, name: "major 14th" }, { id: "15P", semis: 24, name: "two octaves" },
   ].map((i) => ({ ...i, kind: "intervals", label: i.name }));
+  /** The interval an octave above ("3m" → "10m"), for the second octave. */
+  const compound = (id) => INTERVALS.find((i) => i.semis === INTERVALS.find((j) => j.id === id).semis + 12)?.id;
   const CHORDS = [
     { id: "M", name: "major", symbol: "" }, { id: "m", name: "minor", symbol: "m" },
     { id: "dim", name: "diminished", symbol: "°" }, { id: "aug", name: "augmented", symbol: "+" },
@@ -178,7 +195,7 @@
   const ITEMS = { notes: NOTES, intervals: INTERVALS, chords: CHORDS };
   const SETS = {
     notes: { all: PCS, naturals: ["C", "D", "E", "F", "G", "A", "B"] },
-    intervals: { all: INTERVALS.map((i) => i.id), small: ["2m", "2M", "3m", "3M"], perfect: ["4P", "5P", "8P"], large: ["6m", "6M", "7m", "7M"] },
+    intervals: { all: INTERVALS.filter((i) => i.semis <= 12).map((i) => i.id), small: ["2m", "2M", "3m", "3M"], perfect: ["4P", "5P", "8P"], large: ["6m", "6M", "7m", "7M"] },
     chords: { triads: ["M", "m", "dim", "aug"], sus: ["M", "m", "dim", "aug", "sus2", "sus4"], sevenths: ["7", "maj7", "m7", "m7b5", "dim7"], all: CHORDS.map((c) => c.id) },
   };
   const SET_NAMES = {
@@ -213,6 +230,8 @@
   let custom = { notes: ["C", "D", "E", "F", "G", "A", "B"], intervals: ["3m", "3M", "5P"], chords: ["M", "m"] };
   const chosenSets = { notes: "naturals", intervals: "all", chords: "triads" };
   let tally = lab.tally();
+  // Misses asked again: two questions later, then once more a few after that. { label, at, step }
+  let again = [];
   let bests = {};
   let current = null, answered = true, pickedRoot = null;
   let challenge = null; // { endsAt, score, timer }
@@ -224,19 +243,32 @@
   for (const type of ["pointerdown", "keydown"]) document.addEventListener(type, () => { touched = true; }, { capture: true, once: true });
 
   const maxFret = () => Math.max(5, Math.min(15, Number($("maxFret").value) || 7));
+  const twoOctaves = () => mode === "intervals" && $("range").value === "two";
+  /** What can be asked in this mode: for intervals, those within the chosen range. */
+  const inRange = () => ITEMS[mode].filter((item) => item.kind !== "intervals" || item.semis <= (twoOctaves() ? 24 : 12));
   const allowed = () => {
     const set = $("set").value;
-    const ids = set === "custom" ? custom[mode] : SETS[mode][set] ?? Object.values(SETS[mode])[0];
-    return ITEMS[mode].filter((item) => ids.includes(item.id));
+    const preset = (name) => {
+      const ids = SETS[mode][name] ?? Object.values(SETS[mode])[0];
+      // A preset in two octaves takes each interval's second-octave twin too.
+      return twoOctaves() ? [...ids, ...ids.map(compound).filter(Boolean)] : ids;
+    };
+    const items = inRange();
+    if (set === "custom") {
+      const chosen = items.filter((item) => custom[mode].includes(item.id));
+      if (chosen.length >= 2) return chosen;
+      return items.filter((item) => preset("all").includes(item.id));
+    }
+    return items.filter((item) => preset(set).includes(item.id));
   };
   // Shapes missed in recent sessions come back about half the time: "note F#", "minor 6th", "major 7th chord".
   const REVIEW = [...NOTES, ...INTERVALS, ...CHORDS].filter((item) => lab.review.includes(item.label));
-  const bestKey = () => `${mode}-${instrumentId}`;
+  const bestKey = () => `${mode}-${instrumentId}${twoOctaves() ? "-two" : ""}`;
 
   function preferences() {
     return {
       mode, instrument: instrumentId, maxFret: maxFret(), noteSet: chosenSets.notes, intervalSet: chosenSets.intervals, chordSet: chosenSets.chords,
-      spread: $("spread").value, askRoot: $("askRoot").checked, labels: $("labels").checked, names: names(), autoplay: $("autoplay").checked,
+      range: $("range").value, spread: $("spread").value, askRoot: $("askRoot").checked, labels: $("labels").checked, names: names(), autoplay: $("autoplay").checked,
       custom, bests, tally: tally.toJSON(),
     };
   }
@@ -325,33 +357,43 @@
 
   function showAllowed() {
     const ids = allowed().map((item) => item.id);
-    for (const button of $("qualities").children) button.hidden = !ids.includes(button.dataset.id) && button.dataset.id !== current?.item.id;
+    let shown = 0;
+    for (const button of $("qualities").children) {
+      button.hidden = !ids.includes(button.dataset.id) && button.dataset.id !== current?.item.id;
+      if (!button.hidden) shown += 1;
+    }
+    $("qualities").classList.toggle("many", shown > 12);
   }
 
   function buildSetSelect() {
     const options = Object.entries(SET_NAMES[mode]).map(([value, label]) => new Option(label, value));
-    $("set").replaceChildren(...options, new Option("Choose your own…", "custom"));
+    $("set").replaceChildren(...options, new Option("Your own choice", "custom"));
     $("set").value = chosenSets[mode];
     if (!$("set").value) $("set").value = Object.keys(SET_NAMES[mode])[0];
     buildPicker();
   }
 
+  /** Ticks for every shape in range, showing what's asked now; changing one makes it your own choice. */
   function buildPicker() {
-    $("pick").hidden = $("set").value !== "custom";
-    $("pick-list").replaceChildren(...ITEMS[mode].map((item) => {
+    const ids = allowed().map((item) => item.id);
+    $("pick-list").replaceChildren(...inRange().map((item) => {
       const chip = document.createElement("label");
       const box = document.createElement("input");
       box.type = "checkbox";
-      box.checked = custom[mode].includes(item.id);
-      box.addEventListener("change", () => {
-        const next_ = ITEMS[mode].map((i) => i.id).filter((id) => (id === item.id ? box.checked : custom[mode].includes(id)));
-        if (next_.length < 2) { box.checked = true; return; }
-        custom[mode] = next_;
-        persist();
+      box.dataset.id = item.id;
+      box.checked = ids.includes(item.id);
+      box.addEventListener("change", changed(() => {
+        const ticked = [...$("pick-list").querySelectorAll("input:checked")].map((b) => b.dataset.id);
+        if (ticked.length < 2) { box.checked = true; return; }
+        // Ticks outside this range (the second octave while practising one) are kept for later.
+        const outside = custom[mode].filter((id) => !inRange().some((i) => i.id === id));
+        custom[mode] = [...outside, ...ticked];
+        chosenSets[mode] = "custom";
+        $("set").value = "custom";
         showAllowed();
         showProgress();
         if (!answered && !allowed().includes(current?.item)) next();
-      });
+      }));
       chip.append(box, ` ${mode === "notes" ? nameOf(item.id) : item.name}`);
       return chip;
     }));
@@ -445,11 +487,30 @@
   }
 
   // ---------- Making a question ----------
+  /**
+   * The next shape to ask: a miss that's due again first; otherwise weighted by how often each has been
+   * missed lately (squared, so a shape missed every time comes up about 25 times as often as one always
+   * right); never the same one twice running.
+   */
+  function choose(pool) {
+    const due = again.find((entry) => entry.at <= attempts + 1 && entry.label !== current?.item.label);
+    const dueItem = due && pool.find((item) => item.label === due.label);
+    if (dueItem) return dueItem;
+    const options = pool.length > 1 ? pool.filter((item) => item !== current?.item) : pool;
+    const weights = options.map((item) => tally.weight(item.label) ** 2);
+    let roll = lab.random.next() * weights.reduce((sum, w) => sum + w, 0);
+    for (let i = 0; i < options.length; i++) {
+      roll -= weights[i];
+      if (roll < 0) return options[i];
+    }
+    return options[options.length - 1];
+  }
+
   function makeQuestion() {
     const pool = allowed();
-    const review = challenge ? [] : REVIEW.filter((item) => item.kind === mode);
-    // Try the item the tally picks, then the others, until one has a shape within the frets.
-    const first = review.length && lab.random.chance(0.5) ? pick(review) : tally.pick(pool, (item) => item.label, current?.item);
+    const review = challenge ? [] : REVIEW.filter((item) => item.kind === mode && pool.includes(item));
+    // Try the item chosen, then the others, until one has a shape within the frets.
+    const first = review.length && lab.random.chance(0.3) ? pick(review) : choose(pool);
     const order = [first, ...lab.random.shuffle(pool.filter((item) => item !== first))];
     const last = current?.marks ?? [];
     for (const item of order) {
@@ -596,6 +657,10 @@
     const label = current.item.label;
     attempts += 1;
     tally.add(label, right);
+    const queued = again.find((entry) => entry.label === label);
+    again = again.filter((entry) => entry.label !== label);
+    if (!right) again.push({ label, at: attempts + 2, step: 0 });
+    else if (queued?.step === 0) again.push({ label, at: attempts + 5, step: 1 });
     if (right) {
       correct += 1;
       streak += 1;
@@ -674,6 +739,7 @@
     mode = next_;
     for (const button of document.querySelectorAll("[data-mode]")) button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
     $("spread-label").hidden = mode !== "intervals";
+    $("range").hidden = mode !== "intervals";
     buildNeck();
     buildSetSelect();
     buildQualities();
@@ -697,6 +763,13 @@
     showProgress();
     if (!allowed().includes(current?.item)) next();
   }));
+  $("range").addEventListener("change", changed(() => {
+    buildPicker();
+    showAllowed();
+    showProgress();
+    $("best").textContent = bests[bestKey()] ?? 0;
+    next();
+  }));
   $("maxFret").addEventListener("change", changed(() => { buildNeck(); next(); }));
   $("spread").addEventListener("change", changed(() => { if (mode === "intervals") next(); }));
   $("askRoot").addEventListener("change", changed(() => { if (mode === "chords" && !answered) next(); }));
@@ -719,6 +792,7 @@
     chosenSets.intervals = SETS.intervals[start.intervalSet] || start.intervalSet === "custom" ? start.intervalSet : "all";
     chosenSets.chords = SETS.chords[start.chordSet] || start.chordSet === "custom" ? start.chordSet : "triads";
     $("spread").value = ["any", "same", "next"].includes(start.spread) ? start.spread : "any";
+    $("range").value = start.range === "two" ? "two" : "one";
     $("askRoot").checked = start.askRoot !== false;
     $("labels").checked = Boolean(start.labels);
     $("autoplay").checked = start.autoplay !== false;
