@@ -834,6 +834,9 @@ Minor V and vii° use the harmonic minor, so the dominant is major. A locked num
   line 1), and `grand`; the same names work in `<lab-staff clef>`, `<lab-staff-input clef>` and
   `<lab-score clef>` (every one but `grand`). `lab.notation.clefTopLine(clef)` gives the note on a
   clef's top line (`"D5"` for soprano), handy for placing notes on the staff.
+  **Key signatures** draw in the right place on `treble`, `treble-8`, `bass`, `alto`, `tenor` and
+  `grand` only. On the six rarer clefs abcjs puts the sharps or flats where treble or alto clef would,
+  so there leave `key` off and let each note carry its own accidental (the staff readers do this).
 - **Grand staff:** `clef: "grand"` draws a treble and a bass staff joined by a brace, as piano music is
   written. Each note goes on the treble staff from `split` (default `"C4"`, middle C) up and on the
   bass staff below it; a chord can sit on both. Each staff spells its own accidentals. Tab doesn't go
