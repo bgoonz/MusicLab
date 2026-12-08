@@ -621,7 +621,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     title: "Fretboard Intervals and Chords – Name the Shape",
     searchTitle: "Fretboard Interval and Chord Shapes",
     description:
-      "Name the note, interval or chord marked on the neck of a guitar, bass, ukulele or banjo. Interval shapes along a string, across strings or in one position.",
+      "Name the note, interval or chord marked on a guitar, bass, ukulele or banjo neck. Intervals up to two octaves; pick which ones, and misses come back.",
     trains:
       "Turning the shapes under your fingers into intervals and chords you can name, on the instrument you actually play.",
     example:
