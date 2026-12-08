@@ -90,7 +90,7 @@ export function RecentlyDeleted({ version = 0, onRestored }: { version?: number;
       </div>
       {restored && (
         <p className={c("restored")} role="status" data-testid="restored-note">
-          Restored <Link to={`/t/${restored.id}`}>{restored.title}</Link>. It's back in your tools.
+          Restored <Link to={`/t/${restored.id}`}>{restored.title}</Link>. It's back in your tools. If it was published, publish it again from its page to share it.
         </p>
       )}
       {error && <p className="error" role="alert">{error}</p>}
