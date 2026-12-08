@@ -1,0 +1,608 @@
+<script type="application/lab-manifest">
+{
+  "id": "tone-row-matrix",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Tone Row Matrix",
+  "description": "Enter a twelve-tone row, or roll a random one, and get its 12×12 matrix with every prime, inversion, retrograde and retrograde inversion labelled. Hear any form, see it on the staff, and save the matrix as a PDF.",
+  "category": "Theory",
+  "instructions": "Type the row as note names or numbers (C = 0, t and e for 10 and 11), tap the notes in order, or press Random. Rows read left to right are primes (P) and right to left retrogrades (R); columns read down are inversions (I) and up retrograde inversions (RI). Tap a label to pick that form, then Play it and follow it on the staff. Find a form by ear and eye, then check yourself against the matrix.",
+  "permissions": ["export"],
+  "settings": [
+    { "key": "row", "label": "Row (blank for a random one)", "type": "text", "default": "", "maxLength": 120 },
+    { "key": "show", "label": "Show", "type": "select", "default": "names",
+      "options": [{ "value": "names", "label": "Note names" }, { "value": "numbers", "label": "Numbers" }] },
+    { "key": "accidentals", "label": "Spell with", "type": "select", "default": "sharps",
+      "options": [{ "value": "sharps", "label": "Sharps" }, { "value": "flats", "label": "Flats" }] },
+    { "key": "labels", "label": "Number forms", "type": "select", "default": "relative",
+      "options": [{ "value": "relative", "label": "From the row's first note (P0 is the row)" }, { "value": "fixed", "label": "From C (C = 0)" }] },
+    { "key": "digits", "label": "Write 10 and 11 as", "type": "select", "default": "te",
+      "options": [{ "value": "te", "label": "t and e" }, { "value": "numbers", "label": "10 and 11" }, { "value": "ab", "label": "A and B" }] },
+    { "key": "instrument", "label": "Instrument", "type": "select", "default": "piano",
+      "options": [{ "value": "piano", "label": "Piano" }, { "value": "vibraphone", "label": "Vibraphone" }, { "value": "marimba", "label": "Marimba" }, { "value": "violin", "label": "Violin" }, { "value": "cello", "label": "Cello" }, { "value": "flute", "label": "Flute" }, { "value": "clarinet", "label": "Clarinet" }, { "value": "strings", "label": "Strings" }] },
+    { "key": "bpm", "label": "Notes per minute", "type": "number", "default": 100, "min": 40, "max": 240, "step": 5 },
+    { "key": "contour", "label": "Play the notes", "type": "select", "default": "octave",
+      "options": [{ "value": "octave", "label": "Within one octave (C4 to B4)" }, { "value": "near", "label": "By the smallest leaps" }] }
+  ]
+}
+</script>
+
+<style>
+  .matrix-tool { display: grid; gap: var(--lab-space-4); }
+  .matrix-tool > * { min-width: 0; }
+  .entry { display: grid; gap: var(--lab-space-3); }
+  .entry-line { display: flex; flex-wrap: wrap; gap: var(--lab-space-2); align-items: end; }
+  .entry-line label { flex: 1 1 260px; display: grid; gap: var(--lab-space-1); }
+  .entry-line input { width: 100%; font-family: var(--lab-mono); }
+  .entry-line .buttons { display: flex; gap: var(--lab-space-2); flex-wrap: wrap; }
+  /* Twelve note buttons to tap a row in, in order: six a line on a phone, one line when there's room. */
+  .notes { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--lab-space-1); }
+  .notes button { padding-inline: 0; min-width: 0; font-variant-numeric: tabular-nums; }
+  .notes button.used { opacity: 0.45; }
+  @media (max-width: 560px) { .notes { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  .settings-line { --lab-settings-min: 150px; }
+  .settings-line .lab-segmented { display: flex; }
+  .settings-line .lab-segmented > button { flex: 1; padding-inline: var(--lab-space-2); }
+
+  /* The matrix: fourteen columns that always fit, labels outside the 12×12 grid. */
+  .grid-card { padding: var(--lab-space-3); }
+  @media (max-width: 480px) { .grid-card { padding: var(--lab-space-2) var(--lab-space-1); } }
+  .grid-wrap { container-type: inline-size; }
+  table.matrix { width: 100%; table-layout: fixed; border-collapse: collapse; font-family: var(--lab-mono); font-variant-numeric: tabular-nums; font-size: clamp(11px, 3.6cqi, 17px); }
+  .matrix td, .matrix th { text-align: center; padding: 0; height: 2.1em; }
+  .matrix td { border: 1px solid var(--lab-line); color: var(--lab-ink); }
+  .matrix td.same { background: var(--lab-sunken); }
+  .matrix td.on { background: var(--lab-accent-soft); }
+  .matrix td.now { background: var(--lab-accent); color: var(--lab-accent-ink); font-weight: 700; }
+  .matrix th button { width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; font: inherit; font-size: max(9px, 0.78em); color: var(--lab-muted); border-radius: var(--lab-radius-xs); }
+  .matrix th button:hover { color: var(--lab-ink); background: var(--lab-sunken); }
+  .matrix th button[aria-pressed="true"] { color: var(--lab-accent-ink); background: var(--lab-accent); font-weight: 700; }
+  .matrix .corner { font-size: 0.7em; color: var(--lab-muted); font-weight: 400; }
+  .legend { margin: var(--lab-space-2) 0 0; font-size: var(--lab-text-sm); }
+
+  .form { display: grid; gap: var(--lab-space-3); }
+  .form-line { display: flex; flex-wrap: wrap; gap: var(--lab-space-2); align-items: end; }
+  .form-line label { display: grid; gap: var(--lab-space-1); }
+  .form-name { margin: 0; font-weight: 600; }
+  .form-notes { margin: 0; font-family: var(--lab-mono); font-size: var(--lab-text-sm); overflow-wrap: anywhere; }
+  .actions { display: flex; flex-wrap: wrap; gap: var(--lab-space-2); align-items: center; }
+  #advanced .lab-settings { --lab-settings-min: 190px; }
+</style>
+
+<div class="matrix-tool">
+  <div class="entry">
+    <div class="entry-line">
+      <label><span class="lab-label">Row</span>
+        <input type="text" id="row" autocomplete="off" spellcheck="false" maxlength="120"
+               placeholder="e.g. E F G C# F# D# G# D B C A Bb, or 0 1 3 9 2 e 4 t 7 8 5 6" aria-describedby="row-status" />
+      </label>
+      <div class="buttons">
+        <button id="random">Random</button>
+        <select id="famous" aria-label="Load a famous row">
+          <option value="">Famous rows…</option>
+        </select>
+      </div>
+    </div>
+    <div class="notes" id="notes" role="group" aria-label="Tap the notes of the row in order"></div>
+    <div class="actions">
+      <button id="undo">Undo note</button>
+      <button id="clear">Clear</button>
+    </div>
+    <div class="lab-feedback lab-quiet lab-feedback-start" id="row-status" role="status"></div>
+  </div>
+
+  <div class="lab-settings settings-line">
+    <div>
+      <span class="lab-label" id="show-label">Show</span>
+      <div class="lab-segmented" role="group" aria-labelledby="show-label" id="show">
+        <button data-value="names" aria-pressed="true">Notes</button>
+        <button data-value="numbers" aria-pressed="false">Numbers</button>
+      </div>
+    </div>
+    <div>
+      <span class="lab-label" id="accidentals-label">Spell with</span>
+      <div class="lab-segmented" role="group" aria-labelledby="accidentals-label" id="accidentals">
+        <button data-value="sharps" aria-pressed="true">Sharps</button>
+        <button data-value="flats" aria-pressed="false">Flats</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="lab-card grid-card">
+    <div class="grid-wrap"><table class="matrix" id="matrix"></table></div>
+    <p class="legend lab-muted">P: a row, left to right. R: a row, right to left. I: a column, down. RI: a column, up. Tap a label to pick that form.</p>
+  </div>
+
+  <div class="lab-card form">
+    <div class="form-line">
+      <label><span class="lab-label">Form</span><select id="form"></select></label>
+      <button class="lab-primary" id="play">Play</button>
+    </div>
+    <p class="form-name" id="form-name" aria-live="polite"></p>
+    <p class="form-notes" id="form-notes"></p>
+    <lab-staff id="staff" clef="treble"></lab-staff>
+  </div>
+
+  <div class="actions">
+    <button id="save">Save PDF</button>
+    <span class="lab-muted" id="save-status" role="status"></span>
+  </div>
+
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="lab-settings">
+      <label><span class="lab-label">Number forms</span>
+        <select id="labels">
+          <option value="relative">From the row's first note</option>
+          <option value="fixed">From C (C = 0)</option>
+        </select>
+      </label>
+      <label><span class="lab-label">Write 10 and 11 as</span>
+        <select id="digits"><option value="te">t and e</option><option value="numbers">10 and 11</option><option value="ab">A and B</option></select>
+      </label>
+      <label><span class="lab-label">Instrument</span>
+        <select id="instrument">
+          <option value="piano">Piano</option><option value="vibraphone">Vibraphone</option><option value="marimba">Marimba</option>
+          <option value="violin">Violin</option><option value="cello">Cello</option><option value="flute">Flute</option>
+          <option value="clarinet">Clarinet</option><option value="strings">Strings</option>
+        </select>
+      </label>
+      <label><span class="lab-label">Notes per minute</span>
+        <input type="number" id="bpm" min="40" max="240" step="5" value="100" inputmode="numeric" />
+      </label>
+      <label class="lab-wide"><span class="lab-label">Play the notes</span>
+        <select id="contour">
+          <option value="octave">Within one octave (C4 to B4)</option>
+          <option value="near">By the smallest leaps</option>
+        </select>
+      </label>
+    </div>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const SHARPS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  const FLATS = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+  const mod12 = (n) => ((n % 12) + 12) % 12;
+  const pretty = (name) => name.replace("#", "♯").replace(/^([A-G])b/, "$1♭");
+
+  // Rows people study, as the composers wrote them.
+  const FAMOUS = [
+    { label: "Schoenberg, Suite op. 25", row: "E F G Db Gb Eb Ab D B C A Bb" },
+    { label: "Schoenberg, Piano Piece op. 33a", row: "Bb F C B A F# C# D# G Ab D E" },
+    { label: "Berg, Lyric Suite (all-interval)", row: "F E C A G D Ab Db Eb Gb Bb B" },
+    { label: "Berg, Violin Concerto", row: "G Bb D F# A C E G# B C# Eb F" },
+    { label: "Webern, Symphony op. 21", row: "A F# G Ab E F B Bb D C# C Eb" },
+    { label: "Webern, Concerto op. 24", row: "B Bb D Eb G F# G# E F C C# A" },
+  ];
+  for (const { label, row } of FAMOUS) $("famous").append(new Option(label, row));
+
+  // ---- Reading a row --------------------------------------------------------------------------
+  /** The row typed so far: pitch classes, and anything that isn't a note or a number. */
+  function parseRow(text) {
+    let tokens = text.trim().split(/[\s,;]+/).filter(Boolean);
+    // Twelve digits run together ("0e7831 2t6549" without the space) are read one a digit.
+    if (tokens.length === 1 && /^[0-9te]{12}$/i.test(tokens[0])) tokens = [...tokens[0]];
+    // Once a row uses numbers, e means 11 rather than the note E (as lab.theory.toneRow reads it).
+    const numeric = tokens.some((t) => /^(\d+|t)$/i.test(t));
+    const pcs = [], bad = [];
+    for (const token of tokens) {
+      let pc;
+      if (/^\d+$/.test(token)) pc = Number(token) <= 11 ? Number(token) : undefined;
+      else if (/^t$/i.test(token)) pc = 10;
+      else if (numeric && /^e$/i.test(token)) pc = 11;
+      else {
+        const name = token.replace(/♯/g, "#").replace(/♭/g, "b").replace(/^[a-g]/, (c) => c.toUpperCase());
+        const chroma = /^[A-G](#{1,2}|b{1,2})?$/.test(name) ? lab.theory.Note.chroma(name) : undefined;
+        pc = Number.isInteger(chroma) ? chroma : undefined;
+      }
+      if (pc === undefined) bad.push(token);
+      else pcs.push(pc);
+    }
+    return { pcs, bad, numeric };
+  }
+
+  // ---- State ----------------------------------------------------------------------------------
+  let matrix = null;              // lab.theory.toneRow of the last complete row
+  let selected = { type: "P", index: 0 };
+  let played = 0, savedFiles = 0;
+  const opts = { show: "names", accidentals: "sharps", labels: "relative", digits: "te", instrument: "piano", bpm: 100, contour: "octave" };
+
+  const spell = (pc) => (opts.accidentals === "flats" ? FLATS : SHARPS)[pc];
+  const digit = (n) => n < 10 ? String(n) : opts.digits === "numbers" ? String(n) : opts.digits === "ab" ? "AB"[n - 10] : "te"[n - 10];
+  /** A pitch class as the matrix shows it: a note name, or its number (from the row's first note or C). */
+  const shown = (pc) => opts.show === "names" ? pretty(spell(pc)) : digit(opts.labels === "fixed" ? pc : mod12(pc - matrix.row[0]));
+  const plain = (pc) => opts.show === "names" ? spell(pc) : shown(pc);   // for the PDF, which prints # and b
+  const LINES = { P: "rows", R: "retrogrades", I: "columns", RI: "retrogradeInversions" };
+  const labelOf = ({ type, index }) => matrix.labels[LINES[type]][index];
+  const formOf = (sel) => matrix.forms[labelOf(sel)];
+
+  // ---- Drawing --------------------------------------------------------------------------------
+  function headerButton(type, index) {
+    const label = matrix.labels[LINES[type]][index];
+    const where = type === "P" || type === "R" ? `row ${index + 1}` : `column ${index + 1}`;
+    const way = { P: "left to right", R: "right to left", I: "down", RI: "up" }[type];
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.dataset.type = type;
+    button.dataset.index = String(index);
+    button.setAttribute("aria-pressed", String(selected.type === type && selected.index === index));
+    button.setAttribute("aria-label", `${label}: ${where}, ${way}`);
+    return button;
+  }
+
+  function drawMatrix() {
+    const table = $("matrix");
+    table.replaceChildren();
+    if (!matrix) return;
+    const head = (type) => {
+      const tr = document.createElement("tr");
+      const corner = document.createElement("th");
+      corner.className = "corner";
+      tr.append(corner);
+      for (let j = 0; j < 12; j++) {
+        const th = document.createElement("th");
+        th.scope = "col";
+        th.append(headerButton(type, j));
+        tr.append(th);
+      }
+      tr.append(document.createElement("th"));
+      return tr;
+    };
+    const thead = document.createElement("thead");
+    thead.append(head("I"));
+    const tbody = document.createElement("tbody");
+    for (let i = 0; i < 12; i++) {
+      const tr = document.createElement("tr");
+      const left = document.createElement("th");
+      left.scope = "row";
+      left.append(headerButton("P", i));
+      tr.append(left);
+      for (let j = 0; j < 12; j++) {
+        const td = document.createElement("td");
+        const pc = matrix.matrix[i][j];
+        td.textContent = shown(pc);
+        td.dataset.i = String(i);
+        td.dataset.j = String(j);
+        if (pc === matrix.row[0]) td.classList.add("same");
+        tr.append(td);
+      }
+      const right = document.createElement("th");
+      right.scope = "row";
+      right.append(headerButton("R", i));
+      tr.append(right);
+      tbody.append(tr);
+    }
+    const tfoot = document.createElement("tfoot");
+    tfoot.append(head("RI"));
+    table.append(thead, tbody, tfoot);
+    markSelected();
+  }
+
+  /** The cells of a form, in the order it's read. */
+  function cellsOf({ type, index }) {
+    const cells = Array.from({ length: 12 }, (_, k) => type === "P" || type === "R" ? [index, k] : [k, index]);
+    if (type === "R" || type === "RI") cells.reverse();
+    return cells.map(([i, j]) => $("matrix").querySelector(`td[data-i="${i}"][data-j="${j}"]`));
+  }
+
+  function markSelected() {
+    for (const td of $("matrix").querySelectorAll("td.on, td.now")) td.classList.remove("on", "now");
+    for (const button of $("matrix").querySelectorAll("th button")) {
+      button.setAttribute("aria-pressed", String(button.dataset.type === selected.type && Number(button.dataset.index) === selected.index));
+    }
+    for (const td of cellsOf(selected)) td?.classList.add("on");
+  }
+
+  function fillForms() {
+    const select = $("form");
+    select.replaceChildren();
+    const groups = [["P", "Primes (P)"], ["I", "Inversions (I)"], ["R", "Retrogrades (R)"], ["RI", "Retrograde inversions (RI)"]];
+    for (const [type, name] of groups) {
+      const group = document.createElement("optgroup");
+      group.label = name;
+      const list = matrix.labels[LINES[type]].map((label, index) => ({ label, index, n: Number(label.replace(/\D/g, "")) }));
+      list.sort((a, b) => a.n - b.n);
+      for (const { label, index } of list) group.append(new Option(label, `${type}:${index}`));
+      select.append(group);
+    }
+    select.value = `${selected.type}:${selected.index}`;
+  }
+
+  /** Where each note of a form sounds: inside one octave, or each a short step from the last. */
+  function pitchesOf(form) {
+    if (opts.contour === "octave") return form.map((pc) => 60 + pc);
+    const out = [];
+    for (const pc of form) {
+      if (!out.length) { out.push(60 + pc); continue; }
+      const prev = out[out.length - 1];
+      const up = mod12(pc - prev);
+      let next = up < 6 || (up === 6 && prev < 66) ? prev + up : prev + up - 12;
+      if (next < 55) next += 12;
+      if (next > 81) next -= 12;
+      out.push(next);
+    }
+    return out;
+  }
+  const noteName = (midi) => `${spell(mod12(midi))}${Math.floor(midi / 12) - 1}`;
+
+  function drawForm() {
+    const label = labelOf(selected);
+    const form = formOf(selected);
+    const way = { P: "the row left to right", R: "the row right to left", I: "the column top to bottom", RI: "the column bottom to top" }[selected.type];
+    const line = selected.type === "P" || selected.type === "R" ? `row ${selected.index + 1}` : `column ${selected.index + 1}`;
+    $("form-name").textContent = `${label}: ${line}, ${way.replace(/^the (row|column) /, "")}`;
+    const number = (pc) => digit(opts.labels === "fixed" ? pc : mod12(pc - matrix.row[0]));
+    $("form-notes").textContent = `${form.map((pc) => pretty(spell(pc))).join(" ")}  ·  ${form.map(number).join(" ")}`;
+    const pitches = pitchesOf(form);
+    // Whole notes with no bar lines, as rows are written out; the numbers underneath.
+    $("staff").show(pitches.map((m) => `${noteName(m)}:4`), form.map(number));
+    $("play").textContent = `Play ${label}`;
+  }
+
+  function redraw() {
+    if (!matrix) return;
+    drawMatrix();
+    fillForms();
+    drawForm();
+  }
+
+  // ---- Entering the row -----------------------------------------------------------------------
+  function drawNoteButtons(used = new Set()) {
+    const box = $("notes");
+    if (!box.children.length) {
+      for (let pc = 0; pc < 12; pc++) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.pc = String(pc);
+        box.append(button);
+      }
+    }
+    for (const button of box.children) {
+      const pc = Number(button.dataset.pc);
+      button.textContent = pretty(spell(pc));
+      button.classList.toggle("used", used.has(pc));
+      button.setAttribute("aria-label", `${pretty(spell(pc))}${used.has(pc) ? ", already in the row" : ""}`);
+    }
+  }
+
+  function readInput({ quiet = false } = {}) {
+    stop();
+    const text = $("row").value;
+    const { pcs, bad } = parseRow(text);
+    drawNoteButtons(new Set(pcs));
+    const status = $("row-status");
+    status.classList.remove("lab-bad", "lab-good");
+    const counts = new Map();
+    for (const pc of pcs) counts.set(pc, (counts.get(pc) ?? 0) + 1);
+    const twice = [...counts].filter(([, n]) => n > 1).map(([pc]) => pretty(spell(pc)));
+    let message = "";
+    if (!text.trim()) message = "Type or tap the 12 notes of a row, or press Random.";
+    else if (bad.length) message = `"${bad[0]}" isn't a note name or a number from 0 to 11 (t and e for 10 and 11).`;
+    else if (twice.length) message = `${twice.join(" and ")} ${twice.length === 1 ? "is" : "are"} in the row twice: each note once.`;
+    else if (pcs.length < 12) {
+      const missing = SHARPS.map((_, pc) => pc).filter((pc) => !counts.has(pc)).map((pc) => pretty(spell(pc)));
+      message = `${pcs.length} of 12 notes. Still to place: ${missing.join(" ")}.`;
+    } else if (pcs.length > 12) message = `That's ${pcs.length} notes; a row has 12.`;
+    if (message) {
+      if (text.trim() && (bad.length || twice.length || pcs.length > 12)) status.classList.add("lab-bad");
+      status.textContent = matrix && text.trim() ? `${message} The matrix shows the last complete row.` : message;
+      return false;
+    }
+    const first = matrix?.row.join(",");
+    matrix = lab.theory.toneRow(pcs, { labels: opts.labels, flats: opts.accidentals === "flats" });
+    if (matrix.row.join(",") !== first) selected = { type: "P", index: 0 };
+    status.textContent = quiet ? "" : "Row complete: tap any label in the matrix to pick a form.";
+    redraw();
+    return true;
+  }
+
+  function setRow(text) {
+    $("row").value = text;
+    readInput();
+    changed();
+  }
+
+  $("row").addEventListener("input", () => { if (readInput()) changed(); });
+  $("notes").addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-pc]");
+    if (!button) return;
+    const pc = Number(button.dataset.pc);
+    const { pcs, numeric } = parseRow($("row").value);
+    if (pcs.length >= 12 && new Set(pcs).size === 12) {
+      // A full row: tapping starts a new one.
+      $("row").value = "";
+    } else if (pcs.includes(pc)) {
+      lab.announce(`${pretty(spell(pc))} is already in the row.`);
+      return;
+    }
+    const token = numeric ? digit(pc).replace("A", "t").replace("B", "e") : spell(pc);
+    $("row").value = `${$("row").value.trim()} ${token}`.trim();
+    if (readInput()) changed();
+  });
+  $("undo").addEventListener("click", () => {
+    const tokens = $("row").value.trim().split(/[\s,;]+/).filter(Boolean);
+    tokens.pop();
+    $("row").value = tokens.join(" ");
+    readInput();
+  });
+  $("clear").addEventListener("click", () => { $("row").value = ""; readInput(); $("row").focus(); });
+  $("random").addEventListener("click", () => setRow(lab.random.shuffle([...Array(12).keys()]).map(spell).join(" ")));
+  $("famous").addEventListener("change", () => {
+    if (!$("famous").value) return;
+    setRow($("famous").value);
+    $("famous").value = "";
+  });
+
+  // ---- Picking and playing a form -------------------------------------------------------------
+  $("matrix").addEventListener("click", (event) => {
+    const button = event.target.closest("th button");
+    if (!button) return;
+    pick({ type: button.dataset.type, index: Number(button.dataset.index) });
+  });
+  $("form").addEventListener("change", () => {
+    const [type, index] = $("form").value.split(":");
+    pick({ type, index: Number(index) });
+  });
+  function pick(sel) {
+    stop();
+    selected = sel;
+    $("form").value = `${sel.type}:${sel.index}`;
+    markSelected();
+    drawForm();
+  }
+
+  let timers = [];
+  let playing = false;
+  function stop() {
+    if (!playing) return;
+    playing = false;
+    for (const t of timers) window.clearTimeout(t);
+    timers = [];
+    lab.sound.cancelScheduled();
+    for (const td of $("matrix").querySelectorAll("td.now")) td.classList.remove("now");
+    if (matrix) $("play").textContent = `Play ${labelOf(selected)}`;
+  }
+
+  $("play").addEventListener("click", () => {
+    if (!matrix) return;
+    if (playing) { stop(); return; }
+    playing = true;
+    $("play").textContent = "Stop";
+    const gap = 60 / opts.bpm;
+    const start = lab.clock.now() + 0.1;
+    const pitches = pitchesOf(formOf(selected));
+    lab.sound.sequence(pitches, { gap, duration: gap * 0.95, time: start, instrument: opts.instrument });
+    const cells = cellsOf(selected);
+    const ahead = start - lab.clock.now();
+    cells.forEach((td, k) => {
+      timers.push(window.setTimeout(() => {
+        for (const cell of cells) cell?.classList.remove("now");
+        td?.classList.add("now");
+      }, (ahead + k * gap) * 1000));
+    });
+    timers.push(window.setTimeout(stop, (ahead + 12 * gap) * 1000 + 200));
+    played += 1;
+    report();
+  });
+
+  function report() {
+    const row = matrix.row.map((pc) => pretty(spell(pc))).join(" ");
+    lab.result({
+      summary: `Row ${row}: played ${played} form${played === 1 ? "" : "s"}${savedFiles ? `, saved ${savedFiles} PDF${savedFiles === 1 ? "" : "s"}` : ""}`,
+      reps: played,
+      measurements: { "forms played": played, "PDFs saved": savedFiles },
+    });
+  }
+
+  // ---- Options --------------------------------------------------------------------------------
+  function segmented(id, key) {
+    const buttons = [...$(id).querySelectorAll("button")];
+    const set = (value) => { for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.value === value)); };
+    for (const b of buttons) b.addEventListener("click", () => { opts[key] = b.dataset.value; set(b.dataset.value); optionChanged(); });
+    return set;
+  }
+  const setShow = segmented("show", "show");
+  const setAccidentals = segmented("accidentals", "accidentals");
+
+  function optionChanged() {
+    stop();
+    if (matrix) matrix = lab.theory.toneRow(matrix.row, { labels: opts.labels, flats: opts.accidentals === "flats" });
+    drawNoteButtons(new Set(parseRow($("row").value).pcs));
+    redraw();
+    changed();
+  }
+  for (const key of ["labels", "digits", "contour"]) $(key).addEventListener("change", () => { opts[key] = $(key).value; optionChanged(); });
+  $("instrument").addEventListener("change", () => { opts.instrument = $("instrument").value; lab.sound.load(opts.instrument); changed(); });
+  $("bpm").addEventListener("change", () => {
+    opts.bpm = Math.min(240, Math.max(40, Math.round(Number($("bpm").value) || 100)));
+    $("bpm").value = opts.bpm;
+    changed();
+  });
+
+  // Saved for next time (not while a routine or a teacher's link chose the settings).
+  let saveTimer = 0;
+  function changed() {
+    if (lab.settings.preset) return;
+    window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(() => lab.save({ ...opts, row: matrix ? matrix.row.map((pc) => spell(pc)).join(" ") : "" }), 600);
+  }
+
+  // ---- PDF ------------------------------------------------------------------------------------
+  $("save").addEventListener("click", async () => {
+    if (!matrix) return;
+    const a4 = !/^en-(US|CA)|^es-(MX|US)|^fr-CA/.test(navigator.language || "");
+    const rowText = matrix.row.map(plain).join(" ");
+    const doc = lab.pdf({ size: a4 ? "a4" : "letter", title: "Tone row matrix" });
+    const W = doc.width;
+    const margin = 54;
+    doc.text(W / 2, 64, "Twelve-tone matrix", { size: 20, bold: true, align: "center" });
+    doc.text(W / 2, 86, `Row: ${matrix.row.map((pc) => spell(pc)).join(" ")}   (${matrix.row.map((pc) => digit(opts.labels === "fixed" ? pc : mod12(pc - matrix.row[0]))).join(" ")})`, { size: 11, align: "center" });
+    const label = 34;                         // the label columns either side
+    const cell = Math.min(36, (W - 2 * margin - 2 * label) / 12);
+    const x0 = (W - 12 * cell) / 2, y0 = 130;
+    const size = Math.min(13, cell * 0.42);
+    // Labels: I across the top, RI along the bottom, P down the left, R down the right.
+    for (let k = 0; k < 12; k++) {
+      doc.text(x0 + (k + 0.5) * cell, y0 - 8, matrix.labels.columns[k], { size: size * 0.8, align: "center", color: "#444444" });
+      doc.text(x0 + (k + 0.5) * cell, y0 + 12 * cell + 14, matrix.labels.retrogradeInversions[k], { size: size * 0.8, align: "center", color: "#444444" });
+      doc.text(x0 - 6, y0 + (k + 0.5) * cell + size * 0.3, matrix.labels.rows[k], { size: size * 0.8, align: "right", color: "#444444" });
+      doc.text(x0 + 12 * cell + 6, y0 + (k + 0.5) * cell + size * 0.3, matrix.labels.retrogrades[k], { size: size * 0.8, align: "left", color: "#444444" });
+    }
+    for (let i = 0; i < 12; i++) {
+      for (let j = 0; j < 12; j++) {
+        const pc = matrix.matrix[i][j];
+        if (pc === matrix.row[0]) doc.rect(x0 + j * cell, y0 + i * cell, cell, cell, { fill: "#eeeeee" });
+        doc.text(x0 + (j + 0.5) * cell, y0 + (i + 0.5) * cell + size * 0.36, plain(pc), { size, bold: i === 0, align: "center" });
+      }
+    }
+    for (let k = 0; k <= 12; k++) {
+      const width = k === 0 || k === 12 ? 1 : 0.4;
+      doc.line(x0, y0 + k * cell, x0 + 12 * cell, y0 + k * cell, { width });
+      doc.line(x0 + k * cell, y0, x0 + k * cell, y0 + 12 * cell, { width });
+    }
+    const notesY = y0 + 12 * cell + 44;
+    const legend = [
+      "P (prime): a row read left to right.   R (retrograde): a row read right to left.",
+      "I (inversion): a column read top to bottom.   RI (retrograde inversion): a column read bottom to top.",
+      opts.labels === "fixed" ? "Forms are numbered from C (C = 0)." : `Forms are numbered from the row's first note (${spell(matrix.row[0])} = 0): P0 is the row as given.`,
+    ];
+    legend.forEach((text, k) => doc.text(W / 2, notesY + k * 15, text, { size: 9.5, align: "center", color: "#444444" }));
+    $("save").disabled = true;
+    try {
+      const { saved, name } = await lab.export({ name: `Tone row matrix ${rowText}`.slice(0, 80), type: "pdf", data: doc.bytes() });
+      if (saved) {
+        savedFiles += 1;
+        $("save-status").textContent = `Saved ${name}.`;
+        report();
+      } else $("save-status").textContent = "Not saved.";
+    } catch (error) {
+      $("save-status").textContent = `Couldn't save: ${error.message}`;
+    } finally {
+      $("save").disabled = false;
+    }
+  });
+
+  // ---- Start ----------------------------------------------------------------------------------
+  // A routine or a teacher's link opens it with their row; otherwise the musician's last one.
+  lab.load().then((saved) => {
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    for (const key of Object.keys(opts)) if (start[key] !== undefined) opts[key] = start[key];
+    opts.bpm = Math.min(240, Math.max(40, Number(opts.bpm) || 100));
+    setShow(opts.show);
+    setAccidentals(opts.accidentals);
+    for (const key of ["labels", "digits", "instrument", "bpm", "contour"]) $(key).value = String(opts[key]);
+    lab.sound.load(opts.instrument);
+    $("row").value = start.row?.trim() || lab.random.shuffle([...Array(12).keys()]).map(spell).join(" ");
+    if (!readInput({ quiet: true })) {
+      // A preset row that isn't a row: say so, and show a random one meanwhile.
+      const problem = $("row-status").textContent;
+      $("row").value = lab.random.shuffle([...Array(12).keys()]).map(spell).join(" ");
+      readInput({ quiet: true });
+      $("row-status").textContent = `The row given couldn't be used (${problem.replace(/ The matrix.*$/, "")}). Here's a random one.`;
+    }
+    $("row-status").textContent ||= "Type or tap a row, or press Random. Tap any label in the matrix to pick a form.";
+  });
+</script>

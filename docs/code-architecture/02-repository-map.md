@@ -212,7 +212,7 @@ Every schema both sides of a boundary agree on.
 | `issues.ts` | A schema failure as readable lines |
 | `user-settings.ts` | `UserSettings` with `.catch()` defaults on every field |
 | `lint.ts` | Six static rules checked on generated tool code before it ever runs |
-| `export.ts` | `lab.export`: the 8 allowed file types with their extensions and media types, the 24 MB cap, `prepareExport` |
+| `export.ts` | `lab.export`: the 9 allowed file types (PDF checked for scripts and actions by `checkPdf`) with their extensions and media types, the 24 MB cap, `prepareExport` |
 | `takes.ts`, `looper.ts` | The `takes` and `looper` request methods, their actions and the state sent back |
 | `zod-config.ts` | `z.config({ jitless: true })` — imported first by every schema module |
 

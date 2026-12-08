@@ -28,7 +28,7 @@
     { "key": "labels", "label": "Key labels", "type": "select", "default": "c",
       "options": [{ "value": "none", "label": "None" }, { "value": "c", "label": "C only" }, { "value": "all", "label": "Every key" }] },
     { "key": "names", "label": "Note names", "type": "select", "default": "letter",
-      "options": [{ "value": "letter", "label": "Letters (C D E)" }, { "value": "german", "label": "German (H for B)" }, { "value": "solfege", "label": "Fixed do (Do Re Mi)" }, { "value": "integer", "label": "Numbers (C = 0)" }] }
+      "options": [{ "value": "letter", "label": "Letters (C D E)" }, { "value": "german", "label": "German (H for B)" }, { "value": "solfege", "label": "Fixed do (Do Re Mi … Si)" }, { "value": "solfege-ti", "label": "Fixed do (… Ti)" }, { "value": "ut", "label": "Ut (Ut Re Mi)" }, { "value": "integer", "label": "Pitch-class numbers (C = 0)" }] }
   ]
 }
 </script>
@@ -49,6 +49,10 @@
   .keys-scroll { overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: var(--lab-space-1); }
   /* Every key at least 33px wide, so a whole shape is always drawn; a phone scrolls the keys sideways. */
   .keys-scroll lab-keyboard { display: block; min-width: calc(var(--whites, 14) * 33px); }
+  /* The keys keep their ivory and ebony in both themes, so the accent (dark in light mode, pale in dark
+     mode) hides on one colour or the other: the shape is lit in the warm warn colour, which shows on both. */
+  .keys-scroll .lab-key.active { background: var(--lab-warn); color: var(--lab-warn-ink); }
+  .keys-scroll .lab-key.hint { box-shadow: inset 0 -12px 0 var(--lab-warn); }
   .pick { display: grid; gap: var(--lab-space-2); }
   #progress summary .lab-muted, #advanced summary .lab-muted { font-weight: 400; }
   #progress lab-accuracy { margin-top: var(--lab-space-3); }
@@ -88,6 +92,7 @@
     <span class="lab-label" id="kind">Name the chord</span>
     <strong class="lab-readout" id="readout">?</strong>
   </div>
+  <div class="keys-scroll" id="keys-host"></div>
   <div class="lab-feedback" id="feedback" role="status"></div>
   <div class="step" id="step">
     <span class="lab-label" id="step-label">Root</span>
@@ -102,7 +107,6 @@
     <button class="lab-primary" id="next" hidden>Next</button>
     <button type="button" id="challenge" aria-pressed="false">60-second challenge</button>
   </div>
-  <div class="keys-scroll" id="keys-host"></div>
   <details class="lab-card" id="progress">
     <summary><span id="progress-title">Your chords</span> <span class="lab-muted" id="weak"></span></summary>
     <lab-accuracy id="accuracy"></lab-accuracy>
@@ -191,28 +195,14 @@
   const INVERSIONS = ["root position", "1st inversion", "2nd inversion", "3rd inversion"];
 
   // ---------- Note names in the chosen system ----------
+  // Fixed systems only: a shape here has no key, so movable do and scale degrees would mean nothing.
   const FIXED_SYSTEMS = ["letter", "german", "solfege", "solfege-ti", "ut", "integer"];
-  const FALLBACK_SYSTEMS = [{ id: "letter", label: "Letters (C D E)" }, { id: "german", label: "German (H for B)" }, { id: "solfege", label: "Fixed do (Do Re Mi)" }, { id: "integer", label: "Numbers (C = 0)" }];
-  const SYSTEMS = (lab.theory.namingSystems ?? FALLBACK_SYSTEMS).filter((s) => FIXED_SYSTEMS.includes(s.id));
-  const SOLFEGE = { C: "Do", D: "Re", E: "Mi", F: "Fa", G: "Sol", A: "La", B: "Si" };
-  const accidental = (alt) => (alt > 0 ? "♯".repeat(alt) : "♭".repeat(-alt)).replace("♯♯", "𝄪").replace("♭♭", "𝄫");
-  /** A spelled pitch class ("Eb") in the chosen naming system: lab.theory.noteLabel when the SDK has it. */
-  function nameOf(pc) {
-    const names = $("names").value || "letter";
-    if (lab.theory.noteLabel) {
-      try { return lab.theory.noteLabel(pc, { names, octave: "none" }); } catch { /* the simple names below */ }
-    }
-    const n = Note.get(pc);
-    if (names === "integer") return String(n.chroma).replace("10", "t").replace("11", "e");
-    if (names === "german") {
-      if (n.letter === "B") return n.alt === 0 ? "H" : n.alt === -1 ? "B" : n.alt > 0 ? "H" + "is".repeat(n.alt) : "Heses";
-      if (n.alt < 0 && (n.letter === "E" || n.letter === "A")) return n.letter + "s" + "es".repeat(-n.alt - 1);
-      return n.letter + (n.alt > 0 ? "is".repeat(n.alt) : "es".repeat(-n.alt));
-    }
-    if (names.startsWith("solfege") || names === "ut") return SOLFEGE[n.letter] + accidental(n.alt);
-    return n.letter + accidental(n.alt);
-  }
+  const SYSTEMS = lab.theory.namingSystems.filter((s) => FIXED_SYSTEMS.includes(s.id));
+  /** A spelled pitch class ("Eb") in the chosen naming system: "E♭", "Es", "Mi♭", "3". */
+  const nameOf = (pc) => lab.theory.noteLabel(pc, { names: $("names").value || "letter", octave: "none" });
   const letters = () => ($("names").value || "letter") === "letter";
+  /** "a minor 3rd", "an octave". */
+  const an = (name) => `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
 
   // ---------- Spelling ----------
   // Each pitch class, as a sharp and as a flat; a shape is spelled from whichever root needs fewer accidentals
@@ -239,6 +229,9 @@
   let correct = 0, attempts = 0, streak = 0, sessionBest = 0, topChallenge = 0;
   const missed = new Map(), rightItems = new Set();
   let configured = false;
+  // Sound starts only from the musician: the first question waits for Play, later ones play themselves.
+  let touched = false;
+  for (const type of ["pointerdown", "keydown"]) document.addEventListener(type, () => { touched = true; }, { capture: true, once: true });
 
   const allowed = () => {
     const set = $("set").value;
@@ -410,9 +403,9 @@
     const item = pickItem();
     if (mode === "intervals") {
       const bottom = lab.random.int(low, high - item.semis);
-      const start = Note.fromMidi(bottom); // a black key is read as a flat: E♭ up a minor 6th is C♭
-      const top = Note.transpose(start, item.id);
-      return { item, midis: [bottom, bottom + item.semis], names: [start, top], start: bottom };
+      // A black key is spelled whichever way the pair needs fewer accidentals: D♯ up a minor 6th is B, not E♭ to C♭.
+      const { notes } = spellRoot(bottom % 12, ["1P", item.id]);
+      return { item, midis: [bottom, bottom + item.semis], names: notes, start: bottom };
     }
     if (mode === "scales") {
       // The lowest key is the root and the scale climbs an octave, so it needs 13 keys of room.
@@ -482,7 +475,7 @@
     const what = mode === "intervals" ? "interval" : mode === "scales" ? "scale" : "chord";
     if (direction === "build" && mode !== "scales") {
       $("kind").textContent = mode === "intervals" ? "Build this interval up from the marked key" : `Build this chord${$("inversions").checked ? " (any inversion)" : " (root position)"}`;
-      $("readout").textContent = mode === "intervals" ? `${current.item.name} up from ${nameOf(Note.pitchClass(current.names[0]))}` : describe({ ...current, inversion: 0 });
+      $("readout").textContent = mode === "intervals" ? `${current.item.name} up from ${nameOf(current.names[0])}` : describe({ ...current, inversion: 0 });
       if (mode === "intervals") light(current.start, "hint");
       else reveal([current.midis[0]]);
       $("roots").hidden = true;
@@ -502,7 +495,7 @@
     $("play").hidden = false;
     light(current.midis);
     showStep(mode !== "intervals" && $("askRoot").checked ? "root" : "quality");
-    if ($("autoplay").checked) play();
+    if ($("autoplay").checked && touched) play();
   }
 
   function showStep(step) {
@@ -535,16 +528,17 @@
     const options = mode === "intervals" ? [] : readings(mode, current.midis, mode === "scales" || !$("inversions").checked);
     if (mode === "intervals") right = item.semis === current.item.semis;
     else right = options.some((r) => r.item === item && (pickedRoot === null || r.root === pickedRoot));
+    // The kind can be right on the wrong root: say so, instead of marking one button both right and wrong.
+    const kindRight = !right && options.some((r) => r.item === item);
     button.classList.add(right ? "lab-correct" : "lab-wrong");
-    if (!right) $("qualities").querySelector(`[data-id="${CSS.escape(current.item.id)}"]`)?.classList.add("lab-correct");
-    if (!right && pickedRoot !== null && pickedRoot !== current.rootPc) {
-      $("roots").querySelector(`[data-pc="${current.rootPc}"]`)?.classList.add("lab-correct");
-    }
+    if (!right && !kindRight) $("qualities").querySelector(`[data-id="${CSS.escape(current.item.id)}"]`)?.classList.add("lab-correct");
     const others = options.filter((r) => !(r.item === current.item && r.root === current.rootPc));
     const also = others.length ? ` Also read as ${others.slice(0, 2).map((r) => `${nameOf(spellRoot(r.root, r.item.intervals).root)} ${r.item.name}`).join(" or ")}.` : "";
+    const said = mode === "intervals" ? an(describe(current)) : mode === "scales" ? `the ${describe(current)}` : describe(current);
+    const slip = kindRight ? ` ${item.name[0].toUpperCase()}${item.name.slice(1)} is right, but the root is ${nameOf(current.root)}, not ${nameOf(spellRoot(pickedRoot, ["1P"]).root)}.` : "";
     settle(right, right
       ? `Yes: ${describe(current)}, ${spelledNotes(current)}.${also}`
-      : `It's ${/^[aeiou]/i.test(describe(current)) ? "an" : "a"} ${describe(current)}: ${spelledNotes(current)}.${also}`);
+      : `It's ${said}: ${spelledNotes(current)}.${slip}${also}`);
   }
 
   // ---------- Build it ----------
@@ -562,8 +556,8 @@
       const diff = midi - current.start;
       const heard = diff > 0 && diff <= 12 ? INTERVALS.find((i) => i.semis === diff)?.name : null;
       settle(right, right
-        ? `Yes: ${nameOf(Note.pitchClass(current.names[0]))} up to ${nameOf(Note.pitchClass(current.names[1]))} is a ${current.item.name}.`
-        : `That's ${heard ? `a ${heard}` : nameOf(Note.pitchClass(playedName))}. A ${current.item.name} up from ${nameOf(Note.pitchClass(current.names[0]))} is ${nameOf(Note.pitchClass(current.names[1]))}.`);
+        ? `Yes: ${nameOf(current.names[0])} up to ${nameOf(current.names[1])} is ${an(current.item.name)}.`
+        : `That's ${heard ? an(heard) : nameOf(Note.pitchClass(playedName))}. ${an(current.item.name).replace(/^a/, "A")} up from ${nameOf(current.names[0])} is ${nameOf(current.names[1])}.`);
       if ($("autoplay").checked) lab.sound.sequence([current.start, current.midis[1]], { gap: 0.5, duration: 0.5, time: lab.clock.now() + 0.45 });
       return;
     }

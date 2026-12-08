@@ -33,8 +33,8 @@ unit-tested in plain Node.
 | `lab.patterns` | Beat-relative rhythms, grooves, comping, melodies — composable |
 | `lab.voicings` | Keyboard inversions, guitar shapes, voice leading |
 | `lab.parts`, `lab.band` | Named backing layers with mute/solo/volume; a ready-made band |
-| `lab.theory` | Scales, chords, intervals (built on `tonal`) |
-| `lab.notation` | Staff notation (lazy-loads `abcjs`) |
+| `lab.theory` | Scales, chords, intervals (built on `tonal`); note names in any naming system (`noteLabel`), Roman numerals in a key both ways (`numeral`, `analyze`, `numerals`: figures, secondary chords, mixture, N6, augmented sixths), twelve-tone rows (`toneRow`) |
+| `lab.notation` | Staff notation (lazy-loads `abcjs`): 13 clefs including the grand staff, labels under notes |
 | `lab.random` | Pickers, shuffles, `seeded()` for repeatable exercises |
 | `lab.randomizer` | Chord progressions, one-bar rhythms and scale licks, seeded so a roll can be repeated |
 | `lab.mic`, `lab.midi` | Input the host listens for, forwarded as musical events |
@@ -54,6 +54,7 @@ unit-tested in plain Node.
 | `lab.result(...)` | Report the session tally for the recap and history |
 | `lab.announce(...)` | A polite screen-reader status line |
 | `lab.save` / `lab.load` | Per-tool JSON storage, ≤ 100 KB |
+| `lab.pdf(...)` | Build a PDF (lines, shapes, text, SVG) to hand over with `lab.export({ type: "pdf" })` |
 
 ## Design decisions worth knowing
 
@@ -169,6 +170,7 @@ would be late.
 ### Pure modules are unit-tested, impure ones are e2e-tested
 
 Pure, with Vitest suites: `position`, `patterns`, `voicings`, `excerpt`, `charts`, `bass`, `tuning`,
+`note-names`, `numerals`, `tone-row`, `pdf`,
 `activity`, `effects` (part and band effects buses, with fake audio nodes), `input/analysis`, `input/match`, `input/drift`, `input/trace` and the `ui/` layout modules. Anything touching Tone.js, the DOM or custom elements is covered by Playwright
 against real Chromium instead.
 

@@ -182,9 +182,9 @@
         return { s, height: 8 * s + 5 * t, gap: [5 * s, 7 * s], left: true,
           parts: [{ y: 0, lines: 5, sp: s, clef: clefs && "treble-8" }, { y: 8 * s, lines: 6, sp: t, clef: clefs && "tab" }] };
       case "tab6":
-        return { s, height: 5 * t, gap: [3 * s, 5 * s], parts: [{ y: 0, lines: 6, sp: t, clef: clefs && "tab" }] };
+        return { s, height: 5 * t, gap: [3 * s, 5 * s], left: true, parts: [{ y: 0, lines: 6, sp: t, clef: clefs && "tab" }] };
       case "tab4":
-        return { s, height: 3 * t, gap: [3.5 * s, 5.5 * s], parts: [{ y: 0, lines: 4, sp: t, clef: clefs && "tab" }] };
+        return { s, height: 3 * t, gap: [3.5 * s, 5.5 * s], left: true, parts: [{ y: 0, lines: 4, sp: t, clef: clefs && "tab" }] };
       case "drums":
         return { s, height: 4 * s, gap: [3 * s, 5 * s], parts: [{ y: 0, lines: 5, sp: s, clef: clefs && "perc" }] };
       case "percussion":
@@ -225,8 +225,10 @@
   // ---- Drawing ------------------------------------------------------------------------------
   const f = (n) => String(Math.round(n * 100) / 100);
   const escapeXml = (text) => text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  // A brace one unit wide and 110 tall, scaled to the grand staff.
-  const BRACE = "M7.5 0C-8 20 21 35 0 55C18.5 37.5-10.5 22.5 7.5 0ZM0 55C17.5 75.3-7.5 90.2 6.6 110C-5 92.4 20 77.5 0 55Z";
+  // A brace 8 units wide and 110 tall, scaled to the grand staff: thin at its tips and its point,
+  // thickest a quarter of the way in.
+  const BRACE = "M8 0C2 6 2.5 20 3 32C3.5 44 2.5 50 0 55C4.5 50 6 44 5.5 32C5 20 4 8 8 0Z" +
+    "M0 55C2.5 60 3.5 66 3 78C2.5 90 2 104 8 110C4 102 5 90 5.5 78C6 66 4.5 60 0 55Z";
 
   /**
    * One page as SVG markup in points. The preview and the PDF draw the same markup; the preview
@@ -262,15 +264,26 @@
       // Where the bars begin: after the clefs, so the first bar is as wide as the others.
       let start = left;
       for (const { part, top, bottom } of extents) {
-        for (let i = 0; i < part.lines; i++) line(left, top + i * part.sp, right, top + i * part.sp, staffWidth);
-        if (!part.clef) continue;
         if (part.clef === "tab") {
+          // T, A and B stacked to fill the staff, Helvetica capitals (0.72 of the size) a fifth apart;
+          // the inner lines start after them, the top and bottom lines run through.
           const height = bottom - top;
-          const size = part.lines === 6 ? height / 3.3 : height / 2.6;
-          ["T", "A", "B"].forEach((letter, i) => text(left + 1.3 * sys.s, top + height * ((2 * i + 1) / 6) + size * 0.36, letter, size, { bold: true, anchor: "middle" }));
-          start = Math.max(start, left + 3 * sys.s);
+          const size = (0.86 * height) / (3 * 0.72 + 2 * 0.2);
+          const cap = 0.72 * size, step = cap + 0.2 * size;
+          const x = left + 0.6 * sys.s + metrics.textWidth("B", { size, bold: true }) / 2;
+          const half = metrics.textWidth("B", { size, bold: true }) / 2 + 0.25 * sys.s;
+          const first = top + (height - (3 * cap + 2 * 0.2 * size)) / 2 + cap;
+          ["T", "A", "B"].forEach((letter, i) => text(x, first + i * step, letter, size, { bold: true, anchor: "middle" }));
+          for (let i = 0; i < part.lines; i++) {
+            const y = top + i * part.sp;
+            if (i === 0 || i === part.lines - 1) line(left, y, right, y, staffWidth);
+            else line(x + half, y, right, y, staffWidth);
+          }
+          start = Math.max(start, x + half + 0.8 * sys.s);
           continue;
         }
+        for (let i = 0; i < part.lines; i++) line(left, top + i * part.sp, right, top + i * part.sp, staffWidth);
+        if (!part.clef) continue;
         const glyph = glyphs[part.clef];
         if (!glyph) continue;
         const k = part.sp / glyph.space;

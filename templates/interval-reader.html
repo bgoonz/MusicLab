@@ -345,6 +345,7 @@
   // ---------- Questions ----------
   function next() {
     window.clearTimeout(pending);
+    $("next").textContent = "Next";
     const items = pool();
     if (!items.length) return;
     const review = REVIEW.length && lab.random.chance(0.5) ? lab.random.pickNew(REVIEW, current?.interval) : null;

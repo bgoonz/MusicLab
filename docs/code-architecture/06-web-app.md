@@ -208,7 +208,20 @@ Walks the drills in order and times each one (count-up or count-down per setting
 until the tool makes music or you press Start drill, and holds while the tool is stopped or you pause
 (`services/drill-timer.ts`, fed by `ToolFrame`'s `onActivity`). It plays a two-note
 chime from the app itself at time-up, collects each drill's `lab.result`, and writes one
-`SessionRecord` with a suggested "where to pick up next time" line.
+`SessionRecord` with a suggested "where to pick up next time" line. When the routine was shared for
+a completion code, the code also carries each drill's reported score (`scoresFrom` in
+`services/completion-codes.ts`; see [signed capabilities](12-authentication-and-authorization.md#signed-capabilities-completion-codes)),
+and `SharedRoutinePage` lists those scores under a checked code.
+
+### Links with settings
+
+A tool whose manifest declares `settings` gets **Link with settings** on its tool page, its practice
+page and its Community page (`tool/SettingsLink.tsx`, `useSettingsLink`). The panel is the routine
+editor's `SettingsForm`; **Copy link** puts the values that differ from the defaults into `?settings=`
+as base64url JSON (`tool/settings-link.ts`). Opening such a link passes the values to `ToolFrame` as a
+routine would (`lab.settings.preset` is true) and shows a notice above the tool. `decodeSettings` keeps
+only keys the tool still declares with values that fit, and treats a link whose keys all went stale as
+a plain link. A link to a tool in your own library opens only for you.
 
 ### `LessonsPage` / `NewLessonPage` / `LessonPage`
 

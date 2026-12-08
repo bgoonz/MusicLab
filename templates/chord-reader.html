@@ -40,6 +40,8 @@
   .answers .lab-choices > button small { font-family: var(--lab-mono); }
   #rowRoot .lab-choices { --lab-choice-min: 60px; --lab-choice-min-phone: 17%; }
   #rowRoot .lab-choices > button { padding-inline: var(--lab-space-1); }
+  /* Roots are picked by letter (C, then # or -), so they don't show number keys; 1–9 answer the rows below. */
+  #rowRoot .lab-choices > button::after { content: none; }
   #rowQuality .lab-choices, #rowInversion .lab-choices { --lab-choice-min: 120px; --lab-choice-min-phone: 40%; }
   .lab-choices > button[aria-pressed="true"]:not(.lab-correct, .lab-wrong) { background: var(--lab-accent-soft); border-color: var(--lab-accent); }
   .actions { justify-content: center; }
@@ -268,7 +270,7 @@
   /** Keyboard style on the grand staff: the bass note low, the chord close above middle C. */
   function voiceSpread(pcs, inversion) {
     const bassPc = pcs[inversion];
-    const bassOptions = [2, 3].map((oct) => `${bassPc}${oct}`).filter((n) => Note.midi(n) >= Note.midi("E2") && Note.midi(n) <= Note.midi("D3"));
+    const bassOptions = [2, 3].map((oct) => `${bassPc}${oct}`).filter((n) => Note.midi(n) >= Note.midi("E2") && Note.midi(n) <= Note.midi("Eb3"));
     if (!bassOptions.length) return null;
     // Sevenths: the other three notes above. Triads: all three, so the bass note is doubled.
     const upper = pcs.length === 4 ? pcs.filter((_, i) => i !== inversion) : [...pcs];
@@ -399,6 +401,7 @@
   // ---------- Questions ----------
   function next() {
     window.clearTimeout(pending);
+    $("next").textContent = "Next";
     const types = pool();
     const review = REVIEW.length && lab.random.chance(0.5) ? lab.random.pickNew(REVIEW, current?.type) : null;
     let type = review ?? ($("weighted").checked ? tally.pick(types, (t) => t.name, current?.type) : lab.random.pickNew(types, current?.type));
@@ -420,7 +423,8 @@
   function draw(withName) {
     staff.setAttribute("clef", $("clef").value);
     staff.setAttribute("key", current.key);
-    const label = withName ? `${symbolOf(current)}${askInversion() ? ` (${inversionText(current)})` : ""}` : null;
+    // Short enough to fit under one chord: inversions as slash chords (C/E); the feedback line says it in words.
+    const label = withName ? `${symbolOf(current)}${current.inversion ? `/${noteText(current.pcs[current.inversion])}` : ""}` : null;
     staff.show([`${current.notes.join("+")}:4`], [label]);
   }
   function play() {
