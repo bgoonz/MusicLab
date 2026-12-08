@@ -15,6 +15,9 @@ export interface DocEntry {
   title: string;
   kind: DocKind;
   bytes: number;
+  /** A Markdown file's links to other files ("setup.md", "../rules.md#deploying"), as written: the app
+   * resolves them, for each doc's "Links here" list. Web addresses and "#section" links are left out. */
+  links?: string[];
 }
 
 export interface DocsLibrary {
@@ -55,6 +58,17 @@ function decodedBytes(url: string): number {
   return (data.length * 3) / 4 - padding;
 }
 
+/** The relative link targets in a Markdown text, outside code: inline links, pictures and reference definitions. */
+export function linkTargets(text: string): string[] {
+  const prose = text.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "").replace(/`[^`\n]*`/g, "");
+  const found = new Set<string>();
+  for (const match of prose.matchAll(/\]\(\s*<?([^)\s>]+)|^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)/gm)) {
+    const href = (match[1] ?? match[2])!;
+    if (!href.startsWith("#") && !/^[a-z][a-z0-9+.-]*:/i.test(href)) found.add(href);
+  }
+  return [...found];
+}
+
 /** A library from repository-path → content maps (the real one below; tests pass their own). */
 export function createDocsLibrary(markdown: Record<string, string>, files: Record<string, string>): DocsLibrary {
   const md = new Map(Object.entries(markdown).map(([p, t]) => [repoPath(p), t]));
@@ -62,7 +76,7 @@ export function createDocsLibrary(markdown: Record<string, string>, files: Recor
   // Worked out on first use, not at every Worker start (most requests never open Docs).
   let entries: DocEntry[] | null = null;
   const list = () => (entries ??= [
-    ...[...md].map(([path, text]): DocEntry => ({ path, title: titleOf(path, text), kind: "markdown", bytes: new TextEncoder().encode(text).length })),
+    ...[...md].map(([path, text]): DocEntry => ({ path, title: titleOf(path, text), kind: "markdown", bytes: new TextEncoder().encode(text).length, links: linkTargets(text) })),
     ...[...bin].map(([path, url]): DocEntry => ({ path, title: fileName(path), kind: path.endsWith(".pdf") ? "pdf" : "image", bytes: decodedBytes(url) })),
   ].sort((a, b) => a.path.localeCompare(b.path)));
   return {

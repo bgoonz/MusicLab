@@ -307,6 +307,12 @@ export function createFreeApp(deps: FreeAppDeps) {
 
   app.use("/free/*", cors({ origin: config.appOrigins, allowMethods: ["GET", "POST", "OPTIONS"], allowHeaders: ["Authorization", "Content-Type", "X-Firebase-AppCheck", "X-Replace-Running"], maxAge: 86_400 }));
 
+  // Admin answers are never for search engines, whatever they say (refusals included).
+  app.use("/free/admin/*", async (c, next) => {
+    await next();
+    c.res.headers.set("X-Robots-Tag", "noindex, nofollow");
+  });
+
   // What every account gets, for people who haven't signed in yet. Public: it's the same for everyone.
   app.get("/free/offer", (c) => {
     const packs = purchasesAreOpen("") ? config.billing.packs.map(({ id, priceCents, creditMicro }) => ({ id, priceCents, creditMicro })) : [];
