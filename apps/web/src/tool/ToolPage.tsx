@@ -13,30 +13,34 @@ import { useThumbnailCapture } from "./useThumbnailCapture";
 import type { ToolRecord, ToolVersionRecord } from "../services/tools";
 import { PublishPanel } from "../community/PublishPanel";
 import { Ratings } from "../community/Ratings";
-import { publishedId, templateKey } from "../services/community";
+import { templateKey } from "../services/community";
 import { ToolIntro } from "./ToolIntro";
 import { PermissionBadges } from "./PermissionBadges";
 import { useCountOpened } from "./useCountOpened";
 import { usePageMeta } from "../app/page-meta";
-import { forgetOpened, rememberOpened } from "../services/recent";
-import { useConfirm } from "../app/ConfirmDialog";
+import { rememberOpened } from "../services/recent";
+import { useDeleteTool } from "./useDeleteTool";
 import { Button, ButtonLink, PageHeader } from "../ui";
 
 type Loaded =
   | { kind: "loading" }
   | { kind: "missing" }
+  /** One of yours in Recently deleted. */
+  | { kind: "deleted"; record: ToolRecord }
   | { kind: "template"; tool: Tool; file: string }
   | { kind: "saved"; tool: Tool; record: ToolRecord; version: ToolVersionRecord };
 
 /** Run a tool full size: one of yours (/t/:id) or a template (/templates/:file). */
 export function ToolPage() {
-  const { confirm, dialog } = useConfirm();
+  const { deleteTool, dialog } = useDeleteTool();
   const aiOff = useAiOff();
   usePageMeta("Tool | Practice Lab", "A practice tool in your library.", { index: false });
   const { id, file } = useParams();
-  const { tools, progress, analytics, user, community } = useServices();
+  const { tools, progress, analytics, user } = useServices();
   const { theme } = useTheme();
   const navigate = useNavigate();
+  // Bumped to load the tool again (after restoring it from Recently deleted).
+  const [reload, setReload] = useState(0);
   const [loaded, setLoaded] = useState<Loaded>(() => {
     // A template preloaded with the page (main.tsx) draws straight away.
     const ready = file ? loadedTemplate(file) : undefined;
@@ -66,12 +70,12 @@ export function ToolPage() {
       return () => { live = false; };
     }
     if (!id) return;
-    void Promise.all([tools.get(id), tools.current(id)]).then(([record, version]) => {
+    void Promise.all([tools.get(id), tools.current(id), tools.get(id, { includeDeleted: true })]).then(([record, version, any]) => {
       if (!live) return;
-      setLoaded(record && version ? { kind: "saved", tool: version.tool, record, version } : { kind: "missing" });
+      setLoaded(record && version ? { kind: "saved", tool: version.tool, record, version } : any?.deletedAt !== undefined ? { kind: "deleted", record: any } : { kind: "missing" });
     });
     return () => { live = false; };
-  }, [id, file, tools]);
+  }, [id, file, tools, reload]);
 
   // A tool built with AI that has no picture of this version yet gets one while it runs.
   const snapshot = useThumbnailCapture(loaded.kind === "saved" ? loaded.record : null, loaded.kind === "saved" ? loaded.tool : null);
@@ -86,6 +90,20 @@ export function ToolPage() {
   useCountOpened(loaded.kind === "saved" || loaded.kind === "template", analytics);
 
   if (loaded.kind === "loading") return <main className="page" />;
+  if (loaded.kind === "deleted") {
+    const { record } = loaded;
+    return (
+      <main className="page narrow">
+        <PageHeader title={`"${record.title}" is in Recently deleted`} lede={<>
+          You deleted it {timeAgo(record.deletedAt!)}. Restore it to use it again, or find it under{" "}
+          <Link to="/tools#recently-deleted">Recently deleted</Link> in your library.
+        </>} />
+        <div className="row">
+          <Button variant="primary" data-testid="restore-here" onClick={() => void tools.restore(record.id).then(() => setReload((n) => n + 1))}>Restore</Button>
+        </div>
+      </main>
+    );
+  }
   if (loaded.kind === "missing") {
     return (
       <main className="page narrow">
@@ -99,31 +117,7 @@ export function ToolPage() {
 
   async function remove() {
     if (loaded.kind !== "saved") return;
-    const { title } = loaded.record;
-    // A published tool comes out of the community with it, so Community never lists a deleted tool.
-    const entryId = publishedId(user.id, loaded.record.id);
-    const published = await community.get(entryId).then((entry) => entry?.ownerId === user.id, () => false);
-    if (!(await confirm({
-      title: `Delete "${title}"?`,
-      body: (
-        <>
-          <p>This can't be undone.</p>
-          {published && <p data-testid="delete-published-note">It's published, so it's also taken out of the community. Copies other people added stay theirs.</p>}
-        </>
-      ),
-      action: published ? "Delete and unpublish" : "Delete tool",
-    }))) return;
-    if (published) {
-      try {
-        await community.unpublish(entryId);
-      } catch (error) {
-        await confirm({ title: "Couldn't delete it", body: <p>It couldn't be taken out of the community ({(error as Error).message}), so it wasn't deleted. Try again.</p>, action: "OK", tone: "primary" });
-        return;
-      }
-    }
-    await tools.remove(loaded.record.id);
-    forgetOpened(user.id, `/t/${loaded.record.id}`);
-    navigate("/");
+    if (await deleteTool(loaded.record)) navigate("/tools");
   }
 
   return (
@@ -150,7 +144,7 @@ export function ToolPage() {
             {loaded.kind === "template" ? "Customize on the website" : "Change on the website"}
           </ButtonLink>}
           <Button onClick={() => downloadTool(tool)}>Export</Button>
-          {loaded.kind === "saved" && <Button variant="danger" onClick={() => void remove()}>Delete</Button>}
+          {loaded.kind === "saved" && <Button variant="danger" data-testid="delete-tool" onClick={() => void remove()}>Delete</Button>}
         </div>
       </div>
       {!IS_NATIVE && loaded.kind === "saved" && <PublishPanel record={loaded.record} version={loaded.version} />}

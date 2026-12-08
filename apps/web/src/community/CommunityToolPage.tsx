@@ -21,6 +21,7 @@ import type { ToolRecord } from "../services/tools";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
 import { Badge, Button, ButtonLink, Card, Notice, PageHeader } from "../ui";
+import { useDeleteTool } from "../tool/useDeleteTool";
 import styles from "./CommunityToolPage.module.css";
 
 const c = classes(styles);
@@ -74,6 +75,18 @@ export function CommunityToolPage() {
     return () => { live = false; };
   }, [tools, publishedId]);
 
+  // Your own published tool, when its original is still in your library: it can be deleted from here.
+  const [original, setOriginal] = useState<ToolRecord | null>(null);
+  const { deleteTool, dialog: deleteDialog } = useDeleteTool();
+  const ownerToolId = entry && entry.ownerId === user.id ? entry.toolId : null;
+  useEffect(() => {
+    setOriginal(null);
+    if (!ownerToolId) return;
+    let live = true;
+    void tools.get(ownerToolId).then((record) => live && setOriginal(record)).catch(() => {});
+    return () => { live = false; };
+  }, [tools, ownerToolId]);
+
   if (entry === undefined) return <main className="page" />;
   if (entry === null) {
     return (
@@ -113,6 +126,7 @@ export function CommunityToolPage() {
 
   return (
     <main className="page tool-page">
+      {deleteDialog}
       <p className={c("crumbs back")}><Link to="/community"><Icon name="arrow" size={16} /> Back to the community</Link></p>
       {/* The data-* attributes are what the build's pre-render reads for the page's structured data and sitemap date. */}
       <Card as="article" pad="lg" className={c("head")} data-testid="community-entry"
@@ -137,6 +151,10 @@ export function CommunityToolPage() {
             <>
               {!IS_NATIVE && <ButtonLink to={`/t/${entry.toolId}/edit`} variant="primary" size="lg" data-testid="edit-original">Edit your original</ButtonLink>}
               <ButtonLink to={`/t/${entry.toolId}`} size="lg">Open in your library</ButtonLink>
+              {original && (
+                <Button variant="danger" size="lg" data-testid="delete-tool"
+                  onClick={() => void deleteTool(original).then((ok) => ok && navigate("/tools"))}>Delete</Button>
+              )}
             </>
           ) : copy ? (
             <>

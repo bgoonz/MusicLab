@@ -1,4 +1,5 @@
 import { chromium, expect, firefox, test, webkit, type Browser, type BrowserContext, type Locator, type Page, type Route } from "@playwright/test";
+import { CHROMIUM_MUTE, FIREFOX_MUTE, MUTE_SCRIPT } from "../mute";
 
 /**
  * A live lesson between two people, end to end: two browser contexts (two accounts), the Firebase
@@ -22,6 +23,8 @@ test.afterEach(async () => {
 async function person(browser: Browser, email: string): Promise<Page> {
   const context = await browser.newContext({ baseURL: ORIGIN, permissions: mediaPermissions(browser) });
   contexts.push(context);
+  // WebKit has no mute switch (tests/mute.ts).
+  if (browser.browserType().name() === "webkit") await context.addInitScript(MUTE_SCRIPT);
   const page = await context.newPage();
   page.on("pageerror", (error) => console.log(`[${email}] page error: ${error.message}`));
   page.on("console", (message) => { if (message.type() === "error") console.log(`[${email}] console: ${message.text()}`); });
@@ -254,6 +257,8 @@ async function phone(browser: Browser, email: string): Promise<Page> {
     baseURL: ORIGIN, permissions: mediaPermissions(browser), viewport: { width: 390, height: 844 }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: 2,
   });
   contexts.push(context);
+  // WebKit has no mute switch (tests/mute.ts).
+  if (browser.browserType().name() === "webkit") await context.addInitScript(MUTE_SCRIPT);
   await context.addInitScript(() => {
     for (const name of ["fullscreenEnabled", "webkitFullscreenEnabled"]) Object.defineProperty(Document.prototype, name, { get: () => false, configurable: true });
   });
@@ -341,9 +346,9 @@ test("a third person can't take a full lesson", async ({ browser }) => {
 
 /** The same fake camera and microphone set-up as playwright.live.config.ts, for a second kind of browser. */
 const engines = {
-  chromium: () => chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] }),
+  chromium: () => chromium.launch({ args: [CHROMIUM_MUTE, "--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] }),
   firefox: () => firefox.launch({
-    firefoxUserPrefs: { "media.navigator.streams.fake": true, "media.navigator.permission.disabled": true, "media.autoplay.default": 0, "media.autoplay.blocking_policy": 0 },
+    firefoxUserPrefs: { "media.navigator.streams.fake": true, "media.navigator.permission.disabled": true, "media.autoplay.default": 0, "media.autoplay.blocking_policy": 0, ...FIREFOX_MUTE },
   }),
   webkit: () => webkit.launch(),
 };

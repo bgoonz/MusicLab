@@ -172,7 +172,7 @@ const page = (snap: Snapshot, path: string, jsonLd?: (meta: PageMeta) => object,
 };
 
 const { origin, close } = await serve();
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ["--mute-audio"] });
 try {
   const community: string[] = [];
   const guides: { path: string; title: string }[] = [];

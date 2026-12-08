@@ -111,10 +111,11 @@ test("deleting a published tool takes it off Community, its page says it's gone,
   await page.evaluate((id) => localStorage.setItem("practice-lab:guest-id", id!), owner);
   await page.goto("/t/gone-drill-bb2222");
   await page.getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(page.getByTestId("delete-published-note")).toContainText("taken out of the community");
+  await expect(page.getByTestId("delete-published-note")).toContainText("takes it out of the community");
   await expect(page.getByTestId("confirm-ok")).toHaveText("Delete and unpublish");
   await page.getByTestId("confirm-ok").click();
-  await expect(page).toHaveURL(/\/$/);
+  // It waits in Recently deleted on Your tools (delete-restore.spec.ts).
+  await expect(page).toHaveURL(/\/tools$/);
 
   await page.goto("/community");
   await expect(page.getByText("Nobody has published a tool yet")).toBeVisible();

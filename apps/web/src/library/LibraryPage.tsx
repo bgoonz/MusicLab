@@ -13,7 +13,7 @@ import { moveCalendarWeeks } from "../services/calendar";
 import { moveRecords } from "../services/records";
 import type { DrillSource } from "../services/routines";
 import { lastOpened } from "../services/recent";
-import type { ToolRecord } from "../services/tools";
+import { purgeExpired, type ToolRecord } from "../services/tools";
 import { suggestPublished, type PublishedTool } from "../services/community";
 import { APP_HOME_DESCRIPTION, APP_HOME_TITLE, HOME_DESCRIPTION, HOME_TITLE, PAGE_ART } from "./site-meta";
 import { TEMPLATES } from "./templates";
@@ -48,6 +48,8 @@ export function LibraryPage() {
   const ai = useAi();
   const navigate = useNavigate();
   const [mine, setMine] = useState<ToolRecord[] | null>(null);
+  // How many tools wait in Recently deleted (on Your tools), after purging the ones past 30 days.
+  const [deletedCount, setDeletedCount] = useState(0);
   const [prompt, setPrompt] = useState("");
   const pictures = usePromptImages();
   const opened = useMemo(() => lastOpened(user.id), [user.id]);
@@ -55,6 +57,7 @@ export function LibraryPage() {
   useEffect(() => {
     setMine(null);
     void tools.list().then(setMine);
+    void purgeExpired(tools, services.progress).catch(() => 0).then(() => tools.listDeleted()).then((list) => setDeletedCount(list.length), () => setDeletedCount(0));
     // Signed in: tools still on this device from guest use can be moved into the account.
     if (!user.isGuest) {
       let active = true;
@@ -198,13 +201,19 @@ export function LibraryPage() {
           ) : (
             <ToolList data-testid="my-tools" id="my-tools">
               {preview.map((tool) => (
-                <ToolCard key={tool.id} tool={tool} source={toolSource(tool.basedOn, TEMPLATE_IDS)} lastPracticed={opened.get(`/t/${tool.id}`)} />
+                <ToolCard key={tool.id} tool={tool} source={toolSource(tool.basedOn, TEMPLATE_IDS)} lastPracticed={opened.get(`/t/${tool.id}`)}
+                  onDeleted={() => { setMine((list) => list?.filter((t) => t.id !== tool.id) ?? null); setDeletedCount((n) => n + 1); }} />
               ))}
             </ToolList>
           )}
           <ButtonLink to="/tools" className={c("show-more")} data-testid="show-more-tools">
             Go to the rest of your tools <Icon name="arrow" size={16} />
           </ButtonLink>
+          {deletedCount > 0 && (
+            <Link to="/tools#recently-deleted" className={c("deleted-link")} data-testid="recently-deleted-link">
+              Recently deleted ({deletedCount}): restore a tool
+            </Link>
+          )}
         </Card>
       </section>
 
