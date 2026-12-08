@@ -57,6 +57,10 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "practice-randomizer": ["Roll a progression and play it", ".shot"],
   "score-player": ["Play your own score, bar by bar", "lab-sheet"],
   "pop-schema-ear": ["Name the chord progression by ear", "#bars, #choices"],
+  "interval-reader": ["Name the interval on the staff", ".staff-card, .answers"],
+  "chord-reader": ["Name the chord on the staff", ".staff-card, .answers"],
+  "scale-reader": ["Name the scale on the staff", ".staff-card, .answers"],
+  "key-signature-reader": ["Name the key from its signature", ".staff-card, .answers"],
 };
 
 // Original, synthesized audio for these demos. The browser never opens a real microphone or recording.

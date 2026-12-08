@@ -420,6 +420,42 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example: "Set three-chord songs in G at 80 BPM and roll until one sits well under your fingers. Lock the IV, roll the other chords again, then play it four times. Move on to every chord in the key once the changes are clean.",
     skills: ["harmony", "rhythm", "guitar", "piano"],
   },
+  {
+    ...practiceRoute("interval-reader"),
+    title: "Interval Identification – Name Intervals on the Staff",
+    searchTitle: "Interval Identification Practice",
+    description: "Name the interval between two written notes: quality and number, melodic or harmonic, in any clef including the grand staff. Missed intervals come back.",
+    trains: "Reading intervals at sight: counting letter names for the number and half steps for the quality, with accidentals and key signatures in play.",
+    example: "Start with perfect, major and minor intervals up to an octave in treble clef. When you get ten right in a row, add augmented and diminished, then your second clef.",
+    skills: ["reading",  "harmony"],
+  },
+  {
+    ...practiceRoute("chord-reader"),
+    title: "Chord Identification – Name Chords on the Staff",
+    searchTitle: "Chord Identification Practice",
+    description: "Name a written chord's root and quality, and its inversion at harder settings. Triads and seventh chords, one staff or spread over the grand staff.",
+    trains: "Finding a chord's root by stacking it in thirds, telling the triad and seventh-chord qualities apart, and reading inversions and figured bass.",
+    example: "Start with major and minor triads in root position. Add diminished and augmented, then turn on inversions, then seventh chords spread over the grand staff.",
+    skills: ["reading",  "harmony"],
+  },
+  {
+    ...practiceRoute("scale-reader"),
+    title: "Scale Identification – Name Scales on the Staff",
+    searchTitle: "Scale Identification Practice",
+    description: "Name a written scale by tonic and type: major, the three minors, the modes and pentatonics. With or without a key signature, in any clef.",
+    trains: "Spotting where the half steps fall and which notes are raised or lowered, so you can tell major, minor and the modes apart from the page.",
+    example: "Start with major and natural minor with no key signature. Add harmonic and melodic minor, then the modes, then turn the key signature on.",
+    skills: ["reading",  "harmony"],
+  },
+  {
+    ...practiceRoute("key-signature-reader"),
+    title: "Key Signature Identification – Name the Key",
+    searchTitle: "Key Signature Identification",
+    description: "Read a key signature and name the major key, the minor key, or both. Sharps, flats or both, in treble, bass, alto, tenor or the grand staff.",
+    trains: "Naming any key signature at a glance, the counterpart to writing them: which major key, which relative minor, in the clef you read.",
+    example: "Name the major key for sharp keys up to four sharps. Then add flats, then switch to naming both the major key and its relative minor.",
+    skills: ["reading",  "harmony"],
+  },
 ];
 
 export const PRACTICE_PAGES: PracticePage[] = PRACTICE_PAGE_SOURCES.filter(({ file }) => isTemplateAvailable(file)).map((page) => ({
