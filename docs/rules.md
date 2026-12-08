@@ -37,6 +37,7 @@ Change a rule only when Bryan decides one, and say so in the handoff log.
   `scripts/heavy.sh`, e.g. `scripts/heavy.sh npx playwright test --workers=2` or
   `scripts/heavy.sh npx vitest run --maxWorkers=4`. A second caller waits for the first. Single spec files
   and typecheck don't need it.
+- **Tests make no sound.** Bryan uses the site while tests run. Every browser test launches muted through `tests/mute.ts` (Chromium `--mute-audio`, Firefox `media.volume_scale` 0, WebKit `MUTE_SCRIPT`). Any new `chromium.launch()`, script or config must use it too. Never play audio through the speakers from a test or script.
 - **Keep the load small.** Run at most one subagent at a time (not four in parallel), stop the dev
   servers, watchers and background runs you started once you're done with them, and don't leave
   `vite build --watch` running in a worktree you've finished with.
