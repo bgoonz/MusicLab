@@ -38,8 +38,10 @@
   .weighting { display: flex; gap: var(--lab-space-1h); align-items: center; margin-top: var(--lab-space-3); font-size: var(--lab-text-sm); }
   /* Phones: a tighter rhythm, and each degree a thumb-sized pad (four to a row with the whole scale). */
   @media (max-width: 520px) {
-    .fet { gap: var(--lab-space-4); }
+    .fet { gap: 10px; }
     .lab-choices > button { min-height: 56px; }
+    .lab-stats strong { font-size: var(--lab-text-2xl); }
+    #feedback { min-height: 2.9em; line-height: 1.45; }
   }
 </style>
 
