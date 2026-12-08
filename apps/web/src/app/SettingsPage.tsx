@@ -1,8 +1,26 @@
-import { BETA_FEATURES, DEFAULT_PLANNER_MODEL, EFFORTS, PREFERRED_SOUNDS, THEME_MODES, type UserSettings } from "@practice-lab/protocol";
+import {
+  BETA_FEATURES,
+  DEFAULT_PLANNER_MODEL,
+  EFFORTS,
+  PREFERRED_SOUNDS,
+  THEME_MODES,
+  type UserSettings,
+} from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { usePageMeta } from "./page-meta";
-import { countAll, deleteAllLessons, deleteAllRoutines, deleteAllTools, deleteAllVideos, deleteEverything, downloadExport, exportAll, importAll, parseExport } from "../services/data";
+import {
+  countAll,
+  deleteAllLessons,
+  deleteAllRoutines,
+  deleteAllTools,
+  deleteAllVideos,
+  deleteEverything,
+  downloadExport,
+  exportAll,
+  importAll,
+  parseExport,
+} from "../services/data";
 import { useAi, useFreeOffer, useModels } from "./ai";
 import { AiUsage } from "./free-ai";
 import { BillingPanel, requestCreditRefund } from "./Credits";
@@ -26,7 +44,11 @@ const c = classes(styles);
 
 const SECTIONS = Object.entries(T.nav.sections);
 
-type Status = { kind: "idle" } | { kind: "busy"; message: string } | { kind: "done"; message: string } | { kind: "error"; message: string };
+type Status =
+  | { kind: "idle" }
+  | { kind: "busy"; message: string }
+  | { kind: "done"; message: string }
+  | { kind: "error"; message: string };
 
 /** The musician's preferences and data: account, practice defaults, AI, appearance, export and delete. */
 export function SettingsPage() {
@@ -41,14 +63,19 @@ export function SettingsPage() {
   // The app sells nothing and shows no billing (docs/plans/capacitor-app.md, "Payments").
   const location = useLocation();
   const billing = !IS_NATIVE && location.hash === "#billing";
-  useEffect(() => { if (billing) window.scrollTo(0, 0); }, [billing]);
+  useEffect(() => {
+    if (billing) window.scrollTo(0, 0);
+  }, [billing]);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const importInput = useRef<HTMLInputElement>(null);
   const { confirm, dialog } = useConfirm();
   usePageMeta(T.meta.title, T.meta.description, { index: false });
 
   const stores = services;
-  const set = <K extends keyof UserSettings>(key: K) => (value: UserSettings[K]) => update({ [key]: value } as Partial<UserSettings>);
+  const set =
+    <K extends keyof UserSettings>(key: K) =>
+    (value: UserSettings[K]) =>
+      update({ [key]: value } as Partial<UserSettings>);
 
   async function run(message: string, task: () => Promise<string>) {
     setStatus({ kind: "busy", message });
@@ -59,21 +86,33 @@ export function SettingsPage() {
     }
   }
 
-  async function confirmDelete(what: string, action: string, task: () => Promise<void>) {
+  async function confirmDelete(
+    what: string,
+    action: string,
+    task: () => Promise<void>,
+  ) {
     const ok = await confirm({
       title: `${action}?`,
       body: <p>{T.danger.confirmBulk(what, user.isGuest)}</p>,
       action,
     });
     if (!ok) return;
-    await run(T.danger.deleting, async () => { await task(); return T.danger.deleted(what); });
+    await run(T.danger.deleting, async () => {
+      await task();
+      return T.danger.deleted(what);
+    });
   }
 
   /** Signed in: stop every link shared with students (and their recaps) before the routines go. */
   const db = services.db;
-  const unshareAllRoutines = db && !user.isGuest
-    ? async () => { await (await import("../services/shared-routines")).unshareAll(db, user.id); }
-    : undefined;
+  const unshareAllRoutines =
+    db && !user.isGuest
+      ? async () => {
+          await (
+            await import("../services/shared-routines")
+          ).unshareAll(db, user.id);
+        }
+      : undefined;
 
   async function deleteAccount() {
     // Deleting needs a fresh Google sign-in; set its popup up now so it opens on the confirming click.
@@ -85,8 +124,14 @@ export function SettingsPage() {
       body: (
         <>
           <p>{text.intro}</p>
-          <ul>{text.items(counts).map((item) => <li key={item}>{item}</li>)}</ul>
-          {text.after.map((line) => <p key={line}>{line}</p>)}
+          <ul>
+            {text.items(counts).map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          {text.after.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
         </>
       ),
       action: text.action,
@@ -99,13 +144,22 @@ export function SettingsPage() {
       await deleteAccountInOrder({
         confirmSignIn: () => auth.confirmRecentSignIn(),
         deleteData: async () => {
-          await deleteEverything(stores, { repository: services.community, uid: user.id, unshare: unshareAllRoutines });
+          await deleteEverything(stores, {
+            repository: services.community,
+            uid: user.id,
+            unshare: unshareAllRoutines,
+          });
           await services.profiles.remove(user.id);
           if (db) await deletePublicProfile(db, user.id).catch(() => {});
         },
         // Decision 13: unused credit is refunded when an account is deleted (set aside here, refunded in
         // Stripe). It needs the ID token, so it's filed while the account still exists.
-        requestRefund: async () => { await requestCreditRefund(await auth.idToken().catch(() => null), "account_deleted"); },
+        requestRefund: async () => {
+          await requestCreditRefund(
+            await auth.idToken().catch(() => null),
+            "account_deleted",
+          );
+        },
         deleteUser: () => auth.deleteAccount(),
       });
       navigate("/");
@@ -136,7 +190,9 @@ export function SettingsPage() {
     if (importInput.current) importInput.current.value = "";
     await run(T.data.reading, async () => {
       const data = parseExport(await file.text());
-      const counts = await importAll(stores, data, (message) => setStatus({ kind: "busy", message }));
+      const counts = await importAll(stores, data, (message) =>
+        setStatus({ kind: "busy", message }),
+      );
       return T.data.imported(counts);
     });
   }
@@ -146,282 +202,652 @@ export function SettingsPage() {
       {billing ? (
         <>
           <div>
-            <Link to="/settings" className={c("muted small")} data-testid="billing-back">{T.backToSettings}</Link>
+            <Link
+              to="/settings"
+              className={c("muted small")}
+              data-testid="billing-back"
+            >
+              {T.backToSettings}
+            </Link>
           </div>
           <BillingPanel />
         </>
       ) : (
-      <>
-      <PageHeader size="small" title={T.title}
-        lede={<>{user.isGuest ? (IS_NATIVE ? T.savedGuestApp : T.savedGuest) : T.savedAccount}{" "}{T.savesAsYouGo}</>} />
-      <div className={c("settings-layout")}>
-        <nav className={c("settings-nav")} aria-label={T.nav.label}>
-          {SECTIONS.filter(([id]) => !(IS_NATIVE && id === "ai")).map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
-          {!IS_NATIVE && !user.isGuest && <Link to={{ hash: "billing" }} className={c("settings-nav-billing")} data-testid="nav-billing">{T.nav.billing}</Link>}
-        </nav>
+        <>
+          <PageHeader
+            size="small"
+            title={T.title}
+            lede={
+              <>
+                {user.isGuest
+                  ? IS_NATIVE
+                    ? T.savedGuestApp
+                    : T.savedGuest
+                  : T.savedAccount}{" "}
+                {T.savesAsYouGo}
+              </>
+            }
+          />
+          <div className={c("settings-layout")}>
+            <nav className={c("settings-nav")} aria-label={T.nav.label}>
+              {SECTIONS.filter(([id]) => !(IS_NATIVE && id === "ai")).map(
+                ([id, label]) => (
+                  <a key={id} href={`#${id}`}>
+                    {label}
+                  </a>
+                ),
+              )}
+              {!IS_NATIVE && !user.isGuest && (
+                <Link
+                  to={{ hash: "billing" }}
+                  className={c("settings-nav-billing")}
+                  data-testid="nav-billing"
+                >
+                  {T.nav.billing}
+                </Link>
+              )}
+            </nav>
 
-        <div className={c("settings-sections")}>
-          <Card as="section" id="beta" className={c("settings-section")} aria-labelledby="beta-title" data-testid="beta-features">
-            <h2 id="beta-title">{T.beta.title}</h2>
-            <p className={c("muted small")}>{IS_NATIVE ? T.beta.introApp : T.beta.intro}</p>
-            <div className={c("settings-grid")}>
-              {BETA_FEATURES.map((name) => (
-                <label key={name} className={c("inline")}>
-                  <input type="checkbox" checked={settings.betaFeatures.includes(name)} data-testid={`beta-${name}`}
-                    onChange={(event) => set("betaFeatures")(event.target.checked
-                      ? BETA_FEATURES.filter((n) => n === name || settings.betaFeatures.includes(n))
-                      : settings.betaFeatures.filter((n) => n !== name))} />
-                  <span>
-                    <strong>{T.beta.features[name].label}</strong>
-                    <span className={c("muted small")}> — {T.beta.features[name].body}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </Card>
-
-          <Card as="section" id="account" className={c("settings-section")} aria-labelledby="account-title">
-            <h2 id="account-title">{T.account.title}</h2>
-            {user.isGuest ? (
-              auth.canSignIn ? (
-                <p>
-                  {T.account.guestBefore}{" "}
-                  <Button variant="link" onClick={() => void auth.signIn().catch(() => {})}>{T.account.signIn}</Button>{" "}
-                  {T.account.guestAfter}
+            <div className={c("settings-sections")}>
+              <Card
+                as="section"
+                id="beta"
+                className={c("settings-section")}
+                aria-labelledby="beta-title"
+                data-testid="beta-features"
+              >
+                <h2 id="beta-title">{T.beta.title}</h2>
+                <p className={c("muted small")}>
+                  {IS_NATIVE ? T.beta.introApp : T.beta.intro}
                 </p>
-              ) : (
-                <p className={c("muted")}>{T.account.noAccounts}</p>
-              )
-            ) : (
-              <>
-                <div className={c("profile")} data-help-private>
-                  {user.photoUrl && <img src={user.photoUrl} alt="" referrerPolicy="no-referrer" />}
-                  <div>
-                    <strong>{user.name}</strong>
-                    {user.email && <div className={c("muted small")}>{user.email}</div>}
-                    <div className={c("muted small")}>{T.account.profileNote}</div>
-                  </div>
+                <div className={c("settings-grid")}>
+                  {BETA_FEATURES.map((name) => (
+                    <label key={name} className={c("inline")}>
+                      <input
+                        type="checkbox"
+                        checked={settings.betaFeatures.includes(name)}
+                        data-testid={`beta-${name}`}
+                        onChange={(event) =>
+                          set("betaFeatures")(
+                            event.target.checked
+                              ? BETA_FEATURES.filter(
+                                  (n) =>
+                                    n === name ||
+                                    settings.betaFeatures.includes(n),
+                                )
+                              : settings.betaFeatures.filter((n) => n !== name),
+                          )
+                        }
+                      />
+                      <span>
+                        <strong>{T.beta.features[name].label}</strong>
+                        <span className={c("muted small")}>
+                          {" "}
+                          — {T.beta.features[name].body}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
                 </div>
-                <div className={c("row")}>
-                  <Button onClick={() => void auth.signOut()}>{T.account.signOut}</Button>
-                  <a href="#danger" className={c("muted small")}>{T.account.deleteLink}</a>
-                </div>
-              </>
-            )}
-          </Card>
+              </Card>
 
-          <Card as="section" id="practice" className={c("settings-section")} aria-labelledby="practice-title">
-            <h2 id="practice-title">{T.practice.title}</h2>
-            <p className={c("muted small applies")}>{T.practice.applies}</p>
-            <p className={c("muted small")}>{T.practice.intro}</p>
-            <div className={c("settings-grid")}>
-              <label className="field">
-                <span className="field-label">{T.practice.tempo}</span>
-                <div className={c("row")}>
-                  <select aria-label={T.practice.tempo} value={settings.defaultTempo === null ? "" : "custom"} data-testid="pref-tempo-mode"
-                    onChange={(event) => set("defaultTempo")(event.target.value ? settings.defaultTempo ?? 80 : null)}>
-                    <option value="">{T.practice.toolsOwn}</option>
-                    <option value="custom">{T.practice.tempoCustom}</option>
-                  </select>
-                  {settings.defaultTempo !== null && (
-                    <input type="number" min={40} max={300} value={settings.defaultTempo} aria-label={T.practice.tempoBpm} data-testid="pref-tempo"
-                      onChange={(event) => event.target.value && set("defaultTempo")(Math.min(300, Math.max(40, Math.round(Number(event.target.value)))))} />
-                  )}
-                </div>
-              </label>
-              <Field label={T.practice.clef}>
-                <select value={settings.clef ?? ""} data-testid="pref-clef" onChange={(event) => set("clef")((event.target.value || null) as UserSettings["clef"])}>
-                  <option value="">{T.practice.toolsOwn}</option>
-                  <option value="treble">{T.practice.clefs.treble}</option>
-                  <option value="bass">{T.practice.clefs.bass}</option>
-                </select>
-              </Field>
-              <Field label={T.practice.sound}>
-                <select value={settings.sound ?? ""} data-testid="pref-sound" onChange={(event) => set("sound")((event.target.value || null) as UserSettings["sound"])}>
-                  <option value="">{T.practice.toolsOwn}</option>
-                  {PREFERRED_SOUNDS.map((sound) => <option key={sound} value={sound}>{T.practice.sounds[sound]}</option>)}
-                </select>
-              </Field>
-              <Field label={T.practice.timer}>
-                <select value={settings.timerMode} onChange={(event) => set("timerMode")(event.target.value as UserSettings["timerMode"])}>
-                  <option value="count-down">{T.practice.timerModes["count-down"]}</option>
-                  <option value="count-up">{T.practice.timerModes["count-up"]}</option>
-                </select>
-              </Field>
-            </div>
-          </Card>
-
-          {/* The app leaves AI out altogether, so it has nothing to set here. */}
-          {!IS_NATIVE && (
-          <Card as="section" id="ai" className={c("settings-section")} aria-labelledby="ai-title">
-            <h2 id="ai-title">{T.ai.title}</h2>
-            <label className={c("inline")} data-testid="pref-ai-off-row">
-              <input type="checkbox" checked={settings.aiOff} data-testid="pref-ai-off" onChange={(event) => set("aiOff")(event.target.checked)} />
-              <span><Text>{T.ai.noAi}</Text></span>
-            </label>
-            {!settings.aiOff && (
-              <>
-                <p className={c("muted small applies")}>{T.ai.applies}</p>
-            {ai.keySource === "none" && (ai.free || freeOffer) && (
-              <p className={c("muted small")} data-testid="settings-free-ai">{T.ai.freeModels}</p>
-            )}
-            <AiUsage kind="build" explain={false} />
-            {/* With no way to pay for either, both lines would say the same thing: say it once. */}
-            {!(ai.toolSource === "none" && ai.assistSource === "none" && ai.freeMessage === ai.assistMessage) && <AiUsage kind="assist" />}
-            <div className={c("settings-grid")}>
-              <Field label={T.ai.instrument}>
-                <input type="text" maxLength={40} value={settings.instrument} placeholder={T.ai.instrumentPlaceholder} data-testid="pref-instrument"
-                  onChange={(event) => set("instrument")(event.target.value)} />
-              </Field>
-              <div className={c("settings-model")}>
-                <div className="field">
-                  <span className="field-label">{T.ai.model}</span>
-                  <ModelSelect models={models} value={ai.model} onChange={ai.setModel} label={T.ai.model} testId="pref-model" />
-                </div>
-                <ModelGuide models={models} current={ai.model} onPick={ai.setModel} />
-              </div>
-              <div className="field">
-                <span className="field-label">{T.ai.plannerModel}</span>
-                <ModelSelect models={models} value={settings.plannerModel ?? ""} onChange={(id) => set("plannerModel")(id || null)} label={T.ai.plannerModel}
-                  testId="pref-planner-model" defaultLabel={T.ai.plannerDefault(guideFor(DEFAULT_PLANNER_MODEL)?.name ?? DEFAULT_PLANNER_MODEL)} />
-              </div>
-              <Field label={T.ai.effort}>
-                <select value={ai.effort} data-testid="pref-effort" onChange={(event) => ai.setEffort(event.target.value as (typeof EFFORTS)[number])}>
-                  {EFFORTS.map((effort) => <option key={effort} value={effort}>{effort[0]!.toUpperCase() + effort.slice(1)}</option>)}
-                </select>
-              </Field>
-            </div>
-            <Field label={T.ai.aboutYou} hint={T.ai.aboutYouNote(500 - settings.generationInstructions.length)}>
-              <textarea rows={3} maxLength={500} value={settings.generationInstructions} data-testid="pref-instructions"
-                placeholder={T.ai.aboutYouPlaceholder}
-                onChange={(event) => set("generationInstructions")(event.target.value)} />
-            </Field>
-            <h3>{T.ai.key}</h3>
-            <KeySettings inline savedKey={ai.key.saved} server={ai.key.server} onSave={ai.key.save} onRemove={ai.key.remove} />
-              </>
-            )}
-          </Card>
-          )}
-
-          <Card as="section" id="appearance" className={c("settings-section")} aria-labelledby="appearance-title">
-            <h2 id="appearance-title">{T.appearance.title}</h2>
-            <p className={c("muted small applies")}>{T.appearance.applies}</p>
-            <div className={c("settings-grid")}>
-              <fieldset className={c("choice-group")}>
-                <legend>{T.appearance.theme}</legend>
-                {THEME_MODES.map((mode) => (
-                  <label key={mode} className={c("inline")}>
-                    <input type="radio" name="theme" checked={settings.theme === mode} onChange={() => set("theme")(mode)} />
-                    {T.appearance.themes[mode]}
-                  </label>
-                ))}
-              </fieldset>
-              <label className={c("inline")}>
-                <input type="checkbox" checked={settings.compactLibrary} data-testid="pref-compact" onChange={(event) => set("compactLibrary")(event.target.checked)} />
-                {T.appearance.compact}
-              </label>
-              <label className={c("inline")}>
-                <input type="checkbox" checked={settings.pageTips} data-testid="pref-page-tips" onChange={(event) => set("pageTips")(event.target.checked)} />
-                <span>
-                  {T.appearance.pageTips}
-                  {settings.pageTips && settings.hiddenTips.length > 0 && (
-                    <>
-                      {" · "}
-                      <Button variant="link" data-testid="pref-tips-reset" onClick={() => update({ hiddenTips: [] })}>
-                        {T.appearance.showHidden(settings.hiddenTips.length)}
+              <Card
+                as="section"
+                id="account"
+                className={c("settings-section")}
+                aria-labelledby="account-title"
+              >
+                <h2 id="account-title">{T.account.title}</h2>
+                {user.isGuest ? (
+                  auth.canSignIn ? (
+                    <p>
+                      {T.account.guestBefore}{" "}
+                      <Button
+                        variant="link"
+                        onClick={() => void auth.signIn().catch(() => {})}
+                      >
+                        {T.account.signIn}
+                      </Button>{" "}
+                      {T.account.guestAfter}
+                    </p>
+                  ) : (
+                    <p className={c("muted")}>{T.account.noAccounts}</p>
+                  )
+                ) : (
+                  <>
+                    <div className={c("profile")} data-help-private>
+                      {user.photoUrl && (
+                        <img
+                          src={user.photoUrl}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                        />
+                      )}
+                      <div>
+                        <strong>{user.name}</strong>
+                        {user.email && (
+                          <div className={c("muted small")}>{user.email}</div>
+                        )}
+                        <div className={c("muted small")}>
+                          {T.account.profileNote}
+                        </div>
+                      </div>
+                    </div>
+                    <div className={c("row")}>
+                      <Button onClick={() => void auth.signOut()}>
+                        {T.account.signOut}
                       </Button>
+                      <a href="#danger" className={c("muted small")}>
+                        {T.account.deleteLink}
+                      </a>
+                    </div>
+                  </>
+                )}
+              </Card>
+
+              <Card
+                as="section"
+                id="practice"
+                className={c("settings-section")}
+                aria-labelledby="practice-title"
+              >
+                <h2 id="practice-title">{T.practice.title}</h2>
+                <p className={c("muted small applies")}>{T.practice.applies}</p>
+                <p className={c("muted small")}>{T.practice.intro}</p>
+                <div className={c("settings-grid")}>
+                  <label className="field">
+                    <span className="field-label">{T.practice.tempo}</span>
+                    <div className={c("row")}>
+                      <select
+                        aria-label={T.practice.tempo}
+                        value={settings.defaultTempo === null ? "" : "custom"}
+                        data-testid="pref-tempo-mode"
+                        onChange={(event) =>
+                          set("defaultTempo")(
+                            event.target.value
+                              ? (settings.defaultTempo ?? 80)
+                              : null,
+                          )
+                        }
+                      >
+                        <option value="">{T.practice.toolsOwn}</option>
+                        <option value="custom">{T.practice.tempoCustom}</option>
+                      </select>
+                      {settings.defaultTempo !== null && (
+                        <input
+                          type="number"
+                          min={40}
+                          max={300}
+                          value={settings.defaultTempo}
+                          aria-label={T.practice.tempoBpm}
+                          data-testid="pref-tempo"
+                          onChange={(event) =>
+                            event.target.value &&
+                            set("defaultTempo")(
+                              Math.min(
+                                300,
+                                Math.max(
+                                  40,
+                                  Math.round(Number(event.target.value)),
+                                ),
+                              ),
+                            )
+                          }
+                        />
+                      )}
+                    </div>
+                  </label>
+                  <Field label={T.practice.clef}>
+                    <select
+                      value={settings.clef ?? ""}
+                      data-testid="pref-clef"
+                      onChange={(event) =>
+                        set("clef")(
+                          (event.target.value || null) as UserSettings["clef"],
+                        )
+                      }
+                    >
+                      <option value="">{T.practice.toolsOwn}</option>
+                      <option value="treble">{T.practice.clefs.treble}</option>
+                      <option value="bass">{T.practice.clefs.bass}</option>
+                    </select>
+                  </Field>
+                  <Field label={T.practice.sound}>
+                    <select
+                      value={settings.sound ?? ""}
+                      data-testid="pref-sound"
+                      onChange={(event) =>
+                        set("sound")(
+                          (event.target.value || null) as UserSettings["sound"],
+                        )
+                      }
+                    >
+                      <option value="">{T.practice.toolsOwn}</option>
+                      {PREFERRED_SOUNDS.map((sound) => (
+                        <option key={sound} value={sound}>
+                          {T.practice.sounds[sound]}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label={T.practice.timer}>
+                    <select
+                      value={settings.timerMode}
+                      onChange={(event) =>
+                        set("timerMode")(
+                          event.target.value as UserSettings["timerMode"],
+                        )
+                      }
+                    >
+                      <option value="count-down">
+                        {T.practice.timerModes["count-down"]}
+                      </option>
+                      <option value="count-up">
+                        {T.practice.timerModes["count-up"]}
+                      </option>
+                    </select>
+                  </Field>
+                </div>
+              </Card>
+
+              {/* The app leaves AI out altogether, so it has nothing to set here. */}
+              {!IS_NATIVE && (
+                <Card
+                  as="section"
+                  id="ai"
+                  className={c("settings-section")}
+                  aria-labelledby="ai-title"
+                >
+                  <h2 id="ai-title">{T.ai.title}</h2>
+                  <label className={c("inline")} data-testid="pref-ai-off-row">
+                    <input
+                      type="checkbox"
+                      checked={settings.aiOff}
+                      data-testid="pref-ai-off"
+                      onChange={(event) => set("aiOff")(event.target.checked)}
+                    />
+                    <span>
+                      <Text>{T.ai.noAi}</Text>
+                    </span>
+                  </label>
+                  {!settings.aiOff && (
+                    <>
+                      <p className={c("muted small applies")}>{T.ai.applies}</p>
+                      {ai.keySource === "none" && (ai.free || freeOffer) && (
+                        <p
+                          className={c("muted small")}
+                          data-testid="settings-free-ai"
+                        >
+                          {T.ai.freeModels}
+                        </p>
+                      )}
+                      <AiUsage kind="build" explain={false} />
+                      {/* With no way to pay for either, both lines would say the same thing: say it once. */}
+                      {!(
+                        ai.toolSource === "none" &&
+                        ai.assistSource === "none" &&
+                        ai.freeMessage === ai.assistMessage
+                      ) && <AiUsage kind="assist" />}
+                      <div className={c("settings-grid")}>
+                        <Field label={T.ai.instrument}>
+                          <input
+                            type="text"
+                            maxLength={40}
+                            value={settings.instrument}
+                            placeholder={T.ai.instrumentPlaceholder}
+                            data-testid="pref-instrument"
+                            onChange={(event) =>
+                              set("instrument")(event.target.value)
+                            }
+                          />
+                        </Field>
+                        <div className={c("settings-model")}>
+                          <div className="field">
+                            <span className="field-label">{T.ai.model}</span>
+                            <ModelSelect
+                              models={models}
+                              value={ai.model}
+                              onChange={ai.setModel}
+                              label={T.ai.model}
+                              testId="pref-model"
+                            />
+                          </div>
+                          <ModelGuide
+                            models={models}
+                            current={ai.model}
+                            onPick={ai.setModel}
+                          />
+                        </div>
+                        <div className="field">
+                          <span className="field-label">
+                            {T.ai.plannerModel}
+                          </span>
+                          <ModelSelect
+                            models={models}
+                            value={settings.plannerModel ?? ""}
+                            onChange={(id) => set("plannerModel")(id || null)}
+                            label={T.ai.plannerModel}
+                            testId="pref-planner-model"
+                            defaultLabel={T.ai.plannerDefault(
+                              guideFor(DEFAULT_PLANNER_MODEL)?.name ??
+                                DEFAULT_PLANNER_MODEL,
+                            )}
+                          />
+                        </div>
+                        <Field label={T.ai.effort}>
+                          <select
+                            value={ai.effort}
+                            data-testid="pref-effort"
+                            onChange={(event) =>
+                              ai.setEffort(
+                                event.target.value as (typeof EFFORTS)[number],
+                              )
+                            }
+                          >
+                            {EFFORTS.map((effort) => (
+                              <option key={effort} value={effort}>
+                                {effort[0]!.toUpperCase() + effort.slice(1)}
+                              </option>
+                            ))}
+                          </select>
+                        </Field>
+                      </div>
+                      <Field
+                        label={T.ai.aboutYou}
+                        hint={T.ai.aboutYouNote(
+                          500 - settings.generationInstructions.length,
+                        )}
+                      >
+                        <textarea
+                          rows={3}
+                          maxLength={500}
+                          value={settings.generationInstructions}
+                          data-testid="pref-instructions"
+                          placeholder={T.ai.aboutYouPlaceholder}
+                          onChange={(event) =>
+                            set("generationInstructions")(event.target.value)
+                          }
+                        />
+                      </Field>
+                      <h3>{T.ai.key}</h3>
+                      <KeySettings
+                        inline
+                        savedKey={ai.key.saved}
+                        server={ai.key.server}
+                        onSave={ai.key.save}
+                        onRemove={ai.key.remove}
+                      />
                     </>
                   )}
-                </span>
-              </label>
-              <p className={c("muted small")}><Text>{T.appearance.guides}</Text></p>
-            </div>
-          </Card>
-
-          <Card as="section" id="data" className={c("settings-section")} aria-labelledby="data-title">
-            <h2 id="data-title">{T.data.title}</h2>
-            <div className={c("data-actions")}>
-              <div>
-                <strong>{T.data.exportTitle}</strong>
-                <p className={c("muted small")}>{T.data.exportBody}</p>
-                <Button data-testid="export-all" onClick={() => void run(T.data.exporting, async () => { downloadExport(await exportAll(stores)); return T.data.exported; })}>{T.data.exportButton}</Button>
-              </div>
-              <div>
-                <strong>{T.data.importTitle}</strong>
-                <p className={c("muted small")}>{T.data.importBody}</p>
-                <Button onClick={() => importInput.current?.click()}>{T.data.importButton}</Button>
-                <input ref={importInput} type="file" accept=".json,application/json" hidden data-testid="import-all" onChange={(event) => void onImport(event.target.files?.[0])} />
-              </div>
-              {!user.isGuest && (
-                <div>
-                  <strong>{T.data.clearTitle}</strong>
-                  <p className={c("muted small")}>{T.data.clearBody}</p>
-                  <Button onClick={() => void clearDevice()}>{T.data.clearButton}</Button>
-                </div>
+                </Card>
               )}
-            </div>
-          </Card>
 
-          <Card as="section" id="danger" className={c("settings-section danger-zone")} aria-labelledby="danger-title">
-            <h2 id="danger-title">{T.danger.title}</h2>
-            <p className={c("muted small")}>{T.danger.intro}</p>
-            <div className={c("data-actions")}>
-              <div>
-                <strong>{T.danger.bulkTitle}</strong>
-                <p className={c("muted small")}>{T.danger.bulkBody}</p>
-                <div className={c("row")}>
-                  <Button variant="danger" data-testid="delete-tools" onClick={() => void confirmDelete(T.danger.bulk.tools.what, T.danger.bulk.tools.action, () => deleteAllTools(stores, { repository: services.community, uid: user.id }))}>{T.danger.bulk.tools.action}</Button>
-                  <Button variant="danger" data-testid="delete-lessons" onClick={() => void confirmDelete(T.danger.bulk.lessons.what, T.danger.bulk.lessons.action, () => deleteAllLessons(stores))}>{T.danger.bulk.lessons.action}</Button>
-                  <Button variant="danger" data-testid="delete-routines" onClick={() => void confirmDelete(T.danger.bulk.routines.what, T.danger.bulk.routines.action, () => deleteAllRoutines(stores, unshareAllRoutines))}>{T.danger.bulk.routines.action}</Button>
+              <Card
+                as="section"
+                id="appearance"
+                className={c("settings-section")}
+                aria-labelledby="appearance-title"
+              >
+                <h2 id="appearance-title">{T.appearance.title}</h2>
+                <p className={c("muted small applies")}>
+                  {T.appearance.applies}
+                </p>
+                <div className={c("settings-grid")}>
+                  <fieldset className={c("choice-group")}>
+                    <legend>{T.appearance.theme}</legend>
+                    {THEME_MODES.map((mode) => (
+                      <label key={mode} className={c("inline")}>
+                        <input
+                          type="radio"
+                          name="theme"
+                          checked={settings.theme === mode}
+                          onChange={() => set("theme")(mode)}
+                        />
+                        {T.appearance.themes[mode]}
+                      </label>
+                    ))}
+                  </fieldset>
+                  <label className={c("inline")}>
+                    <input
+                      type="checkbox"
+                      checked={settings.compactLibrary}
+                      data-testid="pref-compact"
+                      onChange={(event) =>
+                        set("compactLibrary")(event.target.checked)
+                      }
+                    />
+                    {T.appearance.compact}
+                  </label>
+                  <label className={c("inline")}>
+                    <input
+                      type="checkbox"
+                      checked={settings.pageTips}
+                      data-testid="pref-page-tips"
+                      onChange={(event) =>
+                        set("pageTips")(event.target.checked)
+                      }
+                    />
+                    <span>
+                      {T.appearance.pageTips}
+                      {settings.pageTips && settings.hiddenTips.length > 0 && (
+                        <>
+                          {" · "}
+                          <Button
+                            variant="link"
+                            data-testid="pref-tips-reset"
+                            onClick={() => update({ hiddenTips: [] })}
+                          >
+                            {T.appearance.showHidden(
+                              settings.hiddenTips.length,
+                            )}
+                          </Button>
+                        </>
+                      )}
+                    </span>
+                  </label>
+                  <p className={c("muted small")}>
+                    <Text>{T.appearance.guides}</Text>
+                  </p>
                 </div>
-              </div>
-              {!user.isGuest && (
-                <div>
-                  <strong>{T.danger.accountTitle}</strong>
-                  <p className={c("muted small")}>{T.danger.accountBody}</p>
-                  <Button variant="danger" data-testid="delete-account" onClick={() => void deleteAccount()}>{T.danger.accountButton}</Button>
+              </Card>
+
+              <Card
+                as="section"
+                id="data"
+                className={c("settings-section")}
+                aria-labelledby="data-title"
+              >
+                <h2 id="data-title">{T.data.title}</h2>
+                <div className={c("data-actions")}>
+                  <div>
+                    <strong>{T.data.exportTitle}</strong>
+                    <p className={c("muted small")}>{T.data.exportBody}</p>
+                    <Button
+                      data-testid="export-all"
+                      onClick={() =>
+                        void run(T.data.exporting, async () => {
+                          downloadExport(await exportAll(stores));
+                          return T.data.exported;
+                        })
+                      }
+                    >
+                      {T.data.exportButton}
+                    </Button>
+                  </div>
+                  <div>
+                    <strong>{T.data.importTitle}</strong>
+                    <p className={c("muted small")}>{T.data.importBody}</p>
+                    <Button onClick={() => importInput.current?.click()}>
+                      {T.data.importButton}
+                    </Button>
+                    <input
+                      ref={importInput}
+                      type="file"
+                      accept=".json,application/json"
+                      hidden
+                      data-testid="import-all"
+                      onChange={(event) =>
+                        void onImport(event.target.files?.[0])
+                      }
+                    />
+                  </div>
+                  {!user.isGuest && (
+                    <div>
+                      <strong>{T.data.clearTitle}</strong>
+                      <p className={c("muted small")}>{T.data.clearBody}</p>
+                      <Button onClick={() => void clearDevice()}>
+                        {T.data.clearButton}
+                      </Button>
+                    </div>
+                  )}
                 </div>
+              </Card>
+
+              <Card
+                as="section"
+                id="danger"
+                className={c("settings-section danger-zone")}
+                aria-labelledby="danger-title"
+              >
+                <h2 id="danger-title">{T.danger.title}</h2>
+                <p className={c("muted small")}>{T.danger.intro}</p>
+                <div className={c("data-actions")}>
+                  <div>
+                    <strong>{T.danger.bulkTitle}</strong>
+                    <p className={c("muted small")}>{T.danger.bulkBody}</p>
+                    <div className={c("row")}>
+                      <Button
+                        variant="danger"
+                        data-testid="delete-tools"
+                        onClick={() =>
+                          void confirmDelete(
+                            T.danger.bulk.tools.what,
+                            T.danger.bulk.tools.action,
+                            () =>
+                              deleteAllTools(stores, {
+                                repository: services.community,
+                                uid: user.id,
+                              }),
+                          )
+                        }
+                      >
+                        {T.danger.bulk.tools.action}
+                      </Button>
+                      <Button
+                        variant="danger"
+                        data-testid="delete-lessons"
+                        onClick={() =>
+                          void confirmDelete(
+                            T.danger.bulk.lessons.what,
+                            T.danger.bulk.lessons.action,
+                            () => deleteAllLessons(stores),
+                          )
+                        }
+                      >
+                        {T.danger.bulk.lessons.action}
+                      </Button>
+                      <Button
+                        variant="danger"
+                        data-testid="delete-routines"
+                        onClick={() =>
+                          void confirmDelete(
+                            T.danger.bulk.routines.what,
+                            T.danger.bulk.routines.action,
+                            () => deleteAllRoutines(stores, unshareAllRoutines),
+                          )
+                        }
+                      >
+                        {T.danger.bulk.routines.action}
+                      </Button>
+                    </div>
+                  </div>
+                  {!user.isGuest && (
+                    <div>
+                      <strong>{T.danger.accountTitle}</strong>
+                      <p className={c("muted small")}>{T.danger.accountBody}</p>
+                      <Button
+                        variant="danger"
+                        data-testid="delete-account"
+                        onClick={() => void deleteAccount()}
+                      >
+                        {T.danger.accountButton}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </Card>
+
+              {!IS_NATIVE && !user.isGuest && (
+                <Card
+                  as={Link}
+                  interactive
+                  to={{ hash: "billing" }}
+                  className={c("billing-link")}
+                  data-testid="open-billing"
+                >
+                  <span>
+                    <strong>{T.billingLink.title}</strong>
+                    <span className={c("muted small")}>
+                      {T.billingLink.body}
+                    </span>
+                  </span>
+                  <span aria-hidden="true">→</span>
+                </Card>
               )}
+
+              {/* The app has no site footer, so its About, Guides, terms and privacy links live here. */}
+              {IS_NATIVE && (
+                <Card
+                  as="section"
+                  id="about"
+                  className={c("settings-section")}
+                  aria-labelledby="about-title"
+                  data-testid="app-about"
+                >
+                  <h2 id="about-title">About</h2>
+                  <nav
+                    className={c("app-links")}
+                    aria-label="About Practice Lab"
+                  >
+                    <Link to="/about">About Practice Lab</Link>
+                    <Link to="/guides">Guides</Link>
+                    {FEEDBACK_FORM && (
+                      <Link to="/feedback" state={{ from: "/settings" }}>
+                        Send feedback
+                      </Link>
+                    )}
+                    <Link to="/terms">Terms of use</Link>
+                    <Link to="/privacy">Privacy policy</Link>
+                  </nav>
+                </Card>
+              )}
+
+              {dialog}
+              {status.kind !== "idle" && (
+                <Notice
+                  tone={
+                    status.kind === "error"
+                      ? "bad"
+                      : status.kind === "done"
+                        ? "good"
+                        : "info"
+                  }
+                  className={c("settings-status")}
+                  role={status.kind === "error" ? "alert" : "status"}
+                  data-testid="settings-status"
+                >
+                  {status.kind === "error"
+                    ? T.failed(status.message)
+                    : status.message}
+                </Notice>
+              )}
+              <p className={c("muted small")}>
+                <Text>{T.feedback}</Text>
+              </p>
             </div>
-          </Card>
-
-          {!IS_NATIVE && !user.isGuest && (
-            <Card as={Link} interactive to={{ hash: "billing" }} className={c("billing-link")} data-testid="open-billing">
-              <span>
-                <strong>{T.billingLink.title}</strong>
-                <span className={c("muted small")}>{T.billingLink.body}</span>
-              </span>
-              <span aria-hidden="true">→</span>
-            </Card>
-          )}
-
-          {/* The app has no site footer, so its About, Guides, terms and privacy links live here. */}
-          {IS_NATIVE && (
-            <Card as="section" id="about" className={c("settings-section")} aria-labelledby="about-title" data-testid="app-about">
-              <h2 id="about-title">About</h2>
-              <nav className={c("app-links")} aria-label="About Practice Lab">
-                <Link to="/about">About Practice Lab</Link>
-                <Link to="/guides">Guides</Link>
-                {FEEDBACK_FORM && <Link to="/feedback" state={{ from: "/settings" }}>Send feedback</Link>}
-                <Link to="/terms">Terms of use</Link>
-                <Link to="/privacy">Privacy policy</Link>
-              </nav>
-            </Card>
-          )}
-
-          {dialog}
-          {status.kind !== "idle" && (
-            <Notice tone={status.kind === "error" ? "bad" : status.kind === "done" ? "good" : "info"} className={c("settings-status")}
-              role={status.kind === "error" ? "alert" : "status"} data-testid="settings-status">
-              {status.kind === "error" ? T.failed(status.message) : status.message}
-            </Notice>
-          )}
-          <p className={c("muted small")}><Text>{T.feedback}</Text></p>
-        </div>
-      </div>
-      </>
+          </div>
+        </>
       )}
     </main>
   );
 }
-

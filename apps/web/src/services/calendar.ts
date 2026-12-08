@@ -8,7 +8,15 @@ import type { RoutineRecord, SessionRecord } from "./routines";
  * Whether a planned routine was practiced comes from the sessions themselves, not stored here.
  */
 
-export const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+export const WEEKDAYS = [
+  "mon",
+  "tue",
+  "wed",
+  "thu",
+  "fri",
+  "sat",
+  "sun",
+] as const;
 export type Weekday = (typeof WEEKDAYS)[number];
 
 export interface CalendarSlot {
@@ -26,7 +34,11 @@ export interface PlannerChatMessage {
   text: string;
   at: number;
   /** Proposals and what happened to each. */
-  actions?: { action: PlannerAction; status: "proposed" | "accepted" | "skipped" | "failed"; detail?: string }[];
+  actions?: {
+    action: PlannerAction;
+    status: "proposed" | "accepted" | "skipped" | "failed";
+    detail?: string;
+  }[];
 }
 
 export interface CalendarWeek extends OwnedRecord {
@@ -63,7 +75,8 @@ export function weekStart(key: string): string {
   return addDays(key, -day);
 }
 
-export const weekdayOf = (key: string): Weekday => WEEKDAYS[(fromDateKey(key).getDay() + 6) % 7]!;
+export const weekdayOf = (key: string): Weekday =>
+  WEEKDAYS[(fromDateKey(key).getDay() + 6) % 7]!;
 
 /** ISO week id ("2026-W49") for a date. */
 export function weekId(key: string): string {
@@ -71,19 +84,34 @@ export function weekId(key: string): string {
   const thursday = new Date(date);
   thursday.setDate(date.getDate() + 3 - ((date.getDay() + 6) % 7));
   const firstThursday = new Date(thursday.getFullYear(), 0, 4);
-  const week = 1 + Math.round(((thursday.getTime() - firstThursday.getTime()) / 86_400_000 - 3 + ((firstThursday.getDay() + 6) % 7)) / 7);
+  const week =
+    1 +
+    Math.round(
+      ((thursday.getTime() - firstThursday.getTime()) / 86_400_000 -
+        3 +
+        ((firstThursday.getDay() + 6) % 7)) /
+        7,
+    );
   return `${thursday.getFullYear()}-W${String(week).padStart(2, "0")}`;
 }
 
-export const weekDates = (start: string) => WEEKDAYS.map((_, i) => addDays(start, i));
+export const weekDates = (start: string) =>
+  WEEKDAYS.map((_, i) => addDays(start, i));
 
 export function emptyWeek(id: string, ownerId: string): CalendarWeek {
-  const days = Object.fromEntries(WEEKDAYS.map((d): [Weekday, CalendarDay] => [d, { slots: [], rest: false, note: "" }])) as Record<Weekday, CalendarDay>;
+  const days = Object.fromEntries(
+    WEEKDAYS.map((d): [Weekday, CalendarDay] => [
+      d,
+      { slots: [], rest: false, note: "" },
+    ]),
+  ) as Record<Weekday, CalendarDay>;
   return { id, ownerId, days, chat: [], updatedAt: Date.now() };
 }
 
 /** Sessions grouped by the day they ended (local time). */
-export function sessionsByDate(sessions: SessionRecord[]): Map<string, SessionRecord[]> {
+export function sessionsByDate(
+  sessions: SessionRecord[],
+): Map<string, SessionRecord[]> {
   const byDate = new Map<string, SessionRecord[]>();
   for (const session of sessions) {
     const key = toDateKey(new Date(session.endedAt));
@@ -93,38 +121,73 @@ export function sessionsByDate(sessions: SessionRecord[]): Map<string, SessionRe
 }
 
 /** How many of the last `days` days (including today) had at least one finished session. */
-export function practicedDays(sessions: SessionRecord[], today: string, days: number): number {
+export function practicedDays(
+  sessions: SessionRecord[],
+  today: string,
+  days: number,
+): number {
   const dates = new Set(sessions.map((s) => toDateKey(new Date(s.endedAt))));
   let count = 0;
   for (let i = 0; i < days; i++) if (dates.has(addDays(today, -i))) count += 1;
   return count;
 }
 
-export const routineMinutes = (routine: RoutineRecord | undefined) => routine?.drills.reduce((sum, d) => sum + d.minutes, 0) ?? 0;
+export const routineMinutes = (routine: RoutineRecord | undefined) =>
+  routine?.drills.reduce((sum, d) => sum + d.minutes, 0) ?? 0;
 
 // ---------- changing weeks ----------
 
 /** A day of a week, changed by `change` (pure: returns new objects). */
-export function withDay(week: CalendarWeek, key: string, change: (day: CalendarDay) => CalendarDay): CalendarWeek {
+export function withDay(
+  week: CalendarWeek,
+  key: string,
+  change: (day: CalendarDay) => CalendarDay,
+): CalendarWeek {
   const weekday = weekdayOf(key);
-  return { ...week, days: { ...week.days, [weekday]: change(week.days[weekday]) } };
+  return {
+    ...week,
+    days: { ...week.days, [weekday]: change(week.days[weekday]) },
+  };
 }
 
-export const addSlot = (day: CalendarDay, routineId: string): CalendarDay => ({ ...day, slots: [...day.slots, { routineId }], rest: false });
+export const addSlot = (day: CalendarDay, routineId: string): CalendarDay => ({
+  ...day,
+  slots: [...day.slots, { routineId }],
+  rest: false,
+});
 /** Swap one planned routine for another in the same place (for an entry whose routine was deleted). */
-export const replaceSlot = (day: CalendarDay, routineId: string, withId: string): CalendarDay => {
+export const replaceSlot = (
+  day: CalendarDay,
+  routineId: string,
+  withId: string,
+): CalendarDay => {
   const index = day.slots.findIndex((s) => s.routineId === routineId);
-  return index < 0 ? day : { ...day, slots: day.slots.map((slot, i) => (i === index ? { routineId: withId } : slot)) };
+  return index < 0
+    ? day
+    : {
+        ...day,
+        slots: day.slots.map((slot, i) =>
+          i === index ? { routineId: withId } : slot,
+        ),
+      };
 };
-export const removeSlot = (day: CalendarDay, routineId: string): CalendarDay => {
+export const removeSlot = (
+  day: CalendarDay,
+  routineId: string,
+): CalendarDay => {
   const index = day.slots.findIndex((s) => s.routineId === routineId);
-  return index < 0 ? day : { ...day, slots: day.slots.filter((_, i) => i !== index) };
+  return index < 0
+    ? day
+    : { ...day, slots: day.slots.filter((_, i) => i !== index) };
 };
 
 const EMPTY_DAY: CalendarDay = { slots: [], rest: false, note: "" };
 
 /** Both plans for one day: the account's slots, then the device's that aren't already there (a routine planned twice stays twice). */
-function mergeDay(account: CalendarDay = EMPTY_DAY, device: CalendarDay = EMPTY_DAY): CalendarDay {
+function mergeDay(
+  account: CalendarDay = EMPTY_DAY,
+  device: CalendarDay = EMPTY_DAY,
+): CalendarDay {
   const unmatched = account.slots.map((slot) => slot.routineId);
   const added = device.slots.filter((slot) => {
     const at = unmatched.indexOf(slot.routineId);
@@ -133,16 +196,35 @@ function mergeDay(account: CalendarDay = EMPTY_DAY, device: CalendarDay = EMPTY_
     return false;
   });
   const slots = [...account.slots, ...added];
-  const notes = [account.note, device.note].map((note) => (note ?? "").trim()).filter(Boolean);
-  return { slots, rest: slots.length === 0 && (account.rest || device.rest), note: [...new Set(notes)].join("\n") };
+  const notes = [account.note, device.note]
+    .map((note) => (note ?? "").trim())
+    .filter(Boolean);
+  return {
+    slots,
+    rest: slots.length === 0 && (account.rest || device.rest),
+    note: [...new Set(notes)].join("\n"),
+  };
 }
 
 /** One week holding both plans, for moving a guest's week into an account that already planned the same week. */
-export function mergeWeeks(account: CalendarWeek, device: CalendarWeek): CalendarWeek {
-  const days = Object.fromEntries(WEEKDAYS.map((d): [Weekday, CalendarDay] => [d, mergeDay(account.days[d], device.days[d])])) as Record<Weekday, CalendarDay>;
+export function mergeWeeks(
+  account: CalendarWeek,
+  device: CalendarWeek,
+): CalendarWeek {
+  const days = Object.fromEntries(
+    WEEKDAYS.map((d): [Weekday, CalendarDay] => [
+      d,
+      mergeDay(account.days[d], device.days[d]),
+    ]),
+  ) as Record<Weekday, CalendarDay>;
   const seen = new Set<string>();
   const chat = [...(device.chat ?? []), ...(account.chat ?? [])]
-    .filter((m) => { const key = `${m.at}:${m.role}:${m.text}`; if (seen.has(key)) return false; seen.add(key); return true; })
+    .filter((m) => {
+      const key = `${m.at}:${m.role}:${m.text}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
     .sort((a, b) => a.at - b.at)
     .slice(-MAX_CHAT);
   return { ...account, days, chat };
@@ -152,7 +234,10 @@ export function mergeWeeks(account: CalendarWeek, device: CalendarWeek): Calenda
  * Move a guest's weeks from the device into the account. Weeks have fixed ids ("2026-W49"), so a week the
  * account already planned (on another device) is merged day by day rather than overwritten.
  */
-export async function moveCalendarWeeks(from: RecordRepository<CalendarWeek>, to: RecordRepository<CalendarWeek>) {
+export async function moveCalendarWeeks(
+  from: RecordRepository<CalendarWeek>,
+  to: RecordRepository<CalendarWeek>,
+) {
   const weeks = await from.list();
   for (const week of weeks) {
     const existing = await to.get(week.id);

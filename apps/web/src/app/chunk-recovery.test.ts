@@ -48,25 +48,51 @@ function fakeTab(build = "https://x/assets/index-AAA.js"): FakeTab {
   return tab;
 }
 
-const chromeError = new TypeError("Failed to fetch dynamically imported module: https://practicelabmusic.com/assets/WorkshopPage-abc.js");
+const chromeError = new TypeError(
+  "Failed to fetch dynamically imported module: https://practicelabmusic.com/assets/WorkshopPage-abc.js",
+);
 
 afterEach(() => setRecoveryEnv(null));
 
 describe("isChunkLoadError", () => {
   it("recognises each browser's wording and Vite's CSS preload", () => {
     expect(isChunkLoadError(chromeError)).toBe(true);
-    expect(isChunkLoadError(new TypeError("error loading dynamically imported module: https://x/a.js"))).toBe(true);
-    expect(isChunkLoadError(new TypeError("Importing a module script failed."))).toBe(true);
-    expect(isChunkLoadError(new Error("Unable to preload CSS for https://x/assets/WorkshopPage-abc.css"))).toBe(true);
+    expect(
+      isChunkLoadError(
+        new TypeError(
+          "error loading dynamically imported module: https://x/a.js",
+        ),
+      ),
+    ).toBe(true);
+    expect(
+      isChunkLoadError(new TypeError("Importing a module script failed.")),
+    ).toBe(true);
+    expect(
+      isChunkLoadError(
+        new Error(
+          "Unable to preload CSS for https://x/assets/WorkshopPage-abc.css",
+        ),
+      ),
+    ).toBe(true);
     expect(isChunkLoadError(new StaleChunkError())).toBe(true);
-    expect(isChunkLoadError(Object.assign(new Error("x"), { name: "ChunkLoadError" }))).toBe(true);
+    expect(
+      isChunkLoadError(
+        Object.assign(new Error("x"), { name: "ChunkLoadError" }),
+      ),
+    ).toBe(true);
   });
 
   it("leaves other errors alone", () => {
-    expect(isChunkLoadError(new TypeError("Cannot read properties of undefined (reading 'map')"))).toBe(false);
+    expect(
+      isChunkLoadError(
+        new TypeError("Cannot read properties of undefined (reading 'map')"),
+      ),
+    ).toBe(false);
     expect(isChunkLoadError(new Error("Failed to fetch"))).toBe(false);
     expect(isChunkLoadError(null)).toBe(false);
-    expect(isChunkLoadError("Failed to fetch dynamically imported module")).toBe(false);
+    expect(
+      isChunkLoadError("Failed to fetch dynamically imported module"),
+    ).toBe(false);
   });
 });
 
@@ -77,7 +103,10 @@ describe("recoverFromStaleChunk", () => {
     expect(recoverFromStaleChunk()).toBe(true);
     expect(tab.reloads).toBe(1);
     expect(isReloading()).toBe(true);
-    expect(JSON.parse(tab.storage.get(RELOADED_KEY)!)).toEqual({ build: tab.build, at: tab.time });
+    expect(JSON.parse(tab.storage.get(RELOADED_KEY)!)).toEqual({
+      build: tab.build,
+      at: tab.time,
+    });
   });
 
   it("doesn't loop when the reload brings back the same build (a real outage)", () => {
@@ -124,22 +153,42 @@ describe("loadChunk", () => {
   beforeEach(() => void fakeTab());
 
   it("returns the picked export", async () => {
-    await expect(loadChunk(async () => ({ Page: "page" }), (m) => m.Page)).resolves.toBe("page");
+    await expect(
+      loadChunk(
+        async () => ({ Page: "page" }),
+        (m) => m.Page,
+      ),
+    ).resolves.toBe("page");
   });
 
   it("turns a missing chunk into StaleChunkError and starts the reload", async () => {
-    await expect(loadChunk(() => Promise.reject(chromeError), (m: { Page: string }) => m.Page)).rejects.toBeInstanceOf(StaleChunkError);
+    await expect(
+      loadChunk(
+        () => Promise.reject(chromeError),
+        (m: { Page: string }) => m.Page,
+      ),
+    ).rejects.toBeInstanceOf(StaleChunkError);
     expect(isReloading()).toBe(true);
   });
 
   it("treats an empty module (a cancelled vite:preloadError) as a missing chunk", async () => {
-    await expect(loadChunk(async () => undefined as unknown as { Page: string }, (m) => m.Page)).rejects.toBeInstanceOf(StaleChunkError);
+    await expect(
+      loadChunk(
+        async () => undefined as unknown as { Page: string },
+        (m) => m.Page,
+      ),
+    ).rejects.toBeInstanceOf(StaleChunkError);
     expect(isReloading()).toBe(true);
   });
 
   it("passes other errors through without reloading", async () => {
     const bug = new Error("top-level code threw");
-    await expect(loadChunk(() => Promise.reject(bug), (m: { Page: string }) => m.Page)).rejects.toBe(bug);
+    await expect(
+      loadChunk(
+        () => Promise.reject(bug),
+        (m: { Page: string }) => m.Page,
+      ),
+    ).rejects.toBe(bug);
     expect(isReloading()).toBe(false);
   });
 });
@@ -148,14 +197,18 @@ describe("lazyRoute", () => {
   it("preloads a page and picks its export", async () => {
     fakeTab();
     const Page = () => null;
-    const route = lazyRoute(async () => ({ Page }), (m) => m.Page);
+    const route = lazyRoute(
+      async () => ({ Page }),
+      (m) => m.Page,
+    );
     await expect(route.preload()).resolves.toBeUndefined();
   });
 
   it("reloads on a missing chunk, and tries the chunk again on the next attempt", async () => {
     const tab = fakeTab();
     const Page = () => null;
-    const load = vi.fn<() => Promise<{ Page: typeof Page }>>()
+    const load = vi
+      .fn<() => Promise<{ Page: typeof Page }>>()
       .mockRejectedValueOnce(chromeError)
       .mockResolvedValueOnce({ Page });
     const route = lazyRoute(load, (m) => m.Page);
@@ -167,7 +220,10 @@ describe("lazyRoute", () => {
 
   it("treats an empty module as a missing chunk, not as a crash", async () => {
     const tab = fakeTab();
-    const route = lazyRoute(async () => undefined as unknown as { Page: () => null }, (m) => m.Page);
+    const route = lazyRoute(
+      async () => undefined as unknown as { Page: () => null },
+      (m) => m.Page,
+    );
     await expect(route.preload()).rejects.toBeInstanceOf(StaleChunkError);
     expect(tab.reloads).toBe(1);
   });

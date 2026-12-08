@@ -1,13 +1,28 @@
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { Icon } from "../app/icons";
-import { DEFAULT_PLANNER_EFFORT, DEFAULT_PLANNER_MODEL, ModelIdSchema } from "@practice-lab/protocol";
+import {
+  DEFAULT_PLANNER_EFFORT,
+  DEFAULT_PLANNER_MODEL,
+  ModelIdSchema,
+} from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useAi } from "../app/ai";
 import { useServices } from "../app/services";
 import { useUserSettings } from "../app/settings";
-import { MAX_CHAT, addDays, emptyWeek, weekId, type CalendarWeek, type PlannerChatMessage } from "../services/calendar";
-import { applyPlannerAction, buildPlannerContext, describeAction } from "../services/planner";
+import {
+  MAX_CHAT,
+  addDays,
+  emptyWeek,
+  weekId,
+  type CalendarWeek,
+  type PlannerChatMessage,
+} from "../services/calendar";
+import {
+  applyPlannerAction,
+  buildPlannerContext,
+  describeAction,
+} from "../services/planner";
 import type { RoutineRecord } from "../services/routines";
 import { AiOptions } from "../app/AiOptions";
 import { AiUsage } from "../app/free-ai";
@@ -19,7 +34,11 @@ import styles from "./PlannerChat.module.css";
 
 const c = classes(styles);
 
-const SUGGESTIONS = ["Plan my week", "What should I work on today?", "I only have 15 minutes tomorrow"];
+const SUGGESTIONS = [
+  "Plan my week",
+  "What should I work on today?",
+  "I only have 15 minutes tomorrow",
+];
 
 interface PlannerChatProps {
   today: string;
@@ -35,7 +54,13 @@ interface PlannerChatProps {
  * Chat with the AI practice planner. It reads a summary of your routines, sessions, lessons and
  * calendar, and proposes changes as cards; nothing changes until you accept one.
  */
-export function PlannerChat({ today, week, onWeekChange, onDataChange, routines }: PlannerChatProps) {
+export function PlannerChat({
+  today,
+  week,
+  onWeekChange,
+  onDataChange,
+  routines,
+}: PlannerChatProps) {
   const services = useServices();
   const { calendar, user } = services;
   const ai = useAi();
@@ -50,14 +75,21 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
   const list = useRef<HTMLOListElement>(null);
   const chat = week?.chat ?? [];
 
-  useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }); }, [chat.length, busy]);
+  useEffect(() => {
+    list.current?.scrollTo({ top: list.current.scrollHeight });
+  }, [chat.length, busy]);
   useEffect(() => () => abort.current?.abort(), []);
 
   /** Save a change to this week's conversation on top of the freshest copy of the week. */
-  async function saveChat(change: (chat: PlannerChatMessage[]) => PlannerChatMessage[]) {
+  async function saveChat(
+    change: (chat: PlannerChatMessage[]) => PlannerChatMessage[],
+  ) {
     if (!week) return;
     const fresh = (await calendar.get(week.id)) ?? emptyWeek(week.id, user.id);
-    const saved = await calendar.save({ ...fresh, chat: change(fresh.chat ?? []).slice(-MAX_CHAT) });
+    const saved = await calendar.save({
+      ...fresh,
+      chat: change(fresh.chat ?? []).slice(-MAX_CHAT),
+    });
     onWeekChange(saved);
     return saved;
   }
@@ -69,7 +101,9 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
     const model = settings.plannerModel ?? DEFAULT_PLANNER_MODEL;
     if (!ModelIdSchema.safeParse(model).success) {
       setReplaceable(false);
-      setError(`"${model}" isn't a valid OpenRouter model id. Change the planner model in Settings.`);
+      setError(
+        `"${model}" isn't a valid OpenRouter model id. Change the planner model in Settings.`,
+      );
       return;
     }
     lastHistory.current = history;
@@ -80,11 +114,17 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
     abort.current = controller;
     try {
       // What the planner reads: routines, recent sessions, lessons, the next four weeks, your tools.
-      const weekIds = [0, 7, 14, 21].map((days) => weekId(addDays(today, days)));
-      const [allRoutines, sessions, lessons, tools, ...weeks] = await Promise.all([
-        services.routines.list(), services.sessions.list(), services.lessons.list(), services.tools.list(),
-        ...weekIds.map((id) => calendar.get(id)),
-      ]);
+      const weekIds = [0, 7, 14, 21].map((days) =>
+        weekId(addDays(today, days)),
+      );
+      const [allRoutines, sessions, lessons, tools, ...weeks] =
+        await Promise.all([
+          services.routines.list(),
+          services.sessions.list(),
+          services.lessons.list(),
+          services.tools.list(),
+          ...weekIds.map((id) => calendar.get(id)),
+        ]);
       const context = buildPlannerContext({
         today,
         settings,
@@ -95,19 +135,40 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
         weeks: weeks.filter((w): w is CalendarWeek => w !== null),
       });
       const { plan } = await generator.plan(
-        { messages: history.slice(-20).map((m) => ({ role: m.role, text: m.text })), context, model, effort: settings.effort ?? DEFAULT_PLANNER_EFFORT },
-        (event) => { if (event.type === "status") setBusy(event.message); },
+        {
+          messages: history
+            .slice(-20)
+            .map((m) => ({ role: m.role, text: m.text })),
+          context,
+          model,
+          effort: settings.effort ?? DEFAULT_PLANNER_EFFORT,
+        },
+        (event) => {
+          if (event.type === "status") setBusy(event.message);
+        },
         controller.signal,
         replace ? { replace: true } : undefined,
       );
-      await saveChat((current) => [...current, {
-        role: "assistant",
-        text: plan.reply,
-        at: Date.now(),
-        ...(plan.actions.length ? { actions: plan.actions.map((action) => ({ action, status: "proposed" as const })) } : {}),
-      }]);
+      await saveChat((current) => [
+        ...current,
+        {
+          role: "assistant",
+          text: plan.reply,
+          at: Date.now(),
+          ...(plan.actions.length
+            ? {
+                actions: plan.actions.map((action) => ({
+                  action,
+                  status: "proposed" as const,
+                })),
+              }
+            : {}),
+        },
+      ]);
     } catch (e) {
-      setReplaceable(!controller.signal.aborted && e instanceof ServerError && e.replaceable);
+      setReplaceable(
+        !controller.signal.aborted && e instanceof ServerError && e.replaceable,
+      );
       setError(controller.signal.aborted ? "Cancelled." : (e as Error).message);
     } finally {
       setBusy(null);
@@ -122,11 +183,18 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
     const generator = ai.assistGenerator();
     if (!generator) return ai.askForAi();
     const model = settings.plannerModel ?? DEFAULT_PLANNER_MODEL;
-    if (!ModelIdSchema.safeParse(model).success) return setError(`"${model}" isn't a valid OpenRouter model id. Change the planner model in Settings.`);
+    if (!ModelIdSchema.safeParse(model).success)
+      return setError(
+        `"${model}" isn't a valid OpenRouter model id. Change the planner model in Settings.`,
+      );
     setText("");
     setError("");
     setReplaceable(false);
-    const asked: PlannerChatMessage = { role: "user", text: question.slice(0, 4000), at: Date.now() };
+    const asked: PlannerChatMessage = {
+      role: "user",
+      text: question.slice(0, 4000),
+      at: Date.now(),
+    };
     const history = [...chat, asked];
     await saveChat(() => history);
     await ask(history);
@@ -137,7 +205,10 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
     const message = chat.find((m) => m.at === messageAt);
     if (!message?.actions || !week) return;
     setBusy(accept ? "Applying…" : null);
-    const outcomes = new Map<number, { status: "accepted" | "skipped" | "failed"; detail?: string }>();
+    const outcomes = new Map<
+      number,
+      { status: "accepted" | "skipped" | "failed"; detail?: string }
+    >();
     let goTo: { path: string; state?: unknown } | undefined;
     for (const index of indexes) {
       const proposal = message.actions[index];
@@ -147,32 +218,64 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
         continue;
       }
       try {
-        const result = await applyPlannerAction(proposal.action, { ownerId: user.id, calendar, routines: services.routines, tools: services.tools }, today);
-        outcomes.set(index, result.ok ? { status: "accepted", detail: result.detail } : { status: "failed", detail: result.detail });
+        const result = await applyPlannerAction(
+          proposal.action,
+          {
+            ownerId: user.id,
+            calendar,
+            routines: services.routines,
+            tools: services.tools,
+          },
+          today,
+        );
+        outcomes.set(
+          index,
+          result.ok
+            ? { status: "accepted", detail: result.detail }
+            : { status: "failed", detail: result.detail },
+        );
         if (result.ok && result.navigateTo) goTo = result.navigateTo;
       } catch (e) {
         outcomes.set(index, { status: "failed", detail: (e as Error).message });
       }
     }
-    await saveChat((current) => current.map((m) => (m.at !== messageAt || !m.actions ? m : {
-      ...m,
-      actions: m.actions.map((a, i) => (outcomes.has(i) ? { ...a, ...outcomes.get(i)! } : a)),
-    })));
+    await saveChat((current) =>
+      current.map((m) =>
+        m.at !== messageAt || !m.actions
+          ? m
+          : {
+              ...m,
+              actions: m.actions.map((a, i) =>
+                outcomes.has(i) ? { ...a, ...outcomes.get(i)! } : a,
+              ),
+            },
+      ),
+    );
     setBusy(null);
     if (accept) onDataChange();
     if (goTo) navigate(goTo.path, { state: goTo.state });
   }
 
   return (
-    <Card as="aside" tone="panel" pad="lg" className={c("planner")} aria-labelledby="planner-title" data-testid="planner">
+    <Card
+      as="aside"
+      tone="panel"
+      pad="lg"
+      className={c("planner")}
+      aria-labelledby="planner-title"
+      data-testid="planner"
+    >
       <div className={c("planner-head")}>
-        <h2 id="planner-title"><Icon name="planner" size={22} /> Practice planner</h2>
+        <h2 id="planner-title">
+          <Icon name="planner" size={22} /> Practice planner
+        </h2>
         <AiOptions kind="assist" model="planner" />
       </div>
       <ol className={c("planner-messages")} ref={list}>
         {chat.length === 0 && (
           <li className={c("muted small")}>
-            Ask me to plan your week, work toward a recital, or fit practice into a busy day. I'll suggest changes you can accept or skip.
+            Ask me to plan your week, work toward a recital, or fit practice
+            into a busy day. I'll suggest changes you can accept or skip.
           </li>
         )}
         {chat.map((message) => (
@@ -181,24 +284,58 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
             {message.actions && (
               <div className={c("proposals")}>
                 {message.actions.map((proposal, index) => (
-                  <div key={index} className={c(`proposal ${proposal.status}`)} data-testid="proposal">
+                  <div
+                    key={index}
+                    className={c(`proposal ${proposal.status}`)}
+                    data-testid="proposal"
+                  >
                     <span>{describeAction(proposal.action, routines)}</span>
                     {proposal.status === "proposed" ? (
                       <div className={c("row")}>
-                        <Button variant="primary" size="sm" disabled={busy !== null} onClick={() => void decide(message.at, [index], true)}>Accept</Button>
-                        <Button size="sm" disabled={busy !== null} onClick={() => void decide(message.at, [index], false)}>Skip</Button>
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          disabled={busy !== null}
+                          onClick={() => void decide(message.at, [index], true)}
+                        >
+                          Accept
+                        </Button>
+                        <Button
+                          size="sm"
+                          disabled={busy !== null}
+                          onClick={() =>
+                            void decide(message.at, [index], false)
+                          }
+                        >
+                          Skip
+                        </Button>
                       </div>
                     ) : (
                       <span className={c(`proposal-status ${proposal.status}`)}>
-                        {proposal.status === "accepted" ? "✓ Done" : proposal.status === "skipped" ? "Skipped" : "Couldn't do this"}
+                        {proposal.status === "accepted"
+                          ? "✓ Done"
+                          : proposal.status === "skipped"
+                            ? "Skipped"
+                            : "Couldn't do this"}
                         {proposal.detail ? `: ${proposal.detail}` : ""}
                       </span>
                     )}
                   </div>
                 ))}
-                {message.actions.filter((a) => a.status === "proposed").length > 1 && (
-                  <Button size="sm" data-testid="accept-all" disabled={busy !== null}
-                    onClick={() => void decide(message.at, message.actions!.map((_, i) => i), true)}>
+                {message.actions.filter((a) => a.status === "proposed").length >
+                  1 && (
+                  <Button
+                    size="sm"
+                    data-testid="accept-all"
+                    disabled={busy !== null}
+                    onClick={() =>
+                      void decide(
+                        message.at,
+                        message.actions!.map((_, i) => i),
+                        true,
+                      )
+                    }
+                  >
                     Accept all
                   </Button>
                 )}
@@ -206,27 +343,72 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
             )}
           </li>
         ))}
-        {busy && <li><LoadingStatus>{busy}</LoadingStatus></li>}
+        {busy && (
+          <li>
+            <LoadingStatus>{busy}</LoadingStatus>
+          </li>
+        )}
       </ol>
       {error && (
         <p className={c("error small")} role="alert">
-          <RequestError message={error} replaceable={replaceable} onReplace={() => { const history = lastHistory.current; if (history) void ask(history, true); }} />
+          <RequestError
+            message={error}
+            replaceable={replaceable}
+            onReplace={() => {
+              const history = lastHistory.current;
+              if (history) void ask(history, true);
+            }}
+          />
         </p>
       )}
       <AiUsage kind="assist" />
       {ai.ready && ai.assistSource === "none" ? null : (
         <>
           <div className={c("ideas planner-ideas")}>
-            {SUGGESTIONS.map((s) => <button key={s} type="button" className={c("chip")} disabled={busy !== null || !week} onClick={() => void send(s)}>{s}</button>)}
+            {SUGGESTIONS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                className={c("chip")}
+                disabled={busy !== null || !week}
+                onClick={() => void send(s)}
+              >
+                {s}
+              </button>
+            ))}
           </div>
-          <form className={c("planner-form")} onSubmit={(event) => { event.preventDefault(); void send(); }}>
-            <textarea rows={2} value={text} placeholder="e.g. I have a recital in three weeks: Bb minor with fast arpeggios" aria-label="Message the planner" data-testid="planner-input"
+          <form
+            className={c("planner-form")}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void send();
+            }}
+          >
+            <textarea
+              rows={2}
+              value={text}
+              placeholder="e.g. I have a recital in three weeks: Bb minor with fast arpeggios"
+              aria-label="Message the planner"
+              data-testid="planner-input"
               onChange={(event) => setText(event.target.value)}
-              onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(); } }} />
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  void send();
+                }
+              }}
+            />
             {busy && abort.current ? (
               <Button onClick={() => abort.current?.abort()}>Cancel</Button>
             ) : (
-              <Button type="submit" variant="primary" data-testid="planner-send" disabled={!text.trim() || busy !== null || !week}>Send</Button>
+              <Button
+                type="submit"
+                variant="primary"
+                data-testid="planner-send"
+                disabled={!text.trim() || busy !== null || !week}
+              >
+                Send
+              </Button>
             )}
           </form>
         </>

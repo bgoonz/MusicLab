@@ -1,27 +1,90 @@
 /* The passage of music a tool uses: a small card above the tool. */
-.excerpt-picker p { margin: 0; }
-.excerpt-row { gap: var(--space-2) var(--space-3); }
-.excerpt-choice { display: flex; gap: var(--space-2); align-items: center; }
-.excerpt-choice select { max-width: 280px; }
-.excerpt-form { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; padding-top: var(--space-2); border-top: 1px solid var(--line); }
-.excerpt-title { flex: 1; min-width: 200px; }
-.excerpt-paste { display: grid; gap: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--line); }
+.excerpt-picker p {
+  margin: 0;
+}
+.excerpt-row {
+  gap: var(--space-2) var(--space-3);
+}
+.excerpt-choice {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.excerpt-choice select {
+  max-width: 280px;
+}
+.excerpt-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: end;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+.excerpt-title {
+  flex: 1;
+  min-width: 200px;
+}
+.excerpt-paste {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
 :global(.app) .excerpt-paste textarea {
-  min-height: 150px; font-family: var(--mono); font-size: var(--text-sm); line-height: 1.4; font-variant-ligatures: none;
-  font-feature-settings: "calt" 0, "liga" 0; white-space: pre; overflow-x: auto; resize: vertical;
+  min-height: 150px;
+  font-family: var(--mono);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  font-variant-ligatures: none;
+  font-feature-settings:
+    "calt" 0,
+    "liga" 0;
+  white-space: pre;
+  overflow-x: auto;
+  resize: vertical;
 }
 /* The import button's shorter name, for phones. */
-.label-short { display: none; }
+.label-short {
+  display: none;
+}
 /* Phones: a tidy grid instead of a wrapping row. The Music menu takes the full width, the summary its own
    line, and the buttons (Change bars, Delete, Import, Paste tab) share the rows in equal halves, each a
    finger tall, so nothing is cut short or left hanging. */
 @media (max-width: 520px) {
-  .excerpt-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); align-items: stretch; }
-  .excerpt-choice, .excerpt-row > :global(.muted) { grid-column: 1 / -1; }
+  .excerpt-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-2);
+    align-items: stretch;
+  }
+  .excerpt-choice,
+  .excerpt-row > :global(.muted) {
+    grid-column: 1 / -1;
+  }
   /* The name above the menu, as in every form, not a small word beside a big box. */
-  .excerpt-choice { display: grid; gap: var(--space-1); align-items: stretch; }
-  .excerpt-choice select { width: 100%; min-width: 0; max-width: none; }
-  .excerpt-row > button { width: 100%; min-height: 44px; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .label-long { display: none; }
-  .label-short { display: inline; }
+  .excerpt-choice {
+    display: grid;
+    gap: var(--space-1);
+    align-items: stretch;
+  }
+  .excerpt-choice select {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+  .excerpt-row > button {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .label-long {
+    display: none;
+  }
+  .label-short {
+    display: inline;
+  }
 }

@@ -5,10 +5,25 @@ const fakeTimers = () => {
   const pending = new Map<number, () => void>();
   let next = 1;
   const timers: SessionTimers = {
-    setTimeout: (action) => { const id = next++; pending.set(id, action); return id; },
-    clearTimeout: (id) => { pending.delete(id as number); },
+    setTimeout: (action) => {
+      const id = next++;
+      pending.set(id, action);
+      return id;
+    },
+    clearTimeout: (id) => {
+      pending.delete(id as number);
+    },
   };
-  return { timers, pending, fire: () => { for (const [id, action] of [...pending]) { pending.delete(id); action(); } } };
+  return {
+    timers,
+    pending,
+    fire: () => {
+      for (const [id, action] of [...pending]) {
+        pending.delete(id);
+        action();
+      }
+    },
+  };
 };
 
 describe("RecordingSession", () => {
@@ -42,7 +57,9 @@ describe("RecordingSession", () => {
     session.end(); // unmount while the browser asks
     expect(run.alive).toBe(false);
     let stopped = false;
-    run.onEnd(() => { stopped = true; });
+    run.onEnd(() => {
+      stopped = true;
+    });
     expect(stopped).toBe(true);
   });
 
@@ -52,9 +69,15 @@ describe("RecordingSession", () => {
     const run = session.begin()!;
     let started = false;
     let closed = false;
-    run.onEnd(() => { closed = true; });
-    run.onEnd(() => { throw new Error("already closed"); });
-    run.later(() => { started = true; }, 100);
+    run.onEnd(() => {
+      closed = true;
+    });
+    run.onEnd(() => {
+      throw new Error("already closed");
+    });
+    run.later(() => {
+      started = true;
+    }, 100);
     fire();
     expect(started).toBe(true);
     session.end();

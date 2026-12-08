@@ -10,17 +10,36 @@
   --content-height: calc(100dvh - 52px - env(safe-area-inset-top)) !important;
 }
 .full-page-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
-  min-height: 52px; padding: env(safe-area-inset-top) max(var(--space-3), env(safe-area-inset-right)) 0 max(var(--space-3), env(safe-area-inset-left));
-  border-bottom: 1px solid var(--line); background: var(--surface-2); flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: env(safe-area-inset-top)
+    max(var(--space-3), env(safe-area-inset-right)) 0
+    max(var(--space-3), env(safe-area-inset-left));
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  flex: none;
 }
-.full-page-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.full-page-bar button { min-height: 44px; flex: none; }
+.full-page-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.full-page-bar button {
+  min-height: 44px;
+  flex: none;
+}
 /*
  * Touch screens: keep the tool clear of the bottom edge, where an iPhone's rounded corners and home bar
  * (and Safari's toolbar, when it slides back) would cut off its last row. env() is 0 on the website
  * (no viewport-fit=cover), so a fixed gap stands in for it there.
  */
 @media (pointer: coarse) {
-  .full-page { padding-bottom: max(var(--space-6), env(safe-area-inset-bottom)) !important; }
+  .full-page {
+    padding-bottom: max(var(--space-6), env(safe-area-inset-bottom)) !important;
+  }
 }

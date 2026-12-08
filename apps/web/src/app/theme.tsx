@@ -1,5 +1,11 @@
 import type { Theme, ThemeMode } from "@practice-lab/protocol";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { useUserSettings } from "./settings";
 
 interface ThemeContextValue {
@@ -13,7 +19,10 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
-const systemTheme = (): Theme => (window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+const systemTheme = (): Theme =>
+  window.matchMedia?.("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
 
 /** Light/dark for the app and every tool it runs (tools get it through the sandbox). */
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -35,12 +44,21 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
     // index.html paints this before the app loads next time.
-    try { localStorage.setItem("practice-lab:theme", theme); } catch { /* fine */ }
+    try {
+      localStorage.setItem("practice-lab:theme", theme);
+    } catch {
+      /* fine */
+    }
   }, [theme]);
 
   const setMode = (next: ThemeMode) => update({ theme: next });
-  const cycle = () => setMode(mode === "light" ? "dark" : mode === "dark" ? "system" : "light");
-  return <ThemeContext.Provider value={{ theme, mode, setMode, cycle }}>{children}</ThemeContext.Provider>;
+  const cycle = () =>
+    setMode(mode === "light" ? "dark" : mode === "dark" ? "system" : "light");
+  return (
+    <ThemeContext.Provider value={{ theme, mode, setMode, cycle }}>
+      {children}
+    </ThemeContext.Provider>
+  );
 }
 
 export function useTheme() {

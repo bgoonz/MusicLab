@@ -8,10 +8,18 @@ import { INSTRUMENTS, LEVELS } from "./community";
  * emulator needs Java and the Firebase CLI, which these tests don't have; this at least keeps the
  * lists and the allowed fields in step with the app.
  */
-const rules = readFileSync(new URL("../../../../firestore.rules", import.meta.url), "utf8");
-const body = rules.slice(rules.indexOf("function validPublished("), rules.indexOf("match /reviews/"));
-const quoted = (text: string | undefined) => [...(text ?? "").matchAll(/'([^']*)'/g)].map((m) => m[1]);
-const list = (field: string) => quoted(body.match(new RegExp(`data\\.${field} in \\[([^\\]]*)\\]`))?.[1]);
+const rules = readFileSync(
+  new URL("../../../../firestore.rules", import.meta.url),
+  "utf8",
+);
+const body = rules.slice(
+  rules.indexOf("function validPublished("),
+  rules.indexOf("match /reviews/"),
+);
+const quoted = (text: string | undefined) =>
+  [...(text ?? "").matchAll(/'([^']*)'/g)].map((m) => m[1]);
+const list = (field: string) =>
+  quoted(body.match(new RegExp(`data\\.${field} in \\[([^\\]]*)\\]`))?.[1]);
 
 describe("community rules (bug hunt AG)", () => {
   it("allow exactly the app's categories, instruments and levels", () => {
@@ -21,8 +29,25 @@ describe("community rules (bug hunt AG)", () => {
   });
 
   it("allow only the fields the app writes", () => {
-    const fields = quoted(body.match(/data\.keys\(\)\.hasOnly\(\[([^\]]*)\]\)/)?.[1]).sort();
-    expect(fields).toEqual(["category", "description", "id", "image", "instrument", "level", "ownerId", "ownerName", "publishedAt", "title", "tool", "toolId", "updatedAt", "version"]);
+    const fields = quoted(
+      body.match(/data\.keys\(\)\.hasOnly\(\[([^\]]*)\]\)/)?.[1],
+    ).sort();
+    expect(fields).toEqual([
+      "category",
+      "description",
+      "id",
+      "image",
+      "instrument",
+      "level",
+      "ownerId",
+      "ownerName",
+      "publishedAt",
+      "title",
+      "tool",
+      "toolId",
+      "updatedAt",
+      "version",
+    ]);
   });
 
   it("check the id, the time and the owner", () => {

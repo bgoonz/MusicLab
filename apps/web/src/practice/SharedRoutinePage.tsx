@@ -5,7 +5,13 @@ import { useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { usePageMeta } from "../app/page-meta";
 import { TEMPLATES } from "../library/templates";
-import { getShared, importShared, listRecaps, type SharedRecap, type SharedRoutine } from "../services/shared-routines";
+import {
+  getShared,
+  importShared,
+  listRecaps,
+  type SharedRecap,
+  type SharedRoutine,
+} from "../services/shared-routines";
 import { classes } from "../app/classes";
 import { Button, EmptyState, Field, Notice, PageHeader, Section } from "../ui";
 
@@ -18,16 +24,27 @@ const minutesOf = (s: number) => `${Math.round(s / 60)} min`;
  * the teacher sees the recaps students chose to send.
  */
 export function SharedRoutinePage() {
-  usePageMeta("Shared routine | Practice Lab", "A practice routine shared by a teacher.", { index: false });
+  usePageMeta(
+    "Shared routine | Practice Lab",
+    "A practice routine shared by a teacher.",
+    { index: false },
+  );
   const { shareId = "" } = useParams();
   const { db, user, auth, tools, community, routines } = useServices();
   const navigate = useNavigate();
-  const [shared, setShared] = useState<SharedRoutine | null | undefined>(undefined);
+  const [shared, setShared] = useState<SharedRoutine | null | undefined>(
+    undefined,
+  );
   const [recaps, setRecaps] = useState<SharedRecap[] | null>(null);
   // Completion codes (decision 8): each recap's code, checked by the Worker, and a box for codes sent another way.
-  const [checked, setChecked] = useState<Record<string, { ok: boolean; text: string }>>({});
+  const [checked, setChecked] = useState<
+    Record<string, { ok: boolean; text: string }>
+  >({});
   const [pasted, setPasted] = useState("");
-  const [pastedResult, setPastedResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pastedResult, setPastedResult] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -37,33 +54,53 @@ export function SharedRoutinePage() {
       return;
     }
     let live = true;
-    void getShared(db, shareId).then((found) => live && setShared(found)).catch((e: unknown) => live && setError((e as Error).message));
-    return () => { live = false; };
+    void getShared(db, shareId)
+      .then((found) => live && setShared(found))
+      .catch((e: unknown) => live && setError((e as Error).message));
+    return () => {
+      live = false;
+    };
   }, [db, shareId]);
 
-
   async function checkPasted() {
-    const result = await verifyCode(FREE_API, await auth.idToken().catch(() => null), pasted);
+    const result = await verifyCode(
+      FREE_API,
+      await auth.idToken().catch(() => null),
+      pasted,
+    );
     setPastedResult(describeCode(result, shareId));
   }
 
   const mine = Boolean(shared && shared.ownerId === user.id);
   useEffect(() => {
     if (!db || !mine) return;
-    void listRecaps(db, shareId).then(async (list) => {
-      setRecaps(list);
-      const token = await auth.idToken().catch(() => null);
-      for (const recap of list.filter((r) => r.proof)) {
-        void verifyCode(FREE_API, token, recap.proof!).then((result) => setChecked((current) => ({ ...current, [recap.id]: describeCode(result, shareId, recap.uid) })));
-      }
-    }).catch((e: unknown) => setError((e as Error).message));
+    void listRecaps(db, shareId)
+      .then(async (list) => {
+        setRecaps(list);
+        const token = await auth.idToken().catch(() => null);
+        for (const recap of list.filter((r) => r.proof)) {
+          void verifyCode(FREE_API, token, recap.proof!).then((result) =>
+            setChecked((current) => ({
+              ...current,
+              [recap.id]: describeCode(result, shareId, recap.uid),
+            })),
+          );
+        }
+      })
+      .catch((e: unknown) => setError((e as Error).message));
   }, [db, mine, shareId]);
 
   if (shared === undefined) return <main className={c("page")} />;
   if (!shared) {
     return (
       <main className={c("page narrow")}>
-        <PageHeader title="Routine not found" lede={error || "This link doesn't lead to a shared routine. Ask whoever sent it for a new one."} />
+        <PageHeader
+          title="Routine not found"
+          lede={
+            error ||
+            "This link doesn't lead to a shared routine. Ask whoever sent it for a new one."
+          }
+        />
       </main>
     );
   }
@@ -73,7 +110,12 @@ export function SharedRoutinePage() {
     setBusy(true);
     setError("");
     try {
-      const routine = await importShared(shared, { userId: user.id, tools, community, routines });
+      const routine = await importShared(shared, {
+        userId: user.id,
+        tools,
+        community,
+        routines,
+      });
       navigate(`/routines/${routine.id}`);
     } catch (e) {
       setError(`Couldn't add it: ${(e as Error).message}`);
@@ -83,60 +125,162 @@ export function SharedRoutinePage() {
 
   return (
     <main className={c("page narrow")}>
-      <PageHeader crumbs={[{ label: "Calendar", to: "/calendar" }]} title={shared.title}>
-        <p className={c("muted small")}>Shared by {shared.ownerName} · {shared.drills.reduce((sum, d) => sum + d.minutes, 0)} min</p>
+      <PageHeader
+        crumbs={[{ label: "Calendar", to: "/calendar" }]}
+        title={shared.title}
+      >
+        <p className={c("muted small")}>
+          Shared by {shared.ownerName} ·{" "}
+          {shared.drills.reduce((sum, d) => sum + d.minutes, 0)} min
+        </p>
       </PageHeader>
       {shared.note && <Notice>{shared.note}</Notice>}
       <ol data-testid="shared-drills">
         {shared.drills.map((drill, i) => (
           <li key={i}>
-            <strong>{drill.title}</strong> <span className={c("muted small")}>· {drill.minutes} min{drill.source.kind === "community" ? " · community tool" : TEMPLATES.some((t) => drill.source.kind === "template" && t.file === drill.source.file) ? " · template" : ""}</span>
+            <strong>{drill.title}</strong>{" "}
+            <span className={c("muted small")}>
+              · {drill.minutes} min
+              {drill.source.kind === "community"
+                ? " · community tool"
+                : TEMPLATES.some(
+                      (t) =>
+                        drill.source.kind === "template" &&
+                        t.file === drill.source.file,
+                    )
+                  ? " · template"
+                  : ""}
+            </span>
             {drill.goal && <div className={c("small")}>Goal: {drill.goal}</div>}
-            {drill.settings && <div className={c("muted small")}>Opens with {Object.keys(drill.settings).length} preset settings</div>}
+            {drill.settings && (
+              <div className={c("muted small")}>
+                Opens with {Object.keys(drill.settings).length} preset settings
+              </div>
+            )}
           </li>
         ))}
       </ol>
 
       {mine ? (
-        <Section title="Recaps from students" headingId="recaps-title" sub={<>
-          Students send these when they finish this routine and choose to share. You see titles, time and each drill's result, never their saved progress.
-          A completion code is a signed time report of time with the routine open—not proof they practiced.
-        </>}>
-          {recaps === null ? null : recaps.length === 0 ? <EmptyState>None yet.</EmptyState> : (
+        <Section
+          title="Recaps from students"
+          headingId="recaps-title"
+          sub={
+            <>
+              Students send these when they finish this routine and choose to
+              share. You see titles, time and each drill's result, never their
+              saved progress. A completion code is a signed time report of time
+              with the routine open—not proof they practiced.
+            </>
+          }
+        >
+          {recaps === null ? null : recaps.length === 0 ? (
+            <EmptyState>None yet.</EmptyState>
+          ) : (
             <ul data-testid="shared-recaps">
               {recaps.map((recap) => (
                 <li key={recap.id}>
-                  <strong>{recap.name}</strong> <span className={c("muted small")}>· {new Date(recap.endedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} · {minutesOf(recap.seconds)}</span>
+                  <strong>{recap.name}</strong>{" "}
+                  <span className={c("muted small")}>
+                    ·{" "}
+                    {new Date(recap.endedAt).toLocaleString(undefined, {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    })}{" "}
+                    · {minutesOf(recap.seconds)}
+                  </span>
                   <ul>
                     {recap.drills.map((d, i) => (
-                      <li key={i} className={c("small")}>{d.title}: {d.skipped ? "skipped" : `${minutesOf(d.seconds)}${d.summary ? ` · ${d.summary}` : ""}`}</li>
+                      <li key={i} className={c("small")}>
+                        {d.title}:{" "}
+                        {d.skipped
+                          ? "skipped"
+                          : `${minutesOf(d.seconds)}${d.summary ? ` · ${d.summary}` : ""}`}
+                      </li>
                     ))}
                   </ul>
-                  {recap.pickUp && <p className={c("small")}>Next time: {recap.pickUp}</p>}
+                  {recap.pickUp && (
+                    <p className={c("small")}>Next time: {recap.pickUp}</p>
+                  )}
                   {recap.proof && checked[recap.id] && (
-                    <p className={c(checked[recap.id]!.ok ? "small" : "small error")} data-testid="recap-proof">{checked[recap.id]!.ok ? "✓ " : ""}{checked[recap.id]!.text}</p>
+                    <p
+                      className={c(
+                        checked[recap.id]!.ok ? "small" : "small error",
+                      )}
+                      data-testid="recap-proof"
+                    >
+                      {checked[recap.id]!.ok ? "✓ " : ""}
+                      {checked[recap.id]!.text}
+                    </p>
                   )}
                 </li>
               ))}
             </ul>
           )}
-          <form className={c("row wrap")} onSubmit={(event) => { event.preventDefault(); void checkPasted(); }}>
-            <Field label="Check a completion code (signed time report) a student sent you" className={c("grow")}>
-              <input value={pasted} onChange={(event) => { setPasted(event.target.value); setPastedResult(null); }} placeholder="Paste the code" data-testid="check-code-input" />
+          <form
+            className={c("row wrap")}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void checkPasted();
+            }}
+          >
+            <Field
+              label="Check a completion code (signed time report) a student sent you"
+              className={c("grow")}
+            >
+              <input
+                value={pasted}
+                onChange={(event) => {
+                  setPasted(event.target.value);
+                  setPastedResult(null);
+                }}
+                placeholder="Paste the code"
+                data-testid="check-code-input"
+              />
             </Field>
-            <Button type="submit" disabled={!pasted.trim()}>Check</Button>
+            <Button type="submit" disabled={!pasted.trim()}>
+              Check
+            </Button>
           </form>
-          {pastedResult && <p className={c(pastedResult.ok ? "small" : "small error")} data-testid="check-code-result">{pastedResult.ok ? "✓ " : ""}{pastedResult.text}</p>}
+          {pastedResult && (
+            <p
+              className={c(pastedResult.ok ? "small" : "small error")}
+              data-testid="check-code-result"
+            >
+              {pastedResult.ok ? "✓ " : ""}
+              {pastedResult.text}
+            </p>
+          )}
         </Section>
       ) : (
         <div className={c("row")}>
-          <Button variant="primary" disabled={busy} data-testid="add-shared" onClick={() => void add()}>
+          <Button
+            variant="primary"
+            disabled={busy}
+            data-testid="add-shared"
+            onClick={() => void add()}
+          >
             {busy ? "Adding…" : "Add to my routines"}
           </Button>
-          {user.isGuest && auth.canSignIn && <span className={c("muted small")}>Saved on this device. <Button variant="link" onClick={() => void auth.signIn().catch(() => {})}>Sign in</Button> to send recaps to {shared.ownerName}.</span>}
+          {user.isGuest && auth.canSignIn && (
+            <span className={c("muted small")}>
+              Saved on this device.{" "}
+              <Button
+                variant="link"
+                onClick={() => void auth.signIn().catch(() => {})}
+              >
+                Sign in
+              </Button>{" "}
+              to send recaps to {shared.ownerName}.
+            </span>
+          )}
         </div>
       )}
-      {error && <Notice tone="bad" role="alert">{error}</Notice>}
+      {error && (
+        <Notice tone="bad" role="alert">
+          {error}
+        </Notice>
+      )}
     </main>
   );
 }

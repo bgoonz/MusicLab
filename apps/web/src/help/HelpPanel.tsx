@@ -1,6 +1,16 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { useLocation } from "react-router";
-import { HELP_MAX_MESSAGE, HELP_MAX_TURNS, type HelpRequest } from "@practice-lab/protocol";
+import {
+  HELP_MAX_MESSAGE,
+  HELP_MAX_TURNS,
+  type HelpRequest,
+} from "@practice-lab/protocol";
 import { useServices } from "../app/services";
 import { useUserSettings } from "../app/settings";
 import { useHelpOffered } from "./offered";
@@ -12,7 +22,15 @@ import { Button, ButtonLink, Card, IconButton } from "../ui";
 import { Answer } from "./Answer";
 import { toolsForHelp } from "./context";
 import { readPage } from "./snapshot";
-import { addMessage, clearHelp, closeHelp, helpState, takePending, useHelp, type HelpMessage } from "./store";
+import {
+  addMessage,
+  clearHelp,
+  closeHelp,
+  helpState,
+  takePending,
+  useHelp,
+  type HelpMessage,
+} from "./store";
 import styles from "./HelpPanel.module.css";
 
 const c = classes(styles);
@@ -34,7 +52,10 @@ export function HelpPanel() {
   const { settings } = useUserSettings();
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
-  const [credits, setCredits] = useState<{ available: number; perUsd: number } | null>(null);
+  const [credits, setCredits] = useState<{
+    available: number;
+    perUsd: number;
+  } | null>(null);
   const [shared, setShared] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const refs = useRef<Map<number, Element>>(new Map());
@@ -47,66 +68,140 @@ export function HelpPanel() {
     setCredits(token ? await fetchCredits(token) : null);
   }, [auth, user]);
 
-  useEffect(() => { if (open) void refreshCredits(); }, [open, refreshCredits]);
-  useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }); }, [messages, busy]);
-  useEffect(() => { if (open) input.current?.focus(); }, [open]);
-  useEffect(() => { setShared(null); }, [pathname]);
+  useEffect(() => {
+    if (open) void refreshCredits();
+  }, [open, refreshCredits]);
+  useEffect(() => {
+    list.current?.scrollTo({ top: list.current.scrollHeight });
+  }, [messages, busy]);
+  useEffect(() => {
+    if (open) input.current?.focus();
+  }, [open]);
+  useEffect(() => {
+    setShared(null);
+  }, [pathname]);
 
   // Wide screens make room for the panel instead of covering the page.
   useEffect(() => {
     const root = document.documentElement;
     if (open && offered) root.dataset.help = "open";
     else delete root.dataset.help;
-    return () => { delete root.dataset.help; };
+    return () => {
+      delete root.dataset.help;
+    };
   }, [open, offered]);
 
-  const outline = useCallback(() => readPage(document, {
-    path: pathname,
-    title: document.title.replace(/\s*\|\s*Practice Lab$/, ""),
-    signedIn: !user.isGuest,
-    aiOff: settings.aiOff,
-  }, toolsForHelp()), [pathname, user, settings.aiOff]);
+  const outline = useCallback(
+    () =>
+      readPage(
+        document,
+        {
+          path: pathname,
+          title: document.title.replace(/\s*\|\s*Practice Lab$/, ""),
+          signedIn: !user.isGuest,
+          aiOff: settings.aiOff,
+        },
+        toolsForHelp(),
+      ),
+    [pathname, user, settings.aiOff],
+  );
 
-  const send = useCallback(async (question: string) => {
-    const text = question.trim().slice(0, HELP_MAX_MESSAGE);
-    if (!text || busy) return;
-    const before = helpState().messages;
-    const lastPath = [...before].reverse().find((m) => m.path)?.path;
-    if (lastPath && lastPath !== pathname) addMessage({ role: "divider", text: `Now on ${pageName()}`, path: pathname });
-    addMessage({ role: "user", text, path: pathname });
-    setDraft("");
+  const send = useCallback(
+    async (question: string) => {
+      const text = question.trim().slice(0, HELP_MAX_MESSAGE);
+      if (!text || busy) return;
+      const before = helpState().messages;
+      const lastPath = [...before].reverse().find((m) => m.path)?.path;
+      if (lastPath && lastPath !== pathname)
+        addMessage({
+          role: "divider",
+          text: `Now on ${pageName()}`,
+          path: pathname,
+        });
+      addMessage({ role: "user", text, path: pathname });
+      setDraft("");
 
-    if (!helpAvailable()) return addMessage({ role: "card", card: "unavailable", text: "Page help isn't available on this copy of Practice Lab." });
-    if (user.isGuest) return addMessage({ role: "card", card: "sign-in", text: "Page help uses credits. Sign in, then add credits in Settings." });
-    const token = await auth.idToken().catch(() => null);
-    if (!token) return addMessage({ role: "card", card: "sign-in", text: "Page help uses credits. Sign in, then add credits in Settings." });
+      if (!helpAvailable())
+        return addMessage({
+          role: "card",
+          card: "unavailable",
+          text: "Page help isn't available on this copy of Practice Lab.",
+        });
+      if (user.isGuest)
+        return addMessage({
+          role: "card",
+          card: "sign-in",
+          text: "Page help uses credits. Sign in, then add credits in Settings.",
+        });
+      const token = await auth.idToken().catch(() => null);
+      if (!token)
+        return addMessage({
+          role: "card",
+          card: "sign-in",
+          text: "Page help uses credits. Sign in, then add credits in Settings.",
+        });
 
-    const page = outline();
-    refs.current = page.refs;
-    const turns = before.filter((m): m is HelpMessage & { role: "user" | "assistant" } => m.role === "user" || m.role === "assistant")
-      .slice(-(HELP_MAX_TURNS - 1))
-      .map((m) => ({ role: m.role, text: m.text.slice(0, HELP_MAX_MESSAGE) }));
-    // The history must start with a question.
-    while (turns[0]?.role === "assistant") turns.shift();
-    const request: HelpRequest = { messages: [...turns, { role: "user", text }], path: pathname, page: page.text, aiOff: settings.aiOff };
+      const page = outline();
+      refs.current = page.refs;
+      const turns = before
+        .filter(
+          (m): m is HelpMessage & { role: "user" | "assistant" } =>
+            m.role === "user" || m.role === "assistant",
+        )
+        .slice(-(HELP_MAX_TURNS - 1))
+        .map((m) => ({
+          role: m.role,
+          text: m.text.slice(0, HELP_MAX_MESSAGE),
+        }));
+      // The history must start with a question.
+      while (turns[0]?.role === "assistant") turns.shift();
+      const request: HelpRequest = {
+        messages: [...turns, { role: "user", text }],
+        path: pathname,
+        page: page.text,
+        aiOff: settings.aiOff,
+      };
 
-    const controller = new AbortController();
-    abort.current = controller;
-    setBusy("Thinking…");
-    try {
-      const answer = await askHelp(request, token, controller.signal, (event) => {
-        if (event.type === "status") setBusy(event.message);
-      });
-      const used = answer.costUsd !== undefined && credits ? Math.max(1, Math.ceil(answer.costUsd * credits.perUsd)) : undefined;
-      addMessage({ role: "assistant", text: answer.text, ...(used !== undefined ? { credits: used } : {}) });
-    } catch (error) {
-      addMessage(failureCard(error, controller.signal.aborted));
-    } finally {
-      abort.current = null;
-      setBusy(null);
-      void refreshCredits();
-    }
-  }, [auth, busy, credits, outline, pathname, refreshCredits, settings.aiOff, user]);
+      const controller = new AbortController();
+      abort.current = controller;
+      setBusy("Thinking…");
+      try {
+        const answer = await askHelp(
+          request,
+          token,
+          controller.signal,
+          (event) => {
+            if (event.type === "status") setBusy(event.message);
+          },
+        );
+        const used =
+          answer.costUsd !== undefined && credits
+            ? Math.max(1, Math.ceil(answer.costUsd * credits.perUsd))
+            : undefined;
+        addMessage({
+          role: "assistant",
+          text: answer.text,
+          ...(used !== undefined ? { credits: used } : {}),
+        });
+      } catch (error) {
+        addMessage(failureCard(error, controller.signal.aborted));
+      } finally {
+        abort.current = null;
+        setBusy(null);
+        void refreshCredits();
+      }
+    },
+    [
+      auth,
+      busy,
+      credits,
+      outline,
+      pathname,
+      refreshCredits,
+      settings.aiOff,
+      user,
+    ],
+  );
 
   // A question typed into the "?" box.
   useEffect(() => {
@@ -125,9 +220,14 @@ export function HelpPanel() {
   function show(ref: number) {
     const element = refs.current.get(ref);
     if (!element?.isConnected) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     if (window.matchMedia("(max-width: 767px)").matches) closeHelp();
-    element.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+    element.scrollIntoView({
+      block: "center",
+      behavior: reduced ? "auto" : "smooth",
+    });
     element.classList.remove("help-highlight");
     void (element as HTMLElement).offsetWidth;
     element.classList.add("help-highlight");
@@ -140,30 +240,62 @@ export function HelpPanel() {
       aria-label="Page help"
       data-help-panel
       data-testid="help-panel"
-      onKeyDown={(event) => { if (event.key === "Escape") closeHelp(); }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") closeHelp();
+      }}
     >
       <header className={c("head")}>
         <strong>Page help</strong>
         <span className={c("head-actions")}>
-          {messages.length > 0 && <Button variant="link" onClick={clearHelp} data-testid="help-clear">Clear</Button>}
-          <IconButton label="Close page help" onClick={closeHelp} data-testid="help-close">✕</IconButton>
+          {messages.length > 0 && (
+            <Button variant="link" onClick={clearHelp} data-testid="help-clear">
+              Clear
+            </Button>
+          )}
+          <IconButton
+            label="Close page help"
+            onClick={closeHelp}
+            data-testid="help-close"
+          >
+            ✕
+          </IconButton>
         </span>
       </header>
 
-      <div className={c("messages")} ref={list} aria-live="polite" data-testid="help-messages">
+      <div
+        className={c("messages")}
+        ref={list}
+        aria-live="polite"
+        data-testid="help-messages"
+      >
         {messages.length === 0 && (
-          <p className="muted small">Ask anything about this page or how to use Practice Lab. Answers point to the buttons on your screen.</p>
+          <p className="muted small">
+            Ask anything about this page or how to use Practice Lab. Answers
+            point to the buttons on your screen.
+          </p>
         )}
-        {messages.map((message, i) => <Message key={i} message={message} onShow={i === lastAnswer(messages) ? show : undefined} signIn={() => void auth.signIn().catch(() => {})} />)}
+        {messages.map((message, i) => (
+          <Message
+            key={i}
+            message={message}
+            onShow={i === lastAnswer(messages) ? show : undefined}
+            signIn={() => void auth.signIn().catch(() => {})}
+          />
+        ))}
         {busy && (
           <p className={c("busy")} data-testid="help-busy">
-            {busy} <Button variant="link" onClick={() => abort.current?.abort()}>Stop</Button>
+            {busy}{" "}
+            <Button variant="link" onClick={() => abort.current?.abort()}>
+              Stop
+            </Button>
           </p>
         )}
       </div>
 
       <form className={c("ask")} onSubmit={submit}>
-        <label className="sr-only" htmlFor="help-question">Ask about this page</label>
+        <label className="sr-only" htmlFor="help-question">
+          Ask about this page
+        </label>
         <textarea
           id="help-question"
           ref={input}
@@ -180,19 +312,35 @@ export function HelpPanel() {
             }
           }}
         />
-        <Button type="submit" variant="primary" disabled={!draft.trim() || Boolean(busy)} data-testid="help-send">Ask</Button>
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={!draft.trim() || Boolean(busy)}
+          data-testid="help-send"
+        >
+          Ask
+        </Button>
       </form>
       <p className={c("foot")}>
         <span data-testid="help-credits">
-          {credits ? `Each question uses a few credits · ${credits.available.toLocaleString("en-US")} left` : "Page help uses credits."}
+          {credits
+            ? `Each question uses a few credits · ${credits.available.toLocaleString("en-US")} left`
+            : "Page help uses credits."}
         </span>
-        <Button variant="link" data-testid="help-what" onClick={() => setShared(shared ? null : outline().text)}>
+        <Button
+          variant="link"
+          data-testid="help-what"
+          onClick={() => setShared(shared ? null : outline().text)}
+        >
           {shared ? "Hide" : "What's shared?"}
         </Button>
       </p>
       {shared && (
         <div className={c("shared")} data-testid="help-shared">
-          <p className="small">Your question and this outline of the page go to the AI to answer it. What you've typed in fields is never included.</p>
+          <p className="small">
+            Your question and this outline of the page go to the AI to answer
+            it. What you've typed in fields is never included.
+          </p>
           <pre>{shared}</pre>
         </div>
       )}
@@ -200,42 +348,90 @@ export function HelpPanel() {
   );
 }
 
-function Message({ message, onShow, signIn }: { message: HelpMessage; onShow?: (ref: number) => void; signIn: () => void }) {
-  if (message.role === "divider") return <p className={c("divider")} data-testid="help-divider">{message.text}</p>;
-  if (message.role === "user") return <p className={c("question")} data-testid="help-question">{message.text}</p>;
+function Message({
+  message,
+  onShow,
+  signIn,
+}: {
+  message: HelpMessage;
+  onShow?: (ref: number) => void;
+  signIn: () => void;
+}) {
+  if (message.role === "divider")
+    return (
+      <p className={c("divider")} data-testid="help-divider">
+        {message.text}
+      </p>
+    );
+  if (message.role === "user")
+    return (
+      <p className={c("question")} data-testid="help-question">
+        {message.text}
+      </p>
+    );
   if (message.role === "card") {
     return (
-      <Card tone="muted" pad="sm" className={c("card")} data-testid={`help-card-${message.card ?? "error"}`}>
+      <Card
+        tone="muted"
+        pad="sm"
+        className={c("card")}
+        data-testid={`help-card-${message.card ?? "error"}`}
+      >
         <p>{message.text}</p>
-        {message.card === "sign-in" && <Button variant="primary" onClick={signIn}>Sign in</Button>}
-        {message.card === "credits" && <ButtonLink variant="primary" to="/settings#billing">Add credits</ButtonLink>}
+        {message.card === "sign-in" && (
+          <Button variant="primary" onClick={signIn}>
+            Sign in
+          </Button>
+        )}
+        {message.card === "credits" && (
+          <ButtonLink variant="primary" to="/settings#billing">
+            Add credits
+          </ButtonLink>
+        )}
       </Card>
     );
   }
   return (
     <div className={c("answer")} data-testid="help-answer">
       <Answer text={message.text} {...(onShow ? { onShow } : {})} />
-      {message.credits !== undefined && <p className={c("used")}>{message.credits === 1 ? "1 credit" : `${message.credits} credits`}</p>}
+      {message.credits !== undefined && (
+        <p className={c("used")}>
+          {message.credits === 1 ? "1 credit" : `${message.credits} credits`}
+        </p>
+      )}
     </div>
   );
 }
 
 /** Only the newest answer's "Show me" buttons work: older ones point at a page that has moved on. */
 function lastAnswer(messages: HelpMessage[]): number {
-  for (let i = messages.length - 1; i >= 0; i--) if (messages[i]!.role === "assistant") return i;
+  for (let i = messages.length - 1; i >= 0; i--)
+    if (messages[i]!.role === "assistant") return i;
   return -1;
 }
 
 function pageName(): string {
-  return document.title.replace(/\s*[|–-]\s*Practice Lab.*$/, "").trim() || "this page";
+  return (
+    document.title.replace(/\s*[|–-]\s*Practice Lab.*$/, "").trim() ||
+    "this page"
+  );
 }
 
 function failureCard(error: unknown, stopped: boolean): HelpMessage {
-  if (stopped) return { role: "card", card: "error", text: "Stopped. Nothing was charged for an unfinished answer." };
+  if (stopped)
+    return {
+      role: "card",
+      card: "error",
+      text: "Stopped. Nothing was charged for an unfinished answer.",
+    };
   const code = error instanceof ServerError ? error.code : undefined;
-  const message = error instanceof Error ? error.message : "Something went wrong.";
-  if (code === "no_credits" || code === "help_needs_credits") return { role: "card", card: "credits", text: message };
-  if (code === "signed_out") return { role: "card", card: "sign-in", text: message };
-  if (code === "help_daily_limit") return { role: "card", card: "limit", text: message };
+  const message =
+    error instanceof Error ? error.message : "Something went wrong.";
+  if (code === "no_credits" || code === "help_needs_credits")
+    return { role: "card", card: "credits", text: message };
+  if (code === "signed_out")
+    return { role: "card", card: "sign-in", text: message };
+  if (code === "help_daily_limit")
+    return { role: "card", card: "limit", text: message };
   return { role: "card", card: "error", text: message };
 }

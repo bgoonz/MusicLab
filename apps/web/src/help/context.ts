@@ -31,7 +31,11 @@ export function updateToolForHelp(id: string, change: Partial<ToolHelpInfo>) {
 /** Adds an error message, keeping the last five. */
 export function noteToolError(id: string, message: string) {
   const info = tools.get(id);
-  if (info) tools.set(id, { ...info, errors: [...info.errors, message.slice(0, 300)].slice(-5) });
+  if (info)
+    tools.set(id, {
+      ...info,
+      errors: [...info.errors, message.slice(0, 300)].slice(-5),
+    });
 }
 
 export function removeToolForHelp(id: string) {

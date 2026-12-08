@@ -17,9 +17,25 @@ type CardProps = HTMLAttributes<HTMLElement> & {
 };
 
 /** The app's card: a surface with a hairline border, the same corners and padding everywhere. */
-export function Card({ as: As = "div", tone = "plain", pad = "md", interactive, lifted, className, ...rest }: CardProps) {
-  const cls = ["ui-card", tone !== "plain" && `tone-${tone}`, pad !== "md" && `pad-${pad}`, interactive && "interactive", lifted && "lifted", className]
-    .filter(Boolean).join(" ");
+export function Card({
+  as: As = "div",
+  tone = "plain",
+  pad = "md",
+  interactive,
+  lifted,
+  className,
+  ...rest
+}: CardProps) {
+  const cls = [
+    "ui-card",
+    tone !== "plain" && `tone-${tone}`,
+    pad !== "md" && `pad-${pad}`,
+    interactive && "interactive",
+    lifted && "lifted",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
   return <As className={cls} {...rest} />;
 }
 
@@ -34,9 +50,21 @@ type SectionProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
 };
 
 /** A section of a page: an h2 with an optional line and action, then its content. */
-export function Section({ title, sub, action, headingId, className, children, ...rest }: SectionProps) {
+export function Section({
+  title,
+  sub,
+  action,
+  headingId,
+  className,
+  children,
+  ...rest
+}: SectionProps) {
   return (
-    <section className={["ui-section", className].filter(Boolean).join(" ")} aria-labelledby={headingId} {...rest}>
+    <section
+      className={["ui-section", className].filter(Boolean).join(" ")}
+      aria-labelledby={headingId}
+      {...rest}
+    >
       <div className="ui-section-head">
         <div>
           <h2 id={headingId}>{title}</h2>

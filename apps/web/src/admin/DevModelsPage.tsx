@@ -11,9 +11,23 @@ export default function DevModelsPage() {
   const { db } = useServices();
   return (
     <main className="page admin-page">
-      <PageHeader size="small" title="Model comparison (local)"
-        lede={<>Development only. The same section is on the <Link to="/admin/system#models">admin dashboard</Link>, where runs can be saved, scored and re-run.</>} />
-      {!db && <p className="muted">Firebase isn't configured here, so only this computer's run files show; starting, saving and scoring runs need the admin dashboard.</p>}
+      <PageHeader
+        size="small"
+        title="Model comparison (local)"
+        lede={
+          <>
+            Development only. The same section is on the{" "}
+            <Link to="/admin/system#models">admin dashboard</Link>, where runs
+            can be saved, scored and re-run.
+          </>
+        }
+      />
+      {!db && (
+        <p className="muted">
+          Firebase isn't configured here, so only this computer's run files
+          show; starting, saving and scoring runs need the admin dashboard.
+        </p>
+      )}
       <ModelLab db={db ?? null} />
     </main>
   );

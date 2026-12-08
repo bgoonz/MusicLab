@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+} from "react";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import { loadLatency } from "../services/latency";
@@ -6,8 +12,22 @@ import { rawAudio, stopTracks } from "../services/raw-mic";
 import { RecordingSession } from "./recording-session";
 import { decodeAudio } from "../services/decode-audio";
 import {
-  clampLoop, deleteLoop, deleteTake, fileKey, formatTime, listLoops, listTakes, newId, refTimeFor, saveLoop, saveTake, takeCovers, takeTimeFor, waveformPeaks,
-  type SavedLoop, type Take,
+  clampLoop,
+  deleteLoop,
+  deleteTake,
+  fileKey,
+  formatTime,
+  listLoops,
+  listTakes,
+  newId,
+  refTimeFor,
+  saveLoop,
+  saveTake,
+  takeCovers,
+  takeTimeFor,
+  waveformPeaks,
+  type SavedLoop,
+  type Take,
 } from "../services/takes";
 import { Button, Card, Notice, PageHeader, Section } from "../ui";
 import styles from "./AudioPracticePage.module.css";
@@ -19,7 +39,11 @@ const BUCKETS = 800;
 type Source = "reference" | string;
 
 function preservePitch(audio: HTMLAudioElement) {
-  const media = audio as HTMLAudioElement & { preservesPitch?: boolean; webkitPreservesPitch?: boolean; mozPreservesPitch?: boolean };
+  const media = audio as HTMLAudioElement & {
+    preservesPitch?: boolean;
+    webkitPreservesPitch?: boolean;
+    mozPreservesPitch?: boolean;
+  };
   media.preservesPitch = true;
   media.webkitPreservesPitch = true;
   media.mozPreservesPitch = true;
@@ -43,7 +67,11 @@ function click(context: AudioContext, at: number, accent: boolean) {
  * reference, so you can switch between them at the same point in the music.
  */
 export function AudioPracticePage() {
-  usePageMeta("Practice with your own audio | Practice Lab", "Loop and slow down a recording, and record takes to compare.", { index: false });
+  usePageMeta(
+    "Practice with your own audio | Practice Lab",
+    "Loop and slow down a recording, and record takes to compare.",
+    { index: false },
+  );
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState("");
   const [key, setKey] = useState("");
@@ -58,7 +86,9 @@ export function AudioPracticePage() {
   const [underlay, setUnderlay] = useState(true);
   const [loops, setLoops] = useState<SavedLoop[]>([]);
   const [takes, setTakes] = useState<Take[]>([]);
-  const [recording, setRecording] = useState<"idle" | "count-in" | "recording">("idle");
+  const [recording, setRecording] = useState<"idle" | "count-in" | "recording">(
+    "idle",
+  );
   const [countIn, setCountIn] = useState(4);
   const [bpm, setBpm] = useState(90);
   const [error, setError] = useState("");
@@ -68,7 +98,13 @@ export function AudioPracticePage() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const takeUrls = useRef(new Map<string, string>());
-  const recorder = useRef<{ media: MediaRecorder; stream: MediaStream; started: number; refStart: number; rate: number } | null>(null);
+  const recorder = useRef<{
+    media: MediaRecorder;
+    stream: MediaStream;
+    started: number;
+    refStart: number;
+    rate: number;
+  } | null>(null);
   // One take at a time; Stop and leaving the page let go of its microphone, recorder and count-in.
   const session = useRef(new RecordingSession());
   useEffect(() => () => session.current.end(), []);
@@ -77,7 +113,11 @@ export function AudioPracticePage() {
 
   /** The current musical position, whichever audio is playing. */
   const refPosition = useCallback(() => {
-    if (activeTake && takeAudio.current) return refTimeFor(takeAudio.current.currentTime - activeTake.latencyCut, activeTake);
+    if (activeTake && takeAudio.current)
+      return refTimeFor(
+        takeAudio.current.currentTime - activeTake.latencyCut,
+        activeTake,
+      );
     return reference.current?.currentTime ?? 0;
   }, [activeTake]);
 
@@ -96,15 +136,29 @@ export function AudioPracticePage() {
     try {
       const buffer = await decodeAudio(next.arrayBuffer());
       setDuration(buffer.duration);
-      setPeaks(waveformPeaks(Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i)), BUCKETS));
+      setPeaks(
+        waveformPeaks(
+          Array.from({ length: buffer.numberOfChannels }, (_, i) =>
+            buffer.getChannelData(i),
+          ),
+          BUCKETS,
+        ),
+      );
     } catch {
-      setError("This browser can't read that file. Try an MP3, M4A, WAV or OGG.");
+      setError(
+        "This browser can't read that file. Try an MP3, M4A, WAV or OGG.",
+      );
     }
     setLoops(await listLoops(k));
     setTakes(await listTakes(k));
   }
 
-  useEffect(() => () => { for (const u of takeUrls.current.values()) URL.revokeObjectURL(u); }, []);
+  useEffect(
+    () => () => {
+      for (const u of takeUrls.current.values()) URL.revokeObjectURL(u);
+    },
+    [],
+  );
 
   const takeUrl = (take: Take) => {
     let u = takeUrls.current.get(take.id);
@@ -129,8 +183,10 @@ export function AudioPracticePage() {
     const tick = () => {
       const pos = refPosition();
       setPosition(pos);
-      if (looping && loop && recording === "idle" && pos >= loop.end) seekTo(loop.start, true);
-      if (recording === "recording" && loop && pos >= loop.end) void stopRecording();
+      if (looping && loop && recording === "idle" && pos >= loop.end)
+        seekTo(loop.start, true);
+      if (recording === "recording" && loop && pos >= loop.end)
+        void stopRecording();
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -147,8 +203,14 @@ export function AudioPracticePage() {
     const style = getComputedStyle(el);
     ctx.clearRect(0, 0, width, height);
     if (loop && duration) {
-      ctx.fillStyle = style.getPropertyValue("--loop-fill") || "rgba(80,120,255,0.18)";
-      ctx.fillRect((loop.start / duration) * width, 0, ((loop.end - loop.start) / duration) * width, height);
+      ctx.fillStyle =
+        style.getPropertyValue("--loop-fill") || "rgba(80,120,255,0.18)";
+      ctx.fillRect(
+        (loop.start / duration) * width,
+        0,
+        ((loop.end - loop.start) / duration) * width,
+        height,
+      );
     }
     ctx.fillStyle = style.getPropertyValue("--wave") || "#888";
     const bar = width / Math.max(1, peaks.length);
@@ -165,8 +227,15 @@ export function AudioPracticePage() {
   function seekTo(refTime: number, keepPlaying = playing) {
     const ref = reference.current;
     if (!ref) return;
-    ref.currentTime = Math.max(0, Math.min(duration || ref.duration || 0, refTime));
-    if (activeTake && takeAudio.current) takeAudio.current.currentTime = Math.max(0, takeTimeFor(refTime, activeTake) + activeTake.latencyCut);
+    ref.currentTime = Math.max(
+      0,
+      Math.min(duration || ref.duration || 0, refTime),
+    );
+    if (activeTake && takeAudio.current)
+      takeAudio.current.currentTime = Math.max(
+        0,
+        takeTimeFor(refTime, activeTake) + activeTake.latencyCut,
+      );
     setPosition(refTime);
     if (keepPlaying) void play();
   }
@@ -176,7 +245,10 @@ export function AudioPracticePage() {
     if (!ref) return;
     try {
       if (activeTake && takeAudio.current) {
-        takeAudio.current.currentTime = Math.max(0, takeTimeFor(ref.currentTime, activeTake) + activeTake.latencyCut);
+        takeAudio.current.currentTime = Math.max(
+          0,
+          takeTimeFor(ref.currentTime, activeTake) + activeTake.latencyCut,
+        );
         ref.playbackRate = activeTake.rate;
         ref.volume = underlay ? 0.5 : 0;
         await Promise.all([takeAudio.current.play(), ref.play()]);
@@ -206,7 +278,10 @@ export function AudioPracticePage() {
     const take = takes.find((t) => t.id === next);
     if (take && takeAudio.current) {
       takeAudio.current.src = takeUrl(take);
-      takeAudio.current.currentTime = Math.max(0, takeTimeFor(pos, take) + take.latencyCut);
+      takeAudio.current.currentTime = Math.max(
+        0,
+        takeTimeFor(pos, take) + take.latencyCut,
+      );
     }
     if (reference.current) reference.current.currentTime = pos;
     if (wasPlaying) setTimeout(() => void play(), 0);
@@ -242,17 +317,24 @@ export function AudioPracticePage() {
     ref.volume = 1;
     const media = new MediaRecorder(stream);
     const chunks: Blob[] = [];
-    media.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+    media.ondataavailable = (event) => {
+      if (event.data.size) chunks.push(event.data);
+    };
     media.onstop = async () => {
       stopTracks(stream);
       const state = recorder.current;
       recorder.current = null;
       if (!state || !chunks.length) return;
       const take: Take = {
-        id: newId("take"), fileKey: key, refStart: state.refStart, rate: state.rate,
+        id: newId("take"),
+        fileKey: key,
+        refStart: state.refStart,
+        rate: state.rate,
         latencyCut: (loadLatency()?.latencyMs ?? 0) / 1000,
         duration: (performance.now() - state.started) / 1000,
-        blob: new Blob(chunks, { type: media.mimeType }), note: "", createdAt: Date.now(),
+        blob: new Blob(chunks, { type: media.mimeType }),
+        note: "",
+        createdAt: Date.now(),
       };
       await saveTake(take);
       setTakes(await listTakes(key));
@@ -265,18 +347,29 @@ export function AudioPracticePage() {
 
     // Count in, then start the reference and the recording together.
     const context = new AudioContext();
-    run.onEnd(() => { if (context.state !== "closed") void context.close().catch(() => {}); });
+    run.onEnd(() => {
+      if (context.state !== "closed") void context.close().catch(() => {});
+    });
     const beat = 60 / bpm;
     const start = context.currentTime + 0.1;
     for (let i = 0; i < countIn; i++) click(context, start + i * beat, i === 0);
     const begin = (start + countIn * beat - context.currentTime) * 1000;
-    run.later(() => {
-      if (context.state !== "closed") void context.close().catch(() => {});
-      media.start();
-      recorder.current = { media, stream, started: performance.now(), refStart, rate };
-      setRecording("recording");
-      void ref.play().then(() => setPlaying(true));
-    }, Math.max(0, begin));
+    run.later(
+      () => {
+        if (context.state !== "closed") void context.close().catch(() => {});
+        media.start();
+        recorder.current = {
+          media,
+          stream,
+          started: performance.now(),
+          refStart,
+          rate,
+        };
+        setRecording("recording");
+        void ref.play().then(() => setPlaying(true));
+      },
+      Math.max(0, begin),
+    );
   }
 
   async function stopRecording() {
@@ -289,9 +382,21 @@ export function AudioPracticePage() {
 
   async function keepLoop() {
     if (!loop) return;
-    const name = window.prompt("Name this section", `Bars at ${formatTime(loop.start)}`);
+    const name = window.prompt(
+      "Name this section",
+      `Bars at ${formatTime(loop.start)}`,
+    );
     if (name === null) return;
-    await saveLoop({ id: newId("loop"), fileKey: key, name: name.trim().slice(0, 80) || "Section", start: loop.start, end: loop.end, rate, note: "", createdAt: Date.now() });
+    await saveLoop({
+      id: newId("loop"),
+      fileKey: key,
+      name: name.trim().slice(0, 80) || "Section",
+      start: loop.start,
+      end: loop.end,
+      rate,
+      note: "",
+      createdAt: Date.now(),
+    });
     setLoops(await listLoops(key));
   }
 
@@ -300,7 +405,8 @@ export function AudioPracticePage() {
     const box = event.currentTarget.getBoundingClientRect();
     const t = ((event.clientX - box.left) / box.width) * duration;
     if (event.shiftKey && loop) setLoop(clampLoop(loop.start, t, duration));
-    else if (event.altKey) setLoop(clampLoop(t, loop?.end ?? Math.min(duration, t + 4), duration));
+    else if (event.altKey)
+      setLoop(clampLoop(t, loop?.end ?? Math.min(duration, t + 4), duration));
     else seekTo(t);
   }
 
@@ -308,23 +414,52 @@ export function AudioPracticePage() {
     <main className={c("page audio-page")}>
       <PageHeader
         title="Practice with your own audio"
-        lede={<>
-          Open a recording from your device (a song, a teacher's demo, your own playing). It stays on this device. Loop a passage,
-          slow it down without changing the pitch, and record takes over it to compare.
-        </>}
+        lede={
+          <>
+            Open a recording from your device (a song, a teacher's demo, your
+            own playing). It stays on this device. Loop a passage, slow it down
+            without changing the pitch, and record takes over it to compare.
+          </>
+        }
       />
 
-      <Button variant="primary" className={c("open-file")} onClick={() => fileInput.current?.click()}>
+      <Button
+        variant="primary"
+        className={c("open-file")}
+        onClick={() => fileInput.current?.click()}
+      >
         {file ? "Open another file" : "Open an audio file"}
       </Button>
-      <input ref={fileInput} type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac" hidden data-testid="audio-file" onChange={(event) => void open(event.target.files?.[0])} />
-      {error && <Notice tone="bad" role="alert">{error}</Notice>}
+      <input
+        ref={fileInput}
+        type="file"
+        accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac"
+        hidden
+        data-testid="audio-file"
+        onChange={(event) => void open(event.target.files?.[0])}
+      />
+      {error && (
+        <Notice tone="bad" role="alert">
+          {error}
+        </Notice>
+      )}
 
       {url && (
         <>
-          <audio ref={reference} src={url} preload="auto" onLoadedMetadata={(event) => setDuration((d) => d || event.currentTarget.duration)} onEnded={() => setPlaying(false)} />
+          <audio
+            ref={reference}
+            src={url}
+            preload="auto"
+            onLoadedMetadata={(event) =>
+              setDuration((d) => d || event.currentTarget.duration)
+            }
+            onEnded={() => setPlaying(false)}
+          />
           <audio ref={takeAudio} preload="auto" onEnded={() => pause()} />
-          <p className={c("small")}><strong>{file?.name}</strong> <span className={c("muted")}>· {formatTime(duration)}</span></p>
+          <p className={c("small")}>
+            <strong>{file?.name}</strong>{" "}
+            <span className={c("muted")}>· {formatTime(duration)}</span>
+          </p>
 
           <canvas
             ref={canvas}
@@ -336,80 +471,244 @@ export function AudioPracticePage() {
             data-testid="waveform"
             onClick={onWaveClick}
           />
-          <p className={c("muted small")}>Click to jump. Alt-click sets the loop start, Shift-click its end, or use the buttons.</p>
+          <p className={c("muted small")}>
+            Click to jump. Alt-click sets the loop start, Shift-click its end,
+            or use the buttons.
+          </p>
 
           <div className={c("row")}>
-            {playing ? <button type="button" onClick={pause} data-testid="audio-pause">Pause</button> : <Button variant="primary" onClick={() => void play()} data-testid="audio-play">Play</Button>}
-            <span className={c("time")} aria-live="off">{formatTime(position)}</span>
-            <button type="button" onClick={() => setLoop(clampLoop(refPosition(), loop?.end ?? Math.min(duration, refPosition() + 4), duration))}>Set A here</button>
-            <button type="button" onClick={() => setLoop(clampLoop(loop?.start ?? Math.max(0, refPosition() - 4), refPosition(), duration))}>Set B here</button>
-            <label className={c("row")}><input type="checkbox" checked={looping} onChange={(event) => setLooping(event.target.checked)} /> Loop</label>
-            {loop && <button type="button" onClick={() => seekTo(loop.start)}>Back to A</button>}
-            {loop && <button type="button" onClick={() => setLoop(null)}>Clear loop</button>}
+            {playing ? (
+              <button type="button" onClick={pause} data-testid="audio-pause">
+                Pause
+              </button>
+            ) : (
+              <Button
+                variant="primary"
+                onClick={() => void play()}
+                data-testid="audio-play"
+              >
+                Play
+              </Button>
+            )}
+            <span className={c("time")} aria-live="off">
+              {formatTime(position)}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                setLoop(
+                  clampLoop(
+                    refPosition(),
+                    loop?.end ?? Math.min(duration, refPosition() + 4),
+                    duration,
+                  ),
+                )
+              }
+            >
+              Set A here
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setLoop(
+                  clampLoop(
+                    loop?.start ?? Math.max(0, refPosition() - 4),
+                    refPosition(),
+                    duration,
+                  ),
+                )
+              }
+            >
+              Set B here
+            </button>
+            <label className={c("row")}>
+              <input
+                type="checkbox"
+                checked={looping}
+                onChange={(event) => setLooping(event.target.checked)}
+              />{" "}
+              Loop
+            </label>
+            {loop && (
+              <button type="button" onClick={() => seekTo(loop.start)}>
+                Back to A
+              </button>
+            )}
+            {loop && (
+              <button type="button" onClick={() => setLoop(null)}>
+                Clear loop
+              </button>
+            )}
             <label className={c("row")}>
               Speed
-              <select value={rate} data-testid="audio-rate" onChange={(event) => setRate(Number(event.target.value))}>
-                {RATES.map((r) => <option key={r} value={r}>{Math.round(r * 100)}%</option>)}
+              <select
+                value={rate}
+                data-testid="audio-rate"
+                onChange={(event) => setRate(Number(event.target.value))}
+              >
+                {RATES.map((r) => (
+                  <option key={r} value={r}>
+                    {Math.round(r * 100)}%
+                  </option>
+                ))}
               </select>
             </label>
           </div>
-          {loop && <p className={c("small")}>Loop: {formatTime(loop.start)} – {formatTime(loop.end)} <Button variant="link" onClick={() => void keepLoop()}>Save this section</Button></p>}
+          {loop && (
+            <p className={c("small")}>
+              Loop: {formatTime(loop.start)} – {formatTime(loop.end)}{" "}
+              <Button variant="link" onClick={() => void keepLoop()}>
+                Save this section
+              </Button>
+            </p>
+          )}
 
           {loops.length > 0 && (
             <Section title="Saved sections" headingId="loops-title">
               <ul className={c("plain-list")}>
                 {loops.map((saved) => (
                   <li key={saved.id}>
-                    <Button variant="link" onClick={() => { setLoop({ start: saved.start, end: saved.end }); setRate(saved.rate); seekTo(saved.start, false); }}>
+                    <Button
+                      variant="link"
+                      onClick={() => {
+                        setLoop({ start: saved.start, end: saved.end });
+                        setRate(saved.rate);
+                        seekTo(saved.start, false);
+                      }}
+                    >
                       {saved.name}
                     </Button>{" "}
-                    <span className={c("muted small")}>{formatTime(saved.start)} – {formatTime(saved.end)} · {Math.round(saved.rate * 100)}%</span>{" "}
+                    <span className={c("muted small")}>
+                      {formatTime(saved.start)} – {formatTime(saved.end)} ·{" "}
+                      {Math.round(saved.rate * 100)}%
+                    </span>{" "}
                     <input
                       type="text"
                       aria-label={`Note for ${saved.name}`}
                       placeholder="Note"
                       defaultValue={saved.note}
                       maxLength={300}
-                      onBlur={(event) => void saveLoop({ ...saved, note: event.target.value }).then(async () => setLoops(await listLoops(key)))}
+                      onBlur={(event) =>
+                        void saveLoop({
+                          ...saved,
+                          note: event.target.value,
+                        }).then(async () => setLoops(await listLoops(key)))
+                      }
                     />{" "}
-                    <Button variant="link" onClick={() => void deleteLoop(saved.id).then(async () => setLoops(await listLoops(key)))}>Delete</Button>
+                    <Button
+                      variant="link"
+                      onClick={() =>
+                        void deleteLoop(saved.id).then(async () =>
+                          setLoops(await listLoops(key)),
+                        )
+                      }
+                    >
+                      Delete
+                    </Button>
                   </li>
                 ))}
               </ul>
             </Section>
           )}
 
-          <Card as="section" className={c("takes")} aria-labelledby="takes-title">
+          <Card
+            as="section"
+            className={c("takes")}
+            aria-labelledby="takes-title"
+          >
             <h2 id="takes-title">Record, listen, retry</h2>
             <p className={c("muted small")}>
-              Wear headphones. A count-in plays, then the reference starts {loop ? "at the loop start" : "where it is"} at {Math.round(rate * 100)}% while
-              you play along. {loop ? "Recording stops at the loop end." : "Stop when you're done."} Takes line up with the reference, so you can switch between
-              them at the same point.
+              Wear headphones. A count-in plays, then the reference starts{" "}
+              {loop ? "at the loop start" : "where it is"} at{" "}
+              {Math.round(rate * 100)}% while you play along.{" "}
+              {loop
+                ? "Recording stops at the loop end."
+                : "Stop when you're done."}{" "}
+              Takes line up with the reference, so you can switch between them
+              at the same point.
             </p>
             <div className={c("row")}>
               {recording === "idle" ? (
-                <Button variant="primary" data-testid="record-take" onClick={() => void startRecording()}>Record a take</Button>
+                <Button
+                  variant="primary"
+                  data-testid="record-take"
+                  onClick={() => void startRecording()}
+                >
+                  Record a take
+                </Button>
               ) : (
-                <Button variant="danger" data-testid="stop-take" onClick={() => void stopRecording()}>{recording === "count-in" ? "Counting in…" : "Stop"}</Button>
+                <Button
+                  variant="danger"
+                  data-testid="stop-take"
+                  onClick={() => void stopRecording()}
+                >
+                  {recording === "count-in" ? "Counting in…" : "Stop"}
+                </Button>
               )}
-              <label className={c("row")}>Count-in <input type="number" min={0} max={8} value={countIn} onChange={(event) => setCountIn(Math.max(0, Math.min(8, Number(event.target.value) || 0)))} /> beats</label>
-              <label className={c("row")}>at <input type="number" min={40} max={240} value={bpm} onChange={(event) => setBpm(Math.max(40, Math.min(240, Number(event.target.value) || 90)))} /> BPM</label>
+              <label className={c("row")}>
+                Count-in{" "}
+                <input
+                  type="number"
+                  min={0}
+                  max={8}
+                  value={countIn}
+                  onChange={(event) =>
+                    setCountIn(
+                      Math.max(0, Math.min(8, Number(event.target.value) || 0)),
+                    )
+                  }
+                />{" "}
+                beats
+              </label>
+              <label className={c("row")}>
+                at{" "}
+                <input
+                  type="number"
+                  min={40}
+                  max={240}
+                  value={bpm}
+                  onChange={(event) =>
+                    setBpm(
+                      Math.max(
+                        40,
+                        Math.min(240, Number(event.target.value) || 90),
+                      ),
+                    )
+                  }
+                />{" "}
+                BPM
+              </label>
             </div>
 
             <fieldset className={c("listen")}>
               <legend>Listen to</legend>
               <label className={c("row")}>
-                <input type="radio" name="source" checked={source === "reference"} onChange={() => listenTo("reference")} /> The reference
+                <input
+                  type="radio"
+                  name="source"
+                  checked={source === "reference"}
+                  onChange={() => listenTo("reference")}
+                />{" "}
+                The reference
               </label>
               {takes.map((take, i) => (
                 <div key={take.id} className={c("row take")}>
                   <label className={c("row")}>
-                    <input type="radio" name="source" checked={source === take.id} onChange={() => listenTo(take.id)} />
+                    <input
+                      type="radio"
+                      name="source"
+                      checked={source === take.id}
+                      onChange={() => listenTo(take.id)}
+                    />
                     Take {i + 1}
                   </label>
                   <span className={c("muted small")}>
-                    {formatTime(take.refStart)} – {formatTime(take.refStart + take.duration * take.rate)} · {Math.round(take.rate * 100)}%
-                    {source === take.id && !takeCovers(position, take) ? " · not in this take here" : ""}
+                    {formatTime(take.refStart)} –{" "}
+                    {formatTime(take.refStart + take.duration * take.rate)} ·{" "}
+                    {Math.round(take.rate * 100)}%
+                    {source === take.id && !takeCovers(position, take)
+                      ? " · not in this take here"
+                      : ""}
                   </span>
                   <input
                     type="text"
@@ -417,15 +716,38 @@ export function AudioPracticePage() {
                     placeholder="What improved?"
                     defaultValue={take.note}
                     maxLength={300}
-                    onBlur={(event) => void saveTake({ ...take, note: event.target.value })}
+                    onBlur={(event) =>
+                      void saveTake({ ...take, note: event.target.value })
+                    }
                   />
-                  <a href={takeUrl(take)} download={`take-${i + 1}.${take.blob.type.includes("mp4") ? "m4a" : "webm"}`} className={c("small")}>Download</a>
-                  <Button variant="link" onClick={() => void deleteTake(take.id).then(async () => { if (source === take.id) setSource("reference"); setTakes(await listTakes(key)); })}>Delete</Button>
+                  <a
+                    href={takeUrl(take)}
+                    download={`take-${i + 1}.${take.blob.type.includes("mp4") ? "m4a" : "webm"}`}
+                    className={c("small")}
+                  >
+                    Download
+                  </a>
+                  <Button
+                    variant="link"
+                    onClick={() =>
+                      void deleteTake(take.id).then(async () => {
+                        if (source === take.id) setSource("reference");
+                        setTakes(await listTakes(key));
+                      })
+                    }
+                  >
+                    Delete
+                  </Button>
                 </div>
               ))}
               {takes.length > 0 && (
                 <label className={c("row small")}>
-                  <input type="checkbox" checked={underlay} onChange={(event) => setUnderlay(event.target.checked)} /> Play the reference quietly under a take
+                  <input
+                    type="checkbox"
+                    checked={underlay}
+                    onChange={(event) => setUnderlay(event.target.checked)}
+                  />{" "}
+                  Play the reference quietly under a take
                 </label>
               )}
             </fieldset>

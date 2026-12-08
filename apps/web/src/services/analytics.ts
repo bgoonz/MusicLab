@@ -32,11 +32,16 @@ export const COUNTERS = {
 } as const;
 export type Counter = keyof typeof COUNTERS;
 
-const SEARCH = /(^|\.)(google|bing|duckduckgo|yahoo|ecosia|baidu|yandex|brave|startpage)\./;
-const SOCIAL = /(^|\.)(facebook|fb|instagram|twitter|x|t|reddit|youtube|linkedin|tiktok|pinterest|threads|bsky|mastodon|discord)\.(com|co|net|app|social|gg)$/;
+const SEARCH =
+  /(^|\.)(google|bing|duckduckgo|yahoo|ecosia|baidu|yandex|brave|startpage)\./;
+const SOCIAL =
+  /(^|\.)(facebook|fb|instagram|twitter|x|t|reddit|youtube|linkedin|tiktok|pinterest|threads|bsky|mastodon|discord)\.(com|co|net|app|social|gg)$/;
 
 /** Where a visit came from, from document.referrer; null for links inside the site. */
-export function referrerKind(referrer: string, ownHost: string): "search" | "social" | "direct" | "other" | null {
+export function referrerKind(
+  referrer: string,
+  ownHost: string,
+): "search" | "social" | "direct" | "other" | null {
   if (!referrer) return "direct";
   let host: string;
   try {
@@ -51,7 +56,9 @@ export function referrerKind(referrer: string, ownHost: string): "search" | "soc
 }
 
 /** What kind of page a visit landed on. */
-export function landingKind(path: string): "home" | "practice" | "community" | "other" {
+export function landingKind(
+  path: string,
+): "home" | "practice" | "community" | "other" {
   if (path === "/" || path === "") return "home";
   if (path.startsWith("/practice/")) return "practice";
   if (path.startsWith("/community")) return "community";
@@ -72,14 +79,19 @@ export class FirestoreAnalytics implements Analytics {
 
   constructor(private readonly loadDb: () => Promise<Firestore>) {
     // Write what's waiting when the tab is hidden or closed, and otherwise every minute.
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") void this.flush(); });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") void this.flush();
+    });
     window.addEventListener("pagehide", () => void this.flush());
   }
 
   count(counter: Counter, by = 1) {
     const value = Math.max(0, Math.round(by));
     if (!value) return;
-    this.#pending.set(counter, Math.min(COUNTERS[counter], (this.#pending.get(counter) ?? 0) + value));
+    this.#pending.set(
+      counter,
+      Math.min(COUNTERS[counter], (this.#pending.get(counter) ?? 0) + value),
+    );
     this.#timer ??= window.setTimeout(() => void this.flush(), 60_000);
   }
 
@@ -101,9 +113,17 @@ export class FirestoreAnalytics implements Analytics {
     this.#timer = null;
     if (!this.#pending.size) return;
     try {
-      const [db, { doc, increment, setDoc }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
+      const [db, { doc, increment, setDoc }] = await Promise.all([
+        this.loadDb(),
+        import("firebase/firestore"),
+      ]);
       if (!this.#pending.size) return;
-      const changes = Object.fromEntries([...this.#pending].map(([counter, value]) => [counter, increment(value)]));
+      const changes = Object.fromEntries(
+        [...this.#pending].map(([counter, value]) => [
+          counter,
+          increment(value),
+        ]),
+      );
       this.#pending.clear();
       await setDoc(doc(db, "analytics", dayKey()), changes, { merge: true });
     } catch {

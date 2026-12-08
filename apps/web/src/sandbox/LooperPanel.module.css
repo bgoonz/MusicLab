@@ -1,7 +1,21 @@
 /* lab.looper: a strip under the tool while a loop plays (the recording sign is StatusPill.tsx). */
 .looper-strip {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin-top: var(--space-2); padding: var(--space-1h) var(--space-3);
-  border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-2);
+  padding: var(--space-1h) var(--space-3);
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
 }
-.muted { color: var(--muted); }
-.actions { display: flex; gap: var(--space-1); margin-left: auto; }
+.muted {
+  color: var(--muted);
+}
+.actions {
+  display: flex;
+  gap: var(--space-1);
+  margin-left: auto;
+}

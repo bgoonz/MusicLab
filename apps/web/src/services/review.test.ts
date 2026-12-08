@@ -9,10 +9,31 @@ const OTHER: DrillSource = { kind: "template", file: "scale-ear" };
 const DAY = 86_400_000;
 const start = new Date(2026, 11, 1, 9, 0).getTime();
 
-function session(at: number, result: SessionResult, source = QUIZ): SessionRecord {
+function session(
+  at: number,
+  result: SessionResult,
+  source = QUIZ,
+): SessionRecord {
   return {
-    id: `s-${at}`, ownerId: "me", routineId: "r", routineTitle: "R", startedAt: at - 60_000, endedAt: at, updatedAt: at, pickUp: "",
-    drills: [{ drillId: "d", title: "Quiz", source, plannedMinutes: 5, seconds: 60, skipped: false, result }],
+    id: `s-${at}`,
+    ownerId: "me",
+    routineId: "r",
+    routineTitle: "R",
+    startedAt: at - 60_000,
+    endedAt: at,
+    updatedAt: at,
+    pickUp: "",
+    drills: [
+      {
+        drillId: "d",
+        title: "Quiz",
+        source,
+        plannedMinutes: 5,
+        seconds: 60,
+        skipped: false,
+        result,
+      },
+    ],
   };
 }
 
@@ -33,7 +54,12 @@ describe("reviewSchedule", () => {
     let memory = spacedReview(null, false, start).memory;
     memory = spacedReview(memory, true, start + DAY).memory;
     const last = spacedReview(memory, true, start + 2 * DAY);
-    expect(byItem.m6).toMatchObject({ misses: 1, due: last.due, box: last.box, seen: start + 2 * DAY });
+    expect(byItem.m6).toMatchObject({
+      misses: 1,
+      due: last.due,
+      box: last.box,
+      seen: start + 2 * DAY,
+    });
     // M3 was never missed, so it waits longer than m6.
     expect(byItem.M3!.due).toBeGreaterThan(start + 2 * DAY);
     expect(byItem.M3!.misses).toBe(0);
@@ -49,12 +75,21 @@ describe("reviewSchedule", () => {
     const known = reviewSchedule(history, QUIZ).items[0]!;
     expect(known.box).toBeGreaterThanOrEqual(4);
     history.push(session(at, { missed: ["C"] }));
-    expect(reviewSchedule(history, QUIZ).items[0]).toMatchObject({ box: 1, misses: 1, due: at });
+    expect(reviewSchedule(history, QUIZ).items[0]).toMatchObject({
+      box: 1,
+      misses: 1,
+      due: at,
+    });
   });
 
   it("counts a miss when an item is reported both missed and right", () => {
-    const { items } = reviewSchedule([session(start, { missed: ["x"], correctItems: ["x"] })], QUIZ);
-    expect(items).toEqual([expect.objectContaining({ item: "x", box: 1, misses: 1 })]);
+    const { items } = reviewSchedule(
+      [session(start, { missed: ["x"], correctItems: ["x"] })],
+      QUIZ,
+    );
+    expect(items).toEqual([
+      expect.objectContaining({ item: "x", box: 1, misses: 1 }),
+    ]);
   });
 });
 
@@ -68,7 +103,10 @@ describe("dueReview", () => {
     // Right after the last session: c (missed) is due, and a, right once a day after a miss, waited
     // its one day. b, right twice in a row, still waits.
     const right = dueReview(history, QUIZ, start + 2 * DAY + 60_000);
-    expect(right.map((item) => [item.item, item.box])).toEqual([["c", 1], ["a", 2]]);
+    expect(right.map((item) => [item.item, item.box])).toEqual([
+      ["c", 1],
+      ["a", 2],
+    ]);
     // Much later all three are due, c (box 1) first.
     const later = dueReview(history, QUIZ, start + 400 * DAY);
     expect(later[0]!.item).toBe("c");

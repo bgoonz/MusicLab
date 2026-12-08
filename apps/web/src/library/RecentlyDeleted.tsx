@@ -3,7 +3,12 @@ import { Link, useLocation } from "react-router";
 import { useConfirm } from "../app/ConfirmDialog";
 import { useServices } from "../app/services";
 import { classes } from "../app/classes";
-import { DELETED_KEEP_DAYS, daysLeft, purgeExpired, type ToolRecord } from "../services/tools";
+import {
+  DELETED_KEEP_DAYS,
+  daysLeft,
+  purgeExpired,
+  type ToolRecord,
+} from "../services/tools";
 import { Button, Card } from "../ui";
 import { tagFor } from "./ToolCard";
 import { timeAgo } from "./files";
@@ -17,7 +22,13 @@ const c = classes(styles);
  * or account; there is no server job). Hidden while there's nothing in it.
  * `version` reloads it (a tool was just deleted); `onRestored` tells the page to list the tool again.
  */
-export function RecentlyDeleted({ version = 0, onRestored }: { version?: number; onRestored?: (record: ToolRecord) => void }) {
+export function RecentlyDeleted({
+  version = 0,
+  onRestored,
+}: {
+  version?: number;
+  onRestored?: (record: ToolRecord) => void;
+}) {
   const { tools, progress } = useServices();
   const { confirm, dialog } = useConfirm();
   const [deleted, setDeleted] = useState<ToolRecord[]>([]);
@@ -29,7 +40,10 @@ export function RecentlyDeleted({ version = 0, onRestored }: { version?: number;
 
   // The library's "Recently deleted" link lands here; the section only appears once it has loaded.
   useEffect(() => {
-    if (shown && hash === "#recently-deleted") document.getElementById("recently-deleted")?.scrollIntoView({ block: "start" });
+    if (shown && hash === "#recently-deleted")
+      document
+        .getElementById("recently-deleted")
+        ?.scrollIntoView({ block: "start" });
   }, [shown, hash]);
 
   useEffect(() => {
@@ -37,8 +51,17 @@ export function RecentlyDeleted({ version = 0, onRestored }: { version?: number;
     void purgeExpired(tools, progress)
       .catch(() => 0)
       .then(() => tools.listDeleted())
-      .then((list) => { if (live) setDeleted(list); }, () => { if (live) setDeleted([]); });
-    return () => { live = false; };
+      .then(
+        (list) => {
+          if (live) setDeleted(list);
+        },
+        () => {
+          if (live) setDeleted([]);
+        },
+      );
+    return () => {
+      live = false;
+    };
   }, [tools, progress, version]);
 
   async function restore(record: ToolRecord) {
@@ -58,11 +81,19 @@ export function RecentlyDeleted({ version = 0, onRestored }: { version?: number;
   }
 
   async function deleteNow(record: ToolRecord) {
-    if (!(await confirm({
-      title: `Delete "${record.title}" for good?`,
-      body: <p>It and what it saved are deleted now, not in {daysLeft(record.deletedAt!)} days. This can't be undone.</p>,
-      action: "Delete for good",
-    }))) return;
+    if (
+      !(await confirm({
+        title: `Delete "${record.title}" for good?`,
+        body: (
+          <p>
+            It and what it saved are deleted now, not in{" "}
+            {daysLeft(record.deletedAt!)} days. This can't be undone.
+          </p>
+        ),
+        action: "Delete for good",
+      }))
+    )
+      return;
     setBusy(record.id);
     setError("");
     try {
@@ -79,37 +110,77 @@ export function RecentlyDeleted({ version = 0, onRestored }: { version?: number;
   if (deleted.length === 0 && !restored) return null;
 
   return (
-    <Card as="section" pad="lg" className={c("deleted")} id="recently-deleted" aria-labelledby="deleted-title" data-testid="recently-deleted">
+    <Card
+      as="section"
+      pad="lg"
+      className={c("deleted")}
+      id="recently-deleted"
+      aria-labelledby="deleted-title"
+      data-testid="recently-deleted"
+    >
       {dialog}
       <div className={c("deleted-head")}>
         <h2 id="deleted-title">Recently deleted</h2>
         <p>
-          Tools you delete wait here for {DELETED_KEEP_DAYS} days, then they're gone for good. Restoring a tool doesn't
-          publish it to the community again, even if it was published before.
+          Tools you delete wait here for {DELETED_KEEP_DAYS} days, then they're
+          gone for good. Restoring a tool doesn't publish it to the community
+          again, even if it was published before.
         </p>
       </div>
       {restored && (
         <p className={c("restored")} role="status" data-testid="restored-note">
-          Restored <Link to={`/t/${restored.id}`}>{restored.title}</Link>. It's back in your tools. If it was published, publish it again from its page to share it.
+          Restored <Link to={`/t/${restored.id}`}>{restored.title}</Link>. It's
+          back in your tools. If it was published, publish it again from its
+          page to share it.
         </p>
       )}
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
       {deleted.length > 0 && (
         <ul className={c("deleted-list")}>
           {deleted.map((record) => {
             const left = daysLeft(record.deletedAt!);
             return (
-              <li key={record.id} className={c("deleted-row")} data-testid="deleted-tool">
-                <span className={c("tag")} aria-hidden="true">{tagFor(record.category)}</span>
+              <li
+                key={record.id}
+                className={c("deleted-row")}
+                data-testid="deleted-tool"
+              >
+                <span className={c("tag")} aria-hidden="true">
+                  {tagFor(record.category)}
+                </span>
                 <span className={c("text")}>
                   <strong>{record.title}</strong>
                   <span className={c("meta")}>
-                    Deleted {timeAgo(record.deletedAt!)} · <span data-testid="days-left">{left <= 1 ? "Last day" : `${left} days left`}</span>
+                    Deleted {timeAgo(record.deletedAt!)} ·{" "}
+                    <span data-testid="days-left">
+                      {left <= 1 ? "Last day" : `${left} days left`}
+                    </span>
                   </span>
                 </span>
                 <span className={c("actions")}>
-                  <Button size="sm" variant="primary" disabled={busy === record.id} data-testid="restore-tool" onClick={() => void restore(record)}>Restore</Button>
-                  <Button size="sm" variant="link" className={c("danger")} disabled={busy === record.id} data-testid="delete-now" onClick={() => void deleteNow(record)}>Delete now</Button>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    disabled={busy === record.id}
+                    data-testid="restore-tool"
+                    onClick={() => void restore(record)}
+                  >
+                    Restore
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="link"
+                    className={c("danger")}
+                    disabled={busy === record.id}
+                    data-testid="delete-now"
+                    onClick={() => void deleteNow(record)}
+                  >
+                    Delete now
+                  </Button>
                 </span>
               </li>
             );

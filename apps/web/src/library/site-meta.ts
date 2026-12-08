@@ -12,7 +12,8 @@ export const APP_HOME_DESCRIPTION =
  * the page's picture as a thumbnail rather than a small one (Google's default without this rule); pages
  * kept out of search say noindex.
  */
-export const robotsContent = (index: boolean) => (index ? "max-image-preview:large" : "noindex");
+export const robotsContent = (index: boolean) =>
+  index ? "max-image-preview:large" : "noindex";
 
 /** Share images for the public pages that are not a single practice tool. */
 export const PAGE_ART = {

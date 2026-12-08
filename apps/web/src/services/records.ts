@@ -18,29 +18,43 @@ export interface RecordRepository<T extends OwnedRecord> {
   remove(id: string): Promise<void>;
 }
 
-export interface EditableRecords<T extends OwnedRecord> extends RecordRepository<T> {
+export interface EditableRecords<
+  T extends OwnedRecord,
+> extends RecordRepository<T> {
   /** Apply a change to the current record. A deleted record stays deleted. */
   update(id: string, change: (record: T) => T): Promise<T>;
   patch(id: string, fields: Partial<Omit<T, keyof OwnedRecord>>): Promise<void>;
 }
 
-export class IndexedDbRecords<T extends OwnedRecord> implements EditableRecords<T> {
+export class IndexedDbRecords<
+  T extends OwnedRecord,
+> implements EditableRecords<T> {
   #db: Promise<IDBPDatabase>;
 
-  constructor(private readonly ownerId: string, private readonly store: string, name = `practice-lab-${store}`) {
+  constructor(
+    private readonly ownerId: string,
+    private readonly store: string,
+    name = `practice-lab-${store}`,
+  ) {
     this.#db = openDB(name, 1, {
       upgrade(db) {
-        db.createObjectStore(store, { keyPath: "id" }).createIndex("byOwner", "ownerId");
+        db.createObjectStore(store, { keyPath: "id" }).createIndex(
+          "byOwner",
+          "ownerId",
+        );
       },
     });
   }
 
   async list() {
-    return (await (await this.#db).getAllFromIndex(this.store, "byOwner", this.ownerId)) as T[];
+    return (await (
+      await this.#db
+    ).getAllFromIndex(this.store, "byOwner", this.ownerId)) as T[];
   }
 
   async get(id: string) {
-    const record = (await (await this.#db).get(this.store, id)) as T | undefined;
+    const record = (await (await this.#db).get(this.store, id)) as
+      T | undefined;
     return record && record.ownerId === this.ownerId ? record : null;
   }
 
@@ -53,8 +67,14 @@ export class IndexedDbRecords<T extends OwnedRecord> implements EditableRecords<
   async update(id: string, change: (record: T) => T) {
     const tx = (await this.#db).transaction(this.store, "readwrite");
     const current = (await tx.store.get(id)) as T | undefined;
-    if (!current || current.ownerId !== this.ownerId) throw new Error("This item is no longer available.");
-    const saved = { ...change(current), id, ownerId: this.ownerId, updatedAt: Date.now() };
+    if (!current || current.ownerId !== this.ownerId)
+      throw new Error("This item is no longer available.");
+    const saved = {
+      ...change(current),
+      id,
+      ownerId: this.ownerId,
+      updatedAt: Date.now(),
+    };
     await tx.store.put(saved);
     await tx.done;
     return saved;
@@ -70,7 +90,11 @@ export class IndexedDbRecords<T extends OwnedRecord> implements EditableRecords<
 }
 
 /** Copy every record from the device into the account, then remove it from the device. */
-export async function moveRecords<T extends OwnedRecord>(from: RecordRepository<T>, to: RecordRepository<T>, rewrite: (record: T) => T = (r) => r) {
+export async function moveRecords<T extends OwnedRecord>(
+  from: RecordRepository<T>,
+  to: RecordRepository<T>,
+  rewrite: (record: T) => T = (r) => r,
+) {
   const records = await from.list();
   for (const record of records) {
     await to.save(rewrite(record));

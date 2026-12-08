@@ -31,12 +31,13 @@ export interface LegalDocument {
 export const PAGE_HELP_PRIVACY_DRAFT =
   "When you ask page help (the **Ask about this page** box under a page's **?**) a question, your question, the earlier questions and answers in that conversation, and a text outline of the page you're on go to the Practice Lab server, which forwards them to OpenRouter like other AI requests. The outline is the page's visible text, such as its headings, buttons and messages. It leaves out what you've typed into fields, keys, email addresses, and private parts of the app such as lesson notes and transcripts, live lessons and billing details.";
 
-export const LEGAL_INTRO =`Last updated ${LEGAL_UPDATED}. Plain-language summary: this is a music practice app. Your work stays yours, and we keep only what the app needs to work.`;
+export const LEGAL_INTRO = `Last updated ${LEGAL_UPDATED}. Plain-language summary: this is a music practice app. Your work stays yours, and we keep only what the app needs to work.`;
 
 export const TERMS: LegalDocument = {
   meta: {
     title: "Terms of use | Practice Lab",
-    description: "The terms for using Practice Lab, the free music practice app: your tools, lessons and routines, sharing in the community, and AI-built tools.",
+    description:
+      "The terms for using Practice Lab, the free music practice app: your tools, lessons and routines, sharing in the community, and AI-built tools.",
   },
   title: "Terms of use",
   sections: [
@@ -135,7 +136,8 @@ export const TERMS: LegalDocument = {
 export const PRIVACY: LegalDocument = {
   meta: {
     title: "Privacy policy | Practice Lab",
-    description: "What Practice Lab stores, where it lives and who can see it, with or without an account. No ads and no selling of data.",
+    description:
+      "What Practice Lab stores, where it lives and who can see it, with or without an account. No ads and no selling of data.",
   },
   title: "Privacy policy",
   sections: [
@@ -227,19 +229,27 @@ export const PRIVACY: LegalDocument = {
     },
     {
       heading: "Where data is processed",
-      body: ["Google and OpenRouter may process data in countries other than your own. Their own terms describe how they protect it."],
+      body: [
+        "Google and OpenRouter may process data in countries other than your own. Their own terms describe how they protect it.",
+      ],
     },
     {
       heading: "Children",
-      body: ["Practice Lab isn't aimed at children under 13. If you think a child has given us personal information, contact us and we will delete it."],
+      body: [
+        "Practice Lab isn't aimed at children under 13. If you think a child has given us personal information, contact us and we will delete it.",
+      ],
     },
     {
       heading: "Changes",
-      body: ["We may update this policy. The date at the top shows when it last changed, and significant changes will be announced in the app."],
+      body: [
+        "We may update this policy. The date at the top shows when it last changed, and significant changes will be announced in the app.",
+      ],
     },
     {
       heading: "Contact",
-      body: ["For privacy questions or requests, use the [feedback form](/feedback)."],
+      body: [
+        "For privacy questions or requests, use the [feedback form](/feedback).",
+      ],
     },
   ],
   footer: "[Read the terms of use](/terms)",

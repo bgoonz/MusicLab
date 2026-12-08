@@ -1,5 +1,18 @@
-import { collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, setDoc, type Firestore } from "firebase/firestore";
-import { PROMOTION_LIMITS, type Announcement, type Promotion } from "./announcement";
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  onSnapshot,
+  setDoc,
+  type Firestore,
+} from "firebase/firestore";
+import {
+  PROMOTION_LIMITS,
+  type Announcement,
+  type Promotion,
+} from "./announcement";
 
 /**
  * Publisher moderation and site announcements (phase 11).
@@ -27,20 +40,30 @@ export interface ModerationRecord {
 export const MODERATION_LIMITS = { note: 500, announcement: 300 } as const;
 
 export async function setModeration(db: Firestore, record: ModerationRecord) {
-  await setDoc(doc(db, "moderation", record.uid), { ...record, note: record.note.slice(0, MODERATION_LIMITS.note) });
+  await setDoc(doc(db, "moderation", record.uid), {
+    ...record,
+    note: record.note.slice(0, MODERATION_LIMITS.note),
+  });
 }
 
 export async function liftModeration(db: Firestore, uid: string) {
   await deleteDoc(doc(db, "moderation", uid));
 }
 
-export async function listModeration(db: Firestore): Promise<ModerationRecord[]> {
+export async function listModeration(
+  db: Firestore,
+): Promise<ModerationRecord[]> {
   const snapshot = await getDocs(collection(db, "moderation"));
-  return snapshot.docs.map((d) => d.data() as ModerationRecord).sort((a, b) => b.at - a.at);
+  return snapshot.docs
+    .map((d) => d.data() as ModerationRecord)
+    .sort((a, b) => b.at - a.at);
 }
 
 /** The signed-in user's own warning or ban, if any. */
-export async function myModeration(db: Firestore, uid: string): Promise<ModerationRecord | null> {
+export async function myModeration(
+  db: Firestore,
+  uid: string,
+): Promise<ModerationRecord | null> {
   const snapshot = await getDoc(doc(db, "moderation", uid));
   return snapshot.exists() ? (snapshot.data() as ModerationRecord) : null;
 }
@@ -50,23 +73,46 @@ export async function myModeration(db: Firestore, uid: string): Promise<Moderati
  * server answers, an empty cache says every document is missing, which would hide a banner the
  * page already shows. Read errors (offline, blocked) are ignored by the callers for the same reason.
  */
-function bannerSnapshot<T>(snapshot: import("firebase/firestore").DocumentSnapshot, onChange: (value: T | null) => void) {
+function bannerSnapshot<T>(
+  snapshot: import("firebase/firestore").DocumentSnapshot,
+  onChange: (value: T | null) => void,
+) {
   if (snapshot.exists()) onChange(snapshot.data() as T);
   else if (!snapshot.metadata.fromCache) onChange(null);
 }
 
-export async function setAnnouncement(db: Firestore, announcement: Announcement | null) {
+export async function setAnnouncement(
+  db: Firestore,
+  announcement: Announcement | null,
+) {
   const ref = doc(db, "announcements", "current");
   if (!announcement) await deleteDoc(ref);
   else {
     const { linkText, link, ...rest } = announcement;
-    const button = linkText?.trim() && link?.trim() ? { linkText: linkText.trim().slice(0, PROMOTION_LIMITS.linkText), link: link.trim() } : {};
-    await setDoc(ref, { ...rest, text: announcement.text.trim().slice(0, MODERATION_LIMITS.announcement), ...button });
+    const button =
+      linkText?.trim() && link?.trim()
+        ? {
+            linkText: linkText.trim().slice(0, PROMOTION_LIMITS.linkText),
+            link: link.trim(),
+          }
+        : {};
+    await setDoc(ref, {
+      ...rest,
+      text: announcement.text.trim().slice(0, MODERATION_LIMITS.announcement),
+      ...button,
+    });
   }
 }
 
-export function watchAnnouncement(db: Firestore, onChange: (announcement: Announcement | null) => void) {
-  return onSnapshot(doc(db, "announcements", "current"), (snapshot) => bannerSnapshot<Announcement>(snapshot, onChange), () => {});
+export function watchAnnouncement(
+  db: Firestore,
+  onChange: (announcement: Announcement | null) => void,
+) {
+  return onSnapshot(
+    doc(db, "announcements", "current"),
+    (snapshot) => bannerSnapshot<Announcement>(snapshot, onChange),
+    () => {},
+  );
 }
 
 export async function setPromotion(db: Firestore, promotion: Promotion) {
@@ -78,8 +124,15 @@ export async function setPromotion(db: Firestore, promotion: Promotion) {
   });
 }
 
-export function watchPromotion(db: Firestore, onChange: (promotion: Promotion | null) => void) {
-  return onSnapshot(doc(db, "announcements", "promotion"), (snapshot) => bannerSnapshot<Promotion>(snapshot, onChange), () => {});
+export function watchPromotion(
+  db: Firestore,
+  onChange: (promotion: Promotion | null) => void,
+) {
+  return onSnapshot(
+    doc(db, "announcements", "promotion"),
+    (snapshot) => bannerSnapshot<Promotion>(snapshot, onChange),
+    () => {},
+  );
 }
 
 // ---------- feature flags ----------
@@ -89,16 +142,33 @@ export type Flags = Record<string, boolean>;
 export const FLAG_NAME = /^[a-z][a-z0-9-]{1,39}$/;
 
 export async function setFlags(db: Firestore, flags: Flags) {
-  const clean = Object.fromEntries(Object.entries(flags).filter(([name, value]) => FLAG_NAME.test(name) && typeof value === "boolean").slice(0, 50));
-  await setDoc(doc(db, "flags", "public"), { flags: clean, updatedAt: Date.now() });
+  const clean = Object.fromEntries(
+    Object.entries(flags)
+      .filter(
+        ([name, value]) => FLAG_NAME.test(name) && typeof value === "boolean",
+      )
+      .slice(0, 50),
+  );
+  await setDoc(doc(db, "flags", "public"), {
+    flags: clean,
+    updatedAt: Date.now(),
+  });
 }
 
 export function watchFlags(db: Firestore, onChange: (flags: Flags) => void) {
-  return onSnapshot(doc(db, "flags", "public"), (snapshot) => onChange(((snapshot.data()?.flags as Flags | undefined) ?? {})), () => onChange({}));
+  return onSnapshot(
+    doc(db, "flags", "public"),
+    (snapshot) => onChange((snapshot.data()?.flags as Flags | undefined) ?? {}),
+    () => onChange({}),
+  );
 }
 
 /** Free-AI budget alert level: past 80% of the period's cap is a warning, past 95% urgent. */
-export function budgetLevel(spentMicro: number, reservedMicro: number, capMicro: number): "ok" | "warning" | "urgent" {
+export function budgetLevel(
+  spentMicro: number,
+  reservedMicro: number,
+  capMicro: number,
+): "ok" | "warning" | "urgent" {
   if (capMicro <= 0) return "urgent";
   const used = (spentMicro + reservedMicro) / capMicro;
   return used >= 0.95 ? "urgent" : used >= 0.8 ? "warning" : "ok";

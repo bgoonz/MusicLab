@@ -5,7 +5,13 @@ import type { PublishedTool } from "../services/community";
 const c = classes();
 
 /** Cards linking to community tools, as a profile's shelf and a post list them. */
-export function CommunityToolCards({ tools, testId }: { tools: PublishedTool[]; testId?: string }) {
+export function CommunityToolCards({
+  tools,
+  testId,
+}: {
+  tools: PublishedTool[];
+  testId?: string;
+}) {
   return (
     <div className={c("cards")} data-testid={testId}>
       {tools.map((tool) => (

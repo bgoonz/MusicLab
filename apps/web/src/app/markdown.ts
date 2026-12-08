@@ -18,7 +18,10 @@ export interface MarkdownOptions {
   lines?: "join" | "paragraphs";
 }
 
-export function markdownBlocks(source: string, options: MarkdownOptions = {}): MarkdownBlock[] {
+export function markdownBlocks(
+  source: string,
+  options: MarkdownOptions = {},
+): MarkdownBlock[] {
   const join = options.lines !== "paragraphs";
   const blocks: MarkdownBlock[] = [];
   const lines = source.replace(/\r\n/g, "\n").split("\n");
@@ -33,8 +36,13 @@ export function markdownBlocks(source: string, options: MarkdownOptions = {}): M
     if (fence) {
       flush();
       const code: string[] = [];
-      for (i++; i < lines.length && !/^\s*```/.test(lines[i]!); i++) code.push(lines[i]!);
-      blocks.push({ kind: "code", text: code.join("\n"), lang: fence[1] ?? "" });
+      for (i++; i < lines.length && !/^\s*```/.test(lines[i]!); i++)
+        code.push(lines[i]!);
+      blocks.push({
+        kind: "code",
+        text: code.join("\n"),
+        lang: fence[1] ?? "",
+      });
       continue;
     }
     const heading = /^#{1,6}\s+(.*)$/.exec(line);
@@ -59,7 +67,13 @@ export function markdownBlocks(source: string, options: MarkdownOptions = {}): M
     }
     // A line indented under a list item carries on that item.
     const last = blocks.at(-1);
-    if (join && !paragraph.length && /^\s{2,}\S/.test(line) && last && (last.kind === "ul" || last.kind === "ol")) {
+    if (
+      join &&
+      !paragraph.length &&
+      /^\s{2,}\S/.test(line) &&
+      last &&
+      (last.kind === "ul" || last.kind === "ol")
+    ) {
       last.items[last.items.length - 1] += ` ${line.trim()}`;
       continue;
     }

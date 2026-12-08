@@ -13,7 +13,9 @@ export interface LogEntry {
 
 let nextLogId = 0;
 
-const isErrorLine = (level: LogEntry["level"], text: string) => level === "error" || (level === "warn" && text.startsWith("Blocked by the sandbox"));
+const isErrorLine = (level: LogEntry["level"], text: string) =>
+  level === "error" ||
+  (level === "warn" && text.startsWith("Blocked by the sandbox"));
 
 /**
  * The tool running in the workshop's sandbox: what runs, whether it's running, its console, and the
@@ -29,7 +31,10 @@ export function useToolRun() {
 
   const runKeyRef = useRef(0);
   const runErrors = useRef<string[]>([]);
-  const watcher = useRef<{ runKey: number; onSettled: (errors: string[]) => void } | null>(null);
+  const watcher = useRef<{
+    runKey: number;
+    onSettled: (errors: string[]) => void;
+  } | null>(null);
 
   /** Run a tool from the start, with a fresh console. Stops watching any earlier run. */
   const start = useCallback((next: Tool) => {
@@ -60,37 +65,49 @@ export function useToolRun() {
   }, []);
 
   const addLog = useCallback((level: LogEntry["level"], text: string) => {
-    setLogs((current) => [...current.slice(-299), { id: ++nextLogId, level, text }]);
+    setLogs((current) => [
+      ...current.slice(-299),
+      { id: ++nextLogId, level, text },
+    ]);
   }, []);
 
-  const onEvent = useCallback((event: SandboxEvent) => {
-    switch (event.kind) {
-      case "status":
-        setStatus(event.status);
-        if (event.reason) addLog("host", event.reason);
-        if (event.status === "running" && watcher.current?.runKey === runKeyRef.current) {
-          window.setTimeout(settle, CHECK_MS);
+  const onEvent = useCallback(
+    (event: SandboxEvent) => {
+      switch (event.kind) {
+        case "status":
+          setStatus(event.status);
+          if (event.reason) addLog("host", event.reason);
+          if (
+            event.status === "running" &&
+            watcher.current?.runKey === runKeyRef.current
+          ) {
+            window.setTimeout(settle, CHECK_MS);
+          }
+          if (event.status === "unresponsive" || event.status === "navigated") {
+            runErrors.current.push(
+              event.reason ?? `The tool was stopped (${event.status}).`,
+            );
+            settle();
+          }
+          break;
+        case "console":
+          addLog(event.level, event.message);
+          if (isErrorLine(event.level, event.message))
+            runErrors.current.push(event.message);
+          break;
+        case "error": {
+          const text = `${event.source === "promise" ? "" : "Error: "}${event.message}${event.line ? ` (line ${event.line})` : ""}`;
+          addLog("error", text);
+          runErrors.current.push(text);
+          break;
         }
-        if (event.status === "unresponsive" || event.status === "navigated") {
-          runErrors.current.push(event.reason ?? `The tool was stopped (${event.status}).`);
-          settle();
-        }
-        break;
-      case "console":
-        addLog(event.level, event.message);
-        if (isErrorLine(event.level, event.message)) runErrors.current.push(event.message);
-        break;
-      case "error": {
-        const text = `${event.source === "promise" ? "" : "Error: "}${event.message}${event.line ? ` (line ${event.line})` : ""}`;
-        addLog("error", text);
-        runErrors.current.push(text);
-        break;
+        case "host":
+          addLog("host", event.message);
+          break;
       }
-      case "host":
-        addLog("host", event.message);
-        break;
-    }
-  }, [addLog, settle]);
+    },
+    [addLog, settle],
+  );
 
   return {
     tool,

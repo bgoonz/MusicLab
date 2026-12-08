@@ -1,4 +1,10 @@
-import { createElement, lazy, useState, type ComponentType, type ReactElement } from "react";
+import {
+  createElement,
+  lazy,
+  useState,
+  type ComponentType,
+  type ReactElement,
+} from "react";
 import { loadChunk } from "./chunk-recovery";
 
 export interface LazyRoute {
@@ -16,7 +22,10 @@ export interface LazyRoute {
  * `pick` takes the page out of its module. A missing chunk (the app was deployed while this tab was
  * open) reloads the same address, or shows "just updated" (chunk-recovery.ts, PageErrorBoundary).
  */
-export function lazyRoute<M>(load: () => Promise<M>, pick: (module: M) => ComponentType): LazyRoute {
+export function lazyRoute<M>(
+  load: () => Promise<M>,
+  pick: (module: M) => ComponentType,
+): LazyRoute {
   let loaded: ComponentType | null = null;
   let pending: Promise<ComponentType> | null = null;
   const get = () =>

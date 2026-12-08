@@ -1,12 +1,39 @@
 /* Terms and Privacy: long-form text under a PageHeader. Desktop keeps the shared narrow page; phones get readable text. */
-.legal section h2 { font-size: var(--text-2xl); }
+.legal section h2 {
+  font-size: var(--text-2xl);
+}
 @media (max-width: 720px) {
-  .legal { gap: 0; }
-  .legal > header :global(.small) { font-size: var(--text-md); line-height: 1.5; }
-  .legal section { padding-top: var(--space-6); }
-  .legal section h2 { font-size: var(--text-xl); line-height: 1.25; margin-bottom: var(--space-2); }
-  .legal section p, .legal section li { font-size: var(--text-lg); line-height: 1.6; }
-  .legal section p + p, .legal section p + ul, .legal section ul + p { margin-top: var(--space-3); }
-  .legal section ul { padding-left: var(--space-5); display: grid; gap: var(--space-1h); }
-  .legal > p:last-child { padding-top: var(--space-6); }
+  .legal {
+    gap: 0;
+  }
+  .legal > header :global(.small) {
+    font-size: var(--text-md);
+    line-height: 1.5;
+  }
+  .legal section {
+    padding-top: var(--space-6);
+  }
+  .legal section h2 {
+    font-size: var(--text-xl);
+    line-height: 1.25;
+    margin-bottom: var(--space-2);
+  }
+  .legal section p,
+  .legal section li {
+    font-size: var(--text-lg);
+    line-height: 1.6;
+  }
+  .legal section p + p,
+  .legal section p + ul,
+  .legal section ul + p {
+    margin-top: var(--space-3);
+  }
+  .legal section ul {
+    padding-left: var(--space-5);
+    display: grid;
+    gap: var(--space-1h);
+  }
+  .legal > p:last-child {
+    padding-top: var(--space-6);
+  }
 }

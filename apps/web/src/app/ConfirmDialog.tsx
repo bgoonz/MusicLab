@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { classes } from "./classes";
 import { Modal } from "./Modal";
 import { Button } from "../ui";
@@ -28,7 +34,9 @@ export interface ConfirmRequest {
  * With a `note`, `ask({...})` resolves to the note typed (null on Cancel), replacing window.prompt.
  */
 export function useConfirm() {
-  const [shown, setShown] = useState<PendingQuestion<ConfirmRequest> | null>(null);
+  const [shown, setShown] = useState<PendingQuestion<ConfirmRequest> | null>(
+    null,
+  );
   // Questions wait their turn: a second one never replaces (and strands) the first.
   const [queue] = useState(() => new ConfirmQueue<ConfirmRequest>(setShown));
   // Leaving the page answers "no" to anything still waiting.
@@ -37,43 +45,107 @@ export function useConfirm() {
     return () => queue.dispose();
   }, [queue]);
 
-  const confirm = useCallback((next: ConfirmRequest) => new Promise<boolean>((resolve) => queue.add(next, (ok) => resolve(ok))), [queue]);
-  const ask = useCallback((next: ConfirmRequest & { note: NonNullable<ConfirmRequest["note"]> }) =>
-    new Promise<string | null>((resolve) => queue.add(next, (ok, note) => resolve(ok ? note : null))), [queue]);
+  const confirm = useCallback(
+    (next: ConfirmRequest) =>
+      new Promise<boolean>((resolve) => queue.add(next, (ok) => resolve(ok))),
+    [queue],
+  );
+  const ask = useCallback(
+    (next: ConfirmRequest & { note: NonNullable<ConfirmRequest["note"]> }) =>
+      new Promise<string | null>((resolve) =>
+        queue.add(next, (ok, note) => resolve(ok ? note : null)),
+      ),
+    [queue],
+  );
 
-  const dialog = shown ? <ConfirmDialog key={shown.id} request={shown.request} onClose={(ok, note) => queue.close(ok, note, shown.id)} /> : null;
+  const dialog = shown ? (
+    <ConfirmDialog
+      key={shown.id}
+      request={shown.request}
+      onClose={(ok, note) => queue.close(ok, note, shown.id)}
+    />
+  ) : null;
   return { confirm, ask, dialog };
 }
 
-function ConfirmDialog({ request, onClose }: { request: ConfirmRequest; onClose: (ok: boolean, note?: string) => void }) {
+function ConfirmDialog({
+  request,
+  onClose,
+}: {
+  request: ConfirmRequest;
+  onClose: (ok: boolean, note?: string) => void;
+}) {
   const cancelButton = useRef<HTMLButtonElement>(null);
   const [typed, setTyped] = useState("");
   const [note, setNote] = useState(request.note?.initial ?? "");
-  const ready = !request.typeToConfirm || typed.trim() === request.typeToConfirm;
+  const ready =
+    !request.typeToConfirm || typed.trim() === request.typeToConfirm;
 
   // Runs after the Modal has opened (a child's effects run first), so Cancel keeps the focus.
-  useEffect(() => { cancelButton.current?.focus(); }, []);
+  useEffect(() => {
+    cancelButton.current?.focus();
+  }, []);
 
   return (
-    <Modal className={c("confirm-dialog")} aria-labelledby="confirm-title" data-testid="confirm-dialog" onClose={() => onClose(false)}>
-      <form method="dialog" onSubmit={(event) => { event.preventDefault(); if (ready) onClose(true, note); }}>
+    <Modal
+      className={c("confirm-dialog")}
+      aria-labelledby="confirm-title"
+      data-testid="confirm-dialog"
+      onClose={() => onClose(false)}
+    >
+      <form
+        method="dialog"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (ready) onClose(true, note);
+        }}
+      >
         <h2 id="confirm-title">{request.title}</h2>
         <div className={c("confirm-body")}>{request.body}</div>
         {request.note && (
           <label className={c("confirm-type")}>
             <span>{request.note.label}</span>
-            <textarea rows={3} maxLength={request.note.max} value={note} data-testid="confirm-note" onChange={(event) => setNote(event.target.value)} />
+            <textarea
+              rows={3}
+              maxLength={request.note.max}
+              value={note}
+              data-testid="confirm-note"
+              onChange={(event) => setNote(event.target.value)}
+            />
           </label>
         )}
         {request.typeToConfirm && (
           <label className={c("confirm-type")}>
-            <span>Type <strong>{request.typeToConfirm}</strong> to confirm</span>
-            <input type="text" autoComplete="off" spellCheck={false} value={typed} data-testid="confirm-input" onChange={(event) => setTyped(event.target.value)} />
+            <span>
+              Type <strong>{request.typeToConfirm}</strong> to confirm
+            </span>
+            <input
+              type="text"
+              autoComplete="off"
+              spellCheck={false}
+              value={typed}
+              data-testid="confirm-input"
+              onChange={(event) => setTyped(event.target.value)}
+            />
           </label>
         )}
         <div className={c("row confirm-actions")}>
-          <button ref={cancelButton} type="button" onClick={() => onClose(false)} data-testid="confirm-cancel">Cancel</button>
-          <Button type="submit" variant={request.tone ?? "danger"} disabled={!ready} data-testid="confirm-ok">{request.action}</Button>
+          <button
+            ref={cancelButton}
+            type="button"
+            onClick={() => onClose(false)}
+            data-testid="confirm-cancel"
+          >
+            Cancel
+          </button>
+          <Button
+            type="submit"
+            variant={request.tone ?? "danger"}
+            disabled={!ready}
+            data-testid="confirm-ok"
+          >
+            {request.action}
+          </Button>
         </div>
       </form>
     </Modal>

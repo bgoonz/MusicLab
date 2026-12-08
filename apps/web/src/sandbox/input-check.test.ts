@@ -3,8 +3,15 @@ import { InputCheck } from "./input-check";
 
 const deferred = () => {
   let resolve!: (input: { stopped: boolean; stop(): void }) => void;
-  const promise = new Promise<{ stopped: boolean; stop(): void }>((r) => { resolve = r; });
-  const input = { stopped: false, stop() { this.stopped = true; } };
+  const promise = new Promise<{ stopped: boolean; stop(): void }>((r) => {
+    resolve = r;
+  });
+  const input = {
+    stopped: false,
+    stop() {
+      this.stopped = true;
+    },
+  };
   return { promise, open: () => resolve(input), input };
 };
 
@@ -14,8 +21,14 @@ describe("InputCheck", () => {
     const first = deferred();
     const second = deferred();
     let opens = 0;
-    const a = check.start(() => { opens++; return first.promise; });
-    const b = check.start(() => { opens++; return second.promise; });
+    const a = check.start(() => {
+      opens++;
+      return first.promise;
+    });
+    const b = check.start(() => {
+      opens++;
+      return second.promise;
+    });
     expect(check.opening).toBe(true);
     first.open();
     expect(await a).toBe(first.input);
@@ -39,7 +52,9 @@ describe("InputCheck", () => {
 
   it("can check again after a failed open", async () => {
     const check = new InputCheck<{ stopped: boolean; stop(): void }>();
-    await expect(check.start(() => Promise.reject(new Error("NotAllowedError")))).rejects.toThrow();
+    await expect(
+      check.start(() => Promise.reject(new Error("NotAllowedError"))),
+    ).rejects.toThrow();
     expect(check.opening).toBe(false);
     const next = deferred();
     const pending = check.start(() => next.promise);

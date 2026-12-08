@@ -10,16 +10,47 @@ import { sitePathOnly } from "../app/rich-text";
  * (`sitePathOnly`); anything else is shown as plain text, so text planted in a community tool can
  * never turn into a link here.
  */
-export function Answer({ text, onShow }: { text: string; onShow?: (ref: number) => void }) {
+export function Answer({
+  text,
+  onShow,
+}: {
+  text: string;
+  onShow?: (ref: number) => void;
+}) {
   return (
     <>
       {markdownBlocks(text, { lines: "paragraphs" }).map((block, i) => {
         switch (block.kind) {
-          case "h": return <p key={i}><strong>{inline(block.text, onShow)}</strong></p>;
-          case "p": return <p key={i}>{inline(block.text, onShow)}</p>;
-          case "code": return <pre key={i}><code>{block.text}</code></pre>;
-          case "ul": return <ul key={i}>{block.items.map((item, j) => <li key={j}>{inline(item, onShow)}</li>)}</ul>;
-          case "ol": return <ol key={i}>{block.items.map((item, j) => <li key={j}>{inline(item, onShow)}</li>)}</ol>;
+          case "h":
+            return (
+              <p key={i}>
+                <strong>{inline(block.text, onShow)}</strong>
+              </p>
+            );
+          case "p":
+            return <p key={i}>{inline(block.text, onShow)}</p>;
+          case "code":
+            return (
+              <pre key={i}>
+                <code>{block.text}</code>
+              </pre>
+            );
+          case "ul":
+            return (
+              <ul key={i}>
+                {block.items.map((item, j) => (
+                  <li key={j}>{inline(item, onShow)}</li>
+                ))}
+              </ul>
+            );
+          case "ol":
+            return (
+              <ol key={i}>
+                {block.items.map((item, j) => (
+                  <li key={j}>{inline(item, onShow)}</li>
+                ))}
+              </ol>
+            );
         }
       })}
     </>
@@ -33,17 +64,33 @@ function inline(text: string, onShow?: (ref: number) => void): ReactNode[] {
   let last = 0;
   for (const match of text.matchAll(SHOW)) {
     const at = match.index ?? 0;
-    if (at > last) out.push(<Text key={`t${last}`} links={sitePathOnly}>{text.slice(last, at)}</Text>);
+    if (at > last)
+      out.push(
+        <Text key={`t${last}`} links={sitePathOnly}>
+          {text.slice(last, at)}
+        </Text>,
+      );
     if (onShow) {
       const ref = Number(match[1]);
       out.push(
-        <button key={at} type="button" className="link help-show" data-testid="help-show" onClick={() => onShow(ref)}>
+        <button
+          key={at}
+          type="button"
+          className="link help-show"
+          data-testid="help-show"
+          onClick={() => onShow(ref)}
+        >
           Show me
         </button>,
       );
     }
     last = at + match[0].length;
   }
-  if (last < text.length) out.push(<Text key={`t${last}`} links={sitePathOnly}>{text.slice(last)}</Text>);
+  if (last < text.length)
+    out.push(
+      <Text key={`t${last}`} links={sitePathOnly}>
+        {text.slice(last)}
+      </Text>,
+    );
   return out;
 }

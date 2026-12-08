@@ -12,11 +12,15 @@ describe("relatedPracticePages", () => {
   });
 
   it("matches the category's main skill first", () => {
-    for (const page of relatedPracticePages("Ear training")) expect(page.skills).toContain("ear");
-    for (const page of relatedPracticePages("Sight-reading")) expect(page.skills).toContain("reading");
+    for (const page of relatedPracticePages("Ear training"))
+      expect(page.skills).toContain("ear");
+    for (const page of relatedPracticePages("Sight-reading"))
+      expect(page.skills).toContain("reading");
   });
 
   it("prefers tools for the tool's instrument when it has one", () => {
-    expect(relatedPracticePages("Theory", "guitar")[0]!.skills).toContain("guitar");
+    expect(relatedPracticePages("Theory", "guitar")[0]!.skills).toContain(
+      "guitar",
+    );
   });
 });

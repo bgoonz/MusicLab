@@ -6,11 +6,20 @@ export default defineConfig({
   root: fileURLToPath(new URL("../..", import.meta.url)),
   // Sampled instruments load from the public sandbox. An opened file has no local sound library.
   define: {
-    "import.meta.url": JSON.stringify("https://practice-lab-sandbox.pages.dev/standalone.js"),
+    "import.meta.url": JSON.stringify(
+      "https://practice-lab-sandbox.pages.dev/standalone.js",
+    ),
   },
   // <lab-sheet>'s score engine stays out of exported files: it would double their size.
   resolve: {
-    alias: { opensheetmusicdisplay: fileURLToPath(new URL("../../packages/sdk/src/sheet-standalone-stub.ts", import.meta.url)) },
+    alias: {
+      opensheetmusicdisplay: fileURLToPath(
+        new URL(
+          "../../packages/sdk/src/sheet-standalone-stub.ts",
+          import.meta.url,
+        ),
+      ),
+    },
   },
   build: {
     target: "es2022",
@@ -21,7 +30,9 @@ export default defineConfig({
     assetsInlineLimit: 100_000_000,
     chunkSizeWarningLimit: 2500,
     rollupOptions: {
-      input: fileURLToPath(new URL("../../packages/sdk/src/standalone.ts", import.meta.url)),
+      input: fileURLToPath(
+        new URL("../../packages/sdk/src/standalone.ts", import.meta.url),
+      ),
       output: {
         format: "iife",
         inlineDynamicImports: true,

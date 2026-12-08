@@ -10,19 +10,40 @@ type NoticeProps = Omit<HTMLAttributes<HTMLDivElement>, "role"> & {
 };
 
 /** A tinted box with a message for the person: something to know, a success, a warning, an error. */
-export function Notice({ tone = "info", action, className, children, ...rest }: NoticeProps) {
+export function Notice({
+  tone = "info",
+  action,
+  className,
+  children,
+  ...rest
+}: NoticeProps) {
   return (
-    <div className={["notice", tone !== "info" && `tone-${tone}`, className].filter(Boolean).join(" ")} {...rest}>
+    <div
+      className={["notice", tone !== "info" && `tone-${tone}`, className]
+        .filter(Boolean)
+        .join(" ")}
+      {...rest}
+    >
       <div className="notice-body">{children}</div>
       {action}
     </div>
   );
 }
 
-type EmptyStateProps = { title?: ReactNode; children?: ReactNode; action?: ReactNode; className?: string };
+type EmptyStateProps = {
+  title?: ReactNode;
+  children?: ReactNode;
+  action?: ReactNode;
+  className?: string;
+};
 
 /** Nothing here yet: a dashed box with a title, a line and maybe a button. */
-export function EmptyState({ title, children, action, className }: EmptyStateProps) {
+export function EmptyState({
+  title,
+  children,
+  action,
+  className,
+}: EmptyStateProps) {
   return (
     <div className={["empty-state", className].filter(Boolean).join(" ")}>
       {title && <strong>{title}</strong>}

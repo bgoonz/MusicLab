@@ -1,7 +1,28 @@
-.free-ai { margin: var(--space-1h) auto 0; max-width: 640px; }
-.ai-usage p { margin: 0; }
-.ai-usage .free-ai { margin: var(--space-1) 0 0; max-width: none; }
-.free-ai summary { cursor: pointer; }
-.free-ai summary::marker { color: var(--accent); }
-.free-ai p, .free-ai ul { margin: var(--space-1h) 0 0; text-align: left; line-height: 1.45; }
-.free-ai ul { padding-left: var(--space-4); display: grid; gap: var(--space-1); }
+.free-ai {
+  margin: var(--space-1h) auto 0;
+  max-width: 640px;
+}
+.ai-usage p {
+  margin: 0;
+}
+.ai-usage .free-ai {
+  margin: var(--space-1) 0 0;
+  max-width: none;
+}
+.free-ai summary {
+  cursor: pointer;
+}
+.free-ai summary::marker {
+  color: var(--accent);
+}
+.free-ai p,
+.free-ai ul {
+  margin: var(--space-1h) 0 0;
+  text-align: left;
+  line-height: 1.45;
+}
+.free-ai ul {
+  padding-left: var(--space-4);
+  display: grid;
+  gap: var(--space-1);
+}

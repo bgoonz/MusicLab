@@ -57,11 +57,21 @@ import styles from "./controller.module.css";
  * - unavailable: the sandbox never started (server down, misconfigured)
  * - stopped: disposed by the app
  */
-export type SandboxStatus = "booting" | "running" | "unresponsive" | "navigated" | "unavailable" | "stopped";
+export type SandboxStatus =
+  | "booting"
+  | "running"
+  | "unresponsive"
+  | "navigated"
+  | "unavailable"
+  | "stopped";
 
 export type SandboxEvent =
   | { kind: "status"; status: SandboxStatus; reason?: string }
-  | { kind: "console"; level: "log" | "info" | "warn" | "error" | "debug"; message: string }
+  | {
+      kind: "console";
+      level: "log" | "info" | "warn" | "error" | "debug";
+      message: string;
+    }
   | ({ kind: "error" } & Omit<SandboxError, "type">)
   | { kind: "host"; level: "info" | "warn"; message: string }
   /** The app started or stopped listening to the microphone or MIDI for this tool. */
@@ -127,14 +137,21 @@ export interface SandboxOptions {
    * The app's take recorder for this tool (lab.takes, "record" permission). `activated` says the
    * musician pressed something just now; recording only starts then. Without it, no takes here.
    */
-  takes?: { handle(request: TakesRequest, activated: boolean): Promise<unknown> };
+  takes?: {
+    handle(request: TakesRequest, activated: boolean): Promise<unknown>;
+  };
   /** The app's looper for this tool (lab.looper, "record" permission), with the same press check as takes. */
-  looper?: { handle(request: LooperRequest, activated: boolean): Promise<unknown> };
+  looper?: {
+    handle(request: LooperRequest, activated: boolean): Promise<unknown>;
+  };
   /**
    * The notes in the file open in the app's media player (lab.media.transcribe), from seconds
    * `from` to `to` of it, or its loop when neither is given. Without it, no transcribing here.
    */
-  transcribeMedia?: (range: { from?: number; to?: number }) => Promise<Transcription>;
+  transcribeMedia?: (range: {
+    from?: number;
+    to?: number;
+  }) => Promise<Transcription>;
   /** How often to ping the tool and how long it may stay silent before it is killed. */
   watchdog?: { intervalMs: number; timeoutMs: number };
   /** How long the sandbox may take to boot. */
@@ -152,7 +169,10 @@ const MAX_MESSAGES_PER_SECOND = 300;
  * untrusted: it is validated, rate-limited and answered only through the narrow protocol.
  */
 export class SandboxController {
-  readonly #options: Required<Pick<SandboxOptions, "watchdog" | "bootTimeoutMs">> & SandboxOptions;
+  readonly #options: Required<
+    Pick<SandboxOptions, "watchdog" | "bootTimeoutMs">
+  > &
+    SandboxOptions;
   readonly #iframe: HTMLIFrameElement;
   #status: SandboxStatus = "booting";
   #ready = false;
@@ -177,11 +197,19 @@ export class SandboxController {
   /** A new latency measured anywhere on this device reaches a running tool that listens. */
   #stopLatencyWatch = onLatencyChange((latency) => {
     if (!this.#options.tool.manifest.permissions.includes("microphone")) return;
-    if (this.#ready && this.#status === "running") this.#post({ type: "input", event: { kind: "latency", ms: latency?.latencyMs ?? 0 } });
+    if (this.#ready && this.#status === "running")
+      this.#post({
+        type: "input",
+        event: { kind: "latency", ms: latency?.latencyMs ?? 0 },
+      });
   });
 
   constructor(options: SandboxOptions) {
-    this.#options = { watchdog: { intervalMs: 1_000, timeoutMs: 4_000 }, bootTimeoutMs: 15_000, ...options };
+    this.#options = {
+      watchdog: { intervalMs: 1_000, timeoutMs: 4_000 },
+      bootTimeoutMs: 15_000,
+      ...options,
+    };
     const { tool, sandboxOrigin, container } = this.#options;
 
     const iframe = document.createElement("iframe");
@@ -203,11 +231,16 @@ export class SandboxController {
     iframe.src = new URL("/run.html", sandboxOrigin).href;
     container.appendChild(iframe);
 
-    this.#timers.push(window.setTimeout(() => {
-      if (!this.#ready && this.#status === "booting") {
-        this.#halt("unavailable", `The sandbox at ${sandboxOrigin} did not start. Is it running (npm run dev)?`);
-      }
-    }, this.#options.bootTimeoutMs));
+    this.#timers.push(
+      window.setTimeout(() => {
+        if (!this.#ready && this.#status === "booting") {
+          this.#halt(
+            "unavailable",
+            `The sandbox at ${sandboxOrigin} did not start. Is it running (npm run dev)?`,
+          );
+        }
+      }, this.#options.bootTimeoutMs),
+    );
   }
 
   get status() {
@@ -218,37 +251,48 @@ export class SandboxController {
   sendMediaState(state: MediaState) {
     if (!this.#ready || this.#status !== "running") return;
     const permissions = this.#options.tool.manifest.permissions;
-    if (permissions.includes("media")) this.#post({ type: "input", event: { kind: "media", state } });
-    if (permissions.includes("audio")) this.#post({ type: "input", event: { kind: "audio", state: audioStateOf(state) } });
+    if (permissions.includes("media"))
+      this.#post({ type: "input", event: { kind: "media", state } });
+    if (permissions.includes("audio"))
+      this.#post({
+        type: "input",
+        event: { kind: "audio", state: audioStateOf(state) },
+      });
   }
 
   /** Tell a tool with "record" permission what the app's take recorder and player are doing. */
   sendTakesState(state: TakesState) {
     if (!this.#options.tool.manifest.permissions.includes("record")) return;
-    if (this.#ready && this.#status === "running") this.#post({ type: "input", event: { kind: "takes", state } });
+    if (this.#ready && this.#status === "running")
+      this.#post({ type: "input", event: { kind: "takes", state } });
   }
 
   /** Tell a tool with "record" permission what the app's looper is doing. */
   sendLooperState(state: LooperState) {
     if (!this.#options.tool.manifest.permissions.includes("record")) return;
-    if (this.#ready && this.#status === "running") this.#post({ type: "input", event: { kind: "looper", state } });
+    if (this.#ready && this.#status === "running")
+      this.#post({ type: "input", event: { kind: "looper", state } });
   }
 
   /** Tell the tool it is (or no longer is) shown full page, e.g. after the app's Exit button. */
   sendView(fullPage: boolean) {
-    if (this.#ready && this.#status === "running") this.#post({ type: "input", event: { kind: "view", fullPage } });
+    if (this.#ready && this.#status === "running")
+      this.#post({ type: "input", event: { kind: "view", fullPage } });
   }
 
   /** Tell a tool with "video" permission what the embedded video player is doing. */
   sendVideoState(state: VideoState) {
     if (!this.#options.tool.manifest.permissions.includes("video")) return;
-    if (this.#ready && this.#status === "running") this.#post({ type: "input", event: { kind: "video", state } });
+    if (this.#ready && this.#status === "running")
+      this.#post({ type: "input", event: { kind: "video", state } });
   }
 
   /** Hear the microphone's level (0–1, about 40 times a second) while it's open. Returns a cleanup. */
   onLevel(listener: (level: number) => void): () => void {
     this.#levelListeners.add(listener);
-    return () => { this.#levelListeners.delete(listener); };
+    return () => {
+      this.#levelListeners.delete(listener);
+    };
   }
 
   /** Pass a shortcut key (Space, K, 1–9) pressed on the page to the tool. False when it isn't running. */
@@ -270,7 +314,10 @@ export class SandboxController {
   }
 
   #snapshotId = 0;
-  #snapshots = new Map<number, { resolve: (image: string) => void; reject: (error: Error) => void }>();
+  #snapshots = new Map<
+    number,
+    { resolve: (image: string) => void; reject: (error: Error) => void }
+  >();
 
   /**
    * A picture of the running tool's page as a JPEG data: URL (the card image of a tool built with AI),
@@ -278,7 +325,8 @@ export class SandboxController {
    * takes too long (a sandbox from before this asks for nothing back).
    */
   snapshot(width: number, height: number, timeoutMs = 10_000): Promise<string> {
-    if (!this.#ready || this.#status !== "running") return Promise.reject(new Error("The tool isn't running."));
+    if (!this.#ready || this.#status !== "running")
+      return Promise.reject(new Error("The tool isn't running."));
     const id = ++this.#snapshotId;
     return new Promise((resolve, reject) => {
       const timer = window.setTimeout(() => {
@@ -286,8 +334,14 @@ export class SandboxController {
         reject(new Error("The picture took too long."));
       }, timeoutMs);
       this.#snapshots.set(id, {
-        resolve: (image) => { window.clearTimeout(timer); resolve(image); },
-        reject: (error) => { window.clearTimeout(timer); reject(error); },
+        resolve: (image) => {
+          window.clearTimeout(timer);
+          resolve(image);
+        },
+        reject: (error) => {
+          window.clearTimeout(timer);
+          reject(error);
+        },
       });
       this.#post({ type: "snapshot", id, width, height });
     });
@@ -296,7 +350,8 @@ export class SandboxController {
   /** Stop the tool. Initiated by the app, so it emits no status event. */
   dispose() {
     this.#teardown();
-    if (this.#status === "booting" || this.#status === "running") this.#status = "stopped";
+    if (this.#status === "booting" || this.#status === "running")
+      this.#status = "stopped";
   }
 
   // ---------- internals ----------
@@ -316,7 +371,8 @@ export class SandboxController {
     this.#stopLatencyWatch();
     this.#input?.dispose();
     this.#input = null;
-    for (const waiting of this.#snapshots.values()) waiting.reject(new Error("The tool closed."));
+    for (const waiting of this.#snapshots.values())
+      waiting.reject(new Error("The tool closed."));
     this.#snapshots.clear();
     window.removeEventListener("message", this.#onMessage);
     this.#iframe.removeEventListener("load", this.#onLoad);
@@ -339,12 +395,24 @@ export class SandboxController {
     if (this.#calibrating) throw new Error("Already measuring.");
     const calibrating = new AbortController();
     this.#calibrating = calibrating;
-    this.#options.onEvent({ kind: "input", source: "microphone", active: true });
+    this.#options.onEvent({
+      kind: "input",
+      source: "microphone",
+      active: true,
+    });
     try {
-      return await measureLatency({ signal: calibrating.signal, ...(onProgress ? { onProgress } : {}) });
+      return await measureLatency({
+        signal: calibrating.signal,
+        ...(onProgress ? { onProgress } : {}),
+      });
     } finally {
       this.#calibrating = null;
-      if (this.#status !== "stopped") this.#options.onEvent({ kind: "input", source: "microphone", active: this.#input?.listening.microphone ?? false });
+      if (this.#status !== "stopped")
+        this.#options.onEvent({
+          kind: "input",
+          source: "microphone",
+          active: this.#input?.listening.microphone ?? false,
+        });
     }
   }
 
@@ -367,35 +435,50 @@ export class SandboxController {
   #emit(event: SandboxEvent) {
     this.#events += 1;
     if (this.#events < MAX_EVENTS) this.#options.onEvent(event);
-    else if (this.#events === MAX_EVENTS) this.#options.onEvent({ kind: "host", level: "warn", message: `Stopped showing tool output after ${MAX_EVENTS} messages.` });
+    else if (this.#events === MAX_EVENTS)
+      this.#options.onEvent({
+        kind: "host",
+        level: "warn",
+        message: `Stopped showing tool output after ${MAX_EVENTS} messages.`,
+      });
   }
 
   #onLoad = () => {
     this.#loads += 1;
-    if (this.#loads > 1) this.#halt("navigated", "The tool tried to navigate away from the sandbox and was stopped.");
+    if (this.#loads > 1)
+      this.#halt(
+        "navigated",
+        "The tool tried to navigate away from the sandbox and was stopped.",
+      );
   };
 
   #startWatchdog() {
     const { intervalMs, timeoutMs } = this.#options.watchdog;
     this.#lastPong = performance.now();
     let lastTick = performance.now();
-    this.#timers.push(window.setInterval(() => {
-      const now = performance.now();
-      // This page was busy itself (Basic Pitch hearing a recording, say): the tool's answers couldn't
-      // be read meanwhile, so don't count that time against it.
-      if (now - lastTick > intervalMs * 2) this.#lastPong = now;
-      lastTick = now;
-      if (now - this.#lastPong > timeoutMs) {
-        this.#halt("unresponsive", `The tool stopped responding for over ${Math.round(timeoutMs / 1000)} seconds and was stopped.`);
-        return;
-      }
-      this.#post({ type: "ping", id: ++this.#pingId });
-    }, intervalMs));
+    this.#timers.push(
+      window.setInterval(() => {
+        const now = performance.now();
+        // This page was busy itself (Basic Pitch hearing a recording, say): the tool's answers couldn't
+        // be read meanwhile, so don't count that time against it.
+        if (now - lastTick > intervalMs * 2) this.#lastPong = now;
+        lastTick = now;
+        if (now - this.#lastPong > timeoutMs) {
+          this.#halt(
+            "unresponsive",
+            `The tool stopped responding for over ${Math.round(timeoutMs / 1000)} seconds and was stopped.`,
+          );
+          return;
+        }
+        this.#post({ type: "ping", id: ++this.#pingId });
+      }, intervalMs),
+    );
   }
 
   #allowRequest() {
     const now = performance.now();
-    if (now - this.#requestWindow.start > 1_000) this.#requestWindow = { start: now, count: 0 };
+    if (now - this.#requestWindow.start > 1_000)
+      this.#requestWindow = { start: now, count: 0 };
     this.#requestWindow.count += 1;
     return this.#requestWindow.count <= MAX_REQUESTS_PER_SECOND;
   }
@@ -405,31 +488,58 @@ export class SandboxController {
   /** Whether this message fits the overall budget; past it, messages are dropped unread. */
   #withinBudget() {
     const now = performance.now();
-    if (now - this.#messageWindow.start > 1_000) this.#messageWindow = { start: now, count: 0, warned: this.#messageWindow.warned };
+    if (now - this.#messageWindow.start > 1_000)
+      this.#messageWindow = {
+        start: now,
+        count: 0,
+        warned: this.#messageWindow.warned,
+      };
     this.#messageWindow.count += 1;
     if (this.#messageWindow.count <= MAX_MESSAGES_PER_SECOND) return true;
     if (!this.#messageWindow.warned) {
       this.#messageWindow.warned = true;
-      this.#emit({ kind: "host", level: "warn", message: `The tool sent more than ${MAX_MESSAGES_PER_SECOND} messages in a second; extra ones are ignored.` });
+      this.#emit({
+        kind: "host",
+        level: "warn",
+        message: `The tool sent more than ${MAX_MESSAGES_PER_SECOND} messages in a second; extra ones are ignored.`,
+      });
     }
     return false;
   }
 
   #onMessage = (event: MessageEvent<unknown>) => {
-    if (event.source !== this.#iframe.contentWindow || this.#status === "stopped") return;
+    if (
+      event.source !== this.#iframe.contentWindow ||
+      this.#status === "stopped"
+    )
+      return;
     // The tool's lifecycle signals always get through (each is cheap to handle), so a flood of other
     // messages can't make a working tool look hung.
     const type = (event.data as { type?: unknown } | null)?.type;
-    if (type !== "ready" && type !== "loaded" && type !== "pong" && !this.#withinBudget()) return;
+    if (
+      type !== "ready" &&
+      type !== "loaded" &&
+      type !== "pong" &&
+      !this.#withinBudget()
+    )
+      return;
     if (event.origin !== "null") {
-      this.#halt("unavailable", `The sandbox is not isolated (origin ${event.origin}). Check the iframe sandbox attribute.`);
+      this.#halt(
+        "unavailable",
+        `The sandbox is not isolated (origin ${event.origin}). Check the iframe sandbox attribute.`,
+      );
       return;
     }
 
     const parsed = SandboxToHostSchema.safeParse(event.data);
     if (!parsed.success) {
       this.#invalidMessages += 1;
-      if (this.#invalidMessages === 1) this.#emit({ kind: "host", level: "warn", message: "Ignored a malformed message from the tool." });
+      if (this.#invalidMessages === 1)
+        this.#emit({
+          kind: "host",
+          level: "warn",
+          message: "Ignored a malformed message from the tool.",
+        });
       return;
     }
     const message = parsed.data;
@@ -446,7 +556,9 @@ export class SandboxController {
           ...this.#defaultSettings(),
           ...this.#review(),
           ...this.#inputLatency(),
-          ...(this.#options.tool.manifest.excerpt && this.#options.excerpt ? { excerpt: this.#options.excerpt } : {}),
+          ...(this.#options.tool.manifest.excerpt && this.#options.excerpt
+            ? { excerpt: this.#options.excerpt }
+            : {}),
         });
         this.#startWatchdog();
         break;
@@ -457,7 +569,11 @@ export class SandboxController {
         this.#lastPong = performance.now();
         break;
       case "console":
-        this.#emit({ kind: "console", level: message.level, message: message.message });
+        this.#emit({
+          kind: "console",
+          level: message.level,
+          message: message.message,
+        });
         break;
       case "error": {
         const { type: _type, ...rest } = message;
@@ -481,12 +597,17 @@ export class SandboxController {
       }
       case "activity":
         // Not tool output (the SDK sends these on changes only); the overall message budget limits them.
-        this.#options.onEvent({ kind: "activity", source: message.source, active: message.active });
+        this.#options.onEvent({
+          kind: "activity",
+          source: message.source,
+          active: message.active,
+        });
         break;
       case "size": {
         // Not counted as tool output, but rate-limited: a tool could post these itself.
         const now = performance.now();
-        if (now - this.#sizeWindow.start > 1_000) this.#sizeWindow = { start: now, count: 0 };
+        if (now - this.#sizeWindow.start > 1_000)
+          this.#sizeWindow = { start: now, count: 0 };
         this.#sizeWindow.count += 1;
         if (this.#sizeWindow.count <= MAX_SIZES_PER_SECOND) {
           this.#options.onEvent({ kind: "size", height: message.height });
@@ -494,13 +615,17 @@ export class SandboxController {
         }
         // Over the limit: keep only the newest, and send it when this window ends.
         this.#sizeLate = message.height;
-        this.#sizeTimer ||= window.setTimeout(() => {
-          this.#sizeTimer = 0;
-          const height = this.#sizeLate;
-          this.#sizeLate = null;
-          this.#sizeWindow = { start: performance.now(), count: 1 };
-          if (height !== null) this.#options.onEvent({ kind: "size", height });
-        }, Math.max(0, this.#sizeWindow.start + 1_000 - now));
+        this.#sizeTimer ||= window.setTimeout(
+          () => {
+            this.#sizeTimer = 0;
+            const height = this.#sizeLate;
+            this.#sizeLate = null;
+            this.#sizeWindow = { start: performance.now(), count: 1 };
+            if (height !== null)
+              this.#options.onEvent({ kind: "size", height });
+          },
+          Math.max(0, this.#sizeWindow.start + 1_000 - now),
+        );
         break;
       }
     }
@@ -510,17 +635,35 @@ export class SandboxController {
   #review(): { review?: string[]; reviewItems?: ReviewItem[] } {
     const given = this.#options.review?.slice(0, 30);
     if (!this.#options.tool.manifest.review || !given?.length) return {};
-    const review = given.map((entry) => (typeof entry === "string" ? entry : entry.item));
-    const items = given.filter((entry): entry is ReviewItem => typeof entry !== "string");
-    return { review, ...(items.length === given.length ? { reviewItems: items } : {}) };
+    const review = given.map((entry) =>
+      typeof entry === "string" ? entry : entry.item,
+    );
+    const items = given.filter(
+      (entry): entry is ReviewItem => typeof entry !== "string",
+    );
+    return {
+      review,
+      ...(items.length === given.length ? { reviewItems: items } : {}),
+    };
   }
 
   /** Preference defaults for the settings the tool declares (only keys it has, checked by the SDK too). */
   #defaultSettings(): { defaults?: SettingValues } {
     const fields = this.#options.tool.manifest.settings;
     if (!this.#options.defaults || !fields?.length) return {};
-    const defaults = Object.fromEntries(Object.entries(this.#options.defaults).filter(([key]) => fields.some((f) => f.key === key)));
-    return Object.keys(defaults).length ? { defaults: resolveSettings(fields, { ...resolveSettings(fields), ...defaults }) } : {};
+    const defaults = Object.fromEntries(
+      Object.entries(this.#options.defaults).filter(([key]) =>
+        fields.some((f) => f.key === key),
+      ),
+    );
+    return Object.keys(defaults).length
+      ? {
+          defaults: resolveSettings(fields, {
+            ...resolveSettings(fields),
+            ...defaults,
+          }),
+        }
+      : {};
   }
 
   /** Preset values, checked against the settings the tool declares. */
@@ -532,7 +675,8 @@ export class SandboxController {
 
   /** This device's measured microphone latency, for tools that listen. */
   #inputLatency(): { inputLatencyMs?: number } {
-    if (!this.#options.tool.manifest.permissions.includes("microphone")) return {};
+    if (!this.#options.tool.manifest.permissions.includes("microphone"))
+      return {};
     const latency = loadLatency();
     return latency ? { inputLatencyMs: latency.latencyMs } : {};
   }
@@ -540,22 +684,26 @@ export class SandboxController {
   #broker() {
     this.#input ??= new InputBroker(
       (event) => {
-        if (event.kind === "level") for (const listener of this.#levelListeners) listener(event.value);
+        if (event.kind === "level")
+          for (const listener of this.#levelListeners) listener(event.value);
         if (this.#calibrating && event.kind === "onset") return;
-        if (this.#ready && this.#status === "running") this.#post({ type: "input", event });
+        if (this.#ready && this.#status === "running")
+          this.#post({ type: "input", event });
       },
       (source, active) => {
         this.#options.onEvent({ kind: "input", source, active });
         this.#options.onEvent({ kind: "activity", source, active });
       },
-      (source, asking) => this.#options.onEvent({ kind: "input-asking", source, asking }),
+      (source, asking) =>
+        this.#options.onEvent({ kind: "input-asking", source, asking }),
     );
     return this.#input;
   }
 
   async #handleRequest(id: number, method: RequestMethod, params: unknown) {
     const respond = (ok: boolean, result?: unknown, error?: string) => {
-      if (this.#ready && this.#status !== "stopped") this.#post({ type: "response", id, ok, result, error });
+      if (this.#ready && this.#status !== "stopped")
+        this.#post({ type: "response", id, ok, result, error });
     };
     if (!this.#allowRequest()) {
       respond(false, undefined, "Too many requests. Try again in a moment.");
@@ -566,74 +714,155 @@ export class SandboxController {
     try {
       if (method === "youtube.player") {
         if (!this.#options.tool.manifest.permissions.includes("youtube")) {
-          return respond(false, undefined, 'This tool needs "youtube" in its manifest permissions.');
+          return respond(
+            false,
+            undefined,
+            'This tool needs "youtube" in its manifest permissions.',
+          );
         }
         const parsed = YouTubeRequestSchema.safeParse(params);
-        if (!parsed.success) return respond(false, undefined, "Invalid YouTube player request.");
-        if (parsed.data.action === "hide") this.#options.onEvent({ kind: "video", video: null });
+        if (!parsed.success)
+          return respond(false, undefined, "Invalid YouTube player request.");
+        if (parsed.data.action === "hide")
+          this.#options.onEvent({ kind: "video", video: null });
         else {
           const { videoId, rate, ...rest } = parsed.data.video;
           // lab.youtube allows speeds up to 16; YouTube offers at most 2.
-          const video: Video = { ...rest, ...(rate === undefined ? {} : { rate: Math.min(2, Math.max(0.25, rate)) }), source: { provider: "youtube", id: videoId } };
+          const video: Video = {
+            ...rest,
+            ...(rate === undefined
+              ? {}
+              : { rate: Math.min(2, Math.max(0.25, rate)) }),
+            source: { provider: "youtube", id: videoId },
+          };
           this.#options.onEvent({ kind: "video", video });
         }
         return respond(true);
       }
       if (method === "video.player" || method === "video.control") {
         if (!this.#options.tool.manifest.permissions.includes("video")) {
-          return respond(false, undefined, 'This tool needs "video" in its manifest permissions.');
+          return respond(
+            false,
+            undefined,
+            'This tool needs "video" in its manifest permissions.',
+          );
         }
         if (method === "video.player") {
           const parsed = VideoRequestSchema.safeParse(params);
-          if (!parsed.success) return respond(false, undefined, "Invalid video player request.");
-          this.#options.onEvent({ kind: "video", video: parsed.data.action === "show" ? parsed.data.video : null });
+          if (!parsed.success)
+            return respond(false, undefined, "Invalid video player request.");
+          this.#options.onEvent({
+            kind: "video",
+            video: parsed.data.action === "show" ? parsed.data.video : null,
+          });
           return respond(true);
         }
         const parsed = VideoControlSchema.safeParse(params);
-        if (!parsed.success) return respond(false, undefined, "Invalid video control.");
+        if (!parsed.success)
+          return respond(false, undefined, "Invalid video control.");
         this.#options.onEvent({ kind: "video-control", command: parsed.data });
         return respond(true);
       }
-      if (method === "audio.player" || method === "audio.control" || method === "media.player" || method === "media.control") {
+      if (
+        method === "audio.player" ||
+        method === "audio.control" ||
+        method === "media.player" ||
+        method === "media.control"
+      ) {
         const audio = method.startsWith("audio.");
         const permission = audio ? "audio" : "media";
         if (!this.#options.tool.manifest.permissions.includes(permission)) {
-          return respond(false, undefined, `This tool needs "${permission}" in its manifest permissions.`);
+          return respond(
+            false,
+            undefined,
+            `This tool needs "${permission}" in its manifest permissions.`,
+          );
         }
         if (method === "audio.player" || method === "media.player") {
-          const parsed = (audio ? AudioRequestSchema : MediaRequestSchema).safeParse(params);
-          if (!parsed.success) return respond(false, undefined, `Invalid ${permission} player request.`);
-          const offer = parsed.data.action === "show" ? { ...parsed.data.offer, ...(audio ? { kind: "audio" as const } : {}) } : null;
-          this.#options.onEvent({ kind: "media-offer", offer, mode: audio ? "audio" : "media" });
+          const parsed = (
+            audio ? AudioRequestSchema : MediaRequestSchema
+          ).safeParse(params);
+          if (!parsed.success)
+            return respond(
+              false,
+              undefined,
+              `Invalid ${permission} player request.`,
+            );
+          const offer =
+            parsed.data.action === "show"
+              ? {
+                  ...parsed.data.offer,
+                  ...(audio ? { kind: "audio" as const } : {}),
+                }
+              : null;
+          this.#options.onEvent({
+            kind: "media-offer",
+            offer,
+            mode: audio ? "audio" : "media",
+          });
           return respond(true);
         }
-        const parsed = (audio ? AudioControlSchema : MediaControlSchema).safeParse(params);
-        if (!parsed.success) return respond(false, undefined, `Invalid ${permission} control.`);
+        const parsed = (
+          audio ? AudioControlSchema : MediaControlSchema
+        ).safeParse(params);
+        if (!parsed.success)
+          return respond(false, undefined, `Invalid ${permission} control.`);
         this.#options.onEvent({ kind: "media-control", command: parsed.data });
         return respond(true);
       }
       if (method === "media.transcribe") {
         if (!this.#options.tool.manifest.permissions.includes("media")) {
-          return respond(false, undefined, 'This tool needs "media" in its manifest permissions.');
+          return respond(
+            false,
+            undefined,
+            'This tool needs "media" in its manifest permissions.',
+          );
         }
         const parsed = TranscribeRangeSchema.safeParse(params ?? {});
-        if (!parsed.success) return respond(false, undefined, "Invalid lab.media.transcribe request.");
-        if (!this.#options.transcribeMedia) return respond(false, undefined, "Hearing the notes isn't available here.");
+        if (!parsed.success)
+          return respond(
+            false,
+            undefined,
+            "Invalid lab.media.transcribe request.",
+          );
+        if (!this.#options.transcribeMedia)
+          return respond(
+            false,
+            undefined,
+            "Hearing the notes isn't available here.",
+          );
         return respond(true, await this.#options.transcribeMedia(parsed.data));
       }
       if (method === "file.export") {
         // Needs "export" in the manifest, and the app asks the musician about every file in its own dialog.
         if (!this.#options.tool.manifest.permissions.includes("export")) {
-          return respond(false, undefined, 'This tool needs "export" in its manifest permissions to save files.');
+          return respond(
+            false,
+            undefined,
+            'This tool needs "export" in its manifest permissions to save files.',
+          );
         }
         const prepared = prepareExport(params);
         if (!prepared.ok) return respond(false, undefined, prepared.error);
-        if (!this.#options.saveFile) return respond(false, undefined, "Saving files isn't available here.");
-        if (this.#exporting) return respond(false, undefined, "Already asking to save a file. Wait for the musician to answer.");
+        if (!this.#options.saveFile)
+          return respond(
+            false,
+            undefined,
+            "Saving files isn't available here.",
+          );
+        if (this.#exporting)
+          return respond(
+            false,
+            undefined,
+            "Already asking to save a file. Wait for the musician to answer.",
+          );
         this.#exporting = true;
         try {
           const saved = await this.#options.saveFile(prepared.file);
-          const result: ExportResult = { saved: saved && this.#status !== "stopped", name: prepared.file.name };
+          const result: ExportResult = {
+            saved: saved && this.#status !== "stopped",
+            name: prepared.file.name,
+          };
           return respond(true, result);
         } finally {
           this.#exporting = false;
@@ -641,72 +870,121 @@ export class SandboxController {
       }
       if (method === "takes") {
         if (!this.#options.tool.manifest.permissions.includes("record")) {
-          return respond(false, undefined, 'This tool needs "record" in its manifest permissions to use lab.takes.');
+          return respond(
+            false,
+            undefined,
+            'This tool needs "record" in its manifest permissions to use lab.takes.',
+          );
         }
         const parsed = TakesRequestSchema.safeParse(params);
-        if (!parsed.success) return respond(false, undefined, "Invalid lab.takes request.");
-        if (!this.#options.takes) return respond(false, undefined, "Recording takes isn't available here.");
+        if (!parsed.success)
+          return respond(false, undefined, "Invalid lab.takes request.");
+        if (!this.#options.takes)
+          return respond(
+            false,
+            undefined,
+            "Recording takes isn't available here.",
+          );
         // A press inside the tool activates this page too (user activation v2) and leaves focus in the
         // tool's frame; a press on the app itself (opening the tool) doesn't count.
-        const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
-        const pressed = (activation ? activation.isActive : true) && document.activeElement === this.#iframe;
+        const activation = (
+          navigator as Navigator & { userActivation?: { isActive: boolean } }
+        ).userActivation;
+        const pressed =
+          (activation ? activation.isActive : true) &&
+          document.activeElement === this.#iframe;
         const result = await this.#options.takes.handle(parsed.data, pressed);
         return respond(true, result ?? null);
       }
       if (method === "view") {
         const parsed = ViewRequestSchema.safeParse(params);
-        if (!parsed.success) return respond(false, undefined, "Invalid lab.view request.");
+        if (!parsed.success)
+          return respond(false, undefined, "Invalid lab.view request.");
         if (!this.#options.fullPage) return respond(true, false);
-        if (!parsed.data.fullPage) return respond(true, this.#options.fullPage(false));
+        if (!parsed.data.fullPage)
+          return respond(true, this.#options.fullPage(false));
         // Only after a press in the tool, so a tool can't take over the window by itself.
-        const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
-        const pressed = (activation ? activation.isActive : true) && document.activeElement === this.#iframe;
+        const activation = (
+          navigator as Navigator & { userActivation?: { isActive: boolean } }
+        ).userActivation;
+        const pressed =
+          (activation ? activation.isActive : true) &&
+          document.activeElement === this.#iframe;
         return respond(true, pressed ? this.#options.fullPage(true) : false);
       }
       if (method === "looper") {
         if (!this.#options.tool.manifest.permissions.includes("record")) {
-          return respond(false, undefined, 'This tool needs "record" in its manifest permissions to use lab.looper.');
+          return respond(
+            false,
+            undefined,
+            'This tool needs "record" in its manifest permissions to use lab.looper.',
+          );
         }
         const parsed = LooperRequestSchema.safeParse(params);
-        if (!parsed.success) return respond(false, undefined, "Invalid lab.looper request.");
-        if (!this.#options.looper) return respond(false, undefined, "The looper isn't available here.");
+        if (!parsed.success)
+          return respond(false, undefined, "Invalid lab.looper request.");
+        if (!this.#options.looper)
+          return respond(false, undefined, "The looper isn't available here.");
         // As for takes: a press inside the tool, with focus still in its frame.
-        const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
-        const pressed = (activation ? activation.isActive : true) && document.activeElement === this.#iframe;
+        const activation = (
+          navigator as Navigator & { userActivation?: { isActive: boolean } }
+        ).userActivation;
+        const pressed =
+          (activation ? activation.isActive : true) &&
+          document.activeElement === this.#iframe;
         const result = await this.#options.looper.handle(parsed.data, pressed);
         return respond(true, result ?? null);
       }
       if (method === "input.start" || method === "input.stop") {
         const parsed = InputRequestSchema.safeParse(params);
-        if (!parsed.success) return respond(false, undefined, "Unknown input source.");
+        if (!parsed.success)
+          return respond(false, undefined, "Unknown input source.");
         const { source } = parsed.data;
         // Only for sources the tool declared up front, which the app shows to the user.
         if (!this.#options.tool.manifest.permissions.includes(source)) {
-          return respond(false, undefined, `This tool needs "${source}" in its manifest permissions.`);
+          return respond(
+            false,
+            undefined,
+            `This tool needs "${source}" in its manifest permissions.`,
+          );
         }
-        if (method === "input.start") await this.#broker().start(source, parsed.data.chords);
+        if (method === "input.start")
+          await this.#broker().start(source, parsed.data.chords);
         else this.#input?.stop(source);
         return respond(true);
       }
       if (method === "latency.calibrate") {
         if (!this.#options.tool.manifest.permissions.includes("microphone")) {
-          return respond(false, undefined, 'This tool needs "microphone" in its manifest permissions.');
+          return respond(
+            false,
+            undefined,
+            'This tool needs "microphone" in its manifest permissions.',
+          );
         }
-        if (this.#calibrating) return respond(false, undefined, "Already measuring.");
+        if (this.#calibrating)
+          return respond(false, undefined, "Already measuring.");
         return respond(true, await this.calibrate());
       }
       if (method === "storage.load") {
         respond(true, await this.#options.progress.load(storageKey));
       } else {
         if (jsonByteLength(params) > LIMITS.stateBytes) {
-          respond(false, undefined, `Saved data must be at most ${LIMITS.stateBytes} bytes.`);
+          respond(
+            false,
+            undefined,
+            `Saved data must be at most ${LIMITS.stateBytes} bytes.`,
+          );
           return;
         }
         await this.#options.progress.save(storageKey, params ?? null);
         respond(true);
       }
     } catch (error) {
-      respond(false, undefined, error instanceof Error ? error.message : "Storage failed.");
+      respond(
+        false,
+        undefined,
+        error instanceof Error ? error.message : "Storage failed.",
+      );
     }
   }
 }

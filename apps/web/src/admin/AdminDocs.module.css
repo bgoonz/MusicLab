@@ -1,48 +1,184 @@
 /* Admin → Docs: the file list beside the open doc; stacked on a phone. */
-.docs { display: grid; gap: var(--space-4); grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); align-items: start; }
-@media (max-width: 860px) { .docs { grid-template-columns: minmax(0, 1fr); } }
+.docs {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .docs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 
 .docs-nav {
-  position: sticky; top: 64px; display: grid; gap: var(--space-2); max-height: calc(100vh - 88px); overflow-y: auto;
-  padding-right: var(--space-1); font-size: var(--text-sm);
+  position: sticky;
+  top: 64px;
+  display: grid;
+  gap: var(--space-2);
+  max-height: calc(100vh - 88px);
+  overflow-y: auto;
+  padding-right: var(--space-1);
+  font-size: var(--text-sm);
 }
-@media (max-width: 860px) { .docs-nav { position: static; max-height: 40vh; border-bottom: 1px solid var(--line); padding-bottom: var(--space-2); } }
-.docs-search { width: 100%; }
-.docs-folder summary { cursor: pointer; font-weight: 600; padding: var(--space-1) 0; }
-.count { font-weight: 400; font-size: var(--text-xs); margin-left: var(--space-1); }
-.docs-folder ul { list-style: none; margin: 0 0 var(--space-2); padding: 0 0 0 var(--space-2); display: grid; gap: 2px; }
+@media (max-width: 860px) {
+  .docs-nav {
+    position: static;
+    max-height: 40vh;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: var(--space-2);
+  }
+}
+.docs-search {
+  width: 100%;
+}
+.docs-folder summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: var(--space-1) 0;
+}
+.count {
+  font-weight: 400;
+  font-size: var(--text-xs);
+  margin-left: var(--space-1);
+}
+.docs-folder ul {
+  list-style: none;
+  margin: 0 0 var(--space-2);
+  padding: 0 0 0 var(--space-2);
+  display: grid;
+  gap: 2px;
+}
 .docs-folder a {
-  display: block; padding: 4px var(--space-2); border-radius: var(--radius-sm); color: var(--ink); text-decoration: none;
+  display: block;
+  padding: 4px var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  text-decoration: none;
   overflow-wrap: anywhere;
 }
-.docs-folder a:hover { background: var(--surface-2); }
-.docs-folder a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
-.docs-folder a[aria-current="page"] .muted { color: inherit; opacity: 0.75; }
+.docs-folder a:hover {
+  background: var(--surface-2);
+}
+.docs-folder a[aria-current="page"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.docs-folder a[aria-current="page"] .muted {
+  color: inherit;
+  opacity: 0.75;
+}
 
-.doc { min-width: 0; }
-.doc-path { margin: 0; overflow-wrap: anywhere; }
-.doc-picture { max-width: 100%; height: auto; border-radius: var(--radius-sm); border: 1px solid var(--line); }
-.doc-pdf { width: 100%; height: 75vh; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.doc {
+  min-width: 0;
+}
+.doc-path {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.doc-picture {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+}
+.doc-pdf {
+  width: 100%;
+  height: 75vh;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
 
 /* The doc itself: readable Markdown. */
-.doc-body { line-height: 1.6; overflow-wrap: anywhere; max-width: 78ch; }
-.doc-body :is(h1, h2, h3, h4) { line-height: 1.25; margin: 1.4em 0 0.5em; scroll-margin-top: 80px; }
-.doc-body h1 { font-size: var(--text-2xl); margin-top: 0.2em; }
-.doc-body h2 { font-size: var(--text-xl); padding-bottom: 0.2em; border-bottom: 1px solid var(--line); }
-.doc-body h3 { font-size: var(--text-lg); }
-.doc-body h4 { font-size: var(--text-base); }
-.doc-body :is(p, ul, ol, blockquote, pre) { margin: 0 0 0.9em; }
-.doc-body :is(ul, ol) { padding-left: 1.4em; }
-.doc-body li + li { margin-top: 0.25em; }
-.doc-body code { font-size: 0.9em; background: var(--surface-2); padding: 0.1em 0.3em; border-radius: 4px; }
-.doc-body pre { background: var(--surface-2); padding: var(--space-3); border-radius: var(--radius-sm); overflow-x: auto; }
-.doc-body pre code { background: none; padding: 0; overflow-wrap: normal; }
-.doc-body blockquote { border-left: 3px solid var(--line); padding-left: var(--space-3); color: var(--muted); }
-.doc-body img { max-width: 100%; height: auto; }
-.doc-body hr { border: 0; border-top: 1px solid var(--line); margin: 1.5em 0; }
-.table-wrap { overflow-x: auto; margin: 0 0 1em; max-width: 100%; }
-.doc-body table { border-collapse: collapse; font-size: var(--text-sm); line-height: 1.4; min-width: 100%; overflow-wrap: normal; }
-.doc-body :is(th, td) { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
-.doc-body th { background: var(--surface-2); }
+.doc-body {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  max-width: 78ch;
+}
+.doc-body :is(h1, h2, h3, h4) {
+  line-height: 1.25;
+  margin: 1.4em 0 0.5em;
+  scroll-margin-top: 80px;
+}
+.doc-body h1 {
+  font-size: var(--text-2xl);
+  margin-top: 0.2em;
+}
+.doc-body h2 {
+  font-size: var(--text-xl);
+  padding-bottom: 0.2em;
+  border-bottom: 1px solid var(--line);
+}
+.doc-body h3 {
+  font-size: var(--text-lg);
+}
+.doc-body h4 {
+  font-size: var(--text-base);
+}
+.doc-body :is(p, ul, ol, blockquote, pre) {
+  margin: 0 0 0.9em;
+}
+.doc-body :is(ul, ol) {
+  padding-left: 1.4em;
+}
+.doc-body li + li {
+  margin-top: 0.25em;
+}
+.doc-body code {
+  font-size: 0.9em;
+  background: var(--surface-2);
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+}
+.doc-body pre {
+  background: var(--surface-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+}
+.doc-body pre code {
+  background: none;
+  padding: 0;
+  overflow-wrap: normal;
+}
+.doc-body blockquote {
+  border-left: 3px solid var(--line);
+  padding-left: var(--space-3);
+  color: var(--muted);
+}
+.doc-body img {
+  max-width: 100%;
+  height: auto;
+}
+.doc-body hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 1.5em 0;
+}
+.table-wrap {
+  overflow-x: auto;
+  margin: 0 0 1em;
+  max-width: 100%;
+}
+.doc-body table {
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  min-width: 100%;
+  overflow-wrap: normal;
+}
+.doc-body :is(th, td) {
+  border: 1px solid var(--line);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.doc-body th {
+  background: var(--surface-2);
+}
 /* A link to a file outside docs/ (code, config): shown, not followed. */
-.outside { color: var(--muted); text-decoration: underline dotted; cursor: help; }
+.outside {
+  color: var(--muted);
+  text-decoration: underline dotted;
+  cursor: help;
+}

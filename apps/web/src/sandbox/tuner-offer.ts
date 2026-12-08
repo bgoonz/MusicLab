@@ -2,8 +2,13 @@ import type { Tool } from "@practice-lab/protocol";
 
 /** Tools that already show pitch themselves, or only listen for timing (claps and taps), so a tuner is noise there. */
 const NO_TUNER = new Set([
-  "chromatic-tuner", "intonation-long-tones", "vibrato-range-coach",
-  "trade-fours", "rhythm-reading", "gap-click-ramp", "polyrhythm-trainer",
+  "chromatic-tuner",
+  "intonation-long-tones",
+  "vibrato-range-coach",
+  "trade-fours",
+  "rhythm-reading",
+  "gap-click-ramp",
+  "polyrhythm-trainer",
   // Note Reader hears a pitch to answer, not to tune.
   "note-reader",
 ]);

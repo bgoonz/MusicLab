@@ -1,9 +1,20 @@
 /* On a tool's page the panel is a small card (ui-card pad-sm); the form's fields are the shared Field. */
-.publish-form { display: grid; gap: var(--space-3); }
-:global(.app) .publish-form :is(input, select) { min-height: 44px; }
-.name-field { max-width: 320px; }
+.publish-form {
+  display: grid;
+  gap: var(--space-3);
+}
+:global(.app) .publish-form :is(input, select) {
+  min-height: 44px;
+}
+.name-field {
+  max-width: 320px;
+}
 
-.publish-closed { justify-content: space-between; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+.publish-closed {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
 
 /* In the workshop sidebar: its own line under Build a new tool, with the form stacked in the column. */
 .publish-inline {
@@ -21,5 +32,9 @@
   border-radius: var(--radius);
   background: var(--surface-2);
 }
-.publish-inline .name-field { max-width: none; }
-.publish-inline :global(.row) { width: 100%; }
+.publish-inline .name-field {
+  max-width: none;
+}
+.publish-inline :global(.row) {
+  width: 100%;
+}

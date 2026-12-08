@@ -1,6 +1,9 @@
 import { serverError } from "./paid-limit";
 import { appCheckHeaders } from "./app-check";
-import { listModels as listModelsDirect, type GenerateResult } from "@practice-lab/generator";
+import {
+  listModels as listModelsDirect,
+  type GenerateResult,
+} from "@practice-lab/generator";
 import type {
   DigestLessonEvent,
   DigestLessonRequest,
@@ -29,11 +32,26 @@ export interface GenerateOptions {
  */
 export interface ToolGenerator {
   readonly kind: "browser" | "server" | "free";
-  generate(request: GenerateRequest, onEvent: (event: GenerateEvent) => void, signal: AbortSignal, options?: GenerateOptions): Promise<GenerateResult>;
+  generate(
+    request: GenerateRequest,
+    onEvent: (event: GenerateEvent) => void,
+    signal: AbortSignal,
+    options?: GenerateOptions,
+  ): Promise<GenerateResult>;
   /** Clean up a lesson transcript into notes and a practice plan. */
-  digestLesson(request: DigestLessonRequest, onEvent: (event: DigestLessonEvent) => void, signal: AbortSignal, options?: GenerateOptions): Promise<{ digest: LessonDigest; usage?: GenerateUsage }>;
+  digestLesson(
+    request: DigestLessonRequest,
+    onEvent: (event: DigestLessonEvent) => void,
+    signal: AbortSignal,
+    options?: GenerateOptions,
+  ): Promise<{ digest: LessonDigest; usage?: GenerateUsage }>;
   /** One turn of the practice planner chat. */
-  plan(request: PlannerRequest, onEvent: (event: PlannerEvent) => void, signal: AbortSignal, options?: GenerateOptions): Promise<{ plan: PlannerReply; usage?: GenerateUsage }>;
+  plan(
+    request: PlannerRequest,
+    onEvent: (event: PlannerEvent) => void,
+    signal: AbortSignal,
+    options?: GenerateOptions,
+  ): Promise<{ plan: PlannerReply; usage?: GenerateUsage }>;
 }
 
 /**
@@ -41,17 +59,24 @@ export interface ToolGenerator {
  * reference and every template's HTML, a few hundred KiB) load with the first request, not with the app.
  */
 export function browserGenerator(apiKey: string): ToolGenerator {
-  const load = () => import("./browser-generation").then((m) => m.createBrowserGenerator(apiKey));
+  const load = () =>
+    import("./browser-generation").then((m) =>
+      m.createBrowserGenerator(apiKey),
+    );
   let generator: ReturnType<typeof load> | null = null;
-  const get = () => (generator ??= load().catch((error: unknown) => {
-    generator = null;
-    throw error;
-  }));
+  const get = () =>
+    (generator ??= load().catch((error: unknown) => {
+      generator = null;
+      throw error;
+    }));
   return {
     kind: "browser",
-    generate: async (request, onEvent, signal) => (await get()).generate(request, onEvent, signal),
-    digestLesson: async (request, onEvent, signal) => (await get()).digestLesson(request, onEvent, signal),
-    plan: async (request, onEvent, signal) => (await get()).plan(request, onEvent, signal),
+    generate: async (request, onEvent, signal) =>
+      (await get()).generate(request, onEvent, signal),
+    digestLesson: async (request, onEvent, signal) =>
+      (await get()).digestLesson(request, onEvent, signal),
+    plan: async (request, onEvent, signal) =>
+      (await get()).plan(request, onEvent, signal),
   };
 }
 
@@ -64,10 +89,23 @@ export async function postStream<E extends { type: string }, R>(
   done: (event: E) => R | undefined,
   headers: Record<string, string> = {},
 ): Promise<R> {
-  const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body), signal });
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: JSON.stringify(body),
+    signal,
+  });
   if (!response.ok || !response.body) {
-    const error = (await response.json().catch(() => null)) as { error?: string; code?: string; replaceable?: boolean } | null;
-    throw serverError(error?.error ?? `The server couldn't do that (${response.status}).`, error?.code, error?.replaceable === true);
+    const error = (await response.json().catch(() => null)) as {
+      error?: string;
+      code?: string;
+      replaceable?: boolean;
+    } | null;
+    throw serverError(
+      error?.error ?? `The server couldn't do that (${response.status}).`,
+      error?.code,
+      error?.replaceable === true,
+    );
   }
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
@@ -75,7 +113,7 @@ export async function postStream<E extends { type: string }, R>(
     const { done: ended, value } = await reader.read();
     buffer += value ?? "";
     const lines = buffer.split("\n");
-    buffer = ended ? "" : lines.pop() ?? "";
+    buffer = ended ? "" : (lines.pop() ?? "");
     for (const line of lines) {
       if (!line.trim()) continue;
       const event = JSON.parse(line) as E;
@@ -95,14 +133,36 @@ export function serverGenerator(): ToolGenerator {
   return {
     kind: "server",
     generate: (request, onEvent, signal) =>
-      postStream<GenerateEvent, GenerateResult>("/api/generate", request, signal, onEvent, (event) =>
-        event.type === "tool" ? { tool: event.tool, summary: event.summary, usage: event.usage } : undefined),
+      postStream<GenerateEvent, GenerateResult>(
+        "/api/generate",
+        request,
+        signal,
+        onEvent,
+        (event) =>
+          event.type === "tool"
+            ? { tool: event.tool, summary: event.summary, usage: event.usage }
+            : undefined,
+      ),
     plan: (request, onEvent, signal) =>
-      postStream<PlannerEvent, { plan: PlannerReply; usage?: GenerateUsage }>("/api/plan", request, signal, onEvent, (event) =>
-        event.type === "plan" ? { plan: event.plan, usage: event.usage } : undefined),
+      postStream<PlannerEvent, { plan: PlannerReply; usage?: GenerateUsage }>(
+        "/api/plan",
+        request,
+        signal,
+        onEvent,
+        (event) =>
+          event.type === "plan"
+            ? { plan: event.plan, usage: event.usage }
+            : undefined,
+      ),
     digestLesson: (request, onEvent, signal) =>
-      postStream<DigestLessonEvent, { digest: LessonDigest; usage?: GenerateUsage }>("/api/lesson", request, signal, onEvent, (event) =>
-        event.type === "lesson" ? { digest: event.digest, usage: event.usage } : undefined),
+      postStream<
+        DigestLessonEvent,
+        { digest: LessonDigest; usage?: GenerateUsage }
+      >("/api/lesson", request, signal, onEvent, (event) =>
+        event.type === "lesson"
+          ? { digest: event.digest, usage: event.usage }
+          : undefined,
+      ),
   };
 }
 
@@ -136,13 +196,20 @@ export async function fetchModels(): Promise<ModelInfo[]> {
  * The free-builds API (apps/worker): a few tool builds per signed-in user on the app's own key.
  * Set at build time from deploy.json ("freeApi"); empty when the deployment doesn't offer them.
  */
-export const FREE_API: string = (import.meta.env.VITE_FREE_API ?? "").replace(/\/$/, "");
+export const FREE_API: string = (import.meta.env.VITE_FREE_API ?? "").replace(
+  /\/$/,
+  "",
+);
 
 /** This user's free builds, or null when free builds aren't offered or can't be reached. */
-export async function fetchFreeStatus(token: string): Promise<FreeStatus | null> {
+export async function fetchFreeStatus(
+  token: string,
+): Promise<FreeStatus | null> {
   if (!FREE_API) return null;
   try {
-    const response = await fetch(`${FREE_API}/free/status`, { headers: { Authorization: `Bearer ${token}` } });
+    const response = await fetch(`${FREE_API}/free/status`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
     return response.ok ? ((await response.json()) as FreeStatus) : null;
   } catch {
     return null;
@@ -161,11 +228,19 @@ export async function fetchFreeOffer(): Promise<FreeOffer | null> {
 }
 
 /** Uses the free AI API: tool builds, lesson notes and the planner, each on the model the API picks. */
-export function freeGenerator(idToken: () => Promise<string | null>): ToolGenerator {
-  const auth = async (visitorAllowed = false): Promise<Record<string, string>> => {
+export function freeGenerator(
+  idToken: () => Promise<string | null>,
+): ToolGenerator {
+  const auth = async (
+    visitorAllowed = false,
+  ): Promise<Record<string, string>> => {
     const token = await idToken();
-    if (!token && !visitorAllowed) throw new Error("Sign in to use your free AI requests.");
-    return { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(await appCheckHeaders()) };
+    if (!token && !visitorAllowed)
+      throw new Error("Sign in to use your free AI requests.");
+    return {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(await appCheckHeaders()),
+    };
   };
   const headers = async (visitorAllowed: boolean, replace?: boolean) => ({
     ...(await auth(visitorAllowed)),
@@ -174,13 +249,43 @@ export function freeGenerator(idToken: () => Promise<string | null>): ToolGenera
   return {
     kind: "free",
     generate: async (request, onEvent, signal, options) =>
-      postStream<GenerateEvent, GenerateResult>(`${FREE_API}/free/generate`, request, signal, onEvent, (event) =>
-        event.type === "tool" ? { tool: event.tool, summary: event.summary, usage: event.usage } : undefined, await headers(request.mode === "create", options?.replace)),
+      postStream<GenerateEvent, GenerateResult>(
+        `${FREE_API}/free/generate`,
+        request,
+        signal,
+        onEvent,
+        (event) =>
+          event.type === "tool"
+            ? { tool: event.tool, summary: event.summary, usage: event.usage }
+            : undefined,
+        await headers(request.mode === "create", options?.replace),
+      ),
     digestLesson: async (request, onEvent, signal, options) =>
-      postStream<DigestLessonEvent, { digest: LessonDigest; usage?: GenerateUsage }>(`${FREE_API}/free/lesson`, request, signal, onEvent, (event) =>
-        event.type === "lesson" ? { digest: event.digest, usage: event.usage } : undefined, await headers(false, options?.replace)),
+      postStream<
+        DigestLessonEvent,
+        { digest: LessonDigest; usage?: GenerateUsage }
+      >(
+        `${FREE_API}/free/lesson`,
+        request,
+        signal,
+        onEvent,
+        (event) =>
+          event.type === "lesson"
+            ? { digest: event.digest, usage: event.usage }
+            : undefined,
+        await headers(false, options?.replace),
+      ),
     plan: async (request, onEvent, signal, options) =>
-      postStream<PlannerEvent, { plan: PlannerReply; usage?: GenerateUsage }>(`${FREE_API}/free/plan`, request, signal, onEvent, (event) =>
-        event.type === "plan" ? { plan: event.plan, usage: event.usage } : undefined, await headers(false, options?.replace)),
+      postStream<PlannerEvent, { plan: PlannerReply; usage?: GenerateUsage }>(
+        `${FREE_API}/free/plan`,
+        request,
+        signal,
+        onEvent,
+        (event) =>
+          event.type === "plan"
+            ? { plan: event.plan, usage: event.usage }
+            : undefined,
+        await headers(false, options?.replace),
+      ),
   };
 }

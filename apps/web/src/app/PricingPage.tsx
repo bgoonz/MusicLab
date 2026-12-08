@@ -32,7 +32,12 @@ export function PricingPage() {
       />
 
       <div className={c("plans")} data-testid="pricing-plans">
-        <Card as="section" pad="lg" className={c("plan")} aria-labelledby="plan-free">
+        <Card
+          as="section"
+          pad="lg"
+          className={c("plan")}
+          aria-labelledby="plan-free"
+        >
           <h2 id="plan-free">Free, no account</h2>
           <p className={c("price")}>$0</p>
           <ul>
@@ -41,29 +46,59 @@ export function PricingPage() {
             <li>Routines, the practice calendar and recaps</li>
             <li>Saved in this browser</li>
           </ul>
-          <ButtonLink to="/practice/metronome-with-silent-bars" variant="secondary">Try a two-minute drill</ButtonLink>
+          <ButtonLink
+            to="/practice/metronome-with-silent-bars"
+            variant="secondary"
+          >
+            Try a two-minute drill
+          </ButtonLink>
         </Card>
 
-        <Card as="section" pad="lg" className={c("plan")} aria-labelledby="plan-account">
+        <Card
+          as="section"
+          pad="lg"
+          className={c("plan")}
+          aria-labelledby="plan-account"
+        >
           <h2 id="plan-account">Free account</h2>
           <p className={c("price")}>$0</p>
           <ul>
             <li>Everything free, synced across your devices</li>
-            <li data-testid="pricing-free-builds">{offer ? freeBuildsSummary(offer) : "Free AI tool builds"}</li>
-            <li>{offer ? `${offer.assists.builds} free AI requests for lesson notes and the practice planner` : "Free AI requests for lesson notes and the practice planner"}</li>
+            <li data-testid="pricing-free-builds">
+              {offer ? freeBuildsSummary(offer) : "Free AI tool builds"}
+            </li>
+            <li>
+              {offer
+                ? `${offer.assists.builds} free AI requests for lesson notes and the practice planner`
+                : "Free AI requests for lesson notes and the practice planner"}
+            </li>
             <li>Once per account, while the shared free budget lasts</li>
           </ul>
-          <ButtonLink to="/" variant="primary">Build a tool</ButtonLink>
+          <ButtonLink to="/" variant="primary">
+            Build a tool
+          </ButtonLink>
         </Card>
 
-        <Card as="section" pad="lg" className={c("plan")} aria-labelledby="plan-credits">
+        <Card
+          as="section"
+          pad="lg"
+          className={c("plan")}
+          aria-labelledby="plan-credits"
+        >
           <h2 id="plan-credits">Credit packs</h2>
-          <p className={c("price")}>{packs.length ? `From ${money(Math.min(...packs.map((p) => p.priceCents)))}` : "Pay once"}</p>
+          <p className={c("price")}>
+            {packs.length
+              ? `From ${money(Math.min(...packs.map((p) => p.priceCents)))}`
+              : "Pay once"}
+          </p>
           {packs.length > 0 ? (
             <ul data-testid="pricing-packs">
               {packs.map((pack) => (
                 <li key={pack.id}>
-                  <strong>{money(pack.priceCents)}</strong>: {count(pack.priceCents)} credits, about {count(estimatedBuilds(pack.creditMicro))} tool builds on {modelName("anthropic/claude-opus-5.5")} at medium effort
+                  <strong>{money(pack.priceCents)}</strong>:{" "}
+                  {count(pack.priceCents)} credits, about{" "}
+                  {count(estimatedBuilds(pack.creditMicro))} tool builds on{" "}
+                  {modelName("anthropic/claude-opus-5.5")} at medium effort
                 </li>
               ))}
             </ul>
@@ -76,20 +111,38 @@ export function PricingPage() {
             <li>Any recommended model, at the effort you choose</li>
             <li>Credits never expire</li>
           </ul>
-          <ButtonLink to="/settings#billing" variant="secondary">Plan &amp; billing</ButtonLink>
+          <ButtonLink to="/settings#billing" variant="secondary">
+            Plan &amp; billing
+          </ButtonLink>
         </Card>
       </div>
 
       <Section title="Good to know">
         <ul className={c("facts")}>
-          <li><strong>Prices include sales tax</strong> where it applies.</li>
-          <li><strong>A build that fails costs nothing.</strong> Automatic fixes are part of the same build.</li>
-          <li><strong>Unused credits are refundable.</strong> Ask in Settings and the unused part goes back to your card straight away. Deleting your account refunds them too.</li>
-          <li><strong>Your own OpenRouter key is free and unlimited.</strong> Add it in Settings and you pay OpenRouter directly; Practice Lab charges nothing.</li>
-          <li><strong>No subscriptions.</strong> Nothing renews.</li>
+          <li>
+            <strong>Prices include sales tax</strong> where it applies.
+          </li>
+          <li>
+            <strong>A build that fails costs nothing.</strong> Automatic fixes
+            are part of the same build.
+          </li>
+          <li>
+            <strong>Unused credits are refundable.</strong> Ask in Settings and
+            the unused part goes back to your card straight away. Deleting your
+            account refunds them too.
+          </li>
+          <li>
+            <strong>Your own OpenRouter key is free and unlimited.</strong> Add
+            it in Settings and you pay OpenRouter directly; Practice Lab charges
+            nothing.
+          </li>
+          <li>
+            <strong>No subscriptions.</strong> Nothing renews.
+          </li>
         </ul>
         <p className={c("muted small")}>
-          Questions? <Link to="/about#contact">Get in touch</Link>, or read <Link to="/guides/build-a-tool">how building a tool works</Link>.
+          Questions? <Link to="/about#contact">Get in touch</Link>, or read{" "}
+          <Link to="/guides/build-a-tool">how building a tool works</Link>.
         </p>
       </Section>
     </main>

@@ -16,7 +16,10 @@ import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { SplashScreen } from "@capacitor/splash-screen";
 
 export function startNativeShell(): void {
-  document.documentElement.classList.add("native-app", `native-${Capacitor.getPlatform()}`);
+  document.documentElement.classList.add(
+    "native-app",
+    `native-${Capacitor.getPlatform()}`,
+  );
   followTheme();
   openOtherSitesInBrowser();
   tabHaptics();
@@ -32,18 +35,27 @@ function followTheme() {
   const root = document.documentElement;
   const apply = () => {
     const dark = root.dataset.theme === "dark";
-    void SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {});
+    void SystemBars.setStyle({
+      style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light,
+    }).catch(() => {});
   };
   apply();
-  new MutationObserver(apply).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  new MutationObserver(apply).observe(root, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
 }
 
 function backButton() {
   void App.addListener("backButton", ({ canGoBack }) => {
     // An open dialog or drawer closes first, the way Escape closes it on the website.
-    const open = document.querySelector("dialog[open], [aria-expanded='true'][aria-controls='main-menu']");
+    const open = document.querySelector(
+      "dialog[open], [aria-expanded='true'][aria-controls='main-menu']",
+    );
     if (open) {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
       if (open instanceof HTMLDialogElement) open.close();
       return;
     }
@@ -55,7 +67,11 @@ function backButton() {
 /** True for a link that leaves the app: another site, or a full address back to the website. */
 export function leavesApp(href: string, appOrigin: string): boolean {
   let url: URL;
-  try { url = new URL(href, appOrigin); } catch { return false; }
+  try {
+    url = new URL(href, appOrigin);
+  } catch {
+    return false;
+  }
   if (url.protocol !== "http:" && url.protocol !== "https:") return false;
   return url.origin !== appOrigin;
 }
@@ -72,9 +88,15 @@ function openOtherSitesInBrowser() {
 }
 
 function tabHaptics() {
-  document.addEventListener("click", (event) => {
-    if ((event.target as Element | null)?.closest?.("[data-testid='tab-bar'] a")) {
-      void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
-    }
-  }, { capture: true });
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (
+        (event.target as Element | null)?.closest?.("[data-testid='tab-bar'] a")
+      ) {
+        void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
+      }
+    },
+    { capture: true },
+  );
 }

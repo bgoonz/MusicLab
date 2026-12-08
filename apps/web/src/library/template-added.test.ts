@@ -29,8 +29,16 @@ describe("template added dates", () => {
       { file: "broken", tool: null },
       { file: "undated", tool: {} },
     ];
-    expect(newestTemplate(templates, { again: 200_000, old: 100_000, broken: 900_000 })?.file).toBe("again");
-    expect(newestTemplate(templates, { again: 100_000, old: 100_000 })?.file).toBe("old");
+    expect(
+      newestTemplate(templates, {
+        again: 200_000,
+        old: 100_000,
+        broken: 900_000,
+      })?.file,
+    ).toBe("again");
+    expect(
+      newestTemplate(templates, { again: 100_000, old: 100_000 })?.file,
+    ).toBe("old");
     expect(newestTemplate(templates, {})).toBeNull();
   });
 
@@ -45,6 +53,8 @@ describe("template added dates", () => {
       added,
     );
     expect(pick?.file).toBe("practice-randomizer");
-    expect(added["practice-randomizer"]).toBeGreaterThan(added["chromatic-tuner"] ?? 0);
+    expect(added["practice-randomizer"]).toBeGreaterThan(
+      added["chromatic-tuner"] ?? 0,
+    );
   });
 });

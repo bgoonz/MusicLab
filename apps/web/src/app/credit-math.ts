@@ -2,7 +2,8 @@
 export const OPUS_BUILD_MICRO = 170_000;
 
 /** About how many Opus tool builds (medium effort; high effort uses more) an amount of credit (in millionths of a dollar of model cost) pays for. */
-export const estimatedBuilds = (micro: number) => Math.floor(micro / OPUS_BUILD_MICRO);
+export const estimatedBuilds = (micro: number) =>
+  Math.floor(micro / OPUS_BUILD_MICRO);
 
 /** A price in cents, as shown on screen: "$5.00". */
 export const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;

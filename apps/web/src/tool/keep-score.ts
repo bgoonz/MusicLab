@@ -17,18 +17,34 @@ export const KEEP_SCORE_QUIET_MS = 2_000;
 
 /** A result with something to keep: answers, reps or a measurement (a summary line alone isn't a score). */
 export function isScoredResult(result: SessionResult): boolean {
-  return Boolean(result.attempts || result.reps || Object.keys(result.measurements ?? {}).length);
+  return Boolean(
+    result.attempts ||
+    result.reps ||
+    Object.keys(result.measurements ?? {}).length,
+  );
 }
 
 /** Session storage that never throws (private windows and blocked storage just forget). */
 export const session = {
   get(key: string): string | null {
-    try { return sessionStorage.getItem(key); } catch { return null; }
+    try {
+      return sessionStorage.getItem(key);
+    } catch {
+      return null;
+    }
   },
   set(key: string, value: string) {
-    try { sessionStorage.setItem(key, value); } catch { /* forgotten */ }
+    try {
+      sessionStorage.setItem(key, value);
+    } catch {
+      /* forgotten */
+    }
   },
   remove(key: string) {
-    try { sessionStorage.removeItem(key); } catch { /* forgotten */ }
+    try {
+      sessionStorage.removeItem(key);
+    } catch {
+      /* forgotten */
+    }
   },
 };

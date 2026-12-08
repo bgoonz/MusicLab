@@ -27,41 +27,84 @@ export interface AdminRewardFeedback extends RewardFeedback {
 }
 
 async function readJson<T>(response: Response): Promise<T> {
-  const json = (await response.json().catch(() => null)) as (T & { error?: string }) | null;
-  if (!response.ok || !json) throw new Error(json?.error ?? `The Worker answered ${response.status}.`);
+  const json = (await response.json().catch(() => null)) as
+    (T & { error?: string }) | null;
+  if (!response.ok || !json)
+    throw new Error(json?.error ?? `The Worker answered ${response.status}.`);
   return json;
 }
 
-export async function sendRewardFeedback(idToken: string, feedback: { topic: RewardTopic; message: string; page?: string }): Promise<RewardFeedback> {
-  if (!FREE_API) throw new Error("Feedback rewards aren't set up on this copy of Practice Lab.");
-  const response = await workerFetch("/free/reward-feedback", { idToken, appCheck: false, body: feedback });
+export async function sendRewardFeedback(
+  idToken: string,
+  feedback: { topic: RewardTopic; message: string; page?: string },
+): Promise<RewardFeedback> {
+  if (!FREE_API)
+    throw new Error(
+      "Feedback rewards aren't set up on this copy of Practice Lab.",
+    );
+  const response = await workerFetch("/free/reward-feedback", {
+    idToken,
+    appCheck: false,
+    body: feedback,
+  });
   return (await readJson<{ feedback: RewardFeedback }>(response)).feedback;
 }
 
-export async function myRewardFeedback(idToken: string): Promise<RewardFeedback[]> {
+export async function myRewardFeedback(
+  idToken: string,
+): Promise<RewardFeedback[]> {
   if (!FREE_API) return [];
-  const response = await workerFetch("/free/reward-feedback", { idToken, appCheck: false });
+  const response = await workerFetch("/free/reward-feedback", {
+    idToken,
+    appCheck: false,
+  });
   return (await readJson<{ items: RewardFeedback[] }>(response)).items;
 }
 
 export type AdminRewardList =
-  | { enabled: true; items: AdminRewardFeedback[]; defaultCredits: number; maxCredits: number }
+  | {
+      enabled: true;
+      items: AdminRewardFeedback[];
+      defaultCredits: number;
+      maxCredits: number;
+    }
   | { enabled: false; reason: "no_worker" | "staff_only" | "not_configured" };
 
-export async function adminRewardFeedback(idToken: string): Promise<AdminRewardList> {
+export async function adminRewardFeedback(
+  idToken: string,
+): Promise<AdminRewardList> {
   if (!FREE_API) return { enabled: false, reason: "no_worker" };
-  const response = await workerFetch("/free/admin/reward-feedback", { idToken, appCheck: false });
+  const response = await workerFetch("/free/admin/reward-feedback", {
+    idToken,
+    appCheck: false,
+  });
   if (response.status === 403) return { enabled: false, reason: "staff_only" };
   const json = await readJson<AdminRewardList>(response);
   return json.enabled ? json : { enabled: false, reason: "not_configured" };
 }
 
-export async function awardRewardFeedback(idToken: string, id: string, credits: number): Promise<AdminRewardFeedback> {
-  const response = await workerFetch("/free/admin/reward-feedback/award", { idToken, appCheck: false, body: { id, credits } });
+export async function awardRewardFeedback(
+  idToken: string,
+  id: string,
+  credits: number,
+): Promise<AdminRewardFeedback> {
+  const response = await workerFetch("/free/admin/reward-feedback/award", {
+    idToken,
+    appCheck: false,
+    body: { id, credits },
+  });
   return (await readJson<{ feedback: AdminRewardFeedback }>(response)).feedback;
 }
 
-export async function decideRewardFeedback(idToken: string, id: string, status: "declined" | "new"): Promise<AdminRewardFeedback> {
-  const response = await workerFetch("/free/admin/reward-feedback/decide", { idToken, appCheck: false, body: { id, status } });
+export async function decideRewardFeedback(
+  idToken: string,
+  id: string,
+  status: "declined" | "new",
+): Promise<AdminRewardFeedback> {
+  const response = await workerFetch("/free/admin/reward-feedback/decide", {
+    idToken,
+    appCheck: false,
+    body: { id, status },
+  });
   return (await readJson<{ feedback: AdminRewardFeedback }>(response)).feedback;
 }

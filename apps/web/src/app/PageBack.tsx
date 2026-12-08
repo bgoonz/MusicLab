@@ -20,8 +20,14 @@ export function PageBack() {
   // In the app, a tab's own page is a starting point, like the first page of a visit: the tab bar moves between them.
   if (IS_NATIVE && TAB_PATHS.includes(location.pathname)) return null;
   return (
-    <IconButton label="Back" title="Back to the previous page" size="sm" className={c("page-back")} data-testid="page-back"
-      onClick={() => void navigate(-1)}>
+    <IconButton
+      label="Back"
+      title="Back to the previous page"
+      size="sm"
+      className={c("page-back")}
+      data-testid="page-back"
+      onClick={() => void navigate(-1)}
+    >
       <Icon name="arrow" size={16} />
     </IconButton>
   );

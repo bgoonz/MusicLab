@@ -3,7 +3,16 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { TEMPLATES, templateManifest } from "../library/templates";
-import { MAX_DRILLS, loadDrillTool, newDrill, sourceKey, totalMinutes, type Drill, type DrillSource, type RoutineRecord } from "../services/routines";
+import {
+  MAX_DRILLS,
+  loadDrillTool,
+  newDrill,
+  sourceKey,
+  totalMinutes,
+  type Drill,
+  type DrillSource,
+  type RoutineRecord,
+} from "../services/routines";
 import type { ToolRecord } from "../services/tools";
 import { SettingsForm } from "./SettingsForm";
 import { usePageMeta } from "../app/page-meta";
@@ -23,19 +32,29 @@ export function RoutinePage() {
   const { routineId } = useParams();
   const { user } = useServices();
   if (!routineId) return null;
-  return <RoutineDetail key={`${user.id}:${routineId}`} routineId={routineId} />;
+  return (
+    <RoutineDetail key={`${user.id}:${routineId}`} routineId={routineId} />
+  );
 }
 
 function RoutineDetail({ routineId }: { routineId: string }) {
   const { confirm, dialog } = useConfirm();
-  usePageMeta("Routine | Practice Lab", "Edit a practice routine.", { index: false });
+  usePageMeta("Routine | Practice Lab", "Edit a practice routine.", {
+    index: false,
+  });
   const { routines, tools, db, user } = useServices();
   const navigate = useNavigate();
   const [deleteError, setDeleteError] = useState("");
-  const [routine, setRoutine] = useState<RoutineRecord | null | undefined>(undefined);
+  const [routine, setRoutine] = useState<RoutineRecord | null | undefined>(
+    undefined,
+  );
   const [myTools, setMyTools] = useState<ToolRecord[]>([]);
-  const [loaded, setLoaded] = useState<Record<string, Tool | null | "loading">>({});
-  const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
+  const [loaded, setLoaded] = useState<Record<string, Tool | null | "loading">>(
+    {},
+  );
+  const [saveState, setSaveState] = useState<"saved" | "saving" | "error">(
+    "saved",
+  );
   const timer = useRef<number | null>(null);
   const latest = useRef<RoutineRecord | null>(null);
   const writes = useRef(Promise.resolve());
@@ -51,7 +70,9 @@ function RoutineDetail({ routineId }: { routineId: string }) {
       const key = sourceKey(drill.source);
       if (key in loaded) continue;
       setLoaded((current) => ({ ...current, [key]: "loading" }));
-      void loadDrillTool(drill.source, tools).then((tool) => setLoaded((current) => ({ ...current, [key]: tool })));
+      void loadDrillTool(drill.source, tools).then((tool) =>
+        setLoaded((current) => ({ ...current, [key]: tool })),
+      );
     }
   }, [routine, tools, loaded]);
 
@@ -64,7 +85,10 @@ function RoutineDetail({ routineId }: { routineId: string }) {
     latest.current = null;
     const write = writes.current.then(async () => {
       try {
-        await routines.patch(toSave.id, { title: toSave.title, drills: toSave.drills });
+        await routines.patch(toSave.id, {
+          title: toSave.title,
+          drills: toSave.drills,
+        });
         if (writes.current === write && !latest.current) setSaveState("saved");
       } catch {
         if (writes.current === write && !latest.current) setSaveState("error");
@@ -73,7 +97,12 @@ function RoutineDetail({ routineId }: { routineId: string }) {
     writes.current = write;
     return write;
   }
-  useEffect(() => () => { void flush(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(
+    () => () => {
+      void flush();
+    },
+    [],
+  ); // eslint-disable-line react-hooks/exhaustive-deps
 
   function update(change: (r: RoutineRecord) => RoutineRecord) {
     setRoutine((current) => {
@@ -86,24 +115,49 @@ function RoutineDetail({ routineId }: { routineId: string }) {
       return next;
     });
   }
-  const updateDrill = (id: string, change: Partial<Drill>) => update((r) => ({ ...r, drills: r.drills.map((d) => (d.id === id ? { ...d, ...change } : d)) }));
-  const move = (index: number, by: -1 | 1) => update((r) => {
-    const drills = [...r.drills];
-    const [drill] = drills.splice(index, 1);
-    drills.splice(index + by, 0, drill!);
-    return { ...r, drills };
-  });
+  const updateDrill = (id: string, change: Partial<Drill>) =>
+    update((r) => ({
+      ...r,
+      drills: r.drills.map((d) => (d.id === id ? { ...d, ...change } : d)),
+    }));
+  const move = (index: number, by: -1 | 1) =>
+    update((r) => {
+      const drills = [...r.drills];
+      const [drill] = drills.splice(index, 1);
+      drills.splice(index + by, 0, drill!);
+      return { ...r, drills };
+    });
 
   function addDrill(value: string) {
     if (!value) return;
     const [kind, id] = value.split(":") as ["template" | "tool", string];
-    const source: DrillSource = kind === "template" ? { kind, file: id } : { kind, id };
-    const title = kind === "template" ? templateManifest(id)?.title ?? id : myTools.find((t) => t.id === id)?.title ?? id;
-    update((r) => ({ ...r, drills: [...r.drills, newDrill(source, title)].slice(0, MAX_DRILLS) }));
+    const source: DrillSource =
+      kind === "template" ? { kind, file: id } : { kind, id };
+    const title =
+      kind === "template"
+        ? (templateManifest(id)?.title ?? id)
+        : (myTools.find((t) => t.id === id)?.title ?? id);
+    update((r) => ({
+      ...r,
+      drills: [...r.drills, newDrill(source, title)].slice(0, MAX_DRILLS),
+    }));
   }
 
   async function remove() {
-    if (!routine || !(await confirm({ title: `Delete the routine "${routine.title}"?`, body: <p>Your practice history stays. If you shared it with students, the link stops working.</p>, action: "Delete routine" }))) return;
+    if (
+      !routine ||
+      !(await confirm({
+        title: `Delete the routine "${routine.title}"?`,
+        body: (
+          <p>
+            Your practice history stays. If you shared it with students, the
+            link stops working.
+          </p>
+        ),
+        action: "Delete routine",
+      }))
+    )
+      return;
     latest.current = null;
     await flush();
     setDeleteError("");
@@ -112,7 +166,9 @@ function RoutineDetail({ routineId }: { routineId: string }) {
       if (db && !user.isGuest) await unshareRoutine(db, user.id, routine.id);
       await routines.remove(routine.id);
     } catch (error) {
-      setDeleteError(`Couldn't delete the routine: ${(error as Error).message}`);
+      setDeleteError(
+        `Couldn't delete the routine: ${(error as Error).message}`,
+      );
       return;
     }
     navigate("/calendar");
@@ -122,7 +178,15 @@ function RoutineDetail({ routineId }: { routineId: string }) {
   if (routine === null) {
     return (
       <main className={c("page narrow")}>
-        <PageHeader title="Routine not found" lede={<>It may have been deleted. <Link to="/calendar">Back to the calendar</Link>.</>} />
+        <PageHeader
+          title="Routine not found"
+          lede={
+            <>
+              It may have been deleted.{" "}
+              <Link to="/calendar">Back to the calendar</Link>.
+            </>
+          }
+        />
       </main>
     );
   }
@@ -132,26 +196,59 @@ function RoutineDetail({ routineId }: { routineId: string }) {
       {dialog}
       <div className={c("tool-head")}>
         <div className={c("grow")}>
-          <p className={c("crumbs")}><Link to="/calendar">Calendar</Link></p>
-          <input className={c("title-input")} aria-label="Routine name" data-testid="routine-title" maxLength={120} value={routine.title}
-            onChange={(event) => update((r) => ({ ...r, title: event.target.value }))} />
+          <p className={c("crumbs")}>
+            <Link to="/calendar">Calendar</Link>
+          </p>
+          <input
+            className={c("title-input")}
+            aria-label="Routine name"
+            data-testid="routine-title"
+            maxLength={120}
+            value={routine.title}
+            onChange={(event) =>
+              update((r) => ({ ...r, title: event.target.value }))
+            }
+          />
           <p className={c("muted small")}>
-            {totalMinutes(routine)} min · {routine.drills.length} {routine.drills.length === 1 ? "drill" : "drills"} ·{" "}
-            <span data-testid="save-state">{saveState === "saving" ? "Saving…" : saveState === "error" ? "Couldn't save" : "Saved"}</span>
+            {totalMinutes(routine)} min · {routine.drills.length}{" "}
+            {routine.drills.length === 1 ? "drill" : "drills"} ·{" "}
+            <span data-testid="save-state">
+              {saveState === "saving"
+                ? "Saving…"
+                : saveState === "error"
+                  ? "Couldn't save"
+                  : "Saved"}
+            </span>
           </p>
         </div>
         <div className={c("row")}>
-          <Button variant="primary" data-testid="play-routine" disabled={!routine.drills.length && !hasVideoResources(routine)}
-            onClick={() => void flush().then(() => navigate(`/routines/${routine.id}/play`))}>
+          <Button
+            variant="primary"
+            data-testid="play-routine"
+            disabled={!routine.drills.length && !hasVideoResources(routine)}
+            onClick={() =>
+              void flush().then(() => navigate(`/routines/${routine.id}/play`))
+            }
+          >
             Start
           </Button>
-          <Button variant="danger" onClick={() => void remove()}>Delete</Button>
+          <Button variant="danger" onClick={() => void remove()}>
+            Delete
+          </Button>
         </div>
       </div>
-      {deleteError && <p className={c("error small")} role="alert">{deleteError}</p>}
+      {deleteError && (
+        <p className={c("error small")} role="alert">
+          {deleteError}
+        </p>
+      )}
 
       <SharePanel routine={routine} flush={flush} />
-      {routine.sharedFrom && <p className={c("muted small")}>From {routine.sharedFrom.ownerName}'s shared routine.</p>}
+      {routine.sharedFrom && (
+        <p className={c("muted small")}>
+          From {routine.sharedFrom.ownerName}'s shared routine.
+        </p>
+      )}
 
       <ol className={c("drills")} data-testid="drills">
         {routine.drills.map((drill, index) => {
@@ -159,36 +256,106 @@ function RoutineDetail({ routineId }: { routineId: string }) {
           const tool = entry && entry !== "loading" ? entry : null;
           const fields = tool?.manifest.settings ?? [];
           return (
-            <Card as="li" pad="sm" key={drill.id} className={c("drill")} data-testid="drill">
+            <Card
+              as="li"
+              pad="sm"
+              key={drill.id}
+              className={c("drill")}
+              data-testid="drill"
+            >
               <div className={c("drill-head")}>
                 <span className={c("drill-number")}>{index + 1}</span>
                 <strong>{tool?.manifest.title ?? drill.title}</strong>
-                {entry === null && <span className={c("error small")}>Tool not found</span>}
+                {entry === null && (
+                  <span className={c("error small")}>Tool not found</span>
+                )}
                 <label className={c("drill-minutes")}>
-                  <input type="number" min={1} max={120} value={drill.minutes} aria-label={`Minutes for ${drill.title}`}
-                    onChange={(event) => updateDrill(drill.id, { minutes: Math.min(120, Math.max(1, Math.round(Number(event.target.value) || 1))) })} />
+                  <input
+                    type="number"
+                    min={1}
+                    max={120}
+                    value={drill.minutes}
+                    aria-label={`Minutes for ${drill.title}`}
+                    onChange={(event) =>
+                      updateDrill(drill.id, {
+                        minutes: Math.min(
+                          120,
+                          Math.max(
+                            1,
+                            Math.round(Number(event.target.value) || 1),
+                          ),
+                        ),
+                      })
+                    }
+                  />
                   <span>min</span>
                 </label>
                 <div className={c("row")}>
-                  <button type="button" aria-label="Move up" disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
-                  <button type="button" aria-label="Move down" disabled={index === routine.drills.length - 1} onClick={() => move(index, 1)}>↓</button>
-                  <Button variant="danger" aria-label={`Remove ${drill.title}`} onClick={() => update((r) => ({ ...r, drills: r.drills.filter((d) => d.id !== drill.id) }))}>Remove</Button>
+                  <button
+                    type="button"
+                    aria-label="Move up"
+                    disabled={index === 0}
+                    onClick={() => move(index, -1)}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Move down"
+                    disabled={index === routine.drills.length - 1}
+                    onClick={() => move(index, 1)}
+                  >
+                    ↓
+                  </button>
+                  <Button
+                    variant="danger"
+                    aria-label={`Remove ${drill.title}`}
+                    onClick={() =>
+                      update((r) => ({
+                        ...r,
+                        drills: r.drills.filter((d) => d.id !== drill.id),
+                      }))
+                    }
+                  >
+                    Remove
+                  </Button>
                 </div>
               </div>
               <Field label="Goal">
-                <input type="text" maxLength={300} value={drill.goal} placeholder="What to focus on in this drill"
-                  onChange={(event) => updateDrill(drill.id, { goal: event.target.value })} />
+                <input
+                  type="text"
+                  maxLength={300}
+                  value={drill.goal}
+                  placeholder="What to focus on in this drill"
+                  onChange={(event) =>
+                    updateDrill(drill.id, { goal: event.target.value })
+                  }
+                />
               </Field>
               {tool?.manifest.review && (
                 <label className={c("settings-toggle")}>
-                  <input type="checkbox" checked={drill.review !== false} onChange={(event) => updateDrill(drill.id, { review: event.target.checked })} />
+                  <input
+                    type="checkbox"
+                    checked={drill.review !== false}
+                    onChange={(event) =>
+                      updateDrill(drill.id, { review: event.target.checked })
+                    }
+                  />
                   <span>Bring back what I missed recently</span>
                 </label>
               )}
               {fields.length > 0 ? (
-                <SettingsForm idPrefix={drill.id} fields={fields} values={drill.settings} onChange={(settings) => updateDrill(drill.id, { settings })} />
+                <SettingsForm
+                  idPrefix={drill.id}
+                  fields={fields}
+                  values={drill.settings}
+                  onChange={(settings) => updateDrill(drill.id, { settings })}
+                />
               ) : tool ? (
-                <p className={c("muted small")}>This tool has no presettable settings; it opens as you last left it.</p>
+                <p className={c("muted small")}>
+                  This tool has no presettable settings; it opens as you last
+                  left it.
+                </p>
               ) : null}
             </Card>
           );
@@ -196,23 +363,50 @@ function RoutineDetail({ routineId }: { routineId: string }) {
       </ol>
 
       <Field label="Add a drill" className={c("add-drill")}>
-        <select data-testid="add-drill" value="" disabled={routine.drills.length >= MAX_DRILLS} onChange={(event) => addDrill(event.target.value)}>
+        <select
+          data-testid="add-drill"
+          value=""
+          disabled={routine.drills.length >= MAX_DRILLS}
+          onChange={(event) => addDrill(event.target.value)}
+        >
           <option value="">Choose a tool…</option>
           <optgroup label="Built-in tools">
-            {TEMPLATES.filter((t) => t.tool).map((t) => <option key={t.file} value={`template:${t.file}`}>{t.tool!.manifest.title}</option>)}
+            {TEMPLATES.filter((t) => t.tool).map((t) => (
+              <option key={t.file} value={`template:${t.file}`}>
+                {t.tool!.manifest.title}
+              </option>
+            ))}
           </optgroup>
           {myTools.length > 0 && (
             <optgroup label="Your tools">
-              {myTools.map((t) => <option key={t.id} value={`tool:${t.id}`}>{t.title}</option>)}
+              {myTools.map((t) => (
+                <option key={t.id} value={`tool:${t.id}`}>
+                  {t.title}
+                </option>
+              ))}
             </optgroup>
           )}
         </select>
       </Field>
-      <VideoResources resources={routine} kind="routine" onChange={async (change) => {
-        const saved = await routines.update(routine.id, (current) => ({ ...current, ...change(current) }));
-        setRoutine((current) => current && ({ ...current, videos: saved.videos, playlistIds: saved.playlistIds }));
-        return true;
-      }} />
+      <VideoResources
+        resources={routine}
+        kind="routine"
+        onChange={async (change) => {
+          const saved = await routines.update(routine.id, (current) => ({
+            ...current,
+            ...change(current),
+          }));
+          setRoutine(
+            (current) =>
+              current && {
+                ...current,
+                videos: saved.videos,
+                playlistIds: saved.playlistIds,
+              },
+          );
+          return true;
+        }}
+      />
     </main>
   );
 }
