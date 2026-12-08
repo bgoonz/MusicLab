@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
 import { APP_ORIGIN, APP_PORT, SANDBOX_ORIGIN, SANDBOX_PORT, SPARE_PORTS } from "./tests/e2e/origins";
+import { CHROMIUM_MUTE } from "./tests/mute";
 
 /**
  * The microphone tests feed Chromium's fake microphone a known signal: bursts of A4 (440 Hz),
@@ -49,6 +50,8 @@ export default defineConfig({
     launchOptions: {
       args: [
         "--autoplay-policy=no-user-gesture-required",
+        // No sound from test runs (tests/mute.ts).
+        CHROMIUM_MUTE,
         "--site-per-process",
         // A fake microphone that plays a known file, and no permission prompt.
         "--use-fake-ui-for-media-stream",
