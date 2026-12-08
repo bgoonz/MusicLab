@@ -1412,7 +1412,8 @@ Theme sizes match the site: `--lab-space-1`…`-12` (4px steps), `--lab-radius-x
 (8, 12, 16, 20 px, round), `--lab-text-xs`…`-3xl` (12 to 28 px), `--lab-shadow-sm/-/-pop`, fonts
 `--lab-font`, `--lab-display` (headings, readouts) and `--lab-mono` (labels). Colours add
 `--lab-line-strong`, `--lab-subtle`, `--lab-sunken`, `--lab-warn`, `--lab-accent-hover`, and
-`--lab-good-ink`/`--lab-bad-ink`/`--lab-warn-ink` for text on a good, bad or warn fill.
+`--lab-good-ink`/`--lab-bad-ink`/`--lab-warn-ink` for text on a good, bad or warn fill. `--lab-key-lit`/`--lab-key-lit-ink`
+are the colour of a lit piano key (keys stay white and black in both themes), handy for a legend.
 
 | Element | Attributes | API / events |
 |---|---|---|

@@ -49,10 +49,7 @@
   .keys-scroll { overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: var(--lab-space-1); }
   /* Every key at least 33px wide, so a whole shape is always drawn; a phone scrolls the keys sideways. */
   .keys-scroll lab-keyboard { display: block; min-width: calc(var(--whites, 14) * 33px); }
-  /* The keys keep their ivory and ebony in both themes, so the accent (dark in light mode, pale in dark
-     mode) hides on one colour or the other: the shape is lit in the warm warn colour, which shows on both. */
-  .keys-scroll .lab-key.active { background: var(--lab-warn); color: var(--lab-warn-ink); }
-  .keys-scroll .lab-key.hint { box-shadow: inset 0 -12px 0 var(--lab-warn); }
+  .keys-scroll .lab-key.hint { box-shadow: inset 0 -12px 0 var(--lab-key-lit); }
   .pick { display: grid; gap: var(--lab-space-2); }
   #progress summary .lab-muted, #advanced summary .lab-muted { font-weight: 400; }
   #progress lab-accuracy { margin-top: var(--lab-space-3); }

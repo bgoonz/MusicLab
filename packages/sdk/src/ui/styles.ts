@@ -24,6 +24,9 @@ export const BASE_CSS = String.raw`
   --lab-good-ink: #ffffff;
   --lab-good-soft: #eef6d8;
   --lab-good-line: #c9de8c;
+  /* Lit piano keys: keys stay white and black in both themes, so the accent would vanish on one of them. */
+  --lab-key-lit: #2563c9;
+  --lab-key-lit-ink: #ffffff;
   --lab-warn: #a35a0b;
   --lab-warn-ink: #ffffff;
   --lab-bad: #b42318;
@@ -68,6 +71,8 @@ export const BASE_CSS = String.raw`
   --lab-good-ink: #11131a;
   --lab-good-soft: #1f2a14;
   --lab-good-line: #3d5220;
+  --lab-key-lit: #6f9cf0;
+  --lab-key-lit-ink: #11131a;
   --lab-warn: #e3b25a;
   --lab-warn-ink: #11131a;
   --lab-bad: #ff8a80;
@@ -307,10 +312,10 @@ lab-keyboard .lab-keys { position: relative; display: flex; height: 160px; }
 lab-keyboard .lab-key { position: relative; padding: 0; border-radius: 0 0 8px 8px; display: flex; align-items: flex-end; justify-content: center; font-size: 0.7rem; padding-bottom: 8px; transition: none; }
 lab-keyboard .lab-key.white { flex: 1; background: #fffdf9; color: #6e675d; border: 1px solid #cfc7b9; margin-right: -1px; }
 lab-keyboard .lab-key.black { position: absolute; top: 0; height: 62%; background: #1f1c18; color: #d9d2c6; border: 1px solid #000; z-index: 1; border-radius: 0 0 6px 6px; }
-lab-keyboard .lab-key.active, lab-keyboard .lab-key.pressed { background: var(--lab-accent); color: var(--lab-accent-ink); }
+lab-keyboard .lab-key.active, lab-keyboard .lab-key.pressed { background: var(--lab-key-lit); color: var(--lab-key-lit-ink); }
 lab-keyboard .lab-key.good { background: var(--lab-good); color: var(--lab-good-ink); }
 lab-keyboard .lab-key.bad { background: var(--lab-bad); color: var(--lab-bad-ink); }
-lab-keyboard .lab-key.hint { box-shadow: inset 0 -6px 0 var(--lab-accent); }
+lab-keyboard .lab-key.hint { box-shadow: inset 0 -6px 0 var(--lab-key-lit); }
 
 /* lab-fretboard */
 lab-fretboard { display: block; overflow-x: auto; user-select: none; }
