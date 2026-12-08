@@ -18,7 +18,8 @@ script labels. I copied no code or text.
 - App and Worker: **Link with settings** on tool, practice and Community pages (gap 8); completion codes
   carry each drill's reported score (version 2 codes, gap 7).
 - New templates: Interval Reader, Chord Reader, Scale Reader, Key Signature Reader, Staff Writer,
-  Keyboard Shapes, Fretboard Shapes, Note Ear Trainer, Theory Calculator, Staff Paper and Tone Row Matrix;
+  Keyboard Shapes, Fretboard Shapes, Note Ear Trainer, Theory Calculator, Staff Paper and Tone Row Matrix
+  (Tone Row Matrix removed 8 December at Bryan's request; `lab.theory.toneRow` stays in the SDK);
   Roman Numeral Decoder gained a Chromatic level. Each has a challenge mode where it's a quiz.
 
 **Verdict.** Most of musictheory.net can already be built with the SDK. The exercises map onto `<lab-staff>`,

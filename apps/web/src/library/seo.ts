@@ -653,18 +653,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     skills: ["reading"],
   },
   {
-    ...practiceRoute("tone-row-matrix"),
-    title: "Twelve-Tone Matrix Calculator – Tone Row Forms",
-    searchTitle: "Twelve-Tone Matrix Calculator",
-    description:
-      "Build the 12×12 matrix of any tone row with every prime, retrograde, inversion and retrograde inversion labelled. Hear any form and print the matrix.",
-    trains:
-      "Finding and reading the forms of a twelve-tone row for analysis or composition: primes, retrogrades, inversions and retrograde inversions.",
-    example:
-      "Load Webern's Symphony op. 21, find the form that starts on A in inversion, play it, then print the matrix for your analysis notes.",
-    skills: ["harmony", "reading"],
-  },
-  {
     ...practiceRoute("staff-writer"),
     title: "Write Intervals, Scales and Chords on the Staff",
     searchTitle: "Write Intervals and Chords on the Staff",
