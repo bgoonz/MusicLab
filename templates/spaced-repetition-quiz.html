@@ -37,6 +37,19 @@
     .deck-state { flex-basis: 100%; }
     .due, .prompt, .card .lab-feedback { min-height: 2lh; }
   }
+  /* Phones: the deck, its state and a whole card on one screen: the deck's name stays for screen
+     readers (the choice says what it is), the state in smaller type, the card tighter. */
+  @media (max-width: 520px) {
+    .srs { gap: 8px; }
+    .top { gap: 4px; }
+    .top label { gap: 0; }
+    .top .lab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .top label:has(#deck) { flex: 1 1 100%; }
+    .due { font-size: var(--lab-text-md); line-height: 1.35; }
+    .card { gap: 8px; min-height: 0; }
+    .card .lab-choices { gap: 8px; }
+    .card .lab-feedback { font-size: var(--lab-text-md); line-height: 1.35; }
+  }
   .lab-choices button.placeholder { visibility: hidden; }
 </style>
 

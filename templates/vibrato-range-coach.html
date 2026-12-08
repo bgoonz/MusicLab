@@ -52,6 +52,39 @@
   @media (max-width: 520px) {
     .top > #go, .top > #again, .top > #done { flex: 1 1 100%; }
     .target .step { width: 44px; height: 44px; }
+    /* One screen on a phone, in one card: the play buttons on top, the note stepper and Find my range
+       under them, the prompt, the hold bar, the trace with the sung note in its corner, then the meters
+       (one line each), the verdict and the tip, with room kept for them. Working on, your range and
+       the session log wait under Advanced. The script moves those nodes, phones only. */
+    .coach { gap: 10px; }
+    #round { gap: 8px; }
+    .top { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .top > #go, .top > #again, .top > #done { grid-row: 1; padding-inline: 0.6em; }
+    .top:has(#again[hidden]) > :is(#go, #done) { grid-column: 1 / -1; }
+    .target { grid-row: 2; grid-column: 1; justify-content: space-between; }
+    .target .lab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    #find { grid-row: 2; grid-column: 2; }
+    .prompt { font-size: 15px; line-height: 1.4; min-height: 2.8em; }
+    .lab-progress { height: 6px; }
+    .trace-box { position: relative; }
+    lab-pitch-trace { height: 64px; }
+    .trace-box .now { position: absolute; top: 4px; right: 6px; gap: 6px; padding: 0 6px; border-radius: 6px; background: color-mix(in srgb, var(--lab-surface) 85%, transparent); pointer-events: none; }
+    .now .lab-label { display: none; }
+    .now strong { font-size: var(--lab-text-xl); }
+    #results { display: none; }
+    .meters { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .meter { grid-template-columns: 7rem minmax(40px, 1fr) 8rem; align-items: center; gap: 8px; }
+    .meter-head { display: contents; }
+    .meter-head .lab-label { grid-row: 1; grid-column: 1; letter-spacing: 0.02em; white-space: nowrap; }
+    .meter .bar { grid-row: 1; grid-column: 2; }
+    .meter-head strong { grid-row: 1; grid-column: 3; font-size: 13px; line-height: 1.3; text-align: end; }
+    .ends { display: none; }
+    .verdict { font-size: 15px; line-height: 1.4; min-height: 2.8em; margin: 0; }
+    #tip { font-size: 13px; line-height: 1.4; min-height: 2.8em; margin: 0; }
+    #advanced .goals, #advanced #range-card { margin-bottom: 10px; }
+    #advanced #range-card { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 0; border: 0; background: none; box-shadow: none; }
+    #range-card .range strong { font-size: var(--lab-text-xl); }
+    #advanced .log { margin-top: 10px; }
   }
 </style>
 
@@ -81,7 +114,7 @@
     <lab-pitch-trace id="trace" live seconds="4" tolerance="25"></lab-pitch-trace>
   </div>
 
-  <div class="lab-card lab-stack">
+  <div class="lab-card lab-stack" id="results">
     <h2 class="step-title">How that note went</h2>
     <div class="meters lab-num">
       <div class="meter" id="m-rate">
@@ -106,7 +139,7 @@
     <ul class="log" id="log" aria-label="Notes this session"></ul>
   </div>
 
-  <div class="lab-card lab-stack">
+  <div class="lab-card lab-stack" id="range-card">
     <span class="lab-label">Your range</span>
     <div class="range"><strong id="range">Not measured yet</strong><span class="lab-muted" id="span"></span></div>
     <p class="lab-muted" id="best"></p>
@@ -506,6 +539,34 @@
   $("names").addEventListener("change", () => { persist(); setTarget(target); showRange(); buttons(); });
 
   // A routine opens with its own settings; otherwise the singer's last choices, note and range.
+  // Phones: the meters, verdict and tip join the round's card, the sung note sits in the trace's
+  // corner, and Working on, your range and the session log move under Advanced, so a round fits one
+  // screen. The same nodes, moved back on a wide screen; the trace's box is made on phones only.
+  const phone = matchMedia("(max-width: 520px)");
+  const goals = document.querySelector(".goals");
+  const meters = document.querySelector(".meters");
+  const now = document.querySelector(".now");
+  const settings = $("advanced").querySelector(".lab-settings");
+  let traceBox = null;
+  const place = () => {
+    if (phone.matches) {
+      traceBox ??= Object.assign(document.createElement("div"), { className: "trace-box" });
+      $("trace").before(traceBox);
+      traceBox.append($("trace"), now);
+      traceBox.after(meters, $("verdict"), $("tip"));
+      settings.before(goals, $("range-card"));
+      settings.after($("log"));
+    } else if (traceBox) {
+      traceBox.before(now, $("trace"));
+      traceBox.remove();
+      $("prompt").before(goals);
+      $("results").append(meters, $("verdict"), $("tip"), $("log"));
+      $("advanced").before($("range-card"));
+    }
+  };
+  if (phone.matches) place();
+  phone.addEventListener("change", place);
+
   lab.load().then((saved) => {
     const start = lab.settings.preset ? { ...saved, ...lab.settings.values } : { ...lab.settings.values, ...saved };
     document.querySelector(`input[name=goal][value=${start.goal === "straight" ? "straight" : "vibrato"}]`).checked = true;

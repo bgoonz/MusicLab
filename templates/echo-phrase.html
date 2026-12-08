@@ -27,6 +27,16 @@
   /* The pad keeps its space while hidden, so nothing below it jumps when it appears. */
   .pad-slot { display: flex; justify-content: center; }
   #pad.off { visibility: hidden; }
+  /* One screen on a phone: Practice and Notes side by side, a shorter tap pad, tighter spacing. */
+  @media (max-width: 520px) {
+    .echo { gap: 8px; }
+    .head { row-gap: 6px; }
+    .head > .lab-row { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 10px; width: 100%; }
+    .phase { font-size: 17px; min-height: 2.6em; display: grid; place-items: center; }
+    #pad { min-height: 60px; padding-block: 8px; }
+    .feedback { min-height: 2.9em; line-height: 1.45; }
+    #keys .lab-keys { height: 140px; }
+  }
 </style>
 
 <div class="echo">

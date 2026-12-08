@@ -76,6 +76,54 @@
     .last:empty { display: none; }
     .tl-row { grid-template-columns: 2.8em 1fr 2.8em; gap: var(--lab-space-1h); }
   }
+  /* Phones: the whole round on one screen. Play beside a compact tempo; a smaller staff; what you
+     just tapped beside the prompt; New rhythm beside Hear your timing; slimmer timing rows and the
+     score in one row. Room is kept for every message, so nothing moves once it starts. */
+  @media (max-width: 520px) {
+    .rhythm { gap: 8px; }
+    /* Play beside New rhythm and Hear your timing; the tempo in one row under them. */
+    .top { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.35fr); gap: 8px; align-items: center; }
+    .top > .lab-row { display: contents; }
+    .top > .lab-row > :is(lab-play-button, #take) { grid-column: 1; grid-row: 1; justify-self: start; }
+    .top lab-play-button .lab-play { width: 56px; height: 56px; }
+    .top #take { min-height: 48px; padding-inline: 10px; font-size: var(--lab-text-md); }
+    .top #new { grid-column: 2; grid-row: 1; }
+    .top #replay { grid-column: 3; grid-row: 1; }
+    .top :is(#new, #replay) { min-width: 0; padding-inline: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .top lab-tempo { grid-column: 1 / -1; grid-row: 2; max-width: none; min-width: 0; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .top lab-tempo .lab-tempo-top { gap: 6px; flex: none; }
+    .top lab-tempo .lab-tempo-step { width: 44px; height: 44px; }
+    .top lab-tempo .lab-tempo-value { display: flex; align-items: baseline; gap: 3px; min-width: 0; }
+    .top lab-tempo .lab-tempo-value .lab-label { font-size: 11px; }
+    .top lab-tempo .lab-tempo-number { width: 3ch; margin: 0; font-size: 1.6rem; }
+    .top lab-tempo .lab-tempo-bottom { flex: 1; min-width: 0; margin: 0; gap: 8px; }
+    .top lab-tempo input[type="range"] { min-width: 0; }
+    .top lab-tempo .lab-tempo-tap { padding-inline: 8px; }
+    .top #speed-info { grid-column: 1 / -1; text-align: center; font-size: var(--lab-text-sm); }
+    .top #speed-info:empty { display: none; }
+    .score-card { min-height: 0; padding: 6px 8px; }
+    .take-row { gap: 8px; }
+    #passage-score { min-height: 96px; }
+    .feedback-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 30px; }
+    .feedback-row #phase { text-align: start; font-size: var(--lab-text-md); line-height: 1.3; }
+    .feedback-row .last { min-height: 0; font-size: var(--lab-text-md); text-align: end; }
+    .feedback-row .last:empty { display: block; }
+    #pad.lab-pad { min-height: 60px; padding: 8px; }
+    .replay-row { display: none; }
+    .practice-only.lab-card:has(> .timeline) { padding: 8px; gap: 0; }
+    .timeline { gap: 4px; }
+    .timeline { gap: 3px; }
+    .tl-track { height: 24px; }
+    .tl-dot { top: 2px; }
+    .tl-tick { top: 2px; height: 10px; }
+    .tl-bar, .tl-score { font-size: 11px; }
+    .stats.lab-card { padding: 4px; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+    .stats > div { gap: 0; }
+    .stats .lab-label { font-size: 11px; letter-spacing: 0.02em; white-space: nowrap; }
+    .stats strong { font-size: var(--lab-text-lg); }
+    .best-line { font-size: var(--lab-text-sm); margin: 0; }
+    .phone-more-legend { display: block; margin-top: var(--lab-space-3); }
+  }
 </style>
 
 <div class="rhythm" id="root" data-mode="practice" data-source="generated">
@@ -107,7 +155,7 @@
   <div class="lab-row replay-row"><button id="replay" disabled>Hear your timing</button><span class="lab-muted" id="replay-note"></span></div>
   <div class="lab-card lab-stack practice-only">
     <div class="timeline" id="timeline"></div>
-    <div class="legend">
+    <div class="legend" id="legend">
       <span><i class="good"></i>within 30 ms</span>
       <span><i class="ok"></i>within 60 ms</span>
       <span><i class="off"></i>further off</span>
@@ -153,6 +201,38 @@
 </div>
 
 <script>
+  // Phones only: the prompt beside the last tap, New rhythm and Hear your timing beside Play, a smaller
+  // staff and the timing legend under Advanced. Wider screens keep the markup as written.
+  {
+    const phone = matchMedia("(max-width: 520px)");
+    const el = (id) => document.getElementById(id);
+    const row = document.createElement("div");
+    row.className = "feedback-row";
+    const legendHome = document.createElement("div");
+    legendHome.className = "phone-more-legend";
+    const place = () => {
+      if (phone.matches) {
+        el("phase").before(row);
+        row.append(el("phase"), el("last"));
+        el("new").after(el("replay"));
+        el("advanced").append(legendHome);
+        legendHome.append(el("legend"));
+        el("staff").setAttribute("scale", "1.1");
+      } else {
+        // Back where the markup has them.
+        row.before(el("phase"));
+        el("pad").after(el("last"));
+        document.querySelector(".top lab-tempo").after(el("new"));
+        el("replay-note").before(el("replay"));
+        el("timeline").after(el("legend"));
+        row.remove();
+        legendHome.remove();
+        el("staff").setAttribute("scale", "1.6");
+      }
+    };
+    if (phone.matches) place();
+    phone.addEventListener("change", place);
+  }
   // One-beat rhythm cells: ABC for one beat at L:1/16, and onsets as fractions of the beat.
   const CELLS = {
     1: [

@@ -51,6 +51,25 @@
     lab-score { min-height: 96px; }
     .verdict:empty, .placed:empty, #history:empty, .status:empty { display: none; }
   }
+  /* Phones: the test on one screen. The controls lose their card; Clef and How you play keep their
+     names for screen readers (each choice says what it is); the level fits one line; the prompt and the
+     line under the music keep their room, so nothing moves during a passage. */
+  @media (max-width: 520px) {
+    .placement { gap: 8px; }
+    .placement > .lab-card.lab-stack:first-child { padding: 0; border: 0; background: none; box-shadow: none; gap: 8px; }
+    .controls { gap: 8px 10px; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+    .controls label { gap: 0; }
+    .controls .lab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    #phase { min-height: 2.6em; display: grid; place-items: center; font-size: var(--lab-text-md); line-height: 1.3; }
+    .head { flex-wrap: nowrap; min-width: 0; }
+    .head > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .head strong { font-size: var(--lab-text-lg); flex: 0 0.2 auto; }
+    .head #level-info { flex: 1 1 auto; font-size: var(--lab-text-sm); text-align: end; }
+    .levels li { padding: 4px 0; }
+    lab-score { min-height: 90px; }
+    #last { min-height: 1.4em; font-size: var(--lab-text-md); }
+    .lab-pad#pad { min-height: 64px; padding: 8px; }
+  }
 </style>
 
 <div class="placement">

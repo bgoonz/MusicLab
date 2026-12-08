@@ -48,11 +48,12 @@
   color: var(--muted);
 }
 @media (max-width: 720px) {
-  /* Phones put a tool page's exercise first (global.css); here the card saying what it is comes before it. */
-  :global(.tool-page) > .back,
-  :global(.tool-page) > .head,
-  :global(.tool-page) > .link-panel {
-    order: 0;
+  /* Phones put a tool page's exercise first (global.css), here too: opening a community tool lands on the
+     tool, whose bar carries its name (ToolFrame.module.css). The card saying what it is, who made it and
+     what you can do with it (add a copy, edit, unpublish) follows the tool (Bryan, 8 December 2026: every
+     tool in one phone screen). "Back to the community" steps aside: the top bar's ← and the tab bar do that. */
+  :global(.tool-page:has(> .tool-stage [data-testid="tool-bar"])) > .back {
+    display: none;
   }
   .head h1 {
     font-size: var(--text-3xl);

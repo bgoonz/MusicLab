@@ -53,6 +53,28 @@
   .lab-settings { --lab-settings-min: 160px; }
   .heard strong { font-size: var(--lab-text-xl); }
   @media (max-width: 420px) { .key strong { --lab-readout-size: var(--lab-text-3xl); } .controls button { flex: 1 1 auto; } }
+  /* One screen on a phone: the exercise menu stands in for its heading, the notes share one row, the
+     range bar sits between its two notes, and How you sing it, Tempo and Your range wait under an
+     Advanced section the script makes on phones only. */
+  @media (max-width: 520px) {
+    .warmup { gap: 10px; }
+    .now { gap: 8px; }
+    .now h2 { display: none; }
+    .now > label .lab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    #how { font-size: 13px; line-height: 1.4; margin: 0; min-height: 4.2em; }
+    .notes { flex-wrap: nowrap; gap: 4px; }
+    .notes li { flex: 1 1 0; min-width: 0; padding: 6px 0; font-size: 15px; }
+    .notes li.glide { flex: 0 0 auto; padding-inline: 0; }
+    .phase { font-size: 15px; line-height: 1.4; min-height: 2.8em; }
+    .now .lab-stack { gap: 4px; }
+    .now .lab-stack > .lab-label:nth-of-type(2) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .range-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; margin-top: 4px; }
+    .range-row .ends { display: contents; font-size: var(--lab-text-sm); }
+    .range-row .ends > :first-child { order: -1; }
+    #session { margin: 0; min-height: 1.45em; font-size: 13px; }
+    #advanced > section { padding: 0; border: 0; background: none; box-shadow: none; margin-top: 10px; }
+    #advanced > section h2 { font-size: var(--lab-text-lg); margin: 0; }
+  }
 </style>
 
 <div class="warmup">
@@ -446,6 +468,38 @@
   function persist() {
     lab.save({ exercise: $("exercise").value, mode: $("mode").value, bpm: $("bpm").value, voice: $("voice").value, low: range.low, high: range.high });
   }
+
+  // Phones: the exercise menu moves up to the step card and the rarely changed settings into an
+  // Advanced section made here, so a step fits one screen. The same nodes, moved back on a wide screen.
+  const phone = matchMedia("(max-width: 520px)");
+  const exerciseField = $("exercise").closest("label");
+  const settingsCard = exerciseField.parentElement;
+  const rangeCard = $("range-title").closest("section");
+  const rangeBar = document.querySelector(".track");
+  const rangeEnds = document.querySelector(".ends");
+  let more = null, rangeRow = null;
+  const place = () => {
+    if (phone.matches) {
+      if (!more) {
+        more = Object.assign(document.createElement("details"), { id: "advanced", className: "lab-card" });
+        more.append(Object.assign(document.createElement("summary"), { textContent: "Advanced" }));
+        rangeRow = Object.assign(document.createElement("div"), { className: "range-row" });
+      }
+      $("exercise-name").after(exerciseField);
+      rangeBar.before(rangeRow);
+      rangeRow.append(rangeBar, rangeEnds);
+      more.append(settingsCard, rangeCard);
+      document.querySelector(".warmup").append(more);
+    } else if (more) {
+      settingsCard.prepend(exerciseField);
+      rangeRow.before(rangeBar, rangeEnds);
+      rangeRow.remove();
+      document.querySelector(".warmup").append(settingsCard, rangeCard);
+      more.remove();
+    }
+  };
+  if (phone.matches) place();
+  phone.addEventListener("change", place);
 
   lab.sound.load("piano");
   plan();
