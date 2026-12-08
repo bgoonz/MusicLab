@@ -112,7 +112,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 ## Work in progress
 
-- **`claude/e2e-three`** (worktree `.claude/worktrees/e2e-three`, commit `bd2c640e` from `main` `4ff0e046`; NOT merged, pushed or deployed): fixes the three e2e tests that failed on every run (see the Log). App change: `/dev/models` only (dev-only page). **Next:** Bryan OKs the merge; it can ride the next app deploy, nothing live changes.
+- **Merged 8 Dec, not deployed:** `claude/e2e-three` (worktree `.claude/worktrees/e2e-three`, merge `08d8d3e8`): three e2e test fixes plus the dev-only `/dev/models` page; nothing live changes, so it can ride the next app deploy. Worktree and branch kept; remove with Bryan's OK.
 - **Merged and deployed 7 Dec:** `claude/one-version` (worktree `.claude/worktrees/one-version`, merge `c30cd5ec`, app `ba05f2d5`). Worktree and branch kept; remove with Bryan's OK.
 - **Merged and deployed 7 Dec:** `claude/search-images-ff66df` (`ea645dfe`, app `e177d6b5`), `claude/paid-hold` (Worker `d2f90a16`), `claude/reported-out-of-search` (rules + app `17133f4e`), `claude/ux-decisions-893fcf` and `claude/live-float` (`46cf27fb`). Branches kept.
 - **UI polish (merged into `main` as `ceb1f337` 7 Dec, not deployed; goes out in the orchestrator's combined deploy after the template test fix):** `claude/ui-polish-ac8530` (worktree `.claude/worktrees/ui-polish-ac8530`). Paper, ink and a marigold strip (palette unchanged): resting card shadows, tactile primary button, quiet disabled primary, notice strips, motion tokens, `text-wrap`. App only, no SDK change. Proposal and screenshots: [proposals/ui-polish.md](proposals/ui-polish.md). Also `9647567`: tool cards take a picture of any tool with none (imports, community and hand-made tools; template copies excluded). After that deploy, open Bryan's four unpictured tools once (three "From Community" Fretboard Intervals and Chord Play-Along copies, and Unkink Log) so they get pictures; the other eight were pictured on 7 December by opening them on the live site.
@@ -342,8 +342,8 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - **Run `npm ci` in a new worktree:** without its own `node_modules`, `@practice-lab/*` imports resolve to the
   main checkout's packages, so tests and typecheck quietly use the wrong code.
 - **In a worktree without `apps/web/.env.local`**, `public.spec.ts` "posting asks you to sign in" fails: with no
-  Firebase the local community store lets anyone post. Run that test from the main checkout. Fixed on
-  `claude/e2e-three` (the test checks `hasAccounts(page)` from `tests/e2e/helpers.ts`); drop this line once merged.
+  Firebase the local community store lets anyone post. Fixed in merge `08d8d3e8`: the test checks
+  `hasAccounts(page)` from `tests/e2e/helpers.ts` and passes with or without Firebase.
 
 - **Wrangler is pinned** (4.170.0, a dev dependency of `apps/worker`): run `npx wrangler …`, not
   `npx --yes wrangler@4`. Root `overrides` hold `@grpc/grpc-js`, `tar` and `ws` above their advisories; if
@@ -359,8 +359,8 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - **App Check is on demand:** every Worker request it guards must spread `await appCheckHeaders()`;
   `services/protected-requests.test.ts` lists them, so add a new one there.
 - **E2E in a worktree without `apps/web/.env.local`:** `models.spec.ts` (the `/dev/models` comparison) and
-  `public.spec.ts` "posting asks you to sign in" fail, because they need Firebase configured. Both pass
-  without it on `claude/e2e-three`; once merged, update this line and the matching one in rules.md (Bryan's call).
+  `public.spec.ts` "posting asks you to sign in" fail, because they need Firebase configured. Since merge
+  `08d8d3e8` both pass without it too. rules.md still says to run them from the main checkout (Bryan's call to change).
 - **Clicks inside a tool frame can land on the page heading** when the frame resizes during the click (Playwright
   scrolls to the button, the page jumps back). The trace's click point shows it (`templates.spec.ts:515`: y 121
   instead of 615). Press Enter on the button instead of clicking.
@@ -378,7 +378,7 @@ They are in [rules.md](rules.md).
 - **7 December, invite link share menu live (app `d48fd6dc`).** On a live lesson, Share now sits beside Copy for the invite link. It opens a menu with Text message (`sms:`), Email (`mailto:`), WhatsApp, Telegram and Copy link, plus the phone's own share sheet where there is one. Nothing leaves the page. The page header Share now uses the same `ShareMenu` (`apps/web/src/app/PageShare.tsx`) and flips left near the screen edge. Checks: typecheck, vitest 1243, Playwright 490 (3 timing tests passed when rerun alone), live suite 47 (new invite test in all 3 browsers). Rollback: app `ba05f2d5`.
 ### 7 December ~23:15 UTC, Claude (three failing e2e tests)
 
-- Branch `claude/e2e-three` (`bd2c640e`), not merged or deployed. All three failed only in worktrees or under load; all three pass on the main checkout.
+- Branch `claude/e2e-three` (`bd2c640e`), merged into `main` 8 December with Bryan's OK as `08d8d3e8`; not deployed (nothing live changes). On merged main, with Firebase configured: typecheck and the three tests twice each pass. All three failed only in worktrees or under load; all three pass on the main checkout.
 - `public.spec.ts:41` (test was wrong): without `.env.local` there are no accounts and reviews stay on the device, so the button rightly says "Post review". The test now expects the label for the setup it runs in.
 - `models.spec.ts:34` (app was too strict): `/dev/models` refused the whole page without Firebase, though local `npm run bench` files don't need it. It now lists and plays them; starting, saving, importing and scoring stay Firebase-only.
 - `templates.spec.ts:515` (test was wrong): the time-mode Start click missed (page scrolled back as the frame resized); it presses Enter now. Every earlier failure folder showed the same `expected.length` 0.
