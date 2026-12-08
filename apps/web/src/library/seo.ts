@@ -456,6 +456,33 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example: "Name the major key for sharp keys up to four sharps. Then add flats, then switch to naming both the major key and its relative minor.",
     skills: ["reading",  "harmony"],
   },
+  {
+    ...practiceRoute("keyboard-shapes"),
+    title: "Piano Intervals, Chords and Scales – Name the Shape",
+    searchTitle: "Name Piano Chords and Intervals",
+    description: "Name the interval, chord or scale lit on the piano keys, or build a named one on the keys or a MIDI keyboard. Spelled correctly from the root.",
+    trains: "Seeing intervals, chords and scales as shapes on the keys, and naming them with the right spelling, so the shapes under your hands have names.",
+    example: "Name major and minor triads in root position for five minutes. Add inversions, then switch to building chords on the keys from their names.",
+    skills: ["piano",  "harmony"],
+  },
+  {
+    ...practiceRoute("fretboard-shapes"),
+    title: "Fretboard Intervals and Chords – Name the Shape",
+    searchTitle: "Fretboard Interval and Chord Shapes",
+    description: "Name the note, interval or chord marked on the neck of a guitar, bass, ukulele or banjo. Interval shapes along a string, across strings or in one position.",
+    trains: "Turning the shapes under your fingers into intervals and chords you can name, on the instrument you actually play.",
+    example: "On guitar, name interval shapes on neighbouring strings up to the 7th fret. Then switch to chord shapes and name the root and quality.",
+    skills: ["guitar",  "harmony"],
+  },
+  {
+    ...practiceRoute("note-ear"),
+    title: "Note Ear Training – Name a Note by Ear",
+    searchTitle: "Note Ear Training",
+    description: "Hear one note and name it, or find it on the keyboard. Thirty instruments, the key's note or chord as a reference or none, any naming system.",
+    trains: "Hearing where a single note sits in a key, and with practice naming notes with no reference at all, on the instrument you play.",
+    example: "In C major with the key's chord as a reference, name the chord notes for five minutes. Then add the scale, then all twelve notes.",
+    skills: ["ear"],
+  },
 ];
 
 export const PRACTICE_PAGES: PracticePage[] = PRACTICE_PAGE_SOURCES.filter(({ file }) => isTemplateAvailable(file)).map((page) => ({

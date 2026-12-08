@@ -61,6 +61,9 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "chord-reader": ["Name the chord on the staff", ".staff-card, .answers"],
   "scale-reader": ["Name the scale on the staff", ".staff-card, .answers"],
   "key-signature-reader": ["Name the key from its signature", ".staff-card, .answers"],
+  "keyboard-shapes": ["Name the shape on the keys", "#kind, #keys-host, #roots, #qualities"],
+  "fretboard-shapes": ["Name the shape on the neck", "#kind, #neck-host, #roots, #qualities"],
+  "note-ear": ["Hear a note and name it", "#readout, #choices"],
 };
 
 // Original, synthesized audio for these demos. The browser never opens a real microphone or recording.
@@ -144,6 +147,7 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
   "chord-play-along": startBacking("#current"),
   "improv-jam-tracks": startBacking("#chord"),
   "interval-ear": click("#start"),
+  "note-ear": click("#start"),
   "chord-quality-ear": click("#start"),
   "scale-ear": click("#start"),
   "functional-ear": click("#start"),
