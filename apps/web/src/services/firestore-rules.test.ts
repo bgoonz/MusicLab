@@ -38,7 +38,7 @@ function as(uid: string | null, email?: string): Firestore {
   );
   apps.push(app);
   const db = initializeFirestore(app, {});
-  const [host, port] = HOST!.split(":");
+  const [host = "127.0.0.1", port] = HOST!.split(":");
   connectFirestoreEmulator(
     db,
     host,
