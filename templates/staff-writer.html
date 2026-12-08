@@ -60,6 +60,26 @@
     .top .lab-segmented > button { flex: 1; padding-inline: var(--lab-space-1); }
     .prompt { font-size: var(--lab-text-xl); }
   }
+  @media (max-width: 520px) {
+    .writer { gap: 8px; }
+    /* The note tools in one row that scrolls sideways: sharps, flats, naturals, Chord and Delete first, the
+       note lengths (spelling is what counts here) after them. */
+    #entry .lab-staff-input-tools {
+      flex-wrap: nowrap; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+      mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    }
+    #entry .lab-staff-input-tools::-webkit-scrollbar { display: none; }
+    #entry .lab-staff-input-tools button { flex: none; min-width: 44px; min-height: 44px; padding: 0 10px; font-size: 15px; }
+    #entry .lab-staff-input-tools button:not(.lab-staff-input-pitched, [data-action="delete"]) { order: 1; }
+    .actions { gap: 6px; }
+    .actions > button { padding-inline: 10px; font-size: 14px; }
+    /* Once it's answered (Check gives way to Next) the note tools and the how-to line rest, and the answer takes their room. */
+    .writer:has(#check[hidden]) :is(#entry .lab-staff-input-tools, #hint) { display: none; }
+    .answer { padding: 6px 10px; gap: 0; }
+    /* Settings in the Settings panel keep only the current mode's options. */
+    .lab-panel [data-for][hidden] { display: none !important; }
+  }
 </style>
 
 <div class="writer">
@@ -141,7 +161,7 @@
     </label>
   </div>
 
-  <details class="lab-card" id="progress">
+  <details class="lab-card" id="progress" data-lab-settings>
     <summary>Your accuracy <span class="lab-muted" id="weak"></span></summary>
     <lab-accuracy id="accuracy" empty="Answer a few to see how each one is going."></lab-accuracy>
   </details>
@@ -168,6 +188,11 @@
   const $ = (id) => document.getElementById(id);
   const { Note, Scale, Chord, Key } = lab.theory;
   const entry = $("entry"), answerStaff = $("answer");
+  // Phones draw the answer a size smaller, so yours and the answer share one screen with the buttons.
+  const phone = matchMedia("(max-width: 520px)");
+  const fitPhone = () => { if (phone.matches) answerStaff.setAttribute("scale", "1"); else answerStaff.removeAttribute("scale"); };
+  fitPhone();
+  phone.addEventListener("change", fitPhone);
   lab.sound.load("piano");
 
   const LETTERS = "CDEFGAB";

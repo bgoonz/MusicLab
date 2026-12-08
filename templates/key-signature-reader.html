@@ -52,6 +52,15 @@
     .lab-settings { grid-template-columns: minmax(0, 1fr); }
     .top .lab-stats { column-gap: var(--lab-space-4); }
     .answers .lab-choices > button { min-height: 44px; }
+    /* One screen: a smaller staff (set in the script), tonics six to a row, and with one row of answers its
+       name is for screen readers (the question above says which key). */
+    .reader { gap: var(--lab-space-2); }
+    .staff-card { padding-block: 0; }
+    .answers { gap: var(--lab-space-2); }
+    .answers .lab-choices { --lab-choice-min-phone: 14%; }
+    .answers:not(:has(> #rowMajor:not([hidden]) ~ #rowMinor:not([hidden]))) .lab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .answers .lab-label { margin-bottom: 2px; }
+    #feedback { min-height: 2.6em; font-size: 14px; line-height: 1.3; display: grid; place-items: center; }
   }
 </style>
 
@@ -101,7 +110,7 @@
     <lab-slider id="most" label="Most sharps or flats" min="1" max="7" value="7"></lab-slider>
   </div>
 
-  <details class="lab-card" id="progress">
+  <details class="lab-card" id="progress" data-lab-settings>
     <summary>Your key signatures <span class="lab-muted" id="weak"></span></summary>
     <lab-accuracy id="accuracy" empty="Answer a few to see how each key signature is going."></lab-accuracy>
   </details>
@@ -127,6 +136,11 @@
   const $ = (id) => document.getElementById(id);
   const { Note, Scale } = lab.theory;
   const staff = $("staff");
+  // Phones draw the staff a size smaller, so the signature and every answer share one screen.
+  const phone = matchMedia("(max-width: 520px)");
+  const fitPhone = () => staff.setAttribute("scale", !phone.matches ? "2" : staff.getAttribute("clef") === "grand" ? "1.1" : "1.6");
+  fitPhone();
+  phone.addEventListener("change", fitPhone);
   lab.sound.load("piano");
 
   // ---------- Clefs ----------
@@ -313,6 +327,7 @@
     const clef = $("clef").value;
     const { signature, way } = current;
     staff.setAttribute("clef", clef);
+    if (phone.matches) fitPhone();
     staff.setAttribute("key", signature.major);
     if (!withTonics) {
       // Just the clef and the key signature: an invisible rest gives abcjs something to lay out.
