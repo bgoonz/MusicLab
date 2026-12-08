@@ -1,8 +1,6 @@
 # UX decisions, 7 December 2026
 
-Six questions from UX batch 3, answered by Bryan in a form on 7 December 2026. Built on branch
-`claude/ux-decisions-893fcf`; not deployed. It ships in the app and the sandbox (the SDK's `rhythm()`), and the
-Worker needs a deploy for the AI builder to see the `REFERENCE.md` line.
+Six questions from UX batch 3, answered by Bryan in a form on 7 December 2026. Merged in `c7dce57a` and released on 7 December. See the [release record](../rollback.md).
 
 | Question | Bryan's answer | What was built |
 |---|---|---|

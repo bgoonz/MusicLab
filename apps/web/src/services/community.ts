@@ -1,10 +1,20 @@
 import { isPublishedToolAvailable } from "../../../../templates/feature-flags";
-import { CATEGORIES, ToolSchema, type Category, type Tool } from "@practice-lab/protocol";
+import {
+  CATEGORIES,
+  ToolSchema,
+  type Category,
+  type Tool,
+} from "@practice-lab/protocol";
 import type { Firestore } from "firebase/firestore";
 import { openDB, type IDBPDatabase } from "idb";
 import type { AppUser } from "./auth";
 import { z } from "zod";
-import { showableImage, type ToolRecord, type ToolVersionRecord } from "./tools";
+import {
+  showableImage,
+  type ToolRecord,
+  type ToolRepository,
+  type ToolVersionRecord,
+} from "./tools";
 
 /**
  * The community: tools people chose to publish, and ratings out of 10 with short reviews for every
@@ -42,7 +52,15 @@ export interface PublishedTool {
  * Instruments and levels a publisher can tag a tool with; empty means any. firestore.rules repeats
  * these lists (validPublished): change both.
  */
-export const INSTRUMENTS = ["piano and keys", "guitar", "bass", "voice", "strings", "winds and brass", "drums and percussion"] as const;
+export const INSTRUMENTS = [
+  "piano and keys",
+  "guitar",
+  "bass",
+  "voice",
+  "strings",
+  "winds and brass",
+  "drums and percussion",
+] as const;
 export const LEVELS = ["beginner", "intermediate", "advanced"] as const;
 
 /**
@@ -74,14 +92,26 @@ const FUTURE_SLACK_MS = 24 * 60 * 60 * 1000;
  * A stored community entry, checked: null when it isn't a valid entry, its id doesn't match the
  * document's, or it claims to be updated in the future (which would pin it to the top of the list).
  */
-export function parsePublished(id: string, data: unknown, now = Date.now()): PublishedTool | null {
+export function parsePublished(
+  id: string,
+  data: unknown,
+  now = Date.now(),
+): PublishedTool | null {
   const parsed = PublishedToolSchema.safeParse(data);
-  if (!parsed.success || parsed.data.id !== id || parsed.data.updatedAt > now + FUTURE_SLACK_MS) return null;
+  if (
+    !parsed.success ||
+    parsed.data.id !== id ||
+    parsed.data.updatedAt > now + FUTURE_SLACK_MS
+  )
+    return null;
   return parsed.data;
 }
 
 /** Valid entries of a list, in order; bad ones are left out. */
-export function validPublished(entries: { id: string; data: unknown }[], now = Date.now()): PublishedTool[] {
+export function validPublished(
+  entries: { id: string; data: unknown }[],
+  now = Date.now(),
+): PublishedTool[] {
   return entries.flatMap(({ id, data }) => parsePublished(id, data, now) ?? []);
 }
 
@@ -92,19 +122,37 @@ export function validPublished(entries: { id: string; data: unknown }[], now = D
 export function forModeration(id: string, data: unknown): PublishedTool {
   const valid = parsePublished(id, data, Number.POSITIVE_INFINITY);
   if (valid) return valid;
-  const raw = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
+  const raw = (data && typeof data === "object" ? data : {}) as Record<
+    string,
+    unknown
+  >;
   const text = (value: unknown) => (typeof value === "string" ? value : "");
-  const time = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : 0);
+  const time = (value: unknown) =>
+    typeof value === "number" && Number.isFinite(value) ? value : 0;
   return {
     id,
     ownerId: text(raw.ownerId),
     ownerName: text(raw.ownerName).slice(0, 40) || "(unknown)",
     toolId: text(raw.toolId),
-    version: typeof raw.version === "number" && Number.isFinite(raw.version) ? raw.version : 0,
+    version:
+      typeof raw.version === "number" && Number.isFinite(raw.version)
+        ? raw.version
+        : 0,
     title: `(invalid entry) ${text(raw.title).slice(0, 80) || id}`,
     description: "",
     category: CATEGORIES[0],
-    tool: { manifest: { id: "invalid", version: 1, sdkVersion: "0", title: "Invalid entry", description: "", category: CATEGORIES[0], permissions: [] }, html: "" },
+    tool: {
+      manifest: {
+        id: "invalid",
+        version: 1,
+        sdkVersion: "0",
+        title: "Invalid entry",
+        description: "",
+        category: CATEGORIES[0],
+        permissions: [],
+      },
+      html: "",
+    },
     publishedAt: time(raw.publishedAt),
     updatedAt: time(raw.updatedAt),
   };
@@ -144,15 +192,31 @@ export const INDEXABLE_MIN_WORDS = 30;
  * about the tool (a bare title, a one-line description and no instructions) is thin content: it stays
  * public for people but is marked noindex and left out of the sitemap and llms.txt.
  */
-export function searchIndexable(entry: Pick<PublishedTool, "title" | "description" | "tool">): boolean {
-  const words = (text: string | undefined) => (text ?? "").split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+export function searchIndexable(
+  entry: Pick<PublishedTool, "title" | "description" | "tool">,
+): boolean {
+  const words = (text: string | undefined) =>
+    (text ?? "").split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word))
+      .length;
   if (words(entry.description) < 8) return false;
-  return words(entry.title) + words(entry.description) + words(entry.tool.manifest.instructions) >= INDEXABLE_MIN_WORDS;
+  return (
+    words(entry.title) +
+      words(entry.description) +
+      words(entry.tool.manifest.instructions) >=
+    INDEXABLE_MIN_WORDS
+  );
 }
 
-export const publishedId = (ownerId: string, toolId: string) => `${ownerId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 10).toLowerCase()}-${toolId}`;
+export const publishedId = (ownerId: string, toolId: string) =>
+  `${ownerId
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .slice(0, 10)
+    .toLowerCase()}-${toolId}`;
 /** A short public name from an account name: the first name only. */
-export const publicName = (user: AppUser) => (user.isGuest ? "Guest" : user.name.split(/\s+/)[0]!.slice(0, 40) || "Musician");
+export const publicName = (user: AppUser) =>
+  user.isGuest
+    ? "Guest"
+    : user.name.split(/\s+/)[0]!.slice(0, 40) || "Musician";
 
 export interface CommunityRepository {
   /** Where published tools and reviews are kept, for the page to explain. */
@@ -160,15 +224,25 @@ export interface CommunityRepository {
   /** Whether this user can publish and review (accounts need to be signed in). */
   canWrite(user: AppUser): boolean;
   list(): Promise<PublishedTool[]>;
+  /** Every entry one person published (for the clean-up of entries whose tool is gone). */
+  listBy(uid: string): Promise<PublishedTool[]>;
   get(id: string): Promise<PublishedTool | null>;
-  publish(entry: Omit<PublishedTool, "publishedAt" | "updatedAt">): Promise<PublishedTool>;
+  publish(
+    entry: Omit<PublishedTool, "publishedAt" | "updatedAt">,
+  ): Promise<PublishedTool>;
   unpublish(id: string): Promise<void>;
   summary(toolKey: string): Promise<RatingSummary>;
   reviews(toolKey: string, limit?: number): Promise<Review[]>;
-  saveReview(review: Omit<Review, "id" | "createdAt" | "updatedAt">): Promise<Review>;
+  saveReview(
+    review: Omit<Review, "id" | "createdAt" | "updatedAt">,
+  ): Promise<Review>;
   removeReview(toolKey: string, uid: string): Promise<void>;
   /** Sends a report; the tool is then under review (out of search) until an admin dismisses it or unpublishes. */
-  report(input: { publishedId: string; reporterId: string; reason: string }): Promise<void>;
+  report(input: {
+    publishedId: string;
+    reporterId: string;
+    reason: string;
+  }): Promise<void>;
   /** Whether a report is waiting for an admin's review. */
   underReview(id: string): Promise<boolean>;
   /** Unpublish everything this person published and delete their reviews. */
@@ -176,25 +250,39 @@ export interface CommunityRepository {
 }
 
 export function checkRating(rating: number) {
-  if (!Number.isInteger(rating) || rating < 1 || rating > RATING_MAX) throw new Error(`Ratings are whole numbers from 1 to ${RATING_MAX}.`);
+  if (!Number.isInteger(rating) || rating < 1 || rating > RATING_MAX)
+    throw new Error(`Ratings are whole numbers from 1 to ${RATING_MAX}.`);
 }
 
 function summarize(reviews: Review[]): RatingSummary {
   if (!reviews.length) return { average: null, count: 0 };
-  return { average: reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length, count: reviews.length };
+  return {
+    average: reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length,
+    count: reviews.length,
+  };
 }
 
 /**
  * Where a published tool's picture is served as a real .jpg (the Worker reads it from the entry), for
  * og:image and structured data; undefined when this build has no Worker.
  */
-export function communityImageUrl(id: string, api: string = (import.meta.env.VITE_FREE_API ?? "").replace(/\/$/, "")) {
-  return api ? `${api}/community-image/${encodeURIComponent(id)}.jpg` : undefined;
+export function communityImageUrl(
+  id: string,
+  api: string = (import.meta.env.VITE_FREE_API ?? "").replace(/\/$/, ""),
+) {
+  return api
+    ? `${api}/community-image/${encodeURIComponent(id)}.jpg`
+    : undefined;
 }
 
 /** Publishing the same version again without a picture keeps the one it had. */
-function keepImage<T extends { version: number; image?: string }>(entry: T, existing: PublishedTool | null): T {
-  return !entry.image && existing?.image && existing.version === entry.version ? { ...entry, image: existing.image } : entry;
+function keepImage<T extends { version: number; image?: string }>(
+  entry: T,
+  existing: PublishedTool | null,
+): T {
+  return !entry.image && existing?.image && existing.version === entry.version
+    ? { ...entry, image: existing.image }
+    : entry;
 }
 
 // ---------- Firestore: shared with everyone ----------
@@ -208,83 +296,168 @@ export class FirestoreCommunity implements CommunityRepository {
   }
 
   async list() {
-    const [db, { getDocs, query, collection, orderBy, limit }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
-    const snapshot = await getDocs(query(collection(db, "community"), orderBy("updatedAt", "desc"), limit(200)));
-    return validPublished(snapshot.docs.filter((doc) => isPublishedToolAvailable(doc.id)).map((doc) => ({ id: doc.id, data: doc.data() })));
+    const [db, { getDocs, query, collection, orderBy, limit }] =
+      await Promise.all([this.loadDb(), import("firebase/firestore")]);
+    const snapshot = await getDocs(
+      query(
+        collection(db, "community"),
+        orderBy("updatedAt", "desc"),
+        limit(200),
+      ),
+    );
+    return validPublished(
+      snapshot.docs
+        .filter((doc) => isPublishedToolAvailable(doc.id))
+        .map((doc) => ({ id: doc.id, data: doc.data() })),
+    );
+  }
+
+  async listBy(uid: string) {
+    const [db, { getDocs, query, collection, where }] = await Promise.all([
+      this.loadDb(),
+      import("firebase/firestore"),
+    ]);
+    const snapshot = await getDocs(
+      query(collection(db, "community"), where("ownerId", "==", uid)),
+    );
+    return validPublished(
+      snapshot.docs.map((doc) => ({ id: doc.id, data: doc.data() })),
+    );
   }
 
   async get(id: string) {
     if (!isPublishedToolAvailable(id)) return null;
-    const [db, { getDoc, doc }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
+    const [db, { getDoc, doc }] = await Promise.all([
+      this.loadDb(),
+      import("firebase/firestore"),
+    ]);
     const snapshot = await getDoc(doc(db, "community", id));
     return snapshot.exists() ? parsePublished(id, snapshot.data()) : null;
   }
 
   async publish(entry: Omit<PublishedTool, "publishedAt" | "updatedAt">) {
-    const [db, { setDoc, doc }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
+    const [db, { setDoc, doc }] = await Promise.all([
+      this.loadDb(),
+      import("firebase/firestore"),
+    ]);
     const existing = await this.get(entry.id);
     const now = Date.now();
-    const saved: PublishedTool = { ...keepImage(entry, existing), publishedAt: existing?.publishedAt ?? now, updatedAt: now };
+    const saved: PublishedTool = {
+      ...keepImage(entry, existing),
+      publishedAt: existing?.publishedAt ?? now,
+      updatedAt: now,
+    };
     await setDoc(doc(db, "community", entry.id), saved);
     return saved;
   }
 
   async unpublish(id: string) {
-    const [db, { deleteDoc, doc }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
+    const [db, { deleteDoc, doc }] = await Promise.all([
+      this.loadDb(),
+      import("firebase/firestore"),
+    ]);
     await deleteDoc(doc(db, "community", id));
   }
 
   async summary(toolKey: string) {
-    const [db, { getAggregateFromServer, query, collection, where, average, count }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
-    const result = await getAggregateFromServer(query(collection(db, "reviews"), where("toolKey", "==", toolKey)), {
-      average: average("rating"),
-      count: count(),
-    });
+    const [
+      db,
+      { getAggregateFromServer, query, collection, where, average, count },
+    ] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
+    const result = await getAggregateFromServer(
+      query(collection(db, "reviews"), where("toolKey", "==", toolKey)),
+      {
+        average: average("rating"),
+        count: count(),
+      },
+    );
     const data = result.data();
     return { average: data.count ? data.average : null, count: data.count };
   }
 
   async reviews(toolKey: string, limit = 20) {
-    const [db, { getDocs, query, collection, where, orderBy, limit: limitTo }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
-    const snapshot = await getDocs(query(collection(db, "reviews"), where("toolKey", "==", toolKey), orderBy("updatedAt", "desc"), limitTo(limit)));
+    const [db, { getDocs, query, collection, where, orderBy, limit: limitTo }] =
+      await Promise.all([this.loadDb(), import("firebase/firestore")]);
+    const snapshot = await getDocs(
+      query(
+        collection(db, "reviews"),
+        where("toolKey", "==", toolKey),
+        orderBy("updatedAt", "desc"),
+        limitTo(limit),
+      ),
+    );
     return snapshot.docs.map((d) => d.data() as Review);
   }
 
   async saveReview(input: Omit<Review, "id" | "createdAt" | "updatedAt">) {
-    const [db, { getDoc, doc, setDoc }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
+    const [db, { getDoc, doc, setDoc }] = await Promise.all([
+      this.loadDb(),
+      import("firebase/firestore"),
+    ]);
     checkRating(input.rating);
     const id = reviewId(input.toolKey, input.uid);
     const existing = await getDoc(doc(db, "reviews", id));
     const now = Date.now();
-    const review: Review = { ...input, text: input.text.trim().slice(0, REVIEW_MAX_CHARS), id, createdAt: existing.exists() ? (existing.data() as Review).createdAt : now, updatedAt: now };
+    const review: Review = {
+      ...input,
+      text: input.text.trim().slice(0, REVIEW_MAX_CHARS),
+      id,
+      createdAt: existing.exists()
+        ? (existing.data() as Review).createdAt
+        : now,
+      updatedAt: now,
+    };
     await setDoc(doc(db, "reviews", id), review);
     return review;
   }
 
   async removeReview(toolKey: string, uid: string) {
-    const [db, { deleteDoc, doc }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
+    const [db, { deleteDoc, doc }] = await Promise.all([
+      this.loadDb(),
+      import("firebase/firestore"),
+    ]);
     await deleteDoc(doc(db, "reviews", reviewId(toolKey, uid)));
   }
 
-  async report(input: { publishedId: string; reporterId: string; reason: string }) {
-    const [db, { setDoc, doc, collection }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
-    await setDoc(doc(collection(db, "reports")), { ...input, reason: input.reason.slice(0, 500), createdAt: Date.now(), status: "open" });
+  async report(input: {
+    publishedId: string;
+    reporterId: string;
+    reason: string;
+  }) {
+    const [db, { setDoc, doc, collection }] = await Promise.all([
+      this.loadDb(),
+      import("firebase/firestore"),
+    ]);
+    await setDoc(doc(collection(db, "reports")), {
+      ...input,
+      reason: input.reason.slice(0, 500),
+      createdAt: Date.now(),
+      status: "open",
+    });
     // The first report marks the tool; for later ones the mark is already there and the rules refuse the write.
-    await setDoc(doc(db, "underReview", input.publishedId), { publishedId: input.publishedId, since: Date.now() }).catch(() => {});
+    await setDoc(doc(db, "underReview", input.publishedId), {
+      publishedId: input.publishedId,
+      since: Date.now(),
+    }).catch(() => {});
   }
 
   async underReview(id: string) {
-    const [db, { getDoc, doc }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
+    const [db, { getDoc, doc }] = await Promise.all([
+      this.loadDb(),
+      import("firebase/firestore"),
+    ]);
     return (await getDoc(doc(db, "underReview", id))).exists();
   }
 
   async removeAllBy(uid: string) {
-    const [db, { getDocs, query, collection, where, deleteDoc }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
+    const [db, { getDocs, query, collection, where, deleteDoc }] =
+      await Promise.all([this.loadDb(), import("firebase/firestore")]);
     const [published, reviews] = await Promise.all([
       getDocs(query(collection(db, "community"), where("ownerId", "==", uid))),
       getDocs(query(collection(db, "reviews"), where("uid", "==", uid))),
     ]);
-    for (const d of [...published.docs, ...reviews.docs]) await deleteDoc(d.ref);
+    for (const d of [...published.docs, ...reviews.docs])
+      await deleteDoc(d.ref);
   }
 }
 
@@ -298,7 +471,10 @@ export class DeviceCommunity implements CommunityRepository {
     this.#db = openDB(name, 1, {
       upgrade(db) {
         db.createObjectStore("community", { keyPath: "id" });
-        db.createObjectStore("reviews", { keyPath: "id" }).createIndex("byTool", "toolKey");
+        db.createObjectStore("reviews", { keyPath: "id" }).createIndex(
+          "byTool",
+          "toolKey",
+        );
         db.createObjectStore("reports", { autoIncrement: true });
       },
     });
@@ -309,9 +485,26 @@ export class DeviceCommunity implements CommunityRepository {
   }
 
   async list() {
-    const all = (await (await this.#db).getAll("community")) as { id: string }[];
-    return validPublished(all.filter(({ id }) => isPublishedToolAvailable(id)).map((data) => ({ id: data.id, data })))
-      .sort((a, b) => b.updatedAt - a.updatedAt);
+    const all = (await (await this.#db).getAll("community")) as {
+      id: string;
+    }[];
+    return validPublished(
+      all
+        .filter(({ id }) => isPublishedToolAvailable(id))
+        .map((data) => ({ id: data.id, data })),
+    ).sort((a, b) => b.updatedAt - a.updatedAt);
+  }
+
+  async listBy(uid: string) {
+    const all = (await (await this.#db).getAll("community")) as {
+      id: string;
+      ownerId?: unknown;
+    }[];
+    return validPublished(
+      all
+        .filter((data) => data.ownerId === uid)
+        .map((data) => ({ id: data.id, data })),
+    );
   }
 
   async get(id: string) {
@@ -323,7 +516,11 @@ export class DeviceCommunity implements CommunityRepository {
   async publish(entry: Omit<PublishedTool, "publishedAt" | "updatedAt">) {
     const existing = await this.get(entry.id);
     const now = Date.now();
-    const saved: PublishedTool = { ...keepImage(entry, existing), publishedAt: existing?.publishedAt ?? now, updatedAt: now };
+    const saved: PublishedTool = {
+      ...keepImage(entry, existing),
+      publishedAt: existing?.publishedAt ?? now,
+      updatedAt: now,
+    };
     await (await this.#db).put("community", saved);
     return saved;
   }
@@ -333,7 +530,9 @@ export class DeviceCommunity implements CommunityRepository {
   }
 
   async #all(toolKey: string) {
-    return (await (await this.#db).getAllFromIndex("reviews", "byTool", toolKey)) as Review[];
+    return (await (
+      await this.#db
+    ).getAllFromIndex("reviews", "byTool", toolKey)) as Review[];
   }
 
   async summary(toolKey: string) {
@@ -341,15 +540,24 @@ export class DeviceCommunity implements CommunityRepository {
   }
 
   async reviews(toolKey: string, limit = 20) {
-    return (await this.#all(toolKey)).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, limit);
+    return (await this.#all(toolKey))
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+      .slice(0, limit);
   }
 
   async saveReview(input: Omit<Review, "id" | "createdAt" | "updatedAt">) {
     checkRating(input.rating);
     const id = reviewId(input.toolKey, input.uid);
-    const existing = (await (await this.#db).get("reviews", id)) as Review | undefined;
+    const existing = (await (await this.#db).get("reviews", id)) as
+      Review | undefined;
     const now = Date.now();
-    const review: Review = { ...input, text: input.text.trim().slice(0, REVIEW_MAX_CHARS), id, createdAt: existing?.createdAt ?? now, updatedAt: now };
+    const review: Review = {
+      ...input,
+      text: input.text.trim().slice(0, REVIEW_MAX_CHARS),
+      id,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+    };
     await (await this.#db).put("reviews", review);
     return review;
   }
@@ -358,46 +566,105 @@ export class DeviceCommunity implements CommunityRepository {
     await (await this.#db).delete("reviews", reviewId(toolKey, uid));
   }
 
-  async report(input: { publishedId: string; reporterId: string; reason: string }) {
+  async report(input: {
+    publishedId: string;
+    reporterId: string;
+    reason: string;
+  }) {
     await (await this.#db).add("reports", { ...input, createdAt: Date.now() });
   }
 
   async underReview(id: string) {
     // Nobody reviews reports kept on this device, so a reported tool stays under review here.
-    return ((await (await this.#db).getAll("reports")) as { publishedId: string }[]).some((r) => r.publishedId === id);
+    return (
+      (await (await this.#db).getAll("reports")) as { publishedId: string }[]
+    ).some((r) => r.publishedId === id);
   }
 
   async removeAllBy(uid: string) {
     const db = await this.#db;
-    for (const entry of (await db.getAll("community")) as PublishedTool[]) if (entry.ownerId === uid) await db.delete("community", entry.id);
-    for (const review of (await db.getAll("reviews")) as Review[]) if (review.uid === uid) await db.delete("reviews", review.id);
+    for (const entry of (await db.getAll("community")) as PublishedTool[])
+      if (entry.ownerId === uid) await db.delete("community", entry.id);
+    for (const review of (await db.getAll("reviews")) as Review[])
+      if (review.uid === uid) await db.delete("reviews", review.id);
   }
 }
 
 /** Ratings shown as "8.4". */
-export const formatRating = (value: number | null) => (value === null ? "–" : (Math.round(value * 10) / 10).toFixed(1));
-
+export const formatRating = (value: number | null) =>
+  value === null ? "–" : (Math.round(value * 10) / 10).toFixed(1);
 
 /**
  * Published tools that look like what someone is about to build: each word of the request found in
  * a tool's title, description or category scores, title words twice. Best first, at most `limit`.
  */
-export function suggestPublished(tools: PublishedTool[], request: string, limit = 3): PublishedTool[] {
-  const STOP = new Set(["a", "an", "the", "for", "with", "and", "or", "to", "of", "in", "on", "my", "me", "i", "that", "it", "is", "tool", "practice", "app", "make", "build", "want"]);
-  const words = [...new Set(request.toLowerCase().split(/[^a-z0-9#♭♯]+/).filter((w) => w.length > 1 && !STOP.has(w)))];
+export function suggestPublished(
+  tools: PublishedTool[],
+  request: string,
+  limit = 3,
+): PublishedTool[] {
+  const STOP = new Set([
+    "a",
+    "an",
+    "the",
+    "for",
+    "with",
+    "and",
+    "or",
+    "to",
+    "of",
+    "in",
+    "on",
+    "my",
+    "me",
+    "i",
+    "that",
+    "it",
+    "is",
+    "tool",
+    "practice",
+    "app",
+    "make",
+    "build",
+    "want",
+  ]);
+  const words = [
+    ...new Set(
+      request
+        .toLowerCase()
+        .split(/[^a-z0-9#♭♯]+/)
+        .filter((w) => w.length > 1 && !STOP.has(w)),
+    ),
+  ];
   if (!words.length) return [];
   const scored = tools.map((tool) => {
     const title = tool.title.toLowerCase();
-    const rest = `${tool.description} ${tool.category} ${tool.instrument ?? ""}`.toLowerCase();
-    const score = words.reduce((sum, word) => sum + (title.includes(word) ? 2 : rest.includes(word) ? 1 : 0), 0);
+    const rest =
+      `${tool.description} ${tool.category} ${tool.instrument ?? ""}`.toLowerCase();
+    const score = words.reduce(
+      (sum, word) =>
+        sum + (title.includes(word) ? 2 : rest.includes(word) ? 1 : 0),
+      0,
+    );
     return { tool, score };
   });
   const needed = Math.max(2, Math.ceil(words.length / 2));
-  return scored.filter((s) => s.score >= needed).sort((a, b) => b.score - a.score).slice(0, limit).map((s) => s.tool);
+  return scored
+    .filter((s) => s.score >= needed)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map((s) => s.tool);
 }
 
 /** Publish (or republish) one version of a tool the user built, under the name they chose. */
-export function publishVersion(community: CommunityRepository, user: AppUser, record: ToolRecord, version: ToolVersionRecord, name = publicName(user), tags: { category?: Category; instrument?: string; level?: string } = {}) {
+export function publishVersion(
+  community: CommunityRepository,
+  user: AppUser,
+  record: ToolRecord,
+  version: ToolVersionRecord,
+  name = publicName(user),
+  tags: { category?: Category; instrument?: string; level?: string } = {},
+) {
   return community.publish({
     id: publishedId(user.id, record.id),
     ownerId: user.id,
@@ -410,7 +677,10 @@ export function publishVersion(community: CommunityRepository, user: AppUser, re
     ...(tags.instrument ? { instrument: tags.instrument } : {}),
     ...(tags.level ? { level: tags.level } : {}),
     // The card picture, if the tool has one of this very version.
-    ...(record.thumbnail?.versionId === version.id && showableImage(record.thumbnail.image) ? { image: record.thumbnail.image } : {}),
+    ...(record.thumbnail?.versionId === version.id &&
+    showableImage(record.thumbnail.image)
+      ? { image: record.thumbnail.image }
+      : {}),
     tool: version.tool,
   });
 }
@@ -419,10 +689,22 @@ export function publishVersion(community: CommunityRepository, user: AppUser, re
  * A picture just taken of your tool also goes to its community entry, if that entry is the same
  * version and has none yet (it was published before the picture was taken).
  */
-export async function addPublishedImage(community: CommunityRepository, user: AppUser, toolId: string, versionNumber: number, image: string) {
+export async function addPublishedImage(
+  community: CommunityRepository,
+  user: AppUser,
+  toolId: string,
+  versionNumber: number,
+  image: string,
+) {
   if (!community.canWrite(user) || !showableImage(image)) return;
   const entry = await community.get(publishedId(user.id, toolId));
-  if (!entry || entry.ownerId !== user.id || entry.version !== versionNumber || entry.image) return;
+  if (
+    !entry ||
+    entry.ownerId !== user.id ||
+    entry.version !== versionNumber ||
+    entry.image
+  )
+    return;
   const { publishedAt: _publishedAt, updatedAt: _updatedAt, ...rest } = entry;
   await community.publish({ ...rest, image });
 }
@@ -432,7 +714,11 @@ export async function addPublishedImage(community: CommunityRepository, user: Ap
  * search and the sitemap (the next build's prerender lists only entries that exist). Ratings stay in
  * reviews/ and copies people added to their libraries stay theirs. True when there was one to remove.
  */
-export async function unpublishTool(community: CommunityRepository, uid: string, toolId: string): Promise<boolean> {
+export async function unpublishTool(
+  community: CommunityRepository,
+  uid: string,
+  toolId: string,
+): Promise<boolean> {
   const id = publishedId(uid, toolId);
   const entry = await community.get(id);
   if (!entry || entry.ownerId !== uid) return false;
@@ -441,13 +727,73 @@ export async function unpublishTool(community: CommunityRepository, uid: string,
 }
 
 /**
- * Your community entries whose tool isn't in your library any more: tools deleted before deleting
- * unpublished them (bug of 8 December). Only the owner can tell, since a library is private, so the
- * Community page offers them a button to take these off (OrphanedNotice).
+ * Your community entries whose tool isn't in your library any more (deleted for good, or waiting in
+ * Recently deleted). Only the owner can tell, since a library is private.
  */
-export function orphanedEntries(published: readonly PublishedTool[], uid: string, libraryToolIds: Iterable<string>): PublishedTool[] {
+export function orphanedEntries(
+  published: readonly PublishedTool[],
+  uid: string,
+  libraryToolIds: Iterable<string>,
+): PublishedTool[] {
   const have = new Set(libraryToolIds);
-  return published.filter((entry) => entry.ownerId === uid && !have.has(entry.toolId));
+  return published.filter(
+    (entry) => entry.ownerId === uid && !have.has(entry.toolId),
+  );
+}
+
+/**
+ * Take the signed-in owner's community entries whose tool is gone out of the community, without
+ * asking: a tool you deleted must not stay public (Bryan, 8 December). Tools deleted before deleting
+ * unpublished (before app 2200850d) left such entries behind. Returns the ids taken off.
+ *
+ * It only acts on a library it can trust: both lists (yours and Recently deleted) must load, the
+ * device must be online (Firestore answers from its cache offline), and an account with published
+ * tools but nothing at all in its library is left alone, since that looks like a load that failed
+ * rather than a library emptied by hand. Any error leaves everything as it was.
+ */
+export async function unpublishOrphans(
+  community: CommunityRepository,
+  user: AppUser,
+  tools: Pick<ToolRepository, "list" | "listDeleted">,
+): Promise<string[]> {
+  if (!community.canWrite(user)) return [];
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return [];
+  const [mine, live, deleted] = await Promise.all([
+    community.listBy(user.id),
+    tools.list(),
+    tools.listDeleted(),
+  ]);
+  if (!mine.length || (!live.length && !deleted.length)) return [];
+  const removed: string[] = [];
+  for (const entry of orphanedEntries(
+    mine,
+    user.id,
+    live.map((t) => t.id),
+  )) {
+    await community.unpublish(entry.id);
+    removed.push(entry.id);
+  }
+  return removed;
+}
+
+const sweeps = new Map<string, Promise<string[]>>();
+
+/** unpublishOrphans once per person per app load (Community, the library and Your tools all ask); a failed sweep is tried again next time. */
+export function sweepOrphansOnce(
+  community: CommunityRepository,
+  user: AppUser,
+  tools: Pick<ToolRepository, "list" | "listDeleted">,
+): Promise<string[]> {
+  const key = `${community.scope}:${user.id}`;
+  let sweep = sweeps.get(key);
+  if (!sweep) {
+    sweep = unpublishOrphans(community, user, tools).catch((error: unknown) => {
+      sweeps.delete(key);
+      throw error;
+    });
+    sweeps.set(key, sweep);
+  }
+  return sweep;
 }
 
 /**
@@ -458,5 +804,8 @@ export function rankScore(summary: RatingSummary | undefined) {
   if (!summary?.count || summary.average === null) return -1;
   const PRIOR = 6;
   const WEIGHT = 3;
-  return (summary.average * summary.count + PRIOR * WEIGHT) / (summary.count + WEIGHT);
+  return (
+    (summary.average * summary.count + PRIOR * WEIGHT) /
+    (summary.count + WEIGHT)
+  );
 }

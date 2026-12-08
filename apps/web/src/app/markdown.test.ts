@@ -20,18 +20,28 @@ describe("markdownBlocks", () => {
     expect(markdownBlocks(answer)).toEqual([
       { kind: "h", text: "Where it lives" },
       { kind: "p", text: "The Worker is in `apps/worker`. It uses D1." },
-      { kind: "ul", items: ["`src/app.ts`: routes", "`src/store.ts`: the free budget"] },
+      {
+        kind: "ul",
+        items: ["`src/app.ts`: routes", "`src/store.ts`: the free budget"],
+      },
       { kind: "ol", items: ["Build", "Deploy"] },
       { kind: "code", text: "node scripts/deploy.mjs worker", lang: "bash" },
     ]);
   });
 
   it("keeps an unfinished code block", () => {
-    expect(markdownBlocks("```\nconst a = 1;")).toEqual([{ kind: "code", text: "const a = 1;", lang: "" }]);
+    expect(markdownBlocks("```\nconst a = 1;")).toEqual([
+      { kind: "code", text: "const a = 1;", lang: "" },
+    ]);
   });
 
   it("can keep every line its own paragraph (page help), with • bullets", () => {
-    expect(markdownBlocks("To loop:\nPress play.\n• One\n- Two\n  indented\n## Title", { lines: "paragraphs" })).toEqual([
+    expect(
+      markdownBlocks(
+        "To loop:\nPress play.\n• One\n- Two\n  indented\n## Title",
+        { lines: "paragraphs" },
+      ),
+    ).toEqual([
       { kind: "p", text: "To loop:" },
       { kind: "p", text: "Press play." },
       { kind: "ul", items: ["One", "Two"] },

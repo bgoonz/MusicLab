@@ -22,7 +22,15 @@ const HINT_HOLD_MS = 4000;
  * silences only the track the call sends). That's how `onMutedSound` can say "you're muted" when
  * someone starts talking or playing without unmuting. It's called only when the answer changes.
  */
-export function LevelMeter({ stream, muted = false, onMutedSound }: { stream: MediaStream | null; muted?: boolean; onMutedSound?: (sounding: boolean) => void }) {
+export function LevelMeter({
+  stream,
+  muted = false,
+  onMutedSound,
+}: {
+  stream: MediaStream | null;
+  muted?: boolean;
+  onMutedSound?: (sounding: boolean) => void;
+}) {
   const bar = useRef<HTMLSpanElement>(null);
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
@@ -56,11 +64,19 @@ export function LevelMeter({ stream, muted = false, onMutedSound }: { stream: Me
       let peak = 0;
       for (const v of data) peak = Math.max(peak, Math.abs(v));
       // dB from -60 to 0 across the bar; only touch the DOM when it moves visibly. Muted shows no level.
-      const level = mutedRef.current ? 0 : Math.round(Math.max(0, Math.min(1, (20 * Math.log10(peak || 1e-6) + 60) / 60)) * 50) / 50;
+      const level = mutedRef.current
+        ? 0
+        : Math.round(
+            Math.max(
+              0,
+              Math.min(1, (20 * Math.log10(peak || 1e-6) + 60) / 60),
+            ) * 50,
+          ) / 50;
       if (level !== shown && bar.current) {
         shown = level;
         bar.current.style.transform = `scaleX(${level})`;
-        bar.current.dataset.clip = !mutedRef.current && peak > 0.98 ? "true" : "false";
+        bar.current.dataset.clip =
+          !mutedRef.current && peak > 0.98 ? "true" : "false";
       }
       const now = performance.now();
       if (!mutedRef.current) {
@@ -87,19 +103,45 @@ export function LevelMeter({ stream, muted = false, onMutedSound }: { stream: Me
     };
   }, [stream]);
 
-  return <span className={c("level")} aria-hidden="true" data-testid="mic-level"><span ref={bar} /></span>;
+  return (
+    <span className={c("level")} aria-hidden="true" data-testid="mic-level">
+      <span ref={bar} />
+    </span>
+  );
 }
 
-export function DevicePicker({ label, kind, devices, value, onChange }: { label: string; kind: keyof Devices; devices: Devices; value: string | null; onChange: (id: string | null) => void }) {
+export function DevicePicker({
+  label,
+  kind,
+  devices,
+  value,
+  onChange,
+}: {
+  label: string;
+  kind: keyof Devices;
+  devices: Devices;
+  value: string | null;
+  onChange: (id: string | null) => void;
+}) {
   const list = devices[kind];
   if (!list.length) return null;
   const known = list.some((d) => d.deviceId === value);
   return (
     <label className={c("small")}>
       {label}
-      <select data-help-private value={known ? value ?? "" : ""} onChange={(event) => onChange(event.target.value || null)}>
+      <select
+        data-help-private
+        value={known ? (value ?? "") : ""}
+        onChange={(event) => onChange(event.target.value || null)}
+      >
         <option value="">Default</option>
-        {list.filter((d) => d.deviceId && d.deviceId !== "default").map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label}</option>)}
+        {list
+          .filter((d) => d.deviceId && d.deviceId !== "default")
+          .map((d) => (
+            <option key={d.deviceId} value={d.deviceId}>
+              {d.label}
+            </option>
+          ))}
       </select>
     </label>
   );

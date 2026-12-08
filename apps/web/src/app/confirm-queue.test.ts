@@ -3,8 +3,12 @@ import { ConfirmQueue, type PendingQuestion } from "./confirm-queue";
 
 const setup = () => {
   const shown: (string | null)[] = [];
-  const queue = new ConfirmQueue<string>((current: PendingQuestion<string> | null) => shown.push(current?.request ?? null));
-  const ask = (title: string) => new Promise<boolean>((resolve) => queue.add(title, (ok) => resolve(ok)));
+  const queue = new ConfirmQueue<string>(
+    (current: PendingQuestion<string> | null) =>
+      shown.push(current?.request ?? null),
+  );
+  const ask = (title: string) =>
+    new Promise<boolean>((resolve) => queue.add(title, (ok) => resolve(ok)));
   return { queue, shown, ask };
 };
 
@@ -40,7 +44,9 @@ describe("ConfirmQueue", () => {
   it("passes the note typed and gives each question its own id", () => {
     const { queue } = setup();
     let note = "";
-    queue.add("a", (_ok, typed) => { note = typed; });
+    queue.add("a", (_ok, typed) => {
+      note = typed;
+    });
     const firstId = queue.current!.id;
     queue.add("b", () => {});
     queue.close(true, "hello");

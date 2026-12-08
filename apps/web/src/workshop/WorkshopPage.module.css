@@ -1,56 +1,161 @@
 /* The title (ui/PageHeader) and, under it, a row of actions the same width as the tool card, so the
    version menu can start at the card's left edge. */
-.pg-toolbar { display: grid; gap: var(--space-3); min-width: 0; }
-.pg-toolbar h1, .pg-toolbar :global(.lede) { overflow-wrap: anywhere; }
-.pg-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); flex-wrap: wrap; min-width: 0; max-width: 100%; }
-.pg-actions > * { flex: 0 0 auto; }
-/* Delete in the danger colour, like Delete on the tool's page. */
-.pg-actions > .pg-delete { color: var(--bad); }
-/* Grow into free space only, so the status and buttons stay on this row when they fit. */
-.pg-stage:global(.tool-stage) { border-radius: var(--radius-lg); }
-.pg-stage.idle { height: 560px; }
-.pg-panels { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--space-4); }
-.pg-panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.pg-panel-head h2 { font-size: var(--text-xl); }
-/* The tool file and the console: the same sunken box as every field, in the code font. */
-.pg-panel textarea { width: 100%; height: 320px; resize: vertical; font: var(--text-sm)/1.5 var(--mono); tab-size: 2; }
-.pg-console {
-  list-style: none; margin: 0; padding: var(--space-2); height: 320px; overflow: auto; border-radius: var(--radius);
-  background: var(--field-bg); border: 1px solid var(--field-line); font: var(--text-sm)/1.45 var(--mono);
+.pg-toolbar {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
 }
-.pg-console li { padding: var(--space-1); border-bottom: 1px solid var(--line); white-space: pre-wrap; word-break: break-word; }
-.pg-console li.empty { color: var(--muted); border: 0; }
-.pg-console li:global(.warn) { color: var(--warn); }
-.pg-console li:global(.error) { color: var(--bad); }
-.pg-console li.host { color: var(--muted); font-style: italic; }
+.pg-toolbar h1,
+.pg-toolbar :global(.lede) {
+  overflow-wrap: anywhere;
+}
+.pg-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+.pg-actions > * {
+  flex: 0 0 auto;
+}
+/* Delete in the danger colour, like Delete on the tool's page. */
+.pg-actions > .pg-delete {
+  color: var(--bad);
+}
+/* Grow into free space only, so the status and buttons stay on this row when they fit. */
+.pg-stage:global(.tool-stage) {
+  border-radius: var(--radius-lg);
+}
+.pg-stage.idle {
+  height: 560px;
+}
+.pg-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.pg-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.pg-panel-head h2 {
+  font-size: var(--text-xl);
+}
+/* The tool file and the console: the same sunken box as every field, in the code font. */
+.pg-panel textarea {
+  width: 100%;
+  height: 320px;
+  resize: vertical;
+  font: var(--text-sm)/1.5 var(--mono);
+  tab-size: 2;
+}
+.pg-console {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2);
+  height: 320px;
+  overflow: auto;
+  border-radius: var(--radius);
+  background: var(--field-bg);
+  border: 1px solid var(--field-line);
+  font: var(--text-sm)/1.45 var(--mono);
+}
+.pg-console li {
+  padding: var(--space-1);
+  border-bottom: 1px solid var(--line);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.pg-console li.empty {
+  color: var(--muted);
+  border: 0;
+}
+.pg-console li:global(.warn) {
+  color: var(--warn);
+}
+.pg-console li:global(.error) {
+  color: var(--bad);
+}
+.pg-console li.host {
+  color: var(--muted);
+  font-style: italic;
+}
 @media (max-width: 900px) {
-  .pg-panels { grid-template-columns: 1fr; }
+  .pg-panels {
+    grid-template-columns: 1fr;
+  }
 }
 @media (max-width: 720px) {
-  .pg-stage:global(.tool-stage) { border-radius: var(--radius); }
-  .pg-stage.idle { height: calc(100dvh - 160px); min-height: 420px; }
-  .pg-actions { justify-content: flex-start; }
+  .pg-stage:global(.tool-stage) {
+    border-radius: var(--radius);
+  }
+  .pg-stage.idle {
+    height: calc(100dvh - 160px);
+    min-height: 420px;
+  }
+  .pg-actions {
+    justify-content: flex-start;
+  }
   /* Restart, Stop, Export and Show code share the row evenly, each a finger wide. */
-  .pg-actions > button { flex: 1 1 0; min-width: max-content; min-height: 44px; }
+  .pg-actions > button {
+    flex: 1 1 0;
+    min-width: max-content;
+    min-height: 44px;
+  }
   /* The status on its own line above them, as plain text. */
-  .pg-actions > .pg-status.pg-status { flex-basis: 100%; padding: 0 var(--space-0); background: none; }
-  .pg-panel textarea, .pg-console { height: 260px; }
+  .pg-actions > .pg-status.pg-status {
+    flex-basis: 100%;
+    padding: 0 var(--space-0);
+    background: none;
+  }
+  .pg-panel textarea,
+  .pg-console {
+    height: 260px;
+  }
 }
-.pg-stage.idle.tall { height: max(560px, calc(100dvh - 300px)); }
+.pg-stage.idle.tall {
+  height: max(560px, calc(100dvh - 300px));
+}
 /* The tool's last error on one line, beside Fix with AI and Show console (ui/Notice tone="bad"). */
-.pg-error-bar { padding: var(--space-2) var(--space-3); font-size: var(--text-sm); }
-.pg-error-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--bad); }
+.pg-error-bar {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+}
+.pg-error-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--bad);
+}
 
 /* Wide screens: the tool on the left, the AI panel on the right and in view while you scroll. */
 @media (min-width: 1200px) {
   :global(.page.workshop) {
-    display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: var(--space-6); row-gap: var(--space-4); align-items: start;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    column-gap: var(--space-6);
+    row-gap: var(--space-4);
+    align-items: start;
     grid-auto-flow: row dense;
   }
-  :global(.page.workshop) > * { grid-column: 1; }
+  :global(.page.workshop) > * {
+    grid-column: 1;
+  }
   /* The title row stays above the side panel, so Stop and Export are not painted under it. */
-  :global(.page.workshop) > .pg-toolbar { position: relative; z-index: 2; }
+  :global(.page.workshop) > .pg-toolbar {
+    position: relative;
+    z-index: 2;
+  }
   :global(.page.workshop) > :global([data-ai-bar]) {
-    grid-column: 2; grid-row: 1 / span 12; position: sticky; top: var(--space-4);
+    grid-column: 2;
+    grid-row: 1 / span 12;
+    position: sticky;
+    top: var(--space-4);
   }
 }

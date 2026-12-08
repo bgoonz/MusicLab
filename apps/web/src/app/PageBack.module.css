@@ -1,24 +1,44 @@
 /* An IconButton (size sm, the same as the ? button), placed like .page-actions (global.css) but on the left,
    with the ? button's outline and hover. */
 .page-back {
-  position: absolute; top: var(--space-3); left: var(--gutter); z-index: 15;
-  border: 1px solid var(--line); background: var(--surface);
+  position: absolute;
+  top: var(--space-3);
+  left: var(--gutter);
+  z-index: 15;
+  border: 1px solid var(--line);
+  background: var(--surface);
 }
-.page-back svg { transform: scaleX(-1); }
+.page-back svg {
+  transform: scaleX(-1);
+}
 /* Only where there's a real pointer: a tap on a phone leaves :hover stuck, drawing it filled black. */
 @media (hover: hover) {
-  :global(.icon-button).page-back:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  :global(.icon-button).page-back:hover:not(:disabled) {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+  }
 }
 @media (max-width: 640px) {
-  .page-back { left: var(--space-3); }
+  .page-back {
+    left: var(--space-3);
+  }
 }
 /* Phones and small tablets: ← sits at the left of the top bar, like an app's Back (the bar makes room for it,
    Sidebar.module.css), so the page starts right under the bar. */
 @media (max-width: 960px), (max-height: 500px) {
-  .page-back { position: fixed; top: calc(env(safe-area-inset-top) + 16px); left: calc(var(--space-3) + env(safe-area-inset-left)); }
+  .page-back {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 16px);
+    left: calc(var(--space-3) + env(safe-area-inset-left));
+  }
 }
 /* Landscape phones: the bar scrolls away (App.module.css), and ← with it. */
 @media (max-height: 500px) {
-  .page-back { position: absolute; }
+  .page-back {
+    position: absolute;
+  }
 }
-:global(:root[data-full-page]) .page-back { display: none; }
+:global(:root[data-full-page]) .page-back {
+  display: none;
+}

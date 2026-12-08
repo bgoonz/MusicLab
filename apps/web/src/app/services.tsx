@@ -1,22 +1,64 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { DeferredAuthService, LocalAuthService, guestUser, type AppUser, type AuthService } from "../services/auth";
-import { FirestoreAnalytics, NoAnalytics, type Analytics } from "../services/analytics";
-import { DeviceCommunity, FirestoreCommunity, type CommunityRepository } from "../services/community";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  DeferredAuthService,
+  LocalAuthService,
+  guestUser,
+  type AppUser,
+  type AuthService,
+} from "../services/auth";
+import {
+  FirestoreAnalytics,
+  NoAnalytics,
+  type Analytics,
+} from "../services/analytics";
+import {
+  DeviceCommunity,
+  FirestoreCommunity,
+  type CommunityRepository,
+} from "../services/community";
 import { NoProfiles, type ProfileRepository } from "../services/profiles";
 import { afterStartup } from "../services/after-startup";
 import type { createAccountStorage } from "../services/firestore";
-import { connectFirebase, emulatorHost, firebaseConfig, startGoogleAnalytics } from "../services/firebase";
-import { IndexedDbLessonRepository, type LessonRepository } from "../services/lessons";
-import { IndexedDbRecords, type EditableRecords, type RecordRepository } from "../services/records";
+import {
+  connectFirebase,
+  emulatorHost,
+  firebaseConfig,
+  startGoogleAnalytics,
+} from "../services/firebase";
+import {
+  IndexedDbLessonRepository,
+  type LessonRepository,
+} from "../services/lessons";
+import {
+  IndexedDbRecords,
+  type EditableRecords,
+  type RecordRepository,
+} from "../services/records";
 import type { RoutineRecord, SessionRecord } from "../services/routines";
 import type { CalendarWeek } from "../services/calendar";
 import type { ExcerptRecord } from "../services/excerpts";
 import type { ScoreRecord } from "../services/scores";
 import type { SavedVideo, VideoPlaylist } from "../services/youtube-library";
-import { LocalSettingsRepository, type SettingsRepository } from "../services/user-settings";
-import { LocalProgressRepository, type ProgressRepository } from "../services/progress";
+import {
+  LocalSettingsRepository,
+  type SettingsRepository,
+} from "../services/user-settings";
+import {
+  LocalProgressRepository,
+  type ProgressRepository,
+} from "../services/progress";
 import { BrowserSecretStore, type SecretStore } from "../services/secrets";
-import { IndexedDbToolRepository, type ToolRepository } from "../services/tools";
+import {
+  IndexedDbToolRepository,
+  type ToolRepository,
+} from "../services/tools";
 import type { Firestore } from "firebase/firestore";
 
 /**
@@ -88,19 +130,34 @@ const noProfiles = new NoProfiles();
 export function createPlatform(): Platform {
   const config = firebaseConfig();
   const secrets = new BrowserSecretStore();
-  if (!config) return { auth: new LocalAuthService(), secrets, loadDb: null, account: null, community: new DeviceCommunity(), analytics: new NoAnalytics() };
+  if (!config)
+    return {
+      auth: new LocalAuthService(),
+      secrets,
+      loadDb: null,
+      account: null,
+      community: new DeviceCommunity(),
+      analytics: new NoAnalytics(),
+    };
   const firebase = connectFirebase(config);
   const { loadDb } = firebase;
-  const live = import.meta.env.PROD && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  const live =
+    import.meta.env.PROD &&
+    !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   // Google Analytics loads its own script; it starts once the page is on screen.
   if (live) afterStartup(() => void startGoogleAnalytics(firebase.app));
   // Tests (and anyone trying the community without an account) can keep it on the device.
-  const deviceCommunity = localStorage.getItem("practice-lab:community") === "device";
-  const auth = new DeferredAuthService(() => firebase.loadAuth().then((started) => started.service));
+  const deviceCommunity =
+    localStorage.getItem("practice-lab:community") === "device";
+  const auth = new DeferredAuthService(() =>
+    firebase.loadAuth().then((started) => started.service),
+  );
   if (emulatorHost()) {
     // The live-lesson browser tests sign in as made-up people (the emulator has no Google accounts);
     // the name shown is the part of the address before the @.
-    (window as unknown as { __testSignIn?: (email: string) => Promise<void> }).__testSignIn = async (email) => {
+    (
+      window as unknown as { __testSignIn?: (email: string) => Promise<void> }
+    ).__testSignIn = async (email) => {
       await auth.start();
       await (await firebase.loadAuth()).testSignIn(email);
     };
@@ -113,17 +170,23 @@ export function createPlatform(): Platform {
     loadDb,
     account: {
       current: () => accountStorage,
-      load: () => loadingAccount ??= Promise.all([loadDb(), import("../services/firestore")])
-        .then(([db, { createAccountStorage }]) => {
-          accountStorage = createAccountStorage(db);
-          return accountStorage;
-        })
-        .catch((error: unknown) => {
-          loadingAccount = undefined;
-          throw error;
-        }),
+      load: () =>
+        (loadingAccount ??= Promise.all([
+          loadDb(),
+          import("../services/firestore"),
+        ])
+          .then(([db, { createAccountStorage }]) => {
+            accountStorage = createAccountStorage(db);
+            return accountStorage;
+          })
+          .catch((error: unknown) => {
+            loadingAccount = undefined;
+            throw error;
+          })),
     },
-    community: deviceCommunity ? new DeviceCommunity() : new FirestoreCommunity(loadDb),
+    community: deviceCommunity
+      ? new DeviceCommunity()
+      : new FirestoreCommunity(loadDb),
     // Only the built site counts usage; local development and tests don't.
     analytics: live ? new FirestoreAnalytics(loadDb) : new NoAnalytics(),
   };
@@ -131,22 +194,36 @@ export function createPlatform(): Platform {
 
 const ServicesContext = createContext<Services | null>(null);
 
-export function ServicesProvider({ platform, children }: { platform: Platform; children: ReactNode }) {
+export function ServicesProvider({
+  platform,
+  children,
+}: {
+  platform: Platform;
+  children: ReactNode;
+}) {
   const [user, setUser] = useState<AppUser>(() => platform.auth.currentUser());
   // main.tsx waits for Auth before the first render, so this is usually true from the start and the
   // pre-rendered page is replaced by the same page, never by an empty one.
   const [ready, setReady] = useState(() => platform.auth.isReady());
-  const [account, setAccount] = useState(() => platform.account?.current() ?? null);
+  const [account, setAccount] = useState(
+    () => platform.account?.current() ?? null,
+  );
   const [accountFailed, setAccountFailed] = useState(false);
 
   useEffect(() => {
     if (user.isGuest || !platform.account || account) return;
     let active = true;
     void platform.account.load().then(
-      (loaded) => { if (active) setAccount(loaded); },
-      () => { if (active) setAccountFailed(true); },
+      (loaded) => {
+        if (active) setAccount(loaded);
+      },
+      () => {
+        if (active) setAccountFailed(true);
+      },
     );
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [user.isGuest, platform.account, account]);
 
   useEffect(() => {
@@ -170,12 +247,24 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
       progress: new LocalProgressRepository() as ProgressRepository,
       lessons: new IndexedDbLessonRepository(guest.id) as LessonRepository,
       routines: new IndexedDbRecords<RoutineRecord>(guest.id, "routines"),
-      sessions: new IndexedDbRecords<SessionRecord>(guest.id, "sessions") as RecordRepository<SessionRecord>,
-      calendar: new IndexedDbRecords<CalendarWeek>(guest.id, "calendar") as RecordRepository<CalendarWeek>,
-      excerpts: new IndexedDbRecords<ExcerptRecord>(guest.id, "excerpts") as RecordRepository<ExcerptRecord>,
+      sessions: new IndexedDbRecords<SessionRecord>(
+        guest.id,
+        "sessions",
+      ) as RecordRepository<SessionRecord>,
+      calendar: new IndexedDbRecords<CalendarWeek>(
+        guest.id,
+        "calendar",
+      ) as RecordRepository<CalendarWeek>,
+      excerpts: new IndexedDbRecords<ExcerptRecord>(
+        guest.id,
+        "excerpts",
+      ) as RecordRepository<ExcerptRecord>,
       videos: new IndexedDbRecords<SavedVideo>(guest.id, "videos"),
       playlists: new IndexedDbRecords<VideoPlaylist>(guest.id, "playlists"),
-      scores: new IndexedDbRecords<ScoreRecord>(guest.id, "scores") as RecordRepository<ScoreRecord>,
+      scores: new IndexedDbRecords<ScoreRecord>(
+        guest.id,
+        "scores",
+      ) as RecordRepository<ScoreRecord>,
       settings: new LocalSettingsRepository() as SettingsRepository,
     };
   }, []);
@@ -193,7 +282,12 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
       loadDb: platform.loadDb,
       device,
       ...(cloud?.repositories(user.id) ?? device),
-      scores: user.isGuest ? device.scores : new IndexedDbRecords<ScoreRecord>(user.id, "scores") as RecordRepository<ScoreRecord>,
+      scores: user.isGuest
+        ? device.scores
+        : (new IndexedDbRecords<ScoreRecord>(
+            user.id,
+            "scores",
+          ) as RecordRepository<ScoreRecord>),
     };
     // Rebuild repositories when the account or its storage changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -201,19 +295,26 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
 
   useEffect(() => platform.analytics.visit(), [platform]);
   useEffect(() => {
-    if (ready && !user.isGuest && account) void account.profiles.touch(user).catch(() => {});
+    if (ready && !user.isGuest && account)
+      void account.profiles.touch(user).catch(() => {});
   }, [ready, user, account]);
 
   // Until Firebase knows whether someone is signed in, show nothing rather than the wrong library.
   if (!ready) return null;
   // Signed-in reads and writes must use the account repositories as soon as pages mount.
-  if (!user.isGuest && platform.account && !account) return <DatabaseStatus failed={accountFailed} />;
-  return <ServicesContext.Provider value={services}>{children}</ServicesContext.Provider>;
+  if (!user.isGuest && platform.account && !account)
+    return <DatabaseStatus failed={accountFailed} />;
+  return (
+    <ServicesContext.Provider value={services}>
+      {children}
+    </ServicesContext.Provider>
+  );
 }
 
 export function useServices(): Services {
   const services = useContext(ServicesContext);
-  if (!services) throw new Error("useServices must be used inside <ServicesProvider>.");
+  if (!services)
+    throw new Error("useServices must be used inside <ServicesProvider>.");
   return services;
 }
 
@@ -221,8 +322,15 @@ function DatabaseStatus({ failed }: { failed: boolean }) {
   return (
     <main className="page">
       {failed ? (
-        <p role="alert">Couldn't load cloud storage. <button onClick={() => location.reload()}>Reload</button></p>
-      ) : <p role="status" className="muted">Connecting to cloud storage…</p>}
+        <p role="alert">
+          Couldn't load cloud storage.{" "}
+          <button onClick={() => location.reload()}>Reload</button>
+        </p>
+      ) : (
+        <p role="status" className="muted">
+          Connecting to cloud storage…
+        </p>
+      )}
     </main>
   );
 }
@@ -238,13 +346,23 @@ export function DatabaseRoute({ children }: { children: ReactNode }) {
     if (db || !loadDb || routeDb) return;
     let active = true;
     void loadDb().then(
-      (loaded) => { if (active) setRouteDb(loaded); },
-      () => { if (active) setFailed(true); },
+      (loaded) => {
+        if (active) setRouteDb(loaded);
+      },
+      () => {
+        if (active) setFailed(true);
+      },
     );
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [db, loadDb, routeDb]);
 
   if (db || !loadDb) return children;
   if (!routeDb) return <DatabaseStatus failed={failed} />;
-  return <ServicesContext.Provider value={{ ...services, db: routeDb }}>{children}</ServicesContext.Provider>;
+  return (
+    <ServicesContext.Provider value={{ ...services, db: routeDb }}>
+      {children}
+    </ServicesContext.Provider>
+  );
 }

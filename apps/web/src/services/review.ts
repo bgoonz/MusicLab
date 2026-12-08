@@ -1,6 +1,11 @@
 import type { ReviewItem } from "@practice-lab/protocol";
 import { spacedReview, type SpacedMemory } from "@practice-lab/sdk/spaced";
-import { recentMissed, sourceKey, type DrillSource, type SessionRecord } from "./routines";
+import {
+  recentMissed,
+  sourceKey,
+  type DrillSource,
+  type SessionRecord,
+} from "./routines";
 
 /**
  * Spaced repetition for lab.review (FSRS, the scheduler Anki uses), worked out from the practice
@@ -17,7 +22,10 @@ export const REVIEW_LIMIT = 12;
 export type ScheduledItem = Required<ReviewItem>;
 
 /** Every item a drill's tool has reported, with its box, in the order the history was replayed. */
-export function reviewSchedule(sessions: readonly SessionRecord[], source: DrillSource): { items: ScheduledItem[]; spaced: boolean } {
+export function reviewSchedule(
+  sessions: readonly SessionRecord[],
+  source: DrillSource,
+): { items: ScheduledItem[]; spaced: boolean } {
   const key = sourceKey(source);
   const items = new Map<string, ScheduledItem>();
   const memory = new Map<string, SpacedMemory>();
@@ -27,7 +35,13 @@ export function reviewSchedule(sessions: readonly SessionRecord[], source: Drill
     const known = items.get(item);
     const step = spacedReview(memory.get(item), right, seen);
     memory.set(item, step.memory);
-    items.set(item, { item, box: step.box, due: step.due, seen, misses: (known?.misses ?? 0) + (right ? 0 : 1) });
+    items.set(item, {
+      item,
+      box: step.box,
+      due: step.due,
+      seen,
+      misses: (known?.misses ?? 0) + (right ? 0 : 1),
+    });
   };
   for (const session of [...sessions].sort((a, b) => a.endedAt - b.endedAt)) {
     for (const outcome of session.drills) {
@@ -49,7 +63,12 @@ export function reviewSchedule(sessions: readonly SessionRecord[], source: Drill
  * box first, then the longest overdue. For tools that only report misses: what they missed most in
  * their last few sessions, as before (all in box 1).
  */
-export function dueReview(sessions: readonly SessionRecord[], source: DrillSource, now = Date.now(), limit = REVIEW_LIMIT): ScheduledItem[] {
+export function dueReview(
+  sessions: readonly SessionRecord[],
+  source: DrillSource,
+  now = Date.now(),
+  limit = REVIEW_LIMIT,
+): ScheduledItem[] {
   const { items, spaced } = reviewSchedule(sessions, source);
   if (spaced) {
     return items
@@ -58,5 +77,7 @@ export function dueReview(sessions: readonly SessionRecord[], source: DrillSourc
       .slice(0, limit);
   }
   const byItem = new Map(items.map((item) => [item.item, item]));
-  return recentMissed([...sessions], source, limit).map((item) => byItem.get(item)!);
+  return recentMissed([...sessions], source, limit).map((item) =>
+    byItem.get(item)!,
+  );
 }

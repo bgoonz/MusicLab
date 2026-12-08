@@ -10,21 +10,38 @@ export interface XmlElement {
   text: string;
 }
 
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+const ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+};
 
 function decode(value: string) {
-  return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, entity: string) => {
-    if (entity[0] === "#") {
-      const code = entity[1] === "x" || entity[1] === "X" ? parseInt(entity.slice(2), 16) : parseInt(entity.slice(1), 10);
-      return Number.isFinite(code) ? String.fromCodePoint(code) : whole;
-    }
-    return ENTITIES[entity.toLowerCase()] ?? whole;
-  });
+  return value.replace(
+    /&(#x[0-9a-f]+|#\d+|[a-z]+);/gi,
+    (whole, entity: string) => {
+      if (entity[0] === "#") {
+        const code =
+          entity[1] === "x" || entity[1] === "X"
+            ? parseInt(entity.slice(2), 16)
+            : parseInt(entity.slice(1), 10);
+        return Number.isFinite(code) ? String.fromCodePoint(code) : whole;
+      }
+      return ENTITIES[entity.toLowerCase()] ?? whole;
+    },
+  );
 }
 
 /** Parse XML text into its root element. Throws a readable error when it isn't XML. */
 export function parseXml(source: string): XmlElement {
-  const root: XmlElement = { name: "#document", attrs: {}, children: [], text: "" };
+  const root: XmlElement = {
+    name: "#document",
+    attrs: {},
+    children: [],
+    text: "",
+  };
   const stack: XmlElement[] = [root];
   let i = 0;
   const length = source.length;
@@ -37,7 +54,10 @@ export function parseXml(source: string): XmlElement {
       i = end === -1 ? length : end + 3;
     } else if (source.startsWith("<![CDATA[", lt)) {
       const end = source.indexOf("]]>", lt + 9);
-      stack[stack.length - 1]!.text += source.slice(lt + 9, end === -1 ? length : end);
+      stack[stack.length - 1]!.text += source.slice(
+        lt + 9,
+        end === -1 ? length : end,
+      );
       i = end === -1 ? length : end + 3;
     } else if (source.startsWith("<?", lt)) {
       const end = source.indexOf("?>", lt + 2);
@@ -57,7 +77,10 @@ export function parseXml(source: string): XmlElement {
       const end = source.indexOf(">", lt);
       const name = source.slice(lt + 2, end).trim();
       const open = stack.pop();
-      if (!open || open.name !== name) throw new Error(`This isn't valid XML: </${name}> doesn't match <${open?.name ?? "nothing"}>.`);
+      if (!open || open.name !== name)
+        throw new Error(
+          `This isn't valid XML: </${name}> doesn't match <${open?.name ?? "nothing"}>.`,
+        );
       i = end + 1;
     } else {
       // A start tag: find its end, respecting quoted attribute values.
@@ -65,36 +88,50 @@ export function parseXml(source: string): XmlElement {
       let quote: string | null = null;
       for (; j < length; j++) {
         const ch = source[j];
-        if (quote) { if (ch === quote) quote = null; }
-        else if (ch === '"' || ch === "'") quote = ch;
+        if (quote) {
+          if (ch === quote) quote = null;
+        } else if (ch === '"' || ch === "'") quote = ch;
         else if (ch === ">") break;
       }
-      if (j >= length) throw new Error("This isn't valid XML: a tag never ends.");
+      if (j >= length)
+        throw new Error("This isn't valid XML: a tag never ends.");
       let body = source.slice(lt + 1, j);
       const selfClosing = body.endsWith("/");
       if (selfClosing) body = body.slice(0, -1);
       const nameMatch = /^[^\s/>]+/.exec(body);
-      if (!nameMatch) throw new Error("This isn't valid XML: a tag has no name.");
-      const element: XmlElement = { name: nameMatch[0], attrs: {}, children: [], text: "" };
+      if (!nameMatch)
+        throw new Error("This isn't valid XML: a tag has no name.");
+      const element: XmlElement = {
+        name: nameMatch[0],
+        attrs: {},
+        children: [],
+        text: "",
+      };
       const attrPattern = /([^\s=]+)\s*=\s*("([^"]*)"|'([^']*)')/g;
       let match: RegExpExecArray | null;
       const rest = body.slice(nameMatch[0].length);
-      while ((match = attrPattern.exec(rest))) element.attrs[match[1]!] = decode(match[3] ?? match[4] ?? "");
+      while ((match = attrPattern.exec(rest)))
+        element.attrs[match[1]!] = decode(match[3] ?? match[4] ?? "");
       stack[stack.length - 1]!.children.push(element);
       if (!selfClosing) stack.push(element);
       i = j + 1;
     }
   }
-  if (stack.length > 1) throw new Error(`This isn't valid XML: <${stack[stack.length - 1]!.name}> is never closed.`);
+  if (stack.length > 1)
+    throw new Error(
+      `This isn't valid XML: <${stack[stack.length - 1]!.name}> is never closed.`,
+    );
   const top = root.children[0];
   if (!top) throw new Error("This file is empty or isn't XML.");
   return top;
 }
 
 /** The first child with this name. */
-export const child = (element: XmlElement | undefined, name: string) => element?.children.find((c) => c.name === name);
+export const child = (element: XmlElement | undefined, name: string) =>
+  element?.children.find((c) => c.name === name);
 /** Every child with this name. */
-export const children = (element: XmlElement | undefined, name: string) => element?.children.filter((c) => c.name === name) ?? [];
+export const children = (element: XmlElement | undefined, name: string) =>
+  element?.children.filter((c) => c.name === name) ?? [];
 /** Trimmed text of the first child with this name, or undefined. */
 export const textOf = (element: XmlElement | undefined, name: string) => {
   const found = child(element, name);

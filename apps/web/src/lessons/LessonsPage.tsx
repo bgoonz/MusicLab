@@ -14,12 +14,21 @@ const c = classes(styles);
 export function formatLessonDate(date: string) {
   const [y, m, d] = date.split("-").map(Number);
   if (!y || !m || !d) return date;
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 }
 
 /** Saved lessons, newest first. */
 export function LessonsPage() {
-  usePageMeta("Lessons | Practice Lab", "Your lesson notes and practice plans.", { index: false });
+  usePageMeta(
+    "Lessons | Practice Lab",
+    "Your lesson notes and practice plans.",
+    { index: false },
+  );
   const { lessons } = useServices();
   const aiOff = useAiOff();
   const [list, setList] = useState<LessonRecord[] | null>(null);
@@ -31,8 +40,13 @@ export function LessonsPage() {
     let live = true;
     setList(null);
     setError("");
-    lessons.list().then((found) => live && setList(found)).catch((e: unknown) => live && setError((e as Error).message));
-    return () => { live = false; };
+    lessons
+      .list()
+      .then((found) => live && setList(found))
+      .catch((e: unknown) => live && setError((e as Error).message));
+    return () => {
+      live = false;
+    };
   }, [lessons, attempt]);
 
   return (
@@ -40,32 +54,64 @@ export function LessonsPage() {
       <PageHeader
         title="Lessons"
         lede="Your lesson notes and what to practice from each one."
-        actions={<>
-          <ButtonLink to="/live" data-testid="live-lesson">Start a live lesson</ButtonLink>
-          <ButtonLink to="/lessons/new" variant="primary" data-testid="new-lesson">Add a lesson</ButtonLink>
-        </>}
+        actions={
+          <>
+            <ButtonLink to="/live" data-testid="live-lesson">
+              Start a live lesson
+            </ButtonLink>
+            <ButtonLink
+              to="/lessons/new"
+              variant="primary"
+              data-testid="new-lesson"
+            >
+              Add a lesson
+            </ButtonLink>
+          </>
+        }
       />
 
       {error && (
         <Notice tone="bad" role="alert">
-          Couldn't load your lessons: {error} <button type="button" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+          Couldn't load your lessons: {error}{" "}
+          <button type="button" onClick={() => setAttempt((n) => n + 1)}>
+            Try again
+          </button>
         </Notice>
       )}
-      {list === null ? <LoadingStatus>Loading your lessons…</LoadingStatus> : list.length === 0 ? (
-        <EmptyState action={<Link to="/lessons/new">Add your first lesson</Link>}>
-          Paste the transcript of a lesson, or your notes from it.{aiOff ? " They stay here by date, ready when you practice." : " AI tidies it up into notes and a practice plan, and builds tools for the plan."}
+      {list === null ? (
+        <LoadingStatus>Loading your lessons…</LoadingStatus>
+      ) : list.length === 0 ? (
+        <EmptyState
+          action={<Link to="/lessons/new">Add your first lesson</Link>}
+        >
+          Paste the transcript of a lesson, or your notes from it.
+          {aiOff
+            ? " They stay here by date, ready when you practice."
+            : " AI tidies it up into notes and a practice plan, and builds tools for the plan."}
         </EmptyState>
       ) : (
         <div className={c("cards")} data-testid="lesson-list">
           {list.map((lesson) => {
             const done = lesson.plan.filter((item) => item.done).length;
             return (
-              <Link key={lesson.id} to={`/lessons/${lesson.id}`} className={c("card")}>
-                <span className={c("card-category")}>{formatLessonDate(lesson.lessonDate)}</span>
+              <Link
+                key={lesson.id}
+                to={`/lessons/${lesson.id}`}
+                className={c("card")}
+              >
+                <span className={c("card-category")}>
+                  {formatLessonDate(lesson.lessonDate)}
+                </span>
                 <strong data-help-private>{lesson.title}</strong>
-                <span className={c("card-description")} data-help-private>{lesson.summary || lesson.notes.slice(0, 200)}</span>
+                <span className={c("card-description")} data-help-private>
+                  {lesson.summary || lesson.notes.slice(0, 200)}
+                </span>
                 <span className={c("card-meta")}>
-                  {lesson.plan.length > 0 ? `${done} of ${lesson.plan.length} practiced` : lesson.cleaned ? "No practice plan" : "Not cleaned up yet"}
+                  {lesson.plan.length > 0
+                    ? `${done} of ${lesson.plan.length} practiced`
+                    : lesson.cleaned
+                      ? "No practice plan"
+                      : "Not cleaned up yet"}
                 </span>
               </Link>
             );

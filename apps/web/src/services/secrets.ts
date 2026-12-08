@@ -31,12 +31,17 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
-function idb<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest): Promise<T> {
-  return openDb().then((db) => new Promise<T>((resolve, reject) => {
-    const request = run(db.transaction(STORE, mode).objectStore(STORE));
-    request.onsuccess = () => resolve(request.result as T);
-    request.onerror = () => reject(request.error);
-  }).finally(() => db.close()));
+function idb<T>(
+  mode: IDBTransactionMode,
+  run: (store: IDBObjectStore) => IDBRequest,
+): Promise<T> {
+  return openDb().then((db) =>
+    new Promise<T>((resolve, reject) => {
+      const request = run(db.transaction(STORE, mode).objectStore(STORE));
+      request.onsuccess = () => resolve(request.result as T);
+      request.onerror = () => reject(request.error);
+    }).finally(() => db.close()),
+  );
 }
 
 let cachedKey: Promise<CryptoKey> | null = null;
@@ -44,9 +49,15 @@ let cachedKey: Promise<CryptoKey> | null = null;
 /** The browser-held encryption key, created on first use. */
 function encryptionKey(): Promise<CryptoKey> {
   cachedKey ??= (async () => {
-    const existing = await idb<CryptoKey | undefined>("readonly", (store) => store.get(KEY_ID));
+    const existing = await idb<CryptoKey | undefined>("readonly", (store) =>
+      store.get(KEY_ID),
+    );
     if (existing) return existing;
-    const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    const key = await crypto.subtle.generateKey(
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"],
+    );
     await idb("readwrite", (store) => store.put(key, KEY_ID));
     return key;
   })();
@@ -54,7 +65,8 @@ function encryptionKey(): Promise<CryptoKey> {
 }
 
 const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
-const fromBase64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+const fromBase64 = (text: string) =>
+  Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
 export class BrowserSecretStore implements SecretStore {
   async get(name: string) {
@@ -62,7 +74,11 @@ export class BrowserSecretStore implements SecretStore {
     if (!raw) return null;
     try {
       const { iv, data } = JSON.parse(raw) as { iv: string; data: string };
-      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromBase64(iv) }, await encryptionKey(), fromBase64(data));
+      const plain = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: fromBase64(iv) },
+        await encryptionKey(),
+        fromBase64(data),
+      );
       return new TextDecoder().decode(plain);
     } catch {
       // The encryption key is gone (site data partly cleared) or the value is corrupt: drop it.
@@ -73,8 +89,17 @@ export class BrowserSecretStore implements SecretStore {
 
   async set(name: string, value: string) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await encryptionKey(), new TextEncoder().encode(value)));
-    localStorage.setItem(PREFIX + name, JSON.stringify({ iv: toBase64(iv), data: toBase64(data) }));
+    const data = new Uint8Array(
+      await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        await encryptionKey(),
+        new TextEncoder().encode(value),
+      ),
+    );
+    localStorage.setItem(
+      PREFIX + name,
+      JSON.stringify({ iv: toBase64(iv), data: toBase64(data) }),
+    );
   }
 
   async remove(name: string) {

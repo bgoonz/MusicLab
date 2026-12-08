@@ -11,7 +11,9 @@ import { useServices } from "./services";
 /** The smallest pack on sale, from the public offer; null when sales are closed or the offer hasn't loaded. */
 export function starterPack(offer: Pick<FreeOffer, "packs"> | null) {
   const packs = offer?.packs ?? [];
-  return packs.length ? packs.reduce((a, b) => (b.priceCents < a.priceCents ? b : a)) : null;
+  return packs.length
+    ? packs.reduce((a, b) => (b.priceCents < a.priceCents ? b : a))
+    : null;
 }
 
 /**
@@ -19,7 +21,13 @@ export function starterPack(offer: Pick<FreeOffer, "packs"> | null) {
  * builds run out, instead of a trip to Settings. Falls back to a Plan & billing link when no pack is on
  * sale (or in the iOS and Android apps, which never sell). The caller warms App Check (useWarmAppCheck).
  */
-export function BuyCreditsButton({ offer, placement }: { offer: FreeOffer | null; placement: string }) {
+export function BuyCreditsButton({
+  offer,
+  placement,
+}: {
+  offer: FreeOffer | null;
+  placement: string;
+}) {
   const { auth } = useServices();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -32,7 +40,13 @@ export function BuyCreditsButton({ offer, placement }: { offer: FreeOffer | null
     setError("");
     reportFunnel("begin_checkout", checkoutParams(pack, placement));
     try {
-      location.assign(await startCheckout(await auth.idToken(), pack.id, (status) => `Checkout didn't open (the server answered ${status}).`));
+      location.assign(
+        await startCheckout(
+          await auth.idToken(),
+          pack.id,
+          (status) => `Checkout didn't open (the server answered ${status}).`,
+        ),
+      );
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -42,13 +56,27 @@ export function BuyCreditsButton({ offer, placement }: { offer: FreeOffer | null
   const builds = estimatedBuilds(pack.creditMicro);
   return (
     <span data-testid="buy-credits-inline">
-      <Button size="sm" variant="primary" disabled={busy} data-testid="buy-credits-now" onClick={() => void buy()}>
-        {busy ? "Opening checkout…" : `Buy ${(pack.priceCents).toLocaleString()} credits, ${money(pack.priceCents)}`}
+      <Button
+        size="sm"
+        variant="primary"
+        disabled={busy}
+        data-testid="buy-credits-now"
+        onClick={() => void buy()}
+      >
+        {busy
+          ? "Opening checkout…"
+          : `Buy ${pack.priceCents.toLocaleString()} credits, ${money(pack.priceCents)}`}
       </Button>{" "}
       <span className="muted small">
-        About {builds} more builds. <Link to="/settings#billing">Other packs</Link>
+        About {builds} more builds.{" "}
+        <Link to="/settings#billing">Other packs</Link>
       </span>
-      {error && <span role="alert" className="small"> {error}</span>}
+      {error && (
+        <span role="alert" className="small">
+          {" "}
+          {error}
+        </span>
+      )}
     </span>
   );
 }

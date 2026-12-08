@@ -3,7 +3,14 @@
  * "Design system" section, so a look changes in one place. Use these instead of styling a button,
  * card, header, field, badge or notice in a page's own module.
  */
-export { Button, ButtonLink, IconButton, buttonClass, type ButtonSize, type ButtonVariant } from "./Button";
+export {
+  Button,
+  ButtonLink,
+  IconButton,
+  buttonClass,
+  type ButtonSize,
+  type ButtonVariant,
+} from "./Button";
 export { Card, Section, type CardPad, type CardTone } from "./Card";
 export { PageHeader, type Crumb } from "./PageHeader";
 export { Field, FieldRow } from "./Field";

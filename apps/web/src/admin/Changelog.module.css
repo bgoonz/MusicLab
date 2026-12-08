@@ -1,18 +1,74 @@
 /* "N new" labels are the shared .badge (tone-accent); the table is ui/DataGrid. */
-.changelog > summary { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; cursor: pointer; }
-.changelog > summary h2 { display: inline; margin: 0; font-size: var(--text-xl); }
-.changelog label { display: block; margin-bottom: var(--space-2); }
-.change { display: inline-flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; line-height: 1.4; padding-block: var(--space-1); }
-.subject { font-weight: 500; }
-a.subject { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
-a.subject:hover { text-decoration-color: currentColor; }
+.changelog > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  cursor: pointer;
+}
+.changelog > summary h2 {
+  display: inline;
+  margin: 0;
+  font-size: var(--text-xl);
+}
+.changelog label {
+  display: block;
+  margin-bottom: var(--space-2);
+}
+.change {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  line-height: 1.4;
+  padding-block: var(--space-1);
+}
+.subject {
+  font-weight: 500;
+}
+a.subject {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+a.subject:hover {
+  text-decoration-color: currentColor;
+}
 /* AG Grid paints odd rows itself, so these need !important to show. */
-.row-new { background: color-mix(in srgb, var(--accent) 10%, var(--surface)) !important; }
-.row-recent { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 45%, var(--line)); }
-.body { margin-top: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); }
-.body p { margin: var(--space-1) 0 0; white-space: pre-wrap; font-size: var(--text-sm); color: var(--muted); }
+.row-new {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface)) !important;
+}
+.row-recent {
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+.body {
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.body p {
+  margin: var(--space-1) 0 0;
+  white-space: pre-wrap;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
 /* Flex summaries lose the browser's triangle; draw one so it's clear it opens and closes. */
-.changelog > summary::before { content: "▸"; display: inline-block; width: 1em; font-size: var(--text-lg); color: var(--muted); transition: transform 0.15s; }
-.changelog[open] > summary::before { transform: rotate(90deg); }
-.changelog > summary::-webkit-details-marker { display: none; }
-.changelog > summary { list-style: none; }
+.changelog > summary::before {
+  content: "▸";
+  display: inline-block;
+  width: 1em;
+  font-size: var(--text-lg);
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.changelog[open] > summary::before {
+  transform: rotate(90deg);
+}
+.changelog > summary::-webkit-details-marker {
+  display: none;
+}
+.changelog > summary {
+  list-style: none;
+}

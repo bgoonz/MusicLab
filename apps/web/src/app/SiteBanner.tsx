@@ -9,7 +9,10 @@ import styles from "./SiteBanner.module.css";
 
 const c = classes(styles);
 
-type Watch<T> = (db: import("firebase/firestore").Firestore, onChange: (value: T | null) => void) => () => void;
+type Watch<T> = (
+  db: import("firebase/firestore").Firestore,
+  onChange: (value: T | null) => void,
+) => () => void;
 
 function readCache<T>(key: string): T | null {
   try {
@@ -34,7 +37,10 @@ function writeCache(key: string, value: unknown) {
  * copy this browser saw last, so a reload doesn't flash it away and back, then follows Firestore
  * (opened after startup, like the rest of the non-essential work).
  */
-export function useBannerDoc<T>(cacheKey: string, pick: (moderation: typeof import("../services/moderation")) => Watch<T>): T | null {
+export function useBannerDoc<T>(
+  cacheKey: string,
+  pick: (moderation: typeof import("../services/moderation")) => Watch<T>,
+): T | null {
   const { loadDb } = useServices();
   const [value, setValue] = useState<T | null>(() => readCache<T>(cacheKey));
   useEffect(() => {
@@ -42,13 +48,15 @@ export function useBannerDoc<T>(cacheKey: string, pick: (moderation: typeof impo
     let active = true;
     let stop: (() => void) | undefined;
     const cancel = afterStartup(() => {
-      void Promise.all([loadDb(), import("../services/moderation")]).then(([db, moderation]) => {
-        if (!active) return;
-        stop = pick(moderation)(db, (next) => {
-          writeCache(cacheKey, next);
-          setValue(next);
-        });
-      }).catch(() => {});
+      void Promise.all([loadDb(), import("../services/moderation")])
+        .then(([db, moderation]) => {
+          if (!active) return;
+          stop = pick(moderation)(db, (next) => {
+            writeCache(cacheKey, next);
+            setValue(next);
+          });
+        })
+        .catch(() => {});
     });
     return () => {
       active = false;
@@ -68,14 +76,17 @@ export function useDismissed(key: string, id: string): [boolean, () => void] {
       return "";
     }
   });
-  return [dismissed === id, () => {
-    try {
-      localStorage.setItem(key, id);
-    } catch {
-      // storage blocked: hidden for this page view only
-    }
-    setDismissed(id);
-  }];
+  return [
+    dismissed === id,
+    () => {
+      try {
+        localStorage.setItem(key, id);
+      } catch {
+        // storage blocked: hidden for this page view only
+      }
+      setDismissed(id);
+    },
+  ];
 }
 
 /**
@@ -83,7 +94,16 @@ export function useDismissed(key: string, id: string): [boolean, () => void] {
  * line with More, an optional action and a close button, across the top of the page. Left out of
  * the pre-rendered pages (data-site-banner), because each visitor's banners depend on what they dismissed.
  */
-export function SiteBanner({ tone, icon, text, whole, action, onDismiss, dismissLabel, testId }: {
+export function SiteBanner({
+  tone,
+  icon,
+  text,
+  whole,
+  action,
+  onDismiss,
+  dismissLabel,
+  testId,
+}: {
   tone: "info" | "warning" | "promotion";
   icon: IconName;
   text: string;
@@ -95,12 +115,27 @@ export function SiteBanner({ tone, icon, text, whole, action, onDismiss, dismiss
   testId: string;
 }) {
   return (
-    <div className={c("site-banner", tone)} role={tone === "warning" ? "alert" : "status"} data-testid={testId} data-site-banner>
+    <div
+      className={c("site-banner", tone)}
+      role={tone === "warning" ? "alert" : "status"}
+      data-testid={testId}
+      data-site-banner
+    >
       <div className={c("inner")}>
-        <span className={c("icon")}><Icon name={icon} size={18} /></span>
-        <div className={c("body")}><BannerText text={text} whole={whole} /></div>
+        <span className={c("icon")}>
+          <Icon name={icon} size={18} />
+        </span>
+        <div className={c("body")}>
+          <BannerText text={text} whole={whole} />
+        </div>
         {action && <div className={c("action")}>{action}</div>}
-        <IconButton label={dismissLabel} title="Dismiss" ghost className={c("close")} onClick={onDismiss}>
+        <IconButton
+          label={dismissLabel}
+          title="Dismiss"
+          ghost
+          className={c("close")}
+          onClick={onDismiss}
+        >
           <Icon name="close" size={16} />
         </IconButton>
       </div>

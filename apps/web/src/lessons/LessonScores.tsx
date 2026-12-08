@@ -1,13 +1,24 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
-import { lessonScores, LESSON_SCORE_MAX, scoreFromFile, type ScoreRecord } from "../services/scores";
+import {
+  lessonScores,
+  LESSON_SCORE_MAX,
+  scoreFromFile,
+  type ScoreRecord,
+} from "../services/scores";
 import { ScoreFrame } from "./ScoreFrame";
 import { Button, Notice, Section } from "../ui";
 import styles from "./LessonPage.module.css";
 
 /** Scores (MusicXML) attached to a lesson, shown whole. Kept on this device. */
-export function LessonScores({ lessonId, className }: { lessonId: string; className?: string }) {
+export function LessonScores({
+  lessonId,
+  className,
+}: {
+  lessonId: string;
+  className?: string;
+}) {
   const heading = useId();
   const { scores, user } = useServices();
   const { theme } = useTheme();
@@ -20,10 +31,19 @@ export function LessonScores({ lessonId, className }: { lessonId: string; classN
   useEffect(() => {
     let active = true;
     void lessonScores(scores, lessonId).then(
-      (found) => { if (active) { setList(found); setOpen((current) => current ?? found[0]?.id ?? null); } },
-      () => { if (active) setList([]); },
+      (found) => {
+        if (active) {
+          setList(found);
+          setOpen((current) => current ?? found[0]?.id ?? null);
+        }
+      },
+      () => {
+        if (active) setList([]);
+      },
     );
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [scores, lessonId]);
 
   async function add(file: File | undefined) {
@@ -31,11 +51,17 @@ export function LessonScores({ lessonId, className }: { lessonId: string; classN
     setBusy(true);
     setError("");
     try {
-      const saved = await scores.save(await scoreFromFile(user.id, lessonId, file));
+      const saved = await scores.save(
+        await scoreFromFile(user.id, lessonId, file),
+      );
       setList((current) => [...(current ?? []), saved]);
       setOpen(saved.id);
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "That score couldn't be added.");
+      setError(
+        problem instanceof Error
+          ? problem.message
+          : "That score couldn't be added.",
+      );
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
@@ -50,33 +76,77 @@ export function LessonScores({ lessonId, className }: { lessonId: string; classN
 
   const full = (list?.length ?? 0) >= LESSON_SCORE_MAX;
   return (
-    <Section className={className} title="Scores" headingId={heading} data-testid="lesson-scores" action={<>
-      <Button disabled={busy || full} onClick={() => input.current?.click()} data-testid="add-score">
-        {busy ? "Reading the score…" : "Add a score"}
-      </Button>
-      <input ref={input} type="file" hidden data-testid="score-file"
-        accept=".musicxml,.xml,.mxl,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml"
-        onChange={(event) => void add(event.target.files?.[0])} />
-    </>}>
-      {error && <Notice tone="bad" role="alert">{error}</Notice>}
+    <Section
+      className={className}
+      title="Scores"
+      headingId={heading}
+      data-testid="lesson-scores"
+      action={
+        <>
+          <Button
+            disabled={busy || full}
+            onClick={() => input.current?.click()}
+            data-testid="add-score"
+          >
+            {busy ? "Reading the score…" : "Add a score"}
+          </Button>
+          <input
+            ref={input}
+            type="file"
+            hidden
+            data-testid="score-file"
+            accept=".musicxml,.xml,.mxl,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml"
+            onChange={(event) => void add(event.target.files?.[0])}
+          />
+        </>
+      }
+    >
+      {error && (
+        <Notice tone="bad" role="alert">
+          {error}
+        </Notice>
+      )}
       {list && !list.length && !error && (
-        <p className="muted small">Export MusicXML (.musicxml or .mxl) from MuseScore, Sibelius, Finale or Dorico and add it to see the whole score here. Scores stay on this device.</p>
+        <p className="muted small">
+          Export MusicXML (.musicxml or .mxl) from MuseScore, Sibelius, Finale
+          or Dorico and add it to see the whole score here. Scores stay on this
+          device.
+        </p>
       )}
       {list?.map((score) => (
         <div key={score.id} className={styles["score-item"]}>
           <div className="row wrap spread">
-            <button type="button" aria-expanded={open === score.id} onClick={() => setOpen(open === score.id ? null : score.id)} data-help-private>
+            <button
+              type="button"
+              aria-expanded={open === score.id}
+              onClick={() => setOpen(open === score.id ? null : score.id)}
+              data-help-private
+            >
               {score.title}
             </button>
             <span className="row wrap">
-              <span className="muted small" data-help-private>{score.fileName}</span>
-              <button type="button" onClick={() => void remove(score)} aria-label={`Remove ${score.title}`}>Remove</button>
+              <span className="muted small" data-help-private>
+                {score.fileName}
+              </span>
+              <button
+                type="button"
+                onClick={() => void remove(score)}
+                aria-label={`Remove ${score.title}`}
+              >
+                Remove
+              </button>
             </span>
           </div>
-          {open === score.id && <ScoreFrame xml={score.xml} title={score.title} theme={theme} />}
+          {open === score.id && (
+            <ScoreFrame xml={score.xml} title={score.title} theme={theme} />
+          )}
         </div>
       ))}
-      {list && list.length > 0 && <p className="muted small">Scores stay on this device; they aren't synced to your account.</p>}
+      {list && list.length > 0 && (
+        <p className="muted small">
+          Scores stay on this device; they aren't synced to your account.
+        </p>
+      )}
     </Section>
   );
 }

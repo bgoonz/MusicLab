@@ -2,7 +2,14 @@ import type { BetaFeature } from "@practice-lab/protocol";
 import type { IconName } from "./icons";
 
 /** `beta`: listed only when the musician turns that beta feature on in Settings. */
-export type NavItem = { to: string; label: string; icon: IconName; end?: boolean; testId?: string; beta?: BetaFeature };
+export type NavItem = {
+  to: string;
+  label: string;
+  icon: IconName;
+  end?: boolean;
+  testId?: string;
+  beta?: BetaFeature;
+};
 
 /**
  * The sidebar's pages and the names it gives them. Tips and Guides call pages by these same names

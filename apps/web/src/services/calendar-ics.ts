@@ -25,16 +25,26 @@ export interface PracticeEvent {
 }
 
 /** The days that become events, in date order. Planned routines that were since deleted are skipped. */
-export function practiceEvents(weeks: IcsWeek[], routineById: Map<string, RoutineRecord>): PracticeEvent[] {
+export function practiceEvents(
+  weeks: IcsWeek[],
+  routineById: Map<string, RoutineRecord>,
+): PracticeEvent[] {
   const events: PracticeEvent[] = [];
   for (const { start, week } of weeks) {
     if (!week) continue;
     WEEKDAYS.forEach((weekday, i) => {
       const day = week.days[weekday];
       if (!day || day.rest) return;
-      const routines = day.slots.map((slot) => routineById.get(slot.routineId)).filter((r): r is RoutineRecord => r !== undefined);
+      const routines = day.slots
+        .map((slot) => routineById.get(slot.routineId))
+        .filter((r): r is RoutineRecord => r !== undefined);
       if (routines.length === 0) return;
-      events.push({ date: addDays(start, i), routines, minutes: routines.reduce((sum, r) => sum + totalMinutes(r), 0), note: day.note.trim() });
+      events.push({
+        date: addDays(start, i),
+        routines,
+        minutes: routines.reduce((sum, r) => sum + totalMinutes(r), 0),
+        note: day.note.trim(),
+      });
     });
   }
   return events.sort((a, b) => a.date.localeCompare(b.date));
@@ -42,7 +52,11 @@ export function practiceEvents(weeks: IcsWeek[], routineById: Map<string, Routin
 
 /** Escape a TEXT value: backslash, semicolon, comma and line breaks (RFC 5545 §3.3.11). */
 export function escapeText(value: string): string {
-  return value.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r\n|\r|\n/g, "\\n");
+  return value
+    .replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,")
+    .replace(/\r\n|\r|\n/g, "\\n");
 }
 
 /** Fold a content line at 75 octets, continuing with CRLF and one space, never inside a character (§3.1). */
@@ -73,20 +87,32 @@ function compactTime(time: string): string {
   const match = /^(\d{1,2}):(\d{2})$/.exec(time.trim());
   const hours = match ? Number(match[1]) : NaN;
   const minutes = match ? Number(match[2]) : NaN;
-  if (!(hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59)) return compactTime(DEFAULT_START_TIME);
+  if (!(hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59))
+    return compactTime(DEFAULT_START_TIME);
   return `${String(hours).padStart(2, "0")}${String(minutes).padStart(2, "0")}00`;
 }
 
 function utcStamp(now: Date): string {
-  return now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  return now
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}/, "");
 }
 
-export function eventUid(event: Pick<PracticeEvent, "date" | "routines">): string {
+export function eventUid(
+  event: Pick<PracticeEvent, "date" | "routines">,
+): string {
   return `practice-lab-${event.date}-${event.routines.map((r) => r.id).join("-")}@practicelabmusic.com`;
 }
 
 /** The whole .ics file, with CRLF line endings. `now` is the DTSTAMP (UTC), passed in to keep this pure. */
-export function buildPracticeIcs(events: PracticeEvent[], { startTime = DEFAULT_START_TIME, now = new Date() }: { startTime?: string; now?: Date } = {}): string {
+export function buildPracticeIcs(
+  events: PracticeEvent[],
+  {
+    startTime = DEFAULT_START_TIME,
+    now = new Date(),
+  }: { startTime?: string; now?: Date } = {},
+): string {
   const stamp = utcStamp(now);
   const time = compactTime(startTime);
   const lines = [
@@ -105,7 +131,9 @@ export function buildPracticeIcs(events: PracticeEvent[], { startTime = DEFAULT_
       `DTSTART:${compactDate(event.date)}T${time}`,
     );
     if (event.minutes > 0) lines.push(`DURATION:PT${event.minutes}M`);
-    lines.push(`SUMMARY:${escapeText(event.routines.map((r) => r.title).join(", "))}`);
+    lines.push(
+      `SUMMARY:${escapeText(event.routines.map((r) => r.title).join(", "))}`,
+    );
     if (event.note) lines.push(`DESCRIPTION:${escapeText(event.note)}`);
     lines.push("END:VEVENT");
   }

@@ -2,8 +2,19 @@ import type { GenerateUsage, Tool } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useServices } from "../app/services";
-import { TEMPLATES, currentTemplate, loadTemplate, type Template } from "../library/templates";
-import { asNewTool, reviewBase, type ToolRecord, type ToolVersionRecord, type VersionKind } from "../services/tools";
+import {
+  TEMPLATES,
+  currentTemplate,
+  loadTemplate,
+  type Template,
+} from "../library/templates";
+import {
+  asNewTool,
+  reviewBase,
+  type ToolRecord,
+  type ToolVersionRecord,
+  type VersionKind,
+} from "../services/tools";
 
 export interface VersionItem {
   id: string;
@@ -20,7 +31,12 @@ export type Subject =
   | { kind: "template"; template: Template; tool: Tool }
   | { kind: "saved"; record: ToolRecord };
 
-const toItem = (version: ToolVersionRecord): VersionItem => ({ id: version.id, number: version.number, label: version.label, tool: version.tool });
+const toItem = (version: ToolVersionRecord): VersionItem => ({
+  id: version.id,
+  number: version.number,
+  label: version.label,
+  tool: version.tool,
+});
 
 /**
  * The tool the route points at (/new, /t/:id/edit or /templates/:file/edit) and its versions.
@@ -31,7 +47,15 @@ const toItem = (version: ToolVersionRecord): VersionItem => ({ id: version.id, n
  * replace until the musician picks Keep (the earlier one goes) or Undo (the change goes); further
  * fixes and edits made meanwhile join that change. Anything else saved replaces the version outright.
  */
-export function useToolVersions({ id, file, show }: { id?: string; file?: string; show: (tool: Tool | null) => void }) {
+export function useToolVersions({
+  id,
+  file,
+  show,
+}: {
+  id?: string;
+  file?: string;
+  show: (tool: Tool | null) => void;
+}) {
   const { tools } = useServices();
   const navigate = useNavigate();
   const [subject, setSubject] = useState<Subject>({ kind: "loading" });
@@ -52,8 +76,12 @@ export function useToolVersions({ id, file, show }: { id?: string; file?: string
     let live = true;
     void (async () => {
       if (file) {
-        const template = TEMPLATES.find((t) => t.file === currentTemplate(file));
-        const tool = template?.tool ? await loadTemplate(file).catch(() => null) : null;
+        const template = TEMPLATES.find(
+          (t) => t.file === currentTemplate(file),
+        );
+        const tool = template?.tool
+          ? await loadTemplate(file).catch(() => null)
+          : null;
         if (!live) return;
         if (!template || !tool) {
           setVersionRecords([]);
@@ -67,7 +95,10 @@ export function useToolVersions({ id, file, show }: { id?: string; file?: string
         return;
       }
       if (id) {
-        const [record, list] = await Promise.all([tools.get(id), tools.versions(id)]);
+        const [record, list] = await Promise.all([
+          tools.get(id),
+          tools.versions(id),
+        ]);
         if (!live) return;
         if (!record || list.length === 0) {
           setVersionRecords([]);
@@ -77,7 +108,10 @@ export function useToolVersions({ id, file, show }: { id?: string; file?: string
         setVersions(list.map(toItem));
         setVersionRecords(list);
         setVersionId(record.currentVersionId);
-        show((list.find((v) => v.id === record.currentVersionId) ?? list.at(-1)!).tool);
+        show(
+          (list.find((v) => v.id === record.currentVersionId) ?? list.at(-1)!)
+            .tool,
+        );
         return;
       }
       setSubject({ kind: "new" });
@@ -86,7 +120,9 @@ export function useToolVersions({ id, file, show }: { id?: string; file?: string
       setVersionId(null);
       show(null);
     })();
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [id, file, tools, show]);
 
   const recordsRef = useRef<ToolVersionRecord[]>(versionRecords);
@@ -102,14 +138,31 @@ export function useToolVersions({ id, file, show }: { id?: string; file?: string
   }
 
   /** Save a version of the tool; returns the tool as saved. */
-  async function save(next: Tool, label: string, kind: VersionKind, { review, ...extra }: { usage?: GenerateUsage; basedOn?: string; review?: boolean } = {}) {
+  async function save(
+    next: Tool,
+    label: string,
+    kind: VersionKind,
+    {
+      review,
+      ...extra
+    }: { usage?: GenerateUsage; basedOn?: string; review?: boolean } = {},
+  ) {
     const current = subjectRef.current;
-    const sameTool = current.kind === "saved" && current.record.id === next.manifest.id;
-    const shown = sameTool ? recordsRef.current.find((v) => v.id === versionIdRef.current) ?? null : null;
+    const sameTool =
+      current.kind === "saved" && current.record.id === next.manifest.id;
+    const shown = sameTool
+      ? (recordsRef.current.find((v) => v.id === versionIdRef.current) ?? null)
+      : null;
     // An AI change already waiting for Keep or Undo: anything saved now joins it.
     const waiting = sameTool ? reviewBase(recordsRef.current, shown) : null;
     const replaces = waiting?.id ?? (review && shown ? shown.id : undefined);
-    const { record, version } = await tools.addVersion({ tool: next, label, kind, ...extra, ...(replaces ? { replaces } : {}) });
+    const { record, version } = await tools.addVersion({
+      tool: next,
+      label,
+      kind,
+      ...extra,
+      ...(replaces ? { replaces } : {}),
+    });
     setSubject({ kind: "saved", record });
     setVersionId(version.id);
     if (sameTool && replaces) {
@@ -132,16 +185,27 @@ export function useToolVersions({ id, file, show }: { id?: string; file?: string
   /** Save a tool file edited by hand: a new version of this tool, or your own copy of anything else. */
   async function saveEdited(parsed: Tool) {
     const current = subjectRef.current;
-    if (current.kind === "saved" && parsed.manifest.id === current.record.id) return save(parsed, "Edited by hand", "edited");
+    if (current.kind === "saved" && parsed.manifest.id === current.record.id)
+      return save(parsed, "Edited by hand", "edited");
     // A template edited by hand, or a new tool: save it as your own.
-    const isTemplateId = TEMPLATES.some((t) => t.tool?.manifest.id === parsed.manifest.id);
+    const isTemplateId = TEMPLATES.some(
+      (t) => t.tool?.manifest.id === parsed.manifest.id,
+    );
     const own = isTemplateId ? asNewTool(parsed) : parsed;
-    return save(own, current.kind === "template" ? "Copied and edited by hand" : "Written by hand", "edited", { basedOn: isTemplateId ? parsed.manifest.id : undefined });
+    return save(
+      own,
+      current.kind === "template"
+        ? "Copied and edited by hand"
+        : "Written by hand",
+      "edited",
+      { basedOn: isTemplateId ? parsed.manifest.id : undefined },
+    );
   }
 
   const version = versionRecords.find((item) => item.id === versionId) ?? null;
   /** The version an AI change waiting for Keep or Undo would replace. */
-  const base = subject.kind === "saved" ? reviewBase(versionRecords, version) : null;
+  const base =
+    subject.kind === "saved" ? reviewBase(versionRecords, version) : null;
 
   /** Keep the change: it becomes the tool's only version. */
   async function keep() {
@@ -161,11 +225,24 @@ export function useToolVersions({ id, file, show }: { id?: string; file?: string
   }
 
   /** The tool to change: yours as it is, or a fresh copy of a template. */
-  function editable(tool: Tool | null): { base: Tool; basedOn?: string } | null {
+  function editable(
+    tool: Tool | null,
+  ): { base: Tool; basedOn?: string } | null {
     if (!tool) return null;
     if (subjectRef.current.kind === "saved") return { base: tool };
     return { base: asNewTool(tool), basedOn: tool.manifest.id };
   }
 
-  return { subject, versions, versionId, version, review: base && version ? { base, change: version } : null, save, saveEdited, keep, undo, editable };
+  return {
+    subject,
+    versions,
+    versionId,
+    version,
+    review: base && version ? { base, change: version } : null,
+    save,
+    saveEdited,
+    keep,
+    undo,
+    editable,
+  };
 }

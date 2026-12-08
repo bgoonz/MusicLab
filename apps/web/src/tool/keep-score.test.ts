@@ -7,6 +7,8 @@ describe("keep your score", () => {
     expect(isScoredResult({ reps: 3 })).toBe(true);
     expect(isScoredResult({ measurements: { "top BPM": 112 } })).toBe(true);
     expect(isScoredResult({ summary: "Ready" })).toBe(false);
-    expect(isScoredResult({ attempts: 0, reps: 0, measurements: {} })).toBe(false);
+    expect(isScoredResult({ attempts: 0, reps: 0, measurements: {} })).toBe(
+      false,
+    );
   });
 });

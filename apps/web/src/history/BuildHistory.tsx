@@ -18,19 +18,38 @@ export function BuildNotice() {
   }, [entry]);
   if (!entry || entry.status === "cancelled") return null;
   return (
-    <div className={c("toast pop-surface")} role="status" data-testid="build-notice">
+    <div
+      className={c("toast pop-surface")}
+      role="status"
+      data-testid="build-notice"
+    >
       {entry.status === "done" ? (
         <>
-          <span>Your tool <strong>{entry.title ?? "is ready"}</strong> is ready.</span>
-          {entry.toolId && <Link to={`/t/${entry.toolId}`} onClick={() => setEntry(null)}>Open</Link>}
+          <span>
+            Your tool <strong>{entry.title ?? "is ready"}</strong> is ready.
+          </span>
+          {entry.toolId && (
+            <Link to={`/t/${entry.toolId}`} onClick={() => setEntry(null)}>
+              Open
+            </Link>
+          )}
         </>
       ) : (
         <>
           <span>A build failed{entry.error ? `: ${entry.error}` : "."}</span>
-          <Link to="/new" onClick={() => setEntry(null)}>Try again</Link>
+          <Link to="/new" onClick={() => setEntry(null)}>
+            Try again
+          </Link>
         </>
       )}
-      <IconButton label="Dismiss" size="sm" ghost onClick={() => setEntry(null)}>✕</IconButton>
+      <IconButton
+        label="Dismiss"
+        size="sm"
+        ghost
+        onClick={() => setEntry(null)}
+      >
+        ✕
+      </IconButton>
     </div>
   );
 }

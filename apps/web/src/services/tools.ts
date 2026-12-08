@@ -7,7 +7,8 @@ import { openDB, type DBSchema, type IDBPDatabase } from "idb";
  * pages changing.
  */
 
-export type VersionKind = "created" | "changed" | "repaired" | "edited" | "imported" | "copied";
+export type VersionKind =
+  "created" | "changed" | "repaired" | "edited" | "imported" | "copied";
 
 export interface ToolRecord {
   id: string;
@@ -35,10 +36,15 @@ export const DELETED_KEEP_DAYS = 30;
 export const DELETED_KEEP_MS = DELETED_KEEP_DAYS * 86_400_000;
 
 /** Whole days left before a deleted tool is purged (0 on its last day or after). */
-export const daysLeft = (deletedAt: number, now = Date.now()) => Math.max(0, Math.ceil((deletedAt + DELETED_KEEP_MS - now) / 86_400_000));
+export const daysLeft = (deletedAt: number, now = Date.now()) =>
+  Math.max(0, Math.ceil((deletedAt + DELETED_KEEP_MS - now) / 86_400_000));
 
 /** Whether a deleted tool's 30 days are up. */
-export const expired = (record: Pick<ToolRecord, "deletedAt">, now = Date.now()) => record.deletedAt !== undefined && now - record.deletedAt >= DELETED_KEEP_MS;
+export const expired = (
+  record: Pick<ToolRecord, "deletedAt">,
+  now = Date.now(),
+) =>
+  record.deletedAt !== undefined && now - record.deletedAt >= DELETED_KEEP_MS;
 
 export interface ToolThumbnail {
   /** A JPEG data: URL, SNAPSHOT_SIZE (800 × 420). */
@@ -59,16 +65,30 @@ const AI_KINDS: readonly VersionKind[] = ["created", "changed", "repaired"];
  * it yet, or the tool has no picture at all (an import, a template or community copy, a hand-made
  * tool), so its card isn't left with a bare label. A copy or hand edit keeps the picture it has.
  */
-export const wantsThumbnail = (record: ToolRecord, version: Pick<ToolVersionRecord, "id" | "kind">) =>
-  record.thumbnail?.versionId !== version.id && (AI_KINDS.includes(version.kind) || !record.thumbnail);
+export const wantsThumbnail = (
+  record: ToolRecord,
+  version: Pick<ToolVersionRecord, "id" | "kind">,
+) =>
+  record.thumbnail?.versionId !== version.id &&
+  (AI_KINDS.includes(version.kind) || !record.thumbnail);
 
 /** Whether a stored picture is one the app shows (a JPEG data: URL of a sane size); anything else is ignored. */
 export const showableImage = (image: unknown): image is string =>
-  typeof image === "string" && image.length <= THUMBNAIL_MAX_CHARS && image.startsWith("data:image/jpeg;base64,");
+  typeof image === "string" &&
+  image.length <= THUMBNAIL_MAX_CHARS &&
+  image.startsWith("data:image/jpeg;base64,");
 
 /** The thumbnail to keep, or null when the picture isn't one we accept (wrong type or too big). */
-export function checkedThumbnail(image: string, versionId: string, now = Date.now()): ToolThumbnail | null {
-  if (image.length > THUMBNAIL_MAX_CHARS || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image)) return null;
+export function checkedThumbnail(
+  image: string,
+  versionId: string,
+  now = Date.now(),
+): ToolThumbnail | null {
+  if (
+    image.length > THUMBNAIL_MAX_CHARS ||
+    !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image)
+  )
+    return null;
   return { image, versionId, takenAt: now };
 }
 
@@ -105,13 +125,18 @@ export interface ToolRepository {
   /** The deleted tools waiting in Recently deleted, most recently deleted first. */
   listDeleted(): Promise<ToolRecord[]>;
   /** A tool, or null; a deleted tool only with `includeDeleted` (to check an id is free, or to restore it). */
-  get(id: string, options?: { includeDeleted?: boolean }): Promise<ToolRecord | null>;
+  get(
+    id: string,
+    options?: { includeDeleted?: boolean },
+  ): Promise<ToolRecord | null>;
   /** A tool's versions, oldest first (a deleted tool's too). */
   versions(toolId: string): Promise<ToolVersionRecord[]>;
   /** The version the tool currently shows. */
   current(toolId: string): Promise<ToolVersionRecord | null>;
   /** Save a version of `tool` (by its manifest id), creating the tool if it's new, and make it current. */
-  addVersion(input: NewVersion): Promise<{ record: ToolRecord; version: ToolVersionRecord }>;
+  addVersion(
+    input: NewVersion,
+  ): Promise<{ record: ToolRecord; version: ToolVersionRecord }>;
   /** Switch which version a tool shows. */
   setCurrent(toolId: string, versionId: string): Promise<ToolRecord>;
   /**
@@ -119,7 +144,10 @@ export interface ToolRepository {
    * showed a deleted version. Versions are written once, so a kept change keeps its `replaces`; with
    * no other version left, it no longer waits for review.
    */
-  keepOnly(toolId: string, versionId: string): Promise<{ record: ToolRecord; version: ToolVersionRecord }>;
+  keepOnly(
+    toolId: string,
+    versionId: string,
+  ): Promise<{ record: ToolRecord; version: ToolVersionRecord }>;
   /** Keep a picture of the tool (its card image). */
   setThumbnail(toolId: string, thumbnail: ToolThumbnail): Promise<void>;
   /** Move a tool to Recently deleted (soft delete): it keeps its version and progress. */
@@ -134,7 +162,11 @@ export interface ToolRepository {
  * Delete for good every tool deleted 30 or more days ago, and what it saved. Runs when the library
  * loads (there is no server job: guests' tools live only in the browser). Returns how many went.
  */
-export async function purgeExpired(tools: ToolRepository, progress?: { clear(toolId: string): Promise<void> }, now = Date.now()): Promise<number> {
+export async function purgeExpired(
+  tools: ToolRepository,
+  progress?: { clear(toolId: string): Promise<void> },
+  now = Date.now(),
+): Promise<number> {
   let purged = 0;
   for (const record of await tools.listDeleted()) {
     if (!expired(record, now)) continue;
@@ -147,7 +179,11 @@ export async function purgeExpired(tools: ToolRepository, progress?: { clear(too
 
 interface Schema extends DBSchema {
   tools: { key: string; value: ToolRecord; indexes: { byOwner: string } };
-  versions: { key: string; value: ToolVersionRecord; indexes: { byTool: string } };
+  versions: {
+    key: string;
+    value: ToolVersionRecord;
+    indexes: { byTool: string };
+  };
 }
 
 const newId = () => crypto.randomUUID();
@@ -155,11 +191,20 @@ const newId = () => crypto.randomUUID();
 export class IndexedDbToolRepository implements ToolRepository {
   #db: Promise<IDBPDatabase<Schema>>;
 
-  constructor(private readonly ownerId: string, name = "practice-lab") {
+  constructor(
+    private readonly ownerId: string,
+    name = "practice-lab",
+  ) {
     this.#db = openDB<Schema>(name, 1, {
       upgrade(db) {
-        db.createObjectStore("tools", { keyPath: "id" }).createIndex("byOwner", "ownerId");
-        db.createObjectStore("versions", { keyPath: "id" }).createIndex("byTool", "toolId");
+        db.createObjectStore("tools", { keyPath: "id" }).createIndex(
+          "byOwner",
+          "ownerId",
+        );
+        db.createObjectStore("versions", { keyPath: "id" }).createIndex(
+          "byTool",
+          "toolId",
+        );
       },
     });
   }
@@ -169,29 +214,41 @@ export class IndexedDbToolRepository implements ToolRepository {
   }
 
   async list() {
-    return (await this.#all()).filter((t) => t.deletedAt === undefined).sort((a, b) => b.updatedAt - a.updatedAt);
+    return (await this.#all())
+      .filter((t) => t.deletedAt === undefined)
+      .sort((a, b) => b.updatedAt - a.updatedAt);
   }
 
   async listDeleted() {
-    return (await this.#all()).filter((t) => t.deletedAt !== undefined).sort((a, b) => b.deletedAt! - a.deletedAt!);
+    return (await this.#all())
+      .filter((t) => t.deletedAt !== undefined)
+      .sort((a, b) => b.deletedAt! - a.deletedAt!);
   }
 
   async get(id: string, options: { includeDeleted?: boolean } = {}) {
     const tool = await (await this.#db).get("tools", id);
-    return tool && tool.ownerId === this.ownerId && (options.includeDeleted || tool.deletedAt === undefined) ? tool : null;
+    return tool &&
+      tool.ownerId === this.ownerId &&
+      (options.includeDeleted || tool.deletedAt === undefined)
+      ? tool
+      : null;
   }
 
   // A deleted tool's versions are still there (to move or restore it); `current` and `get` hide it.
   async versions(toolId: string) {
     if (!(await this.get(toolId, { includeDeleted: true }))) return [];
-    const versions = await (await this.#db).getAllFromIndex("versions", "byTool", toolId);
+    const versions = await (
+      await this.#db
+    ).getAllFromIndex("versions", "byTool", toolId);
     return versions.sort((a, b) => a.number - b.number);
   }
 
   async current(toolId: string) {
     const record = await this.get(toolId);
     if (!record) return null;
-    return (await (await this.#db).get("versions", record.currentVersionId)) ?? null;
+    return (
+      (await (await this.#db).get("versions", record.currentVersionId)) ?? null
+    );
   }
 
   async addVersion(input: NewVersion) {
@@ -199,13 +256,23 @@ export class IndexedDbToolRepository implements ToolRepository {
     const tx = db.transaction(["tools", "versions"], "readwrite");
     const id = input.tool.manifest.id;
     const existing = await tx.objectStore("tools").get(id);
-    if (existing && existing.ownerId !== this.ownerId) throw new Error("That tool belongs to someone else.");
+    if (existing && existing.ownerId !== this.ownerId)
+      throw new Error("That tool belongs to someone else.");
     const now = Date.now();
     const number = (existing?.versionCount ?? 0) + 1;
     // The manifest's version always matches the saved version number.
-    const tool: Tool = { ...input.tool, manifest: { ...input.tool.manifest, version: number } };
+    const tool: Tool = {
+      ...input.tool,
+      manifest: { ...input.tool.manifest, version: number },
+    };
     const version: ToolVersionRecord = {
-      id: newId(), toolId: id, number, label: input.label, kind: input.kind, tool, createdAt: now,
+      id: newId(),
+      toolId: id,
+      number,
+      label: input.label,
+      kind: input.kind,
+      tool,
+      createdAt: now,
       ...(input.usage ? { usage: input.usage } : {}),
       ...(input.replaces ? { replaces: input.replaces } : {}),
     };
@@ -219,11 +286,15 @@ export class IndexedDbToolRepository implements ToolRepository {
       updatedAt: now,
       currentVersionId: version.id,
       versionCount: number,
-      ...((existing?.basedOn ?? input.basedOn) ? { basedOn: existing?.basedOn ?? input.basedOn } : {}),
+      ...((existing?.basedOn ?? input.basedOn)
+        ? { basedOn: existing?.basedOn ?? input.basedOn }
+        : {}),
       // The last picture stays until the new version has its own.
       ...(existing?.thumbnail ? { thumbnail: existing.thumbnail } : {}),
       // A save never brings a deleted tool back by itself (a build finishing in another tab); Restore does.
-      ...(existing?.deletedAt !== undefined ? { deletedAt: existing.deletedAt } : {}),
+      ...(existing?.deletedAt !== undefined
+        ? { deletedAt: existing.deletedAt }
+        : {}),
     };
     await tx.objectStore("versions").put(version);
     await tx.objectStore("tools").put(record);
@@ -236,7 +307,13 @@ export class IndexedDbToolRepository implements ToolRepository {
     const tx = db.transaction(["tools", "versions"], "readwrite");
     const record = await tx.objectStore("tools").get(toolId);
     const version = await tx.objectStore("versions").get(versionId);
-    if (!record || record.ownerId !== this.ownerId || !version || version.toolId !== toolId) throw new Error("Version not found.");
+    if (
+      !record ||
+      record.ownerId !== this.ownerId ||
+      !version ||
+      version.toolId !== toolId
+    )
+      throw new Error("Version not found.");
     // Showing an older version also shows its title and description in the library.
     const updated: ToolRecord = {
       ...record,
@@ -256,8 +333,17 @@ export class IndexedDbToolRepository implements ToolRepository {
     const tx = db.transaction(["tools", "versions"], "readwrite");
     const record = await tx.objectStore("tools").get(toolId);
     const version = await tx.objectStore("versions").get(versionId);
-    if (!record || record.ownerId !== this.ownerId || !version || version.toolId !== toolId) throw new Error("Version not found.");
-    for (const key of await tx.objectStore("versions").index("byTool").getAllKeys(toolId)) {
+    if (
+      !record ||
+      record.ownerId !== this.ownerId ||
+      !version ||
+      version.toolId !== toolId
+    )
+      throw new Error("Version not found.");
+    for (const key of await tx
+      .objectStore("versions")
+      .index("byTool")
+      .getAllKeys(toolId)) {
       if (key !== versionId) await tx.objectStore("versions").delete(key);
     }
     const kept = keptRecord(record, version);
@@ -299,14 +385,22 @@ export class IndexedDbToolRepository implements ToolRepository {
     const tx = db.transaction(["tools", "versions"], "readwrite");
     const record = await tx.objectStore("tools").get(toolId);
     if (!record || record.ownerId !== this.ownerId) return;
-    for (const key of await tx.objectStore("versions").index("byTool").getAllKeys(toolId)) await tx.objectStore("versions").delete(key);
+    for (const key of await tx
+      .objectStore("versions")
+      .index("byTool")
+      .getAllKeys(toolId))
+      await tx.objectStore("versions").delete(key);
     await tx.objectStore("tools").delete(toolId);
     await tx.done;
   }
 }
 
 /** The tool record once only `version` is left: it's current, and a picture of a deleted version goes. */
-export function keptRecord(record: ToolRecord, version: ToolVersionRecord, now = Date.now()): ToolRecord {
+export function keptRecord(
+  record: ToolRecord,
+  version: ToolVersionRecord,
+  now = Date.now(),
+): ToolRecord {
   const { thumbnail, ...rest } = record;
   return {
     ...rest,
@@ -323,21 +417,37 @@ export function keptRecord(record: ToolRecord, version: ToolVersionRecord, now =
  * The version an AI change would replace, when the current one is waiting for Keep or Undo: the one
  * it names, or (for a tool saved before one version per tool) the newest other version.
  */
-export function reviewBase(versions: readonly ToolVersionRecord[], current: ToolVersionRecord | null): ToolVersionRecord | null {
+export function reviewBase(
+  versions: readonly ToolVersionRecord[],
+  current: ToolVersionRecord | null,
+): ToolVersionRecord | null {
   if (!current || versions.length < 2) return null;
-  const named = current.replaces ? versions.find((v) => v.id === current.replaces) : undefined;
+  const named = current.replaces
+    ? versions.find((v) => v.id === current.replaces)
+    : undefined;
   if (named) return named;
   const others = versions.filter((v) => v.id !== current.id);
-  return others.length ? others.reduce((a, b) => (b.number > a.number ? b : a)) : null;
+  return others.length
+    ? others.reduce((a, b) => (b.number > a.number ? b : a))
+    : null;
 }
 
 /** A manifest id for a new tool: a readable slug plus a random suffix. */
 export function newToolId(title: string) {
-  const slug = title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "tool";
+  const slug =
+    title
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 48) || "tool";
   return `${slug}-${crypto.randomUUID().slice(0, 6)}`;
 }
 
 /** A copy of `tool` under a fresh id, so it saves as a new tool (e.g. customizing a template). */
 export function asNewTool(tool: Tool, title = tool.manifest.title): Tool {
-  return { ...tool, manifest: { ...tool.manifest, id: newToolId(title), version: 1 } };
+  return {
+    ...tool,
+    manifest: { ...tool.manifest, id: newToolId(title), version: 1 },
+  };
 }

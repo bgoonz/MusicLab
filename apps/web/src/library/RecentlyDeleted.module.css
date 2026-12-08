@@ -1,24 +1,96 @@
 /* The library's Recently deleted: one row per deleted tool, with the days it has left, Restore and Delete now. */
-.deleted { display: grid; gap: var(--space-3); }
-.deleted-head { display: grid; gap: var(--space-1); }
-.deleted-head h2 { font-size: var(--text-xl); }
-.deleted-head p { margin: 0; max-width: 620px; font-size: var(--text-sm); color: var(--muted); }
-.restored { margin: 0; font-size: var(--text-sm); }
-.deleted-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
-.deleted-row { display: flex; align-items: center; gap: var(--space-3); min-width: 0; padding: var(--space-2); border-radius: var(--radius); }
-.deleted-row:hover { background: var(--surface-2); }
-.tag {
-  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius);
-  background: var(--surface-2); border: 1px dashed var(--line); font-family: var(--mono); font-size: var(--text-xs); color: var(--subtle);
+.deleted {
+  display: grid;
+  gap: var(--space-3);
 }
-.text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.text strong { font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.meta { font-size: var(--text-sm); color: var(--subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.actions { flex: none; display: flex; align-items: center; gap: var(--space-2); }
-.danger { color: var(--bad); }
+.deleted-head {
+  display: grid;
+  gap: var(--space-1);
+}
+.deleted-head h2 {
+  font-size: var(--text-xl);
+}
+.deleted-head p {
+  margin: 0;
+  max-width: 620px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.restored {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.deleted-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.deleted-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius);
+}
+.deleted-row:hover {
+  background: var(--surface-2);
+}
+.tag {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 1px dashed var(--line);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  color: var(--subtle);
+}
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.text strong {
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.meta {
+  font-size: var(--text-sm);
+  color: var(--subtle);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.danger {
+  color: var(--bad);
+}
 /* A phone: the buttons go under the text, a finger wide. */
 @media (max-width: 560px) {
-  .deleted-row { flex-wrap: wrap; }
-  .actions { flex-basis: 100%; padding-left: calc(44px + var(--space-3)); }
-  .actions > * { min-height: 44px; }
+  .deleted-row {
+    flex-wrap: wrap;
+  }
+  .actions {
+    flex-basis: 100%;
+    padding-left: calc(44px + var(--space-3));
+  }
+  .actions > * {
+    min-height: 44px;
+  }
 }

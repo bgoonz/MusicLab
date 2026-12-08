@@ -1,6 +1,11 @@
 import { Link, useLocation } from "react-router";
 import { buttonClass } from "../ui";
-import { PROMOTION_LINK, effectivePromotion, promotionLive, type Promotion } from "../services/announcement";
+import {
+  PROMOTION_LINK,
+  effectivePromotion,
+  promotionLive,
+  type Promotion,
+} from "../services/announcement";
 import { useServices } from "./services";
 import { SiteBanner, useBannerDoc, useDismissed } from "./SiteBanner";
 
@@ -12,16 +17,36 @@ import { SiteBanner, useBannerDoc, useDismissed } from "./SiteBanner";
 export function PromotionBanner() {
   const location = useLocation();
   const { user } = useServices();
-  const promotion = effectivePromotion(useBannerDoc<Promotion>("practice-lab:banner:promotion", (m) => m.watchPromotion));
-  const [dismissed, dismiss] = useDismissed("practice-lab:promotion-dismissed", `${promotion.updatedAt}`);
+  const promotion = effectivePromotion(
+    useBannerDoc<Promotion>(
+      "practice-lab:banner:promotion",
+      (m) => m.watchPromotion,
+    ),
+  );
+  const [dismissed, dismiss] = useDismissed(
+    "practice-lab:promotion-dismissed",
+    `${promotion.updatedAt}`,
+  );
   // Only for people who already have an account and have signed in at least a second time (Bryan,
   // 7 December): first-time visitors shouldn't meet a "help us test" banner.
   if (user.isGuest || !user.returning) return null;
-  if (!promotionLive(promotion) || dismissed || location.pathname === "/feedback") return null;
+  if (
+    !promotionLive(promotion) ||
+    dismissed ||
+    location.pathname === "/feedback"
+  )
+    return null;
 
   const label = promotion.linkText || "Give feedback";
   const action = (
-    <Link to={PROMOTION_LINK} state={{ from: location.pathname }} className={buttonClass({ variant: "primary", size: "sm" }, "button")} data-testid="promotion-link">{label}</Link>
+    <Link
+      to={PROMOTION_LINK}
+      state={{ from: location.pathname }}
+      className={buttonClass({ variant: "primary", size: "sm" }, "button")}
+      data-testid="promotion-link"
+    >
+      {label}
+    </Link>
   );
 
   return (

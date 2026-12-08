@@ -1,4 +1,18 @@
-import { AUDIO_PEAKS, MEDIA_ACCEPT, MEDIA_TRANSPOSE, applyMarkerControl, markerLoop, newMarkerId, tidyMarkers, type Marker, type MediaControl, type MediaFocus, type MediaOffer, type MediaState, type MediaTrainer } from "@practice-lab/protocol";
+import {
+  AUDIO_PEAKS,
+  MEDIA_ACCEPT,
+  MEDIA_TRANSPOSE,
+  applyMarkerControl,
+  markerLoop,
+  newMarkerId,
+  tidyMarkers,
+  type Marker,
+  type MediaControl,
+  type MediaFocus,
+  type MediaOffer,
+  type MediaState,
+  type MediaTrainer,
+} from "@practice-lab/protocol";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { clampLoop, formatTime, waveformPeaks } from "../services/takes";
 import { decodeAudio } from "../services/decode-audio";
@@ -11,12 +25,18 @@ import styles from "./ToolFrame.module.css";
 const c = classes(styles);
 
 const RATES = [0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 1, 1.1, 1.25];
-const FOCUS_NAMES: Record<MediaFocus, string> = { full: "Full mix", low: "Bass", mid: "Middle", high: "Treble" };
+const FOCUS_NAMES: Record<MediaFocus, string> = {
+  full: "Full mix",
+  low: "Bass",
+  mid: "Middle",
+  high: "Treble",
+};
 const VIDEO_EXTENSIONS = /\.(mp4|m4v|mov|webm|ogv)$/i;
 /** Files bigger than this play, but aren't decoded for a waveform (it would take too much memory). */
 const PEAKS_MAX_BYTES = 150 * 1024 * 1024;
 
-const clampRate = (rate: number) => Math.min(2, Math.max(0.25, Math.round(rate * 100) / 100));
+const clampRate = (rate: number) =>
+  Math.min(2, Math.max(0.25, Math.round(rate * 100) / 100));
 
 /**
  * The app's media player for lab.media and lab.audio, drawn outside the sandbox. The musician opens
@@ -24,7 +44,14 @@ const clampRate = (rate: number) => Math.min(2, Math.max(0.25, Math.round(rate *
  * reaches the tool or any server. The tool controls it through `commands` and hears its state
  * through `onState`.
  */
-export function MediaPanel({ offer, mode, commands, onState, onFile, onClose }: {
+export function MediaPanel({
+  offer,
+  mode,
+  commands,
+  onState,
+  onFile,
+  onClose,
+}: {
   offer: MediaOffer;
   /** "audio" for older lab.audio tools: audio files only. */
   mode: "audio" | "media";
@@ -37,17 +64,26 @@ export function MediaPanel({ offer, mode, commands, onState, onFile, onClose }: 
 }) {
   const media = useRef<HTMLVideoElement>(null);
   const graph = useRef<MediaGraph | null>(null);
-  const [file, setFile] = useState<{ url: string; name: string; size: number; kind: "audio" | "video" } | null>(null);
+  const [file, setFile] = useState<{
+    url: string;
+    name: string;
+    size: number;
+    kind: "audio" | "video";
+  } | null>(null);
   const [peaks, setPeaks] = useState<number[]>([]);
   const [duration, setDuration] = useState(0);
   const [time, setTime] = useState(0);
-  const [range, setRange] = useState<{ start: number; end: number } | null>(null);
+  const [range, setRange] = useState<{ start: number; end: number } | null>(
+    null,
+  );
   const [loop, setLoop] = useState(offer.loop ?? true);
   const [rate, setRate] = useState(offer.trainer?.from ?? offer.rate ?? 1);
   const [transpose, setTranspose] = useState(offer.transpose ?? 0);
   const [focus, setFocus] = useState<MediaFocus>(offer.focus ?? "full");
   const [gap, setGap] = useState(offer.gap ?? 0);
-  const [trainer, setTrainer] = useState<MediaTrainer | null>(offer.trainer ?? null);
+  const [trainer, setTrainer] = useState<MediaTrainer | null>(
+    offer.trainer ?? null,
+  );
   const [mirror, setMirror] = useState(offer.mirror ?? false);
   const [playing, setPlaying] = useState(false);
   const [passes, setPasses] = useState(0);
@@ -61,19 +97,59 @@ export function MediaPanel({ offer, mode, commands, onState, onFile, onClose }: 
   const sentPeaks = useRef(false);
   const gapTimer = useRef(0);
   const finishing = useRef(false);
-  const latest = useRef({ file, range, loop, rate, transpose, focus, gap, trainer, mirror, duration, peaks, passes, markers });
-  latest.current = { file, range, loop, rate, transpose, focus, gap, trainer, mirror, duration, peaks, passes, markers };
-  const kind = mode === "audio" ? "audio" : offer.kind ?? "any";
+  const latest = useRef({
+    file,
+    range,
+    loop,
+    rate,
+    transpose,
+    focus,
+    gap,
+    trainer,
+    mirror,
+    duration,
+    peaks,
+    passes,
+    markers,
+  });
+  latest.current = {
+    file,
+    range,
+    loop,
+    rate,
+    transpose,
+    focus,
+    gap,
+    trainer,
+    mirror,
+    duration,
+    peaks,
+    passes,
+    markers,
+  };
+  const kind = mode === "audio" ? "audio" : (offer.kind ?? "any");
 
   const state = (): MediaState => {
     const l = latest.current;
     const el = media.current;
     const d = Math.min(86_400, l.duration);
     const base: MediaState = {
-      loaded: Boolean(l.file && l.duration), ...(l.file ? { name: l.file.name } : {}),
-      duration: d, time: Math.min(86_400, el?.currentTime ?? 0), playing: Boolean(el && !el.paused),
-      rate: l.rate, start: l.range?.start ?? 0, end: l.range?.end ?? d, loop: l.loop,
-      kind: l.file?.kind ?? "none", transpose: l.transpose, focus: l.focus, gap: l.gap, trainer: l.trainer, mirror: l.mirror, passes: l.passes,
+      loaded: Boolean(l.file && l.duration),
+      ...(l.file ? { name: l.file.name } : {}),
+      duration: d,
+      time: Math.min(86_400, el?.currentTime ?? 0),
+      playing: Boolean(el && !el.paused),
+      rate: l.rate,
+      start: l.range?.start ?? 0,
+      end: l.range?.end ?? d,
+      loop: l.loop,
+      kind: l.file?.kind ?? "none",
+      transpose: l.transpose,
+      focus: l.focus,
+      gap: l.gap,
+      trainer: l.trainer,
+      mirror: l.mirror,
+      passes: l.passes,
       markers: [...l.markers],
     };
     if (!sentPeaks.current && l.peaks.length) {
@@ -85,24 +161,34 @@ export function MediaPanel({ offer, mode, commands, onState, onFile, onClose }: 
   const report = () => onState(state());
 
   const url = file?.url;
-  useEffect(() => () => {
-    if (url) URL.revokeObjectURL(url);
-    graph.current?.close();
-    graph.current = null;
-  }, [url]);
+  useEffect(
+    () => () => {
+      if (url) URL.revokeObjectURL(url);
+      graph.current?.close();
+      graph.current = null;
+    },
+    [url],
+  );
   useEffect(() => () => clearTimeout(gapTimer.current), []);
 
   async function open(chosen: File | undefined) {
     if (!chosen) return;
     setError("");
     setHint("");
-    const isVideo = chosen.type.startsWith("video/") || (!chosen.type && VIDEO_EXTENSIONS.test(chosen.name));
+    const isVideo =
+      chosen.type.startsWith("video/") ||
+      (!chosen.type && VIDEO_EXTENSIONS.test(chosen.name));
     if (mode === "audio" && isVideo) {
       setError("This tool plays audio files. Try an MP3, M4A, WAV or OGG.");
       return;
     }
     onFile?.(chosen);
-    setFile({ url: URL.createObjectURL(chosen), name: chosen.name.slice(0, 200), size: chosen.size, kind: isVideo ? "video" : "audio" });
+    setFile({
+      url: URL.createObjectURL(chosen),
+      name: chosen.name.slice(0, 200),
+      size: chosen.size,
+      kind: isVideo ? "video" : "audio",
+    });
     markerKey.current = null;
     setMarkers([]);
     setDuration(0);
@@ -114,7 +200,14 @@ export function MediaPanel({ offer, mode, commands, onState, onFile, onClose }: 
     try {
       // Its context is closed even when the sound can't be decoded.
       const buffer = await decodeAudio(chosen.arrayBuffer());
-      setPeaks(waveformPeaks(Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i)), AUDIO_PEAKS).map((p) => Math.min(1, p)));
+      setPeaks(
+        waveformPeaks(
+          Array.from({ length: buffer.numberOfChannels }, (_, i) =>
+            buffer.getChannelData(i),
+          ),
+          AUDIO_PEAKS,
+        ).map((p) => Math.min(1, p)),
+      );
     } catch {
       // Some videos' sound can't be decoded here; they still play, just without a waveform.
     }
@@ -131,13 +224,16 @@ export function MediaPanel({ offer, mode, commands, onState, onFile, onClose }: 
       setMarkers(tidyMarkers(loadMarkers(markerKey.current), d));
     }
     // An .mp4 with no picture is a recording.
-    if (latest.current.file?.kind === "video" && el.videoWidth === 0) setFile((f) => (f ? { ...f, kind: "audio" } : f));
-    if (offer.start !== undefined || offer.end !== undefined) setRange(clampLoop(offer.start ?? 0, offer.end ?? d, d));
+    if (latest.current.file?.kind === "video" && el.videoWidth === 0)
+      setFile((f) => (f ? { ...f, kind: "audio" } : f));
+    if (offer.start !== undefined || offer.end !== undefined)
+      setRange(clampLoop(offer.start ?? 0, offer.end ?? d, d));
   }
 
   // Speed, with pitch kept.
   useEffect(() => {
-    const el = media.current as (HTMLVideoElement & { webkitPreservesPitch?: boolean }) | null;
+    const el = media.current as
+      (HTMLVideoElement & { webkitPreservesPitch?: boolean }) | null;
     if (!el) return;
     el.preservesPitch = true;
     el.webkitPreservesPitch = true;
@@ -166,7 +262,12 @@ export function MediaPanel({ offer, mode, commands, onState, onFile, onClose }: 
   }
 
   /** Loop the passage between two markers (or times) and go to its start. */
-  function loopBetween(from: string | number, to: string | number | null, marks: readonly Marker[], play: boolean) {
+  function loopBetween(
+    from: string | number,
+    to: string | number | null,
+    marks: readonly Marker[],
+    play: boolean,
+  ) {
     const el = media.current;
     const d = latest.current.duration || el?.duration || 0;
     const passage = markerLoop(marks, from, to, d);
@@ -187,7 +288,11 @@ export function MediaPanel({ offer, mode, commands, onState, onFile, onClose }: 
     gapTimer.current = 0;
     el.currentTime = start;
     void graph.current?.resume();
-    void el.play().catch(() => setHint("Press Play to start; the browser needs a click first."));
+    void el
+      .play()
+      .catch(() =>
+        setHint("Press Play to start; the browser needs a click first."),
+      );
   }
 
   /** The passage finished: count it, speed up if training, then repeat (after the gap) or stop. */
@@ -197,7 +302,8 @@ export function MediaPanel({ offer, mode, commands, onState, onFile, onClose }: 
     if (!el || finishing.current) return;
     finishing.current = true;
     setPasses((n) => n + 1);
-    if (l.trainer) setRate((r) => clampRate(Math.min(l.trainer!.to, r + l.trainer!.step)));
+    if (l.trainer)
+      setRate((r) => clampRate(Math.min(l.trainer!.to, r + l.trainer!.step)));
     const start = l.range?.start ?? 0;
     if (!l.loop) {
       el.pause();
@@ -206,7 +312,10 @@ export function MediaPanel({ offer, mode, commands, onState, onFile, onClose }: 
     }
     if (l.gap > 0) {
       el.pause();
-      gapTimer.current = window.setTimeout(() => { finishing.current = false; playFrom(start); }, l.gap * 1000);
+      gapTimer.current = window.setTimeout(() => {
+        finishing.current = false;
+        playFrom(start);
+      }, l.gap * 1000);
     } else {
       finishing.current = false;
       playFrom(start);
@@ -214,7 +323,24 @@ export function MediaPanel({ offer, mode, commands, onState, onFile, onClose }: 
   }
 
   // Tell the tool when anything changes, and the position about ten times a second while playing.
-  useEffect(() => { report(); }, [file, duration, peaks, range, loop, rate, playing, transpose, focus, gap, trainer, mirror, passes, markers]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    report();
+  }, [
+    file,
+    duration,
+    peaks,
+    range,
+    loop,
+    rate,
+    playing,
+    transpose,
+    focus,
+    gap,
+    trainer,
+    mirror,
+    passes,
+    markers,
+  ]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!playing) return;
     const timer = setInterval(() => {
@@ -240,32 +366,68 @@ export function MediaPanel({ offer, mode, commands, onState, onFile, onClose }: 
       const r = latest.current.range;
       switch (command.action) {
         case "play":
-          if (r && (el.currentTime < r.start || el.currentTime >= r.end)) playFrom(r.start);
+          if (r && (el.currentTime < r.start || el.currentTime >= r.end))
+            playFrom(r.start);
           else playFrom(el.currentTime >= d ? 0 : el.currentTime);
           break;
-        case "pause": clearTimeout(gapTimer.current); el.pause(); break;
-        case "seek": el.currentTime = Math.min(d, command.time); setTime(el.currentTime); report(); break;
-        case "range": setRange(clampLoop(command.start, command.end, d)); break;
-        case "rate": setRate(clampRate(command.rate)); break;
-        case "loop": setLoop(command.loop); break;
-        case "transpose": setTranspose(command.semitones); break;
-        case "focus": setFocus(command.focus); break;
-        case "gap": setGap(command.gap); break;
+        case "pause":
+          clearTimeout(gapTimer.current);
+          el.pause();
+          break;
+        case "seek":
+          el.currentTime = Math.min(d, command.time);
+          setTime(el.currentTime);
+          report();
+          break;
+        case "range":
+          setRange(clampLoop(command.start, command.end, d));
+          break;
+        case "rate":
+          setRate(clampRate(command.rate));
+          break;
+        case "loop":
+          setLoop(command.loop);
+          break;
+        case "transpose":
+          setTranspose(command.semitones);
+          break;
+        case "focus":
+          setFocus(command.focus);
+          break;
+        case "gap":
+          setGap(command.gap);
+          break;
         case "trainer":
           setTrainer(command.trainer);
           if (command.trainer) setRate(command.trainer.from);
           break;
-        case "mirror": setMirror(command.mirror); break;
+        case "mirror":
+          setMirror(command.mirror);
+          break;
         case "marker-add":
         case "marker-remove":
         case "marker-rename":
           marks = applyMarkerControl(marks, command, d);
           break;
-        case "loop-between": loopBetween(command.from, command.to, marks, false); break;
+        case "loop-between":
+          loopBetween(command.from, command.to, marks, false);
+          break;
         case "set": {
-          const { start, end, loop: l, rate: rt, transpose: t, focus: f, gap: g, trainer: tr, mirror: m, markers: mk } = command.settings;
+          const {
+            start,
+            end,
+            loop: l,
+            rate: rt,
+            transpose: t,
+            focus: f,
+            gap: g,
+            trainer: tr,
+            mirror: m,
+            markers: mk,
+          } = command.settings;
           if (mk !== undefined) marks = tidyMarkers(mk, d);
-          if (start !== undefined || end !== undefined) setRange(clampLoop(start ?? r?.start ?? 0, end ?? r?.end ?? d, d));
+          if (start !== undefined || end !== undefined)
+            setRange(clampLoop(start ?? r?.start ?? 0, end ?? r?.end ?? d, d));
           if (l !== undefined) setLoop(l);
           if (t !== undefined) setTranspose(t);
           if (f !== undefined) setFocus(f);
@@ -285,7 +447,16 @@ export function MediaPanel({ offer, mode, commands, onState, onFile, onClose }: 
     const el = media.current;
     if (!el || !duration) return;
     const current = range ?? { start: 0, end: duration };
-    const next = edge === "start" ? { start: el.currentTime, end: Math.max(current.end, el.currentTime + 0.25) } : { start: Math.min(current.start, el.currentTime - 0.25), end: el.currentTime };
+    const next =
+      edge === "start"
+        ? {
+            start: el.currentTime,
+            end: Math.max(current.end, el.currentTime + 0.25),
+          }
+        : {
+            start: Math.min(current.start, el.currentTime - 0.25),
+            end: el.currentTime,
+          };
     setRange(clampLoop(next.start, next.end, duration));
   }
 
@@ -296,28 +467,71 @@ export function MediaPanel({ offer, mode, commands, onState, onFile, onClose }: 
   }
 
   const shown = range ?? { start: 0, end: duration };
-  const percent = (seconds: number) => (duration ? (100 * seconds) / duration : 0);
+  const percent = (seconds: number) =>
+    duration ? (100 * seconds) / duration : 0;
   return (
     <section
       className={c("banner media-panel", dragging && "media-panel-drop")}
-      aria-label={mode === "audio" ? "Audio player for this tool" : "Media player for this tool"}
+      aria-label={
+        mode === "audio"
+          ? "Audio player for this tool"
+          : "Media player for this tool"
+      }
       data-testid="media-panel"
-      onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
+      onDragOver={(event) => {
+        event.preventDefault();
+        setDragging(true);
+      }}
       onDragLeave={() => setDragging(false)}
       onDrop={drop}
     >
       <div className={c("row spread")}>
-        <strong className={c("small")}>{offer.prompt || (mode === "audio" ? "Open a recording to practice with" : "Open a song or video to practice with")}</strong>
-        <button type="button" className={c("link small")} onClick={onClose}>Close</button>
+        <strong className={c("small")}>
+          {offer.prompt ||
+            (mode === "audio"
+              ? "Open a recording to practice with"
+              : "Open a song or video to practice with")}
+        </strong>
+        <button type="button" className={c("link small")} onClick={onClose}>
+          Close
+        </button>
       </div>
-      <p className={c("muted small")}>The file stays on this device and plays here; the tool only sees where it's playing.</p>
+      <p className={c("muted small")}>
+        The file stays on this device and plays here; the tool only sees where
+        it's playing.
+      </p>
       <label className={c("button small-button media-open")}>
-        {file ? "Open another file" : kind === "audio" ? "Open an audio file" : kind === "video" ? "Open a video" : "Open audio or video"}
-        <input type="file" hidden accept={MEDIA_ACCEPT[kind]} data-testid="media-panel-file" onChange={(event) => void open(event.target.files?.[0])} />
+        {file
+          ? "Open another file"
+          : kind === "audio"
+            ? "Open an audio file"
+            : kind === "video"
+              ? "Open a video"
+              : "Open audio or video"}
+        <input
+          type="file"
+          hidden
+          accept={MEDIA_ACCEPT[kind]}
+          data-testid="media-panel-file"
+          onChange={(event) => void open(event.target.files?.[0])}
+        />
       </label>
-      {!file && <span className={c("muted small")}>or drop a file here. MP3, M4A, WAV, OGG, FLAC{kind === "audio" ? "" : ", MP4, MOV or WebM"}.</span>}
-      {error && <p className={c("error small")} role="alert">{error}</p>}
-      {hint && <p className={c("small")} role="status">{hint}</p>}
+      {!file && (
+        <span className={c("muted small")}>
+          or drop a file here. MP3, M4A, WAV, OGG, FLAC
+          {kind === "audio" ? "" : ", MP4, MOV or WebM"}.
+        </span>
+      )}
+      {error && (
+        <p className={c("error small")} role="alert">
+          {error}
+        </p>
+      )}
+      {hint && (
+        <p className={c("small")} role="status">
+          {hint}
+        </p>
+      )}
       {file && (
         <>
           <video
@@ -326,13 +540,33 @@ export function MediaPanel({ offer, mode, commands, onState, onFile, onClose }: 
             src={file.url}
             preload="auto"
             playsInline
-            className={c(file.kind === "video" ? "media-video" : "media-hidden", mirror && "media-mirror")}
+            className={c(
+              file.kind === "video" ? "media-video" : "media-hidden",
+              mirror && "media-mirror",
+            )}
             onLoadedMetadata={loaded}
-            onPlay={() => { setPlaying(true); setHint(""); }}
+            onPlay={() => {
+              setPlaying(true);
+              setHint("");
+            }}
             onPause={() => setPlaying(false)}
-            onEnded={() => { setPlaying(false); if (!latest.current.range || latest.current.range.end >= latest.current.duration - 0.05) finishPass(); }}
-            onSeeked={() => { setTime(media.current?.currentTime ?? 0); report(); }}
-            onError={() => setError(`This browser can't play that file. Try ${kind === "audio" ? "an MP3, M4A, WAV or OGG" : "an MP3, M4A, WAV, MP4 or WebM"}.`)}
+            onEnded={() => {
+              setPlaying(false);
+              if (
+                !latest.current.range ||
+                latest.current.range.end >= latest.current.duration - 0.05
+              )
+                finishPass();
+            }}
+            onSeeked={() => {
+              setTime(media.current?.currentTime ?? 0);
+              report();
+            }}
+            onError={() =>
+              setError(
+                `This browser can't play that file. Try ${kind === "audio" ? "an MP3, M4A, WAV or OGG" : "an MP3, M4A, WAV, MP4 or WebM"}.`,
+              )
+            }
           />
           {duration > 0 && (
             <div
@@ -347,65 +581,192 @@ export function MediaPanel({ offer, mode, commands, onState, onFile, onClose }: 
               onClick={(event) => {
                 const box = event.currentTarget.getBoundingClientRect();
                 const el = media.current;
-                if (el) el.currentTime = ((event.clientX - box.left) / box.width) * duration;
+                if (el)
+                  el.currentTime =
+                    ((event.clientX - box.left) / box.width) * duration;
               }}
               onKeyDown={(event) => {
                 const el = media.current;
                 if (!el) return;
-                if (event.key === "ArrowRight") el.currentTime = Math.min(duration, el.currentTime + 5);
-                if (event.key === "ArrowLeft") el.currentTime = Math.max(0, el.currentTime - 5);
+                if (event.key === "ArrowRight")
+                  el.currentTime = Math.min(duration, el.currentTime + 5);
+                if (event.key === "ArrowLeft")
+                  el.currentTime = Math.max(0, el.currentTime - 5);
               }}
             >
-              <svg viewBox={`0 0 ${Math.max(1, peaks.length)} 100`} preserveAspectRatio="none" aria-hidden="true">
-                {peaks.map((p, i) => <rect key={i} x={i + 0.15} width={0.7} y={50 - p * 48} height={Math.max(1, p * 96)} />)}
+              <svg
+                viewBox={`0 0 ${Math.max(1, peaks.length)} 100`}
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                {peaks.map((p, i) => (
+                  <rect
+                    key={i}
+                    x={i + 0.15}
+                    width={0.7}
+                    y={50 - p * 48}
+                    height={Math.max(1, p * 96)}
+                  />
+                ))}
               </svg>
               <MarkerTicks markers={markers} duration={duration} />
-              {range && <span className={c("media-range")} style={{ left: `${percent(range.start)}%`, width: `${percent(range.end - range.start)}%` }} />}
-              <span className={c("media-head")} style={{ left: `${percent(time)}%` }} />
+              {range && (
+                <span
+                  className={c("media-range")}
+                  style={{
+                    left: `${percent(range.start)}%`,
+                    width: `${percent(range.end - range.start)}%`,
+                  }}
+                />
+              )}
+              <span
+                className={c("media-head")}
+                style={{ left: `${percent(time)}%` }}
+              />
             </div>
           )}
           <div className={c("row small")}>
             <strong className={c("media-name")}>{file.name}</strong>
-            <button type="button" onClick={() => (playing ? media.current?.pause() : playFrom(range && (time < range.start || time >= range.end) ? range.start : time))}>{playing ? "Pause" : "Play"}</button>
-            <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatTime(time)} / {formatTime(duration)}</span>
-            {passes > 0 && <span className={c("muted")}>{passes === 1 ? "1 pass" : `${passes} passes`}</span>}
+            <button
+              type="button"
+              onClick={() =>
+                playing
+                  ? media.current?.pause()
+                  : playFrom(
+                      range && (time < range.start || time >= range.end)
+                        ? range.start
+                        : time,
+                    )
+              }
+            >
+              {playing ? "Pause" : "Play"}
+            </button>
+            <span style={{ fontVariantNumeric: "tabular-nums" }}>
+              {formatTime(time)} / {formatTime(duration)}
+            </span>
+            {passes > 0 && (
+              <span className={c("muted")}>
+                {passes === 1 ? "1 pass" : `${passes} passes`}
+              </span>
+            )}
           </div>
           <div className={c("row small")}>
-            <label className={c("row")}>Speed
-              <select value={rate} onChange={(event) => { setTrainer(null); setRate(Number(event.target.value)); }}>
-                {RATES.map((r) => <option key={r} value={r}>{Math.round(r * 100)}%</option>)}
-                {!RATES.includes(rate) && <option value={rate}>{Math.round(rate * 100)}%</option>}
+            <label className={c("row")}>
+              Speed
+              <select
+                value={rate}
+                onChange={(event) => {
+                  setTrainer(null);
+                  setRate(Number(event.target.value));
+                }}
+              >
+                {RATES.map((r) => (
+                  <option key={r} value={r}>
+                    {Math.round(r * 100)}%
+                  </option>
+                ))}
+                {!RATES.includes(rate) && (
+                  <option value={rate}>{Math.round(rate * 100)}%</option>
+                )}
               </select>
             </label>
-            <label className={c("row")}>Transpose
-              <select value={transpose} onChange={(event) => setTranspose(Number(event.target.value))}>
-                {Array.from({ length: MEDIA_TRANSPOSE * 2 + 1 }, (_, i) => i - MEDIA_TRANSPOSE).map((t) => (
-                  <option key={t} value={t}>{t === 0 ? "Original key" : `${t > 0 ? "+" : "−"}${Math.abs(t)} semitone${Math.abs(t) === 1 ? "" : "s"}`}</option>
+            <label className={c("row")}>
+              Transpose
+              <select
+                value={transpose}
+                onChange={(event) => setTranspose(Number(event.target.value))}
+              >
+                {Array.from(
+                  { length: MEDIA_TRANSPOSE * 2 + 1 },
+                  (_, i) => i - MEDIA_TRANSPOSE,
+                ).map((t) => (
+                  <option key={t} value={t}>
+                    {t === 0
+                      ? "Original key"
+                      : `${t > 0 ? "+" : "−"}${Math.abs(t)} semitone${Math.abs(t) === 1 ? "" : "s"}`}
+                  </option>
                 ))}
               </select>
             </label>
-            <label className={c("row")}>Hear
-              <select value={focus} onChange={(event) => setFocus(event.target.value as MediaFocus)}>
-                {(Object.keys(FOCUS_NAMES) as MediaFocus[]).map((f) => <option key={f} value={f}>{FOCUS_NAMES[f]}</option>)}
+            <label className={c("row")}>
+              Hear
+              <select
+                value={focus}
+                onChange={(event) => setFocus(event.target.value as MediaFocus)}
+              >
+                {(Object.keys(FOCUS_NAMES) as MediaFocus[]).map((f) => (
+                  <option key={f} value={f}>
+                    {FOCUS_NAMES[f]}
+                  </option>
+                ))}
               </select>
             </label>
-            {file.kind === "video" && <label className={c("row")}><input type="checkbox" checked={mirror} onChange={(event) => setMirror(event.target.checked)} /> Mirror</label>}
+            {file.kind === "video" && (
+              <label className={c("row")}>
+                <input
+                  type="checkbox"
+                  checked={mirror}
+                  onChange={(event) => setMirror(event.target.checked)}
+                />{" "}
+                Mirror
+              </label>
+            )}
           </div>
           <div className={c("row small")}>
-            <button type="button" onClick={() => mark("start")}>Mark A</button>
-            <button type="button" onClick={() => mark("end")}>Mark B</button>
-            <label className={c("row")}><input type="checkbox" checked={loop} onChange={(event) => setLoop(event.target.checked)} /> Loop</label>
-            <label className={c("row")}>Gap
-              <select value={gap} onChange={(event) => setGap(Number(event.target.value))}>
-                {[0, 1, 2, 3, 5].map((g) => <option key={g} value={g}>{g ? `${g} s` : "None"}</option>)}
-                {![0, 1, 2, 3, 5].includes(gap) && <option value={gap}>{gap} s</option>}
+            <button type="button" onClick={() => mark("start")}>
+              Mark A
+            </button>
+            <button type="button" onClick={() => mark("end")}>
+              Mark B
+            </button>
+            <label className={c("row")}>
+              <input
+                type="checkbox"
+                checked={loop}
+                onChange={(event) => setLoop(event.target.checked)}
+              />{" "}
+              Loop
+            </label>
+            <label className={c("row")}>
+              Gap
+              <select
+                value={gap}
+                onChange={(event) => setGap(Number(event.target.value))}
+              >
+                {[0, 1, 2, 3, 5].map((g) => (
+                  <option key={g} value={g}>
+                    {g ? `${g} s` : "None"}
+                  </option>
+                ))}
+                {![0, 1, 2, 3, 5].includes(gap) && (
+                  <option value={gap}>{gap} s</option>
+                )}
               </select>
             </label>
-            {range && <span className={c("muted")}>{formatTime(shown.start)} – {formatTime(shown.end)} <button type="button" className={c("link")} onClick={() => setRange(null)}>Whole file</button></span>}
+            {range && (
+              <span className={c("muted")}>
+                {formatTime(shown.start)} – {formatTime(shown.end)}{" "}
+                <button
+                  type="button"
+                  className={c("link")}
+                  onClick={() => setRange(null)}
+                >
+                  Whole file
+                </button>
+              </span>
+            )}
             {trainer && (
               <span className={c("muted")}>
-                Speed trainer: {Math.round(trainer.from * 100)}% → {Math.round(trainer.to * 100)}%, +{Math.round(trainer.step * 100)}% a pass{" "}
-                <button type="button" className={c("link")} onClick={() => setTrainer(null)}>Stop training</button>
+                Speed trainer: {Math.round(trainer.from * 100)}% →{" "}
+                {Math.round(trainer.to * 100)}%, +
+                {Math.round(trainer.step * 100)}% a pass{" "}
+                <button
+                  type="button"
+                  className={c("link")}
+                  onClick={() => setTrainer(null)}
+                >
+                  Stop training
+                </button>
               </span>
             )}
           </div>
@@ -413,8 +774,24 @@ export function MediaPanel({ offer, mode, commands, onState, onFile, onClose }: 
             <MarkerList
               markers={markers}
               onAdd={() => {
-                const at = Math.min(duration, media.current?.currentTime ?? time);
-                changeMarkers(applyMarkerControl(markers, { action: "marker-add", marker: { id: newMarkerId(), time: at, name: `Marker ${markers.length + 1}` } }, duration));
+                const at = Math.min(
+                  duration,
+                  media.current?.currentTime ?? time,
+                );
+                changeMarkers(
+                  applyMarkerControl(
+                    markers,
+                    {
+                      action: "marker-add",
+                      marker: {
+                        id: newMarkerId(),
+                        time: at,
+                        name: `Marker ${markers.length + 1}`,
+                      },
+                    },
+                    duration,
+                  ),
+                );
               }}
               onJump={(m) => {
                 const el = media.current;
@@ -423,8 +800,23 @@ export function MediaPanel({ offer, mode, commands, onState, onFile, onClose }: 
                 setTime(m.time);
               }}
               onLoop={(m) => loopBetween(m.id, null, markers, true)}
-              onRename={(m, name) => changeMarkers(applyMarkerControl(markers, { action: "marker-rename", marker: m.id, name }))}
-              onRemove={(m) => changeMarkers(applyMarkerControl(markers, { action: "marker-remove", marker: m.id }))}
+              onRename={(m, name) =>
+                changeMarkers(
+                  applyMarkerControl(markers, {
+                    action: "marker-rename",
+                    marker: m.id,
+                    name,
+                  }),
+                )
+              }
+              onRemove={(m) =>
+                changeMarkers(
+                  applyMarkerControl(markers, {
+                    action: "marker-remove",
+                    marker: m.id,
+                  }),
+                )
+              }
             />
           )}
         </>

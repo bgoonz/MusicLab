@@ -20,10 +20,15 @@ export function BuildOnWebsite() {
   return (
     <div className={c("build-on-website")} data-testid="build-on-website">
       <p>
-        <strong>Want a tool made just for you?</strong> Describe a drill on practicelabmusic.com and Practice Lab
-        builds it. Sign in with the same account and it shows up here under Your tools.
+        <strong>Want a tool made just for you?</strong> Describe a drill on
+        practicelabmusic.com and Practice Lab builds it. Sign in with the same
+        account and it shows up here under Your tools.
       </p>
-      <ButtonLink href={siteUrl(WEBSITE_BUILD_PATH, true)} className={c("browse")} icon={<Icon name="arrow" size={16} />}>
+      <ButtonLink
+        href={siteUrl(WEBSITE_BUILD_PATH, true)}
+        className={c("browse")}
+        icon={<Icon name="arrow" size={16} />}
+      >
         Build your own on the website
       </ButtonLink>
     </div>

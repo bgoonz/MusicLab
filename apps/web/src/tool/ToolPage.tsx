@@ -28,13 +28,20 @@ type Loaded =
   /** One of yours in Recently deleted. */
   | { kind: "deleted"; record: ToolRecord }
   | { kind: "template"; tool: Tool; file: string }
-  | { kind: "saved"; tool: Tool; record: ToolRecord; version: ToolVersionRecord };
+  | {
+      kind: "saved";
+      tool: Tool;
+      record: ToolRecord;
+      version: ToolVersionRecord;
+    };
 
 /** Run a tool full size: one of yours (/t/:id) or a template (/templates/:file). */
 export function ToolPage() {
   const { deleteTool, dialog } = useDeleteTool();
   const aiOff = useAiOff();
-  usePageMeta("Tool | Practice Lab", "A practice tool in your library.", { index: false });
+  usePageMeta("Tool | Practice Lab", "A practice tool in your library.", {
+    index: false,
+  });
   const { id, file } = useParams();
   const { tools, progress, analytics, user } = useServices();
   const { theme } = useTheme();
@@ -44,14 +51,19 @@ export function ToolPage() {
   const [loaded, setLoaded] = useState<Loaded>(() => {
     // A template preloaded with the page (main.tsx) draws straight away.
     const ready = file ? loadedTemplate(file) : undefined;
-    return file && ready ? { kind: "template", tool: ready, file } : { kind: "loading" };
+    return file && ready
+      ? { kind: "template", tool: ready, file }
+      : { kind: "loading" };
   });
   // For tools that use a passage of music: undefined until the picker knows which one.
   const [excerpt, setExcerpt] = useState<Excerpt | null | undefined>(undefined);
   // On the page above the tool, and under the bar in full screen.
   const passage = usePassageSlot(
-    loaded.kind === "saved" && loaded.tool.manifest.excerpt ? `tool:${loaded.record.id}`
-      : loaded.kind === "template" && loaded.tool.manifest.excerpt ? `template:${loaded.file}` : null,
+    loaded.kind === "saved" && loaded.tool.manifest.excerpt
+      ? `tool:${loaded.record.id}`
+      : loaded.kind === "template" && loaded.tool.manifest.excerpt
+        ? `template:${loaded.file}`
+        : null,
     setExcerpt,
   );
 
@@ -59,47 +71,98 @@ export function ToolPage() {
     let live = true;
     if (file) {
       const ready = loadedTemplate(file);
-      if (ready !== undefined) setLoaded(ready ? { kind: "template", tool: ready, file } : { kind: "missing" });
+      if (ready !== undefined)
+        setLoaded(
+          ready ? { kind: "template", tool: ready, file } : { kind: "missing" },
+        );
       else {
         setLoaded({ kind: "loading" });
         loadTemplate(file).then(
-          (tool) => { if (live) setLoaded(tool ? { kind: "template", tool, file } : { kind: "missing" }); },
-          () => { if (live) setLoaded({ kind: "missing" }); },
+          (tool) => {
+            if (live)
+              setLoaded(
+                tool ? { kind: "template", tool, file } : { kind: "missing" },
+              );
+          },
+          () => {
+            if (live) setLoaded({ kind: "missing" });
+          },
         );
       }
-      return () => { live = false; };
+      return () => {
+        live = false;
+      };
     }
     if (!id) return;
-    void Promise.all([tools.get(id), tools.current(id), tools.get(id, { includeDeleted: true })]).then(([record, version, any]) => {
+    void Promise.all([
+      tools.get(id),
+      tools.current(id),
+      tools.get(id, { includeDeleted: true }),
+    ]).then(([record, version, any]) => {
       if (!live) return;
-      setLoaded(record && version ? { kind: "saved", tool: version.tool, record, version } : any?.deletedAt !== undefined ? { kind: "deleted", record: any } : { kind: "missing" });
+      setLoaded(
+        record && version
+          ? { kind: "saved", tool: version.tool, record, version }
+          : any?.deletedAt !== undefined
+            ? { kind: "deleted", record: any }
+            : { kind: "missing" },
+      );
     });
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [id, file, tools, reload]);
 
   // A tool built with AI that has no picture of this version yet gets one while it runs.
-  const snapshot = useThumbnailCapture(loaded.kind === "saved" ? loaded.record : null, loaded.kind === "saved" ? loaded.tool : null);
+  const snapshot = useThumbnailCapture(
+    loaded.kind === "saved" ? loaded.record : null,
+    loaded.kind === "saved" ? loaded.tool : null,
+  );
 
   // Remember it for the Library's Continue and "last practiced".
   useEffect(() => {
-    if (loaded.kind === "saved") rememberOpened(user.id, `/t/${loaded.record.id}`, loaded.record.title);
-    else if (loaded.kind === "template") rememberOpened(user.id, `/templates/${loaded.file}`, loaded.tool.manifest.title);
+    if (loaded.kind === "saved")
+      rememberOpened(user.id, `/t/${loaded.record.id}`, loaded.record.title);
+    else if (loaded.kind === "template")
+      rememberOpened(
+        user.id,
+        `/templates/${loaded.file}`,
+        loaded.tool.manifest.title,
+      );
   }, [loaded, user.id]);
 
   // eslint-disable-next-line react-hooks/rules-of-hooks
-  useCountOpened(loaded.kind === "saved" || loaded.kind === "template", analytics);
+  useCountOpened(
+    loaded.kind === "saved" || loaded.kind === "template",
+    analytics,
+  );
 
   if (loaded.kind === "loading") return <main className="page" />;
   if (loaded.kind === "deleted") {
     const { record } = loaded;
     return (
       <main className="page narrow">
-        <PageHeader title={`"${record.title}" is in Recently deleted`} lede={<>
-          You deleted it {timeAgo(record.deletedAt!)}. Restore it to use it again, or find it under{" "}
-          <Link to="/tools#recently-deleted">Recently deleted</Link> in your library.
-        </>} />
+        <PageHeader
+          title={`"${record.title}" is in Recently deleted`}
+          lede={
+            <>
+              You deleted it {timeAgo(record.deletedAt!)}. Restore it to use it
+              again, or find it under{" "}
+              <Link to="/tools#recently-deleted">Recently deleted</Link> in your
+              library.
+            </>
+          }
+        />
         <div className="row">
-          <Button variant="primary" data-testid="restore-here" onClick={() => void tools.restore(record.id).then(() => setReload((n) => n + 1))}>Restore</Button>
+          <Button
+            variant="primary"
+            data-testid="restore-here"
+            onClick={() =>
+              void tools.restore(record.id).then(() => setReload((n) => n + 1))
+            }
+          >
+            Restore
+          </Button>
         </div>
       </main>
     );
@@ -107,13 +170,23 @@ export function ToolPage() {
   if (loaded.kind === "missing") {
     return (
       <main className="page narrow">
-        <PageHeader title="Tool not found" lede={<>It may have been deleted. <Link to="/">Back to the library</Link>.</>} />
+        <PageHeader
+          title="Tool not found"
+          lede={
+            <>
+              It may have been deleted. <Link to="/">Back to the library</Link>.
+            </>
+          }
+        />
       </main>
     );
   }
 
   const { tool } = loaded;
-  const editPath = loaded.kind === "saved" ? `/t/${loaded.record.id}/edit` : `/templates/${loaded.file}/edit`;
+  const editPath =
+    loaded.kind === "saved"
+      ? `/t/${loaded.record.id}/edit`
+      : `/templates/${loaded.file}/edit`;
 
   async function remove() {
     if (loaded.kind !== "saved") return;
@@ -125,35 +198,79 @@ export function ToolPage() {
       {dialog}
       <div className="tool-head">
         <div>
-          <p className="crumbs"><Link to="/">Library</Link> / {loaded.kind === "template" ? "Templates" : <Link to="/tools">Your tools</Link>}</p>
+          <p className="crumbs">
+            <Link to="/">Library</Link> /{" "}
+            {loaded.kind === "template" ? (
+              "Templates"
+            ) : (
+              <Link to="/tools">Your tools</Link>
+            )}
+          </p>
           <h1 data-testid="tool-title">{tool.manifest.title}</h1>
           <p className="muted">{tool.manifest.description}</p>
           <p className="muted small">
             {loaded.kind === "template"
               ? `${tool.manifest.category} · Template`
-              : `${tool.manifest.category} · saved ${timeAgo(loaded.version.createdAt)}`}
-            {" "}<PermissionBadges permissions={tool.manifest.permissions} />
+              : `${tool.manifest.category} · saved ${timeAgo(loaded.version.createdAt)}`}{" "}
+            <PermissionBadges permissions={tool.manifest.permissions} />
           </p>
         </div>
         <div className="row">
-          {!IS_NATIVE && <ButtonLink to={editPath} variant="primary" data-testid="edit-tool">
-            {loaded.kind === "template" ? "Customize" : aiOff ? "Edit" : "Change with AI"}
-          </ButtonLink>}
+          {!IS_NATIVE && (
+            <ButtonLink to={editPath} variant="primary" data-testid="edit-tool">
+              {loaded.kind === "template"
+                ? "Customize"
+                : aiOff
+                  ? "Edit"
+                  : "Change with AI"}
+            </ButtonLink>
+          )}
           {/* The app has no builder: changing a tool happens on the website (BuildOnWebsite.tsx says why). */}
-          {IS_NATIVE && <ButtonLink href={siteUrl(editPath, true)} data-testid="edit-on-website">
-            {loaded.kind === "template" ? "Customize on the website" : "Change on the website"}
-          </ButtonLink>}
+          {IS_NATIVE && (
+            <ButtonLink
+              href={siteUrl(editPath, true)}
+              data-testid="edit-on-website"
+            >
+              {loaded.kind === "template"
+                ? "Customize on the website"
+                : "Change on the website"}
+            </ButtonLink>
+          )}
           <Button onClick={() => downloadTool(tool)}>Export</Button>
-          {loaded.kind === "saved" && <Button variant="danger" data-testid="delete-tool" onClick={() => void remove()}>Delete</Button>}
+          {loaded.kind === "saved" && (
+            <Button
+              variant="danger"
+              data-testid="delete-tool"
+              onClick={() => void remove()}
+            >
+              Delete
+            </Button>
+          )}
         </div>
       </div>
-      {!IS_NATIVE && loaded.kind === "saved" && <PublishPanel record={loaded.record} version={loaded.version} />}
-      <ToolIntro permissions={tool.manifest.permissions} instructions={tool.manifest.instructions} />
+      {!IS_NATIVE && loaded.kind === "saved" && (
+        <PublishPanel record={loaded.record} version={loaded.version} />
+      )}
+      <ToolIntro
+        permissions={tool.manifest.permissions}
+        instructions={tool.manifest.instructions}
+      />
       {passage.home}
       <div className="tool-stage">
-        {(!tool.manifest.excerpt || excerpt !== undefined) && <ToolFrame tool={tool} theme={theme} progress={progress} excerpt={excerpt ?? null} onSnapshot={snapshot} onFullPageSlot={passage.onFullPageSlot} />}
+        {(!tool.manifest.excerpt || excerpt !== undefined) && (
+          <ToolFrame
+            tool={tool}
+            theme={theme}
+            progress={progress}
+            excerpt={excerpt ?? null}
+            onSnapshot={snapshot}
+            onFullPageSlot={passage.onFullPageSlot}
+          />
+        )}
       </div>
-      {loaded.kind === "template" && <Ratings toolKey={templateKey(loaded.file)} />}
+      {loaded.kind === "template" && (
+        <Ratings toolKey={templateKey(loaded.file)} />
+      )}
     </main>
   );
 }

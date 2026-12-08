@@ -1,9 +1,16 @@
-import { initializeApp, type FirebaseApp, type FirebaseOptions } from "firebase/app";
+import {
+  initializeApp,
+  type FirebaseApp,
+  type FirebaseOptions,
+} from "firebase/app";
 import { setAppCheckApp } from "./app-check";
 import type { Firestore } from "firebase/firestore";
 import { connectFunnel } from "./funnel";
 import { createGapClickMeasurement } from "./gap-click-measurement";
-import { purchaseEventParams, type PurchaseReturn } from "./purchase-measurement";
+import {
+  purchaseEventParams,
+  type PurchaseReturn,
+} from "./purchase-measurement";
 
 /**
  * Firebase is used only when its web config is present (apps/web/.env.local). Without it the
@@ -12,10 +19,17 @@ import { purchaseEventParams, type PurchaseReturn } from "./purchase-measurement
  */
 export function firebaseConfig(): FirebaseOptions | null {
   const env = import.meta.env;
-  if (!env.VITE_FIREBASE_API_KEY || !env.VITE_FIREBASE_PROJECT_ID || !env.VITE_FIREBASE_APP_ID) return null;
+  if (
+    !env.VITE_FIREBASE_API_KEY ||
+    !env.VITE_FIREBASE_PROJECT_ID ||
+    !env.VITE_FIREBASE_APP_ID
+  )
+    return null;
   return {
     apiKey: env.VITE_FIREBASE_API_KEY,
-    authDomain: env.VITE_FIREBASE_AUTH_DOMAIN ?? `${env.VITE_FIREBASE_PROJECT_ID}.firebaseapp.com`,
+    authDomain:
+      env.VITE_FIREBASE_AUTH_DOMAIN ??
+      `${env.VITE_FIREBASE_PROJECT_ID}.firebaseapp.com`,
     projectId: env.VITE_FIREBASE_PROJECT_ID,
     appId: env.VITE_FIREBASE_APP_ID,
     storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
@@ -24,7 +38,9 @@ export function firebaseConfig(): FirebaseOptions | null {
   };
 }
 
-type StartedAuth = ReturnType<typeof import("./firebase-auth").startFirebaseAuth>;
+type StartedAuth = ReturnType<
+  typeof import("./firebase-auth").startFirebaseAuth
+>;
 
 export interface FirebaseHandles {
   app: FirebaseApp;
@@ -41,8 +57,11 @@ let handles: FirebaseHandles | null = null;
  * from this computer, so a build made with it set can never point the live site at the emulators.
  */
 export function emulatorHost(): string | null {
-  const host = (import.meta.env.VITE_FIREBASE_EMULATORS as string | undefined) || null;
-  const local = typeof location !== "undefined" && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const host =
+    (import.meta.env.VITE_FIREBASE_EMULATORS as string | undefined) || null;
+  const local =
+    typeof location !== "undefined" &&
+    /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   return host && local ? host : null;
 }
 
@@ -53,43 +72,60 @@ export function connectFirebase(config: FirebaseOptions): FirebaseHandles {
   setAppCheckApp(app);
   let db: Promise<Firestore> | undefined;
   const emulators = emulatorHost();
-  const loadDb = () => db ??= import("firebase/firestore").then((sdk) => {
-    const firestore = sdk.initializeFirestore(app, {
-      // Preserve offline reads and shared writes across tabs.
-      localCache: sdk.persistentLocalCache({ tabManager: sdk.persistentMultipleTabManager() }),
-      ignoreUndefinedProperties: true,
-    });
-    if (emulators) sdk.connectFirestoreEmulator(firestore, emulators, 8080);
-    return firestore;
-  }).catch((error: unknown) => {
-    db = undefined;
-    throw error;
-  });
+  const loadDb = () =>
+    (db ??= import("firebase/firestore")
+      .then((sdk) => {
+        const firestore = sdk.initializeFirestore(app, {
+          // Preserve offline reads and shared writes across tabs.
+          localCache: sdk.persistentLocalCache({
+            tabManager: sdk.persistentMultipleTabManager(),
+          }),
+          ignoreUndefinedProperties: true,
+        });
+        if (emulators) sdk.connectFirestoreEmulator(firestore, emulators, 8080);
+        return firestore;
+      })
+      .catch((error: unknown) => {
+        db = undefined;
+        throw error;
+      }));
 
   let auth: Promise<StartedAuth> | undefined;
-  const loadAuth = () => auth ??= import("./firebase-auth").then((sdk) => sdk.startFirebaseAuth(app, emulators)).catch((error: unknown) => {
-    auth = undefined;
-    throw error;
-  });
+  const loadAuth = () =>
+    (auth ??= import("./firebase-auth")
+      .then((sdk) => sdk.startFirebaseAuth(app, emulators))
+      .catch((error: unknown) => {
+        auth = undefined;
+        throw error;
+      }));
   handles = { app, loadAuth, loadDb };
   // The visit-to-purchase events (funnel.ts) go to Google Analytics on the live site only.
   if (liveMeasurement && app.options.measurementId) {
     connectFunnel((event, params) => {
-      void startGoogleAnalytics(app).then((google) => {
-        if (google) google.logEvent(google.analytics, event as string, params);
-      }).catch(() => { /* measurement is best effort */ });
+      void startGoogleAnalytics(app)
+        .then((google) => {
+          if (google)
+            google.logEvent(google.analytics, event as string, params);
+        })
+        .catch(() => {
+          /* measurement is best effort */
+        });
     });
   }
   return handles;
 }
 
-const liveMeasurement = import.meta.env.PROD && typeof location !== "undefined" && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+const liveMeasurement =
+  import.meta.env.PROD &&
+  typeof location !== "undefined" &&
+  !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 
 /** Initialize once, either after startup or when a fast first interaction arrives before idle. */
 async function loadGoogleAnalytics(app: FirebaseApp) {
   if (!liveMeasurement || !app.options.measurementId) return;
   try {
-    const { initializeAnalytics, isSupported, logEvent } = await import("firebase/analytics");
+    const { initializeAnalytics, isSupported, logEvent } =
+      await import("firebase/analytics");
     if (await isSupported()) {
       const analytics = initializeAnalytics(app, {
         config: {
@@ -106,7 +142,7 @@ async function loadGoogleAnalytics(app: FirebaseApp) {
 
 let googleAnalytics: ReturnType<typeof loadGoogleAnalytics> | undefined;
 export function startGoogleAnalytics(app: FirebaseApp) {
-  return googleAnalytics ??= loadGoogleAnalytics(app);
+  return (googleAnalytics ??= loadGoogleAnalytics(app));
 }
 
 const measureGapClick = createGapClickMeasurement(
@@ -114,9 +150,13 @@ const measureGapClick = createGapClickMeasurement(
   () => window.sessionStorage,
   (event, params) => {
     if (!handles) return;
-    void startGoogleAnalytics(handles.app).then((google) => {
-      if (google) google.logEvent(google.analytics, event, params);
-    }).catch(() => { /* measurement is best effort */ });
+    void startGoogleAnalytics(handles.app)
+      .then((google) => {
+        if (google) google.logEvent(google.analytics, event, params);
+      })
+      .catch(() => {
+        /* measurement is best effort */
+      });
   },
 );
 
@@ -124,9 +164,18 @@ const measureGapClick = createGapClickMeasurement(
 export function reportCreditPurchase(purchase: PurchaseReturn) {
   if (!liveMeasurement || !handles?.app.options.measurementId) return;
   const app = handles.app;
-  void startGoogleAnalytics(app).then((google) => {
-    if (google) google.logEvent(google.analytics, "purchase", purchaseEventParams(purchase, crypto.randomUUID()));
-  }).catch(() => { /* measurement is best effort */ });
+  void startGoogleAnalytics(app)
+    .then((google) => {
+      if (google)
+        google.logEvent(
+          google.analytics,
+          "purchase",
+          purchaseEventParams(purchase, crypto.randomUUID()),
+        );
+    })
+    .catch(() => {
+      /* measurement is best effort */
+    });
 }
 
 export function reportGapClickPractice(completed: 0 | 1) {

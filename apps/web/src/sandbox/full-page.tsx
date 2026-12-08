@@ -24,7 +24,11 @@ export function useFullPage(title: string, tell: (fullPage: boolean) => void) {
     onRef.current = false;
     setOn(false);
     tellRef.current(false);
-    if (document.fullscreenElement && document.fullscreenElement === root.current) void document.exitFullscreen().catch(() => undefined);
+    if (
+      document.fullscreenElement &&
+      document.fullscreenElement === root.current
+    )
+      void document.exitFullscreen().catch(() => undefined);
   }, []);
 
   /** For the sandbox controller: the tool asked (after a press in it) to enter or leave. */
@@ -34,11 +38,19 @@ export function useFullPage(title: string, tell: (fullPage: boolean) => void) {
     const element = root.current;
     // Not in the iOS and Android apps: the web view already fills the screen, and on iOS WebKit's
     // element full screen aborts the app (it moves the web view out of its view controller).
-    if (wanted && !IS_NATIVE && element?.requestFullscreen && !document.fullscreenElement) {
+    if (
+      wanted &&
+      !IS_NATIVE &&
+      element?.requestFullscreen &&
+      !document.fullscreenElement
+    ) {
       // Allowed only while the press in the tool still counts; the cover works without it.
-      void element.requestFullscreen({ navigationUI: "hide" }).catch(() => undefined);
+      void element
+        .requestFullscreen({ navigationUI: "hide" })
+        .catch(() => undefined);
     }
-    if (!wanted && document.fullscreenElement === element) void document.exitFullscreen().catch(() => undefined);
+    if (!wanted && document.fullscreenElement === element)
+      void document.exitFullscreen().catch(() => undefined);
     return wanted;
   }, []);
 
@@ -46,7 +58,12 @@ export function useFullPage(title: string, tell: (fullPage: boolean) => void) {
   // lands afterwards: undo it then, or the browser would stay full screen with the page back in place.
   useEffect(() => {
     const late = () => {
-      if (!onRef.current && document.fullscreenElement && document.fullscreenElement === root.current) void document.exitFullscreen().catch(() => undefined);
+      if (
+        !onRef.current &&
+        document.fullscreenElement &&
+        document.fullscreenElement === root.current
+      )
+        void document.exitFullscreen().catch(() => undefined);
     };
     document.addEventListener("fullscreenchange", late);
     return () => document.removeEventListener("fullscreenchange", late);
@@ -58,7 +75,9 @@ export function useFullPage(title: string, tell: (fullPage: boolean) => void) {
     const before = html.style.overflow;
     html.style.overflow = "hidden";
     html.dataset.fullPage = "on";
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") leave(); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") leave();
+    };
     // Leaving the browser's full screen (its own Escape or swipe) ends full page as well.
     let wasFullscreen = false;
     const onFullscreen = () => {
@@ -78,7 +97,9 @@ export function useFullPage(title: string, tell: (fullPage: boolean) => void) {
   const bar = on ? (
     <div className={c("full-page-bar")} data-testid="full-page-bar">
       <span className={c("full-page-title")}>{title}</span>
-      <Button size="sm" onClick={leave} data-testid="full-page-exit">Exit full screen</Button>
+      <Button size="sm" onClick={leave} data-testid="full-page-exit">
+        Exit full screen
+      </Button>
     </div>
   ) : null;
 

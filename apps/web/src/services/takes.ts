@@ -46,22 +46,33 @@ let database: Promise<IDBPDatabase<Schema>> | null = null;
 function db() {
   database ??= openDB<Schema>("practice-lab-takes", 1, {
     upgrade(store) {
-      store.createObjectStore("loops", { keyPath: "id" }).createIndex("byFile", "fileKey");
-      store.createObjectStore("takes", { keyPath: "id" }).createIndex("byFile", "fileKey");
+      store
+        .createObjectStore("loops", { keyPath: "id" })
+        .createIndex("byFile", "fileKey");
+      store
+        .createObjectStore("takes", { keyPath: "id" })
+        .createIndex("byFile", "fileKey");
     },
   });
   return database;
 }
 
-export const newId = (prefix: string) => `${prefix}-${crypto.randomUUID().slice(0, 10)}`;
+export const newId = (prefix: string) =>
+  `${prefix}-${crypto.randomUUID().slice(0, 10)}`;
 
 /** Identifies a file across visits without reading it: name, size and last-modified time. */
-export function fileKey(file: { name: string; size: number; lastModified: number }) {
+export function fileKey(file: {
+  name: string;
+  size: number;
+  lastModified: number;
+}) {
   return `${file.name}::${file.size}::${file.lastModified}`;
 }
 
 export async function listLoops(key: string) {
-  return (await (await db()).getAllFromIndex("loops", "byFile", key)).sort((a, b) => a.start - b.start);
+  return (await (await db()).getAllFromIndex("loops", "byFile", key)).sort(
+    (a, b) => a.start - b.start,
+  );
 }
 export async function saveLoop(loop: SavedLoop) {
   await (await db()).put("loops", loop);
@@ -70,7 +81,9 @@ export async function deleteLoop(id: string) {
   await (await db()).delete("loops", id);
 }
 export async function listTakes(key: string) {
-  return (await (await db()).getAllFromIndex("takes", "byFile", key)).sort((a, b) => a.createdAt - b.createdAt);
+  return (await (await db()).getAllFromIndex("takes", "byFile", key)).sort(
+    (a, b) => a.createdAt - b.createdAt,
+  );
 }
 export async function saveTake(take: Take) {
   await (await db()).put("takes", take);
@@ -82,17 +95,26 @@ export async function deleteTake(id: string) {
 // ---------- alignment (pure) ----------
 
 /** Where in the take the reference position `refTime` falls (seconds into the take audio). */
-export function takeTimeFor(refTime: number, take: Pick<Take, "refStart" | "rate">): number {
+export function takeTimeFor(
+  refTime: number,
+  take: Pick<Take, "refStart" | "rate">,
+): number {
   return (refTime - take.refStart) / take.rate;
 }
 
 /** The reference position for a moment `takeTime` seconds into a take. */
-export function refTimeFor(takeTime: number, take: Pick<Take, "refStart" | "rate">): number {
+export function refTimeFor(
+  takeTime: number,
+  take: Pick<Take, "refStart" | "rate">,
+): number {
   return take.refStart + takeTime * take.rate;
 }
 
 /** Whether a take covers a reference position. */
-export function takeCovers(refTime: number, take: Pick<Take, "refStart" | "rate" | "duration">): boolean {
+export function takeCovers(
+  refTime: number,
+  take: Pick<Take, "refStart" | "rate" | "duration">,
+): boolean {
   const t = takeTimeFor(refTime, take);
   return t >= 0 && t <= take.duration;
 }
@@ -101,12 +123,19 @@ export function takeCovers(refTime: number, take: Pick<Take, "refStart" | "rate"
  * The loudest absolute sample in each of `buckets` equal slices of the audio: the waveform drawn
  * behind the loop markers. Channels are combined by taking the louder.
  */
-export function waveformPeaks(channels: Float32Array[], buckets: number): number[] {
+export function waveformPeaks(
+  channels: Float32Array[],
+  buckets: number,
+): number[] {
   return bucketPeaks(channels, buckets, { edges: "whole" });
 }
 
 /** Keep a loop sensible: start before end, inside the file, at least a quarter second long. */
-export function clampLoop(start: number, end: number, duration: number): { start: number; end: number } {
+export function clampLoop(
+  start: number,
+  end: number,
+  duration: number,
+): { start: number; end: number } {
   let a = Math.max(0, Math.min(start, end));
   let b = Math.min(duration, Math.max(start, end));
   if (b - a < 0.25) b = Math.min(duration, a + 0.25);

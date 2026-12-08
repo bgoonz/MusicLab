@@ -16,19 +16,54 @@
  * - 404.html: any other address, served with a real 404 status, also noindex.
  * Each shell starts the full app, so every address still works for people.
  */
-import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import {
+  createReadStream,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
 import { GUIDE_SLUGS } from "./src/guides/slugs";
 import { chromium } from "@playwright/test";
-import { communityJsonLd, fillShell, headTags, homeJsonLd, llmsTxt, pageImagePath, practiceJsonLd, primaryImage, sitemapEntry, sitemapUrl, type CommunityFacts } from "./prerender.ts";
+import {
+  communityJsonLd,
+  fillShell,
+  headTags,
+  homeJsonLd,
+  llmsTxt,
+  pageImagePath,
+  practiceJsonLd,
+  primaryImage,
+  sitemapEntry,
+  sitemapUrl,
+  type CommunityFacts,
+} from "./prerender.ts";
 import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/public-faq.ts";
-import { HOME_DESCRIPTION, HOME_TITLE, PAGE_ART, PRACTICE_PAGES, guideArt } from "./src/library/seo.ts";
-import { ABOUT_DETAIL, COMMUNITY_DETAIL, GUIDES_DETAIL, PRIVACY_DETAIL, TEMPLATES_DETAIL, TERMS_DETAIL, guideDetail } from "./src/library/search-details.ts";
+import {
+  HOME_DESCRIPTION,
+  HOME_TITLE,
+  PAGE_ART,
+  PRACTICE_PAGES,
+  guideArt,
+} from "./src/library/seo.ts";
+import {
+  ABOUT_DETAIL,
+  COMMUNITY_DETAIL,
+  GUIDES_DETAIL,
+  PRIVACY_DETAIL,
+  TEMPLATES_DETAIL,
+  TERMS_DETAIL,
+  guideDetail,
+} from "./src/library/search-details.ts";
 
 const [distArg, siteArg] = process.argv.slice(2);
 if (!distArg || !siteArg) {
-  console.error("Usage: tsx apps/web/prerender-snapshots.ts <dist dir> <site URL>");
+  console.error(
+    "Usage: tsx apps/web/prerender-snapshots.ts <dist dir> <site URL>",
+  );
   process.exit(1);
 }
 const dist = resolve(distArg);
@@ -38,7 +73,13 @@ const PAGE_META = /<!-- page-meta -->[\s\S]*?<!-- \/page-meta -->/;
 
 type PageMeta = { title: string; description: string; url: string };
 
-function faqJsonLd(meta: PageMeta, detail: string, type: "AboutPage" | "CollectionPage", entries: { question: string; answer: string }[], image?: string) {
+function faqJsonLd(
+  meta: PageMeta,
+  detail: string,
+  type: "AboutPage" | "CollectionPage",
+  entries: { question: string; answer: string }[],
+  image?: string,
+) {
   return {
     "@context": "https://schema.org",
     "@type": [type, "FAQPage"],
@@ -46,7 +87,9 @@ function faqJsonLd(meta: PageMeta, detail: string, type: "AboutPage" | "Collecti
     description: detail,
     abstract: meta.description,
     url: meta.url,
-    ...(image ? { image, primaryImageOfPage: primaryImage(image, meta.title) } : {}),
+    ...(image
+      ? { image, primaryImageOfPage: primaryImage(image, meta.title) }
+      : {}),
     mainEntity: entries.map(({ question, answer }) => ({
       "@type": "Question",
       name: question,
@@ -58,19 +101,103 @@ function faqJsonLd(meta: PageMeta, detail: string, type: "AboutPage" | "Collecti
 /** Public pages rendered from the app, with the structured data each one describes. */
 const PAGE_LIST: { path: string; jsonLd?: (meta: PageMeta) => object }[] = [
   { path: "/", jsonLd: () => homeJsonLd(site) },
-  { path: "/about", jsonLd: (meta) => faqJsonLd(meta, ABOUT_DETAIL, "AboutPage", Object.values(ABOUT_FAQ), `${site}${PAGE_ART.about}`) },
-  { path: "/guides", jsonLd: (meta) => faqJsonLd(meta, GUIDES_DETAIL, "CollectionPage", GUIDES_FAQ, `${site}${PAGE_ART.guides}`) },
+  {
+    path: "/about",
+    jsonLd: (meta) =>
+      faqJsonLd(
+        meta,
+        ABOUT_DETAIL,
+        "AboutPage",
+        Object.values(ABOUT_FAQ),
+        `${site}${PAGE_ART.about}`,
+      ),
+  },
+  {
+    path: "/guides",
+    jsonLd: (meta) =>
+      faqJsonLd(
+        meta,
+        GUIDES_DETAIL,
+        "CollectionPage",
+        GUIDES_FAQ,
+        `${site}${PAGE_ART.guides}`,
+      ),
+  },
   ...GUIDE_SLUGS.map((slug) => ({
     path: `/guides/${slug}`,
-    jsonLd: ({ title, description, url }: PageMeta) => ({ "@context": "https://schema.org", "@type": "TechArticle", headline: title.split(" · ")[0], description: guideDetail(slug), abstract: description, url, image: `${site}${guideArt(slug)}` }),
+    jsonLd: ({ title, description, url }: PageMeta) => ({
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      headline: title.split(" · ")[0],
+      description: guideDetail(slug),
+      abstract: description,
+      url,
+      image: `${site}${guideArt(slug)}`,
+    }),
   })),
-  { path: "/pricing", jsonLd: ({ title, description, url }: PageMeta) => ({ "@context": "https://schema.org", "@type": "WebPage", name: title, description, url }) },
-  { path: "/terms", jsonLd: ({ title, description, url }: PageMeta) => ({ "@context": "https://schema.org", "@type": "WebPage", name: title, description: TERMS_DETAIL, abstract: description, url }) },
-  { path: "/privacy", jsonLd: ({ title, description, url }: PageMeta) => ({ "@context": "https://schema.org", "@type": "WebPage", name: title, description: PRIVACY_DETAIL, abstract: description, url }) },
-  { path: "/community", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description: COMMUNITY_DETAIL, abstract: description, url, image: `${site}${PAGE_ART.community}`, primaryImageOfPage: primaryImage(`${site}${PAGE_ART.community}`, title) }) },
-  { path: "/templates", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description: TEMPLATES_DETAIL, abstract: description, url, image: `${site}${PAGE_ART.templates}`, primaryImageOfPage: primaryImage(`${site}${PAGE_ART.templates}`, title) }) },
+  {
+    path: "/pricing",
+    jsonLd: ({ title, description, url }: PageMeta) => ({
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: title,
+      description,
+      url,
+    }),
+  },
+  {
+    path: "/terms",
+    jsonLd: ({ title, description, url }: PageMeta) => ({
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: title,
+      description: TERMS_DETAIL,
+      abstract: description,
+      url,
+    }),
+  },
+  {
+    path: "/privacy",
+    jsonLd: ({ title, description, url }: PageMeta) => ({
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: title,
+      description: PRIVACY_DETAIL,
+      abstract: description,
+      url,
+    }),
+  },
+  {
+    path: "/community",
+    jsonLd: ({ title, description, url }) => ({
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: title,
+      description: COMMUNITY_DETAIL,
+      abstract: description,
+      url,
+      image: `${site}${PAGE_ART.community}`,
+      primaryImageOfPage: primaryImage(`${site}${PAGE_ART.community}`, title),
+    }),
+  },
+  {
+    path: "/templates",
+    jsonLd: ({ title, description, url }) => ({
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: title,
+      description: TEMPLATES_DETAIL,
+      abstract: description,
+      url,
+      image: `${site}${PAGE_ART.templates}`,
+      primaryImageOfPage: primaryImage(`${site}${PAGE_ART.templates}`, title),
+    }),
+  },
   // One page per built-in tool.
-  ...PRACTICE_PAGES.map((p) => ({ path: `/practice/${p.slug}`, jsonLd: () => practiceJsonLd(p, site) })),
+  ...PRACTICE_PAGES.map((p) => ({
+    path: `/practice/${p.slug}`,
+    jsonLd: () => practiceJsonLd(p, site),
+  })),
 ];
 /** Each page's own picture, the same one its sitemap entry lists (pageImagePath). */
 const PAGES = PAGE_LIST.map((entry) => {
@@ -79,30 +206,50 @@ const PAGES = PAGE_LIST.map((entry) => {
 });
 
 const TYPES: Record<string, string> = {
-  ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
-  ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json",
-  ".xml": "application/xml", ".txt": "text/plain", ".woff2": "font/woff2",
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".json": "application/json",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".ico": "image/x-icon",
+  ".webmanifest": "application/manifest+json",
+  ".xml": "application/xml",
+  ".txt": "text/plain",
+  ".woff2": "font/woff2",
 };
 
 /** Serves the build like the hosting does, with the plain shell for every app address. */
 function serve(): Promise<{ origin: string; close: () => void }> {
   const server = createServer((request, response) => {
-    const path = decodeURIComponent(new URL(request.url ?? "/", "http://x").pathname);
+    const path = decodeURIComponent(
+      new URL(request.url ?? "/", "http://x").pathname,
+    );
     const file = normalize(join(dist, path));
     if (file.startsWith(dist) && existsSync(file) && statSync(file).isFile()) {
-      response.writeHead(200, { "Content-Type": TYPES[extname(file)] ?? "application/octet-stream" });
+      response.writeHead(200, {
+        "Content-Type": TYPES[extname(file)] ?? "application/octet-stream",
+      });
       createReadStream(file).pipe(response);
     } else {
       response.writeHead(200, { "Content-Type": TYPES[".html"] });
       response.end(shell);
     }
   });
-  return new Promise((done) => server.listen(0, "127.0.0.1", () => {
-    const address = server.address();
-    if (!address || typeof address === "string") throw new Error("No server address");
-    // "localhost", not 127.0.0.1: Firebase sign-in allows localhost by default.
-    done({ origin: `http://localhost:${address.port}`, close: () => server.close() });
-  }));
+  return new Promise((done) =>
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      if (!address || typeof address === "string")
+        throw new Error("No server address");
+      // "localhost", not 127.0.0.1: Firebase sign-in allows localhost by default.
+      done({
+        origin: `http://localhost:${address.port}`,
+        close: () => server.close(),
+      });
+    }),
+  );
 }
 
 interface Snapshot {
@@ -116,7 +263,10 @@ interface Snapshot {
   entry: Record<string, string> | null;
 }
 
-async function snapshot(browser: import("@playwright/test").Browser, url: string): Promise<Snapshot> {
+async function snapshot(
+  browser: import("@playwright/test").Browser,
+  url: string,
+): Promise<Snapshot> {
   const page = await browser.newPage();
   try {
     await page.goto(url, { waitUntil: "load" });
@@ -165,10 +315,21 @@ function write(path: string, html: string) {
   writeFileSync(join(dir, "index.html"), html);
 }
 
-const page = (snap: Snapshot, path: string, jsonLd?: (meta: PageMeta) => object, image = `${site}/social/home.png`, noindex = false) => {
+const page = (
+  snap: Snapshot,
+  path: string,
+  jsonLd?: (meta: PageMeta) => object,
+  image = `${site}/social/home.png`,
+  noindex = false,
+) => {
   const url = sitemapUrl(site, path);
   const meta = { title: snap.title, description: snap.description, url };
-  return fillShell(shell, PAGE_META, headTags({ ...meta, image, jsonLd: jsonLd?.(meta), noindex }), snap.html);
+  return fillShell(
+    shell,
+    PAGE_META,
+    headTags({ ...meta, image, jsonLd: jsonLd?.(meta), noindex }),
+    snap.html,
+  );
 };
 
 const { origin, close } = await serve();
@@ -179,21 +340,41 @@ try {
   const published: CommunityFacts[] = [];
   for (const { path, jsonLd, image } of PAGES) {
     const snap = await snapshot(browser, `${origin}${path}`);
-    if (!snap.html.includes("<h1")) throw new Error(`${path} rendered without a heading; is the build broken?`);
-    if (snap.title.startsWith("Not found")) throw new Error(`${path} rendered "Not found": does its template still exist?`);
+    if (!snap.html.includes("<h1"))
+      throw new Error(
+        `${path} rendered without a heading; is the build broken?`,
+      );
+    if (snap.title.startsWith("Not found"))
+      throw new Error(
+        `${path} rendered "Not found": does its template still exist?`,
+      );
     write(path, page(snap, path, jsonLd, image));
     console.log(`Pre-rendered ${path}: ${snap.title}`);
-    if (path.startsWith("/guides")) guides.push({ path, title: snap.title.split(" · ")[0]!.split(" | ")[0]! });
-    if (path === "/community") community.push(...new Set(snap.links.filter((href) => /^\/community\/[\w-]+$/.test(href))));
+    if (path.startsWith("/guides"))
+      guides.push({
+        path,
+        title: snap.title.split(" · ")[0]!.split(" | ")[0]!,
+      });
+    if (path === "/community")
+      community.push(
+        ...new Set(
+          snap.links.filter((href) => /^\/community\/[\w-]+$/.test(href)),
+        ),
+      );
   }
 
   for (const path of community) {
     const snap = await snapshot(browser, `${origin}${path}`);
     if (snap.title === "Practice Lab community") continue; // not found any more
     // A tool built with AI has a picture of itself (served by the Worker); others keep the site's.
-    const picture = /\/community-image\/[\w-]+\.jpg$/.test(snap.image) ? snap.image : undefined;
+    const picture = /\/community-image\/[\w-]+\.jpg$/.test(snap.image)
+      ? snap.image
+      : undefined;
     // Without its data-* attributes every tool would quietly drop out of search; stop the build instead.
-    if (!snap.entry) throw new Error(`${path} rendered without its community-entry details; did CommunityToolPage change?`);
+    if (!snap.entry)
+      throw new Error(
+        `${path} rendered without its community-entry details; did CommunityToolPage change?`,
+      );
     const data = snap.entry;
     const facts: CommunityFacts = {
       path,
@@ -213,27 +394,73 @@ try {
       image: picture,
     };
     published.push(facts);
-    write(path, page(snap, path, () => communityJsonLd(facts, site), picture, !facts.indexable));
-    console.log(`Pre-rendered ${path}: ${snap.title}${facts.indexable ? "" : " (thin: noindex, not in the sitemap)"}`);
+    write(
+      path,
+      page(
+        snap,
+        path,
+        () => communityJsonLd(facts, site),
+        picture,
+        !facts.indexable,
+      ),
+    );
+    console.log(
+      `Pre-rendered ${path}: ${snap.title}${facts.indexable ? "" : " (thin: noindex, not in the sitemap)"}`,
+    );
   }
 
   // Published community tools join the sitemap that prerender.ts wrote, dated by their last update.
   const listed = published.filter((tool) => tool.indexable);
   if (listed.length) {
     const sitemap = join(dist, "sitemap.xml");
-    const entries = listed.map((tool) => sitemapEntry(site, tool.path, /^\d{4}-\d{2}-\d{2}$/.test(tool.updated) ? tool.updated : undefined, tool.image ? [tool.image] : [])).join("\n");
-    writeFileSync(sitemap, readFileSync(sitemap, "utf8").replace("</urlset>", () => `${entries}\n</urlset>`));
+    const entries = listed
+      .map((tool) =>
+        sitemapEntry(
+          site,
+          tool.path,
+          /^\d{4}-\d{2}-\d{2}$/.test(tool.updated) ? tool.updated : undefined,
+          tool.image ? [tool.image] : [],
+        ),
+      )
+      .join("\n");
+    writeFileSync(
+      sitemap,
+      readFileSync(sitemap, "utf8").replace(
+        "</urlset>",
+        () => `${entries}\n</urlset>`,
+      ),
+    );
   }
-  writeFileSync(join(dist, "llms.txt"), llmsTxt(site, { practice: PRACTICE_PAGES, guides, community: published }));
-  console.log(`Sitemap and llms.txt: ${listed.length} of ${published.length} community tools added.`);
+  writeFileSync(
+    join(dist, "llms.txt"),
+    llmsTxt(site, { practice: PRACTICE_PAGES, guides, community: published }),
+  );
+  console.log(
+    `Sitemap and llms.txt: ${listed.length} of ${published.length} community tools added.`,
+  );
 } finally {
   await browser.close();
   close();
 }
 
 // The shells. None has a canonical link; the app sets one for the page it shows.
-const shellHead = (title: string, index: boolean) => headTags({ title, description: HOME_DESCRIPTION, image: `${site}/social/home.png`, noindex: !index });
-writeFileSync(join(dist, "shell.html"), shell.replace(PAGE_META, shellHead(HOME_TITLE, true)));
-writeFileSync(join(dist, "app.html"), shell.replace(PAGE_META, shellHead("Practice Lab", false)));
-writeFileSync(join(dist, "404.html"), shell.replace(PAGE_META, shellHead("Not found | Practice Lab", false)));
+const shellHead = (title: string, index: boolean) =>
+  headTags({
+    title,
+    description: HOME_DESCRIPTION,
+    image: `${site}/social/home.png`,
+    noindex: !index,
+  });
+writeFileSync(
+  join(dist, "shell.html"),
+  shell.replace(PAGE_META, shellHead(HOME_TITLE, true)),
+);
+writeFileSync(
+  join(dist, "app.html"),
+  shell.replace(PAGE_META, shellHead("Practice Lab", false)),
+);
+writeFileSync(
+  join(dist, "404.html"),
+  shell.replace(PAGE_META, shellHead("Not found | Practice Lab", false)),
+);
 console.log("Wrote shell.html, app.html and 404.html");

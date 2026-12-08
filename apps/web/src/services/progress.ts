@@ -34,11 +34,16 @@ export class LocalProgressRepository implements ProgressRepository {
   }
 
   #keys() {
-    return Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!).filter((key) => key.startsWith(PREFIX));
+    return Array.from({ length: localStorage.length }, (_, i) =>
+      localStorage.key(i)!,
+    ).filter((key) => key.startsWith(PREFIX));
   }
 
   async list() {
-    return this.#keys().map((key) => ({ toolId: key.slice(PREFIX.length), data: JSON.parse(localStorage.getItem(key) ?? "null") as unknown }));
+    return this.#keys().map((key) => ({
+      toolId: key.slice(PREFIX.length),
+      data: JSON.parse(localStorage.getItem(key) ?? "null") as unknown,
+    }));
   }
 
   async clearAll() {

@@ -8,18 +8,29 @@ describe("tidyTranscript", () => {
   });
 
   it("strips WebVTT timing and joins a speaker's lines", () => {
-    const vtt = "WEBVTT\n\nNOTE made by Zoom\nignored\n\n1\n00:00:01.000 --> 00:00:03.000\n<v Teacher>Okay let's do</v>\n\n2\n00:00:03.000 --> 00:00:05.000\n<v Teacher>the B flat scale.</v>\n\n3\n00:00:05.500 --> 00:00:06.000\n<v Student>Sure.</v>\n";
-    expect(tidyTranscript(vtt)).toBe("Teacher: Okay let's do the B flat scale.\nStudent: Sure.");
+    const vtt =
+      "WEBVTT\n\nNOTE made by Zoom\nignored\n\n1\n00:00:01.000 --> 00:00:03.000\n<v Teacher>Okay let's do</v>\n\n2\n00:00:03.000 --> 00:00:05.000\n<v Teacher>the B flat scale.</v>\n\n3\n00:00:05.500 --> 00:00:06.000\n<v Student>Sure.</v>\n";
+    expect(tidyTranscript(vtt)).toBe(
+      "Teacher: Okay let's do the B flat scale.\nStudent: Sure.",
+    );
   });
 
   it("strips SRT numbering and timestamps", () => {
-    expect(tidyTranscript("1\n00:00:01,000 --> 00:00:02,000\nKeep the wrist\n\n2\n00:00:02,000 --> 00:00:03,000\nloose.\n")).toBe("Keep the wrist loose.");
+    expect(
+      tidyTranscript(
+        "1\n00:00:01,000 --> 00:00:02,000\nKeep the wrist\n\n2\n00:00:02,000 --> 00:00:03,000\nloose.\n",
+      ),
+    ).toBe("Keep the wrist loose.");
   });
 });
 
 describe("parseNotes", () => {
   it("reads headings, lists and paragraphs", () => {
-    expect(parseNotes("## Scales\n- C major\n- G major\n\n1. Slow\n2. Fast\nKeep it even.\nAlways.")).toEqual([
+    expect(
+      parseNotes(
+        "## Scales\n- C major\n- G major\n\n1. Slow\n2. Fast\nKeep it even.\nAlways.",
+      ),
+    ).toEqual([
       { kind: "heading", level: 3, text: "Scales" },
       { kind: "list", ordered: false, items: ["C major", "G major"] },
       { kind: "list", ordered: true, items: ["Slow", "Fast"] },

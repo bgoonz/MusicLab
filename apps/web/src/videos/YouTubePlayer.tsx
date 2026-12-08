@@ -3,7 +3,10 @@ import { useId, useMemo, useState } from "react";
 import { useTheme } from "../app/theme";
 import { Modal } from "../app/Modal";
 import { VideoPanel } from "../sandbox/VideoPanel";
-import { youtubeWatchUrl, type VideoReference } from "../services/youtube-library";
+import {
+  youtubeWatchUrl,
+  type VideoReference,
+} from "../services/youtube-library";
 import styles from "./VideoResources.module.css";
 
 export interface VideoQueue {
@@ -15,34 +18,99 @@ export interface VideoQueue {
 const NO_COMMANDS = [] as const;
 
 /** Opening a saved video is the user's gesture to load the existing sandbox player. */
-export function YouTubePlayer({ queue, onClose }: { queue: VideoQueue; onClose: () => void }) {
+export function YouTubePlayer({
+  queue,
+  onClose,
+}: {
+  queue: VideoQueue;
+  onClose: () => void;
+}) {
   const { theme } = useTheme();
   const heading = useId();
   const [index, setIndex] = useState(queue.index);
   const [autoAdvance, setAutoAdvance] = useState(true);
   const entry = queue.videos[index];
-  const video = useMemo<Video>(() => ({ source: { provider: "youtube", id: entry?.videoId ?? "" } }), [entry?.videoId]);
+  const video = useMemo<Video>(
+    () => ({ source: { provider: "youtube", id: entry?.videoId ?? "" } }),
+    [entry?.videoId],
+  );
 
   if (!entry) return null;
   function onState(state: VideoState) {
-    const ended = !state.playing && state.loaded && state.duration > 0 && state.time >= state.duration - 0.5 && state.passes > 0;
-    if (autoAdvance && ended && !state.loop && state.end === null && index + 1 < queue.videos.length) {
-      setIndex((current) => current === index ? current + 1 : current);
+    const ended =
+      !state.playing &&
+      state.loaded &&
+      state.duration > 0 &&
+      state.time >= state.duration - 0.5 &&
+      state.passes > 0;
+    if (
+      autoAdvance &&
+      ended &&
+      !state.loop &&
+      state.end === null &&
+      index + 1 < queue.videos.length
+    ) {
+      setIndex((current) => (current === index ? current + 1 : current));
     }
   }
 
   return (
-    <Modal aria-labelledby={heading} className={styles["practice-player"]} onClose={onClose}>
-      {queue.title && <p className="muted small" data-help-private>{queue.title} · {index + 1} of {queue.videos.length}</p>}
-      <h2 id={heading} data-help-private>{entry.title}</h2>
-      <VideoPanel key={entry.videoId} video={video} theme={theme} commands={NO_COMMANDS} onState={onState} onClose={onClose} loadImmediately />
+    <Modal
+      aria-labelledby={heading}
+      className={styles["practice-player"]}
+      onClose={onClose}
+    >
+      {queue.title && (
+        <p className="muted small" data-help-private>
+          {queue.title} · {index + 1} of {queue.videos.length}
+        </p>
+      )}
+      <h2 id={heading} data-help-private>
+        {entry.title}
+      </h2>
+      <VideoPanel
+        key={entry.videoId}
+        video={video}
+        theme={theme}
+        commands={NO_COMMANDS}
+        onState={onState}
+        onClose={onClose}
+        loadImmediately
+      />
       <div className="row wrap spread">
-        {queue.videos.length > 1 && <div className="row wrap">
-          <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>Previous video</button>
-          <button type="button" disabled={index === queue.videos.length - 1} onClick={() => setIndex(index + 1)}>Next video</button>
-          <label><input type="checkbox" checked={autoAdvance} onChange={(event) => setAutoAdvance(event.target.checked)} /> Auto-advance</label>
-        </div>}
-        <a href={youtubeWatchUrl(entry.videoId)} target="_blank" rel="noreferrer">Watch on YouTube</a>
+        {queue.videos.length > 1 && (
+          <div className="row wrap">
+            <button
+              type="button"
+              disabled={index === 0}
+              onClick={() => setIndex(index - 1)}
+            >
+              Previous video
+            </button>
+            <button
+              type="button"
+              disabled={index === queue.videos.length - 1}
+              onClick={() => setIndex(index + 1)}
+            >
+              Next video
+            </button>
+            <label>
+              <input
+                type="checkbox"
+                checked={autoAdvance}
+                onChange={(event) => setAutoAdvance(event.target.checked)}
+              />{" "}
+              Auto-advance
+            </label>
+          </div>
+        )}
+        <a
+          href={youtubeWatchUrl(entry.videoId)}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Watch on YouTube
+        </a>
       </div>
     </Modal>
   );

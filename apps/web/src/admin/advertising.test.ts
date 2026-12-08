@@ -9,9 +9,18 @@ describe("advertising snapshot", () => {
     expect(ADS_REVIEW.budget).toBe("$50 campaign total");
     expect(ADS_REVIEW.status).toContain("Enabled");
     expect(ADS_REVIEW.status).toContain("Search only");
-    expect(ADS_ISSUES.map((issue) => issue.title)).toContain("Ad now lands on the silent-bar drill");
-    expect(ADS_LINKS.every((link) => link.url.startsWith("https://"))).toBe(true);
-    expect(ADS_LINKS[0]).toMatchObject({ label: "Campaigns — status, budget and pause", url: "https://ads.google.com/aw/campaigns?ocid=667684736" });
-    expect(ADS_LINKS.some((link) => link.label.startsWith("Billing"))).toBe(true);
+    expect(ADS_ISSUES.map((issue) => issue.title)).toContain(
+      "Ad now lands on the silent-bar drill",
+    );
+    expect(ADS_LINKS.every((link) => link.url.startsWith("https://"))).toBe(
+      true,
+    );
+    expect(ADS_LINKS[0]).toMatchObject({
+      label: "Campaigns — status, budget and pause",
+      url: "https://ads.google.com/aw/campaigns?ocid=667684736",
+    });
+    expect(ADS_LINKS.some((link) => link.label.startsWith("Billing"))).toBe(
+      true,
+    );
   });
 });

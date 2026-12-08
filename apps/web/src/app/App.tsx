@@ -1,22 +1,47 @@
 import { LoadingStatus } from "../ui/LoadingStatus";
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { PageBack } from "./PageBack";
 import { ChunkBoundary, PageErrorBoundary } from "./PageErrorBoundary";
 import { useFeature, type UnfinishedFeature } from "./features";
-import { BrowserRouter, Link, Navigate, Route, Routes, matchPath, useLocation, useNavigationType } from "react-router";
+import {
+  BrowserRouter,
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  matchPath,
+  useLocation,
+  useNavigationType,
+} from "react-router";
 import { LibraryPage } from "../library/LibraryPage";
 import { TemplatesPage } from "../library/TemplatesPage";
 import { practiceFile } from "../library/practice-routes";
 import { loadTemplate } from "../library/templates";
 import { FEEDBACK_FORM } from "./ContactForm";
 import { lazyRoute, type LazyRoute } from "./lazy-route";
-import { isNewerBuildLive, lazyChunk, recoverFromStaleChunk } from "./chunk-recovery";
+import {
+  isNewerBuildLive,
+  lazyChunk,
+  recoverFromStaleChunk,
+} from "./chunk-recovery";
 import { BuildNotice } from "../history/BuildHistory";
 import { Sidebar } from "./Sidebar";
 import { TabBar } from "./TabBar";
 import { AiProvider } from "./ai";
 import { DatabaseRoute, ServicesProvider, type Platform } from "./services";
-import { LiveDockHost, LiveDockProvider, liveCallInProgress } from "./live-dock";
+import {
+  LiveDockHost,
+  LiveDockProvider,
+  liveCallInProgress,
+} from "./live-dock";
 import { SettingsProvider } from "./settings";
 import { ThemeProvider } from "./theme";
 import { usePageMeta } from "./page-meta";
@@ -43,45 +68,155 @@ function WebOnlyPage() {
   usePageMeta("On the website | Practice Lab", "", { index: false });
   return (
     <main className={c("page narrow")}>
-      <PageHeader title="On the website" lede={<>Building and editing tools isn't part of the app. Your tools and the templates are all here to practise with. <Link to="/">Back to the library</Link>.</>} />
+      <PageHeader
+        title="On the website"
+        lede={
+          <>
+            Building and editing tools isn't part of the app. Your tools and the
+            templates are all here to practise with.{" "}
+            <Link to="/">Back to the library</Link>.
+          </>
+        }
+      />
     </main>
   );
 }
-const WEB_ONLY: LazyRoute = Object.assign(WebOnlyPage, { preload: () => Promise.resolve() });
+const WEB_ONLY: LazyRoute = Object.assign(WebOnlyPage, {
+  preload: () => Promise.resolve(),
+});
 
 // The home page and the templates come with the app. Every other page loads its code when it's
 // opened; when a visit lands on one, main.tsx loads it before the first render (preloadPage).
-const PracticePage = lazyRoute(() => import("../library/PracticePage"), (m) => m.PracticePage);
-const WorkshopPage = IS_NATIVE ? WEB_ONLY : lazyRoute(() => import("../workshop/WorkshopPage"), (m) => m.WorkshopPage);
-const CalendarPage = lazyRoute(() => import("../calendar/CalendarPage"), (m) => m.CalendarPage);
-const RoutinePage = lazyRoute(() => import("../practice/RoutinePage"), (m) => m.RoutinePage);
-const PlayRoutinePage = lazyRoute(() => import("../practice/PlayRoutinePage"), (m) => m.PlayRoutinePage);
-const SharedRoutinePage = lazyRoute(() => import("../practice/SharedRoutinePage"), (m) => m.SharedRoutinePage);
-const LessonsPage = lazyRoute(() => import("../lessons/LessonsPage"), (m) => m.LessonsPage);
-const YouTubeLibraryPage = lazyRoute(() => import("../library/YouTubeLibraryPage"), (m) => m.YouTubeLibraryPage);
-const YourToolsPage = lazyRoute(() => import("../library/YourToolsPage"), (m) => m.YourToolsPage);
-const NewLessonPage = lazyRoute(() => import("../lessons/NewLessonPage"), (m) => m.NewLessonPage);
-const LessonPage = lazyRoute(() => import("../lessons/LessonPage"), (m) => m.LessonPage);
-const LivePage = lazyRoute(() => import("../live/LivePage"), (m) => m.LivePage);
-const LiveRoomPage = lazyRoute(() => import("../live/LiveRoomPage"), (m) => m.LiveRoomPage);
-const AudioPracticePage = lazyRoute(() => import("../audio/AudioPracticePage"), (m) => m.AudioPracticePage);
-const ToolPage = lazyRoute(() => import("../tool/ToolPage"), (m) => m.ToolPage);
-const FeedbackPage = lazyRoute(() => import("./FeedbackPage"), (m) => m.FeedbackPage);
-const AboutPage = lazyRoute(() => import("./AboutPage"), (m) => m.AboutPage);
-const PricingPage = IS_NATIVE ? WEB_ONLY : lazyRoute(() => import("./PricingPage"), (m) => m.PricingPage);
-const GuidesPage = lazyRoute(() => import("../guides/GuidesPage"), (m) => m.GuidesPage);
-const GuidePage = lazyRoute(() => import("../guides/GuidesPage"), (m) => m.GuidePage);
-const TermsPage = lazyRoute(() => import("../legal/LegalPages"), (m) => m.TermsPage);
-const PrivacyPage = lazyRoute(() => import("../legal/LegalPages"), (m) => m.PrivacyPage);
-const CommunityPage = lazyRoute(() => import("../community/CommunityPage"), (m) => m.CommunityPage);
-const CommunityToolPage = lazyRoute(() => import("../community/CommunityToolPage"), (m) => m.CommunityToolPage);
-const DiscoverPage = lazyRoute(() => import("../profiles/ProfilePages"), (m) => m.DiscoverPage);
-const ProfilePage = lazyRoute(() => import("../profiles/ProfilePages"), (m) => m.ProfilePage);
-const EditProfilePage = lazyRoute(() => import("../profiles/ProfilePages"), (m) => m.EditProfilePage);
-const PostEditorPage = lazyRoute(() => import("../profiles/PostPages"), (m) => m.PostEditorPage);
-const PostPage = lazyRoute(() => import("../profiles/PostPages"), (m) => m.PostPage);
-const SettingsPage = lazyRoute(() => import("./SettingsPage"), (m) => m.SettingsPage);
-const AdminPage = IS_NATIVE ? WEB_ONLY : lazyRoute(() => import("../admin/AdminPage"), (m) => m.AdminPage);
+const PracticePage = lazyRoute(
+  () => import("../library/PracticePage"),
+  (m) => m.PracticePage,
+);
+const WorkshopPage = IS_NATIVE
+  ? WEB_ONLY
+  : lazyRoute(
+      () => import("../workshop/WorkshopPage"),
+      (m) => m.WorkshopPage,
+    );
+const CalendarPage = lazyRoute(
+  () => import("../calendar/CalendarPage"),
+  (m) => m.CalendarPage,
+);
+const RoutinePage = lazyRoute(
+  () => import("../practice/RoutinePage"),
+  (m) => m.RoutinePage,
+);
+const PlayRoutinePage = lazyRoute(
+  () => import("../practice/PlayRoutinePage"),
+  (m) => m.PlayRoutinePage,
+);
+const SharedRoutinePage = lazyRoute(
+  () => import("../practice/SharedRoutinePage"),
+  (m) => m.SharedRoutinePage,
+);
+const LessonsPage = lazyRoute(
+  () => import("../lessons/LessonsPage"),
+  (m) => m.LessonsPage,
+);
+const YouTubeLibraryPage = lazyRoute(
+  () => import("../library/YouTubeLibraryPage"),
+  (m) => m.YouTubeLibraryPage,
+);
+const YourToolsPage = lazyRoute(
+  () => import("../library/YourToolsPage"),
+  (m) => m.YourToolsPage,
+);
+const NewLessonPage = lazyRoute(
+  () => import("../lessons/NewLessonPage"),
+  (m) => m.NewLessonPage,
+);
+const LessonPage = lazyRoute(
+  () => import("../lessons/LessonPage"),
+  (m) => m.LessonPage,
+);
+const LivePage = lazyRoute(
+  () => import("../live/LivePage"),
+  (m) => m.LivePage,
+);
+const LiveRoomPage = lazyRoute(
+  () => import("../live/LiveRoomPage"),
+  (m) => m.LiveRoomPage,
+);
+const AudioPracticePage = lazyRoute(
+  () => import("../audio/AudioPracticePage"),
+  (m) => m.AudioPracticePage,
+);
+const ToolPage = lazyRoute(
+  () => import("../tool/ToolPage"),
+  (m) => m.ToolPage,
+);
+const FeedbackPage = lazyRoute(
+  () => import("./FeedbackPage"),
+  (m) => m.FeedbackPage,
+);
+const AboutPage = lazyRoute(
+  () => import("./AboutPage"),
+  (m) => m.AboutPage,
+);
+const PricingPage = IS_NATIVE
+  ? WEB_ONLY
+  : lazyRoute(
+      () => import("./PricingPage"),
+      (m) => m.PricingPage,
+    );
+const GuidesPage = lazyRoute(
+  () => import("../guides/GuidesPage"),
+  (m) => m.GuidesPage,
+);
+const GuidePage = lazyRoute(
+  () => import("../guides/GuidesPage"),
+  (m) => m.GuidePage,
+);
+const TermsPage = lazyRoute(
+  () => import("../legal/LegalPages"),
+  (m) => m.TermsPage,
+);
+const PrivacyPage = lazyRoute(
+  () => import("../legal/LegalPages"),
+  (m) => m.PrivacyPage,
+);
+const CommunityPage = lazyRoute(
+  () => import("../community/CommunityPage"),
+  (m) => m.CommunityPage,
+);
+const CommunityToolPage = lazyRoute(
+  () => import("../community/CommunityToolPage"),
+  (m) => m.CommunityToolPage,
+);
+const DiscoverPage = lazyRoute(
+  () => import("../profiles/ProfilePages"),
+  (m) => m.DiscoverPage,
+);
+const ProfilePage = lazyRoute(
+  () => import("../profiles/ProfilePages"),
+  (m) => m.ProfilePage,
+);
+const EditProfilePage = lazyRoute(
+  () => import("../profiles/ProfilePages"),
+  (m) => m.EditProfilePage,
+);
+const PostEditorPage = lazyRoute(
+  () => import("../profiles/PostPages"),
+  (m) => m.PostEditorPage,
+);
+const PostPage = lazyRoute(
+  () => import("../profiles/PostPages"),
+  (m) => m.PostPage,
+);
+const SettingsPage = lazyRoute(
+  () => import("./SettingsPage"),
+  (m) => m.SettingsPage,
+);
+const AdminPage = IS_NATIVE
+  ? WEB_ONLY
+  : lazyRoute(
+      () => import("../admin/AdminPage"),
+      (m) => m.AdminPage,
+    );
 
 /** Which lazy page each address opens, for preloading the landing page's code (same paths as <Routes>). */
 const LAZY_PAGES: [string, LazyRoute][] = [
@@ -128,7 +263,9 @@ const LAZY_PAGES: [string, LazyRoute][] = [
 function templateOf(pathname: string): string | null {
   const practice = matchPath("/practice/:slug", pathname);
   if (practice) return practiceFile(practice.params.slug ?? "") ?? null;
-  const template = matchPath("/templates/:file", pathname) ?? matchPath("/templates/:file/edit", pathname);
+  const template =
+    matchPath("/templates/:file", pathname) ??
+    matchPath("/templates/:file/edit", pathname);
   if (template) return template.params.file ?? null;
   return pathname === "/about" ? "interval-ear" : null;
 }
@@ -141,13 +278,22 @@ export function preloadPage(pathname: string): Promise<void> {
   // "/lessons/new" before "/lessons/:lessonId": the first exact match wins.
   const found = LAZY_PAGES.find(([pattern]) => matchPath(pattern, pathname));
   const file = templateOf(pathname);
-  return Promise.all([found?.[1].preload(), file ? loadTemplate(file) : null]).then(() => {});
+  return Promise.all([
+    found?.[1].preload(),
+    file ? loadTemplate(file) : null,
+  ]).then(() => {});
 }
 
 // Local development only; left out of the live site's build.
-const DevModelsPage = import.meta.env.DEV ? lazy(() => import("../admin/DevModelsPage")) : null;
-const DevGridsPage = import.meta.env.DEV ? lazy(() => import("../admin/DevGridsPage")) : null;
-const DevAdminPage = import.meta.env.DEV ? lazy(() => import("../admin/DevAdminPage")) : null;
+const DevModelsPage = import.meta.env.DEV
+  ? lazy(() => import("../admin/DevModelsPage"))
+  : null;
+const DevGridsPage = import.meta.env.DEV
+  ? lazy(() => import("../admin/DevGridsPage"))
+  : null;
+const DevAdminPage = import.meta.env.DEV
+  ? lazy(() => import("../admin/DevAdminPage"))
+  : null;
 
 function Footer() {
   const location = useLocation();
@@ -158,7 +304,11 @@ function Footer() {
       <Link to="/guides">Guides</Link>
       <Link to="/terms">Terms of use</Link>
       <Link to="/privacy">Privacy policy</Link>
-      {FEEDBACK_FORM && <Link to="/feedback" state={{ from: location.pathname }}>Send feedback</Link>}
+      {FEEDBACK_FORM && (
+        <Link to="/feedback" state={{ from: location.pathname }}>
+          Send feedback
+        </Link>
+      )}
     </footer>
   );
 }
@@ -189,23 +339,45 @@ function ReloadOnNavigate() {
   const first = useRef(pathname);
   useLayoutEffect(() => {
     // Not during a live lesson: the reload would hang up the call that follows you around the site.
-    if (pathname !== first.current && isNewerBuildLive() && !liveCallInProgress()) recoverFromStaleChunk();
+    if (
+      pathname !== first.current &&
+      isNewerBuildLive() &&
+      !liveCallInProgress()
+    )
+      recoverFromStaleChunk();
   }, [pathname]);
   return null;
 }
 
-const HelpPanel = lazyChunk(() => import("../help/HelpPanel"), (m) => m.HelpPanel);
+const HelpPanel = lazyChunk(
+  () => import("../help/HelpPanel"),
+  (m) => m.HelpPanel,
+);
 
 /** Page help's panel, loaded the first time it's opened. */
 function Help() {
   const { open } = useHelp();
   const [wanted, setWanted] = useState(open);
-  useEffect(() => { if (open) setWanted(true); }, [open]);
-  return wanted ? <ChunkBoundary><Suspense fallback={null}><HelpPanel /></Suspense></ChunkBoundary> : null;
+  useEffect(() => {
+    if (open) setWanted(true);
+  }, [open]);
+  return wanted ? (
+    <ChunkBoundary>
+      <Suspense fallback={null}>
+        <HelpPanel />
+      </Suspense>
+    </ChunkBoundary>
+  ) : null;
 }
 
 /** A page of an unfinished feature: "Not found" until its flag is switched on (app/features.ts). */
-function Unfinished({ feature, children }: { feature: UnfinishedFeature; children: ReactNode }) {
+function Unfinished({
+  feature,
+  children,
+}: {
+  feature: UnfinishedFeature;
+  children: ReactNode;
+}) {
   return useFeature(feature) ? <>{children}</> : <NotFound />;
 }
 
@@ -213,7 +385,14 @@ function NotFound() {
   usePageMeta("Not found | Practice Lab", "", { index: false });
   return (
     <main className={c("page narrow")}>
-      <PageHeader title="Not found" lede={<>That page doesn't exist. <Link to="/">Back to the library</Link>.</>} />
+      <PageHeader
+        title="Not found"
+        lede={
+          <>
+            That page doesn't exist. <Link to="/">Back to the library</Link>.
+          </>
+        }
+      />
     </main>
   );
 }
@@ -224,18 +403,27 @@ function NotFound() {
  */
 function SkipLink() {
   const [label, setLabel] = useState("Skip to content");
-  const target = () => document.querySelector<HTMLElement>('iframe[data-testid="tool-iframe"]') ?? document.querySelector<HTMLElement>("main");
+  const target = () =>
+    document.querySelector<HTMLElement>('iframe[data-testid="tool-iframe"]') ??
+    document.querySelector<HTMLElement>("main");
   return (
     <a
       href="#"
       className={c("skip-link")}
       data-testid="skip-link"
-      onFocus={() => setLabel(document.querySelector('iframe[data-testid="tool-iframe"]') ? "Skip to the tool" : "Skip to content")}
+      onFocus={() =>
+        setLabel(
+          document.querySelector('iframe[data-testid="tool-iframe"]')
+            ? "Skip to the tool"
+            : "Skip to content",
+        )
+      }
       onClick={(event) => {
         event.preventDefault();
         const to = target();
         if (!to) return;
-        if (to.tagName !== "IFRAME" && !to.hasAttribute("tabindex")) to.setAttribute("tabindex", "-1");
+        if (to.tagName !== "IFRAME" && !to.hasAttribute("tabindex"))
+          to.setAttribute("tabindex", "-1");
         to.scrollIntoView({ block: "start" });
         to.focus();
       }}
@@ -249,89 +437,272 @@ export function App({ platform }: { platform: Platform }) {
   return (
     <ServicesProvider platform={platform}>
       <SettingsProvider>
-      <ThemeProvider>
-        <AiProvider>
-          <BrowserRouter>
-          <LiveDockProvider>
-            <ScrollToTop />
-            {!IS_NATIVE && <ReloadOnNavigate />}
-            <div className={`${c("app")} app`}>
-              <SkipLink />
-              <Sidebar />
-              <div className={c("app-main")}>
-              {!IS_NATIVE && <UpdateBanner />}
-              <AnnouncementBanner />
-              <PromotionBanner />
-              <BuildNotice />
-              {/* Share and ? sit on the page, below any banner, so they never cover a banner's text. */}
-              <div className={c("page-area")}>
-              <PageBack />
-              <div className="page-actions"><PageShare /><PageTip /></div>
-              <PageErrorBoundary>
-              <Suspense fallback={<main className="page"><LoadingStatus>Loading page…</LoadingStatus></main>}>
-              <Routes>
-                <Route path="/" element={<LibraryPage />} />
-                <Route path="/tools" element={<YourToolsPage />} />
-                <Route path="/new" element={<WorkshopPage />} />
-                <Route path="/history" element={<Navigate to="/" replace />} />
-                <Route path="/calendar" element={<CalendarPage />} />
-                {/* The Today page became part of the calendar. */}
-                <Route path="/today" element={<Navigate to="/calendar" replace />} />
-                <Route path="/routines/:routineId" element={<RoutinePage />} />
-                <Route path="/routines/:routineId/play" element={<PlayRoutinePage />} />
-                <Route path="/shared/:shareId" element={<DatabaseRoute><SharedRoutinePage /></DatabaseRoute>} />
-                <Route path="/lessons" element={<LessonsPage />} />
-                <Route path="/videos" element={<YouTubeLibraryPage />} />
-                <Route path="/lessons/new" element={<NewLessonPage />} />
-                <Route path="/lessons/:lessonId" element={<LessonPage />} />
-                <Route path="/live" element={<DatabaseRoute><LivePage /></DatabaseRoute>} />
-                <Route path="/live/:roomId" element={<DatabaseRoute><LiveRoomPage /></DatabaseRoute>} />
-                <Route path="/audio" element={<Unfinished feature="audio"><AudioPracticePage /></Unfinished>} />
-                <Route path="/t/:id" element={<ToolPage />} />
-                <Route path="/t/:id/edit" element={<WorkshopPage />} />
-                <Route path="/practice/:slug" element={<PracticePage />} />
-                <Route path="/feedback" element={<FeedbackPage />} />
-                <Route path="/about" element={<AboutPage />} />
-                <Route path="/pricing" element={<PricingPage />} />
-                <Route path="/start" element={<Navigate to="/guides" replace />} />
-                <Route path="/guides" element={<GuidesPage />} />
-                <Route path="/guides/:slug" element={<GuidePage />} />
-                <Route path="/terms" element={<TermsPage />} />
-                <Route path="/privacy" element={<PrivacyPage />} />
-                <Route path="/community" element={<CommunityPage />} />
-                <Route path="/community/:publishedId" element={<CommunityToolPage />} />
-                <Route path="/discover" element={<Unfinished feature="profiles"><DatabaseRoute><DiscoverPage /></DatabaseRoute></Unfinished>} />
-                <Route path="/u/:username" element={<Unfinished feature="profiles"><DatabaseRoute><ProfilePage /></DatabaseRoute></Unfinished>} />
-                <Route path="/profile" element={<Unfinished feature="profiles"><DatabaseRoute><EditProfilePage /></DatabaseRoute></Unfinished>} />
-                <Route path="/posts/new" element={<Unfinished feature="profiles"><DatabaseRoute><PostEditorPage /></DatabaseRoute></Unfinished>} />
-                <Route path="/posts/:postId" element={<Unfinished feature="profiles"><DatabaseRoute><PostPage /></DatabaseRoute></Unfinished>} />
-                <Route path="/posts/:postId/edit" element={<Unfinished feature="profiles"><DatabaseRoute><PostEditorPage /></DatabaseRoute></Unfinished>} />
-                <Route path="/settings" element={<SettingsPage />} />
-                <Route path="/admin" element={<AdminPage />} />
-                <Route path="/admin/:group" element={<AdminPage />} />
-                <Route path="/admin/:group/:uid" element={<AdminPage />} />
-                {DevModelsPage && <Route path="/dev/models" element={<Suspense fallback={null}><DatabaseRoute><DevModelsPage /></DatabaseRoute></Suspense>} />}
-                {DevGridsPage && <Route path="/dev/grids" element={<Suspense fallback={null}><DevGridsPage /></Suspense>} />}
-                {DevAdminPage && <Route path="/dev/admin" element={<Suspense fallback={null}><DevAdminPage /></Suspense>} />}
-                <Route path="/templates" element={<TemplatesPage />} />
-                <Route path="/templates/:file" element={<ToolPage />} />
-                <Route path="/templates/:file/edit" element={<WorkshopPage />} />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-              </Suspense>
-              </PageErrorBoundary>
-              </div>
-              <PaidLimitNotice />
-              <LiveDockHost />
-              <Help />
-              {!IS_NATIVE && <Footer />}
-              </div>
-              {IS_NATIVE && <TabBar />}
-            </div>
-          </LiveDockProvider>
-          </BrowserRouter>
-        </AiProvider>
-      </ThemeProvider>
+        <ThemeProvider>
+          <AiProvider>
+            <BrowserRouter>
+              <LiveDockProvider>
+                <ScrollToTop />
+                {!IS_NATIVE && <ReloadOnNavigate />}
+                <div className={`${c("app")} app`}>
+                  <SkipLink />
+                  <Sidebar />
+                  <div className={c("app-main")}>
+                    {!IS_NATIVE && <UpdateBanner />}
+                    <AnnouncementBanner />
+                    <PromotionBanner />
+                    <BuildNotice />
+                    {/* Share and ? sit on the page, below any banner, so they never cover a banner's text. */}
+                    <div className={c("page-area")}>
+                      <PageBack />
+                      <div className="page-actions">
+                        <PageShare />
+                        <PageTip />
+                      </div>
+                      <PageErrorBoundary>
+                        <Suspense
+                          fallback={
+                            <main className="page">
+                              <LoadingStatus>Loading page…</LoadingStatus>
+                            </main>
+                          }
+                        >
+                          <Routes>
+                            <Route path="/" element={<LibraryPage />} />
+                            <Route path="/tools" element={<YourToolsPage />} />
+                            <Route path="/new" element={<WorkshopPage />} />
+                            <Route
+                              path="/history"
+                              element={<Navigate to="/" replace />}
+                            />
+                            <Route
+                              path="/calendar"
+                              element={<CalendarPage />}
+                            />
+                            {/* The Today page became part of the calendar. */}
+                            <Route
+                              path="/today"
+                              element={<Navigate to="/calendar" replace />}
+                            />
+                            <Route
+                              path="/routines/:routineId"
+                              element={<RoutinePage />}
+                            />
+                            <Route
+                              path="/routines/:routineId/play"
+                              element={<PlayRoutinePage />}
+                            />
+                            <Route
+                              path="/shared/:shareId"
+                              element={
+                                <DatabaseRoute>
+                                  <SharedRoutinePage />
+                                </DatabaseRoute>
+                              }
+                            />
+                            <Route path="/lessons" element={<LessonsPage />} />
+                            <Route
+                              path="/videos"
+                              element={<YouTubeLibraryPage />}
+                            />
+                            <Route
+                              path="/lessons/new"
+                              element={<NewLessonPage />}
+                            />
+                            <Route
+                              path="/lessons/:lessonId"
+                              element={<LessonPage />}
+                            />
+                            <Route
+                              path="/live"
+                              element={
+                                <DatabaseRoute>
+                                  <LivePage />
+                                </DatabaseRoute>
+                              }
+                            />
+                            <Route
+                              path="/live/:roomId"
+                              element={
+                                <DatabaseRoute>
+                                  <LiveRoomPage />
+                                </DatabaseRoute>
+                              }
+                            />
+                            <Route
+                              path="/audio"
+                              element={
+                                <Unfinished feature="audio">
+                                  <AudioPracticePage />
+                                </Unfinished>
+                              }
+                            />
+                            <Route path="/t/:id" element={<ToolPage />} />
+                            <Route
+                              path="/t/:id/edit"
+                              element={<WorkshopPage />}
+                            />
+                            <Route
+                              path="/practice/:slug"
+                              element={<PracticePage />}
+                            />
+                            <Route
+                              path="/feedback"
+                              element={<FeedbackPage />}
+                            />
+                            <Route path="/about" element={<AboutPage />} />
+                            <Route path="/pricing" element={<PricingPage />} />
+                            <Route
+                              path="/start"
+                              element={<Navigate to="/guides" replace />}
+                            />
+                            <Route path="/guides" element={<GuidesPage />} />
+                            <Route
+                              path="/guides/:slug"
+                              element={<GuidePage />}
+                            />
+                            <Route path="/terms" element={<TermsPage />} />
+                            <Route path="/privacy" element={<PrivacyPage />} />
+                            <Route
+                              path="/community"
+                              element={<CommunityPage />}
+                            />
+                            <Route
+                              path="/community/:publishedId"
+                              element={<CommunityToolPage />}
+                            />
+                            <Route
+                              path="/discover"
+                              element={
+                                <Unfinished feature="profiles">
+                                  <DatabaseRoute>
+                                    <DiscoverPage />
+                                  </DatabaseRoute>
+                                </Unfinished>
+                              }
+                            />
+                            <Route
+                              path="/u/:username"
+                              element={
+                                <Unfinished feature="profiles">
+                                  <DatabaseRoute>
+                                    <ProfilePage />
+                                  </DatabaseRoute>
+                                </Unfinished>
+                              }
+                            />
+                            <Route
+                              path="/profile"
+                              element={
+                                <Unfinished feature="profiles">
+                                  <DatabaseRoute>
+                                    <EditProfilePage />
+                                  </DatabaseRoute>
+                                </Unfinished>
+                              }
+                            />
+                            <Route
+                              path="/posts/new"
+                              element={
+                                <Unfinished feature="profiles">
+                                  <DatabaseRoute>
+                                    <PostEditorPage />
+                                  </DatabaseRoute>
+                                </Unfinished>
+                              }
+                            />
+                            <Route
+                              path="/posts/:postId"
+                              element={
+                                <Unfinished feature="profiles">
+                                  <DatabaseRoute>
+                                    <PostPage />
+                                  </DatabaseRoute>
+                                </Unfinished>
+                              }
+                            />
+                            <Route
+                              path="/posts/:postId/edit"
+                              element={
+                                <Unfinished feature="profiles">
+                                  <DatabaseRoute>
+                                    <PostEditorPage />
+                                  </DatabaseRoute>
+                                </Unfinished>
+                              }
+                            />
+                            <Route
+                              path="/settings"
+                              element={<SettingsPage />}
+                            />
+                            <Route path="/admin" element={<AdminPage />} />
+                            <Route
+                              path="/admin/:group"
+                              element={<AdminPage />}
+                            />
+                            <Route
+                              path="/admin/:group/:uid"
+                              element={<AdminPage />}
+                            />
+                            {DevModelsPage && (
+                              <Route
+                                path="/dev/models"
+                                element={
+                                  <Suspense fallback={null}>
+                                    <DatabaseRoute>
+                                      <DevModelsPage />
+                                    </DatabaseRoute>
+                                  </Suspense>
+                                }
+                              />
+                            )}
+                            {DevGridsPage && (
+                              <Route
+                                path="/dev/grids"
+                                element={
+                                  <Suspense fallback={null}>
+                                    <DevGridsPage />
+                                  </Suspense>
+                                }
+                              />
+                            )}
+                            {DevAdminPage && (
+                              <Route
+                                path="/dev/admin"
+                                element={
+                                  <Suspense fallback={null}>
+                                    <DevAdminPage />
+                                  </Suspense>
+                                }
+                              />
+                            )}
+                            <Route
+                              path="/templates"
+                              element={<TemplatesPage />}
+                            />
+                            <Route
+                              path="/templates/:file"
+                              element={<ToolPage />}
+                            />
+                            <Route
+                              path="/templates/:file/edit"
+                              element={<WorkshopPage />}
+                            />
+                            <Route path="*" element={<NotFound />} />
+                          </Routes>
+                        </Suspense>
+                      </PageErrorBoundary>
+                    </div>
+                    <PaidLimitNotice />
+                    <LiveDockHost />
+                    <Help />
+                    {!IS_NATIVE && <Footer />}
+                  </div>
+                  {IS_NATIVE && <TabBar />}
+                </div>
+              </LiveDockProvider>
+            </BrowserRouter>
+          </AiProvider>
+        </ThemeProvider>
       </SettingsProvider>
     </ServicesProvider>
   );

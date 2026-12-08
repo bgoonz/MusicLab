@@ -33,14 +33,22 @@ export interface MetronomeState {
 const LEAD_MS = 800;
 
 /** One NTP-style sample: how far the remote clock is ahead, given send, remote and receive times. */
-export function clockOffset(sentAt: number, remoteAt: number, receivedAt: number) {
+export function clockOffset(
+  sentAt: number,
+  remoteAt: number,
+  receivedAt: number,
+) {
   return remoteAt - (sentAt + receivedAt) / 2;
 }
 
 /** The median of the samples with the shortest round trips, which are the least delayed. */
 export function bestOffset(samples: { offset: number; rtt: number }[]) {
   if (!samples.length) return 0;
-  const best = [...samples].sort((a, b) => a.rtt - b.rtt).slice(0, Math.max(1, Math.ceil(samples.length / 2))).map((s) => s.offset).sort((a, b) => a - b);
+  const best = [...samples]
+    .sort((a, b) => a.rtt - b.rtt)
+    .slice(0, Math.max(1, Math.ceil(samples.length / 2)))
+    .map((s) => s.offset)
+    .sort((a, b) => a - b);
   return best[Math.floor(best.length / 2)]!;
 }
 
@@ -50,9 +58,19 @@ export function nextBeatAt(from: number, beatMs: number, notBefore: number) {
   return from + Math.ceil((notBefore - from) / beatMs) * beatMs;
 }
 
-export function useSharedMetronome(channel: RTCDataChannel | null, role: Role | null) {
+export function useSharedMetronome(
+  channel: RTCDataChannel | null,
+  role: Role | null,
+) {
   // `role` is still null when the room page first renders, so the host's "synced" is worked out below.
-  const [state, setState] = useState<MetronomeState>({ running: false, bpm: 80, beatsPerBar: 4, offsetMs: 0, synced: false, startedAt: null });
+  const [state, setState] = useState<MetronomeState>({
+    running: false,
+    bpm: 80,
+    beatsPerBar: 4,
+    offsetMs: 0,
+    synced: false,
+    startedAt: null,
+  });
   const [volume, setVolumeState] = useState(0.6);
   const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const samples = useRef<{ offset: number; rtt: number }[]>([]);
@@ -73,36 +91,57 @@ export function useSharedMetronome(channel: RTCDataChannel | null, role: Role | 
    * main thread; they are played early by the output delay (Bluetooth headphones add 150 ms or more),
    * so both people hear the beat at the agreed moment rather than when their speakers get round to it.
    */
-  const startLocal = useCallback((bpm: number, beats: number, hostStart: number) => {
-    clearInterval(timer.current);
-    const { context, clickBus } = liveAudio();
-    resumeLiveAudio();
-    const localStart = hostStart - offset.current;
-    const beatMs = 60_000 / bpm;
-    const beatSec = beatMs / 1000;
-    const anchor = context.currentTime + (localStart - Date.now()) / 1000 - outputDelay(context);
-    let next = Math.max(0, Math.ceil((context.currentTime - anchor) / beatSec));
-    const schedule = () => {
-      // A wider window while the tab is hidden, where timers run late.
-      const horizon = context.currentTime + (document.visibilityState === "hidden" ? 1.2 : 0.25);
-      for (let when = anchor + next * beatSec; when < horizon; when = anchor + ++next * beatSec) {
-        if (when < context.currentTime) continue;
-        const osc = context.createOscillator();
-        const gain = context.createGain();
-        osc.frequency.value = next % beats === 0 ? 1600 : 1000;
-        gain.gain.setValueAtTime(0.0001, when);
-        gain.gain.exponentialRampToValueAtTime(0.8, when + 0.002);
-        gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.06);
-        osc.connect(gain).connect(clickBus);
-        osc.start(when);
-        osc.stop(when + 0.08);
-      }
-    };
-    schedule();
-    timer.current = setInterval(schedule, 50);
-    pattern.current = { start: localStart, beatMs };
-    setState((s) => ({ ...s, running: true, bpm, beatsPerBar: beats, startedAt: localStart }));
-  }, []);
+  const startLocal = useCallback(
+    (bpm: number, beats: number, hostStart: number) => {
+      clearInterval(timer.current);
+      const { context, clickBus } = liveAudio();
+      resumeLiveAudio();
+      const localStart = hostStart - offset.current;
+      const beatMs = 60_000 / bpm;
+      const beatSec = beatMs / 1000;
+      const anchor =
+        context.currentTime +
+        (localStart - Date.now()) / 1000 -
+        outputDelay(context);
+      let next = Math.max(
+        0,
+        Math.ceil((context.currentTime - anchor) / beatSec),
+      );
+      const schedule = () => {
+        // A wider window while the tab is hidden, where timers run late.
+        const horizon =
+          context.currentTime +
+          (document.visibilityState === "hidden" ? 1.2 : 0.25);
+        for (
+          let when = anchor + next * beatSec;
+          when < horizon;
+          when = anchor + ++next * beatSec
+        ) {
+          if (when < context.currentTime) continue;
+          const osc = context.createOscillator();
+          const gain = context.createGain();
+          osc.frequency.value = next % beats === 0 ? 1600 : 1000;
+          gain.gain.setValueAtTime(0.0001, when);
+          gain.gain.exponentialRampToValueAtTime(0.8, when + 0.002);
+          gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.06);
+          osc.connect(gain).connect(clickBus);
+          osc.start(when);
+          osc.stop(when + 0.08);
+        }
+      };
+      schedule();
+      timer.current = setInterval(schedule, 50);
+      pattern.current = { start: localStart, beatMs };
+      setState((s) => ({
+        ...s,
+        running: true,
+        bpm,
+        beatsPerBar: beats,
+        startedAt: localStart,
+      }));
+    },
+    [],
+  );
 
   useEffect(() => {
     const { context, clickBus } = liveAudio();
@@ -113,19 +152,37 @@ export function useSharedMetronome(channel: RTCDataChannel | null, role: Role | 
   // because the call uses the same channel for its own messages.
   useEffect(() => {
     if (!channel) return;
-    const send = (message: Message) => { if (channel.readyState === "open") channel.send(JSON.stringify(message)); };
+    const send = (message: Message) => {
+      if (channel.readyState === "open") channel.send(JSON.stringify(message));
+    };
     const onMessage = (event: MessageEvent) => {
       let message: Message;
-      try { message = JSON.parse(String(event.data)) as Message; } catch { return; }
-      if (message.t === "ping") send({ t: "pong", a: message.a, b: Date.now() });
+      try {
+        message = JSON.parse(String(event.data)) as Message;
+      } catch {
+        return;
+      }
+      if (message.t === "ping")
+        send({ t: "pong", a: message.a, b: Date.now() });
       else if (message.t === "pong") {
         const now = Date.now();
-        samples.current = [...samples.current.slice(-15), { offset: clockOffset(message.a, message.b, now), rtt: now - message.a }];
+        samples.current = [
+          ...samples.current.slice(-15),
+          {
+            offset: clockOffset(message.a, message.b, now),
+            rtt: now - message.a,
+          },
+        ];
         offset.current = bestOffset(samples.current);
         const synced = samples.current.length >= 3;
         const offsetMs = Math.round(offset.current);
-        setState((s) => (s.synced === synced && s.offsetMs === offsetMs ? s : { ...s, offsetMs, synced }));
-      } else if (message.t === "start") startLocal(message.bpm, message.beats, message.at);
+        setState((s) =>
+          s.synced === synced && s.offsetMs === offsetMs
+            ? s
+            : { ...s, offsetMs, synced },
+        );
+      } else if (message.t === "start")
+        startLocal(message.bpm, message.beats, message.at);
       else if (message.t === "stop") stopLocal();
     };
     channel.addEventListener("message", onMessage);
@@ -143,25 +200,52 @@ export function useSharedMetronome(channel: RTCDataChannel | null, role: Role | 
     const fast = setInterval(ping, 250);
     const slow = setTimeout(() => clearInterval(fast), 3000);
     const keep = setInterval(ping, 5000);
-    return () => { cleanup(); clearInterval(fast); clearTimeout(slow); clearInterval(keep); };
+    return () => {
+      cleanup();
+      clearInterval(fast);
+      clearTimeout(slow);
+      clearInterval(keep);
+    };
   }, [channel, role, startLocal, stopLocal]);
 
   useEffect(() => () => stopLocal(), [stopLocal]);
 
   /** Start the click for both, or change its tempo: a change lands on the next beat instead of restarting. */
-  const start = useCallback((bpm: number, beats = 4) => {
-    const now = Date.now();
-    const running = pattern.current;
-    const localStart = running ? nextBeatAt(running.start, running.beatMs, now + 150) : now + LEAD_MS;
-    const hostStart = localStart + offset.current;
-    startLocal(bpm, beats, hostStart);
-    if (channel?.readyState === "open") channel.send(JSON.stringify({ t: "start", bpm, beats, at: hostStart } satisfies Message));
-  }, [channel, startLocal]);
+  const start = useCallback(
+    (bpm: number, beats = 4) => {
+      const now = Date.now();
+      const running = pattern.current;
+      const localStart = running
+        ? nextBeatAt(running.start, running.beatMs, now + 150)
+        : now + LEAD_MS;
+      const hostStart = localStart + offset.current;
+      startLocal(bpm, beats, hostStart);
+      if (channel?.readyState === "open")
+        channel.send(
+          JSON.stringify({
+            t: "start",
+            bpm,
+            beats,
+            at: hostStart,
+          } satisfies Message),
+        );
+    },
+    [channel, startLocal],
+  );
 
   const stop = useCallback(() => {
     stopLocal();
-    if (channel?.readyState === "open") channel.send(JSON.stringify({ t: "stop" } satisfies Message));
+    if (channel?.readyState === "open")
+      channel.send(JSON.stringify({ t: "stop" } satisfies Message));
   }, [channel, stopLocal]);
 
-  return { ...state, synced: role === "host" || state.synced, available: Boolean(channel), start, stop, volume, setVolume: setVolumeState };
+  return {
+    ...state,
+    synced: role === "host" || state.synced,
+    available: Boolean(channel),
+    start,
+    stop,
+    volume,
+    setVolume: setVolumeState,
+  };
 }

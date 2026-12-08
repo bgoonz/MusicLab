@@ -1,11 +1,18 @@
-import type { BetaFeature, PREFERRED_SOUNDS, THEME_MODES } from "@practice-lab/protocol";
+import type {
+  BetaFeature,
+  PREFERRED_SOUNDS,
+  THEME_MODES,
+} from "@practice-lab/protocol";
 
 /**
  * The words of Settings (SettingsPage.tsx); Plan & billing has its own in Credits.messages.ts.
  * Markup inside strings is described in rich-text.ts. Text that depends on a value is a function.
  */
 export const SETTINGS = {
-  meta: { title: "Settings | Practice Lab", description: "Your Practice Lab preferences." },
+  meta: {
+    title: "Settings | Practice Lab",
+    description: "Your Practice Lab preferences.",
+  },
   title: "Settings",
   savedGuest: "Saved in this browser.",
   /** The iOS and Android app. */
@@ -17,20 +24,42 @@ export const SETTINGS = {
 
   nav: {
     label: "Settings sections",
-    sections: { beta: "Beta features", account: "Account", practice: "Practice", ai: "AI", appearance: "Appearance", data: "Your data", danger: "Delete" },
+    sections: {
+      beta: "Beta features",
+      account: "Account",
+      practice: "Practice",
+      ai: "AI",
+      appearance: "Appearance",
+      data: "Your data",
+      danger: "Delete",
+    },
     billing: "Plan & billing",
   },
 
   beta: {
     title: "Beta features",
-    intro: "Pages that are still being finished. Turn one on and it appears in the sidebar under More.",
+    intro:
+      "Pages that are still being finished. Turn one on and it appears in the sidebar under More.",
     /** The iOS and Android app, where the sidebar is the menu behind the top bar's ☰ button. */
-    introApp: "Pages that are still being finished. Turn one on and it appears in the menu (☰) under More.",
+    introApp:
+      "Pages that are still being finished. Turn one on and it appears in the menu (☰) under More.",
     features: {
-      lessons: { label: "Lessons", body: "Notes and a practice plan from a lesson transcript." },
-      live: { label: "Live lessons", body: "Teach or take a lesson live, with video and shared tools." },
-      videos: { label: "YouTube library", body: "Save YouTube videos to loop, slow down and attach to lessons." },
-      calendar: { label: "Calendar", body: "Plan practice by the day and see what's due." },
+      lessons: {
+        label: "Lessons",
+        body: "Notes and a practice plan from a lesson transcript.",
+      },
+      live: {
+        label: "Live lessons",
+        body: "Teach or take a lesson live, with video and shared tools.",
+      },
+      videos: {
+        label: "YouTube library",
+        body: "Save YouTube videos to loop, slow down and attach to lessons.",
+      },
+      calendar: {
+        label: "Calendar",
+        body: "Plan practice by the day and see what's due.",
+      },
     } satisfies Record<BetaFeature, { label: string; body: string }>,
   },
 
@@ -38,17 +67,22 @@ export const SETTINGS = {
     title: "Account",
     guestBefore: "You're using Practice Lab without an account.",
     signIn: "Sign in with Google",
-    guestAfter: "to keep your tools, lessons, routines and settings in your account and publish to the community.",
-    noAccounts: "Accounts aren't set up on this copy of Practice Lab, so everything stays in this browser.",
-    profileNote: "Your name and photo come from Google. Practice Lab doesn't keep a separate profile.",
+    guestAfter:
+      "to keep your tools, lessons, routines and settings in your account and publish to the community.",
+    noAccounts:
+      "Accounts aren't set up on this copy of Practice Lab, so everything stays in this browser.",
+    profileNote:
+      "Your name and photo come from Google. Practice Lab doesn't keep a separate profile.",
     signOut: "Sign out",
     deleteLink: "Delete your account…",
   },
 
   practice: {
     title: "Practice",
-    applies: "Applies the next time a tool opens (reload a tool that's already open). A routine's own presets take precedence.",
-    intro: "Starting points for tools that have these settings. A tool you've already set up keeps its own, and a routine's settings come first.",
+    applies:
+      "Applies the next time a tool opens (reload a tool that's already open). A routine's own presets take precedence.",
+    intro:
+      "Starting points for tools that have these settings. A tool you've already set up keeps its own, and a routine's settings come first.",
     toolsOwn: "Each tool's own",
     tempo: "Usual tempo",
     tempoCustom: "Start at…",
@@ -57,17 +91,29 @@ export const SETTINGS = {
     clefs: { treble: "Treble", bass: "Bass" },
     sound: "Sound",
     sounds: {
-      piano: "Piano", "electric-piano": "Electric piano", organ: "Organ", "nylon-guitar": "Nylon guitar", strings: "Strings", violin: "Violin", flute: "Flute", "alto-sax": "Alto sax",
+      piano: "Piano",
+      "electric-piano": "Electric piano",
+      organ: "Organ",
+      "nylon-guitar": "Nylon guitar",
+      strings: "Strings",
+      violin: "Violin",
+      flute: "Flute",
+      "alto-sax": "Alto sax",
     } satisfies Record<(typeof PREFERRED_SOUNDS)[number], string>,
     timer: "Routine timer",
-    timerModes: { "count-down": "Counts down to zero", "count-up": "Counts up" },
+    timerModes: {
+      "count-down": "Counts down to zero",
+      "count-up": "Counts up",
+    },
   },
 
   ai: {
     title: "AI",
     noAi: "**No AI.** Hide every AI feature: building and changing tools with AI, lesson cleanup and the practice planner. Templates, your tools, routines, the calendar, lessons and the community all keep working, and you can still edit a tool's code by hand. Nothing is sent to an AI provider while this is on.",
-    applies: "Applies to your next build, change or AI request. Nothing already built changes.",
-    freeModels: "Free AI is once per account and uses its own models. It does not reset each month. The model, planner model and effort below apply when Options is set to your key or paid credits.",
+    applies:
+      "Applies to your next build, change or AI request. Nothing already built changes.",
+    freeModels:
+      "Free AI is once per account and uses its own models. It does not reset each month. The model, planner model and effort below apply when Options is set to your key or paid credits.",
     instrument: "Your instrument",
     instrumentPlaceholder: "e.g. guitar, alto sax, voice",
     model: "Model",
@@ -75,8 +121,10 @@ export const SETTINGS = {
     plannerDefault: (name: string) => `Default (${name})`,
     effort: "Effort",
     aboutYou: "Tell the AI about yourself",
-    aboutYouPlaceholder: "e.g. Intermediate player working on jazz standards. I read treble clef and prefer tab for guitar parts.",
-    aboutYouNote: (left: number) => `Added to every tool you build and every lesson you clean up. ${left} characters left.`,
+    aboutYouPlaceholder:
+      "e.g. Intermediate player working on jazz standards. I read treble clef and prefer tab for guitar parts.",
+    aboutYouNote: (left: number) =>
+      `Added to every tool you build and every lesson you clean up. ${left} characters left.`,
     key: "OpenRouter key",
   },
 
@@ -84,9 +132,14 @@ export const SETTINGS = {
     title: "Appearance",
     applies: "Applies right away.",
     theme: "Theme",
-    themes: { light: "Light", dark: "Dark", system: "Same as my device" } satisfies Record<(typeof THEME_MODES)[number], string>,
+    themes: {
+      light: "Light",
+      dark: "Dark",
+      system: "Same as my device",
+    } satisfies Record<(typeof THEME_MODES)[number], string>,
     compact: "Compact templates (a list instead of cards)",
-    pageTips: "Page tips (a short note at the top of each page: what it's for and what it works with)",
+    pageTips:
+      "Page tips (a short note at the top of each page: what it's for and what it works with)",
     showHidden: (count: number) => `Show the ${count} you hid again`,
     guides: "[How Practice Lab fits together](/guides)",
   },
@@ -94,22 +147,40 @@ export const SETTINGS = {
   data: {
     title: "Your data",
     exportTitle: "Export everything",
-    exportBody: "One JSON file with every tool and version, saved progress, lessons, YouTube videos and playlists, routines, practice history and settings.",
+    exportBody:
+      "One JSON file with every tool and version, saved progress, lessons, YouTube videos and playlists, routines, practice history and settings.",
     exportButton: "Export",
     exporting: "Exporting…",
     exported: "Your export is downloading.",
     importTitle: "Import an export",
-    importBody: "Adds what's in the file. Tools whose id you already use come in as copies; lessons and routines you already have are skipped.",
+    importBody:
+      "Adds what's in the file. Tools whose id you already use come in as copies; lessons and routines you already have are skipped.",
     importButton: "Import file",
     reading: "Reading the file…",
-    imported: (n: { tools: number; lessons: number; routines: number; sessions: number; weeks: number; videos: number; playlists: number; skipped: number }) =>
+    imported: (n: {
+      tools: number;
+      lessons: number;
+      routines: number;
+      sessions: number;
+      weeks: number;
+      videos: number;
+      playlists: number;
+      skipped: number;
+    }) =>
       `Imported ${n.tools} tools, ${n.lessons} lessons, ${n.routines} routines, ${n.sessions} sessions, ${n.weeks} planned weeks, ${n.videos} YouTube videos and ${n.playlists} playlists${n.skipped ? ` (${n.skipped} already here, skipped)` : ""}.`,
     clearTitle: "Clear this device",
-    clearBody: "Removes what this browser kept from before you signed in (after moving it into your account, you won't need it).",
+    clearBody:
+      "Removes what this browser kept from before you signed in (after moving it into your account, you won't need it).",
     clearButton: "Clear device data",
     clearConfirm: {
       title: "Clear this device's guest data?",
-      body: (n: { tools: number; lessons: number; routines: number; videos: number; playlists: number }) =>
+      body: (n: {
+        tools: number;
+        lessons: number;
+        routines: number;
+        videos: number;
+        playlists: number;
+      }) =>
         `This removes ${n.tools} tools, ${n.lessons} lessons, ${n.routines} routines, ${n.videos} YouTube videos and ${n.playlists} playlists that this browser kept before you signed in.`,
       action: "Clear device data",
     },
@@ -119,25 +190,40 @@ export const SETTINGS = {
 
   danger: {
     title: "Delete",
-    intro: "These can't be undone. Each one asks first and says exactly what goes.",
+    intro:
+      "These can't be undone. Each one asks first and says exactly what goes.",
     bulkTitle: "Delete in bulk",
     bulkBody: "Clear one area and keep the rest.",
     bulk: {
-      tools: { what: "all your tools and their saved progress", action: "Delete all tools" },
+      tools: {
+        what: "all your tools and their saved progress",
+        action: "Delete all tools",
+      },
       lessons: { what: "all your lessons", action: "Delete all lessons" },
-      routines: { what: "all your routines, practice history and calendar", action: "Delete all routines" },
+      routines: {
+        what: "all your routines, practice history and calendar",
+        action: "Delete all routines",
+      },
     },
     confirmBulk: (what: string, guest: boolean) =>
       `This deletes ${what}${guest ? " from this browser" : " from your account on every device"}. It can't be undone. Export first if you might want it back.`,
     deleting: "Deleting…",
     deleted: (what: string) => `Deleted ${what}.`,
     accountTitle: "Delete your account",
-    accountBody: "Removes the account and everything in it, including what you published.",
+    accountBody:
+      "Removes the account and everything in it, including what you published.",
     accountButton: "Delete account…",
     accountConfirm: {
       title: "Delete your account?",
       intro: "This deletes your account and everything in it:",
-      items: (n: { tools: number; lessons: number; routines: number; sessions: number; videos: number; playlists: number }) => [
+      items: (n: {
+        tools: number;
+        lessons: number;
+        routines: number;
+        sessions: number;
+        videos: number;
+        playlists: number;
+      }) => [
         `${n.tools} tools with all their versions and saved progress`,
         `${n.lessons} lessons, ${n.routines} routines and ${n.sessions} practice sessions`,
         `${n.videos} saved YouTube videos and ${n.playlists} playlists`,
@@ -156,6 +242,9 @@ export const SETTINGS = {
     accountDeleted: "Your account was deleted.",
   },
 
-  billingLink: { title: "Plan & billing", body: "Your plan, credits, purchases and refunds" },
+  billingLink: {
+    title: "Plan & billing",
+    body: "Your plan, credits, purchases and refunds",
+  },
   failed: (message: string) => `Something went wrong: ${message}`,
 } as const;

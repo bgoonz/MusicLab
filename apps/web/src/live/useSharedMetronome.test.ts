@@ -7,7 +7,14 @@ describe("clock sync", () => {
     expect(clockOffset(1000, 5050, 1100)).toBe(4000);
   });
   it("prefers the samples with the shortest round trips", () => {
-    expect(bestOffset([{ offset: 100, rtt: 20 }, { offset: 102, rtt: 22 }, { offset: 400, rtt: 300 }, { offset: 101, rtt: 21 }])).toBe(101);
+    expect(
+      bestOffset([
+        { offset: 100, rtt: 20 },
+        { offset: 102, rtt: 22 },
+        { offset: 400, rtt: 300 },
+        { offset: 101, rtt: 21 },
+      ]),
+    ).toBe(101);
     expect(bestOffset([])).toBe(0);
   });
 });

@@ -50,18 +50,27 @@ describe("App Check on demand", () => {
 
   it("starts once for every caller at the same time, and each request gets the header", async () => {
     const { appCheckHeaders } = await appCheck();
-    const results = await Promise.all([appCheckHeaders(), appCheckHeaders(), appCheckHeaders()]);
+    const results = await Promise.all([
+      appCheckHeaders(),
+      appCheckHeaders(),
+      appCheckHeaders(),
+    ]);
     expect(results).toEqual([HEADER, HEADER, HEADER]);
     expect(sdk.initializeAppCheck).toHaveBeenCalledTimes(1);
     const [calledApp, options] = sdk.initializeAppCheck.mock.calls[0]!;
     expect(calledApp).toBe(app);
-    expect(options).toMatchObject({ provider: { siteKey: "site-key" }, isTokenAutoRefreshEnabled: true });
+    expect(options).toMatchObject({
+      provider: { siteKey: "site-key" },
+      isTokenAutoRefreshEnabled: true,
+    });
     expect(await appCheckHeaders()).toEqual(HEADER);
     expect(sdk.initializeAppCheck).toHaveBeenCalledTimes(1);
   });
 
   it("retries a start that failed, within the same request", async () => {
-    sdk.initializeAppCheck.mockImplementationOnce(() => { throw new Error("reCAPTCHA blocked"); });
+    sdk.initializeAppCheck.mockImplementationOnce(() => {
+      throw new Error("reCAPTCHA blocked");
+    });
     const { appCheckHeaders } = await appCheck();
     expect(await appCheckHeaders()).toEqual(HEADER);
     expect(sdk.initializeAppCheck).toHaveBeenCalledTimes(2);
@@ -75,7 +84,9 @@ describe("App Check on demand", () => {
   });
 
   it("after a failed retry sends no header (the Worker then asks to reload), and the next request starts again", async () => {
-    sdk.initializeAppCheck.mockImplementation(() => { throw new Error("offline"); });
+    sdk.initializeAppCheck.mockImplementation(() => {
+      throw new Error("offline");
+    });
     const { appCheckHeaders } = await appCheck();
     expect(await appCheckHeaders()).toEqual({});
     expect(sdk.initializeAppCheck).toHaveBeenCalledTimes(2);

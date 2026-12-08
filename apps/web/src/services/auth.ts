@@ -93,8 +93,13 @@ export class LocalAuthService implements AuthService {
  */
 export function opensPopupsOnlyOnClick(userAgent: string): boolean {
   const ua = userAgent.toLowerCase();
-  const mobile = /iphone|ipad|ipod|android|mobile|blackberry|iemobile|windows phone|silk|opera mini/.test(ua);
-  const safari = ua.includes("safari/") && !/chrome|crios|chromium|android|edg|fxios|opr/.test(ua);
+  const mobile =
+    /iphone|ipad|ipod|android|mobile|blackberry|iemobile|windows phone|silk|opera mini/.test(
+      ua,
+    );
+  const safari =
+    ua.includes("safari/") &&
+    !/chrome|crios|chromium|android|edg|fxios|opr/.test(ua);
   return mobile || safari;
 }
 
@@ -106,7 +111,9 @@ const SIGNED_IN_KEY = "practice-lab:signed-in";
  * it is unknown (a returning device from before this flag). A device that has never opened the app
  * has no guest id yet, so it can't be signed in: it is marked signed out and skips Auth at startup.
  */
-export function startsSignedIn(storage: Pick<Storage, "getItem" | "setItem"> = localStorage): boolean {
+export function startsSignedIn(
+  storage: Pick<Storage, "getItem" | "setItem"> = localStorage,
+): boolean {
   try {
     const known = storage.getItem(SIGNED_IN_KEY);
     if (known) return known === "1";
@@ -144,10 +151,20 @@ export class DeferredAuthService implements AuthService {
   #listeners = new Set<(user: AppUser) => void>();
   #loaded: Promise<LoadedAuth> | null = null;
 
-  constructor(private readonly loader: () => Promise<LoadedAuth>, signedIn = startsSignedIn()) {
+  constructor(
+    private readonly loader: () => Promise<LoadedAuth>,
+    signedIn = startsSignedIn(),
+  ) {
     this.#user = guestUser();
     if (signedIn) {
-      this.ready = this.#start().then((auth) => auth.ready, () => {}).then(() => { this.#ready = true; });
+      this.ready = this.#start()
+        .then(
+          (auth) => auth.ready,
+          () => {},
+        )
+        .then(() => {
+          this.#ready = true;
+        });
       return;
     }
     this.#ready = true;
@@ -156,30 +173,43 @@ export class DeferredAuthService implements AuthService {
     const early = () => {
       window.removeEventListener("pointerdown", early, true);
       window.removeEventListener("keydown", early, true);
-      void this.#start().then(async (auth) => {
-        await auth.ready;
-        if (auth.currentUser().isGuest && opensPopupsOnlyOnClick(navigator.userAgent)) auth.preparePopup();
-      }).catch(() => { /* signing in tries again */ });
+      void this.#start()
+        .then(async (auth) => {
+          await auth.ready;
+          if (
+            auth.currentUser().isGuest &&
+            opensPopupsOnlyOnClick(navigator.userAgent)
+          )
+            auth.preparePopup();
+        })
+        .catch(() => {
+          /* signing in tries again */
+        });
     };
-    window.addEventListener("pointerdown", early, { capture: true, passive: true });
+    window.addEventListener("pointerdown", early, {
+      capture: true,
+      passive: true,
+    });
     window.addEventListener("keydown", early, { capture: true, passive: true });
   }
 
   #start(): Promise<LoadedAuth> {
-    return this.#loaded ??= this.loader().then((auth) => {
-      const update = (user: AppUser) => {
-        rememberSignedIn(user);
-        const changed = user.id !== this.#user.id;
-        this.#user = user;
-        if (changed) for (const listener of this.#listeners) listener(user);
-      };
-      void auth.ready.then(() => update(auth.currentUser()));
-      auth.onChange(update);
-      return auth;
-    }).catch((error: unknown) => {
-      this.#loaded = null;
-      throw error;
-    });
+    return (this.#loaded ??= this.loader()
+      .then((auth) => {
+        const update = (user: AppUser) => {
+          rememberSignedIn(user);
+          const changed = user.id !== this.#user.id;
+          this.#user = user;
+          if (changed) for (const listener of this.#listeners) listener(user);
+        };
+        void auth.ready.then(() => update(auth.currentUser()));
+        auth.onChange(update);
+        return auth;
+      })
+      .catch((error: unknown) => {
+        this.#loaded = null;
+        throw error;
+      }));
   }
 
   /** The loaded Auth, once it knows who's signed in. */
@@ -204,7 +234,9 @@ export class DeferredAuthService implements AuthService {
 
   onChange(listener: (user: AppUser) => void) {
     this.#listeners.add(listener);
-    return () => { this.#listeners.delete(listener); };
+    return () => {
+      this.#listeners.delete(listener);
+    };
   }
 
   async signIn() {
@@ -221,7 +253,9 @@ export class DeferredAuthService implements AuthService {
   }
 
   preparePopup() {
-    void this.#start().then((auth) => auth.preparePopup()).catch(() => {});
+    void this.#start()
+      .then((auth) => auth.preparePopup())
+      .catch(() => {});
   }
 
   async deleteAccount() {

@@ -1,5 +1,22 @@
 import { LESSON_LIMITS } from "@practice-lab/protocol";
-import { Timestamp, addDoc, collection, deleteDoc, disableNetwork, doc, enableNetwork, getDoc, getDocFromServer, getDocs, onSnapshot, query, setDoc, updateDoc, where, type Firestore } from "firebase/firestore";
+import {
+  Timestamp,
+  addDoc,
+  collection,
+  deleteDoc,
+  disableNetwork,
+  doc,
+  enableNetwork,
+  getDoc,
+  getDocFromServer,
+  getDocs,
+  onSnapshot,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+  type Firestore,
+} from "firebase/firestore";
 import type { AppUser } from "./auth";
 
 /**
@@ -55,7 +72,8 @@ export const LIVE_LIMITS = { title: 120, segment: 2000, name: 80 } as const;
 
 const ROOMS = "liveLessons";
 
-export const newRoomId = () => crypto.randomUUID().replace(/-/g, "").slice(0, 20);
+export const newRoomId = () =>
+  crypto.randomUUID().replace(/-/g, "").slice(0, 20);
 export const newSessionId = () => crypto.randomUUID().slice(0, 8);
 
 const roomDoc = (db: Firestore, roomId: string) => doc(db, ROOMS, roomId);
@@ -65,18 +83,26 @@ const roomDoc = (db: Firestore, roomId: string) => doc(db, ROOMS, roomId);
  * `expiresAt` deletes them. Saving the transcript to Lessons keeps it for good.
  */
 export const LIVE_KEEP_DAYS = 30;
-export const liveExpiry = (from = Date.now()) => from + LIVE_KEEP_DAYS * 24 * 60 * 60 * 1000;
-const displayName = (user: AppUser) => (user.name || "Musician").slice(0, LIVE_LIMITS.name);
+export const liveExpiry = (from = Date.now()) =>
+  from + LIVE_KEEP_DAYS * 24 * 60 * 60 * 1000;
+const displayName = (user: AppUser) =>
+  (user.name || "Musician").slice(0, LIVE_LIMITS.name);
 
 function toRoom(id: string, data: Record<string, unknown>): LiveRoom {
   const { expiresAt: _expires, ...rest } = data;
   return { ...(rest as Omit<LiveRoom, "id">), id };
 }
 
-export async function createRoom(db: Firestore, user: AppUser, title: string): Promise<LiveRoom> {
+export async function createRoom(
+  db: Firestore,
+  user: AppUser,
+  title: string,
+): Promise<LiveRoom> {
   const room: LiveRoom = {
     id: newRoomId(),
-    title: title.trim().slice(0, LIVE_LIMITS.title) || `Lesson with ${displayName(user)}`,
+    title:
+      title.trim().slice(0, LIVE_LIMITS.title) ||
+      `Lesson with ${displayName(user)}`,
     hostId: user.id,
     hostName: displayName(user),
     guestId: null,
@@ -90,16 +116,25 @@ export async function createRoom(db: Firestore, user: AppUser, title: string): P
     endedAt: null,
     recordingBy: null,
   };
-  await setDoc(roomDoc(db, room.id), { ...room, expiresAt: Timestamp.fromMillis(liveExpiry(room.createdAt)) });
+  await setDoc(roomDoc(db, room.id), {
+    ...room,
+    expiresAt: Timestamp.fromMillis(liveExpiry(room.createdAt)),
+  });
   return room;
 }
 
-export type JoinResult = { room: LiveRoom; role: Role } | { error: "not-found" | "full" };
+export type JoinResult =
+  { room: LiveRoom; role: Role } | { error: "not-found" | "full" };
 
-const permissionDenied = (error: unknown) => (error as { code?: string })?.code === "permission-denied";
+const permissionDenied = (error: unknown) =>
+  (error as { code?: string })?.code === "permission-denied";
 
 /** Open a room from its link: the host gets their room back; the first other person becomes the guest. */
-export async function joinRoom(db: Firestore, roomId: string, user: AppUser): Promise<JoinResult> {
+export async function joinRoom(
+  db: Firestore,
+  roomId: string,
+  user: AppUser,
+): Promise<JoinResult> {
   // The rules show a room to someone outside it only while it's open with a free seat, so a
   // refusal means it's full, has ended or has expired (or never existed).
   const snapshot = await getDoc(roomDoc(db, roomId)).catch((error: unknown) => {
@@ -113,23 +148,50 @@ export async function joinRoom(db: Firestore, roomId: string, user: AppUser): Pr
   if (room.guestId === user.id) return { room, role: "guest" };
   if (room.guestId) return { error: "full" };
   // The rules only let this through while the guest seat is empty, so two people can't both take it.
-  await updateDoc(roomDoc(db, roomId), { guestId: user.id, guestName: displayName(user), guestSession: null });
-  return { room: { ...room, guestId: user.id, guestName: displayName(user) }, role: "guest" };
+  await updateDoc(roomDoc(db, roomId), {
+    guestId: user.id,
+    guestName: displayName(user),
+    guestSession: null,
+  });
+  return {
+    room: { ...room, guestId: user.id, guestName: displayName(user) },
+    role: "guest",
+  };
 }
 
-export function watchRoom(db: Firestore, roomId: string, onRoom: (room: LiveRoom | null) => void, onError: (error: Error) => void) {
-  return onSnapshot(roomDoc(db, roomId), (snapshot) => onRoom(snapshot.exists() ? toRoom(snapshot.id, snapshot.data()) : null), onError);
+export function watchRoom(
+  db: Firestore,
+  roomId: string,
+  onRoom: (room: LiveRoom | null) => void,
+  onError: (error: Error) => void,
+) {
+  return onSnapshot(
+    roomDoc(db, roomId),
+    (snapshot) =>
+      onRoom(snapshot.exists() ? toRoom(snapshot.id, snapshot.data()) : null),
+    onError,
+  );
 }
 
 /** The room as the server has it now, bypassing the live listener (null if it's gone). */
-export async function fetchRoom(db: Firestore, roomId: string): Promise<LiveRoom | null> {
+export async function fetchRoom(
+  db: Firestore,
+  roomId: string,
+): Promise<LiveRoom | null> {
   const snapshot = await getDocFromServer(roomDoc(db, roomId));
   return snapshot.exists() ? toRoom(snapshot.id, snapshot.data()) : null;
 }
 
 /** The parts of a room that move a call along; when two copies differ here, one of them is stale. */
 export const handshakeState = (room: LiveRoom) =>
-  [room.status, room.guestId, room.hostSession, room.guestSession, room.offer?.key, room.answer?.key].join("|");
+  [
+    room.status,
+    room.guestId,
+    room.hostSession,
+    room.guestSession,
+    room.offer?.key,
+    room.answer?.key,
+  ].join("|");
 
 /**
  * Restart Firestore's connection. A phone that put the page in the background can come back with a
@@ -142,80 +204,169 @@ export async function restartSync(db: Firestore) {
 }
 
 /** Claim this side of the call for this page; the other side reconnects to it. */
-export async function claimSession(db: Firestore, roomId: string, role: Role, session: string) {
-  await updateDoc(roomDoc(db, roomId), role === "host" ? { hostSession: session } : { guestSession: session });
+export async function claimSession(
+  db: Firestore,
+  roomId: string,
+  role: Role,
+  session: string,
+) {
+  await updateDoc(
+    roomDoc(db, roomId),
+    role === "host" ? { hostSession: session } : { guestSession: session },
+  );
 }
 
-export async function setOffer(db: Firestore, roomId: string, offer: SessionDescription) {
+export async function setOffer(
+  db: Firestore,
+  roomId: string,
+  offer: SessionDescription,
+) {
   await updateDoc(roomDoc(db, roomId), { offer });
 }
 
-export async function setAnswer(db: Firestore, roomId: string, answer: SessionDescription) {
+export async function setAnswer(
+  db: Firestore,
+  roomId: string,
+  answer: SessionDescription,
+) {
   await updateDoc(roomDoc(db, roomId), { answer });
 }
 
 export async function endRoom(db: Firestore, roomId: string) {
-  await updateDoc(roomDoc(db, roomId), { status: "ended", endedAt: Date.now(), recordingBy: null });
-}
-
-/** Tell the other person a recording started (their name) or stopped (null). */
-export async function setRecordingBy(db: Firestore, roomId: string, name: string | null) {
-  await updateDoc(roomDoc(db, roomId), { recordingBy: name ? name.slice(0, LIVE_LIMITS.name) : null });
-}
-
-export async function addSignal(db: Firestore, roomId: string, signal: { key: string; from: Role; uid: string; candidate: RTCIceCandidateInit }) {
-  // Handshake candidates are only needed while connecting; they expire after a day.
-  await addDoc(collection(db, ROOMS, roomId, "signals"), { key: signal.key, from: signal.from, uid: signal.uid, candidate: JSON.stringify(signal.candidate), at: Date.now(), expiresAt: Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000) });
-}
-
-/** Delete handshake candidates (the host's job), keeping the current connection's if given. */
-export async function clearSignals(db: Firestore, roomId: string, keepKey?: string) {
-  const snapshot = await getDocs(collection(db, ROOMS, roomId, "signals"));
-  await Promise.all(snapshot.docs.filter((d) => d.data().key !== keepKey).map((d) => deleteDoc(d.ref)));
-}
-
-/** Network candidates the other side sent for one connection, as they arrive. */
-export function watchSignals(db: Firestore, roomId: string, key: string, from: Role, onCandidate: (candidate: RTCIceCandidateInit) => void) {
-  return onSnapshot(query(collection(db, ROOMS, roomId, "signals"), where("key", "==", key)), (snapshot) => {
-    for (const change of snapshot.docChanges()) {
-      if (change.type !== "added") continue;
-      const data = change.doc.data();
-      if (data.from !== from || typeof data.candidate !== "string") continue;
-      try {
-        onCandidate(JSON.parse(data.candidate) as RTCIceCandidateInit);
-      } catch {
-        // A malformed candidate is skipped; the others are enough to connect.
-      }
-    }
+  await updateDoc(roomDoc(db, roomId), {
+    status: "ended",
+    endedAt: Date.now(),
+    recordingBy: null,
   });
 }
 
-export async function addSegment(db: Firestore, roomId: string, user: AppUser, text: string) {
-  const trimmed = text.trim().slice(0, LIVE_LIMITS.segment);
-  if (!trimmed) return;
-  await addDoc(collection(db, ROOMS, roomId, "transcript"), { speakerId: user.id, speakerName: displayName(user), text: trimmed, at: Date.now(), expiresAt: Timestamp.fromMillis(liveExpiry()) });
+/** Tell the other person a recording started (their name) or stopped (null). */
+export async function setRecordingBy(
+  db: Firestore,
+  roomId: string,
+  name: string | null,
+) {
+  await updateDoc(roomDoc(db, roomId), {
+    recordingBy: name ? name.slice(0, LIVE_LIMITS.name) : null,
+  });
 }
 
-export function watchTranscript(db: Firestore, roomId: string, onSegments: (segments: TranscriptSegment[]) => void, onError: (error: Error) => void) {
+export async function addSignal(
+  db: Firestore,
+  roomId: string,
+  signal: {
+    key: string;
+    from: Role;
+    uid: string;
+    candidate: RTCIceCandidateInit;
+  },
+) {
+  // Handshake candidates are only needed while connecting; they expire after a day.
+  await addDoc(collection(db, ROOMS, roomId, "signals"), {
+    key: signal.key,
+    from: signal.from,
+    uid: signal.uid,
+    candidate: JSON.stringify(signal.candidate),
+    at: Date.now(),
+    expiresAt: Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000),
+  });
+}
+
+/** Delete handshake candidates (the host's job), keeping the current connection's if given. */
+export async function clearSignals(
+  db: Firestore,
+  roomId: string,
+  keepKey?: string,
+) {
+  const snapshot = await getDocs(collection(db, ROOMS, roomId, "signals"));
+  await Promise.all(
+    snapshot.docs
+      .filter((d) => d.data().key !== keepKey)
+      .map((d) => deleteDoc(d.ref)),
+  );
+}
+
+/** Network candidates the other side sent for one connection, as they arrive. */
+export function watchSignals(
+  db: Firestore,
+  roomId: string,
+  key: string,
+  from: Role,
+  onCandidate: (candidate: RTCIceCandidateInit) => void,
+) {
+  return onSnapshot(
+    query(collection(db, ROOMS, roomId, "signals"), where("key", "==", key)),
+    (snapshot) => {
+      for (const change of snapshot.docChanges()) {
+        if (change.type !== "added") continue;
+        const data = change.doc.data();
+        if (data.from !== from || typeof data.candidate !== "string") continue;
+        try {
+          onCandidate(JSON.parse(data.candidate) as RTCIceCandidateInit);
+        } catch {
+          // A malformed candidate is skipped; the others are enough to connect.
+        }
+      }
+    },
+  );
+}
+
+export async function addSegment(
+  db: Firestore,
+  roomId: string,
+  user: AppUser,
+  text: string,
+) {
+  const trimmed = text.trim().slice(0, LIVE_LIMITS.segment);
+  if (!trimmed) return;
+  await addDoc(collection(db, ROOMS, roomId, "transcript"), {
+    speakerId: user.id,
+    speakerName: displayName(user),
+    text: trimmed,
+    at: Date.now(),
+    expiresAt: Timestamp.fromMillis(liveExpiry()),
+  });
+}
+
+export function watchTranscript(
+  db: Firestore,
+  roomId: string,
+  onSegments: (segments: TranscriptSegment[]) => void,
+  onError: (error: Error) => void,
+) {
   return onSnapshot(
     collection(db, ROOMS, roomId, "transcript"),
-    (snapshot) => onSegments(sortSegments(snapshot.docs.map((d) => ({ ...(d.data() as Omit<TranscriptSegment, "id">), id: d.id })))),
+    (snapshot) =>
+      onSegments(
+        sortSegments(
+          snapshot.docs.map((d) => ({
+            ...(d.data() as Omit<TranscriptSegment, "id">),
+            id: d.id,
+          })),
+        ),
+      ),
     onError,
   );
 }
 
 /** Rooms the user hosted or joined, newest first. */
-export async function listMyRooms(db: Firestore, userId: string): Promise<LiveRoom[]> {
+export async function listMyRooms(
+  db: Firestore,
+  userId: string,
+): Promise<LiveRoom[]> {
   const [hosted, joined] = await Promise.all([
     getDocs(query(collection(db, ROOMS), where("hostId", "==", userId))),
     getDocs(query(collection(db, ROOMS), where("guestId", "==", userId))),
   ]);
   const rooms = new Map<string, LiveRoom>();
-  for (const snapshot of [...hosted.docs, ...joined.docs]) rooms.set(snapshot.id, toRoom(snapshot.id, snapshot.data()));
+  for (const snapshot of [...hosted.docs, ...joined.docs])
+    rooms.set(snapshot.id, toRoom(snapshot.id, snapshot.data()));
   return [...rooms.values()].sort((a, b) => b.createdAt - a.createdAt);
 }
 
-export function sortSegments(segments: TranscriptSegment[]): TranscriptSegment[] {
+export function sortSegments(
+  segments: TranscriptSegment[],
+): TranscriptSegment[] {
   return [...segments].sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
 }
 
@@ -224,13 +375,17 @@ export function sortSegments(segments: TranscriptSegment[]): TranscriptSegment[]
  * cleanup read. Consecutive phrases from the same person are joined into one line. Cut to fit a
  * lesson, keeping the start, with a note when anything was left out.
  */
-export function transcriptText(segments: TranscriptSegment[], limit: number = LESSON_LIMITS.transcript): string {
+export function transcriptText(
+  segments: TranscriptSegment[],
+  limit: number = LESSON_LIMITS.transcript,
+): string {
   const lines: { speaker: string; text: string }[] = [];
   for (const segment of sortSegments(segments)) {
     const text = segment.text.trim();
     if (!text) continue;
     const last = lines.at(-1);
-    if (last && last.speaker === segment.speakerName) last.text = `${last.text} ${text}`;
+    if (last && last.speaker === segment.speakerName)
+      last.text = `${last.text} ${text}`;
     else lines.push({ speaker: segment.speakerName, text });
   }
   const full = lines.map((line) => `${line.speaker}: ${line.text}`).join("\n");
@@ -268,10 +423,19 @@ export function transcriptVtt(segments: TranscriptSegment[]): string {
 export function tuneOpus(sdp: string, kbps = 256): string {
   const eol = sdp.includes("\r\n") ? "\r\n" : "\n";
   const lines = sdp.split(eol);
-  const payload = lines.map((line) => /^a=rtpmap:(\d+) opus\/48000/i.exec(line)?.[1]).find(Boolean);
+  const payload = lines
+    .map((line) => /^a=rtpmap:(\d+) opus\/48000/i.exec(line)?.[1])
+    .find(Boolean);
   if (!payload) return sdp;
   const prefix = `a=fmtp:${payload} `;
-  const wanted: Record<string, string> = { stereo: "1", "sprop-stereo": "1", maxaveragebitrate: String(kbps * 1000), maxplaybackrate: "48000", useinbandfec: "1", usedtx: "0" };
+  const wanted: Record<string, string> = {
+    stereo: "1",
+    "sprop-stereo": "1",
+    maxaveragebitrate: String(kbps * 1000),
+    maxplaybackrate: "48000",
+    useinbandfec: "1",
+    usedtx: "0",
+  };
   const index = lines.findIndex((line) => line.startsWith(prefix));
   const params = new Map<string, string>();
   if (index >= 0) {
@@ -283,6 +447,11 @@ export function tuneOpus(sdp: string, kbps = 256): string {
   for (const [name, value] of Object.entries(wanted)) params.set(name, value);
   const line = `${prefix}${[...params].map(([name, value]) => `${name}=${value}`).join(";")}`;
   if (index >= 0) lines[index] = line;
-  else lines.splice(lines.findIndex((l) => l.startsWith(`a=rtpmap:${payload} `)) + 1, 0, line);
+  else
+    lines.splice(
+      lines.findIndex((l) => l.startsWith(`a=rtpmap:${payload} `)) + 1,
+      0,
+      line,
+    );
   return lines.join(eol);
 }

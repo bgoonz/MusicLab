@@ -6,7 +6,16 @@ import { checkBeforePublish } from "../services/publish-check";
 import { FREE_API } from "../services/generation";
 import { myModeration, type ModerationRecord } from "../services/moderation";
 import { CATEGORIES, type Category } from "@practice-lab/protocol";
-import { INSTRUMENTS, LEVELS, communityKey, publicName, publishVersion, publishedId, type PublishedTool, type RatingSummary } from "../services/community";
+import {
+  INSTRUMENTS,
+  LEVELS,
+  communityKey,
+  publicName,
+  publishVersion,
+  publishedId,
+  type PublishedTool,
+  type RatingSummary,
+} from "../services/community";
 import type { ToolRecord, ToolVersionRecord } from "../services/tools";
 import { RatingBadge } from "./Ratings";
 import { classes } from "../app/classes";
@@ -20,40 +29,68 @@ const c = classes(styles);
  * On a tool you built: publish the version you're looking at to the community, update it, or take
  * it down. Shows its rating once published. `inline` is the workshop's button under Build a new tool.
  */
-export function PublishPanel({ record, version, onChange, inline = false }: { record: ToolRecord; version: ToolVersionRecord; onChange?: () => void; inline?: boolean }) {
+export function PublishPanel({
+  record,
+  version,
+  onChange,
+  inline = false,
+}: {
+  record: ToolRecord;
+  version: ToolVersionRecord;
+  onChange?: () => void;
+  inline?: boolean;
+}) {
   const { confirm, dialog } = useConfirm();
   const { community, user, auth, db } = useServices();
   const aiOff = useAiOff();
   const [moderation, setModeration] = useState<ModerationRecord | null>(null);
   const id = publishedId(user.id, record.id);
-  const [published, setPublished] = useState<PublishedTool | null | undefined>(undefined);
+  const [published, setPublished] = useState<PublishedTool | null | undefined>(
+    undefined,
+  );
   const [summary, setSummary] = useState<RatingSummary | null>(null);
   const [open, setOpen] = useState(false);
   // Publishing runs a check on the Worker, which needs an App Check token.
   useWarmAppCheck(open && !user.isGuest);
   const [name, setName] = useState(publicName(user));
   // The AI picked the category when it built the tool; the publisher confirms it (and can tag who it's for).
-  const [category, setCategory] = useState<Category>(version.tool.manifest.category);
+  const [category, setCategory] = useState<Category>(
+    version.tool.manifest.category,
+  );
   const [instrument, setInstrument] = useState("");
   const [level, setLevel] = useState("");
-  const [state, setState] = useState<{ kind: "idle" | "busy" } | { kind: "error"; message: string }>({ kind: "idle" });
+  const [state, setState] = useState<
+    { kind: "idle" | "busy" } | { kind: "error"; message: string }
+  >({ kind: "idle" });
 
   useEffect(() => {
     let live = true;
-    void community.get(id).then((entry) => {
-      if (!live) return;
-      setPublished(entry);
-      if (entry) void community.summary(communityKey(entry.id)).then((s) => live && setSummary(s));
-    }).catch(() => live && setPublished(null));
-    return () => { live = false; };
+    void community
+      .get(id)
+      .then((entry) => {
+        if (!live) return;
+        setPublished(entry);
+        if (entry)
+          void community
+            .summary(communityKey(entry.id))
+            .then((s) => live && setSummary(s));
+      })
+      .catch(() => live && setPublished(null));
+    return () => {
+      live = false;
+    };
   }, [community, id]);
 
   // A warning or ban from the admins, so the publisher knows why (the rules enforce a ban).
   useEffect(() => {
     if (!db || user.isGuest) return;
     let live = true;
-    void myModeration(db, user.id).then((record) => live && setModeration(record)).catch(() => {});
-    return () => { live = false; };
+    void myModeration(db, user.id)
+      .then((record) => live && setModeration(record))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
   }, [db, user]);
 
   if (published === undefined) return null;
@@ -63,7 +100,11 @@ export function PublishPanel({ record, version, onChange, inline = false }: { re
 
   if (moderation?.status === "banned") {
     return (
-      <p className={c(frame, "small")} role="status" data-testid="publish-banned">
+      <p
+        className={c(frame, "small")}
+        role="status"
+        data-testid="publish-banned"
+      >
         Your account can't publish to the community. {moderation.note}
       </p>
     );
@@ -72,25 +113,61 @@ export function PublishPanel({ record, version, onChange, inline = false }: { re
   if (!community.canWrite(user)) {
     return (
       <p className={c(frame, "muted small")}>
-        <Button variant="link" onClick={() => void auth.signIn().catch(() => {})}>Sign in</Button> to share this tool with the community.
+        <Button
+          variant="link"
+          onClick={() => void auth.signIn().catch(() => {})}
+        >
+          Sign in
+        </Button>{" "}
+        to share this tool with the community.
       </p>
     );
   }
 
-  const warning = moderation?.status === "warned" ? moderation.note || "The admins have warned your account about something you published." : "";
+  const warning =
+    moderation?.status === "warned"
+      ? moderation.note ||
+        "The admins have warned your account about something you published."
+      : "";
 
   async function publish() {
     setState({ kind: "busy" });
     try {
       // The automatic check (skipped with No AI on): "block" stops here, "flag" asks an admin to look.
-      const check = aiOff ? null : await checkBeforePublish(FREE_API, await auth.idToken().catch(() => null), version.tool, version.tool.manifest.title);
+      const check = aiOff
+        ? null
+        : await checkBeforePublish(
+            FREE_API,
+            await auth.idToken().catch(() => null),
+            version.tool,
+            version.tool.manifest.title,
+          );
       if (check?.verdict === "block") {
-        setState({ kind: "error", message: `This tool can't be published: ${check.reason || "the automatic check found a problem."} Change it and try again, or use the feedback page if you think this is wrong.` });
+        setState({
+          kind: "error",
+          message: `This tool can't be published: ${check.reason || "the automatic check found a problem."} Change it and try again, or use the feedback page if you think this is wrong.`,
+        });
         return;
       }
-      const entry = await publishVersion(community, user, record, version, name, { category, instrument, level });
+      const entry = await publishVersion(
+        community,
+        user,
+        record,
+        version,
+        name,
+        { category, instrument, level },
+      );
       if (check?.verdict === "flag") {
-        await community.report({ publishedId: entry.id, reporterId: user.id, reason: `Automatic check: ${check.reason || "worth a look"}`.slice(0, 500) }).catch(() => {});
+        await community
+          .report({
+            publishedId: entry.id,
+            reporterId: user.id,
+            reason: `Automatic check: ${check.reason || "worth a look"}`.slice(
+              0,
+              500,
+            ),
+          })
+          .catch(() => {});
       }
       setPublished(entry);
       setOpen(false);
@@ -102,7 +179,14 @@ export function PublishPanel({ record, version, onChange, inline = false }: { re
   }
 
   async function unpublish() {
-    if (!(await confirm({ title: "Take this tool out of the community?", body: <p>Ratings stay attached in case you publish it again.</p>, action: "Unpublish" }))) return;
+    if (
+      !(await confirm({
+        title: "Take this tool out of the community?",
+        body: <p>Ratings stay attached in case you publish it again.</p>,
+        action: "Unpublish",
+      }))
+    )
+      return;
     setState({ kind: "busy" });
     await community.unpublish(id);
     setPublished(null);
@@ -116,57 +200,140 @@ export function PublishPanel({ record, version, onChange, inline = false }: { re
       {published ? (
         <div className={c("row")}>
           <span className={c("small")}>
-            <strong>Published</strong> (version {published.version}) as {published.ownerName} · <RatingBadge summary={summary} />
+            <strong>Published</strong> (version {published.version}) as{" "}
+            {published.ownerName} · <RatingBadge summary={summary} />
           </span>
-          <ButtonLink to={`/community/${published.id}`} data-testid="view-published">View in community</ButtonLink>
+          <ButtonLink
+            to={`/community/${published.id}`}
+            data-testid="view-published"
+          >
+            View in community
+          </ButtonLink>
           {published.version !== version.number && (
-            <Button disabled={state.kind === "busy"} onClick={() => void publish()}>Publish version {version.number} instead</Button>
+            <Button
+              disabled={state.kind === "busy"}
+              onClick={() => void publish()}
+            >
+              Publish version {version.number} instead
+            </Button>
           )}
-          <Button variant="danger" disabled={state.kind === "busy"} onClick={() => void unpublish()}>Unpublish</Button>
+          <Button
+            variant="danger"
+            disabled={state.kind === "busy"}
+            onClick={() => void unpublish()}
+          >
+            Unpublish
+          </Button>
         </div>
       ) : open ? (
-        <form className={c("publish-form")} onSubmit={(event) => { event.preventDefault(); void publish(); }}>
+        <form
+          className={c("publish-form")}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void publish();
+          }}
+        >
           <p className={c("small")}>
-            Anyone will be able to open, use and copy version {version.number} of <strong>{version.tool.manifest.title}</strong>: its title,
-            description and code. Your saved progress and other versions stay private.
+            Anyone will be able to open, use and copy version {version.number}{" "}
+            of <strong>{version.tool.manifest.title}</strong>: its title,
+            description and code. Your saved progress and other versions stay
+            private.
           </p>
-          {warning && <p className={c("small error")} role="status" data-testid="publish-warning">Note from the admins: {warning}</p>}
+          {warning && (
+            <p
+              className={c("small error")}
+              role="status"
+              data-testid="publish-warning"
+            >
+              Note from the admins: {warning}
+            </p>
+          )}
           <Field label="Show my name as" className={c("name-field")}>
-            <input type="text" maxLength={40} value={name} data-testid="publish-name" onChange={(event) => setName(event.target.value)} />
+            <input
+              type="text"
+              maxLength={40}
+              value={name}
+              data-testid="publish-name"
+              onChange={(event) => setName(event.target.value)}
+            />
           </Field>
           <FieldRow>
             <Field label="Category">
-              <select value={category} data-testid="publish-category" onChange={(event) => setCategory(event.target.value as Category)}>
-                {CATEGORIES.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
+              <select
+                value={category}
+                data-testid="publish-category"
+                onChange={(event) =>
+                  setCategory(event.target.value as Category)
+                }
+              >
+                {CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
               </select>
             </Field>
             <Field label="For (optional)">
-              <select value={instrument} data-testid="publish-instrument" onChange={(event) => setInstrument(event.target.value)}>
+              <select
+                value={instrument}
+                data-testid="publish-instrument"
+                onChange={(event) => setInstrument(event.target.value)}
+              >
                 <option value="">Any instrument</option>
-                {INSTRUMENTS.map((i) => <option key={i} value={i}>{i}</option>)}
+                {INSTRUMENTS.map((i) => (
+                  <option key={i} value={i}>
+                    {i}
+                  </option>
+                ))}
               </select>
             </Field>
             <Field label="Level (optional)">
-              <select value={level} data-testid="publish-level" onChange={(event) => setLevel(event.target.value)}>
+              <select
+                value={level}
+                data-testid="publish-level"
+                onChange={(event) => setLevel(event.target.value)}
+              >
                 <option value="">Any level</option>
-                {LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
+                {LEVELS.map((l) => (
+                  <option key={l} value={l}>
+                    {l}
+                  </option>
+                ))}
               </select>
             </Field>
           </FieldRow>
           <div className={c("row")}>
-            <Button type="submit" variant="primary" data-testid="confirm-publish" disabled={state.kind === "busy"}>Publish</Button>
+            <Button
+              type="submit"
+              variant="primary"
+              data-testid="confirm-publish"
+              disabled={state.kind === "busy"}
+            >
+              Publish
+            </Button>
             <Button onClick={() => setOpen(false)}>Cancel</Button>
           </div>
         </form>
       ) : inline ? (
-        <Button data-testid="publish" onClick={() => setOpen(true)}>Publish to community</Button>
+        <Button data-testid="publish" onClick={() => setOpen(true)}>
+          Publish to community
+        </Button>
       ) : (
         <div className={c("row publish-closed")}>
-          <span className={c("muted small")}>Not published. Share it in the Community so other musicians can use it.</span>
-          <Button data-testid="publish" onClick={() => setOpen(true)}>Publish to community</Button>
+          <span className={c("muted small")}>
+            Not published. Share it in the Community so other musicians can use
+            it.
+          </span>
+          <Button data-testid="publish" onClick={() => setOpen(true)}>
+            Publish to community
+          </Button>
         </div>
       )}
-      {state.kind === "error" && <p className={c("error small")} role="alert">Couldn't publish: {state.message}</p>}
+      {state.kind === "error" && (
+        <p className={c("error small")} role="alert">
+          Couldn't publish: {state.message}
+        </p>
+      )}
     </div>
   );
 }

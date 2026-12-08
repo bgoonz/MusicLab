@@ -3,23 +3,36 @@ import { createScreenAwake } from "./wake-lock";
 
 /** A page that can be hidden and shown, and a wake-lock API that hands out releasable locks. */
 function setup() {
-  const page = Object.assign(new EventTarget(), { visibilityState: "visible" as "visible" | "hidden" });
+  const page = Object.assign(new EventTarget(), {
+    visibilityState: "visible" as "visible" | "hidden",
+  });
   vi.stubGlobal("document", page);
-  const locks: { released: boolean; release(): Promise<void>; drop(): void }[] = [];
+  const locks: { released: boolean; release(): Promise<void>; drop(): void }[] =
+    [];
   const api = {
     request: vi.fn(async () => {
       const target = new EventTarget();
       const lock = {
         released: false,
-        release: async () => { lock.released = true; target.dispatchEvent(new Event("release")); },
-        drop: () => { lock.released = true; target.dispatchEvent(new Event("release")); },
-        addEventListener: (type: "release", listener: () => void) => target.addEventListener(type, listener),
+        release: async () => {
+          lock.released = true;
+          target.dispatchEvent(new Event("release"));
+        },
+        drop: () => {
+          lock.released = true;
+          target.dispatchEvent(new Event("release"));
+        },
+        addEventListener: (type: "release", listener: () => void) =>
+          target.addEventListener(type, listener),
       };
       locks.push(lock);
       return lock;
     }),
   };
-  const show = (state: "visible" | "hidden") => { page.visibilityState = state; page.dispatchEvent(new Event("visibilitychange")); };
+  const show = (state: "visible" | "hidden") => {
+    page.visibilityState = state;
+    page.dispatchEvent(new Event("visibilitychange"));
+  };
   return { api, locks, show };
 }
 
@@ -55,7 +68,9 @@ describe("keeping the screen awake", () => {
     setup();
     const none = createScreenAwake(undefined);
     expect(() => none.set(true)).not.toThrow();
-    const refused = createScreenAwake({ request: () => Promise.reject(new Error("NotAllowedError")) } as never);
+    const refused = createScreenAwake({
+      request: () => Promise.reject(new Error("NotAllowedError")),
+    } as never);
     refused.set(true);
     await settle();
     none.dispose();

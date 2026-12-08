@@ -1,5 +1,15 @@
-:global(.row).center { justify-content: center; }
-.routine-card :global(.row) { margin-top: var(--space-1h); }
-:global(.ui-section).routines-section { gap: var(--space-4); }
-.routine-card.draggable { cursor: grab; }
-.routine-card.draggable:active { cursor: grabbing; }
+:global(.row).center {
+  justify-content: center;
+}
+.routine-card :global(.row) {
+  margin-top: var(--space-1h);
+}
+:global(.ui-section).routines-section {
+  gap: var(--space-4);
+}
+.routine-card.draggable {
+  cursor: grab;
+}
+.routine-card.draggable:active {
+  cursor: grabbing;
+}

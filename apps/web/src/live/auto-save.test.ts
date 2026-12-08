@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { shouldAutoSave } from "./auto-save";
 
 describe("shouldAutoSave (bug hunt F)", () => {
-  const base = { ended: true, saving: false, done: false, lessonId: null, text: "We worked on fifths." };
+  const base = {
+    ended: true,
+    saving: false,
+    done: false,
+    lessonId: null,
+    text: "We worked on fifths.",
+  };
 
   it("saves an ended lesson's transcript once, and not when it's saved or empty", () => {
     expect(shouldAutoSave(base)).toBe(true);

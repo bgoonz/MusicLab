@@ -23,7 +23,10 @@ const GROUPS = groupByCategory(TEMPLATES);
 const NEW_FOR_MS = 14 * 24 * 60 * 60 * 1000;
 
 /** Lower-case words that must all appear in one of the texts. */
-export const matchesQuery = (query: string, ...texts: (string | undefined)[]) => {
+export const matchesQuery = (
+  query: string,
+  ...texts: (string | undefined)[]
+) => {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const haystack = texts.join(" ").toLowerCase();
   return words.every((word) => haystack.includes(word));
@@ -37,13 +40,23 @@ export const templatePath = (file: string) => {
 
 /** Templates matching a search, with their category, in category order. */
 export function searchTemplates(query: string) {
-  return GROUPS.flatMap((group) => group.templates.map((template) => ({ template, category: group.category })))
-    .filter(({ template, category }) => matchesQuery(query, template.tool?.manifest.title ?? template.file, template.tool?.manifest.description, category));
+  return GROUPS.flatMap((group) =>
+    group.templates.map((template) => ({ template, category: group.category })),
+  ).filter(({ template, category }) =>
+    matchesQuery(
+      query,
+      template.tool?.manifest.title ?? template.file,
+      template.tool?.manifest.description,
+      category,
+    ),
+  );
 }
 
 /** Every template, grouped by category, with a search. The Library shows only a few. */
 export function TemplatesPage() {
-  usePageMeta(TEMPLATES_TITLE, TEMPLATES_DESCRIPTION, { image: shareImage(PAGE_ART.templates) });
+  usePageMeta(TEMPLATES_TITLE, TEMPLATES_DESCRIPTION, {
+    image: shareImage(PAGE_ART.templates),
+  });
   const { user } = useServices();
   const { settings } = useUserSettings();
   const [params, setParams] = useSearchParams();
@@ -53,11 +66,21 @@ export function TemplatesPage() {
 
   const shownGroups = GROUPS.map((group) => ({
     ...group,
-    templates: group.templates.filter((t) => matchesQuery(query, t.tool?.manifest.title ?? t.file, t.tool?.manifest.description, group.category)),
+    templates: group.templates.filter((t) =>
+      matchesQuery(
+        query,
+        t.tool?.manifest.title ?? t.file,
+        t.tool?.manifest.description,
+        group.category,
+      ),
+    ),
   })).filter((group) => group.templates.length > 0);
   // The latest template gets a small New badge on its card, for two weeks after it was added.
   const newest = newestTemplate(TEMPLATES, addedAt);
-  const newestFile = newest && Date.now() - (addedAt[newest.file] ?? 0) < NEW_FOR_MS ? newest.file : null;
+  const newestFile =
+    newest && Date.now() - (addedAt[newest.file] ?? 0) < NEW_FOR_MS
+      ? newest.file
+      : null;
 
   function search(text: string) {
     setQuery(text);
@@ -73,12 +96,25 @@ export function TemplatesPage() {
         title="Templates"
         lede="Ready-made practice tools. Open one and press Start."
       >
-        <SearchField id="template-search" label="Search templates" hideLabel className={c("search")} data-testid="template-search" value={query} onChange={search}
-          placeholder="Search: metronome, ear training, theory…" />
+        <SearchField
+          id="template-search"
+          label="Search templates"
+          hideLabel
+          className={c("search")}
+          data-testid="template-search"
+          value={query}
+          onChange={search}
+          placeholder="Search: metronome, ear training, theory…"
+        />
         {!query && (
           <nav className={c("jump")} aria-label="Categories">
             {GROUPS.map((group) => (
-              <ButtonLink key={group.category} href={`#${slug(group.category)}`} size="sm" className={c("jump-link")}>
+              <ButtonLink
+                key={group.category}
+                href={`#${slug(group.category)}`}
+                size="sm"
+                className={c("jump-link")}
+              >
                 {group.category} <span>{group.templates.length}</span>
               </ButtonLink>
             ))}
@@ -87,21 +123,65 @@ export function TemplatesPage() {
       </PageHeader>
 
       <div className={c("groups")} data-testid="all-templates">
-        {shownGroups.length === 0 && <EmptyState>No templates match “{query}”.</EmptyState>}
+        {shownGroups.length === 0 && (
+          <EmptyState>No templates match “{query}”.</EmptyState>
+        )}
         {shownGroups.map((group) => (
-          <Section key={group.category} className={c("group")} id={slug(group.category)} headingId={`${slug(group.category)}-title`}
-            title={<><span className={c("group-tag")} aria-hidden="true">{tagFor(group.category)}</span>{group.category}</>}>
+          <Section
+            key={group.category}
+            className={c("group")}
+            id={slug(group.category)}
+            headingId={`${slug(group.category)}-title`}
+            title={
+              <>
+                <span className={c("group-tag")} aria-hidden="true">
+                  {tagFor(group.category)}
+                </span>
+                {group.category}
+              </>
+            }
+          >
             <div className={c(cardsClass)}>
               {group.templates.map((template) => {
-                const at = Math.max(opened.get(templatePath(template.file)) ?? 0, opened.get(`/templates/${template.file}`) ?? 0);
+                const at = Math.max(
+                  opened.get(templatePath(template.file)) ?? 0,
+                  opened.get(`/templates/${template.file}`) ?? 0,
+                );
                 const title = template.tool?.manifest.title ?? template.file;
                 const image = cardImageSrc(template.file);
                 return (
-                  <Link key={template.file} to={templatePath(template.file)} className={c("card template")}>
-                    {image ? <img className="card-art" src={image} alt="" width={CARD_IMAGE_WIDTH} height={CARD_IMAGE_HEIGHT} loading="lazy" decoding="async" /> : null}
-                    <strong>{title}{template.file === newestFile && <Badge tone="highlight" className={c("new")}>New</Badge>}</strong>
-                    <span className={c("card-description")}>{template.tool?.manifest.description}</span>
-                    {at ? <span className={c("card-meta")}>Practiced {timeAgo(at)}</span> : null}
+                  <Link
+                    key={template.file}
+                    to={templatePath(template.file)}
+                    className={c("card template")}
+                  >
+                    {image ? (
+                      <img
+                        className="card-art"
+                        src={image}
+                        alt=""
+                        width={CARD_IMAGE_WIDTH}
+                        height={CARD_IMAGE_HEIGHT}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : null}
+                    <strong>
+                      {title}
+                      {template.file === newestFile && (
+                        <Badge tone="highlight" className={c("new")}>
+                          New
+                        </Badge>
+                      )}
+                    </strong>
+                    <span className={c("card-description")}>
+                      {template.tool?.manifest.description}
+                    </span>
+                    {at ? (
+                      <span className={c("card-meta")}>
+                        Practiced {timeAgo(at)}
+                      </span>
+                    ) : null}
                   </Link>
                 );
               })}

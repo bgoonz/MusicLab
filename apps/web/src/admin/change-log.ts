@@ -28,7 +28,14 @@ export const GIT_LOG_FORMAT = `${RECORD}%h${FIELD}%cI${FIELD}%s${FIELD}%b${FIELD
 const LINK_LINE = /^Link:\s*(\/\S*)\s*$/im;
 
 /** Files that say nothing about where a change shows: notes, tests and the lockfile. */
-const NEUTRAL = [/^docs\//, /\.md$/, /^tests\//, /\.test\.tsx?$/, /(^|\/)package-lock\.json$/, /^test-results\//];
+const NEUTRAL = [
+  /^docs\//,
+  /\.md$/,
+  /^tests\//,
+  /\.test\.tsx?$/,
+  /(^|\/)package-lock\.json$/,
+  /^test-results\//,
+];
 
 /** Web app files that belong to exactly one page; anything else (shared code, the Worker) has none. */
 const PAGES: [RegExp, string][] = [
@@ -66,7 +73,10 @@ export function pageOf(file: string): string | null {
  * Where to see a change: the body's `Link: /path` line if it has one, otherwise the page every
  * changed file belongs to. A change spread over several pages, or touching shared code, has none.
  */
-export function linkFor(body: string, files: readonly string[]): string | undefined {
+export function linkFor(
+  body: string,
+  files: readonly string[],
+): string | undefined {
   const named = LINK_LINE.exec(body)?.[1];
   if (named) return named;
   const pages = new Set(files.map(pageOf).filter((page) => page !== ""));
@@ -75,7 +85,8 @@ export function linkFor(body: string, files: readonly string[]): string | undefi
   return page ?? undefined;
 }
 
-const TRAILER = /^(?:Co-Authored-By|Signed-off-by|Reviewed-by|Generated-by):.*$/gim;
+const TRAILER =
+  /^(?:Co-Authored-By|Signed-off-by|Reviewed-by|Generated-by):.*$/gim;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 
 export function parseGitLog(output: string): ChangeEntry[] {
@@ -84,14 +95,24 @@ export function parseGitLog(output: string): ChangeEntry[] {
     .map((record) => record.replace(/^\n+/, ""))
     .filter((record) => record.includes(FIELD))
     .map((record) => {
-      const [hash = "", date = "", subject = "", body = "", fileList = ""] = record.split(FIELD);
-      const files = fileList.split("\n").map((file) => file.trim()).filter(Boolean);
+      const [hash = "", date = "", subject = "", body = "", fileList = ""] =
+        record.split(FIELD);
+      const files = fileList
+        .split("\n")
+        .map((file) => file.trim())
+        .filter(Boolean);
       const link = linkFor(body, files);
       return {
         hash: hash.trim(),
         date: date.trim(),
         subject: subject.trim().replace(EMAIL, "[email]"),
-        body: body.replace(TRAILER, "").replace(LINK_LINE, "").replace(EMAIL, "[email]").replace(/🤖 Generated with.*$/gm, "").trim().slice(0, 600),
+        body: body
+          .replace(TRAILER, "")
+          .replace(LINK_LINE, "")
+          .replace(EMAIL, "[email]")
+          .replace(/🤖 Generated with.*$/gm, "")
+          .trim()
+          .slice(0, 600),
         ...(link ? { link } : {}),
       };
     });
@@ -102,14 +123,21 @@ export function parseGitLog(output: string): ChangeEntry[] {
  * "Record the … deploy." commits that only update the notes, and "Rollback row: …" commits that
  * only add a row to docs/rollback.md before a deploy (Bryan asked to keep those out, 7 December).
  */
-export const isHandoffNote = (entry: ChangeEntry) => /^(handoff\b|session handoff\b|record the\b|rollback rows?\b)/i.test(entry.subject);
+export const isHandoffNote = (entry: ChangeEntry) =>
+  /^(handoff\b|session handoff\b|record the\b|rollback rows?\b)/i.test(
+    entry.subject,
+  );
 
 /**
  * The newest commit the admin change log shows by default: handoff notes stay hidden there,
  * so the reload banner uses the same line.
  */
-export function latestSiteChange(entries: readonly ChangeEntry[]): ChangeEntry | null {
-  return entries.find((entry) => entry.subject && !isHandoffNote(entry)) ?? null;
+export function latestSiteChange(
+  entries: readonly ChangeEntry[],
+): ChangeEntry | null {
+  return (
+    entries.find((entry) => entry.subject && !isHandoffNote(entry)) ?? null
+  );
 }
 
 export interface ChangeDay {
@@ -130,10 +158,15 @@ const localDay = (time: number) => {
  * last opened the change log; null the first time, when nothing is new), and "recent" within
  * `recentDays` of `now`.
  */
-export function groupChanges(entries: readonly ChangeEntry[], options: { now: number; lastSeen: number | null; recentDays?: number }): ChangeDay[] {
+export function groupChanges(
+  entries: readonly ChangeEntry[],
+  options: { now: number; lastSeen: number | null; recentDays?: number },
+): ChangeDay[] {
   const recentSince = options.now - (options.recentDays ?? 7) * 86_400_000;
   const days = new Map<string, ChangeDay>();
-  const sorted = [...entries].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+  const sorted = [...entries].sort(
+    (a, b) => Date.parse(b.date) - Date.parse(a.date),
+  );
   for (const entry of sorted) {
     const time = Date.parse(entry.date);
     if (Number.isNaN(time)) continue;
@@ -141,7 +174,11 @@ export function groupChanges(entries: readonly ChangeEntry[], options: { now: nu
     const recent = time >= recentSince;
     const key = localDay(time);
     let day = days.get(key);
-    if (!day) days.set(key, (day = { day: key, entries: [], newCount: 0, recent: false }));
+    if (!day)
+      days.set(
+        key,
+        (day = { day: key, entries: [], newCount: 0, recent: false }),
+      );
     day.entries.push({ ...entry, isNew, recent });
     if (isNew) day.newCount++;
     if (recent) day.recent = true;

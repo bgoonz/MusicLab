@@ -21,10 +21,22 @@ export function SignInNudge() {
     <Notice
       className="sign-in-nudge"
       data-testid="sign-in-nudge"
-      action={<span className="row">
-        <Button variant="primary" onClick={() => { retire(); void auth.signIn().catch(() => {}); }}>Sign in</Button>
-        <Button variant="link" onClick={retire}>Not now</Button>
-      </span>}
+      action={
+        <span className="row">
+          <Button
+            variant="primary"
+            onClick={() => {
+              retire();
+              void auth.signIn().catch(() => {});
+            }}
+          >
+            Sign in
+          </Button>
+          <Button variant="link" onClick={retire}>
+            Not now
+          </Button>
+        </span>
+      }
     >
       Keep this on all your devices:
     </Notice>

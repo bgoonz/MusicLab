@@ -12,6 +12,7 @@ import { PaymentRecords } from "./payments";
 import { stripeSignature } from "./stripe";
 import { d1 } from "./test-d1";
 import { AdminReports } from "./admin-reports";
+import { createDocsLibrary, docsLibrary, titleOf } from "./docs-library";
 
 const TOOL_REPLY = `Done.\n\`\`\`html\n<script type="application/lab-manifest">{"id":"x","version":1,"sdkVersion":"0","title":"Drone Lab","category":"Technique","description":"A drone.","instructions":"Play long tones against it."}</script>\n<script>lab.sound.drone("A3")</script>\n\`\`\``;
 const APP = "https://practice-lab.example";
@@ -29,7 +30,7 @@ const fix = (base: unknown) => ({ mode: "repair", base, errors: ["Oops"] });
 const LESSON_REPLY = "```json\n" + JSON.stringify({ title: "Ear training", summary: "We worked on fifths.", topics: ["intervals"], notes: "## Fifths", plan: [] }) + "\n```";
 const PLAN_REPLY = '```json\n{"reply":"Rest tomorrow.","actions":[]}\n```';
 
-function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; staff?: string[]; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch; lessonRooms?: ReadLessonRoom }; paidChat?: ChatModel; chat?: ChatModel; adminReports?: boolean; runDeadlineMs?: number; indexNow?: { key: string; fetch?: typeof fetch }; waitUntil?: (promise: Promise<unknown>) => void } = {}) {
+function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; staff?: string[]; docs?: boolean; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch; lessonRooms?: ReadLessonRoom }; paidChat?: ChatModel; chat?: ChatModel; adminReports?: boolean; runDeadlineMs?: number; indexNow?: { key: string; fetch?: typeof fetch }; waitUntil?: (promise: Promise<unknown>) => void } = {}) {
   const config: FreeConfig = {
     ...readConfig({ FIREBASE_PROJECT_ID: "p", APP_ORIGINS: APP, LAUNCH_ENDS: "2026-12-31" }),
     ...options.config,
@@ -58,6 +59,7 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
     ...(options.codeSecret ? { codeSecret: options.codeSecret } : {}),
     ...(options.turn ? { turn: options.turn } : {}),
     ...(options.staff ? { staff: options.staff } : {}),
+    ...(options.docs ? { docs: createDocsLibrary({ "../../../docs/rules.md": "# Working rules\n\nSee [setup](setup.md)." }, { "../../../docs/a/pic.png": "data:image/png;base64,iVBORw==" }) } : {}),
     ...(options.paidChat ? { paidChat: options.paidChat } : {}),
     ...(options.adminReports ? { adminReports: new AdminReports(db), setup: { paidKey: true, relay: false } } : {}),
     ...(options.runDeadlineMs ? { runDeadlineMs: options.runDeadlineMs } : {}),
@@ -1307,6 +1309,46 @@ describe("completion codes (decision 8)", () => {
   it("says not set up without a secret", async () => {
     const t = setup();
     expect((await t.request("/free/practice/start", { user: "stu", body: { shareId: "s" } })).status).toBe(503);
+  });
+});
+
+describe("admin docs (staff only)", () => {
+  it("lists and serves the docs folder to staff only, and nothing outside it", async () => {
+    const t = setup({ staff: ["bryan"], docs: true });
+    expect((await t.request("/free/admin/docs")).status).toBe(401);
+    expect((await t.request("/free/admin/docs", { user: "a" })).status).toBe(403);
+    expect((await t.request("/free/admin/docs/file?path=docs/rules.md", { user: "a" })).status).toBe(403);
+    const list = await t.request("/free/admin/docs", { user: "bryan" });
+    expect(list.headers.get("Cache-Control")).toBe("no-store");
+    expect(((await list.json()) as { docs: unknown[] }).docs).toEqual([
+      { path: "docs/a/pic.png", title: "pic.png", kind: "image", bytes: 4 },
+      { path: "docs/rules.md", title: "Working rules", kind: "markdown", bytes: 39 },
+    ]);
+    expect(await (await t.request("/free/admin/docs/file?path=docs/rules.md", { user: "bryan" })).json()).toEqual({ path: "docs/rules.md", text: "# Working rules\n\nSee [setup](setup.md)." });
+    const picture = await t.request("/free/admin/docs/file?path=docs/a/pic.png", { user: "bryan" });
+    expect(picture.headers.get("Content-Type")).toBe("image/png");
+    expect([...new Uint8Array(await picture.arrayBuffer())]).toEqual([0x89, 0x50, 0x4e, 0x47]);
+    expect((await t.request("/free/admin/docs/file?path=docs/nope.md", { user: "bryan" })).status).toBe(404);
+    expect((await t.request("/free/admin/docs/file?path=apps/worker/.dev.vars", { user: "bryan" })).status).toBe(400);
+    expect((await t.request("/free/admin/docs/file?path=docs/../README.md", { user: "bryan" })).status).toBe(400);
+  });
+
+  it("says so when the Worker has no docs", async () => {
+    const t = setup({ staff: ["bryan"] });
+    expect((await t.request("/free/admin/docs", { user: "bryan" })).status).toBe(503);
+  });
+
+  it("bundles every Markdown file, picture and PDF in docs/, titled by its first heading", () => {
+    const list = docsLibrary.list();
+    const paths = new Set(list.map((d) => d.path));
+    for (const file of readdirSync(new URL("../../../docs", import.meta.url), { recursive: true }) as string[]) {
+      if (/\.(md|png|jpe?g|gif|webp|svg|pdf)$/.test(file)) expect(paths, file).toContain(`docs/${file}`);
+    }
+    expect(list.find((d) => d.path === "docs/rules.md")?.kind).toBe("markdown");
+    expect(docsLibrary.text("docs/rules.md")).toContain("In flight");
+    expect(list.some((d) => d.kind === "pdf")).toBe(true);
+    expect(titleOf("docs/x.md", "intro\n# Title here ##\n")).toBe("Title here");
+    expect(titleOf("docs/x.md", "no heading")).toBe("x.md");
   });
 });
 

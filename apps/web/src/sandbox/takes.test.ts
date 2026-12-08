@@ -1,12 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { TAKES_LIMITS, type TakesState } from "@practice-lab/protocol";
 import { memoryTakeStore, type StoredTake } from "../services/tool-takes";
-import { TakeHost, trimPeaks, type AudioLike, type MediaRecorderLike, type TakeEnv } from "./takes";
+import {
+  TakeHost,
+  trimPeaks,
+  type AudioLike,
+  type MediaRecorderLike,
+  type TakeEnv,
+} from "./takes";
 
 /** A fake browser: time moves only when the test says, the microphone and recorder are stand-ins. */
 function fakeEnv(options: { refuseMic?: boolean } = {}) {
   let now = 1_000_000;
-  const timers = new Map<number, { at: number; fn: () => void; every?: number }>();
+  const timers = new Map<
+    number,
+    { at: number; fn: () => void; every?: number }
+  >();
   let nextTimer = 1;
   const tracks: { stopped: boolean }[] = [];
   const recorders: (MediaRecorderLike & { chunk(bytes: number): void })[] = [];
@@ -16,26 +25,54 @@ function fakeEnv(options: { refuseMic?: boolean } = {}) {
     now: () => now,
     async openInput() {
       if (options.refuseMic) throw new Error("Permission denied");
-      const track = { stopped: false, stop() { this.stopped = true; } };
+      const track = {
+        stopped: false,
+        stop() {
+          this.stopped = true;
+        },
+      };
       tracks.push(track);
-      return { stream: { getTracks: () => [track] } as unknown as MediaStream, stop: () => track.stop() };
+      return {
+        stream: { getTracks: () => [track] } as unknown as MediaStream,
+        stop: () => track.stop(),
+      };
     },
     createRecorder() {
       const recorder = {
-        mimeType: "audio/webm;codecs=opus", state: "inactive",
-        ondataavailable: null as ((event: { data: Blob }) => void) | null, onstop: null as (() => void) | null,
-        start() { this.state = "recording"; },
-        stop() { this.state = "inactive"; this.ondataavailable?.({ data: new Blob(["end"]) }); this.onstop?.(); },
-        chunk(bytes: number) { this.ondataavailable?.({ data: new Blob([new Uint8Array(bytes)]) }); },
+        mimeType: "audio/webm;codecs=opus",
+        state: "inactive",
+        ondataavailable: null as ((event: { data: Blob }) => void) | null,
+        onstop: null as (() => void) | null,
+        start() {
+          this.state = "recording";
+        },
+        stop() {
+          this.state = "inactive";
+          this.ondataavailable?.({ data: new Blob(["end"]) });
+          this.onstop?.();
+        },
+        chunk(bytes: number) {
+          this.ondataavailable?.({ data: new Blob([new Uint8Array(bytes)]) });
+        },
       };
       recorders.push(recorder);
       return recorder;
     },
     createAudio() {
       const audio = {
-        src: "", currentTime: 0, volume: 1, paused: true, onended: null, played: [] as number[],
-        async play() { this.paused = false; this.played.push(this.currentTime); },
-        pause() { this.paused = true; },
+        src: "",
+        currentTime: 0,
+        volume: 1,
+        paused: true,
+        onended: null,
+        played: [] as number[],
+        async play() {
+          this.paused = false;
+          this.played.push(this.currentTime);
+        },
+        pause() {
+          this.paused = true;
+        },
       };
       audios.push(audio);
       return audio;
@@ -43,20 +80,41 @@ function fakeEnv(options: { refuseMic?: boolean } = {}) {
     objectUrl: () => "blob:take",
     revokeUrl: () => {},
     peaks: async () => Array.from({ length: 10 }, (_, i) => i / 10),
-    async transcribe(_blob: Blob, options: { from?: number; to?: number; offset?: number }) {
+    async transcribe(
+      _blob: Blob,
+      options: { from?: number; to?: number; offset?: number },
+    ) {
       transcribed.push(options);
-      return { notes: [{ midi: 60, time: 0.5, duration: 0.25, velocity: 0.7 }], seconds: 2, truncated: false };
+      return {
+        notes: [{ midi: 60, time: 0.5, duration: 0.25, velocity: 0.7 }],
+        seconds: 2,
+        truncated: false,
+      };
     },
     latencyMs: () => 50,
-    setTimeout: (fn, ms) => { const id = nextTimer++; timers.set(id, { at: now + ms, fn }); return id; },
-    clearTimeout: (id) => { timers.delete(id); },
-    setInterval: (fn, ms) => { const id = nextTimer++; timers.set(id, { at: now + ms, fn, every: ms }); return id; },
-    clearInterval: (id) => { timers.delete(id); },
+    setTimeout: (fn, ms) => {
+      const id = nextTimer++;
+      timers.set(id, { at: now + ms, fn });
+      return id;
+    },
+    clearTimeout: (id) => {
+      timers.delete(id);
+    },
+    setInterval: (fn, ms) => {
+      const id = nextTimer++;
+      timers.set(id, { at: now + ms, fn, every: ms });
+      return id;
+    },
+    clearInterval: (id) => {
+      timers.delete(id);
+    },
   };
   const advance = (ms: number) => {
     const until = now + ms;
     for (;;) {
-      const due = [...timers.entries()].filter(([, t]) => t.at <= until).sort((a, b) => a[1].at - b[1].at)[0];
+      const due = [...timers.entries()]
+        .filter(([, t]) => t.at <= until)
+        .sort((a, b) => a[1].at - b[1].at)[0];
       if (!due) break;
       const [id, timer] = due;
       now = timer.at;
@@ -69,23 +127,41 @@ function fakeEnv(options: { refuseMic?: boolean } = {}) {
   return { env, advance, tracks, recorders, audios, transcribed };
 }
 
-function setup(options: { owner?: string; refuseMic?: boolean; answer?: boolean; takes?: StoredTake[] } = {}) {
+function setup(
+  options: {
+    owner?: string;
+    refuseMic?: boolean;
+    answer?: boolean;
+    takes?: StoredTake[];
+  } = {},
+) {
   const fake = fakeEnv(options);
   const store = memoryTakeStore(options.takes);
   const states: TakesState[] = [];
   const questions: string[] = [];
   const downloads: string[] = [];
-  const reference = { started: [] as { at: number; time?: number; rate?: number }[], stopped: 0 };
+  const reference = {
+    started: [] as { at: number; time?: number; rate?: number }[],
+    stopped: 0,
+  };
   const host = new TakeHost({
     owner: options.owner ?? "sing-back",
     toolTitle: "Sing-Back",
     store,
     env: fake.env,
-    confirm: async (prompt) => { questions.push(prompt.title); return options.answer ?? true; },
+    confirm: async (prompt) => {
+      questions.push(prompt.title);
+      return options.answer ?? true;
+    },
     download: (name) => downloads.push(name),
     reference: {
-      start: (at, time, rate) => { reference.started.push({ at, time, rate }); return { time: time ?? 12, rate: rate ?? 0.75 }; },
-      stop: () => { reference.stopped += 1; },
+      start: (at, time, rate) => {
+        reference.started.push({ at, time, rate });
+        return { time: time ?? 12, rate: rate ?? 0.75 };
+      },
+      stop: () => {
+        reference.stopped += 1;
+      },
     },
     onState: (state) => states.push(state),
   });
@@ -94,22 +170,47 @@ function setup(options: { owner?: string; refuseMic?: boolean; answer?: boolean;
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-function stored(id: string, owner: string, extra: Partial<StoredTake> = {}): StoredTake {
+function stored(
+  id: string,
+  owner: string,
+  extra: Partial<StoredTake> = {},
+): StoredTake {
   return {
-    id, owner, tool: owner, name: id, note: "", createdAt: 1, duration: 4, startBar: null, bpm: null, rate: 1, refStart: null,
-    offset: 0.5, mime: "audio/webm", bytes: 10, blob: new Blob(["x"]), peaks: [0.5], data: null, ...extra,
+    id,
+    owner,
+    tool: owner,
+    name: id,
+    note: "",
+    createdAt: 1,
+    duration: 4,
+    startBar: null,
+    bpm: null,
+    rate: 1,
+    refStart: null,
+    offset: 0.5,
+    mime: "audio/webm",
+    bytes: 10,
+    blob: new Blob(["x"]),
+    peaks: [0.5],
+    data: null,
+    ...extra,
   };
 }
 
 describe("the app's take recorder", () => {
   it("records only after the musician pressed something", async () => {
     const { host } = setup();
-    await expect(host.handle({ action: "record" }, false)).rejects.toThrow(/button the musician presses/);
+    await expect(host.handle({ action: "record" }, false)).rejects.toThrow(
+      /button the musician presses/,
+    );
   });
 
   it("records a take that begins after a count-in and keeps it on the device", async () => {
     const { host, advance, recorders, tracks, states, store } = setup();
-    const { id, startAt } = (await host.handle({ action: "record", startAt: 1_002_000, bpm: 120, startBar: 0 }, true)) as { id: string; startAt: number };
+    const { id, startAt } = (await host.handle(
+      { action: "record", startAt: 1_002_000, bpm: 120, startBar: 0 },
+      true,
+    )) as { id: string; startAt: number };
     expect(startAt).toBe(1_002_000);
     expect(host.state.status).toBe("waiting");
     advance(2_500);
@@ -118,19 +219,45 @@ describe("the app's take recorder", () => {
     recorders[0]!.chunk(500);
     advance(3_500);
     const take = await host.stop();
-    expect(take).toMatchObject({ id, name: "Take 1", startBar: 0, bpm: 120, mine: true, refStart: null, rate: 1 });
+    expect(take).toMatchObject({
+      id,
+      name: "Take 1",
+      startBar: 0,
+      bpm: 120,
+      mine: true,
+      refStart: null,
+      rate: 1,
+    });
     expect(take!.duration).toBeCloseTo(4);
     expect(tracks[0]!.stopped).toBe(true);
     // The count-in (2 s) and this device's microphone delay (50 ms) are skipped on replay.
     expect((await store.get(id))!.offset).toBeCloseTo(2.05);
-    expect(states.at(-1)).toMatchObject({ status: "idle", count: 1, finished: { id } });
+    expect(states.at(-1)).toMatchObject({
+      status: "idle",
+      count: 1,
+      finished: { id },
+    });
   });
 
   it("plays a take from a point in its music, lined up with the reference", async () => {
-    const take = stored("take-aaaa1111", "sing-back", { refStart: 10, rate: 0.5 });
+    const take = stored("take-aaaa1111", "sing-back", {
+      refStart: 10,
+      rate: 0.5,
+    });
     const { host, audios, reference, advance } = setup({ takes: [take] });
-    await host.handle({ action: "play", id: take.id, from: 1, startAt: 1_000_500, withReference: true }, false);
-    expect(reference.started).toEqual([{ at: 1_000_500, time: 10.5, rate: 0.5 }]);
+    await host.handle(
+      {
+        action: "play",
+        id: take.id,
+        from: 1,
+        startAt: 1_000_500,
+        withReference: true,
+      },
+      false,
+    );
+    expect(reference.started).toEqual([
+      { at: 1_000_500, time: 10.5, rate: 0.5 },
+    ]);
     expect(audios[0]!.played).toEqual([]);
     advance(500);
     expect(audios[0]!.played).toEqual([1.5]);
@@ -150,7 +277,10 @@ describe("the app's take recorder", () => {
     const second = setup();
     await second.host.handle({ action: "record", withReference: true }, true);
     second.advance(1_000);
-    expect(await second.host.stop()).toMatchObject({ refStart: 12, rate: 0.75 });
+    expect(await second.host.stop()).toMatchObject({
+      refStart: 12,
+      rate: 0.75,
+    });
   });
 
   it("stops by itself at the time limit and when the take gets too large", async () => {
@@ -158,61 +288,115 @@ describe("the app's take recorder", () => {
     await host.handle({ action: "record", maxSeconds: 2 }, true);
     advance(2_200);
     await flush();
-    expect(states.at(-1)).toMatchObject({ status: "idle", stopped: expect.stringContaining("time limit") });
+    expect(states.at(-1)).toMatchObject({
+      status: "idle",
+      stopped: expect.stringContaining("time limit"),
+    });
     advance(1_000);
     await host.handle({ action: "record" }, true);
     advance(1_000);
     recorders[1]!.chunk(TAKES_LIMITS.maxBytes);
     await flush();
-    expect(states.at(-1)).toMatchObject({ status: "idle", stopped: expect.stringContaining("too large") });
+    expect(states.at(-1)).toMatchObject({
+      status: "idle",
+      stopped: expect.stringContaining("too large"),
+    });
   });
 
   it("refuses a second recording, starts too close together, and pauses after the microphone is refused", async () => {
     const { host, advance } = setup();
     await host.handle({ action: "record" }, true);
-    await expect(host.handle({ action: "record" }, true)).rejects.toThrow(/Already recording/);
+    await expect(host.handle({ action: "record" }, true)).rejects.toThrow(
+      /Already recording/,
+    );
     await host.stop();
-    await expect(host.handle({ action: "record" }, true)).rejects.toThrow(/Wait a moment/);
+    await expect(host.handle({ action: "record" }, true)).rejects.toThrow(
+      /Wait a moment/,
+    );
     advance(1_000);
-    await expect(host.handle({ action: "record", startAt: 1_000_000 + 1_000 + TAKES_LIMITS.maxLeadMs + 10 }, true)).rejects.toThrow(/within 30 seconds/);
+    await expect(
+      host.handle(
+        {
+          action: "record",
+          startAt: 1_000_000 + 1_000 + TAKES_LIMITS.maxLeadMs + 10,
+        },
+        true,
+      ),
+    ).rejects.toThrow(/within 30 seconds/);
 
     const refused = setup({ refuseMic: true });
-    await expect(refused.host.handle({ action: "record" }, true)).rejects.toThrow(/Couldn't open the microphone/);
+    await expect(
+      refused.host.handle({ action: "record" }, true),
+    ).rejects.toThrow(/Couldn't open the microphone/);
     refused.advance(2_000);
-    await expect(refused.host.handle({ action: "record" }, true)).rejects.toThrow(/was refused/);
+    await expect(
+      refused.host.handle({ action: "record" }, true),
+    ).rejects.toThrow(/was refused/);
   });
 
   it("refuses to record when the device holds too many takes", async () => {
-    const full = Array.from({ length: TAKES_LIMITS.maxCount }, (_, i) => stored(`take-full${String(i).padStart(4, "0")}`, "other"));
+    const full = Array.from({ length: TAKES_LIMITS.maxCount }, (_, i) =>
+      stored(`take-full${String(i).padStart(4, "0")}`, "other"),
+    );
     const { host } = setup({ takes: full });
-    await expect(host.handle({ action: "record" }, true)).rejects.toThrow(/Delete some/);
+    await expect(host.handle({ action: "record" }, true)).rejects.toThrow(
+      /Delete some/,
+    );
   });
 
   it("lists this tool's takes, and others' only for tools that aren't from the community", async () => {
-    const takes = [stored("take-mine0001", "sing-back"), stored("take-othr0001", "rhythm-reading")];
+    const takes = [
+      stored("take-mine0001", "sing-back"),
+      stored("take-othr0001", "rhythm-reading"),
+    ];
     const own = setup({ takes });
     expect((await own.host.list()).map((t) => t.id)).toEqual(["take-mine0001"]);
-    expect((await own.host.list(true)).map((t) => [t.id, t.mine])).toEqual([["take-mine0001", true], ["take-othr0001", false]]);
-    await expect(own.host.handle({ action: "rename", id: "take-othr0001", name: "Mine now" }, false)).rejects.toThrow(/no take of this tool/);
+    expect((await own.host.list(true)).map((t) => [t.id, t.mine])).toEqual([
+      ["take-mine0001", true],
+      ["take-othr0001", false],
+    ]);
+    await expect(
+      own.host.handle(
+        { action: "rename", id: "take-othr0001", name: "Mine now" },
+        false,
+      ),
+    ).rejects.toThrow(/no take of this tool/);
 
     const community = setup({ owner: "community:abc", takes });
     expect(await community.host.list(true)).toEqual([]);
-    await expect(community.host.handle({ action: "play", id: "take-mine0001" }, false)).rejects.toThrow(/no take/);
-    await expect(community.host.handle({ action: "peaks", id: "take-mine0001" }, false)).rejects.toThrow(/no take/);
+    await expect(
+      community.host.handle({ action: "play", id: "take-mine0001" }, false),
+    ).rejects.toThrow(/no take/);
+    await expect(
+      community.host.handle({ action: "peaks", id: "take-mine0001" }, false),
+    ).rejects.toThrow(/no take/);
   });
 
   it("asks the musician before a tool deletes or saves a take, and backs off after Cancel", async () => {
-    const take = stored("take-mine0001", "sing-back", { name: "Verse: take 2" });
+    const take = stored("take-mine0001", "sing-back", {
+      name: "Verse: take 2",
+    });
     const yes = setup({ takes: [take] });
-    expect(await yes.host.handle({ action: "save", id: take.id }, false)).toEqual({ saved: true, name: "Verse- take 2.webm" });
+    expect(
+      await yes.host.handle({ action: "save", id: take.id }, false),
+    ).toEqual({ saved: true, name: "Verse- take 2.webm" });
     expect(yes.downloads).toEqual(["Verse- take 2.webm"]);
-    expect(await yes.host.handle({ action: "remove", id: take.id }, false)).toBe(true);
-    expect(yes.questions).toEqual(["Save Verse- take 2.webm?", "Delete “Verse: take 2”?"]);
+    expect(
+      await yes.host.handle({ action: "remove", id: take.id }, false),
+    ).toBe(true);
+    expect(yes.questions).toEqual([
+      "Save Verse- take 2.webm?",
+      "Delete “Verse: take 2”?",
+    ]);
     expect(await yes.store.get(take.id)).toBeUndefined();
 
     const no = setup({ takes: [take], answer: false });
-    expect(await no.host.handle({ action: "remove", id: take.id }, false)).toBe(false);
-    expect(await no.host.handle({ action: "remove", id: take.id }, false)).toBe(false);
+    expect(await no.host.handle({ action: "remove", id: take.id }, false)).toBe(
+      false,
+    );
+    expect(await no.host.handle({ action: "remove", id: take.id }, false)).toBe(
+      false,
+    );
     expect(no.questions).toHaveLength(1);
     expect(await no.store.get(take.id)).toBeDefined();
   });
@@ -220,9 +404,16 @@ describe("the app's take recorder", () => {
   it("transcribes a take's music, skipping its count-in, and gives back only notes", async () => {
     const take = stored("take-mine0001", "sing-back", { offset: 2 });
     const { host, transcribed } = setup({ takes: [take] });
-    const result = await host.handle({ action: "transcribe", id: take.id, from: 1, to: 3 }, false);
+    const result = await host.handle(
+      { action: "transcribe", id: take.id, from: 1, to: 3 },
+      false,
+    );
     expect(transcribed).toEqual([{ from: 3, to: 5, offset: -2 }]);
-    expect(result).toEqual({ notes: [{ midi: 60, time: 0.5, duration: 0.25, velocity: 0.7 }], seconds: 2, truncated: false });
+    expect(result).toEqual({
+      notes: [{ midi: 60, time: 0.5, duration: 0.25, velocity: 0.7 }],
+      seconds: 2,
+      truncated: false,
+    });
     await host.handle({ action: "transcribe", id: take.id }, false);
     expect(transcribed[1]).toEqual({ from: 2, to: undefined, offset: -2 });
   });
@@ -230,9 +421,20 @@ describe("the app's take recorder", () => {
   it("keeps a note and the tool's own data with a take", async () => {
     const take = stored("take-mine0001", "sing-back");
     const { host } = setup({ takes: [take] });
-    await host.handle({ action: "note", id: take.id, note: "flat on the top note" }, false);
-    await host.handle({ action: "data", id: take.id, data: { cents: [-12, 4] } }, false);
-    expect(await host.handle({ action: "get", id: take.id }, false)).toMatchObject({ note: "flat on the top note", data: { cents: [-12, 4] } });
+    await host.handle(
+      { action: "note", id: take.id, note: "flat on the top note" },
+      false,
+    );
+    await host.handle(
+      { action: "data", id: take.id, data: { cents: [-12, 4] } },
+      false,
+    );
+    expect(
+      await host.handle({ action: "get", id: take.id }, false),
+    ).toMatchObject({
+      note: "flat on the top note",
+      data: { cents: [-12, 4] },
+    });
   });
 
   it("keeps a take in progress when the tool closes", async () => {
@@ -246,19 +448,27 @@ describe("the app's take recorder", () => {
 
   it("listens only after the musician pressed something", async () => {
     const { host } = setup();
-    await expect(host.handle({ action: "listen", seconds: 2 }, false)).rejects.toThrow(/button the musician presses/);
+    await expect(
+      host.handle({ action: "listen", seconds: 2 }, false),
+    ).rejects.toThrow(/button the musician presses/);
   });
 
   it("listens for a few seconds, gives back the notes heard and keeps nothing", async () => {
-    const { host, advance, recorders, tracks, states, store, transcribed } = setup();
-    const heard = host.handle({ action: "listen", seconds: 2 }, true) as Promise<{ notes: { midi: number }[] }>;
+    const { host, advance, recorders, tracks, states, store, transcribed } =
+      setup();
+    const heard = host.handle(
+      { action: "listen", seconds: 2 },
+      true,
+    ) as Promise<{ notes: { midi: number }[] }>;
     await flush();
     expect(host.state).toMatchObject({ status: "recording", take: null });
     recorders[0]!.chunk(300);
     advance(1_000);
     expect(host.state.status).toBe("recording");
     expect(host.state.time).toBeCloseTo(1);
-    await expect(host.handle({ action: "record" }, true)).rejects.toThrow(/listening/);
+    await expect(host.handle({ action: "record" }, true)).rejects.toThrow(
+      /listening/,
+    );
     advance(1_100);
     const result = await heard;
     expect(result.notes[0]!.midi).toBe(60);
@@ -284,7 +494,9 @@ describe("the app's take recorder", () => {
 
   it("doesn't listen when the microphone is refused", async () => {
     const { host } = setup({ refuseMic: true });
-    await expect(host.listen(2)).rejects.toThrow(/Couldn't open the microphone/);
+    await expect(host.listen(2)).rejects.toThrow(
+      /Couldn't open the microphone/,
+    );
     expect(host.state.status).toBe("idle");
   });
 });
@@ -292,7 +504,13 @@ describe("the app's take recorder", () => {
 describe("trimPeaks", () => {
   it("drops the count-in and fits the rest into the waveform's slices", () => {
     expect(trimPeaks([0.1, 0.2, 0.9, 0.4], 2, 2)).toEqual([0.9, 0.4]);
-    expect(trimPeaks(Array.from({ length: 800 }, (_, i) => (i === 401 ? 1 : 0.1)), 0, 10)).toHaveLength(TAKES_LIMITS.peaks);
+    expect(
+      trimPeaks(
+        Array.from({ length: 800 }, (_, i) => (i === 401 ? 1 : 0.1)),
+        0,
+        10,
+      ),
+    ).toHaveLength(TAKES_LIMITS.peaks);
     expect(trimPeaks([], 1, 1)).toEqual([]);
   });
 });

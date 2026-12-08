@@ -1,41 +1,145 @@
 /* Page help: a panel on the right on wide screens (the page makes room for it), a bottom sheet on phones. */
 .panel {
-  position: fixed; top: 0; right: 0; bottom: 0; z-index: 40; width: 360px;
-  display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-4);
-  background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--shadow-pop);
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  box-shadow: var(--shadow-pop);
   font-size: var(--text-md);
 }
 @media (max-width: 767px) {
   .panel {
-    top: auto; left: 0; width: auto; height: min(72vh, 560px);
-    border-left: 0; border-top: 1px solid var(--line); border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    top: auto;
+    left: 0;
+    width: auto;
+    height: min(72vh, 560px);
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     box-shadow: var(--shadow-modal);
     padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
   }
 }
-.head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.head-actions { display: flex; align-items: center; gap: var(--space-2); }
-.messages { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: var(--space-3); padding-right: var(--space-0); }
-.messages p { margin: 0; }
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding-right: var(--space-0);
+}
+.messages p {
+  margin: 0;
+}
 /* A chat bubble: the corner nearest the panel's edge stays tight. */
 .question {
-  justify-self: end; max-width: 85%; padding: var(--space-2) var(--space-3); border-radius: var(--radius-lg) var(--radius-lg) 4px var(--radius-lg);
-  background: var(--surface-2); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere;
+  justify-self: end;
+  max-width: 85%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg) var(--radius-lg) 4px var(--radius-lg);
+  background: var(--surface-2);
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
-.answer { display: grid; gap: var(--space-1h); line-height: 1.5; overflow-wrap: anywhere; }
-.answer ol, .answer ul { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-0); }
-.used { color: var(--muted); font-size: var(--text-xs); }
-.divider { text-align: center; color: var(--muted); font-size: var(--text-xs); border-top: 1px solid var(--line); padding-top: var(--space-1h); }
+.answer {
+  display: grid;
+  gap: var(--space-1h);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.answer ol,
+.answer ul {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: grid;
+  gap: var(--space-0);
+}
+.used {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.divider {
+  text-align: center;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-1h);
+}
 /* A Card (muted, pad sm) whose buttons keep their own width. */
-.card { align-items: flex-start; }
-.busy { color: var(--muted); }
-.ask { display: flex; gap: var(--space-2); align-items: flex-end; }
-.ask textarea { flex: 1; resize: none; min-height: 44px; max-height: 140px; font: inherit; }
-.foot { display: flex; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; margin: 0; color: var(--muted); font-size: var(--text-xs); }
-.shared { display: grid; gap: var(--space-1h); max-height: 40%; overflow: auto; }
-.shared p { margin: 0; color: var(--muted); }
-.shared pre { margin: 0; padding: var(--space-2); font-size: var(--text-xs); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface-2); border-radius: var(--radius-sm); }
+.card {
+  align-items: flex-start;
+}
+.busy {
+  color: var(--muted);
+}
+.ask {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-end;
+}
+.ask textarea {
+  flex: 1;
+  resize: none;
+  min-height: 44px;
+  max-height: 140px;
+  font: inherit;
+}
+.foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.shared {
+  display: grid;
+  gap: var(--space-1h);
+  max-height: 40%;
+  overflow: auto;
+}
+.shared p {
+  margin: 0;
+  color: var(--muted);
+}
+.shared pre {
+  margin: 0;
+  padding: var(--space-2);
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+}
 /* Touch screens: the sheet keeps clear of the home bar. */
 @media (pointer: coarse) and (max-width: 767px) {
-  .panel { height: min(72dvh, 560px); padding-bottom: max(var(--space-6), calc(var(--space-3) + env(safe-area-inset-bottom))); }
+  .panel {
+    height: min(72dvh, 560px);
+    padding-bottom: max(
+      var(--space-6),
+      calc(var(--space-3) + env(safe-area-inset-bottom))
+    );
+  }
 }

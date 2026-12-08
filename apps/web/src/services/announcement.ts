@@ -10,18 +10,28 @@ export interface Announcement {
 }
 
 /** An announcement button may only open a page on this site. */
-export const ANNOUNCEMENT_LINK = /^\/(?:[A-Za-z0-9_.?=&-][A-Za-z0-9_./?=&-]{0,198})?$/;
+export const ANNOUNCEMENT_LINK =
+  /^\/(?:[A-Za-z0-9_.?=&-][A-Za-z0-9_./?=&-]{0,198})?$/;
 
 /** The announcement's button, when it has a usable one. */
-export function announcementButton(announcement: Announcement): { text: string; to: string } | null {
+export function announcementButton(
+  announcement: Announcement,
+): { text: string; to: string } | null {
   const text = announcement.linkText?.trim();
   const to = announcement.link?.trim();
   return text && to && ANNOUNCEMENT_LINK.test(to) ? { text, to } : null;
 }
 
 /** Whether an announcement should show now. */
-export function announcementLive(announcement: Announcement | null, now = Date.now()): announcement is Announcement {
-  return Boolean(announcement && announcement.text.trim() && (announcement.until === null || announcement.until > now));
+export function announcementLive(
+  announcement: Announcement | null,
+  now = Date.now(),
+): announcement is Announcement {
+  return Boolean(
+    announcement &&
+    announcement.text.trim() &&
+    (announcement.until === null || announcement.until > now),
+  );
 }
 
 /**
@@ -55,6 +65,8 @@ export function effectivePromotion(saved: Promotion | null): Promotion {
 /** The reward feedback form the promotion links to. */
 export const PROMOTION_LINK = "/feedback?reward";
 
-export function promotionLive(promotion: Promotion | null): promotion is Promotion {
+export function promotionLive(
+  promotion: Promotion | null,
+): promotion is Promotion {
   return Boolean(promotion?.active && promotion.text.trim());
 }

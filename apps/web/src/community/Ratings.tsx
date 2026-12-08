@@ -1,7 +1,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Button, Card, Field } from "../ui";
 import { useServices } from "../app/services";
-import { RATING_MAX, REVIEW_MAX_CHARS, formatRating, publicName, type RatingSummary, type Review } from "../services/community";
+import {
+  RATING_MAX,
+  REVIEW_MAX_CHARS,
+  formatRating,
+  publicName,
+  type RatingSummary,
+  type Review,
+} from "../services/community";
 import { classes } from "../app/classes";
 import styles from "./Ratings.module.css";
 import { explainSignInError } from "../app/sign-in-error";
@@ -12,9 +19,19 @@ export { RatingBadge } from "./RatingBadge";
 const c = classes(styles);
 
 /** Choose a rating from 1 to 10: a row of numbered buttons (keyboard: arrow keys). */
-function ScoreInput({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+function ScoreInput({
+  value,
+  onChange,
+}: {
+  value: number;
+  onChange: (value: number) => void;
+}) {
   return (
-    <div className={c("score-input")} role="radiogroup" aria-label={`Your rating out of ${RATING_MAX}`}>
+    <div
+      className={c("score-input")}
+      role="radiogroup"
+      aria-label={`Your rating out of ${RATING_MAX}`}
+    >
       {Array.from({ length: RATING_MAX }, (_, i) => {
         const rating = i + 1;
         return (
@@ -24,12 +41,22 @@ function ScoreInput({ value, onChange }: { value: number; onChange: (value: numb
             role="radio"
             aria-checked={value === rating}
             aria-label={`${rating} out of ${RATING_MAX}`}
-            tabIndex={value === rating || (value === 0 && rating === 1) ? 0 : -1}
-            className={c(value === rating ? "on" : rating < value ? "below" : "")}
+            tabIndex={
+              value === rating || (value === 0 && rating === 1) ? 0 : -1
+            }
+            className={c(
+              value === rating ? "on" : rating < value ? "below" : "",
+            )}
             onClick={() => onChange(rating)}
             onKeyDown={(event) => {
-              if (event.key === "ArrowRight" || event.key === "ArrowUp") { event.preventDefault(); onChange(Math.min(RATING_MAX, (value || 0) + 1)); }
-              if (event.key === "ArrowLeft" || event.key === "ArrowDown") { event.preventDefault(); onChange(Math.max(1, (value || 2) - 1)); }
+              if (event.key === "ArrowRight" || event.key === "ArrowUp") {
+                event.preventDefault();
+                onChange(Math.min(RATING_MAX, (value || 0) + 1));
+              }
+              if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
+                event.preventDefault();
+                onChange(Math.max(1, (value || 2) - 1));
+              }
             }}
           >
             {rating}
@@ -44,19 +71,34 @@ function ScoreInput({ value, onChange }: { value: number; onChange: (value: numb
  * Ratings and reviews for one public tool (or post: `subject`): the average out of 10, your own
  * rating and review, and what others wrote. `ownerId` hides the form from its publisher.
  */
-export function Ratings({ toolKey, ownerId, onChange, subject = "tool" }: { toolKey: string; ownerId?: string; onChange?: (summary: RatingSummary) => void; subject?: "tool" | "post" }) {
+export function Ratings({
+  toolKey,
+  ownerId,
+  onChange,
+  subject = "tool",
+}: {
+  toolKey: string;
+  ownerId?: string;
+  onChange?: (summary: RatingSummary) => void;
+  subject?: "tool" | "post";
+}) {
   const { community, user, auth } = useServices();
   const [summary, setSummary] = useState<RatingSummary | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [rating, setRating] = useState(0);
   const [text, setText] = useState("");
-  const [state, setState] = useState<{ kind: "idle" | "saving" | "saved" } | { kind: "error"; message: string }>({ kind: "idle" });
+  const [state, setState] = useState<
+    { kind: "idle" | "saving" | "saved" } | { kind: "error"; message: string }
+  >({ kind: "idle" });
   const mine = reviews.find((r) => r.uid === user.id);
   const canWrite = community.canWrite(user);
   const isOwner = ownerId !== undefined && ownerId === user.id;
 
   async function refresh() {
-    const [nextSummary, list] = await Promise.all([community.summary(toolKey), community.reviews(toolKey, 50)]);
+    const [nextSummary, list] = await Promise.all([
+      community.summary(toolKey),
+      community.reviews(toolKey, 50),
+    ]);
     setSummary(nextSummary);
     setReviews(list);
     onChange?.(nextSummary);
@@ -66,16 +108,20 @@ export function Ratings({ toolKey, ownerId, onChange, subject = "tool" }: { tool
   useEffect(() => {
     let live = true;
     setSummary(null);
-    void refresh().then((list) => {
-      if (!live) return;
-      // A rating picked before signing in stays until there's a saved one to show instead.
-      const own = list.find((r) => r.uid === user.id);
-      if (own) {
-        setRating(own.rating);
-        setText(own.text);
-      }
-    }).catch(() => live && setSummary({ average: null, count: 0 }));
-    return () => { live = false; };
+    void refresh()
+      .then((list) => {
+        if (!live) return;
+        // A rating picked before signing in stays until there's a saved one to show instead.
+        const own = list.find((r) => r.uid === user.id);
+        if (own) {
+          setRating(own.rating);
+          setText(own.text);
+        }
+      })
+      .catch(() => live && setSummary({ average: null, count: 0 }));
+    return () => {
+      live = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toolKey, community, user.id]);
 
@@ -91,7 +137,13 @@ export function Ratings({ toolKey, ownerId, onChange, subject = "tool" }: { tool
     }
     setState({ kind: "saving" });
     try {
-      await community.saveReview({ toolKey, uid: user.id, name: publicName(user), rating, text });
+      await community.saveReview({
+        toolKey,
+        uid: user.id,
+        name: publicName(user),
+        rating,
+        text,
+      });
       await refresh();
       setState({ kind: "saved" });
     } catch (error) {
@@ -108,50 +160,129 @@ export function Ratings({ toolKey, ownerId, onChange, subject = "tool" }: { tool
   }
 
   return (
-    <Card as="section" pad="lg" className={c("ratings")} aria-labelledby={`ratings-${toolKey}`} data-testid="ratings">
+    <Card
+      as="section"
+      pad="lg"
+      className={c("ratings")}
+      aria-labelledby={`ratings-${toolKey}`}
+      data-testid="ratings"
+    >
       <div className={c("ratings-head")}>
         <h2 id={`ratings-${toolKey}`}>Ratings and reviews</h2>
         {summary && (
           <div className={c("ratings-summary")} data-testid="rating-summary">
             <strong>{formatRating(summary.average)}</strong>
-            <span className={c("summary-count")}>/{RATING_MAX} · {summary.count === 0 ? "No ratings yet" : `${summary.count} ${summary.count === 1 ? "rating" : "ratings"}`}</span>
+            <span className={c("summary-count")}>
+              /{RATING_MAX} ·{" "}
+              {summary.count === 0
+                ? "No ratings yet"
+                : `${summary.count} ${summary.count === 1 ? "rating" : "ratings"}`}
+            </span>
           </div>
         )}
       </div>
 
       {isOwner ? (
-        <p className={c("muted small")}>{subject === "post" ? "You wrote this post" : "You published this tool"}, so you can't rate it.</p>
+        <p className={c("muted small")}>
+          {subject === "post"
+            ? "You wrote this post"
+            : "You published this tool"}
+          , so you can't rate it.
+        </p>
       ) : (
-        <Card as="form" tone="sunken" className={c("review-form")} onSubmit={(event: FormEvent) => { event.preventDefault(); void save(); }}>
-          <span className="field-label">{mine ? "Your rating" : `Rate this ${subject} from 1 to ${RATING_MAX}`}</span>
-          <ScoreInput value={rating} onChange={(value) => { setRating(value); setState({ kind: "idle" }); }} />
+        <Card
+          as="form"
+          tone="sunken"
+          className={c("review-form")}
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault();
+            void save();
+          }}
+        >
+          <span className="field-label">
+            {mine
+              ? "Your rating"
+              : `Rate this ${subject} from 1 to ${RATING_MAX}`}
+          </span>
+          <ScoreInput
+            value={rating}
+            onChange={(value) => {
+              setRating(value);
+              setState({ kind: "idle" });
+            }}
+          />
           <Field label="Short review">
-            <textarea id={`review-${toolKey}`} rows={3} maxLength={REVIEW_MAX_CHARS} value={text} placeholder="What did it help you practice? (optional)" data-testid="review-text"
-              onChange={(event) => { setText(event.target.value); setState({ kind: "idle" }); }} />
+            <textarea
+              id={`review-${toolKey}`}
+              rows={3}
+              maxLength={REVIEW_MAX_CHARS}
+              value={text}
+              placeholder="What did it help you practice? (optional)"
+              data-testid="review-text"
+              onChange={(event) => {
+                setText(event.target.value);
+                setState({ kind: "idle" });
+              }}
+            />
           </Field>
           <div className={c("row")}>
-            <Button type="submit" variant="primary" data-testid="save-review" disabled={!rating || state.kind === "saving"}>
-              {!canWrite ? "Sign in to post" : mine ? "Update review" : "Post review"}
+            <Button
+              type="submit"
+              variant="primary"
+              data-testid="save-review"
+              disabled={!rating || state.kind === "saving"}
+            >
+              {!canWrite
+                ? "Sign in to post"
+                : mine
+                  ? "Update review"
+                  : "Post review"}
             </Button>
-            {!canWrite && <span className={c("muted small")}>Ratings are posted under your first name.</span>}
-            {mine && <Button onClick={() => void remove()}>Delete my review</Button>}
-            {state.kind === "saved" && <span className={c("muted small")} role="status">Thanks! Your review is posted as {publicName(user)}.</span>}
-            {state.kind === "error" && <span className={c("error small")} role="alert">{state.message}</span>}
+            {!canWrite && (
+              <span className={c("muted small")}>
+                Ratings are posted under your first name.
+              </span>
+            )}
+            {mine && (
+              <Button onClick={() => void remove()}>Delete my review</Button>
+            )}
+            {state.kind === "saved" && (
+              <span className={c("muted small")} role="status">
+                Thanks! Your review is posted as {publicName(user)}.
+              </span>
+            )}
+            {state.kind === "error" && (
+              <span className={c("error small")} role="alert">
+                {state.message}
+              </span>
+            )}
           </div>
         </Card>
       )}
 
       {reviews.filter((r) => r.text).length > 0 && (
         <ul className={c("review-list")} data-testid="reviews">
-          {reviews.filter((r) => r.text).map((review) => (
-            <li key={review.id}>
-              <span className={c("review-score")} aria-label={`${review.rating} out of ${RATING_MAX}`}>{review.rating}</span>
-              <div className={c("review-body")}>
-                <span className={c("review-head")}><strong>{review.name}</strong> <span>· {new Date(review.updatedAt).toLocaleDateString()}</span></span>
-                <p>{review.text}</p>
-              </div>
-            </li>
-          ))}
+          {reviews
+            .filter((r) => r.text)
+            .map((review) => (
+              <li key={review.id}>
+                <span
+                  className={c("review-score")}
+                  aria-label={`${review.rating} out of ${RATING_MAX}`}
+                >
+                  {review.rating}
+                </span>
+                <div className={c("review-body")}>
+                  <span className={c("review-head")}>
+                    <strong>{review.name}</strong>{" "}
+                    <span>
+                      · {new Date(review.updatedAt).toLocaleDateString()}
+                    </span>
+                  </span>
+                  <p>{review.text}</p>
+                </div>
+              </li>
+            ))}
         </ul>
       )}
     </Card>

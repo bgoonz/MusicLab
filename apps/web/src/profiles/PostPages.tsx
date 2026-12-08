@@ -7,8 +7,21 @@ import { postKey } from "../services/community";
 import { usePageMeta } from "../app/page-meta";
 import type { PublishedTool } from "../services/community";
 import {
-  POST_LIMITS, addComment, deleteComment, deletePost, getPost, getProfileByUid, listComments, newPostId, publishedBy, savePost,
-  threadComments, youtubeId, type Post, type PostComment, type PublicProfile,
+  POST_LIMITS,
+  addComment,
+  deleteComment,
+  deletePost,
+  getPost,
+  getProfileByUid,
+  listComments,
+  newPostId,
+  publishedBy,
+  savePost,
+  threadComments,
+  youtubeId,
+  type Post,
+  type PostComment,
+  type PublicProfile,
 } from "../services/public-profiles";
 import { classes } from "../app/classes";
 import { useConfirm } from "../app/ConfirmDialog";
@@ -28,36 +41,63 @@ export function PostPage() {
   const [comments, setComments] = useState<PostComment[]>([]);
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<string | null>(null);
-  usePageMeta(post ? `${post.title} | ${post.displayName} | Practice Lab` : "Post | Practice Lab", post?.body.slice(0, 150) ?? "", { index: post?.status === "published" });
+  usePageMeta(
+    post
+      ? `${post.title} | ${post.displayName} | Practice Lab`
+      : "Post | Practice Lab",
+    post?.body.slice(0, 150) ?? "",
+    { index: post?.status === "published" },
+  );
 
   useEffect(() => {
-    if (!db) { setPost(null); return; }
+    if (!db) {
+      setPost(null);
+      return;
+    }
     let live = true;
-    void getPost(db, postId).then(async (found) => {
-      if (!live) return;
-      setPost(found);
-      if (!found) return;
-      const [list, entries] = await Promise.all([
-        listComments(db, postId).catch(() => []),
-        Promise.all(found.toolIds.map((id) => community.get(id).catch(() => null))),
-      ]);
-      if (!live) return;
-      setComments(list);
-      setTools(entries.filter((e): e is PublishedTool => Boolean(e)));
-    }).catch(() => live && setPost(null));
-    return () => { live = false; };
+    void getPost(db, postId)
+      .then(async (found) => {
+        if (!live) return;
+        setPost(found);
+        if (!found) return;
+        const [list, entries] = await Promise.all([
+          listComments(db, postId).catch(() => []),
+          Promise.all(
+            found.toolIds.map((id) => community.get(id).catch(() => null)),
+          ),
+        ]);
+        if (!live) return;
+        setComments(list);
+        setTools(entries.filter((e): e is PublishedTool => Boolean(e)));
+      })
+      .catch(() => live && setPost(null));
+    return () => {
+      live = false;
+    };
   }, [db, postId, user, community]);
 
   if (post === undefined) return <main className={c("page")} />;
-  if (!post || !db) return <main className={c("page narrow")}><PageHeader title="Post not found" lede={<Link to="/discover">Discover</Link>} /></main>;
+  if (!post || !db)
+    return (
+      <main className={c("page narrow")}>
+        <PageHeader
+          title="Post not found"
+          lede={<Link to="/discover">Discover</Link>}
+        />
+      </main>
+    );
 
   const mine = post.uid === user.id;
   const video = youtubeId(post.youtube);
 
-
   async function comment() {
     if (!db || !draft.trim()) return;
-    const added = await addComment(db, postId, { uid: user.id, name: user.name.slice(0, 40), text: draft, parentId: replyTo });
+    const added = await addComment(db, postId, {
+      uid: user.id,
+      name: user.name.slice(0, 40),
+      text: draft,
+      parentId: replyTo,
+    });
     setComments((list) => [...list, added]);
     setDraft("");
     setReplyTo(null);
@@ -68,37 +108,96 @@ export function PostPage() {
   return (
     <main className={c("page narrow")} data-testid="post">
       {dialog}
-      <PageHeader crumbs={[{ label: post.displayName, to: `/u/${post.username}` }]} title={post.title}>
+      <PageHeader
+        crumbs={[{ label: post.displayName, to: `/u/${post.username}` }]}
+        title={post.title}
+      >
         <p className={c("muted small")}>
-          {new Date(post.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
+          {new Date(post.createdAt).toLocaleDateString(undefined, {
+            dateStyle: "medium",
+          })}
           {post.status === "draft" && " · Draft (only you can see it)"}
         </p>
       </PageHeader>
       {mine && (
         <p className={c("row")}>
           <ButtonLink to={`/posts/${post.id}/edit`}>Edit</ButtonLink>
-          <Button variant="danger" onClick={() => void confirm({ title: "Delete this post?", body: <p>Its comments go too.</p>, action: "Delete post" }).then((ok) => { if (ok) void deletePost(db, post.id).then(() => navigate(`/u/${post.username}`)); })}>Delete</Button>
+          <Button
+            variant="danger"
+            onClick={() =>
+              void confirm({
+                title: "Delete this post?",
+                body: <p>Its comments go too.</p>,
+                action: "Delete post",
+              }).then((ok) => {
+                if (ok)
+                  void deletePost(db, post.id).then(() =>
+                    navigate(`/u/${post.username}`),
+                  );
+              })
+            }
+          >
+            Delete
+          </Button>
         </p>
       )}
-      {post.body.split(/\n{2,}/).map((paragraph, i) => <p key={i} className={c("pre-line")}>{paragraph}</p>)}
+      {post.body.split(/\n{2,}/).map((paragraph, i) => (
+        <p key={i} className={c("pre-line")}>
+          {paragraph}
+        </p>
+      ))}
       {video && (
-        <p><a href={`https://www.youtube.com/watch?v=${video}`} target="_blank" rel="noopener noreferrer nofollow">Watch on YouTube</a></p>
+        <p>
+          <a
+            href={`https://www.youtube.com/watch?v=${video}`}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+          >
+            Watch on YouTube
+          </a>
+        </p>
       )}
       {tools.length > 0 && <CommunityToolCards tools={tools} />}
-      {post.status === "published" && <Ratings toolKey={postKey(post.id)} ownerId={post.uid} subject="post" />}
+      {post.status === "published" && (
+        <Ratings toolKey={postKey(post.id)} ownerId={post.uid} subject="post" />
+      )}
 
       <section aria-labelledby="comments-title">
         <h2 id="comments-title">Comments ({comments.length})</h2>
         <ul data-testid="comments">
           {threadComments(comments).map(({ comment, replies }) => (
             <li key={comment.id}>
-              <CommentLine comment={comment} canRemove={canRemove(comment)} onReply={user.isGuest ? undefined : () => setReplyTo(comment.id)}
-                onRemove={() => void deleteComment(db, postId, comment.id).then(() => setComments((list) => list.filter((x) => x.id !== comment.id && x.parentId !== comment.id)))} />
+              <CommentLine
+                comment={comment}
+                canRemove={canRemove(comment)}
+                onReply={
+                  user.isGuest ? undefined : () => setReplyTo(comment.id)
+                }
+                onRemove={() =>
+                  void deleteComment(db, postId, comment.id).then(() =>
+                    setComments((list) =>
+                      list.filter(
+                        (x) => x.id !== comment.id && x.parentId !== comment.id,
+                      ),
+                    ),
+                  )
+                }
+              />
               {replies.length > 0 && (
                 <ul>
                   {replies.map((reply) => (
                     <li key={reply.id}>
-                      <CommentLine comment={reply} canRemove={canRemove(reply)} onRemove={() => void deleteComment(db, postId, reply.id).then(() => setComments((list) => list.filter((x) => x.id !== reply.id)))} />
+                      <CommentLine
+                        comment={reply}
+                        canRemove={canRemove(reply)}
+                        onRemove={() =>
+                          void deleteComment(db, postId, reply.id).then(() =>
+                            setComments((list) =>
+                              list.filter((x) => x.id !== reply.id),
+                            ),
+                          )
+                        }
+                      />
                     </li>
                   ))}
                 </ul>
@@ -107,25 +206,83 @@ export function PostPage() {
           ))}
         </ul>
         {!user.isGuest ? (
-          <form className={c("comment-form")} onSubmit={(event) => { event.preventDefault(); void comment(); }}>
-            {replyTo && <span className={c("small")}>Replying to {comments.find((x) => x.id === replyTo)?.name} <Button variant="link" onClick={() => setReplyTo(null)}>Cancel</Button></span>}
-            <textarea rows={2} maxLength={POST_LIMITS.comment} value={draft} placeholder="Add a comment" aria-label="Comment" data-testid="comment-text" onChange={(event) => setDraft(event.target.value)} />
-            <Button type="submit" disabled={!draft.trim()} data-testid="comment-send">Comment</Button>
+          <form
+            className={c("comment-form")}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void comment();
+            }}
+          >
+            {replyTo && (
+              <span className={c("small")}>
+                Replying to {comments.find((x) => x.id === replyTo)?.name}{" "}
+                <Button variant="link" onClick={() => setReplyTo(null)}>
+                  Cancel
+                </Button>
+              </span>
+            )}
+            <textarea
+              rows={2}
+              maxLength={POST_LIMITS.comment}
+              value={draft}
+              placeholder="Add a comment"
+              aria-label="Comment"
+              data-testid="comment-text"
+              onChange={(event) => setDraft(event.target.value)}
+            />
+            <Button
+              type="submit"
+              disabled={!draft.trim()}
+              data-testid="comment-send"
+            >
+              Comment
+            </Button>
           </form>
-        ) : auth.canSignIn ? <p><Button variant="link" onClick={() => void auth.signIn().catch(() => {})}>Sign in</Button> to comment.</p> : null}
+        ) : auth.canSignIn ? (
+          <p>
+            <Button
+              variant="link"
+              onClick={() => void auth.signIn().catch(() => {})}
+            >
+              Sign in
+            </Button>{" "}
+            to comment.
+          </p>
+        ) : null}
       </section>
     </main>
   );
 }
 
-function CommentLine({ comment, canRemove, onReply, onRemove }: { comment: PostComment; canRemove: boolean; onReply?: () => void; onRemove: () => void }) {
+function CommentLine({
+  comment,
+  canRemove,
+  onReply,
+  onRemove,
+}: {
+  comment: PostComment;
+  canRemove: boolean;
+  onReply?: () => void;
+  onRemove: () => void;
+}) {
   return (
     <div>
-      <strong>{comment.name}</strong> <span className={c("muted small")}>{new Date(comment.createdAt).toLocaleDateString()}</span>
+      <strong>{comment.name}</strong>{" "}
+      <span className={c("muted small")}>
+        {new Date(comment.createdAt).toLocaleDateString()}
+      </span>
       <div className={c("pre-line")}>{comment.text}</div>
       <span className={c("row small")}>
-        {onReply && <Button variant="link" onClick={onReply}>Reply</Button>}
-        {canRemove && <Button variant="link" onClick={onRemove}>Delete</Button>}
+        {onReply && (
+          <Button variant="link" onClick={onReply}>
+            Reply
+          </Button>
+        )}
+        {canRemove && (
+          <Button variant="link" onClick={onRemove}>
+            Delete
+          </Button>
+        )}
       </span>
     </div>
   );
@@ -136,15 +293,24 @@ export function PostEditorPage() {
   const { postId } = useParams();
   const { db, user } = useServices();
   const navigate = useNavigate();
-  const [profile, setProfile] = useState<PublicProfile | null | undefined>(undefined);
+  const [profile, setProfile] = useState<PublicProfile | null | undefined>(
+    undefined,
+  );
   const [post, setPost] = useState<Post | null>(null);
   const [myTools, setMyTools] = useState<PublishedTool[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  usePageMeta(postId ? "Edit post | Practice Lab" : "New post | Practice Lab", "", { index: false });
+  usePageMeta(
+    postId ? "Edit post | Practice Lab" : "New post | Practice Lab",
+    "",
+    { index: false },
+  );
 
   useEffect(() => {
-    if (!db || user.isGuest) { setProfile(null); return; }
+    if (!db || user.isGuest) {
+      setProfile(null);
+      return;
+    }
     let live = true;
     void (async () => {
       const found = await getProfileByUid(db, user.id);
@@ -155,16 +321,45 @@ export function PostEditorPage() {
       const existing = postId ? await getPost(db, postId) : null;
       if (!live) return;
       const now = Date.now();
-      setPost(existing && existing.uid === user.id ? existing : {
-        id: newPostId(), uid: user.id, username: found.username, displayName: found.displayName,
-        title: "", body: "", toolIds: [], youtube: "", status: "draft", createdAt: now, updatedAt: now,
-      });
+      setPost(
+        existing && existing.uid === user.id
+          ? existing
+          : {
+              id: newPostId(),
+              uid: user.id,
+              username: found.username,
+              displayName: found.displayName,
+              title: "",
+              body: "",
+              toolIds: [],
+              youtube: "",
+              status: "draft",
+              createdAt: now,
+              updatedAt: now,
+            },
+      );
     })();
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [db, user, postId]);
 
   if (profile === undefined) return <main className={c("page")} />;
-  if (!profile) return <main className={c("page narrow")}><PageHeader size="small" title="Posts" lede={<>Make a <Link to="/profile">public profile</Link> first; posts appear on it.</>} /></main>;
+  if (!profile)
+    return (
+      <main className={c("page narrow")}>
+        <PageHeader
+          size="small"
+          title="Posts"
+          lede={
+            <>
+              Make a <Link to="/profile">public profile</Link> first; posts
+              appear on it.
+            </>
+          }
+        />
+      </main>
+    );
   if (!post) return <main className={c("page")} />;
 
   async function save(status: Post["status"]) {
@@ -172,7 +367,12 @@ export function PostEditorPage() {
     setBusy(true);
     setError("");
     try {
-      const saved = await savePost(db, { ...post, status, username: profile!.username, displayName: profile!.displayName });
+      const saved = await savePost(db, {
+        ...post,
+        status,
+        username: profile!.username,
+        displayName: profile!.displayName,
+      });
       navigate(`/posts/${saved.id}`);
     } catch (e) {
       setError((e as Error).message);
@@ -180,32 +380,97 @@ export function PostEditorPage() {
     }
   }
 
-  const set = <K extends keyof Post>(key: K, value: Post[K]) => setPost({ ...post, [key]: value });
+  const set = <K extends keyof Post>(key: K, value: Post[K]) =>
+    setPost({ ...post, [key]: value });
 
   return (
     <main className={c("page narrow")}>
-      <PageHeader size="small" crumbs={[{ label: "Your profile", to: `/u/${profile.username}` }]} title={postId ? "Edit post" : "New post"} />
-      <Field label="Title"><input type="text" maxLength={POST_LIMITS.title} value={post.title} data-testid="post-title" onChange={(event) => set("title", event.target.value)} /></Field>
-      <Field label="Post"><textarea rows={10} maxLength={POST_LIMITS.body} value={post.body} data-testid="post-body" placeholder="What you're working on, a practice tip, how a tool helped…" onChange={(event) => set("body", event.target.value)} /></Field>
-      <Field label="YouTube link (optional)"><input type="url" value={post.youtube} placeholder="https://youtu.be/…" onChange={(event) => set("youtube", event.target.value)} /></Field>
-      {post.youtube && !youtubeId(post.youtube) && <p className={c("error small")}>That isn't a YouTube link; it won't be shown.</p>}
+      <PageHeader
+        size="small"
+        crumbs={[{ label: "Your profile", to: `/u/${profile.username}` }]}
+        title={postId ? "Edit post" : "New post"}
+      />
+      <Field label="Title">
+        <input
+          type="text"
+          maxLength={POST_LIMITS.title}
+          value={post.title}
+          data-testid="post-title"
+          onChange={(event) => set("title", event.target.value)}
+        />
+      </Field>
+      <Field label="Post">
+        <textarea
+          rows={10}
+          maxLength={POST_LIMITS.body}
+          value={post.body}
+          data-testid="post-body"
+          placeholder="What you're working on, a practice tip, how a tool helped…"
+          onChange={(event) => set("body", event.target.value)}
+        />
+      </Field>
+      <Field label="YouTube link (optional)">
+        <input
+          type="url"
+          value={post.youtube}
+          placeholder="https://youtu.be/…"
+          onChange={(event) => set("youtube", event.target.value)}
+        />
+      </Field>
+      {post.youtube && !youtubeId(post.youtube) && (
+        <p className={c("error small")}>
+          That isn't a YouTube link; it won't be shown.
+        </p>
+      )}
       {myTools.length > 0 && (
         <fieldset>
-          <legend className={c("small")}>Attach your published tools (up to {POST_LIMITS.tools})</legend>
+          <legend className={c("small")}>
+            Attach your published tools (up to {POST_LIMITS.tools})
+          </legend>
           {myTools.map((tool) => (
             <label key={tool.id} className={c("row small")}>
-              <input type="checkbox" checked={post.toolIds.includes(tool.id)} disabled={!post.toolIds.includes(tool.id) && post.toolIds.length >= POST_LIMITS.tools}
-                onChange={(event) => set("toolIds", event.target.checked ? [...post.toolIds, tool.id] : post.toolIds.filter((id) => id !== tool.id))} />
+              <input
+                type="checkbox"
+                checked={post.toolIds.includes(tool.id)}
+                disabled={
+                  !post.toolIds.includes(tool.id) &&
+                  post.toolIds.length >= POST_LIMITS.tools
+                }
+                onChange={(event) =>
+                  set(
+                    "toolIds",
+                    event.target.checked
+                      ? [...post.toolIds, tool.id]
+                      : post.toolIds.filter((id) => id !== tool.id),
+                  )
+                }
+              />
               {tool.title}
             </label>
           ))}
         </fieldset>
       )}
       <div className={c("row")}>
-        <Button variant="primary" disabled={busy || !post.title.trim()} data-testid="post-publish" onClick={() => void save("published")}>Publish</Button>
-        <Button disabled={busy || !post.title.trim()} onClick={() => void save("draft")}>Save draft</Button>
+        <Button
+          variant="primary"
+          disabled={busy || !post.title.trim()}
+          data-testid="post-publish"
+          onClick={() => void save("published")}
+        >
+          Publish
+        </Button>
+        <Button
+          disabled={busy || !post.title.trim()}
+          onClick={() => void save("draft")}
+        >
+          Save draft
+        </Button>
       </div>
-      {error && <p className={c("error")} role="alert">{error}</p>}
+      {error && (
+        <p className={c("error")} role="alert">
+          {error}
+        </p>
+      )}
     </main>
   );
 }

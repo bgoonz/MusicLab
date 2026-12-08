@@ -26,7 +26,10 @@ export interface DataGridProps<T> {
 }
 
 // AG Grid is its own chunk, loaded only when a grid is on screen.
-const Impl = lazyChunk(() => import("./DataGridImpl"), (m) => m.default) as unknown as ComponentType<DataGridProps<unknown>>;
+const Impl = lazyChunk(
+  () => import("./DataGridImpl"),
+  (m) => m.default,
+) as unknown as ComponentType<DataGridProps<unknown>>;
 
 /**
  * A sortable data table: AG Grid Community, themed with the design system's tokens. Use it for any
@@ -34,7 +37,8 @@ const Impl = lazyChunk(() => import("./DataGridImpl"), (m) => m.default) as unkn
  */
 export function DataGrid<T>(props: DataGridProps<T>) {
   if (props.rows === null) return <LoadingStatus>Loading…</LoadingStatus>;
-  if (props.rows.length === 0 && props.empty !== undefined) return <p className="muted small">{props.empty}</p>;
+  if (props.rows.length === 0 && props.empty !== undefined)
+    return <p className="muted small">{props.empty}</p>;
   return (
     <Suspense fallback={<LoadingStatus>Loading table…</LoadingStatus>}>
       <Impl {...(props as DataGridProps<unknown>)} />

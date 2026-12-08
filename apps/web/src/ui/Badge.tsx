@@ -9,5 +9,12 @@ type BadgeProps = HTMLAttributes<HTMLSpanElement> & {
 
 /** A short label: a tool's category, "Beta", "New", "Recording". */
 export function Badge({ tone = "neutral", className, ...rest }: BadgeProps) {
-  return <span className={["badge", tone !== "neutral" && `tone-${tone}`, className].filter(Boolean).join(" ")} {...rest} />;
+  return (
+    <span
+      className={["badge", tone !== "neutral" && `tone-${tone}`, className]
+        .filter(Boolean)
+        .join(" ")}
+      {...rest}
+    />
+  );
 }

@@ -16,10 +16,19 @@ import {
 import { parseMidiMessage } from "@practice-lab/sdk/analysis";
 import { encodeWav as encodePcmWav } from "@practice-lab/sdk/wav";
 import { bucketPeaks } from "../services/peaks";
-import { addWorklet, isNoMicrophone, mediaDevicesOrThrow, rawAudio, stopTracks } from "../services/raw-mic";
+import {
+  addWorklet,
+  isNoMicrophone,
+  mediaDevicesOrThrow,
+  rawAudio,
+  stopTracks,
+} from "../services/raw-mic";
 import { inputConstraints } from "../services/record-input";
 import type { StoredTake, TakeStore } from "../services/tool-takes";
-import { SAMPLE_RATE as TRANSCRIBE_RATE, transcribeSamples } from "./transcribe";
+import {
+  SAMPLE_RATE as TRANSCRIBE_RATE,
+  transcribeSamples,
+} from "./transcribe";
 
 /**
  * lab.looper on the app's side: a looper pedal on the app's own AudioContext. The app opens the
@@ -58,7 +67,11 @@ export interface LooperContext {
   readonly currentTime: number;
   readonly sampleRate: number;
   readonly destination: unknown;
-  createBuffer(channels: number, length: number, sampleRate: number): BufferLike;
+  createBuffer(
+    channels: number,
+    length: number,
+    sampleRate: number,
+  ): BufferLike;
   createBufferSource(): SourceLike;
   createGain(): GainLike;
   close?(): Promise<void>;
@@ -83,11 +96,20 @@ export interface LooperEnv {
   /** The other way: wall-clock ms at which sound scheduled for `time` is heard. */
   wallTime(context: LooperContext, time: number): number;
   /** Open the microphone into this context; `onSamples` gets each block with its first frame. */
-  openMic(context: LooperContext, onSamples: (frame: number, samples: Float32Array) => void, options?: { deviceId?: string; channel?: number }): Promise<MicCapture>;
+  openMic(
+    context: LooperContext,
+    onSamples: (frame: number, samples: Float32Array) => void,
+    options?: { deviceId?: string; channel?: number },
+  ): Promise<MicCapture>;
   /** Audio inputs. `ask` opens the browser's microphone prompt so the names can be shown. */
-  listInputs(ask: boolean): Promise<Pick<LooperSources, "permission" | "devices" | "midi">>;
+  listInputs(
+    ask: boolean,
+  ): Promise<Pick<LooperSources, "permission" | "devices" | "midi">>;
   /** MIDI notes, rendered as audio into the loop. */
-  openMidi(context: LooperContext, onSamples: (frame: number, samples: Float32Array) => void): Promise<MicCapture>;
+  openMidi(
+    context: LooperContext,
+    onSamples: (frame: number, samples: Float32Array) => void,
+  ): Promise<MicCapture>;
   /** The musician's audio file, or null if they cancelled. Mono samples at `sampleRate`. */
   pickFile(): Promise<{ samples: Float32Array; sampleRate: number } | null>;
   /** The notes in mono samples (transcribe.ts). */
@@ -156,7 +178,12 @@ interface Recording {
    * end of the quiet moment after it (a key's own click), when to give up, and the last few
    * milliseconds of input, so the layer can begin just before the first loud sample.
    */
-  sound: { pressFrame: number; ignoreUntil: number; deadline: number; ring: Float32Array } | null;
+  sound: {
+    pressFrame: number;
+    ignoreUntil: number;
+    deadline: number;
+    ring: Float32Array;
+  } | null;
 }
 
 /** Minimum time between two recordings starting. */
@@ -175,7 +202,8 @@ const TICK_MS = 50;
 /** An input check stops by itself after this long. */
 const MONITOR_MS = 60_000;
 
-const newLayerId = () => `layer-${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
+const newLayerId = () =>
+  `layer-${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
 const mod = (value: number, n: number) => ((value % n) + n) % n;
 
 /** Plain words for a failed microphone open. `refused` is a permission block, which pauses retries. */
@@ -183,16 +211,28 @@ function micProblem(error: unknown): { text: string; refused: boolean } {
   const name = (error as { name?: string })?.name ?? "";
   const raw = error instanceof Error ? error.message : "refused";
   if (name === "NotAllowedError" || name === "SecurityError") {
-    return { text: "Allow the microphone for this site in the browser, then try again. Or use a MIDI keyboard or an audio file.", refused: true };
+    return {
+      text: "Allow the microphone for this site in the browser, then try again. Or use a MIDI keyboard or an audio file.",
+      refused: true,
+    };
   }
   if (name === "NotFoundError") {
-    return { text: "No microphone was found. Connect one, choose an audio interface, or use a MIDI keyboard or an audio file.", refused: false };
+    return {
+      text: "No microphone was found. Connect one, choose an audio interface, or use a MIDI keyboard or an audio file.",
+      refused: false,
+    };
   }
   if (name === "NotReadableError") {
-    return { text: "That input is in use by another app. Choose a different input.", refused: false };
+    return {
+      text: "That input is in use by another app. Choose a different input.",
+      refused: false,
+    };
   }
   if (name === "OverconstrainedError") {
-    return { text: "That input isn't available. Choose another one.", refused: false };
+    return {
+      text: "That input isn't available. Choose another one.",
+      refused: false,
+    };
   }
   if (isNoMicrophone(error)) return { text: raw, refused: false };
   return { text: `Couldn't open the microphone: ${raw}.`, refused: false };
@@ -208,8 +248,16 @@ function microphoneGranted(): Promise<boolean> {
 }
 
 /** Linear resample to `toRate`, no longer than `maxFrames`. */
-export function resampleMono(samples: Float32Array, fromRate: number, toRate: number, maxFrames: number): Float32Array {
-  const frames = Math.min(maxFrames, Math.max(1, Math.round(samples.length * toRate / fromRate)));
+export function resampleMono(
+  samples: Float32Array,
+  fromRate: number,
+  toRate: number,
+  maxFrames: number,
+): Float32Array {
+  const frames = Math.min(
+    maxFrames,
+    Math.max(1, Math.round((samples.length * toRate) / fromRate)),
+  );
   if (fromRate === toRate) return samples.slice(0, frames);
   const out = new Float32Array(frames);
   const step = fromRate / toRate;
@@ -241,7 +289,12 @@ export interface MidiVoice {
 }
 
 /** Start, restart or release one note in `voices`. */
-export function applyMidi(voices: MidiVoice[], type: "note-on" | "note-off", midi: number, velocity: number) {
+export function applyMidi(
+  voices: MidiVoice[],
+  type: "note-on" | "note-off",
+  midi: number,
+  velocity: number,
+) {
   if (type === "note-on" && velocity > 0) {
     const existing = voices.find((voice) => voice.midi === midi);
     if (existing) {
@@ -257,7 +310,11 @@ export function applyMidi(voices: MidiVoice[], type: "note-on" | "note-off", mid
 }
 
 /** A short plucked tone for each sounding note. Advances and drops voices that have faded. */
-export function renderMidiVoices(voices: MidiVoice[], sampleRate: number, frames: number): Float32Array {
+export function renderMidiVoices(
+  voices: MidiVoice[],
+  sampleRate: number,
+  frames: number,
+): Float32Array {
   const out = new Float32Array(frames);
   const held = Math.exp(-0.4 / sampleRate);
   const released = Math.exp(-8 / sampleRate);
@@ -268,12 +325,14 @@ export function renderMidiVoices(voices: MidiVoice[], sampleRate: number, frames
       voice.phase += (2 * Math.PI * freq) / sampleRate;
       if (voice.phase > Math.PI * 2) voice.phase -= Math.PI * 2;
       const amp = voice.amp * Math.max(0.15, voice.velocity);
-      sample += Math.sin(voice.phase) * amp + Math.sin(voice.phase * 2) * amp * 0.3;
+      sample +=
+        Math.sin(voice.phase) * amp + Math.sin(voice.phase * 2) * amp * 0.3;
       voice.amp *= voice.release ? released : held;
     }
     out[i] = Math.max(-1, Math.min(1, sample * 0.4));
   }
-  for (let i = voices.length - 1; i >= 0; i--) if (voices[i]!.amp < 0.001) voices.splice(i, 1);
+  for (let i = voices.length - 1; i >= 0; i--)
+    if (voices[i]!.amp < 0.001) voices.splice(i, 1);
   return out;
 }
 
@@ -311,7 +370,11 @@ export class LooperHost {
   /** Channels the input delivered when last opened (0: not opened yet). */
   #channels = 0;
   /** Checking the input: its capture, when it began, its level. */
-  #monitor: { mic: MicCapture | null; startedAt: number; level: number } | null = null;
+  #monitor: {
+    mic: MicCapture | null;
+    startedAt: number;
+    level: number;
+  } | null = null;
   /** True until the microphone prompt this call opened has finished. */
   #asking = false;
 
@@ -327,7 +390,10 @@ export class LooperHost {
   async handle(request: LooperRequest, activated: boolean): Promise<unknown> {
     switch (request.action) {
       case "record": {
-        if (!activated) throw new Error("Start recording from a button the musician presses.");
+        if (!activated)
+          throw new Error(
+            "Start recording from a button the musician presses.",
+          );
         return this.record(request);
       }
       case "finish":
@@ -367,41 +433,77 @@ export class LooperHost {
       case "save":
         return this.save(request.name, request.passes);
       case "keep":
-        if (!activated) throw new Error("Keep the loop from a button the musician presses.");
+        if (!activated)
+          throw new Error("Keep the loop from a button the musician presses.");
         return this.keep(request.name, request.layers === true);
       case "sources":
-        if (request.ask && !activated) throw new Error("Allow the microphone from a button the musician presses.");
+        if (request.ask && !activated)
+          throw new Error(
+            "Allow the microphone from a button the musician presses.",
+          );
         return this.sources(request.ask === true);
       case "input":
         this.setInput(request);
         return null;
       case "monitor":
-        if (request.on && !activated) throw new Error("Check the input from a button the musician presses.");
+        if (request.on && !activated)
+          throw new Error(
+            "Check the input from a button the musician presses.",
+          );
         if (request.on) await this.monitor();
         else this.stopMonitor();
         return null;
       case "file":
-        if (!activated) throw new Error("Choose a file from a button the musician presses.");
+        if (!activated)
+          throw new Error("Choose a file from a button the musician presses.");
         return this.loadFile();
     }
   }
 
   // ---------- recording ----------
 
-  async record(options: { startAt?: number; bars?: number | null; bpm?: number; beatsPerBar?: number; quantize?: "beat" | "bar" | "none"; passes?: number; startOn?: "sound" }): Promise<{ id: string; startAt: number }> {
+  async record(options: {
+    startAt?: number;
+    bars?: number | null;
+    bpm?: number;
+    beatsPerBar?: number;
+    quantize?: "beat" | "bar" | "none";
+    passes?: number;
+    startOn?: "sound";
+  }): Promise<{ id: string; startAt: number }> {
     const { env } = this.#o;
-    if (this.#recording) throw new Error("Already recording a layer. Finish it first.");
-    if (this.#layers.length >= LOOPER_LIMITS.maxLayers) throw new Error(`A loop holds ${LOOPER_LIMITS.maxLayers} layers. Undo or delete one first.`);
-    if (this.#frames && (this.#speed !== 1 || this.#reverse)) throw new Error("Overdub at normal speed, forwards.");
+    if (this.#recording)
+      throw new Error("Already recording a layer. Finish it first.");
+    if (this.#layers.length >= LOOPER_LIMITS.maxLayers)
+      throw new Error(
+        `A loop holds ${LOOPER_LIMITS.maxLayers} layers. Undo or delete one first.`,
+      );
+    if (this.#frames && (this.#speed !== 1 || this.#reverse))
+      throw new Error("Overdub at normal speed, forwards.");
     const now = env.now();
-    if (now - (this.#starts.at(-1) ?? -Infinity) < START_GAP_MS) throw new Error("Wait a moment before recording another layer.");
-    if (this.#starts.filter((at) => now - at < 60_000).length >= LOOPER_LIMITS.recordingsPerMinute) throw new Error("Too many recordings in a minute. Wait a little.");
-    if (now - this.#refusedAt < REFUSED_PAUSE_MS) throw new Error("The microphone was refused. Allow it in the browser, then try again.");
+    if (now - (this.#starts.at(-1) ?? -Infinity) < START_GAP_MS)
+      throw new Error("Wait a moment before recording another layer.");
+    if (
+      this.#starts.filter((at) => now - at < 60_000).length >=
+      LOOPER_LIMITS.recordingsPerMinute
+    )
+      throw new Error("Too many recordings in a minute. Wait a little.");
+    if (now - this.#refusedAt < REFUSED_PAUSE_MS)
+      throw new Error(
+        "The microphone was refused. Allow it in the browser, then try again.",
+      );
     const startAt = options.startAt ?? now;
-    if (startAt < now - 1_000 || startAt > now + LOOPER_LIMITS.maxLeadMs) throw new Error(`Recording must begin within ${LOOPER_LIMITS.maxLeadMs / 1000} seconds.`);
+    if (startAt < now - 1_000 || startAt > now + LOOPER_LIMITS.maxLeadMs)
+      throw new Error(
+        `Recording must begin within ${LOOPER_LIMITS.maxLeadMs / 1000} seconds.`,
+      );
     const first = this.#frames === 0;
-    if (first && options.bars != null && !options.bpm) throw new Error("A loop set in bars needs its tempo.");
-    if (options.startOn === "sound" && !first) throw new Error("Only the first layer can wait for you to play; overdubs line up with the loop.");
+    if (first && options.bars != null && !options.bpm)
+      throw new Error("A loop set in bars needs its tempo.");
+    if (options.startOn === "sound" && !first)
+      throw new Error(
+        "Only the first layer can wait for you to play; overdubs line up with the loop.",
+      );
     this.#starts = [...this.#starts.filter((at) => now - at < 60_000), now];
     // The input check holds the input: let it go so the recording can open it.
     this.stopMonitor();
@@ -409,25 +511,52 @@ export class LooperHost {
     const ctx = await this.#context();
     const rate = ctx.sampleRate;
     const layer = this.#newLayer(first ? 0 : this.#frames);
-    const startTime = Math.max(ctx.currentTime + LEAD, env.contextTime(ctx, startAt));
+    const startTime = Math.max(
+      ctx.currentTime + LEAD,
+      env.contextTime(ctx, startAt),
+    );
     const startFrame = Math.round(startTime * rate);
     const recording: Recording = {
-      layer, first, startFrame, endFrame: null, anchorFrame: startFrame, heardUpTo: -Infinity, delayFrames: 0, mic: null, free: null,
-      bars: null, bpm: options.bpm ?? null, beatsPerBar: options.beatsPerBar ?? null, quantize: options.quantize,
-      previewed: false, stopAfter: false, level: 0, sound: null,
+      layer,
+      first,
+      startFrame,
+      endFrame: null,
+      anchorFrame: startFrame,
+      heardUpTo: -Infinity,
+      delayFrames: 0,
+      mic: null,
+      free: null,
+      bars: null,
+      bpm: options.bpm ?? null,
+      beatsPerBar: options.beatsPerBar ?? null,
+      quantize: options.quantize,
+      previewed: false,
+      stopAfter: false,
+      level: 0,
+      sound: null,
     };
     if (first) {
       this.#stopSources(ctx.currentTime);
       this.#play = null;
       if (options.bars != null) {
-        const seconds = barsToSeconds(options.bars, options.bpm!, options.beatsPerBar ?? 4);
-        if (seconds > LOOPER_LIMITS.maxSeconds) throw new Error(`A loop is at most ${LOOPER_LIMITS.maxSeconds} seconds: use fewer bars or a faster tempo.`);
-        if (seconds < LOOPER_LIMITS.minSeconds) throw new Error("That loop is too short.");
+        const seconds = barsToSeconds(
+          options.bars,
+          options.bpm!,
+          options.beatsPerBar ?? 4,
+        );
+        if (seconds > LOOPER_LIMITS.maxSeconds)
+          throw new Error(
+            `A loop is at most ${LOOPER_LIMITS.maxSeconds} seconds: use fewer bars or a faster tempo.`,
+          );
+        if (seconds < LOOPER_LIMITS.minSeconds)
+          throw new Error("That loop is too short.");
         recording.bars = options.bars;
         layer.data = new Float32Array(Math.round(seconds * rate));
         recording.endFrame = startFrame + layer.data.length;
       } else {
-        recording.free = new Float32Array(Math.round(LOOPER_LIMITS.maxSeconds * rate));
+        recording.free = new Float32Array(
+          Math.round(LOOPER_LIMITS.maxSeconds * rate),
+        );
       }
     } else {
       // An overdub plays the loop from its start if it was stopped, and lines up with it if it's playing.
@@ -449,14 +578,18 @@ export class LooperHost {
     }
     this.#recording = recording;
     let mic: MicCapture;
-    const hear = (frame: number, samples: Float32Array) => this.#capture(recording, frame, samples);
+    const hear = (frame: number, samples: Float32Array) =>
+      this.#capture(recording, frame, samples);
     try {
       if (this.#source === "midi") {
         mic = await env.openMidi(ctx, hear);
       } else {
         this.#armAsking();
         try {
-          mic = await env.openMic(ctx, hear, { deviceId: this.#deviceId || undefined, channel: this.#channel });
+          mic = await env.openMic(ctx, hear, {
+            deviceId: this.#deviceId || undefined,
+            channel: this.#channel,
+          });
           this.#permission = "granted";
           if (mic.channels) this.#channels = Math.min(32, mic.channels);
         } finally {
@@ -467,7 +600,9 @@ export class LooperHost {
       this.#recording = null;
       if (this.#source === "midi") {
         this.#emit();
-        throw error instanceof Error ? error : new Error("MIDI couldn't be opened.");
+        throw error instanceof Error
+          ? error
+          : new Error("MIDI couldn't be opened.");
       }
       const problem = micProblem(error);
       if (problem.refused) {
@@ -506,10 +641,21 @@ export class LooperHost {
       const listed = await this.#o.env.listInputs(ask);
       // A prompt that already succeeded stays granted: the permission query can lag behind the open.
       if (listed.permission === "denied") this.#permission = "denied";
-      else if (ask || listed.permission === "granted" || this.#permission === "granted") this.#permission = "granted";
+      else if (
+        ask ||
+        listed.permission === "granted" ||
+        this.#permission === "granted"
+      )
+        this.#permission = "granted";
       else this.#permission = listed.permission;
       this.#emit();
-      return { permission: this.#permission, devices: listed.devices, midi: listed.midi, source: this.#source, deviceId: this.#deviceId };
+      return {
+        permission: this.#permission,
+        devices: listed.devices,
+        midi: listed.midi,
+        source: this.#source,
+        deviceId: this.#deviceId,
+      };
     } catch (error) {
       const problem = micProblem(error);
       if (problem.refused) this.#permission = "denied";
@@ -520,19 +666,35 @@ export class LooperHost {
     }
   }
 
-  setInput(request: { source: "microphone" | "midi"; deviceId?: string; label?: string; channel?: number }) {
-    if (this.#recording) throw new Error("Finish recording before changing the input.");
-    const changed = request.source !== this.#source || (request.deviceId !== undefined && request.deviceId !== this.#deviceId) || (request.channel !== undefined && request.channel !== this.#channel);
+  setInput(request: {
+    source: "microphone" | "midi";
+    deviceId?: string;
+    label?: string;
+    channel?: number;
+  }) {
+    if (this.#recording)
+      throw new Error("Finish recording before changing the input.");
+    const changed =
+      request.source !== this.#source ||
+      (request.deviceId !== undefined && request.deviceId !== this.#deviceId) ||
+      (request.channel !== undefined && request.channel !== this.#channel);
     if (changed) this.stopMonitor();
-    if (request.deviceId !== undefined && request.deviceId !== this.#deviceId) this.#channels = 0;
+    if (request.deviceId !== undefined && request.deviceId !== this.#deviceId)
+      this.#channels = 0;
     if (request.channel !== undefined) this.#channel = request.channel;
     this.#source = request.source;
     if (request.source === "microphone") {
-      if (request.deviceId !== undefined) this.#deviceId = request.deviceId.slice(0, 200);
-      this.#deviceLabel = (request.label?.trim() || (this.#deviceId ? "Audio input" : "Microphone")).slice(0, 120);
+      if (request.deviceId !== undefined)
+        this.#deviceId = request.deviceId.slice(0, 200);
+      this.#deviceLabel = (
+        request.label?.trim() || (this.#deviceId ? "Audio input" : "Microphone")
+      ).slice(0, 120);
     } else {
       this.#deviceId = "";
-      this.#deviceLabel = (request.label?.trim() || "MIDI keyboard").slice(0, 120);
+      this.#deviceLabel = (request.label?.trim() || "MIDI keyboard").slice(
+        0,
+        120,
+      );
     }
     this.#emit();
   }
@@ -542,26 +704,47 @@ export class LooperHost {
    * interface's gain before the first layer. Stops on monitor(false), a recording, or after a minute.
    */
   async monitor(): Promise<void> {
-    if (this.#recording) throw new Error("Already recording: the level is shown while you record.");
-    if (this.#source !== "microphone") throw new Error("Choose a microphone or audio interface to check its level.");
+    if (this.#recording)
+      throw new Error(
+        "Already recording: the level is shown while you record.",
+      );
+    if (this.#source !== "microphone")
+      throw new Error(
+        "Choose a microphone or audio interface to check its level.",
+      );
     const { env } = this.#o;
-    if (env.now() - this.#refusedAt < REFUSED_PAUSE_MS) throw new Error("The microphone was refused. Allow it in the browser, then try again.");
+    if (env.now() - this.#refusedAt < REFUSED_PAUSE_MS)
+      throw new Error(
+        "The microphone was refused. Allow it in the browser, then try again.",
+      );
     if (this.#monitor) {
       this.#monitor.startedAt = env.now();
       return;
     }
-    const monitor: { mic: MicCapture | null; startedAt: number; level: number } = { mic: null, startedAt: env.now(), level: 0 };
+    const monitor: {
+      mic: MicCapture | null;
+      startedAt: number;
+      level: number;
+    } = { mic: null, startedAt: env.now(), level: 0 };
     this.#monitor = monitor;
     const ctx = await this.#context();
     let mic: MicCapture;
     this.#armAsking();
     try {
-      mic = await env.openMic(ctx, (_frame, samples) => {
-        if (this.#monitor !== monitor) return;
-        let sum = 0;
-        for (let i = 0; i < samples.length; i++) sum += samples[i]! * samples[i]!;
-        monitor.level = Math.min(1, Math.sqrt(sum / Math.max(1, samples.length)) * 4);
-      }, { deviceId: this.#deviceId || undefined, channel: this.#channel });
+      mic = await env.openMic(
+        ctx,
+        (_frame, samples) => {
+          if (this.#monitor !== monitor) return;
+          let sum = 0;
+          for (let i = 0; i < samples.length; i++)
+            sum += samples[i]! * samples[i]!;
+          monitor.level = Math.min(
+            1,
+            Math.sqrt(sum / Math.max(1, samples.length)) * 4,
+          );
+        },
+        { deviceId: this.#deviceId || undefined, channel: this.#channel },
+      );
       this.#permission = "granted";
       if (mic.channels) this.#channels = Math.min(32, mic.channels);
     } catch (error) {
@@ -595,23 +778,45 @@ export class LooperHost {
 
   /** Add an audio file as a layer. Null when the musician cancels the picker. */
   async loadFile(): Promise<{ id: string; trimmed: boolean } | null> {
-    if (this.#recording) throw new Error("Finish the recording before adding a file.");
-    if (this.#layers.length >= LOOPER_LIMITS.maxLayers) throw new Error(`A loop holds ${LOOPER_LIMITS.maxLayers} layers. Undo or delete one first.`);
-    if (this.#frames && (this.#speed !== 1 || this.#reverse)) throw new Error("Add a file at normal speed, forwards.");
+    if (this.#recording)
+      throw new Error("Finish the recording before adding a file.");
+    if (this.#layers.length >= LOOPER_LIMITS.maxLayers)
+      throw new Error(
+        `A loop holds ${LOOPER_LIMITS.maxLayers} layers. Undo or delete one first.`,
+      );
+    if (this.#frames && (this.#speed !== 1 || this.#reverse))
+      throw new Error("Add a file at normal speed, forwards.");
     const picked = await this.#o.env.pickFile();
     if (!picked) return null;
-    if (!Number.isFinite(picked.sampleRate) || picked.sampleRate <= 0 || !picked.samples.length) {
-      throw new Error("That file couldn't be read as audio. Try WAV, MP3, M4A or OGG.");
+    if (
+      !Number.isFinite(picked.sampleRate) ||
+      picked.sampleRate <= 0 ||
+      !picked.samples.length
+    ) {
+      throw new Error(
+        "That file couldn't be read as audio. Try WAV, MP3, M4A or OGG.",
+      );
     }
     const ctx = await this.#context();
     const maxFrames = Math.round(LOOPER_LIMITS.maxSeconds * ctx.sampleRate);
-    const samples = resampleMono(picked.samples, picked.sampleRate, ctx.sampleRate, maxFrames);
-    if (samples.length / ctx.sampleRate < LOOPER_LIMITS.minSeconds) throw new Error("That file is too short to loop.");
-    const trimmed = picked.samples.length / picked.sampleRate > LOOPER_LIMITS.maxSeconds + 0.05;
+    const samples = resampleMono(
+      picked.samples,
+      picked.sampleRate,
+      ctx.sampleRate,
+      maxFrames,
+    );
+    if (samples.length / ctx.sampleRate < LOOPER_LIMITS.minSeconds)
+      throw new Error("That file is too short to loop.");
+    const trimmed =
+      picked.samples.length / picked.sampleRate >
+      LOOPER_LIMITS.maxSeconds + 0.05;
     const data = this.#frames ? fitToLoop(samples, this.#frames) : samples;
     const layer = this.#newLayer(0);
     layer.data = data;
-    layer.peak = data.reduce((peak, sample) => Math.max(peak, Math.abs(sample)), 0);
+    layer.peak = data.reduce(
+      (peak, sample) => Math.max(peak, Math.abs(sample)),
+      0,
+    );
     if (!this.#frames) this.#setLength(data.length, null, null, null);
     this.#layers.push(layer);
     for (const undone of this.#redo) this.#release(undone);
@@ -629,16 +834,24 @@ export class LooperHost {
     if (!recording || !ctx) return;
     const rate = ctx.sampleRate;
     recording.stopAfter ||= stopAfter;
-    const heard = Math.round(this.#o.env.contextTime(ctx, this.#o.env.now()) * rate);
+    const heard = Math.round(
+      this.#o.env.contextTime(ctx, this.#o.env.now()) * rate,
+    );
     if (heard <= recording.startFrame) {
-      this.#abandon(recording, recording.sound ? "Nothing was heard yet, so nothing was recorded." : "Recording was stopped before it began.");
+      this.#abandon(
+        recording,
+        recording.sound
+          ? "Nothing was heard yet, so nothing was recorded."
+          : "Recording was stopped before it began.",
+      );
       return;
     }
     if (recording.free) {
       this.#closeFree(recording, heard - recording.startFrame);
       return;
     }
-    if (recording.endFrame === null || heard < recording.endFrame) recording.endFrame = heard;
+    if (recording.endFrame === null || heard < recording.endFrame)
+      recording.endFrame = heard;
     if (recording.stopAfter) this.#stopPlaying();
   }
 
@@ -649,7 +862,11 @@ export class LooperHost {
       this.#abandon(recording, "The loop was too short to keep.");
       return;
     }
-    const length = quantizeLoopLength(frames / rate, { bpm: recording.bpm, beatsPerBar: recording.beatsPerBar, quantize: recording.quantize });
+    const length = quantizeLoopLength(frames / rate, {
+      bpm: recording.bpm,
+      beatsPerBar: recording.beatsPerBar,
+      quantize: recording.quantize,
+    });
     const n = Math.round(length.seconds * rate);
     const data = new Float32Array(n);
     data.set(recording.free!.subarray(0, n));
@@ -662,7 +879,11 @@ export class LooperHost {
       // The loop comes round at the recording's end; when that has already passed, join it where it is now.
       const end = recording.endFrame / rate;
       const at = Math.max(end, ctx.currentTime + LEAD);
-      this.#startPlaying(at, mod(Math.round((at - recording.startFrame / rate) * rate), n), [recording.layer]);
+      this.#startPlaying(
+        at,
+        mod(Math.round((at - recording.startFrame / rate) * rate), n),
+        [recording.layer],
+      );
       recording.previewed = true;
     }
     this.#emit();
@@ -672,7 +893,11 @@ export class LooperHost {
    * Waiting for sound: keep the last few milliseconds of input until a sample is loud enough, then
    * begin the layer just before it (copying in what was kept). False while still waiting.
    */
-  #hearStart(recording: Recording, from: number, samples: Float32Array): boolean {
+  #hearStart(
+    recording: Recording,
+    from: number,
+    samples: Float32Array,
+  ): boolean {
     const sound = recording.sound!;
     const ring = sound.ring;
     for (let i = 0; i < samples.length; i++) {
@@ -685,9 +910,11 @@ export class LooperHost {
         recording.startFrame = start;
         recording.anchorFrame = start;
         const target = recording.free ?? recording.layer.data;
-        if (!recording.free) recording.endFrame = start + recording.layer.data.length;
+        if (!recording.free)
+          recording.endFrame = start + recording.layer.data.length;
         // Frames before this block come from the ring; the rest of the block is kept as usual.
-        for (let f = start; f < Math.min(from, frame); f++) target[f - start] = ring[f % ring.length]!;
+        for (let f = start; f < Math.min(from, frame); f++)
+          target[f - start] = ring[f % ring.length]!;
         this.#emit();
         return true;
       }
@@ -701,8 +928,12 @@ export class LooperHost {
     const from = frame - recording.delayFrames;
     if (recording.sound && !this.#hearStart(recording, from, samples)) {
       let peak = 0;
-      for (let i = 0; i < samples.length; i++) peak += samples[i]! * samples[i]!;
-      recording.level = Math.min(1, Math.sqrt(peak / Math.max(1, samples.length)) * 4);
+      for (let i = 0; i < samples.length; i++)
+        peak += samples[i]! * samples[i]!;
+      recording.level = Math.min(
+        1,
+        Math.sqrt(peak / Math.max(1, samples.length)) * 4,
+      );
       recording.heardUpTo = from + samples.length;
       return;
     }
@@ -711,18 +942,28 @@ export class LooperHost {
       const heard = from + i;
       const sample = samples[i]!;
       sum += sample * sample;
-      if (heard < recording.startFrame || (recording.endFrame !== null && heard >= recording.endFrame)) continue;
+      if (
+        heard < recording.startFrame ||
+        (recording.endFrame !== null && heard >= recording.endFrame)
+      )
+        continue;
       if (recording.free) {
         const index = heard - recording.startFrame;
         if (index < recording.free.length) recording.free[index] = sample;
       } else if (recording.first) {
         recording.layer.data[heard - recording.startFrame] = sample;
       } else {
-        const index = mod(heard - recording.anchorFrame, recording.layer.data.length);
+        const index = mod(
+          heard - recording.anchorFrame,
+          recording.layer.data.length,
+        );
         recording.layer.data[index] = recording.layer.data[index]! + sample;
       }
     }
-    recording.level = Math.min(1, Math.sqrt(sum / Math.max(1, samples.length)) * 4);
+    recording.level = Math.min(
+      1,
+      Math.sqrt(sum / Math.max(1, samples.length)) * 4,
+    );
     recording.heardUpTo = from + samples.length;
   }
 
@@ -731,30 +972,61 @@ export class LooperHost {
     const ctx = this.#ctx!;
     const rate = ctx.sampleRate;
     if (recording.sound) {
-      if (recording.heardUpTo >= recording.sound.deadline) this.#abandon(recording, `Nothing was heard for ${SOUND_WAIT_S} seconds, so recording stopped. Check the input's level, then try again.`);
+      if (recording.heardUpTo >= recording.sound.deadline)
+        this.#abandon(
+          recording,
+          `Nothing was heard for ${SOUND_WAIT_S} seconds, so recording stopped. Check the input's level, then try again.`,
+        );
       return;
     }
     if (recording.free) {
       const recorded = recording.heardUpTo - recording.startFrame;
       if (recorded >= recording.free.length) {
         this.#closeFree(recording, recording.free.length);
-        this.#emit({ stopped: `The loop reached ${LOOPER_LIMITS.maxSeconds} seconds and closed.` });
+        this.#emit({
+          stopped: `The loop reached ${LOOPER_LIMITS.maxSeconds} seconds and closed.`,
+        });
       }
       return;
     }
     if (recording.endFrame === null) return;
     const end = recording.endFrame / rate;
-    if (!recording.previewed && !recording.stopAfter && ctx.currentTime >= end - PREVIEW_AHEAD) {
+    if (
+      !recording.previewed &&
+      !recording.stopAfter &&
+      ctx.currentTime >= end - PREVIEW_AHEAD
+    ) {
       recording.previewed = true;
       if (recording.first) {
-        this.#setLength(recording.layer.data.length, recording.bars, recording.bpm, recording.beatsPerBar);
-        this.#startPlaying(Math.max(end, ctx.currentTime + LEAD), mod(Math.round((Math.max(end, ctx.currentTime + LEAD) - recording.startFrame / rate) * rate), this.#frames), [recording.layer]);
+        this.#setLength(
+          recording.layer.data.length,
+          recording.bars,
+          recording.bpm,
+          recording.beatsPerBar,
+        );
+        this.#startPlaying(
+          Math.max(end, ctx.currentTime + LEAD),
+          mod(
+            Math.round(
+              (Math.max(end, ctx.currentTime + LEAD) -
+                recording.startFrame / rate) *
+                rate,
+            ),
+            this.#frames,
+          ),
+          [recording.layer],
+        );
       } else if (this.#play) {
-        this.#startSource(recording.layer, Math.max(end, ctx.currentTime + LEAD), true);
+        this.#startSource(
+          recording.layer,
+          Math.max(end, ctx.currentTime + LEAD),
+          true,
+        );
       }
     }
     const timedOut = ctx.currentTime > end + recording.delayFrames / rate + 1.5;
-    if (recording.heardUpTo >= recording.endFrame || timedOut) this.#keepLayer(recording);
+    if (recording.heardUpTo >= recording.endFrame || timedOut)
+      this.#keepLayer(recording);
   }
 
   #keepLayer(recording: Recording) {
@@ -762,15 +1034,31 @@ export class LooperHost {
     recording.mic?.stop();
     this.#recording = null;
     const layer = recording.layer;
-    layer.peak = layer.data.reduce((peak, sample) => Math.max(peak, Math.abs(sample)), 0);
+    layer.peak = layer.data.reduce(
+      (peak, sample) => Math.max(peak, Math.abs(sample)),
+      0,
+    );
     layer.forward = null;
     layer.reversed = null;
-    if (recording.first) this.#setLength(layer.data.length, recording.bars, recording.bpm, recording.beatsPerBar);
+    if (recording.first)
+      this.#setLength(
+        layer.data.length,
+        recording.bars,
+        recording.bpm,
+        recording.beatsPerBar,
+      );
     this.#layers.push(layer);
     for (const undone of this.#redo) this.#release(undone);
     this.#redo = [];
     if (recording.first && !this.#play && !recording.stopAfter) {
-      this.#startPlaying(ctx.currentTime + LEAD, mod(Math.round((ctx.currentTime + LEAD) * ctx.sampleRate) - recording.startFrame, this.#frames));
+      this.#startPlaying(
+        ctx.currentTime + LEAD,
+        mod(
+          Math.round((ctx.currentTime + LEAD) * ctx.sampleRate) -
+            recording.startFrame,
+          this.#frames,
+        ),
+      );
     } else if (this.#play) {
       // The finished layer takes over from its preview where they are identical, so the swap can't be heard.
       this.#startSource(layer, ctx.currentTime + LEAD);
@@ -791,11 +1079,18 @@ export class LooperHost {
   // ---------- playing ----------
 
   async play(startAt?: number) {
-    if (!this.#frames || !this.#layers.length) throw new Error("There's no loop to play yet. Record a layer first.");
+    if (!this.#frames || !this.#layers.length)
+      throw new Error("There's no loop to play yet. Record a layer first.");
     const ctx = await this.#context();
     const now = this.#o.env.now();
-    const at = Math.min(now + LOOPER_LIMITS.maxLeadMs, Math.max(now, startAt ?? now));
-    this.#startPlaying(Math.max(ctx.currentTime + LEAD, this.#o.env.contextTime(ctx, at)), this.#reverse ? this.#frames : 0);
+    const at = Math.min(
+      now + LOOPER_LIMITS.maxLeadMs,
+      Math.max(now, startAt ?? now),
+    );
+    this.#startPlaying(
+      Math.max(ctx.currentTime + LEAD, this.#o.env.contextTime(ctx, at)),
+      this.#reverse ? this.#frames : 0,
+    );
     this.#tick();
   }
 
@@ -817,7 +1112,8 @@ export class LooperHost {
   #startPlaying(time: number, pos: number, extra: Layer[] = []) {
     this.#stopSources(time);
     this.#play = { time, pos: mod(pos, this.#frames), travel: 0 };
-    for (const layer of [...this.#layers, ...extra]) this.#startSource(layer, time, extra.includes(layer));
+    for (const layer of [...this.#layers, ...extra])
+      this.#startSource(layer, time, extra.includes(layer));
     this.#tick();
   }
 
@@ -838,10 +1134,13 @@ export class LooperHost {
     const ctx = this.#ctx!;
     if (!this.#play) return;
     if (preview || !layer.forward) layer.forward = this.#buffer(layer.data);
-    if (this.#reverse && (preview || !layer.reversed)) layer.reversed = this.#buffer(layer.data.slice().reverse());
+    if (this.#reverse && (preview || !layer.reversed))
+      layer.reversed = this.#buffer(layer.data.slice().reverse());
     const buffer = this.#reverse ? layer.reversed! : layer.forward;
     const position = this.#position(time);
-    const offset = this.#reverse ? mod(this.#frames - position, this.#frames) : position;
+    const offset = this.#reverse
+      ? mod(this.#frames - position, this.#frames)
+      : position;
     layer.source?.stop(time);
     const source = ctx.createBufferSource();
     source.buffer = buffer;
@@ -862,7 +1161,11 @@ export class LooperHost {
 
   #buffer(data: Float32Array) {
     const ctx = this.#ctx!;
-    const buffer = ctx.createBuffer(1, Math.max(1, data.length), ctx.sampleRate);
+    const buffer = ctx.createBuffer(
+      1,
+      Math.max(1, data.length),
+      ctx.sampleRate,
+    );
     buffer.copyToChannel(data, 0);
     return buffer;
   }
@@ -875,7 +1178,10 @@ export class LooperHost {
   }
 
   playback(options: { speed?: 0.5 | 1; reverse?: boolean }) {
-    if (this.#recording && ((options.speed ?? 1) !== 1 || options.reverse)) throw new Error("Finish recording before changing the speed or direction.");
+    if (this.#recording && ((options.speed ?? 1) !== 1 || options.reverse))
+      throw new Error(
+        "Finish recording before changing the speed or direction.",
+      );
     const speed = options.speed ?? this.#speed;
     const reverse = options.reverse ?? this.#reverse;
     if (speed === this.#speed && reverse === this.#reverse) return;
@@ -898,7 +1204,10 @@ export class LooperHost {
 
   #travel(time: number) {
     const play = this.#play!;
-    return play.travel + Math.max(0, time - play.time) * this.#ctx!.sampleRate * this.#speed;
+    return (
+      play.travel +
+      Math.max(0, time - play.time) * this.#ctx!.sampleRate * this.#speed
+    );
   }
 
   // ---------- layers ----------
@@ -908,12 +1217,18 @@ export class LooperHost {
     if (change.muted !== undefined) layer.muted = change.muted;
     if (change.volume !== undefined) layer.volume = change.volume;
     const ctx = this.#ctx;
-    if (layer.gain && ctx) layer.gain.gain.setTargetAtTime(layer.muted ? 0 : layer.volume, ctx.currentTime, 0.01);
+    if (layer.gain && ctx)
+      layer.gain.gain.setTargetAtTime(
+        layer.muted ? 0 : layer.volume,
+        ctx.currentTime,
+        0.01,
+      );
     this.#emit();
   }
 
   remove(id: string) {
-    if (this.#recording) throw new Error("Finish recording before deleting a layer.");
+    if (this.#recording)
+      throw new Error("Finish recording before deleting a layer.");
     const layer = this.#find(id);
     this.#layers = this.#layers.filter((other) => other !== layer);
     layer.source?.stop();
@@ -936,13 +1251,15 @@ export class LooperHost {
   }
 
   redo() {
-    if (this.#recording) throw new Error("Finish recording before redoing a layer.");
+    if (this.#recording)
+      throw new Error("Finish recording before redoing a layer.");
     const layer = this.#redo.pop();
     if (!layer) return;
     this.#layers.push(layer);
     const ctx = this.#ctx;
     if (ctx && this.#play) this.#startSource(layer, ctx.currentTime + LEAD);
-    else if (ctx && this.#layers.length === 1) this.#startPlaying(ctx.currentTime + LEAD, 0);
+    else if (ctx && this.#layers.length === 1)
+      this.#startPlaying(ctx.currentTime + LEAD, 0);
     this.#emit();
   }
 
@@ -964,7 +1281,8 @@ export class LooperHost {
   setVolume(volume: number) {
     this.#volume = volume;
     const ctx = this.#ctx;
-    if (this.#master && ctx) this.#master.gain.setTargetAtTime(volume, ctx.currentTime, 0.01);
+    if (this.#master && ctx)
+      this.#master.gain.setTargetAtTime(volume, ctx.currentTime, 0.01);
     this.#emit();
   }
 
@@ -985,7 +1303,12 @@ export class LooperHost {
     this.#play = null;
   }
 
-  #setLength(frames: number, bars: number | null, bpm: number | null, beatsPerBar: number | null) {
+  #setLength(
+    frames: number,
+    bars: number | null,
+    bpm: number | null,
+    beatsPerBar: number | null,
+  ) {
     this.#frames = frames;
     this.#bars = bars;
     this.#bpm = bpm;
@@ -1000,7 +1323,18 @@ export class LooperHost {
 
   #newLayer(frames: number): Layer {
     this.#numbered += 1;
-    return { id: newLayerId(), number: this.#numbered, data: new Float32Array(frames), muted: false, volume: 1, peak: 0, gain: null, source: null, forward: null, reversed: null };
+    return {
+      id: newLayerId(),
+      number: this.#numbered,
+      data: new Float32Array(frames),
+      muted: false,
+      volume: 1,
+      peak: 0,
+      gain: null,
+      source: null,
+      forward: null,
+      reversed: null,
+    };
   }
 
   #release(layer: Layer) {
@@ -1015,43 +1349,63 @@ export class LooperHost {
 
   /** The loop as heard: unmuted layers at their volumes, the loop's volume, its speed and direction. */
   mix(passes = 1): { samples: Float32Array; sampleRate: number } {
-    if (!this.#frames || !this.#layers.length || !this.#ctx) throw new Error("There's no loop to save yet.");
+    if (!this.#frames || !this.#layers.length || !this.#ctx)
+      throw new Error("There's no loop to save yet.");
     const one = new Float32Array(this.#frames);
     for (const layer of this.#layers) {
       if (layer.muted || layer.volume === 0) continue;
       const gain = layer.volume * this.#volume;
-      for (let i = 0; i < one.length; i++) one[i] = one[i]! + layer.data[i]! * gain;
+      for (let i = 0; i < one.length; i++)
+        one[i] = one[i]! + layer.data[i]! * gain;
     }
     if (this.#reverse) one.reverse();
     const samples = new Float32Array(one.length * passes);
-    for (let pass = 0; pass < passes; pass++) samples.set(one, pass * one.length);
+    for (let pass = 0; pass < passes; pass++)
+      samples.set(one, pass * one.length);
     // Half speed is the same samples played at half the rate.
-    return { samples, sampleRate: Math.round(this.#ctx.sampleRate * this.#speed) };
+    return {
+      samples,
+      sampleRate: Math.round(this.#ctx.sampleRate * this.#speed),
+    };
   }
 
   /** The notes in one layer, or in every layer that sounds now, forwards at normal speed. */
   async transcribe(id?: string): Promise<Transcription> {
-    if (this.#recording) throw new Error("Finish recording before transcribing the loop.");
-    if (!this.#frames || !this.#layers.length || !this.#ctx) throw new Error("There's no loop to transcribe yet.");
+    if (this.#recording)
+      throw new Error("Finish recording before transcribing the loop.");
+    if (!this.#frames || !this.#layers.length || !this.#ctx)
+      throw new Error("There's no loop to transcribe yet.");
     let samples: Float32Array;
     if (id) samples = this.#find(id).data;
     else {
       samples = new Float32Array(this.#frames);
       for (const layer of this.#layers) {
         if (layer.muted || layer.volume === 0) continue;
-        for (let i = 0; i < samples.length; i++) samples[i] = samples[i]! + layer.data[i]! * layer.volume;
+        for (let i = 0; i < samples.length; i++)
+          samples[i] = samples[i]! + layer.data[i]! * layer.volume;
       }
     }
     return this.#o.env.transcribe(samples, this.#ctx.sampleRate);
   }
 
-  async save(name?: string, passes = 1): Promise<{ saved: boolean; name: string }> {
-    if (this.#recording) throw new Error("Finish recording before saving the loop.");
+  async save(
+    name?: string,
+    passes = 1,
+  ): Promise<{ saved: boolean; name: string }> {
+    if (this.#recording)
+      throw new Error("Finish recording before saving the loop.");
     if (this.#busy) throw new Error("Already saving. Wait for an answer.");
     const perPass = this.#frames * 2;
-    const most = Math.max(1, Math.floor((24_000_000 - 44) / Math.max(1, perPass)));
+    const most = Math.max(
+      1,
+      Math.floor((24_000_000 - 44) / Math.max(1, perPass)),
+    );
     const { samples, sampleRate } = this.mix(Math.min(passes, most));
-    const prepared = prepareExport({ name: name ?? "Loop", type: "wav", data: encodeWav(samples, sampleRate) });
+    const prepared = prepareExport({
+      name: name ?? "Loop",
+      type: "wav",
+      data: encodeWav(samples, sampleRate),
+    });
     if (!prepared.ok) throw new Error(prepared.error);
     this.#busy = true;
     try {
@@ -1064,29 +1418,64 @@ export class LooperHost {
 
   /** Keep the mixed loop, and with `layers` each layer, as takes on this device. Resolves to the new takes' ids. */
   async keep(name?: string, layers = false): Promise<{ ids: string[] }> {
-    if (this.#recording) throw new Error("Finish recording before keeping the loop.");
+    if (this.#recording)
+      throw new Error("Finish recording before keeping the loop.");
     if (this.#busy) throw new Error("Already keeping the loop. Wait a moment.");
     const ctx = this.#ctx;
-    if (!ctx || !this.#layers.length) throw new Error("There's no loop to keep yet.");
+    if (!ctx || !this.#layers.length)
+      throw new Error("There's no loop to keep yet.");
     this.#busy = true;
     try {
       const existing = await this.#o.takes.all();
       const mine = existing.filter((take) => take.owner === this.#o.owner);
       const base = name ?? nextTakeName(mine).replace(/^Take/, "Loop");
       const mix = this.mix(1);
-      const items: { name: string; samples: Float32Array; sampleRate: number; layer: number | null }[] = [{ name: base, ...mix, layer: null }];
-      if (layers) for (const layer of this.#layers) items.push({ name: `${base} · layer ${layer.number}`.slice(0, 60), samples: layer.data, sampleRate: ctx.sampleRate, layer: layer.number });
+      const items: {
+        name: string;
+        samples: Float32Array;
+        sampleRate: number;
+        layer: number | null;
+      }[] = [{ name: base, ...mix, layer: null }];
+      if (layers)
+        for (const layer of this.#layers)
+          items.push({
+            name: `${base} · layer ${layer.number}`.slice(0, 60),
+            samples: layer.data,
+            sampleRate: ctx.sampleRate,
+            layer: layer.number,
+          });
       const ids: string[] = [];
       const kept: StoredTake[] = [...existing];
       for (const item of items) {
         const room = takesRoom(kept);
         if (!room.ok) throw new Error(room.error);
-        const blob = new Blob([encodeWav(item.samples, item.sampleRate)], { type: "audio/wav" });
+        const blob = new Blob([encodeWav(item.samples, item.sampleRate)], {
+          type: "audio/wav",
+        });
         const take: StoredTake = {
-          id: `take-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`, owner: this.#o.owner, tool: this.#o.toolTitle,
-          name: item.name.slice(0, 60), note: "", createdAt: Date.now() + ids.length, duration: item.samples.length / item.sampleRate,
-          startBar: null, bpm: this.#bpm ? this.#bpm * this.#speed : null, rate: 1, refStart: null, offset: 0, mime: "audio/wav",
-          bytes: blob.size, blob, peaks: layerPeaks(item.samples, 200), data: { looper: { layer: item.layer, layers: this.#layers.length, bars: this.#bars } },
+          id: `take-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`,
+          owner: this.#o.owner,
+          tool: this.#o.toolTitle,
+          name: item.name.slice(0, 60),
+          note: "",
+          createdAt: Date.now() + ids.length,
+          duration: item.samples.length / item.sampleRate,
+          startBar: null,
+          bpm: this.#bpm ? this.#bpm * this.#speed : null,
+          rate: 1,
+          refStart: null,
+          offset: 0,
+          mime: "audio/wav",
+          bytes: blob.size,
+          blob,
+          peaks: layerPeaks(item.samples, 200),
+          data: {
+            looper: {
+              layer: item.layer,
+              layers: this.#layers.length,
+              bars: this.#bars,
+            },
+          },
         };
         await this.#o.takes.put(take);
         kept.push(take);
@@ -1116,7 +1505,9 @@ export class LooperHost {
   /** The looper's one AudioContext; calls made while it's being created share it. */
   #context(): Promise<LooperContext> {
     if (this.#ctx) return Promise.resolve(this.#ctx);
-    this.#creating ??= this.#createContext().finally(() => { this.#creating = null; });
+    this.#creating ??= this.#createContext().finally(() => {
+      this.#creating = null;
+    });
     return this.#creating;
   }
 
@@ -1134,7 +1525,13 @@ export class LooperHost {
   }
 
   #summary(layer: Layer): LooperLayer {
-    return { id: layer.id, number: layer.number, muted: layer.muted, volume: layer.volume, peak: Math.min(1, Math.round(layer.peak * 1000) / 1000) };
+    return {
+      id: layer.id,
+      number: layer.number,
+      muted: layer.muted,
+      volume: layer.volume,
+      peak: Math.min(1, Math.round(layer.peak * 1000) / 1000),
+    };
   }
 
   #tick() {
@@ -1142,7 +1539,11 @@ export class LooperHost {
     if (this.#ticker !== null) return;
     this.#ticker = this.#o.env.setInterval(() => {
       if (this.#recording && this.#ctx) this.#progress(this.#recording);
-      if (this.#monitor && this.#o.env.now() - this.#monitor.startedAt >= MONITOR_MS) this.stopMonitor();
+      if (
+        this.#monitor &&
+        this.#o.env.now() - this.#monitor.startedAt >= MONITOR_MS
+      )
+        this.stopMonitor();
       if (!this.#recording && !this.#play && !this.#monitor) {
         if (this.#ticker !== null) this.#o.env.clearInterval(this.#ticker);
         this.#ticker = null;
@@ -1159,8 +1560,14 @@ export class LooperHost {
     const length = this.#frames / rate;
     let status: LooperState["status"];
     if (recording) {
-      const waiting = ctx ? ctx.currentTime < recording.startFrame / rate : true;
-      status = waiting ? "waiting" : recording.first ? "recording" : "overdubbing";
+      const waiting = ctx
+        ? ctx.currentTime < recording.startFrame / rate
+        : true;
+      status = waiting
+        ? "waiting"
+        : recording.first
+          ? "recording"
+          : "overdubbing";
     } else if (!this.#layers.length) status = "empty";
     else status = this.#play ? "playing" : "stopped";
     let start: number | null = null;
@@ -1170,7 +1577,8 @@ export class LooperHost {
       const now = Math.max(ctx.currentTime, this.#play.time);
       const pos = this.#position(now);
       position = pos / rate;
-      const intoPass = (this.#reverse ? this.#frames - pos : pos) / (rate * this.#speed);
+      const intoPass =
+        (this.#reverse ? this.#frames - pos : pos) / (rate * this.#speed);
       start = Math.round(this.#o.env.wallTime(ctx, now - intoPass));
       pass = Math.floor(this.#travel(now) / this.#frames);
     }
@@ -1179,8 +1587,10 @@ export class LooperHost {
       status,
       length: round(Math.min(LOOPER_LIMITS.maxSeconds, length)),
       bars: this.#bars,
-      beatsPerBar: this.#frames ? this.#beatsPerBar : recording?.beatsPerBar ?? null,
-      bpm: this.#frames ? this.#bpm : recording?.bpm ?? null,
+      beatsPerBar: this.#frames
+        ? this.#beatsPerBar
+        : (recording?.beatsPerBar ?? null),
+      bpm: this.#frames ? this.#bpm : (recording?.bpm ?? null),
       start,
       position: round(Math.min(LOOPER_LIMITS.maxSeconds, position)),
       pass: Math.min(1_000_000, pass),
@@ -1189,10 +1599,29 @@ export class LooperHost {
       volume: this.#volume,
       layers: this.#layers.map((layer) => this.#summary(layer)),
       redo: this.#redo.length,
-      recording: recording && ctx ? { id: recording.layer.id, endsAt: recording.endFrame === null ? null : Math.round(this.#o.env.wallTime(ctx, recording.endFrame / rate)), ...(recording.sound ? { sound: true } : {}) } : null,
+      recording:
+        recording && ctx
+          ? {
+              id: recording.layer.id,
+              endsAt:
+                recording.endFrame === null
+                  ? null
+                  : Math.round(
+                      this.#o.env.wallTime(ctx, recording.endFrame / rate),
+                    ),
+              ...(recording.sound ? { sound: true } : {}),
+            }
+          : null,
       level: round(recording?.level ?? this.#monitor?.level ?? 0),
       monitoring: this.#monitor !== null,
-      input: { source: this.#source, deviceId: this.#deviceId, label: this.#deviceLabel, permission: this.#permission, channel: this.#channel, channels: this.#channels },
+      input: {
+        source: this.#source,
+        deviceId: this.#deviceId,
+        label: this.#deviceLabel,
+        permission: this.#permission,
+        channel: this.#channel,
+        channels: this.#channels,
+      },
       ...extra,
     };
     this.#state = state;
@@ -1206,8 +1635,16 @@ export function layerPeaks(data: Float32Array, buckets: number): number[] {
 }
 
 /** 16-bit mono PCM WAV. */
-export function encodeWav(samples: Float32Array, sampleRate: number): Uint8Array<ArrayBuffer> {
-  return encodePcmWav({ numberOfChannels: 1, sampleRate, length: samples.length, getChannelData: () => samples });
+export function encodeWav(
+  samples: Float32Array,
+  sampleRate: number,
+): Uint8Array<ArrayBuffer> {
+  return encodePcmWav({
+    numberOfChannels: 1,
+    sampleRate,
+    length: samples.length,
+    getChannelData: () => samples,
+  });
 }
 
 // ---------- the real browser ----------
@@ -1251,13 +1688,16 @@ registerProcessor("lab-looper-input", LabLooperInput);`;
 
 const wallClock = () => performance.timeOrigin + performance.now();
 
-
 /** The real browser: one AudioContext, the microphone without voice processing, an AudioWorklet. */
 export function browserLooperEnv(latencyMs: () => number): LooperEnv {
   const loaded = new WeakSet<object>();
   const stampOf = (context: AudioContext) => {
     const stamp = context.getOutputTimestamp?.();
-    return stamp?.contextTime !== undefined && stamp.performanceTime !== undefined && stamp.performanceTime > 0 ? stamp : null;
+    return stamp?.contextTime !== undefined &&
+      stamp.performanceTime !== undefined &&
+      stamp.performanceTime > 0
+      ? stamp
+      : null;
   };
   return {
     now: wallClock,
@@ -1269,26 +1709,48 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
     contextTime(context, ms) {
       const raw = context as unknown as AudioContext;
       const stamp = stampOf(raw);
-      if (stamp) return stamp.contextTime! + (ms - performance.timeOrigin - stamp.performanceTime!) / 1000;
-      return raw.currentTime + (ms - wallClock()) / 1000 - (raw.outputLatency || 0);
+      if (stamp)
+        return (
+          stamp.contextTime! +
+          (ms - performance.timeOrigin - stamp.performanceTime!) / 1000
+        );
+      return (
+        raw.currentTime + (ms - wallClock()) / 1000 - (raw.outputLatency || 0)
+      );
     },
     wallTime(context, time) {
       const raw = context as unknown as AudioContext;
       const stamp = stampOf(raw);
-      if (stamp) return performance.timeOrigin + stamp.performanceTime! + (time - stamp.contextTime!) * 1000;
-      return wallClock() + (time - raw.currentTime + (raw.outputLatency || 0)) * 1000;
+      if (stamp)
+        return (
+          performance.timeOrigin +
+          stamp.performanceTime! +
+          (time - stamp.contextTime!) * 1000
+        );
+      return (
+        wallClock() + (time - raw.currentTime + (raw.outputLatency || 0)) * 1000
+      );
     },
     async listInputs(ask) {
       const midi = typeof navigator.requestMIDIAccess === "function";
       if (ask) {
         // Ask immediately: an await first would drop the click, and the browser wouldn't prompt.
-        stopTracks(await mediaDevicesOrThrow().getUserMedia({ audio: rawAudio() }));
+        stopTracks(
+          await mediaDevicesOrThrow().getUserMedia({ audio: rawAudio() }),
+        );
       }
       let permission: LooperSources["permission"] = ask ? "granted" : "unknown";
       try {
-        const status = await navigator.permissions?.query({ name: "microphone" as PermissionName });
-        if (status?.state === "granted" || status?.state === "prompt" || status?.state === "denied") {
-          permission = ask && status.state !== "denied" ? "granted" : status.state;
+        const status = await navigator.permissions?.query({
+          name: "microphone" as PermissionName,
+        });
+        if (
+          status?.state === "granted" ||
+          status?.state === "prompt" ||
+          status?.state === "denied"
+        ) {
+          permission =
+            ask && status.state !== "denied" ? "granted" : status.state;
         }
       } catch {
         /* Safari doesn't answer a microphone permission query. */
@@ -1300,7 +1762,10 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
         for (const device of all) {
           if (device.kind !== "audioinput" || !device.deviceId) continue;
           count += 1;
-          devices.push({ id: device.deviceId.slice(0, 200), label: (device.label || `Input ${count}`).slice(0, 120) });
+          devices.push({
+            id: device.deviceId.slice(0, 200),
+            label: (device.label || `Input ${count}`).slice(0, 120),
+          });
           if (devices.length >= 32) break;
         }
       }
@@ -1308,7 +1773,9 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
     },
     async openMic(context, onSamples, options) {
       const raw = context as unknown as AudioContext;
-      const stream = await mediaDevicesOrThrow().getUserMedia({ audio: inputConstraints(options?.deviceId, options?.channel ?? 0) });
+      const stream = await mediaDevicesOrThrow().getUserMedia({
+        audio: inputConstraints(options?.deviceId, options?.channel ?? 0),
+      });
       try {
         if (!loaded.has(raw)) {
           await addWorklet(raw, WORKLET);
@@ -1319,20 +1786,33 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
         throw error;
       }
       const source = raw.createMediaStreamSource(stream);
-      const channels = Math.max(1, stream.getAudioTracks()[0]?.getSettings().channelCount ?? source.channelCount ?? 1);
+      const channels = Math.max(
+        1,
+        stream.getAudioTracks()[0]?.getSettings().channelCount ??
+          source.channelCount ??
+          1,
+      );
       // "max" with an explicit count: the worklet sees every channel of the input, not a stereo down-mix.
       const node = new AudioWorkletNode(raw, "lab-looper-input", {
-        numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1],
-        channelCount: Math.min(32, channels), channelCountMode: "explicit", channelInterpretation: "discrete",
+        numberOfInputs: 1,
+        numberOfOutputs: 1,
+        outputChannelCount: [1],
+        channelCount: Math.min(32, channels),
+        channelCountMode: "explicit",
+        channelInterpretation: "discrete",
         processorOptions: { channel: options?.channel ?? 0 },
       });
       // The worklet must reach the output to keep running; its output is silent.
       const sink = raw.createGain();
       sink.gain.value = 0;
       source.connect(node).connect(sink).connect(raw.destination);
-      node.port.onmessage = (event: MessageEvent<{ frame: number; samples: Float32Array }>) => onSamples(event.data.frame, event.data.samples);
+      node.port.onmessage = (
+        event: MessageEvent<{ frame: number; samples: Float32Array }>,
+      ) => onSamples(event.data.frame, event.data.samples);
       const track = stream.getAudioTracks()[0];
-      const inputLatency = (track?.getSettings() as { latency?: number } | undefined)?.latency ?? 0.01;
+      const inputLatency =
+        (track?.getSettings() as { latency?: number } | undefined)?.latency ??
+        0.01;
       const outputLatency = raw.outputLatency || raw.baseLatency || 0;
       return {
         delay: outputLatency + inputLatency + latencyMs() / 1000,
@@ -1347,12 +1827,17 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
       };
     },
     async openMidi(context, onSamples) {
-      if (!navigator.requestMIDIAccess) throw new Error("This browser doesn't support MIDI keyboards. Try Chrome or Edge, or use the microphone or an audio file.");
+      if (!navigator.requestMIDIAccess)
+        throw new Error(
+          "This browser doesn't support MIDI keyboards. Try Chrome or Edge, or use the microphone or an audio file.",
+        );
       let access: MIDIAccess;
       try {
         access = await navigator.requestMIDIAccess();
       } catch {
-        throw new Error("MIDI access was blocked. Allow MIDI devices for this site, or use the microphone or an audio file.");
+        throw new Error(
+          "MIDI access was blocked. Allow MIDI devices for this site, or use the microphone or an audio file.",
+        );
       }
       const raw = context as unknown as AudioContext;
       const voices: MidiVoice[] = [];
@@ -1368,7 +1853,8 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
       for (const input of access.inputs.values()) attach(input);
       access.onstatechange = (event) => {
         const port = (event as MIDIConnectionEvent).port;
-        if (!stopped && port?.type === "input" && port.state === "connected") attach(port as MIDIInput);
+        if (!stopped && port?.type === "input" && port.state === "connected")
+          attach(port as MIDIInput);
       };
       const timer = window.setInterval(() => {
         if (stopped) return;
@@ -1384,12 +1870,20 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
           stopped = true;
           window.clearInterval(timer);
           access.onstatechange = null;
-          for (const input of access.inputs.values()) input.onmidimessage = null;
+          for (const input of access.inputs.values())
+            input.onmidimessage = null;
         },
       };
     },
     transcribe(samples, sampleRate) {
-      return transcribeSamples(resampleMono(samples, sampleRate, TRANSCRIBE_RATE, Math.ceil(samples.length * TRANSCRIBE_RATE / sampleRate)));
+      return transcribeSamples(
+        resampleMono(
+          samples,
+          sampleRate,
+          TRANSCRIBE_RATE,
+          Math.ceil((samples.length * TRANSCRIBE_RATE) / sampleRate),
+        ),
+      );
     },
     pickFile() {
       const input = document.createElement("input");
@@ -1402,27 +1896,41 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
           settled = true;
           resolve(file);
         };
-        input.addEventListener("change", () => finish(input.files?.[0] ?? null));
+        input.addEventListener("change", () =>
+          finish(input.files?.[0] ?? null),
+        );
         input.addEventListener("cancel", () => finish(null));
         // A dismissed dialog often fires neither event. The next click on the page means they cancelled.
-        setTimeout(() => window.addEventListener("pointerdown", () => finish(null), { once: true }), 0);
+        setTimeout(
+          () =>
+            window.addEventListener("pointerdown", () => finish(null), {
+              once: true,
+            }),
+          0,
+        );
       });
       input.click();
       return chosen.then(async (file) => {
         if (!file) return null;
-        if (file.size > 40_000_000) throw new Error("That file is too large. Use one under 40 MB.");
+        if (file.size > 40_000_000)
+          throw new Error("That file is too large. Use one under 40 MB.");
         const context = new AudioContext();
         try {
-          const buffer = await context.decodeAudioData(await file.arrayBuffer());
+          const buffer = await context.decodeAudioData(
+            await file.arrayBuffer(),
+          );
           const mono = new Float32Array(buffer.length);
           const channels = buffer.numberOfChannels;
           for (let channel = 0; channel < channels; channel++) {
             const data = buffer.getChannelData(channel);
-            for (let i = 0; i < mono.length; i++) mono[i] = (mono[i] ?? 0) + data[i]! / channels;
+            for (let i = 0; i < mono.length; i++)
+              mono[i] = (mono[i] ?? 0) + data[i]! / channels;
           }
           return { samples: mono, sampleRate: buffer.sampleRate };
         } catch {
-          throw new Error("That file couldn't be read as audio. Try WAV, MP3, M4A or OGG.");
+          throw new Error(
+            "That file couldn't be read as audio. Try WAV, MP3, M4A or OGG.",
+          );
         } finally {
           void context.close();
         }

@@ -31,14 +31,21 @@ type RecognitionConstructor = new () => Recognition;
 
 function recognizer(): RecognitionConstructor | null {
   if (typeof window === "undefined") return null;
-  const w = window as unknown as { SpeechRecognition?: RecognitionConstructor; webkitSpeechRecognition?: RecognitionConstructor };
+  const w = window as unknown as {
+    SpeechRecognition?: RecognitionConstructor;
+    webkitSpeechRecognition?: RecognitionConstructor;
+  };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
 export const speechSupported = () => recognizer() !== null;
 
 /** Transcribes while `enabled`, calling `onPhrase` with each finished phrase. */
-export function useTranscriber(enabled: boolean, onPhrase: (text: string) => void, lang?: string) {
+export function useTranscriber(
+  enabled: boolean,
+  onPhrase: (text: string) => void,
+  lang?: string,
+) {
   const [interim, setInterim] = useState("");
   const [listening, setListening] = useState(false);
   const [error, setError] = useState("");
@@ -73,9 +80,14 @@ export function useTranscriber(enabled: boolean, onPhrase: (text: string) => voi
         setInterim(partial.trim());
       };
       recognition.onerror = (event) => {
-        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        if (
+          event.error === "not-allowed" ||
+          event.error === "service-not-allowed"
+        ) {
           stopped = true;
-          setError("The browser blocked speech recognition. Allow the microphone for this site to get a transcript.");
+          setError(
+            "The browser blocked speech recognition. Allow the microphone for this site to get a transcript.",
+          );
         } else if (event.error !== "no-speech" && event.error !== "aborted") {
           failures++;
           setError(`Transcription paused (${event.error}). Retrying…`);
@@ -86,7 +98,9 @@ export function useTranscriber(enabled: boolean, onPhrase: (text: string) => voi
         setInterim("");
         if (stopped) return;
         if (failures >= 5) {
-          setError("Transcription stopped after repeated errors. Turn it off and on to try again.");
+          setError(
+            "Transcription stopped after repeated errors. Turn it off and on to try again.",
+          );
           return;
         }
         // Chrome ends a session after a pause or about a minute; start the next one.

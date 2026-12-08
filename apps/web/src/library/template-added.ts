@@ -25,14 +25,20 @@ export function parseTemplateAdded(log: string): Record<string, number> {
  * The template whose file was added latest. A file with no date is skipped. Two files added in the
  * same commit: the one later in the alphabet, so the pick stays stable.
  */
-export function newestTemplate<T extends { file: string; tool: unknown }>(templates: readonly T[], addedAt: Readonly<Record<string, number>>): T | null {
+export function newestTemplate<T extends { file: string; tool: unknown }>(
+  templates: readonly T[],
+  addedAt: Readonly<Record<string, number>>,
+): T | null {
   let best: T | null = null;
   let bestAt = Number.NEGATIVE_INFINITY;
   for (const template of templates) {
     if (template.tool == null) continue;
     const at = addedAt[template.file];
     if (typeof at !== "number" || !Number.isFinite(at)) continue;
-    const laterName = best != null && at === bestAt && template.file.localeCompare(best.file) > 0;
+    const laterName =
+      best != null &&
+      at === bestAt &&
+      template.file.localeCompare(best.file) > 0;
     if (best == null || at > bestAt || laterName) {
       best = template;
       bestAt = at;
