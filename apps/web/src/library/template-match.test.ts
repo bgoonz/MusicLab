@@ -13,6 +13,7 @@ describe("matchTemplate", () => {
     expect(match("Roll a random chord progression I can practice in any key")).toBe("practice-randomizer");
     expect(match("hear the doo-wop progression versus other pop four chord loops")).toBe("pop-schema-ear");
     expect(match("sight reading flashcards in bass clef")).toBe("note-reader");
+    expect(match("make a twelve-tone matrix for my tone row")).toBe("tone-row-matrix");
   });
 
   it("leaves requests no template covers alone", () => {
@@ -21,7 +22,7 @@ describe("matchTemplate", () => {
     expect(match("A random ii–V–I in a new key every minute, with the chord tones shown on a piano")).toBeNull();
     expect(match("Strumming patterns that get busier each round, with a four-beat count-in")).toBeNull();
     expect(match("a game")).toBeNull();
-    expect(match("make a twelve-tone matrix for my tone row")).toBeNull();
+    expect(match("a quiz on which year each famous composer was born")).toBeNull();
     expect(match("")).toBeNull();
   });
 });

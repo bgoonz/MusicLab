@@ -66,6 +66,8 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "note-ear": ["Hear a note and name it", ".ear > .top, .ask, #choices, .ear > .actions"],
   "staff-paper": ["Print blank staff paper", ".paper"],
   "tone-row-matrix": ["Every form of a twelve-tone row", "#matrix"],
+  "staff-writer": ["Write it on the staff", "#modes, #prompt, #work"],
+  "theory-calculator": ["Name any set of notes", "#typed, #headline, #facts"],
 };
 
 // Original, synthesized audio for these demos. The browser never opens a real microphone or recording.
@@ -153,6 +155,15 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
     await frame.locator("#noteSet").selectOption("key");
     await frame.locator("#start").press("Enter");
     await expect(frame.locator("#choices button").first()).toBeVisible();
+  },
+  "staff-writer": async (_, frame) => {
+    await frame.locator('#modes [data-mode="chord"]').press("Enter");
+    await frame.locator("#show").press("Enter");
+    await expect(frame.locator("#answer-card")).toBeVisible();
+  },
+  "theory-calculator": async (_, frame) => {
+    await frame.locator("#typed").fill("Ab C Eb F#");
+    await expect(frame.locator("#headline")).not.toBeEmpty();
   },
   "staff-paper": async (_, frame) => {
     await frame.locator("#paper").selectOption("grand");
