@@ -8,6 +8,7 @@ import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { IS_NATIVE } from "../platform";
 import { lastOpened } from "../services/recent";
+import { sweepOrphansOnce } from "../services/community";
 import type { ToolRecord } from "../services/tools";
 import { downloadAllTools, importToolFile } from "./files";
 import { matchesQuery } from "./TemplatesPage";
@@ -27,7 +28,9 @@ const TEMPLATE_IDS = new Set(TEMPLATES.flatMap((t) => (t.tool ? [t.tool.manifest
 export function YourToolsPage() {
   usePageMeta("Your tools | Practice Lab", IS_NATIVE ? "Every practice tool in your account." : "Every practice tool you've built, customized or imported.", { index: false });
   const navigate = useNavigate();
-  const { tools, user } = useServices();
+  const { tools, user, community } = useServices();
+  // Your community entries whose tool is gone leave the community (once per app load).
+  useEffect(() => { void sweepOrphansOnce(community, user, tools).catch(() => {}); }, [community, user, tools]);
   const [mine, setMine] = useState<ToolRecord[] | null>(null);
   const [query, setQuery] = useState("");
   const [exporting, setExporting] = useState(false);

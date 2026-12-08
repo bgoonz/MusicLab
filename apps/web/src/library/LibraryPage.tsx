@@ -14,7 +14,7 @@ import { moveRecords } from "../services/records";
 import type { DrillSource } from "../services/routines";
 import { lastOpened } from "../services/recent";
 import { purgeExpired, type ToolRecord } from "../services/tools";
-import { suggestPublished, type PublishedTool } from "../services/community";
+import { suggestPublished, sweepOrphansOnce, type PublishedTool } from "../services/community";
 import { APP_HOME_DESCRIPTION, APP_HOME_TITLE, HOME_DESCRIPTION, HOME_TITLE, PAGE_ART } from "./site-meta";
 import { TEMPLATES } from "./templates";
 import { templatePath } from "./TemplatesPage";
@@ -57,6 +57,8 @@ export function LibraryPage() {
     setMine(null);
     void tools.list().then(setMine);
     void purgeExpired(tools, services.progress).catch(() => 0).then(() => tools.listDeleted()).then((list) => setDeletedCount(list.length), () => setDeletedCount(0));
+    // Your community entries whose tool is gone leave the community (once per app load).
+    void sweepOrphansOnce(services.community, user, tools).catch(() => {});
     // Signed in: tools still on this device from guest use can be moved into the account.
     if (!user.isGuest) {
       let active = true;
