@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { templateManifest } from "../library/templates";
-import { forgetToolMemory, type MemoryFileInfo, type StoredMemoryRecord } from "../services/memory";
+import {
+  forgetToolMemory,
+  type MemoryFileInfo,
+  type StoredMemoryRecord,
+} from "../services/memory";
 import { useConfirm } from "./ConfirmDialog";
 import { useServices } from "./services";
 import { classes } from "./classes";
@@ -21,36 +25,59 @@ export interface ToolMemorySummary {
 }
 
 /** Group items and this device's files by tool, biggest first. */
-export function summarizeToolMemory(records: readonly StoredMemoryRecord[], files: readonly MemoryFileInfo[]): ToolMemorySummary[] {
+export function summarizeToolMemory(
+  records: readonly StoredMemoryRecord[],
+  files: readonly MemoryFileInfo[],
+): ToolMemorySummary[] {
   const byTool = new Map<string, ToolMemorySummary>();
   const entry = (tool: string) => {
     let summary = byTool.get(tool);
-    if (!summary) byTool.set(tool, (summary = { tool, items: 0, dataBytes: 0, fileBytes: 0, shelves: [] }));
+    if (!summary)
+      byTool.set(
+        tool,
+        (summary = { tool, items: 0, dataBytes: 0, fileBytes: 0, shelves: [] }),
+      );
     return summary;
   };
   for (const record of records) {
     const summary = entry(record.tool);
     summary.items += 1;
     summary.dataBytes += record.size;
-    if (!summary.shelves.includes(record.shelf)) summary.shelves.push(record.shelf);
+    if (!summary.shelves.includes(record.shelf))
+      summary.shelves.push(record.shelf);
   }
   for (const file of files) entry(file.tool).fileBytes += file.size;
-  return [...byTool.values()].sort((a, b) => b.dataBytes + b.fileBytes - (a.dataBytes + a.fileBytes) || a.tool.localeCompare(b.tool));
+  return [...byTool.values()].sort(
+    (a, b) =>
+      b.dataBytes + b.fileBytes - (a.dataBytes + a.fileBytes) ||
+      a.tool.localeCompare(b.tool),
+  );
 }
 
 /** "4 items · 12 KB · 3.1 MB of files on this device". */
 export function describeToolMemory(summary: ToolMemorySummary): string {
-  const size = (bytes: number) => (bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1_000))} KB` : `${Math.round(bytes / 100_000) / 10} MB`);
+  const size = (bytes: number) =>
+    bytes < 1_000_000
+      ? `${Math.max(1, Math.round(bytes / 1_000))} KB`
+      : `${Math.round(bytes / 100_000) / 10} MB`;
   const parts = [summary.items === 1 ? "1 item" : `${summary.items} items`];
   if (summary.dataBytes) parts.push(size(summary.dataBytes));
-  if (summary.fileBytes) parts.push(`${size(summary.fileBytes)} of files on this device`);
+  if (summary.fileBytes)
+    parts.push(`${size(summary.fileBytes)} of files on this device`);
   return parts.join(" · ");
 }
 
 /** A readable name for a storage key: a template's title, your tool's title, or "A community tool". */
-async function toolName(tool: string, title: (id: string) => Promise<string | null>) {
+async function toolName(
+  tool: string,
+  title: (id: string) => Promise<string | null>,
+) {
   if (tool.startsWith("community:")) return "A community tool";
-  return templateManifest(tool)?.title ?? (await title(tool).catch(() => null)) ?? tool;
+  return (
+    templateManifest(tool)?.title ??
+    (await title(tool).catch(() => null)) ??
+    tool
+  );
 }
 
 /**
@@ -60,21 +87,35 @@ async function toolName(tool: string, title: (id: string) => Promise<string | nu
 export function ToolMemoryPanel() {
   const { memory, memoryFiles, tools, user } = useServices();
   const { confirm, dialog } = useConfirm();
-  const [rows, setRows] = useState<(ToolMemorySummary & { name: string })[] | null>(null);
+  const [rows, setRows] = useState<
+    (ToolMemorySummary & { name: string })[] | null
+  >(null);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
     try {
-      const summaries = summarizeToolMemory(await memory.list(), await memoryFiles.list());
+      const summaries = summarizeToolMemory(
+        await memory.list(),
+        await memoryFiles.list(),
+      );
       const title = async (id: string) => (await tools.get(id))?.title ?? null;
-      setRows(await Promise.all(summaries.map(async (summary) => ({ ...summary, name: await toolName(summary.tool, title) }))));
+      setRows(
+        await Promise.all(
+          summaries.map(async (summary) => ({
+            ...summary,
+            name: await toolName(summary.tool, title),
+          })),
+        ),
+      );
     } catch (failure) {
       setError((failure as Error).message);
       setRows([]);
     }
   }, [memory, memoryFiles, tools]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   async function forget(row: ToolMemorySummary & { name: string }) {
     const ok = await confirm({
@@ -96,22 +137,43 @@ export function ToolMemoryPanel() {
     <div data-testid="tool-memory">
       <strong>Kept by tools</strong>
       <p className={c("muted small")}>
-        Things tools keep for you between visits, like saved riffs and scores you opened.{" "}
-        {user.isGuest ? "They're on this device; sign in to keep the names and notes with your account." : "Names and notes follow your account; files stay on the device you added them on."}
+        Things tools keep for you between visits, like saved riffs and scores
+        you opened.{" "}
+        {user.isGuest
+          ? "They're on this device; sign in to keep the names and notes with your account."
+          : "Names and notes follow your account; files stay on the device you added them on."}
       </p>
       {rows === null ? null : rows.length === 0 ? (
-        <p className={c("muted small")} data-testid="tool-memory-empty">Nothing yet.</p>
+        <p className={c("muted small")} data-testid="tool-memory-empty">
+          Nothing yet.
+        </p>
       ) : (
         <ul className={c("tool-memory-list")}>
           {rows.map((row) => (
             <li key={row.tool} data-testid="tool-memory-row">
-              <span><strong>{row.name}</strong> <span className={c("muted small")}>{describeToolMemory(row)}</span></span>
-              <Button size="sm" variant="danger" onClick={() => void forget(row)} aria-label={`Delete what ${row.name} keeps`}>Delete</Button>
+              <span>
+                <strong>{row.name}</strong>{" "}
+                <span className={c("muted small")}>
+                  {describeToolMemory(row)}
+                </span>
+              </span>
+              <Button
+                size="sm"
+                variant="danger"
+                onClick={() => void forget(row)}
+                aria-label={`Delete what ${row.name} keeps`}
+              >
+                Delete
+              </Button>
             </li>
           ))}
         </ul>
       )}
-      {error && <p className={c("error small")} role="alert">{error}</p>}
+      {error && (
+        <p className={c("error small")} role="alert">
+          {error}
+        </p>
+      )}
       {dialog}
     </div>
   );

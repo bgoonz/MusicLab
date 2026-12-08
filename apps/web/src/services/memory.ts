@@ -40,8 +40,16 @@ interface FileBytes {
 }
 
 interface Schema extends DBSchema {
-  items: { key: string; value: StoredMemoryRecord; indexes: { byOwner: string; byOwnerTool: [string, string] } };
-  fileInfo: { key: string; value: MemoryFileInfo; indexes: { byOwner: string } };
+  items: {
+    key: string;
+    value: StoredMemoryRecord;
+    indexes: { byOwner: string; byOwnerTool: [string, string] };
+  };
+  fileInfo: {
+    key: string;
+    value: MemoryFileInfo;
+    indexes: { byOwner: string };
+  };
   files: { key: string; value: FileBytes };
 }
 
@@ -52,7 +60,9 @@ function db() {
       const items = store.createObjectStore("items", { keyPath: "id" });
       items.createIndex("byOwner", "ownerId");
       items.createIndex("byOwnerTool", ["ownerId", "tool"]);
-      store.createObjectStore("fileInfo", { keyPath: "id" }).createIndex("byOwner", "ownerId");
+      store
+        .createObjectStore("fileInfo", { keyPath: "id" })
+        .createIndex("byOwner", "ownerId");
       store.createObjectStore("files", { keyPath: "id" });
     },
   });
@@ -66,7 +76,10 @@ export class DeviceMemoryRepository implements MemoryRepository {
   constructor(private readonly ownerId: string) {}
 
   async listFor(tool: string) {
-    return (await db()).getAllFromIndex("items", "byOwnerTool", [this.ownerId, tool]);
+    return (await db()).getAllFromIndex("items", "byOwnerTool", [
+      this.ownerId,
+      tool,
+    ]);
   }
 
   async list() {
@@ -103,9 +116,12 @@ export class MemoryFileStore {
   async write(id: string, tool: string, bytes: Uint8Array) {
     const tx = (await db()).transaction(["fileInfo", "files"], "readwrite");
     const info = await tx.objectStore("fileInfo").get(id);
-    if (info && info.ownerId !== this.ownerId) throw new Error("That file belongs to someone else on this device.");
+    if (info && info.ownerId !== this.ownerId)
+      throw new Error("That file belongs to someone else on this device.");
     await tx.objectStore("files").put({ id, bytes });
-    await tx.objectStore("fileInfo").put({ id, ownerId: this.ownerId, tool, size: bytes.byteLength });
+    await tx
+      .objectStore("fileInfo")
+      .put({ id, ownerId: this.ownerId, tool, size: bytes.byteLength });
     await tx.done;
   }
 
@@ -136,16 +152,25 @@ export class MemoryFileStore {
 
 /** Every file on this device, whoever added it, in bytes (the device-wide limit counts them all). */
 async function allFileBytes() {
-  return (await (await db()).getAll("fileInfo")).reduce((total, info) => total + info.size, 0);
+  return (await (await db()).getAll("fileInfo")).reduce(
+    (total, info) => total + info.size,
+    0,
+  );
 }
 
 /** The backend lab.memory requests run against for one person: their items and this device's files. */
-export function memoryBackend(records: MemoryRepository, files: MemoryFileStore, synced: boolean): MemoryBackend {
+export function memoryBackend(
+  records: MemoryRepository,
+  files: MemoryFileStore,
+  synced: boolean,
+): MemoryBackend {
   return {
     synced,
     list: (tool) => records.listFor(tool),
     get: (id) => records.get(id),
-    put: async (record) => { await records.save(record); },
+    put: async (record) => {
+      await records.save(record);
+    },
     remove: (id) => records.remove(id),
     readFile: (id) => files.read(id),
     writeFile: (id, tool, bytes) => files.write(id, tool, bytes),
@@ -157,7 +182,9 @@ export function memoryBackend(records: MemoryRepository, files: MemoryFileStore,
     },
     async fileBytes(tool) {
       if (tool === undefined) return allFileBytes();
-      return (await files.list()).filter((info) => info.tool === tool).reduce((total, info) => total + info.size, 0);
+      return (await files.list())
+        .filter((info) => info.tool === tool)
+        .reduce((total, info) => total + info.size, 0);
     },
   };
 }
@@ -187,9 +214,14 @@ export async function moveDeviceMemory(
   // A moved file keeps the tool it was filed under; rename it with the tool.
   if (renamed.size) {
     const database = await db();
-    for (const info of await database.getAllFromIndex("fileInfo", "byOwner", to.files.ownerId)) {
+    for (const info of await database.getAllFromIndex(
+      "fileInfo",
+      "byOwner",
+      to.files.ownerId,
+    )) {
       const tool = renamed.get(info.tool);
-      if (tool && withFiles.has(info.id)) await database.put("fileInfo", { ...info, tool });
+      if (tool && withFiles.has(info.id))
+        await database.put("fileInfo", { ...info, tool });
     }
   }
   for (const record of records) await from.records.remove(record.id);
@@ -197,11 +229,16 @@ export async function moveDeviceMemory(
 }
 
 /** Remove every item and file a tool keeps (Settings). */
-export async function forgetToolMemory(records: MemoryRepository, files: MemoryFileStore, tool: string) {
+export async function forgetToolMemory(
+  records: MemoryRepository,
+  files: MemoryFileStore,
+  tool: string,
+) {
   for (const record of await records.listFor(tool)) {
     await records.remove(record.id);
     if (record.file) await files.remove(record.id);
   }
   // Files whose items were removed on another device.
-  for (const info of await files.list()) if (info.tool === tool) await files.remove(info.id);
+  for (const info of await files.list())
+    if (info.tool === tool) await files.remove(info.id);
 }

@@ -8,7 +8,11 @@ import {
   type RequestMethod,
 } from "@practice-lab/protocol";
 
-export type { MemoryItem, MemoryItemWithData, MemoryUsage } from "@practice-lab/protocol";
+export type {
+  MemoryItem,
+  MemoryItemWithData,
+  MemoryUsage,
+} from "@practice-lab/protocol";
 
 /** A file to keep with an item: a File or Blob (an <input type="file"> pick), bytes, or text. */
 export type MemoryFile = Blob | ArrayBuffer | Uint8Array | string;
@@ -41,17 +45,32 @@ const idOf = (ref: ItemRef) => (typeof ref === "string" ? ref : ref?.id);
 async function fileIn(file: MemoryFile, name: string, type?: string) {
   if (typeof Blob !== "undefined" && file instanceof Blob) {
     const fileName = (file as File).name || name;
-    return { name: fileName, type: type ?? file.type ?? "", bytes: new Uint8Array(await file.arrayBuffer()) };
+    return {
+      name: fileName,
+      type: type ?? file.type ?? "",
+      bytes: new Uint8Array(await file.arrayBuffer()),
+    };
   }
-  if (typeof file === "string") return { name, type: type ?? "text/plain", bytes: new TextEncoder().encode(file) };
-  if (file instanceof ArrayBuffer) return { name, type: type ?? "", bytes: new Uint8Array(file.slice(0)) };
-  if (file instanceof Uint8Array) return { name, type: type ?? "", bytes: file.slice() };
-  throw new TypeError("lab.memory: a file is a File, Blob, ArrayBuffer, Uint8Array or text.");
+  if (typeof file === "string")
+    return {
+      name,
+      type: type ?? "text/plain",
+      bytes: new TextEncoder().encode(file),
+    };
+  if (file instanceof ArrayBuffer)
+    return { name, type: type ?? "", bytes: new Uint8Array(file.slice(0)) };
+  if (file instanceof Uint8Array)
+    return { name, type: type ?? "", bytes: file.slice() };
+  throw new TypeError(
+    "lab.memory: a file is a File, Blob, ArrayBuffer, Uint8Array or text.",
+  );
 }
 
 function checkFileSize(bytes: Uint8Array) {
   if (bytes.byteLength > MEMORY_LIMITS.fileBytes) {
-    throw new RangeError(`lab.memory: the file is ${Math.round(bytes.byteLength / 100_000) / 10} MB; the limit is ${MEMORY_LIMITS.fileBytes / 1_000_000} MB`);
+    throw new RangeError(
+      `lab.memory: the file is ${Math.round(bytes.byteLength / 100_000) / 10} MB; the limit is ${MEMORY_LIMITS.fileBytes / 1_000_000} MB`,
+    );
   }
 }
 
@@ -60,12 +79,17 @@ function checkData(data: unknown) {
   let size: number;
   try {
     const json = JSON.stringify(data);
-    size = json === undefined ? Infinity : new TextEncoder().encode(json).length;
+    size =
+      json === undefined ? Infinity : new TextEncoder().encode(json).length;
   } catch {
     size = Infinity;
   }
-  if (size === Infinity) throw new TypeError("lab.memory: data must be JSON-serializable");
-  if (size > MEMORY_LIMITS.dataBytes) throw new RangeError(`lab.memory: data is ${size} bytes; the limit is ${MEMORY_LIMITS.dataBytes}`);
+  if (size === Infinity)
+    throw new TypeError("lab.memory: data must be JSON-serializable");
+  if (size > MEMORY_LIMITS.dataBytes)
+    throw new RangeError(
+      `lab.memory: data is ${size} bytes; the limit is ${MEMORY_LIMITS.dataBytes}`,
+    );
 }
 
 export interface Shelf<T = unknown> {
@@ -103,12 +127,16 @@ export interface Memory {
  * The app answers at most a few requests a second. Keeping things should never fail for that, so a
  * memory request turned away as "Too many requests" waits a moment and goes again (up to ~2 s).
  */
-async function askWithRetry<T>(send: () => Promise<T>, waits = [250, 500, 1_000]): Promise<T> {
+async function askWithRetry<T>(
+  send: () => Promise<T>,
+  waits = [250, 500, 1_000],
+): Promise<T> {
   for (let attempt = 0; ; attempt += 1) {
     try {
       return await send();
     } catch (error) {
-      const busy = error instanceof Error && /^Too many requests/.test(error.message);
+      const busy =
+        error instanceof Error && /^Too many requests/.test(error.message);
       if (!busy || attempt >= waits.length) throw error;
       await new Promise((resolve) => setTimeout(resolve, waits[attempt]));
     }
@@ -125,10 +153,14 @@ export function createMemory(request: Request): Memory {
 
   const shelfOf = <T>(name = "items"): Shelf<T> => {
     const parsed = MemoryShelfSchema.safeParse(name);
-    if (!parsed.success) throw new TypeError(`lab.memory("${name}"): ${parsed.error.issues[0]?.message ?? "bad shelf name"}`);
+    if (!parsed.success)
+      throw new TypeError(
+        `lab.memory("${name}"): ${parsed.error.issues[0]?.message ?? "bad shelf name"}`,
+      );
     const known = shelves.get(name);
     if (known) return known as Shelf<T>;
-    const ask = (params: Record<string, unknown>) => askWithRetry(() => request("memory", { shelf: name, ...params }));
+    const ask = (params: Record<string, unknown>) =>
+      askWithRetry(() => request("memory", { shelf: name, ...params }));
     const list = () => ask({ action: "list" }) as Promise<MemoryItem[]>;
     const changed = async () => {
       const waiting = listeners.get(name);
@@ -138,29 +170,49 @@ export function createMemory(request: Request): Memory {
     };
     const named = (value: string) => {
       const parsedName = MemoryNameSchema.safeParse(value);
-      if (!parsedName.success) throw new TypeError(`lab.memory: ${parsedName.error.issues[0]?.message ?? "bad name"}`);
+      if (!parsedName.success)
+        throw new TypeError(
+          `lab.memory: ${parsedName.error.issues[0]?.message ?? "bad name"}`,
+        );
       return parsedName.data;
     };
     const shelf: Shelf<T> = {
       name,
       list,
       async get(item) {
-        return (await ask({ action: "get", id: idOf(item) })) as (MemoryItemWithData & { data: T }) | null;
+        return (await ask({ action: "get", id: idOf(item) })) as
+          (MemoryItemWithData & { data: T }) | null;
       },
       async add(item) {
-        if (!item || typeof item !== "object") throw new TypeError("lab.memory: add({ name, data, file })");
+        if (!item || typeof item !== "object")
+          throw new TypeError("lab.memory: add({ name, data, file })");
         const itemName = named(item.name);
         checkData(item.data);
-        const file = item.file === undefined ? undefined : await fileIn(item.file, item.fileName ?? itemName, item.fileType);
+        const file =
+          item.file === undefined
+            ? undefined
+            : await fileIn(item.file, item.fileName ?? itemName, item.fileType);
         if (file) checkFileSize(file.bytes);
-        const added = (await ask({ action: "add", name: itemName, data: item.data ?? null, ...(file ? { file } : {}) })) as MemoryItem;
+        const added = (await ask({
+          action: "add",
+          name: itemName,
+          data: item.data ?? null,
+          ...(file ? { file } : {}),
+        })) as MemoryItem;
         void changed();
         return added;
       },
       async update(item, change) {
         const name = change.name === undefined ? undefined : named(change.name);
         checkData(change.data);
-        const file = change.file === undefined || change.file === null ? change.file : await fileIn(change.file, change.fileName ?? name ?? "file", change.fileType);
+        const file =
+          change.file === undefined || change.file === null
+            ? change.file
+            : await fileIn(
+                change.file,
+                change.fileName ?? name ?? "file",
+                change.fileType,
+              );
         if (file) checkFileSize(file.bytes);
         const updated = (await ask({
           action: "update",
@@ -173,18 +225,38 @@ export function createMemory(request: Request): Memory {
         return updated;
       },
       async put(itemName, data, file) {
-        const existing = (await list()).find((item) => item.name === itemName.trim());
-        return existing ? shelf.update(existing, { data, ...(file === undefined ? {} : { file }) }) : shelf.add({ name: itemName, data, ...(file === undefined ? {} : { file }) });
+        const existing = (await list()).find(
+          (item) => item.name === itemName.trim(),
+        );
+        return existing
+          ? shelf.update(existing, {
+              data,
+              ...(file === undefined ? {} : { file }),
+            })
+          : shelf.add({
+              name: itemName,
+              data,
+              ...(file === undefined ? {} : { file }),
+            });
       },
       async remove(item) {
-        const removed = (await ask({ action: "remove", id: idOf(item) })) as boolean;
+        const removed = (await ask({
+          action: "remove",
+          id: idOf(item),
+        })) as boolean;
         if (removed) void changed();
         return removed;
       },
       async file(item) {
-        const found = (await ask({ action: "file", id: idOf(item) })) as { name: string; type: string; bytes: Uint8Array } | null;
+        const found = (await ask({ action: "file", id: idOf(item) })) as {
+          name: string;
+          type: string;
+          bytes: Uint8Array;
+        } | null;
         if (!found) return null;
-        return new File([found.bytes as BlobPart], found.name, { type: found.type });
+        return new File([found.bytes as BlobPart], found.name, {
+          type: found.type,
+        });
       },
       async clear() {
         const count = (await ask({ action: "clear" })) as number;
@@ -203,7 +275,10 @@ export function createMemory(request: Request): Memory {
   };
 
   return Object.assign(shelfOf, {
-    usage: () => askWithRetry(() => request("memory", { action: "usage" })) as Promise<MemoryUsage>,
+    usage: () =>
+      askWithRetry(() =>
+        request("memory", { action: "usage" }),
+      ) as Promise<MemoryUsage>,
     limits: MEMORY_LIMITS,
   }) as Memory;
 }

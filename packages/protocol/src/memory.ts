@@ -37,44 +37,101 @@ export const MEMORY_LIMITS = {
 function jsonBytes(value: unknown): number {
   try {
     const encoded = JSON.stringify(value);
-    return encoded === undefined ? Infinity : new TextEncoder().encode(encoded).length;
+    return encoded === undefined
+      ? Infinity
+      : new TextEncoder().encode(encoded).length;
   } catch {
     return Infinity;
   }
 }
 
 /** A shelf's name: lower-case letters, digits and dashes, like "riffs" or "my-scores". */
-export const MemoryShelfSchema = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/, "A shelf name is 1–40 lower-case letters, digits or dashes, like \"riffs\".");
+export const MemoryShelfSchema = z
+  .string()
+  .regex(
+    /^[a-z0-9][a-z0-9-]{0,39}$/,
+    'A shelf name is 1–40 lower-case letters, digits or dashes, like "riffs".',
+  );
 /** Item ids are made by the app. */
 export const MemoryIdSchema = z.string().regex(/^mem-[a-z0-9]{8,40}$/);
-export const MemoryNameSchema = z.string().trim().min(1, "An item needs a name.").max(MEMORY_LIMITS.nameChars, `An item's name is at most ${MEMORY_LIMITS.nameChars} characters.`);
+export const MemoryNameSchema = z
+  .string()
+  .trim()
+  .min(1, "An item needs a name.")
+  .max(
+    MEMORY_LIMITS.nameChars,
+    `An item's name is at most ${MEMORY_LIMITS.nameChars} characters.`,
+  );
 
-const bytes = z.custom<Uint8Array>((value) => Object.prototype.toString.call(value) === "[object Uint8Array]", { message: "A file's bytes must be a Uint8Array." });
+const bytes = z.custom<Uint8Array>(
+  (value) => Object.prototype.toString.call(value) === "[object Uint8Array]",
+  { message: "A file's bytes must be a Uint8Array." },
+);
 
 /** A file a tool hands over to keep with an item. */
 export const MemoryFileInSchema = z.object({
   name: z.string().trim().min(1).max(MEMORY_LIMITS.nameChars),
   /** A MIME type ("application/vnd.recordare.musicxml"), or "" when unknown. */
-  type: z.string().max(100).regex(/^$|^[\w.+-]+\/[\w.+-]+$/, "A file's type is a MIME type like \"audio/wav\", or empty."),
-  bytes: bytes.refine((value) => value.byteLength <= MEMORY_LIMITS.fileBytes, { message: `A file is at most ${MEMORY_LIMITS.fileBytes / 1_000_000} MB.` }),
+  type: z
+    .string()
+    .max(100)
+    .regex(
+      /^$|^[\w.+-]+\/[\w.+-]+$/,
+      'A file\'s type is a MIME type like "audio/wav", or empty.',
+    ),
+  bytes: bytes.refine((value) => value.byteLength <= MEMORY_LIMITS.fileBytes, {
+    message: `A file is at most ${MEMORY_LIMITS.fileBytes / 1_000_000} MB.`,
+  }),
 });
 export type MemoryFileIn = z.infer<typeof MemoryFileInSchema>;
 
-const data = z.unknown().refine((value) => value === undefined || jsonBytes(value) <= MEMORY_LIMITS.dataBytes, {
-  message: `An item's data must be JSON of at most ${MEMORY_LIMITS.dataBytes / 1000} KB.`,
-}).optional();
+const data = z
+  .unknown()
+  .refine(
+    (value) =>
+      value === undefined || jsonBytes(value) <= MEMORY_LIMITS.dataBytes,
+    {
+      message: `An item's data must be JSON of at most ${MEMORY_LIMITS.dataBytes / 1000} KB.`,
+    },
+  )
+  .optional();
 
 export const MemoryRequestSchema = z.discriminatedUnion("action", [
   /** The shelf's items, newest change first, without their data. */
   z.object({ action: z.literal("list"), shelf: MemoryShelfSchema }),
   /** One item with its data, or null. */
-  z.object({ action: z.literal("get"), shelf: MemoryShelfSchema, id: MemoryIdSchema }),
-  z.object({ action: z.literal("add"), shelf: MemoryShelfSchema, name: MemoryNameSchema, data, file: MemoryFileInSchema.optional() }),
+  z.object({
+    action: z.literal("get"),
+    shelf: MemoryShelfSchema,
+    id: MemoryIdSchema,
+  }),
+  z.object({
+    action: z.literal("add"),
+    shelf: MemoryShelfSchema,
+    name: MemoryNameSchema,
+    data,
+    file: MemoryFileInSchema.optional(),
+  }),
   /** Change what's given; `file: null` takes the file away. */
-  z.object({ action: z.literal("update"), shelf: MemoryShelfSchema, id: MemoryIdSchema, name: MemoryNameSchema.optional(), data, file: MemoryFileInSchema.nullable().optional() }),
-  z.object({ action: z.literal("remove"), shelf: MemoryShelfSchema, id: MemoryIdSchema }),
+  z.object({
+    action: z.literal("update"),
+    shelf: MemoryShelfSchema,
+    id: MemoryIdSchema,
+    name: MemoryNameSchema.optional(),
+    data,
+    file: MemoryFileInSchema.nullable().optional(),
+  }),
+  z.object({
+    action: z.literal("remove"),
+    shelf: MemoryShelfSchema,
+    id: MemoryIdSchema,
+  }),
   /** The item's file as { name, type, bytes }, or null when it has none or it's on another device. */
-  z.object({ action: z.literal("file"), shelf: MemoryShelfSchema, id: MemoryIdSchema }),
+  z.object({
+    action: z.literal("file"),
+    shelf: MemoryShelfSchema,
+    id: MemoryIdSchema,
+  }),
   /** Remove every item on the shelf. */
   z.object({ action: z.literal("clear"), shelf: MemoryShelfSchema }),
   /** How much the tool keeps, its limits, and whether it follows the musician's account. */
@@ -186,53 +243,100 @@ const queues = new WeakMap<MemoryBackend, Promise<unknown>>();
  * message is for the tool's author when the request can't be done (limits, a missing item).
  * Requests to one backend run in the order they arrive, each after the last has finished.
  */
-export function handleMemoryRequest(backend: MemoryBackend, tool: string, request: MemoryRequest, now: () => number = Date.now): Promise<unknown> {
+export function handleMemoryRequest(
+  backend: MemoryBackend,
+  tool: string,
+  request: MemoryRequest,
+  now: () => number = Date.now,
+): Promise<unknown> {
   const before = queues.get(backend) ?? Promise.resolve();
-  const result = before.catch(() => {}).then(() => runMemoryRequest(backend, tool, request, now));
-  queues.set(backend, result.catch(() => {}));
+  const result = before
+    .catch(() => {})
+    .then(() => runMemoryRequest(backend, tool, request, now));
+  queues.set(
+    backend,
+    result.catch(() => {}),
+  );
   return result;
 }
 
-async function runMemoryRequest(backend: MemoryBackend, tool: string, request: MemoryRequest, now: () => number): Promise<unknown> {
+async function runMemoryRequest(
+  backend: MemoryBackend,
+  tool: string,
+  request: MemoryRequest,
+  now: () => number,
+): Promise<unknown> {
   // Only this tool's items on this shelf exist, as far as the request is concerned.
   const find = async (shelf: string, id: string) => {
     const record = await backend.get(id);
-    return record && record.tool === tool && record.shelf === shelf ? record : null;
+    return record && record.tool === tool && record.shelf === shelf
+      ? record
+      : null;
   };
   const mustFind = async (shelf: string, id: string) => {
     const record = await find(shelf, id);
-    if (!record) throw new Error("That item isn't in this tool's memory any more.");
+    if (!record)
+      throw new Error("That item isn't in this tool's memory any more.");
     return record;
   };
   /** Refuse a change that would take the tool past its limits. `replacing` is the item being changed. */
-  const checkRoom = async (adding: { size: number; fileSize: number }, replacing: MemoryRecord | null) => {
-    const records = (await backend.list(tool)).filter((record) => record.id !== replacing?.id);
+  const checkRoom = async (
+    adding: { size: number; fileSize: number },
+    replacing: MemoryRecord | null,
+  ) => {
+    const records = (await backend.list(tool)).filter(
+      (record) => record.id !== replacing?.id,
+    );
     if (!replacing && records.length + 1 > MEMORY_LIMITS.itemsPerTool) {
-      throw new Error(`This tool keeps at most ${MEMORY_LIMITS.itemsPerTool} items. Remove some first.`);
+      throw new Error(
+        `This tool keeps at most ${MEMORY_LIMITS.itemsPerTool} items. Remove some first.`,
+      );
     }
-    const data = records.reduce((total, record) => total + record.size, adding.size);
-    if (data > MEMORY_LIMITS.dataBytesPerTool) throw new Error("This tool's memory is full. Remove some items first.");
+    const data = records.reduce(
+      (total, record) => total + record.size,
+      adding.size,
+    );
+    if (data > MEMORY_LIMITS.dataBytesPerTool)
+      throw new Error("This tool's memory is full. Remove some items first.");
     if (adding.fileSize) {
       const kept = replacing?.file ? replacing.file.size : 0;
-      const toolFiles = (await backend.fileBytes(tool)) - kept + adding.fileSize;
-      if (toolFiles > MEMORY_LIMITS.fileBytesPerTool) throw new Error(`This tool keeps at most ${MEMORY_LIMITS.fileBytesPerTool / 1_000_000} MB of files. Remove some first.`);
+      const toolFiles =
+        (await backend.fileBytes(tool)) - kept + adding.fileSize;
+      if (toolFiles > MEMORY_LIMITS.fileBytesPerTool)
+        throw new Error(
+          `This tool keeps at most ${MEMORY_LIMITS.fileBytesPerTool / 1_000_000} MB of files. Remove some first.`,
+        );
       const allFiles = (await backend.fileBytes()) - kept + adding.fileSize;
-      if (allFiles > MEMORY_LIMITS.fileBytesPerDevice) throw new Error("Files kept by tools have filled the space on this device. Remove some in Settings.");
+      if (allFiles > MEMORY_LIMITS.fileBytesPerDevice)
+        throw new Error(
+          "Files kept by tools have filled the space on this device. Remove some in Settings.",
+        );
     }
   };
 
   switch (request.action) {
     case "list": {
-      const records = (await backend.list(tool)).filter((record) => record.shelf === request.shelf);
-      records.sort((a, b) => b.updatedAt - a.updatedAt || b.createdAt - a.createdAt);
-      const here = await backend.filesHere(records.filter((record) => record.file).map((record) => record.id));
+      const records = (await backend.list(tool)).filter(
+        (record) => record.shelf === request.shelf,
+      );
+      records.sort(
+        (a, b) => b.updatedAt - a.updatedAt || b.createdAt - a.createdAt,
+      );
+      const here = await backend.filesHere(
+        records.filter((record) => record.file).map((record) => record.id),
+      );
       return records.map((record) => summary(record, here));
     }
     case "get": {
       const record = await find(request.shelf, request.id);
       if (!record) return null;
-      const here = record.file ? await backend.filesHere([record.id]) : new Set<string>();
-      return { ...summary(record, here), data: parse(record.json) } satisfies MemoryItemWithData;
+      const here = record.file
+        ? await backend.filesHere([record.id])
+        : new Set<string>();
+      return {
+        ...summary(record, here),
+        data: parse(record.json),
+      } satisfies MemoryItemWithData;
     }
     case "add": {
       const { json, size } = encode(request.data);
@@ -246,7 +350,9 @@ async function runMemoryRequest(backend: MemoryBackend, tool: string, request: M
         name: request.name,
         json,
         size,
-        file: file ? { name: file.name, type: file.type, size: file.bytes.byteLength } : null,
+        file: file
+          ? { name: file.name, type: file.type, size: file.bytes.byteLength }
+          : null,
         createdAt: at,
         updatedAt: at,
       };
@@ -262,20 +368,37 @@ async function runMemoryRequest(backend: MemoryBackend, tool: string, request: M
     }
     case "update": {
       const current = await mustFind(request.shelf, request.id);
-      const encoded = request.data === undefined ? { json: current.json, size: current.size } : encode(request.data);
+      const encoded =
+        request.data === undefined
+          ? { json: current.json, size: current.size }
+          : encode(request.data);
       const file = request.file;
-      await checkRoom({ size: encoded.size, fileSize: file?.bytes.byteLength ?? 0 }, current);
+      await checkRoom(
+        { size: encoded.size, fileSize: file?.bytes.byteLength ?? 0 },
+        current,
+      );
       const record: MemoryRecord = {
         ...current,
         name: request.name ?? current.name,
         ...encoded,
-        file: file === undefined ? current.file : file === null ? null : { name: file.name, type: file.type, size: file.bytes.byteLength },
+        file:
+          file === undefined
+            ? current.file
+            : file === null
+              ? null
+              : {
+                  name: file.name,
+                  type: file.type,
+                  size: file.bytes.byteLength,
+                },
         updatedAt: Math.max(now(), current.updatedAt + 1),
       };
       if (file) await backend.writeFile(record.id, tool, file.bytes);
       await backend.put(record);
       if (file === null && current.file) await backend.removeFile(record.id);
-      const here = record.file ? await backend.filesHere([record.id]) : new Set<string>();
+      const here = record.file
+        ? await backend.filesHere([record.id])
+        : new Set<string>();
       return summary(record, here);
     }
     case "remove": {
@@ -289,10 +412,14 @@ async function runMemoryRequest(backend: MemoryBackend, tool: string, request: M
       const record = await find(request.shelf, request.id);
       if (!record?.file) return null;
       const stored = await backend.readFile(record.id);
-      return stored ? { name: record.file.name, type: record.file.type, bytes: stored } : null;
+      return stored
+        ? { name: record.file.name, type: record.file.type, bytes: stored }
+        : null;
     }
     case "clear": {
-      const records = (await backend.list(tool)).filter((record) => record.shelf === request.shelf);
+      const records = (await backend.list(tool)).filter(
+        (record) => record.shelf === request.shelf,
+      );
       for (const record of records) {
         await backend.remove(record.id);
         if (record.file) await backend.removeFile(record.id);
@@ -318,14 +445,37 @@ export function createMemoryBackendInPage(synced = false): MemoryBackend {
   const files = new Map<string, { tool: string; bytes: Uint8Array }>();
   return {
     synced,
-    async list(tool) { return [...records.values()].filter((record) => record.tool === tool).map((record) => ({ ...record })); },
-    async get(id) { const record = records.get(id); return record ? { ...record } : null; },
-    async put(record) { records.set(record.id, { ...record }); },
-    async remove(id) { records.delete(id); },
-    async readFile(id) { return files.get(id)?.bytes.slice() ?? null; },
-    async writeFile(id, tool, bytes) { files.set(id, { tool, bytes: bytes.slice() }); },
-    async removeFile(id) { files.delete(id); },
-    async filesHere(ids) { return new Set(ids.filter((id) => files.has(id))); },
-    async fileBytes(tool) { return [...files.values()].filter((file) => tool === undefined || file.tool === tool).reduce((total, file) => total + file.bytes.byteLength, 0); },
+    async list(tool) {
+      return [...records.values()]
+        .filter((record) => record.tool === tool)
+        .map((record) => ({ ...record }));
+    },
+    async get(id) {
+      const record = records.get(id);
+      return record ? { ...record } : null;
+    },
+    async put(record) {
+      records.set(record.id, { ...record });
+    },
+    async remove(id) {
+      records.delete(id);
+    },
+    async readFile(id) {
+      return files.get(id)?.bytes.slice() ?? null;
+    },
+    async writeFile(id, tool, bytes) {
+      files.set(id, { tool, bytes: bytes.slice() });
+    },
+    async removeFile(id) {
+      files.delete(id);
+    },
+    async filesHere(ids) {
+      return new Set(ids.filter((id) => files.has(id)));
+    },
+    async fileBytes(tool) {
+      return [...files.values()]
+        .filter((file) => tool === undefined || file.tool === tool)
+        .reduce((total, file) => total + file.bytes.byteLength, 0);
+    },
   };
 }

@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { MemoryRequestSchema, createMemoryBackendInPage, handleMemoryRequest, type MemoryItem } from "@practice-lab/protocol";
+import {
+  MemoryRequestSchema,
+  createMemoryBackendInPage,
+  handleMemoryRequest,
+  type MemoryItem,
+} from "@practice-lab/protocol";
 import { createMemory } from "./memory";
 
 /** lab.memory against the shared handler, as the app answers it (structured clone aside). */
@@ -8,7 +13,12 @@ function lab(tool = "tool-a") {
   let clock = 0;
   const request = vi.fn(async (method: string, params?: unknown) => {
     expect(method).toBe("memory");
-    return handleMemoryRequest(backend, tool, MemoryRequestSchema.parse(params), () => (clock += 1000));
+    return handleMemoryRequest(
+      backend,
+      tool,
+      MemoryRequestSchema.parse(params),
+      () => (clock += 1000),
+    );
   });
   return { memory: createMemory(request), request };
 }
@@ -41,14 +51,32 @@ describe("lab.memory", () => {
   it("keeps files from a Blob, bytes or text and gives back a File", async () => {
     const { memory } = lab();
     const scores = memory("scores");
-    const fromBlob = await scores.add({ name: "Ode", file: new File(["<xml/>"], "ode.musicxml", { type: "application/xml" }) });
-    expect(fromBlob.file).toMatchObject({ name: "ode.musicxml", type: "application/xml", size: 6, here: true });
+    const fromBlob = await scores.add({
+      name: "Ode",
+      file: new File(["<xml/>"], "ode.musicxml", { type: "application/xml" }),
+    });
+    expect(fromBlob.file).toMatchObject({
+      name: "ode.musicxml",
+      type: "application/xml",
+      size: 6,
+      here: true,
+    });
     const file = await scores.file(fromBlob);
     expect(file?.name).toBe("ode.musicxml");
     expect(await file?.text()).toBe("<xml/>");
-    const fromText = await scores.add({ name: "Notes", file: "hello", fileName: "notes.txt" });
-    expect(fromText.file).toMatchObject({ name: "notes.txt", type: "text/plain" });
-    const fromBytes = await scores.add({ name: "Raw", file: new Uint8Array([1, 2, 3]) });
+    const fromText = await scores.add({
+      name: "Notes",
+      file: "hello",
+      fileName: "notes.txt",
+    });
+    expect(fromText.file).toMatchObject({
+      name: "notes.txt",
+      type: "text/plain",
+    });
+    const fromBytes = await scores.add({
+      name: "Raw",
+      file: new Uint8Array([1, 2, 3]),
+    });
     expect(fromBytes.file).toMatchObject({ name: "Raw", size: 3 });
     await scores.update(fromBytes, { file: null });
     expect(await scores.file(fromBytes)).toBeNull();
@@ -70,12 +98,15 @@ describe("lab.memory", () => {
     let calls = 0;
     const memory = createMemory(async () => {
       calls += 1;
-      if (calls < 3) throw new Error("Too many requests. Try again in a moment.");
+      if (calls < 3)
+        throw new Error("Too many requests. Try again in a moment.");
       return [];
     });
     await expect(memory("riffs").list()).resolves.toEqual([]);
     expect(calls).toBe(3);
-    const failing = createMemory(async () => { throw new Error("Something else"); });
+    const failing = createMemory(async () => {
+      throw new Error("Something else");
+    });
     await expect(failing("riffs").list()).rejects.toThrow("Something else");
   });
 
@@ -83,8 +114,12 @@ describe("lab.memory", () => {
     const { memory, request } = lab();
     expect(() => memory("My Riffs")).toThrow(/lower-case/);
     await expect(memory().add({ name: "" })).rejects.toThrow(/needs a name/);
-    await expect(memory().add({ name: "x", data: { big: "a".repeat(100_001) } })).rejects.toThrow(/limit is 100000/);
-    await expect(memory().add({ name: "x", data: () => 1 })).rejects.toThrow(/JSON-serializable/);
+    await expect(
+      memory().add({ name: "x", data: { big: "a".repeat(100_001) } }),
+    ).rejects.toThrow(/limit is 100000/);
+    await expect(memory().add({ name: "x", data: () => 1 })).rejects.toThrow(
+      /JSON-serializable/,
+    );
     expect(request).not.toHaveBeenCalled();
     expect(memory.limits.fileBytes).toBe(10_000_000);
     expect((await memory.usage()).items).toBe(0);
