@@ -63,8 +63,8 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "key-signature-reader": ["Name the key from its signature", ".staff-card, .answers"],
   "keyboard-shapes": ["Name the shape on the keys", "#kind, #keys-host, #roots, #qualities"],
   "fretboard-shapes": ["Name the shape on the neck", "#kind, #neck-host, #roots, #qualities"],
-  "note-ear": ["Hear a note and name it", "#readout, #choices"],
-  "staff-paper": ["Print blank staff paper", "#sheet"],
+  "note-ear": ["Hear a note and name it", ".ear > .top, .ask, #choices, .ear > .actions"],
+  "staff-paper": ["Print blank staff paper", ".paper"],
   "tone-row-matrix": ["Every form of a twelve-tone row", "#matrix"],
 };
 
@@ -149,7 +149,15 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
   "chord-play-along": startBacking("#current"),
   "improv-jam-tracks": startBacking("#chord"),
   "interval-ear": click("#start"),
-  "note-ear": click("#start"),
+  "note-ear": async (_, frame) => {
+    await frame.locator("#noteSet").selectOption("key");
+    await frame.locator("#start").press("Enter");
+    await expect(frame.locator("#choices button").first()).toBeVisible();
+  },
+  "staff-paper": async (_, frame) => {
+    await frame.locator("#paper").selectOption("grand");
+    await frame.locator("#title").fill("Theory homework, week 3");
+  },
   "chord-quality-ear": click("#start"),
   "scale-ear": click("#start"),
   "functional-ear": click("#start"),
