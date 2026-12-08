@@ -42,6 +42,13 @@
     .lab-choices > button { min-height: 56px; }
     .lab-stats strong { font-size: var(--lab-text-2xl); }
     #feedback { min-height: 2.9em; line-height: 1.45; }
+    /* Notes and Key wait in the Settings panel (name above, full width); their empty row goes. */
+    .selects:not(:has(> *)) { display: none; }
+    .field { display: grid; gap: 4px; }
+    .field > select { width: 100%; }
+    /* Start and the two replays on one row: each replay's name takes two short lines. */
+    .lab-row:has(> #start) { display: grid; grid-template-columns: auto 1fr 1fr; gap: 8px; }
+    .lab-row:has(> #start) > button { min-height: 52px; padding: 4px 10px; font-size: 14px; line-height: 1.2; white-space: normal; }
   }
 </style>
 
@@ -57,8 +64,8 @@
     <button id="replay" disabled>Hear the notes again</button>
     <button id="cadence-again" disabled>Hear the key again</button>
   </div>
-  <div class="lab-row" style="justify-content: center">
-    <label class="field"><span class="lab-label">Notes</span>
+  <div class="lab-row selects" style="justify-content: center">
+    <label class="field" data-lab-settings><span class="lab-label">Notes</span>
       <select id="degrees">
         <option value="triad">1, 3 and 5</option>
         <option value="lower">1 to 5</option>
@@ -66,7 +73,7 @@
         <option value="chromatic">Every note</option>
       </select>
     </label>
-    <label class="field"><span class="lab-label">Key</span>
+    <label class="field" data-lab-settings><span class="lab-label">Key</span>
       <select id="key">
         <option value="random">New every 10</option>
         <option>C</option><option>Db</option><option>D</option><option>Eb</option><option>E</option><option>F</option>
@@ -76,7 +83,7 @@
   </div>
   <div class="lab-feedback" id="feedback" role="status">A few chords set the key, then one note plays. Which degree is it?</div>
   <div class="lab-choices" id="choices"></div>
-  <details class="lab-card" id="progress">
+  <details class="lab-card" id="progress" data-lab-settings>
     <summary>Your degrees <span class="lab-muted" id="weak"></span></summary>
     <lab-accuracy id="accuracy"></lab-accuracy>
     <label class="weighting"><input type="checkbox" id="weighted" checked /> Ask the ones I miss more often</label>

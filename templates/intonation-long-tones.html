@@ -69,14 +69,17 @@
     .map-card thead th { position: sticky; top: 0; z-index: 1; background: var(--lab-sunken); font-size: 13px; white-space: nowrap; }
     .map-card td { white-space: nowrap; padding-block: 6px; }
     #session { margin: 6px 0 0; font-size: 13px; }
+    /* Key and Instrument wait in the Settings panel: name above, full width. */
+    label.pick { display: grid; gap: 4px; }
+    label.pick > select { width: 100%; }
   }
 </style>
 
 <div class="tones">
   <div class="controls">
     <button type="button" class="lab-primary" id="listen">Start</button>
-    <label class="pick"><span class="lab-label">Key (concert)</span><select id="key"></select></label>
-    <label class="pick"><span class="lab-label">Instrument</span>
+    <label class="pick" data-lab-settings><span class="lab-label">Key (concert)</span><select id="key"></select></label>
+    <label class="pick" data-lab-settings><span class="lab-label">Instrument</span>
       <select id="transpose">
         <option value="C">Concert pitch (C)</option>
         <option value="Bb">B♭ (trumpet, clarinet, tenor sax)</option>

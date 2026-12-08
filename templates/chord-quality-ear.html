@@ -35,6 +35,10 @@
     .ear { gap: 8px; }
     .lab-stats strong { font-size: var(--lab-text-2xl); }
     #feedback { min-height: 2.9em; line-height: 1.45; }
+    /* Chords, Play and Voicing wait in the Settings panel (name above, full width); their empty row goes. */
+    .selects:not(:has(> *)) { display: none; }
+    .field { display: grid; gap: 4px; }
+    .field > select { width: 100%; }
   }
 </style>
 
@@ -48,8 +52,8 @@
     <button class="lab-primary" id="start">Start</button>
     <button id="replay" hidden>Replay</button>
   </div>
-  <div class="lab-row" style="justify-content: center">
-    <label class="field"><span class="lab-label">Chords</span>
+  <div class="lab-row selects" style="justify-content: center">
+    <label class="field" data-lab-settings><span class="lab-label">Chords</span>
       <select id="set">
         <option value="major-minor">Major and minor</option>
         <option value="triads">All four triads</option>
@@ -59,13 +63,13 @@
         <option value="custom">Choose your own…</option>
       </select>
     </label>
-    <label class="field"><span class="lab-label">Play</span>
+    <label class="field" data-lab-settings><span class="lab-label">Play</span>
       <select id="mode">
         <option value="block">Block chord</option>
         <option value="broken" selected>Broken, then block</option>
       </select>
     </label>
-    <label class="field"><span class="lab-label">Voicing</span>
+    <label class="field" data-lab-settings><span class="lab-label">Voicing</span>
       <select id="voicing">
         <option value="root">Root position</option>
         <option value="inversions">Inversions too</option>
@@ -85,7 +89,7 @@
       <label><input type="checkbox" id="auto" /> Go on to the next one after a right answer</label>
     </div>
   </details>
-  <details class="lab-card" id="progress">
+  <details class="lab-card" id="progress" data-lab-settings>
     <summary>Your chords <span class="lab-muted" id="weak"></span></summary>
     <lab-accuracy id="accuracy"></lab-accuracy>
     <label class="weighting"><input type="checkbox" id="weighted" checked /> Ask the ones I miss more often</label>

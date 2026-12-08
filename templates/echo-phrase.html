@@ -36,20 +36,25 @@
     #pad { min-height: 60px; padding-block: 8px; }
     .feedback { min-height: 2.9em; line-height: 1.45; }
     #keys .lab-keys { height: 140px; }
+    /* Practice and Notes wait in the Settings panel (name above, full width); the stats have the line to themselves. */
+    .head > .lab-row:not(:has(> *)) { display: none; }
+    .head { justify-content: center; }
+    .pick { display: grid; gap: 4px; }
+    .pick > select { width: 100%; }
   }
 </style>
 
 <div class="echo">
   <div class="lab-row head">
     <div class="lab-row">
-      <label class="lab-row">Practice
+      <label class="lab-row pick" data-lab-settings>Practice
         <select id="step">
           <option value="both">Rhythm, then pitches</option>
           <option value="rhythm">Rhythm only</option>
           <option value="pitches">Pitches only</option>
         </select>
       </label>
-      <label class="lab-row">Notes
+      <label class="lab-row pick" data-lab-settings>Notes
         <select id="notes">
           <option value="3">3</option>
           <option value="4">4</option>

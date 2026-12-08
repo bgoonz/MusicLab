@@ -32,12 +32,14 @@
     #answers { gap: 8px; }
     /* Tall enough for the staff that shows the answer, so nothing moves when it appears. */
     .staff-card { min-height: 100px; padding: 4px 8px; }
+    /* Keys waits in the Settings panel; the streak stands alone on its line. */
+    .helper > .lab-row:first-child { justify-content: center !important; }
   }
 </style>
 
 <div class="helper">
   <div class="lab-row" style="justify-content: space-between; flex-wrap: wrap">
-    <label class="lab-row" style="gap: 6px">Keys
+    <label class="lab-row" style="gap: 6px" data-lab-settings>Keys
       <select id="keys">
         <option value="major">Major</option>
         <option value="minor">Minor</option>

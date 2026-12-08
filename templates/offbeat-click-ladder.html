@@ -31,6 +31,8 @@
   .settings { --lab-settings-min: 150px; min-width: 0; margin: 0; }
   lab-play-button { align-self: center; }
   .hint { min-height: 2.8em; }
+  /* Phones: the longest hint ("The click is back on the beat…") takes three lines; keep room so nothing jumps. */
+  @media (max-width: 520px) { .hint { min-height: 4.2em; } }
 </style>
 
 <div class="ladder">

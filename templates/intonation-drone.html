@@ -53,8 +53,10 @@
     .orb { width: 150px; height: 150px; }
     .orb::before { inset: 10px; }
     .orb .lab-readout-md { --lab-readout-size: 2.5rem; }
-    .lab-card.lab-settings > :nth-child(n + 3) { grid-column: auto; }
-    .lab-card.lab-settings > label:has(#pace) { align-self: end; white-space: nowrap; }
+    /* Add beside the long-tone timer while they're in the tool (a narrow frame on a wide screen); in the
+       Settings panel they take a line each. */
+    .drone .lab-card.lab-settings > :nth-child(n + 3) { grid-column: auto; }
+    .drone .lab-card.lab-settings > label:has(#pace) { align-self: end; white-space: nowrap; }
   }
 </style>
 

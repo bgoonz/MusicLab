@@ -53,6 +53,8 @@
     .lab-choices > button { min-height: 46px; padding: 0; }
     lab-fretboard .lab-fret { height: 26px; }
     lab-fretboard .lab-inlay { top: 50% !important; }
+    /* In the Settings panel: the fret slider gets the panel's width, Play the note on its own line. */
+    .advanced > .lab-row { display: grid; justify-content: stretch; gap: 12px; }
   }
 </style>
 
@@ -72,7 +74,7 @@
   </div>
   <div class="lab-choices" id="names" role="group" aria-label="Note names"></div>
   <div id="neck-slot"></div>
-  <details class="lab-card" id="progress">
+  <details class="lab-card" id="progress" data-lab-settings>
     <summary>Your strings <span class="lab-muted" id="weak"></span></summary>
     <lab-accuracy id="accuracy"></lab-accuracy>
     <label class="weighting"><input type="checkbox" id="weighted" checked /> Ask the strings I miss more often</label>
