@@ -48,14 +48,14 @@ test.describe("phone in landscape", () => {
 test("on a phone a tall tool grows the page instead of scrolling inside its frame", async ({ page }) => {
   await page.goto("/practice/chord-progression-play-along");
   const frame = page.locator(".tool-stage").getByTestId("tool-frame");
-  // With Advanced open the play-along is about twice the screen's height; the frame follows it.
-  // A click while the frame is still sizing itself to the tool can miss, so retry until Advanced is open.
-  const advanced = page.frameLocator('iframe[data-testid="tool-iframe"]').locator("#advanced");
-  await expect(async () => {
-    if ((await advanced.getAttribute("open")) === null) await advanced.locator("summary").click();
-    expect(await advanced.getAttribute("open")).not.toBeNull();
-  }).toPass();
-  await expect.poll(async () => (await frame.boundingBox())?.height ?? 0, { timeout: 10_000 }).toBeGreaterThan(1_000);
+  // On a phone the settings and Advanced wait in the Settings panel; open, it is taller than the tool and
+  // the frame follows it instead of scrolling inside.
+  await expect.poll(async () => (await frame.boundingBox())?.height ?? 0).toBeGreaterThan(200);
+  const before = (await frame.boundingBox())!.height;
+  await page.getByTestId("tool-panel").click();
+  const panel = page.frameLocator('iframe[data-testid="tool-iframe"]').getByRole("dialog", { name: "Settings" });
+  await expect(panel.locator("#advanced")).toBeVisible();
+  await expect.poll(async () => (await frame.boundingBox())?.height ?? 0, { timeout: 10_000 }).toBeGreaterThan(before + 100);
   const overflow = await page.frameLocator('iframe[data-testid="tool-iframe"]').locator("html").evaluate((el) => el.scrollHeight - el.clientHeight);
   expect(overflow).toBeLessThanOrEqual(1);
 });

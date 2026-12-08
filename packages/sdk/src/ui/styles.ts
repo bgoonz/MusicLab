@@ -671,6 +671,97 @@ select {
   lab-fretboard .lab-fret span { min-width: 22px; height: 22px; font-size: 0.65rem; }
   .lab-row { gap: 8px 10px; }
 }
+/*
+ * Phones, the density scale (Bryan, 8 December 2026: "still look weird and crammed. We should make individual
+ * components smaller in mobile view"). Every part a size down from desktop, so a tool reads like a phone app
+ * rather than a desktop page squeezed narrow: smaller headings, numbers, round buttons, drawings and padding.
+ * Tap targets stay at least 44px; fields keep 16px text (iPhone Safari zooms in on smaller).
+ */
+@media (max-width: 520px) {
+  :root {
+    --lab-space-3: 10px; --lab-space-4: 10px; --lab-space-5: 12px; --lab-space-6: 14px; --lab-space-8: 20px;
+    --lab-text-lg: 15px; --lab-text-xl: 16px; --lab-text-2xl: 18px; --lab-text-3xl: 20px;
+    --lab-radius-lg: 12px; --lab-radius-xl: 16px;
+  }
+  body { padding: 8px 10px; font-size: 14px; line-height: 1.4; }
+  .lab-card { padding: 10px; }
+  details.lab-card > summary { margin: -10px; padding: 10px; }
+  details.lab-card[open] > summary { margin-bottom: 4px; padding-bottom: 6px; }
+  .lab-stack, .lab-center { gap: 10px; }
+  .lab-big { font-size: 2rem; }
+  .lab-readout { font-size: calc(var(--lab-readout-size, 4rem) * 0.72); }
+  .lab-stats strong { font-size: 18px; }
+  .lab-stats .lab-label { font-size: 11px; }
+  .lab-tiles > * { padding: 6px 4px; }
+  .lab-tiles > * > strong { font-size: 16px; }
+  .lab-chips > :is(button, label) { padding: 4px 10px; font-size: 13px; }
+  .lab-pad:not(lab-pads .lab-pad) { min-height: 72px; padding: 10px; font-size: 16px; }
+  button { padding: 6px 12px; }
+  button.lab-primary { min-height: 44px; padding: 0.45em 1.25em; font-size: 1rem; }
+  lab-play-button .lab-play { width: 56px; height: 56px; }
+  lab-play-button .lab-play svg { width: 22px; height: 22px; }
+  lab-play-button .lab-play.counting .lab-play-count { font-size: 1.5rem; }
+  lab-tempo .lab-tempo-top { gap: 14px; }
+  lab-tempo .lab-tempo-number { font-size: 2rem; }
+  lab-tempo .lab-tempo-step { width: 44px; height: 44px; font-size: 1.25rem; }
+  lab-tempo .lab-tempo-bottom { margin-top: 6px; }
+  lab-beats { gap: 8px; }
+  lab-beats .lab-beat { width: 20px; height: 20px; }
+  lab-beats .lab-beat.accent { width: 26px; height: 26px; }
+  lab-keyboard .lab-keys { height: 120px; }
+  lab-fretboard .lab-fret { height: 24px; }
+  lab-fretboard .lab-fret span { min-width: 20px; height: 20px; }
+  lab-fretboard .lab-inlays { height: 12px; }
+  lab-tuner .lab-tuner-note strong { font-size: 3rem; }
+  lab-tuner .lab-tuner-scale { height: 40px; }
+  lab-pitch-trace { height: 140px; }
+  lab-note-highway { height: 150px; }
+  lab-lanes .lab-lane-track { height: 40px; }
+  lab-staff-input .lab-staff-input-help { font-size: 0.75rem; }
+}
+
+/*
+ * Phones: the settings panel (ui/panel.ts). The app's Settings button opens it; it slides in from the left over
+ * the tool, with the tool's settings (the same controls, moved) and "How to use". Done, the shade or Escape
+ * closes it. Settings take the panel's width, one to a row, so no dropdown cuts its own words short.
+ */
+.lab-panel { position: fixed; inset: 0; z-index: 40; }
+.lab-panel-scrim { position: absolute; inset: 0; background: rgb(22 24 29 / 0.32); opacity: 0; transition: opacity 0.2s; }
+.lab-panel-sheet {
+  position: absolute; top: 0; bottom: 0; left: 0; width: min(88%, 380px); overflow-y: auto; overscroll-behavior: contain;
+  padding: 0 14px 20px; background: var(--lab-bg); border-radius: 0 16px 16px 0; box-shadow: var(--lab-shadow-pop);
+  transform: translateX(-100%); transition: transform 0.22s ease; outline: none;
+}
+.lab-panel-open .lab-panel-scrim { opacity: 1; }
+.lab-panel-open .lab-panel-sheet { transform: none; }
+.lab-panel-head {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 0 0 12px; padding: 8px 0; background: var(--lab-bg); border-bottom: 1px solid var(--lab-line);
+}
+.lab-panel-head h2 { margin: 0; font-size: 18px; }
+.lab-panel-done { font-weight: 600; }
+.lab-panel-body { display: grid; gap: 16px; }
+.lab-panel-body > * { margin: 0; min-width: 0; }
+.lab-panel-body .lab-card { background: none; border: 0; border-radius: 0; padding: 0; box-shadow: none; }
+.lab-panel-body fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.lab-panel-body .lab-settings { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.lab-panel-body .lab-settings > :last-child:nth-child(odd) { grid-column: auto; }
+.lab-panel-body .lab-panel-field { display: grid; gap: 4px; }
+.lab-panel-body .lab-panel-field > :is(select, input:not([type="checkbox"], [type="radio"])) { width: 100%; }
+.lab-panel-body .lab-row { justify-content: flex-start; }
+/* A folded card moved here (Advanced) is open, its summary a section name like the fields' names, not a toggle. */
+.lab-panel-body details > summary {
+  margin: 0 0 6px; padding: 0; min-height: 0; list-style: none; pointer-events: none;
+  font-family: var(--lab-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--lab-subtle);
+}
+.lab-panel-body details > summary::-webkit-details-marker { display: none; }
+.lab-panel-body details > :not(summary) { margin-top: 0; }
+.lab-panel-body label:has(> input[type="checkbox"], > input[type="radio"]) { min-height: 40px; }
+.lab-panel-help { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--lab-line); font-size: 14px; color: var(--lab-muted); }
+.lab-panel-body:empty + .lab-panel-help { margin-top: 0; padding-top: 0; border-top: 0; }
+.lab-panel-help h3 { margin: 0 0 4px; font-size: 15px; color: var(--lab-ink); }
+.lab-panel-help p { margin: 0; white-space: pre-line; }
+@media (prefers-reduced-motion: reduce) { .lab-panel-scrim, .lab-panel-sheet { transition: none; } }
 `;
 
 export function installStyles() {

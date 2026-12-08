@@ -1396,14 +1396,21 @@ light/dark mode.
 Use these for the parts most tools share, instead of styling your own; keep only layout that's truly yours:
 
 **Phones.** A tool must fit one phone screen: about 520px of height at 390px wide, with no scrolling to use
-it, before or after Start. The SDK's classes and components tighten themselves under 520px wide (spacing,
-`.lab-stats`, `.lab-choices`, `<lab-fretboard>`, `<lab-tempo>`), which is one more reason to use them rather
-than your own CSS. Lay out the rest for it in `@media (max-width: 520px)`: the main button beside the tempo
-or the main choice, answers three or four to a row, settings two to a row, secondary options in
-`<details id="advanced">`, and room kept for feedback so nothing grows while it runs.
+it, before or after Start. The SDK's classes and components take a size down under 520px wide (type,
+spacing, cards, `.lab-stats`, `.lab-choices`, `.lab-tiles`, `<lab-play-button>`, `<lab-tempo>`,
+`<lab-fretboard>`, `<lab-keyboard>`), which is one more reason to use them rather than your own sizes.
+Settings don't take that screen: on a phone the SDK moves every `.lab-settings` grid, the
+`<details id="advanced">` card and any element marked `data-lab-settings` into a Settings panel. The app's
+Settings button above the tool opens it; it slides in from the left with those controls, one to a row at the
+panel's width, and the manifest's `instructions` as "How to use". They are the same elements, so ids and
+listeners keep working, and they move back on a wider screen. A bare `select` or `input` marked
+`data-lab-settings` needs an `aria-label`: the panel shows it as the field's name. Mark a `.lab-settings`
+that belongs on screen `data-lab-inline`. Keep on screen only what a round needs (the main button, what's
+asked, the answers, the feedback), scores in one row, answers three or four to a row, and room kept for
+feedback so nothing grows while it runs.
 
 - `.lab-settings`: a grid of `<label>`s, each the label text then its `select`/`input` (checkbox labels sit inline; `.lab-wide` spans the row; `--lab-settings-min` sets the column width).
-- `<details class="lab-card" id="advanced"><summary>Advanced</summary>…</details>`: the folded settings card; the summary is styled and spaced for you.
+- `<details class="lab-card" id="advanced"><summary>Advanced</summary>…</details>`: the folded settings card; the summary is styled and spaced for you. On a phone it goes into the Settings panel, open.
 - `.lab-feedback`: the line that says right or wrong, centred and bold, keeping its height while empty (add `lab-good`/`lab-bad` for colour; `lab-feedback-start` aligns it left inside a left-aligned card; `lab-quiet` makes it a plain muted status line).
 - `.lab-stats`: a row of numbers, each `<div><span class="lab-label">Streak</span><strong>4</strong></div>`.
 - `.lab-readout`: one big note, numeral or time (`.lab-readout-md`, `.lab-readout-sm` or `--lab-readout-size` for smaller).

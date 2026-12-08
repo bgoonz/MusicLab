@@ -60,6 +60,7 @@ export type { Meter, Position, RangeOptions, TempoPlan } from "./position";
 export type { Drum, Instrument, Pitch, Sound, SynthInstrument } from "./sound";
 export { SAMPLED_INSTRUMENTS, DRUM_KIT } from "./sound-catalog";
 export { positionAt } from "./position";
+export { installPanel, PANEL_MEDIA, PANEL_SELECTOR, type PanelState } from "./ui/panel";
 export type { Mic, TimedPitch } from "./input/mic";
 export type { Band, BandOptions, Part, Parts } from "./parts";
 export type { Effects, EffectsInput } from "./effects";

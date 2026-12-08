@@ -79,6 +79,8 @@ export const InputEventSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("looper"), state: LooperStateSchema }),
   /** The app showed the tool full page or put it back (its Exit button, Escape, or the tool's own request). */
   z.object({ kind: z.literal("view"), fullPage: z.boolean() }),
+  /** Phones: the musician pressed the app's Settings button, so open (or close) the tool's settings panel. */
+  z.object({ kind: z.literal("panel"), open: z.boolean() }),
 ]);
 export type InputEvent = z.infer<typeof InputEventSchema>;
 
@@ -103,6 +105,12 @@ export const InitMessage = z.object({
   inputLatencyMs: z.number().int().min(-500).max(500).optional(),
   /** A passage the musician chose, for tools with "excerpt": true. */
   excerpt: ExcerptSchema.optional(),
+  /**
+   * The app draws a Settings button above the tool, so on a phone the SDK may move the tool's settings and
+   * its "How to use" into a panel that button opens (ui/panel.ts). Hosts from before it leave it out, and the
+   * settings stay where the tool put them.
+   */
+  panel: z.boolean().optional(),
 });
 
 export const PingMessage = z.object({
@@ -238,8 +246,20 @@ export const SnapshotMessage = z.object({
   error: z.string().max(400).optional(),
 });
 
+/**
+ * Phones: whether the tool has a settings panel for the app's Settings button to open (the SDK's, never the
+ * tool's own code), whether it holds settings or only "How to use", and whether it is open now.
+ */
+export const PanelMessage = z.object({
+  type: z.literal("panel"),
+  available: z.boolean(),
+  settings: z.boolean(),
+  open: z.boolean(),
+});
+
 export const SandboxToHostSchema = z.discriminatedUnion("type", [
   ActivityMessage,
+  PanelMessage,
   SnapshotMessage,
   ResultMessage,
   SizeMessage,

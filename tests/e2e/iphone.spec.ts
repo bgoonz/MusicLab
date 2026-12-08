@@ -74,7 +74,9 @@ test("fields are 16px or larger, so Safari doesn't zoom in on them", async ({ pa
   }
   await open(page, "/practice/interval-ear-training");
   expect(await small(page), "practice page").toEqual([]);
-  await page.frameLocator('iframe[data-testid="tool-iframe"]').locator("select").first().waitFor();
+  // The tool's fields wait in its Settings panel on a phone.
+  await page.getByTestId("tool-panel").click();
+  await page.frameLocator('iframe[data-testid="tool-iframe"]').getByRole("dialog").locator("select").first().waitFor();
   const tool = page.frames().find((f) => f.url().includes("/run.html"))!;
   expect(await small(tool), "tool").toEqual([]);
 });
