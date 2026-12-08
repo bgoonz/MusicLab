@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
 import { openDB } from "idb";
-import { DeviceCommunity, communityKey, forModeration, parsePublished, publishedId, searchIndexable, templateKey, validPublished } from "./community";
+import { DeviceCommunity, communityKey, forModeration, orphanedEntries, parsePublished, publishedId, searchIndexable, templateKey, unpublishTool, validPublished } from "./community";
 
 const tool = parseToolFile(`<script type="application/lab-manifest">{"id":"drill-abc","version":2,"sdkVersion":"0","title":"Drill","description":"A drill.","category":"Rhythm"}</script><p>x</p>`);
 let n = 0;
@@ -19,6 +19,29 @@ describe("community", () => {
     expect((await community.list()).map((e) => e.version)).toEqual([2]);
     await community.unpublish(id);
     expect(await community.list()).toEqual([]);
+  });
+
+  it("deleting a tool unpublishes only its owner's entry; ratings stay", async () => {
+    const community = new DeviceCommunity(`community-${++n}`);
+    const entry = (ownerId: string) => ({ id: publishedId(ownerId, "drill-abc"), ownerId, ownerName: "Sam", toolId: "drill-abc", version: 1, title: "Drill", description: "", category: "Rhythm" as const, tool });
+    await community.publish(entry("alice"));
+    await community.publish(entry("bob"));
+    const key = communityKey(publishedId("alice", "drill-abc"));
+    await community.saveReview({ toolKey: key, uid: "bob", name: "Bob", rating: 8, text: "" });
+    expect(await unpublishTool(community, "alice", "drill-abc")).toBe(true);
+    expect(await unpublishTool(community, "alice", "drill-abc")).toBe(false);
+    expect(await unpublishTool(community, "alice", "not-published")).toBe(false);
+    expect((await community.list()).map((e) => e.ownerId)).toEqual(["bob"]);
+    expect(await community.summary(key)).toEqual({ average: 8, count: 1 });
+  });
+
+  it("finds your entries whose tool is no longer in your library", async () => {
+    const community = new DeviceCommunity(`community-${++n}`);
+    const entry = (ownerId: string, toolId: string) => ({ id: publishedId(ownerId, toolId), ownerId, ownerName: "Sam", toolId, version: 1, title: toolId, description: "", category: "Rhythm" as const, tool });
+    for (const e of [entry("me", "kept-one"), entry("me", "gone-one"), entry("other", "gone-two")]) await community.publish(e);
+    const list = await community.list();
+    expect(orphanedEntries(list, "me", ["kept-one"]).map((e) => e.toolId)).toEqual(["gone-one"]);
+    expect(orphanedEntries(list, "me", ["kept-one", "gone-one"])).toEqual([]);
   });
 
   it("averages ratings out of 10, one review per person, and rejects other numbers", async () => {
