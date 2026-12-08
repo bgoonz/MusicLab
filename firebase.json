@@ -41,6 +41,21 @@
         "type": 301
       },
       {
+        "source": "/practice/twelve-tone-matrix-calculator",
+        "destination": "/templates",
+        "type": 301
+      },
+      {
+        "source": "/templates/tone-row-matrix",
+        "destination": "/templates",
+        "type": 301
+      },
+      {
+        "source": "/templates/tone-row-matrix/edit",
+        "destination": "/templates",
+        "type": 301
+      },
+      {
         "source": "/practice/youtube-passage-practice",
         "destination": "/practice/loop-tiktok-instagram-video",
         "type": 301

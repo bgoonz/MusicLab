@@ -28,7 +28,7 @@ describe("matchTemplate", () => {
       match("hear the doo-wop progression versus other pop four chord loops"),
     ).toBe("pop-schema-ear");
     expect(match("sight reading flashcards in bass clef")).toBe("note-reader");
-    expect(match("make a twelve-tone matrix for my tone row")).toBe("tone-row-matrix");
+    expect(match("make a twelve-tone matrix for my tone row")).toBeNull();
   });
 
   it("leaves requests no template covers alone", () => {
