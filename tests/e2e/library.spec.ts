@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { openCode, status, toolFile, toolFrame } from "./helpers";
+import { openCode, runTool, status, toolFile, toolFrame } from "./helpers";
 
 // The generation API is mocked; these tests are about what gets saved and where it shows up.
 async function mockGeneration(page: Page) {
@@ -229,4 +229,21 @@ test("guides are listed and each opens", async ({ page }) => {
   await page.getByRole("link", { name: "Metronome with Silent Bars", exact: true }).click();
   await expect(page.getByRole("link", { name: "How to practice with a metronome that drops out" }))
     .toHaveAttribute("href", "/guides/practice-with-a-gap-click");
+});
+
+test("Your tools lists the most recently edited or created first", async ({ page }) => {
+  await runTool(page, toolFile("order-a-aa0001", `<p>a</p>`, { title: "Order Tool A", category: "Technique" }));
+  await page.waitForTimeout(20);
+  await runTool(page, toolFile("order-b-bb0002", `<p>b</p>`, { title: "Order Tool B", category: "Technique" }));
+  const titles = () => page.getByTestId("all-tools").getByTestId("tool-card").filter({ hasText: /Order Tool [AB]/ }).allTextContents();
+
+  // B was created last, so it comes first.
+  await page.goto("/tools");
+  await expect.poll(async () => (await titles()).map((t) => t.match(/Order Tool [AB]/)![0])).toEqual(["Order Tool B", "Order Tool A"]);
+
+  // Editing A (importing a new version of it) puts A first.
+  await page.getByTestId("import-file").setInputFiles({ name: "a.html", mimeType: "text/html", buffer: Buffer.from(toolFile("order-a-aa0001", `<p>a2</p>`, { title: "Order Tool A", category: "Technique" })) });
+  await expect(page).toHaveURL(/\/t\/order-a-aa0001$/);
+  await page.goto("/tools");
+  await expect.poll(async () => (await titles()).map((t) => t.match(/Order Tool [AB]/)![0])).toEqual(["Order Tool A", "Order Tool B"]);
 });
