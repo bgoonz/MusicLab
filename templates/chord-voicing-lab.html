@@ -78,6 +78,11 @@
       <lab-play-button clock count-in="0"></lab-play-button>
       <label><span class="lab-label">Progression</span><input id="progression" type="text" value="Dm7 G7 Cmaj7 A7" spellcheck="false" /></label>
     </div>
+    <div class="choices" id="choices">
+      <label><span class="lab-label">Instrument</span>
+        <select id="instrument"><option value="guitar">Guitar</option><option value="ukulele">Ukulele</option><option value="keyboard">Keyboard</option></select></label>
+      <label class="lab-row"><input type="checkbox" id="smooth" checked /> Smooth voice leading</label>
+    </div>
   </div>
   <div class="error lab-bad" id="error" role="status"></div>
   <div class="cards" id="cards"></div>
@@ -97,17 +102,21 @@
   </div>
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
-    <div class="choices">
-      <label><span class="lab-label">Instrument</span>
-        <select id="instrument"><option value="guitar">Guitar</option><option value="ukulele">Ukulele</option><option value="keyboard">Keyboard</option></select></label>
-      <label class="lab-row"><input type="checkbox" id="smooth" checked /> Smooth voice leading</label>
-      <lab-tempo clock min="40" max="160" value="80"></lab-tempo>
-    </div>
+    <lab-tempo clock min="40" max="160" value="80"></lab-tempo>
   </details>
 </div>
 
 <script>
   const $ = (id) => document.getElementById(id);
+  // Phones only: Instrument and Smooth voice leading move into Advanced, so Play, the chords and the shape fit
+  // one screen. Wider screens keep them beside the progression. One copy of each control, moved.
+  const phone = matchMedia("(max-width: 520px)");
+  const placeChoices = () => {
+    if (phone.matches) $("advanced").querySelector("summary").after($("choices"));
+    else document.querySelector(".lab-voicing > .top").append($("choices"));
+  };
+  placeChoices();
+  phone.addEventListener("change", placeChoices);
   const TUNINGS = { guitar: ["E2", "A2", "D3", "G3", "B3", "E4"], ukulele: ["G4", "C4", "E4", "A4"] };
   const SOUNDS = { guitar: "nylon-guitar", ukulele: "nylon-guitar", keyboard: "piano" };
   let chords = [];

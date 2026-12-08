@@ -54,6 +54,7 @@
   .status { font-size: var(--lab-text-md); }
   .status:empty { display: none; }
   #advanced .lab-settings { --lab-settings-min: 180px; }
+  .choices { --lab-settings-min: 140px; }
   /* Touch screens: the one-symbol button is a circle, not a wide pill. */
   @media (pointer: coarse) { .swap { padding: 0; } }
   /* Phones and touch screens: the chord names are thumb-sized fields, like the selects. */
@@ -107,6 +108,15 @@
     <p class="verdict lab-feedback" id="verdict" role="status"></p>
   </div>
 
+  <div class="lab-card lab-settings choices" id="choices">
+      <label class="choice"><span class="lab-label">Instrument</span>
+        <select id="instrument"><option value="guitar">Guitar</option><option value="ukulele">Ukulele</option><option value="keyboard">Keyboard</option></select>
+      </label>
+      <label class="choice"><span class="lab-label">Time</span>
+        <select id="seconds"><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option></select>
+      </label>
+  </div>
+
   <div class="shapes">
     <div class="shape" id="shape-a">
       <label class="name"><span class="lab-label">First chord</span><input type="text" id="chordA" value="C" maxlength="12" autocomplete="off" spellcheck="false" /></label>
@@ -149,13 +159,7 @@
           <option value="F Bb">F ↔ B♭</option>
         </select>
       </label>
-      <label><span class="lab-label">Instrument</span>
-        <select id="instrument"><option value="guitar">Guitar</option><option value="ukulele">Ukulele</option><option value="keyboard">Keyboard</option></select>
-      </label>
-      <label><span class="lab-label">Time</span>
-        <select id="seconds"><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option></select>
-      </label>
-      <label><input type="checkbox" id="click" /> Pace click</label>
+      <label id="click-field"><input type="checkbox" id="click" /> Pace click</label>
       <lab-tempo clock min="30" max="200" value="60"></lab-tempo>
     </div>
   </details>
@@ -163,6 +167,17 @@
 
 <script>
   const $ = (id) => document.getElementById(id);
+  // Phones only: Instrument and Time wait under Advanced, so the minute fits one screen. Wider screens show
+  // them in their own card above the shapes. One copy of each control, moved.
+  const phone = matchMedia("(max-width: 520px)");
+  const placeChoices = () => {
+    const choices = document.querySelectorAll(".choice");
+    if (phone.matches) $("click-field").before(...choices);
+    else $("choices").append(...choices);
+    $("choices").hidden = phone.matches;
+  };
+  placeChoices();
+  phone.addEventListener("change", placeChoices);
   const UKULELE = ["G4", "C4", "E4", "A4"];
   const narrow = matchMedia("(max-width: 520px)");
   const select = { seconds: $("seconds"), instrument: $("instrument") };
