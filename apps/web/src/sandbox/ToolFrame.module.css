@@ -116,15 +116,15 @@
     white-space: nowrap;
   }
   /* Icons only, each a 44px square, so the name fits beside them (the words stay for screen readers and
-     tests). Full page keeps its words: Exit full screen has no icon. */
-  .tool-bar:not(.tool-bar-full-page) .tool-bar-button:has(.tool-bar-label) {
+     tests), full page too. Exit full screen keeps its words: it has no icon. */
+  .tool-bar .tool-bar-button:has(.tool-bar-label) {
     width: 44px;
     height: 44px;
     min-height: 44px;
     padding: 0;
     flex: none;
   }
-  .tool-bar:not(.tool-bar-full-page) .tool-bar-label {
+  .tool-bar .tool-bar-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -132,7 +132,7 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .tool-bar:not(.tool-bar-full-page) .tool-bar-button svg {
+  .tool-bar .tool-bar-button svg {
     width: 20px;
     height: 20px;
   }

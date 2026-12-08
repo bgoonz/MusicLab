@@ -34,7 +34,7 @@
     .ear { gap: 8px; }
     .lab-stats strong { font-size: var(--lab-text-2xl); }
     #feedback { min-height: 2.9em; line-height: 1.45; }
-    #start, #replay { flex: 1 1 40%; max-width: 280px; }
+    #start, #replay { flex: 0 1 auto; min-width: 8.5em; }
     .ear > .lab-row { row-gap: var(--lab-space-2); }
     .ear > .lab-row select { flex: 1 1 40%; min-width: 0; }
     #focus { flex-basis: 100%; order: 1; }
@@ -51,7 +51,7 @@
   <div class="lab-row" style="justify-content: center">
     <button class="lab-primary" id="start">Start</button>
     <button id="replay" hidden>Replay</button>
-    <select id="focus" aria-label="Intervals">
+    <select id="focus" aria-label="Intervals" data-lab-settings>
       <option value="all">All intervals</option>
       <option value="small">Seconds and thirds</option>
       <option value="perfect">4ths, 5ths, octave</option>
@@ -59,13 +59,13 @@
       <option value="compound">9ths to 2 octaves</option>
       <option value="custom">Choose your own…</option>
     </select>
-    <select id="direction" aria-label="Direction">
+    <select id="direction" aria-label="Direction" data-lab-settings>
       <option value="up">Ascending</option>
       <option value="down">Descending</option>
       <option value="mixed">Mixed</option>
       <option value="together">Together</option>
     </select>
-    <select id="sound" aria-label="Instrument">
+    <select id="sound" aria-label="Instrument" data-lab-settings>
       <option value="piano">Piano</option>
       <option value="nylon-guitar">Guitar</option>
       <option value="violin">Violin</option>
@@ -73,7 +73,7 @@
       <option value="alto-sax">Alto sax</option>
     </select>
   </div>
-  <fieldset class="pick" id="pick" hidden>
+  <fieldset class="pick" id="pick" hidden data-lab-settings>
     <legend class="lab-label">Practice these intervals (at least two)</legend>
     <div id="pick-list"></div>
   </fieldset>

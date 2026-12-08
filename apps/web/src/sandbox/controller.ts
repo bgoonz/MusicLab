@@ -95,7 +95,14 @@ export type SandboxEvent =
   /** The tool asked the app's media player to do something. */
   | { kind: "media-control"; command: MediaControl }
   /** How tall the tool's content is, in CSS pixels. */
-  | { kind: "size"; height: number };
+  | { kind: "size"; height: number }
+  /** Phones: whether the tool has a settings panel for the bar's Settings button, and whether it is open (ui/panel.ts). */
+  | {
+      kind: "panel";
+      available: boolean;
+      settings: boolean;
+      open: boolean;
+    };
 
 export interface SandboxOptions {
   container: HTMLElement;
@@ -127,6 +134,11 @@ export interface SandboxOptions {
    * page. Without it, tools here can't go full page.
    */
   fullPage?: (on: boolean) => boolean;
+  /**
+   * The app draws a Settings button above the tool, so on a phone the tool's settings and "How to use" may
+   * move into a panel it opens (sendPanel). Off where there is no bar (the tuner popup).
+   */
+  panel?: boolean;
   /**
    * Offer a file the tool asked to save (lab.export), already checked and safely named. The app shows
    * its own confirmation and downloads the file only if the musician says Save; resolves to whether
@@ -278,6 +290,12 @@ export class SandboxController {
   sendView(fullPage: boolean) {
     if (this.#ready && this.#status === "running")
       this.#post({ type: "input", event: { kind: "view", fullPage } });
+  }
+
+  /** Phones: open or close the tool's settings panel (the bar's Settings button). */
+  sendPanel(open: boolean) {
+    if (this.#ready && this.#status === "running")
+      this.#post({ type: "input", event: { kind: "panel", open } });
   }
 
   /** Tell a tool with "video" permission what the embedded video player is doing. */
@@ -559,6 +577,7 @@ export class SandboxController {
           ...(this.#options.tool.manifest.excerpt && this.#options.excerpt
             ? { excerpt: this.#options.excerpt }
             : {}),
+          ...(this.#options.panel ? { panel: true } : {}),
         });
         this.#startWatchdog();
         break;
@@ -595,6 +614,15 @@ export class SandboxController {
         else waiting.reject(new Error(message.error ?? "No picture."));
         break;
       }
+      case "panel":
+        // From the SDK on changes only; the overall message budget limits a tool that posts its own.
+        this.#options.onEvent({
+          kind: "panel",
+          available: message.available,
+          settings: message.settings,
+          open: message.open,
+        });
+        break;
       case "activity":
         // Not tool output (the SDK sends these on changes only); the overall message budget limits them.
         this.#options.onEvent({

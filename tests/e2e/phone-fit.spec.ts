@@ -84,31 +84,153 @@ for (const id of TEMPLATES) {
   });
 }
 
+/**
+ * An AI-built quiz like Bryan's own Fretboard Intervals, laid out the way templates/README.md asks: the scores,
+ * Start, the neck, the feedback line and twelve answers on the screen; its settings (which intervals, Quiz on,
+ * Play automatically) marked data-lab-settings, so on a phone they wait in the Settings panel.
+ */
+const SAMPLE = toolFile(
+  "phone-fit-sample",
+  `<style>.quiz { display: grid; gap: var(--lab-space-4); } .pick { display: flex; flex-wrap: wrap; gap: 6px 14px; }</style>` +
+    `<div class="quiz">` +
+    `<div class="lab-stats"><div><span class="lab-label">Score</span><strong>0 / 0</strong></div>` +
+    `<div><span class="lab-label">Streak</span><strong>0</strong></div><div><span class="lab-label">Best streak</span><strong>0</strong></div></div>` +
+    `<div class="lab-row" style="justify-content: center"><button class="lab-primary">Start</button><button>Play again</button></div>` +
+    `<div class="lab-settings" data-lab-settings>` +
+    `<label><span class="lab-label">Quiz on</span><select><option>All, up to an octave</option><option>Thirds and sixths</option></select></label>` +
+    `<label><input type="checkbox" checked /> Play automatically</label>` +
+    `<fieldset class="pick"><legend class="lab-label">Intervals (12)</legend>` +
+    ["m2", "M2", "m3", "M3"].map((n) => `<label><input type="checkbox" checked /> ${n}</label>`).join("") +
+    `</fieldset></div>` +
+    `<lab-fretboard frets="5"></lab-fretboard>` +
+    `<p class="lab-feedback lab-quiet">Press Start to mark two notes on the neck.</p>` +
+    `<div class="lab-choices">` +
+    ["m2", "M2", "m3", "M3", "P4", "TT", "P5", "m6", "M6", "m7", "M7", "P8"].map((n) => `<button>${n}</button>`).join("") +
+    `</div></div>`,
+  {
+    title: "Phone Fit Sample",
+    description: "A quiz built from SDK parts.",
+    instructions: "Press Start, look at the two marked notes and name the interval between them.",
+  },
+);
+
 test("a tool built from the SDK's parts fits one phone screen on its own page", async ({ page }) => {
-  // An AI-built quiz laid out the way templates/README.md asks: scores beside Start, the neck, the
-  // feedback line, twelve answers, and its settings under Advanced.
-  const answers = ["m2", "M2", "m3", "M3", "P4", "TT", "P5", "m6", "M6", "m7", "M7", "P8"]
-    .map((name) => `<button>${name}</button>`)
-    .join("");
-  await runTool(
-    page,
-    toolFile(
-      "phone-fit-sample",
-      `<style>.quiz { display: grid; gap: var(--lab-space-4); }</style><div class="quiz">` +
-        `<div class="lab-row"><button class="lab-primary">Start</button><button>Play again</button>` +
-        `<div class="lab-stats"><div><span class="lab-label">Score</span><strong>0/0</strong></div>` +
-        `<div><span class="lab-label">Streak</span><strong>0</strong></div></div></div>` +
-        `<lab-fretboard frets="5"></lab-fretboard>` +
-        `<p class="lab-feedback">Press Start to mark two notes on the neck.</p>` +
-        `<div class="lab-choices">${answers}</div>` +
-        `<details class="lab-card" id="advanced"><summary>Advanced</summary><div class="lab-settings">` +
-        `<label>Strings<select><option>All</option></select></label><label>Quiz on<select><option>All</option></select></label>` +
-        `</div><label><input type="checkbox" /> Play automatically</label></details></div>`,
-      { title: "Phone Fit Sample", description: "A quiz built from SDK parts." },
-    ),
-  );
+  await runTool(page, SAMPLE);
   await page.goto("/t/phone-fit-sample");
   const below = await overflowBelow(page);
   expect(await innerScroll(page)).toBeLessThanOrEqual(1);
   expect(below, `the sample tool runs ${below}px past the first screen`).toBeLessThanOrEqual(0);
+  // Its settings wait behind the bar's Settings button, in the panel, with How to use.
+  const panelButton = page.getByTestId("tool-panel");
+  await expect(panelButton).toHaveAccessibleName("Settings");
+  await panelButton.click();
+  await expect(panelButton).toHaveAttribute("aria-expanded", "true");
+  const frame = page.frameLocator('iframe[data-testid="tool-iframe"]');
+  const panel = frame.getByRole("dialog", { name: "Settings" });
+  await expect(panel.getByLabel("Quiz on")).toBeVisible();
+  await expect(panel.getByText("Play automatically")).toBeVisible();
+  await expect(panel.getByText("name the interval between them")).toBeVisible();
+  await panel.getByRole("button", { name: "Done" }).click();
+  await expect(panelButton).toHaveAttribute("aria-expanded", "false");
+  await expect(frame.getByRole("button", { name: "Start" })).toBeVisible();
 });
+
+test("your own published tool opens on the tool, its name in the bar, for you as for everyone", async ({ page }) => {
+  // Bryan, 8 December: on his own Fretboard Intervals the owner's note sat above the tool and the bar had no name.
+  await page.addInitScript(() => localStorage.setItem("practice-lab:community", "device"));
+  await runTool(page, SAMPLE);
+  await page.goto("/t/phone-fit-sample");
+  const bar = page.getByTestId("tool-bar");
+  await expect(bar).toContainText("Phone Fit Sample");
+  await page.getByTestId("publish").click();
+  await page.getByTestId("publish-name").fill("Sam");
+  await page.getByTestId("confirm-publish").click();
+  await expect(page.getByTestId("publish-panel")).toContainText("Published (version 1)");
+  await page.goto("/community");
+  await page.getByTestId("community-list").getByRole("link").first().click();
+  await expect(page.getByText("You published this.")).toBeAttached();
+  await expect(bar).toContainText("Phone Fit Sample");
+  await expect(bar.getByText("Phone Fit Sample")).toBeVisible();
+  const barTop = (await bar.boundingBox())!.y;
+  const noteTop = (await page.getByText("You published this.").boundingBox())!.y;
+  expect(barTop, "the tool comes before the owner's note").toBeLessThan(noteTop);
+  expect(await overflowBelow(page)).toBeLessThanOrEqual(0);
+});
+
+/**
+ * Nothing is lost on a phone (Bryan, 8 December 2026: "we need to keep full functionality we had before even if
+ * that means expanding and collapsing sections"). Every control a tool shows on a desktop, or keeps folded in a
+ * closed card there, is on a phone too: on the screen, in a folded card, or in the Settings panel.
+ */
+const CONTROLS = String.raw`() => {
+  const SELECTOR = 'button, select, input:not([type="hidden"]), textarea, a[href], summary, [role="button"], [role="slider"]';
+  const shown = (el) => {
+    const r = el.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    return r.width > 0 && r.height > 0 && style.visibility !== "hidden";
+  };
+  const reachable = (el) => {
+    if (shown(el)) return true;
+    // Folded away in a closed card whose title shows: one press opens it.
+    let folded = el.parentElement && el.parentElement.closest("details:not([open])");
+    if (!folded) return false;
+    for (let up = folded.parentElement && folded.parentElement.closest("details:not([open])"); up; up = up.parentElement && up.parentElement.closest("details:not([open])")) folded = up;
+    const summary = folded.querySelector(":scope > summary");
+    if (!summary || !shown(summary)) return false;
+    // ...and not hidden in there (a hidden button stays hidden when the card opens).
+    for (let up = el; up && up !== folded; up = up.parentElement) {
+      if (up.hidden || getComputedStyle(up).display === "none") return false;
+    }
+    return true;
+  };
+  // The keys, frets and steps of one instrument count as one control: a phone may show a window of them (an
+  // octave, one drum) with buttons to move it. Answers and a table's cells count as one too: each load asks
+  // something new (a new key, a new tone row).
+  const PART = "lab-keyboard, lab-fretboard, lab-pads, lab-staff-input, lab-tab, .lab-choices, table";
+  const name = (el) => {
+    const part = el.closest(PART);
+    if (part) return "part " + (part.id ? "#" + part.id : part.matches(".lab-choices") ? ".lab-choices" : part.tagName.toLowerCase());
+    return (el.id ? "#" + el.id : "") + " " + (el.getAttribute("aria-label") || el.getAttribute("name") || (el.labels && el.labels[0] && el.labels[0].textContent) || el.textContent || el.getAttribute("type") || el.tagName).replace(/\s+/g, " ").trim().slice(0, 40);
+  };
+  return [...document.querySelectorAll(SELECTOR)]
+    .filter((el) => !el.closest(".lab-panel-head, .lab-announcer") && !(el.closest("[inert]") && !el.closest(".lab-panel")))
+    .filter(reachable)
+    .map(name);
+}`;
+
+async function toolControls(page: Page) {
+  const frame = page.frames().find((f) => f !== page.mainFrame() && f.url().includes("/run"));
+  if (!frame) return [];
+  return frame.evaluate(`(${CONTROLS})()`) as Promise<string[]>;
+}
+
+/** Controls a phone shows only after one press on a switch the desktop doesn't need, and which switch. */
+const PHONE_LEAVES_OUT: Record<string, string[]> = {
+  // Phones show the tab or the neck, switched by Tab | Neck above them.
+  "tab-riff-trainer": ["part #neck"],
+};
+
+for (const id of TEMPLATES) {
+  test(`${id} keeps every desktop control on a phone`, async ({ page, browser, baseURL }) => {
+    const desktop = await browser.newContext({ viewport: { width: 1280, height: 800 }, baseURL });
+    const wide = await desktop.newPage();
+    await wide.goto(`/templates/${id}`);
+    await overflowBelow(wide);
+    const onDesktop = new Set(await toolControls(wide));
+    await desktop.close();
+
+    await page.goto(`/templates/${id}`);
+    await overflowBelow(page);
+    // The panel takes its settings a moment after the tool loads.
+    await page.waitForTimeout(600);
+    const onPhone = new Set(await toolControls(page));
+    const panelButton = page.getByTestId("tool-panel");
+    if (await panelButton.count()) {
+      await panelButton.click();
+      await expect(panelButton).toHaveAttribute("aria-expanded", "true");
+      for (const control of await toolControls(page)) onPhone.add(control);
+    }
+    const missing = [...onDesktop].filter((control) => !onPhone.has(control) && !(PHONE_LEAVES_OUT[id] ?? []).includes(control));
+    expect(missing, `${id}: on a desktop but not reachable on a phone`).toEqual([]);
+  });
+}

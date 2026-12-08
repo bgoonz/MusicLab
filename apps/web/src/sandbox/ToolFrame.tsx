@@ -173,6 +173,11 @@ export function ToolFrame({
     [],
   );
   const latest = useRef({ theme, onEvent, onActivity, onSnapshot });
+  // Phones: the tool's settings panel (ui/panel.ts in the SDK), opened by the bar's Settings button.
+  const [panel, setPanel] = useState<{
+    settings: boolean;
+    open: boolean;
+  } | null>(null);
   latest.current = { theme, onEvent, onActivity, onSnapshot };
   const playing = useRef<Playing>({ ...NOTHING_PLAYING });
   // The screen stays on while the tool plays or listens.
@@ -423,6 +428,7 @@ export function ToolFrame({
           }
         : {}),
       fullPage: fullPage.request,
+      panel: toolbar,
       onEvent: (event) => {
         if (
           helpId.current &&
@@ -503,6 +509,14 @@ export function ToolFrame({
           ]);
           return;
         }
+        if (event.kind === "panel") {
+          setPanel(
+            event.available
+              ? { settings: event.settings, open: event.open }
+              : null,
+          );
+          return;
+        }
         if (event.kind === "size") {
           // Capped so a tool can't make the page endlessly tall.
           setContentHeight(Math.min(MAX_CONTENT_HEIGHT, event.height));
@@ -518,6 +532,7 @@ export function ToolFrame({
       loop?.dispose();
       instance.dispose();
       controller.current = null;
+      setPanel(null);
     };
   }, [
     tool,
@@ -658,6 +673,49 @@ export function ToolFrame({
         >
           {/* In the bar's own row, so listening and recording signs never cover Reset or Full screen. */}
           <span className={c("tool-bar-status")}>{statusPills}</span>
+          {panel && (
+            <Button
+              size="sm"
+              className={c("tool-bar-button")}
+              onClick={() => controller.current?.sendPanel(!panel.open)}
+              aria-haspopup="dialog"
+              aria-expanded={panel.open}
+              data-testid="tool-panel"
+              icon={
+                panel.settings ? (
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+                    <circle cx="16" cy="7" r="2" />
+                    <circle cx="10" cy="17" r="2" />
+                  </svg>
+                ) : (
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5h.01" />
+                  </svg>
+                )
+              }
+            >
+              <span className={c("tool-bar-label")}>
+                {panel.settings ? "Settings" : "How to use"}
+              </span>
+            </Button>
+          )}
           {offersTuner(tool) && !fullPage.on && (
             <Button
               size="sm"

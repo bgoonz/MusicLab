@@ -15,7 +15,7 @@ import {
   type Theme,
   type Tool,
 } from "@practice-lab/protocol";
-import { installLab } from "@practice-lab/sdk";
+import { installLab, installPanel } from "@practice-lab/sdk";
 import "./fonts.css";
 import { requestTimeout } from "./request-timeouts";
 
@@ -215,7 +215,7 @@ function reportResult(message: SandboxToHost) {
   }, Math.max(0, wait));
 }
 
-function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: string[], defaults?: SettingValues, inputLatencyMs?: number, excerpt?: Excerpt, reviewItems?: ReviewItem[]) {
+function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: string[], defaults?: SettingValues, inputLatencyMs?: number, excerpt?: Excerpt, reviewItems?: ReviewItem[], panel?: boolean) {
   applyTheme(theme);
   document.title = tool.manifest.title;
   installLab({
@@ -244,6 +244,14 @@ function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: st
   }
   send({ type: "loaded" });
   reportSize();
+  // Phones: settings and "How to use" behind the app's Settings button (only when the app draws one).
+  if (panel) {
+    installPanel({
+      help: tool.manifest.instructions,
+      report: (state) => send({ type: "panel", ...state }),
+      onInput: (listener) => inputListeners.add(listener),
+    });
+  }
 }
 
 /**
@@ -287,7 +295,7 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
       if (started) return;
       started = true;
       hostOrigin = event.origin;
-      runTool(message.tool, message.theme, message.settings, message.review, message.defaults, message.inputLatencyMs, message.excerpt, message.reviewItems);
+      runTool(message.tool, message.theme, message.settings, message.review, message.defaults, message.inputLatencyMs, message.excerpt, message.reviewItems, message.panel);
       break;
     case "ping":
       send({ type: "pong", id: message.id });
