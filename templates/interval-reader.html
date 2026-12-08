@@ -50,6 +50,19 @@
     .reader { gap: var(--lab-space-3); }
     .lab-settings { grid-template-columns: minmax(0, 1fr); }
     .top .lab-stats { column-gap: var(--lab-space-4); }
+    /* One screen: a smaller staff (set in the script), the prompt in two lines kept from the start, answers
+       four to a row in a smaller type (a long name takes two lines), the rows' names for screen readers. */
+    .reader { gap: var(--lab-space-2); }
+    .staff-card { padding-block: 0; }
+    #feedback { min-height: 2.6em; font-size: 14px; line-height: 1.3; display: grid; place-items: center; }
+    .answers { gap: var(--lab-space-2); }
+    .answers .lab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .answers .lab-choices > button { padding: 4px 2px; font-size: 14px; line-height: 1.15; }
+    .answers .lab-choices > button small { font-size: 11px; }
+    #rowNumber .lab-choices { --lab-choice-min-phone: 22%; }
+    /* With compound intervals, numbers six to a row. */
+    #rowNumber .lab-choices:has(> button:nth-child(9)) { --lab-choice-min-phone: 15%; }
+    #rowNumber .lab-choices:has(> button:nth-child(9)) > button { font-size: 13px; }
   }
 </style>
 
@@ -104,7 +117,7 @@
     </div>
   </div>
 
-  <details class="lab-card" id="progress">
+  <details class="lab-card" id="progress" data-lab-settings>
     <summary>Your intervals <span class="lab-muted" id="weak"></span></summary>
     <lab-accuracy id="accuracy" empty="Answer a few to see how each interval is going."></lab-accuracy>
   </details>
@@ -137,6 +150,11 @@
   const $ = (id) => document.getElementById(id);
   const { Note } = lab.theory;
   const staff = $("staff");
+  // Phones draw the staff a size smaller, so the notes and every answer share one screen.
+  const phone = matchMedia("(max-width: 520px)");
+  const fitPhone = () => staff.setAttribute("scale", !phone.matches ? "2" : $("clef").value === "grand" ? "1.1" : "1.6");
+  fitPhone();
+  phone.addEventListener("change", fitPhone);
   lab.sound.load("piano");
 
   // ---------- Clefs ----------
@@ -374,6 +392,7 @@
   function draw(withNames) {
     const { lower, upper, way, key } = current;
     staff.setAttribute("clef", $("clef").value);
+    if (phone.matches) fitPhone();
     staff.setAttribute("key", signatureOn(key));
     const first = way === "down" ? upper : lower, second = way === "down" ? lower : upper;
     const notes = way === "harmonic" ? [`${lower}+${upper}:4`] : [`${first}:4`, `${second}:4`];

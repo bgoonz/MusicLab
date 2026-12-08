@@ -246,7 +246,10 @@ test("all three fit a 390-pixel phone without sideways scrolling, Advanced open 
     await expect(frame.locator("button.lab-primary, lab-play-button button").first()).toBeVisible();
     const fits = () => sandboxFrame(page).evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth");
     expect(await fits(), file).toBe(true);
-    await openAdvanced(frame);
+    // On a phone, Advanced is in the Settings panel (the app's Settings button), and opens with it.
+    await page.getByTestId("tool-panel").click();
+    await expect(frame.locator("#advanced")).toHaveAttribute("open", "");
     expect(await fits(), `${file} with Advanced open`).toBe(true);
+    await frame.getByRole("button", { name: "Done" }).press("Enter");
   }
 });

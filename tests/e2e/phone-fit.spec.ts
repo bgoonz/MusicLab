@@ -17,26 +17,9 @@ test.use({ ...iPhone, browserName: "webkit", launchOptions: {} });
 /**
  * Templates that don't fit yet, and by how many pixels they may run past the bottom today. Each number
  * only goes down; delete the line when the template fits. A template not listed here must fit.
- * The first three take a passage of music, whose picker sits above the tool; the rest arrived on
- * 8 December (musictheory.net gaps) and are being fitted.
+ * Empty since 8 December: every template fits, its settings in the Settings panel.
  */
-const STILL_TOO_TALL: Record<string, number> = {
-  "tab-riff-trainer": 50,
-  "rhythm-reading": 185,
-  "wait-mode-play-along": 240,
-  "roman-numeral-decoder": 55,
-  "note-ear": 255,
-  "keyboard-shapes": 325,
-  "staff-writer": 340,
-  "fretboard-shapes": 345,
-  "key-signature-reader": 475,
-  "scale-reader": 530,
-  "staff-paper": 585,
-  "chord-reader": 590,
-  "interval-reader": 680,
-  "tone-row-matrix": 830,
-  "theory-calculator": 1195,
-};
+const STILL_TOO_TALL: Record<string, number> = {};
 
 const templatesDir = fileURLToPath(new URL("../../templates/", import.meta.url));
 const TEMPLATES = readdirSync(templatesDir)

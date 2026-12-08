@@ -171,6 +171,8 @@ export interface SandboxOptions {
 }
 
 const MAX_EVENTS = 1_000;
+/** A phone-sized window: only there do tools put their settings in the Settings panel (the SDK's ui/panel.ts). */
+const PANEL_PHONE = "(max-width: 520px)";
 const MAX_REQUESTS_PER_SECOND = 10;
 const MAX_SIZES_PER_SECOND = 30;
 /** Every message of any kind, counted before it's even parsed, so a flood can't keep the app busy. */
@@ -200,6 +202,7 @@ export class SandboxController {
   #sizeTimer = 0;
   #timers: number[] = [];
   #input: InputBroker | null = null;
+  #phone: MediaQueryList | null = null;
   /** A file the musician is being asked about; one at a time, so a tool can't queue up dialogs. */
   #exporting = false;
   /** While measuring latency for the tool, its own microphone would hear the clicks; hold its attacks back. */
@@ -295,8 +298,20 @@ export class SandboxController {
   /** Phones: open or close the tool's settings panel (the bar's Settings button). */
   sendPanel(open: boolean) {
     if (this.#ready && this.#status === "running")
-      this.#post({ type: "input", event: { kind: "panel", open } });
+      this.#post({
+        type: "input",
+        event: { kind: "panel", open, phone: this.#phone?.matches ?? false },
+      });
   }
+
+  /** Tell the tool whether the app's window is phone-sized, now and whenever that changes (rotating, resizing). */
+  #watchPhone() {
+    if (!this.#options.panel || this.#phone || typeof matchMedia !== "function") return;
+    this.#phone = matchMedia(PANEL_PHONE);
+    this.#phone.addEventListener("change", this.#onPhone);
+    this.#onPhone();
+  }
+  #onPhone = () => this.sendPanel(false);
 
   /** Tell a tool with "video" permission what the embedded video player is doing. */
   sendVideoState(state: VideoState) {
@@ -367,6 +382,7 @@ export class SandboxController {
 
   /** Stop the tool. Initiated by the app, so it emits no status event. */
   dispose() {
+    this.#phone?.removeEventListener("change", this.#onPhone);
     this.#teardown();
     if (this.#status === "booting" || this.#status === "running")
       this.#status = "stopped";
@@ -577,12 +593,15 @@ export class SandboxController {
           ...(this.#options.tool.manifest.excerpt && this.#options.excerpt
             ? { excerpt: this.#options.excerpt }
             : {}),
-          ...(this.#options.panel ? { panel: true } : {}),
+          ...(this.#options.panel
+            ? { panel: true, phone: typeof matchMedia === "function" && matchMedia(PANEL_PHONE).matches }
+            : {}),
         });
         this.#startWatchdog();
         break;
       case "loaded":
         if (this.#status === "booting") this.#setStatus("running");
+        this.#watchPhone();
         break;
       case "pong":
         this.#lastPong = performance.now();

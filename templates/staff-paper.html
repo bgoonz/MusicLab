@@ -50,6 +50,16 @@
   .sheet.landscape svg { max-width: 680px; }
   .save { display: flex; flex-wrap: wrap; gap: var(--lab-space-2); align-items: center; justify-content: center; }
   .note { margin: 0; text-align: center; font-size: var(--lab-text-sm); }
+  /* Phones: the options wait in the Settings panel (their empty column goes), and the page is a little
+     narrower so it, its summary and Save PDF share one screen. */
+  @media (max-width: 520px) {
+    .controls:not(:has(> *)) { display: none; }
+    .sheet.portrait svg { max-width: 290px; }
+    /* In the panel, Staff size reads like the fields around it: its name above, the three sizes across. */
+    .lab-panel div:has(> #size) { display: grid; gap: 4px; }
+    .lab-panel #size { display: flex; }
+    .lab-panel #size > button { flex: 1; }
+  }
   /* The clef drawings are copied from notation drawn off screen. */
   .glyph-source { position: absolute; left: -10000px; top: 0; width: 320px; visibility: hidden; }
 </style>

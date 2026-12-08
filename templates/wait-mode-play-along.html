@@ -48,7 +48,7 @@
      names (each choice says what it is), the tempo takes one row, the staves and keys are smaller, and
      the line under the music keeps its room so nothing moves while you play. */
   @media (max-width: 520px) {
-    .along { gap: 8px; }
+    .along { gap: 6px; }
     /* Start beside the passage; Hand, Mode and Hear it in one row; the tempo in one row under them. */
     .along > .lab-card.lab-stack:first-child { padding: 0; border: 0; background: none; box-shadow: none;
       display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 0 8px; }
@@ -65,26 +65,31 @@
     .transport > button { min-width: 0; padding-inline: 8px; }
     .lab-stack > .options .lab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .lab-stack > .options > label { gap: 0; }
-    .options .tempo { gap: 0; }
-    .options .tempo lab-tempo { max-width: none; margin: 0; display: flex; align-items: center; gap: 8px; }
-    .options .tempo lab-tempo .lab-tempo-top { gap: 6px; flex: none; }
-    .options .tempo lab-tempo .lab-tempo-step { width: 44px; height: 44px; }
-    .options .tempo lab-tempo .lab-tempo-value { display: flex; align-items: baseline; gap: 3px; }
-    .options .tempo lab-tempo .lab-tempo-value .lab-label { position: static; width: auto; height: auto; clip-path: none; font-size: 11px; }
-    .options .tempo lab-tempo .lab-tempo-number { width: 3ch; margin: 0; font-size: 1.6rem; }
-    .options .tempo lab-tempo .lab-tempo-bottom { flex: 1; min-width: 0; margin: 0; gap: 8px; }
-    .options .tempo lab-tempo input[type="range"] { flex: 1 1 auto; min-width: 72px; }
-    .options .tempo lab-tempo .lab-tempo-tap { padding-inline: 8px; }
+    .lab-stack > .options .tempo { gap: 0; }
+    .lab-stack > .options .tempo lab-tempo { max-width: none; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .lab-stack > .options .tempo lab-tempo .lab-tempo-top { gap: 6px; flex: none; }
+    .lab-stack > .options .tempo lab-tempo .lab-tempo-step { width: 44px; height: 44px; }
+    .lab-stack > .options .tempo lab-tempo .lab-tempo-value { display: flex; align-items: baseline; gap: 3px; }
+    .lab-stack > .options .tempo lab-tempo .lab-tempo-value .lab-label { position: static; width: auto; height: auto; clip-path: none; font-size: 11px; }
+    .lab-stack > .options .tempo lab-tempo .lab-tempo-number { width: 3ch; margin: 0; font-size: 1.6rem; }
+    .lab-stack > .options .tempo lab-tempo .lab-tempo-bottom { flex: 1; min-width: 0; margin: 0; gap: 8px; }
+    .lab-stack > .options .tempo lab-tempo input[type="range"] { flex: 1 1 auto; min-width: 72px; }
+    .lab-stack > .options .tempo lab-tempo .lab-tempo-tap { padding-inline: 8px; }
+    /* Settings in the Settings panel (the app's phone window): Start, Stop, Start over and Hear it share one row. */
+    .along > .lab-card.lab-stack:first-child:not(:has(> .options))::before { content: none; }
+    .along > .lab-card.lab-stack:first-child:not(:has(> .options)) > * > * { margin-bottom: 0; }
     #phase { font-size: var(--lab-text-md); }
-    .along > .lab-card.lab-stack:has(> lab-score) { padding: 6px 8px; gap: 0; }
+    .along > .lab-card.lab-stack:has(> lab-score) { padding: 4px 8px; gap: 0; }
     .head { display: none; }
     lab-score { min-height: 0; }
     .last { min-height: 1.4em; font-size: var(--lab-text-md); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     lab-note-highway { height: 90px; }
-    lab-keyboard .lab-keys { height: 112px; }
-    .lab-stats { gap: 0 24px; }
-    .lab-stats > * { gap: 0; }
+    lab-keyboard .lab-keys { height: 88px; }
+    /* The tally in one line (each name beside its number), the MIDI line one line, so neither grows the tool. */
+    .lab-stats { gap: 0 18px; }
+    .lab-stats > * { display: flex; align-items: baseline; gap: 6px; }
     .lab-stats strong { font-size: var(--lab-text-lg); }
+    .status { font-size: 12px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   }
 </style>
 
@@ -151,7 +156,7 @@
   const rh = $("rh"), lh = $("lh"), highway = $("highway");
   // Phones only: smaller staves, so both hands and the keys fit one screen (wider screens keep the default).
   const phone = matchMedia("(max-width: 520px)");
-  const sizeStaves = () => { for (const score of [rh, lh]) { if (phone.matches) score.setAttribute("scale", "0.95"); else score.removeAttribute("scale"); } };
+  const sizeStaves = () => { for (const score of [rh, lh]) { if (phone.matches) score.setAttribute("scale", "0.76"); else score.removeAttribute("scale"); } };
   if (phone.matches) sizeStaves();
   phone.addEventListener("change", sizeStaves);
   let keys = $("keys");

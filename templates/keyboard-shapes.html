@@ -54,17 +54,29 @@
   #progress summary .lab-muted, #advanced summary .lab-muted { font-weight: 400; }
   #progress lab-accuracy { margin-top: var(--lab-space-3); }
   .advanced { display: grid; gap: var(--lab-space-3); margin-top: var(--lab-space-3); }
+  .phone-only { display: none; }
   @media (max-width: 520px) {
     .top > * { flex: 1 1 100%; }
     .top .lab-segmented { display: flex; }
     .top .lab-segmented > button { flex: 1; }
     .ask .lab-readout { --lab-readout-size: 1.6rem; }
+    /* The question already says what to name; the step line shows only when there's a root to change. */
+    .step:has(> #back[hidden]) { display: none; }
+    /* Answers one line each; a long one (with its ✓) takes two in the same height. */
+    #qualities > button { padding: 4px 2px; font-size: 14px; line-height: 1.15; }
+    .shapes { gap: var(--lab-space-2); }
+    .keys-scroll { padding-bottom: 0; }
+    /* In the Settings panel: what to practise, named. */
+    .phone-only { display: block; }
+    .lab-segmented[data-lab-settings] { display: flex; }
+    .lab-segmented[data-lab-settings] > button { flex: 1; }
   }
 </style>
 
 <div class="shapes">
   <div class="lab-row top">
-    <div class="lab-segmented" role="group" aria-label="What to practise">
+    <span class="lab-label phone-only" data-lab-settings>What to practise</span>
+    <div class="lab-segmented" role="group" aria-label="What to practise" data-lab-settings>
       <button type="button" data-mode="intervals" aria-pressed="false">Intervals</button>
       <button type="button" data-mode="scales" aria-pressed="false">Scales</button>
       <button type="button" data-mode="chords" aria-pressed="true">Chords</button>
@@ -73,9 +85,9 @@
       <button type="button" data-direction="name" aria-pressed="true">Name it</button>
       <button type="button" data-direction="build" aria-pressed="false">Build it</button>
     </div>
-    <select id="set" aria-label="Which ones"></select>
+    <select id="set" aria-label="Which ones" data-lab-settings></select>
   </div>
-  <div class="pick" id="pick" hidden>
+  <div class="pick" id="pick" hidden data-lab-settings>
     <span class="lab-label">Practise these (at least two)</span>
     <div class="lab-chips" id="pick-list" role="group" aria-label="Practise these"></div>
   </div>
@@ -104,7 +116,7 @@
     <button class="lab-primary" id="next" hidden>Next</button>
     <button type="button" id="challenge" aria-pressed="false">60-second challenge</button>
   </div>
-  <details class="lab-card" id="progress">
+  <details class="lab-card" id="progress" data-lab-settings>
     <summary><span id="progress-title">Your chords</span> <span class="lab-muted" id="weak"></span></summary>
     <lab-accuracy id="accuracy"></lab-accuracy>
   </details>

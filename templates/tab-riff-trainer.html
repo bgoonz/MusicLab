@@ -89,7 +89,7 @@
     .loop-row #whole { flex: none; }
     /* The loop line under the tab or the neck, whichever is shown. */
     .loop-row { order: 1; }
-    #phone-more { display: block; order: 2; }
+    #phone-more:not([hidden]) { display: block; order: 2; }
     #phone-more > .bar-row + .bar-row { margin-top: var(--lab-space-2); }
   }
 </style>
@@ -219,6 +219,8 @@
       const more = document.createElement("details");
       more.className = "lab-card";
       more.id = "phone-more";
+      // On a phone the app's Settings panel holds it (the SDK moves it there and back).
+      more.dataset.labSettings = "";
       more.innerHTML = `<summary>Advanced</summary><div class="bar-row"></div><div class="bar-row"></div>`;
       phoneParts = { view, more };
     }
@@ -228,7 +230,8 @@
       $("view-tab").onclick = () => showView("tab");
       $("view-neck").onclick = () => showView("neck");
       showView($("app").dataset.view || "tab");
-      $("app").append(more);
+      if (!more.parentNode) $("app").append(more);
+      more.hidden = false;
       more.children[1].append($("sound-row"), $("tone-row"));
       more.children[2].append($("per-line-row"), $("copy-row"));
       more.append($("options-row"));
@@ -239,7 +242,8 @@
       $("tab").closest(".tab-wrap").after($("copy-row"));
       document.querySelector(".neck-wrap").after($("options-row"));
       view.remove();
-      more.remove();
+      // Hidden rather than removed: the Settings panel may be holding it, and gives it back on its own.
+      more.hidden = true;
       delete $("app").dataset.view;
     }
   }
