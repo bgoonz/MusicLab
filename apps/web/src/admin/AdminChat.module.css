@@ -1,16 +1,78 @@
-.chat-meta { display: flex; gap: var(--space-4); flex-wrap: wrap; align-items: baseline; }
-.chat-meta details summary { cursor: pointer; }
-.chat-meta details ul { margin: var(--space-1h) 0; padding-left: var(--space-4); columns: 2; }
-.chat-log { display: grid; gap: var(--space-2); max-height: 560px; overflow-y: auto; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--sunken); }
-.chat-question { justify-self: end; max-width: 80%; margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); white-space: pre-wrap; }
-.chat-answer { max-width: 100%; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--surface-2); overflow-wrap: anywhere; }
-.chat-answer > :first-child { margin-top: 0; }
-.chat-answer > :last-child { margin-bottom: 0; }
-.chat-answer h4 { margin: var(--space-2) 0 var(--space-1); }
-.chat-answer p, .chat-answer ul, .chat-answer ol { margin: var(--space-1h) 0; }
-.chat-error { color: var(--bad); }
-.chat-code { margin: var(--space-1h) 0; padding: var(--space-2); border-radius: var(--radius-sm); background: var(--surface); overflow-x: auto; font: var(--text-xs)/1.5 var(--mono); white-space: pre; }
-.chat-cost { font-size: var(--text-xs); color: var(--muted); }
+.chat-meta {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.chat-meta details summary {
+  cursor: pointer;
+}
+.chat-meta details ul {
+  margin: var(--space-1h) 0;
+  padding-left: var(--space-4);
+  columns: 2;
+}
+.chat-log {
+  display: grid;
+  gap: var(--space-2);
+  max-height: 560px;
+  overflow-y: auto;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--sunken);
+}
+.chat-question {
+  justify-self: end;
+  max-width: 80%;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  white-space: pre-wrap;
+}
+.chat-answer {
+  max-width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  overflow-wrap: anywhere;
+}
+.chat-answer > :first-child {
+  margin-top: 0;
+}
+.chat-answer > :last-child {
+  margin-bottom: 0;
+}
+.chat-answer h4 {
+  margin: var(--space-2) 0 var(--space-1);
+}
+.chat-answer p,
+.chat-answer ul,
+.chat-answer ol {
+  margin: var(--space-1h) 0;
+}
+.chat-error {
+  color: var(--bad);
+}
+.chat-code {
+  margin: var(--space-1h) 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow-x: auto;
+  font: var(--text-xs)/1.5 var(--mono);
+  white-space: pre;
+}
+.chat-cost {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
 /* The question box and model picker are the shared field look. */
-.chat-form { display: grid; gap: var(--space-2); }
-.chat-form textarea { resize: vertical; }
+.chat-form {
+  display: grid;
+  gap: var(--space-2);
+}
+.chat-form textarea {
+  resize: vertical;
+}

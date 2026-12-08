@@ -1,18 +1,66 @@
 import { describe, expect, it } from "vitest";
 import { callQuality, readStats } from "./call-stats";
 
-const report = (entries: Record<string, unknown>[]) => ({ forEach: (cb: (e: Record<string, unknown>) => void) => entries.forEach(cb) });
+const report = (entries: Record<string, unknown>[]) => ({
+  forEach: (cb: (e: Record<string, unknown>) => void) => entries.forEach(cb),
+});
 
 describe("readStats", () => {
-  const base = (t: number, bytes: number, received: number, lost: number, samples: number, concealed: number) => [
+  const base = (
+    t: number,
+    bytes: number,
+    received: number,
+    lost: number,
+    samples: number,
+    concealed: number,
+  ) => [
     { id: "T", type: "transport", selectedCandidatePairId: "P2" },
-    { id: "P1", type: "candidate-pair", state: "succeeded", nominated: true, currentRoundTripTime: 0.5, remoteCandidateId: "R1", localCandidateId: "L1" },
-    { id: "P2", type: "candidate-pair", state: "succeeded", currentRoundTripTime: 0.042, remoteCandidateId: "R2", localCandidateId: "L2" },
+    {
+      id: "P1",
+      type: "candidate-pair",
+      state: "succeeded",
+      nominated: true,
+      currentRoundTripTime: 0.5,
+      remoteCandidateId: "R1",
+      localCandidateId: "L1",
+    },
+    {
+      id: "P2",
+      type: "candidate-pair",
+      state: "succeeded",
+      currentRoundTripTime: 0.042,
+      remoteCandidateId: "R2",
+      localCandidateId: "L2",
+    },
     { id: "R2", type: "remote-candidate", candidateType: "srflx" },
     { id: "L2", type: "local-candidate", candidateType: "relay" },
-    { id: "A", type: "inbound-rtp", kind: "audio", timestamp: t, bytesReceived: bytes, packetsReceived: received, packetsLost: lost, totalSamplesReceived: samples, concealedSamples: concealed, jitterBufferDelay: 4, jitterBufferEmittedCount: 100 },
-    { id: "V", type: "inbound-rtp", kind: "video", frameWidth: 1280, frameHeight: 720, framesPerSecond: 29.6 },
-    { id: "O", type: "outbound-rtp", kind: "video", qualityLimitationReason: "bandwidth" },
+    {
+      id: "A",
+      type: "inbound-rtp",
+      kind: "audio",
+      timestamp: t,
+      bytesReceived: bytes,
+      packetsReceived: received,
+      packetsLost: lost,
+      totalSamplesReceived: samples,
+      concealedSamples: concealed,
+      jitterBufferDelay: 4,
+      jitterBufferEmittedCount: 100,
+    },
+    {
+      id: "V",
+      type: "inbound-rtp",
+      kind: "video",
+      frameWidth: 1280,
+      frameHeight: 720,
+      framesPerSecond: 29.6,
+    },
+    {
+      id: "O",
+      type: "outbound-rtp",
+      kind: "video",
+      qualityLimitationReason: "bandwidth",
+    },
   ];
 
   it("uses the transport's selected pair and spots a relay on our side", () => {
@@ -27,7 +75,10 @@ describe("readStats", () => {
 
   it("turns counters into rates for the last interval", () => {
     const first = readStats(report(base(1000, 0, 0, 0, 0, 0)), null);
-    const { stats } = readStats(report(base(3000, 64_000, 95, 5, 96_000, 960)), first.sample);
+    const { stats } = readStats(
+      report(base(3000, 64_000, 95, 5, 96_000, 960)),
+      first.sample,
+    );
     expect(stats.audioKbps).toBe(256);
     expect(stats.lossPct).toBe(5);
     expect(stats.glitchPct).toBe(1);

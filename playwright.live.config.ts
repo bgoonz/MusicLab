@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { CHROMIUM_MUTE, FIREFOX_MUTE } from "./tests/mute";
 
 /**
  * Live lessons end to end: two people in two browser contexts, each signed in to the Firebase
@@ -29,7 +30,7 @@ export default defineConfig({
       name: "chromium",
       use: {
         ...devices["Desktop Chrome"],
-        launchOptions: { args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] },
+        launchOptions: { args: [CHROMIUM_MUTE, "--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] },
       },
     },
     {
@@ -42,6 +43,7 @@ export default defineConfig({
             "media.navigator.permission.disabled": true,
             "media.autoplay.default": 0,
             "media.autoplay.blocking_policy": 0,
+            ...FIREFOX_MUTE,
           },
         },
       },

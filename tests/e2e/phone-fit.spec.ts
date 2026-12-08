@@ -1,0 +1,236 @@
+import { devices, expect, test, type Page } from "@playwright/test";
+import { readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { isTemplateAvailable } from "../../templates/feature-flags";
+import { runTool, toolFile } from "./helpers";
+
+/**
+ * Every tool fits one phone screen (Bryan, 8 December 2026: "This needs to be fixed for ALL tools").
+ * iPhone Safari on a 390pt phone shows about 393×659 of page. Opening a tool's page lands on the tool,
+ * and the whole tool is on that first screen: its frame ends above the bottom edge, and nothing scrolls
+ * inside it. How to lay a tool out for this: templates/README.md (Conventions) and REFERENCE.md (Phones).
+ */
+const { defaultBrowserType: _, ...iPhone } = devices["iPhone 15 Pro"];
+// The config's Chromium flags (fake microphone) mean nothing to WebKit.
+test.use({ ...iPhone, browserName: "webkit", launchOptions: {} });
+
+/**
+ * Templates that don't fit yet, and by how many pixels they may run past the bottom today. Each number
+ * only goes down; delete the line when the template fits. A template not listed here must fit.
+ * The first three take a passage of music, whose picker sits above the tool; the rest arrived on
+ * 8 December (musictheory.net gaps) and are being fitted.
+ */
+const STILL_TOO_TALL: Record<string, number> = {
+  "tab-riff-trainer": 50,
+  "rhythm-reading": 185,
+  "wait-mode-play-along": 240,
+  "roman-numeral-decoder": 55,
+  "note-ear": 255,
+  "keyboard-shapes": 325,
+  "staff-writer": 340,
+  "fretboard-shapes": 345,
+  "key-signature-reader": 475,
+  "scale-reader": 530,
+  "staff-paper": 585,
+  "chord-reader": 590,
+  "interval-reader": 680,
+  "tone-row-matrix": 830,
+  "theory-calculator": 1195,
+};
+
+const templatesDir = fileURLToPath(new URL("../../templates/", import.meta.url));
+const TEMPLATES = readdirSync(templatesDir)
+  .filter((f) => f.endsWith(".html"))
+  .map((f) => f.slice(0, -5))
+  .filter((file) => isTemplateAvailable(file));
+
+/** How far the tool's frame runs past the bottom of the first screen (≤ 0 fits), once its height settles. */
+async function overflowBelow(page: Page) {
+  const frame = page.locator('iframe[data-testid="tool-iframe"]');
+  await expect(frame).toBeVisible({ timeout: 15_000 });
+  let last = -1;
+  await expect
+    .poll(
+      async () => {
+        const box = await frame.boundingBox();
+        const height = Math.round(box?.height ?? 0);
+        const settled = height > 80 && height === last;
+        last = height;
+        return settled;
+      },
+      { intervals: [400], timeout: 15_000 },
+    )
+    .toBe(true);
+  return page.evaluate(() => {
+    const rect = document.querySelector('iframe[data-testid="tool-iframe"]')!.getBoundingClientRect();
+    return Math.round(rect.bottom + scrollY - innerHeight);
+  });
+}
+
+/** Nothing scrolls inside the tool: its page is no taller than its frame. */
+async function innerScroll(page: Page) {
+  const frame = page.frames().find((f) => f !== page.mainFrame() && f.url().includes("/run"));
+  if (!frame) return 0;
+  return frame.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+}
+
+for (const id of TEMPLATES) {
+  test(`${id} fits one phone screen`, async ({ page }) => {
+    await page.goto(`/templates/${id}`);
+    const below = await overflowBelow(page);
+    expect(await innerScroll(page), "the tool scrolls inside its frame").toBeLessThanOrEqual(1);
+    const allowed = STILL_TOO_TALL[id] ?? 0;
+    expect(below, `${id} runs ${below}px past the first screen (allowed ${allowed})`).toBeLessThanOrEqual(allowed);
+  });
+}
+
+/**
+ * An AI-built quiz like Bryan's own Fretboard Intervals, laid out the way templates/README.md asks: the scores,
+ * Start, the neck, the feedback line and twelve answers on the screen; its settings (which intervals, Quiz on,
+ * Play automatically) marked data-lab-settings, so on a phone they wait in the Settings panel.
+ */
+const SAMPLE = toolFile(
+  "phone-fit-sample",
+  `<style>.quiz { display: grid; gap: var(--lab-space-4); } .pick { display: flex; flex-wrap: wrap; gap: 6px 14px; }</style>` +
+    `<div class="quiz">` +
+    `<div class="lab-stats"><div><span class="lab-label">Score</span><strong>0 / 0</strong></div>` +
+    `<div><span class="lab-label">Streak</span><strong>0</strong></div><div><span class="lab-label">Best streak</span><strong>0</strong></div></div>` +
+    `<div class="lab-row" style="justify-content: center"><button class="lab-primary">Start</button><button>Play again</button></div>` +
+    `<div class="lab-settings" data-lab-settings>` +
+    `<label><span class="lab-label">Quiz on</span><select><option>All, up to an octave</option><option>Thirds and sixths</option></select></label>` +
+    `<label><input type="checkbox" checked /> Play automatically</label>` +
+    `<fieldset class="pick"><legend class="lab-label">Intervals (12)</legend>` +
+    ["m2", "M2", "m3", "M3"].map((n) => `<label><input type="checkbox" checked /> ${n}</label>`).join("") +
+    `</fieldset></div>` +
+    `<lab-fretboard frets="5"></lab-fretboard>` +
+    `<p class="lab-feedback lab-quiet">Press Start to mark two notes on the neck.</p>` +
+    `<div class="lab-choices">` +
+    ["m2", "M2", "m3", "M3", "P4", "TT", "P5", "m6", "M6", "m7", "M7", "P8"].map((n) => `<button>${n}</button>`).join("") +
+    `</div></div>`,
+  {
+    title: "Phone Fit Sample",
+    description: "A quiz built from SDK parts.",
+    instructions: "Press Start, look at the two marked notes and name the interval between them.",
+  },
+);
+
+test("a tool built from the SDK's parts fits one phone screen on its own page", async ({ page }) => {
+  await runTool(page, SAMPLE);
+  await page.goto("/t/phone-fit-sample");
+  const below = await overflowBelow(page);
+  expect(await innerScroll(page)).toBeLessThanOrEqual(1);
+  expect(below, `the sample tool runs ${below}px past the first screen`).toBeLessThanOrEqual(0);
+  // Its settings wait behind the bar's Settings button, in the panel, with How to use.
+  const panelButton = page.getByTestId("tool-panel");
+  await expect(panelButton).toHaveAccessibleName("Settings");
+  await panelButton.click();
+  await expect(panelButton).toHaveAttribute("aria-expanded", "true");
+  const frame = page.frameLocator('iframe[data-testid="tool-iframe"]');
+  const panel = frame.getByRole("dialog", { name: "Settings" });
+  await expect(panel.getByLabel("Quiz on")).toBeVisible();
+  await expect(panel.getByText("Play automatically")).toBeVisible();
+  await expect(panel.getByText("name the interval between them")).toBeVisible();
+  await panel.getByRole("button", { name: "Done" }).click();
+  await expect(panelButton).toHaveAttribute("aria-expanded", "false");
+  await expect(frame.getByRole("button", { name: "Start" })).toBeVisible();
+});
+
+test("your own published tool opens on the tool, its name in the bar, for you as for everyone", async ({ page }) => {
+  // Bryan, 8 December: on his own Fretboard Intervals the owner's note sat above the tool and the bar had no name.
+  await page.addInitScript(() => localStorage.setItem("practice-lab:community", "device"));
+  await runTool(page, SAMPLE);
+  await page.goto("/t/phone-fit-sample");
+  const bar = page.getByTestId("tool-bar");
+  await expect(bar).toContainText("Phone Fit Sample");
+  await page.getByTestId("publish").click();
+  await page.getByTestId("publish-name").fill("Sam");
+  await page.getByTestId("confirm-publish").click();
+  await expect(page.getByTestId("publish-panel")).toContainText("Published (version 1)");
+  await page.goto("/community");
+  await page.getByTestId("community-list").getByRole("link").first().click();
+  await expect(page.getByText("You published this.")).toBeAttached();
+  await expect(bar).toContainText("Phone Fit Sample");
+  await expect(bar.getByText("Phone Fit Sample")).toBeVisible();
+  const barTop = (await bar.boundingBox())!.y;
+  const noteTop = (await page.getByText("You published this.").boundingBox())!.y;
+  expect(barTop, "the tool comes before the owner's note").toBeLessThan(noteTop);
+  expect(await overflowBelow(page)).toBeLessThanOrEqual(0);
+});
+
+/**
+ * Nothing is lost on a phone (Bryan, 8 December 2026: "we need to keep full functionality we had before even if
+ * that means expanding and collapsing sections"). Every control a tool shows on a desktop, or keeps folded in a
+ * closed card there, is on a phone too: on the screen, in a folded card, or in the Settings panel.
+ */
+const CONTROLS = String.raw`() => {
+  const SELECTOR = 'button, select, input:not([type="hidden"]), textarea, a[href], summary, [role="button"], [role="slider"]';
+  const shown = (el) => {
+    const r = el.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    return r.width > 0 && r.height > 0 && style.visibility !== "hidden";
+  };
+  const reachable = (el) => {
+    if (shown(el)) return true;
+    // Folded away in a closed card whose title shows: one press opens it.
+    let folded = el.parentElement && el.parentElement.closest("details:not([open])");
+    if (!folded) return false;
+    for (let up = folded.parentElement && folded.parentElement.closest("details:not([open])"); up; up = up.parentElement && up.parentElement.closest("details:not([open])")) folded = up;
+    const summary = folded.querySelector(":scope > summary");
+    if (!summary || !shown(summary)) return false;
+    // ...and not hidden in there (a hidden button stays hidden when the card opens).
+    for (let up = el; up && up !== folded; up = up.parentElement) {
+      if (up.hidden || getComputedStyle(up).display === "none") return false;
+    }
+    return true;
+  };
+  // The keys, frets and steps of one instrument count as one control: a phone may show a window of them (an
+  // octave, one drum) with buttons to move it. Answers and a table's cells count as one too: each load asks
+  // something new (a new key, a new tone row).
+  const PART = "lab-keyboard, lab-fretboard, lab-pads, lab-staff-input, lab-tab, .lab-choices, table";
+  const name = (el) => {
+    const part = el.closest(PART);
+    if (part) return "part " + (part.id ? "#" + part.id : part.matches(".lab-choices") ? ".lab-choices" : part.tagName.toLowerCase());
+    return (el.id ? "#" + el.id : "") + " " + (el.getAttribute("aria-label") || el.getAttribute("name") || (el.labels && el.labels[0] && el.labels[0].textContent) || el.textContent || el.getAttribute("type") || el.tagName).replace(/\s+/g, " ").trim().slice(0, 40);
+  };
+  return [...document.querySelectorAll(SELECTOR)]
+    .filter((el) => !el.closest(".lab-panel-head, .lab-announcer") && !(el.closest("[inert]") && !el.closest(".lab-panel")))
+    .filter(reachable)
+    .map(name);
+}`;
+
+async function toolControls(page: Page) {
+  const frame = page.frames().find((f) => f !== page.mainFrame() && f.url().includes("/run"));
+  if (!frame) return [];
+  return frame.evaluate(`(${CONTROLS})()`) as Promise<string[]>;
+}
+
+/** Controls a phone shows only after one press on a switch the desktop doesn't need, and which switch. */
+const PHONE_LEAVES_OUT: Record<string, string[]> = {
+  // Phones show the tab or the neck, switched by Tab | Neck above them.
+  "tab-riff-trainer": ["part #neck"],
+};
+
+for (const id of TEMPLATES) {
+  test(`${id} keeps every desktop control on a phone`, async ({ page, browser, baseURL }) => {
+    const desktop = await browser.newContext({ viewport: { width: 1280, height: 800 }, baseURL });
+    const wide = await desktop.newPage();
+    await wide.goto(`/templates/${id}`);
+    await overflowBelow(wide);
+    const onDesktop = new Set(await toolControls(wide));
+    await desktop.close();
+
+    await page.goto(`/templates/${id}`);
+    await overflowBelow(page);
+    // The panel takes its settings a moment after the tool loads.
+    await page.waitForTimeout(600);
+    const onPhone = new Set(await toolControls(page));
+    const panelButton = page.getByTestId("tool-panel");
+    if (await panelButton.count()) {
+      await panelButton.click();
+      await expect(panelButton).toHaveAttribute("aria-expanded", "true");
+      for (const control of await toolControls(page)) onPhone.add(control);
+    }
+    const missing = [...onDesktop].filter((control) => !onPhone.has(control) && !(PHONE_LEAVES_OUT[id] ?? []).includes(control));
+    expect(missing, `${id}: on a desktop but not reachable on a phone`).toEqual([]);
+  });
+}

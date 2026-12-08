@@ -1,11 +1,55 @@
-.permission-badges { display: inline-flex; gap: var(--space-1h); flex-wrap: wrap; vertical-align: middle; }
+.permission-badges {
+  display: inline-flex;
+  gap: var(--space-1h);
+  flex-wrap: wrap;
+  vertical-align: middle;
+}
 /* Above a tool: "How to practice", folded, in a tinted box. */
-.tool-intro { display: grid; gap: var(--space-2); }
-.permission-notes { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-1); color: var(--muted); }
-.permission-notes li { padding-left: 1.4em; text-indent: -1.4em; }
-.permission-notes li::before { content: "ⓘ"; display: inline-block; width: 1.4em; text-indent: 0; color: var(--accent); }
-.how-to { border-radius: var(--radius); background: var(--surface-2); font-size: var(--text-md); }
-.how-to summary { cursor: pointer; padding: var(--space-2) var(--space-4); font-weight: 600; min-height: 44px; display: flex; align-items: center; gap: var(--space-2); }
-.how-to summary::marker { color: var(--accent); }
-.how-to p { margin: 0; padding: 0 var(--space-4) var(--space-3); white-space: pre-line; }
-.how-to .permission-notes { padding: 0 var(--space-4) var(--space-3); }
+.tool-intro {
+  display: grid;
+  gap: var(--space-2);
+}
+.permission-notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-1);
+  color: var(--muted);
+}
+.permission-notes li {
+  padding-left: 1.4em;
+  text-indent: -1.4em;
+}
+.permission-notes li::before {
+  content: "ⓘ";
+  display: inline-block;
+  width: 1.4em;
+  text-indent: 0;
+  color: var(--accent);
+}
+.how-to {
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-size: var(--text-md);
+}
+.how-to summary {
+  cursor: pointer;
+  padding: var(--space-2) var(--space-4);
+  font-weight: 600;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.how-to summary::marker {
+  color: var(--accent);
+}
+.how-to p {
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-3);
+  white-space: pre-line;
+}
+.how-to .permission-notes {
+  padding: 0 var(--space-4) var(--space-3);
+}

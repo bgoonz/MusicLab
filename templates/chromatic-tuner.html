@@ -59,6 +59,20 @@
   .hold { display: grid; justify-items: center; gap: var(--lab-space-0); flex: 1 1 140px; }
   .hold.holding strong { color: var(--lab-good); }
   #advanced .lab-settings { --lab-settings-min: 180px; }
+  /* Phones: a shorter meter and strip and tighter spacing, so the hold timer fits on screen with them. */
+  @media (max-width: 520px) {
+    .tuner-tool { gap: 8px; }
+    .controls { row-gap: 8px; }
+    #tuner { gap: 6px; }
+    #tuner .lab-tuner-note strong { font-size: 2.75rem; }
+    #held { --lab-readout-size: var(--lab-text-3xl); }
+    #tuner .lab-tuner-scale { height: 40px; }
+    #tuner .lab-tuner-history { height: 44px; }
+    .hold-card { padding-block: 8px; }
+    .hold-row { flex-wrap: nowrap; gap: 12px; align-items: center; }
+    .hold-row label { flex: 1 1 0; min-width: 0; }
+    .hold { flex: 0 0 auto; }
+  }
 </style>
 
 <div class="tuner-tool">

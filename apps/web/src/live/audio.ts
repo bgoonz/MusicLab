@@ -17,7 +17,10 @@ let shared: LiveAudio | null = null;
 
 export function liveAudio(): LiveAudio {
   if (shared && shared.context.state !== "closed") return shared;
-  const context = new AudioContext({ latencyHint: "interactive", sampleRate: 48_000 });
+  const context = new AudioContext({
+    latencyHint: "interactive",
+    sampleRate: 48_000,
+  });
   const clickBus = context.createGain();
   clickBus.connect(context.destination);
   shared = { context, clickBus };
@@ -26,7 +29,8 @@ export function liveAudio(): LiveAudio {
 
 /** Resume the context (browsers start it suspended until a click). Safe to call often. */
 export function resumeLiveAudio() {
-  if (shared?.context.state === "suspended") void shared.context.resume().catch(() => {});
+  if (shared?.context.state === "suspended")
+    void shared.context.resume().catch(() => {});
 }
 
 /**
@@ -36,7 +40,9 @@ export function resumeLiveAudio() {
  */
 export function outputDelay(context: AudioContext): number {
   const base = Number.isFinite(context.baseLatency) ? context.baseLatency : 0;
-  const output = Number.isFinite(context.outputLatency) ? context.outputLatency : 0;
+  const output = Number.isFinite(context.outputLatency)
+    ? context.outputLatency
+    : 0;
   return Math.max(0, Math.min(0.5, base + output));
 }
 
@@ -44,5 +50,6 @@ export function outputDelay(context: AudioContext): number {
 export function closeLiveAudio() {
   const current = shared;
   shared = null;
-  if (current && current.context.state !== "closed") void current.context.close().catch(() => {});
+  if (current && current.context.state !== "closed")
+    void current.context.close().catch(() => {});
 }

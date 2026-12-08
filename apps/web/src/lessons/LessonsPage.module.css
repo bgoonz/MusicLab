@@ -1,4 +1,10 @@
-.lessons { max-width: 880px; }
+.lessons {
+  max-width: 880px;
+}
 @media (max-width: 720px) {
-  .lessons :global(.page-header-actions) > :global(.button) { flex: 1 1 0; justify-content: center; min-height: 44px; }
+  .lessons :global(.page-header-actions) > :global(.button) {
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 44px;
+  }
 }

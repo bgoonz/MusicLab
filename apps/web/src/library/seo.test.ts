@@ -2,15 +2,29 @@ import { isTemplateAvailable } from "../../../../templates/feature-flags";
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { GUIDE_SLUGS } from "../guides/slugs";
-import { ABOUT_DETAIL, COMMUNITY_DETAIL, GUIDES_DETAIL, HOME_DETAIL, PRIVACY_DETAIL, TEMPLATES_DETAIL, TERMS_DETAIL, guideDetail } from "./search-details";
+import {
+  ABOUT_DETAIL,
+  COMMUNITY_DETAIL,
+  GUIDES_DETAIL,
+  HOME_DETAIL,
+  PRIVACY_DETAIL,
+  TEMPLATES_DETAIL,
+  TERMS_DETAIL,
+  guideDetail,
+} from "./search-details";
 import { PRACTICE_PAGES, practicePageTitle, relatedPages } from "./seo";
 import { homeJsonLd, practiceJsonLd } from "../../prerender.ts";
 
-const templates = readdirSync("templates").filter((f) => f.endsWith(".html")).map((f) => f.replace(/\.html$/, "")).filter(isTemplateAvailable);
+const templates = readdirSync("templates")
+  .filter((f) => f.endsWith(".html"))
+  .map((f) => f.replace(/\.html$/, ""))
+  .filter(isTemplateAvailable);
 
 describe("public practice pages", () => {
   it("has exactly one page per built-in tool, with unique readable slugs", () => {
-    expect(PRACTICE_PAGES.map((p) => p.file).sort()).toEqual([...templates].sort());
+    expect(PRACTICE_PAGES.map((p) => p.file).sort()).toEqual(
+      [...templates].sort(),
+    );
     const slugs = PRACTICE_PAGES.map((p) => p.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
     for (const slug of slugs) expect(slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
@@ -26,30 +40,51 @@ describe("public practice pages", () => {
       expect(page.detail.length, page.slug).toBeLessThanOrEqual(1200);
       expect(page.detail, page.slug).not.toBe(page.description);
     }
-    expect(new Set(PRACTICE_PAGES.map((page) => page.detail)).size).toBe(PRACTICE_PAGES.length);
+    expect(new Set(PRACTICE_PAGES.map((page) => page.detail)).size).toBe(
+      PRACTICE_PAGES.length,
+    );
   });
 
   it("puts the longer description in structured data and keeps the snippet short", () => {
     const site = "https://practicelabmusic.com";
     for (const page of PRACTICE_PAGES) {
-      const data = practiceJsonLd(page, site) as { "@graph": { description: string; abstract: string }[] };
-      expect(data["@graph"][0]?.description, page.slug).toBe(page.detail);
-      expect(data["@graph"][0]?.abstract, page.slug).toBe(page.description);
+      const data = practiceJsonLd(page, site) as {
+        "@graph": { "@type": string; description: string; abstract: string }[];
+      };
+      const app = data["@graph"].find(
+        (node) => node["@type"] === "WebApplication",
+      );
+      expect(app?.description, page.slug).toBe(page.detail);
+      expect(app?.abstract, page.slug).toBe(page.description);
     }
-    const home = homeJsonLd(site) as { "@graph": { description: string; abstract?: string }[] };
-    expect(home["@graph"][0]?.description).toBe(HOME_DETAIL);
-    expect(home["@graph"][0]?.abstract).toBeDefined();
-    expect(home["@graph"][2]?.description).toBe(HOME_DETAIL);
+    const home = homeJsonLd(site) as {
+      "@graph": { "@type": string; description: string; abstract?: string }[];
+    };
+    const node = (type: string) =>
+      home["@graph"].find((n) => n["@type"] === type);
+    expect(node("WebSite")?.description).toBe(HOME_DETAIL);
+    expect(node("WebSite")?.abstract).toBeDefined();
+    expect(node("WebApplication")?.description).toBe(HOME_DETAIL);
   });
 
   it("links every page to related ones", () => {
-    for (const page of PRACTICE_PAGES) expect(relatedPages(page).length, page.slug).toBeGreaterThan(0);
+    for (const page of PRACTICE_PAGES)
+      expect(relatedPages(page).length, page.slug).toBeGreaterThan(0);
   });
 });
 
 describe("public page search details", () => {
   it("gives every indexable page a unique longer description", () => {
-    const pages = [HOME_DETAIL, ABOUT_DETAIL, GUIDES_DETAIL, TEMPLATES_DETAIL, COMMUNITY_DETAIL, TERMS_DETAIL, PRIVACY_DETAIL, ...GUIDE_SLUGS.map((slug) => guideDetail(slug))];
+    const pages = [
+      HOME_DETAIL,
+      ABOUT_DETAIL,
+      GUIDES_DETAIL,
+      TEMPLATES_DETAIL,
+      COMMUNITY_DETAIL,
+      TERMS_DETAIL,
+      PRIVACY_DETAIL,
+      ...GUIDE_SLUGS.map((slug) => guideDetail(slug)),
+    ];
     for (const detail of pages) {
       expect(detail.length).toBeGreaterThanOrEqual(550);
       expect(detail.length).toBeLessThanOrEqual(1200);

@@ -1,30 +1,119 @@
 /* A <Modal>: the box, shadow and backdrop come from global.css (:where(dialog:modal)); this sets width and layout. */
-.modal { width: min(520px, calc(100% - var(--space-10))); max-width: none; gap: var(--space-3); }
-.modal[open] { display: grid; }
-.modal { max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto; }
-.modal-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
-.modal-head h2 { font-size: var(--text-xl); }
-.close { font-size: var(--text-xl); }
-.key-saved { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--surface-2); }
-.key-saved code { font-family: var(--mono); }
-.key-form { display: grid; gap: var(--space-1h); }
-.key-form input { flex: 1; min-width: 0; font-family: var(--mono); }
-.key-message { font-size: var(--text-sm); }
-.key-message.good { color: var(--good); }
-.key-message.bad { color: var(--bad); }
-.key-message.info { color: var(--muted); }
-.key-guide { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-2) var(--space-3); display: grid; gap: var(--space-2); }
-.key-guide summary { cursor: pointer; font-weight: 600; }
-.key-guide[open] summary { margin-bottom: var(--space-1); }
-.key-guide p { margin: 0; }
-.key-guide ol { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1h); font-size: var(--text-md); }
-.key-guide a { color: var(--accent); }
-.key-notes { margin: 0; padding-left: var(--space-4); display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--muted); }
-.key-notes a { color: var(--accent); }
-@media (max-width: 720px) {
-  .modal { width: calc(100% - var(--space-6)); margin-top: var(--space-3); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); }
+.modal {
+  width: min(520px, calc(100% - var(--space-10)));
+  max-width: none;
+  gap: var(--space-3);
 }
-.key-panel { display: grid; gap: var(--space-3); }
-.sign-in-card { width: min(420px, 100%); }
-.sign-in-card p { margin: 0; }
-.sign-in-card-key { justify-self: center; }
+.modal[open] {
+  display: grid;
+}
+.modal {
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+}
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+.modal-head h2 {
+  font-size: var(--text-xl);
+}
+.close {
+  font-size: var(--text-xl);
+}
+.key-saved {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.key-saved code {
+  font-family: var(--mono);
+}
+.key-form {
+  display: grid;
+  gap: var(--space-1h);
+}
+.key-form input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mono);
+}
+.key-message {
+  font-size: var(--text-sm);
+}
+.key-message.good {
+  color: var(--good);
+}
+.key-message.bad {
+  color: var(--bad);
+}
+.key-message.info {
+  color: var(--muted);
+}
+.key-guide {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-3);
+  display: grid;
+  gap: var(--space-2);
+}
+.key-guide summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.key-guide[open] summary {
+  margin-bottom: var(--space-1);
+}
+.key-guide p {
+  margin: 0;
+}
+.key-guide ol {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: grid;
+  gap: var(--space-1h);
+  font-size: var(--text-md);
+}
+.key-guide a {
+  color: var(--accent);
+}
+.key-notes {
+  margin: 0;
+  padding-left: var(--space-4);
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.key-notes a {
+  color: var(--accent);
+}
+@media (max-width: 720px) {
+  .modal {
+    width: calc(100% - var(--space-6));
+    margin-top: var(--space-3);
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+}
+.key-panel {
+  display: grid;
+  gap: var(--space-3);
+}
+.sign-in-card {
+  width: min(420px, 100%);
+}
+.sign-in-card p {
+  margin: 0;
+}
+.sign-in-card-key {
+  justify-self: center;
+}

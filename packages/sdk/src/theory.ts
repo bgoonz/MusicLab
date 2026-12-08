@@ -1,7 +1,10 @@
 import * as Tonal from "tonal";
 import { chordTimeline } from "./chord-timeline";
+import { NAMING_SYSTEMS, noteLabel, octaveName } from "./note-names";
+import { analyze, numeral, numerals } from "./numerals";
 import { spellMidi } from "./spelling";
 import { voiceChord } from "./sound";
+import { toneRow } from "./tone-row";
 
 const INTERVAL_NAMES = [
   "unison", "minor 2nd", "major 2nd", "minor 3rd", "major 3rd", "perfect 4th", "tritone",
@@ -13,6 +16,23 @@ export function createTheory() {
   return {
     ...Tonal,
     chordTimeline,
+
+    /** A note in any naming system: noteLabel("Bb3", { names: "german" }) → "B3", noteLabel(61, { names: "chromatic-do", key: "A" }) → "Mi". */
+    noteLabel,
+    /** "subcontra" … "five-line" for octaves 0–8: octaveName("C4") → "one-line". */
+    octaveName,
+    /** The naming systems noteLabel takes: [{ id, label, example }], for a settings menu. */
+    namingSystems: NAMING_SYSTEMS,
+
+    /** A Roman numeral spelled in a key: numeral("V65/V", "C").notes → ["F#","A","C","D"]. */
+    numeral,
+    /** The numeral for some notes in a key, or null: analyze(["F3","Ab3","Db4"], "C").numeral → "N6". */
+    analyze,
+    /** Every numeral analyze can return in a key, for quizzes: numerals("c", { sevenths: false }). */
+    numerals,
+
+    /** A twelve-tone row's matrix, labels and every P, R, I and RI form. */
+    toneRow,
 
     /** Chord notes voiced upward from the root: chordNotes("Dm7", 3) → ["D3","F3","A3","C4"]. */
     chordNotes: voiceChord,

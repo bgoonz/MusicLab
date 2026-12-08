@@ -20,7 +20,10 @@ export interface WorkerRequest {
  * A plain JSON request to the Worker (streamed requests use `postStream`). Returns the response
  * as it is, so each caller keeps its own reading of the status and its own words for a failure.
  */
-export async function workerFetch(path: string, request: WorkerRequest): Promise<Response> {
+export async function workerFetch(
+  path: string,
+  request: WorkerRequest,
+): Promise<Response> {
   const post = request.body !== undefined;
   const headers: Record<string, string> = {
     Authorization: `Bearer ${request.idToken}`,
@@ -28,5 +31,11 @@ export async function workerFetch(path: string, request: WorkerRequest): Promise
     ...(request.appCheck ? await appCheckHeaders() : {}),
   };
   const url = `${request.api ?? FREE_API}${path}`;
-  return post ? fetch(url, { method: "POST", headers, body: JSON.stringify(request.body) }) : fetch(url, { headers });
+  return post
+    ? fetch(url, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(request.body),
+      })
+    : fetch(url, { headers });
 }

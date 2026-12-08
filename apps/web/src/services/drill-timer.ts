@@ -10,27 +10,38 @@ export interface DrillTimer {
   held: "none" | "you" | "tool";
 }
 
-export type DrillTimerEvent = "tool-start" | "tool-stop" | "start" | "pause" | "resume";
+export type DrillTimerEvent =
+  "tool-start" | "tool-stop" | "start" | "pause" | "resume";
 
 export const READY_TIMER: DrillTimer = { started: false, held: "none" };
 
-export function drillTimer(state: DrillTimer, event: DrillTimerEvent): DrillTimer {
+export function drillTimer(
+  state: DrillTimer,
+  event: DrillTimerEvent,
+): DrillTimer {
   switch (event) {
     case "tool-start":
       if (!state.started) return { started: true, held: "none" };
       return state.held === "tool" ? { ...state, held: "none" } : state;
     case "tool-stop":
-      return state.started && state.held === "none" ? { ...state, held: "tool" } : state;
+      return state.started && state.held === "none"
+        ? { ...state, held: "tool" }
+        : state;
     case "start":
       return state.started ? state : { started: true, held: "none" };
     case "pause":
-      return state.started && state.held !== "you" ? { ...state, held: "you" } : state;
+      return state.started && state.held !== "you"
+        ? { ...state, held: "you" }
+        : state;
     case "resume":
-      return state.started && state.held !== "none" ? { ...state, held: "none" } : state;
+      return state.started && state.held !== "none"
+        ? { ...state, held: "none" }
+        : state;
   }
 }
 
-export const timerCounting = (state: DrillTimer) => state.started && state.held === "none";
+export const timerCounting = (state: DrillTimer) =>
+  state.started && state.held === "none";
 
 /** A short line saying why the timer isn't counting, or null while it counts. */
 export function timerStatus(state: DrillTimer): string | null {

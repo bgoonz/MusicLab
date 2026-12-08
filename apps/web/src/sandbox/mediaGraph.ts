@@ -13,7 +13,10 @@ export interface MediaGraph {
   close(): void;
 }
 
-const FILTERS: Record<Exclude<MediaFocus, "full">, { type: BiquadFilterType; frequency: number; Q: number }> = {
+const FILTERS: Record<
+  Exclude<MediaFocus, "full">,
+  { type: BiquadFilterType; frequency: number; Q: number }
+> = {
   // Below ~300 Hz: bass lines and the kick.
   low: { type: "lowpass", frequency: 300, Q: 0.7 },
   // Around 1 kHz, roughly 250 Hz–4 kHz: voices, guitar, keys, horns.
@@ -27,7 +30,12 @@ const FILTERS: Record<Exclude<MediaFocus, "full">, { type: BiquadFilterType; fre
  * line whose length ramps steadily, which shifts the pitch, and the two voices cross-fade so the
  * jump back at the end of each ramp is never heard.
  */
-function pitchShifter(context: AudioContext, input: AudioNode, output: AudioNode, semitones: number) {
+function pitchShifter(
+  context: AudioContext,
+  input: AudioNode,
+  output: AudioNode,
+  semitones: number,
+) {
   const ratio = 2 ** (semitones / 12);
   const windowSeconds = 0.1;
   const sampleCount = Math.round(context.sampleRate);
@@ -71,7 +79,14 @@ function pitchShifter(context: AudioContext, input: AudioNode, output: AudioNode
     sources.push(modulator, crossfade);
   }
   return () => {
-    for (const source of sources) { try { source.stop(); } catch { /* already stopped */ } source.disconnect(); }
+    for (const source of sources) {
+      try {
+        source.stop();
+      } catch {
+        /* already stopped */
+      }
+      source.disconnect();
+    }
     for (const node of nodes) node.disconnect();
   };
 }
@@ -97,18 +112,24 @@ export function createMediaGraph(element: HTMLMediaElement): MediaGraph {
     }
     if (transpose !== 0) {
       const output = context.createGain();
-      parts.push(pitchShifter(context, tail, output, transpose), () => output.disconnect());
+      parts.push(pitchShifter(context, tail, output, transpose), () =>
+        output.disconnect(),
+      );
       output.connect(context.destination);
     } else {
       tail.connect(context.destination);
     }
-    teardown = () => { for (const part of parts) part(); };
+    teardown = () => {
+      for (const part of parts) part();
+    };
   }
 
   return {
     set,
     resume: () => context.resume(),
-    get suspended() { return context.state === "suspended"; },
+    get suspended() {
+      return context.state === "suspended";
+    },
     close() {
       teardown?.();
       source.disconnect();

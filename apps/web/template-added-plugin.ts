@@ -17,18 +17,38 @@ const TEMPLATES = join(REPO, "templates");
 export function readTemplateAdded(repo = REPO): Record<string, number> {
   let log = "";
   try {
-    log = execFileSync("git", ["log", "--diff-filter=A", "--pretty=format:%ct", "--name-status", "--", "templates"], {
-      cwd: repo, encoding: "utf8", maxBuffer: 4 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"],
-    });
+    log = execFileSync(
+      "git",
+      [
+        "log",
+        "--diff-filter=A",
+        "--pretty=format:%ct",
+        "--name-status",
+        "--",
+        "templates",
+      ],
+      {
+        cwd: repo,
+        encoding: "utf8",
+        maxBuffer: 4 * 1024 * 1024,
+        stdio: ["ignore", "pipe", "ignore"],
+      },
+    );
   } catch {
     return {};
   }
   const added = parseTemplateAdded(log);
   let untracked = "";
   try {
-    untracked = execFileSync("git", ["ls-files", "--others", "--exclude-standard", "--", "templates"], {
-      cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
-    });
+    untracked = execFileSync(
+      "git",
+      ["ls-files", "--others", "--exclude-standard", "--", "templates"],
+      {
+        cwd: repo,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      },
+    );
   } catch {
     return added;
   }
@@ -57,7 +77,8 @@ export function templateAdded(): Plugin {
     },
     configureServer(server) {
       const bump = (file: string) => {
-        if (!file.startsWith(`${TEMPLATES}/`) || !file.endsWith(".html")) return;
+        if (!file.startsWith(`${TEMPLATES}/`) || !file.endsWith(".html"))
+          return;
         const mod = server.moduleGraph.getModuleById(RESOLVED);
         if (!mod) return;
         server.moduleGraph.invalidateModule(mod);

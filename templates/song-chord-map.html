@@ -28,6 +28,15 @@
   @media (max-width: 520px) {
     #open { flex: 1 1 100%; }
   }
+  /* Phones, once there's a chart: Find chords beside Open, and the changes in one row that scrolls sideways
+     (following the one playing) instead of a wall of buttons pushing the page down under the player. */
+  @media (max-width: 520px) {
+    .song-map { gap: 8px; }
+    .lab-row:has(#find:not([hidden])) { flex-wrap: nowrap; }
+    .lab-row:has(#find:not([hidden])) > button { flex: 1 1 0; min-width: 0; padding-inline: 8px; }
+    #changes { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; padding-bottom: 2px; }
+    #changes button { flex: none; min-width: 56px; padding: 4px 10px; }
+  }
 </style>
 <section class="lab-card song-map">
   <div class="lab-row">
@@ -77,6 +86,12 @@
     $("changes").children[current]?.removeAttribute("aria-current");
     $("changes").children[index]?.setAttribute("aria-current", "true");
     current = index;
+    // On a phone the changes are one sideways row: bring the one playing into it (the row only, not the page).
+    const row = $("changes"), now = row.children[index];
+    if (now && row.scrollWidth > row.clientWidth) {
+      const left = now.offsetLeft - row.offsetLeft;
+      if (left < row.scrollLeft || left + now.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollTo({ left: Math.max(0, left - 8), behavior: "smooth" });
+    }
   }
   lab.media.onChange((next) => {
     const changed = next.loaded !== state.loaded || next.name !== state.name || next.duration !== state.duration;

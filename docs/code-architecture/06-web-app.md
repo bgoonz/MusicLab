@@ -208,7 +208,20 @@ Walks the drills in order and times each one (count-up or count-down per setting
 until the tool makes music or you press Start drill, and holds while the tool is stopped or you pause
 (`services/drill-timer.ts`, fed by `ToolFrame`'s `onActivity`). It plays a two-note
 chime from the app itself at time-up, collects each drill's `lab.result`, and writes one
-`SessionRecord` with a suggested "where to pick up next time" line.
+`SessionRecord` with a suggested "where to pick up next time" line. When the routine was shared for
+a completion code, the code also carries each drill's reported score (`scoresFrom` in
+`services/completion-codes.ts`; see [signed capabilities](12-authentication-and-authorization.md#signed-capabilities-completion-codes)),
+and `SharedRoutinePage` lists those scores under a checked code.
+
+### Links with settings
+
+A tool whose manifest declares `settings` gets **Link with settings** on its tool page, its practice
+page and its Community page (`tool/SettingsLink.tsx`, `useSettingsLink`). The panel is the routine
+editor's `SettingsForm`; **Copy link** puts the values that differ from the defaults into `?settings=`
+as base64url JSON (`tool/settings-link.ts`). Opening such a link passes the values to `ToolFrame` as a
+routine would (`lab.settings.preset` is true) and shows a notice above the tool. `decodeSettings` keeps
+only keys the tool still declares with values that fit, and treats a link whose keys all went stale as
+a plain link. A link to a tool in your own library opens only for you.
 
 ### `LessonsPage` / `NewLessonPage` / `LessonPage`
 
@@ -267,6 +280,32 @@ Two more sections, at the top:
 - **Ask AI** (`admin/AdminChat.tsx`): a chat about the website for staff, with a model picker and the
   cost of each answer. It calls the Worker's staff-only `/free/admin/chat` (see
   [AI generation](08-ai-generation.md#admin-chat)); the conversation stays in `sessionStorage`.
+- **Docs** (`admin/AdminDocs.tsx`, the **Docs** group at `/admin/docs`, since 8 December): the whole
+  `docs/` folder, readable in the browser. The files come from the Worker's staff-only
+  `GET /free/admin/docs` (the list: path, title from the first `# ` heading, kind, size, and a
+  Markdown file's links as written) and `GET /free/admin/docs/file?path=docs/…` (Markdown as JSON
+  text, pictures and PDFs as files), both `no-store` and `X-Robots-Tag: noindex` (every
+  `/free/admin/*` answer is). `apps/worker/src/docs-library.ts` bundles every `.md`, picture and PDF
+  in `docs/` at build time, so the docs are as of the last **Worker** deploy, and they are never in the
+  public site's files (anyone can download those).
+  - **Contents:** nested folders with readable names ("Code architecture"), the current ones first and
+    Archive and History last, README and numbered files first in a folder (`contentsTree`), with a
+    search over titles and folder names. On a phone (≤960px) the contents and the doc are two screens,
+    with "Contents" (and the browser's Back) to return.
+  - **A doc:** drawn with `marked` (`admin/docs.ts`). HTML in a doc goes through `sanitizeHtml`, an
+    allowlist (details, kbd, sup, br, anchors, tables…; no script, frames, styles, `on…` handlers or
+    `javascript:` links; comments dropped); a `<placeholder>` that isn't HTML shows as a dashed chip.
+    Headings get GitHub-style ids. Its header has the place, size, reading time and Copy link;
+    Previous / Next follow the contents order; long docs get "On this page"; at the end, Related lists
+    the docs that link here (from the list's links), the docs it links to, its folder, and its broken
+    links.
+  - **Links:** between docs they stay in Docs (`?doc=docs/…#section`, so they can be shared); a folder
+    with no README opens in the contents; a missing doc or section is struck through as broken; links
+    to code are marked and not followed; web links open in a new tab. Pictures load through the same
+    staff-only route as in-memory `blob:` addresses, never a public URL.
+  - `/dev/admin` shows it with made-up docs, `/dev/admin?docs=real` with the real folder (development
+    only, `admin/dev-docs.ts`; `tests/e2e/admin-docs.spec.ts`). Admins not on `STAFF_UIDS` see a note;
+    anyone else sees "Admins only" and the docs are never asked for.
 
 ## Conventions in this app
 

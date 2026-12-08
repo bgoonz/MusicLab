@@ -1,59 +1,131 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
-import { moveDeviceProgress, moveDeviceTools, otherProgressCount } from "./move";
+import {
+  moveDeviceProgress,
+  moveDeviceTools,
+  otherProgressCount,
+} from "./move";
 import type { ProgressRepository } from "./progress";
 import { IndexedDbRecords, moveRecords } from "./records";
 import type { ScoreRecord } from "./scores";
 import { IndexedDbToolRepository } from "./tools";
 
 const tool = (id: string, title: string, body = title) =>
-  parseToolFile(`<script type="application/lab-manifest">{"id":"${id}","version":1,"sdkVersion":"0","title":"${title}","category":"Rhythm"}</script><p>${body}</p>`);
+  parseToolFile(
+    `<script type="application/lab-manifest">{"id":"${id}","version":1,"sdkVersion":"0","title":"${title}","category":"Rhythm"}</script><p>${body}</p>`,
+  );
 
 class MemoryProgress implements ProgressRepository {
   data = new Map<string, unknown>();
-  async load(id: string) { return this.data.get(id) ?? null; }
-  async save(id: string, value: unknown) { this.data.set(id, value); }
-  async clear(id: string) { this.data.delete(id); }
-  async list() { return [...this.data.entries()].map(([toolId, data]) => ({ toolId, data })); }
-  async clearAll() { this.data.clear(); }
+  async load(id: string) {
+    return this.data.get(id) ?? null;
+  }
+  async save(id: string, value: unknown) {
+    this.data.set(id, value);
+  }
+  async clear(id: string) {
+    this.data.delete(id);
+  }
+  async list() {
+    return [...this.data.entries()].map(([toolId, data]) => ({ toolId, data }));
+  }
+  async clearAll() {
+    this.data.clear();
+  }
 }
 
 let n = 0;
-const store = (owner: string) => ({ tools: new IndexedDbToolRepository(owner, `move-${++n}`), progress: new MemoryProgress() });
+const store = (owner: string) => ({
+  tools: new IndexedDbToolRepository(owner, `move-${++n}`),
+  progress: new MemoryProgress(),
+});
 
 describe("moveDeviceTools", () => {
   it("moves every version, the selected version and saved progress, then clears the device", async () => {
     const device = store("guest-1");
     const account = store("uid-1");
-    await device.tools.addVersion({ tool: tool("drill", "Drill", "v1"), label: "Built", kind: "created" });
-    const v2 = await device.tools.addVersion({ tool: tool("drill", "Drill", "v2"), label: "Changed", kind: "changed" });
+    await device.tools.addVersion({
+      tool: tool("drill", "Drill", "v1"),
+      label: "Built",
+      kind: "created",
+    });
+    const v2 = await device.tools.addVersion({
+      tool: tool("drill", "Drill", "v2"),
+      label: "Changed",
+      kind: "changed",
+    });
     const versions = await device.tools.versions("drill");
     await device.tools.setCurrent("drill", versions[0]!.id); // the guest went back to v1
     await device.progress.save("drill", { best: 92 });
     expect(v2.version.number).toBe(2);
 
     const progress: number[] = [];
-    expect(await moveDeviceTools(device, account, (done) => progress.push(done))).toBe(1);
+    expect(
+      await moveDeviceTools(device, account, (done) => progress.push(done)),
+    ).toBe(1);
     expect(progress).toEqual([1]);
 
     const moved = await account.tools.versions("drill");
-    expect(moved.map((v) => [v.number, v.label])).toEqual([[1, "Built"], [2, "Changed"]]);
+    expect(moved.map((v) => [v.number, v.label])).toEqual([
+      [1, "Built"],
+      [2, "Changed"],
+    ]);
     expect((await account.tools.current("drill"))?.tool.html).toContain("v1");
     expect(await account.progress.load("drill")).toEqual({ best: 92 });
     expect(await device.tools.list()).toEqual([]);
     expect(await device.progress.load("drill")).toBeNull();
   });
 
+  it("moves a deleted tool into the account's Recently deleted, keeping the day it was deleted", async () => {
+    const device = store("guest-del");
+    const account = store("uid-del");
+    await device.tools.addVersion({
+      tool: tool("gone", "Gone"),
+      label: "Built",
+      kind: "created",
+    });
+    await device.progress.save("gone", { best: 5 });
+    await device.tools.trash("gone", 4_000);
+    // The account already has that id in its own Recently deleted: the guest's gets a new one.
+    await account.tools.addVersion({
+      tool: tool("gone", "Account Gone"),
+      label: "Mine",
+      kind: "created",
+    });
+    await account.tools.trash("gone", 1_000);
+
+    expect(await moveDeviceTools(device, account)).toBe(1);
+    expect(await account.tools.list()).toEqual([]);
+    const deleted = await account.tools.listDeleted();
+    expect(deleted.map((t) => [t.title, t.deletedAt])).toEqual([
+      ["Gone", 4_000],
+      ["Account Gone", 1_000],
+    ]);
+    expect(deleted[0]!.id).toMatch(/^gone-[0-9a-f]{6}$/);
+    expect(await account.progress.load(deleted[0]!.id)).toEqual({ best: 5 });
+    expect(await device.tools.listDeleted()).toEqual([]);
+  });
+
   it("gives a tool a new id when the account already has that id", async () => {
     const device = store("guest-2");
     const account = store("uid-2");
-    await account.tools.addVersion({ tool: tool("drill", "Account Drill"), label: "Mine", kind: "created" });
-    await device.tools.addVersion({ tool: tool("drill", "Device Drill"), label: "Guest", kind: "created" });
+    await account.tools.addVersion({
+      tool: tool("drill", "Account Drill"),
+      label: "Mine",
+      kind: "created",
+    });
+    await device.tools.addVersion({
+      tool: tool("drill", "Device Drill"),
+      label: "Guest",
+      kind: "created",
+    });
     await moveDeviceTools(device, account);
     const titles = (await account.tools.list()).map((t) => t.title).sort();
     expect(titles).toEqual(["Account Drill", "Device Drill"]);
-    const copy = (await account.tools.list()).find((t) => t.title === "Device Drill")!;
+    const copy = (await account.tools.list()).find(
+      (t) => t.title === "Device Drill",
+    )!;
     expect(copy.id).toMatch(/^device-drill-[0-9a-f]{6}$/);
     expect(copy.basedOn).toBe("drill");
   });
@@ -61,13 +133,25 @@ describe("moveDeviceTools", () => {
   it("resumes an interrupted move without copying a tool twice", async () => {
     const device = store("guest-3");
     const account = store("uid-3");
-    await account.tools.addVersion({ tool: tool("drill", "Account Drill"), label: "Mine", kind: "created" });
-    await device.tools.addVersion({ tool: tool("drill", "Device Drill"), label: "Guest", kind: "created" });
+    await account.tools.addVersion({
+      tool: tool("drill", "Account Drill"),
+      label: "Mine",
+      kind: "created",
+    });
+    await device.tools.addVersion({
+      tool: tool("drill", "Device Drill"),
+      label: "Guest",
+      kind: "created",
+    });
     // The first attempt copies the tool, then fails before removing it from the device.
     const renamed = new Map<string, string>();
     const originalRemove = device.tools.remove.bind(device.tools);
-    device.tools.remove = async () => { throw new Error("network"); };
-    await expect(moveDeviceTools(device, account, undefined, renamed)).rejects.toThrow("network");
+    device.tools.remove = async () => {
+      throw new Error("network");
+    };
+    await expect(
+      moveDeviceTools(device, account, undefined, renamed),
+    ).rejects.toThrow("network");
     device.tools.remove = originalRemove;
     // The retry finds the earlier copy through the remembered rename.
     await moveDeviceTools(device, account, undefined, renamed);
@@ -79,12 +163,25 @@ describe("moveDeviceTools", () => {
   it("keeps the selected version when resuming a move stopped before it was selected (bug hunt G)", async () => {
     const device = store("guest-5");
     const account = store("uid-5");
-    await device.tools.addVersion({ tool: tool("drill", "Drill", "v1"), label: "Built", kind: "created" });
-    await device.tools.addVersion({ tool: tool("drill", "Drill", "v2"), label: "Changed", kind: "changed" });
-    await device.tools.setCurrent("drill", (await device.tools.versions("drill"))[0]!.id); // the guest went back to v1
+    await device.tools.addVersion({
+      tool: tool("drill", "Drill", "v1"),
+      label: "Built",
+      kind: "created",
+    });
+    await device.tools.addVersion({
+      tool: tool("drill", "Drill", "v2"),
+      label: "Changed",
+      kind: "changed",
+    });
+    await device.tools.setCurrent(
+      "drill",
+      (await device.tools.versions("drill"))[0]!.id,
+    ); // the guest went back to v1
     // The first attempt copies both versions, then stops before selecting v1.
     const originalSetCurrent = account.tools.setCurrent.bind(account.tools);
-    account.tools.setCurrent = async () => { throw new Error("network"); };
+    account.tools.setCurrent = async () => {
+      throw new Error("network");
+    };
     await expect(moveDeviceTools(device, account)).rejects.toThrow("network");
     account.tools.setCurrent = originalSetCurrent;
     await moveDeviceTools(device, account);
@@ -95,9 +192,15 @@ describe("moveDeviceTools", () => {
   it("recognizes a copy under the same id from an earlier attempt", async () => {
     const device = store("guest-4");
     const account = store("uid-4");
-    await device.tools.addVersion({ tool: tool("solo", "Solo"), label: "Guest", kind: "created" });
+    await device.tools.addVersion({
+      tool: tool("solo", "Solo"),
+      label: "Guest",
+      kind: "created",
+    });
     const originalRemove = device.tools.remove.bind(device.tools);
-    device.tools.remove = async () => { throw new Error("network"); };
+    device.tools.remove = async () => {
+      throw new Error("network");
+    };
     await expect(moveDeviceTools(device, account)).rejects.toThrow("network");
     device.tools.remove = originalRemove;
     await moveDeviceTools(device, account);
@@ -110,7 +213,11 @@ describe("moving the rest of a guest's progress and scores", () => {
   it("moves what templates and community tools saved, keeping what the account already has", async () => {
     const device = store("guest-p");
     const account = store("uid-p");
-    await device.tools.addVersion({ tool: tool("drill", "Drill"), label: "Built", kind: "created" });
+    await device.tools.addVersion({
+      tool: tool("drill", "Drill"),
+      label: "Built",
+      kind: "created",
+    });
     await device.progress.save("drill", { best: 1 });
     await device.progress.save("gap-click-ramp", { tempo: 90 });
     await device.progress.save("community:abc", { level: 3 });
@@ -118,14 +225,23 @@ describe("moving the rest of a guest's progress and scores", () => {
     await account.progress.save("interval-ear", { account: true });
 
     // The move offer counts progress that doesn't move with a guest tool.
-    expect(await otherProgressCount(device.progress, (await device.tools.list()).map((t) => t.id))).toBe(3);
+    expect(
+      await otherProgressCount(
+        device.progress,
+        (await device.tools.list()).map((t) => t.id),
+      ),
+    ).toBe(3);
 
     await moveDeviceTools(device, account);
     expect(await moveDeviceProgress(device.progress, account.progress)).toBe(2);
     expect(await account.progress.load("drill")).toEqual({ best: 1 });
-    expect(await account.progress.load("gap-click-ramp")).toEqual({ tempo: 90 });
+    expect(await account.progress.load("gap-click-ramp")).toEqual({
+      tempo: 90,
+    });
     expect(await account.progress.load("community:abc")).toEqual({ level: 3 });
-    expect(await account.progress.load("interval-ear")).toEqual({ account: true });
+    expect(await account.progress.load("interval-ear")).toEqual({
+      account: true,
+    });
     expect(await device.progress.list()).toEqual([]);
   });
 
@@ -134,20 +250,35 @@ describe("moving the rest of a guest's progress and scores", () => {
     const account = new MemoryProgress();
     await device.save("gap-click-ramp", { best: 96 });
     await device.save("community:abc", { level: 3 });
-    expect(await moveDeviceProgress(device, account, ["gap-click-ramp"])).toBe(1);
+    expect(await moveDeviceProgress(device, account, ["gap-click-ramp"])).toBe(
+      1,
+    );
     expect(await account.load("gap-click-ramp")).toEqual({ best: 96 });
     expect(await account.load("community:abc")).toBeNull();
     // The rest stays on the device for the Library's "move to your account" offer.
-    expect(await device.list()).toEqual([{ toolId: "community:abc", data: { level: 3 } }]);
+    expect(await device.list()).toEqual([
+      { toolId: "community:abc", data: { level: 3 } },
+    ]);
   });
 
   it("re-owns a guest's lesson scores so they show on the moved lessons", async () => {
     const name = `move-scores-${++n}`;
     const guest = new IndexedDbRecords<ScoreRecord>("guest-s", "scores", name);
     const account = new IndexedDbRecords<ScoreRecord>("uid-s", "scores", name);
-    await guest.save({ id: "score-1", ownerId: "guest-s", updatedAt: 0, createdAt: 1, lessonId: "lesson-1", title: "Etude", fileName: "etude.musicxml", xml: "<score-partwise/>" });
+    await guest.save({
+      id: "score-1",
+      ownerId: "guest-s",
+      updatedAt: 0,
+      createdAt: 1,
+      lessonId: "lesson-1",
+      title: "Etude",
+      fileName: "etude.musicxml",
+      xml: "<score-partwise/>",
+    });
     expect(await moveRecords(guest, account)).toBe(1);
     expect(await guest.list()).toEqual([]);
-    expect((await account.list()).map((s) => [s.id, s.lessonId, s.ownerId])).toEqual([["score-1", "lesson-1", "uid-s"]]);
+    expect(
+      (await account.list()).map((s) => [s.id, s.lessonId, s.ownerId]),
+    ).toEqual([["score-1", "lesson-1", "uid-s"]]);
   });
 });

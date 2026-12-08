@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { toolFrame } from "./helpers";
+import { hasAccounts, toolFrame } from "./helpers";
 
 test("each built-in tool has a public practice page that plays without an account", async ({ page }) => {
   await page.goto("/templates");
@@ -47,7 +47,9 @@ test("signed out, you can still pick a rating out of 10, and posting asks you to
   expect(box!.height).toBeGreaterThanOrEqual(36);
   await eight.click();
   await expect(eight).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByTestId("save-review")).toHaveText("Sign in to post");
+  // Without Firebase (a worktree with no apps/web/.env.local) there are no accounts: reviews stay on
+  // this device and anyone can post them.
+  await expect(page.getByTestId("save-review")).toHaveText((await hasAccounts(page)) ? "Sign in to post" : "Post review");
 });
 
 test("moving between pages in the app updates the canonical link and share tags", async ({ page }) => {

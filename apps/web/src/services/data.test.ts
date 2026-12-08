@@ -3,30 +3,65 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
 import { addSlot, emptyWeek, withDay, type CalendarWeek } from "./calendar";
 import type { CommunityRepository } from "./community";
-import { deleteAllLessons, deleteEverything, exportAll, importAll, parseExport } from "./data";
+import {
+  deleteAllLessons,
+  deleteAllTools,
+  deleteEverything,
+  exportAll,
+  importAll,
+  parseExport,
+} from "./data";
+import { DeviceCommunity, publishedId } from "./community";
 import type { ScoreRecord } from "./scores";
 import { IndexedDbLessonRepository, newLesson } from "./lessons";
 import type { ProgressRepository } from "./progress";
 import { IndexedDbRecords } from "./records";
-import { starterRoutine, type RoutineRecord, type SessionRecord } from "./routines";
+import {
+  starterRoutine,
+  type RoutineRecord,
+  type SessionRecord,
+} from "./routines";
 import { IndexedDbToolRepository } from "./tools";
 import type { SettingsRepository } from "./user-settings";
 import type { UserSettings } from "@practice-lab/protocol";
-import { appendVideo, newVideoPlaylist, PLAYLIST_VIDEO_MAX, savedVideoId, type SavedVideo, type VideoPlaylist } from "./youtube-library";
+import {
+  appendVideo,
+  newVideoPlaylist,
+  PLAYLIST_VIDEO_MAX,
+  savedVideoId,
+  type SavedVideo,
+  type VideoPlaylist,
+} from "./youtube-library";
 
 class MemoryProgress implements ProgressRepository {
   data = new Map<string, unknown>();
-  async load(id: string) { return this.data.get(id) ?? null; }
-  async save(id: string, value: unknown) { this.data.set(id, value); }
-  async clear(id: string) { this.data.delete(id); }
-  async list() { return [...this.data.entries()].map(([toolId, data]) => ({ toolId, data })); }
-  async clearAll() { this.data.clear(); }
+  async load(id: string) {
+    return this.data.get(id) ?? null;
+  }
+  async save(id: string, value: unknown) {
+    this.data.set(id, value);
+  }
+  async clear(id: string) {
+    this.data.delete(id);
+  }
+  async list() {
+    return [...this.data.entries()].map(([toolId, data]) => ({ toolId, data }));
+  }
+  async clearAll() {
+    this.data.clear();
+  }
 }
 class MemorySettings implements SettingsRepository {
   value: UserSettings | null = null;
-  async load() { return this.value; }
-  async save(settings: UserSettings) { this.value = settings; }
-  async clear() { this.value = null; }
+  async load() {
+    return this.value;
+  }
+  async save(settings: UserSettings) {
+    this.value = settings;
+  }
+  async clear() {
+    this.value = null;
+  }
 }
 
 let n = 0;
@@ -36,42 +71,96 @@ const stores = (owner: string) => {
     tools: new IndexedDbToolRepository(owner, `data-tools-${n}`),
     progress: new MemoryProgress(),
     lessons: new IndexedDbLessonRepository(owner, `data-lessons-${n}`),
-    routines: new IndexedDbRecords<RoutineRecord>(owner, "routines", `data-routines-${n}`),
-    sessions: new IndexedDbRecords<SessionRecord>(owner, "sessions", `data-sessions-${n}`),
+    routines: new IndexedDbRecords<RoutineRecord>(
+      owner,
+      "routines",
+      `data-routines-${n}`,
+    ),
+    sessions: new IndexedDbRecords<SessionRecord>(
+      owner,
+      "sessions",
+      `data-sessions-${n}`,
+    ),
     settings: new MemorySettings(),
-    calendar: new IndexedDbRecords<CalendarWeek>(owner, "calendar", `data-calendar-${n}`),
-    videos: new IndexedDbRecords<SavedVideo>(owner, "videos", `data-videos-${n}`),
-    playlists: new IndexedDbRecords<VideoPlaylist>(owner, "playlists", `data-playlists-${n}`),
+    calendar: new IndexedDbRecords<CalendarWeek>(
+      owner,
+      "calendar",
+      `data-calendar-${n}`,
+    ),
+    videos: new IndexedDbRecords<SavedVideo>(
+      owner,
+      "videos",
+      `data-videos-${n}`,
+    ),
+    playlists: new IndexedDbRecords<VideoPlaylist>(
+      owner,
+      "playlists",
+      `data-playlists-${n}`,
+    ),
   };
 };
-const tool = (id: string, body: string) => parseToolFile(`<script type="application/lab-manifest">{"id":"${id}","version":1,"sdkVersion":"0","title":"Drill","category":"Rhythm"}</script><p>${body}</p>`);
+const tool = (id: string, body: string) =>
+  parseToolFile(
+    `<script type="application/lab-manifest">{"id":"${id}","version":1,"sdkVersion":"0","title":"Drill","category":"Rhythm"}</script><p>${body}</p>`,
+  );
 
 describe("export and import", () => {
   let source: ReturnType<typeof stores>;
   beforeEach(async () => {
     source = stores("a");
-    await source.tools.addVersion({ tool: tool("drill", "v1"), label: "Built", kind: "created" });
-    await source.tools.addVersion({ tool: tool("drill", "v2"), label: "Changed", kind: "changed" });
+    await source.tools.addVersion({
+      tool: tool("drill", "v1"),
+      label: "Built",
+      kind: "created",
+    });
+    await source.tools.addVersion({
+      tool: tool("drill", "v2"),
+      label: "Changed",
+      kind: "changed",
+    });
     await source.progress.save("drill", { best: 3 });
-    await source.lessons.save(newLesson({ ownerId: "a", transcript: "x", lessonDate: "2026-11-20" }));
+    await source.lessons.save(
+      newLesson({ ownerId: "a", transcript: "x", lessonDate: "2026-11-20" }),
+    );
     const routine = await source.routines.save(starterRoutine("a"));
-    await source.calendar.save(withDay(emptyWeek("2026-W48", "a"), "2026-11-25", (day) => addSlot(day, routine.id)));
+    await source.calendar.save(
+      withDay(emptyWeek("2026-W48", "a"), "2026-11-25", (day) =>
+        addSlot(day, routine.id),
+      ),
+    );
   });
 
   it("round-trips every version, progress, lessons and routines through a file", async () => {
     const file = JSON.stringify(await exportAll(source));
     const target = stores("b");
     const counts = await importAll(target, parseExport(file));
-    expect(counts).toMatchObject({ tools: 1, lessons: 1, routines: 1, weeks: 1, skipped: 0 });
-    expect((await target.calendar.get("2026-W48"))?.days.wed.slots).toHaveLength(1);
-    expect((await target.tools.versions("drill")).map((v) => v.label)).toEqual(["Built", "Changed"]);
+    expect(counts).toMatchObject({
+      tools: 1,
+      lessons: 1,
+      routines: 1,
+      weeks: 1,
+      skipped: 0,
+    });
+    expect(
+      (await target.calendar.get("2026-W48"))?.days.wed.slots,
+    ).toHaveLength(1);
+    expect((await target.tools.versions("drill")).map((v) => v.label)).toEqual([
+      "Built",
+      "Changed",
+    ]);
     expect(await target.progress.load("drill")).toEqual({ best: 3 });
   });
 
   it("imports a tool whose id is taken as a copy, and skips what's already there", async () => {
     const data = parseExport(JSON.stringify(await exportAll(source)));
     const counts = await importAll(source, data);
-    expect(counts).toMatchObject({ tools: 1, lessons: 0, routines: 0, weeks: 0, skipped: 3 });
+    expect(counts).toMatchObject({
+      tools: 1,
+      lessons: 0,
+      routines: 0,
+      weeks: 0,
+      skipped: 3,
+    });
     expect((await source.tools.list()).length).toBe(2);
     expect(() => parseExport("{}")).toThrow(/isn't a Practice Lab export/);
   });
@@ -79,21 +168,57 @@ describe("export and import", () => {
   it("exports, restores and deletes videos, playlists and their lesson and routine associations", async () => {
     const reference = { videoId: "M7lc1UVf-VE", title: "Guitar lesson" };
     const id = savedVideoId(reference.videoId);
-    await source.videos.save({ ...reference, id, category: "Guitar", ownerId: "a", updatedAt: 0 });
-    const playlist = await source.playlists.save({ ...newVideoPlaylist("a", "Guitar practice"), videos: [reference] });
+    await source.videos.save({
+      ...reference,
+      id,
+      category: "Guitar",
+      ownerId: "a",
+      updatedAt: 0,
+    });
+    const playlist = await source.playlists.save({
+      ...newVideoPlaylist("a", "Guitar practice"),
+      videos: [reference],
+    });
     const [lesson] = await source.lessons.list();
     const [routine] = await source.routines.list();
-    await source.lessons.save({ ...lesson!, videos: [reference], playlistIds: [playlist.id] });
-    await source.routines.patch(routine!.id, { videos: [reference], playlistIds: [playlist.id] });
+    await source.lessons.save({
+      ...lesson!,
+      videos: [reference],
+      playlistIds: [playlist.id],
+    });
+    await source.routines.patch(routine!.id, {
+      videos: [reference],
+      playlistIds: [playlist.id],
+    });
 
     const data = parseExport(JSON.stringify(await exportAll(source)));
     const target = stores("b");
-    expect(await importAll(target, data)).toMatchObject({ videos: 1, playlists: 1 });
-    expect(await target.videos.get(id)).toMatchObject({ ...reference, category: "Guitar", ownerId: "b" });
-    expect(await target.playlists.get(playlist.id)).toMatchObject({ title: "Guitar practice", videos: [reference], ownerId: "b" });
-    expect(await target.lessons.get(lesson!.id)).toMatchObject({ videos: [reference], playlistIds: [playlist.id] });
-    expect(await target.routines.get(routine!.id)).toMatchObject({ videos: [reference], playlistIds: [playlist.id] });
-    expect(await importAll(target, data)).toMatchObject({ videos: 0, playlists: 0 });
+    expect(await importAll(target, data)).toMatchObject({
+      videos: 1,
+      playlists: 1,
+    });
+    expect(await target.videos.get(id)).toMatchObject({
+      ...reference,
+      category: "Guitar",
+      ownerId: "b",
+    });
+    expect(await target.playlists.get(playlist.id)).toMatchObject({
+      title: "Guitar practice",
+      videos: [reference],
+      ownerId: "b",
+    });
+    expect(await target.lessons.get(lesson!.id)).toMatchObject({
+      videos: [reference],
+      playlistIds: [playlist.id],
+    });
+    expect(await target.routines.get(routine!.id)).toMatchObject({
+      videos: [reference],
+      playlistIds: [playlist.id],
+    });
+    expect(await importAll(target, data)).toMatchObject({
+      videos: 0,
+      playlists: 0,
+    });
     await deleteEverything(target);
     expect(await target.videos.list()).toEqual([]);
     expect(await target.playlists.list()).toEqual([]);
@@ -101,12 +226,24 @@ describe("export and import", () => {
   });
 
   it("keeps both playlist additions when they are saved together and leaves a deleted playlist deleted", async () => {
-    const playlist = await source.playlists.save(newVideoPlaylist("a", "Warm-up"));
-    const add = (videoId: string) => source.playlists.update(playlist.id, (current) => ({
-      ...current, videos: appendVideo(current.videos, { videoId, title: videoId }, PLAYLIST_VIDEO_MAX),
-    }));
+    const playlist = await source.playlists.save(
+      newVideoPlaylist("a", "Warm-up"),
+    );
+    const add = (videoId: string) =>
+      source.playlists.update(playlist.id, (current) => ({
+        ...current,
+        videos: appendVideo(
+          current.videos,
+          { videoId, title: videoId },
+          PLAYLIST_VIDEO_MAX,
+        ),
+      }));
     await Promise.all([add("M7lc1UVf-VE"), add("dQw4w9WgXcQ")]);
-    expect((await source.playlists.get(playlist.id))?.videos.map((video) => video.videoId)).toEqual(["M7lc1UVf-VE", "dQw4w9WgXcQ"]);
+    expect(
+      (await source.playlists.get(playlist.id))?.videos.map(
+        (video) => video.videoId,
+      ),
+    ).toEqual(["M7lc1UVf-VE", "dQw4w9WgXcQ"]);
     await expect(add("M7lc1UVf-VE")).rejects.toThrow(/already here/);
     await source.playlists.remove(playlist.id);
     await expect(add("dQw4w9WgXcQ")).rejects.toThrow(/no longer available/);
@@ -114,19 +251,119 @@ describe("export and import", () => {
   });
 
   it("refuses a damaged or oversized export whole, before writing anything", async () => {
-    const good = JSON.parse(JSON.stringify(await exportAll(source))) as Record<string, unknown[]>;
-    const damaged = { ...good, routines: [{ id: "r1", drills: [{ minutes: 5 }] }] };
-    expect(() => parseExport(JSON.stringify(damaged))).toThrow(/damaged or too large: a routine is incomplete/);
-    const huge = { ...good, lessons: Array.from({ length: 3_001 }, (_, i) => ({ id: `l${i}`, plan: [] })) };
-    expect(() => parseExport(JSON.stringify(huge))).toThrow(/more lessons than a restore accepts/);
-    const badTool = { ...good, tools: [{ record: { id: "t" }, versions: [{ tool: { html: "x".repeat(300_000), manifest: {} } }] }] };
-    expect(() => parseExport(JSON.stringify(badTool))).toThrow(/larger than a tool may be/);
-    const badVideo = { ...good, lessons: [{ id: "l1", plan: [], videos: [{ videoId: "https://example.com", title: "Video" }] }] };
-    expect(() => parseExport(JSON.stringify(badVideo))).toThrow(/invalid video links/);
+    const good = JSON.parse(JSON.stringify(await exportAll(source))) as Record<
+      string,
+      unknown[]
+    >;
+    const damaged = {
+      ...good,
+      routines: [{ id: "r1", drills: [{ minutes: 5 }] }],
+    };
+    expect(() => parseExport(JSON.stringify(damaged))).toThrow(
+      /damaged or too large: a routine is incomplete/,
+    );
+    const huge = {
+      ...good,
+      lessons: Array.from({ length: 3_001 }, (_, i) => ({
+        id: `l${i}`,
+        plan: [],
+      })),
+    };
+    expect(() => parseExport(JSON.stringify(huge))).toThrow(
+      /more lessons than a restore accepts/,
+    );
+    const badTool = {
+      ...good,
+      tools: [
+        {
+          record: { id: "t" },
+          versions: [{ tool: { html: "x".repeat(300_000), manifest: {} } }],
+        },
+      ],
+    };
+    expect(() => parseExport(JSON.stringify(badTool))).toThrow(
+      /larger than a tool may be/,
+    );
+    const badVideo = {
+      ...good,
+      lessons: [
+        {
+          id: "l1",
+          plan: [],
+          videos: [{ videoId: "https://example.com", title: "Video" }],
+        },
+      ],
+    };
+    expect(() => parseExport(JSON.stringify(badVideo))).toThrow(
+      /invalid video links/,
+    );
   });
 
-  it("deletes everything", async () => {
+  it("deleting all tools takes the published ones out of the community, and only the owner's", async () => {
+    const community = new DeviceCommunity(`data-community-${n}`);
+    const [record] = await source.tools.list();
+    const entry = (ownerId: string) => ({
+      id: publishedId(ownerId, record!.id),
+      ownerId,
+      ownerName: "Sam",
+      toolId: record!.id,
+      version: 1,
+      title: "Drill",
+      description: "",
+      category: "Rhythm" as const,
+      tool: tool("drill", "v1"),
+    });
+    await community.publish(entry("a"));
+    await community.publish(entry("someoneelse"));
+    await deleteAllTools(source, { repository: community, uid: "a" });
+    expect(await source.tools.list()).toEqual([]);
+    expect((await community.list()).map((e) => e.ownerId)).toEqual([
+      "someoneelse",
+    ]);
+  });
+
+  it("leaves deleted tools and their progress out of an export, and imports over a deleted id as a copy", async () => {
+    await source.tools.addVersion({
+      tool: tool("gone", "x"),
+      label: "Built",
+      kind: "created",
+    });
+    await source.progress.save("gone", { best: 1 });
+    await source.tools.trash("gone", 1_000);
+    const data = await exportAll(source);
+    expect(data.tools.map((t) => t.record.id)).toEqual(["drill"]);
+    expect(data.progress.map((p) => p.toolId)).toEqual(["drill"]);
+
+    // An older export that still has the tool: the one in Recently deleted stays as it is.
+    const old = parseExport(
+      JSON.stringify({
+        ...data,
+        tools: [
+          {
+            record: { ...data.tools[0]!.record, id: "gone" },
+            versions: data.tools[0]!.versions,
+          },
+        ],
+      }),
+    );
+    await importAll(source, old);
+    expect(
+      (await source.tools.listDeleted()).map((t) => [t.id, t.deletedAt]),
+    ).toEqual([["gone", 1_000]]);
+    expect((await source.tools.list()).some((t) => t.basedOn === "gone")).toBe(
+      true,
+    );
+  });
+
+  it("deletes everything, Recently deleted too", async () => {
+    await source.tools.addVersion({
+      tool: tool("gone", "x"),
+      label: "Built",
+      kind: "created",
+    });
+    await source.tools.trash("gone");
     await deleteEverything(source);
+    expect(await source.tools.listDeleted()).toEqual([]);
     expect(await source.tools.list()).toEqual([]);
     expect(await source.lessons.list()).toEqual([]);
     expect(await source.routines.list()).toEqual([]);
@@ -134,20 +371,58 @@ describe("export and import", () => {
   });
 
   it("deletes lesson scores with the lessons, and stops shared routines before deleting routines", async () => {
-    const scores = new IndexedDbRecords<ScoreRecord>("a", "scores", `data-scores-${n}`);
+    const scores = new IndexedDbRecords<ScoreRecord>(
+      "a",
+      "scores",
+      `data-scores-${n}`,
+    );
     const lesson = (await source.lessons.list())[0]!;
-    await scores.save({ id: "score-1", ownerId: "a", updatedAt: 0, createdAt: 0, lessonId: lesson.id, title: "Etude", fileName: "etude.musicxml", xml: "<score-partwise/>" });
+    await scores.save({
+      id: "score-1",
+      ownerId: "a",
+      updatedAt: 0,
+      createdAt: 0,
+      lessonId: lesson.id,
+      title: "Etude",
+      fileName: "etude.musicxml",
+      xml: "<score-partwise/>",
+    });
     await deleteAllLessons({ lessons: source.lessons, scores });
     expect(await scores.list()).toEqual([]);
 
-    await scores.save({ id: "score-2", ownerId: "a", updatedAt: 0, createdAt: 0, lessonId: "l", title: "Etude", fileName: "etude.musicxml", xml: "<score-partwise/>" });
+    await scores.save({
+      id: "score-2",
+      ownerId: "a",
+      updatedAt: 0,
+      createdAt: 0,
+      lessonId: "l",
+      title: "Etude",
+      fileName: "etude.musicxml",
+      xml: "<score-partwise/>",
+    });
     const order: string[] = [];
     const real = source.routines;
     const routines = {
-      list: () => real.list(), get: (id: string) => real.get(id), save: (r: RoutineRecord) => real.save(r),
-      remove: async (id: string) => { order.push("routine"); await real.remove(id); },
+      list: () => real.list(),
+      get: (id: string) => real.get(id),
+      save: (r: RoutineRecord) => real.save(r),
+      remove: async (id: string) => {
+        order.push("routine");
+        await real.remove(id);
+      },
     };
-    await deleteEverything({ ...source, scores, routines }, { repository: { removeAllBy: async () => {} } as unknown as CommunityRepository, uid: "a", unshare: async () => { order.push("unshare"); } });
+    await deleteEverything(
+      { ...source, scores, routines },
+      {
+        repository: {
+          removeAllBy: async () => {},
+        } as unknown as CommunityRepository,
+        uid: "a",
+        unshare: async () => {
+          order.push("unshare");
+        },
+      },
+    );
     expect(order).toEqual(["unshare", "routine"]);
     expect(await scores.list()).toEqual([]);
   });

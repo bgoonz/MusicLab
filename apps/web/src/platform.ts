@@ -8,7 +8,10 @@
 export const IS_NATIVE: boolean = import.meta.env.VITE_TARGET === "native";
 
 /** The live site's address without a trailing slash, from deploy.json (empty in local development). */
-const SITE_URL: string = String(import.meta.env.VITE_SITE_URL ?? "").replace(/\/+$/, "");
+const SITE_URL: string = String(import.meta.env.VITE_SITE_URL ?? "").replace(
+  /\/+$/,
+  "",
+);
 
 /**
  * An absolute link to a page of the website, for people to share or copy. On the website it's this
@@ -16,7 +19,11 @@ const SITE_URL: string = String(import.meta.env.VITE_SITE_URL ?? "").replace(/\/
  * `https://localhost`, which opens nowhere else, so links use the live site's address instead (and
  * universal links bring them back into the app).
  */
-export function siteUrl(path: string, native = IS_NATIVE, origin = globalThis.location?.origin ?? ""): string {
+export function siteUrl(
+  path: string,
+  native = IS_NATIVE,
+  origin = globalThis.location?.origin ?? "",
+): string {
   const base = native && SITE_URL ? SITE_URL : origin;
   return `${base}${path.startsWith("/") ? path : `/${path}`}`;
 }

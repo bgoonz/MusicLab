@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { openCode, status, toolFile, toolFrame } from "./helpers";
+import { openCode, runTool, status, toolFile, toolFrame } from "./helpers";
 
 // The generation API is mocked; these tests are about what gets saved and where it shows up.
 async function mockGeneration(page: Page) {
@@ -47,7 +47,7 @@ test("a picture of a tool is sent with the build", async ({ page }) => {
   expect(images).toEqual([expect.stringMatching(/^data:image\/jpeg;base64,/)]);
 });
 
-test("a tool built from the library is saved, with its versions, across reloads", async ({ page }) => {
+test("a tool built from the library is saved across reloads, and an AI change is kept or undone", async ({ page }) => {
   await mockGeneration(page);
   await page.goto("/");
   await page.getByTestId("hero-prompt").fill("a simple beat keeper");
@@ -60,27 +60,39 @@ test("a tool built from the library is saved, with its versions, across reloads"
   await page.getByTestId("ai-prompt").fill("make it better");
   await page.getByTestId("ai-refine").click();
   await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper Plus");
-  await expect(page.getByTestId("versions").locator("option")).toHaveText(["v1 · Built: a simple beat keeper", "v2 · Changed: make it better"]);
+  const review = page.getByTestId("revision-review");
+  await expect(review).toContainText("Keep this change?");
 
-  // Everything is still there after a reload.
+  // The question is still there after a reload, until it's answered.
   await page.reload();
   await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper Plus");
-  await expect(page.getByTestId("versions").locator("option")).toHaveCount(2);
+  await expect(review).toBeVisible();
 
-  // Going back to v1 sticks too.
-  await page.getByTestId("versions").selectOption({ index: 0 });
+  // Undo goes back to how it was, and that sticks; the change is gone.
+  await page.getByTestId("undo-change").click();
   await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper");
+  await expect(review).toHaveCount(0);
   await page.reload();
   await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper");
+  await expect(review).toHaveCount(0);
+
+  // Another change, kept this time: the earlier version goes.
+  await page.getByTestId("ai-prompt").fill("make it better");
+  await page.getByTestId("ai-refine").click();
+  await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper Plus");
+  await page.getByTestId("keep-change").click();
+  await expect(review).toHaveCount(0);
+  await page.reload();
+  await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper Plus");
+  await expect(review).toHaveCount(0);
 
   // The library lists it, and its page runs it.
   await page.goto("/");
   const card = page.getByTestId("my-tools").getByRole("link", { name: /Beat Keeper/ });
-  await expect(card).toContainText("v2");
   await card.click();
   await expect(page).toHaveURL(/\/t\/beat-keeper-1a2b3c$/);
-  await expect(page.getByTestId("tool-title")).toHaveText("Beat Keeper");
-  await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper");
+  await expect(page.getByTestId("tool-title")).toHaveText("Beat Keeper Plus");
+  await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper Plus");
 });
 
 test("a request a template already covers offers the template first, and building anyway still works", async ({ page }) => {
@@ -132,11 +144,13 @@ test("tools export to a file, import back as a new version, and can be deleted",
   const path = await download.path();
   expect(readFileSync(path, "utf8")).toContain('"title": "Shareable Drill"');
 
-  // Importing a file for a tool you already have adds a version to it.
+  // Importing a file for a tool you already have replaces it: still one version, nothing to review.
   await page.goto("/tools");
   await page.getByTestId("import-file").setInputFiles(path);
   await expect(page).toHaveURL(/\/t\/shareable-drill$/);
-  await expect(page.getByText(/Version 2 of 2/)).toBeVisible();
+  await page.goto("/t/shareable-drill/edit");
+  await expect(status(page)).toHaveText("running");
+  await expect(page.getByTestId("revision-review")).toHaveCount(0);
 
   // Importing a template's file makes your own copy instead.
   await page.goto("/tools");
@@ -152,7 +166,7 @@ test("tools export to a file, import back as a new version, and can be deleted",
   await page.getByTestId("import-file").setInputFiles({ name: "notes.html", mimeType: "text/html", buffer: Buffer.from("<p>just notes</p>") });
   await expect(page.getByRole("alert")).toContainText("isn't a valid tool file");
 
-  // Delete asks first in the app's own dialog (Cancel keeps the tool), then removes it everywhere.
+  // Delete asks first in the app's own dialog (Cancel keeps the tool), then takes it out of every list.
   await page.goto("/t/shareable-drill");
   await page.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByTestId("confirm-dialog")).toContainText('Delete "Shareable Drill"?');
@@ -162,10 +176,12 @@ test("tools export to a file, import back as a new version, and can be deleted",
   await expect(page).toHaveURL(/\/t\/shareable-drill$/);
   await page.getByRole("button", { name: "Delete" }).click();
   await page.getByTestId("confirm-ok").click();
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByTestId("my-tools")).not.toContainText("Shareable Drill");
+  // It waits in Recently deleted (delete-restore.spec.ts covers restoring and the 30-day purge).
+  await expect(page).toHaveURL(/\/tools$/);
+  await expect(page.getByTestId("all-tools")).not.toContainText("Shareable Drill");
+  await expect(page.getByTestId("recently-deleted")).toContainText("Shareable Drill");
   await page.goto("/t/shareable-drill");
-  await expect(page.getByRole("heading", { name: "Tool not found" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: '"Shareable Drill" is in Recently deleted' })).toBeVisible();
 });
 
 test("the Workshop gives the tool the page; code and console open on demand", async ({ page }) => {
@@ -213,4 +229,21 @@ test("guides are listed and each opens", async ({ page }) => {
   await page.getByRole("link", { name: "Metronome with Silent Bars", exact: true }).click();
   await expect(page.getByRole("link", { name: "How to practice with a metronome that drops out" }))
     .toHaveAttribute("href", "/guides/practice-with-a-gap-click");
+});
+
+test("Your tools lists the most recently edited or created first", async ({ page }) => {
+  await runTool(page, toolFile("order-a-aa0001", `<p>a</p>`, { title: "Order Tool A", category: "Technique" }));
+  await page.waitForTimeout(20);
+  await runTool(page, toolFile("order-b-bb0002", `<p>b</p>`, { title: "Order Tool B", category: "Technique" }));
+  const titles = () => page.getByTestId("all-tools").getByTestId("tool-card").filter({ hasText: /Order Tool [AB]/ }).allTextContents();
+
+  // B was created last, so it comes first.
+  await page.goto("/tools");
+  await expect.poll(async () => (await titles()).map((t) => t.match(/Order Tool [AB]/)![0])).toEqual(["Order Tool B", "Order Tool A"]);
+
+  // Editing A (importing a new version of it) puts A first.
+  await page.getByTestId("import-file").setInputFiles({ name: "a.html", mimeType: "text/html", buffer: Buffer.from(toolFile("order-a-aa0001", `<p>a2</p>`, { title: "Order Tool A", category: "Technique" })) });
+  await expect(page).toHaveURL(/\/t\/order-a-aa0001$/);
+  await page.goto("/tools");
+  await expect.poll(async () => (await titles()).map((t) => t.match(/Order Tool [AB]/)![0])).toEqual(["Order Tool A", "Order Tool B"]);
 });

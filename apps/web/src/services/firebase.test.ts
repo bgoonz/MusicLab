@@ -31,7 +31,10 @@ beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
   const stored = new Map<string, string>();
-  vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value) });
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => void stored.set(key, value),
+  });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -58,15 +61,20 @@ describe("Firebase startup", () => {
     const db = await initial;
 
     expect(await platform.loadDb()).toBe(db);
-    expect(sdk.initializeFirestore).toHaveBeenCalledExactlyOnceWith(platform.app, {
-      ignoreUndefinedProperties: true,
-      localCache: sdk.persistentLocalCache.mock.results[0]?.value,
-    });
+    expect(sdk.initializeFirestore).toHaveBeenCalledExactlyOnceWith(
+      platform.app,
+      {
+        ignoreUndefinedProperties: true,
+        localCache: sdk.persistentLocalCache.mock.results[0]?.value,
+      },
+    );
     expect(sdk.persistentMultipleTabManager).toHaveBeenCalledOnce();
   });
 
   it("allows another request after a database initialization failure", async () => {
-    sdk.initializeFirestore.mockImplementationOnce(() => { throw new Error("Firestore unavailable"); });
+    sdk.initializeFirestore.mockImplementationOnce(() => {
+      throw new Error("Firestore unavailable");
+    });
     const { connectFirebase } = await import("./firebase");
     const platform = connectFirebase({});
 

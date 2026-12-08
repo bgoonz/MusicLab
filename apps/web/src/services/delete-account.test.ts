@@ -1,22 +1,43 @@
 import { describe, expect, it } from "vitest";
-import { deleteAccountInOrder, SIGN_IN_NOT_CONFIRMED, type AccountDeletionSteps } from "./delete-account";
-import { RECENT_SIGN_IN_MS, returningSignIn, signedInRecently } from "./firebase-auth";
+import {
+  deleteAccountInOrder,
+  SIGN_IN_NOT_CONFIRMED,
+  type AccountDeletionSteps,
+} from "./delete-account";
+import {
+  RECENT_SIGN_IN_MS,
+  returningSignIn,
+  signedInRecently,
+} from "./firebase-auth";
 
 function fakeSteps(signIn: () => Promise<void>) {
   const calls: string[] = [];
   const steps: AccountDeletionSteps = {
-    confirmSignIn: async () => { calls.push("sign-in"); await signIn(); },
-    deleteData: async () => { calls.push("data"); },
-    requestRefund: async () => { calls.push("refund"); },
-    deleteUser: async () => { calls.push("user"); },
+    confirmSignIn: async () => {
+      calls.push("sign-in");
+      await signIn();
+    },
+    deleteData: async () => {
+      calls.push("data");
+    },
+    requestRefund: async () => {
+      calls.push("refund");
+    },
+    deleteUser: async () => {
+      calls.push("user");
+    },
   };
   return { calls, steps };
 }
 
 describe("deleteAccountInOrder", () => {
   it("deletes nothing when the fresh sign-in is cancelled or blocked", async () => {
-    const { calls, steps } = fakeSteps(async () => { throw Object.assign(new Error("closed"), { code: "auth/popup-blocked" }); });
-    await expect(deleteAccountInOrder(steps)).rejects.toThrow(SIGN_IN_NOT_CONFIRMED);
+    const { calls, steps } = fakeSteps(async () => {
+      throw Object.assign(new Error("closed"), { code: "auth/popup-blocked" });
+    });
+    await expect(deleteAccountInOrder(steps)).rejects.toThrow(
+      SIGN_IN_NOT_CONFIRMED,
+    );
     expect(calls).toEqual(["sign-in"]);
   });
 
@@ -34,7 +55,10 @@ describe("deleteAccountInOrder", () => {
 
   it("still deletes the account when filing the refund fails", async () => {
     const { calls, steps } = fakeSteps(async () => {});
-    steps.requestRefund = async () => { calls.push("refund"); throw new Error("offline"); };
+    steps.requestRefund = async () => {
+      calls.push("refund");
+      throw new Error("offline");
+    };
     await deleteAccountInOrder(steps);
     expect(calls).toEqual(["sign-in", "data", "refund", "user"]);
   });
@@ -43,9 +67,18 @@ describe("deleteAccountInOrder", () => {
 describe("signedInRecently", () => {
   const now = Date.parse("2026-12-07T12:00:00Z");
   it("accepts a sign-in within the window and refuses older, future or unknown ones", () => {
-    expect(signedInRecently(new Date(now - 60_000).toUTCString(), now)).toBe(true);
-    expect(signedInRecently(new Date(now - RECENT_SIGN_IN_MS - 1000).toUTCString(), now)).toBe(false);
-    expect(signedInRecently(new Date(now + 60_000).toUTCString(), now)).toBe(false);
+    expect(signedInRecently(new Date(now - 60_000).toUTCString(), now)).toBe(
+      true,
+    );
+    expect(
+      signedInRecently(
+        new Date(now - RECENT_SIGN_IN_MS - 1000).toUTCString(),
+        now,
+      ),
+    ).toBe(false);
+    expect(signedInRecently(new Date(now + 60_000).toUTCString(), now)).toBe(
+      false,
+    );
     expect(signedInRecently(undefined, now)).toBe(false);
   });
 });
@@ -53,9 +86,21 @@ describe("signedInRecently", () => {
 describe("returningSignIn", () => {
   it("is false on the sign-in that created the account, true on a later one", () => {
     const created = new Date(Date.UTC(2026, 11, 1, 10, 0, 0));
-    expect(returningSignIn(created.toUTCString(), created.toUTCString())).toBe(false);
-    expect(returningSignIn(created.toUTCString(), new Date(created.getTime() + 1000).toUTCString())).toBe(false);
-    expect(returningSignIn(created.toUTCString(), new Date(created.getTime() + 86_400_000).toUTCString())).toBe(true);
+    expect(returningSignIn(created.toUTCString(), created.toUTCString())).toBe(
+      false,
+    );
+    expect(
+      returningSignIn(
+        created.toUTCString(),
+        new Date(created.getTime() + 1000).toUTCString(),
+      ),
+    ).toBe(false);
+    expect(
+      returningSignIn(
+        created.toUTCString(),
+        new Date(created.getTime() + 86_400_000).toUTCString(),
+      ),
+    ).toBe(true);
     expect(returningSignIn(undefined, created.toUTCString())).toBe(false);
     expect(returningSignIn(created.toUTCString(), undefined)).toBe(false);
   });
@@ -63,7 +108,11 @@ describe("returningSignIn", () => {
   it("counts someone who stayed signed in as returning once the account is a day old", () => {
     const created = new Date(Date.UTC(2026, 11, 1, 10, 0, 0));
     const first = created.toUTCString();
-    expect(returningSignIn(first, first, created.getTime() + 60_000)).toBe(false);
-    expect(returningSignIn(first, first, created.getTime() + 86_400_000)).toBe(true);
+    expect(returningSignIn(first, first, created.getTime() + 60_000)).toBe(
+      false,
+    );
+    expect(returningSignIn(first, first, created.getTime() + 86_400_000)).toBe(
+      true,
+    );
   });
 });

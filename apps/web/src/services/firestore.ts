@@ -2,6 +2,7 @@ import { parseUserSettings, type UserSettings } from "@practice-lab/protocol";
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -21,13 +22,24 @@ import type { ExcerptRecord } from "./excerpts";
 import type { SavedVideo, VideoPlaylist } from "./youtube-library";
 import type { RoutineRecord, SessionRecord } from "./routines";
 import type { Profile, ProfileRepository } from "./profiles";
-import { sortLessons, type LessonRecord, type LessonRepository } from "./lessons";
+import {
+  sortLessons,
+  type LessonRecord,
+  type LessonRepository,
+} from "./lessons";
 import type { EditableRecords, OwnedRecord } from "./records";
 import type { SettingsRepository } from "./user-settings";
 import type { ProgressRepository } from "./progress";
 import type { MemoryRepository, StoredMemoryRecord } from "./memory";
 import type { MemoryRecord } from "@practice-lab/protocol";
-import type { NewVersion, ToolRecord, ToolRepository, ToolThumbnail, ToolVersionRecord } from "./tools";
+import {
+  keptRecord,
+  type NewVersion,
+  type ToolRecord,
+  type ToolRepository,
+  type ToolThumbnail,
+  type ToolVersionRecord,
+} from "./tools";
 
 /**
  * The account's tools in Firestore, mirroring IndexedDbToolRepository:
@@ -37,7 +49,10 @@ import type { NewVersion, ToolRecord, ToolRepository, ToolThumbnail, ToolVersion
  * transactions so they also work offline (Firestore queues them and syncs later).
  */
 export class FirestoreToolRepository implements ToolRepository {
-  constructor(private readonly db: Firestore, private readonly uid: string) {}
+  constructor(
+    private readonly db: Firestore,
+    private readonly uid: string,
+  ) {}
 
   #tools() {
     return collection(this.db, "users", this.uid, "tools");
@@ -49,38 +64,69 @@ export class FirestoreToolRepository implements ToolRepository {
     return collection(this.db, "users", this.uid, "tools", toolId, "versions");
   }
 
-  async list() {
-    const snapshot = await getDocs(query(this.#tools(), orderBy("updatedAt", "desc")));
+  async #all() {
+    const snapshot = await getDocs(
+      query(this.#tools(), orderBy("updatedAt", "desc")),
+    );
     return snapshot.docs.map((d) => d.data() as ToolRecord);
   }
 
-  async get(id: string) {
+  // Firestore can't query for a missing field, so deleted tools are filtered here (an account has few).
+  async list() {
+    return (await this.#all()).filter((t) => t.deletedAt === undefined);
+  }
+
+  async listDeleted() {
+    return (await this.#all())
+      .filter((t) => t.deletedAt !== undefined)
+      .sort((a, b) => b.deletedAt! - a.deletedAt!);
+  }
+
+  async get(id: string, options: { includeDeleted?: boolean } = {}) {
     const snapshot = await getDoc(this.#tool(id));
-    return snapshot.exists() ? (snapshot.data() as ToolRecord) : null;
+    if (!snapshot.exists()) return null;
+    const record = snapshot.data() as ToolRecord;
+    return options.includeDeleted || record.deletedAt === undefined
+      ? record
+      : null;
   }
 
   async versions(toolId: string) {
-    const snapshot = await getDocs(query(this.#versions(toolId), orderBy("number")));
+    const snapshot = await getDocs(
+      query(this.#versions(toolId), orderBy("number")),
+    );
     return snapshot.docs.map((d) => d.data() as ToolVersionRecord);
   }
 
   async current(toolId: string) {
     const record = await this.get(toolId);
     if (!record) return null;
-    const snapshot = await getDoc(doc(this.#versions(toolId), record.currentVersionId));
+    const snapshot = await getDoc(
+      doc(this.#versions(toolId), record.currentVersionId),
+    );
     return snapshot.exists() ? (snapshot.data() as ToolVersionRecord) : null;
   }
 
   async addVersion(input: NewVersion) {
     const id = input.tool.manifest.id;
-    const existing = await this.get(id);
+    const existing = await this.get(id, { includeDeleted: true });
     const now = Date.now();
     const number = (existing?.versionCount ?? 0) + 1;
     const versionRef = doc(this.#versions(id));
-    const tool = { ...input.tool, manifest: { ...input.tool.manifest, version: number } };
+    const tool = {
+      ...input.tool,
+      manifest: { ...input.tool.manifest, version: number },
+    };
     const version: ToolVersionRecord = {
-      id: versionRef.id, toolId: id, number, label: input.label.slice(0, 500), kind: input.kind, tool, createdAt: now,
+      id: versionRef.id,
+      toolId: id,
+      number,
+      label: input.label.slice(0, 500),
+      kind: input.kind,
+      tool,
+      createdAt: now,
       ...(input.usage ? { usage: input.usage } : {}),
+      ...(input.replaces ? { replaces: input.replaces } : {}),
     };
     const basedOn = existing?.basedOn ?? input.basedOn;
     const record: ToolRecord = {
@@ -96,6 +142,10 @@ export class FirestoreToolRepository implements ToolRepository {
       ...(basedOn ? { basedOn } : {}),
       // The last picture stays until the new version has its own.
       ...(existing?.thumbnail ? { thumbnail: existing.thumbnail } : {}),
+      // A save never brings a deleted tool back by itself (a build finishing in another tab); Restore does.
+      ...(existing?.deletedAt !== undefined
+        ? { deletedAt: existing.deletedAt }
+        : {}),
     };
     const batch = writeBatch(this.db);
     batch.set(versionRef, version);
@@ -105,16 +155,69 @@ export class FirestoreToolRepository implements ToolRepository {
   }
 
   async setCurrent(toolId: string, versionId: string) {
-    const [record, version] = await Promise.all([this.get(toolId), getDoc(doc(this.#versions(toolId), versionId))]);
+    const [record, version] = await Promise.all([
+      this.get(toolId),
+      getDoc(doc(this.#versions(toolId), versionId)),
+    ]);
     if (!record || !version.exists()) throw new Error("Version not found.");
     const manifest = (version.data() as ToolVersionRecord).tool.manifest;
-    const updated: ToolRecord = { ...record, currentVersionId: versionId, title: manifest.title, description: manifest.description, category: manifest.category, updatedAt: Date.now() };
-    await updateDoc(this.#tool(toolId), { currentVersionId: versionId, title: manifest.title, description: manifest.description, category: manifest.category, updatedAt: updated.updatedAt });
+    const updated: ToolRecord = {
+      ...record,
+      currentVersionId: versionId,
+      title: manifest.title,
+      description: manifest.description,
+      category: manifest.category,
+      updatedAt: Date.now(),
+    };
+    await updateDoc(this.#tool(toolId), {
+      currentVersionId: versionId,
+      title: manifest.title,
+      description: manifest.description,
+      category: manifest.category,
+      updatedAt: updated.updatedAt,
+    });
     return updated;
+  }
+
+  async keepOnly(toolId: string, versionId: string) {
+    const [record, snapshot, all] = await Promise.all([
+      this.get(toolId),
+      getDoc(doc(this.#versions(toolId), versionId)),
+      getDocs(this.#versions(toolId)),
+    ]);
+    if (!record || !snapshot.exists()) throw new Error("Version not found.");
+    const version = snapshot.data() as ToolVersionRecord;
+    const kept = keptRecord(record, version);
+    const others = all.docs.filter((d) => d.id !== versionId);
+    // Batches hold up to 500 writes.
+    for (let i = 0; i < others.length; i += 450) {
+      const batch = writeBatch(this.db);
+      for (const v of others.slice(i, i + 450)) batch.delete(v.ref);
+      await batch.commit();
+    }
+    const batch = writeBatch(this.db);
+    batch.update(this.#tool(toolId), {
+      currentVersionId: kept.currentVersionId,
+      title: kept.title,
+      description: kept.description,
+      category: kept.category,
+      updatedAt: kept.updatedAt,
+      ...(kept.thumbnail ? {} : { thumbnail: deleteField() }),
+    });
+    await batch.commit();
+    return { record: kept, version };
   }
 
   async setThumbnail(toolId: string, thumbnail: ToolThumbnail) {
     await updateDoc(this.#tool(toolId), { thumbnail });
+  }
+
+  async trash(toolId: string, at = Date.now()) {
+    await updateDoc(this.#tool(toolId), { deletedAt: at });
+  }
+
+  async restore(toolId: string) {
+    await updateDoc(this.#tool(toolId), { deletedAt: deleteField() });
   }
 
   async remove(toolId: string) {
@@ -131,7 +234,10 @@ export class FirestoreToolRepository implements ToolRepository {
 
 /** What tools save with lab.save(), per account: users/{uid}/progress/{toolId}. */
 export class FirestoreProgressRepository implements ProgressRepository {
-  constructor(private readonly db: Firestore, private readonly uid: string) {}
+  constructor(
+    private readonly db: Firestore,
+    private readonly uid: string,
+  ) {}
 
   #ref(toolId: string) {
     return doc(this.db, "users", this.uid, "progress", toolId);
@@ -149,7 +255,10 @@ export class FirestoreProgressRepository implements ProgressRepository {
 
   async save(toolId: string, data: unknown) {
     // Stored as JSON text: Firestore can't hold nested arrays (like a drum pattern).
-    await setDoc(this.#ref(toolId), { json: JSON.stringify(data), updatedAt: serverTimestamp() });
+    await setDoc(this.#ref(toolId), {
+      json: JSON.stringify(data),
+      updatedAt: serverTimestamp(),
+    });
   }
 
   async clear(toolId: string) {
@@ -157,10 +266,17 @@ export class FirestoreProgressRepository implements ProgressRepository {
   }
 
   async list() {
-    const snapshot = await getDocs(collection(this.db, "users", this.uid, "progress"));
+    const snapshot = await getDocs(
+      collection(this.db, "users", this.uid, "progress"),
+    );
     return snapshot.docs.flatMap((d) => {
       try {
-        return [{ toolId: d.id, data: JSON.parse((d.data() as { json: string }).json) as unknown }];
+        return [
+          {
+            toolId: d.id,
+            data: JSON.parse((d.data() as { json: string }).json) as unknown,
+          },
+        ];
       } catch {
         return [];
       }
@@ -168,7 +284,9 @@ export class FirestoreProgressRepository implements ProgressRepository {
   }
 
   async clearAll() {
-    const snapshot = await getDocs(collection(this.db, "users", this.uid, "progress"));
+    const snapshot = await getDocs(
+      collection(this.db, "users", this.uid, "progress"),
+    );
     for (let i = 0; i < snapshot.docs.length; i += 450) {
       const batch = writeBatch(this.db);
       for (const d of snapshot.docs.slice(i, i + 450)) batch.delete(d.ref);
@@ -182,18 +300,25 @@ export class FirestoreProgressRepository implements ProgressRepository {
  * the data as JSON text. Files aren't here: they stay on the device (services/memory.ts).
  */
 export class FirestoreMemoryRepository implements MemoryRepository {
-  constructor(private readonly db: Firestore, private readonly uid: string) {}
+  constructor(
+    private readonly db: Firestore,
+    private readonly uid: string,
+  ) {}
 
   #collection() {
     return collection(this.db, "users", this.uid, "memory");
   }
 
   async listFor(tool: string) {
-    return (await getDocs(query(this.#collection(), where("tool", "==", tool)))).docs.map((d) => d.data() as StoredMemoryRecord);
+    return (
+      await getDocs(query(this.#collection(), where("tool", "==", tool)))
+    ).docs.map((d) => d.data() as StoredMemoryRecord);
   }
 
   async list() {
-    return (await getDocs(this.#collection())).docs.map((d) => d.data() as StoredMemoryRecord);
+    return (await getDocs(this.#collection())).docs.map(
+      (d) => d.data() as StoredMemoryRecord,
+    );
   }
 
   async get(id: string) {
@@ -203,9 +328,22 @@ export class FirestoreMemoryRepository implements MemoryRepository {
 
   async save(record: MemoryRecord) {
     const saved: StoredMemoryRecord = {
-      id: record.id, ownerId: this.uid, tool: record.tool, shelf: record.shelf, name: record.name,
-      json: record.json, size: record.size, file: record.file ? { name: record.file.name, type: record.file.type, size: record.file.size } : null,
-      createdAt: record.createdAt, updatedAt: record.updatedAt,
+      id: record.id,
+      ownerId: this.uid,
+      tool: record.tool,
+      shelf: record.shelf,
+      name: record.name,
+      json: record.json,
+      size: record.size,
+      file: record.file
+        ? {
+            name: record.file.name,
+            type: record.file.type,
+            size: record.file.size,
+          }
+        : null,
+      createdAt: record.createdAt,
+      updatedAt: record.updatedAt,
     };
     await setDoc(doc(this.#collection(), record.id), saved);
     return saved;
@@ -216,8 +354,14 @@ export class FirestoreMemoryRepository implements MemoryRepository {
   }
 }
 
-export class FirestoreRecords<T extends OwnedRecord> implements EditableRecords<T> {
-  constructor(private readonly db: Firestore, private readonly uid: string, private readonly name: string) {}
+export class FirestoreRecords<
+  T extends OwnedRecord,
+> implements EditableRecords<T> {
+  constructor(
+    private readonly db: Firestore,
+    private readonly uid: string,
+    private readonly name: string,
+  ) {}
 
   #collection() {
     return collection(this.db, "users", this.uid, this.name);
@@ -242,15 +386,24 @@ export class FirestoreRecords<T extends OwnedRecord> implements EditableRecords<
     const ref = doc(this.#collection(), id);
     return runTransaction(this.db, async (tx) => {
       const snapshot = await tx.get(ref);
-      if (!snapshot.exists()) throw new Error("This item is no longer available.");
-      const saved = { ...change(snapshot.data() as T), id, ownerId: this.uid, updatedAt: Date.now() };
+      if (!snapshot.exists())
+        throw new Error("This item is no longer available.");
+      const saved = {
+        ...change(snapshot.data() as T),
+        id,
+        ownerId: this.uid,
+        updatedAt: Date.now(),
+      };
       tx.set(ref, saved);
       return saved;
     });
   }
 
   async patch(id: string, fields: Partial<Omit<T, keyof OwnedRecord>>) {
-    await updateDoc(doc(this.#collection(), id), { ...fields, updatedAt: Date.now() });
+    await updateDoc(doc(this.#collection(), id), {
+      ...fields,
+      updatedAt: Date.now(),
+    });
   }
 
   async remove(id: string) {
@@ -259,7 +412,10 @@ export class FirestoreRecords<T extends OwnedRecord> implements EditableRecords<
 }
 
 /** The account's lessons: users/{uid}/lessons/{lessonId}, newest lesson date first. */
-export class FirestoreLessonRepository extends FirestoreRecords<LessonRecord> implements LessonRepository {
+export class FirestoreLessonRepository
+  extends FirestoreRecords<LessonRecord>
+  implements LessonRepository
+{
   constructor(db: Firestore, uid: string) {
     super(db, uid, "lessons");
   }
@@ -270,7 +426,10 @@ export class FirestoreLessonRepository extends FirestoreRecords<LessonRecord> im
 }
 
 export class FirestoreSettingsRepository implements SettingsRepository {
-  constructor(private readonly db: Firestore, private readonly uid: string) {}
+  constructor(
+    private readonly db: Firestore,
+    private readonly uid: string,
+  ) {}
 
   #ref() {
     return doc(this.db, "users", this.uid, "settings", "prefs");
@@ -302,8 +461,19 @@ export class FirestoreProfiles implements ProfileRepository {
     const now = Date.now();
     const base: Profile = existing.exists()
       ? (existing.data() as Profile)
-      : { uid: user.id, name: user.name.slice(0, 80), createdAt: now, lastActiveAt: now, lastPracticedAt: null };
-    await setDoc(ref, { ...base, name: user.name.slice(0, 80), lastActiveAt: now, ...change });
+      : {
+          uid: user.id,
+          name: user.name.slice(0, 80),
+          createdAt: now,
+          lastActiveAt: now,
+          lastPracticedAt: null,
+        };
+    await setDoc(ref, {
+      ...base,
+      name: user.name.slice(0, 80),
+      lastActiveAt: now,
+      ...change,
+    });
   }
 
   async touch(user: AppUser) {

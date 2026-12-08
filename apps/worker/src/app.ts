@@ -1,3 +1,4 @@
+import type { DocsLibrary } from "./docs-library";
 import { submitIndexNow } from "./indexnow";
 import { PAID_KEY, type AdminReports } from "./admin-reports";
 import {
@@ -42,7 +43,7 @@ import { RELAY_PREFIX, type CreditLedger } from "./ledger";
 import type { PaymentRecords } from "./payments";
 import type { UpstreamCredit } from "./upstream";
 import { PACK_PRICE_IS_TOTAL, createCheckoutSession, createRefund, paymentCharge, verifyStripeSignature } from "./stripe";
-import { MAX_SESSION_MS, creditedSeconds, open, sign, type CompletionCode, type StartToken } from "./codes";
+import { MAX_SESSION_MS, cleanScores, creditedSeconds, open, openCode, sign, signCode, type StartToken } from "./codes";
 import { MODERATION_LIMITS, moderationPrompt, parseVerdict } from "./moderation";
 import { AdminChatRequestSchema, adminChatMessages, adminChatPeriod, type AdminChatEvent } from "./admin-chat";
 import type { AdminContext } from "./admin-context";
@@ -79,6 +80,8 @@ export interface FreeAppDeps {
    * the live site with Stripe test keys), and see the exact OpenRouter balance. From STAFF_UIDS.
    */
   staff?: readonly string[];
+  /** The docs/ folder for Admin → Docs (docs-library.ts), staff only. */
+  docs?: DocsLibrary;
   /** Reads how much OpenRouter credit is left (paid AI stops before it runs out). */
   upstream?: () => Promise<UpstreamCredit>;
   /** Checkout and webhook records for reconciling payments (needed to sell credit). */
@@ -303,6 +306,12 @@ export function createFreeApp(deps: FreeAppDeps) {
   const app = new Hono<Env>();
 
   app.use("/free/*", cors({ origin: config.appOrigins, allowMethods: ["GET", "POST", "OPTIONS"], allowHeaders: ["Authorization", "Content-Type", "X-Firebase-AppCheck", "X-Replace-Running"], maxAge: 86_400 }));
+
+  // Admin answers are never for search engines, whatever they say (refusals included).
+  app.use("/free/admin/*", async (c, next) => {
+    await next();
+    c.res.headers.set("X-Robots-Tag", "noindex, nofollow");
+  });
 
   // What every account gets, for people who haven't signed in yet. Public: it's the same for everyone.
   app.get("/free/offer", (c) => {
@@ -1000,6 +1009,30 @@ export function createFreeApp(deps: FreeAppDeps) {
     return c.json(result, result.ok ? 200 : 502);
   });
 
+  // Admin → Docs: the whole docs/ folder as of the last Worker deploy (docs-library.ts). Staff only,
+  // and never cached, since the docs are internal.
+  app.get("/free/admin/docs", (c) => {
+    c.header("Cache-Control", "no-store");
+    const refused = staffOnly(c);
+    if (refused) return refused;
+    if (!deps.docs) return c.json({ error: "Docs aren't bundled in this Worker." }, 503);
+    return c.json({ docs: deps.docs.list() });
+  });
+
+  app.get("/free/admin/docs/file", (c) => {
+    c.header("Cache-Control", "no-store");
+    const refused = staffOnly(c);
+    if (refused) return refused;
+    if (!deps.docs) return c.json({ error: "Docs aren't bundled in this Worker." }, 503);
+    const path = c.req.query("path") ?? "";
+    if (!path.startsWith("docs/") || path.includes("..") || path.length > 300) return c.json({ error: "Send a path inside docs/." }, 400);
+    const text = deps.docs.text(path);
+    if (text !== null) return c.json({ path, text });
+    const file = deps.docs.file(path);
+    if (!file) return c.json({ error: "No such file in docs/." }, 404);
+    return new Response(file.body, { headers: { "Content-Type": file.type, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+  });
+
   app.get("/free/admin/money", async (c) => {
     c.header("Cache-Control", "no-store");
     const refused = staffOnly(c);
@@ -1197,26 +1230,29 @@ export function createFreeApp(deps: FreeAppDeps) {
   app.post("/free/practice/finish", async (c) => {
     const off = codesReady(c);
     if (off) return off;
-    const input = await c.req.json().catch(() => null) as { token?: unknown; seconds?: unknown; title?: unknown } | null;
+    const input = await c.req.json().catch(() => null) as { token?: unknown; seconds?: unknown; title?: unknown; results?: unknown } | null;
     const start = typeof input?.token === "string" ? await open<StartToken>(deps.codeSecret!, input.token, "start") : null;
     const at = now().getTime();
     if (!start || start.uid !== c.get("uid") || at - start.at > MAX_SESSION_MS) return c.json({ error: "This practice session can't be certified. Start the routine again." }, 400);
-    const code: CompletionCode = {
-      v: 1, kind: "done", uid: start.uid, shareId: start.shareId,
+    // Scores are what each tool reported on the student's device: signed so they can't be edited later, not checked.
+    const results = cleanScores(input?.results);
+    const code = {
+      uid: start.uid, shareId: start.shareId,
       title: String(input?.title ?? "").slice(0, 80),
       seconds: creditedSeconds(Number(input?.seconds) || 0, start.at, at),
       at,
+      ...(results.length ? { results } : {}),
     };
-    return c.json({ code: await sign(deps.codeSecret!, code), seconds: code.seconds });
+    return c.json({ code: await signCode(deps.codeSecret!, code), seconds: code.seconds });
   });
 
   app.post("/free/practice/verify", async (c) => {
     const off = codesReady(c);
     if (off) return off;
     const input = await c.req.json().catch(() => null) as { code?: unknown } | null;
-    const code = typeof input?.code === "string" ? await open<CompletionCode>(deps.codeSecret!, input.code, "done") : null;
+    const code = typeof input?.code === "string" ? await openCode(deps.codeSecret!, input.code) : null;
     if (!code) return c.json({ valid: false });
-    return c.json({ valid: true, shareId: code.shareId, uid: code.uid, title: code.title, seconds: code.seconds, at: code.at });
+    return c.json({ valid: true, shareId: code.shareId, uid: code.uid, title: code.title, seconds: code.seconds, at: code.at, ...(code.results ? { results: code.results } : {}) });
   });
 
   // Stripe tells us about payments here (outside /free/*: no sign-in, it's verified by signature).

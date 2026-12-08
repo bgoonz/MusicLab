@@ -1,5 +1,6 @@
-import { Note } from "tonal";
+import { Interval, Note } from "tonal";
 import type { PitchReading } from "./input/analysis";
+import { NAMING_SYSTEMS, noteLabel, type NamingSystem } from "./note-names";
 
 /**
  * Tuner settings, as TonalEnergy, Peterson and Cleartune offer them: a reference pitch, a
@@ -17,7 +18,8 @@ export const TEMPERAMENTS = {
 } as const;
 
 export type TemperamentName = keyof typeof TEMPERAMENTS;
-export type NoteNames = "letter" | "solfege" | "movable-do";
+/** Any naming system from note-names.ts; "letter", "solfege" and "movable-do" keep their original output. */
+export type NoteNames = NamingSystem;
 
 export interface TuningOptions {
   /** A4 in Hz, 400–499. Default 440. */
@@ -31,7 +33,11 @@ export interface TuningOptions {
    * "Bb" (trumpet, clarinet, tenor sax: +2), "Eb" (alto sax: +9), "F" (horn: +7). Default 0.
    */
   transpose?: number | "Bb" | "Eb" | "F" | "C";
-  /** How names are shown: "letter" (C#4), "solfege" (fixed do: Do♯4) or "movable-do" (Di, from the key). Default "letter". */
+  /**
+   * How names are shown: "letter" (C#4), "solfege" (fixed do: Do♯4), "movable-do" (Di, from the key), or
+   * any other NamingSystem ("german", "solfege-ti", "ut", "movable-do-la", "chromatic-do", "degree",
+   * "degree-name", "integer"), named by noteLabel in the written key. Default "letter".
+   */
   names?: NoteNames;
 }
 
@@ -43,6 +49,7 @@ export interface TunedReading extends PitchReading {
 }
 
 const INSTRUMENT_KEYS = { C: 0, Bb: 2, Eb: 9, F: 7 } as const;
+const NAME_IDS = new Set<string>(NAMING_SYSTEMS.map((s) => s.id));
 const LETTERS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const FIXED_DO = ["Do", "Do♯", "Re", "Re♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Si"];
 /** Chromatic movable-do syllables (sharps rising), tonic first. */
@@ -61,7 +68,9 @@ function resolve(options: TuningOptions = {}) {
   if (key === undefined || Number.isNaN(key)) throw new RangeError(`tuning: unknown key "${options.key}"`);
   const transpose = typeof options.transpose === "string" ? INSTRUMENT_KEYS[options.transpose] : options.transpose ?? 0;
   if (transpose === undefined || !Number.isInteger(transpose) || Math.abs(transpose) > 24) throw new RangeError("tuning: transpose must be Bb, Eb, F, C or whole semitones (±24)");
-  return { reference, temperament, key, transpose, names: options.names ?? "letter" };
+  const names = options.names ?? "letter";
+  if (!NAME_IDS.has(names)) throw new RangeError(`tuning: names must be one of ${[...NAME_IDS].join(", ")}`);
+  return { reference, temperament, key, transpose, names };
 }
 
 /** Semitones from sounding to written pitch under these settings (B♭ → 2). */
@@ -83,7 +92,16 @@ export function noteName(midi: number, options?: TuningOptions) {
   const pc = ((written % 12) + 12) % 12;
   const octave = Math.floor(written / 12) - 1;
   if (names === "movable-do") return MOVABLE_DO[(((pc - ((key + transpose) % 12)) % 12) + 12) % 12]!;
-  return `${(names === "solfege" ? FIXED_DO : LETTERS)[pc]}${octave}`;
+  if (names === "letter" || names === "solfege") return `${(names === "solfege" ? FIXED_DO : LETTERS)[pc]}${octave}`;
+  // The other systems: noteLabel, in the key the player reads (the concert key moved to written pitch).
+  return noteLabel(written, { names, key: writtenKey(options?.key ?? "C", transpose) });
+}
+
+/** The concert key moved to written pitch, spelled simply: concert Eb on a B♭ instrument → "F". */
+function writtenKey(key: string, transpose: number) {
+  // The tuning's key is a tonic (major); uppercase it so noteLabel doesn't read "c" as C minor.
+  const moved = Note.transpose(key.charAt(0).toUpperCase() + key.slice(1), Interval.fromSemitones(transpose));
+  return Math.abs(Note.get(moved).alt) < 2 ? moved : Note.simplify(moved);
 }
 
 /** Cents between a frequency and a sounding MIDI note under these settings (positive = sharp). */

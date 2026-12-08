@@ -29,6 +29,13 @@
   .player > * { min-width: 0; }
   .note { margin: 0; }
   #library h2 { margin: 0 0 var(--lab-space-2); }
+  /* Phones: the score scrolls in its own box under the controls, so Play and Stop stay on screen with it
+     (the cursor's line is kept in view, see "move" below). Full page still gives it the whole screen. */
+  @media (max-width: 520px) {
+    .player { gap: 8px; }
+    #sheet:not([full-page]) .lab-sheet-view { max-height: 230px; overflow-y: auto; overscroll-behavior: contain; }
+    .note { letter-spacing: 0.03em; line-height: 1.35; }
+  }
 </style>
 
 <div class="player">
@@ -158,6 +165,16 @@
     if (!keys.hidden && event.detail.notes.length) {
       keys.clear("active");
       keys.highlight(event.detail.notes, "active");
+    }
+  });
+  // The score's own box scrolls on a phone (see the style): keep the cursor's line in it. Full page does this itself.
+  sheet.addEventListener("move", () => {
+    const view = sheet.querySelector(".lab-sheet-view");
+    const cursor = view?.querySelector('img[id^="cursorImg"]');
+    if (!view || !cursor || sheet.hasAttribute("full-page") || view.scrollHeight <= view.clientHeight) return;
+    const top = cursor.getBoundingClientRect().top - view.getBoundingClientRect().top + view.scrollTop;
+    if (top < view.scrollTop || top + cursor.offsetHeight > view.scrollTop + view.clientHeight) {
+      view.scrollTo({ top: Math.max(0, top - view.clientHeight * 0.2), behavior: "smooth" });
     }
   });
   sheet.addEventListener("layout", () => persist());

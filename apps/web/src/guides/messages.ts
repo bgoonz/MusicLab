@@ -21,22 +21,31 @@ export const GUIDES_PAGE = {
   eyebrow: "Guides",
   title: "How Practice Lab fits together",
   lede: "**Tools** are small practice exercises. A **routine** strings tools together with minutes for each, and the **calendar** plans routines across your week.",
-  ledeEnd: { aiOn: " Lessons, the community and AI all feed into that plan.", aiOff: " Lessons and the community feed into that plan." },
+  ledeEnd: {
+    aiOn: " Lessons, the community and AI all feed into that plan.",
+    aiOff: " Lessons and the community feed into that plan.",
+  },
   musicians: {
     title: "How do I use the practice tools?",
-    intro: "Open a ready-made drill, then use these guides to plan your practice, save your work or share a tool.",
+    intro:
+      "Open a ready-made drill, then use these guides to plan your practice, save your work or share a tool.",
   },
   glossaryTitle: "Words we use",
   developersTitle: "For developers",
   moreGuides: "More guides",
-  notFound: { metaTitle: "Guide not found | Practice Lab", title: "Guide not found", back: "All guides" },
+  notFound: {
+    metaTitle: "Guide not found | Practice Lab",
+    title: "Guide not found",
+    back: "All guides",
+  },
 } as const;
 
 export const GUIDES: readonly Guide[] = [
   {
     slug: "build-a-tool",
     title: "Build a practice tool",
-    summary: "Describe what you want to work on and get a working tool in about a minute.",
+    summary:
+      "Describe what you want to work on and get a working tool in about a minute.",
     audience: "musicians",
     body: [
       {
@@ -53,7 +62,8 @@ export const GUIDES: readonly Guide[] = [
   {
     slug: "practice-routines",
     title: "Practice with routines and the calendar",
-    summary: "Put drills in order with timers and goals, plan them on days, and see what you did.",
+    summary:
+      "Put drills in order with timers and goals, plan them on days, and see what you did.",
     audience: "musicians",
     body: [
       "A **routine** is a list of drills. Each drill is a tool opened for a set number of minutes, with a goal and, when the tool has them, preset settings (tempo, level, which intervals).",
@@ -71,7 +81,8 @@ export const GUIDES: readonly Guide[] = [
   {
     slug: "practice-with-a-gap-click",
     title: "How to practice with a metronome that drops out",
-    summary: "Use silent bars to check whether you keep a steady beat, then make the gaps longer as your timing improves.",
+    summary:
+      "Use silent bars to check whether you keep a steady beat, then make the gaps longer as your timing improves.",
     audience: "musicians",
     body: [
       { h2: "How do I set up a gap click?" },
@@ -104,7 +115,8 @@ export const GUIDES: readonly Guide[] = [
   {
     slug: "lessons-to-routines",
     title: "Turn a lesson into a routine",
-    summary: "Paste a transcript or notes; get organized notes, a practice plan, tools and a routine.",
+    summary:
+      "Paste a transcript or notes; get organized notes, a practice plan, tools and a routine.",
     audience: "musicians",
     body: [
       {
@@ -121,7 +133,8 @@ export const GUIDES: readonly Guide[] = [
   {
     slug: "your-data",
     title: "Where your data goes",
-    summary: "What stays on your device, what syncs to your account, what goes to an AI provider, and how to remove it.",
+    summary:
+      "What stays on your device, what syncs to your account, what goes to an AI provider, and how to remove it.",
     audience: "musicians",
     body: [
       { h2: "On this device" },
@@ -141,7 +154,8 @@ export const GUIDES: readonly Guide[] = [
   {
     slug: "developers",
     title: "Developer guide",
-    summary: "How the app, the sandbox, the SDK, storage, Firebase and OpenRouter fit together.",
+    summary:
+      "How the app, the sandbox, the SDK, storage, Firebase and OpenRouter fit together.",
     audience: "developers",
     body: [
       { h2: "Repository" },

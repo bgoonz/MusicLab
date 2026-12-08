@@ -37,8 +37,13 @@ async function noOverflowAt390(page: Page, file: string, title: string) {
   expect(await sandbox.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 }
 
+// Retried like the other specs' openAdvanced: a click that lands while the tool is still settling can leave it closed.
 const openAdvanced = async (frame: ReturnType<typeof toolFrame>) => {
-  if ((await frame.locator("details#advanced").getAttribute("open")) === null) await frame.locator("details#advanced > summary").click();
+  const details = frame.locator("details#advanced");
+  await expect(async () => {
+    if ((await details.getAttribute("open")) === null) await details.locator("summary").click();
+    await expect(details).toHaveAttribute("open", "", { timeout: 1_000 });
+  }).toPass();
 };
 
 // ---------- Polyrhythm Trainer ----------

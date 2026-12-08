@@ -9,7 +9,11 @@ const c = classes(styles);
  * can't be told apart from a dead or muted microphone. Updated straight on the element (about 40 times
  * a second), not through React state.
  */
-export function LevelMeter({ subscribe }: { subscribe: (listener: (level: number) => void) => (() => void) | undefined }) {
+export function LevelMeter({
+  subscribe,
+}: {
+  subscribe: (listener: (level: number) => void) => (() => void) | undefined;
+}) {
   const bar = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     let shown = 0;
@@ -22,7 +26,11 @@ export function LevelMeter({ subscribe }: { subscribe: (listener: (level: number
     return () => stop?.();
   }, [subscribe]);
   return (
-    <span className={c("level-meter")} aria-hidden="true" data-testid="mic-level">
+    <span
+      className={c("level-meter")}
+      aria-hidden="true"
+      data-testid="mic-level"
+    >
       <span ref={bar} className={c("level-meter-bar")} />
     </span>
   );

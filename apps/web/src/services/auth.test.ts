@@ -1,15 +1,28 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DeferredAuthService, guestUser, opensPopupsOnlyOnClick, startsSignedIn, type AppUser } from "./auth";
+import {
+  DeferredAuthService,
+  guestUser,
+  opensPopupsOnlyOnClick,
+  startsSignedIn,
+  type AppUser,
+} from "./auth";
 
 describe("which browsers get the sign-in popup set up before the click", () => {
   const ua = {
-    androidChrome: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
-    iphoneSafari: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
-    iphoneChrome: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1",
-    macSafari: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15",
-    macChrome: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    windowsEdge: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0",
-    firefox: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0",
+    androidChrome:
+      "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+    iphoneSafari:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
+    iphoneChrome:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1",
+    macSafari:
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15",
+    macChrome:
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    windowsEdge:
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0",
+    firefox:
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0",
   };
 
   it("phones and Safari (which block a popup opened long after the tap)", () => {
@@ -28,7 +41,11 @@ describe("which browsers get the sign-in popup set up before the click", () => {
 
 const memory = (entries: Record<string, string> = {}) => {
   const map = new Map(Object.entries(entries));
-  return { getItem: (key: string) => map.get(key) ?? null, setItem: (key: string, value: string) => void map.set(key, value), map };
+  return {
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => void map.set(key, value),
+    map,
+  };
 };
 
 describe("loading Firebase Auth only when needed", () => {
@@ -39,9 +56,20 @@ describe("loading Firebase Auth only when needed", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("loads Auth at startup on a device that was signed in, or from before the flag existed", () => {
-    expect(startsSignedIn(memory({ "practice-lab:signed-in": "1" }))).toBe(true);
-    expect(startsSignedIn(memory({ "practice-lab:guest-id": "guest-1" }))).toBe(true);
-    expect(startsSignedIn(memory({ "practice-lab:signed-in": "0", "practice-lab:guest-id": "guest-1" }))).toBe(false);
+    expect(startsSignedIn(memory({ "practice-lab:signed-in": "1" }))).toBe(
+      true,
+    );
+    expect(startsSignedIn(memory({ "practice-lab:guest-id": "guest-1" }))).toBe(
+      true,
+    );
+    expect(
+      startsSignedIn(
+        memory({
+          "practice-lab:signed-in": "0",
+          "practice-lab:guest-id": "guest-1",
+        }),
+      ),
+    ).toBe(false);
   });
 
   it("marks a device that never opened the app as signed out", () => {
@@ -58,7 +86,10 @@ describe("loading Firebase Auth only when needed", () => {
       ready: Promise.resolve(),
       isReady: () => true,
       currentUser: () => current,
-      onChange: (listener: (user: AppUser) => void) => { listeners.add(listener); return () => listeners.delete(listener); },
+      onChange: (listener: (user: AppUser) => void) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
       signIn: vi.fn(async () => {
         current = { id: "uid-1", name: "Ada", isGuest: false };
         for (const listener of listeners) listener(current);
@@ -114,7 +145,10 @@ describe("loading Firebase Auth only when needed", () => {
   });
 
   it("tries again after Auth fails to load", async () => {
-    const load = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue(fakeAuth(guestUser()));
+    const load = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue(fakeAuth(guestUser()));
     const service = new DeferredAuthService(load, false);
     await expect(service.signIn()).rejects.toThrow("offline");
     await service.signIn();

@@ -1,102 +1,374 @@
-.tool-frame { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; }
+.tool-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
 /* The app's bar above every tool (tool-bar.tsx): Open tuner where offered, then Reset and Full screen. */
 .tool-bar {
-  display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2) var(--space-3); margin: 0; flex: none;
-  border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  margin: 0;
+  flex: none;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
 }
-.tool-bar-gap { flex: 1; }
+.tool-bar-gap {
+  flex: 1;
+}
 /* Full page: one row with the tool's name, Reset and Exit full page, under the phone's status bar. */
 .tool-bar.tool-bar-full-page {
-  flex-wrap: nowrap; min-height: 52px;
+  flex-wrap: nowrap;
+  min-height: 52px;
   padding-top: max(var(--space-2), env(safe-area-inset-top));
-  padding-left: max(var(--space-3), env(safe-area-inset-left)); padding-right: max(var(--space-3), env(safe-area-inset-right));
+  padding-left: max(var(--space-3), env(safe-area-inset-left));
+  padding-right: max(var(--space-3), env(safe-area-inset-right));
 }
-.tool-bar-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 0 1 auto; }
-.tool-bar-full-page .tool-bar-gap { flex: 1 0 0; min-width: var(--space-1); }
+.tool-bar-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+/* Phones, on a tool page (a template, your tool, a Community tool): the bar carries the tool's name (the
+   page's own title is hidden or follows the tool, global.css and CommunityToolPage.module.css), so the tool
+   starts right under the app's top bar. Elsewhere (desktop, lessons, routines) it stays hidden. */
+.tool-bar-title-phone {
+  display: none;
+}
+@media (max-width: 720px) {
+  :global(.tool-page) .tool-bar-title-phone {
+    display: block;
+    flex: 1 1 0;
+    font-family: var(--display);
+    font-size: var(--text-lg);
+  }
+  :global(.tool-page)
+    .tool-bar:has(.tool-bar-title-phone)
+    .tool-bar-gap {
+    display: none;
+  }
+}
+.tool-bar-full-page .tool-bar-gap {
+  flex: 1 0 0;
+  min-width: var(--space-1);
+}
 /* Listening and recording signs sit in the bar's row (left), not floating over its buttons. */
-.tool-bar-status { display: contents; }
-.tool-bar-status > * { position: static !important; inset: auto !important; box-shadow: none !important; margin: 0 !important; }
+.tool-bar-status {
+  display: contents;
+}
+.tool-bar-status > * {
+  position: static !important;
+  inset: auto !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+}
 /* Full page sits above everything else the site floats (the AI ribbon is at 1000). */
-.tool-frame[data-full-page] { z-index: 10000; }
+.tool-frame[data-full-page] {
+  z-index: 10000;
+}
+/* Full page: the page's passage picker (Import, Paste tab) under the bar, kept short so the tool keeps the
+   screen; it scrolls on its own while bars are being chosen. */
+.tool-frame-passage {
+  flex: none;
+  max-height: 45dvh;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--line);
+}
+.tool-frame-passage :global([data-testid="excerpt-picker"]) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.tool-frame-passage :global([data-testid="excerpt-hint"]) {
+  display: none;
+}
 /* Full page: the tool takes whatever the Exit bar and this bar leave, whatever height it reported. */
-.tool-frame[data-full-page] .tool-frame-host { flex: 1 1 auto; height: auto; min-height: 0; }
+.tool-frame[data-full-page] .tool-frame-host {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
 /* Reset, Full screen, Open tuner: small buttons (ui/Button size="sm") with an icon. */
-.tool-bar-button { justify-content: center; }
-.tool-bar-button svg { width: 16px; height: 16px; }
+.tool-bar-button {
+  justify-content: center;
+}
+.tool-bar-button svg {
+  width: 16px;
+  height: 16px;
+}
 /* Phones: one slim row (Open tuner, Reset, Full screen fit side by side at 375px), so the tool starts sooner. */
 @media (max-width: 520px) {
-  .tool-bar { gap: var(--space-1h); padding: var(--space-1h) var(--space-2); flex-wrap: nowrap; }
-  .tool-bar-button { gap: var(--space-1h); padding: var(--space-1h) var(--space-2); white-space: nowrap; }
+  .tool-bar {
+    gap: var(--space-1h);
+    padding: var(--space-1h) var(--space-2);
+    flex-wrap: nowrap;
+  }
+  .tool-bar-button {
+    gap: var(--space-1h);
+    padding: var(--space-1h) var(--space-2);
+    white-space: nowrap;
+  }
+  /* Icons only, each a 44px square, so the name fits beside them (the words stay for screen readers and
+     tests), full page too. Exit full screen keeps its words: it has no icon. */
+  .tool-bar .tool-bar-button:has(.tool-bar-label) {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    flex: none;
+  }
+  .tool-bar .tool-bar-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .tool-bar .tool-bar-button svg {
+    width: 20px;
+    height: 20px;
+  }
   /* While listening or recording, the sign floats over the top of the tool, just under the bar, so
      pressing Start moves nothing: the bar keeps one row and the tool stays where it was (Bryan,
      7 December 2026; matches UX batch 2's "buttons stay put"). Never over Reset or Full screen. */
-  .tool-bar { position: relative; }
-  .tool-bar-status {
-    display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-1);
-    position: absolute; top: calc(100% + var(--space-1h)); right: var(--space-2); z-index: 3;
-    max-width: calc(100% - 2 * var(--space-2)); pointer-events: none;
+  .tool-bar {
+    position: relative;
   }
-  .tool-bar-status:empty { display: none; }
-  .tool-bar-status > * { pointer-events: auto; max-width: 100%; box-shadow: var(--shadow-pop) !important; }
+  .tool-bar-status {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--space-1);
+    position: absolute;
+    top: calc(100% + var(--space-1h));
+    right: var(--space-2);
+    z-index: 3;
+    max-width: calc(100% - 2 * var(--space-2));
+    pointer-events: none;
+  }
+  .tool-bar-status:empty {
+    display: none;
+  }
+  .tool-bar-status > * {
+    pointer-events: auto;
+    max-width: 100%;
+    box-shadow: var(--shadow-pop) !important;
+  }
 }
 /* The box, shadow and backdrop are every dialog's (global.css); this sets only its size. */
-.tuner-dialog { width: min(720px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: var(--space-4) var(--space-5) var(--space-5); }
-.tuner-dialog-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2); }
-.tuner-dialog-bar h2 { margin: 0; font-size: var(--text-xl); }
-.tuner-dialog .tool-frame { height: auto; }
-.tuner-dialog .tool-frame-host { flex: none; height: var(--content-height, 560px); min-height: 480px; }
-.tool-frame-host { position: relative; width: 100%; flex: 1; min-height: 0; }
-.youtube-panel { padding: var(--space-2); display: grid; justify-items: center; gap: var(--space-2); border-bottom: 1px solid var(--line); }
-.youtube-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--space-2); }
-.youtube-size { display: inline-flex; align-items: center; gap: var(--space-1h); font-size: var(--text-md); }
-.youtube-size input { width: 100px; }
-.youtube-player { display: block; width: min(100%, 680px); height: var(--youtube-height); border: 0; }
+.tuner-dialog {
+  width: min(720px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+.tuner-dialog-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.tuner-dialog-bar h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+.tuner-dialog .tool-frame {
+  height: auto;
+}
+.tuner-dialog .tool-frame-host {
+  flex: none;
+  height: var(--content-height, 560px);
+  min-height: 480px;
+}
+.tool-frame-host {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+}
+.youtube-panel {
+  padding: var(--space-2);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+.youtube-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.youtube-size {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1h);
+  font-size: var(--text-md);
+}
+.youtube-size input {
+  width: 100px;
+}
+.youtube-player {
+  display: block;
+  width: min(100%, 680px);
+  height: var(--youtube-height);
+  border: 0;
+}
 @media (width < 1000px) {
-  .tool-frame:has(.youtube-player) { overflow-y: auto; }
-  .tool-frame:has(.youtube-player) .tool-frame-host { min-height: 320px; }
+  .tool-frame:has(.youtube-player) {
+    overflow-y: auto;
+  }
+  .tool-frame:has(.youtube-player) .tool-frame-host {
+    min-height: 320px;
+  }
 }
 @media (width >= 1000px) {
-  .tool-frame:has(.youtube-player) { flex-direction: row; }
-  .youtube-panel:has(.youtube-player) {
-    flex: 0 0 min(var(--youtube-width), 900px); min-width: 0;
-    align-content: start; border-bottom: 0; border-right: 1px solid var(--line);
+  .tool-frame:has(.youtube-player) {
+    flex-direction: row;
   }
-  .youtube-player { width: 100%; }
+  .youtube-panel:has(.youtube-player) {
+    flex: 0 0 min(var(--youtube-width), 900px);
+    min-width: 0;
+    align-content: start;
+    border-bottom: 0;
+    border-right: 1px solid var(--line);
+  }
+  .youtube-player {
+    width: 100%;
+  }
   /* Beside the video, the tool takes the remaining width (not a full row of its own). */
-  :global(.tool-stage) .tool-frame:has(.youtube-player) .tool-frame-host { flex: 1 1 0; width: auto; min-width: 0; }
+  :global(.tool-stage) .tool-frame:has(.youtube-player) .tool-frame-host {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
 }
 .tool-frame-failure {
-  position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--space-3);
-  padding: var(--space-6); text-align: center; background: var(--surface);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  text-align: center;
+  background: var(--surface);
 }
-.tool-frame-failure strong { font-family: var(--display); font-size: var(--text-xl); }
-.tool-frame-failure p { color: var(--muted); max-width: 46ch; }
+.tool-frame-failure strong {
+  font-family: var(--display);
+  font-size: var(--text-xl);
+}
+.tool-frame-failure p {
+  color: var(--muted);
+  max-width: 46ch;
+}
 /* Why the tool asks for the microphone, beside the browser's own prompt (the listening and recording
    signs are StatusPill.tsx). */
 .mic-purpose {
-  position: absolute; top: var(--space-2); left: var(--space-2); right: var(--space-2); z-index: 3; max-width: 60ch; margin: 0 auto;
-  padding: var(--space-2) var(--space-3); border-radius: var(--radius); font-size: var(--text-md); line-height: 1.4;
-  color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong);
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  right: var(--space-2);
+  z-index: 3;
+  max-width: 60ch;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  font-size: var(--text-md);
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
   box-shadow: var(--shadow-pop);
 }
 /* On a page, the frame grows to the tool's own height (reported by the sandbox), so the page scrolls
    and the tool never shows a scrollbar of its own. Until the tool reports, it gets most of the screen. */
-:global(.tool-stage) .tool-frame { height: auto; }
-:global(.tool-stage) .tool-frame-host { flex: none; height: var(--content-height, max(420px, calc(100dvh - 290px))); min-height: 240px; }
+:global(.tool-stage) .tool-frame {
+  height: auto;
+}
+:global(.tool-stage) .tool-frame-host {
+  flex: none;
+  height: var(--content-height, max(420px, calc(100dvh - 290px)));
+  min-height: 240px;
+}
 
 /* lab.media: the musician's own audio or video file, played by the app above the tool. */
-.media-panel { display: grid; gap: var(--space-2); margin-bottom: var(--space-2); }
-.media-panel-drop { outline: 2px dashed var(--accent); outline-offset: -4px; }
-.media-open { justify-self: start; cursor: pointer; }
-.media-video { display: block; width: min(100%, 640px); max-height: 360px; justify-self: center; border-radius: var(--radius); background: var(--panel); }
-.media-hidden { display: none; }
-.media-mirror { transform: scaleX(-1); }
-.media-name { max-width: 24ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-panel {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.media-panel-drop {
+  outline: 2px dashed var(--accent);
+  outline-offset: -4px;
+}
+.media-open {
+  justify-self: start;
+  cursor: pointer;
+}
+.media-video {
+  display: block;
+  width: min(100%, 640px);
+  max-height: 360px;
+  justify-self: center;
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.media-hidden {
+  display: none;
+}
+.media-mirror {
+  transform: scaleX(-1);
+}
+.media-name {
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .media-wave {
-  position: relative; height: 48px; border-radius: var(--radius-sm); cursor: pointer; overflow: hidden;
+  position: relative;
+  height: 48px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  overflow: hidden;
   background: color-mix(in srgb, var(--ink) 5%, var(--surface));
 }
-.media-wave:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.media-wave svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: color-mix(in srgb, var(--ink) 35%, transparent); }
-.media-range { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 22%, transparent); border-inline: 2px solid var(--accent); pointer-events: none; }
-.media-head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); pointer-events: none; }
+.media-wave:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.media-wave svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: color-mix(in srgb, var(--ink) 35%, transparent);
+}
+.media-range {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-inline: 2px solid var(--accent);
+  pointer-events: none;
+}
+.media-head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  pointer-events: none;
+}

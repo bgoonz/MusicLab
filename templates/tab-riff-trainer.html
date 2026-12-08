@@ -49,14 +49,57 @@
   .status { min-height: 1.5em; font-weight: 600; }
   .loopnote { font-size: var(--lab-text-md); color: var(--lab-muted); }
   details summary { cursor: pointer; min-height: 32px; }
+  /* Phones: the riff on one screen. Start beside its status and Tab | Neck; the riff picker beside
+     Practice | Edit; the tempo in one row; then the tab or the neck (one at a time, the same height,
+     so nothing moves when it starts); the loop line; the rest under Advanced. */
+  @media (max-width: 520px) {
+    .riff { gap: 8px; }
+    .top-row { flex-wrap: nowrap; min-height: 48px; }
+    .top-row .status { flex: 1 1 0; min-width: 0; font-size: var(--lab-text-sm); line-height: 1.25; }
+    .view { display: inline-flex; flex: none; }
+    .view > button { min-height: 40px; }
+    .editing .view { display: none; }
+    .pick-row { flex-wrap: nowrap; }
+    /* The riff's name says what it is: the word Riff stays for screen readers only. */
+    .pick-row > label:first-child:has(#riff) { flex: 1 1 0; display: block !important; font-size: 0 !important; }
+    .pick-row #riff { width: 100%; }
+    .pick-row .seg { flex: none; }
+    .pick-row .seg > button { min-height: 44px; padding-inline: 10px; }
+    /* The tempo in one row: − 70 + , its slider, Tap tempo. */
+    .tempo-row lab-tempo { flex: 1 1 100%; max-width: none; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .tempo-row lab-tempo .lab-tempo-top { gap: 6px; flex: none; }
+    .tempo-row lab-tempo .lab-tempo-step { width: 44px; height: 44px; }
+    .tempo-row lab-tempo .lab-tempo-value { display: flex; align-items: baseline; gap: 3px; min-width: 0; }
+    .tempo-row lab-tempo .lab-tempo-value .lab-label { font-size: 11px; }
+    .tempo-row lab-tempo .lab-tempo-number { width: 3ch; margin: 0; font-size: 1.6rem; }
+    .tempo-row lab-tempo .lab-tempo-bottom { flex: 1; min-width: 0; margin: 0; gap: 8px; }
+    .tempo-row lab-tempo input[type="range"] { min-width: 0; }
+    .tempo-row lab-tempo .lab-tempo-tap { padding-inline: 8px; }
+    .tempo-row #of-song:empty { display: none; }
+    /* The tab or the neck, in one box of the same height; the tab scrolls when it has more lines. */
+    #app:not(.editing) lab-tab { height: 180px; overflow-y: auto; overscroll-behavior: contain; }
+    #app:not(.editing)[data-view="neck"] .tab-wrap, #app.editing .neck-wrap, #app[data-view="tab"] .neck-wrap { display: none; }
+    .neck-wrap { height: 180px; display: flex; flex-direction: column; }
+    .neck-wrap lab-note-highway { height: auto; flex: 1 1 0; min-height: 40px; }
+    .neck-wrap lab-fretboard { flex: none; }
+    .neck-wrap lab-fretboard .lab-fret { height: 17px; }
+    .neck-wrap lab-fretboard .lab-fret span { min-width: 16px; height: 16px; font-size: 0.65rem; }
+    .loop-row { min-height: 44px; flex-wrap: nowrap; }
+    .loop-row .loopnote { flex: 1 1 0; min-width: 0; font-size: var(--lab-text-sm); line-height: 1.3; }
+    .loop-row #whole { flex: none; }
+    /* The loop line under the tab or the neck, whichever is shown. */
+    .loop-row { order: 1; }
+    #phone-more { display: block; order: 2; }
+    #phone-more > .bar-row + .bar-row { margin-top: var(--lab-space-2); }
+  }
 </style>
 
 <div class="riff" id="app">
-  <div class="bar-row">
+  <div class="bar-row top-row">
     <button class="lab-primary" id="start" aria-pressed="false">Start</button>
     <span class="status" id="status" role="status"></span>
   </div>
-  <div class="bar-row">
+  <div class="bar-row pick-row">
     <label>Riff <select id="riff"></select></label>
     <div class="seg lab-segmented" role="group" aria-label="Mode">
       <button id="mode-practice" aria-pressed="true">Practice</button>
@@ -64,10 +107,10 @@
     </div>
   </div>
 
-  <div class="bar-row">
+  <div class="bar-row tempo-row">
     <lab-tempo id="tempo" value="70" min="40" max="240"></lab-tempo>
     <span class="lab-muted" id="of-song"></span>
-    <label><input type="checkbox" id="sound" checked /> Play the riff</label>
+    <label id="sound-row"><input type="checkbox" id="sound" checked /> Play the riff</label>
     <label id="tone-row">Sound <select id="tone">
       <option value="acoustic">Acoustic</option><option value="clean">Clean electric</option>
       <option value="crunch">Crunch</option><option value="lead">Lead (drive and delay)</option>
@@ -129,18 +172,18 @@
     <button id="copy">Edit a copy as my own tab</button>
   </div>
 
-  <div class="bar-row">
+  <div class="bar-row loop-row">
     <span class="loopnote" id="loop-note">Tap a bar to loop it; tap another to loop the bars between.</span>
     <button id="whole" hidden>Play the whole riff</button>
-    <label>Bars per line <select id="per-line"><option value="0">Fit the width</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label>
+    <label id="per-line-row">Bars per line <select id="per-line"><option value="0">Fit the width</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label>
   </div>
 
-  <div>
+  <div class="neck-wrap">
     <lab-note-highway id="highway" for="neck" lead="2.5"></lab-note-highway>
     <lab-fretboard id="neck" frets="12" tuning="E2 A2 D3 G3 B3 E4"></lab-fretboard>
   </div>
 
-  <div class="bar-row">
+  <div class="bar-row" id="options-row">
     <label><input type="checkbox" id="click" checked /> Click</label>
     <label><input type="checkbox" id="countin" checked /> Count-in</label>
     <label><input type="checkbox" id="trainer" /> Speed up</label>
@@ -156,6 +199,52 @@
   const $ = (id) => document.getElementById(id);
   const tab = $("tab"), highway = $("highway");
   let neck = $("neck");
+
+  // Phones only: Tab | Neck shows one of them at a time, and the less-used settings move under an
+  // Advanced of their own, so the riff fits one screen. Wider screens keep the markup as written.
+  const phone = matchMedia("(max-width: 520px)");
+  let phoneParts = null;
+  function showView(view) {
+    $("app").dataset.view = view;
+    $("view-tab").setAttribute("aria-pressed", String(view === "tab"));
+    $("view-neck").setAttribute("aria-pressed", String(view === "neck"));
+  }
+  function phoneLayout() {
+    if (!phoneParts) {
+      const view = document.createElement("div");
+      view.className = "view lab-segmented";
+      view.setAttribute("role", "group");
+      view.setAttribute("aria-label", "Show");
+      view.innerHTML = `<button id="view-tab" aria-pressed="true">Tab</button><button id="view-neck" aria-pressed="false">Neck</button>`;
+      const more = document.createElement("details");
+      more.className = "lab-card";
+      more.id = "phone-more";
+      more.innerHTML = `<summary>Advanced</summary><div class="bar-row"></div><div class="bar-row"></div>`;
+      phoneParts = { view, more };
+    }
+    const { view, more } = phoneParts;
+    if (phone.matches) {
+      $("status").after(view);
+      $("view-tab").onclick = () => showView("tab");
+      $("view-neck").onclick = () => showView("neck");
+      showView($("app").dataset.view || "tab");
+      $("app").append(more);
+      more.children[1].append($("sound-row"), $("tone-row"));
+      more.children[2].append($("per-line-row"), $("copy-row"));
+      more.append($("options-row"));
+    } else {
+      // Back where the markup has them.
+      $("of-song").after($("sound-row"), $("tone-row"));
+      $("whole").after($("per-line-row"));
+      $("tab").closest(".tab-wrap").after($("copy-row"));
+      document.querySelector(".neck-wrap").after($("options-row"));
+      view.remove();
+      more.remove();
+      delete $("app").dataset.view;
+    }
+  }
+  if (phone.matches) phoneLayout();
+  phone.addEventListener("change", phoneLayout);
 
   // ---------- Riffs ----------
   // Original practice riffs, as <lab-tab notes> text.

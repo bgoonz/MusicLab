@@ -78,7 +78,7 @@ test("the full list supports search, and cards show source, practice and a ⋯ m
   await page.getByTestId("tools-search").fill("");
 
   await card.getByTestId("card-menu").click();
-  await expect(card.getByRole("menuitem")).toHaveText(["Change with AI or see versions", "Publish to the community…", "Export tool file"]);
+  await expect(card.getByRole("menuitem")).toHaveText(["Change with AI or see versions", "Publish to the community…", "Export tool file", "Delete…"]);
   await card.getByRole("menuitem", { name: "Change with AI or see versions" }).click();
   await expect(page).toHaveURL(/\/t\/my-drill-abc123\/edit$/);
 

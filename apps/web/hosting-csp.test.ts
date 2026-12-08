@@ -21,8 +21,12 @@ const deploy = JSON.parse(read("deploy.json")) as {
   freeApi: string;
 };
 
-const headers = hosting.headers.flatMap((rule) => rule.headers.map((header) => ({ ...header, source: rule.source })));
-const policy = headers.find((header) => header.key === "Content-Security-Policy-Report-Only");
+const headers = hosting.headers.flatMap((rule) =>
+  rule.headers.map((header) => ({ ...header, source: rule.source })),
+);
+const policy = headers.find(
+  (header) => header.key === "Content-Security-Policy-Report-Only",
+);
 const directives = new Map(
   (policy?.value ?? "")
     .split(";")
@@ -35,12 +39,16 @@ const sources = (name: string) => directives.get(name) ?? [];
 describe("the app's Content-Security-Policy", () => {
   it("is report-only and covers every page", () => {
     expect(policy?.source).toBe("**");
-    expect(headers.some((header) => header.key === "Content-Security-Policy")).toBe(false);
+    expect(
+      headers.some((header) => header.key === "Content-Security-Policy"),
+    ).toBe(false);
   });
 
   it("allows each inline script in the page by its hash", () => {
     const html = read("apps/web/index.html");
-    const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((match) => match[1] ?? "");
+    const inline = [
+      ...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g),
+    ].map((match) => match[1] ?? "");
     expect(inline.length).toBeGreaterThan(0);
     for (const script of inline) {
       const hash = `'sha256-${createHash("sha256").update(script).digest("base64")}'`;
@@ -56,11 +64,17 @@ describe("the app's Content-Security-Policy", () => {
     // Google sign-in runs its helper frame on the auth domain, one of the app's hosts.
     // The iOS and Android apps' origins (capacitor://localhost, https://localhost) are also in appOrigins, so the
     // sandbox lets them frame it, but they aren't website hosts and the website never frames them.
-    const webHosts = deploy.appOrigins.filter((origin) => !["capacitor://localhost", "https://localhost"].includes(origin));
+    const webHosts = deploy.appOrigins.filter(
+      (origin) =>
+        !["capacitor://localhost", "https://localhost"].includes(origin),
+    );
     expect(webHosts.length).toBeGreaterThan(0);
-    for (const origin of webHosts) expect(sources("frame-src")).toContain(origin);
+    for (const origin of webHosts)
+      expect(sources("frame-src")).toContain(origin);
     expect(sources("frame-src")).not.toContain("capacitor://localhost");
-    expect(sources("frame-src")).toContain(`https://${deploy.firebaseProject}.firebaseapp.com`);
+    expect(sources("frame-src")).toContain(
+      `https://${deploy.firebaseProject}.firebaseapp.com`,
+    );
   });
 
   it("keeps the app out of other sites' frames and blocks plugins", () => {
@@ -70,7 +84,11 @@ describe("the app's Content-Security-Policy", () => {
   });
 
   it("allows the camera only on live lessons, and the microphone on the app", () => {
-    const policyFor = (source: string) => headers.find((header) => header.key === "Permissions-Policy" && header.source === source)?.value ?? "";
+    const policyFor = (source: string) =>
+      headers.find(
+        (header) =>
+          header.key === "Permissions-Policy" && header.source === source,
+      )?.value ?? "";
     expect(policyFor("**")).toMatch(/camera=\(\)/);
     expect(policyFor("**")).not.toMatch(/camera=\(self\)/);
     expect(policyFor("**")).toMatch(/microphone=\(self\)/);
@@ -79,10 +97,19 @@ describe("the app's Content-Security-Policy", () => {
   });
 
   it("sends HSTS and a private security contact", () => {
-    const hsts = headers.find((header) => header.key === "Strict-Transport-Security" && header.source === "**");
+    const hsts = headers.find(
+      (header) =>
+        header.key === "Strict-Transport-Security" && header.source === "**",
+    );
     expect(hsts?.value).toMatch(/max-age=\d+/);
     expect(hsts?.value).not.toMatch(/preload/);
-    expect(read("apps/web/public/security.txt")).toContain("Contact: https://practicelabmusic.com/about#contact");
-    expect(hosting.redirects).toContainEqual({ source: "/.well-known/security.txt", destination: "/security.txt", type: 301 });
+    expect(read("apps/web/public/security.txt")).toContain(
+      "Contact: https://practicelabmusic.com/about#contact",
+    );
+    expect(hosting.redirects).toContainEqual({
+      source: "/.well-known/security.txt",
+      destination: "/security.txt",
+      type: 301,
+    });
   });
 });

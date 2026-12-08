@@ -33,11 +33,47 @@
   .drift { font-family: var(--lab-mono); min-height: 1.4em; }
   .save { display: flex; flex-wrap: wrap; gap: var(--lab-space-2); align-items: center; }
   @media (max-width: 640px) { .dropout { grid-template-columns: 1fr; } }
-  /* Phones: swing and the groove picker use the card's width instead of a narrow centred column. */
+  /* The drum to edit: phones only, where one drum's sixteen steps show at a time. */
+  .drum-pick { display: none; }
+  /* Phones: the whole tool on one screen. Play and the tempo side by side, the two pickers in a row,
+     and one drum's steps at a time (picked above them; a dot marks a drum that has notes). */
   @media (max-width: 520px) {
-    .controls { gap: var(--lab-space-4); }
-    .controls > .lab-stack { justify-self: stretch; }
-    #preset { width: 100%; }
+    .groove { gap: 10px; }
+    .controls.lab-card { padding: 0; border: 0; background: none; }
+    .controls { grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; justify-items: stretch; }
+    .controls > lab-play-button { justify-self: center; }
+    .controls > .picks { grid-column: 1 / -1; }
+    .controls lab-tempo { max-width: none; margin: 0; display: grid; gap: 4px 8px; align-items: center;
+      grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "minus value plus" "bottom bottom bottom"; }
+    .controls lab-tempo .lab-tempo-top { display: contents; }
+    .controls lab-tempo .lab-tempo-step:first-child { grid-area: minus; }
+    .controls lab-tempo .lab-tempo-step:last-child { grid-area: plus; }
+    .controls lab-tempo .lab-tempo-step { width: 44px; height: 44px; }
+    .controls lab-tempo .lab-tempo-value { grid-area: value; display: flex; align-items: baseline; justify-content: center; gap: 4px; }
+    .controls lab-tempo .lab-tempo-number { width: 3ch; margin: 0; font-size: 2rem; }
+    .controls lab-tempo .lab-tempo-bottom { grid-area: bottom; margin: 0; }
+    .controls lab-tempo input[type="range"] { min-width: 0; }
+    .controls lab-tempo .lab-tempo-tap { padding-inline: 10px; }
+    .picks { gap: 10px; }
+    .picks .lab-label { letter-spacing: 0.02em; }
+    .drum-pick { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .drum-pick > button { min-width: 0; padding: 2px; font-size: var(--lab-text-sm); line-height: 1.1; }
+    .drum-pick > button.has::after { content: ""; display: block; width: 5px; height: 5px; margin: 3px auto 0; border-radius: 50%; background: currentColor; }
+    #pads .lab-pads-row { display: none; margin-bottom: 0; }
+    #pads .lab-pads-name { display: none; }
+    #pads[data-show="0"] .lab-pads-row:nth-child(1), #pads[data-show="1"] .lab-pads-row:nth-child(2),
+    #pads[data-show="2"] .lab-pads-row:nth-child(3), #pads[data-show="3"] .lab-pads-row:nth-child(4),
+    #pads[data-show="4"] .lab-pads-row:nth-child(5), #pads[data-show="5"] .lab-pads-row:nth-child(6),
+    #pads[data-show="6"] .lab-pads-row:nth-child(7) { display: grid; }
+    .dropout.lab-card { padding: 0; border: 0; background: none; gap: 10px; grid-template-columns: 1fr auto; }
+    /* The band's state and the drift read as one short paragraph, its four lines kept so nothing jumps. */
+    .dropout .live { display: block; min-height: 5.2em; font-size: var(--lab-text-sm); line-height: 1.3; align-self: center; }
+    .dropout .live[hidden] { display: none; }
+    .dropout .state { font-size: inherit; }
+    .dropout .state::after { content: " "; }
+    .drift { font-family: inherit; }
+    #tap { min-width: 0; max-width: 132px; line-height: 1.25; }
+    #advanced > #swing { display: block; margin-top: var(--lab-space-4); }
   }
 </style>
 
@@ -45,7 +81,7 @@
   <div class="controls lab-card">
     <lab-play-button clock></lab-play-button>
     <lab-tempo clock min="50" max="180" value="92"></lab-tempo>
-    <div class="lab-stack">
+    <div class="picks lab-stack">
       <lab-slider id="swing" label="Swing" min="0" max="80" value="0" unit="%"></lab-slider>
       <label class="field"><span class="lab-label">Load a groove</span>
         <select id="preset">
@@ -74,8 +110,9 @@
       </label>
     </div>
   </div>
-  <lab-pads id="pads" rows="Kick,Snare,Hat,Open hat,Rim,Ride,Shaker" steps="16"></lab-pads>
-  <div class="lab-card dropout">
+  <div class="drum-pick lab-segmented" id="drum-pick" role="group" aria-label="Drum to edit"></div>
+  <lab-pads id="pads" rows="Kick,Snare,Hat,Open hat,Rim,Ride,Shaker" steps="16" data-show="0"></lab-pads>
+  <div class="lab-card dropout" id="dropout-card">
     <label class="field"><span class="lab-label">The band drops out</span>
       <select id="dropout">
         <option value="off">Never</option>
@@ -136,24 +173,64 @@
   const toRows = (strings) => fill(strings.map((row) => [...row].map((c) => (c === "X" ? 2 : c === "x" ? 1 : 0))));
 
   const pads = document.getElementById("pads");
+  // Phones show one drum's steps at a time: these buttons pick it, and a dot marks the drums that have notes.
+  const drumPick = document.getElementById("drum-pick");
+  pads.getAttribute("rows").split(",").forEach((name, r) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = name;
+    button.setAttribute("aria-pressed", String(r === 0));
+    button.addEventListener("click", () => {
+      pads.dataset.show = String(r);
+      drumPick.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", String(i === r)));
+    });
+    drumPick.append(button);
+  });
+  const markDrums = () => {
+    const rows = pads.value;
+    drumPick.querySelectorAll("button").forEach((b, r) => b.classList.toggle("has", (rows[r] ?? []).some(Boolean)));
+  };
   // The groove plays through a part, so it can drop out (and come back) exactly on a downbeat.
   const band = lab.parts.create("groove");
   lab.sound.load("drums");
   const swing = document.getElementById("swing");
   const $dropout = document.getElementById("dropout");
+  // Phones only: the drop-out picker sits beside Load a groove and Swing waits under Advanced, so the tool
+  // fits one screen. Wider screens keep Swing above the groove picker and the drop-out picker in its own card
+  // under the pads. One copy of each control, moved.
+  const phone = matchMedia("(max-width: 520px)");
+  const placeControls = () => {
+    const picks = document.querySelector(".picks");
+    const dropoutField = $dropout.closest("label");
+    if (phone.matches) {
+      picks.className = "picks lab-settings";
+      picks.append(dropoutField);
+      document.getElementById("advanced").append(swing);
+    } else {
+      picks.className = "picks lab-stack";
+      picks.prepend(swing);
+      document.getElementById("dropout-card").prepend(dropoutField);
+    }
+    document.getElementById("dropout-card").hidden = phone.matches && $dropout.value === "off";
+  };
+  if (phone.matches) placeControls();
+  phone.addEventListener("change", () => { placeControls(); showDropout(); });
   let saveTimer;
   const persist = () => {
+    markDrums();
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => lab.save({ pattern: pads.value, swing: swing.value, bpm: Math.round(lab.clock.bpm), dropout: $dropout.value }), 400);
   };
 
   pads.value = toRows(PRESETS.rock);
+  markDrums();
   // A routine can open a preset groove at its own tempo; "My saved pattern" keeps the player's own.
   lab.load().then((saved) => {
     const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
     const preset = lab.settings.preset ? grooveRows(start.groove) : null;
     if (preset) pads.value = preset;
     else if (Array.isArray(saved?.pattern)) pads.value = fill(saved.pattern);
+    markDrums();
     swing.value = Number(start.swing);
     $dropout.value = String(start.dropout ?? "off");
     showDropout();
@@ -222,6 +299,7 @@
   // The drop-out's status and Tap the beat only mean something while the band can drop out.
   function showDropout() {
     const off = $dropout.value === "off";
+    $("dropout-card").hidden = off && phone.matches;
     $("dropout-live").hidden = off;
     $("tap").hidden = off;
   }

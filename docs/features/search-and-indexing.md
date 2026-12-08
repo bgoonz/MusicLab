@@ -176,6 +176,16 @@ Bryan asked for both on 7 December ("Yes, send it") so Google can show a page's 
   from the same function, so the two can't drift. Indexable community tools with a picture
   (`communityImageUrl`, the Worker's `/community-image/…`) list it too. Pricing, Terms and Privacy only
   borrow the site's fallback picture, so they have no image entry.
+- **`primaryImageOfPage` in structured data (8 December).** Google picks a result's thumbnail mostly from
+  large images in the page body, and also reads og:image and the schema.org preferred image. The live check on
+  8 December found the home page, About, practice pages and community tool pages have **no `<img>` in the
+  first HTML**. Bryan removed those page pictures on purpose (practice pages 4 Dec, Community intro and About
+  6 Dec, Guides header 7 Dec), so they were not put back. Instead `primaryImage()` in `apps/web/prerender.ts`
+  adds an ImageObject as `primaryImageOfPage`: on a `WebPage` node for the home page, each practice page and
+  each community tool with a picture (with `mainEntity` pointing at the WebApplication), and on the About,
+  Guides, Community and Templates page types. Guide articles already have a visible picture and a TechArticle `image`.
+  If thumbnails still don't appear a few weeks after Google recrawls, a visible picture near the top of
+  the home page and About is the next lever, and that is Bryan's design call.
 - Google's favicon in results was checked live and is fine; the generic globe is Google's slow refresh
   after the 30 November domain move. Requesting re-indexing in Search Console is Bryan's job.
 

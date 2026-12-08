@@ -1,111 +1,403 @@
 /* The Guides page (/guides): how the site fits together, the paths through it, then every guide.
    Header, sections and cards are ui PageHeader, Section and Card; this keeps the layouts unique to the page. */
-.guides { max-width: 1120px; gap: var(--space-12); }
-.start-page { display: grid; gap: var(--space-12); }
-.head { max-width: 760px; }
+.guides {
+  max-width: 1120px;
+  gap: var(--space-12);
+}
+.start-page {
+  display: grid;
+  gap: var(--space-12);
+}
+.head {
+  max-width: 760px;
+}
 
 /* The core loop: four steps in one strip, joined by arrows. */
 .loop {
-  list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--surface); overflow: hidden;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  overflow: hidden;
 }
-.loop li { position: relative; display: grid; gap: var(--space-1); align-content: start; padding: var(--space-5) var(--space-6); }
-.loop li + li { border-left: 1px solid var(--line); }
+.loop li {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  padding: var(--space-5) var(--space-6);
+}
+.loop li + li {
+  border-left: 1px solid var(--line);
+}
 .loop li:not(:last-child)::after {
-  content: "→"; position: absolute; right: -12px; top: calc(50% - 11px); z-index: 1; display: grid; place-items: center;
-  width: 22px; height: 22px; border-radius: var(--radius-pill); background: var(--surface); border: 1px solid var(--line);
-  font-size: var(--text-xs); color: var(--subtle);
+  content: "→";
+  position: absolute;
+  right: -12px;
+  top: calc(50% - 11px);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: var(--text-xs);
+  color: var(--subtle);
 }
-.loop-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
-.loop-icon, .path-icon {
-  display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius); flex: none;
-  background: var(--surface-2); color: var(--ink);
+.loop-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
 }
-.loop-num { font-family: var(--mono); font-size: var(--text-xs); color: var(--subtle); }
-.loop a { font-family: var(--display); font-weight: 700; font-size: var(--text-xl); color: var(--ink); text-decoration: none; }
-.loop a::before { content: ""; position: absolute; inset: 0; } /* the whole step is the link */
-.loop li:hover { background: var(--sunken); }
-.loop li:hover a { text-decoration: underline; text-underline-offset: 3px; }
-.loop span { font-size: var(--text-md); color: var(--muted); }
+.loop-icon,
+.path-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius);
+  flex: none;
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.loop-num {
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  color: var(--subtle);
+}
+.loop a {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: var(--text-xl);
+  color: var(--ink);
+  text-decoration: none;
+}
+.loop a::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+} /* the whole step is the link */
+.loop li:hover {
+  background: var(--sunken);
+}
+.loop li:hover a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.loop span {
+  font-size: var(--text-md);
+  color: var(--muted);
+}
 
 /* Paths: one card per way of using the site. */
-.paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
-.path-head { display: flex; gap: var(--space-3); align-items: flex-start; }
-.path-head h3 { font-size: var(--text-xl); margin: 0 0 var(--space-1); }
-.path-head p { margin: 0; font-size: var(--text-md); color: var(--muted); }
+.paths {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.path-head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+.path-head h3 {
+  font-size: var(--text-xl);
+  margin: 0 0 var(--space-1);
+}
+.path-head p {
+  margin: 0;
+  font-size: var(--text-md);
+  color: var(--muted);
+}
 .path > .path-note {
-  align-self: flex-start; margin: 0; padding: var(--space-1) var(--space-2); border-radius: var(--radius-pill);
-  font-size: var(--text-xs); background: var(--surface-2); color: var(--muted);
+  align-self: flex-start;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  background: var(--surface-2);
+  color: var(--muted);
 }
-.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); counter-reset: step; }
-.steps li { counter-increment: step; display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: var(--space-3); font-size: var(--text-md); line-height: 1.5; color: var(--muted); }
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+  counter-reset: step;
+}
+.steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  column-gap: var(--space-3);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--muted);
+}
 .steps li::before {
-  content: counter(step); grid-row: span 2; display: grid; place-items: center; width: 24px; height: 24px;
-  border-radius: var(--radius-pill); border: 1px solid var(--line-strong); font-family: var(--mono); font-size: var(--text-xs); color: var(--ink);
+  content: counter(step);
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-strong);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  color: var(--ink);
 }
-.steps a { font-weight: 600; color: var(--ink); text-decoration: none; justify-self: start; }
-.steps a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
-.steps em { font-style: normal; color: var(--subtle); }
+.steps a {
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  justify-self: start;
+}
+.steps a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.steps em {
+  font-style: normal;
+  color: var(--subtle);
+}
 
 /* Guides: a card for each (ui Card, interactive), the whole card is the link. Two classes so the grid
    outranks .ui-card's column layout whatever order the CSS loads in. */
-.guide-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-3); }
+.guide-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-3);
+}
 .guide-list .guide-card {
-  height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1h) var(--space-4); align-items: start;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1h) var(--space-4);
+  align-items: start;
   padding: var(--space-3) var(--space-3) var(--space-4);
 }
-.guide-art { grid-column: 1 / -1; width: 100%; aspect-ratio: 16 / 9; height: auto; object-fit: cover; border-radius: var(--radius); margin-bottom: var(--space-2); background: var(--art-placeholder); }
-.guide-card strong, .guide-card span { padding: 0 var(--space-2); }
-.guide-card strong { font-family: var(--display); font-size: var(--text-lg); font-weight: 700; }
-.guide-card span { grid-column: 1; font-size: var(--text-md); line-height: 1.5; color: var(--muted); }
-.guide-card svg { grid-row: 2; grid-column: 2; color: var(--subtle); transition: transform 0.15s; }
-.guide-card:hover svg { transform: translateX(3px); color: var(--ink); }
+.guide-art {
+  grid-column: 1 / -1;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  object-fit: cover;
+  border-radius: var(--radius);
+  margin-bottom: var(--space-2);
+  background: var(--art-placeholder);
+}
+.guide-card strong,
+.guide-card span {
+  padding: 0 var(--space-2);
+}
+.guide-card strong {
+  font-family: var(--display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+.guide-card span {
+  grid-column: 1;
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--muted);
+}
+.guide-card svg {
+  grid-row: 2;
+  grid-column: 2;
+  color: var(--subtle);
+  transition: transform 0.15s;
+}
+.guide-card:hover svg {
+  transform: translateX(3px);
+  color: var(--ink);
+}
 
 /* Good to know (a muted Card), beside the developers' guide. */
-.extras { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
-.dev h2 { font-size: var(--text-xl); margin: 0; }
-.notes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
-.notes li { position: relative; padding-left: var(--space-4); font-size: var(--text-md); line-height: 1.55; color: var(--muted); }
-.notes li::before { content: ""; position: absolute; left: 2px; top: 0.6em; width: 6px; height: 6px; border-radius: var(--radius-pill); background: var(--highlight); }
-.notes li strong { color: var(--ink); font-weight: 600; }
-.dev { display: grid; gap: var(--space-3); padding-top: var(--space-6); }
-.dev .guide-list { grid-template-columns: minmax(0, 1fr); }
+.extras {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+.dev h2 {
+  font-size: var(--text-xl);
+  margin: 0;
+}
+.notes ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.notes li {
+  position: relative;
+  padding-left: var(--space-4);
+  font-size: var(--text-md);
+  line-height: 1.55;
+  color: var(--muted);
+}
+.notes li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.6em;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--highlight);
+}
+.notes li strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.dev {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-6);
+}
+.dev .guide-list {
+  grid-template-columns: minmax(0, 1fr);
+}
 
 @media (max-width: 900px) {
-  .loop { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .loop li + li { border-left: 0; }
-  .loop li:nth-child(even) { border-left: 1px solid var(--line); }
-  .loop li:nth-child(n + 3) { border-top: 1px solid var(--line); }
-  .loop li:nth-child(2)::after { content: none; }
-  .paths, .extras { grid-template-columns: minmax(0, 1fr); }
-  .dev { padding-top: 0; }
+  .loop {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .loop li + li {
+    border-left: 0;
+  }
+  .loop li:nth-child(even) {
+    border-left: 1px solid var(--line);
+  }
+  .loop li:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+  .loop li:nth-child(2)::after {
+    content: none;
+  }
+  .paths,
+  .extras {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dev {
+    padding-top: 0;
+  }
 }
 @media (max-width: 520px) {
-  .guides, .start-page { gap: var(--space-10); }
-  .loop { grid-template-columns: minmax(0, 1fr); }
-  .loop li:nth-child(even) { border-left: 0; }
-  .loop li + li { border-top: 1px solid var(--line); }
-  .loop li::after { content: none !important; }
-  .loop li { grid-template-columns: 36px minmax(0, 1fr); column-gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-4); }
-  .loop-top { grid-row: span 2; margin: 0; }
-  .loop-num { display: none; }
-  .guide-list { grid-template-columns: minmax(0, 1fr); }
+  .guides,
+  .start-page {
+    gap: var(--space-10);
+  }
+  .loop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .loop li:nth-child(even) {
+    border-left: 0;
+  }
+  .loop li + li {
+    border-top: 1px solid var(--line);
+  }
+  .loop li::after {
+    content: none !important;
+  }
+  .loop li {
+    grid-template-columns: 36px minmax(0, 1fr);
+    column-gap: var(--space-3);
+    align-items: center;
+    padding: var(--space-3) var(--space-4);
+  }
+  .loop-top {
+    grid-row: span 2;
+    margin: 0;
+  }
+  .loop-num {
+    display: none;
+  }
+  .guide-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Words we use: a short glossary (small Cards), two columns on wide screens. */
-.glossary { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-3); }
-.glossary > div:global(.ui-card) { gap: var(--space-1); }
-.glossary dt { font-weight: 600; }
-.glossary dd { margin: 0; color: var(--muted); font-size: var(--text-base); }
+.glossary {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-3);
+}
+.glossary > div:global(.ui-card) {
+  gap: var(--space-1);
+}
+.glossary dt {
+  font-weight: 600;
+}
+.glossary dd {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-base);
+}
 /* One guide (/guides/:slug) on a phone: easy-to-read steps and More guides as finger-sized rows. */
 @media (max-width: 720px) {
-  .guide { gap: var(--space-4); }
-  .guide > p, .guide > ol li, .guide > ul li { font-size: var(--text-lg); line-height: 1.6; }
-  .guide > ol, .guide > ul { padding-left: var(--space-6); display: grid; gap: var(--space-2); }
-  .guide > nav[aria-label] { padding-top: var(--space-2); }
-  .guide > nav[aria-label] h2 { margin-bottom: var(--space-1); }
-  .guide > nav[aria-label] ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-  .guide > nav[aria-label] li { border-bottom: 1px solid var(--line); }
-  .guide > nav[aria-label] a { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 48px; padding: var(--space-2) var(--space-0); font-size: var(--text-lg); line-height: 1.35; }
-  .guide > nav[aria-label] a::after { content: "›"; display: inline-block; text-decoration: none; flex: none; color: var(--subtle); font-size: var(--text-2xl); }
+  .guide {
+    gap: var(--space-4);
+  }
+  .guide > p,
+  .guide > ol li,
+  .guide > ul li {
+    font-size: var(--text-lg);
+    line-height: 1.6;
+  }
+  .guide > ol,
+  .guide > ul {
+    padding-left: var(--space-6);
+    display: grid;
+    gap: var(--space-2);
+  }
+  .guide > nav[aria-label] {
+    padding-top: var(--space-2);
+  }
+  .guide > nav[aria-label] h2 {
+    margin-bottom: var(--space-1);
+  }
+  .guide > nav[aria-label] ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+  }
+  .guide > nav[aria-label] li {
+    border-bottom: 1px solid var(--line);
+  }
+  .guide > nav[aria-label] a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: 48px;
+    padding: var(--space-2) var(--space-0);
+    font-size: var(--text-lg);
+    line-height: 1.35;
+  }
+  .guide > nav[aria-label] a::after {
+    content: "›";
+    display: inline-block;
+    text-decoration: none;
+    flex: none;
+    color: var(--subtle);
+    font-size: var(--text-2xl);
+  }
 }

@@ -1,13 +1,42 @@
 import { createScreenAwake } from "./wake-lock";
 import { passPageKeys } from "./page-keys";
-import { LOOPER_EMPTY, TAKES_IDLE, createMemoryBackendInPage, settingDefaultsFromPreferences, type MemoryBackend, type LooperState, type Excerpt, type ReviewItem, type InputSource, type MediaControl, type MediaOffer, type MediaState, type SettingValues, type TakesState, type Theme, type Tool, type Video, type VideoControl } from "@practice-lab/protocol";
+import {
+  LOOPER_EMPTY,
+  TAKES_IDLE,
+  createMemoryBackendInPage,
+  settingDefaultsFromPreferences,
+  type MemoryBackend,
+  type LooperState,
+  type Excerpt,
+  type ReviewItem,
+  type InputSource,
+  type MediaControl,
+  type MediaOffer,
+  type MediaState,
+  type SettingValues,
+  type TakesState,
+  type Theme,
+  type Tool,
+  type Video,
+  type VideoControl,
+} from "@practice-lab/protocol";
 import { useUserSettings } from "../app/settings";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { SANDBOX_ORIGIN } from "../config";
 import type { ProgressRepository } from "../services/progress";
 import { memoryBackend } from "../services/memory";
 import { useOptionalServices } from "../app/services";
-import { SandboxController, type SandboxEvent, type SandboxStatus } from "./controller";
+import {
+  SandboxController,
+  type SandboxEvent,
+  type SandboxStatus,
+} from "./controller";
 import { classes } from "../app/classes";
 import styles from "./ToolFrame.module.css";
 import { VideoPanel } from "./VideoPanel";
@@ -15,7 +44,12 @@ import { MediaPanel } from "./MediaPanel";
 import { createMediaTranscriber } from "./media-transcribe";
 import { monoSamples, transcribeSamples } from "./transcribe";
 import { MicTiming, judgesTiming } from "./MicTiming";
-import { addToolForHelp, noteToolError, removeToolForHelp, updateToolForHelp } from "../help/context";
+import {
+  addToolForHelp,
+  noteToolError,
+  removeToolForHelp,
+  updateToolForHelp,
+} from "../help/context";
 import { useConfirm } from "../app/ConfirmDialog";
 import { downloadBlob } from "../services/download";
 import { createExportGate, downloadFile, exportPrompt } from "./save-file";
@@ -64,6 +98,11 @@ interface ToolFrameProps {
   className?: string;
   /** The app's Reset and Full screen bar above the tool (default on; off inside the tuner popup). */
   toolbar?: boolean;
+  /**
+   * Given, full screen keeps a place under its bar for the page's passage picker (excerpts/passage-slot.tsx):
+   * called with that place when full screen starts and with null when it ends.
+   */
+  onFullPageSlot?: (slot: HTMLElement | null) => void;
 }
 
 /** The card picture's size: the share-image shape (1200 × 630), small enough to keep with the tool. */
@@ -72,8 +111,17 @@ export const SNAPSHOT_SIZE = { width: 800, height: 420 } as const;
 const SNAPSHOT_DELAY_MS = 2_500;
 
 /** What is making music for the tool right now; any one of them means it's playing. */
-type Playing = Record<"clock" | "microphone" | "midi" | "media" | "video", boolean>;
-const NOTHING_PLAYING: Playing = { clock: false, microphone: false, midi: false, media: false, video: false };
+type Playing = Record<
+  "clock" | "microphone" | "midi" | "media" | "video",
+  boolean
+>;
+const NOTHING_PLAYING: Playing = {
+  clock: false,
+  microphone: false,
+  midi: false,
+  media: false,
+  video: false,
+};
 
 const FAILURE_TITLES: Partial<Record<SandboxStatus, string>> = {
   unresponsive: "This tool stopped responding",
@@ -102,11 +150,17 @@ function useToolMemory(): MemoryBackend {
   const services = useOptionalServices();
   const current = useRef<MemoryBackend | null>(null);
   current.current = services
-    ? memoryBackend(services.memory, services.memoryFiles, services.memory !== services.device.memory)
+    ? memoryBackend(
+        services.memory,
+        services.memoryFiles,
+        services.memory !== services.device.memory,
+      )
     : (pageMemory ??= createMemoryBackendInPage());
   const stable = useRef<MemoryBackend | null>(null);
   stable.current ??= {
-    get synced() { return current.current!.synced; },
+    get synced() {
+      return current.current!.synced;
+    },
     list: (tool) => current.current!.list(tool),
     get: (id) => current.current!.get(id),
     put: (record) => current.current!.put(record),
@@ -121,23 +175,50 @@ function useToolMemory(): MemoryBackend {
 }
 
 /** Runs a tool in an isolated iframe and shows a recovery screen if it has to be stopped. */
-export function ToolFrame({ tool, theme, progress, storageKey, settings, review, excerpt, onEvent, onActivity, onSnapshot, className, toolbar = true }: ToolFrameProps) {
+export function ToolFrame({
+  tool,
+  theme,
+  progress,
+  storageKey,
+  settings,
+  review,
+  excerpt,
+  onEvent,
+  onActivity,
+  onSnapshot,
+  className,
+  toolbar = true,
+  onFullPageSlot,
+}: ToolFrameProps) {
   const settingsKey = settings ? JSON.stringify(settings) : "";
   const reviewKey = review?.length ? JSON.stringify(review) : "";
   const excerptKey = excerpt ? JSON.stringify(excerpt) : "";
   // The musician's usual tempo, clef and sound, where the tool has those settings.
   const { settings: preferences } = useUserSettings();
-  const defaultsKey = JSON.stringify(settingDefaultsFromPreferences(preferences));
+  const defaultsKey = JSON.stringify(
+    settingDefaultsFromPreferences(preferences),
+  );
   const container = useRef<HTMLDivElement>(null);
   const controller = useRef<SandboxController | null>(null);
   const memory = useToolMemory();
   // lab.view: the tool shown over the whole window, with the app's Exit bar.
-  const fullPage = useFullPage(tool.manifest.title, (on) => controller.current?.sendView(on));
+  const fullPage = useFullPage(tool.manifest.title, (on) =>
+    controller.current?.sendView(on),
+  );
   // The browser's Back leaves full page (and full screen) before it leaves the page.
   useBackLeavesFullPage(fullPage.on, fullPage.leave);
   const getController = useCallback(() => controller.current, []);
-  const subscribeLevel = useCallback((listener: (level: number) => void) => controller.current?.onLevel(listener), []);
+  const subscribeLevel = useCallback(
+    (listener: (level: number) => void) =>
+      controller.current?.onLevel(listener),
+    [],
+  );
   const latest = useRef({ theme, onEvent, onActivity, onSnapshot });
+  // Phones: the tool's settings panel (ui/panel.ts in the SDK), opened by the bar's Settings button.
+  const [panel, setPanel] = useState<{
+    settings: boolean;
+    open: boolean;
+  } | null>(null);
   latest.current = { theme, onEvent, onActivity, onSnapshot };
   const playing = useRef<Playing>({ ...NOTHING_PLAYING });
   // The screen stays on while the tool plays or listens.
@@ -145,7 +226,10 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   useEffect(() => {
     const screen = createScreenAwake();
     awake.current = screen;
-    return () => { screen.dispose(); awake.current = null; };
+    return () => {
+      screen.dispose();
+      awake.current = null;
+    };
   }, []);
   /** Record whether one source is playing, and report when the tool as a whole starts or stops. */
   const setPlaying = useCallback((source: keyof Playing, active: boolean) => {
@@ -164,17 +248,30 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   }, []);
   const [generation, setGeneration] = useState(0);
   const [tunerOpen, setTunerOpen] = useState(false);
-  const [failure, setFailure] = useState<{ status: SandboxStatus; reason?: string } | null>(null);
-  const [listening, setListening] = useState<Record<InputSource, boolean>>({ microphone: false, midi: false });
+  const [failure, setFailure] = useState<{
+    status: SandboxStatus;
+    reason?: string;
+  } | null>(null);
+  const [listening, setListening] = useState<Record<InputSource, boolean>>({
+    microphone: false,
+    midi: false,
+  });
   const [askingMic, setAskingMic] = useState(false);
   // Full tool stages use the reported height so scrolling stays on the page.
   const [contentHeight, setContentHeight] = useState<number | null>(null);
   // lab.video / lab.youtube: the video the tool offered, and its commands in order.
   const [video, setVideo] = useState<Video | null>(null);
-  const [videoCommands, setVideoCommands] = useState<{ id: number; command: VideoControl }[]>([]);
+  const [videoCommands, setVideoCommands] = useState<
+    { id: number; command: VideoControl }[]
+  >([]);
   // lab.media / lab.audio: the player the tool offered, and its commands in order.
-  const [mediaOffer, setMediaOffer] = useState<{ offer: MediaOffer; mode: "audio" | "media" } | null>(null);
-  const [mediaCommands, setMediaCommands] = useState<{ id: number; command: MediaControl }[]>([]);
+  const [mediaOffer, setMediaOffer] = useState<{
+    offer: MediaOffer;
+    mode: "audio" | "media";
+  } | null>(null);
+  const [mediaCommands, setMediaCommands] = useState<
+    { id: number; command: MediaControl }[]
+  >([]);
   const commandId = useRef(0);
   // lab.takes: the app's recorder and player for this tool, its state, and a counter for the list.
   const [takeHost, setTakeHost] = useState<TakeHost | null>(null);
@@ -195,12 +292,21 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   // page's main tool (the one with the app's bar) takes them.
   useEffect(() => {
     if (!toolbar) return;
-    return passPageKeys(() => container.current, (key) => controller.current?.pressKey(key) ?? false);
+    return passPageKeys(
+      () => container.current,
+      (key) => controller.current?.pressKey(key) ?? false,
+    );
   }, [toolbar]);
   // What page help knows about this tool (its frame can't be read): manifest, presets, errors.
   const helpId = useRef<string | null>(null);
   useEffect(() => {
-    const id = addToolForHelp({ manifest: tool.manifest, presets: settingsKey ? (JSON.parse(settingsKey) as SettingValues) : null, listening: [], failure: null, errors: [] });
+    const id = addToolForHelp({
+      manifest: tool.manifest,
+      presets: settingsKey ? (JSON.parse(settingsKey) as SettingValues) : null,
+      listening: [],
+      failure: null,
+      errors: [],
+    });
     helpId.current = id;
     return () => {
       removeToolForHelp(id);
@@ -210,8 +316,12 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   useEffect(() => {
     if (!helpId.current) return;
     updateToolForHelp(helpId.current, {
-      listening: (Object.keys(listening) as InputSource[]).filter((source) => listening[source]),
-      failure: failure ? `${FAILURE_TITLES[failure.status] ?? failure.status}${failure.reason ? `: ${failure.reason}` : ""}` : null,
+      listening: (Object.keys(listening) as InputSource[]).filter(
+        (source) => listening[source],
+      ),
+      failure: failure
+        ? `${FAILURE_TITLES[failure.status] ?? failure.status}${failure.reason ? `: ${failure.reason}` : ""}`
+        : null,
     });
   }, [listening, failure]);
 
@@ -242,7 +352,10 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
         pushMedia({ action: "pause" });
         pushMedia({ action: "seek", time: from });
         if (rate !== undefined) pushMedia({ action: "rate", rate: speed });
-        window.setTimeout(() => pushMedia({ action: "play" }), Math.max(0, at - (performance.timeOrigin + performance.now())));
+        window.setTimeout(
+          () => pushMedia({ action: "play" }),
+          Math.max(0, at - (performance.timeOrigin + performance.now())),
+        );
         return { time: from, rate: speed };
       },
       stop: () => pushMedia({ action: "pause" }),
@@ -260,7 +373,10 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
         owner: storageKey ?? tool.manifest.id,
         toolTitle: tool.manifest.title,
         store: kit.deviceTakeStore,
-        env: kit.browserTakeEnv(() => loadLatency()?.latencyMs ?? 0, kit.waveformPeaks),
+        env: kit.browserTakeEnv(
+          () => loadLatency()?.latencyMs ?? 0,
+          kit.waveformPeaks,
+        ),
         confirm: (prompt) => confirm(prompt),
         download: (name, blob) => downloadBlob(name, blob),
         reference,
@@ -278,7 +394,11 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
         onAsking: (asking) => setAskingRecord(asking),
         takes: kit.deviceTakeStore,
         saveFile: createExportGate({
-          confirm: (file) => confirm({ ...exportPrompt(file, tool.manifest.title), tone: "primary" }),
+          confirm: (file) =>
+            confirm({
+              ...exportPrompt(file, tool.manifest.title),
+              tone: "primary",
+            }),
           download: (file) => downloadFile(file),
           alive: () => controller.current === instance,
         }),
@@ -295,9 +415,9 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
     };
     const recorders = tool.manifest.permissions.includes("record")
       ? loadRecordKit().then((kit) => {
-        if (disposed) throw new Error("This tool was closed.");
-        return createRecorders(kit);
-      })
+          if (disposed) throw new Error("This tool was closed.");
+          return createRecorders(kit);
+        })
       : null;
     // Unhandled only if nothing asks; the request that does gets the error.
     recorders?.catch(() => {});
@@ -310,42 +430,82 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       memory,
       ...(storageKey ? { storageKey } : {}),
       settings: settingsKey ? (JSON.parse(settingsKey) as SettingValues) : null,
-      review: reviewKey ? (JSON.parse(reviewKey) as (string | ReviewItem)[]) : null,
+      review: reviewKey
+        ? (JSON.parse(reviewKey) as (string | ReviewItem)[])
+        : null,
       excerpt: excerptKey ? (JSON.parse(excerptKey) as Excerpt) : null,
       defaults: JSON.parse(defaultsKey) as SettingValues,
       saveFile: createExportGate({
-        confirm: (file) => confirm({ ...exportPrompt(file, tool.manifest.title), tone: "primary" }),
+        confirm: (file) =>
+          confirm({
+            ...exportPrompt(file, tool.manifest.title),
+            tone: "primary",
+          }),
         download: (file) => downloadFile(file),
         alive: () => controller.current === instance,
       }),
       ...(tool.manifest.permissions.includes("media")
         ? {
-          transcribeMedia: createMediaTranscriber(() => mediaFile.current, () => mediaState.current, {
-            decode: async (file) => monoSamples(await file.arrayBuffer()),
-            transcribe: (samples, range) => transcribeSamples(samples, range),
-          }),
-        }
+            transcribeMedia: createMediaTranscriber(
+              () => mediaFile.current,
+              () => mediaState.current,
+              {
+                decode: async (file) => monoSamples(await file.arrayBuffer()),
+                transcribe: (samples, range) =>
+                  transcribeSamples(samples, range),
+              },
+            ),
+          }
         : {}),
       ...(recorders
         ? {
-          takes: { handle: (request, activated) => recorders.then(({ takes }) => takes.handle(request, activated)) },
-          looper: { handle: (request, activated) => recorders.then(({ loop }) => loop.handle(request, activated)) },
-        }
+            takes: {
+              handle: (request, activated) =>
+                recorders.then(({ takes }) => takes.handle(request, activated)),
+            },
+            looper: {
+              handle: (request, activated) =>
+                recorders.then(({ loop }) => loop.handle(request, activated)),
+            },
+          }
         : {}),
       fullPage: fullPage.request,
+      panel: toolbar,
       onEvent: (event) => {
-        if (helpId.current && (event.kind === "error" || (event.kind === "console" && event.level === "error"))) noteToolError(helpId.current, event.message);
-        if (event.kind === "status" && FAILURE_TITLES[event.status]) setFailure({ status: event.status, reason: event.reason });
-        if (event.kind === "status" && event.status === "running" && latest.current.onSnapshot) {
+        if (
+          helpId.current &&
+          (event.kind === "error" ||
+            (event.kind === "console" && event.level === "error"))
+        )
+          noteToolError(helpId.current, event.message);
+        if (event.kind === "status" && FAILURE_TITLES[event.status])
+          setFailure({ status: event.status, reason: event.reason });
+        if (
+          event.kind === "status" &&
+          event.status === "running" &&
+          latest.current.onSnapshot
+        ) {
           window.setTimeout(() => {
-            if (controller.current !== instance || !latest.current.onSnapshot) return;
-            instance.snapshot(SNAPSHOT_SIZE.width, SNAPSHOT_SIZE.height)
-              .then((image) => { if (controller.current === instance) latest.current.onSnapshot?.(image); })
-              .catch(() => { /* no picture: the card keeps its label */ });
+            if (controller.current !== instance || !latest.current.onSnapshot)
+              return;
+            instance
+              .snapshot(SNAPSHOT_SIZE.width, SNAPSHOT_SIZE.height)
+              .then((image) => {
+                if (controller.current === instance)
+                  latest.current.onSnapshot?.(image);
+              })
+              .catch(() => {
+                /* no picture: the card keeps its label */
+              });
           }, SNAPSHOT_DELAY_MS);
         }
-        if (event.kind === "input") setListening((current) => ({ ...current, [event.source]: event.active }));
-        if (event.kind === "input-asking" && event.source === "microphone") setAskingMic(event.asking);
+        if (event.kind === "input")
+          setListening((current) => ({
+            ...current,
+            [event.source]: event.active,
+          }));
+        if (event.kind === "input-asking" && event.source === "microphone")
+          setAskingMic(event.asking);
         if (event.kind === "status" && FAILURE_TITLES[event.status]) {
           setListening({ microphone: false, midi: false });
           // The recording signs are hidden while it's stopped, so nothing may go on recording or
@@ -366,17 +526,37 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
         }
         if (event.kind === "video-control") {
           const id = ++commandId.current;
-          setVideoCommands((list) => [...list.slice(-20), { id, command: event.command }]);
+          setVideoCommands((list) => [
+            ...list.slice(-20),
+            { id, command: event.command },
+          ]);
           return;
         }
         if (event.kind === "media-offer") {
-          setMediaOffer(event.offer ? { offer: event.offer, mode: event.mode } : null);
-          if (!event.offer) { setPlaying("media", false); mediaState.current = null; mediaFile.current = null; }
+          setMediaOffer(
+            event.offer ? { offer: event.offer, mode: event.mode } : null,
+          );
+          if (!event.offer) {
+            setPlaying("media", false);
+            mediaState.current = null;
+            mediaFile.current = null;
+          }
           return;
         }
         if (event.kind === "media-control") {
           const id = ++commandId.current;
-          setMediaCommands((list) => [...list.slice(-20), { id, command: event.command }]);
+          setMediaCommands((list) => [
+            ...list.slice(-20),
+            { id, command: event.command },
+          ]);
+          return;
+        }
+        if (event.kind === "panel") {
+          setPanel(
+            event.available
+              ? { settings: event.settings, open: event.open }
+              : null,
+          );
           return;
         }
         if (event.kind === "size") {
@@ -394,8 +574,21 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       loop?.dispose();
       instance.dispose();
       controller.current = null;
+      setPanel(null);
     };
-  }, [tool, progress, storageKey, generation, settingsKey, reviewKey, defaultsKey, excerptKey, setPlaying, stopPlaying, confirm]);
+  }, [
+    tool,
+    progress,
+    storageKey,
+    generation,
+    settingsKey,
+    reviewKey,
+    defaultsKey,
+    excerptKey,
+    setPlaying,
+    stopPlaying,
+    confirm,
+  ]);
 
   useEffect(() => {
     controller.current?.setTheme(theme);
@@ -424,14 +617,41 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
     <>
       {(listening.microphone || listening.midi) && (
         <StatusPill place="listening" testId="listening" dot="sm">
-          {listening.microphone && listening.midi ? "Listening to the microphone and MIDI" : listening.microphone ? "Listening to the microphone" : "Listening to MIDI"}
+          {listening.microphone && listening.midi
+            ? "Listening to the microphone and MIDI"
+            : listening.microphone
+              ? "Listening to the microphone"
+              : "Listening to MIDI"}
           {listening.microphone && <LevelMeter subscribe={subscribeLevel} />}
-          {listening.microphone && <StatusPillButton onClick={() => controller.current?.stopInput("microphone")}>Stop mic</StatusPillButton>}
-          {listening.midi && <StatusPillButton onClick={() => controller.current?.stopInput("midi")}>Stop MIDI</StatusPillButton>}
+          {listening.microphone && (
+            <StatusPillButton
+              onClick={() => controller.current?.stopInput("microphone")}
+            >
+              Stop mic
+            </StatusPillButton>
+          )}
+          {listening.midi && (
+            <StatusPillButton
+              onClick={() => controller.current?.stopInput("midi")}
+            >
+              Stop MIDI
+            </StatusPillButton>
+          )}
         </StatusPill>
       )}
-      {recordKit && takeHost && <recordKit.RecordingIndicator state={takesState} onStop={() => void takeHost.stop()} />}
-      {recordKit && looper && <recordKit.LooperRecordingIndicator state={looperState} onStop={() => looper.finish()} onStopCheck={() => looper.stopMonitor()} />}
+      {recordKit && takeHost && (
+        <recordKit.RecordingIndicator
+          state={takesState}
+          onStop={() => void takeHost.stop()}
+        />
+      )}
+      {recordKit && looper && (
+        <recordKit.LooperRecordingIndicator
+          state={looperState}
+          onStop={() => looper.finish()}
+          onStopCheck={() => looper.stopMonitor()}
+        />
+      )}
     </>
   );
 
@@ -441,38 +661,151 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       className={c(`tool-frame ${className ?? ""} ${fullPage.className}`)}
       data-testid="tool-frame"
       data-full-page={fullPage.on || undefined}
-      style={contentHeight ? ({ "--content-height": `${contentHeight}px` } as CSSProperties) : undefined}
+      style={
+        contentHeight
+          ? ({ "--content-height": `${contentHeight}px` } as CSSProperties)
+          : undefined
+      }
     >
       {!showBar && fullPage.bar}
       {mediaOffer && !failure && (
-        <MediaPanel offer={mediaOffer.offer} mode={mediaOffer.mode} commands={mediaCommands}
-          onFile={(file) => { mediaFile.current = file; }}
-          onState={(state) => { mediaState.current = state; setPlaying("media", state.playing); controller.current?.sendMediaState(state); }}
-          onClose={() => { mediaState.current = null; mediaFile.current = null; setMediaOffer(null); setPlaying("media", false); }} />
+        <MediaPanel
+          offer={mediaOffer.offer}
+          mode={mediaOffer.mode}
+          commands={mediaCommands}
+          onFile={(file) => {
+            mediaFile.current = file;
+          }}
+          onState={(state) => {
+            mediaState.current = state;
+            setPlaying("media", state.playing);
+            controller.current?.sendMediaState(state);
+          }}
+          onClose={() => {
+            mediaState.current = null;
+            mediaFile.current = null;
+            setMediaOffer(null);
+            setPlaying("media", false);
+          }}
+        />
       )}
       {video && !failure && (
-        <VideoPanel key={JSON.stringify(video)} video={video} theme={theme} commands={videoCommands}
-          onState={(state) => { setPlaying("video", state.playing); controller.current?.sendVideoState(state); }}
-          onClose={() => { setVideo(null); setPlaying("video", false); }} />
+        <VideoPanel
+          key={JSON.stringify(video)}
+          video={video}
+          theme={theme}
+          commands={videoCommands}
+          onState={(state) => {
+            setPlaying("video", state.playing);
+            controller.current?.sendVideoState(state);
+          }}
+          onClose={() => {
+            setVideo(null);
+            setPlaying("video", false);
+          }}
+        />
       )}
       {showBar && (
-        <ToolBar fullPage={fullPage.on} title={tool.manifest.title} onExit={fullPage.leave} onFullScreen={enterFullScreen} onReset={() => void reset()}>
+        <ToolBar
+          fullPage={fullPage.on}
+          title={tool.manifest.title}
+          onExit={fullPage.leave}
+          onFullScreen={enterFullScreen}
+          onReset={() => void reset()}
+        >
           {/* In the bar's own row, so listening and recording signs never cover Reset or Full screen. */}
           <span className={c("tool-bar-status")}>{statusPills}</span>
+          {panel && (
+            <Button
+              size="sm"
+              className={c("tool-bar-button")}
+              onClick={() => controller.current?.sendPanel(!panel.open)}
+              aria-haspopup="dialog"
+              aria-expanded={panel.open}
+              data-testid="tool-panel"
+              icon={
+                panel.settings ? (
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+                    <circle cx="16" cy="7" r="2" />
+                    <circle cx="10" cy="17" r="2" />
+                  </svg>
+                ) : (
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5h.01" />
+                  </svg>
+                )
+              }
+            >
+              <span className={c("tool-bar-label")}>
+                {panel.settings ? "Settings" : "How to use"}
+              </span>
+            </Button>
+          )}
           {offersTuner(tool) && !fullPage.on && (
-            <Button size="sm" className={c("tool-bar-button")} onClick={() => setTunerOpen(true)} aria-haspopup="dialog" data-testid="open-tuner"
-              icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
-                <path d="M4 10v4M8 6v12M12 3v18M16 6v12M20 10v4" />
-              </svg>}>
-              Open tuner
+            <Button
+              size="sm"
+              className={c("tool-bar-button")}
+              onClick={() => setTunerOpen(true)}
+              aria-haspopup="dialog"
+              data-testid="open-tuner"
+              icon={
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 10v4M8 6v12M12 3v18M16 6v12M20 10v4" />
+                </svg>
+              }
+            >
+              <span className={c("tool-bar-label")}>Open tuner</span>
             </Button>
           )}
         </ToolBar>
       )}
+      {fullPage.on && onFullPageSlot && !failure && (
+        <div
+          ref={onFullPageSlot}
+          className={c("tool-frame-passage")}
+          data-testid="full-page-passage"
+        />
+      )}
       <div ref={container} className={c("tool-frame-host")} />
-      {tunerOpen && <TunerDialog theme={theme} progress={progress} onClose={() => setTunerOpen(false)} />}
+      {tunerOpen && (
+        <TunerDialog
+          theme={theme}
+          progress={progress}
+          onClose={() => setTunerOpen(false)}
+        />
+      )}
       {/* Under the tool, so the tip appearing (once the mic opens) never moves what's being clicked. */}
-      {tool.manifest.permissions.includes("microphone") && !failure && <MicTiming controller={getController} timing={judgesTiming(tool.html)} listening={listening.microphone} />}
+      {tool.manifest.permissions.includes("microphone") && !failure && (
+        <MicTiming
+          controller={getController}
+          timing={judgesTiming(tool.html)}
+          listening={listening.microphone}
+        />
+      )}
       {askingMic && !failure && (
         // Beside the browser's own prompt, which only says "use your microphone": why, and what's kept.
         <p className={c("mic-purpose")} role="status" data-testid="mic-purpose">
@@ -480,26 +813,67 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
         </p>
       )}
       {askingRecord && !failure && (
-        <p className={c("mic-purpose")} role="status" data-testid="looper-mic-purpose">
-          Allow the microphone to record this loop. The sound stays on this device. Choose an audio interface if your guitar is plugged into one.
+        <p
+          className={c("mic-purpose")}
+          role="status"
+          data-testid="looper-mic-purpose"
+        >
+          Allow the microphone to record this loop. The sound stays on this
+          device. Choose an audio interface if your guitar is plugged into one.
         </p>
       )}
       {!showBar && statusPills}
       {recordKit && looper && !failure && (
-        <recordKit.LooperPanel state={looperState} onStop={() => looper.stop()}
-          onClear={() => void confirm({ title: "Clear the loop?", body: "Every layer of this loop will be removed. This can't be undone.", action: "Clear", tone: "danger" }).then((ok) => { if (ok) looper.clear(); })} />
+        <recordKit.LooperPanel
+          state={looperState}
+          onStop={() => looper.stop()}
+          onClear={() =>
+            void confirm({
+              title: "Clear the loop?",
+              body: "Every layer of this loop will be removed. This can't be undone.",
+              action: "Clear",
+              tone: "danger",
+            }).then((ok) => {
+              if (ok) looper.clear();
+            })
+          }
+        />
       )}
-      {recordKit && takeHost && !failure && recordKit.recordsTakes(tool.html) && <recordKit.RecordInputPicker busy={takesState.status === "recording" || takesState.status === "waiting"} />}
+      {recordKit &&
+        takeHost &&
+        !failure &&
+        recordKit.recordsTakes(tool.html) && (
+          <recordKit.RecordInputPicker
+            busy={
+              takesState.status === "recording" ||
+              takesState.status === "waiting"
+            }
+          />
+        )}
       {recordKit && takeHost && !failure && (
-        <recordKit.TakesPanel host={takeHost} state={takesState} version={takesVersion}
-          onDelete={(take) => confirm({ title: `Delete “${take.name}”?`, body: "This take will be removed from this device. This can't be undone.", action: "Delete", tone: "danger" })} />
+        <recordKit.TakesPanel
+          host={takeHost}
+          state={takesState}
+          version={takesVersion}
+          onDelete={(take) =>
+            confirm({
+              title: `Delete “${take.name}”?`,
+              body: "This take will be removed from this device. This can't be undone.",
+              action: "Delete",
+              tone: "danger",
+            })
+          }
+        />
       )}
       {saveDialog}
       {failure && (
         <div className={c("tool-frame-failure")} role="alert">
           <strong>{FAILURE_TITLES[failure.status]}</strong>
           {failure.reason && <p>{failure.reason}</p>}
-          <Button variant="primary" onClick={() => setGeneration((value) => value + 1)}>
+          <Button
+            variant="primary"
+            onClick={() => setGeneration((value) => value + 1)}
+          >
             Restart tool
           </Button>
         </div>

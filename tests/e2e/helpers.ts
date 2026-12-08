@@ -9,6 +9,18 @@ export const status = (page: Page) => page.getByTestId("status");
 export const consolePanel = (page: Page) => page.getByTestId("console");
 export const toolFrame = (page: Page) => page.frameLocator('iframe[data-testid="tool-iframe"]');
 
+/**
+ * Whether this dev server has Firebase (accounts and the shared community). A worktree without
+ * apps/web/.env.local runs fully local: no sign-in, and the community lives on the device.
+ */
+export async function hasAccounts(page: Page) {
+  return page.evaluate(async () => {
+    const path = "/src/services/firebase.ts";
+    const firebase = (await import(/* @vite-ignore */ path)) as { firebaseConfig(): unknown };
+    return firebase.firebaseConfig() !== null;
+  });
+}
+
 /** Paste a tool file into a fresh workshop and run it (this also saves it as one of your tools). */
 export async function runTool(page: Page, source: string, expectedStatus = "running") {
   await page.goto("/new");

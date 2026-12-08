@@ -8,25 +8,39 @@ import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { IS_NATIVE } from "../platform";
 import { lastOpened } from "../services/recent";
+import { sweepOrphansOnce } from "../services/community";
 import type { ToolRecord } from "../services/tools";
 import { downloadAllTools, importToolFile } from "./files";
 import { matchesQuery } from "./TemplatesPage";
 import { TEMPLATES } from "./templates";
 import { byNewest, toolSource } from "./shelf";
 import { ToolCard, ToolList } from "./ToolCard";
+import { RecentlyDeleted } from "./RecentlyDeleted";
 import { Button, EmptyState, PageHeader } from "../ui";
 import { SearchField } from "./SearchField";
 import styles from "./YourToolsPage.module.css";
 
 const c = classes(styles);
 
-const TEMPLATE_IDS = new Set(TEMPLATES.flatMap((t) => (t.tool ? [t.tool.manifest.id] : [])));
+const TEMPLATE_IDS = new Set(
+  TEMPLATES.flatMap((t) => (t.tool ? [t.tool.manifest.id] : [])),
+);
 
 /** Every tool you've made, newest first. The Library shows a short preview of this list. */
 export function YourToolsPage() {
-  usePageMeta("Your tools | Practice Lab", IS_NATIVE ? "Every practice tool in your account." : "Every practice tool you've built, customized or imported.", { index: false });
+  usePageMeta(
+    "Your tools | Practice Lab",
+    IS_NATIVE
+      ? "Every practice tool in your account."
+      : "Every practice tool you've built, customized or imported.",
+    { index: false },
+  );
   const navigate = useNavigate();
-  const { tools, user } = useServices();
+  const { tools, user, community } = useServices();
+  // Your community entries whose tool is gone leave the community (once per app load).
+  useEffect(() => {
+    void sweepOrphansOnce(community, user, tools).catch(() => {});
+  }, [community, user, tools]);
   const [mine, setMine] = useState<ToolRecord[] | null>(null);
   const [query, setQuery] = useState("");
   const [exporting, setExporting] = useState(false);
@@ -35,15 +49,25 @@ export function YourToolsPage() {
   const fileInput = useRef<HTMLInputElement>(null);
   const exportLock = useRef(false);
   const opened = useMemo(() => lastOpened(user.id), [user.id]);
+  // Bumped when a tool is deleted here, so Recently deleted lists it.
+  const [deletedVersion, setDeletedVersion] = useState(0);
 
   useEffect(() => {
     let active = true;
     setMine(null);
-    void tools.list().then((list) => { if (active) setMine(list); });
-    return () => { active = false; };
+    void tools.list().then((list) => {
+      if (active) setMine(list);
+    });
+    return () => {
+      active = false;
+    };
   }, [tools]);
 
-  const shown = (mine ?? []).filter((tool) => matchesQuery(query, tool.title, tool.description, tool.category)).sort(byNewest);
+  const shown = (mine ?? [])
+    .filter((tool) =>
+      matchesQuery(query, tool.title, tool.description, tool.category),
+    )
+    .sort(byNewest);
 
   async function onImport(file: File | undefined) {
     if (!file) return;
@@ -52,7 +76,11 @@ export function YourToolsPage() {
       const record = await importToolFile(file, tools, TEMPLATE_IDS);
       navigate(`/t/${record.id}`);
     } catch (error) {
-      setImportError(error instanceof ToolFileError ? `That isn't a valid tool file. ${error.message}` : (error as Error).message);
+      setImportError(
+        error instanceof ToolFileError
+          ? `That isn't a valid tool file. ${error.message}`
+          : (error as Error).message,
+      );
     } finally {
       if (fileInput.current) fileInput.current.value = "";
     }
@@ -72,7 +100,9 @@ export function YourToolsPage() {
       }
       await downloadAllTools(saved);
     } catch (error) {
-      setExportError(error instanceof Error ? error.message : "The export didn't finish.");
+      setExportError(
+        error instanceof Error ? error.message : "The export didn't finish.",
+      );
     } finally {
       exportLock.current = false;
       setExporting(false);
@@ -85,44 +115,114 @@ export function YourToolsPage() {
         className={c("head")}
         crumbs={[{ label: "Library", to: "/" }, { label: "Your tools" }]}
         title="Your tools"
-        lede={<>
-          {IS_NATIVE ? "Every tool in your account, newest first." : "Every tool you've built, customized or imported, newest first."}
-          {mine !== null && <span className={c("count")}> {mine.length} {mine.length === 1 ? "tool" : "tools"}.</span>}
-        </>}
+        lede={
+          <>
+            {IS_NATIVE
+              ? "Every tool in your account, newest first."
+              : "Every tool you've built, customized or imported, newest first."}
+            {mine !== null && (
+              <span className={c("count")}>
+                {" "}
+                {mine.length} {mine.length === 1 ? "tool" : "tools"}.
+              </span>
+            )}
+          </>
+        }
         actions={
-          <SearchField id="tools-search" label="Search your tools" className={c("search")} data-testid="tools-search" value={query} onChange={setQuery}
-            placeholder="Metronome, ear training, theory…" />
+          <SearchField
+            id="tools-search"
+            label="Search your tools"
+            className={c("search")}
+            data-testid="tools-search"
+            value={query}
+            onChange={setQuery}
+            placeholder="Metronome, ear training, theory…"
+          />
         }
       >
         {!IS_NATIVE && (
           <div className={c("actions")}>
-            <Button icon={<Icon name="download" size={16} />} onClick={() => fileInput.current?.click()}>Import tool file</Button>
-            <input ref={fileInput} type="file" accept=".html,text/html" hidden data-testid="import-file" onChange={(event) => void onImport(event.target.files?.[0])} />
-            {importError && <p className="error" role="alert">{importError}</p>}
+            <Button
+              icon={<Icon name="download" size={16} />}
+              onClick={() => fileInput.current?.click()}
+            >
+              Import tool file
+            </Button>
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".html,text/html"
+              hidden
+              data-testid="import-file"
+              onChange={(event) => void onImport(event.target.files?.[0])}
+            />
+            {importError && (
+              <p className="error" role="alert">
+                {importError}
+              </p>
+            )}
           </div>
         )}
         {mine !== null && mine.length > 0 && (
           <div className={c("actions")}>
-            <Button data-testid="export-all-tools" disabled={exporting} aria-busy={exporting} onClick={() => void exportAll()}>
+            <Button
+              data-testid="export-all-tools"
+              disabled={exporting}
+              aria-busy={exporting}
+              onClick={() => void exportAll()}
+            >
               {exporting ? "Exporting…" : "Export all"}
             </Button>
-            <p className={c("hint")}>One zip of every tool. Each file opens on its own{IS_NATIVE ? " in a browser" : ", and you can import it again"}.</p>
-            {exportError && <p className="error" role="alert">{exportError}</p>}
+            <p className={c("hint")}>
+              One zip of every tool. Each file opens on its own
+              {IS_NATIVE ? " in a browser" : ", and you can import it again"}.
+            </p>
+            {exportError && (
+              <p className="error" role="alert">
+                {exportError}
+              </p>
+            )}
           </div>
         )}
       </PageHeader>
 
-      {mine === null ? <LoadingStatus>Loading your tools…</LoadingStatus> : mine.length === 0 ? (
-        <EmptyState>{IS_NATIVE ? "Tools you save are kept here, with every version." : "Tools you build, customize or import are saved here, with every version."}</EmptyState>
+      {mine === null ? (
+        <LoadingStatus>Loading your tools…</LoadingStatus>
+      ) : mine.length === 0 ? (
+        <EmptyState>
+          {IS_NATIVE
+            ? "Tools you save are kept here, with every version."
+            : "Tools you build, customize or import are saved here, with every version."}
+        </EmptyState>
       ) : shown.length === 0 ? (
         <EmptyState>None of your tools match “{query}”.</EmptyState>
       ) : (
         <ToolList data-testid="all-tools">
           {shown.map((tool) => (
-            <ToolCard key={tool.id} tool={tool} source={toolSource(tool.basedOn, TEMPLATE_IDS)} lastPracticed={opened.get(`/t/${tool.id}`)} />
+            <ToolCard
+              key={tool.id}
+              tool={tool}
+              source={toolSource(tool.basedOn, TEMPLATE_IDS)}
+              lastPracticed={opened.get(`/t/${tool.id}`)}
+              onDeleted={() => {
+                setMine(
+                  (list) => list?.filter((t) => t.id !== tool.id) ?? null,
+                );
+                setDeletedVersion((n) => n + 1);
+              }}
+            />
           ))}
         </ToolList>
       )}
+
+      <RecentlyDeleted
+        version={deletedVersion}
+        onRestored={(record) =>
+          setMine((list) =>
+            list ? [...list.filter((t) => t.id !== record.id), record] : list,
+          )
+        }
+      />
     </main>
   );
 }

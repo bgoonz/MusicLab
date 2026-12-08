@@ -1,0 +1,439 @@
+import { Marked, type Tokens } from "marked";
+
+/** What GET /free/admin/docs lists (apps/worker/src/docs-library.ts). */
+export interface DocEntry {
+  path: string;
+  title: string;
+  kind: "markdown" | "image" | "pdf";
+  bytes: number;
+  /** A Markdown file's links to other files, as written (from a Worker deployed since 8 December). */
+  links?: string[];
+}
+
+/** Where Admin → Docs gets the docs: the Worker (staff only), or fixtures on /dev/admin. */
+export interface DocsSource {
+  list(): Promise<DocEntry[]>;
+  text(path: string): Promise<string>;
+  file(path: string): Promise<Blob>;
+}
+
+/** Thrown by a source when the person isn't on the Worker's staff list, or the Worker has no docs. */
+export class DocsUnavailable extends Error {
+  constructor(readonly reason: "staff" | "none") {
+    super(reason === "staff" ? "Staff only." : "Docs aren't available.");
+  }
+}
+
+export const HOME_DOC = "docs/README.md";
+
+/** GitHub-style heading ids, so "#open-tasks" links land on "## Open tasks". */
+export function slug(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/<[^>]+>/g, "")
+    .replace(/[^\p{L}\p{N}\s_-]/gu, "")
+    .trim()
+    .replace(/\s/g, "-");
+}
+
+const escapeHtml = (text: string) =>
+  text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+/** Text between tags: "<" and ">" escaped, and "&" too unless it starts an entity. */
+const escapeText = (text: string) =>
+  text
+    .replace(/&(?!#?[a-z0-9]+;)/gi, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+
+/** Tags a doc may use, each with the attributes it may keep. Everything else is dropped. */
+const ALLOWED: Record<string, readonly string[]> = {
+  ...Object.fromEntries(
+    (
+      "b i em strong u s del ins mark small sub sup kbd code samp var q cite br hr wbr span blockquote pre summary " +
+      "ul li dl dt dd table thead tbody tfoot tr caption figure figcaption h1 h2 h3 h4 h5 h6"
+    )
+      .split(" ")
+      .map((tag) => [tag, []]),
+  ),
+  a: ["id", "name", "href", "title"],
+  img: ["src", "alt", "title", "width", "height"],
+  abbr: ["title"],
+  details: ["open"],
+  ol: ["start"],
+  p: ["align"],
+  div: ["align"],
+  th: ["colspan", "rowspan", "align"],
+  td: ["colspan", "rowspan", "align"],
+};
+const VOID_TAGS = new Set(["br", "hr", "wbr", "img"]);
+/** Elements dropped with everything inside them (a lone opening tag is dropped on its own, below). */
+const DROP_WITH_CONTENT =
+  /<(script|style|iframe|object|applet|noscript|noembed|noframes|template|textarea|select|svg|math|title|head|xmp|video|audio|canvas)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
+/** Real HTML elements that aren't allowed: the tag goes, its text stays. Any other "<word>" is prose. */
+const OTHER_HTML = new Set(
+  (
+    "html body link meta base form input button option optgroup label fieldset legend output progress meter " +
+    "dialog menu nav header footer main section article aside font center marquee blink area map col colgroup " +
+    "data time ruby rt rp bdi bdo dfn address big tt strike acronym source track param picture slot portal " +
+    "script style iframe frame frameset object embed applet noscript template textarea select svg math title head noembed noframes xmp plaintext video audio canvas"
+  ).split(" "),
+);
+const TAG =
+  /<!--[\s\S]*?(?:-->|$)|<![\s\S]*?>|<\?[\s\S]*?>|<(\/?)([a-zA-Z][\w:-]*)((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*(\/?)>/g;
+const ATTRIBUTE = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  colon: ":",
+  tab: "\t",
+  newline: "\n",
+  nbsp: " ",
+};
+
+/** An attribute value as the browser reads it: character references decoded. */
+function decodeEntities(value: string): string {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);?/gi, (whole, ref: string) => {
+    if (ref[0] === "#") {
+      const hex = ref[1] === "x" || ref[1] === "X";
+      const code = hex ? parseInt(ref.slice(2), 16) : parseInt(ref.slice(1), 10);
+      return code > 0 && code < 0x110000 ? String.fromCodePoint(code) : "";
+    }
+    return NAMED_ENTITIES[ref.toLowerCase()] ?? whole;
+  });
+}
+
+/**
+ * Whether a link may be followed: web and mail addresses, "#section", and relative paths. Not
+ * javascript:, data:, vbscript: or any other scheme, however it is spelled.
+ */
+export function safeHref(href: string): boolean {
+  const bare = decodeEntities(href).replace(/[\u0000- \u007f-\u009f]/g, "");
+  const scheme = /^([^/?#]*?):/.exec(bare)?.[1];
+  return scheme === undefined || /^(https?|mailto)$/i.test(scheme);
+}
+
+/** A relative picture path (one of the docs' own files): the only pictures a doc shows. */
+const localSrc = (src: string) =>
+  safeHref(src) && !/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(decodeEntities(src).trim());
+
+function cleanAttributes(tag: string, raw: string): string {
+  const allowed = ALLOWED[tag]!;
+  let out = "";
+  for (const match of raw.matchAll(ATTRIBUTE)) {
+    const name = match[1]!.toLowerCase();
+    if (!allowed.includes(name)) continue;
+    const value = decodeEntities(match[2] ?? match[3] ?? match[4] ?? "");
+    if (name === "href") {
+      if (safeHref(value)) out += ` href="${escapeHtml(value)}"`;
+    } else if (name === "src") {
+      // Not a src yet: the viewer fetches the picture through the staff-only route (no public URL).
+      if (localSrc(value)) out += ` data-doc-src="${escapeHtml(value)}"`;
+    } else if (name === "open") out += " open";
+    else if (name === "id" || name === "name") {
+      const id = value.replace(/[^\w:.-]/g, "");
+      if (id) out += ` ${name}="${id}"`;
+    } else if (["width", "height", "colspan", "rowspan", "start"].includes(name)) {
+      if (/^\d{1,4}$/.test(value)) out += ` ${name}="${value}"`;
+    } else if (name === "align") {
+      if (/^(left|center|right)$/i.test(value)) out += ` align="${value.toLowerCase()}"`;
+    } else out += ` ${name}="${escapeHtml(value)}"`;
+  }
+  return out;
+}
+
+/**
+ * HTML written in a doc, made safe: allowed tags (details, kbd, sup, br, tables, anchors…) keep only
+ * their allowed attributes; scripts, styles, frames and their contents go; comments go; event
+ * handlers, style attributes and javascript: links go. A "<placeholder>" that isn't HTML at all
+ * ("<lesson title>") is prose, so it shows as text, marked as a placeholder.
+ */
+export function sanitizeHtml(raw: string): string {
+  const html = raw.replace(DROP_WITH_CONTENT, "");
+  let out = "";
+  let last = 0;
+  for (const match of html.matchAll(TAG)) {
+    out += escapeText(html.slice(last, match.index));
+    last = match.index + match[0].length;
+    const [whole, closing, rawName, attributes = "", selfClosing] = match;
+    if (!rawName) continue; // a comment, <!doctype…> or <?…?>
+    const tag = rawName.toLowerCase();
+    if (ALLOWED[tag]) {
+      const isVoid = VOID_TAGS.has(tag);
+      if (closing) out += isVoid ? "" : `</${tag}>`;
+      else
+        out += `<${tag}${cleanAttributes(tag, attributes)}>${selfClosing && !isVoid ? `</${tag}>` : ""}`;
+    } else if (!OTHER_HTML.has(tag)) {
+      out += `<code class="placeholder">${escapeHtml(whole)}</code>`;
+    }
+  }
+  return out + escapeText(html.slice(last));
+}
+
+type Inline = { parser: { parseInline(tokens: Tokens.Generic[]): string } };
+
+/**
+ * Markdown to HTML for the docs. HTML written in a doc goes through sanitizeHtml, so a doc can't
+ * put script or handlers into the admin page; Markdown links and pictures are checked the same way.
+ * Headings get ids for "#section" links.
+ */
+const marked = new Marked({
+  gfm: true,
+  useNewRenderer: true,
+  renderer: {
+    html({ text }: Tokens.HTML | Tokens.Tag) {
+      return sanitizeHtml(text);
+    },
+    heading(this: Inline, { tokens, depth, text }: Tokens.Heading) {
+      return `<h${depth} id="${escapeHtml(slug(text))}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
+    },
+    link(this: Inline, { href, title, tokens }: Tokens.Link) {
+      const inner = this.parser.parseInline(tokens);
+      if (!safeHref(href)) return inner;
+      return `<a href="${escapeHtml(href)}"${title ? ` title="${escapeHtml(title)}"` : ""}>${inner}</a>`;
+    },
+    image({ href, title, text }: Tokens.Image) {
+      if (!localSrc(href))
+        return safeHref(href) ? `<a href="${escapeHtml(href)}">${escapeHtml(text || href)}</a>` : escapeHtml(text);
+      return `<img data-doc-src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${title ? ` title="${escapeHtml(title)}"` : ""}>`;
+    },
+  },
+});
+
+export function renderMarkdown(text: string): string {
+  return marked.parse(text, { async: false }) as string;
+}
+
+export interface DocSection {
+  id: string;
+  text: string;
+}
+
+/** A doc's "## " sections, for its "On this page" list (ids match the rendered headings). */
+export function outline(text: string): DocSection[] {
+  return marked.lexer(text)
+    .filter((token): token is Tokens.Heading => token.type === "heading" && token.depth === 2)
+    .map((token) => ({ id: slug(token.text), text: token.text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[`*_]/g, "") }));
+}
+
+/** Minutes to read, at about 230 words a minute (code and tables count as words too). */
+export function readingMinutes(text: string): number {
+  return Math.max(1, Math.round(text.split(/\s+/).filter(Boolean).length / 230));
+}
+
+/** Joins a relative path onto a folder, resolving "." and "..". */
+function join(folder: string, relative: string): string {
+  const parts = folder ? folder.split("/") : [];
+  for (const part of relative.split("/")) {
+    if (part === "" || part === ".") continue;
+    if (part === "..") parts.pop();
+    else parts.push(part);
+  }
+  return parts.join("/");
+}
+
+export const folderOf = (path: string) => path.slice(0, path.lastIndexOf("/"));
+
+/** decodeURIComponent that leaves a malformed "%" alone instead of throwing. */
+export function safeDecode(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
+export type DocLink =
+  | { kind: "doc"; path: string; hash: string }
+  | { kind: "anchor"; hash: string }
+  | { kind: "external"; href: string }
+  /** A file elsewhere in the repository (code, config): not served here. */
+  | { kind: "outside"; path: string }
+  /** A folder of docs with no README: it opens in the contents. */
+  | { kind: "folder"; path: string }
+  /** A path inside docs/ that isn't there: a broken link. */
+  | { kind: "broken"; path: string; hash: string };
+
+/**
+ * What a link in the doc at `from` points to. `known` says which paths the docs list has; asked about
+ * "docs/plans/" (with the slash), it says whether that folder has any.
+ */
+export function resolveLink(
+  from: string,
+  href: string,
+  known: (path: string) => boolean,
+): DocLink {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(href)) return { kind: "external", href };
+  if (href.startsWith("#"))
+    return { kind: "anchor", hash: safeDecode(href.slice(1)) };
+  const [rawPath, hash = ""] = href.split("#") as [string, string?];
+  const clean = safeDecode(rawPath.split("?")[0]!);
+  const path = clean.startsWith("/")
+    ? clean.slice(1)
+    : join(folderOf(from), clean);
+  // A folder link ("features/") opens its README when there is one.
+  const target = known(path)
+    ? path
+    : known(join(path, "README.md"))
+      ? join(path, "README.md")
+      : null;
+  if (target) return { kind: "doc", path: target, hash: safeDecode(hash) };
+  if (known(`${path}/`)) return { kind: "folder", path };
+  return path === "docs" || path.startsWith("docs/")
+    ? { kind: "broken", path, hash: safeDecode(hash) }
+    : { kind: "outside", path };
+}
+
+/** A `known` for resolveLink: the files in a list, and (with a trailing slash) their folders. */
+export function knownPaths(docs: readonly DocEntry[]): (path: string) => boolean {
+  const paths = new Set(docs.map((d) => d.path));
+  for (const doc of docs) for (const folder of foldersAbove(doc.path)) paths.add(`${folder}/`);
+  return (path) => paths.has(path);
+}
+
+const WORDS: Record<string, string> = { ui: "UI", ux: "UX", ai: "AI", api: "API", ios: "iOS", pdf: "PDF", sdk: "SDK", faq: "FAQ" };
+
+/** A folder's name for people: "code-architecture" → "Code architecture", "ui-polish" → "UI polish". */
+export function folderName(folder: string): string {
+  const name = folder.slice(folder.lastIndexOf("/") + 1);
+  if (name === "docs" && !folder.includes("/")) return "Docs";
+  const words = name.split(/[-_\s]+/).filter(Boolean).map((w) => WORDS[w.toLowerCase()] ?? w);
+  const text = words.join(" ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** Top-level folders in reading order: what's current first, old material last. Others go between. */
+const FOLDER_ORDER = ["features", "code-architecture", "security", "reference", "proposals", "plans"];
+const FOLDERS_LAST = ["archive", "history"];
+function folderRank(name: string): number {
+  const first = FOLDER_ORDER.indexOf(name);
+  if (first >= 0) return first;
+  const last = FOLDERS_LAST.indexOf(name);
+  return last >= 0 ? 1000 + last : 500;
+}
+
+const fileOf = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+
+/** In a folder: README first; numbered files ("07-data-model.md") by number; the rest by title. */
+function compareDocs(a: DocEntry, b: DocEntry): number {
+  const readme = Number(fileOf(b.path) === "README.md") - Number(fileOf(a.path) === "README.md");
+  if (readme) return readme;
+  const na = /^\d+/.exec(fileOf(a.path))?.[0];
+  const nb = /^\d+/.exec(fileOf(b.path))?.[0];
+  if (na && nb) return Number(na) - Number(nb) || fileOf(a.path).localeCompare(fileOf(b.path));
+  if (na || nb) return na ? -1 : 1;
+  return a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
+}
+
+/** One folder of the contents: its own files, then its folders. */
+export interface DocFolder {
+  /** "docs/code-architecture" */
+  folder: string;
+  /** "Code architecture" */
+  name: string;
+  docs: DocEntry[];
+  folders: DocFolder[];
+  /** Files in it and every folder under it. */
+  count: number;
+}
+
+/** The docs as nested folders, in reading order (docs/ itself is the root). */
+export function contentsTree(docs: readonly DocEntry[]): DocFolder {
+  const root: DocFolder = { folder: "docs", name: "Docs", docs: [], folders: [], count: 0 };
+  const find = (folder: string): DocFolder => {
+    if (folder === "docs" || !folder.startsWith("docs/")) return root;
+    const parent = find(folderOf(folder));
+    let node = parent.folders.find((f) => f.folder === folder);
+    if (!node) {
+      node = { folder, name: folderName(folder), docs: [], folders: [], count: 0 };
+      parent.folders.push(node);
+    }
+    return node;
+  };
+  for (const doc of docs) find(folderOf(doc.path)).docs.push(doc);
+  const finish = (node: DocFolder, depth: number): number => {
+    node.docs.sort(compareDocs);
+    node.folders.sort((a, b) => {
+      const an = fileOf(a.folder);
+      const bn = fileOf(b.folder);
+      return (depth === 0 ? folderRank(an) - folderRank(bn) : 0) || a.name.localeCompare(b.name);
+    });
+    node.count = node.docs.length + node.folders.reduce((sum, f) => sum + finish(f, depth + 1), 0);
+    return node.count;
+  };
+  finish(root, 0);
+  return root;
+}
+
+/** Every doc in contents order: a folder's files, then its folders, depth first. */
+export function readingOrder(tree: DocFolder): DocEntry[] {
+  return [...tree.docs, ...tree.folders.flatMap(readingOrder)];
+}
+
+/** The folders from the root down to a path's folder ("docs", "docs/history", …). */
+export function foldersAbove(path: string): string[] {
+  const parts = folderOf(path).split("/");
+  return parts.map((_, i) => parts.slice(0, i + 1).join("/"));
+}
+
+/** The relative link targets in a Markdown text, outside code: inline links, pictures and reference definitions. */
+export function linkTargets(text: string): string[] {
+  const prose = text.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "").replace(/`[^`\n]*`/g, "");
+  const found = new Set<string>();
+  for (const match of prose.matchAll(/\]\(\s*<?([^)\s>]+)|^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)/gm)) {
+    const href = (match[1] ?? match[2])!;
+    if (!href.startsWith("#") && !/^[a-z][a-z0-9+.-]*:/i.test(href)) found.add(href);
+  }
+  return [...found];
+}
+
+export interface Related {
+  /** Docs that link to this one. Empty when the Worker doesn't send links yet. */
+  linksHere: DocEntry[];
+  /** Docs this one links to. */
+  linkedFromHere: DocEntry[];
+  /** Other docs in the same folder, in contents order. */
+  sameFolder: DocEntry[];
+  /** Links in this doc to a path inside docs/ that isn't there. */
+  broken: string[];
+}
+
+/** What a doc is connected to: links both ways, its folder, and its broken links. */
+export function relatedDocs(entry: DocEntry, text: string, docs: readonly DocEntry[]): Related {
+  const byPath = new Map(docs.map((d) => [d.path, d]));
+  const known = knownPaths(docs);
+  const targets = (from: string, links: readonly string[]) =>
+    links.map((href) => resolveLink(from, href, known));
+  const out = targets(entry.path, linkTargets(text));
+  const unique = (list: DocEntry[]) => [...new Set(list)].filter((d) => d.path !== entry.path);
+  const order = readingOrder(contentsTree(docs));
+  return {
+    linksHere: unique(
+      docs.filter((d) => d.links && targets(d.path, d.links).some((t) => t.kind === "doc" && t.path === entry.path)),
+    ).sort(compareDocs),
+    linkedFromHere: unique(out.flatMap((t) => (t.kind === "doc" ? [byPath.get(t.path)!] : []))),
+    sameFolder: order.filter((d) => folderOf(d.path) === folderOf(entry.path) && d.path !== entry.path),
+    broken: [...new Set(out.flatMap((t) => (t.kind === "broken" ? [t.path] : [])))],
+  };
+}
+
+/** Docs whose title or path has every word of the query. */
+export function filterDocs(
+  docs: readonly DocEntry[],
+  query: string,
+): DocEntry[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [...docs];
+  return docs.filter((doc) => {
+    const hay = `${doc.title} ${doc.path} ${doc.path.replace(/[-_/]/g, " ")}`.toLowerCase();
+    return words.every((w) => hay.includes(w));
+  });
+}

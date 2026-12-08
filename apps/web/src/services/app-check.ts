@@ -23,8 +23,10 @@ const TOKEN_TIMEOUT_MS = 15_000;
 /** The pause before the one retry of a failed start or token. */
 const RETRY_MS = 500;
 
-const siteKey = () => (import.meta.env.VITE_APP_CHECK_SITE_KEY as string | undefined) || undefined;
-const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const siteKey = () =>
+  (import.meta.env.VITE_APP_CHECK_SITE_KEY as string | undefined) || undefined;
+const pause = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Called by connectFirebase: remembers the app. Nothing is loaded until a token is needed. */
 export function setAppCheckApp(app: FirebaseApp) {
@@ -40,8 +42,13 @@ export function startAppCheck(): Promise<AppCheck | null> {
   if (!key || !firebaseApp) return Promise.resolve(null);
   if (!starting) {
     const app = firebaseApp;
-    const attempt = import("firebase/app-check").then(({ initializeAppCheck, ReCaptchaEnterpriseProvider }) =>
-      initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(key), isTokenAutoRefreshEnabled: true }));
+    const attempt = import("firebase/app-check").then(
+      ({ initializeAppCheck, ReCaptchaEnterpriseProvider }) =>
+        initializeAppCheck(app, {
+          provider: new ReCaptchaEnterpriseProvider(key),
+          isTokenAutoRefreshEnabled: true,
+        }),
+    );
     starting = attempt;
     attempt.catch(() => {
       if (starting === attempt) starting = null;
@@ -57,7 +64,9 @@ async function token(instance: AppCheck): Promise<string> {
 
 /** Start App Check and fetch a token in the background, for a page that leads to a checked request. */
 export function warmAppCheck(): void {
-  void startAppCheck().then((instance) => (instance ? token(instance) : null)).catch(() => {});
+  void startAppCheck()
+    .then((instance) => (instance ? token(instance) : null))
+    .catch(() => {});
 }
 
 async function headers(): Promise<Record<string, string>> {
@@ -80,7 +89,9 @@ async function headers(): Promise<Record<string, string>> {
  */
 export async function appCheckHeaders(): Promise<Record<string, string>> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<Record<string, string>>((resolve) => { timer = setTimeout(() => resolve({}), TOKEN_TIMEOUT_MS); });
+  const timeout = new Promise<Record<string, string>>((resolve) => {
+    timer = setTimeout(() => resolve({}), TOKEN_TIMEOUT_MS);
+  });
   try {
     return await Promise.race([headers(), timeout]);
   } finally {

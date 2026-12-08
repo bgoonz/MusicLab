@@ -63,10 +63,11 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 - [ ] **A4. Search Console** (~15 min).
   - Resubmit `sitemap.xml`. It now lists 66 page images.
-  - Request indexing for `/` and `/guides`.
+  - URL Inspection → Request indexing for `/`, `/about`, `/guides` and a few practice pages (structured data now names each page's picture, live 8 Dec, app `61ed8590`).
   - Run the Rich Results Test on a practice page.
   - Use **Change of Address** from the old `web.app` property, if you haven't already.
-  - Why: this speeds up thumbnails and the site icon (the globe you saw) after the 30 November domain move.
+  - Why: this speeds up thumbnails and the site icon (the globe you saw) after the 30 November domain move. Our side checks out (favicon, og:image, image sitemap, robots). Google's refresh usually takes 1–3 weeks. Reddit results take their picture from Reddit, not us.
+  - If thumbnails still don't show 2–4 weeks after the recrawl: decide whether to put one visible picture back near the top of the homepage and About (you removed them 4–6 Dec). That's the strongest remaining signal.
   - Sources: [search-and-indexing.md](features/search-and-indexing.md); memory note on the domain switch.
 
 <a id="a5"></a>
@@ -174,7 +175,7 @@ pay for or land on.
   - Press Admin › Growth › "Tell search engines" once, then check Bing's IndexNow report the next day.
   - Send one real feedback message, to check the email and GitHub-issue split.
   - Feedback rewards end to end, with a second account.
-  - Sources: [ag-grid-tables.md](plans/ag-grid-tables.md), [admin-and-operations.md](proposals/admin-and-operations.md), handoff Open task 16.
+  - Sources: [ag-grid-tables.md](archive/ag-grid-tables.md), [admin-and-operations.md](proposals/admin-and-operations.md), handoff Open task 16.
 - [ ] **C6. Accessibility sitting, about 1 hour, on a phone with VoiceOver.**
   - `<lab-staff-input>`, the lyrics lanes and the staff.
   - Routine Play scrolling, export and save, and markers on real video embeds.
@@ -304,10 +305,11 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 <a id="f6"></a>
 - [ ] **F6. Mobile app track**, only if you're going ahead. Decided so far: Capacitor, Library/Community/Templates only, no AI builder, individual developer accounts.
   - Accounts and tools:
-    - Sign in to Xcode with your Apple ID. You already have the Apple Developer account.
+    - ~~Sign in to Xcode with your Apple ID.~~ Done 8 December: Xcode sees the paid individual team.
     - Create the App Store Connect record.
     - Open a Google Play Console account ($25 plus an identity check).
     - Recruit 12–20 Android testers for the 14-day closed test. This is the longest wait in the plan.
+    - ~~Register your iPhone for development.~~ Done 8 December: Developer Mode on, the app installs on it.
     - Install Android Studio. Have a real iPhone, an Android phone, wired and Bluetooth headphones and a MIDI keyboard ready.
   - Decisions: the open Capacitor questions #3, #5–#13 ([capacitor-app.md](plans/capacitor-app.md) decisions table). The **bundle ID is permanent**.
   - Name: check "Practice Lab Music" is available as an App Store name and as a trademark.
@@ -405,4 +407,4 @@ So these don't come back onto the list:
 - **Stripe live:** NJ registration, Stripe Tax, App Check, live keys and webhook, and a real $5 purchase and refund.
 - **Java (openjdk@21) is installed**, so the rules and live-lesson emulator tests run without you.
 - **"No sound" on your iPhone** was Bluetooth headphones, not a bug.
-- **Waiting on a session, not you:** the competitor-research templates, merged but held on two failing tests. Its session is fixing them, and the orchestrator deploys when they pass.
+- **Competitor-research templates, UI polish and status visibility:** live 7 Dec (app `ef6c90ac`).

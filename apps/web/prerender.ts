@@ -4,7 +4,19 @@ import { GUIDE_SLUGS } from "./src/guides/slugs.ts";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
-import { APP_HOME_DESCRIPTION, APP_HOME_TITLE, HOME_DESCRIPTION, HOME_TITLE, PAGE_ART, PRACTICE_PAGES, SITE_NAME, guideArt, practiceImageSrc, robotsContent, type PracticePage } from "./src/library/seo.ts";
+import {
+  APP_HOME_DESCRIPTION,
+  APP_HOME_TITLE,
+  HOME_DESCRIPTION,
+  HOME_TITLE,
+  PAGE_ART,
+  PRACTICE_PAGES,
+  SITE_NAME,
+  guideArt,
+  practiceImageSrc,
+  robotsContent,
+  type PracticePage,
+} from "./src/library/seo.ts";
 import { HOME_DETAIL } from "./src/library/search-details.ts";
 
 /**
@@ -16,10 +28,16 @@ import { HOME_DETAIL } from "./src/library/search-details.ts";
  * real app by prerender-snapshots.ts, so their HTML always matches the app's (scoped) styles.
  */
 
-const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const escape = (text: string) =>
+  text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 
 /** The address of a page on the live site, as used in canonical links and the sitemap. */
-export const sitemapUrl = (site: string, path: string) => (path === "/" ? `${site}/` : `${site}${path}`);
+export const sitemapUrl = (site: string, path: string) =>
+  path === "/" ? `${site}/` : `${site}${path}`;
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -29,7 +47,13 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), "../..");
  */
 export function lastChanged(paths: string[]): string | undefined {
   try {
-    return execFileSync("git", ["log", "-1", "--format=%cs", "--", ...paths], { cwd: REPO, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || undefined;
+    return (
+      execFileSync("git", ["log", "-1", "--format=%cs", "--", ...paths], {
+        cwd: REPO,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      }).trim() || undefined
+    );
   } catch {
     return undefined;
   }
@@ -44,7 +68,13 @@ export const SITEMAP_OPEN = `<urlset xmlns="http://www.sitemaps.org/schemas/site
  * Terms, Privacy) have none. A community tool's picture comes from the pre-render instead.
  */
 export function pageImagePath(path: string): string | undefined {
-  const art: Record<string, string> = { "/": PAGE_ART.home, "/about": PAGE_ART.about, "/guides": PAGE_ART.guides, "/community": PAGE_ART.community, "/templates": PAGE_ART.templates };
+  const art: Record<string, string> = {
+    "/": PAGE_ART.home,
+    "/about": PAGE_ART.about,
+    "/guides": PAGE_ART.guides,
+    "/community": PAGE_ART.community,
+    "/templates": PAGE_ART.templates,
+  };
   if (art[path]) return art[path];
   const guide = /^\/guides\/([\w-]+)$/.exec(path);
   if (guide) return guideArt(guide[1]!);
@@ -57,9 +87,17 @@ export function pageImagePath(path: string): string | undefined {
  * One sitemap <url> entry, with an <image:image> for each of the page's pictures (absolute URLs, or paths
  * on the site), so search can pick the page's picture as its thumbnail.
  */
-export const sitemapEntry = (site: string, path: string, lastmod?: string, images: string[] = []) =>
+export const sitemapEntry = (
+  site: string,
+  path: string,
+  lastmod?: string,
+  images: string[] = [],
+) =>
   `  <url><loc>${sitemapUrl(site, path)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}${images
-    .map((image) => `<image:image><image:loc>${escape(image.startsWith("/") ? `${site}${image}` : image)}</image:loc></image:image>`)
+    .map(
+      (image) =>
+        `<image:image><image:loc>${escape(image.startsWith("/") ? `${site}${image}` : image)}</image:loc></image:image>`,
+    )
     .join("")}</url>`;
 
 /** A sitemap entry for one of the site's own pages, with its picture when it has one. */
@@ -69,9 +107,19 @@ const ownPageEntry = (site: string, path: string, lastmod?: string) => {
 };
 
 /** The page's title, description, canonical link, share-preview tags and structured data. */
-export function headTags(meta: { title: string; description: string; url?: string; image?: string; jsonLd?: object; noindex?: boolean }) {
+export function headTags(meta: {
+  title: string;
+  description: string;
+  url?: string;
+  image?: string;
+  jsonLd?: object;
+  noindex?: boolean;
+}) {
   // The site's own share images are 1200 × 630; a community tool's picture is 800 × 420.
-  const [width, height] = meta.image && /\/community-image\//.test(meta.image) ? [800, 420] : [1200, 630];
+  const [width, height] =
+    meta.image && /\/community-image\//.test(meta.image)
+      ? [800, 420]
+      : [1200, 630];
   return [
     "<!-- page-meta -->",
     `<title>${escape(meta.title)}</title>`,
@@ -84,31 +132,89 @@ export function headTags(meta: { title: string; description: string; url?: strin
     `<meta property="og:title" content="${escape(meta.title)}" />`,
     `<meta property="og:description" content="${escape(meta.description)}" />`,
     meta.url ? `<meta property="og:url" content="${escape(meta.url)}" />` : "",
-    meta.image ? `<meta property="og:image" content="${escape(meta.image)}" />` : "",
+    meta.image
+      ? `<meta property="og:image" content="${escape(meta.image)}" />`
+      : "",
     meta.image ? `<meta property="og:image:width" content="${width}" />` : "",
     meta.image ? `<meta property="og:image:height" content="${height}" />` : "",
-    meta.image ? `<meta property="og:image:alt" content="${escape(meta.title)}" />` : "",
+    meta.image
+      ? `<meta property="og:image:alt" content="${escape(meta.title)}" />`
+      : "",
     `<meta name="twitter:card" content="${meta.image ? "summary_large_image" : "summary"}" />`,
-    meta.image ? `<meta name="twitter:image" content="${escape(meta.image)}" />` : "",
+    meta.image
+      ? `<meta name="twitter:image" content="${escape(meta.image)}" />`
+      : "",
     // "<" is escaped so the JSON can't close the script element.
-    meta.jsonLd ? `<script type="application/ld+json">${JSON.stringify(meta.jsonLd).replace(/</g, "\\u003c")}</script>` : "",
+    meta.jsonLd
+      ? `<script type="application/ld+json">${JSON.stringify(meta.jsonLd).replace(/</g, "\\u003c")}</script>`
+      : "",
     "<!-- /page-meta -->",
-  ].filter(Boolean).join("\n    ");
+  ]
+    .filter(Boolean)
+    .join("\n    ");
+}
+
+/**
+ * A page's main picture as a schema.org ImageObject, for `primaryImageOfPage`: with the page's og:image and
+ * the max-image-preview robots rule, one of the signals Google uses to pick a result's thumbnail. The site's
+ * own art is 1200 × 630; a community tool's picture is 800 × 420.
+ */
+export function primaryImage(url: string, caption?: string) {
+  const [width, height] = /\/community-image\//.test(url)
+    ? [800, 420]
+    : [1200, 630];
+  return {
+    "@type": "ImageObject",
+    url,
+    contentUrl: url,
+    width,
+    height,
+    ...(caption ? { caption } : {}),
+  };
 }
 
 export function homeJsonLd(site?: string) {
   const url = site ? sitemapUrl(site, "/") : undefined;
   const alternateName = ["Practice Lab", "practicelabmusic.com"];
-  const website = { "@type": "WebSite", name: SITE_NAME, alternateName, description: HOME_DETAIL, abstract: HOME_DESCRIPTION };
+  const website = {
+    "@type": "WebSite",
+    name: SITE_NAME,
+    alternateName,
+    description: HOME_DETAIL,
+    abstract: HOME_DESCRIPTION,
+  };
   if (!url) return { "@context": "https://schema.org", ...website };
 
   return {
     "@context": "https://schema.org",
     "@graph": [
-      { ...website, "@id": `${url}#website`, url, publisher: { "@id": `${url}#organization` } },
-      { "@type": "Organization", "@id": `${url}#organization`, name: SITE_NAME, alternateName, url, logo: `${url}icon-512.png` },
+      {
+        ...website,
+        "@id": `${url}#website`,
+        url,
+        publisher: { "@id": `${url}#organization` },
+      },
+      {
+        "@type": "Organization",
+        "@id": `${url}#organization`,
+        name: SITE_NAME,
+        alternateName,
+        url,
+        logo: `${url}icon-512.png`,
+      },
+      {
+        "@type": "WebPage",
+        "@id": `${url}#webpage`,
+        url,
+        name: HOME_TITLE,
+        isPartOf: { "@id": `${url}#website` },
+        about: { "@id": `${url}#organization` },
+        primaryImageOfPage: primaryImage(`${url}social/home.jpg`, SITE_NAME),
+        mainEntity: { "@id": `${url}#app` },
+      },
       {
         "@type": "WebApplication",
+        "@id": `${url}#app`,
         name: SITE_NAME,
         url,
         description: HOME_DETAIL,
@@ -129,7 +235,8 @@ export function homeJsonLd(site?: string) {
           name: "Free practice tools and limited hosted AI",
           price: "0",
           priceCurrency: "USD",
-          description: "Built-in tools are free without an account. Signed-in musicians can use a limited free AI allowance when available. Optional paid credits cover additional hosted AI.",
+          description:
+            "Built-in tools are free without an account. Signed-in musicians can use a limited free AI allowance when available. Optional paid credits cover additional hosted AI.",
           url,
         },
       },
@@ -140,18 +247,28 @@ export function homeJsonLd(site?: string) {
 /** Structured data for a built-in tool's practice page: the app itself, and where it sits on the site. */
 export function practiceJsonLd(page: PracticePage, site: string) {
   const url = `${site}/practice/${page.slug}`;
+  const image = `${site}${practiceImageSrc(page)}`;
   return {
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "WebPage",
+        "@id": `${url}#webpage`,
+        url,
+        name: page.title,
+        primaryImageOfPage: primaryImage(image, page.title),
+        mainEntity: { "@id": `${url}#app` },
+      },
+      {
         "@type": "WebApplication",
+        "@id": `${url}#app`,
         name: page.title,
         description: page.detail,
         abstract: page.description,
         url,
         image: {
           "@type": "ImageObject",
-          url: `${site}${practiceImageSrc(page)}`,
+          url: image,
           width: 1200,
           height: 630,
           caption: page.title,
@@ -164,7 +281,12 @@ export function practiceJsonLd(page: PracticePage, site: string) {
       {
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: SITE_NAME, item: `${site}/` },
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: SITE_NAME,
+            item: `${site}/`,
+          },
           { "@type": "ListItem", position: 2, name: page.title, item: url },
         ],
       },
@@ -207,14 +329,32 @@ export function communityJsonLd(tool: CommunityFacts, site: string) {
   const url = sitemapUrl(site, tool.path);
   const count = Number(tool.ratingCount);
   const average = Number(tool.ratingAverage);
-  const rated = tool.ratingAverage !== "" && Number.isInteger(count) && count >= MIN_RATINGS_FOR_STRUCTURED_DATA && average >= 1 && average <= 10;
+  const rated =
+    tool.ratingAverage !== "" &&
+    Number.isInteger(count) &&
+    count >= MIN_RATINGS_FOR_STRUCTURED_DATA &&
+    average >= 1 &&
+    average <= 10;
   const audience = [tool.instrument, tool.level].filter(Boolean).join(", ");
   const owner = tool.owner?.trim();
   return {
     "@context": "https://schema.org",
     "@graph": [
+      ...(tool.image
+        ? [
+            {
+              "@type": "WebPage",
+              "@id": `${url}#webpage`,
+              url,
+              name: tool.title,
+              primaryImageOfPage: primaryImage(tool.image, tool.title),
+              mainEntity: { "@id": `${url}#app` },
+            },
+          ]
+        : []),
       {
         "@type": "WebApplication",
+        ...(tool.image ? { "@id": `${url}#app` } : {}),
         name: tool.title,
         description: tool.description,
         url,
@@ -223,20 +363,48 @@ export function communityJsonLd(tool: CommunityFacts, site: string) {
         operatingSystem: "Any (web browser)",
         isAccessibleForFree: true,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-        ...(/^\d+$/.test(tool.version) ? { softwareVersion: tool.version } : {}),
+        ...(/^\d+$/.test(tool.version)
+          ? { softwareVersion: tool.version }
+          : {}),
         ...(DAY.test(tool.published) ? { datePublished: tool.published } : {}),
         ...(DAY.test(tool.updated) ? { dateModified: tool.updated } : {}),
-        ...(audience ? { audience: { "@type": "Audience", audienceType: audience } } : {}),
+        ...(audience
+          ? { audience: { "@type": "Audience", audienceType: audience } }
+          : {}),
         ...(owner ? { author: { "@type": "Person", name: owner } } : {}),
         ...(tool.image ? { image: tool.image, screenshot: tool.image } : {}),
-        ...(rated ? { aggregateRating: { "@type": "AggregateRating", ratingValue: Math.round(average * 10) / 10, ratingCount: count, bestRating: 10, worstRating: 1 } } : {}),
-        isPartOf: { "@type": "CollectionPage", name: "Community tools", url: `${site}/community` },
+        ...(rated
+          ? {
+              aggregateRating: {
+                "@type": "AggregateRating",
+                ratingValue: Math.round(average * 10) / 10,
+                ratingCount: count,
+                bestRating: 10,
+                worstRating: 1,
+              },
+            }
+          : {}),
+        isPartOf: {
+          "@type": "CollectionPage",
+          name: "Community tools",
+          url: `${site}/community`,
+        },
       },
       {
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: SITE_NAME, item: `${site}/` },
-          { "@type": "ListItem", position: 2, name: "Community tools", item: `${site}/community` },
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: SITE_NAME,
+            item: `${site}/`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Community tools",
+            item: `${site}/community`,
+          },
           { "@type": "ListItem", position: 3, name: tool.title, item: url },
         ],
       },
@@ -248,8 +416,16 @@ export function communityJsonLd(tool: CommunityFacts, site: string) {
  * /llms.txt (https://llmstxt.org): a plain-text map of the site for AI assistants and AI search, with
  * one line per public page they can quote. Only indexable community tools are listed.
  */
-export function llmsTxt(site: string, options: { practice: PracticePage[]; guides: { path: string; title: string }[]; community: CommunityFacts[] }) {
-  const line = (title: string, path: string, description?: string) => `- [${title.replace(/[[\]]/g, "")}](${sitemapUrl(site, path)})${description ? `: ${description.replace(/\s+/g, " ").trim()}` : ""}`;
+export function llmsTxt(
+  site: string,
+  options: {
+    practice: PracticePage[];
+    guides: { path: string; title: string }[];
+    community: CommunityFacts[];
+  },
+) {
+  const line = (title: string, path: string, description?: string) =>
+    `- [${title.replace(/[[\]]/g, "")}](${sitemapUrl(site, path)})${description ? `: ${description.replace(/\s+/g, " ").trim()}` : ""}`;
   const community = options.community.filter((tool) => tool.indexable);
   return [
     `# ${SITE_NAME}`,
@@ -261,19 +437,38 @@ export function llmsTxt(site: string, options: { practice: PracticePage[]; guide
     "## Site",
     "",
     line("Home", "/", HOME_DESCRIPTION),
-    line("About", "/about", "What Practice Lab Music is, how data is handled, and how to get in touch."),
+    line(
+      "About",
+      "/about",
+      "What Practice Lab Music is, how data is handled, and how to get in touch.",
+    ),
     line("All free practice tools", "/templates"),
-    line("Community tools", "/community", "Practice tools other musicians built and shared, rated out of 10."),
+    line(
+      "Community tools",
+      "/community",
+      "Practice tools other musicians built and shared, rated out of 10.",
+    ),
     line("Pricing", "/pricing"),
     "",
     "## Free practice tools",
     "",
-    ...options.practice.map((page) => line(page.title, `/practice/${page.slug}`, page.description)),
+    ...options.practice.map((page) =>
+      line(page.title, `/practice/${page.slug}`, page.description),
+    ),
     "",
     "## Guides",
     "",
     ...options.guides.map((guide) => line(guide.title, guide.path)),
-    ...(community.length ? ["", "## Community tools", "", ...community.map((tool) => line(tool.title, tool.path, tool.description))] : []),
+    ...(community.length
+      ? [
+          "",
+          "## Community tools",
+          "",
+          ...community.map((tool) =>
+            line(tool.title, tool.path, tool.description),
+          ),
+        ]
+      : []),
     "",
     "## Optional",
     "",
@@ -288,30 +483,54 @@ export function llmsTxt(site: string, options: { practice: PracticePage[]; guide
  * functions, so `$&`, `` $` `` or `$'` in a page's text (a community tool's title, say) stays literal
  * instead of being read as a replacement pattern.
  */
-export function fillShell(shell: string, pageMeta: RegExp, head: string, root: string) {
-  return shell.replace(pageMeta, () => head).replace('<div id="root"></div>', () => `<div id="root">${root}</div>`);
+export function fillShell(
+  shell: string,
+  pageMeta: RegExp,
+  head: string,
+  root: string,
+) {
+  return shell
+    .replace(pageMeta, () => head)
+    .replace('<div id="root"></div>', () => `<div id="root">${root}</div>`);
 }
 
-export function publicPages(options: { templatesDir: string; siteUrl?: string; analyticsToken?: string; native?: boolean }): Plugin {
+export function publicPages(options: {
+  templatesDir: string;
+  siteUrl?: string;
+  analyticsToken?: string;
+  native?: boolean;
+}): Plugin {
   const site = options.siteUrl?.replace(/\/$/, "");
   return {
     name: "practice-lab:public-pages",
     apply: "build",
     transformIndexHtml(html) {
-      let out = html.replace(/<title>[\s\S]*?<\/title>/, () => headTags({
-        // The iOS and Android app has no AI builder, so its page head doesn't promise one.
-        title: options.native ? APP_HOME_TITLE : HOME_TITLE,
-        description: options.native ? APP_HOME_DESCRIPTION : HOME_DESCRIPTION,
-        url: site ? `${site}/` : undefined,
-        image: site ? `${site}/social/home.jpg` : undefined,
-        jsonLd: homeJsonLd(site),
-      }));
+      let out = html.replace(/<title>[\s\S]*?<\/title>/, () =>
+        headTags({
+          // The iOS and Android app has no AI builder, so its page head doesn't promise one.
+          title: options.native ? APP_HOME_TITLE : HOME_TITLE,
+          description: options.native ? APP_HOME_DESCRIPTION : HOME_DESCRIPTION,
+          url: site ? `${site}/` : undefined,
+          image: site ? `${site}/social/home.jpg` : undefined,
+          jsonLd: homeJsonLd(site),
+        }),
+      );
       // The app draws edge to edge, under the status bar and home bar; the page pads itself with
       // env(safe-area-inset-*). The website keeps the browser's default.
-      if (options.native) out = out.replace('content="width=device-width, initial-scale=1"', 'content="width=device-width, initial-scale=1, viewport-fit=cover"');
+      if (options.native)
+        out = out.replace(
+          'content="width=device-width, initial-scale=1"',
+          'content="width=device-width, initial-scale=1, viewport-fit=cover"',
+        );
       if (options.analyticsToken) {
-        const beacon = JSON.stringify({ token: options.analyticsToken, spa: true });
-        out = out.replace("</body>", `  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${escape(beacon)}'></script>\n  </body>`);
+        const beacon = JSON.stringify({
+          token: options.analyticsToken,
+          spa: true,
+        });
+        out = out.replace(
+          "</body>",
+          `  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${escape(beacon)}'></script>\n  </body>`,
+        );
       }
       return out;
     },
@@ -323,13 +542,36 @@ export function publicPages(options: { templatesDir: string; siteUrl?: string; a
         // template and copy, the rest by the app's source.
         const appChanged = lastChanged(["apps/web/src"]);
         const entries = [
-          ...["/", "/about", "/pricing", "/community", "/templates"].map((path) => ownPageEntry(site, path, appChanged)),
-          ...PRACTICE_PAGES.map((page) => ownPageEntry(site, `/practice/${page.slug}`, lastChanged([`templates/${page.file}.html`, "apps/web/src/library/seo.ts", "apps/web/src/library/practice-routes.ts"]))),
-          ...["/guides", ...GUIDE_SLUGS.map((slug) => `/guides/${slug}`)].map((path) => ownPageEntry(site, path, lastChanged(["apps/web/src/guides"]))),
-          ...["/terms", "/privacy"].map((path) => ownPageEntry(site, path, appChanged)),
+          ...["/", "/about", "/pricing", "/community", "/templates"].map(
+            (path) => ownPageEntry(site, path, appChanged),
+          ),
+          ...PRACTICE_PAGES.map((page) =>
+            ownPageEntry(
+              site,
+              `/practice/${page.slug}`,
+              lastChanged([
+                `templates/${page.file}.html`,
+                "apps/web/src/library/seo.ts",
+                "apps/web/src/library/practice-routes.ts",
+              ]),
+            ),
+          ),
+          ...["/guides", ...GUIDE_SLUGS.map((slug) => `/guides/${slug}`)].map(
+            (path) =>
+              ownPageEntry(site, path, lastChanged(["apps/web/src/guides"])),
+          ),
+          ...["/terms", "/privacy"].map((path) =>
+            ownPageEntry(site, path, appChanged),
+          ),
         ];
-        writeFileSync(join(dir, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n${SITEMAP_OPEN}\n${entries.join("\n")}\n</urlset>\n`);
-        writeFileSync(join(dir, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${site}/sitemap.xml\n`);
+        writeFileSync(
+          join(dir, "sitemap.xml"),
+          `<?xml version="1.0" encoding="UTF-8"?>\n${SITEMAP_OPEN}\n${entries.join("\n")}\n</urlset>\n`,
+        );
+        writeFileSync(
+          join(dir, "robots.txt"),
+          `User-agent: *\nAllow: /\n\nSitemap: ${site}/sitemap.xml\n`,
+        );
       }
     },
   };

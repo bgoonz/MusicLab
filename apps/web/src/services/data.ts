@@ -1,6 +1,15 @@
-import { LIMITS, MEMORY_LIMITS, MemoryIdSchema, MemoryNameSchema, MemoryShelfSchema, parseUserSettings, type MemoryRecord, type UserSettings } from "@practice-lab/protocol";
+import {
+  LIMITS,
+  MEMORY_LIMITS,
+  MemoryIdSchema,
+  MemoryNameSchema,
+  MemoryShelfSchema,
+  parseUserSettings,
+  type MemoryRecord,
+  type UserSettings,
+} from "@practice-lab/protocol";
 import type { CalendarWeek } from "./calendar";
-import type { CommunityRepository } from "./community";
+import { unpublishTool, type CommunityRepository } from "./community";
 import { downloadBlob } from "./download";
 import type { ExcerptRecord } from "./excerpts";
 import type { LessonRecord, LessonRepository } from "./lessons";
@@ -9,9 +18,25 @@ import type { ProgressRepository } from "./progress";
 import type { RecordRepository } from "./records";
 import type { RoutineRecord, SessionRecord } from "./routines";
 import type { ScoreRecord } from "./scores";
-import { newToolId, type ToolRecord, type ToolRepository, type ToolVersionRecord } from "./tools";
+import {
+  newToolId,
+  type ToolRecord,
+  type ToolRepository,
+  type ToolVersionRecord,
+} from "./tools";
 import type { SettingsRepository } from "./user-settings";
-import { isPlaylistId, isSavedVideo, isVideoList, isVideoPlaylist, LINKED_PLAYLIST_MAX, RESOURCE_VIDEO_MAX, toVideoReference, type SavedVideo, type VideoPlaylist, type VideoResources } from "./youtube-library";
+import {
+  isPlaylistId,
+  isSavedVideo,
+  isVideoList,
+  isVideoPlaylist,
+  LINKED_PLAYLIST_MAX,
+  RESOURCE_VIDEO_MAX,
+  toVideoReference,
+  type SavedVideo,
+  type VideoPlaylist,
+  type VideoResources,
+} from "./youtube-library";
 
 /**
  * Your data in one file, and bulk changes: export everything, import an export (tools are added as
@@ -61,10 +86,27 @@ export interface DataExport {
   settings: UserSettings | null;
 }
 
+/** Tools in Recently deleted are left out, with what they saved: the export is your library as it is. */
 export async function exportAll(stores: DataStores): Promise<DataExport> {
   const records = await stores.tools.list();
-  const [tools, progress, lessons, routines, sessions, calendar, excerpts, videos, playlists, settings] = await Promise.all([
-    Promise.all(records.map(async (record) => ({ record, versions: await stores.tools.versions(record.id) }))),
+  const [
+    tools,
+    progress,
+    lessons,
+    routines,
+    sessions,
+    calendar,
+    excerpts,
+    videos,
+    playlists,
+    settings,
+  ] = await Promise.all([
+    Promise.all(
+      records.map(async (record) => ({
+        record,
+        versions: await stores.tools.versions(record.id),
+      })),
+    ),
     stores.progress.list(),
     stores.lessons.list(),
     stores.routines.list(),
@@ -75,12 +117,32 @@ export async function exportAll(stores: DataStores): Promise<DataExport> {
     stores.playlists?.list() ?? Promise.resolve([]),
     stores.settings.load(),
   ]);
-  const memory = ((await stores.memory?.list()) ?? []).map(({ ownerId: _owner, ...record }) => record);
-  return { format: EXPORT_FORMAT, version: 1, exportedAt: new Date().toISOString(), tools, progress, lessons, routines, sessions, calendar, excerpts, videos, playlists, memory, settings };
+  const deleted = new Set((await stores.tools.listDeleted()).map((t) => t.id));
+  const memory = ((await stores.memory?.list()) ?? [])
+    .filter((item) => !deleted.has(item.tool))
+    .map(({ ownerId: _owner, ...record }) => record);
+  return {
+    format: EXPORT_FORMAT,
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    tools,
+    progress: progress.filter((p) => !deleted.has(p.toolId)),
+    lessons,
+    routines,
+    sessions,
+    calendar,
+    excerpts,
+    videos,
+    playlists,
+    memory,
+    settings,
+  };
 }
 
 export function downloadExport(data: DataExport) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify(data, null, 2)], {
+    type: "application/json",
+  });
   downloadBlob(`practice-lab-${data.exportedAt.slice(0, 10)}.json`, blob);
 }
 
@@ -98,84 +160,193 @@ export interface ImportCounts {
 /** The most an account restore accepts, so a damaged or hostile file can't stall the browser. */
 export const RESTORE_LIMITS = {
   textChars: 60 * 1024 * 1024,
-  tools: 1_000, versionsPerTool: 300, lessons: 3_000, routines: 2_000, sessions: 50_000, weeks: 1_000, excerpts: 1_000, videos: 10_000, playlists: 1_000, progress: 2_000, memory: 20_000,
+  tools: 1_000,
+  versionsPerTool: 300,
+  lessons: 3_000,
+  routines: 2_000,
+  sessions: 50_000,
+  weeks: 1_000,
+  excerpts: 1_000,
+  videos: 10_000,
+  playlists: 1_000,
+  progress: 2_000,
+  memory: 20_000,
 };
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const isId = (v: unknown) => typeof v === "string" && v.length > 0 && v.length <= 200;
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+const isId = (v: unknown) =>
+  typeof v === "string" && v.length > 0 && v.length <= 200;
 
 /**
  * Check every record before anything is written, so a bad file is refused whole instead of being
  * half imported. Says what's wrong, in plain words.
  */
 function validateExport(data: DataExport) {
-  const fail = (what: string): never => { throw new Error(`That export file is damaged or too large: ${what}.`); };
+  const fail = (what: string): never => {
+    throw new Error(`That export file is damaged or too large: ${what}.`);
+  };
   const list = (value: unknown, name: string, max: number) => {
     if (!Array.isArray(value)) fail(`${name} isn't a list`);
-    if ((value as unknown[]).length > max) fail(`it has more ${name} than a restore accepts (${max})`);
+    if ((value as unknown[]).length > max)
+      fail(`it has more ${name} than a restore accepts (${max})`);
     return value as unknown[];
   };
   function checkResources(item: Record<string, unknown>, kind: string) {
-    if (item.videos !== undefined && !isVideoList(item.videos, RESOURCE_VIDEO_MAX)) fail(`a ${kind} has invalid video links`);
+    if (
+      item.videos !== undefined &&
+      !isVideoList(item.videos, RESOURCE_VIDEO_MAX)
+    )
+      fail(`a ${kind} has invalid video links`);
     if (item.playlistIds === undefined) return;
     const ids = list(item.playlistIds, "linked playlists", LINKED_PLAYLIST_MAX);
-    if (!ids.every(isPlaylistId) || new Set(ids).size !== ids.length) fail(`a ${kind} has invalid playlists`);
+    if (!ids.every(isPlaylistId) || new Set(ids).size !== ids.length)
+      fail(`a ${kind} has invalid playlists`);
   }
-  for (const [i, entry] of list(data.tools, "tools", RESTORE_LIMITS.tools).entries()) {
-    if (!isObject(entry) || !isObject(entry.record) || !isId(entry.record.id)) fail(`tool ${i + 1} has no id`);
-    const versions = list((entry as { versions?: unknown }).versions ?? [], "versions of a tool", RESTORE_LIMITS.versionsPerTool);
+  for (const [i, entry] of list(
+    data.tools,
+    "tools",
+    RESTORE_LIMITS.tools,
+  ).entries()) {
+    if (!isObject(entry) || !isObject(entry.record) || !isId(entry.record.id))
+      fail(`tool ${i + 1} has no id`);
+    const versions = list(
+      (entry as { versions?: unknown }).versions ?? [],
+      "versions of a tool",
+      RESTORE_LIMITS.versionsPerTool,
+    );
     for (const version of versions) {
       const tool = isObject(version) ? version.tool : null;
-      if (!isObject(tool) || typeof tool.html !== "string" || !isObject(tool.manifest)) fail(`a version of tool ${i + 1} isn't a tool`);
-      if ((tool as { html: string }).html.length > LIMITS.toolHtmlBytes) fail(`a version of tool ${i + 1} is larger than a tool may be`);
+      if (
+        !isObject(tool) ||
+        typeof tool.html !== "string" ||
+        !isObject(tool.manifest)
+      )
+        fail(`a version of tool ${i + 1} isn't a tool`);
+      if ((tool as { html: string }).html.length > LIMITS.toolHtmlBytes)
+        fail(`a version of tool ${i + 1} is larger than a tool may be`);
     }
   }
-  for (const entry of list(data.progress, "saved progress entries", RESTORE_LIMITS.progress)) {
-    if (!isObject(entry) || !isId(entry.toolId)) fail("a saved progress entry has no tool");
-    if (JSON.stringify((entry as { data?: unknown }).data ?? null).length > LIMITS.stateBytes) fail("a tool's saved progress is too large");
+  for (const entry of list(
+    data.progress,
+    "saved progress entries",
+    RESTORE_LIMITS.progress,
+  )) {
+    if (!isObject(entry) || !isId(entry.toolId))
+      fail("a saved progress entry has no tool");
+    if (
+      JSON.stringify((entry as { data?: unknown }).data ?? null).length >
+      LIMITS.stateBytes
+    )
+      fail("a tool's saved progress is too large");
   }
   for (const lesson of list(data.lessons, "lessons", RESTORE_LIMITS.lessons)) {
-    if (!isObject(lesson) || !isId(lesson.id) || !Array.isArray(lesson.plan)) return fail("a lesson is incomplete");
+    if (!isObject(lesson) || !isId(lesson.id) || !Array.isArray(lesson.plan))
+      return fail("a lesson is incomplete");
     checkResources(lesson, "lesson");
   }
-  for (const routine of list(data.routines, "routines", RESTORE_LIMITS.routines)) {
-    if (!isObject(routine) || !isId(routine.id) || !Array.isArray(routine.drills) || !routine.drills.every((d) => isObject(d) && isObject(d.source))) return fail("a routine is incomplete");
+  for (const routine of list(
+    data.routines,
+    "routines",
+    RESTORE_LIMITS.routines,
+  )) {
+    if (
+      !isObject(routine) ||
+      !isId(routine.id) ||
+      !Array.isArray(routine.drills) ||
+      !routine.drills.every((d) => isObject(d) && isObject(d.source))
+    )
+      return fail("a routine is incomplete");
     checkResources(routine, "routine");
   }
-  for (const session of list(data.sessions, "practice sessions", RESTORE_LIMITS.sessions)) {
-    if (!isObject(session) || !isId(session.id) || !Array.isArray(session.drills)) fail("a practice session is incomplete");
+  for (const session of list(
+    data.sessions,
+    "practice sessions",
+    RESTORE_LIMITS.sessions,
+  )) {
+    if (
+      !isObject(session) ||
+      !isId(session.id) ||
+      !Array.isArray(session.drills)
+    )
+      fail("a practice session is incomplete");
   }
-  for (const week of list(data.calendar ?? [], "calendar weeks", RESTORE_LIMITS.weeks)) {
+  for (const week of list(
+    data.calendar ?? [],
+    "calendar weeks",
+    RESTORE_LIMITS.weeks,
+  )) {
     if (!isObject(week) || !isId(week.id)) fail("a calendar week has no id");
   }
-  for (const excerpt of list(data.excerpts ?? [], "score excerpts", RESTORE_LIMITS.excerpts)) {
-    if (!isObject(excerpt) || !isId(excerpt.id)) fail("a score excerpt has no id");
+  for (const excerpt of list(
+    data.excerpts ?? [],
+    "score excerpts",
+    RESTORE_LIMITS.excerpts,
+  )) {
+    if (!isObject(excerpt) || !isId(excerpt.id))
+      fail("a score excerpt has no id");
   }
-  if (!list(data.videos ?? [], "saved videos", RESTORE_LIMITS.videos).every(isSavedVideo)) fail("a saved video is incomplete");
-  if (!list(data.playlists ?? [], "video playlists", RESTORE_LIMITS.playlists).every(isVideoPlaylist)) fail("a video playlist is incomplete");
-  if (!list(data.memory ?? [], "items kept by tools", RESTORE_LIMITS.memory).every(isMemoryRecord)) fail("an item kept by a tool is incomplete");
+  if (
+    !list(data.videos ?? [], "saved videos", RESTORE_LIMITS.videos).every(
+      isSavedVideo,
+    )
+  )
+    fail("a saved video is incomplete");
+  if (
+    !list(
+      data.playlists ?? [],
+      "video playlists",
+      RESTORE_LIMITS.playlists,
+    ).every(isVideoPlaylist)
+  )
+    fail("a video playlist is incomplete");
+  if (
+    !list(
+      data.memory ?? [],
+      "items kept by tools",
+      RESTORE_LIMITS.memory,
+    ).every(isMemoryRecord)
+  )
+    fail("an item kept by a tool is incomplete");
 }
 
 /** A lab.memory item as exported: the shape the app stores, within the limits a tool's request has. */
 function isMemoryRecord(value: unknown): value is MemoryRecord {
   if (!isObject(value)) return false;
-  const { id, tool, shelf, name, json, size, file, createdAt, updatedAt } = value;
-  return MemoryIdSchema.safeParse(id).success && isId(tool) && MemoryShelfSchema.safeParse(shelf).success
-    && MemoryNameSchema.safeParse(name).success && typeof json === "string" && json.length <= MEMORY_LIMITS.dataBytes
-    && typeof size === "number" && typeof createdAt === "number" && typeof updatedAt === "number"
-    && (file === null || (isObject(file) && typeof file.name === "string" && file.name.length <= MEMORY_LIMITS.nameChars
-      && typeof file.type === "string" && file.type.length <= 100 && typeof file.size === "number" && file.size <= MEMORY_LIMITS.fileBytes));
+  const { id, tool, shelf, name, json, size, file, createdAt, updatedAt } =
+    value;
+  return (
+    MemoryIdSchema.safeParse(id).success &&
+    isId(tool) &&
+    MemoryShelfSchema.safeParse(shelf).success &&
+    MemoryNameSchema.safeParse(name).success &&
+    typeof json === "string" &&
+    json.length <= MEMORY_LIMITS.dataBytes &&
+    typeof size === "number" &&
+    typeof createdAt === "number" &&
+    typeof updatedAt === "number" &&
+    (file === null ||
+      (isObject(file) &&
+        typeof file.name === "string" &&
+        file.name.length <= MEMORY_LIMITS.nameChars &&
+        typeof file.type === "string" &&
+        file.type.length <= 100 &&
+        typeof file.size === "number" &&
+        file.size <= MEMORY_LIMITS.fileBytes))
+  );
 }
 
 export function parseExport(text: string): DataExport {
-  if (text.length > RESTORE_LIMITS.textChars) throw new Error("That export file is too large to restore.");
+  if (text.length > RESTORE_LIMITS.textChars)
+    throw new Error("That export file is too large to restore.");
   let data: Partial<DataExport>;
   try {
     data = JSON.parse(text) as Partial<DataExport>;
   } catch {
     throw new Error("That file isn't a Practice Lab export (it isn't JSON).");
   }
-  if (data.format !== EXPORT_FORMAT || data.version !== 1) throw new Error("That file isn't a Practice Lab export.");
+  if (data.format !== EXPORT_FORMAT || data.version !== 1)
+    throw new Error("That file isn't a Practice Lab export.");
   const parsed: DataExport = {
     format: EXPORT_FORMAT,
     version: 1,
@@ -196,14 +367,32 @@ export function parseExport(text: string): DataExport {
   return parsed;
 }
 
-export async function importAll(stores: DataStores, data: DataExport, onProgress?: (message: string) => void): Promise<ImportCounts> {
-  const counts: ImportCounts = { tools: 0, lessons: 0, routines: 0, sessions: 0, weeks: 0, videos: 0, playlists: 0, skipped: 0 };
+export async function importAll(
+  stores: DataStores,
+  data: DataExport,
+  onProgress?: (message: string) => void,
+): Promise<ImportCounts> {
+  const counts: ImportCounts = {
+    tools: 0,
+    lessons: 0,
+    routines: 0,
+    sessions: 0,
+    weeks: 0,
+    videos: 0,
+    playlists: 0,
+    skipped: 0,
+  };
   const renamed = new Map<string, string>();
 
   for (const [index, { record, versions }] of data.tools.entries()) {
     onProgress?.(`Importing tool ${index + 1} of ${data.tools.length}…`);
-    if (!versions?.length) { counts.skipped += 1; continue; }
-    const taken = (await stores.tools.get(record.id)) !== null;
+    if (!versions?.length) {
+      counts.skipped += 1;
+      continue;
+    }
+    // A deleted tool waiting in Recently deleted keeps its id, so the import becomes a copy.
+    const taken =
+      (await stores.tools.get(record.id, { includeDeleted: true })) !== null;
     const id = taken ? newToolId(record.title) : record.id;
     if (taken) renamed.set(record.id, id);
     for (const version of [...versions].sort((a, b) => a.number - b.number)) {
@@ -220,111 +409,243 @@ export async function importAll(stores: DataStores, data: DataExport, onProgress
 
   for (const { toolId, data: saved } of data.progress) {
     const id = renamed.get(toolId) ?? toolId;
-    if ((await stores.progress.load(id)) === null) await stores.progress.save(id, saved);
+    if ((await stores.progress.load(id)) === null)
+      await stores.progress.save(id, saved);
   }
 
-  const follow = (toolId: string | null) => (toolId && renamed.has(toolId) ? renamed.get(toolId)! : toolId);
-  const cleanVideos = ({ videos }: VideoResources) => videos ? { videos: videos.map(toVideoReference) } : {};
+  const follow = (toolId: string | null) =>
+    toolId && renamed.has(toolId) ? renamed.get(toolId)! : toolId;
+  const cleanVideos = ({ videos }: VideoResources) =>
+    videos ? { videos: videos.map(toVideoReference) } : {};
   if (stores.playlists) {
-    for (const { id, ownerId, updatedAt, title, videos } of data.playlists ?? []) {
-      if (await stores.playlists.get(id)) { counts.skipped += 1; continue; }
-      await stores.playlists.save({ id, ownerId, updatedAt, title, videos: videos.map(toVideoReference) });
+    for (const { id, ownerId, updatedAt, title, videos } of data.playlists ??
+      []) {
+      if (await stores.playlists.get(id)) {
+        counts.skipped += 1;
+        continue;
+      }
+      await stores.playlists.save({
+        id,
+        ownerId,
+        updatedAt,
+        title,
+        videos: videos.map(toVideoReference),
+      });
       counts.playlists += 1;
     }
   }
   for (const lesson of data.lessons) {
-    if (await stores.lessons.get(lesson.id)) { counts.skipped += 1; continue; }
-    await stores.lessons.save({ ...lesson, ...cleanVideos(lesson), plan: lesson.plan.map((item) => ({ ...item, toolId: follow(item.toolId) })) });
+    if (await stores.lessons.get(lesson.id)) {
+      counts.skipped += 1;
+      continue;
+    }
+    await stores.lessons.save({
+      ...lesson,
+      ...cleanVideos(lesson),
+      plan: lesson.plan.map((item) => ({
+        ...item,
+        toolId: follow(item.toolId),
+      })),
+    });
     counts.lessons += 1;
   }
   for (const routine of data.routines) {
-    if (await stores.routines.get(routine.id)) { counts.skipped += 1; continue; }
-    await stores.routines.save({ ...routine, ...cleanVideos(routine), drills: routine.drills.map((d) => (d.source.kind === "tool" ? { ...d, source: { kind: "tool", id: follow(d.source.id)! } } : d)) });
+    if (await stores.routines.get(routine.id)) {
+      counts.skipped += 1;
+      continue;
+    }
+    await stores.routines.save({
+      ...routine,
+      ...cleanVideos(routine),
+      drills: routine.drills.map((d) =>
+        d.source.kind === "tool"
+          ? { ...d, source: { kind: "tool", id: follow(d.source.id)! } }
+          : d,
+      ),
+    });
     counts.routines += 1;
   }
   for (const session of data.sessions) {
-    if (await stores.sessions.get(session.id)) { counts.skipped += 1; continue; }
+    if (await stores.sessions.get(session.id)) {
+      counts.skipped += 1;
+      continue;
+    }
     await stores.sessions.save(session);
     counts.sessions += 1;
   }
   // A week already planned here is kept as it is.
   for (const week of data.calendar ?? []) {
     if (!stores.calendar || !/^\d{4}-W\d{2}$/.test(week.id)) continue;
-    if (await stores.calendar.get(week.id)) { counts.skipped += 1; continue; }
+    if (await stores.calendar.get(week.id)) {
+      counts.skipped += 1;
+      continue;
+    }
     await stores.calendar.save(week);
     counts.weeks += 1;
   }
   for (const excerpt of data.excerpts ?? []) {
-    if (!stores.excerpts || typeof excerpt?.id !== "string" || !excerpt.source?.measures?.length) continue;
-    if (await stores.excerpts.get(excerpt.id)) { counts.skipped += 1; continue; }
+    if (
+      !stores.excerpts ||
+      typeof excerpt?.id !== "string" ||
+      !excerpt.source?.measures?.length
+    )
+      continue;
+    if (await stores.excerpts.get(excerpt.id)) {
+      counts.skipped += 1;
+      continue;
+    }
     await stores.excerpts.save(excerpt);
   }
   if (stores.videos) {
-    for (const { id, ownerId, videoId, title, category, updatedAt } of data.videos ?? []) {
-      if (await stores.videos.get(id)) { counts.skipped += 1; continue; }
-      await stores.videos.save({ id, ownerId, videoId, title, category, updatedAt });
+    for (const {
+      id,
+      ownerId,
+      videoId,
+      title,
+      category,
+      updatedAt,
+    } of data.videos ?? []) {
+      if (await stores.videos.get(id)) {
+        counts.skipped += 1;
+        continue;
+      }
+      await stores.videos.save({
+        id,
+        ownerId,
+        videoId,
+        title,
+        category,
+        updatedAt,
+      });
       counts.videos += 1;
     }
   }
   // Items tools kept come back without their files (an export doesn't carry files); one already here is kept.
   if (stores.memory) {
     for (const item of data.memory ?? []) {
-      if (await stores.memory.get(item.id)) { counts.skipped += 1; continue; }
+      if (await stores.memory.get(item.id)) {
+        counts.skipped += 1;
+        continue;
+      }
       const { id, tool, shelf, name, json, size, createdAt, updatedAt } = item;
-      await stores.memory.save({ id, tool: renamed.get(tool) ?? tool, shelf, name, json, size, file: item.file ? { name: item.file.name, type: item.file.type, size: item.file.size } : null, createdAt, updatedAt });
+      await stores.memory.save({
+        id,
+        tool: renamed.get(tool) ?? tool,
+        shelf,
+        name,
+        json,
+        size,
+        file: item.file
+          ? { name: item.file.name, type: item.file.type, size: item.file.size }
+          : null,
+        createdAt,
+        updatedAt,
+      });
     }
   }
   return counts;
 }
 
-/** Every tool, what tools saved, and what they kept with lab.memory (items and this device's files). */
-export async function deleteAllTools(stores: Pick<DataStores, "tools" | "progress" | "memory" | "memoryFiles">) {
-  for (const tool of await stores.tools.list()) await stores.tools.remove(tool.id);
+/**
+ * Every tool, the ones in Recently deleted too, everything tools saved, and what they kept with
+ * lab.memory (items and this device's files); with an account, the ones published are taken out of the
+ * community first.
+ */
+export async function deleteAllTools(
+  stores: Pick<DataStores, "tools" | "progress" | "memory" | "memoryFiles">,
+  account?: { repository: CommunityRepository; uid: string },
+) {
+  for (const tool of [
+    ...(await stores.tools.list()),
+    ...(await stores.tools.listDeleted()),
+  ]) {
+    if (account) await unpublishTool(account.repository, account.uid, tool.id);
+    await stores.tools.remove(tool.id);
+  }
   await stores.progress.clearAll();
-  for (const item of (await stores.memory?.list()) ?? []) await stores.memory!.remove(item.id);
-  for (const file of (await stores.memoryFiles?.list()) ?? []) await stores.memoryFiles!.remove(file.id);
+  for (const item of (await stores.memory?.list()) ?? [])
+    await stores.memory!.remove(item.id);
+  for (const file of (await stores.memoryFiles?.list()) ?? [])
+    await stores.memoryFiles!.remove(file.id);
 }
 
 /** Every lesson, and the score files attached to them (kept on this device). */
-export async function deleteAllLessons(stores: Pick<DataStores, "lessons" | "scores">) {
-  for (const lesson of await stores.lessons.list()) await stores.lessons.remove(lesson.id);
-  for (const score of (await stores.scores?.list()) ?? []) await stores.scores!.remove(score.id);
+export async function deleteAllLessons(
+  stores: Pick<DataStores, "lessons" | "scores">,
+) {
+  for (const lesson of await stores.lessons.list())
+    await stores.lessons.remove(lesson.id);
+  for (const score of (await stores.scores?.list()) ?? [])
+    await stores.scores!.remove(score.id);
 }
 
-export async function deleteAllVideos({ videos, playlists }: Pick<DataStores, "videos" | "playlists">) {
-  if (videos) for (const video of await videos.list()) await videos.remove(video.id);
-  if (playlists) for (const playlist of await playlists.list()) await playlists.remove(playlist.id);
+export async function deleteAllVideos({
+  videos,
+  playlists,
+}: Pick<DataStores, "videos" | "playlists">) {
+  if (videos)
+    for (const video of await videos.list()) await videos.remove(video.id);
+  if (playlists)
+    for (const playlist of await playlists.list())
+      await playlists.remove(playlist.id);
 }
 
 /**
  * Every routine, session and calendar week. `unshare` (signed in) first stops every link the person
  * shared with students, with the recaps sent back, so no share outlives its routine.
  */
-export async function deleteAllRoutines(stores: Pick<DataStores, "routines" | "sessions" | "calendar">, unshare?: () => Promise<void>) {
+export async function deleteAllRoutines(
+  stores: Pick<DataStores, "routines" | "sessions" | "calendar">,
+  unshare?: () => Promise<void>,
+) {
   if (unshare) await unshare();
-  for (const routine of await stores.routines.list()) await stores.routines.remove(routine.id);
-  for (const session of await stores.sessions.list()) await stores.sessions.remove(session.id);
-  for (const week of (await stores.calendar?.list()) ?? []) await stores.calendar!.remove(week.id);
+  for (const routine of await stores.routines.list())
+    await stores.routines.remove(routine.id);
+  for (const session of await stores.sessions.list())
+    await stores.sessions.remove(session.id);
+  for (const week of (await stores.calendar?.list()) ?? [])
+    await stores.calendar!.remove(week.id);
 }
 
 /**
  * Everything stored for this person: tools, progress, lessons and their scores, routines (and the links
  * shared from them, through `account.unshare`), history and settings.
  */
-export async function deleteEverything(stores: DataStores, account?: { repository: CommunityRepository; uid: string; unshare?: () => Promise<void> }) {
+export async function deleteEverything(
+  stores: DataStores,
+  account?: {
+    repository: CommunityRepository;
+    uid: string;
+    unshare?: () => Promise<void>;
+  },
+) {
   if (account) await account.repository.removeAllBy(account.uid);
   await deleteAllTools(stores);
   await deleteAllLessons(stores);
   await deleteAllRoutines(stores, account?.unshare);
   await deleteAllVideos(stores);
-  for (const excerpt of (await stores.excerpts?.list()) ?? []) await stores.excerpts!.remove(excerpt.id);
+  for (const excerpt of (await stores.excerpts?.list()) ?? [])
+    await stores.excerpts!.remove(excerpt.id);
   await stores.settings.clear();
 }
 
 /** How much there is, for confirmation messages. */
 export async function countAll(stores: DataStores) {
-  const [tools, lessons, routines, sessions, videos, playlists] = await Promise.all([
-    stores.tools.list(), stores.lessons.list(), stores.routines.list(), stores.sessions.list(), stores.videos?.list(), stores.playlists?.list(),
-  ]);
-  return { tools: tools.length, lessons: lessons.length, routines: routines.length, sessions: sessions.length, videos: videos?.length ?? 0, playlists: playlists?.length ?? 0 };
+  const [tools, lessons, routines, sessions, videos, playlists] =
+    await Promise.all([
+      stores.tools.list(),
+      stores.lessons.list(),
+      stores.routines.list(),
+      stores.sessions.list(),
+      stores.videos?.list(),
+      stores.playlists?.list(),
+    ]);
+  return {
+    tools: tools.length,
+    lessons: lessons.length,
+    routines: routines.length,
+    sessions: sessions.length,
+    videos: videos?.length ?? 0,
+    playlists: playlists?.length ?? 0,
+  };
 }

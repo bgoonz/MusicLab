@@ -26,13 +26,17 @@ export interface ExcerptRecord extends OwnedRecord {
  * length + 1, a number 8, a boolean or null 1, a map its keys + 1 each plus its values, an array its values).
  */
 export function firestoreSize(value: unknown): number {
-  if (value === null || value === undefined || typeof value === "boolean") return 1;
+  if (value === null || value === undefined || typeof value === "boolean")
+    return 1;
   if (typeof value === "number") return 8;
-  if (typeof value === "string") return new TextEncoder().encode(value).length + 1;
-  if (Array.isArray(value)) return value.reduce((sum: number, item) => sum + firestoreSize(item), 0);
+  if (typeof value === "string")
+    return new TextEncoder().encode(value).length + 1;
+  if (Array.isArray(value))
+    return value.reduce((sum: number, item) => sum + firestoreSize(item), 0);
   if (typeof value === "object") {
     let size = 0;
-    for (const [key, item] of Object.entries(value)) if (item !== undefined) size += key.length + 1 + firestoreSize(item);
+    for (const [key, item] of Object.entries(value))
+      if (item !== undefined) size += key.length + 1 + firestoreSize(item);
     return size;
   }
   return 8;
@@ -42,38 +46,82 @@ export function firestoreSize(value: unknown): number {
 export const EXCERPT_PART_BYTES = 1_000_000;
 
 /** Keep a part small enough to store: whole when it fits, otherwise just the chosen measures. */
-export function storablePart(part: ParsedPart, from: number, to: number): { source: ParsedPart; from: number; to: number } {
-  const fitsCounts = part.measures.length <= LIMITS_EXCERPT.measures && part.notes.length <= LIMITS_EXCERPT.notes;
+export function storablePart(
+  part: ParsedPart,
+  from: number,
+  to: number,
+): { source: ParsedPart; from: number; to: number } {
+  const fitsCounts =
+    part.measures.length <= LIMITS_EXCERPT.measures &&
+    part.notes.length <= LIMITS_EXCERPT.notes;
   // A long tab part can be within the counts and still too big for one Firestore document.
-  if (fitsCounts && firestoreSize(part) <= EXCERPT_PART_BYTES) return { source: part, from, to };
+  if (fitsCounts && firestoreSize(part) <= EXCERPT_PART_BYTES)
+    return { source: part, from, to };
   const chosen = chosenMeasures(part, from, to);
   if (firestoreSize(chosen.source) > EXCERPT_PART_BYTES) {
-    throw new Error("Those bars hold too much music to save in one passage. Choose fewer bars and try again.");
+    throw new Error(
+      "Those bars hold too much music to save in one passage. Choose fewer bars and try again.",
+    );
   }
   return chosen;
 }
 
-function chosenMeasures(part: ParsedPart, from: number, to: number): { source: ParsedPart; from: number; to: number } {
+function chosenMeasures(
+  part: ParsedPart,
+  from: number,
+  to: number,
+): { source: ParsedPart; from: number; to: number } {
   const base = part.measures[from]!.start;
   const end = part.measures[to]!.start + part.measures[to]!.length;
   return {
     source: {
       ...part,
-      measures: part.measures.slice(from, to + 1).map((m) => ({ ...m, start: m.start - base })),
-      notes: part.notes.filter((n) => n.measure >= from && n.measure <= to).map((n) => ({ ...n, start: n.start - base, measure: n.measure - from })),
-      tempoMarks: [...part.tempoMarks.filter((m) => m.start <= base).slice(-1).map((m) => ({ ...m, start: 0 })), ...part.tempoMarks.filter((m) => m.start > base && m.start < end).map((m) => ({ ...m, start: m.start - base }))],
+      measures: part.measures
+        .slice(from, to + 1)
+        .map((m) => ({ ...m, start: m.start - base })),
+      notes: part.notes
+        .filter((n) => n.measure >= from && n.measure <= to)
+        .map((n) => ({
+          ...n,
+          start: n.start - base,
+          measure: n.measure - from,
+        })),
+      tempoMarks: [
+        ...part.tempoMarks
+          .filter((m) => m.start <= base)
+          .slice(-1)
+          .map((m) => ({ ...m, start: 0 })),
+        ...part.tempoMarks
+          .filter((m) => m.start > base && m.start < end)
+          .map((m) => ({ ...m, start: m.start - base })),
+      ],
     },
     from: 0,
     to: to - from,
   };
 }
 
-export function newExcerptRecord(ownerId: string, fields: { title: string; pieceTitle: string; fileName: string; part: ParsedPart; from: number; to: number }): ExcerptRecord {
+export function newExcerptRecord(
+  ownerId: string,
+  fields: {
+    title: string;
+    pieceTitle: string;
+    fileName: string;
+    part: ParsedPart;
+    from: number;
+    to: number;
+  },
+): ExcerptRecord {
   const now = Date.now();
   const stored = storablePart(fields.part, fields.from, fields.to);
   return {
-    id: `excerpt-${crypto.randomUUID().slice(0, 12)}`, ownerId, updatedAt: now, createdAt: now,
-    title: fields.title.trim().slice(0, 120) || fields.pieceTitle, pieceTitle: fields.pieceTitle.slice(0, 120), fileName: fields.fileName.slice(0, 200),
+    id: `excerpt-${crypto.randomUUID().slice(0, 12)}`,
+    ownerId,
+    updatedAt: now,
+    createdAt: now,
+    title: fields.title.trim().slice(0, 120) || fields.pieceTitle,
+    pieceTitle: fields.pieceTitle.slice(0, 120),
+    fileName: fields.fileName.slice(0, 200),
     ...stored,
   };
 }
@@ -84,8 +132,12 @@ export function toExcerpt(record: ExcerptRecord): Excerpt {
 }
 
 /** "bars 3–10" using the measure numbers printed in the piece. */
-export function barsLabel(record: Pick<ExcerptRecord, "source" | "from" | "to">) {
-  const first = record.source.measures[record.from]?.number ?? String(record.from + 1);
-  const last = record.source.measures[record.to]?.number ?? String(record.to + 1);
+export function barsLabel(
+  record: Pick<ExcerptRecord, "source" | "from" | "to">,
+) {
+  const first =
+    record.source.measures[record.from]?.number ?? String(record.from + 1);
+  const last =
+    record.source.measures[record.to]?.number ?? String(record.to + 1);
   return first === last ? `bar ${first}` : `bars ${first}–${last}`;
 }

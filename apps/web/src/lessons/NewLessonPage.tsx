@@ -17,16 +17,33 @@ const c = classes(styles);
 
 /** Paste a lesson transcript or notes; AI turns it into clean notes and a practice plan. */
 export function NewLessonPage() {
-  usePageMeta("New lesson | Practice Lab", "Turn a lesson transcript into notes and a practice plan.", { index: false });
+  usePageMeta(
+    "New lesson | Practice Lab",
+    "Turn a lesson transcript into notes and a practice plan.",
+    { index: false },
+  );
   const { lessons, user, auth } = useServices();
   const navigate = useNavigate();
   const cleanup = useLessonCleanup();
   const aiOff = useAiOff();
   // A transcript handed over by another page (a live lesson's "Edit first").
-  const handed = (useLocation().state ?? {}) as { transcript?: string; title?: string; lessonDate?: string };
-  const [transcript, setTranscript] = useState(() => (typeof handed.transcript === "string" ? handed.transcript : ""));
-  const [title, setTitle] = useState(() => (typeof handed.title === "string" ? handed.title.slice(0, 120) : ""));
-  const [lessonDate, setLessonDate] = useState(() => (typeof handed.lessonDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(handed.lessonDate) ? handed.lessonDate : today()));
+  const handed = (useLocation().state ?? {}) as {
+    transcript?: string;
+    title?: string;
+    lessonDate?: string;
+  };
+  const [transcript, setTranscript] = useState(() =>
+    typeof handed.transcript === "string" ? handed.transcript : "",
+  );
+  const [title, setTitle] = useState(() =>
+    typeof handed.title === "string" ? handed.title.slice(0, 120) : "",
+  );
+  const [lessonDate, setLessonDate] = useState(() =>
+    typeof handed.lessonDate === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(handed.lessonDate)
+      ? handed.lessonDate
+      : today(),
+  );
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
   /** Only the most recently chosen file is used, even if an earlier one finishes reading later. */
@@ -53,7 +70,16 @@ export function NewLessonPage() {
     const result = withAi ? await cleanup.run(text) : null;
     if (withAi && !result) return;
     try {
-      const lesson = await lessons.save(newLesson({ ownerId: user.id, transcript: text, lessonDate, title, digest: result?.digest, usage: result?.usage }));
+      const lesson = await lessons.save(
+        newLesson({
+          ownerId: user.id,
+          transcript: text,
+          lessonDate,
+          title,
+          digest: result?.digest,
+          usage: result?.usage,
+        }),
+      );
       navigate(`/lessons/${lesson.id}`);
     } catch (error) {
       setSaveError(`Couldn't save the lesson: ${(error as Error).message}`);
@@ -66,7 +92,13 @@ export function NewLessonPage() {
     const text = await file.text();
     if (request !== fileRequest.current) return;
     setTranscript(tidyTranscript(text));
-    if (!title) setTitle(file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").slice(0, 120));
+    if (!title)
+      setTitle(
+        file.name
+          .replace(/\.[^.]+$/, "")
+          .replace(/[_-]+/g, " ")
+          .slice(0, 120),
+      );
     if (fileInput.current) fileInput.current.value = "";
   }
 
@@ -75,40 +107,80 @@ export function NewLessonPage() {
       <PageHeader
         crumbs={[{ label: "Lessons", to: "/lessons" }]}
         title="Add a lesson"
-        lede={<>
-          Paste a transcript of your lesson (from Zoom, a voice recorder or a transcription app) or your own notes.{" "}
-          {aiOff
-            ? "Save it as it is, then add what to practice yourself with Edit."
-            : "AI cleans it up into organized notes and a practice plan, and you can build a practice tool for anything in the plan."}
-        </>}
+        lede={
+          <>
+            Paste a transcript of your lesson (from Zoom, a voice recorder or a
+            transcription app) or your own notes.{" "}
+            {aiOff
+              ? "Save it as it is, then add what to practice yourself with Edit."
+              : "AI cleans it up into organized notes and a practice plan, and you can build a practice tool for anything in the plan."}
+          </>
+        }
       />
 
       <FieldRow>
         <Field label="Lesson date" className={c("date-field")}>
-          <input type="date" disabled={busy} value={lessonDate} max={today()} onChange={(event) => setLessonDate(event.target.value || today())} />
+          <input
+            type="date"
+            disabled={busy}
+            value={lessonDate}
+            max={today()}
+            onChange={(event) => setLessonDate(event.target.value || today())}
+          />
         </Field>
-        <Field label={<>Title <span className={c("muted")}>(optional, AI suggests one)</span></>} className={c("title-field")}>
-          <input type="text" disabled={busy} maxLength={120} value={title} placeholder="Guitar with Sam: barre chords" data-testid="lesson-title" onChange={(event) => setTitle(event.target.value)} />
+        <Field
+          label={
+            <>
+              Title{" "}
+              <span className={c("muted")}>
+                {aiOff ? "(optional)" : "(optional, AI suggests one)"}
+              </span>
+            </>
+          }
+          className={c("title-field")}
+        >
+          <input
+            type="text"
+            disabled={busy}
+            maxLength={120}
+            value={title}
+            placeholder="Guitar with Sam: barre chords"
+            data-testid="lesson-title"
+            onChange={(event) => setTitle(event.target.value)}
+          />
         </Field>
       </FieldRow>
 
       <label className={c("field lesson-paste")}>
         <span className={c("row spread field-label")}>
           <span>Transcript or notes</span>
-          <Button variant="link" onClick={() => fileInput.current?.click()}>Open a text or caption file</Button>
+          <Button variant="link" onClick={() => fileInput.current?.click()}>
+            Open a text or caption file
+          </Button>
         </span>
         <textarea
           disabled={busy}
           data-testid="lesson-transcript"
           rows={14}
           value={transcript}
-          placeholder={"Teacher: okay so today let's look at the um the B flat major scale two octaves…\nStudent: from the low B flat?\n…"}
+          placeholder={
+            "Teacher: okay so today let's look at the um the B flat major scale two octaves…\nStudent: from the low B flat?\n…"
+          }
           onChange={(event) => setTranscript(event.target.value)}
         />
-        <input ref={fileInput} type="file" hidden accept=".txt,.vtt,.srt,.md,text/plain,text/vtt" data-testid="lesson-file" onChange={(event) => void openFile(event.target.files?.[0])} />
+        <input
+          ref={fileInput}
+          type="file"
+          hidden
+          accept=".txt,.vtt,.srt,.md,text/plain,text/vtt"
+          data-testid="lesson-file"
+          onChange={(event) => void openFile(event.target.files?.[0])}
+        />
         <span className={c(`small ${tooLong ? "error" : "muted"}`)}>
-          {transcript.length.toLocaleString()} / {LESSON_LIMITS.transcript.toLocaleString()} characters
-          {tooLong && ". That's longer than a lesson usually is; split it into parts."}
+          {transcript.length.toLocaleString()} /{" "}
+          {LESSON_LIMITS.transcript.toLocaleString()} characters
+          {tooLong &&
+            ". That's longer than a lesson usually is; split it into parts."}
         </span>
       </label>
 
@@ -118,20 +190,48 @@ export function NewLessonPage() {
         ) : (
           <>
             {!aiOff && (
-              <Button variant="primary" data-testid="lesson-cleanup" disabled={!canSave} onClick={() => void save(true)}>
+              <Button
+                variant="primary"
+                data-testid="lesson-cleanup"
+                disabled={!canSave}
+                onClick={() => void save(true)}
+              >
                 Clean up with AI
               </Button>
             )}
             {!aiOff && <AiOptions kind="assist" />}
-            <Button variant={aiOff ? "primary" : "secondary"} data-testid="lesson-save-raw" disabled={!canSave} onClick={() => void save(false)}>{aiOff ? "Save lesson" : "Save without AI"}</Button>
+            <Button
+              variant={aiOff ? "primary" : "secondary"}
+              data-testid="lesson-save-raw"
+              disabled={!canSave}
+              onClick={() => void save(false)}
+            >
+              {aiOff ? "Save lesson" : "Save without AI"}
+            </Button>
           </>
         )}
-        <CleanupStatus state={cleanup.state} onReplace={cleanup.replaceRunning} />
+        <CleanupStatus
+          state={cleanup.state}
+          onReplace={cleanup.replaceRunning}
+        />
       </div>
-      {saveError && <Notice tone="bad" role="alert">{saveError}</Notice>}
+      {saveError && (
+        <Notice tone="bad" role="alert">
+          {saveError}
+        </Notice>
+      )}
       <AiUsage kind="assist" />
       <p className={c("muted small")}>
-        The lesson is saved {!user.isGuest ? "to your account" : auth.canSignIn ? "on this device (sign in to keep it in your account)" : "on this device"}.{aiOff ? "" : " With AI cleanup, the text is sent to OpenRouter and the model you chose."}
+        The lesson is saved{" "}
+        {!user.isGuest
+          ? "to your account"
+          : auth.canSignIn
+            ? "on this device (sign in to keep it in your account)"
+            : "on this device"}
+        .
+        {aiOff
+          ? ""
+          : " With AI cleanup, the text is sent to OpenRouter and the model you chose."}
       </p>
     </main>
   );

@@ -26,7 +26,10 @@ export type UnfinishedFeature = keyof typeof UNFINISHED;
  */
 export const FEATURE_FLAGS = [
   { name: "profiles", summary: "Public profiles, Discover, and posts." },
-  { name: "audio", summary: "Your audio. Leave this off until a saved audio library exists." },
+  {
+    name: "audio",
+    summary: "Your audio. Leave this off until a saved audio library exists.",
+  },
   { name: "help", summary: "The ? chat on each page, paid with credits." },
 ] as const satisfies readonly { name: UnfinishedFeature; summary: string }[];
 
@@ -34,7 +37,10 @@ const PREVIEW_KEY = "practice-lab:features";
 
 function previewed(name: string): boolean {
   try {
-    return (localStorage.getItem(PREVIEW_KEY) ?? "").split(",").map((s) => s.trim()).includes(name);
+    return (localStorage.getItem(PREVIEW_KEY) ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .includes(name);
   } catch {
     return false;
   }
@@ -57,7 +63,11 @@ const WEB_ONLY_PATHS = ["/new", "/admin"];
 export function useHiddenPaths(): string[] {
   const profiles = useFeature("profiles");
   const audio = useFeature("audio");
-  return [...(profiles ? [] : UNFINISHED.profiles), ...(audio ? [] : UNFINISHED.audio), ...(IS_NATIVE ? WEB_ONLY_PATHS : [])];
+  return [
+    ...(profiles ? [] : UNFINISHED.profiles),
+    ...(audio ? [] : UNFINISHED.audio),
+    ...(IS_NATIVE ? WEB_ONLY_PATHS : []),
+  ];
 }
 
 export const isHiddenPath = (path: string, hidden: readonly string[]) =>

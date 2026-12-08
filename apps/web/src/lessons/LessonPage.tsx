@@ -3,7 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { templateManifest } from "../library/templates";
-import { applyDigest, newPlanItemId, type LessonRecord, type PlanItem } from "../services/lessons";
+import {
+  applyDigest,
+  newPlanItemId,
+  type LessonRecord,
+  type PlanItem,
+} from "../services/lessons";
 import { routineFromLesson } from "../services/routines";
 import { formatLessonDate } from "./LessonsPage";
 import { Notes } from "./Notes";
@@ -16,7 +21,17 @@ import { AiOptions } from "../app/AiOptions";
 import { AiUsage } from "../app/free-ai";
 import { useAiOff } from "../app/settings";
 import { classes } from "../app/classes";
-import { Badge, Button, ButtonLink, Card, Field, FieldRow, Notice, PageHeader, Section } from "../ui";
+import {
+  Badge,
+  Button,
+  ButtonLink,
+  Card,
+  Field,
+  FieldRow,
+  Notice,
+  PageHeader,
+  Section,
+} from "../ui";
 import styles from "./LessonPage.module.css";
 import { useConfirm } from "../app/ConfirmDialog";
 
@@ -33,12 +48,29 @@ const templateTitle = (file: string) => templateManifest(file)?.title ?? file;
 
 /** Lesson context for the tool generator: the item first, then the lesson's notes. */
 export function lessonContext(lesson: LessonRecord, item: PlanItem) {
-  return [`Lesson: ${lesson.title} (${lesson.lessonDate})`, `Practice item: ${item.title}`, item.details, "Lesson notes:", lesson.notes]
-    .filter(Boolean).join("\n\n").slice(0, 30_000);
+  return [
+    `Lesson: ${lesson.title} (${lesson.lessonDate})`,
+    `Practice item: ${item.title}`,
+    item.details,
+    "Lesson notes:",
+    lesson.notes,
+  ]
+    .filter(Boolean)
+    .join("\n\n")
+    .slice(0, 30_000);
 }
 
 function blankItem(): PlanItem {
-  return { id: newPlanItemId(), title: "", details: "", minutes: null, toolIdea: "", template: null, toolId: null, done: false };
+  return {
+    id: newPlanItemId(),
+    title: "",
+    details: "",
+    minutes: null,
+    toolIdea: "",
+    template: null,
+    toolId: null,
+    done: false,
+  };
 }
 
 /** One lesson: notes, the practice plan (with tools for its items) and the original transcript. */
@@ -52,11 +84,15 @@ export function LessonPage() {
 function LessonDetail({ lessonId }: { lessonId: string }) {
   const { confirm, dialog } = useConfirm();
   const aiOff = useAiOff();
-  usePageMeta("Lesson | Practice Lab", "Your lesson notes and practice plan.", { index: false });
+  usePageMeta("Lesson | Practice Lab", "Your lesson notes and practice plan.", {
+    index: false,
+  });
   const { lessons, tools, routines, user, scores } = useServices();
   const navigate = useNavigate();
   const cleanup = useLessonCleanup();
-  const [lesson, setLesson] = useState<LessonRecord | null | undefined>(undefined);
+  const [lesson, setLesson] = useState<LessonRecord | null | undefined>(
+    undefined,
+  );
   const [draft, setDraft] = useState<LessonRecord | null>(null);
   const [toolTitles, setToolTitles] = useState<Map<string, string>>(new Map());
   const [error, setError] = useState("");
@@ -73,26 +109,37 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
     setLesson(undefined);
     setLoadError("");
     saved.current = null;
-    lessons.get(lessonId).then((found) => {
-      if (!live) return;
-      saved.current = found;
-      setLesson(found);
-    }).catch((e: unknown) => live && setLoadError((e as Error).message));
-    return () => { live = false; };
+    lessons
+      .get(lessonId)
+      .then((found) => {
+        if (!live) return;
+        saved.current = found;
+        setLesson(found);
+      })
+      .catch((e: unknown) => live && setLoadError((e as Error).message));
+    return () => {
+      live = false;
+    };
   }, [lessonId, lessons, attempt]);
 
   // Titles of the tools the plan links to, and which of them still exist.
   useEffect(() => {
-    void tools.list().then((list) => setToolTitles(new Map(list.map((t) => [t.id, t.title]))));
+    void tools
+      .list()
+      .then((list) => setToolTitles(new Map(list.map((t) => [t.id, t.title]))));
   }, [tools]);
 
   /**
    * Apply a change to the lesson and save it. Changes run one at a time, each on top of the latest
    * saved lesson, so a check-off made while "Redo with AI" is running isn't lost.
    */
-  function persist(change: (current: LessonRecord) => LessonRecord, { optimistic = true } = {}): Promise<LessonRecord | null> {
+  function persist(
+    change: (current: LessonRecord) => LessonRecord,
+    { optimistic = true } = {},
+  ): Promise<LessonRecord | null> {
     setError("");
-    if (optimistic) setLesson((current) => (current ? change(current) : current));
+    if (optimistic)
+      setLesson((current) => (current ? change(current) : current));
     pending.current += 1;
     const run = queue.current.then(async () => {
       try {
@@ -119,7 +166,12 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
       <main className={c("page narrow")}>
         <PageHeader title="Couldn't load this lesson" />
         <Notice tone="bad">{loadError}</Notice>
-        <p><button type="button" onClick={() => setAttempt((n) => n + 1)}>Try again</button> or <Link to="/lessons">go back to your lessons</Link>.</p>
+        <p>
+          <button type="button" onClick={() => setAttempt((n) => n + 1)}>
+            Try again
+          </button>{" "}
+          or <Link to="/lessons">go back to your lessons</Link>.
+        </p>
       </main>
     );
   }
@@ -127,7 +179,15 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
   if (lesson === null) {
     return (
       <main className={c("page narrow")}>
-        <PageHeader title="Lesson not found" lede={<>It may have been deleted. <Link to="/lessons">Back to your lessons</Link>.</>} />
+        <PageHeader
+          title="Lesson not found"
+          lede={
+            <>
+              It may have been deleted.{" "}
+              <Link to="/lessons">Back to your lessons</Link>.
+            </>
+          }
+        />
       </main>
     );
   }
@@ -135,36 +195,76 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
   const editing = draft !== null;
   const view = draft ?? lesson;
   const updateItem = (id: string, change: Partial<PlanItem>) =>
-    setDraft((d) => d && { ...d, plan: d.plan.map((item) => (item.id === id ? { ...item, ...change } : item)) });
+    setDraft(
+      (d) =>
+        d && {
+          ...d,
+          plan: d.plan.map((item) =>
+            item.id === id ? { ...item, ...change } : item,
+          ),
+        },
+    );
 
   async function redo() {
     if (!lesson || !lesson.transcript) return;
-    if (lesson.cleaned && !(await confirm({
-      title: "Write the notes and plan again?",
-      body: <p>They're written again from the transcript. Your edits to the notes will be replaced; plan items you've built tools for or checked off are kept.</p>,
-      action: "Write them again",
-    }))) return;
+    if (
+      lesson.cleaned &&
+      !(await confirm({
+        title: "Write the notes and plan again?",
+        body: (
+          <p>
+            They're written again from the transcript. Your edits to the notes
+            will be replaced; plan items you've built tools for or checked off
+            are kept.
+          </p>
+        ),
+        action: "Write them again",
+      }))
+    )
+      return;
     const result = await cleanup.run(lesson.transcript);
-    if (result) await persist((current) => applyDigest(current, result.digest, result.usage));
+    if (result)
+      await persist((current) =>
+        applyDigest(current, result.digest, result.usage),
+      );
   }
 
   async function remove() {
-    if (!lesson || !(await confirm({ title: `Delete "${lesson.title}"?`, body: <p>Tools built from it stay in your library.</p>, action: "Delete lesson" }))) return;
+    if (
+      !lesson ||
+      !(await confirm({
+        title: `Delete "${lesson.title}"?`,
+        body: <p>Tools built from it stay in your library.</p>,
+        action: "Delete lesson",
+      }))
+    )
+      return;
     try {
       await lessons.remove(lesson.id);
       // Its scores live on this device; take them with it.
-      for (const score of await lessonScores(scores, lesson.id).catch(() => [])) await scores.remove(score.id).catch(() => {});
+      for (const score of await lessonScores(scores, lesson.id).catch(() => []))
+        await scores.remove(score.id).catch(() => {});
       navigate("/lessons");
     } catch (e) {
-      setError(`Couldn't delete the lesson: ${(e as Error).message}. Try again.`);
+      setError(
+        `Couldn't delete the lesson: ${(e as Error).message}. Try again.`,
+      );
     }
   }
 
   function build(item: PlanItem) {
     if (!lesson) return;
-    const link: LessonLink = { lessonId: lesson.id, itemId: item.id, lessonTitle: lesson.title };
-    const prompt = (item.toolIdea || [item.title, item.details].filter(Boolean).join(". ")).slice(0, 4_000);
-    navigate("/new", { state: { prompt, lesson: lessonContext(lesson, item), lessonLink: link } });
+    const link: LessonLink = {
+      lessonId: lesson.id,
+      itemId: item.id,
+      lessonTitle: lesson.title,
+    };
+    const prompt = (
+      item.toolIdea || [item.title, item.details].filter(Boolean).join(". ")
+    ).slice(0, 4_000);
+    navigate("/new", {
+      state: { prompt, lesson: lessonContext(lesson, item), lessonLink: link },
+    });
   }
 
   async function makeRoutine() {
@@ -175,7 +275,14 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
 
   async function saveDraft() {
     if (!draft) return;
-    const edited = { title: draft.title.trim() || lesson!.title, lessonDate: draft.lessonDate, notes: draft.notes, plan: draft.plan.filter((item) => item.title.trim()).slice(0, LESSON_LIMITS.planItems) };
+    const edited = {
+      title: draft.title.trim() || lesson!.title,
+      lessonDate: draft.lessonDate,
+      notes: draft.notes,
+      plan: draft.plan
+        .filter((item) => item.title.trim())
+        .slice(0, LESSON_LIMITS.planItems),
+    };
     if (await persist((current) => ({ ...current, ...edited }))) setDraft(null);
   }
 
@@ -185,87 +292,222 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
       {/* The shared .tool-head: in Edit, the title and date become fields where the h1 was. */}
       <div className={c("tool-head")}>
         <div className={c("grow")}>
-          <p className={c("crumbs")}><Link to="/lessons">Lessons</Link></p>
+          <p className={c("crumbs")}>
+            <Link to="/lessons">Lessons</Link>
+          </p>
           {editing ? (
             <FieldRow>
               <Field label="Title" className={c("grow-field")}>
-                <input type="text" maxLength={120} value={view.title} data-testid="edit-title" onChange={(e) => setDraft({ ...view, title: e.target.value })} />
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={view.title}
+                  data-testid="edit-title"
+                  onChange={(e) => setDraft({ ...view, title: e.target.value })}
+                />
               </Field>
               <Field label="Lesson date" className={c("date-field")}>
-                <input type="date" value={view.lessonDate} onChange={(e) => e.target.value && setDraft({ ...view, lessonDate: e.target.value })} />
+                <input
+                  type="date"
+                  value={view.lessonDate}
+                  onChange={(e) =>
+                    e.target.value &&
+                    setDraft({ ...view, lessonDate: e.target.value })
+                  }
+                />
               </Field>
             </FieldRow>
           ) : (
             <>
-              <h1 data-testid="lesson-heading" data-help-private>{lesson.title}</h1>
-              <p className={c("muted")}>{formatLessonDate(lesson.lessonDate)}</p>
+              <h1 data-testid="lesson-heading" data-help-private>
+                {lesson.title}
+              </h1>
+              <p className={c("muted")}>
+                {formatLessonDate(lesson.lessonDate)}
+              </p>
             </>
           )}
         </div>
         <div className={c("row")}>
           {editing ? (
             <>
-              <Button variant="primary" data-testid="save-lesson" onClick={() => void saveDraft()}>Save</Button>
+              <Button
+                variant="primary"
+                data-testid="save-lesson"
+                onClick={() => void saveDraft()}
+              >
+                Save
+              </Button>
               <Button onClick={() => setDraft(null)}>Cancel</Button>
             </>
           ) : (
             <>
-              <Button data-testid="edit-lesson" onClick={() => setDraft(structuredClone(lesson))}>Edit</Button>
+              <Button
+                data-testid="edit-lesson"
+                onClick={() => setDraft(structuredClone(lesson))}
+              >
+                Edit
+              </Button>
               {lesson.transcript && !cleanup.state.busy && !aiOff && (
-                <Button data-testid="redo-lesson" onClick={() => void redo()}>{lesson.cleaned ? "Redo with AI" : "Clean up with AI"}</Button>
+                <Button data-testid="redo-lesson" onClick={() => void redo()}>
+                  {lesson.cleaned ? "Redo with AI" : "Clean up with AI"}
+                </Button>
               )}
               {lesson.transcript && !aiOff && <AiOptions kind="assist" />}
-              {cleanup.state.busy && <Button onClick={cleanup.cancel}>Cancel</Button>}
-              <Button variant="danger" onClick={() => void remove()}>Delete</Button>
+              {cleanup.state.busy && (
+                <Button onClick={cleanup.cancel}>Cancel</Button>
+              )}
+              <Button variant="danger" onClick={() => void remove()}>
+                Delete
+              </Button>
             </>
           )}
         </div>
       </div>
       <CleanupStatus state={cleanup.state} onReplace={cleanup.replaceRunning} />
       {lesson.transcript && !draft && !aiOff && <AiUsage kind="assist" />}
-      {error && <Notice tone="bad" role="alert">{error}</Notice>}
-
-      {lesson.summary && !editing && <Card as="p" tone="muted" pad="sm" data-testid="lesson-summary" data-help-private>{lesson.summary}</Card>}
-      {lesson.topics.length > 0 && !editing && (
-        <div className={c("row wrap")}>{lesson.topics.map((topic) => <Badge key={topic}>{topic}</Badge>)}</div>
+      {error && (
+        <Notice tone="bad" role="alert">
+          {error}
+        </Notice>
       )}
 
-      <Section className={c("lesson-section")} title="Practice plan" headingId="plan-title" action={<>
-        {editing && (
-          <Button disabled={view.plan.length >= LESSON_LIMITS.planItems} title={view.plan.length >= LESSON_LIMITS.planItems ? `A plan holds up to ${LESSON_LIMITS.planItems} items` : undefined}
-            onClick={() => setDraft({ ...view, plan: [...view.plan, blankItem()] })}>Add item</Button>
-        )}
-        {!editing && lesson.plan.some((item) => item.toolId || item.template) && (
-          <Button data-testid="make-routine" onClick={() => void makeRoutine()}>
-            Make a practice routine ({lesson.plan.filter((item) => item.toolId || item.template).length} drills)
-          </Button>
-        )}
-      </>}>
+      {lesson.summary && !editing && (
+        <Card
+          as="p"
+          tone="muted"
+          pad="sm"
+          data-testid="lesson-summary"
+          data-help-private
+        >
+          {lesson.summary}
+        </Card>
+      )}
+      {lesson.topics.length > 0 && !editing && (
+        <div className={c("row wrap")}>
+          {lesson.topics.map((topic) => (
+            <Badge key={topic}>{topic}</Badge>
+          ))}
+        </div>
+      )}
+
+      <Section
+        className={c("lesson-section")}
+        title="Practice plan"
+        headingId="plan-title"
+        action={
+          <>
+            {editing && (
+              <Button
+                disabled={view.plan.length >= LESSON_LIMITS.planItems}
+                title={
+                  view.plan.length >= LESSON_LIMITS.planItems
+                    ? `A plan holds up to ${LESSON_LIMITS.planItems} items`
+                    : undefined
+                }
+                onClick={() =>
+                  setDraft({ ...view, plan: [...view.plan, blankItem()] })
+                }
+              >
+                Add item
+              </Button>
+            )}
+            {!editing &&
+              lesson.plan.some((item) => item.toolId || item.template) && (
+                <Button
+                  data-testid="make-routine"
+                  onClick={() => void makeRoutine()}
+                >
+                  Make a practice routine (
+                  {
+                    lesson.plan.filter((item) => item.toolId || item.template)
+                      .length
+                  }{" "}
+                  drills)
+                </Button>
+              )}
+          </>
+        }
+      >
         {view.plan.length === 0 && !editing && (
           <p className={c("muted")}>
-            {lesson.cleaned || aiOff ? "No practice items. Use Edit to add some." : "Clean up the lesson with AI to get a practice plan, or use Edit to write one."}
+            {lesson.cleaned || aiOff
+              ? "No practice items. Use Edit to add some."
+              : "Clean up the lesson with AI to get a practice plan, or use Edit to write one."}
           </p>
         )}
         <ol className={c("plan")} data-testid="plan">
           {view.plan.map((item) =>
             editing ? (
-              <Card as="li" pad="sm" key={item.id} className={c("plan-item editing")}>
+              <Card
+                as="li"
+                pad="sm"
+                key={item.id}
+                className={c("plan-item editing")}
+              >
                 <FieldRow>
                   <Field label="What to practice" className={c("grow-field")}>
-                    <input type="text" maxLength={120} value={item.title} onChange={(e) => updateItem(item.id, { title: e.target.value })} />
+                    <input
+                      type="text"
+                      maxLength={120}
+                      value={item.title}
+                      onChange={(e) =>
+                        updateItem(item.id, { title: e.target.value })
+                      }
+                    />
                   </Field>
                   <Field label="Minutes a day" className={c("date-field")}>
-                    <input type="number" min={1} max={240} value={item.minutes ?? ""} onChange={(e) => updateItem(item.id, { minutes: e.target.value ? Math.min(240, Math.max(1, Math.round(Number(e.target.value)))) : null })} />
+                    <input
+                      type="number"
+                      min={1}
+                      max={240}
+                      value={item.minutes ?? ""}
+                      onChange={(e) =>
+                        updateItem(item.id, {
+                          minutes: e.target.value
+                            ? Math.min(
+                                240,
+                                Math.max(1, Math.round(Number(e.target.value))),
+                              )
+                            : null,
+                        })
+                      }
+                    />
                   </Field>
                 </FieldRow>
                 <Field label="How">
-                  <textarea rows={2} maxLength={1000} value={item.details} onChange={(e) => updateItem(item.id, { details: e.target.value })} />
+                  <textarea
+                    rows={2}
+                    maxLength={1000}
+                    value={item.details}
+                    onChange={(e) =>
+                      updateItem(item.id, { details: e.target.value })
+                    }
+                  />
                 </Field>
                 <Field label="Tool to build for it">
-                  <textarea rows={2} maxLength={800} value={item.toolIdea} placeholder="A metronome that…" onChange={(e) => updateItem(item.id, { toolIdea: e.target.value })} />
+                  <textarea
+                    rows={2}
+                    maxLength={800}
+                    value={item.toolIdea}
+                    placeholder="A metronome that…"
+                    onChange={(e) =>
+                      updateItem(item.id, { toolIdea: e.target.value })
+                    }
+                  />
                 </Field>
                 <div className={c("row")}>
-                  <Button variant="danger" onClick={() => setDraft({ ...view, plan: view.plan.filter((p) => p.id !== item.id) })}>Remove item</Button>
+                  <Button
+                    variant="danger"
+                    onClick={() =>
+                      setDraft({
+                        ...view,
+                        plan: view.plan.filter((p) => p.id !== item.id),
+                      })
+                    }
+                  >
+                    Remove item
+                  </Button>
                 </div>
               </Card>
             ) : (
@@ -275,7 +517,14 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
                     type="checkbox"
                     checked={item.done}
                     aria-label={`Practiced: ${item.title}`}
-                    onChange={() => void persist((current) => ({ ...current, plan: current.plan.map((p) => (p.id === item.id ? { ...p, done: !item.done } : p)) }))}
+                    onChange={() =>
+                      void persist((current) => ({
+                        ...current,
+                        plan: current.plan.map((p) =>
+                          p.id === item.id ? { ...p, done: !item.done } : p,
+                        ),
+                      }))
+                    }
                   />
                 </label>
                 <div className={c("plan-body")}>
@@ -283,18 +532,40 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
                     <strong>{item.title}</strong>
                     {item.minutes !== null && <Badge>{item.minutes} min</Badge>}
                   </div>
-                  {item.details && <p className={c("muted")} data-help-private>{item.details}</p>}
+                  {item.details && (
+                    <p className={c("muted")} data-help-private>
+                      {item.details}
+                    </p>
+                  )}
                   <div className={c("row wrap plan-actions")}>
                     {item.toolId && toolTitles.has(item.toolId) ? (
-                      <ButtonLink variant="primary" to={`/t/${item.toolId}`} data-testid="open-plan-tool">Practice with {toolTitles.get(item.toolId)}</ButtonLink>
+                      <ButtonLink
+                        variant="primary"
+                        to={`/t/${item.toolId}`}
+                        data-testid="open-plan-tool"
+                      >
+                        Practice with {toolTitles.get(item.toolId)}
+                      </ButtonLink>
                     ) : (
-                      (item.toolIdea || !item.template) && !aiOff && (
-                        <Button data-testid="build-plan-tool" variant={item.template ? "secondary" : "primary"} onClick={() => build(item)}>
+                      (item.toolIdea || !item.template) &&
+                      !aiOff && (
+                        <Button
+                          data-testid="build-plan-tool"
+                          variant={item.template ? "secondary" : "primary"}
+                          onClick={() => build(item)}
+                        >
                           Build a tool for this
                         </Button>
                       )
                     )}
-                    {item.template && <ButtonLink to={`/templates/${item.template}`} data-testid="open-plan-template">Use {templateTitle(item.template)}</ButtonLink>}
+                    {item.template && (
+                      <ButtonLink
+                        to={`/templates/${item.template}`}
+                        data-testid="open-plan-template"
+                      >
+                        Use {templateTitle(item.template)}
+                      </ButtonLink>
+                    )}
                   </div>
                 </div>
               </Card>
@@ -303,9 +574,20 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
         </ol>
       </Section>
 
-      <Section className={c("lesson-section")} title="Notes" headingId="notes-title">
+      <Section
+        className={c("lesson-section")}
+        title="Notes"
+        headingId="notes-title"
+      >
         {editing ? (
-          <textarea className={c("notes-editor")} rows={18} maxLength={40_000} value={view.notes} data-testid="edit-notes" onChange={(e) => setDraft({ ...view, notes: e.target.value })} />
+          <textarea
+            className={c("notes-editor")}
+            rows={18}
+            maxLength={40_000}
+            value={view.notes}
+            data-testid="edit-notes"
+            onChange={(e) => setDraft({ ...view, notes: e.target.value })}
+          />
         ) : lesson.notes ? (
           <Notes source={lesson.notes} />
         ) : (
@@ -313,10 +595,23 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
         )}
       </Section>
 
-      {!editing && <VideoResources resources={lesson} kind="lesson" onChange={async (change) =>
-        Boolean(await persist((current) => ({ ...current, ...change(current) }), { optimistic: false }))} />}
+      {!editing && (
+        <VideoResources
+          resources={lesson}
+          kind="lesson"
+          onChange={async (change) =>
+            Boolean(
+              await persist((current) => ({ ...current, ...change(current) }), {
+                optimistic: false,
+              }),
+            )
+          }
+        />
+      )}
 
-      {!editing && <LessonScores lessonId={lesson.id} className={c("lesson-section")} />}
+      {!editing && (
+        <LessonScores lessonId={lesson.id} className={c("lesson-section")} />
+      )}
 
       {lesson.transcript && lesson.transcript !== lesson.notes && (
         <details className={c("lesson-section transcript")}>
@@ -324,7 +619,14 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
           <pre data-help-private>{lesson.transcript}</pre>
         </details>
       )}
-      {lesson.usage && <p className={c("muted small")}>Cleaned up with {lesson.usage.model}{lesson.usage.cost !== undefined ? ` · $${lesson.usage.cost.toFixed(3)}` : ""}</p>}
+      {lesson.usage && (
+        <p className={c("muted small")}>
+          Cleaned up with {lesson.usage.model}
+          {lesson.usage.cost !== undefined
+            ? ` · $${lesson.usage.cost.toFixed(3)}`
+            : ""}
+        </p>
+      )}
     </main>
   );
 }

@@ -1,7 +1,34 @@
 /* A search field with a magnifier inside it. The field itself is the app's (global.css). */
-.search { display: grid; gap: var(--space-1h); min-width: 0; }
-.box { position: relative; display: block; min-width: 0; }
-.icon { position: absolute; left: var(--space-3); top: 50%; transform: translateY(-50%); color: var(--subtle); pointer-events: none; }
-:global(.app) .box input[type="search"] { width: 100%; height: 44px; padding: 0 var(--space-3) 0 40px; }
-.large .icon { left: var(--space-4); width: 20px; height: 20px; }
-:global(.app) .large .box input[type="search"] { height: 48px; padding-left: var(--space-12); font-size: var(--text-lg); }
+.search {
+  display: grid;
+  gap: var(--space-1h);
+  min-width: 0;
+}
+.box {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.icon {
+  position: absolute;
+  left: var(--space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--subtle);
+  pointer-events: none;
+}
+:global(.app) .box input[type="search"] {
+  width: 100%;
+  height: 44px;
+  padding: 0 var(--space-3) 0 40px;
+}
+.large .icon {
+  left: var(--space-4);
+  width: 20px;
+  height: 20px;
+}
+:global(.app) .large .box input[type="search"] {
+  height: 48px;
+  padding-left: var(--space-12);
+  font-size: var(--text-lg);
+}

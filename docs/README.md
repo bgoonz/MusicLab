@@ -14,7 +14,7 @@ Which file to open for what. Every kind of document has one home.
 | A piece of work with steps | [plans/](#plans), below |
 | How a feature works, or a runbook | [features/](#features-and-runbooks), below |
 | Security | [security/](#security), below |
-| What happened before | [history/](history/README.md): old log entries, the archived roadmap, finished plans, the original idea docs |
+| What happened before | [history/](history/README.md): old log entries, the archived roadmap, finished plans, the original idea docs; [archive/](archive/README.md): the finished parts of plans still in progress |
 
 ## Plans
 
@@ -29,13 +29,13 @@ with a line saying how it ended.
 | [Capacitor app](plans/capacitor-app.md) | The iOS and Android build plan. Being built on branch `capacitor-app` (open task 13). Background: [mobile apps](plans/mobile-app.md) (Capacitor or React Native, store rules) and its [research notes](plans/mobile-app-research.md). |
 | [iPhone review](plans/iphone-review.md) | How every page and tool looks in iPhone Safari (WebKit, 3 iPhones, light/dark, landscape): 26 findings, 16 fixed and live with the release in its rollback row; the rest explained. |
 | [Template competitor research](plans/template-competitor-research.md) | In review (branch `claude/template-competitors`): triage of all 41 templates, competitor and open-source research, and the 8 templates and 3 SDK pieces (`lab.tally`, `<lab-accuracy>`, editable `<lab-beats>`) improved from it. |
+| [musictheory.net gaps](plans/musictheory-net-gaps.md) | Every musictheory.net exercise, calculator and tool checked against the SDK (8 December): 12 SDK gaps ranked (grand staff, more clefs, Roman numeral analysis with N6 and augmented sixths, labels under notes, naming systems, printing/PDF, teacher-checkable results, settings links, instruments), plus exercises that only need a template. |
 | [Friction review](plans/friction-review.md) | Ranked fixes for Library, Community, Templates and all tools. Page shell and the 33-template pass are live (`a8be41b`, `d5a60e5`); first screens, shared "More options" and per-tool items are left. |
 | [Score Player](plans/score-player.md) | `<lab-sheet>` and the Score Player template are live; the score library, recording sync, tab views and sharing are not built. |
 | [Mobile performance](plans/mobile-performance.md) | The code is live; real-phone sign-in and PageSpeed checks are open (open task 12). |
 | [Page help](plans/page-help-chat.md) | The "?" chat is built and deployed behind the `help` flag, off until Bryan approves the privacy sentence. |
 | [Faster loading](plans/performance-next.md) | Items 1–4 live (`4cd2d3f`); item 5 (`zod/mini`, Tone in the sandbox bundle) open. |
 | [Shared code](plans/reuse-next.md) | Items 1–6 live (`4cd2d3f`); item 7 (repeated template pieces) and `publish-check.ts` open. |
-| [UX decisions, 7 December](plans/ux-decisions-2026-12-07.md) | Bryan's six answers (public-page scores, one tool name, no mic screen, mic sign on phones, YouTube links, rhythm dash): built on branch `claude/ux-decisions-893fcf`, not merged or deployed. |
 | [Reach and sales conversion](plans/exposure-plan.md#reach-and-sales-priorities--7-december-2026) | Priority plan with AI-first measurement and reliability work, a $0 organic pilot, then conversion and growth tests. [Evidence and interviews](plans/exposure-research.md#reach-and-sales-evidence--7-december-2026), [teacher pilot](plans/tester-outreach.md#first-30-days-assignments-and-testimonials), [credit conversion](plans/competition-and-monetization.md#current-conversion-priorities--7-december-2026), and [Google Ads status](features/google-ads.md). |
 
 **Not started**

@@ -7,12 +7,23 @@ import styles from "./Markers.module.css";
 const c = classes(styles);
 
 /** Thin lines with names on a waveform, one per marker. */
-export function MarkerTicks({ markers, duration }: { markers: readonly Marker[]; duration: number }) {
+export function MarkerTicks({
+  markers,
+  duration,
+}: {
+  markers: readonly Marker[];
+  duration: number;
+}) {
   if (!duration) return null;
   return (
     <>
       {markers.map((m) => (
-        <span key={m.id} className={c("marker-tick")} style={{ left: `${(100 * Math.min(m.time, duration)) / duration}%` }} data-testid="marker-tick">
+        <span
+          key={m.id}
+          className={c("marker-tick")}
+          style={{ left: `${(100 * Math.min(m.time, duration)) / duration}%` }}
+          data-testid="marker-tick"
+        >
           <span>{m.name}</span>
         </span>
       ))}
@@ -24,7 +35,17 @@ export function MarkerTicks({ markers, duration }: { markers: readonly Marker[];
  * The musician's markers on a recording or video: add one at the current position, jump to one,
  * loop from one to the next, rename or remove. Saved with the recording, so every tool sees them.
  */
-export function MarkerList({ markers, onAdd, onJump, onLoop, onRename, onRemove, canAdd = true, canJump = true, canLoop = true }: {
+export function MarkerList({
+  markers,
+  onAdd,
+  onJump,
+  onLoop,
+  onRename,
+  onRemove,
+  canAdd = true,
+  canJump = true,
+  canLoop = true,
+}: {
   markers: readonly Marker[];
   onAdd: () => void;
   onJump: (marker: Marker) => void;
@@ -43,9 +64,20 @@ export function MarkerList({ markers, onAdd, onJump, onLoop, onRename, onRemove,
     setEditing(null);
   };
   return (
-    <div className={c("markers small")} role="group" aria-label="Markers" data-testid="markers">
-      <button type="button" onClick={onAdd} disabled={!canAdd}>Add marker</button>
-      {!markers.length && <span className="muted">Mark the intro, verse or solo to jump and loop between them.</span>}
+    <div
+      className={c("markers small")}
+      role="group"
+      aria-label="Markers"
+      data-testid="markers"
+    >
+      <button type="button" onClick={onAdd} disabled={!canAdd}>
+        Add marker
+      </button>
+      {!markers.length && (
+        <span className="muted">
+          Mark the intro, verse or solo to jump and loop between them.
+        </span>
+      )}
       <ul>
         {markers.map((m, i) => {
           const next = markers[i + 1];
@@ -65,14 +97,47 @@ export function MarkerList({ markers, onAdd, onJump, onLoop, onRename, onRemove,
                   }}
                 />
               ) : (
-                <button type="button" className={c("link marker-jump")} disabled={!canJump} onClick={() => onJump(m)} aria-label={`Jump to ${m.name} at ${formatTime(m.time)}`}>
+                <button
+                  type="button"
+                  className={c("link marker-jump")}
+                  disabled={!canJump}
+                  onClick={() => onJump(m)}
+                  aria-label={`Jump to ${m.name} at ${formatTime(m.time)}`}
+                >
                   {m.name} <span className="muted">{formatTime(m.time)}</span>
                 </button>
               )}
-              <button type="button" className="link" disabled={!canLoop} onClick={() => onLoop(m)}
-                aria-label={`Loop ${m.name} to ${next ? next.name : "the end"}`} title={`Loop to ${next ? next.name : "the end"}`}>Loop</button>
-              <button type="button" className="link" onClick={() => { setDraft(m.name); setEditing(m.id); }} aria-label={`Rename ${m.name}`} title="Rename">✎</button>
-              <button type="button" className="link" onClick={() => onRemove(m)} aria-label={`Remove ${m.name}`} title="Remove">×</button>
+              <button
+                type="button"
+                className="link"
+                disabled={!canLoop}
+                onClick={() => onLoop(m)}
+                aria-label={`Loop ${m.name} to ${next ? next.name : "the end"}`}
+                title={`Loop to ${next ? next.name : "the end"}`}
+              >
+                Loop
+              </button>
+              <button
+                type="button"
+                className="link"
+                onClick={() => {
+                  setDraft(m.name);
+                  setEditing(m.id);
+                }}
+                aria-label={`Rename ${m.name}`}
+                title="Rename"
+              >
+                ✎
+              </button>
+              <button
+                type="button"
+                className="link"
+                onClick={() => onRemove(m)}
+                aria-label={`Remove ${m.name}`}
+                title="Remove"
+              >
+                ×
+              </button>
             </li>
           );
         })}

@@ -30,6 +30,14 @@
   .meter { width: min(420px, 100%); }
   #message { margin: 0; }
   #message:empty, #site:empty, #why:empty { display: none; }
+  /* Phones: Show video beside the link, the count card tighter, so Clean rep stays on screen under the video. */
+  @media (max-width: 520px) {
+    .setup { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; align-items: end; }
+    .setup > :not(label, .lab-row) { grid-column: 1 / -1; }
+    #show { padding-inline: 14px; }
+    .count { gap: 6px; }
+    .count small { line-height: 1.3; }
+  }
 </style>
 
 <div class="lab-stack">

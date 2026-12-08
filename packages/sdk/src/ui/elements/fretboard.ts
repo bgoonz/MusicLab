@@ -1,16 +1,25 @@
 import { Note } from "tonal";
 import type { Instrument, Pitch } from "../../sound";
-import { LabElement, numberAttr, toMidi, pitchClassOnly, emit, arrowKeys, scrollCue, onTap, MARKS, type Deps, type Mark } from "./shared";
+import { LabElement, numberAttr, toMidi, pitchClassOnly, emit, arrowKeys, scrollCue, onTap, MARKS, nameLabel, type Deps, type Mark } from "./shared";
 
 /** The <lab-fretboard> element, given the SDK services it uses. */
 export function fretboard({ sound }: Pick<Deps, "sound">) {
-  // ---------- <lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" sound instrument="nylon-guitar" labels> ----------
+  // ---------- <lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" starts="0 0 0 0 0 0" sound instrument="nylon-guitar" labels names key> ----------
   class Fretboard extends LabElement {
     #tuning: number[] = [];
+    /** The fret each string starts at (a banjo's short fifth string starts at 5); 0 for most. */
+    #starts: number[] = [];
+    /** The sounding MIDI note at a string and fret, or null where the string doesn't reach. */
+    #midiAt(string: number, fret: number) {
+      const start = this.#starts[string] ?? 0;
+      return fret < start ? null : this.#tuning[string]! + fret - start;
+    }
     protected subscribe() { this.cleanups.push(scrollCue(this)); }
     protected build() {
       this.#tuning = (this.getAttribute("tuning") ?? "E2 A2 D3 G3 B3 E4").split(/\s+/).map((n) => toMidi(n)).filter((m): m is number => m !== null);
       const frets = Math.max(1, Math.min(24, Math.floor(numberAttr(this, "frets", 12))));
+      const starts = (this.getAttribute("starts") ?? "").split(/\s+/).filter(Boolean).map(Number);
+      this.#starts = this.#tuning.map((_, s) => Math.max(0, Math.min(frets - 1, Math.floor(starts[s] ?? 0) || 0)));
       const columns = `48px repeat(${frets}, 1fr)`;
       // Wide enough for a finger per fret; narrower screens scroll the neck sideways.
       this.style.setProperty("--neck-width", `${48 + frets * 40}px`);
@@ -30,12 +39,18 @@ export function fretboard({ sound }: Pick<Deps, "sound">) {
       for (let s = this.#tuning.length - 1; s >= 0; s--) {
         const open = this.#tuning[s]!;
         const thickness = 1 + (this.#tuning.length - 1 - s) * 0.4;
+        const start = this.#starts[s]!;
         for (let f = 0; f <= frets; f++) {
-          const name = Note.fromMidi(open + f);
+          // A string that starts up the neck (a banjo's fifth string) has nothing below its start.
+          if (f < start) {
+            html += '<span class="lab-fret lab-fret-none" aria-hidden="true"></span>';
+            continue;
+          }
+          const name = Note.fromMidi(open + f - start);
           // Players number strings from the highest (1) to the lowest. The note is only named when the
           // board shows note names, so a quiz's marked position doesn't give the answer away.
-          const label = `String ${this.#tuning.length - s}, ${f === 0 ? "open" : `fret ${f}`}${showLabels ? `, ${name}` : ""}`;
-          html += `<button type="button" class="lab-fret${f === 0 ? " open" : ""}" style="--string:${thickness}px" data-string="${s}" data-fret="${f}" aria-label="${label}"><span>${showLabels ? Note.pitchClass(name) : ""}</span></button>`;
+          const label = `String ${this.#tuning.length - s}, ${f === start ? "open" : `fret ${f}`}${showLabels ? `, ${nameLabel(this, name, true)}` : ""}`;
+          html += `<button type="button" class="lab-fret${f === start ? " open" : ""}" style="--string:${thickness}px" data-string="${s}" data-fret="${f}" aria-label="${label}"><span>${showLabels ? nameLabel(this, name, false) : ""}</span></button>`;
         }
       }
       html += `</div><div class="lab-inlays" aria-hidden="true" style="grid-template-columns:${columns}">`;
@@ -45,7 +60,7 @@ export function fretboard({ sound }: Pick<Deps, "sound">) {
       const play = (cell: HTMLElement) => {
         const string = Number(cell.dataset.string);
         const fret = Number(cell.dataset.fret);
-        const midi = this.#tuning[string]! + fret;
+        const midi = this.#midiAt(string, fret)!;
         if (this.hasAttribute("sound")) sound.note(midi, "4n", undefined, { instrument: (this.getAttribute("instrument") ?? "nylon-guitar") as Instrument });
         emit(this, "note", { string, fret, midi, note: Note.fromMidi(midi), pitchClass: Note.pitchClass(Note.fromMidi(midi)) });
       };
@@ -68,10 +83,10 @@ export function fretboard({ sound }: Pick<Deps, "sound">) {
           const s = Number(cell.dataset.string);
           const f = Number(cell.dataset.fret);
           if (pressed === "ArrowRight") return cellAt(s, Math.min(frets, f + 1));
-          if (pressed === "ArrowLeft") return cellAt(s, Math.max(0, f - 1));
+          if (pressed === "ArrowLeft") return cellAt(s, Math.max(this.#starts[s] ?? 0, f - 1));
           if (pressed === "ArrowUp") return cellAt(Math.min(this.#tuning.length - 1, s + 1), f);
           if (pressed === "ArrowDown") return cellAt(Math.max(0, s - 1), f);
-          if (pressed === "Home") return cellAt(s, 0);
+          if (pressed === "Home") return cellAt(s, this.#starts[s] ?? 0);
           if (pressed === "End") return cellAt(s, frets);
           return null;
         },
@@ -88,7 +103,7 @@ export function fretboard({ sound }: Pick<Deps, "sound">) {
         this.querySelectorAll<HTMLElement>(".lab-fret").forEach((cell) => {
           const s = Number(cell.dataset.string);
           const f = Number(cell.dataset.fret);
-          const m = this.#tuning[s]! + f;
+          const m = this.#midiAt(s, f) ?? -1;
           const hit = typeof item === "object" ? item.string === s && item.fret === f : chroma !== null ? m % 12 === chroma : m === midi;
           if (hit) cell.classList.add(mark);
         });

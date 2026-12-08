@@ -1,4 +1,8 @@
-import { LESSON_LIMITS, type GenerateUsage, type LessonDigest } from "@practice-lab/protocol";
+import {
+  LESSON_LIMITS,
+  type GenerateUsage,
+  type LessonDigest,
+} from "@practice-lab/protocol";
 import { toDateKey } from "./calendar";
 import { IndexedDbRecords, type OwnedRecord } from "./records";
 import type { VideoResources } from "./youtube-library";
@@ -58,11 +62,16 @@ export function today(): string {
 }
 
 export function sortLessons(lessons: LessonRecord[]): LessonRecord[] {
-  return [...lessons].sort((a, b) => b.lessonDate.localeCompare(a.lessonDate) || b.createdAt - a.createdAt);
+  return [...lessons].sort(
+    (a, b) =>
+      b.lessonDate.localeCompare(a.lessonDate) || b.createdAt - a.createdAt,
+  );
 }
 
 /** A plan item from the AI's suggestion. */
-export function planItemFrom(suggestion: LessonDigest["plan"][number]): PlanItem {
+export function planItemFrom(
+  suggestion: LessonDigest["plan"][number],
+): PlanItem {
   return { id: newPlanItemId(), ...suggestion, toolId: null, done: false };
 }
 
@@ -70,17 +79,27 @@ export function planItemFrom(suggestion: LessonDigest["plan"][number]): PlanItem
 function rawNotes(transcript: string) {
   const text = transcript.trim();
   const note = "\n\n(The rest is in the original transcript below.)";
-  return text.length <= LESSON_LIMITS.notes ? text : `${text.slice(0, LESSON_LIMITS.notes - note.length)}${note}`;
+  return text.length <= LESSON_LIMITS.notes
+    ? text
+    : `${text.slice(0, LESSON_LIMITS.notes - note.length)}${note}`;
 }
 
 /** A new lesson from what the user pasted, cleaned up by AI when a digest is given. */
-export function newLesson(input: { ownerId: string; transcript: string; lessonDate: string; title?: string; digest?: LessonDigest; usage?: GenerateUsage }): LessonRecord {
+export function newLesson(input: {
+  ownerId: string;
+  transcript: string;
+  lessonDate: string;
+  title?: string;
+  digest?: LessonDigest;
+  usage?: GenerateUsage;
+}): LessonRecord {
   const now = Date.now();
   const { digest } = input;
   return {
     id: newLessonId(),
     ownerId: input.ownerId,
-    title: input.title?.trim() || digest?.title || `Lesson on ${input.lessonDate}`,
+    title:
+      input.title?.trim() || digest?.title || `Lesson on ${input.lessonDate}`,
     lessonDate: input.lessonDate,
     summary: digest?.summary ?? "",
     topics: digest?.topics ?? [],
@@ -95,7 +114,11 @@ export function newLesson(input: { ownerId: string; transcript: string; lessonDa
 }
 
 /** Replace a lesson's notes and plan with a fresh digest, keeping plan items that already have tools or are done. */
-export function applyDigest(lesson: LessonRecord, digest: LessonDigest, usage?: GenerateUsage): LessonRecord {
+export function applyDigest(
+  lesson: LessonRecord,
+  digest: LessonDigest,
+  usage?: GenerateUsage,
+): LessonRecord {
   const kept = lesson.plan.filter((item) => item.toolId || item.done);
   const keptTitles = new Set(kept.map((item) => item.title.toLowerCase()));
   return {
@@ -104,7 +127,12 @@ export function applyDigest(lesson: LessonRecord, digest: LessonDigest, usage?: 
     summary: digest.summary,
     topics: digest.topics,
     notes: digest.notes,
-    plan: [...kept, ...digest.plan.filter((s) => !keptTitles.has(s.title.toLowerCase())).map(planItemFrom)].slice(0, LESSON_LIMITS.planItems),
+    plan: [
+      ...kept,
+      ...digest.plan
+        .filter((s) => !keptTitles.has(s.title.toLowerCase()))
+        .map(planItemFrom),
+    ].slice(0, LESSON_LIMITS.planItems),
     cleaned: true,
     usage: usage ?? null,
   };
@@ -114,7 +142,10 @@ export function applyDigest(lesson: LessonRecord, digest: LessonDigest, usage?: 
  * The guest's lessons: the generic record store, in the same IndexedDB database
  * ("practice-lab-lessons", store "lessons") lessons have always used. Only the order is particular.
  */
-export class IndexedDbLessonRepository extends IndexedDbRecords<LessonRecord> implements LessonRepository {
+export class IndexedDbLessonRepository
+  extends IndexedDbRecords<LessonRecord>
+  implements LessonRepository
+{
   constructor(ownerId: string, name = "practice-lab-lessons") {
     super(ownerId, "lessons", name);
   }

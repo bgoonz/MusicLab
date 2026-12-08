@@ -1,0 +1,6 @@
+/* "Link with settings": a small card with the settings form and Copy link, and the notice above a tool opened from such a link. */
+.head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.head h2 { font-size: var(--text-xl); margin: 0; }
+.settings-link > p { margin: 0; }
+.link-text { width: 100%; font-family: var(--mono); font-size: var(--text-sm); }
+:global(.notice).shared-notice { padding: var(--space-2) var(--space-4); font-size: var(--text-sm); }

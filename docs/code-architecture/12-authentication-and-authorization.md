@@ -392,10 +392,18 @@ or a tool built with your own key counts as a build.
    time**. A start token older than `MAX_SESSION_MS` (12 hours) can't be finished.
 3. `POST /free/practice/verify` → the teacher's page checks the signature.
 
-`open()` refuses a token with extra dots, over 2,000 characters, a bad MAC, the wrong `v`, or the
-wrong `kind` — so a start token can never be presented as a completion code. The honest limit is
-stated in the code and in the wording (`describeCode`): it reports *time with the routine open*,
-not that anyone practiced.
+Since 8 December 2026, `finish` also takes `results`: each drill's `lab.result` score (title,
+correct, attempts, reps) as the student's app reported it. `cleanScores` keeps at most 12 drills,
+titles cut to 60 characters and whole numbers from 0 to 10,000, and drops anything else. Those codes
+are **version 2**, a compact form (`signCode`: short keys, each score an array) so a code with scores
+stays short enough to paste; `openCode` opens either version, and `verify` returns `results` when
+there are any. The scores are signed so they can't be edited afterwards, not checked: they come from
+the student's device.
+
+`open()` and `openCode()` refuse a token with extra dots, over 4,000 characters, a bad MAC, the wrong
+`v`, or the wrong `kind` — so a start token can never be presented as a completion code. The honest
+limit is stated in the code and in the wording (`describeCode`): it reports *time with the routine
+open* and the scores the tools reported, not that anyone practiced or how they played.
 
 ### Stripe's webhook authenticates itself
 

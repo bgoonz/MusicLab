@@ -43,8 +43,14 @@ function purchaseId(roomId: string) {
 
 function bought(roomId: string): Bought | null {
   try {
-    const value = JSON.parse(sessionStorage.getItem(key(roomId)) ?? "null") as Bought | null;
-    return value && value.expiresAt > Date.now() + 60_000 && Array.isArray(value.iceServers) ? value : null;
+    const value = JSON.parse(
+      sessionStorage.getItem(key(roomId)) ?? "null",
+    ) as Bought | null;
+    return value &&
+      value.expiresAt > Date.now() + 60_000 &&
+      Array.isArray(value.iceServers)
+      ? value
+      : null;
   } catch {
     return null;
   }
@@ -56,41 +62,76 @@ function bought(roomId: string): Bought | null {
  * already paid for instead of buying another. The Worker sells it only to someone with a seat in
  * the open lesson `roomId`.
  */
-export async function buyRelayHour(idToken: string | null, requestId?: string, roomId?: string): Promise<{ iceServers: RTCIceServer[]; expiresAt: number }> {
+export async function buyRelayHour(
+  idToken: string | null,
+  requestId?: string,
+  roomId?: string,
+): Promise<{ iceServers: RTCIceServer[]; expiresAt: number }> {
   if (!idToken) throw new Error("Sign in to use the relay.");
   const response = await workerFetch("/free/turn", {
     idToken,
-    body: { ...(requestId ? { requestId } : {}), ...(roomId ? { roomId } : {}) },
+    body: {
+      ...(requestId ? { requestId } : {}),
+      ...(roomId ? { roomId } : {}),
+    },
     appCheck: true,
   });
-  const json = (await response.json()) as { iceServers?: RTCIceServer | RTCIceServer[]; expiresAt?: number; error?: string };
-  if (!response.ok || !json.iceServers || !json.expiresAt) throw new Error(json.error ?? "Couldn't get the relay.");
-  return { iceServers: Array.isArray(json.iceServers) ? json.iceServers : [json.iceServers], expiresAt: json.expiresAt };
+  const json = (await response.json()) as {
+    iceServers?: RTCIceServer | RTCIceServer[];
+    expiresAt?: number;
+    error?: string;
+  };
+  if (!response.ok || !json.iceServers || !json.expiresAt)
+    throw new Error(json.error ?? "Couldn't get the relay.");
+  return {
+    iceServers: Array.isArray(json.iceServers)
+      ? json.iceServers
+      : [json.iceServers],
+    expiresAt: json.expiresAt,
+  };
 }
 
 export function useIceServers(roomId: string) {
   const { auth } = useServices();
   const [relay] = useState(() => bought(roomId));
   const [offer, setOffer] = useState<RelayOffer | null>(null);
-  const [state, setState] = useState<{ kind: "idle" | "buying" } | { kind: "error"; message: string }>({ kind: "idle" });
+  const [state, setState] = useState<
+    { kind: "idle" | "buying" } | { kind: "error"; message: string }
+  >({ kind: "idle" });
 
   useEffect(() => {
     if (!FREE_API) return;
     let live = true;
-    void auth.idToken().then(async (token) => {
-      if (!token) return;
-      const response = await workerFetch("/free/turn", { idToken: token, appCheck: false });
-      if (live && response.ok) setOffer((await response.json()) as RelayOffer);
-    }).catch(() => {});
-    return () => { live = false; };
+    void auth
+      .idToken()
+      .then(async (token) => {
+        if (!token) return;
+        const response = await workerFetch("/free/turn", {
+          idToken: token,
+          appCheck: false,
+        });
+        if (live && response.ok)
+          setOffer((await response.json()) as RelayOffer);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
   }, [auth]);
 
   /** Pay for an hour of relay, then reload so the call reconnects through it. */
   const buyRelay = useCallback(async () => {
     setState({ kind: "buying" });
     try {
-      const hour = await buyRelayHour(await auth.idToken(), purchaseId(roomId), roomId);
-      sessionStorage.setItem(key(roomId), JSON.stringify(hour satisfies Bought));
+      const hour = await buyRelayHour(
+        await auth.idToken(),
+        purchaseId(roomId),
+        roomId,
+      );
+      sessionStorage.setItem(
+        key(roomId),
+        JSON.stringify(hour satisfies Bought),
+      );
       sessionStorage.removeItem(requestKey(roomId));
       location.reload();
     } catch (error) {

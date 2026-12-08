@@ -1,8 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Firestore } from "firebase/firestore";
 import { rawAudio } from "../services/raw-mic";
-import { addSignal, clearSignals, setAnswer, setOffer, tuneOpus, watchSignals, type LiveRoom, type Role } from "../services/live";
-import { callQuality, readStats, sameStats, type CallStats } from "./call-stats";
+import {
+  addSignal,
+  clearSignals,
+  setAnswer,
+  setOffer,
+  tuneOpus,
+  watchSignals,
+  type LiveRoom,
+  type Role,
+} from "../services/live";
+import {
+  callQuality,
+  readStats,
+  sameStats,
+  type CallStats,
+} from "./call-stats";
 
 export type { CallStats } from "./call-stats";
 
@@ -17,7 +31,9 @@ export type { CallStats } from "./call-stats";
  */
 
 /** Public STUN servers: enough for most networks. TURN relays (when configured) are added to these. */
-export const STUN: RTCIceServer[] = [{ urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"] }];
+export const STUN: RTCIceServer[] = [
+  { urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"] },
+];
 
 /** Stereo Opus at this rate is transparent for most instruments; speech calls use about 32. */
 export const MUSIC_KBPS = 256;
@@ -34,22 +50,49 @@ const RESTART_WAIT_MS = 15_000;
  * "left": the other person left or closed their page (they said so on the way out), so there's
  * nothing wrong with the network; the call comes back when they do.
  */
-export type CallStatus = "starting" | "waiting" | "connecting" | "connected" | "reconnecting" | "left" | "failed" | "ended";
+export type CallStatus =
+  | "starting"
+  | "waiting"
+  | "connecting"
+  | "connected"
+  | "reconnecting"
+  | "left"
+  | "failed"
+  | "ended";
 
 /**
  * Music mode turns off the browser's speech processing (echo cancellation, noise suppression and
  * automatic gain), which otherwise mutes sustained notes, pumps the volume and dulls the tone.
  * Without echo cancellation both people need headphones.
  */
-export function audioConstraints(music: boolean, deviceId?: string | null): MediaTrackConstraints {
+export function audioConstraints(
+  music: boolean,
+  deviceId?: string | null,
+): MediaTrackConstraints {
   const device = deviceId ? { deviceId: { exact: deviceId } } : {};
   return music
-    ? rawAudio({ channelCount: { ideal: 2 }, sampleRate: { ideal: 48_000 }, ...device })
-    : { echoCancellation: true, noiseSuppression: true, autoGainControl: true, ...device };
+    ? rawAudio({
+        channelCount: { ideal: 2 },
+        sampleRate: { ideal: 48_000 },
+        ...device,
+      })
+    : {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+        ...device,
+      };
 }
 
-export function videoConstraints(deviceId?: string | null): MediaTrackConstraints {
-  return { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, ...(deviceId ? { deviceId: { exact: deviceId } } : {}) };
+export function videoConstraints(
+  deviceId?: string | null,
+): MediaTrackConstraints {
+  return {
+    width: { ideal: 1280 },
+    height: { ideal: 720 },
+    frameRate: { ideal: 30 },
+    ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
+  };
 }
 
 /** Messages the call itself sends on the data channel (the metronome sends its own). */
@@ -60,7 +103,10 @@ export interface Devices {
   video: MediaDeviceInfo[];
 }
 
-const DEVICE_KEY = { audio: "practice-lab:live-mic", video: "practice-lab:live-camera" } as const;
+const DEVICE_KEY = {
+  audio: "practice-lab:live-mic",
+  video: "practice-lab:live-camera",
+} as const;
 const SMOOTH_KEY = "practice-lab:live-smooth";
 
 /**
@@ -70,19 +116,27 @@ const SMOOTH_KEY = "practice-lab:live-smooth";
  * Chrome, Edge and Firefox have `jitterBufferTarget`; elsewhere the setting isn't shown.
  */
 export const SMOOTH_BUFFER_MS = 200;
-export const canSmooth = () => typeof RTCRtpReceiver !== "undefined" && "jitterBufferTarget" in RTCRtpReceiver.prototype;
+export const canSmooth = () =>
+  typeof RTCRtpReceiver !== "undefined" &&
+  "jitterBufferTarget" in RTCRtpReceiver.prototype;
 
 function applySmooth(peer: RTCPeerConnection | null, on: boolean) {
   for (const receiver of peer?.getReceivers() ?? []) {
     try {
-      (receiver as RTCRtpReceiver & { jitterBufferTarget: number | null }).jitterBufferTarget = on ? SMOOTH_BUFFER_MS : null;
+      (
+        receiver as RTCRtpReceiver & { jitterBufferTarget: number | null }
+      ).jitterBufferTarget = on ? SMOOTH_BUFFER_MS : null;
     } catch {
       // Out of range or unsupported: the browser keeps its own choice.
     }
   }
 }
 function savedDevice(kind: "audio" | "video") {
-  try { return localStorage.getItem(DEVICE_KEY[kind]); } catch { return null; }
+  try {
+    return localStorage.getItem(DEVICE_KEY[kind]);
+  } catch {
+    return null;
+  }
 }
 function saveDevice(kind: "audio" | "video", id: string | null) {
   try {
@@ -95,7 +149,8 @@ function saveDevice(kind: "audio" | "video", id: string | null) {
 
 /** Speech filters mute sustained notes; `music` tells the browser's encoder what it's carrying. */
 function hintAudio(track: MediaStreamTrack | undefined, music: boolean) {
-  if (track && "contentHint" in track) track.contentHint = music ? "music" : "speech";
+  if (track && "contentHint" in track)
+    track.contentHint = music ? "music" : "speech";
 }
 
 interface Options {
@@ -112,7 +167,16 @@ interface Options {
   iceServers?: RTCIceServer[];
 }
 
-export function useCall({ db, room, role, uid, session, music, active, iceServers = STUN }: Options) {
+export function useCall({
+  db,
+  room,
+  role,
+  uid,
+  session,
+  music,
+  active,
+  iceServers = STUN,
+}: Options) {
   const [local, setLocal] = useState<MediaStream | null>(null);
   const [remote, setRemote] = useState<MediaStream | null>(null);
   const [status, setStatus] = useState<CallStatus>("starting");
@@ -122,13 +186,21 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
   const [cameraOn, setCameraOn] = useState(true);
   const [everConnected, setEverConnected] = useState(false);
   const [devices, setDevices] = useState<Devices>({ audio: [], video: [] });
-  const [audioInput, setAudioInputState] = useState<string | null>(() => savedDevice("audio"));
-  const [videoInput, setVideoInputState] = useState<string | null>(() => savedDevice("video"));
+  const [audioInput, setAudioInputState] = useState<string | null>(() =>
+    savedDevice("audio"),
+  );
+  const [videoInput, setVideoInputState] = useState<string | null>(() =>
+    savedDevice("video"),
+  );
   /** "Show detail": keep the picture sharp (sheet music, fingering) and let the frame rate give way. */
   const [detail, setDetail] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [smooth, setSmoothState] = useState(() => {
-    try { return localStorage.getItem(SMOOTH_KEY) === "on"; } catch { return false; }
+    try {
+      return localStorage.getItem(SMOOTH_KEY) === "on";
+    } catch {
+      return false;
+    }
   });
   const smoothRef = useRef(smooth);
   smoothRef.current = smooth;
@@ -187,12 +259,19 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
   }, []);
 
   const refreshDevices = useCallback(() => {
-    void navigator.mediaDevices?.enumerateDevices?.().then((list) => {
-      // Labels are empty until the page has been allowed a device; those lists aren't worth showing.
-      const audio = list.filter((d) => d.kind === "audioinput" && d.label);
-      const video = list.filter((d) => d.kind === "videoinput" && d.label);
-      setDevices((prev) => (sameDevices(prev.audio, audio) && sameDevices(prev.video, video) ? prev : { audio, video }));
-    }).catch(() => {});
+    void navigator.mediaDevices
+      ?.enumerateDevices?.()
+      .then((list) => {
+        // Labels are empty until the page has been allowed a device; those lists aren't worth showing.
+        const audio = list.filter((d) => d.kind === "audioinput" && d.label);
+        const video = list.filter((d) => d.kind === "videoinput" && d.label);
+        setDevices((prev) =>
+          sameDevices(prev.audio, audio) && sameDevices(prev.video, video)
+            ? prev
+            : { audio, video },
+        );
+      })
+      .catch(() => {});
   }, []);
 
   /** Put `track` in place of the current track of its kind: in the stream, and on the wire without renegotiating. */
@@ -203,9 +282,13 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
       return;
     }
     const kind = track.kind as "audio" | "video";
-    const sender = peerRef.current?.getSenders().find((s) => s.track?.kind === kind);
+    const sender = peerRef.current
+      ?.getSenders()
+      .find((s) => s.track?.kind === kind);
     if (sender) await sender.replaceTrack(track);
-    for (const old of kind === "audio" ? stream.getAudioTracks() : stream.getVideoTracks()) {
+    for (const old of kind === "audio"
+      ? stream.getAudioTracks()
+      : stream.getVideoTracks()) {
       stream.removeTrack(old);
       if (old !== cameraTrackRef.current) old.stop();
     }
@@ -215,9 +298,16 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
 
   /** A new microphone track, for a mode or device change or an unplugged device. */
   const reopenMic = useCallback(async () => {
-    const fresh = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints(musicRef.current, audioInputRef.current) })
+    const fresh = await navigator.mediaDevices
+      .getUserMedia({
+        audio: audioConstraints(musicRef.current, audioInputRef.current),
+      })
       // A saved device that's gone: fall back to the default.
-      .catch(() => navigator.mediaDevices.getUserMedia({ audio: audioConstraints(musicRef.current) }));
+      .catch(() =>
+        navigator.mediaDevices.getUserMedia({
+          audio: audioConstraints(musicRef.current),
+        }),
+      );
     const track = fresh.getAudioTracks()[0];
     if (!track || !localRef.current) {
       for (const t of fresh.getTracks()) t.stop();
@@ -232,8 +322,11 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
   }, [swapTrack, refreshDevices]);
 
   const reopenCamera = useCallback(async () => {
-    const fresh = await navigator.mediaDevices.getUserMedia({ video: videoConstraints(videoInputRef.current) })
-      .catch(() => navigator.mediaDevices.getUserMedia({ video: videoConstraints() }));
+    const fresh = await navigator.mediaDevices
+      .getUserMedia({ video: videoConstraints(videoInputRef.current) })
+      .catch(() =>
+        navigator.mediaDevices.getUserMedia({ video: videoConstraints() }),
+      );
     const track = fresh.getVideoTracks()[0];
     if (!track || !localRef.current) {
       for (const t of fresh.getTracks()) t.stop();
@@ -256,8 +349,17 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
   /** An unplugged headset or camera ends its track; carry on with whatever is plugged in. */
   const watchEnded = (track: MediaStreamTrack) => {
     track.addEventListener("ended", () => {
-      if (!localRef.current?.getTracks().includes(track) && track !== cameraTrackRef.current) return;
-      if (track.kind === "audio") void reopenMic().catch(() => setMediaError("Your microphone was disconnected. Plug it back in or choose another one."));
+      if (
+        !localRef.current?.getTracks().includes(track) &&
+        track !== cameraTrackRef.current
+      )
+        return;
+      if (track.kind === "audio")
+        void reopenMic().catch(() =>
+          setMediaError(
+            "Your microphone was disconnected. Plug it back in or choose another one.",
+          ),
+        );
       else void reopenCamera().catch(() => setCameraOn(false));
     });
   };
@@ -274,8 +376,15 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
     devices
       .getUserMedia({ audio, video })
       // A saved device that's been unplugged, then no camera at all.
-      .catch(() => devices.getUserMedia({ audio: audioConstraints(music), video: videoConstraints() }))
-      .catch(() => devices.getUserMedia({ audio: audioConstraints(music), video: false }))
+      .catch(() =>
+        devices.getUserMedia({
+          audio: audioConstraints(music),
+          video: videoConstraints(),
+        }),
+      )
+      .catch(() =>
+        devices.getUserMedia({ audio: audioConstraints(music), video: false }),
+      )
       .then((stream) => {
         if (!live) {
           for (const track of stream.getTracks()) track.stop();
@@ -297,7 +406,10 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
     navigator.mediaDevices.addEventListener?.("devicechange", refreshDevices);
     return () => {
       live = false;
-      navigator.mediaDevices.removeEventListener?.("devicechange", refreshDevices);
+      navigator.mediaDevices.removeEventListener?.(
+        "devicechange",
+        refreshDevices,
+      );
       closePeer();
       stopMedia();
     };
@@ -309,22 +421,42 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
   useEffect(() => {
     if (!localRef.current || musicRef.current === music) return;
     musicRef.current = music;
-    void reopenMic().catch((error: unknown) => setMediaError(`Couldn't switch the microphone: ${(error as Error).message}`));
+    void reopenMic().catch((error: unknown) =>
+      setMediaError(
+        `Couldn't switch the microphone: ${(error as Error).message}`,
+      ),
+    );
   }, [music, reopenMic]);
 
-  const setAudioInput = useCallback((id: string | null) => {
-    audioInputRef.current = id;
-    setAudioInputState(id);
-    saveDevice("audio", id);
-    if (localRef.current) void reopenMic().catch((error: unknown) => setMediaError(`Couldn't open that microphone: ${(error as Error).message}`));
-  }, [reopenMic]);
+  const setAudioInput = useCallback(
+    (id: string | null) => {
+      audioInputRef.current = id;
+      setAudioInputState(id);
+      saveDevice("audio", id);
+      if (localRef.current)
+        void reopenMic().catch((error: unknown) =>
+          setMediaError(
+            `Couldn't open that microphone: ${(error as Error).message}`,
+          ),
+        );
+    },
+    [reopenMic],
+  );
 
-  const setVideoInput = useCallback((id: string | null) => {
-    videoInputRef.current = id;
-    setVideoInputState(id);
-    saveDevice("video", id);
-    if (localRef.current) void reopenCamera().catch((error: unknown) => setMediaError(`Couldn't open that camera: ${(error as Error).message}`));
-  }, [reopenCamera]);
+  const setVideoInput = useCallback(
+    (id: string | null) => {
+      videoInputRef.current = id;
+      setVideoInputState(id);
+      saveDevice("video", id);
+      if (localRef.current)
+        void reopenCamera().catch((error: unknown) =>
+          setMediaError(
+            `Couldn't open that camera: ${(error as Error).message}`,
+          ),
+        );
+    },
+    [reopenCamera],
+  );
 
   /** Set the video sender's encoding: its ceiling, priority below audio, and what gives way first. */
   const tuneVideo = useCallback(async (peer: RTCPeerConnection) => {
@@ -339,7 +471,9 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
       encoding.priority = "low";
       encoding.networkPriority = "low";
       encoding.scaleResolutionDownBy = scaleRef.current;
-      (params as RTCRtpSendParameters & { degradationPreference?: string }).degradationPreference = sharp ? "maintain-resolution" : "balanced";
+      (
+        params as RTCRtpSendParameters & { degradationPreference?: string }
+      ).degradationPreference = sharp ? "maintain-resolution" : "balanced";
       await sender.setParameters(params);
     } catch {
       // Older browsers refuse some of these; the defaults still work.
@@ -347,71 +481,107 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
   }, []);
 
   /** A fresh connection for one "hostSession:guestSession" key. */
-  const newPeer = useCallback((key: string, stream: MediaStream, myRole: Role) => {
-    closePeer();
-    keyRef.current = key;
-    const peer = new RTCPeerConnection({ iceServers: iceRef.current, bundlePolicy: "max-bundle" });
-    peerRef.current = peer;
-    for (const track of stream.getTracks()) peer.addTrack(track, stream);
-    // The host opens the data channel (before the offer, so it's negotiated); the guest receives it.
-    const ready = (dc: RTCDataChannel) => {
-      dc.onopen = () => peerRef.current === peer && setChannel(dc);
-      dc.onclose = () => peerRef.current === peer && setChannel(null);
-      dc.addEventListener("message", (event) => {
-        let message: CallMessage | null = null;
-        try { message = JSON.parse(String(event.data)) as CallMessage; } catch { return; }
-        // The other person left on purpose: wait for them, without blaming the network.
-        if (message?.t === "bye" && peerRef.current === peer) {
-          goneRef.current = key;
-          closePeer();
-          setStatus("left");
-        }
+  const newPeer = useCallback(
+    (key: string, stream: MediaStream, myRole: Role) => {
+      closePeer();
+      keyRef.current = key;
+      const peer = new RTCPeerConnection({
+        iceServers: iceRef.current,
+        bundlePolicy: "max-bundle",
       });
-    };
-    if (myRole === "host") ready(peer.createDataChannel("lab", { ordered: true }));
-    else peer.ondatachannel = (event) => ready(event.channel);
-    peer.onicecandidate = (event) => {
-      if (event.candidate && keyRef.current === key) void addSignal(db, room!.id, { key, from: myRole, uid, candidate: event.candidate.toJSON() }).catch(() => {});
-    };
-    peer.ontrack = (event) => setRemote(event.streams[0] ?? new MediaStream([event.track]));
-    let graceTimer: ReturnType<typeof setTimeout> | undefined;
-    peer.onconnectionstatechange = () => {
-      if (peerRef.current !== peer) return;
-      const state = peer.connectionState;
-      clearTimeout(graceTimer);
-      if (state === "connected") {
-        restartsRef.current = 0;
-        setStatus("connected");
-        setEverConnected(true);
-        void raiseAudioBitrate(peer);
-        void tuneVideo(peer);
-        applySmooth(peer, smoothRef.current);
-      } else if (state === "disconnected") {
-        setStatus("reconnecting");
-        // Often a blip that heals by itself; if not, the host repairs the route.
-        if (myRole === "host") graceTimer = setTimeout(() => restartIce(peer, key), DISCONNECT_GRACE_MS);
-      } else if (state === "failed") {
-        if (myRole === "host" && restartsRef.current < MAX_RESTARTS) {
+      peerRef.current = peer;
+      for (const track of stream.getTracks()) peer.addTrack(track, stream);
+      // The host opens the data channel (before the offer, so it's negotiated); the guest receives it.
+      const ready = (dc: RTCDataChannel) => {
+        dc.onopen = () => peerRef.current === peer && setChannel(dc);
+        dc.onclose = () => peerRef.current === peer && setChannel(null);
+        dc.addEventListener("message", (event) => {
+          let message: CallMessage | null = null;
+          try {
+            message = JSON.parse(String(event.data)) as CallMessage;
+          } catch {
+            return;
+          }
+          // The other person left on purpose: wait for them, without blaming the network.
+          if (message?.t === "bye" && peerRef.current === peer) {
+            goneRef.current = key;
+            closePeer();
+            setStatus("left");
+          }
+        });
+      };
+      if (myRole === "host")
+        ready(peer.createDataChannel("lab", { ordered: true }));
+      else peer.ondatachannel = (event) => ready(event.channel);
+      peer.onicecandidate = (event) => {
+        if (event.candidate && keyRef.current === key)
+          void addSignal(db, room!.id, {
+            key,
+            from: myRole,
+            uid,
+            candidate: event.candidate.toJSON(),
+          }).catch(() => {});
+      };
+      peer.ontrack = (event) =>
+        setRemote(event.streams[0] ?? new MediaStream([event.track]));
+      let graceTimer: ReturnType<typeof setTimeout> | undefined;
+      peer.onconnectionstatechange = () => {
+        if (peerRef.current !== peer) return;
+        const state = peer.connectionState;
+        clearTimeout(graceTimer);
+        if (state === "connected") {
+          restartsRef.current = 0;
+          setStatus("connected");
+          setEverConnected(true);
+          void raiseAudioBitrate(peer);
+          void tuneVideo(peer);
+          applySmooth(peer, smoothRef.current);
+        } else if (state === "disconnected") {
           setStatus("reconnecting");
-          restartIce(peer, key);
-        } else if (myRole === "guest" && restartsRef.current < MAX_RESTARTS) {
-          // The host repairs it; the guest answers the new offer. Give up only after several tries.
-          restartsRef.current++;
-          setStatus("reconnecting");
-          graceTimer = setTimeout(() => peerRef.current === peer && peer.connectionState === "failed" && setStatus("failed"), 20_000);
-        } else setStatus("failed");
-      } else if (state === "new" || state === "connecting") setStatus((s) => (s === "reconnecting" ? s : "connecting"));
-    };
-    stopSignalsRef.current = watchSignals(db, room!.id, key, myRole === "host" ? "guest" : "host", (candidate) => {
-      if (peerRef.current !== peer) return;
-      if (peer.remoteDescription) void peer.addIceCandidate(candidate).catch(() => {});
-      else pendingRef.current.push(candidate);
-    });
-    setStatus("connecting");
-    return peer;
-    // restartIce is defined below and only reads refs.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [closePeer, db, room, uid, tuneVideo]);
+          // Often a blip that heals by itself; if not, the host repairs the route.
+          if (myRole === "host")
+            graceTimer = setTimeout(
+              () => restartIce(peer, key),
+              DISCONNECT_GRACE_MS,
+            );
+        } else if (state === "failed") {
+          if (myRole === "host" && restartsRef.current < MAX_RESTARTS) {
+            setStatus("reconnecting");
+            restartIce(peer, key);
+          } else if (myRole === "guest" && restartsRef.current < MAX_RESTARTS) {
+            // The host repairs it; the guest answers the new offer. Give up only after several tries.
+            restartsRef.current++;
+            setStatus("reconnecting");
+            graceTimer = setTimeout(
+              () =>
+                peerRef.current === peer &&
+                peer.connectionState === "failed" &&
+                setStatus("failed"),
+              20_000,
+            );
+          } else setStatus("failed");
+        } else if (state === "new" || state === "connecting")
+          setStatus((s) => (s === "reconnecting" ? s : "connecting"));
+      };
+      stopSignalsRef.current = watchSignals(
+        db,
+        room!.id,
+        key,
+        myRole === "host" ? "guest" : "host",
+        (candidate) => {
+          if (peerRef.current !== peer) return;
+          if (peer.remoteDescription)
+            void peer.addIceCandidate(candidate).catch(() => {});
+          else pendingRef.current.push(candidate);
+        },
+      );
+      setStatus("connecting");
+      return peer;
+      // restartIce is defined below and only reads refs.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    },
+    [closePeer, db, room, uid, tuneVideo],
+  );
 
   /**
    * Repair the route without dropping the call (the host's job): a new offer with fresh network
@@ -428,11 +598,13 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
     restartsRef.current++;
     // No answer in time (the other side is offline too): try again, and give up after the last try.
     setTimeout(() => {
-      if (peerRef.current === peer && peer.connectionState !== "connected") restartIce(peer, key);
+      if (peerRef.current === peer && peer.connectionState !== "connected")
+        restartIce(peer, key);
     }, RESTART_WAIT_MS);
     void (async () => {
       // An earlier restart's offer that was never answered is withdrawn first.
-      if (peer.signalingState === "have-local-offer") await peer.setLocalDescription({ type: "rollback" });
+      if (peer.signalingState === "have-local-offer")
+        await peer.setLocalDescription({ type: "rollback" });
       const offer = await peer.createOffer({ iceRestart: true });
       const sdp = tuneOpus(offer.sdp ?? "", MUSIC_KBPS);
       await peer.setLocalDescription({ type: "offer", sdp });
@@ -441,7 +613,8 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
   };
 
   const flushCandidates = useCallback(async (peer: RTCPeerConnection) => {
-    for (const candidate of pendingRef.current.splice(0)) await peer.addIceCandidate(candidate).catch(() => {});
+    for (const candidate of pendingRef.current.splice(0))
+      await peer.addIceCandidate(candidate).catch(() => {});
   }, []);
 
   const hostSession = room?.hostSession ?? null;
@@ -468,16 +641,36 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
       await peer.setLocalDescription({ type: "offer", sdp });
       if (peerRef.current === peer) await setOffer(db, room.id, { key, sdp });
     })().catch(() => peerRef.current === peer && setStatus("failed"));
-  }, [active, role, local, room, hostSession, guestSession, session, newPeer, db]);
+  }, [
+    active,
+    role,
+    local,
+    room,
+    hostSession,
+    guestSession,
+    session,
+    newPeer,
+    db,
+  ]);
 
   // Host: take the guest's answer for the current connection (the first one, or one to a restart).
   useEffect(() => {
     const peer = peerRef.current;
     const answer = room?.answer;
-    if (role !== "host" || !peer || !answer || answer.key !== keyRef.current || appliedRef.current === answer.sdp) return;
+    if (
+      role !== "host" ||
+      !peer ||
+      !answer ||
+      answer.key !== keyRef.current ||
+      appliedRef.current === answer.sdp
+    )
+      return;
     if (peer.signalingState !== "have-local-offer") return;
     appliedRef.current = answer.sdp;
-    void peer.setRemoteDescription({ type: "answer", sdp: answer.sdp }).then(() => flushCandidates(peer)).catch(() => peerRef.current === peer && setStatus("failed"));
+    void peer
+      .setRemoteDescription({ type: "answer", sdp: answer.sdp })
+      .then(() => flushCandidates(peer))
+      .catch(() => peerRef.current === peer && setStatus("failed"));
   }, [role, room, answerSdp, flushCandidates]);
 
   // Guest: answer the host's offer made for this page, and any restart of it.
@@ -485,7 +678,12 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
     if (!active || role !== "guest" || !local || !room?.offer) return;
     if (guestSession !== session) return;
     const { key, sdp: offer } = room.offer;
-    if (key !== `${hostSession}:${session}` || goneRef.current === key || appliedRef.current === offer) return;
+    if (
+      key !== `${hostSession}:${session}` ||
+      goneRef.current === key ||
+      appliedRef.current === offer
+    )
+      return;
     const existing = keyRef.current === key ? peerRef.current : null;
     if (existing && existing.signalingState !== "stable") return;
     const peer = existing ?? newPeer(key, local, "guest");
@@ -498,12 +696,30 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
       await peer.setLocalDescription({ type: "answer", sdp });
       if (peerRef.current === peer) await setAnswer(db, room.id, { key, sdp });
     })().catch(() => peerRef.current === peer && setStatus("failed"));
-  }, [active, role, local, room, offerSdp, hostSession, guestSession, session, newPeer, flushCandidates, db]);
+  }, [
+    active,
+    role,
+    local,
+    room,
+    offerSdp,
+    hostSession,
+    guestSession,
+    session,
+    newPeer,
+    flushCandidates,
+    db,
+  ]);
 
   // Guest waiting for the host's page.
   useEffect(() => {
     if (active && role === "guest" && local && !peerRef.current) {
-      setStatus((s) => (s === "left" && room?.offer?.key === goneRef.current ? s : hostSession ? "connecting" : "waiting"));
+      setStatus((s) =>
+        s === "left" && room?.offer?.key === goneRef.current
+          ? s
+          : hostSession
+            ? "connecting"
+            : "waiting",
+      );
     }
   }, [active, role, local, hostSession, room?.offer?.key]);
 
@@ -518,7 +734,11 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
   const sayBye = useCallback(() => {
     const dc = peerRef.current ? channelRef.current : null;
     if (dc?.readyState === "open") {
-      try { dc.send(JSON.stringify({ t: "bye" } satisfies CallMessage)); } catch { /* closing anyway */ }
+      try {
+        dc.send(JSON.stringify({ t: "bye" } satisfies CallMessage));
+      } catch {
+        /* closing anyway */
+      }
     }
   }, []);
   const channelRef = useRef(channel);
@@ -541,31 +761,40 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
     const timer = setInterval(() => {
       const peer = peerRef.current;
       if (!peer || document.visibilityState === "hidden") return;
-      void peer.getStats().then((report) => {
-        if (peerRef.current !== peer) return;
-        const { stats: next, sample } = readStats(report, last);
-        last = sample;
-        const withQuality = { ...next, quality: callQuality(next) };
-        setStats((prev) => (prev && sameStats(prev, withQuality) ? prev : withQuality));
-        // Keep the sound whole: shrink the picture when sending video is what's straining.
-        if (next.limitedBy === "bandwidth" || next.limitedBy === "cpu" || (next.lossPct ?? 0) > 5) {
-          calm = 0;
-          if (++strained >= 3 && scaleRef.current < 4) {
-            strained = 0;
-            scaleRef.current *= 2;
-            setVideoReduced(true);
-            void tuneVideo(peer);
-          }
-        } else {
-          strained = 0;
-          if (scaleRef.current > 1 && ++calm >= 15) {
+      void peer
+        .getStats()
+        .then((report) => {
+          if (peerRef.current !== peer) return;
+          const { stats: next, sample } = readStats(report, last);
+          last = sample;
+          const withQuality = { ...next, quality: callQuality(next) };
+          setStats((prev) =>
+            prev && sameStats(prev, withQuality) ? prev : withQuality,
+          );
+          // Keep the sound whole: shrink the picture when sending video is what's straining.
+          if (
+            next.limitedBy === "bandwidth" ||
+            next.limitedBy === "cpu" ||
+            (next.lossPct ?? 0) > 5
+          ) {
             calm = 0;
-            scaleRef.current /= 2;
-            setVideoReduced(scaleRef.current > 1);
-            void tuneVideo(peer);
+            if (++strained >= 3 && scaleRef.current < 4) {
+              strained = 0;
+              scaleRef.current *= 2;
+              setVideoReduced(true);
+              void tuneVideo(peer);
+            }
+          } else {
+            strained = 0;
+            if (scaleRef.current > 1 && ++calm >= 15) {
+              calm = 0;
+              scaleRef.current /= 2;
+              setVideoReduced(scaleRef.current > 1);
+              void tuneVideo(peer);
+            }
           }
-        }
-      }).catch(() => {});
+        })
+        .catch(() => {});
     }, 2000);
     return () => clearInterval(timer);
   }, [status, tuneVideo]);
@@ -579,18 +808,24 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
   useEffect(() => applySmooth(peerRef.current, smooth), [smooth]);
   const setSmooth = useCallback((on: boolean) => {
     setSmoothState(on);
-    try { localStorage.setItem(SMOOTH_KEY, on ? "on" : "off"); } catch { /* lasts for this page */ }
+    try {
+      localStorage.setItem(SMOOTH_KEY, on ? "on" : "off");
+    } catch {
+      /* lasts for this page */
+    }
   }, []);
 
   const toggleMic = useCallback(() => {
     const next = !micOnRef.current;
-    for (const track of localRef.current?.getAudioTracks() ?? []) track.enabled = next;
+    for (const track of localRef.current?.getAudioTracks() ?? [])
+      track.enabled = next;
     setMicOn(next);
   }, []);
 
   const toggleCamera = useCallback(() => {
     const next = !cameraOnRef.current;
-    for (const track of localRef.current?.getVideoTracks() ?? []) track.enabled = next;
+    for (const track of localRef.current?.getVideoTracks() ?? [])
+      track.enabled = next;
     if (cameraTrackRef.current) cameraTrackRef.current.enabled = next;
     setCameraOn(next);
   }, []);
@@ -603,10 +838,17 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
       if (camera) await swapTrack(camera);
       return;
     }
-    const display = (navigator.mediaDevices as MediaDevices & { getDisplayMedia?: MediaDevices["getDisplayMedia"] }).getDisplayMedia;
+    const display = (
+      navigator.mediaDevices as MediaDevices & {
+        getDisplayMedia?: MediaDevices["getDisplayMedia"];
+      }
+    ).getDisplayMedia;
     if (!display || !cameraTrackRef.current) return;
     try {
-      const screen = await display.call(navigator.mediaDevices, { video: { frameRate: { ideal: 15 } }, audio: false });
+      const screen = await display.call(navigator.mediaDevices, {
+        video: { frameRate: { ideal: 15 } },
+        audio: false,
+      });
       const track = screen.getVideoTracks()[0];
       if (!track) return;
       if ("contentHint" in track) track.contentHint = "detail";
@@ -619,7 +861,11 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
       setSharing(true);
       await swapTrack(track);
     } catch (error) {
-      if ((error as Error).name !== "NotAllowedError" && (error as Error).name !== "AbortError") setMediaError(`Couldn't share the screen: ${(error as Error).message}`);
+      if (
+        (error as Error).name !== "NotAllowedError" &&
+        (error as Error).name !== "AbortError"
+      )
+        setMediaError(`Couldn't share the screen: ${(error as Error).message}`);
     }
   }, [swapTrack]);
 
@@ -631,26 +877,59 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
   }, [closePeer, stopMedia, sayBye]);
 
   return {
-    local, remote, status, stats, mediaError, micOn, cameraOn, toggleMic, toggleCamera, hangUp, channel, everConnected,
-    devices, audioInput, setAudioInput, videoInput, setVideoInput, detail, setDetail, sharing, toggleShare,
-    canShare: typeof (navigator.mediaDevices as { getDisplayMedia?: unknown } | undefined)?.getDisplayMedia === "function",
-    videoReduced, smooth, setSmooth, canSmooth: canSmooth(),
+    local,
+    remote,
+    status,
+    stats,
+    mediaError,
+    micOn,
+    cameraOn,
+    toggleMic,
+    toggleCamera,
+    hangUp,
+    channel,
+    everConnected,
+    devices,
+    audioInput,
+    setAudioInput,
+    videoInput,
+    setVideoInput,
+    detail,
+    setDetail,
+    sharing,
+    toggleShare,
+    canShare:
+      typeof (
+        navigator.mediaDevices as { getDisplayMedia?: unknown } | undefined
+      )?.getDisplayMedia === "function",
+    videoReduced,
+    smooth,
+    setSmooth,
+    canSmooth: canSmooth(),
   };
 }
 
-function hintVideo(track: MediaStreamTrack | null | undefined, detail: boolean) {
-  if (track && "contentHint" in track) track.contentHint = detail ? "detail" : "motion";
+function hintVideo(
+  track: MediaStreamTrack | null | undefined,
+  detail: boolean,
+) {
+  if (track && "contentHint" in track)
+    track.contentHint = detail ? "detail" : "motion";
 }
 
 const sameDevices = (a: MediaDeviceInfo[], b: MediaDeviceInfo[]) =>
-  a.length === b.length && a.every((d, i) => d.deviceId === b[i]!.deviceId && d.label === b[i]!.label);
+  a.length === b.length &&
+  a.every((d, i) => d.deviceId === b[i]!.deviceId && d.label === b[i]!.label);
 
 /** What went wrong opening the camera and microphone, in words that say what to do. */
 export function mediaProblem(error: unknown): string {
   const name = (error as Error)?.name;
-  if (name === "NotAllowedError" || name === "SecurityError") return "The browser isn't allowed to use your microphone. Allow it from the address bar (the camera icon), then reload.";
-  if (name === "NotFoundError" || name === "OverconstrainedError") return "No microphone was found. Plug one in, then reload.";
-  if (name === "NotReadableError" || name === "AbortError") return "Your microphone is busy in another app (a DAW, Zoom or another tab). Close it there, then reload.";
+  if (name === "NotAllowedError" || name === "SecurityError")
+    return "The browser isn't allowed to use your microphone. Allow it from the address bar (the camera icon), then reload.";
+  if (name === "NotFoundError" || name === "OverconstrainedError")
+    return "No microphone was found. Plug one in, then reload.";
+  if (name === "NotReadableError" || name === "AbortError")
+    return "Your microphone is busy in another app (a DAW, Zoom or another tab). Close it there, then reload.";
   return `Couldn't open your microphone: ${(error as Error)?.message ?? "unknown error"}. Allow it in the browser's address bar and reload.`;
 }
 

@@ -1,9 +1,26 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
-import { addDays, emptyWeek, moveCalendarWeeks, practicedDays, weekId, weekStart, weekdayOf } from "./calendar";
-import { applyPlannerAction, buildPlannerContext, describeAction, mondayOfWeekId } from "./planner";
+import {
+  addDays,
+  emptyWeek,
+  moveCalendarWeeks,
+  practicedDays,
+  weekId,
+  weekStart,
+  weekdayOf,
+} from "./calendar";
+import {
+  applyPlannerAction,
+  buildPlannerContext,
+  describeAction,
+  mondayOfWeekId,
+} from "./planner";
 import { IndexedDbRecords } from "./records";
-import { starterRoutine, type RoutineRecord, type SessionRecord } from "./routines";
+import {
+  starterRoutine,
+  type RoutineRecord,
+  type SessionRecord,
+} from "./routines";
 import { IndexedDbToolRepository } from "./tools";
 import type { CalendarWeek } from "./calendar";
 
@@ -19,8 +36,20 @@ describe("calendar dates", () => {
   });
 
   it("counts days with practice", () => {
-    const at = (date: string) => ({ endedAt: new Date(`${date}T12:00:00`).getTime() }) as SessionRecord;
-    expect(practicedDays([at("2026-12-03"), at("2026-12-03"), at("2026-12-01"), at("2026-11-01")], "2026-12-03", 7)).toBe(2);
+    const at = (date: string) =>
+      ({ endedAt: new Date(`${date}T12:00:00`).getTime() }) as SessionRecord;
+    expect(
+      practicedDays(
+        [
+          at("2026-12-03"),
+          at("2026-12-03"),
+          at("2026-12-01"),
+          at("2026-11-01"),
+        ],
+        "2026-12-03",
+        7,
+      ),
+    ).toBe(2);
   });
 });
 
@@ -30,7 +59,11 @@ function stores() {
   return {
     ownerId: "g",
     calendar: new IndexedDbRecords<CalendarWeek>("g", "calendar", `cal-${n}`),
-    routines: new IndexedDbRecords<RoutineRecord>("g", "routines", `cal-routines-${n}`),
+    routines: new IndexedDbRecords<RoutineRecord>(
+      "g",
+      "routines",
+      `cal-routines-${n}`,
+    ),
     tools: new IndexedDbToolRepository("g", `cal-tools-${n}`),
   };
 }
@@ -40,11 +73,42 @@ describe("planner proposals", () => {
     const s = stores();
     const routine = await s.routines.save(starterRoutine("g"));
     const today = "2026-12-01";
-    expect(await applyPlannerAction({ type: "schedule", date: "2026-12-02", routineId: routine.id }, s, today)).toMatchObject({ ok: true });
-    expect(await applyPlannerAction({ type: "schedule", date: "2026-11-20", routineId: routine.id }, s, today)).toMatchObject({ ok: false });
-    expect(await applyPlannerAction({ type: "schedule", date: "2026-12-02", routineId: "nope" }, s, today)).toMatchObject({ ok: false });
-    await applyPlannerAction({ type: "move", from: "2026-12-02", to: "2026-12-07", routineId: routine.id }, s, today);
-    await applyPlannerAction({ type: "rest", date: "2026-12-03", rest: true }, s, today);
+    expect(
+      await applyPlannerAction(
+        { type: "schedule", date: "2026-12-02", routineId: routine.id },
+        s,
+        today,
+      ),
+    ).toMatchObject({ ok: true });
+    expect(
+      await applyPlannerAction(
+        { type: "schedule", date: "2026-11-20", routineId: routine.id },
+        s,
+        today,
+      ),
+    ).toMatchObject({ ok: false });
+    expect(
+      await applyPlannerAction(
+        { type: "schedule", date: "2026-12-02", routineId: "nope" },
+        s,
+        today,
+      ),
+    ).toMatchObject({ ok: false });
+    await applyPlannerAction(
+      {
+        type: "move",
+        from: "2026-12-02",
+        to: "2026-12-07",
+        routineId: routine.id,
+      },
+      s,
+      today,
+    );
+    await applyPlannerAction(
+      { type: "rest", date: "2026-12-03", rest: true },
+      s,
+      today,
+    );
     const w49 = await s.calendar.get("2026-W49");
     const w50 = await s.calendar.get("2026-W50");
     expect(w49?.days.wed.slots).toEqual([]);
@@ -54,19 +118,64 @@ describe("planner proposals", () => {
 
   it("creates routines from built-in tools with checked settings, and adjusts drills", async () => {
     const s = stores();
-    const created = await applyPlannerAction({
-      type: "create_routine", title: "Fifths", dates: ["2026-12-02"],
-      drills: [{ template: "interval-ear", minutes: 5, goal: "first time", settings: { focus: "perfect", direction: "sideways" } }],
-    }, s, "2026-12-01");
+    const created = await applyPlannerAction(
+      {
+        type: "create_routine",
+        title: "Fifths",
+        dates: ["2026-12-02"],
+        drills: [
+          {
+            template: "interval-ear",
+            minutes: 5,
+            goal: "first time",
+            settings: { focus: "perfect", direction: "sideways" },
+          },
+        ],
+      },
+      s,
+      "2026-12-01",
+    );
     expect(created).toMatchObject({ ok: true });
     const [routine] = await s.routines.list();
-    expect(routine!.drills[0]).toMatchObject({ title: "Interval Ear Trainer", minutes: 5, settings: { focus: "perfect", direction: "up" } });
-    expect((await s.calendar.get("2026-W49"))?.days.wed.slots).toEqual([{ routineId: routine!.id }]);
-    expect(await applyPlannerAction({ type: "create_routine", title: "x", dates: [], drills: [{ template: "made-up", minutes: 5, goal: "" }] }, s, "2026-12-01")).toMatchObject({ ok: false });
+    expect(routine!.drills[0]).toMatchObject({
+      title: "Interval Ear Trainer",
+      minutes: 5,
+      settings: { focus: "perfect", direction: "up" },
+    });
+    expect((await s.calendar.get("2026-W49"))?.days.wed.slots).toEqual([
+      { routineId: routine!.id },
+    ]);
+    expect(
+      await applyPlannerAction(
+        {
+          type: "create_routine",
+          title: "x",
+          dates: [],
+          drills: [{ template: "made-up", minutes: 5, goal: "" }],
+        },
+        s,
+        "2026-12-01",
+      ),
+    ).toMatchObject({ ok: false });
 
-    await applyPlannerAction({ type: "adjust_drill", routineId: routine!.id, drillId: routine!.drills[0]!.id, minutes: 8, settings: { direction: "down" } }, s, "2026-12-01");
-    expect((await s.routines.get(routine!.id))!.drills[0]).toMatchObject({ minutes: 8, settings: { focus: "perfect", direction: "down" } });
-    expect(describeAction({ type: "rest", date: "2026-12-03", rest: true }, [])).toMatch(/rest day/);
+    await applyPlannerAction(
+      {
+        type: "adjust_drill",
+        routineId: routine!.id,
+        drillId: routine!.drills[0]!.id,
+        minutes: 8,
+        settings: { direction: "down" },
+      },
+      s,
+      "2026-12-01",
+    );
+    expect((await s.routines.get(routine!.id))!.drills[0]).toMatchObject({
+      minutes: 8,
+      settings: { focus: "perfect", direction: "down" },
+    });
+    expect(
+      describeAction({ type: "rest", date: "2026-12-03", rest: true }, []),
+    ).toMatch(/rest day/);
   });
 
   it("gives the planner a compact summary: upcoming calendar, recent sessions, templates", () => {
@@ -74,11 +183,25 @@ describe("planner proposals", () => {
     const week = emptyWeek("2026-W49", "g");
     week.days.wed.slots.push({ routineId: routine.id });
     week.days.mon.slots.push({ routineId: routine.id }); // in the past: left out
-    const json = JSON.parse(buildPlannerContext({
-      today: "2026-12-01",
-      settings: { instrument: "cello", generationInstructions: "", defaultTempo: null },
-      routines: [routine], sessions: [], lessons: [], tools: [], weeks: [week],
-    })) as { calendar: Record<string, unknown>; musician: { instrument: string }; templates: { file: string }[] };
+    const json = JSON.parse(
+      buildPlannerContext({
+        today: "2026-12-01",
+        settings: {
+          instrument: "cello",
+          generationInstructions: "",
+          defaultTempo: null,
+        },
+        routines: [routine],
+        sessions: [],
+        lessons: [],
+        tools: [],
+        weeks: [week],
+      }),
+    ) as {
+      calendar: Record<string, unknown>;
+      musician: { instrument: string };
+      templates: { file: string }[];
+    };
     expect(Object.keys(json.calendar)).toEqual(["2026-12-02"]);
     expect(json.musician.instrument).toBe("cello");
     expect(json.templates.map((t) => t.file)).toContain("interval-ear");
@@ -88,8 +211,14 @@ describe("planner proposals", () => {
 describe("replaceSlot", () => {
   it("swaps a routine in place and leaves other days' plans alone", async () => {
     const { replaceSlot } = await import("./calendar");
-    const day = { slots: [{ routineId: "a" }, { routineId: "gone" }, { routineId: "c" }], rest: false, note: "" };
-    expect(replaceSlot(day, "gone", "b").slots.map((s) => s.routineId)).toEqual(["a", "b", "c"]);
+    const day = {
+      slots: [{ routineId: "a" }, { routineId: "gone" }, { routineId: "c" }],
+      rest: false,
+      note: "",
+    };
+    expect(replaceSlot(day, "gone", "b").slots.map((s) => s.routineId)).toEqual(
+      ["a", "b", "c"],
+    );
     expect(replaceSlot(day, "missing", "b")).toBe(day);
   });
 });
@@ -97,23 +226,46 @@ describe("replaceSlot", () => {
 describe("moving a guest's weeks into an account", () => {
   it("keeps the account's plan for a week and adds the device's days to it", async () => {
     n += 1;
-    const device = new IndexedDbRecords<CalendarWeek>("guest", "calendar", `move-device-${n}`);
-    const account = new IndexedDbRecords<CalendarWeek>("acct", "calendar", `move-account-${n}`);
+    const device = new IndexedDbRecords<CalendarWeek>(
+      "guest",
+      "calendar",
+      `move-device-${n}`,
+    );
+    const account = new IndexedDbRecords<CalendarWeek>(
+      "acct",
+      "calendar",
+      `move-account-${n}`,
+    );
     const planned = emptyWeek("2026-W49", "acct");
-    planned.days.mon = { slots: [{ routineId: "scales" }], rest: false, note: "Lesson at 5" };
+    planned.days.mon = {
+      slots: [{ routineId: "scales" }],
+      rest: false,
+      note: "Lesson at 5",
+    };
     planned.days.wed = { slots: [], rest: true, note: "" };
     planned.chat = [{ role: "user", text: "plan my week", at: 2 }];
     await account.save(planned);
     const guest = emptyWeek("2026-W49", "guest");
-    guest.days.mon = { slots: [{ routineId: "scales" }, { routineId: "chords" }], rest: false, note: "Warm up" };
-    guest.days.tue = { slots: [{ routineId: "reading" }], rest: false, note: "" };
+    guest.days.mon = {
+      slots: [{ routineId: "scales" }, { routineId: "chords" }],
+      rest: false,
+      note: "Warm up",
+    };
+    guest.days.tue = {
+      slots: [{ routineId: "reading" }],
+      rest: false,
+      note: "",
+    };
     guest.chat = [{ role: "user", text: "hi", at: 1 }];
     await device.save(guest);
     await device.save(emptyWeek("2026-W50", "guest"));
 
     expect(await moveCalendarWeeks(device, account)).toBe(2);
     const week = (await account.get("2026-W49"))!;
-    expect(week.days.mon.slots.map((s) => s.routineId)).toEqual(["scales", "chords"]);
+    expect(week.days.mon.slots.map((s) => s.routineId)).toEqual([
+      "scales",
+      "chords",
+    ]);
     expect(week.days.mon.note).toBe("Lesson at 5\nWarm up");
     expect(week.days.tue.slots.map((s) => s.routineId)).toEqual(["reading"]);
     expect(week.days.wed.rest).toBe(true);
@@ -122,4 +274,3 @@ describe("moving a guest's weeks into an account", () => {
     expect(await device.list()).toEqual([]);
   });
 });
-

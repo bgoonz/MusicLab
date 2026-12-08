@@ -6,7 +6,7 @@
  * colon, in beats (quarter notes): "E4 F#4:2 C4+E4+G4:1/2 z | D4:3/2". No length means one beat.
  */
 import { Note } from "tonal";
-import { abcClef, abcLength, formatLength as formatBeats, keySignature, keySpeller, parseLength as parseBeats, type Clef } from "../notation";
+import { abcClef, abcLength, clefTopLine, formatLength as formatBeats, keySignature, keySpeller, parseLength as parseBeats, type Clef } from "../notation";
 
 export { keySignature };
 
@@ -80,14 +80,9 @@ export function moveByStep(pitch: string, steps: number, key: string | null | un
   return pitchAtStep(staffStep(pitch) + steps, key);
 }
 
-/** The written note on each clef's top line. */
+/** The written note on each clef's top line (on the grand staff, the treble staff's). */
 export function topLine(clef: Clef | string | null | undefined) {
-  switch (clef) {
-    case "bass": return "A3";
-    case "alto": return "G4";
-    case "tenor": return "E4";
-    default: return "F5"; // treble, treble-8 (drawn where treble is) and percussion
-  }
+  return clefTopLine(clef === "grand" ? "treble" : clef);
 }
 
 /** The note a letter key means: in the key, in the octave nearest to `near` (or the staff's middle). */
@@ -137,8 +132,32 @@ export function describeToken(token: StaffToken | undefined, rhythm = false) {
  * the key already sharpens gets no sign, a sign lasts until the bar line, and a natural cancels
  * the key. In rhythm mode every note sits on the single line.
  */
-export function staffInputAbc(tokens: readonly StaffToken[], options: { clef?: Clef; key?: string; meter?: string; rhythm?: boolean } = {}) {
+export function staffInputAbc(tokens: readonly StaffToken[], options: { clef?: Clef; key?: string; meter?: string; rhythm?: boolean; split?: string } = {}) {
   const key = options.key ?? "C";
+  // The staff runs the full width, ending in an invisible rest: room to tap in the next note
+  // (and an empty staff still has something to draw).
+  const end = tokens.length ? "x2" : "x4";
+  if (options.clef === "grand" && !options.rhythm) {
+    // Two staves: each note on the treble staff from `split` (middle C) up, else on the bass staff,
+    // with an invisible rest where the other staff has the only notes; a rest shows on both.
+    const split = Note.midi(options.split ?? "C4") ?? 60;
+    const voice = (high: boolean) => {
+      const speller = keySpeller(key);
+      const body = tokens.map((token) => {
+        if (token.kind === "bar") {
+          speller.bar();
+          return "|";
+        }
+        const length = abcLength(token.beats);
+        if (token.kind === "rest") return `z${length}`;
+        const notes = token.pitches.filter((p) => ((Note.midi(p) ?? 60) >= split) === high).map((p) => speller.note(p));
+        if (!notes.length) return `x${length}`;
+        return (notes.length === 1 ? notes[0] : `[${notes.join("")}]`) + length;
+      });
+      return [...body, end].join(" ");
+    };
+    return `X:1\n%%stretchlast true\nM:${options.meter ?? "none"}\nL:1/4\n%%staves {RH LH}\nK:${key}\nV:RH clef=treble\n${voice(true)}\nV:LH clef=bass\n${voice(false)}`;
+  }
   const speller = keySpeller(key);
   const spell = (pitch: string) => speller.note(pitch);
   const body = tokens.map((token) => {
@@ -153,9 +172,7 @@ export function staffInputAbc(tokens: readonly StaffToken[], options: { clef?: C
     return (notes.length === 1 ? notes[0] : `[${notes.join("")}]`) + length;
   });
   const clef = options.rhythm ? "perc stafflines=1" : abcClef(options.clef);
-  // The staff runs the full width, ending in an invisible rest: room to tap in the next note
-  // (and an empty staff still has something to draw).
-  return `X:1\n%%stretchlast true\nM:${options.meter ?? "none"}\nL:1/4\nK:${options.rhythm ? "C" : key} clef=${clef}\n${[...body, body.length ? "x2" : "x4"].join(" ")}`;
+  return `X:1\n%%stretchlast true\nM:${options.meter ?? "none"}\nL:1/4\nK:${options.rhythm ? "C" : key} clef=${clef}\n${[...body, end].join(" ")}`;
 }
 
 // ---------- key-signature mode ----------
@@ -226,5 +243,6 @@ export function describeSignature(accidentals: readonly string[]) {
 /** An empty staff showing the signature, signs in the order written, each in its usual place for the clef. */
 export function signatureAbc(accidentals: readonly string[], clef?: Clef) {
   const signs = accidentals.map((a) => `${a[1] === "#" ? "^" : "_"}${a[0]!.toLowerCase()}`).join(" ");
+  if (clef === "grand") return `X:1\n%%stretchlast true\nM:none\nL:1/4\n%%staves {RH LH}\nK:C exp ${signs}\nV:RH clef=treble\nx4\nV:LH clef=bass\nx4`;
   return `X:1\n%%stretchlast true\nM:none\nL:1/4\nK:C exp ${signs} clef=${abcClef(clef)}\nx4`;
 }

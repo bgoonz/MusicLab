@@ -22,16 +22,34 @@ type PageHeaderProps = {
 };
 
 /** The top of a page, the same on every page: crumbs or an eyebrow, the title, a lede, actions. */
-export function PageHeader({ title, eyebrow, crumbs, lede, actions, size = "page", className, children, titleId }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  eyebrow,
+  crumbs,
+  lede,
+  actions,
+  size = "page",
+  className,
+  children,
+  titleId,
+}: PageHeaderProps) {
   return (
-    <header className={["page-header", size !== "page" && `size-${size}`, className].filter(Boolean).join(" ")}>
+    <header
+      className={["page-header", size !== "page" && `size-${size}`, className]
+        .filter(Boolean)
+        .join(" ")}
+    >
       <div className="page-header-text">
         {crumbs && crumbs.length > 0 && (
           <nav className="crumbs" aria-label="Breadcrumb">
             {crumbs.map((crumb, i) => (
               <Fragment key={i}>
                 {i > 0 && " / "}
-                {crumb.to ? <Link to={crumb.to}>{crumb.label}</Link> : <span aria-current="page">{crumb.label}</span>}
+                {crumb.to ? (
+                  <Link to={crumb.to}>{crumb.label}</Link>
+                ) : (
+                  <span aria-current="page">{crumb.label}</span>
+                )}
               </Fragment>
             ))}
           </nav>

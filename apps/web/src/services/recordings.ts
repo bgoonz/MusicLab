@@ -18,8 +18,16 @@ export interface RecordingInfo {
 }
 
 interface Schema extends DBSchema {
-  recordings: { key: string; value: RecordingInfo; indexes: { byRoom: string } };
-  chunks: { key: number; value: { recordingId: string; index: number; blob: Blob }; indexes: { byRecording: string } };
+  recordings: {
+    key: string;
+    value: RecordingInfo;
+    indexes: { byRoom: string };
+  };
+  chunks: {
+    key: number;
+    value: { recordingId: string; index: number; blob: Blob };
+    indexes: { byRecording: string };
+  };
 }
 
 let database: Promise<IDBPDatabase<Schema>> | null = null;
@@ -27,14 +35,20 @@ let database: Promise<IDBPDatabase<Schema>> | null = null;
 function db() {
   database ??= openDB<Schema>("practice-lab-recordings", 1, {
     upgrade(store) {
-      store.createObjectStore("recordings", { keyPath: "id" }).createIndex("byRoom", "roomId");
-      store.createObjectStore("chunks", { autoIncrement: true }).createIndex("byRecording", "recordingId");
+      store
+        .createObjectStore("recordings", { keyPath: "id" })
+        .createIndex("byRoom", "roomId");
+      store
+        .createObjectStore("chunks", { autoIncrement: true })
+        .createIndex("byRecording", "recordingId");
     },
   });
   return database;
 }
 
-export async function startRecording(info: Omit<RecordingInfo, "finishedAt" | "bytes">): Promise<RecordingInfo> {
+export async function startRecording(
+  info: Omit<RecordingInfo, "finishedAt" | "bytes">,
+): Promise<RecordingInfo> {
   const record: RecordingInfo = { ...info, finishedAt: null, bytes: 0 };
   await (await db()).put("recordings", record);
   return record;
@@ -45,7 +59,10 @@ export async function addChunk(recordingId: string, index: number, blob: Blob) {
   const tx = store.transaction(["chunks", "recordings"], "readwrite");
   await tx.objectStore("chunks").add({ recordingId, index, blob });
   const info = await tx.objectStore("recordings").get(recordingId);
-  if (info) await tx.objectStore("recordings").put({ ...info, bytes: info.bytes + blob.size });
+  if (info)
+    await tx
+      .objectStore("recordings")
+      .put({ ...info, bytes: info.bytes + blob.size });
   await tx.done;
 }
 
@@ -60,20 +77,36 @@ export async function recordingBlob(recordingId: string): Promise<Blob | null> {
   const store = await db();
   const info = await store.get("recordings", recordingId);
   if (!info) return null;
-  const chunks = await store.getAllFromIndex("chunks", "byRecording", recordingId);
+  const chunks = await store.getAllFromIndex(
+    "chunks",
+    "byRecording",
+    recordingId,
+  );
   chunks.sort((a, b) => a.index - b.index);
-  return new Blob(chunks.map((c) => c.blob), { type: info.mimeType });
+  return new Blob(
+    chunks.map((c) => c.blob),
+    { type: info.mimeType },
+  );
 }
 
-export async function recordingsForRoom(roomId: string): Promise<RecordingInfo[]> {
-  const list = await (await db()).getAllFromIndex("recordings", "byRoom", roomId);
-  return list.filter((r) => r.bytes > 0).sort((a, b) => b.startedAt - a.startedAt);
+export async function recordingsForRoom(
+  roomId: string,
+): Promise<RecordingInfo[]> {
+  const list = await (
+    await db()
+  ).getAllFromIndex("recordings", "byRoom", roomId);
+  return list
+    .filter((r) => r.bytes > 0)
+    .sort((a, b) => b.startedAt - a.startedAt);
 }
 
 export async function deleteRecording(recordingId: string) {
   const store = await db();
   const tx = store.transaction(["chunks", "recordings"], "readwrite");
-  const keys = await tx.objectStore("chunks").index("byRecording").getAllKeys(recordingId);
+  const keys = await tx
+    .objectStore("chunks")
+    .index("byRecording")
+    .getAllKeys(recordingId);
   for (const key of keys) await tx.objectStore("chunks").delete(key);
   await tx.objectStore("recordings").delete(recordingId);
   await tx.done;
@@ -85,5 +118,11 @@ export function extensionFor(mimeType: string) {
 
 /** A name that's safe as a file or folder name on Windows, macOS and Linux. */
 export function safeFileName(text: string) {
-  return text.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "Lesson";
+  return (
+    text
+      .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 80) || "Lesson"
+  );
 }

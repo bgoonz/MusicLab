@@ -1,25 +1,102 @@
-.model-guide { position: relative; display: inline-flex; }
+.model-guide {
+  position: relative;
+  display: inline-flex;
+}
 /* The "?" is a small icon button (global .icon-button .icon-sm), in the accent while its panel is open. */
-.model-guide-trigger { font-weight: 700; }
-.model-guide-trigger[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.model-guide-trigger {
+  font-weight: 700;
+}
+.model-guide-trigger[aria-expanded="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
 /* The panel is a pop-up (global .pop-surface); this places it and lays it out. */
 .model-guide-panel {
-  position: fixed; z-index: 30; overflow: auto; padding: var(--space-4); display: grid; gap: var(--space-3);
-  text-align: left; font-size: var(--text-md); font-weight: 400;
+  position: fixed;
+  z-index: 30;
+  overflow: auto;
+  padding: var(--space-4);
+  display: grid;
+  gap: var(--space-3);
+  text-align: left;
+  font-size: var(--text-md);
+  font-weight: 400;
 }
-.model-guide-panel h3 { margin: 0; font-size: var(--text-lg); }
-.model-guide-panel h4 { margin: var(--space-1) 0 0; font-size: var(--text-md); }
-.model-guide-panel p { margin: 0; }
-.model-guide-head { display: flex; justify-content: space-between; align-items: center; }
-.model-guide-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
-.model-guide-list li { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface-2); }
-.model-guide-list li.chosen { border-color: var(--accent); }
-.model-guide-title { display: flex; align-items: center; gap: var(--space-2); }
-.model-guide-title button { margin-left: auto; }
-.model-guide-stats { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font: var(--text-xs) var(--mono); color: var(--muted); }
-.model-guide-effort { margin: 0; display: grid; gap: var(--space-1); }
-.model-guide-effort div { display: grid; grid-template-columns: 70px 1fr; gap: var(--space-2); }
-.model-guide-effort dt { font-weight: 600; }
-.model-guide-effort dd { margin: 0; }
-.model-select { display: grid; gap: var(--space-1h); min-width: 0; width: 100%; max-width: 100%; }
-.model-select select, .model-select input { width: 100%; min-width: 0; max-width: 100%; }
+.model-guide-panel h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.model-guide-panel h4 {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-md);
+}
+.model-guide-panel p {
+  margin: 0;
+}
+.model-guide-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.model-guide-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.model-guide-list li {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.model-guide-list li.chosen {
+  border-color: var(--accent);
+}
+.model-guide-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.model-guide-title button {
+  margin-left: auto;
+}
+.model-guide-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font: var(--text-xs) var(--mono);
+  color: var(--muted);
+}
+.model-guide-effort {
+  margin: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.model-guide-effort div {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  gap: var(--space-2);
+}
+.model-guide-effort dt {
+  font-weight: 600;
+}
+.model-guide-effort dd {
+  margin: 0;
+}
+.model-select {
+  display: grid;
+  gap: var(--space-1h);
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+.model-select select,
+.model-select input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}

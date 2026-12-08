@@ -21,16 +21,26 @@ export function roundPeak(peak: number): number {
 }
 
 /** The loudest magnitude per bucket across all `channels` (which share one length). */
-export function bucketPeaks(channels: readonly ArrayLike<number>[], buckets: number, rules: PeakRules): number[] {
+export function bucketPeaks(
+  channels: readonly ArrayLike<number>[],
+  buckets: number,
+  rules: PeakRules,
+): number[] {
   const length = channels[0]?.length ?? 0;
   if (!length || buckets <= 0) return [];
   const whole = rules.edges === "whole";
-  const step = whole ? Math.max(1, Math.floor(length / buckets)) : length / Math.min(buckets, length);
-  const count = whole ? Math.min(buckets, Math.ceil(length / step)) : Math.min(buckets, length);
+  const step = whole
+    ? Math.max(1, Math.floor(length / buckets))
+    : length / Math.min(buckets, length);
+  const count = whole
+    ? Math.min(buckets, Math.ceil(length / step))
+    : Math.min(buckets, length);
   const peaks: number[] = [];
   for (let b = 0; b < count; b++) {
     const from = whole ? b * step : Math.floor(b * step);
-    const to = whole ? Math.min(length, from + step) : Math.floor((b + 1) * step);
+    const to = whole
+      ? Math.min(length, from + step)
+      : Math.floor((b + 1) * step);
     let peak = 0;
     for (const channel of channels) {
       for (let i = from; i < to; i++) {

@@ -35,7 +35,7 @@ const slugs = {
   "spaced-repetition-quiz": "music-theory-flashcards",
   "wait-mode-play-along": "piano-wait-mode-play-along",
   "sing-back": "sing-back-intervals-melodies",
-  "looper": "online-looper-pedal",
+  looper: "online-looper-pedal",
   "key-signature-writer": "key-signature-practice",
   "tab-riff-trainer": "guitar-tab-riff-trainer",
   "accidental-helper": "accidental-practice",
@@ -43,23 +43,39 @@ const slugs = {
   "practice-randomizer": "random-chord-progression",
   "pop-schema-ear": "pop-chord-progression-ear-training",
   "score-player": "musicxml-score-player",
+  "interval-reader": "interval-identification-practice",
+  "chord-reader": "chord-identification-practice",
+  "scale-reader": "scale-identification-practice",
+  "key-signature-reader": "key-signature-identification",
+  "keyboard-shapes": "piano-interval-chord-identification",
+  "fretboard-shapes": "guitar-fretboard-intervals-chords",
+  "note-ear": "note-ear-training",
+  "staff-paper": "printable-staff-paper",
+  "tone-row-matrix": "twelve-tone-matrix-calculator",
+  "staff-writer": "write-notes-intervals-chords-on-staff",
+  "theory-calculator": "music-theory-calculator",
 } as const;
 
 export function practiceRoute(file: keyof typeof slugs) {
   return { file, slug: slugs[file] };
 }
 
-const routes = Object.entries(slugs).filter(([file]) => isTemplateAvailable(file));
-export const practiceFile = (slug: string) => routes.find(([, value]) => value === slug)?.[0];
+const routes = Object.entries(slugs).filter(([file]) =>
+  isTemplateAvailable(file),
+);
+export const practiceFile = (slug: string) =>
+  routes.find(([, value]) => value === slug)?.[0];
 const byFile = new Map<string, string>(routes);
 export const practiceSlug = (file: string) => byFile.get(file);
 
 /** Bump when replacing screenshots so a browser with fresh cached artwork requests the new files. */
 const PREVIEW_REVISION = 2;
-export const templatePreviewSrc = (file: string) => `/social/${file}?v=${PREVIEW_REVISION}`;
+export const templatePreviewSrc = (file: string) =>
+  `/social/${file}?v=${PREVIEW_REVISION}`;
 
 /** A practice page's screenshot under apps/web/public/social, for sharing and the templates list. */
-export const practiceImageSrc = (page: { slug: string }) => templatePreviewSrc(`${page.slug}.jpg`);
+export const practiceImageSrc = (page: { slug: string }) =>
+  templatePreviewSrc(`${page.slug}.jpg`);
 
 /** The practice-page illustration for a template file, or null when the template has no public page. */
 export function templateImageSrc(file: string) {

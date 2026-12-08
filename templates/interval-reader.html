@@ -1,0 +1,572 @@
+<script type="application/lab-manifest">
+{
+  "id": "interval-reader",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Interval Reader",
+  "description": "Two notes appear on the staff and you name the interval between them: minor 3rd, perfect 5th, augmented 4th and the rest. Any clef, with or without a key signature, untimed or as a challenge.",
+  "category": "Sight-reading",
+  "instructions": "Count the letter names from the lower note to the upper one (both included) for the number, then the half steps for the quality, and pick the interval (keys 1–9 work, row by row). Watch the accidentals, and with a key signature on, the ones the key gives. Hear it plays the two notes. Challenge gives you 60 seconds or 20 questions and keeps your best.",
+  "review": true,
+  "settings": [
+    { "key": "clef", "label": "Clef", "type": "select", "default": "treble",
+      "options": [{ "value": "treble", "label": "Treble" }, { "value": "bass", "label": "Bass" }, { "value": "alto", "label": "Alto" }, { "value": "tenor", "label": "Tenor" }, { "value": "grand", "label": "Grand staff" }, { "value": "treble-8", "label": "Treble 8vb (guitar)" }, { "value": "soprano", "label": "Soprano (C clef, line 1)" }, { "value": "mezzo-soprano", "label": "Mezzo-soprano (C clef, line 2)" }, { "value": "baritone-c", "label": "Baritone (C clef, line 5)" }, { "value": "baritone", "label": "Baritone (F clef, line 3)" }, { "value": "sub-bass", "label": "Sub-bass (F clef, line 5)" }, { "value": "french-violin", "label": "French violin (G clef, line 1)" }] },
+    { "key": "numbers", "label": "Interval numbers (2 to 8, 8 is the octave)", "type": "text", "default": "2 3 4 5 6 7 8", "maxLength": 40 },
+    { "key": "compound", "label": "Also compound (9ths to two octaves)", "type": "boolean", "default": false },
+    { "key": "qualities", "label": "Qualities", "type": "select", "default": "basic",
+      "options": [{ "value": "basic", "label": "Perfect, major and minor" }, { "value": "all", "label": "Also augmented and diminished" }] },
+    { "key": "direction", "label": "Notes", "type": "select", "default": "up",
+      "options": [{ "value": "up", "label": "Melodic, going up" }, { "value": "down", "label": "Melodic, going down" }, { "value": "melodic", "label": "Melodic, up or down" }, { "value": "harmonic", "label": "Harmonic (together)" }, { "value": "any", "label": "Any of these" }] },
+    { "key": "keysig", "label": "Key signature", "type": "boolean", "default": false },
+    { "key": "keyMost", "label": "Most sharps or flats in the key", "type": "number", "default": 4, "min": 1, "max": 7 },
+    { "key": "answer", "label": "Answer with", "type": "select", "default": "auto",
+      "options": [{ "value": "auto", "label": "One button each, or quality and number for big sets" }, { "value": "single", "label": "One button per interval" }, { "value": "split", "label": "Quality and number" }] },
+    { "key": "mode", "label": "Start with", "type": "select", "default": "practice",
+      "options": [{ "value": "practice", "label": "Untimed practice" }, { "value": "challenge", "label": "A challenge (press Challenge)" }] },
+    { "key": "challenge", "label": "Challenge", "type": "select", "default": "60s",
+      "options": [{ "value": "60s", "label": "60 seconds" }, { "value": "20q", "label": "20 questions" }] }
+  ]
+}
+</script>
+
+<style>
+  .reader { display: grid; gap: var(--lab-space-4); max-width: 720px; margin: 0 auto; }
+  .reader > * { min-width: 0; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: var(--lab-space-2) var(--lab-space-4); flex-wrap: wrap; }
+  .staff-card { display: grid; place-items: center; padding: var(--lab-space-2) var(--lab-space-3); }
+  #staff { width: min(420px, 100%); }
+  .answers { display: grid; gap: var(--lab-space-3); }
+  .answers .lab-label { display: block; margin-bottom: var(--lab-space-1h); }
+  .answers .lab-choices > button small { font-family: var(--lab-mono); }
+  #rowNumber .lab-choices, #rowQuality .lab-choices { --lab-choice-min: 92px; --lab-choice-min-phone: 28%; }
+  .lab-choices > button[aria-pressed="true"]:not(.lab-correct, .lab-wrong) { background: var(--lab-accent-soft); border-color: var(--lab-accent); }
+  .actions { justify-content: center; }
+  .chips-label { display: grid; gap: var(--lab-space-1h); }
+  #progress summary .lab-muted { font-weight: 400; }
+  #progress lab-accuracy { margin-top: var(--lab-space-3); }
+  .options { display: grid; gap: var(--lab-space-2); margin-top: var(--lab-space-3); }
+  .options label { display: flex; gap: var(--lab-space-1h); align-items: center; }
+  @media (max-width: 520px) {
+    .reader { gap: var(--lab-space-3); }
+    .lab-settings { grid-template-columns: minmax(0, 1fr); }
+    .top .lab-stats { column-gap: var(--lab-space-4); }
+  }
+</style>
+
+<div class="reader">
+  <div class="top">
+    <div class="lab-stats lab-num" id="practiceStats">
+      <div><span class="lab-label">Score</span><strong id="score">0 / 0</strong></div>
+      <div><span class="lab-label">Streak</span><strong id="streak">0</strong></div>
+      <div><span class="lab-label">Best streak</span><strong id="best">0</strong></div>
+    </div>
+    <div class="lab-stats lab-num" id="challengeStats" hidden>
+      <div><span class="lab-label">Right</span><strong id="cRight">0</strong></div>
+      <div><span class="lab-label" id="cTimeLabel">Time left</span><strong id="cTime">60</strong></div>
+      <div><span class="lab-label">Best</span><strong id="cBest">–</strong></div>
+    </div>
+    <button id="challenge">Challenge</button>
+  </div>
+
+  <div class="lab-card staff-card">
+    <lab-staff id="staff" clef="treble" scale="2"></lab-staff>
+  </div>
+  <div class="lab-feedback" id="feedback" role="status"></div>
+
+  <div class="answers">
+    <div id="rowSingle"><div class="lab-choices" data-row="interval" aria-label="Interval"></div></div>
+    <div id="rowQuality" hidden><span class="lab-label">Quality</span><div class="lab-choices" data-row="quality" aria-label="Quality"></div></div>
+    <div id="rowNumber" hidden><span class="lab-label">Number</span><div class="lab-choices" data-row="number" aria-label="Number"></div></div>
+  </div>
+  <div class="lab-row actions">
+    <button id="hear">Hear it</button>
+    <button class="lab-primary" id="next" hidden>Next</button>
+  </div>
+
+  <div class="lab-settings">
+    <label><span class="lab-label">Clef</span><select id="clef"></select></label>
+    <label><span class="lab-label">Notes</span>
+      <select id="direction">
+        <option value="up">Melodic, going up</option>
+        <option value="down">Melodic, going down</option>
+        <option value="melodic">Melodic, up or down</option>
+        <option value="harmonic">Harmonic (together)</option>
+        <option value="any">Any of these</option>
+      </select>
+    </label>
+    <label><span class="lab-label">Qualities</span>
+      <select id="qualities"><option value="basic">Perfect, major, minor</option><option value="all">Also augmented, diminished</option></select>
+    </label>
+    <label><input type="checkbox" id="keysig" /> Key signature</label>
+    <div class="chips-label lab-wide">
+      <span class="lab-label">Intervals</span>
+      <div class="lab-chips" id="numberChips"></div>
+    </div>
+  </div>
+
+  <details class="lab-card" id="progress">
+    <summary>Your intervals <span class="lab-muted" id="weak"></span></summary>
+    <lab-accuracy id="accuracy" empty="Answer a few to see how each interval is going."></lab-accuracy>
+  </details>
+
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="lab-settings">
+      <label><span class="lab-label">Answer with</span>
+        <select id="answer">
+          <option value="auto">Automatic</option>
+          <option value="single">One button per interval</option>
+          <option value="split">Quality, then number</option>
+        </select>
+      </label>
+      <label><span class="lab-label">Challenge</span>
+        <select id="challengeKind"><option value="60s">60 seconds</option><option value="20q">20 questions</option></select>
+      </label>
+      <lab-slider id="keyMost" label="Most sharps or flats in the key" min="1" max="7" value="4"></lab-slider>
+    </div>
+    <div class="options">
+      <label><input type="checkbox" id="moreClefs" /> More clefs (soprano, mezzo-soprano, baritone, sub-bass, French violin, guitar)</label>
+      <label><input type="checkbox" id="hearAfter" checked /> Play the interval after each answer</label>
+      <label><input type="checkbox" id="autoNext" /> Go on by itself after a right answer</label>
+      <label><input type="checkbox" id="weighted" checked /> Ask the ones I miss more often</label>
+    </div>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const { Note } = lab.theory;
+  const staff = $("staff");
+  lab.sound.load("piano");
+
+  // ---------- Clefs ----------
+  const CLEFS = [
+    ["treble", "Treble"], ["bass", "Bass"], ["alto", "Alto"], ["tenor", "Tenor"], ["grand", "Grand staff"],
+  ];
+  const MORE_CLEFS = [
+    ["treble-8", "Treble 8vb (guitar)"], ["soprano", "Soprano (C, line 1)"], ["mezzo-soprano", "Mezzo-soprano (C, line 2)"],
+    ["baritone-c", "Baritone (C, line 5)"], ["baritone", "Baritone (F, line 3)"], ["sub-bass", "Sub-bass (F, line 5)"],
+    ["french-violin", "French violin (G, line 1)"],
+  ];
+  function fillClefs(selected) {
+    const more = $("moreClefs").checked || MORE_CLEFS.some(([id]) => id === selected);
+    $("moreClefs").checked = more;
+    const option = ([value, label]) => Object.assign(document.createElement("option"), { value, textContent: label });
+    const groups = [...CLEFS.map(option)];
+    if (more) {
+      const group = document.createElement("optgroup");
+      group.label = "More clefs";
+      group.append(...MORE_CLEFS.map(option));
+      groups.push(group);
+    }
+    $("clef").replaceChildren(...groups);
+    $("clef").value = selected;
+    if (!$("clef").value) $("clef").value = "treble";
+  }
+  // Notes are placed by staff position: letter steps counted from C0.
+  // The drawn key signature is only placed right on these clefs; on the rarer ones the notes carry their own accidentals.
+  const SIGNATURE_CLEFS = ["treble", "treble-8", "bass", "alto", "tenor", "grand"];
+  const signatureOn = (key) => (SIGNATURE_CLEFS.includes($("clef").value) ? key : "C");
+  const stepOf = (note) => { const n = Note.get(note); return n.oct * 7 + n.step; };
+  /** The lowest and highest staff positions a note may take: the staff plus a ledger line or two. */
+  function range(clef, extra) {
+    if (clef === "grand") return [stepOf("G2") - extra, stepOf("F5") + extra];
+    const top = stepOf(lab.notation.clefTopLine(clef));
+    return [top - 8 - extra, top + extra];
+  }
+  // Guitar music is written an octave above where it sounds.
+  const sounding = (note) => Note.midi(note) - ($("clef").value === "treble-8" ? 12 : 0);
+
+  // ---------- Intervals ----------
+  const QUALITY = { d: "diminished", m: "minor", P: "perfect", M: "major", A: "augmented" };
+  const QUALITY_ORDER = ["d", "m", "P", "M", "A"];
+  const ordinal = (n) => (n === 8 ? "octave" : `${n}${n === 2 ? "nd" : n === 3 ? "rd" : "th"}`);
+  const perfectable = (n) => [1, 4, 5].includes(((n - 1) % 7) + 1);
+  const ALL = [];
+  for (let n = 2; n <= 15; n++) {
+    for (const q of perfectable(n) ? ["d", "P", "A"] : ["d", "m", "M", "A"]) {
+      // A diminished 2nd (or 9th) is written as two letters a step apart but sounds as a unison: left out.
+      if (q === "d" && (n === 2 || n === 9)) continue;
+      ALL.push({ id: `${n}${q}`, n, q, name: `${QUALITY[q]} ${ordinal(n)}`, short: `${q}${n}` });
+    }
+  }
+  const byName = new Map(ALL.map((i) => [i.name, i]));
+  const NUMBER_CHIPS = [[2, "2nds"], [3, "3rds"], [4, "4ths"], [5, "5ths"], [6, "6ths"], [7, "7ths"], [8, "Octaves"]];
+  let numbers = [2, 3, 4, 5, 6, 7, 8];
+
+  /** The intervals being practised, from the chips, compound and qualities. */
+  function pool() {
+    const wanted = new Set(numbers);
+    if ($("compound").checked) for (const n of numbers) wanted.add(n + 7);
+    const all = $("qualities").value === "all";
+    return ALL.filter((i) => wanted.has(i.n) && (all || i.q !== "d" && i.q !== "A"));
+  }
+  const parseNumbers = (text) => [...new Set(String(text ?? "").match(/\d+/g)?.map(Number).filter((n) => n >= 2 && n <= 8) ?? [])].sort((a, b) => a - b);
+
+  // ---------- Spelling ----------
+  const pretty = (name) => name.replace(/##/g, "𝄪").replace(/#/g, "♯").replace(/^([A-G])bb/, "$1𝄫").replace(/^([A-G])b/, "$1♭");
+  const pc = (note) => pretty(Note.pitchClass(note));
+  const MAJOR_KEYS = { sharps: ["G", "D", "A", "E", "B", "F#", "C#"], flats: ["F", "Bb", "Eb", "Ab", "Db", "Gb", "Cb"] };
+  const LOWER_NOTES = ["C", "D", "E", "F", "G", "A", "B", "C", "D", "E", "F", "G", "A", "B", "C#", "Db", "Eb", "F#", "Gb", "Ab", "Bb", "G#", "D#", "A#"];
+
+  /** A new question: the interval, its two notes placed on the staff, and how they're shown. */
+  function makeQuestion(interval) {
+    const clef = $("clef").value;
+    const [low, high] = range(clef, interval.n > 8 ? 4 : 2);
+    const most = Number($("keyMost").value);
+    for (let tries = 0; tries < 400; tries++) {
+      let key = "C", letters = LOWER_NOTES;
+      if ($("keysig").checked) {
+        const kind = lab.random.pick(["sharps", "flats"]);
+        key = MAJOR_KEYS[kind][lab.random.int(0, most - 1)];
+        // In a key, the lower note comes from the key's scale; the upper one may need an accidental.
+        letters = lab.theory.Key.majorKey(key).scale;
+      }
+      const lower = lab.random.pick(letters);
+      // Single sharps and flats only: no double sharps or flats on either note.
+      const upperPc = Note.transpose(lower, interval.id);
+      if (Math.abs(Note.get(upperPc).alt) > 1) continue;
+      const octaves = [];
+      for (let oct = 1; oct <= 6; oct++) {
+        const a = `${lower}${oct}`, b = Note.transpose(a, interval.id);
+        if (stepOf(a) >= low && stepOf(b) <= high) octaves.push([a, b]);
+      }
+      if (!octaves.length) continue;
+      const [a, b] = lab.random.pick(octaves);
+      const chosen = $("direction").value;
+      const way = chosen === "melodic" ? lab.random.pick(["up", "down"]) : chosen === "any" ? lab.random.pick(["up", "down", "harmonic"]) : chosen;
+      return { interval, lower: a, upper: b, key, way };
+    }
+    return null;
+  }
+
+  // ---------- Answer rows ----------
+  // Each row takes one pick; the answer is checked once every visible row has one.
+  const rows = { interval: $("rowSingle"), quality: $("rowQuality"), number: $("rowNumber") };
+  const picks = {};
+  function button(row, value, label, small) {
+    const b = document.createElement("button");
+    b.dataset.value = value;
+    b.textContent = label;
+    if (small) { const s = document.createElement("small"); s.textContent = small; b.append(s); }
+    b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", () => pick(row, value));
+    return b;
+  }
+  const splitAnswers = () => $("answer").value === "split" || ($("answer").value === "auto" && pool().length > 12);
+  function buildAnswers() {
+    const items = pool();
+    const extra = current && !items.includes(current.interval) ? [current.interval] : [];
+    const shown = ALL.filter((i) => items.includes(i) || extra.includes(i));
+    const split = splitAnswers();
+    rows.interval.hidden = split;
+    rows.quality.hidden = rows.number.hidden = !split;
+    rows.interval.firstElementChild.replaceChildren(...shown.map((i) => button("interval", i.id, i.name, i.short)));
+    const qualities = QUALITY_ORDER.filter((q) => shown.some((i) => i.q === q));
+    rows.quality.lastElementChild.replaceChildren(...qualities.map((q) => button("quality", q, QUALITY[q])));
+    const nums = [...new Set(shown.map((i) => i.n))].sort((a, b) => a - b);
+    rows.number.lastElementChild.replaceChildren(...nums.map((n) => button("number", String(n), ordinal(n))));
+  }
+  const activeRows = () => (splitAnswers() ? ["quality", "number"] : ["interval"]);
+  const rowButtons = (row) => [...rows[row].querySelectorAll(".lab-choices > button")];
+  function pick(row, value) {
+    if (answered || !current) return;
+    picks[row] = value;
+    for (const b of rowButtons(row)) b.setAttribute("aria-pressed", String(b.dataset.value === value));
+    if (activeRows().every((r) => picks[r] !== undefined)) check();
+  }
+  function resetRows() {
+    for (const row of Object.keys(rows)) {
+      delete picks[row];
+      for (const b of rowButtons(row)) {
+        b.disabled = false;
+        b.setAttribute("aria-pressed", "false");
+        b.classList.remove("lab-correct", "lab-wrong");
+      }
+    }
+  }
+  // Keys 1–9 answer in the first row still waiting for a pick (each row is numbered from 1).
+  document.addEventListener("keydown", (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+    if (event.target instanceof Element && event.target.closest("input, select, textarea")) return;
+    if (/^[1-9]$/.test(event.key) && !answered && current) {
+      const row = activeRows().find((r) => picks[r] === undefined) ?? activeRows().at(-1);
+      const target = rowButtons(row).filter((b) => !b.hidden)[Number(event.key) - 1];
+      event.preventDefault();
+      target?.click();
+    } else if (event.key === "Enter" && answered && !challenge && !(event.target instanceof Element && event.target.closest("button, summary"))) {
+      event.preventDefault();
+      next();
+    }
+  });
+
+  // ---------- State ----------
+  let tally = lab.tally();
+  let current = null, answered = true, pending = 0;
+  let streak = 0, best = 0, bests = {};
+  let attempts = 0, correct = 0, sessionBest = 0, challengeBest = null;
+  const missed = new Map();
+  const rightItems = new Set();
+  let challenge = null; // { kind, key, startedAt, right, asked, timer }
+
+  // Intervals missed in recent sessions come back about half the time.
+  const REVIEW = lab.review.map((item) => byName.get(item)).filter(Boolean);
+
+  const preferences = () => ({
+    best, bests, numbers, tally: tally.toJSON(),
+    clef: $("clef").value, direction: $("direction").value, qualities: $("qualities").value, compound: $("compound").checked,
+    keysig: $("keysig").checked, keyMost: Number($("keyMost").value), answer: $("answer").value, challenge: $("challengeKind").value,
+    moreClefs: $("moreClefs").checked, hearAfter: $("hearAfter").checked, autoNext: $("autoNext").checked, weighted: $("weighted").checked,
+  });
+  const persist = () => lab.save(preferences());
+
+  function report() {
+    const parts = [`${correct} of ${attempts} intervals right`, `best streak ${sessionBest}`];
+    if (challengeBest !== null) parts.push(`best challenge ${challengeBest} right`);
+    lab.result({
+      summary: parts.join(", "),
+      attempts,
+      correct,
+      measurements: { "best streak": sessionBest, ...(challengeBest !== null ? { "challenge right": challengeBest } : {}) },
+      missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([name]) => name),
+      correctItems: [...rightItems].filter((name) => !missed.has(name)).slice(-60),
+    });
+  }
+
+  function showProgress() {
+    const names = pool().map((i) => i.name);
+    $("accuracy").show(tally.entries(names));
+    const weak = tally.weakest(2, names);
+    $("weak").textContent = weak.length ? `· work on ${weak.join(" and ")}` : "";
+  }
+  function showStats() {
+    $("score").textContent = `${correct} / ${attempts}`;
+    $("streak").textContent = streak;
+    $("best").textContent = best;
+  }
+
+  // ---------- Questions ----------
+  function next() {
+    window.clearTimeout(pending);
+    $("next").textContent = "Next";
+    const items = pool();
+    if (!items.length) return;
+    const review = REVIEW.length && lab.random.chance(0.5) ? lab.random.pickNew(REVIEW, current?.interval) : null;
+    let interval = review ?? ($("weighted").checked ? tally.pick(items, (i) => i.name, current?.interval) : lab.random.pickNew(items, current?.interval));
+    let question = makeQuestion(interval);
+    // A clef too small for this interval with these notes: try another from the set.
+    for (let tries = 0; !question && tries < 20; tries++) question = makeQuestion(interval = lab.random.pick(items));
+    if (!question) {
+      $("feedback").textContent = "These intervals don't fit on this clef. Choose fewer compound intervals or another clef.";
+      $("feedback").className = "lab-feedback lab-bad";
+      return;
+    }
+    current = question;
+    answered = false;
+    buildAnswers();
+    resetRows();
+    draw(false);
+    $("feedback").textContent = question.way === "harmonic" ? "Name the interval between the two notes." : `Name the interval from the first note ${question.way === "up" ? "up" : "down"} to the second.`;
+    $("feedback").className = "lab-feedback";
+    $("next").hidden = true;
+  }
+
+  function draw(withNames) {
+    const { lower, upper, way, key } = current;
+    staff.setAttribute("clef", $("clef").value);
+    staff.setAttribute("key", signatureOn(key));
+    const first = way === "down" ? upper : lower, second = way === "down" ? lower : upper;
+    const notes = way === "harmonic" ? [`${lower}+${upper}:4`] : [`${first}:4`, `${second}:4`];
+    const labels = !withNames ? [] : way === "harmonic" ? [`${pc(lower)}–${pc(upper)}`] : [pc(first), pc(second)];
+    staff.show(notes, labels);
+  }
+
+  function play() {
+    if (!current) return;
+    const { lower, upper, way } = current;
+    const a = sounding(way === "down" ? upper : lower), b = sounding(way === "down" ? lower : upper);
+    if (way === "harmonic") lab.sound.notes([a, b], "2n");
+    else lab.sound.sequence([a, b], { gap: 0.7, duration: 0.65 });
+  }
+
+  function check() {
+    answered = true;
+    const want = current.interval;
+    const isRight = splitAnswers() ? picks.quality === want.q && Number(picks.number) === want.n : picks.interval === want.id;
+    attempts += 1;
+    tally.add(want.name, isRight);
+    if (isRight) {
+      correct += 1;
+      streak += 1;
+      rightItems.add(want.name);
+      sessionBest = Math.max(sessionBest, streak);
+      if (streak > best) best = streak;
+    } else {
+      streak = 0;
+      missed.set(want.name, (missed.get(want.name) ?? 0) + 1);
+    }
+    for (const row of activeRows()) {
+      for (const b of rowButtons(row)) {
+        b.disabled = true;
+        const value = b.dataset.value;
+        const good = row === "interval" ? value === want.id : row === "quality" ? value === want.q : Number(value) === want.n;
+        if (good) b.classList.add("lab-correct");
+        else if (picks[row] === value) b.classList.add("lab-wrong");
+      }
+    }
+    draw(true);
+    const halfSteps = Math.abs(Note.midi(current.upper) - Note.midi(current.lower));
+    const from = current.way === "down" ? `${pc(current.upper)} down to ${pc(current.lower)}` : current.way === "up" ? `${pc(current.lower)} up to ${pc(current.upper)}` : `${pc(current.lower)} and ${pc(current.upper)}`;
+    const how = `${want.n} letter names, ${halfSteps} half steps`;
+    $("feedback").textContent = isRight ? `Right: ${from} is a ${want.name}.` : `${from} is a ${want.name} (${how}).`;
+    $("feedback").className = `lab-feedback ${isRight ? "lab-good" : "lab-bad"}`;
+    if ($("hearAfter").checked) play();
+    showStats();
+    showProgress();
+    report();
+    persist();
+    if (challenge) return challengeAnswered(isRight);
+    $("next").hidden = false;
+    $("next").focus({ preventScroll: true });
+    if (isRight && $("autoNext").checked) pending = window.setTimeout(next, 1400);
+  }
+
+  // ---------- Challenge: 60 seconds or 20 questions, best kept per set of options ----------
+  const challengeKey = () => [$("challengeKind").value, $("clef").value, $("direction").value, $("keysig").checked ? `k${$("keyMost").value}` : "", pool().map((i) => i.id).join(".")].join("|");
+  const formatBest = (record) => (record ? (record.seconds ? `${record.right}/20 · ${record.seconds}s` : `${record.right}`) : "–");
+  const lockOptions = (locked) => {
+    for (const el of document.querySelectorAll(".lab-settings select, .lab-settings input, #numberChips button, .options input")) el.disabled = locked;
+  };
+  function startChallenge() {
+    const kind = $("challengeKind").value;
+    challenge = { kind, key: challengeKey(), startedAt: performance.now(), right: 0, asked: 0, timer: 0 };
+    lockOptions(true);
+    $("challenge").textContent = "Stop challenge";
+    $("practiceStats").hidden = true;
+    $("challengeStats").hidden = false;
+    $("cTimeLabel").textContent = kind === "60s" ? "Time left" : "Question";
+    $("cRight").textContent = "0";
+    $("cBest").textContent = formatBest(bests[challenge.key]);
+    challenge.timer = window.setInterval(tick, 100);
+    tick();
+    next();
+  }
+  function tick() {
+    if (!challenge) return;
+    const seconds = (performance.now() - challenge.startedAt) / 1000;
+    if (challenge.kind === "60s") {
+      if (seconds >= 60) return endChallenge(true);
+      $("cTime").textContent = Math.ceil(60 - seconds);
+    } else {
+      $("cTime").textContent = `${Math.min(challenge.asked + 1, 20)} / 20`;
+    }
+  }
+  function challengeAnswered(isRight) {
+    challenge.asked += 1;
+    if (isRight) challenge.right += 1;
+    $("cRight").textContent = challenge.right;
+    if (challenge.kind === "20q" && challenge.asked >= 20) return void (pending = window.setTimeout(() => endChallenge(true), 700));
+    pending = window.setTimeout(next, isRight ? 500 : 1600);
+    tick();
+  }
+  function endChallenge(finished) {
+    if (!challenge) return;
+    window.clearInterval(challenge.timer);
+    window.clearTimeout(pending);
+    const { kind, key, right, asked, startedAt } = challenge;
+    challenge = null;
+    lockOptions(false);
+    $("challenge").textContent = "Challenge";
+    $("practiceStats").hidden = false;
+    $("challengeStats").hidden = true;
+    if (!finished) {
+      $("feedback").textContent = "Challenge stopped. Back to practice.";
+      $("feedback").className = "lab-feedback";
+      next();
+      return;
+    }
+    const seconds = Math.round((performance.now() - startedAt) / 100) / 10;
+    const record = kind === "20q" ? { right, seconds } : { right };
+    const old = bests[key];
+    const better = !old || right > old.right || (kind === "20q" && right === old.right && seconds < old.seconds);
+    if (better && asked) bests[key] = record;
+    challengeBest = Math.max(challengeBest ?? 0, right);
+    persist();
+    report();
+    answered = true;
+    for (const b of document.querySelectorAll(".answers button")) b.disabled = true;
+    const message = kind === "60s"
+      ? `Time! ${right} right out of ${asked} in 60 seconds.${better && asked ? " A new best!" : ""}`
+      : `${right} of 20 right in ${seconds} seconds.${better ? " A new best!" : ""}`;
+    $("feedback").textContent = message;
+    $("feedback").className = "lab-feedback";
+    $("next").hidden = false;
+    $("next").textContent = "Practice";
+    $("next").focus({ preventScroll: true });
+  }
+
+  // ---------- Controls ----------
+  function buildChips() {
+    $("numberChips").replaceChildren(...NUMBER_CHIPS.map(([n, label]) => {
+      const b = document.createElement("button");
+      b.textContent = label;
+      b.setAttribute("aria-pressed", String(numbers.includes(n)));
+      b.addEventListener("click", () => {
+        const nextNumbers = NUMBER_CHIPS.map(([m]) => m).filter((m) => (m === n ? !numbers.includes(n) : numbers.includes(m)));
+        if (!nextNumbers.length) return;
+        numbers = nextNumbers;
+        b.setAttribute("aria-pressed", String(numbers.includes(n)));
+        optionsChanged();
+      });
+      return b;
+    }));
+    const compound = document.createElement("label");
+    compound.innerHTML = '<input type="checkbox" id="compound" /> Compound (to two octaves)';
+    $("numberChips").append(compound);
+    $("compound").addEventListener("change", optionsChanged);
+  }
+  function optionsChanged() {
+    persist();
+    showProgress();
+    next();
+  }
+  buildChips();
+  for (const id of ["direction", "qualities", "keysig", "answer", "weighted"]) $(id).addEventListener("change", optionsChanged);
+  $("keyMost").addEventListener("change", optionsChanged);
+  $("clef").addEventListener("change", optionsChanged);
+  $("moreClefs").addEventListener("change", () => { fillClefs($("clef").value); persist(); });
+  for (const id of ["hearAfter", "autoNext", "challengeKind"]) $(id).addEventListener("change", persist);
+  $("hear").addEventListener("click", play);
+  $("next").addEventListener("click", () => { $("next").textContent = "Next"; next(); });
+  $("challenge").addEventListener("click", () => (challenge ? endChallenge(false) : startChallenge()));
+
+  // A routine opens the reader with its own settings; otherwise use the player's last choices.
+  lab.load().then((saved) => {
+    best = saved?.best ?? 0;
+    bests = saved?.bests && typeof saved.bests === "object" ? saved.bests : {};
+    tally = lab.tally(saved?.tally);
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    $("moreClefs").checked = saved?.moreClefs === true;
+    fillClefs(start.clef);
+    numbers = Array.isArray(start.numbers) ? start.numbers.filter((n) => n >= 2 && n <= 8) : parseNumbers(start.numbers);
+    if (!numbers.length) numbers = [2, 3, 4, 5, 6, 7, 8];
+    buildChips();
+    $("compound").checked = Boolean(start.compound);
+    $("direction").value = start.direction;
+    $("qualities").value = start.qualities;
+    $("keysig").checked = Boolean(start.keysig);
+    $("keyMost").value = Number(start.keyMost) || 4;
+    $("answer").value = start.answer;
+    $("challengeKind").value = start.challenge;
+    for (const id of ["direction", "qualities", "answer", "challengeKind"]) if (!$(id).value) $(id).selectedIndex = 0;
+    $("hearAfter").checked = saved?.hearAfter !== false;
+    $("autoNext").checked = saved?.autoNext === true;
+    $("weighted").checked = saved?.weighted !== false;
+    showStats();
+    showProgress();
+    next();
+    if (lab.settings.values.mode === "challenge") {
+      $("feedback").textContent = `Press Challenge when you're ready: ${$("challengeKind").value === "60s" ? "60 seconds" : "20 questions"}.`;
+    }
+  });
+</script>

@@ -1,14 +1,47 @@
 /* The box, shadow and backdrop come from global.css (:where(dialog:modal)); this sets only width and layout. */
-.confirm-dialog { max-width: 480px; width: calc(100% - var(--space-8)); }
-.confirm-dialog h2 { font-size: var(--text-xl); margin: 0 0 var(--space-2); }
-.confirm-body { display: grid; gap: var(--space-2); font-size: var(--text-md); line-height: 1.5; }
-.confirm-body p, .confirm-body ul { margin: 0; }
-.confirm-type { display: grid; gap: var(--space-1); margin-top: var(--space-3); font-size: var(--text-sm); }
-.confirm-type :is(input, textarea) { font-size: var(--text-base); }
-.confirm-actions { justify-content: flex-end; margin-top: var(--space-4); }
+.confirm-dialog {
+  max-width: 480px;
+  width: calc(100% - var(--space-8));
+}
+.confirm-dialog h2 {
+  font-size: var(--text-xl);
+  margin: 0 0 var(--space-2);
+}
+.confirm-body {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+  line-height: 1.5;
+}
+.confirm-body p,
+.confirm-body ul {
+  margin: 0;
+}
+.confirm-type {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+}
+.confirm-type :is(input, textarea) {
+  font-size: var(--text-base);
+}
+.confirm-actions {
+  justify-content: flex-end;
+  margin-top: var(--space-4);
+}
 /* Phones (where dialogs are bottom sheets): the choices share the row as two big, equal buttons. */
 @media (max-width: 640px) {
-  .confirm-actions { flex-wrap: nowrap; }
-  .confirm-actions > :is(button, a) { flex: 1 1 0; min-height: 48px; justify-content: center; font-size: var(--text-lg); }
-  .confirm-body { font-size: var(--text-base); }
+  .confirm-actions {
+    flex-wrap: nowrap;
+  }
+  .confirm-actions > :is(button, a) {
+    flex: 1 1 0;
+    min-height: 48px;
+    justify-content: center;
+    font-size: var(--text-lg);
+  }
+  .confirm-body {
+    font-size: var(--text-base);
+  }
 }

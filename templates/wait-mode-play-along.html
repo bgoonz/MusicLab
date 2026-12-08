@@ -40,9 +40,51 @@
   /* Phones: Start and Hear it are wide; Hand and Mode share a row so the music comes up sooner. */
   @media (max-width: 520px) {
     .transport > button { flex: 1 1 0; }
-    .last:empty, .verdict:empty { display: none; }
+    .verdict:empty { display: none; }
     .lab-stack > .options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .lab-stack > .options > label:has(#passage), #hand-row[hidden] + label { grid-column: 1 / -1; }
+  }
+  /* Phones: the passage, the keys and Start on one screen. The controls lose their card and their
+     names (each choice says what it is), the tempo takes one row, the staves and keys are smaller, and
+     the line under the music keeps its room so nothing moves while you play. */
+  @media (max-width: 520px) {
+    .along { gap: 8px; }
+    /* Start beside the passage; Hand, Mode and Hear it in one row; the tempo in one row under them. */
+    .along > .lab-card.lab-stack:first-child { padding: 0; border: 0; background: none; box-shadow: none;
+      display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 0 8px; }
+    .along > .lab-card.lab-stack:first-child > :is(.transport, .options) { display: contents; }
+    .along > .lab-card.lab-stack:first-child > * > * { margin-bottom: 8px; }
+    .along > .lab-card.lab-stack:first-child::before { content: ""; order: 4; flex-basis: 100%; height: 0; }
+    .transport > :is(#go, #stop) { order: 1; flex: 0 0 auto; min-width: 104px; }
+    .transport > #restart { order: 2; flex: 0 0 auto; }
+    .lab-stack > .options > label:has(#passage) { order: 3; flex: 1 1 0; min-width: 0; grid-column: auto; }
+    .lab-stack > .options > #hand-row { order: 5; flex: 1 1 0; min-width: 0; }
+    .lab-stack > .options > #hand-row + label { order: 6; flex: 1 1 0; min-width: 0; grid-column: auto; }
+    .transport > #hear { order: 7; flex: 0 0 auto; }
+    .lab-stack > .options > .tempo { order: 8; flex: 1 1 100%; margin-bottom: 0; }
+    .transport > button { min-width: 0; padding-inline: 8px; }
+    .lab-stack > .options .lab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .lab-stack > .options > label { gap: 0; }
+    .options .tempo { gap: 0; }
+    .options .tempo lab-tempo { max-width: none; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .options .tempo lab-tempo .lab-tempo-top { gap: 6px; flex: none; }
+    .options .tempo lab-tempo .lab-tempo-step { width: 44px; height: 44px; }
+    .options .tempo lab-tempo .lab-tempo-value { display: flex; align-items: baseline; gap: 3px; }
+    .options .tempo lab-tempo .lab-tempo-value .lab-label { position: static; width: auto; height: auto; clip-path: none; font-size: 11px; }
+    .options .tempo lab-tempo .lab-tempo-number { width: 3ch; margin: 0; font-size: 1.6rem; }
+    .options .tempo lab-tempo .lab-tempo-bottom { flex: 1; min-width: 0; margin: 0; gap: 8px; }
+    .options .tempo lab-tempo input[type="range"] { flex: 1 1 auto; min-width: 72px; }
+    .options .tempo lab-tempo .lab-tempo-tap { padding-inline: 8px; }
+    #phase { font-size: var(--lab-text-md); }
+    .along > .lab-card.lab-stack:has(> lab-score) { padding: 6px 8px; gap: 0; }
+    .head { display: none; }
+    lab-score { min-height: 0; }
+    .last { min-height: 1.4em; font-size: var(--lab-text-md); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    lab-note-highway { height: 90px; }
+    lab-keyboard .lab-keys { height: 112px; }
+    .lab-stats { gap: 0 24px; }
+    .lab-stats > * { gap: 0; }
+    .lab-stats strong { font-size: var(--lab-text-lg); }
   }
 </style>
 
@@ -107,6 +149,11 @@
       left: "G2+D3:3 | E2+B2:3 | D3:2 D2 | G2+D3:3" },
   };
   const rh = $("rh"), lh = $("lh"), highway = $("highway");
+  // Phones only: smaller staves, so both hands and the keys fit one screen (wider screens keep the default).
+  const phone = matchMedia("(max-width: 520px)");
+  const sizeStaves = () => { for (const score of [rh, lh]) { if (phone.matches) score.setAttribute("scale", "0.95"); else score.removeAttribute("scale"); } };
+  if (phone.matches) sizeStaves();
+  phone.addEventListener("change", sizeStaves);
   let keys = $("keys");
   const select = { passage: $("passage"), hand: $("hand"), mode: $("mode") };
   const checks = { accompany: $("accompany"), hints: $("hints"), midiSound: $("midiSound") };

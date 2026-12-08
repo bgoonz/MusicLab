@@ -11,7 +11,8 @@ export interface DecodingContext<B> {
  */
 export async function decodeAudio<B = AudioBuffer>(
   bytes: ArrayBuffer | Promise<ArrayBuffer>,
-  create: () => DecodingContext<B> = () => new AudioContext() as unknown as DecodingContext<B>,
+  create: () => DecodingContext<B> = () =>
+    new AudioContext() as unknown as DecodingContext<B>,
 ): Promise<B> {
   const context = create();
   try {

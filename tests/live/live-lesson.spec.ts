@@ -1,4 +1,5 @@
 import { chromium, expect, firefox, test, webkit, type Browser, type BrowserContext, type Locator, type Page, type Route } from "@playwright/test";
+import { CHROMIUM_MUTE, FIREFOX_MUTE, MUTE_SCRIPT } from "../mute";
 
 /**
  * A live lesson between two people, end to end: two browser contexts (two accounts), the Firebase
@@ -22,6 +23,8 @@ test.afterEach(async () => {
 async function person(browser: Browser, email: string): Promise<Page> {
   const context = await browser.newContext({ baseURL: ORIGIN, permissions: mediaPermissions(browser) });
   contexts.push(context);
+  // WebKit has no mute switch (tests/mute.ts).
+  if (browser.browserType().name() === "webkit") await context.addInitScript(MUTE_SCRIPT);
   const page = await context.newPage();
   page.on("pageerror", (error) => console.log(`[${email}] page error: ${error.message}`));
   page.on("console", (message) => { if (message.type() === "error") console.log(`[${email}] console: ${message.text()}`); });
@@ -63,6 +66,42 @@ async function startLesson(page: Page) {
 /** Whether the remote video is actually playing frames from the other side. */
 const remotePlaying = (page: Page) =>
   page.getByTestId("remote-video").evaluate((video: HTMLVideoElement) => video.srcObject !== null && video.videoWidth > 0 && !video.paused);
+
+test("the host sends the invite from the lesson page: text, email, WhatsApp, Telegram, or copy, without leaving", async ({ browser }) => {
+  const run = Date.now();
+  const teacher = await signedIn(browser, `share-${run}@example.com`);
+  await teacher.getByTestId("live-title").fill("Scales with Sam");
+  await startLesson(teacher);
+  const link = await teacher.getByLabel("Lesson link").inputValue();
+  const lessonUrl = teacher.url();
+
+  const invite = teacher.getByRole("group", { name: "Send the lesson link" });
+  await expect(invite).toHaveCount(0);
+  await teacher.getByRole("button", { name: "Share", exact: true }).click();
+  await expect(invite).toBeVisible();
+  const body = `Join my live lesson "Scales with Sam" on Practice Lab: ${link}`;
+  // Text message and email open the device's own app (no new tab); the web ones open a new tab.
+  const sms = invite.getByRole("link", { name: "Text message" });
+  expect(decodeURIComponent((await sms.getAttribute("href"))!)).toBe(`sms:?&body=${body}`);
+  await expect(sms).not.toHaveAttribute("target", /.+/);
+  const email = invite.getByRole("link", { name: "Email" });
+  expect(decodeURIComponent((await email.getAttribute("href"))!)).toBe(`mailto:?subject=Scales with Sam&body=${body}`);
+  const whatsapp = invite.getByRole("link", { name: "WhatsApp" });
+  expect(new URL((await whatsapp.getAttribute("href"))!).searchParams.get("text")).toBe(body);
+  await expect(whatsapp).toHaveAttribute("target", "_blank");
+  expect(new URL((await invite.getByRole("link", { name: "Telegram" }).getAttribute("href"))!).searchParams.get("url")).toBe(link);
+  // No social sites for a private invite.
+  await expect(invite.getByRole("link", { name: /Share on/ })).toHaveCount(0);
+
+  await teacher.context().grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
+  await invite.getByRole("button", { name: "Copy link" }).click();
+  await expect(invite.getByRole("status")).toHaveText(/Link copied|Couldn’t copy automatically/);
+  // Escape closes the menu and gives focus back to Share; the lesson page never moved.
+  await teacher.keyboard.press("Escape");
+  await expect(invite).toHaveCount(0);
+  await expect(teacher.getByRole("button", { name: "Share", exact: true })).toBeFocused();
+  expect(teacher.url()).toBe(lessonUrl);
+});
 
 test("two people start, join and connect a live lesson", async ({ browser }) => {
   const run = Date.now();
@@ -218,6 +257,8 @@ async function phone(browser: Browser, email: string): Promise<Page> {
     baseURL: ORIGIN, permissions: mediaPermissions(browser), viewport: { width: 390, height: 844 }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: 2,
   });
   contexts.push(context);
+  // WebKit has no mute switch (tests/mute.ts).
+  if (browser.browserType().name() === "webkit") await context.addInitScript(MUTE_SCRIPT);
   await context.addInitScript(() => {
     for (const name of ["fullscreenEnabled", "webkitFullscreenEnabled"]) Object.defineProperty(Document.prototype, name, { get: () => false, configurable: true });
   });
@@ -305,9 +346,9 @@ test("a third person can't take a full lesson", async ({ browser }) => {
 
 /** The same fake camera and microphone set-up as playwright.live.config.ts, for a second kind of browser. */
 const engines = {
-  chromium: () => chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] }),
+  chromium: () => chromium.launch({ args: [CHROMIUM_MUTE, "--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] }),
   firefox: () => firefox.launch({
-    firefoxUserPrefs: { "media.navigator.streams.fake": true, "media.navigator.permission.disabled": true, "media.autoplay.default": 0, "media.autoplay.blocking_policy": 0 },
+    firefoxUserPrefs: { "media.navigator.streams.fake": true, "media.navigator.permission.disabled": true, "media.autoplay.default": 0, "media.autoplay.blocking_policy": 0, ...FIREFOX_MUTE },
   }),
   webkit: () => webkit.launch(),
 };

@@ -10,12 +10,18 @@ const previewUrl = (src: string) => new URL(src, "https://example.test");
 describe("practice page previews", () => {
   // The templates list finds a picture without loading the pages' copy (practice-routes.ts).
   it("gives the templates list the same artwork as the share preview", () => {
-    expect(new Set(PRACTICE_PAGES.map((page) => practiceImageSrc(page))).size).toBe(PRACTICE_PAGES.length);
+    expect(
+      new Set(PRACTICE_PAGES.map((page) => practiceImageSrc(page))).size,
+    ).toBe(PRACTICE_PAGES.length);
     for (const page of PRACTICE_PAGES) {
-      expect(templateImageSrc(page.file), page.slug).toBe(practiceImageSrc(page));
+      expect(templateImageSrc(page.file), page.slug).toBe(
+        practiceImageSrc(page),
+      );
       const url = previewUrl(practiceImageSrc(page));
       expect(url.searchParams.get("v"), page.slug).toMatch(/^\d+$/);
-      expect(existsSync(`apps/web/public${url.pathname}`), page.slug).toBe(true);
+      expect(existsSync(`apps/web/public${url.pathname}`), page.slug).toBe(
+        true,
+      );
     }
     expect(templateImageSrc("not-a-template")).toBeNull();
   });
@@ -25,10 +31,17 @@ describe("practice page previews", () => {
     for (const page of PRACTICE_PAGES) {
       const card = previewUrl(cardImageSrc(page.file) ?? "");
       expect(card.pathname, page.slug).toBe(`/social/thumbs/${page.slug}.webp`);
-      expect(card.search, page.slug).toBe(previewUrl(practiceImageSrc(page)).search);
-      expect(existsSync(`apps/web/public${card.pathname}`), `${card.pathname}: run npm run card-thumbs`).toBe(true);
+      expect(card.search, page.slug).toBe(
+        previewUrl(practiceImageSrc(page)).search,
+      );
+      expect(
+        existsSync(`apps/web/public${card.pathname}`),
+        `${card.pathname}: run npm run card-thumbs`,
+      ).toBe(true);
     }
-    for (const jpg of readdirSync("apps/web/public/social").filter((file) => file.endsWith(".jpg"))) {
+    for (const jpg of readdirSync("apps/web/public/social").filter((file) =>
+      file.endsWith(".jpg"),
+    )) {
       const thumb = `apps/web/public/social/thumbs/${jpg.replace(/\.jpg$/, ".webp")}`;
       expect(existsSync(thumb), `${thumb}: run npm run card-thumbs`).toBe(true);
     }

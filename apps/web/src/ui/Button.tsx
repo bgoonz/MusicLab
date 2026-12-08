@@ -1,7 +1,12 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
+import type {
+  AnchorHTMLAttributes,
+  ButtonHTMLAttributes,
+  ReactNode,
+} from "react";
 import { Link } from "react-router";
 
-export type ButtonVariant = "secondary" | "primary" | "danger" | "ghost" | "link";
+export type ButtonVariant =
+  "secondary" | "primary" | "danger" | "ghost" | "link";
 export type ButtonSize = "sm" | "md" | "lg";
 
 type Look = {
@@ -15,7 +20,10 @@ type Look = {
 };
 
 /** The class names for a button look, for places that can't use <Button> (a <label>, a third-party element). */
-export function buttonClass({ variant = "secondary", size = "md", block, icon }: Look = {}, extra?: string): string {
+export function buttonClass(
+  { variant = "secondary", size = "md", block, icon }: Look = {},
+  extra?: string,
+): string {
   return [
     variant !== "secondary" && variant,
     size === "sm" && "button-sm",
@@ -23,7 +31,9 @@ export function buttonClass({ variant = "secondary", size = "md", block, icon }:
     block && "button-block",
     icon && "with-icon",
     extra,
-  ].filter(Boolean).join(" ");
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 type ButtonProps = Look & ButtonHTMLAttributes<HTMLButtonElement>;
@@ -34,32 +44,74 @@ type ButtonProps = Look & ButtonHTMLAttributes<HTMLButtonElement>;
  *
  * <Button variant="primary" onClick={save}>Save</Button>
  */
-export function Button({ variant, size, block, icon, className, type = "button", children, ...rest }: ButtonProps) {
+export function Button({
+  variant,
+  size,
+  block,
+  icon,
+  className,
+  type = "button",
+  children,
+  ...rest
+}: ButtonProps) {
   return (
-    <button type={type} className={buttonClass({ variant, size, block, icon }, className)} {...rest}>
+    <button
+      type={type}
+      className={buttonClass({ variant, size, block, icon }, className)}
+      {...rest}
+    >
       {icon}
       {children}
     </button>
   );
 }
 
-type ButtonLinkProps = Look & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
-  /** An address in the app (a router link). */
-  to?: string;
-  /** An address outside the app. */
-  href?: string;
-  /** Router state passed with `to` (where the person came from, a prefilled form). */
-  state?: unknown;
-};
+type ButtonLinkProps = Look &
+  Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
+    /** An address in the app (a router link). */
+    to?: string;
+    /** An address outside the app. */
+    href?: string;
+    /** Router state passed with `to` (where the person came from, a prefilled form). */
+    state?: unknown;
+  };
 
 /** A link that looks like a button: `to` for a page in the app, `href` for anything else. */
-export function ButtonLink({ variant, size, block, icon, className, to, href, state, children, ...rest }: ButtonLinkProps) {
-  const cls = buttonClass({ variant, size, block, icon }, ["button", className].filter(Boolean).join(" "));
-  if (to !== undefined) return <Link to={to} state={state} className={cls} {...rest}>{icon}{children}</Link>;
-  return <a href={href} className={cls} {...rest}>{icon}{children}</a>;
+export function ButtonLink({
+  variant,
+  size,
+  block,
+  icon,
+  className,
+  to,
+  href,
+  state,
+  children,
+  ...rest
+}: ButtonLinkProps) {
+  const cls = buttonClass(
+    { variant, size, block, icon },
+    ["button", className].filter(Boolean).join(" "),
+  );
+  if (to !== undefined)
+    return (
+      <Link to={to} state={state} className={cls} {...rest}>
+        {icon}
+        {children}
+      </Link>
+    );
+  return (
+    <a href={href} className={cls} {...rest}>
+      {icon}
+      {children}
+    </a>
+  );
 }
 
-type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label"> & {
+type IconButtonProps = Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  "aria-label"
+> & {
   /** What the button does, read by screen readers and shown as its tooltip. */
   label: string;
   size?: "sm" | "md" | "lg";
@@ -71,7 +123,33 @@ type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label
  * A round button holding only an icon or a single character ("?", ×). It stays round on touch screens,
  * where an invisible ring gives it a 44px finger target.
  */
-export function IconButton({ label, size = "md", ghost, className, type = "button", title, children, ...rest }: IconButtonProps) {
-  const cls = ["icon-button", size !== "md" && `icon-${size}`, ghost && "ghost", className].filter(Boolean).join(" ");
-  return <button type={type} aria-label={label} title={title ?? label} className={cls} {...rest}>{children}</button>;
+export function IconButton({
+  label,
+  size = "md",
+  ghost,
+  className,
+  type = "button",
+  title,
+  children,
+  ...rest
+}: IconButtonProps) {
+  const cls = [
+    "icon-button",
+    size !== "md" && `icon-${size}`,
+    ghost && "ghost",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <button
+      type={type}
+      aria-label={label}
+      title={title ?? label}
+      className={cls}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
 }

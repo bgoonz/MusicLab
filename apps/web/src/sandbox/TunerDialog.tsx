@@ -11,7 +11,15 @@ import styles from "./ToolFrame.module.css";
 const c = classes(styles);
 
 /** The chromatic tuner in a popup. Clicking the backdrop, or Close, dismisses it and stops its microphone. */
-export function TunerDialog({ theme, progress, onClose }: { theme: Theme; progress: ProgressRepository; onClose: () => void }) {
+export function TunerDialog({
+  theme,
+  progress,
+  onClose,
+}: {
+  theme: Theme;
+  progress: ProgressRepository;
+  onClose: () => void;
+}) {
   const [tool, setTool] = useState<Tool | null>(null);
   const [missing, setMissing] = useState(false);
 
@@ -22,17 +30,33 @@ export function TunerDialog({ theme, progress, onClose }: { theme: Theme; progre
       if (loaded) setTool(loaded);
       else setMissing(true);
     });
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, []);
 
   return (
-    <Modal className={c("tuner-dialog")} aria-labelledby="tuner-dialog-title" data-testid="tuner-dialog" onClose={onClose}>
+    <Modal
+      className={c("tuner-dialog")}
+      aria-labelledby="tuner-dialog-title"
+      data-testid="tuner-dialog"
+      onClose={onClose}
+    >
       <div className={c("tuner-dialog-bar")}>
         <h2 id="tuner-dialog-title">Tuner</h2>
-        <Button size="sm" onClick={onClose}>Close</Button>
+        <Button size="sm" onClick={onClose}>
+          Close
+        </Button>
       </div>
       {missing && <p>The tuner couldn't be opened.</p>}
-      {tool && <ToolFrame tool={tool} theme={theme} progress={progress} toolbar={false} />}
+      {tool && (
+        <ToolFrame
+          tool={tool}
+          theme={theme}
+          progress={progress}
+          toolbar={false}
+        />
+      )}
     </Modal>
   );
 }

@@ -1,6 +1,6 @@
 # Tables on AG Grid Community
 
-Status: done on `main` (from branch `claude/ag-grid-tables-fe8e7a`), 7 December 2026; not deployed.
+Status: done on `main` (from branch `claude/ag-grid-tables-fe8e7a`), 7 December 2026; live in app `e74298b`.
 
 Bryan asked to move every table to AG Grid Community, and to put data that reads better as a table into one,
 mostly on the Admin dashboard.

@@ -32,6 +32,7 @@ import { createMidi } from "./input/midi";
 import { notation } from "./notation";
 import { toMidi } from "./midi-file";
 import { createRender } from "./render";
+import { createPdf } from "./pdf";
 import { createBand, createParts } from "./parts";
 import { COMPING, GROOVES, RHYTHMS, STYLES, drums, melody, pattern, readStyle, rhythm, transposeChord } from "./patterns";
 import { random } from "./random";
@@ -60,6 +61,7 @@ export type { Meter, Position, RangeOptions, TempoPlan } from "./position";
 export type { Drum, Instrument, Pitch, Sound, SynthInstrument } from "./sound";
 export { SAMPLED_INSTRUMENTS, DRUM_KIT } from "./sound-catalog";
 export { positionAt } from "./position";
+export { installPanel, PANEL_MEDIA, PANEL_SELECTOR, type PanelState } from "./ui/panel";
 export type { Mic, TimedPitch } from "./input/mic";
 export type { Band, BandOptions, Part, Parts } from "./parts";
 export type { Effects, EffectsInput } from "./effects";
@@ -78,6 +80,9 @@ export type { AccuracyEntry } from "./ui/elements/accuracy";
 export type { BeatLevel } from "./ui/elements/beats";
 export type { Stability, TracePoint, Vibrato } from "./input/trace";
 export type { NoteNames, TemperamentName, TunedReading, TuningOptions } from "./tuning";
+export type { NamingSystem, NoteLabelOptions } from "./note-names";
+export type { Numeral, NumeralKind } from "./numerals";
+export type { ToneRow } from "./tone-row";
 export type { TunerCourse, TunerInstrument } from "./tuner-instruments";
 export type { VideoLinkInfo, VideoOptions } from "./video";
 export type { MidiNotes, MidiOptions, MidiTrack, NotationItem } from "./midi-file";
@@ -391,9 +396,12 @@ function createLab(host: LabHost) {
 
     /**
      * Offer the musician a file to save: lab.export({ name: "Groove 3", type: "midi", data }). The app
-     * asks "Save Groove 3.mid?" first. Types: midi, wav, png (bytes), musicxml, abc, svg, csv, txt
+     * asks "Save Groove 3.mid?" first. Types: midi, wav, png, pdf (bytes), musicxml, abc, svg, csv, txt
      * (text). At most 24 MB. Needs "export" in the manifest permissions. Resolves to { saved, name }.
      */
+    /** A printable PDF to draw on and save with lab.export({ type: "pdf" }): lab.pdf({ size: "a4" }). */
+    pdf: createPdf,
+
     async export(file: ExportRequest): Promise<ExportResult> {
       if (!host.manifest.permissions.includes("export")) throw new Error('This tool needs "export" in its manifest permissions to use lab.export.');
       const data = (file?.data as unknown) instanceof ArrayBuffer ? new Uint8Array(file.data as unknown as ArrayBuffer) : file?.data;

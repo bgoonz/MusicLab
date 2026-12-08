@@ -36,6 +36,9 @@ const extras = `\\title "Extras"
 \\track "Lead"
 \\staff {tabs}
 \\ro 3.3{gr}.16 5.3.4 7.3{lr}.4 5.3{tt}.4 12.2{ah}.4 | \\rc 2 5.3{tb (0 -4 0)}.4 5.3.4 r.2`;
-const extrasBytes = new alphaTab.exporter.Gp7Exporter().export(alphaTab.importer.ScoreLoader.loadAlphaTex(extras, settings), settings);
+const extrasBytes = new alphaTab.exporter.Gp7Exporter().export(
+  alphaTab.importer.ScoreLoader.loadAlphaTex(extras, settings),
+  settings,
+);
 writeFileSync(new URL("./extras.gp", import.meta.url), extrasBytes);
 console.log("wrote extras.gp", extrasBytes.length, "bytes");

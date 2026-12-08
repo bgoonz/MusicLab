@@ -48,6 +48,39 @@ describe("tuning", () => {
   });
 });
 
+describe("tuning: every naming system", () => {
+  it("keeps letter, solfege and movable-do exactly as before", () => {
+    for (let midi = 48; midi < 84; midi++) {
+      const pc = midi % 12;
+      const octave = Math.floor(midi / 12) - 1;
+      expect(noteName(midi)).toBe(`${["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][pc]}${octave}`);
+      expect(noteName(midi, { names: "solfege" })).toBe(`${["Do", "Do♯", "Re", "Re♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Si"][pc]}${octave}`);
+      expect(noteName(midi, { names: "movable-do", key: "Eb" })).toBe(["Do", "Di", "Re", "Ri", "Mi", "Fa", "Fi", "Sol", "Si", "La", "Li", "Ti"][(pc - 3 + 12) % 12]);
+    }
+    expect(noteName(61, { names: "movable-do", key: "D", transpose: "Bb" })).toBe("Ti"); // written E♭ in written E
+  });
+
+  it("names the other systems with noteLabel, in written pitch and the written key", () => {
+    expect(noteName(70, { names: "german" })).toBe("Ais4");
+    expect(noteName(71, { names: "german" })).toBe("H4");
+    expect(noteName(59, { names: "solfege-ti" })).toBe("Ti3");
+    expect(noteName(60, { names: "ut" })).toBe("Ut4");
+    expect(noteName(70, { names: "integer" })).toBe("t");
+    expect(noteName(66, { names: "degree", key: "D" })).toBe("3");
+    expect(noteName(67, { names: "degree-name", key: "C" })).toBe("dominant");
+    expect(noteName(61, { names: "chromatic-do", key: "C" })).toBe("Di");
+    // A B♭ trumpet in concert E♭ reads F major: sounding E♭ is written F = Do, sounding B♭ written C = Sol.
+    expect(noteName(63, { names: "chromatic-do", key: "Eb", transpose: "Bb" })).toBe("Do");
+    expect(noteName(70, { names: "degree", key: "Eb", transpose: "Bb" })).toBe("5");
+    expect(noteName(70, { names: "german", key: "Eb", transpose: "Bb" })).toBe("C5");
+    expect(tune(440, 1, { names: "german", transpose: "Bb" }).name).toBe("H4");
+  });
+
+  it("refuses unknown names", () => {
+    expect(() => noteName(60, { names: "klingon" as "letter" })).toThrow(/names must be one of/);
+  });
+});
+
 describe("exactPitch", () => {
   it("gives fractional MIDI against the reference", () => {
     expect(exactPitch(440)).toBeCloseTo(69);
