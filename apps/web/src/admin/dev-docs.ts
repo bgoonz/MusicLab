@@ -1,4 +1,4 @@
-import type { DocEntry, DocsSource } from "./docs";
+import { linkTargets, type DocEntry, type DocsSource } from "./docs";
 
 // Development only (/dev/admin?docs=real): the real docs/ folder, read straight from the repository,
 // so the Docs viewer can be seen and screenshotted without a staff sign-in. Only DevAdminPage imports
@@ -15,7 +15,7 @@ const bin = new Map(Object.entries(files).map(([p, u]) => [repoPath(p), u]));
 
 export const realDocsSource: DocsSource = {
   list: async () => [
-    ...[...md].map(([path, text]): DocEntry => ({ path, title: title(path, text), kind: "markdown", bytes: new TextEncoder().encode(text).length })),
+    ...[...md].map(([path, text]): DocEntry => ({ path, title: title(path, text), kind: "markdown", bytes: new TextEncoder().encode(text).length, links: linkTargets(text) })),
     ...[...bin].map(([path]): DocEntry => ({ path, title: path.slice(path.lastIndexOf("/") + 1), kind: path.endsWith(".pdf") ? "pdf" : "image", bytes: 0 })),
   ].sort((a, b) => a.path.localeCompare(b.path)),
   text: async (path) => md.get(path) ?? "",

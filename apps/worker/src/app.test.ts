@@ -13,7 +13,7 @@ import { stripeSignature } from "./stripe";
 import { d1 } from "./test-d1";
 import { AdminReports } from "./admin-reports";
 import { sign, type CompletionCode } from "./codes";
-import { createDocsLibrary, docsLibrary, titleOf } from "./docs-library";
+import { createDocsLibrary, docsLibrary, linkTargets, titleOf } from "./docs-library";
 
 const TOOL_REPLY = `Done.\n\`\`\`html\n<script type="application/lab-manifest">{"id":"x","version":1,"sdkVersion":"0","title":"Drone Lab","category":"Technique","description":"A drone.","instructions":"Play long tones against it."}</script>\n<script>lab.sound.drone("A3")</script>\n\`\`\``;
 const APP = "https://practice-lab.example";
@@ -1393,19 +1393,48 @@ describe("admin docs (staff only)", () => {
     expect((await t.request("/free/admin/docs")).status).toBe(401);
     expect((await t.request("/free/admin/docs", { user: "a" })).status).toBe(403);
     expect((await t.request("/free/admin/docs/file?path=docs/rules.md", { user: "a" })).status).toBe(403);
+    // Signed in but not staff: refused on both routes, with nothing cached or indexed.
+    for (const path of ["/free/admin/docs", "/free/admin/docs/file?path=docs/rules.md", "/free/admin/docs/file?path=../.env"]) {
+      const refused = await t.request(path, { user: "a" });
+      expect(refused.status, path).toBe(403);
+      expect(refused.headers.get("Cache-Control"), path).toBe("no-store");
+      expect(refused.headers.get("X-Robots-Tag"), path).toBe("noindex, nofollow");
+      expect(await refused.text(), path).not.toContain("Working rules");
+    }
+    expect((await t.request("/free/admin/docs")).headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
     const list = await t.request("/free/admin/docs", { user: "bryan" });
     expect(list.headers.get("Cache-Control")).toBe("no-store");
+    expect(list.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
     expect(((await list.json()) as { docs: unknown[] }).docs).toEqual([
       { path: "docs/a/pic.png", title: "pic.png", kind: "image", bytes: 4 },
-      { path: "docs/rules.md", title: "Working rules", kind: "markdown", bytes: 39 },
+      { path: "docs/rules.md", title: "Working rules", kind: "markdown", bytes: 39, links: ["setup.md"] },
     ]);
     expect(await (await t.request("/free/admin/docs/file?path=docs/rules.md", { user: "bryan" })).json()).toEqual({ path: "docs/rules.md", text: "# Working rules\n\nSee [setup](setup.md)." });
     const picture = await t.request("/free/admin/docs/file?path=docs/a/pic.png", { user: "bryan" });
     expect(picture.headers.get("Content-Type")).toBe("image/png");
+    expect(picture.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(picture.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
     expect([...new Uint8Array(await picture.arrayBuffer())]).toEqual([0x89, 0x50, 0x4e, 0x47]);
     expect((await t.request("/free/admin/docs/file?path=docs/nope.md", { user: "bryan" })).status).toBe(404);
     expect((await t.request("/free/admin/docs/file?path=apps/worker/.dev.vars", { user: "bryan" })).status).toBe(400);
     expect((await t.request("/free/admin/docs/file?path=docs/../README.md", { user: "bryan" })).status).toBe(400);
+  });
+
+  it("marks every admin answer noindex", async () => {
+    const t = setup({ staff: ["bryan"] });
+    for (const path of ["/free/admin/overview", "/free/admin/money", "/free/admin/account"])
+      expect((await t.request(path, { user: "a" })).headers.get("X-Robots-Tag"), path).toBe("noindex, nofollow");
+    expect((await t.request("/free/offer")).headers.get("X-Robots-Tag")).toBeNull();
+  });
+
+  it("lists a doc's links to other files, not web addresses, sections or code", () => {
+    const text = [
+      "See [setup](setup.md), [rules](../rules.md#deploying) and [the web](https://example.com).",
+      "[Up](#top) ![shot](pics/a.png) `[not](code.md)`",
+      "```", "[also not](fence.md)", "```",
+      "[ref]: features/credits.md",
+    ].join("\n");
+    expect(linkTargets(text)).toEqual(["setup.md", "../rules.md#deploying", "pics/a.png", "features/credits.md"]);
   });
 
   it("says so when the Worker has no docs", async () => {

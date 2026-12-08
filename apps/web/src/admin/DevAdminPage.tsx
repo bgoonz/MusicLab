@@ -18,7 +18,7 @@ import {
   type GroupId,
 } from "./home";
 import { AdminDocs } from "./AdminDocs";
-import type { DocEntry, DocsSource } from "./docs";
+import { linkTargets, type DocEntry, type DocsSource } from "./docs";
 import styles from "./AdminPage.module.css";
 
 /**
@@ -237,7 +237,9 @@ const PIXEL =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const devDocs: Record<string, string> = {
   "docs/README.md":
-    "# Docs index\n\nStart with the [working rules](rules.md), then [credits](features/credits.md#refunds).\n\nCode lives in [the Worker](../apps/worker/src/app.ts). See [Google](https://example.com).\n\n| Doc | For |\n|---|---|\n| rules.md | how to work |\n| setup.md | a new computer |\n\n<script>window.injected = true</script>\n\n![The library](pictures/library.png)\n",
+    "# Docs index\n\nStart with the [working rules](rules.md), then [credits](features/credits.md#refunds).\n\nCode lives in [the Worker](../apps/worker/src/app.ts). See [Google](https://example.com). The [setup guide](setup.md) moved. Screens are in [pictures](pictures/).\n\n| Doc | For |\n|---|---|\n| rules.md | how to work |\n| setup.md | a new computer |\n\n<!-- a note for editors -->\n<script>window.injected = true</script>\n\n" +
+    "<details>\n<summary>Keyboard shortcuts</summary>\n\nPress <kbd>Cmd</kbd>+<kbd>K</kbd> to search.<br>Footnote<sup>1</sup>.\n\n</details>\n\n" +
+    '<a id="a1"></a>\n\nFill in <lesson title> later. <img src="x" onerror="window.injected = true"> [Bad](javascript:window.injected=true)\n\n![The library](pictures/library.png)\n',
   "docs/rules.md":
     "# Working rules\n\n## In flight\n\nAdd a line before editing. Back to the [index](README.md).\n\n## Committing\n\nStage your own files by name.\n\n" +
     "Keep each commit to one change.\n\n".repeat(30) +
@@ -255,6 +257,7 @@ const devDocsSource: DocsSource = {
       title: /^# (.+)$/m.exec(text)![1]!,
       kind: "markdown",
       bytes: text.length,
+      links: linkTargets(text),
     })),
     {
       path: "docs/pictures/library.png",

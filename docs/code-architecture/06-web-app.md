@@ -282,15 +282,30 @@ Two more sections, at the top:
   [AI generation](08-ai-generation.md#admin-chat)); the conversation stays in `sessionStorage`.
 - **Docs** (`admin/AdminDocs.tsx`, the **Docs** group at `/admin/docs`, since 8 December): the whole
   `docs/` folder, readable in the browser. The files come from the Worker's staff-only
-  `GET /free/admin/docs` (the list: path, title from the first `# ` heading, kind, size) and
-  `GET /free/admin/docs/file?path=docs/…` (Markdown as JSON text, pictures and PDFs as files), both
-  `no-store`. `apps/worker/src/docs-library.ts` bundles every `.md`, picture and PDF in `docs/` at
-  build time, so the docs are as of the last **Worker** deploy, and they are never in the public site's
-  files (anyone can download those). Markdown is drawn with `marked` (`admin/docs.ts`), raw HTML in a
-  doc shown as text, never run; headings get GitHub-style ids. Links between docs stay in Docs
-  (`?doc=docs/…#section`, so they can be shared), links to code are marked and not followed, web links
-  open in a new tab, and pictures load through the same staff-only route. `/dev/admin` shows it with
-  made-up docs (`tests/e2e/admin-docs.spec.ts`). Admins not on `STAFF_UIDS` see a note instead.
+  `GET /free/admin/docs` (the list: path, title from the first `# ` heading, kind, size, and a
+  Markdown file's links as written) and `GET /free/admin/docs/file?path=docs/…` (Markdown as JSON
+  text, pictures and PDFs as files), both `no-store` and `X-Robots-Tag: noindex` (every
+  `/free/admin/*` answer is). `apps/worker/src/docs-library.ts` bundles every `.md`, picture and PDF
+  in `docs/` at build time, so the docs are as of the last **Worker** deploy, and they are never in the
+  public site's files (anyone can download those).
+  - **Contents:** nested folders with readable names ("Code architecture"), the current ones first and
+    Archive and History last, README and numbered files first in a folder (`contentsTree`), with a
+    search over titles and folder names. On a phone (≤960px) the contents and the doc are two screens,
+    with "Contents" (and the browser's Back) to return.
+  - **A doc:** drawn with `marked` (`admin/docs.ts`). HTML in a doc goes through `sanitizeHtml`, an
+    allowlist (details, kbd, sup, br, anchors, tables…; no script, frames, styles, `on…` handlers or
+    `javascript:` links; comments dropped); a `<placeholder>` that isn't HTML shows as a dashed chip.
+    Headings get GitHub-style ids. Its header has the place, size, reading time and Copy link;
+    Previous / Next follow the contents order; long docs get "On this page"; at the end, Related lists
+    the docs that link here (from the list's links), the docs it links to, its folder, and its broken
+    links.
+  - **Links:** between docs they stay in Docs (`?doc=docs/…#section`, so they can be shared); a folder
+    with no README opens in the contents; a missing doc or section is struck through as broken; links
+    to code are marked and not followed; web links open in a new tab. Pictures load through the same
+    staff-only route as in-memory `blob:` addresses, never a public URL.
+  - `/dev/admin` shows it with made-up docs, `/dev/admin?docs=real` with the real folder (development
+    only, `admin/dev-docs.ts`; `tests/e2e/admin-docs.spec.ts`). Admins not on `STAFF_UIDS` see a note;
+    anyone else sees "Admins only" and the docs are never asked for.
 
 ## Conventions in this app
 
