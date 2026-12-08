@@ -83,6 +83,7 @@ interface ToolRecord {
   basedOn?: string;        // the template or tool this was copied from
   thumbnail?: { image: string; versionId: string; takenAt: number };
                            // card picture of an AI-built version: JPEG data: URL, 800 × 420, ≤ 400,000 chars
+  deletedAt?: number;      // in Recently deleted since then (soft delete); purged 30 days later
 }
 
 interface ToolVersionRecord {
@@ -108,6 +109,25 @@ Rules both implementations enforce identically:
   published version with `versionCount`). Tools saved earlier with several versions show the bar too
   (`reviewBase` falls back to the newest other version). Moving a guest's tools and restoring a backup
   still copy every version they're given.
+
+- **Recently deleted** (Bryan, 8 December). Deleting a tool (its page, the Workshop, a library card, its
+  Community page or card; all through `tool/useDeleteTool.tsx`, behind one confirm) calls `trash`, which
+  sets `deletedAt` and keeps the version and saved progress. `list`, `get` and `current` leave deleted
+  tools out, so they vanish from the library, routines, lesson plans and pickers; `get(id, { includeDeleted:
+  true })` and `versions` still see them. `listDeleted` feeds the Recently deleted section on `/tools`
+  (`library/RecentlyDeleted.tsx`); `restore` removes `deletedAt`; `remove` deletes for good ("Delete now").
+  `addVersion` keeps `deletedAt`, so a save never brings a deleted tool back by itself. `purgeExpired`
+  removes tools deleted 30 or more days ago, with their progress, when the library (`/` or `/tools`)
+  loads: there is no server job, and guests' tools live only in the browser. Firestore can't query for a
+  missing field, so its `list` filters on the client. The tool rules have no field allowlist, so
+  `deletedAt` needed no rules change.
+- **Deleting a published tool always unpublishes it**, and the dialog says so ("Delete and unpublish"):
+  one choice with one outcome, rather than a public entry whose original sits in the bin. Restoring doesn't
+  republish; ratings stay attached in case the musician publishes again.
+- **Deleted tools elsewhere:** an export leaves them out, with their progress (it's the library as it is);
+  an import or a tool file whose id is a deleted tool's comes in as a copy and leaves the deleted one alone;
+  moving a guest's tools into an account moves deleted ones too, still deleted with their original
+  `deletedAt`; Delete all tools (and deleting the account's data) removes them too.
 
 - `addVersion` rewrites `tool.manifest.version` to the new version number — the manifest and the
   record can never disagree.
@@ -271,7 +291,8 @@ dollars; see [credits.md](../features/credits.md).
 }
 ```
 
-Import rules: a tool whose id is taken comes in as a **copy** with a new id, and every reference to
+Tools in Recently deleted aren't exported. Import rules: a tool whose id is taken (a deleted tool's too)
+comes in as a **copy** with a new id, and every reference to
 it (progress, lesson plan items, drill sources) is rewritten through the rename map. Lessons,
 routines, sessions and weeks that already exist are skipped rather than overwritten.
 

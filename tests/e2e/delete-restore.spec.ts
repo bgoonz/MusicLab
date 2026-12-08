@@ -12,20 +12,32 @@ test.beforeEach(async ({ page }) => {
 const DAY = 86_400_000;
 const dialog = (page: Page) => page.getByTestId("confirm-dialog");
 const deletedRow = (page: Page, title: string) => page.getByTestId("deleted-tool").filter({ hasText: title });
+// DELETE_SHOTS=<folder> saves screenshots of the dialog and Recently deleted; DELETE_SHOTS_PHONE=1 on a phone.
 const shots = process.env.DELETE_SHOTS;
+const shotName = process.env.DELETE_SHOTS_PHONE ? "phone" : "desktop";
+if (process.env.DELETE_SHOTS_PHONE) test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+/** A screenshot once the dialog's open animation has finished. */
+async function shot(page: Page, name: string, target?: ReturnType<Page["getByTestId"]>) {
+  if (!shots) return;
+  await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length)).toBe(0);
+  const path = `${shots}/${name}-${shotName}.png`;
+  await (target ?? page).screenshot({ path });
+}
 
 async function makeTool(page: Page, id: string, title: string) {
   await runTool(page, toolFile(id, `<p id="ok">${title}</p>`, { title, category: "Rhythm" }));
 }
 
 /**
- * The Community tool page can remount once while its lazy parts load, under a loaded test machine,
- * which closes a dialog opened in that moment (it answers "no"); wait for them first.
+ * Open the delete dialog on a Community page. Under a loaded test machine the page can still be
+ * settling right after it opens and the first click is lost, so click again until the dialog shows.
  */
-async function settled(page: Page) {
-  await expect(page.getByRole("region", { name: "Ratings and reviews" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Free tools for the same practice" })).toBeVisible();
-  await page.waitForLoadState("networkidle");
+async function openDelete(page: Page, button = page.getByTestId("delete-tool")) {
+  await expect(async () => {
+    if ((await dialog(page).count()) === 0) await button.click();
+    await expect(page.getByTestId("confirm-ok")).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
 }
 
 async function publish(page: Page, id: string) {
@@ -46,7 +58,7 @@ test("deleting from the tool page asks first, then the tool waits in Recently de
   await expect(dialog(page)).toContainText("30 days");
   await expect(page.getByTestId("delete-published-note")).toHaveCount(0);
   await expect(page.getByTestId("confirm-cancel")).toBeFocused();
-  if (shots) await page.screenshot({ path: `${shots}/modal-${test.info().project.name}.png` });
+  await shot(page, "modal");
   await page.getByTestId("confirm-cancel").click();
   await expect(page).toHaveURL(/\/t\/keeper-drill-abc123$/);
 
@@ -109,7 +121,7 @@ test("deleting from a library card and from the Workshop, and Delete now asks ag
   await page.getByTestId("confirm-ok").click();
   await expect(page).toHaveURL(/\/tools$/);
   await expect(page.getByTestId("deleted-tool")).toHaveCount(2);
-  if (shots) await page.getByTestId("recently-deleted").screenshot({ path: `${shots}/recently-deleted-${test.info().project.name}.png` });
+  await shot(page, "recently-deleted", page.getByTestId("recently-deleted"));
 
   // Delete now asks once more; Cancel keeps it.
   await deletedRow(page, "Card Gone").getByTestId("delete-now").click();
@@ -128,12 +140,10 @@ test("deleting a published tool from its Community page takes it out of the comm
   await makeTool(page, "shared-gone-abc123", "Shared Gone");
   await publish(page, "shared-gone-abc123");
   await page.getByTestId("view-published").click();
-  await settled(page);
-
-  await page.getByTestId("delete-tool").click();
+  await openDelete(page);
   await expect(page.getByTestId("delete-published-note")).toContainText("published to the community");
   await expect(page.getByTestId("confirm-ok")).toHaveText("Delete and unpublish");
-  if (shots) await page.screenshot({ path: `${shots}/modal-published-${test.info().project.name}.png` });
+  await shot(page, "modal-published");
   await page.getByTestId("confirm-ok").click();
   await expect(page).toHaveURL(/\/tools$/);
 
@@ -142,6 +152,7 @@ test("deleting a published tool from its Community page takes it out of the comm
 
   await page.goto("/tools");
   await deletedRow(page, "Shared Gone").getByTestId("restore-tool").click();
+  await expect(page.getByTestId("restored-note")).toBeVisible();
   await page.goto("/t/shared-gone-abc123");
   await expect(page.getByTestId("publish")).toBeVisible();
 });
@@ -157,7 +168,7 @@ test("a published tool's card on the Community page can be deleted, and the tool
 
   await page.goto("/community");
   const card = page.getByTestId("community-list").getByTestId("community-card").filter({ hasText: "Grid Gone" });
-  await card.getByTestId("card-delete").click();
+  await openDelete(page, card.getByTestId("card-delete"));
   await expect(page.getByTestId("confirm-ok")).toHaveText("Delete and unpublish");
   await page.getByTestId("confirm-ok").click();
   await expect(card).toHaveCount(0);
