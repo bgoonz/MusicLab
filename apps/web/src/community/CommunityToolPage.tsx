@@ -22,6 +22,7 @@ import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
 import { Badge, Button, ButtonLink, Card, Notice, PageHeader } from "../ui";
 import { useDeleteTool } from "../tool/useDeleteTool";
+import { useConfirm } from "../app/ConfirmDialog";
 import styles from "./CommunityToolPage.module.css";
 
 const c = classes(styles);
@@ -80,6 +81,7 @@ export function CommunityToolPage() {
   // lead to "Tool not found"; a gone original takes the entry out of the community (unpublishOrphans).
   const [original, setOriginal] = useState<ToolRecord | null | undefined>(undefined);
   const { deleteTool, dialog: deleteDialog } = useDeleteTool();
+  const { confirm: confirmUnpublish, dialog: unpublishDialog } = useConfirm();
   const ownerToolId = entry && entry.ownerId === user.id ? entry.toolId : null;
   useEffect(() => {
     setOriginal(undefined);
@@ -97,6 +99,18 @@ export function CommunityToolPage() {
   }, [tools, ownerToolId, community, user, publishedId]);
 
   /** Take your own entry out of the community by hand (its original is gone but the clean-up held back). */
+  /** Your tool stays in your library; only its community entry goes. */
+  async function unpublishMine() {
+    if (!entry) return;
+    if (!(await confirmUnpublish({ title: `Take "${entry.title}" out of the community?`, body: <p>It stays in your library. Ratings stay attached in case you publish it again.</p>, action: "Unpublish" }))) return;
+    try {
+      await community.unpublish(entry.id);
+      navigate("/community");
+    } catch (e) {
+      setMessage(`Couldn't unpublish it: ${(e as Error).message}`);
+    }
+  }
+
   async function unpublishGone() {
     if (!entry) return;
     try {
@@ -147,6 +161,7 @@ export function CommunityToolPage() {
   return (
     <main className="page tool-page">
       {deleteDialog}
+      {unpublishDialog}
       <p className={c("crumbs back")}><Link to="/community"><Icon name="arrow" size={16} /> Back to the community</Link></p>
       {/* The data-* attributes are what the build's pre-render reads for the page's structured data and sitemap date. */}
       <Card as="article" pad="lg" className={c("head")} data-testid="community-entry"
@@ -171,9 +186,13 @@ export function CommunityToolPage() {
             <>
               {original && !IS_NATIVE && <ButtonLink to={`/t/${entry.toolId}/edit`} variant="primary" size="lg" data-testid="edit-original">Edit your original</ButtonLink>}
               {original && <ButtonLink to={`/t/${entry.toolId}`} size="lg">Open in your library</ButtonLink>}
+              {/* Their own row, as on the Community cards: Unpublish at the left edge, Delete at the right. */}
               {original && (
-                <Button variant="danger" size="lg" data-testid="delete-tool"
-                  onClick={() => void deleteTool(original).then((ok) => ok && navigate("/tools"))}>Delete</Button>
+                <div className={c("owner-links")}>
+                  <Button variant="link" className={c("danger")} data-testid="unpublish-tool" onClick={() => void unpublishMine()}>Unpublish</Button>
+                  <Button variant="link" className={c("danger")} data-testid="delete-tool"
+                    onClick={() => void deleteTool(original).then((ok) => ok && navigate("/tools"))}>Delete</Button>
+                </div>
               )}
               {original === null && <Button variant="danger" size="lg" data-testid="unpublish-gone" onClick={() => void unpublishGone()}>Unpublish</Button>}
             </>

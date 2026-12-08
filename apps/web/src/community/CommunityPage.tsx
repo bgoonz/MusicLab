@@ -261,12 +261,15 @@ function CommunityCard({ tool, summary, mine, removing, onAdd, onUnpublish, onDe
         {mine ? (
           <>
             {!IS_NATIVE && <ButtonLink to={`/t/${tool.toolId}/edit`}>Edit your original</ButtonLink>}
-            <Button variant="link" className={c("danger unpublish")} data-testid="card-unpublish" disabled={removing} onClick={onUnpublish}>
-              {removing ? "Unpublishing…" : "Unpublish"}
-            </Button>
-            {onDelete && (
-              <Button variant="link" className={c("danger unpublish")} data-testid="card-delete" disabled={removing} onClick={onDelete}>Delete</Button>
-            )}
+            {/* Their own row: Unpublish at the left edge, Delete at the right. */}
+            <div className={c("owner-links")}>
+              <Button variant="link" className={c("danger")} data-testid="card-unpublish" disabled={removing} onClick={onUnpublish}>
+                {removing ? "Unpublishing…" : "Unpublish"}
+              </Button>
+              {onDelete && (
+                <Button variant="link" className={c("danger")} data-testid="card-delete" disabled={removing} onClick={onDelete}>Delete</Button>
+              )}
+            </div>
           </>
         ) : (
           <Button data-testid="card-add" icon={<Icon name="plus" size={16} />} onClick={onAdd}>Add to my library</Button>
@@ -360,7 +363,7 @@ function YourPublished({ mine, ratings, removing, onUnpublish, onPublished }: {
                       {newer && <ButtonLink to={`/t/${tool.toolId}`} variant="primary" size="sm">Publish v{newer} from its page</ButtonLink>}
                       <Button size="sm" onClick={() => void copyLink(tool)}>{copied === tool.id ? "Link copied" : "Copy link"}</Button>
                       <ButtonLink to={`/community/${tool.id}`} size="sm">View in community</ButtonLink>
-                      <Button variant="link" className={c("danger")} disabled={removing === tool.id} onClick={() => onUnpublish(tool)}>
+                      <Button variant="link" className={c("danger to-end")} disabled={removing === tool.id} onClick={() => onUnpublish(tool)}>
                         {removing === tool.id ? "Unpublishing…" : "Unpublish"}
                       </Button>
                     </div>
