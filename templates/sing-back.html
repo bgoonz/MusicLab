@@ -44,6 +44,37 @@
   .lab-settings { --lab-settings-min: 160px; }
   .takes-row { margin-top: var(--lab-space-3); }
   .takes-row .check { display: flex; align-items: center; gap: var(--lab-space-2); }
+  /* Phones: the buttons, the prompt, the notes and the feedback on one screen. "Sing back" sits beside its menu,
+     Start, Hear it again and Skip share a row, the notes are one row of small cards (each labelled with its
+     note; "Note 2 ·" is read out, not shown), the pitch trace is shorter, and the written answer sits beside
+     the scores. */
+  @media (max-width: 520px) {
+    .sing { gap: 8px; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+      grid-template-areas: "start start" "level level" "prompt prompt" "notes notes" "verdict verdict" "trace trace" "staff stats" "adv adv"; }
+    .start-row { grid-area: start; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "mode mode mode" "next replay skip"; gap: 8px; }
+    .sing .start-row > label:has(#mode) { grid-area: mode; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
+    #next, #done { grid-area: next; }
+    #replay { grid-area: replay; }
+    #skip { grid-area: skip; }
+    .start-row > button { min-width: 0; padding-inline: 12px; }
+    .level { grid-area: level; font-size: var(--lab-text-md); }
+    .prompt { grid-area: prompt; font-size: var(--lab-text-lg); }
+    .notes { grid-area: notes; flex-wrap: nowrap; gap: 4px; }
+    .notes li { flex: 0 1 74px; min-width: 0; padding: 4px 2px; gap: 0; }
+    .notes li .lab-label { letter-spacing: 0.02em; }
+    .notes li .long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .notes li strong { font-size: var(--lab-text-lg); }
+    .notes li small { font-size: var(--lab-text-sm); white-space: nowrap; }
+    #verdict { grid-area: verdict; font-size: var(--lab-text-md); }
+    lab-pitch-trace { grid-area: trace; height: 64px; }
+    lab-staff { grid-area: staff; align-self: center; }
+    #stats { grid-area: stats; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 4px; }
+    #stats[hidden] { display: none; }
+    #stats .lab-label { letter-spacing: 0.02em; font-size: var(--lab-text-xs); line-height: 1.2; }
+    #stats strong { font-size: var(--lab-text-lg); }
+    #stats > div { gap: 0; }
+    #advanced { grid-area: adv; }
+  }
 </style>
 
 <div class="sing">
@@ -314,6 +345,9 @@
     play();
   }
 
+  /** The words a phone leaves out of a note's label (read out, not shown): "Note 2 · " before "D4". */
+  const long = (text) => Object.assign(document.createElement("span"), { className: "long", textContent: text });
+
   function drawNotes(results = null, reveal = false) {
     $("notes").replaceChildren(...current.notes.map((target, i) => {
       const item = document.createElement("li");
@@ -322,13 +356,14 @@
       if (result) {
         item.className = result.ok ? "good" : "bad";
         item.innerHTML = `<span class="lab-label"></span><strong></strong><small></small>`;
-        item.querySelector("span").textContent = `${label} · ${pretty(target)}`;
+        item.querySelector("span").append(long(`${label} · `), pretty(target));
         item.querySelector("strong").textContent = result.sung === null ? "–" : pretty(result.sung);
         item.querySelector("small").textContent = result.sung === null ? "not heard" : `${result.cents > 0 ? "+" : result.cents < 0 ? "−" : ""}${Math.abs(result.cents)}¢`;
       } else {
         if (i < sung.length) item.className = "heard";
         item.innerHTML = `<span class="lab-label"></span><strong></strong><small>&nbsp;</small>`;
-        item.querySelector("span").textContent = label;
+        if (current.notes.length === 1) item.querySelector("span").textContent = label;
+        else item.querySelector("span").append(long("Note "), String(i + 1));
         item.querySelector("strong").textContent = reveal ? pretty(target) : i < sung.length ? "✓" : "?";
       }
       return item;

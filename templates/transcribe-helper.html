@@ -40,6 +40,37 @@
   @media (max-width: 520px) {
     #open { width: 100%; }
   }
+  /* Phones, once a recording is open: the passage, Play, the markers and the keyboard on one screen under the
+     player. Play, Add marker and Speed up share a row, the speed and passes are one line, "Find the notes"
+     sits beside Guess, and the notes box moves below Advanced (it's for writing down, not for the loop). */
+  @media (max-width: 520px) {
+    .layout { gap: 8px; grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "work work" "flabel guess" "keys keys" "guessed guessed" "adv adv" "notes notes"; }
+    #start, #work { grid-area: work; }
+    #work { gap: 8px; }
+    .file { flex-wrap: nowrap; align-items: center; }
+    .file #file { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+    .file button { flex: none; }
+    .wave { height: 48px; }
+    #work > .lab-row { flex-wrap: nowrap; gap: 8px; }
+    #work > .lab-row > button { flex: none; padding-inline: 12px; }
+    #work > .lab-row > label { flex: 1 1 0; min-width: 0; line-height: 1.25; font-size: var(--lab-text-md); }
+    #work .now { justify-content: flex-start; gap: 4px 16px; }
+    #work .now > div { display: flex; align-items: baseline; gap: 6px; }
+    #work .now strong { font-size: var(--lab-text-lg); }
+    .markers:empty { display: none; }
+    #find { display: contents; }
+    #find > .lab-label { grid-area: flabel; align-self: center; }
+    #find > .lab-row { grid-area: guess; flex-wrap: nowrap; justify-content: flex-end; gap: 8px; }
+    #find > .lab-row > button { padding-inline: 12px; }
+    #keys { grid-area: keys; }
+    #keys .lab-keys { height: 84px; }
+    #keys .lab-keys-nav { margin-top: 6px; }
+    #guessed { grid-area: guessed; }
+    #advanced { grid-area: adv; }
+    #find > label { grid-area: notes; }
+    textarea { min-height: 72px; }
+  }
 </style>
 
 <div class="layout">
