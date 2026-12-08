@@ -765,7 +765,8 @@
         if (list.length >= 2) custom[kind] = list;
       }
     }
-    if (configured) { showProgress(); $("best").textContent = bests[bestKey()] ?? 0; return; }
+    // Changed something or started answering before the saved settings arrived: keep what's on screen.
+    if (configured || touched) { showProgress(); $("best").textContent = bests[bestKey()] ?? 0; return; }
     apply(lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved });
   });
 </script>

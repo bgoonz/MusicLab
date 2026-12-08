@@ -459,7 +459,9 @@
         const roots = lab.random.shuffle([...Array(12).keys()].filter((pc) => pc !== current?.rootPc));
         for (const rootPc of roots) {
           const { root, notes } = spellRoot(rootPc, item.intervals);
-          const shapes = chordShapes(item, root).filter((shape) => !samePlace(shape, last));
+          // A shape that leaves out a 6th chord's 5th is another chord (B D♯ G♯ is G♯m/B), so it isn't asked.
+          const shapes = chordShapes(item, root).filter((shape) => !samePlace(shape, last)
+            && readings(shape.map((p) => p.midi)).some((r) => r.item === item && r.root === rootPc));
           if (shapes.length) return { item, marks: pick(shapes.slice(0, 4)), rootPc, root, names: notes };
         }
       }
@@ -725,7 +727,8 @@
         if (list.length >= 2) custom[kind] = list;
       }
     }
-    if (configured) { showProgress(); $("best").textContent = bests[bestKey()] ?? 0; return; }
+    // Changed something or started answering before the saved settings arrived: keep what's on screen.
+    if (configured || touched) { showProgress(); $("best").textContent = bests[bestKey()] ?? 0; return; }
     apply(lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved });
   });
 </script>
