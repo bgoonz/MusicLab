@@ -32,14 +32,16 @@ describe("public practice pages", () => {
   it("puts the longer description in structured data and keeps the snippet short", () => {
     const site = "https://practicelabmusic.com";
     for (const page of PRACTICE_PAGES) {
-      const data = practiceJsonLd(page, site) as { "@graph": { description: string; abstract: string }[] };
-      expect(data["@graph"][0]?.description, page.slug).toBe(page.detail);
-      expect(data["@graph"][0]?.abstract, page.slug).toBe(page.description);
+      const data = practiceJsonLd(page, site) as { "@graph": { "@type": string; description: string; abstract: string }[] };
+      const app = data["@graph"].find((node) => node["@type"] === "WebApplication");
+      expect(app?.description, page.slug).toBe(page.detail);
+      expect(app?.abstract, page.slug).toBe(page.description);
     }
-    const home = homeJsonLd(site) as { "@graph": { description: string; abstract?: string }[] };
-    expect(home["@graph"][0]?.description).toBe(HOME_DETAIL);
-    expect(home["@graph"][0]?.abstract).toBeDefined();
-    expect(home["@graph"][2]?.description).toBe(HOME_DETAIL);
+    const home = homeJsonLd(site) as { "@graph": { "@type": string; description: string; abstract?: string }[] };
+    const node = (type: string) => home["@graph"].find((n) => n["@type"] === type);
+    expect(node("WebSite")?.description).toBe(HOME_DETAIL);
+    expect(node("WebSite")?.abstract).toBeDefined();
+    expect(node("WebApplication")?.description).toBe(HOME_DETAIL);
   });
 
   it("links every page to related ones", () => {

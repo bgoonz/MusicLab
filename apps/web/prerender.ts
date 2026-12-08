@@ -96,6 +96,16 @@ export function headTags(meta: { title: string; description: string; url?: strin
   ].filter(Boolean).join("\n    ");
 }
 
+/**
+ * A page's main picture as a schema.org ImageObject, for `primaryImageOfPage`: with the page's og:image and
+ * the max-image-preview robots rule, one of the signals Google uses to pick a result's thumbnail. The site's
+ * own art is 1200 × 630; a community tool's picture is 800 × 420.
+ */
+export function primaryImage(url: string, caption?: string) {
+  const [width, height] = /\/community-image\//.test(url) ? [800, 420] : [1200, 630];
+  return { "@type": "ImageObject", url, contentUrl: url, width, height, ...(caption ? { caption } : {}) };
+}
+
 export function homeJsonLd(site?: string) {
   const url = site ? sitemapUrl(site, "/") : undefined;
   const alternateName = ["Practice Lab", "practicelabmusic.com"];
@@ -108,7 +118,18 @@ export function homeJsonLd(site?: string) {
       { ...website, "@id": `${url}#website`, url, publisher: { "@id": `${url}#organization` } },
       { "@type": "Organization", "@id": `${url}#organization`, name: SITE_NAME, alternateName, url, logo: `${url}icon-512.png` },
       {
+        "@type": "WebPage",
+        "@id": `${url}#webpage`,
+        url,
+        name: HOME_TITLE,
+        isPartOf: { "@id": `${url}#website` },
+        about: { "@id": `${url}#organization` },
+        primaryImageOfPage: primaryImage(`${url}social/home.jpg`, SITE_NAME),
+        mainEntity: { "@id": `${url}#app` },
+      },
+      {
         "@type": "WebApplication",
+        "@id": `${url}#app`,
         name: SITE_NAME,
         url,
         description: HOME_DETAIL,
@@ -140,18 +161,28 @@ export function homeJsonLd(site?: string) {
 /** Structured data for a built-in tool's practice page: the app itself, and where it sits on the site. */
 export function practiceJsonLd(page: PracticePage, site: string) {
   const url = `${site}/practice/${page.slug}`;
+  const image = `${site}${practiceImageSrc(page)}`;
   return {
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "WebPage",
+        "@id": `${url}#webpage`,
+        url,
+        name: page.title,
+        primaryImageOfPage: primaryImage(image, page.title),
+        mainEntity: { "@id": `${url}#app` },
+      },
+      {
         "@type": "WebApplication",
+        "@id": `${url}#app`,
         name: page.title,
         description: page.detail,
         abstract: page.description,
         url,
         image: {
           "@type": "ImageObject",
-          url: `${site}${practiceImageSrc(page)}`,
+          url: image,
           width: 1200,
           height: 630,
           caption: page.title,
@@ -213,8 +244,10 @@ export function communityJsonLd(tool: CommunityFacts, site: string) {
   return {
     "@context": "https://schema.org",
     "@graph": [
+      ...(tool.image ? [{ "@type": "WebPage", "@id": `${url}#webpage`, url, name: tool.title, primaryImageOfPage: primaryImage(tool.image, tool.title), mainEntity: { "@id": `${url}#app` } }] : []),
       {
         "@type": "WebApplication",
+        ...(tool.image ? { "@id": `${url}#app` } : {}),
         name: tool.title,
         description: tool.description,
         url,
