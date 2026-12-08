@@ -42,6 +42,7 @@
   #rowMajor .lab-choices > button::after, #rowMinor .lab-choices > button::after { content: none; }
   .lab-choices > button[aria-pressed="true"]:not(.lab-correct, .lab-wrong) { background: var(--lab-accent-soft); border-color: var(--lab-accent); }
   .actions { justify-content: center; }
+  .pair-switch { display: none; }
   #progress summary .lab-muted { font-weight: 400; }
   #progress lab-accuracy { margin-top: var(--lab-space-3); }
   .options { display: grid; gap: var(--lab-space-2); margin-top: var(--lab-space-3); }
@@ -61,6 +62,20 @@
     .answers:not(:has(> #rowMajor:not([hidden]) ~ #rowMinor:not([hidden]))) .lab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .answers .lab-label { margin-bottom: 2px; }
     #feedback { min-height: 2.6em; font-size: 14px; line-height: 1.3; display: grid; place-items: center; }
+    /* Naming both keys: one set of tonics at a time, a Major/Minor switch above it (picking the major moves
+       on to the minor); once answered, Hear the key and Next share the switch's row. */
+    .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])) { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--lab-space-2); }
+    .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])) > * { grid-column: 1 / -1; }
+    .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])) > .pair-switch { display: flex; gap: 6px; grid-column: 1; order: 1; }
+    .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])) > .actions { grid-column: 2; order: 1; flex-wrap: nowrap; gap: 6px; }
+    .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])) > :is(.answers, .lab-settings, details) { order: 2; }
+    .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])):has(#next[hidden]) > .pair-switch { grid-column: 1 / -1; }
+    .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])):has(#next[hidden]) > .actions { display: none; }
+    .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])):not(:has(#next[hidden])) .pair-switch :is(.pair-word, .pair-pick) { display: none; }
+    .pair-switch > button { flex: 1 1 0; min-width: 0; min-height: 44px; padding-inline: var(--lab-space-2); white-space: nowrap; }
+    .pair-switch > button[aria-pressed="true"] { background: var(--lab-accent-soft); border-color: var(--lab-accent); }
+    .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])) .answers[data-showing="major"] > #rowMinor, .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])) .answers[data-showing="minor"] > #rowMajor { display: none; }
+    .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])) .answers .lab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   }
 </style>
 
@@ -85,7 +100,11 @@
   </div>
   <div class="lab-feedback" id="feedback" role="status"></div>
 
-  <div class="answers">
+  <div class="pair-switch" id="pairSwitch" role="group" aria-label="Which key you're naming">
+    <button type="button" data-row="major" aria-pressed="true">Major<span class="pair-word"> key</span><span class="pair-pick"></span></button>
+    <button type="button" data-row="minor" aria-pressed="false">Minor<span class="pair-word"> key</span><span class="pair-pick"></span></button>
+  </div>
+  <div class="answers" data-showing="major">
     <div id="rowMajor"><span class="lab-label">Major key</span><div class="lab-choices" aria-label="Major key"></div></div>
     <div id="rowMinor"><span class="lab-label">Minor key</span><div class="lab-choices" aria-label="Minor key"></div></div>
   </div>
@@ -200,15 +219,27 @@
     }
   }
   const rowButtons = (row) => [...choiceList(row).querySelectorAll(":scope > button")];
+  // Phones, naming both keys: one row of tonics shows at a time, and the Major/Minor switch says which.
+  const switches = [...$("pairSwitch").children];
+  function showRow(row) {
+    document.querySelector(".answers").dataset.showing = row;
+    for (const b of switches) b.setAttribute("aria-pressed", String(b.dataset.row === row));
+  }
+  for (const b of switches) b.addEventListener("click", () => showRow(b.dataset.row));
   function pick(row, value) {
     if (answered || !current || rows[row].hidden) return;
     picks[row] = value;
     lastRow = row;
     for (const b of rowButtons(row)) b.setAttribute("aria-pressed", String(b.dataset.value === value));
+    switches.find((b) => b.dataset.row === row).querySelector(".pair-pick").textContent = `: ${noteText(value)}`;
+    const waiting = asks(current.way).find((r) => picks[r] === undefined);
+    if (waiting) showRow(waiting);
     if (asks(current.way).every((r) => picks[r] !== undefined)) check();
   }
   function resetRows() {
     lastRow = null;
+    for (const b of switches) b.querySelector(".pair-pick").textContent = "";
+    showRow("major");
     for (const row of Object.keys(rows)) {
       delete picks[row];
       for (const b of rowButtons(row)) {
@@ -337,7 +368,8 @@
     // After the answer, each tonic as a whole note (major first), named underneath where there's room.
     staff.removeAttribute("abc");
     const tonics = asks(way).map((mode) => (mode === "major" ? signature.major : signature.minor));
-    const named = staff.clientWidth >= 360 || signature.count < 5;
+    // Not on a phone when both keys are named: the feedback names them, and the answers keep their room.
+    const named = (staff.clientWidth >= 360 || signature.count < 5) && !(phone.matches && way === "pair");
     staff.show(tonics.map((pc) => `${onStaff(pc, clef)}:4`), named ? asks(way).map((mode, i) => `${noteText(tonics[i])}${mode === "minor" ? "m" : ""}`) : []);
   }
   function play() {

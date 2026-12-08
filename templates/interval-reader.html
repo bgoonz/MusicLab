@@ -63,6 +63,9 @@
     /* With compound intervals, numbers six to a row. */
     #rowNumber .lab-choices:has(> button:nth-child(9)) { --lab-choice-min-phone: 15%; }
     #rowNumber .lab-choices:has(> button:nth-child(9)) > button { font-size: 13px; }
+    /* Seconds to the octave in one row of seven, and with compound intervals two rows of seven (each still 44px wide). */
+    #rowNumber .lab-choices:is(:has(> button:nth-child(7):last-child), :has(> button:nth-child(14):last-child)) { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+    #rowNumber .lab-choices:is(:has(> button:nth-child(7):last-child), :has(> button:nth-child(14):last-child)) > button { padding-inline: 0; font-size: 13px; letter-spacing: -0.01em; }
   }
 </style>
 
@@ -396,7 +399,8 @@
     staff.setAttribute("key", signatureOn(key));
     const first = way === "down" ? upper : lower, second = way === "down" ? lower : upper;
     const notes = way === "harmonic" ? [`${lower}+${upper}:4`] : [`${first}:4`, `${second}:4`];
-    const labels = !withNames ? [] : way === "harmonic" ? [`${pc(lower)}–${pc(upper)}`] : [pc(first), pc(second)];
+    // Not on a phone with two rows of answers (quality, then number): the feedback names both notes, and the answers keep their room.
+    const labels = !withNames || (phone.matches && splitAnswers()) ? [] : way === "harmonic" ? [`${pc(lower)}–${pc(upper)}`] : [pc(first), pc(second)];
     staff.show(notes, labels);
   }
 
