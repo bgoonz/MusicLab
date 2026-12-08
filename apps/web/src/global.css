@@ -284,8 +284,7 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
   /* The tool's bar shows its name (ToolFrame.module.css), so the page's crumbs and title step aside and the
      tool starts at the top of the screen. The h1 stays for screen readers. */
   .tool-page:has(> .tool-stage [data-testid="tool-bar"]) > .tool-head > :first-child > .crumbs { display: none; }
-  /* The tool starts just below the row of ←, Share and ? (as PageBack.module.css does), never under it. */
-  .tool-page:has(> .tool-stage [data-testid="tool-bar"]) { padding-top: var(--space-12); }
+
   .tool-page:has(> .tool-stage [data-testid="tool-bar"]) > .tool-head > :first-child > h1 {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0;
   }
@@ -328,6 +327,11 @@ select {
      paragraph doesn't open up gaps; the ring gives it the finger target. */
   :is(p, li) > button.link { min-height: 0; padding-block: 0; position: relative; }
   :is(p, li) > button.link::after { content: ""; position: absolute; inset: -10px -4px; }
+  /* Breadcrumbs and an empty page's one link are short lines of small text; the ring gives them the finger
+     target without making the line taller. */
+  .crumbs a, .empty-state a:not(.button) { position: relative; }
+  .crumbs a::after { content: ""; position: absolute; inset: -14px -6px; }
+  .empty-state a:not(.button)::after { content: ""; position: absolute; inset: -11px -6px; }
 }
 .choice-group label.inline { display: flex; gap: 8px; align-items: center; font-weight: 400; font-size: 14px; }
 .choice-group { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -564,9 +568,18 @@ dialog:modal::backdrop { animation: fade-in var(--dur-2) var(--ease-out); }
 }
 /* Phones: the Share and "?" buttons sit in the top-right corner over the page's first line, so the
    breadcrumb or eyebrow there stops short of them, and a page that starts with a card leaves them room. */
-@media (max-width: 720px) {
-  .page .crumbs, .page .eyebrow:first-child, .page > h1:first-child, .page > :first-child > h1:first-child { padding-right: 104px; }
-  .page.workshop { padding-top: 52px; }
+/* Phones and small tablets, where the sidebar is a bar on top: Share and ? sit in that bar, left of the menu
+   button, like an app's navigation bar (Bryan, 8 December 2026: one cohesive app on the phone website and in
+   the iOS and Android app). The page no longer leaves a row of its own for them. The bar is sticky
+   (Sidebar.module.css), so they stay with it. */
+@media (max-width: 960px), (max-height: 500px) {
+  .page-actions {
+    position: fixed; top: calc(env(safe-area-inset-top) + 16px); right: calc(var(--space-2) + 44px + var(--space-1) + env(safe-area-inset-right));
+    align-items: center;
+  }
+}
+@media (max-height: 500px) {
+  .page-actions { position: absolute; }
 }
 
 

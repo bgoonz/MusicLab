@@ -4,6 +4,7 @@ import { classes } from "../app/classes";
 import { Icon } from "../app/icons";
 import { GoodToKnow, HowItFits } from "../app/StartPage";
 import { useAiOff } from "../app/settings";
+import { IS_NATIVE } from "../platform";
 import { GUIDES_FAQ } from "../app/public-faq";
 import { PAGE_ART, SITE_NAME, guideArt } from "../library/site-meta";
 import { GLOSSARY } from "./glossary";
@@ -15,10 +16,14 @@ import { Card, PageHeader, Section } from "../ui";
 
 const c = classes(styles);
 
+/** Guides about what only the website has (the AI builder, lessons from a transcript, the SDK), left out of the app's list. */
+const WEBSITE_ONLY_GUIDES = new Set(["build-a-tool", "lessons-to-routines", "developers"]);
+const listed = (guide: Guide) => !(IS_NATIVE && WEBSITE_ONLY_GUIDES.has(guide.slug));
+
 function GuideCards({ audience }: { audience: Guide["audience"] }) {
   return (
     <ul className={c("guide-list")} data-testid={`guides-${audience}`}>
-      {GUIDES.filter((g) => g.audience === audience).map((guide) => (
+      {GUIDES.filter((g) => g.audience === audience && listed(g)).map((guide) => (
         <li key={guide.slug}>
           <Card as={Link} interactive to={`/guides/${guide.slug}`} className={c("guide-card")}>
             <img className={c("guide-art")} src={guideArt(guide.slug)} alt="" width={1200} height={630} loading="lazy" decoding="async" />
@@ -65,10 +70,12 @@ export function GuidesPage() {
       </Section>
       <div className={c("extras")}>
         <GoodToKnow />
-        <section className={c("dev")} aria-labelledby="guides-developers">
-          <h2 id="guides-developers">{T.developersTitle}</h2>
-          <GuideCards audience="developers" />
-        </section>
+        {!IS_NATIVE && (
+          <section className={c("dev")} aria-labelledby="guides-developers">
+            <h2 id="guides-developers">{T.developersTitle}</h2>
+            <GuideCards audience="developers" />
+          </section>
+        )}
       </div>
     </main>
   );
@@ -86,7 +93,7 @@ export function GuidePage() {
       </main>
     );
   }
-  const others = GUIDES.filter((g) => g.slug !== guide.slug && g.audience === guide.audience);
+  const others = GUIDES.filter((g) => g.slug !== guide.slug && g.audience === guide.audience && listed(g));
   return (
     <main className={c("page narrow guide")} data-testid="guide">
       <PageHeader crumbs={[{ label: "Guides", to: "/guides" }]} title={guide.title} lede={guide.summary}>
