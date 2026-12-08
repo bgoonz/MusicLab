@@ -63,10 +63,11 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 - [ ] **A4. Search Console** (~15 min).
   - Resubmit `sitemap.xml`. It now lists 66 page images.
-  - Request indexing for `/` and `/guides`.
+  - URL Inspection → Request indexing for `/`, `/about`, `/guides` and a few practice pages (structured data now names each page's picture, live 8 Dec, app `61ed8590`).
   - Run the Rich Results Test on a practice page.
   - Use **Change of Address** from the old `web.app` property, if you haven't already.
-  - Why: this speeds up thumbnails and the site icon (the globe you saw) after the 30 November domain move.
+  - Why: this speeds up thumbnails and the site icon (the globe you saw) after the 30 November domain move. Our side checks out (favicon, og:image, image sitemap, robots). Google's refresh usually takes 1–3 weeks. Reddit results take their picture from Reddit, not us.
+  - If thumbnails still don't show 2–4 weeks after the recrawl: decide whether to put one visible picture back near the top of the homepage and About (you removed them 4–6 Dec). That's the strongest remaining signal.
   - Sources: [search-and-indexing.md](features/search-and-indexing.md); memory note on the domain switch.
 
 <a id="a5"></a>
