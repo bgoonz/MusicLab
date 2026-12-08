@@ -57,19 +57,22 @@ const day = (timestamp: number) => {
 };
 
 /**
- * One of your tools in the library, as a row: opens the tool, says where it came from and when you last
- * practiced it, and keeps the rarer actions (publish, change, export) in a ⋯ menu.
+ * One of your tools: opens the tool, says where it came from and when you last practiced it, and keeps
+ * the rarer actions (publish, change, export, delete) in a ⋯ menu. A compact row in the Library's
+ * preview; a card with its picture on Your tools (`variant="card"`, in a `ToolGrid`).
  */
 export function ToolCard({
   tool,
   source = "yours",
   lastPracticed,
   onDeleted,
+  variant = "row",
 }: {
   tool: ToolRecord;
   source?: ToolSource;
   lastPracticed?: number;
   onDeleted?: () => void;
+  variant?: "row" | "card";
 }) {
   const { confirm, dialog } = useConfirm();
   const { deleteTool, dialog: deleteDialog } = useDeleteTool();
@@ -153,6 +156,110 @@ export function ToolCard({
   const image = tool.thumbnail?.image;
   const picture = showableImage(image) ? image : null;
 
+  const menu = (
+    <Menu
+      label="⋯"
+      ariaLabel={`More actions for ${tool.title}`}
+      testId="card-menu"
+      className={c("tool-menu")}
+    >
+      {/* The app runs tools but doesn't edit or publish them (docs/plans/capacitor-app.md). */}
+      {!IS_NATIVE && (
+        <MenuItem onSelect={() => navigate(`/t/${tool.id}/edit`)}>
+          {aiOff ? "Edit or see versions" : "Change with AI or see versions"}
+        </MenuItem>
+      )}
+      {!IS_NATIVE && published === false && (
+        <MenuItem
+          testId="card-publish"
+          disabled={state === "busy"}
+          onSelect={() => void publish()}
+        >
+          Publish to the community…
+        </MenuItem>
+      )}
+      {published === true && (
+        <MenuItem onSelect={() => navigate(`/community/${id}`)}>
+          Open in the community
+        </MenuItem>
+      )}
+      <MenuItem onSelect={() => void exportFile()}>Export tool file</MenuItem>
+      <MenuItem
+        danger
+        testId="card-delete"
+        onSelect={() => void deleteTool(tool).then((ok) => ok && onDeleted?.())}
+      >
+        Delete…
+      </MenuItem>
+    </Menu>
+  );
+
+  if (variant === "card") {
+    const made = `Made ${day(tool.createdAt)}${tool.versionCount > 1 ? ` · changed ${timeAgo(tool.updatedAt)}` : ""}`;
+    return (
+      <article className={c("tile", picture && "with-picture")} data-testid="tool-card">
+        {dialog}
+        {deleteDialog}
+        {/* The link covers the card (::after); the badges' link and the menu sit above it. */}
+        <Link to={`/t/${tool.id}`} className={c("tile-link")} title={tool.title}>
+          {picture ? (
+            <img
+              className={c("tile-art")}
+              src={picture}
+              alt=""
+              width={800}
+              height={420}
+              decoding="async"
+              loading="lazy"
+              data-testid="card-picture"
+            />
+          ) : (
+            <span className={c("tile-art", "tile-placeholder")} aria-hidden="true">
+              <span className={c("tile-tag")}>{tagFor(tool.category)}</span>
+            </span>
+          )}
+          <strong className={c("tile-title")}>{tool.title}</strong>
+        </Link>
+        <div className={c("tile-tags")}>
+          {tool.category && <span className={c("tile-category")}>{tool.category}</span>}
+          {label && (
+            <Badge tone="accent" className={c("tile-badge")} data-testid="card-source">
+              {label}
+            </Badge>
+          )}
+          {published === true ? (
+            <Link
+              to={`/community/${id}`}
+              className={c("tile-badge", "published")}
+              title="Open it in the community"
+            >
+              <span className={c("dot")} aria-hidden="true" />
+              Published
+              <span className={c("tile-rating")}>
+                <RatingBadge summary={rating} />
+              </span>
+            </Link>
+          ) : state === "busy" ? (
+            <Badge className={c("tile-badge")} role="status">
+              Publishing…
+            </Badge>
+          ) : state === "error" ? (
+            <Badge tone="bad" className={c("tile-badge")} role="alert">
+              Couldn't publish. Try again from ⋯
+            </Badge>
+          ) : null}
+        </div>
+        <div className={c("tile-foot")}>
+          <span className={c("tile-meta")}>
+            <span data-testid="card-practiced">{practiced}</span>
+            <span>{made}</span>
+          </span>
+          {menu}
+        </div>
+      </article>
+    );
+  }
+
   return (
     <div
       className={c("tool-card", picture && "with-picture")}
@@ -220,56 +327,23 @@ export function ToolCard({
           ) : null}
         </div>
       ) : null}
-      <div className={c("card-actions")}>
-        <Menu
-          label="⋯"
-          ariaLabel={`More actions for ${tool.title}`}
-          testId="card-menu"
-        >
-          {/* The app runs tools but doesn't edit or publish them (docs/plans/capacitor-app.md). */}
-          {!IS_NATIVE && (
-            <MenuItem onSelect={() => navigate(`/t/${tool.id}/edit`)}>
-              {aiOff
-                ? "Edit or see versions"
-                : "Change with AI or see versions"}
-            </MenuItem>
-          )}
-          {!IS_NATIVE && published === false && (
-            <MenuItem
-              testId="card-publish"
-              disabled={state === "busy"}
-              onSelect={() => void publish()}
-            >
-              Publish to the community…
-            </MenuItem>
-          )}
-          {published === true && (
-            <MenuItem onSelect={() => navigate(`/community/${id}`)}>
-              Open in the community
-            </MenuItem>
-          )}
-          <MenuItem onSelect={() => void exportFile()}>
-            Export tool file
-          </MenuItem>
-          <MenuItem
-            danger
-            testId="card-delete"
-            onSelect={() =>
-              void deleteTool(tool).then((ok) => ok && onDeleted?.())
-            }
-          >
-            Delete…
-          </MenuItem>
-        </Menu>
-      </div>
+      <div className={c("card-actions")}>{menu}</div>
     </div>
   );
 }
 
-/** The list of ToolCard rows (the Library's preview and Your tools), edge to edge with the page's text. */
+/** The list of ToolCard rows (the Library's preview), edge to edge with the page's text. */
 export function ToolList({
   className,
   ...rest
 }: HTMLAttributes<HTMLDivElement>) {
   return <div className={c("tool-list", className)} {...rest} />;
+}
+
+/** The grid of ToolCard cards (Your tools), like the Templates and Community grids. */
+export function ToolGrid({
+  className,
+  ...rest
+}: HTMLAttributes<HTMLDivElement>) {
+  return <div className={c("tool-grid", className)} {...rest} />;
 }
