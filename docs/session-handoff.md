@@ -110,6 +110,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Claude / Mac (tool-memory session): branch `claude/mtn-gaps` (worktree `.claude/worktrees/mtn-gaps`): SDK notation/theory/naming/export/fretboard/sounds, new theory templates, export types in `packages/protocol` and the app, completion codes with scores in the Worker. Will merge and deploy (Bryan's OK, 8 December).
+- Claude / Mac (delete and restore tools): branch `claude/wonderful-varahamihira-9cd885` (worktree `.claude/worktrees/wonderful-varahamihira-9cd885`): soft delete with Recently deleted in the library, delete confirm on the tool page, Workshop, library card and Community page; `services/tools.ts`, `services/firestore.ts`, `services/move.ts`, `services/data.ts`, `library/`, `tool/ToolPage.tsx`, `community/CommunityToolPage.tsx`, `firestore.rules`, `docs/code-architecture/07-data-model.md`. Branch only until Bryan OKs.
 
 ## Work in progress
 
