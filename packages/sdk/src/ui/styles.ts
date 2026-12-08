@@ -24,6 +24,9 @@ export const BASE_CSS = String.raw`
   --lab-good-ink: #ffffff;
   --lab-good-soft: #eef6d8;
   --lab-good-line: #c9de8c;
+  /* Lit piano keys: keys stay white and black in both themes, so the accent would vanish on one of them. */
+  --lab-key-lit: #2563c9;
+  --lab-key-lit-ink: #ffffff;
   --lab-warn: #a35a0b;
   --lab-warn-ink: #ffffff;
   --lab-bad: #b42318;
@@ -68,6 +71,8 @@ export const BASE_CSS = String.raw`
   --lab-good-ink: #11131a;
   --lab-good-soft: #1f2a14;
   --lab-good-line: #3d5220;
+  --lab-key-lit: #6f9cf0;
+  --lab-key-lit-ink: #11131a;
   --lab-warn: #e3b25a;
   --lab-warn-ink: #11131a;
   --lab-bad: #ff8a80;
@@ -307,10 +312,10 @@ lab-keyboard .lab-keys { position: relative; display: flex; height: 160px; }
 lab-keyboard .lab-key { position: relative; padding: 0; border-radius: 0 0 8px 8px; display: flex; align-items: flex-end; justify-content: center; font-size: 0.7rem; padding-bottom: 8px; transition: none; }
 lab-keyboard .lab-key.white { flex: 1; background: #fffdf9; color: #6e675d; border: 1px solid #cfc7b9; margin-right: -1px; }
 lab-keyboard .lab-key.black { position: absolute; top: 0; height: 62%; background: #1f1c18; color: #d9d2c6; border: 1px solid #000; z-index: 1; border-radius: 0 0 6px 6px; }
-lab-keyboard .lab-key.active, lab-keyboard .lab-key.pressed { background: var(--lab-accent); color: var(--lab-accent-ink); }
+lab-keyboard .lab-key.active, lab-keyboard .lab-key.pressed { background: var(--lab-key-lit); color: var(--lab-key-lit-ink); }
 lab-keyboard .lab-key.good { background: var(--lab-good); color: var(--lab-good-ink); }
 lab-keyboard .lab-key.bad { background: var(--lab-bad); color: var(--lab-bad-ink); }
-lab-keyboard .lab-key.hint { box-shadow: inset 0 -6px 0 var(--lab-accent); }
+lab-keyboard .lab-key.hint { box-shadow: inset 0 -6px 0 var(--lab-key-lit); }
 
 /* lab-fretboard */
 lab-fretboard { display: block; overflow-x: auto; user-select: none; }
@@ -322,6 +327,10 @@ lab-fretboard .lab-fret {
 }
 lab-fretboard .lab-fret::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: var(--string, 1px); background: color-mix(in srgb, var(--lab-ink) 55%, transparent); }
 lab-fretboard .lab-fret.open { border-right: 5px solid var(--lab-ink); }
+/* A string that starts up the neck (a banjo's fifth string): nothing before it, and its own small nut. */
+lab-fretboard .lab-fret-none::before { display: none; }
+lab-fretboard .lab-fret.open:not([data-fret="0"]) { border-right-width: 2px; }
+lab-fretboard .lab-fret.open:not([data-fret="0"])::before { left: 50%; }
 lab-fretboard .lab-fret span { position: relative; display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 50%; }
 lab-fretboard .lab-fret.active span, lab-fretboard .lab-fret.pressed span { background: var(--lab-accent); color: var(--lab-accent-ink); }
 lab-fretboard .lab-fret.good span { background: var(--lab-good); color: var(--lab-good-ink); }
@@ -602,8 +611,8 @@ select {
   /* A dropdown or text field with its name: the name sits above it in smaller type, the field takes the
      width, as in the app's own forms. Side by side, a plain word next to a big box looked unbalanced
      (Bryan, 8 December 2026). Two named fields in one row share it in halves. display wins over a tool's
-     own inline label style; a label around a number field ("every 3 loops") stays a sentence. */
-  label:has(> select, > input[type="text"]):not(:has(> input[type="checkbox"], > input[type="radio"])) {
+     own inline label style, but not a hidden label; a label around a number field ("every 3 loops") stays a sentence. */
+  label:has(> select, > input[type="text"]):not([hidden], :has(> input[type="checkbox"], > input[type="radio"])) {
     display: grid !important; grid-template-columns: minmax(0, 1fr); gap: 4px; justify-items: stretch;
     flex: 1 1 140px; min-width: 0; line-height: 1.3;
     /* The name in the tools' own label style (.lab-label), so every tool's fields read alike. */

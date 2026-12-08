@@ -216,11 +216,11 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     title: "Roman Numeral Practice – Chords in Any Key",
     searchTitle: "Roman Numeral Chord Practice",
     description:
-      "Turn Roman numerals into chords in any key, or name the numeral for a chord, with triads or sevenths. Free, in your browser.",
+      "Turn Roman numerals into chords in any key, or name the numeral for a chord: triads, sevenths, secondary dominants, N6 and augmented sixths.",
     trains:
       "Reading chord progressions as numbers, so you can transpose songs, follow charts and spot the same progression in any key.",
     example:
-      "Start in C and G with triads only. Once I, IV, V and vi come instantly, add sevenths and keys with more sharps and flats.",
+      "Start in C and G with triads only. Once I, IV, V and vi come instantly, add sevenths, then the Chromatic level for V/V, ♭VI and N6.",
     skills: ["harmony", "reading"],
   },
   {
@@ -555,6 +555,138 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example:
       "Set three-chord songs in G at 80 BPM and roll until one sits well under your fingers. Lock the IV, roll the other chords again, then play it four times. Move on to every chord in the key once the changes are clean.",
     skills: ["harmony", "rhythm", "guitar", "piano"],
+  },
+  {
+    ...practiceRoute("interval-reader"),
+    title: "Interval Identification – Name Intervals on the Staff",
+    searchTitle: "Interval Identification Practice",
+    description:
+      "Name the interval between two written notes: quality and number, melodic or harmonic, in any clef including the grand staff. Missed intervals come back.",
+    trains:
+      "Reading intervals at sight: counting letter names for the number and half steps for the quality, with accidentals and key signatures in play.",
+    example:
+      "Start with perfect, major and minor intervals up to an octave in treble clef. When you get ten right in a row, add augmented and diminished, then your second clef.",
+    skills: ["reading", "harmony"],
+  },
+  {
+    ...practiceRoute("chord-reader"),
+    title: "Chord Identification – Name Chords on the Staff",
+    searchTitle: "Chord Identification Practice",
+    description:
+      "Name a written chord's root and quality, and its inversion at harder settings. Triads and seventh chords, one staff or spread over the grand staff.",
+    trains:
+      "Finding a chord's root by stacking it in thirds, telling the triad and seventh-chord qualities apart, and reading inversions and figured bass.",
+    example:
+      "Start with major and minor triads in root position. Add diminished and augmented, then turn on inversions, then seventh chords spread over the grand staff.",
+    skills: ["reading", "harmony"],
+  },
+  {
+    ...practiceRoute("scale-reader"),
+    title: "Scale Identification – Name Scales on the Staff",
+    searchTitle: "Scale Identification Practice",
+    description:
+      "Name a written scale by tonic and type: major, the three minors, the modes and pentatonics. With or without a key signature, in any clef.",
+    trains:
+      "Spotting where the half steps fall and which notes are raised or lowered, so you can tell major, minor and the modes apart from the page.",
+    example:
+      "Start with major and natural minor with no key signature. Add harmonic and melodic minor, then the modes, then turn the key signature on.",
+    skills: ["reading", "harmony"],
+  },
+  {
+    ...practiceRoute("key-signature-reader"),
+    title: "Key Signature Identification – Name the Key",
+    searchTitle: "Key Signature Identification",
+    description:
+      "Read a key signature and name the major key, the minor key, or both. Sharps, flats or both, in treble, bass, alto, tenor or the grand staff.",
+    trains:
+      "Naming any key signature at a glance, the counterpart to writing them: which major key, which relative minor, in the clef you read.",
+    example:
+      "Name the major key for sharp keys up to four sharps. Then add flats, then switch to naming both the major key and its relative minor.",
+    skills: ["reading", "harmony"],
+  },
+  {
+    ...practiceRoute("keyboard-shapes"),
+    title: "Piano Intervals, Chords and Scales – Name the Shape",
+    searchTitle: "Name Piano Chords and Intervals",
+    description:
+      "Name the interval, chord or scale lit on the piano keys, or build a named one on the keys or a MIDI keyboard. Spelled correctly from the root.",
+    trains:
+      "Seeing intervals, chords and scales as shapes on the keys, and naming them with the right spelling, so the shapes under your hands have names.",
+    example:
+      "Name major and minor triads in root position for five minutes. Add inversions, then switch to building chords on the keys from their names.",
+    skills: ["piano", "harmony"],
+  },
+  {
+    ...practiceRoute("fretboard-shapes"),
+    title: "Fretboard Intervals and Chords – Name the Shape",
+    searchTitle: "Fretboard Interval and Chord Shapes",
+    description:
+      "Name the note, interval or chord marked on the neck of a guitar, bass, ukulele or banjo. Interval shapes along a string, across strings or in one position.",
+    trains:
+      "Turning the shapes under your fingers into intervals and chords you can name, on the instrument you actually play.",
+    example:
+      "On guitar, name interval shapes on neighbouring strings up to the 7th fret. Then switch to chord shapes and name the root and quality.",
+    skills: ["guitar", "harmony"],
+  },
+  {
+    ...practiceRoute("note-ear"),
+    title: "Note Ear Training – Name a Note by Ear",
+    searchTitle: "Note Ear Training",
+    description:
+      "Hear one note and name it, or find it on the keyboard. Thirty instruments, the key's note or chord as a reference or none, any naming system.",
+    trains:
+      "Hearing where a single note sits in a key, and with practice naming notes with no reference at all, on the instrument you play.",
+    example:
+      "In C major with the key's chord as a reference, name the chord notes for five minutes. Then add the scale, then all twelve notes.",
+    skills: ["ear"],
+  },
+  {
+    ...practiceRoute("staff-paper"),
+    title: "Printable Staff Paper – Blank Sheet Music PDF",
+    searchTitle: "Printable Staff Paper PDF",
+    description:
+      "Make blank manuscript paper to print: treble, bass or grand staves, guitar staff with tab, tab alone, or drum staves. Choose staff size, spacing and page.",
+    trains:
+      "Writing music out by hand: dictation, transcription, theory homework and composing, on paper laid out for your instrument.",
+    example:
+      "Print two pages of grand staff at a large staff size for theory homework, or guitar staff with tab for writing out a riff you transcribed.",
+    skills: ["reading"],
+  },
+  {
+    ...practiceRoute("tone-row-matrix"),
+    title: "Twelve-Tone Matrix Calculator – Tone Row Forms",
+    searchTitle: "Twelve-Tone Matrix Calculator",
+    description:
+      "Build the 12×12 matrix of any tone row with every prime, retrograde, inversion and retrograde inversion labelled. Hear any form and print the matrix.",
+    trains:
+      "Finding and reading the forms of a twelve-tone row for analysis or composition: primes, retrogrades, inversions and retrograde inversions.",
+    example:
+      "Load Webern's Symphony op. 21, find the form that starts on A in inversion, play it, then print the matrix for your analysis notes.",
+    skills: ["harmony", "reading"],
+  },
+  {
+    ...practiceRoute("staff-writer"),
+    title: "Write Intervals, Scales and Chords on the Staff",
+    searchTitle: "Write Intervals and Chords on the Staff",
+    description:
+      "Write the asked-for note, interval, scale or chord on the staff, in any clef or the grand staff. Checked note by note, spelling included.",
+    trains:
+      "Building intervals, scales and chords by letter name first, so D sharp and E flat stop being interchangeable and the spelling comes out right.",
+    example:
+      "Write major and minor thirds and sixths above a note in treble clef. Then move to triads, then major and minor scales in your own clef.",
+    skills: ["reading", "harmony"],
+  },
+  {
+    ...practiceRoute("theory-calculator"),
+    title: "Music Theory Calculator – Intervals, Chords, Numerals",
+    searchTitle: "Music Theory Calculator",
+    description:
+      "Enter notes on the staff, the keys or by typing and see the interval, chord and inversion, scale, and Roman numeral in your key. Or build any of them.",
+    trains:
+      "Checking your theory work and spelling: what a set of notes is called, how a chord is spelled in a key, and which numeral it is.",
+    example:
+      "Type the four notes from a homework question, check the chord name and figured bass, then build the V7 of the key to compare the spelling.",
+    skills: ["harmony", "reading"],
   },
 ];
 

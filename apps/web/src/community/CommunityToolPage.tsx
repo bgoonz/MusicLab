@@ -10,6 +10,7 @@ import { ToolFrame } from "../sandbox/ToolFrame";
 import type { Excerpt } from "@practice-lab/protocol";
 import { usePassageSlot } from "../excerpts/passage-slot";
 import { useKeepScore } from "../tool/KeepScore";
+import { useSettingsLink } from "../tool/SettingsLink";
 import {
   communityImageUrl,
   communityKey,
@@ -89,6 +90,13 @@ export function CommunityToolPage() {
     entry?.tool.manifest.excerpt ? `community:${entry.id}` : null,
     setExcerpt,
   );
+  // "Link with settings", and the settings a link opened this page with.
+  const settingsLink = useSettingsLink(entry?.tool.manifest.settings, {
+    idPrefix: "community",
+    variant: "ghost",
+    size: "lg",
+    panelClassName: c("link-panel"),
+  });
 
   useEffect(() => {
     let live = true;
@@ -384,6 +392,7 @@ export function CommunityToolPage() {
           >
             {copied ? "Link copied" : "Copy link"}
           </Button>
+          {settingsLink.button}
           {!mine && community.canWrite(user) && !reporting && (
             <Button
               variant="ghost"
@@ -412,6 +421,7 @@ export function CommunityToolPage() {
           </p>
         )}
       </Card>
+      {settingsLink.panel}
       {reporting && (
         <ReportForm onSend={report} onCancel={() => setReporting(false)} />
       )}
@@ -421,6 +431,7 @@ export function CommunityToolPage() {
         instructions={entry.tool.manifest.instructions}
       />
       {passage.home}
+      {settingsLink.notice}
       <div className="tool-stage">
         {keepScore.ready &&
         (!entry.tool.manifest.excerpt || excerpt !== undefined) ? (
@@ -429,6 +440,7 @@ export function CommunityToolPage() {
             theme={theme}
             progress={progress}
             storageKey={`community:${entry.id}`}
+            settings={settingsLink.settings}
             excerpt={excerpt ?? null}
             onFullPageSlot={passage.onFullPageSlot}
             onEvent={keepScore.onEvent}

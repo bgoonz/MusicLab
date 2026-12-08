@@ -28,6 +28,7 @@ describe("matchTemplate", () => {
       match("hear the doo-wop progression versus other pop four chord loops"),
     ).toBe("pop-schema-ear");
     expect(match("sight reading flashcards in bass clef")).toBe("note-reader");
+    expect(match("make a twelve-tone matrix for my tone row")).toBe("tone-row-matrix");
   });
 
   it("leaves requests no template covers alone", () => {
@@ -50,7 +51,7 @@ describe("matchTemplate", () => {
       ),
     ).toBeNull();
     expect(match("a game")).toBeNull();
-    expect(match("make a twelve-tone matrix for my tone row")).toBeNull();
+    expect(match("a quiz on which year each famous composer was born")).toBeNull();
     expect(match("")).toBeNull();
   });
 });

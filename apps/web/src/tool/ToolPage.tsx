@@ -21,6 +21,7 @@ import { usePageMeta } from "../app/page-meta";
 import { rememberOpened } from "../services/recent";
 import { useDeleteTool } from "./useDeleteTool";
 import { Button, ButtonLink, PageHeader } from "../ui";
+import { useSettingsLink } from "./SettingsLink";
 
 type Loaded =
   | { kind: "loading" }
@@ -112,6 +113,21 @@ export function ToolPage() {
       live = false;
     };
   }, [id, file, tools, reload]);
+
+  // "Link with settings", and the settings a link opened this page with.
+  const settingsLink = useSettingsLink(
+    loaded.kind === "saved" || loaded.kind === "template"
+      ? loaded.tool.manifest.settings
+      : undefined,
+    {
+      idPrefix: "tool",
+      ...(loaded.kind === "saved"
+        ? {
+            note: "This tool is in your library, so the link opens it only for you. To share it, publish it to the community.",
+          }
+        : {}),
+    },
+  );
 
   // A tool built with AI that has no picture of this version yet gets one while it runs.
   const snapshot = useThumbnailCapture(
@@ -236,6 +252,7 @@ export function ToolPage() {
                 : "Change on the website"}
             </ButtonLink>
           )}
+          {settingsLink.button}
           <Button onClick={() => downloadTool(tool)}>Export</Button>
           {loaded.kind === "saved" && (
             <Button
@@ -248,6 +265,7 @@ export function ToolPage() {
           )}
         </div>
       </div>
+      {settingsLink.panel}
       {!IS_NATIVE && loaded.kind === "saved" && (
         <PublishPanel record={loaded.record} version={loaded.version} />
       )}
@@ -256,12 +274,14 @@ export function ToolPage() {
         instructions={tool.manifest.instructions}
       />
       {passage.home}
+      {settingsLink.notice}
       <div className="tool-stage">
         {(!tool.manifest.excerpt || excerpt !== undefined) && (
           <ToolFrame
             tool={tool}
             theme={theme}
             progress={progress}
+            settings={settingsLink.settings}
             excerpt={excerpt ?? null}
             onSnapshot={snapshot}
             onFullPageSlot={passage.onFullPageSlot}

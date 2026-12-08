@@ -60,3 +60,21 @@ describe("spelling in the key", () => {
     expect(theory.Note.midi(theory.chordNotes("G#", 3)[1]!)).toBe(60);
   });
 });
+
+describe("naming, numerals and tone rows on lab.theory", () => {
+  it("exposes noteLabel, octaveName and namingSystems", () => {
+    expect(theory.noteLabel("Bb3", { names: "german" })).toBe("B3");
+    expect(theory.octaveName("C4")).toBe("one-line");
+    expect(theory.namingSystems.map((s) => s.id)).toContain("movable-do-la");
+  });
+
+  it("exposes numeral, analyze and numerals", () => {
+    expect(theory.numeral("V65/V", "C").notes).toEqual(["F#", "A", "C", "D"]);
+    expect(theory.analyze(["F3", "Ab3", "Db4"], "C")?.numeral).toBe("N6");
+    expect(theory.numerals("C", { kinds: ["augmented-sixth"] })).toEqual(["It6", "Fr43", "Ger65", "Sw43"]);
+  });
+
+  it("exposes toneRow", () => {
+    expect(theory.toneRow([0, 11, 7, 8, 3, 1, 2, 10, 6, 5, 4, 9]).labels.rows[0]).toBe("P0");
+  });
+});

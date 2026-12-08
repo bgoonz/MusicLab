@@ -50,7 +50,8 @@
 @media (max-width: 720px) {
   /* Phones put a tool page's exercise first (global.css); here the card saying what it is comes before it. */
   :global(.tool-page) > .back,
-  :global(.tool-page) > .head {
+  :global(.tool-page) > .head,
+  :global(.tool-page) > .link-panel {
     order: 0;
   }
   .head h1 {

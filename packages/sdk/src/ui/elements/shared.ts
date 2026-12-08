@@ -8,6 +8,7 @@ import type { Pitch, Sound } from "../../sound";
 import type { createMedia } from "../../media";
 import type { createVideo } from "../../video";
 import type { TuningOptions } from "../../tuning";
+import { noteLabel, type NamingSystem } from "../../note-names";
 import type { View } from "../../view";
 
 export interface Deps {
@@ -165,4 +166,41 @@ export abstract class LabElement extends HTMLElement {
   }
   protected abstract build(): void;
   protected subscribe(): void {}
+}
+
+/**
+ * A labels attribute ("I IV V6/5 -") as a list: words in order, "-" for none, "_" for a space
+ * inside one ("V_of_V"). The inverse of formatLabels.
+ */
+export function parseLabels(text: string | null): (string | null)[] {
+  return (text ?? "").split(/\s+/).filter(Boolean).map((word) => (word === "-" ? null : word.replace(/_/g, " ")));
+}
+
+/** Labels as the attribute writes them: spaces become "_", none becomes "-". */
+export function formatLabels(labels: readonly (string | null | undefined)[]) {
+  return labels.map((label) => {
+    const text = (label ?? "").trim().replace(/\s+/g, "_");
+    return text || "-";
+  }).join(" ");
+}
+
+/**
+ * A key's or fret's label: the plain letter name (as before), or with `names` (and `key`,
+ * `middle-c`) set on the element, the note in that naming system: <lab-keyboard labels="all"
+ * names="solfege">, <lab-fretboard labels names="movable-do" key="G">.
+ */
+export function nameLabel(element: Element, note: string, withOctave: boolean): string {
+  const names = element.getAttribute("names") as NamingSystem | null;
+  const middleC = Number(element.getAttribute("middle-c")) as 3 | 4 | 5;
+  if (!names && !middleC) return withOctave ? note : Note.pitchClass(note);
+  try {
+    return noteLabel(note, {
+      names: names ?? "letter",
+      key: element.getAttribute("key") ?? undefined,
+      octave: withOctave ? "scientific" : "none",
+      ...(middleC === 3 || middleC === 5 ? { middleC } : {}),
+    });
+  } catch {
+    return withOctave ? note : Note.pitchClass(note);
+  }
 }

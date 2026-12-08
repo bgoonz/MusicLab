@@ -83,3 +83,26 @@ describe("key-signature mode", () => {
     expect(signatureAbc(["Bb", "Eb"], "bass")).toContain("K:C exp _b _e clef=bass\nx4");
   });
 });
+
+describe("grand staff and more clefs", () => {
+  it("writes each note on its staff, with invisible rests for the other", () => {
+    const abc = staffInputAbc(parseStaffValue("C3+E4 | z G2"), { clef: "grand", key: "C" });
+    expect(abc).toContain("%%staves {RH LH}");
+    const lines = abc.split("\n");
+    expect(lines.at(-3)).toBe("E | z x x2");
+    expect(lines.at(-1)).toBe("C, | z G,, x2");
+  });
+
+  it("places taps by each clef's top line", () => {
+    expect(topLine("grand")).toBe("F5");
+    expect(topLine("soprano")).toBe("D5");
+    expect(topLine("baritone")).toBe("C4");
+    expect(letterNear("C", null, "soprano", "C")).toBe("C5");
+  });
+
+  it("shows a key signature on both staves of the grand staff", () => {
+    const abc = signatureAbc(["F#", "C#"], "grand");
+    expect(abc).toContain("K:C exp ^f ^c");
+    expect(abc).toContain("V:LH clef=bass");
+  });
+});

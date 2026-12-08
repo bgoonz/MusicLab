@@ -14,7 +14,7 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | Musical time, tempo, count-ins, looping bars, tempo ramps | `lab.clock` | — |
 | Clicks, notes, chords, drums, drones, sampled instruments | `lab.sound` | — |
 | Rhythms, grooves, comping and melodies; backing parts and a band (styles, walking bass, chord charts with per-section styles) | `lab.patterns`, `lab.parts`, `lab.band`, `lab.charts` | — |
-| Scales, chords, intervals, keys; guitar and keyboard voicings | `lab.theory`, `lab.voicings` | — |
+| Scales, chords, intervals, keys; Roman numeral analysis (figures, secondary chords, N6, augmented sixths); note names in any system (solfège, German, scale degrees…); twelve-tone rows; guitar and keyboard voicings | `lab.theory`, `lab.voicings` | — |
 | Staff notation, an interactive score, random exercises, a rolled progression or rhythm | `lab.notation`, `<lab-score>`, `lab.random`, `lab.randomizer` | — |
 | Hearing the player: pitch, note attacks, level; MIDI keyboards | `lab.mic`, `lab.midi` | `"microphone"`, `"midi"` |
 | Scoring timing and pitch; drift while the click is silent | `lab.score` | — |
@@ -27,7 +27,7 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | **A looper pedal**: record a loop, overdub layers, mute, undo, half speed, reverse, save a WAV | `lab.looper` | `"record"` |
 | Presets from a routine, results, bringing back missed items, flashcard scheduling, accuracy per answer (asking weak ones more) | `lab.settings`, `lab.result`, `lab.review`, `lab.spaced`, `lab.tally`, `<lab-accuracy>` | — |
 | Saving progress | `lab.save`, `lab.load` | — |
-| **Giving the musician a file**: MIDI, WAV audio of a passage, MusicXML, ABC, SVG, PNG, CSV, text | `lab.export`, `lab.notation.toMidi`, `lab.render.wav` | `"export"` |
+| **Giving the musician a file**: MIDI, WAV audio of a passage, MusicXML, ABC, SVG, PNG, a PDF to print, CSV, text | `lab.export`, `lab.notation.toMidi`, `lab.render.wav`, `lab.pdf` | `"export"` |
 | Ready-made controls: play button, tempo, beats, pads, keyboard, fretboard, staff, score, tuner, pitch trace | `<lab-*>` elements | — |
 | A musician's own MusicXML score (from MuseScore, Sibelius, Finale, Dorico) that draws whole and plays with a cursor | `<lab-sheet>` | — |
 | Showing the tool over the whole window (phones too), with the app's Exit bar on top | `lab.view` | — |
@@ -514,7 +514,9 @@ Durations are Tone times (`"8n"`, `"2n"`) or seconds. `time` defaults to now.
 **Sampled instruments** (real recordings from MuseScore's SoundFont): `piano`, `electric-piano`,
 `organ`, `vibraphone`, `marimba`, `nylon-guitar`, `steel-guitar`, `electric-guitar`,
 `acoustic-bass`, `electric-bass`, `violin`, `cello`, `strings`, `choir`, `trumpet`, `trombone`,
-`alto-sax`, `clarinet`, `flute`. Notes are held for up to about four seconds; for longer
+`alto-sax`, `clarinet`, `flute`, `piccolo`, `oboe`, `bassoon`, `soprano-sax`, `tenor-sax`,
+`baritone-sax`, `french-horn`, `tuba`, `viola`, `contrabass` (bowed double bass) and `banjo`. Each plays at
+sounding pitch; for a transposing instrument's written notes see `lab.tuning`. Notes are held for up to about four seconds; for longer
 reference tones use `drone`.
 
 **Synthesized instruments**, always instant: `keys`, `synth`, `bass`, `pad`.
@@ -664,6 +666,104 @@ All of [tonal](https://github.com/tonaljs/tonal) (`Note`, `Chord`, `Scale`, `Int
   and names them: `[{ time, midi: [60, 64, 67], names: ["CM", …] }]` (`names` is `[]` for a single
   note). Quiet notes, usually overtones, are left out.
 
+### Note names in any system
+
+- `noteLabel(note, { names = "letter", key = "C", octave, middleC = 4 })` names a note the way a
+  musician reads it. `note` is a name (`"F#4"`, `"Bb3"`, `"C##5"`, or a pitch class like `"Eb"`),
+  kept as spelled, or a MIDI number, spelled as the key spells it (its scale and, in minor, the
+  raised 6th and 7th; other notes with sharps, or flats in a flat key). `key`: `"G"`, `"Eb"`, `"Em"`,
+  `"c"` (lowercase = minor), `"C minor"`. Throws `RangeError` on a bad note, key or option.
+
+| `names` | `"C#4"` | `"Bb3"` | Notes |
+|---|---|---|---|
+| `"letter"` | `C♯4` | `B♭3` | Double sharps and flats are `𝄪` and `𝄫`. |
+| `"german"` | `Cis4` | `B3` | H = B, B = B♭; Es, As, Heses, Asas, Fisis. |
+| `"solfege"` | `Do♯4` | `Si♭3` | Fixed do, Si. |
+| `"solfege-ti"` | `Do♯4` | `Ti♭3` | Fixed do, Ti. |
+| `"ut"` | `Ut♯4` | `Si♭3` | Ut for Do. |
+| `"movable-do"` | `Di` (in C) | `Li` (in C) | Do = the tonic. One syllable per pitch, spelling ignored: the key's notes plain, others raised (Di Ri Fi Si Li). Minor is Do-based: Do Re Me Fa Sol Le Te, raised 7th Ti. |
+| `"movable-do-la"` | `Di` (in a) | `Li` (in a) | As `movable-do`, but a minor key's tonic is La (Do = the relative major's tonic); the raised 7th is Si. |
+| `"chromatic-do"` | `Di` (in C) | `Te` (in C) | Follows the spelling: raised Di Ri Fi Si Li, lowered Ra Me Se Le Te, measured from the tonic's major scale (so E♭ in c is Me). Others get a sign: `Mi♯`. MIDI numbers: the key's notes, else sharps. |
+| `"degree"` | `♯1` (in C) | `♭7` (in C) | `"1"`…`"7"` against the key's major or natural minor scale. |
+| `"degree-name"` | `raised tonic` | `subtonic` (in C) | tonic, supertonic, mediant, subdominant, dominant, submediant; the 7th is `leading tone` a half step below the tonic (major, or raised in minor) and `subtonic` a whole step below. Others: `raised …` / `lowered …`. |
+| `"integer"` | `1` | `t` | C = 0 always; 10 = `t`, 11 = `e`. |
+
+- `octave`: `"scientific"` (`C♯4`), `"helmholtz"` (C2 → `C`, C1 → `C,`, C0 → `C,,`, C3 → `c`,
+  C4 → `c′`, C5 → `c″`, C6 → `c‴`; letters and German only, other fixed systems write the scientific
+  number instead) or `"none"`. Default: scientific when the note has an octave (MIDI numbers do), else
+  none. The relative systems (`movable-do`, `movable-do-la`, `chromatic-do`) add one only with
+  `octave: "scientific"`; `degree`, `degree-name` and `integer` never do. `middleC: 3` names middle C
+  `C3` (Yamaha), `5` names it `C5`; it moves only the scientific number.
+- `octaveName("A2")` gives `"great"`: `subcontra`, `contra`, `great`, `small`, `one-line` (middle C),
+  `two-line` … `five-line` for octaves 0–8. Takes a name with an octave or a MIDI number.
+- `namingSystems`: `[{ id, label, example }]` for a settings menu, e.g.
+  `{ id: "german", label: "German (H for B)", example: "C D E Fis B H" }`.
+
+```js
+const names = lab.settings.get("names");           // one of lab.theory.namingSystems' ids
+label.textContent = lab.theory.noteLabel(note, { names, key: "G" });
+```
+
+### Roman numerals
+
+- `numeral(symbol, key, { octave = 3 })` spells a Roman numeral in a key:
+  `numeral("V65/V", "C")` gives `{ symbol: "V65/V", key: "C major", root: "D", bass: "F#", quality: "7",
+  chord: "D7/F#", notes: ["F#","A","C","D"], pitches: ["F#3","A3","C4","D4"], inversion: 1, figure: "65",
+  kind: "secondary" }`. `notes` are spelled pitch classes, bass first, then upward in close position;
+  `pitches` put the bass in `octave`. `quality` is a tonal chord type (`""`, `"m"`, `"dim"`, `"aug"`,
+  `"7"`, `"maj7"`, `"m7"`, `"m7b5"`, `"dim7"`, `"mMaj7"`). `kind`: `"diatonic"`, `"secondary"`,
+  `"borrowed"` (an accidental prefix, or notes from outside the key), `"neapolitan"` or
+  `"augmented-sixth"`. `key`: `"C"` (major), `"c"`, `"Cm"` or `"C minor"`. Throws `RangeError` with a
+  hint when it can't read the symbol.
+  - Case gives major or minor; `o`/`°` diminished, `ø` half-diminished, `+` augmented.
+  - Figures: none (or `53`), `6` (`63`), `64`, `7`, `65`, `43`, `42` (`2`); `6/5` style works too.
+  - Sevenths: `o7` is fully diminished, `ø7` half-diminished, `M7`/`maj7` a major seventh. Otherwise a
+    major triad on V, on a secondary target or with an accidental prefix gets a dominant 7th, and the
+    rest the key's own seventh (`I7` in C is Cmaj7, `IV7` is Fmaj7). A chord from outside the key gets
+    its usual seventh (`iv7` in C is Fm7).
+  - Minor uses natural minor, with the raised leading tone for `V` and `vii°` (`viio7` in c is
+    B D F A♭); `VII` is B♭.
+  - `b`/`♭`/`#`/`♯` prefixes are measured from the tonic's major scale: `bVII` in C is B♭ D F, `#ivo7`
+    is F♯ A C E♭.
+  - Secondary chords: `V/V`, `V7/ii`, `viio7/V`, `viiø7/V`, `IV/IV`, `V65/V`; the target's case picks a
+    major or minor key (`V/ii` in C is A C♯ E).
+  - `N`, `N6`: the Neapolitan (♭II, `N6` in C is F A♭ D♭).
+  - Augmented sixths, ♭6 in the bass: `It6` (`It+6`), `Fr43` (`Fr6`, `Fr+6`), `Ger65` (`Gr6`, `Ger+6`,
+    `Gr+6`), `Sw43` (`Sw6`, `Swiss`). In C: A♭ C F♯; A♭ C D F♯; A♭ C E♭ F♯; A♭ C D♯ F♯. Their `chord`
+    and `quality` are the label (`"Ger+6"`), `root` is the bass.
+  - `symbol` comes back written one way: `°`, `ø`, `♭`, `♯`, and the canonical augmented-sixth name
+    (`"viio7"` → `"vii°7"`, `"Gr+6"` → `"Ger65"`).
+- `analyze(notes, key)` names the numeral of some notes, lowest first, or `null`:
+  `analyze(["F3","Ab3","Db4"], "C")` gives `{ numeral: "N6", chord: "Db/F", inversion: 1, kind: "neapolitan" }`.
+  Names are compared by spelling (so A♭ C E♭ F♯ is `Ger65`, not A♭7); MIDI numbers by pitch class
+  (the lowest is the bass), so an enharmonic chord gets the first match below. Doubled notes are fine;
+  a chord missing a note isn't matched.
+- `numerals(key, { sevenths = true, inversions = true, kinds })` lists every numeral `analyze` can
+  return in that key, in the order it tries them: diatonic triads and sevenths, secondary `V`, `V7`,
+  `vii°`, `vii°7`, `viiø7` of each major or minor triad in the key (not I/i), borrowed chords
+  (major: `i ii° ♭III iv v ♭VI ♭VII iiø7 iv7 vii°7 ♭VII7`; minor: `I ii IV ii7 IV7 viiø7`), `N`, `N6`,
+  `It6`, `Fr43`, `Ger65`, `Sw43`. A numeral that spells the same notes as an earlier one is left out
+  (`V/IV` in C is `I`). Diatonic major sevenths are written `IM7`, `IVM7` (minor: `IIIM7`, `VIM7`).
+  `inversions: false` keeps root positions (and `N6`); `kinds: ["diatonic"]` keeps only those.
+
+```js
+const key = lab.random.pick(["C", "G", "F", "a", "d"]);
+const symbol = lab.random.pick(lab.theory.numerals(key, { kinds: ["diatonic", "secondary"] }));
+lab.sound.notes(lab.theory.numeral(symbol, key).pitches);      // ask: which numeral was that?
+```
+
+### Twelve-tone rows
+
+- `toneRow(row, { labels = "relative", flats })`: `row` is 12 different pitch classes, as names
+  (`"Bb"`) or numbers 0–11 (`"t"` and `"e"` work, so does one string `"0 e 7 8 3 1 2 t 6 5 4 9"`);
+  anything else throws `RangeError`. Returns `{ row, matrix, names, labels, forms }`: `matrix` is
+  12×12 numbers (C = 0) with the row across the top and its inversion down the left; `names` the same
+  spelled (sharps, or flats with `flats: true`); `labels.rows` (`"P0"`, …), `labels.retrogrades`
+  (`"R0"`, each row read right to left), `labels.columns` (`"I0"`, …) and
+  `labels.retrogradeInversions` (`"RI0"`, each column read bottom to top); `forms` every one of the 48
+  by label (`forms.RI5`). `labels: "relative"` numbers from the row's first note (P0 is the row as
+  given); `"fixed"` from C (a row starting on G is P7).
+
 ## `lab.voicings`: chord shapes for real instruments
 
 | API | |
@@ -727,9 +827,26 @@ Minor V and vii° use the harmonic minor, so the dominant is major. A locked num
 
 ## `lab.notation`: staff notation
 
-- `await lab.notation.staff(el, ["C4", ["E4","G4"], null, "|", "D4"], { clef, key, meter, length })`.
+- `await lab.notation.staff(el, ["C4", ["E4","G4"], null, "|", "D4"], { clef, key, meter, length, labels, split })`.
   Clefs (`lab.notation.clefs`): `treble`, `bass`, `alto`, `tenor`, `treble-8` (guitar, an octave
-  down) and `percussion`; the same names work in `<lab-staff clef>` and `<lab-score clef>`.
+  down), `percussion`, the C clefs `soprano` (line 1), `mezzo-soprano` (line 2) and `baritone-c`
+  (line 5), the F clefs `baritone` (line 3) and `sub-bass` (line 5), `french-violin` (G clef on
+  line 1), and `grand`; the same names work in `<lab-staff clef>`, `<lab-staff-input clef>` and
+  `<lab-score clef>` (every one but `grand`). `lab.notation.clefTopLine(clef)` gives the note on a
+  clef's top line (`"D5"` for soprano), handy for placing notes on the staff.
+  **Key signatures** draw in the right place on `treble`, `treble-8`, `bass`, `alto`, `tenor` and
+  `grand` only. On the six rarer clefs abcjs puts the sharps or flats where treble or alto clef would,
+  so there leave `key` off and let each note carry its own accidental (the staff readers do this).
+- **Grand staff:** `clef: "grand"` draws a treble and a bass staff joined by a brace, as piano music is
+  written. Each note goes on the treble staff from `split` (default `"C4"`, middle C) up and on the
+  bass staff below it; a chord can sit on both. Each staff spells its own accidentals. Tab doesn't go
+  under a grand staff. `<lab-score>` follows one staff, so use two of them (one per hand) instead.
+- **Labels under notes:** `labels: ["I", "V6/5", null, "^top"]` writes text under each note, chord or rest
+  in order (bar lines don't count): Roman numerals, figures, scale degrees, interval numbers. `null`,
+  `""` or `"-"` skips one; a label starting with `^` goes above the staff. On the grand staff labels sit
+  under the bass staff (or above the treble one with `^`). `<lab-staff labels="I IV V6/5 I">` and
+  `<lab-score labels>` take them as words (`-` for none, `_` for a space), and `staff.show(notes, labels)`
+  sets both.
 - `await lab.notation.render(el, abcString)` renders any [ABC notation](https://abcnotation.com/).
 - `lab.notation.notesToAbc(items, options)` and `noteToAbc("C#4")` (gives `"^C"`)
 - **Notes sound as written, whatever the key.** `notesToAbc`, `lab.notation.staff`, `<lab-staff notes>`
@@ -814,8 +931,11 @@ always stops receiving notes, even if `lab.midi.active` is false.
 Tuning options, taken by `lab.score.pitch`, `lab.score.cents`, these helpers and `<lab-tuner>`:
 `{ reference = 440 (A4 in Hz, 400–499), temperament = "equal" | "just" | "pythagorean" | [12 cent
 offsets, tonic first], key = "C" (concert pitch; the tonic for the temperament and movable do),
-transpose = 0 | "Bb" | "Eb" | "F" (written vs sounding: a B♭ trumpet's written D sounds C), names =
-"letter" | "solfege" (fixed do: Re4) | "movable-do" (Do = the key) }`.
+transpose = 0 | "Bb" | "Eb" | "F" (written vs sounding: a B♭ trumpet's written D sounds C), names = "letter" | "solfege" (fixed do: Re4) | "movable-do" (Do = the key) | any other
+`lab.theory.noteLabel` system (`"german"`, `"solfege-ti"`, `"ut"`, `"movable-do-la"`, `"chromatic-do"`,
+`"degree"`, `"degree-name"`, `"integer"`) }`. The other systems name written pitch in the written key
+(a B♭ trumpet in concert E♭ reads F major: sounding B♭ is `"5"` in `degree`); fixed ones keep the
+octave, relative ones drop it. An unknown `names` throws `RangeError`.
 
 - `lab.tuning.frequency(midi, options)`: the frequency of a (sounding) note.
 - `lab.tuning.name(midi, options)`: its name as the player reads it.
@@ -1023,10 +1143,13 @@ status.textContent = saved ? `Saved ${name}.` : "Not saved.";
 | `"midi"` | bytes from `lab.notation.toMidi` | `.mid` |
 | `"wav"` | bytes from `lab.render.wav` | `.wav` |
 | `"png"` | PNG bytes (`Uint8Array`) | `.png` |
+| `"pdf"` | bytes from `lab.pdf` | `.pdf` |
 | `"musicxml"`, `"abc"`, `"svg"`, `"csv"`, `"txt"` | text (or UTF-8 bytes) | `.musicxml`, `.abc`, `.svg`, `.csv`, `.txt` |
 
 - At most 24 MB. Binary types are checked (a MIDI file starts with `MThd`, a WAV with `RIFF…WAVE`),
   and SVG can't contain scripts or event handlers.
+  A PDF must start with `%PDF-` and end with `%%EOF`, and can't contain scripts, links, forms,
+  attachments or encryption (`lab.pdf` never writes them).
 - `name` is a suggestion: the app removes folders and odd characters and always adds the type's own
   extension, so `"Groove 3"` becomes `Groove 3.mid`. `name` in the result is what it was saved as.
 - One question at a time; `saved` is `false` when the musician cancels. Errors (a wrong type, an
@@ -1067,6 +1190,47 @@ Options: `seconds` (at most `lab.render.maxSeconds`, 120), `bpm` (for `passage.b
 already loaded are included, others use their synth stand-in) and `sampleRate` (44100). One render
 at a time. The result is 16-bit stereo PCM.
 
+### `lab.pdf(options)`: a page to print
+
+Tools can't print, but they can save a PDF the musician prints: staff paper, a worksheet, a
+progress report. Draw the pages, then save them with `lab.export`.
+
+```js
+const doc = lab.pdf({ size: "letter", title: "Staff paper" });   // or size: "a4", landscape: true
+doc.text(doc.width / 2, 54, "C♯ minor drills", { size: 18, bold: true, align: "center" });
+for (let staff = 0; staff < 10; staff++) {
+  const top = 100 + staff * 66;
+  for (let line = 0; line < 5; line++) doc.line(36, top + line * 7, doc.width - 36, top + line * 7, { width: 0.6 });
+}
+doc.page();                                                        // a second page
+doc.svg(scoreElement.querySelector("svg"), { x: 36, y: 72, width: doc.width - 72 });
+await lab.export({ name: "Staff paper", type: "pdf", data: doc.bytes() });
+```
+
+Coordinates are points (72 to an inch) from the page's top-left corner, y down. `doc.width` and
+`doc.height` are the page size (612 × 792 for Letter, 595 × 842 for A4). Drawing goes to the
+newest page; the first page already exists.
+
+| Method | Draws |
+|---|---|
+| `line(x1, y1, x2, y2, { width, color })` | a line (default 1 point, black) |
+| `rect(x, y, w, h, { fill, stroke, width })` | a rectangle |
+| `circle(x, y, r, { fill, stroke, width })` | a circle |
+| `path(d, { fill, stroke, width })` | SVG path data (`"M10 10 h50 v20 Z"`) |
+| `text(x, y, text, { size, bold, align, color })` | text with its baseline at `y`; `align` is `"left"`, `"center"` or `"right"` of `x` |
+| `textWidth(text, { size, bold })` | nothing: returns the width in points, for layout |
+| `svg(svg, { x, y, width })` | an `<svg>` element or SVG markup, scaled to `width`; returns `{ width, height }` on the page |
+| `page()` | starts a new page |
+| `bytes()` | returns the file, for `lab.export` |
+
+- A shape with neither `fill` nor `stroke` is outlined in black. Colours are `"#rgb"`,
+  `"#rrggbb"` or a name (`"black"`, `"gray"`, `"red"`, `"blue"`…).
+- Text uses Helvetica (12 points by default). Western European letters print; ♯ ♭ ♮ print as `#`
+  `b` `n`, and other characters as `?`.
+- `svg()` draws notation as abcjs renders it: groups, transforms, paths, lines, shapes and text,
+  with their colours. It skips images, `<use>`, gradients, clip paths, opacity and CSS classes.
+- `pageCount` says how many pages there are.
+
 ## `lab.settings`: presets from a routine
 
 Musicians save drills in routines ("Today's Practice") with exact settings. Declare the settings a
@@ -1082,10 +1246,14 @@ them as a form and passes chosen values back when it opens the tool.
 
 Keys are letters, digits and `_`. Use the same keys as the matching controls in the tool.
 
+The same form is behind **Link with settings** on a tool's page: a teacher picks values and copies a
+link (`?settings=…`) that opens the tool with them, as musictheory.net's exercise customizer does.
+The tool sees them exactly as a routine's values, so declaring settings is all it takes.
+
 | | |
 |---|---|
 | `lab.settings.values` | Every declared setting: the routine's values when opened from one, otherwise the defaults. Already validated and clamped. |
-| `lab.settings.preset` | `true` when a routine opened the tool with values. |
+| `lab.settings.preset` | `true` when a routine, or a shared link, opened the tool with values. |
 | `lab.settings.get(key)` | One value. |
 
 Apply them at startup, preferring the routine's values over what the tool saved for itself:
@@ -1244,7 +1412,8 @@ Theme sizes match the site: `--lab-space-1`…`-12` (4px steps), `--lab-radius-x
 (8, 12, 16, 20 px, round), `--lab-text-xs`…`-3xl` (12 to 28 px), `--lab-shadow-sm/-/-pop`, fonts
 `--lab-font`, `--lab-display` (headings, readouts) and `--lab-mono` (labels). Colours add
 `--lab-line-strong`, `--lab-subtle`, `--lab-sunken`, `--lab-warn`, `--lab-accent-hover`, and
-`--lab-good-ink`/`--lab-bad-ink`/`--lab-warn-ink` for text on a good, bad or warn fill.
+`--lab-good-ink`/`--lab-bad-ink`/`--lab-warn-ink` for text on a good, bad or warn fill. `--lab-key-lit`/`--lab-key-lit-ink`
+are the colour of a lit piano key (keys stay white and black in both themes), handy for a legend.
 
 | Element | Attributes | API / events |
 |---|---|---|
@@ -1253,10 +1422,10 @@ Theme sizes match the site: `--lab-space-1`…`-12` (4px steps), `--lab-radius-x
 | `<lab-slider label min max step value unit>` | | `.value` (number); native `input`/`change` |
 | `<lab-beats clock beats editable levels="X..-">` | `clock` lights beats automatically; during a count-in the lit dot shows its number. Each beat has a level: accent (big dot), normal, or silent (dashed ring); beat 1 is the accent by default, and `levels` sets them, one character a beat (`X` accent, `.` normal, `-` silent). With `editable` each dot is a button: tapping it goes normal → accent → silent, as on a metronome app | `.highlight(i, { dim })`, `.clear()`, `.levels` (array of 2/1/0, one per beat; set it to restore saved ones), `.level(beat)` (wraps); `change` → `{ levels, beat }`. Play the click from it: `const level = beats.level(beat); if (level) lab.sound.click(time, { accent: level === 2 })` |
 | `<lab-pads rows="Kick,Snare" steps="16" pattern="x...\|..X.">` | `x` on, `X` accent | `.value` (rows × steps of 0/1/2), `.highlight(step)`, `.clear()`; `change`. A pad keeps focus as it cycles, and screen readers hear "accent" |
-| `<lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c\|all\|none" midi>` | `sound` plays pressed keys; `midi` also takes keys from a MIDI keyboard (after `lab.midi.start()`) | `.highlight(notes, "active"\|"good"\|"bad"\|"hint")`, `.clear(mark?)`; `note` → `{ note, midi, pitchClass, source: "pointer" \| "midi" }` |
-| `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" sound labels>` | string 0 = lowest (players call the highest string 1; the board's labels do). Inlays, fret numbers and arrow-key play are built in | `.mark({ string, fret } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
-| `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale tab tuning capo>` | `+` joins a chord, `z` is a rest, `:2` after one makes it two beats long | `.show(notes)`; or set `abc` for raw ABC |
-| `<lab-staff-input value="E4 G4:2" clef key meter rhythm>` | The musician writes notes (below) | `.value` (text as `<lab-staff notes>` takes), `.notes` → `[{ pitches, midi, beats, rest }]`, `.clear()`; `change` → `{ value, notes }` |
+| `<lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c\|all\|none" names key middle-c midi>` | `sound` plays pressed keys; `midi` also takes keys from a MIDI keyboard (after `lab.midi.start()`). `names` labels the keys in a naming system from `lab.theory.namingSystems` (`solfege`, `movable-do` with `key`, `german`, `integer`…); `middle-c="3"` or `"5"` numbers octaves the other common way | `.highlight(notes, "active"\|"good"\|"bad"\|"hint")`, `.clear(mark?)`; `note` → `{ note, midi, pitchClass, source: "pointer" \| "midi" }` |
+| `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" starts sound labels names key>` | string 0 = lowest (players call the highest string 1; the board's labels do). Inlays, fret numbers and arrow-key play are built in. `starts` gives each string's first fret, for a banjo's short fifth string: `tuning="G4 D3 G3 B3 D4" starts="5 0 0 0 0"` (its open G sounds at fret 5, and fret 7 on it is A4). `names`/`key` label notes as on `<lab-keyboard>`. Set the attributes before it's added to the page; to change them, make a new one | `.mark({ string, fret } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
+| `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale tab tuning capo labels split>` | `+` joins a chord, `z` is a rest, `:2` after one makes it two beats long. `clef="grand"` for the piano's two staves (`split` sets the dividing note), `labels` for text under the notes | `.show(notes, labels?)`, `.labels`; or set `abc` for raw ABC |
+| `<lab-staff-input value="E4 G4:2" clef key meter rhythm split>` | The musician writes notes (below); `clef="grand"` gives both staves, a tap writing on the staff it lands on | `.value` (text as `<lab-staff notes>` takes), `.notes` → `[{ pitches, midi, beats, rest }]`, `.clear()`; `change` → `{ value, notes }` |
 | `<lab-staff-input key-signature value="F# C#" clef>` | The musician writes a key signature (below) | `.value` (`"F# C# G#"`, in the order written), `.signature` → `{ accidentals, sharps, flats, inOrder, key, minor }`, `.clear()`; `change` → `{ value, signature }` |
 | `<lab-tab notes="3@6 G3@4 \| C3@5+E3+G3:2 z 5@3h 7@3" tab="guitar" tuning capo written scale bars-per-line numbers>` | Guitar or bass tab on its own, each note on the string given, with bends, slides, hammer-ons, pull-offs, vibrato, dead notes, palm mutes and harmonics, wrapped into numbered lines (below) | `.show(notes)`, `.notes` → `[{ positions: [{ string, fret, midi, bend?, hammer?, pull?, slide?, vibrato?, mute?, palmMute?, harmonic? }], midi, beats, rest, bar }]`, `.bars`, `.lines`, `.highlight(i, mark)`, `.clear()`, `.loop(from, to)`, `.cursor(i, string)`, `.room(px)`, `.roomTop`, `.noteElement(i)`, `pick` event |
 | `<lab-score abc="…" clock start-bar="0" selectable hide="current" layout="line" tab="guitar">` (or `notes`, `clef`, `key`, `meter`, `length`, `tuning`, `capo` like `<lab-staff>`) | Interactive score (below) | `.notes`, `.expected()`, `.mark(result)`, `.highlight()`, `.clear()`, `.select()`, `.selection`, `.measureBox(m)`; `select` → `{ from, to }`, `render` |

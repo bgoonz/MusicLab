@@ -19,6 +19,7 @@ export const EXPORT_TYPES = {
   csv: { extension: "csv", mime: "text/csv", label: "spreadsheet (CSV)", text: true },
   txt: { extension: "txt", mime: "text/plain", label: "text file", text: true },
   wav: { extension: "wav", mime: "audio/wav", label: "WAV audio", text: false },
+  pdf: { extension: "pdf", mime: "application/pdf", label: "PDF document", text: false },
 } as const;
 export type ExportType = keyof typeof EXPORT_TYPES;
 export const EXPORT_TYPE_NAMES = Object.keys(EXPORT_TYPES) as ExportType[];
@@ -83,6 +84,32 @@ const ascii = (text: string) => [...text].map((char) => char.charCodeAt(0));
 const SVG_ACTIVE = /<script|<foreignObject|\son[a-z]+\s*=|javascript:/i;
 
 /**
+ * PDF names that make a file do something when it's opened or clicked: run scripts, launch programs,
+ * open links, submit or import forms, carry attachments or multimedia, or hide its objects (encrypted,
+ * or packed in compressed object streams where this check can't see them).
+ */
+const PDF_ACTIVE = new Set([
+  "JavaScript", "JS", "Launch", "OpenAction", "AA", "URI", "SubmitForm", "ImportData", "GoToR", "GoToE", "RichMedia",
+  "EmbeddedFile", "EmbeddedFiles", "XFA", "AcroForm", "Encrypt", "ObjStm", "XRefStm",
+]);
+/** A PDF name: a slash and the characters up to the next whitespace or delimiter (NUL is whitespace in PDF). */
+const PDF_NAME = /\/([^\s\0()<>[\]{}/%]*)/g;
+
+/** Why a PDF can't be saved, or null if it's fine. Strict: a printable page needs none of the above. */
+function checkPdf(data: Uint8Array): string | null {
+  if (!startsWith(data, ascii("%PDF-"))) return "That isn't a PDF document (it should start with %PDF-; lab.pdf makes one).";
+  let text = "";
+  for (let at = 0; at < data.length; at += 0x8000) text += String.fromCharCode(...data.subarray(at, at + 0x8000));
+  if (!text.trimEnd().endsWith("%%EOF")) return "That PDF document is incomplete (it should end with %%EOF).";
+  for (const match of text.matchAll(PDF_NAME)) {
+    const name = match[1] ?? "";
+    if (name.includes("#")) return "PDF documents can't contain names written with # escapes.";
+    if (PDF_ACTIVE.has(name)) return `PDF documents can't contain scripts, links, forms, attachments or encryption (found /${name}).`;
+  }
+  return null;
+}
+
+/**
  * Check what a tool sent and turn it into a file, or say in plain words why it can't be saved:
  * the type is one of EXPORT_TYPES, binary files have their format's signature, text is text, and
  * the whole file is at most EXPORT_MAX_BYTES.
@@ -108,6 +135,10 @@ export function prepareExport(params: unknown): { ok: true; file: ExportFile } |
   if (type === "midi" && !startsWith(encoded, ascii("MThd"))) return { ok: false, error: "That isn't a MIDI file (it should start with MThd; lab.notation.toMidi makes one)." };
   if (type === "wav" && !(startsWith(encoded, ascii("RIFF")) && startsWith(encoded, ascii("WAVE"), 8))) return { ok: false, error: "That isn't a WAV file (lab.render.wav makes one)." };
   if (type === "png" && !startsWith(encoded, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return { ok: false, error: "That isn't a PNG picture." };
+  if (type === "pdf") {
+    const problem = checkPdf(encoded);
+    if (problem) return { ok: false, error: problem };
+  }
   if (spec.text) {
     let text: string;
     try {

@@ -1,0 +1,734 @@
+<script type="application/lab-manifest">
+{
+  "id": "fretboard-shapes",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Fretboard Shapes",
+  "description": "Frets light up on a guitar, bass, ukulele or banjo neck and you name what they make: a note, an interval or a chord. Learn the shapes under your fingers, spelled the right way from the root.",
+  "category": "Theory",
+  "instructions": "Look at the marked frets (press Play to hear them) and name them: the note, the interval from the lower note to the higher, or the chord's root and then its kind. Start low on the neck with a few shapes, then add frets and shapes under Advanced as they get easy; the ones you miss come back more often. Try the 60-second challenge and beat your best.",
+  "review": true,
+  "settings": [
+    { "key": "mode", "label": "Practise", "type": "select", "default": "intervals",
+      "options": [{ "value": "notes", "label": "Notes" }, { "value": "intervals", "label": "Intervals" }, { "value": "chords", "label": "Chords" }] },
+    { "key": "instrument", "label": "Instrument", "type": "select", "default": "guitar",
+      "options": [{ "value": "guitar", "label": "Guitar" }, { "value": "bass", "label": "Bass" }, { "value": "ukulele", "label": "Ukulele" }, { "value": "banjo", "label": "Banjo (5-string, open G)" }] },
+    { "key": "maxFret", "label": "Up to fret", "type": "number", "default": 7, "min": 5, "max": 15 },
+    { "key": "noteSet", "label": "Notes", "type": "select", "default": "naturals",
+      "options": [{ "value": "naturals", "label": "Natural notes only" }, { "value": "all", "label": "All twelve notes" }] },
+    { "key": "intervalSet", "label": "Intervals", "type": "select", "default": "all",
+      "options": [{ "value": "all", "label": "All, up to the octave" }, { "value": "small", "label": "Seconds and thirds" }, { "value": "perfect", "label": "Fourths, fifths, octave" }, { "value": "large", "label": "Sixths and sevenths" }] },
+    { "key": "spread", "label": "Interval shapes", "type": "select", "default": "any",
+      "options": [{ "value": "any", "label": "Anywhere in one hand position" }, { "value": "same", "label": "Along one string" }, { "value": "next", "label": "On neighbouring strings" }] },
+    { "key": "chordSet", "label": "Chords", "type": "select", "default": "triads",
+      "options": [{ "value": "triads", "label": "Triads" }, { "value": "sus", "label": "Triads and sus chords" }, { "value": "sevenths", "label": "Seventh chords" }, { "value": "all", "label": "All chords" }] },
+    { "key": "askRoot", "label": "Name the chord's root too", "type": "boolean", "default": true },
+    { "key": "labels", "label": "Show note names on the neck (intervals and chords)", "type": "boolean", "default": false },
+    { "key": "names", "label": "Note names", "type": "select", "default": "letter",
+      "options": [{ "value": "letter", "label": "Letters (C D E)" }, { "value": "german", "label": "German (H for B)" }, { "value": "solfege", "label": "Fixed do (Do Re Mi … Si)" }, { "value": "solfege-ti", "label": "Fixed do (… Ti)" }, { "value": "ut", "label": "Ut (Ut Re Mi)" }, { "value": "integer", "label": "Pitch-class numbers (C = 0)" }] },
+    { "key": "autoplay", "label": "Play each shape as it's shown", "type": "boolean", "default": true }
+  ]
+}
+</script>
+
+<style>
+  .shapes { display: grid; gap: var(--lab-space-4); }
+  .shapes > * { min-width: 0; }
+  .top { justify-content: space-between; align-items: center; row-gap: var(--lab-space-2); }
+  .top select { min-width: 0; }
+  .ask { display: grid; justify-items: center; gap: var(--lab-space-1); text-align: center; }
+  .ask .lab-readout { --lab-readout-size: 2rem; min-height: 1em; }
+  .step { display: flex; justify-content: space-between; align-items: center; gap: var(--lab-space-2); min-height: 32px; }
+  .step button { padding: var(--lab-space-1) var(--lab-space-3); font-size: var(--lab-text-sm); }
+  #roots { --lab-choice-min: 64px; --lab-choice-min-phone: 15%; }
+  #roots > button { padding-inline: 0; font-weight: 600; }
+  #qualities { --lab-choice-min: 150px; }
+  .actions { justify-content: center; }
+  .pick { display: grid; gap: var(--lab-space-2); }
+  #progress summary .lab-muted { font-weight: 400; }
+  #progress lab-accuracy { margin-top: var(--lab-space-3); }
+  .advanced { display: grid; gap: var(--lab-space-3); margin-top: var(--lab-space-3); }
+  @media (max-width: 520px) {
+    .top > * { flex: 1 1 100%; }
+    .top .lab-segmented { display: flex; }
+    .top .lab-segmented > button { flex: 1; }
+    .top select { flex: 1 1 40%; }
+    .ask .lab-readout { --lab-readout-size: 1.6rem; }
+  }
+</style>
+
+<div class="shapes">
+  <div class="lab-row top">
+    <div class="lab-segmented" role="group" aria-label="What to practise">
+      <button type="button" data-mode="notes" aria-pressed="false">Notes</button>
+      <button type="button" data-mode="intervals" aria-pressed="true">Intervals</button>
+      <button type="button" data-mode="chords" aria-pressed="false">Chords</button>
+    </div>
+    <select id="instrument" aria-label="Instrument">
+      <option value="guitar">Guitar</option>
+      <option value="bass">Bass</option>
+      <option value="ukulele">Ukulele</option>
+      <option value="banjo">Banjo</option>
+    </select>
+    <select id="set" aria-label="Which ones"></select>
+  </div>
+  <div class="pick" id="pick" hidden>
+    <span class="lab-label">Practise these (at least two)</span>
+    <div class="lab-chips" id="pick-list" role="group" aria-label="Practise these"></div>
+  </div>
+  <div class="lab-stats">
+    <div><span class="lab-label">Score</span><strong class="lab-num" id="score">0 / 0</strong></div>
+    <div><span class="lab-label">Streak</span><strong class="lab-num" id="streak">0</strong></div>
+    <div><span class="lab-label">Best challenge</span><strong class="lab-num" id="best">0</strong></div>
+    <div id="clock-box" hidden><span class="lab-label">Time left</span><strong class="lab-num" id="clock">60</strong></div>
+  </div>
+  <div class="ask">
+    <span class="lab-label" id="kind">Name the interval</span>
+    <strong class="lab-readout" id="readout">?</strong>
+  </div>
+  <div id="neck-host"></div>
+  <div class="lab-feedback" id="feedback" role="status"></div>
+  <div class="step" id="step">
+    <span class="lab-label" id="step-label">Root</span>
+    <button type="button" id="back" hidden>‹ Change the root</button>
+  </div>
+  <div class="lab-choices" id="roots" role="group" aria-label="Note"></div>
+  <div class="lab-choices" id="qualities" role="group" aria-label="Kind"></div>
+  <div class="lab-row actions">
+    <button type="button" id="play">Play</button>
+    <button class="lab-primary" id="next" hidden>Next</button>
+    <button type="button" id="challenge" aria-pressed="false">60-second challenge</button>
+  </div>
+  <details class="lab-card" id="progress">
+    <summary><span id="progress-title">Your intervals</span> <span class="lab-muted" id="weak"></span></summary>
+    <lab-accuracy id="accuracy"></lab-accuracy>
+  </details>
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="advanced">
+      <lab-slider id="maxFret" label="Up to fret" min="5" max="15" value="7"></lab-slider>
+      <div class="lab-settings">
+        <label id="spread-label">Interval shapes
+          <select id="spread">
+            <option value="any">Anywhere in one hand position</option>
+            <option value="same">Along one string</option>
+            <option value="next">On neighbouring strings</option>
+          </select>
+        </label>
+        <label>Note names <select id="names"></select></label>
+        <label><input type="checkbox" id="askRoot" checked /> Name the chord's root too</label>
+        <label><input type="checkbox" id="labels" /> Show note names on the neck (intervals and chords)</label>
+        <label><input type="checkbox" id="autoplay" checked /> Play each shape as it's shown</label>
+      </div>
+    </div>
+  </details>
+</div>
+
+<script>
+  const { Note, Interval, Chord } = lab.theory;
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- Instruments ----------
+  // Strings from string 0 (the lowest as <lab-fretboard> counts them) up. A banjo's short fifth string is
+  // string 0: its open G sounds at the 5th fret (`starts`), so the chord shapes use the four long strings
+  // and the fifth string rings open when its G belongs to the chord.
+  const INSTRUMENTS = {
+    guitar: { tuning: ["E2", "A2", "D3", "G3", "B3", "E4"], sound: "steel-guitar", rootInBass: true },
+    bass: { tuning: ["E1", "A1", "D2", "G2"], sound: "electric-bass", arpeggios: true },
+    ukulele: { tuning: ["G4", "C4", "E4", "A4"], sound: "nylon-guitar", rootInBass: false },
+    banjo: { tuning: ["G4", "D3", "G3", "B3", "D4"], starts: [5, 0, 0, 0, 0], sound: "banjo", rootInBass: false },
+  };
+
+  // ---------- What can be asked ----------
+  const PCS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  // A fretted interval is a number of frets (semitones), so intervals go by their usual names.
+  const NOTES = PCS.map((pc, chroma) => ({ id: pc, kind: "notes", chroma, name: pc, label: `note ${pc}` }));
+  const INTERVALS = [
+    { id: "2m", semis: 1, name: "minor 2nd" }, { id: "2M", semis: 2, name: "major 2nd" },
+    { id: "3m", semis: 3, name: "minor 3rd" }, { id: "3M", semis: 4, name: "major 3rd" },
+    { id: "4P", semis: 5, name: "perfect 4th" }, { id: "4A", semis: 6, name: "tritone" },
+    { id: "5P", semis: 7, name: "perfect 5th" }, { id: "6m", semis: 8, name: "minor 6th" },
+    { id: "6M", semis: 9, name: "major 6th" }, { id: "7m", semis: 10, name: "minor 7th" },
+    { id: "7M", semis: 11, name: "major 7th" }, { id: "8P", semis: 12, name: "octave" },
+  ].map((i) => ({ ...i, kind: "intervals", label: i.name }));
+  const CHORDS = [
+    { id: "M", name: "major", symbol: "" }, { id: "m", name: "minor", symbol: "m" },
+    { id: "dim", name: "diminished", symbol: "°" }, { id: "aug", name: "augmented", symbol: "+" },
+    { id: "sus2", name: "sus2", symbol: "sus2" }, { id: "sus4", name: "sus4", symbol: "sus4" },
+    { id: "7", name: "dominant 7th", symbol: "7" }, { id: "maj7", name: "major 7th", symbol: "maj7" },
+    { id: "m7", name: "minor 7th", symbol: "m7" }, { id: "m7b5", name: "half-diminished 7th", symbol: "ø7" },
+    { id: "dim7", name: "diminished 7th", symbol: "°7" }, { id: "6", name: "major 6th", symbol: "6" },
+    { id: "m6", name: "minor 6th", symbol: "m6" },
+  ].map((c) => {
+    const intervals = Chord.getChord(c.id, "C").intervals;
+    return { ...c, kind: "chords", label: `${c.name} chord`, intervals, semis: intervals.map((i) => Interval.semitones(i)) };
+  });
+
+  const ITEMS = { notes: NOTES, intervals: INTERVALS, chords: CHORDS };
+  const SETS = {
+    notes: { all: PCS, naturals: ["C", "D", "E", "F", "G", "A", "B"] },
+    intervals: { all: INTERVALS.map((i) => i.id), small: ["2m", "2M", "3m", "3M"], perfect: ["4P", "5P", "8P"], large: ["6m", "6M", "7m", "7M"] },
+    chords: { triads: ["M", "m", "dim", "aug"], sus: ["M", "m", "dim", "aug", "sus2", "sus4"], sevenths: ["7", "maj7", "m7", "m7b5", "dim7"], all: CHORDS.map((c) => c.id) },
+  };
+  const SET_NAMES = {
+    notes: { all: "All twelve notes", naturals: "Natural notes only" },
+    intervals: { all: "All intervals", small: "2nds and 3rds", perfect: "4ths, 5ths, octave", large: "6ths and 7ths" },
+    chords: { triads: "Triads", sus: "Triads and sus", sevenths: "Seventh chords", all: "All chords" },
+  };
+
+  // ---------- Note names ----------
+  // Fixed systems only: a shape on its own has no key for movable do or scale degrees.
+  const FIXED_SYSTEMS = ["letter", "german", "solfege", "solfege-ti", "ut", "integer"];
+  const SYSTEMS = lab.theory.namingSystems.filter((s) => FIXED_SYSTEMS.includes(s.id));
+  const names = () => $("names").value || "letter";
+  /** A spelled pitch class ("Eb") in the chosen system: "E♭", "Es", "Mi♭", "3". */
+  const nameOf = (pc) => lab.theory.noteLabel(pc, { names: names(), octave: "none" });
+  const an = (name) => `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
+
+  // ---------- Spelling ----------
+  // A shape is spelled from whichever name of its root needs fewer accidentals (E♭ major, but G♯ minor;
+  // D♯ up a minor 6th is B, not E♭ to C♭), so nothing is written C to D♯ when it's C to E♭.
+  const SPELLINGS = [["C"], ["C#", "Db"], ["D"], ["D#", "Eb"], ["E"], ["F"], ["F#", "Gb"], ["G"], ["G#", "Ab"], ["A"], ["A#", "Bb"], ["B"]];
+  const weight = (notes) => notes.reduce((sum, n) => sum + Math.abs(Note.get(n).alt), 0);
+  function spellRoot(pc, intervals) {
+    const options = SPELLINGS[pc].map((root) => ({ root, notes: intervals.map((i) => Note.transpose(root, i)) }));
+    options.sort((a, b) => weight(a.notes) - weight(b.notes) || (a.root.includes("b") ? -1 : 1));
+    return options[0];
+  }
+
+  // ---------- State ----------
+  let mode = "intervals", instrumentId = "guitar", instrument = INSTRUMENTS.guitar;
+  let neck = null, positions = [];
+  let custom = { notes: ["C", "D", "E", "F", "G", "A", "B"], intervals: ["3m", "3M", "5P"], chords: ["M", "m"] };
+  const chosenSets = { notes: "naturals", intervals: "all", chords: "triads" };
+  let tally = lab.tally();
+  let bests = {};
+  let current = null, answered = true, pickedRoot = null;
+  let challenge = null; // { endsAt, score, timer }
+  let correct = 0, attempts = 0, streak = 0, sessionBest = 0, topChallenge = 0;
+  const missed = new Map(), rightItems = new Set();
+  let configured = false;
+  // Sound starts only from the musician: the first question waits for Play, later ones play themselves.
+  let touched = false;
+  for (const type of ["pointerdown", "keydown"]) document.addEventListener(type, () => { touched = true; }, { capture: true, once: true });
+
+  const maxFret = () => Math.max(5, Math.min(15, Number($("maxFret").value) || 7));
+  const allowed = () => {
+    const set = $("set").value;
+    const ids = set === "custom" ? custom[mode] : SETS[mode][set] ?? Object.values(SETS[mode])[0];
+    return ITEMS[mode].filter((item) => ids.includes(item.id));
+  };
+  // Shapes missed in recent sessions come back about half the time: "note F#", "minor 6th", "major 7th chord".
+  const REVIEW = [...NOTES, ...INTERVALS, ...CHORDS].filter((item) => lab.review.includes(item.label));
+  const bestKey = () => `${mode}-${instrumentId}`;
+
+  function preferences() {
+    return {
+      mode, instrument: instrumentId, maxFret: maxFret(), noteSet: chosenSets.notes, intervalSet: chosenSets.intervals, chordSet: chosenSets.chords,
+      spread: $("spread").value, askRoot: $("askRoot").checked, labels: $("labels").checked, names: names(), autoplay: $("autoplay").checked,
+      custom, bests, tally: tally.toJSON(),
+    };
+  }
+  let saveTimer = 0;
+  const persist = () => {
+    window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(() => lab.save(preferences()).catch(() => {}), 400);
+  };
+
+  function report() {
+    lab.result({
+      summary: `${correct} of ${attempts} on the ${instrumentId} right first time, best streak ${sessionBest}${topChallenge ? `, challenge ${topChallenge}` : ""}`,
+      attempts,
+      correct,
+      measurements: { "best streak": sessionBest, ...(topChallenge ? { "challenge score": topChallenge } : {}) },
+      missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([label]) => label),
+      correctItems: [...rightItems].filter((label) => !missed.has(label)).slice(-60),
+    });
+  }
+
+  // ---------- The neck ----------
+  /** The sounding MIDI note at a string and fret, or null below a short string's first fret. */
+  function midiAt(string, fret) {
+    const start = instrument.starts?.[string] ?? 0;
+    return fret < start ? null : Note.midi(instrument.tuning[string]) + fret - start;
+  }
+  /** A fret pressed by a finger: not an open string (a banjo's fifth string is open at its 5th fret). */
+  const fretted = (p) => p.fret > (instrument.starts?.[p.string] ?? 0);
+
+  // Tuning, frets and labels are read when a fretboard is built, so a change makes a new one.
+  function buildNeck() {
+    instrument = INSTRUMENTS[instrumentId];
+    lab.sound.load(instrument.sound);
+    neck = document.createElement("lab-fretboard");
+    neck.setAttribute("tuning", instrument.tuning.join(" "));
+    if (instrument.starts) neck.setAttribute("starts", instrument.starts.join(" "));
+    neck.setAttribute("frets", String(maxFret()));
+    neck.setAttribute("sound", "");
+    neck.setAttribute("instrument", instrument.sound);
+    // Names on the neck would give a note away, so they're only for intervals and chords.
+    if ($("labels").checked && mode !== "notes") {
+      neck.setAttribute("labels", "");
+      if (names() !== "letter") neck.setAttribute("names", names());
+    }
+    $("neck-host").replaceChildren(neck);
+    positions = [];
+    for (let string = 0; string < instrument.tuning.length; string++) {
+      for (let fret = 0; fret <= maxFret(); fret++) {
+        const midi = midiAt(string, fret);
+        if (midi !== null) positions.push({ string, fret, midi });
+      }
+    }
+  }
+
+  const strings = () => instrument.tuning.length;
+  /** Players number strings from the highest-sounding side: string 1 is on top. */
+  const where = (p) => `string ${strings() - p.string}, ${fretted(p) ? `fret ${p.fret}` : "open"}`;
+
+  // ---------- Answer buttons ----------
+  function buildRoots() {
+    $("roots").replaceChildren(...SPELLINGS.map((spellings, pc) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.pc = String(pc);
+      const labels = [...new Set(spellings.map(nameOf))];
+      button.textContent = labels[0];
+      if (labels[1]) { const small = document.createElement("small"); small.textContent = labels[1]; button.append(small); }
+      button.setAttribute("aria-label", labels.join(" or "));
+      button.addEventListener("click", () => chooseRoot(pc, button));
+      return button;
+    }));
+  }
+
+  function buildQualities() {
+    $("qualities").replaceChildren(...(mode === "notes" ? [] : ITEMS[mode]).map((item) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.id = item.id;
+      button.textContent = item.name;
+      if (item.kind === "chords" && names() === "letter") { const small = document.createElement("small"); small.textContent = `C${item.symbol}`; button.append(small); }
+      button.addEventListener("click", () => chooseQuality(item, button));
+      return button;
+    }));
+    showAllowed();
+  }
+
+  function showAllowed() {
+    const ids = allowed().map((item) => item.id);
+    for (const button of $("qualities").children) button.hidden = !ids.includes(button.dataset.id) && button.dataset.id !== current?.item.id;
+  }
+
+  function buildSetSelect() {
+    const options = Object.entries(SET_NAMES[mode]).map(([value, label]) => new Option(label, value));
+    $("set").replaceChildren(...options, new Option("Choose your own…", "custom"));
+    $("set").value = chosenSets[mode];
+    if (!$("set").value) $("set").value = Object.keys(SET_NAMES[mode])[0];
+    buildPicker();
+  }
+
+  function buildPicker() {
+    $("pick").hidden = $("set").value !== "custom";
+    $("pick-list").replaceChildren(...ITEMS[mode].map((item) => {
+      const chip = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = custom[mode].includes(item.id);
+      box.addEventListener("change", () => {
+        const next_ = ITEMS[mode].map((i) => i.id).filter((id) => (id === item.id ? box.checked : custom[mode].includes(id)));
+        if (next_.length < 2) { box.checked = true; return; }
+        custom[mode] = next_;
+        persist();
+        showAllowed();
+        showProgress();
+        if (!answered && !allowed().includes(current?.item)) next();
+      });
+      chip.append(box, ` ${mode === "notes" ? nameOf(item.id) : item.name}`);
+      return chip;
+    }));
+  }
+
+  const itemName = (item) => (item.kind === "notes" ? nameOf(item.id) : item.name);
+  function showProgress() {
+    const pool = allowed();
+    $("progress-title").textContent = `Your ${mode}`;
+    $("accuracy").show(pool.map((item) => ({ ...tally.stats(item.label), label: itemName(item) })));
+    const weak = tally.weakest(2, pool.map((item) => item.label)).map((label) => {
+      const item = ITEMS[mode].find((i) => i.label === label);
+      return item ? itemName(item) : label;
+    });
+    $("weak").textContent = weak.length ? `· work on ${weak.join(" and ")}` : "";
+  }
+
+  // ---------- Finding shapes on the neck ----------
+  const pick = (list) => lab.random.pick(list);
+  const samePlace = (a, b) => a.length === b.length && a.every((p, i) => p.string === b[i]?.string && p.fret === b[i]?.fret);
+
+  /** Two frets an interval apart: higher note second, in one hand position (or along one string). */
+  function intervalShapes(item) {
+    const spread = $("spread").value;
+    const found = [];
+    for (const low of positions) {
+      for (const high of positions) {
+        if (high.midi - low.midi !== item.semis) continue;
+        const gap = Math.abs(high.string - low.string);
+        if (spread === "same" ? gap !== 0 : spread === "next" ? gap !== 1 : false) continue;
+        // Off one string, both fingers fit in four frets (an open string always fits).
+        if (gap && fretted(low) && fretted(high) && Math.abs(high.fret - low.fret) > 3) continue;
+        found.push([low, high]);
+      }
+    }
+    return found;
+  }
+
+  /**
+   * Chord shapes: lab.voicings.guitar's playable shapes (easiest first) for guitar, ukulele and banjo;
+   * on bass, or when nothing fits, an arpeggio from a low root, one chord tone after another across the
+   * strings within four frets.
+   */
+  function chordShapes(item, rootName) {
+    const symbol = `${rootName}${item.id}`;
+    if (!instrument.arpeggios) {
+      const offset = instrument.starts ? 1 : 0; // the banjo's long strings
+      const tuning = instrument.tuning.slice(offset);
+      const shapes = lab.voicings.guitar(symbol, { tuning, maxFret: maxFret(), rootInBass: instrument.rootInBass, limit: 6 });
+      const found = shapes.map((shape) => {
+        const marks = shape.frets.flatMap((fret, i) => (fret === null ? [] : [{ string: i + offset, fret, midi: midiAt(i + offset, fret) }]));
+        const fifth = { string: 0, fret: instrument.starts?.[0] ?? 0 };
+        if (offset && item.semis.some((s) => (Note.chroma(rootName) + s) % 12 === midiAt(0, fifth.fret) % 12)) marks.unshift({ ...fifth, midi: midiAt(0, fifth.fret) });
+        return marks;
+      });
+      if (found.length) return found;
+    }
+    const rootPc = Note.chroma(rootName);
+    const found = [];
+    for (const start of positions.filter((p) => p.midi % 12 === rootPc && p.string < strings() - 1)) {
+      const marks = [start];
+      for (const s of item.semis.slice(1)) {
+        const midi = start.midi + s;
+        const last = marks[marks.length - 1];
+        const next_ = positions.find((p) => p.midi === midi && p.string >= last.string && (p.string > last.string || p.fret > last.fret)
+          && marks.concat(p).filter(fretted).every((q, _, all) => Math.max(...all.map((a) => a.fret)) - Math.min(...all.map((a) => a.fret)) <= 3));
+        if (!next_) break;
+        marks.push(next_);
+      }
+      if (marks.length === item.semis.length) found.push(marks);
+    }
+    return found;
+  }
+
+  /**
+   * Every (root, kind) that these notes spell. A seventh chord may leave out its perfect 5th, as guitar
+   * shapes often do (a 6th chord may not: G B♭ D is G minor, not B♭6 without its 5th).
+   */
+  function readings(midis) {
+    const have = new Set(midis.map((m) => m % 12));
+    const found = [];
+    for (const item of CHORDS) {
+      const seventh = item.semis.includes(10) || item.semis.includes(11);
+      for (let root = 0; root < 12; root++) {
+        const tones = item.semis.map((s) => (root + s) % 12);
+        const fifth = seventh && item.semis.includes(7) ? (root + 7) % 12 : null;
+        if ([...have].every((pc) => tones.includes(pc)) && tones.every((pc) => have.has(pc) || pc === fifth)) found.push({ item, root });
+      }
+    }
+    return found;
+  }
+
+  // ---------- Making a question ----------
+  function makeQuestion() {
+    const pool = allowed();
+    const review = challenge ? [] : REVIEW.filter((item) => item.kind === mode);
+    // Try the item the tally picks, then the others, until one has a shape within the frets.
+    const first = review.length && lab.random.chance(0.5) ? pick(review) : tally.pick(pool, (item) => item.label, current?.item);
+    const order = [first, ...lab.random.shuffle(pool.filter((item) => item !== first))];
+    const last = current?.marks ?? [];
+    for (const item of order) {
+      if (mode === "notes") {
+        const spots = positions.filter((p) => p.midi % 12 === item.chroma && !samePlace([p], last));
+        if (spots.length) {
+          const spot = pick(spots);
+          return { item, marks: [spot], rootPc: item.chroma };
+        }
+      } else if (mode === "intervals") {
+        const shapes = intervalShapes(item).filter((shape) => !samePlace(shape, last));
+        if (shapes.length) {
+          const marks = pick(shapes);
+          const { notes } = spellRoot(marks[0].midi % 12, ["1P", item.id]);
+          return { item, marks, names: notes, rootPc: marks[0].midi % 12 };
+        }
+      } else {
+        const roots = lab.random.shuffle([...Array(12).keys()].filter((pc) => pc !== current?.rootPc));
+        for (const rootPc of roots) {
+          const { root, notes } = spellRoot(rootPc, item.intervals);
+          // A shape that leaves out a 6th chord's 5th is another chord (B D♯ G♯ is G♯m/B), so it isn't asked.
+          const shapes = chordShapes(item, root).filter((shape) => !samePlace(shape, last)
+            && readings(shape.map((p) => p.midi)).some((r) => r.item === item && r.root === rootPc));
+          if (shapes.length) return { item, marks: pick(shapes.slice(0, 4)), rootPc, root, names: notes };
+        }
+      }
+    }
+    return null;
+  }
+
+  /** "E♭ major 7th (E♭maj7)", "minor 6th", "F♯". */
+  function describe(q) {
+    if (q.item.kind === "notes") return [...new Set(SPELLINGS[q.rootPc].map(nameOf))].join(" / ");
+    if (q.item.kind === "intervals") return q.item.name;
+    const rootName = nameOf(q.root);
+    const symbol = names() === "letter" && q.item.symbol ? ` (${rootName}${q.item.symbol})` : "";
+    return `${rootName} ${q.item.name}${symbol}`;
+  }
+
+  // ---------- Asking ----------
+  function play(q = current) {
+    if (!q) return;
+    const instrumentName = instrument.sound;
+    const midis = q.marks.map((p) => p.midi).sort((a, b) => a - b);
+    if (q.item.kind === "notes") { lab.sound.note(midis[0], "2n", undefined, { instrument: instrumentName }); return; }
+    if (q.item.kind === "intervals") {
+      const end = lab.sound.sequence(midis, { gap: 0.6, duration: 0.6, instrument: instrumentName });
+      lab.sound.notes(midis, "2n", end + 0.1, { instrument: instrumentName });
+      return;
+    }
+    // A strum, low to high, then the notes one by one.
+    const end = lab.sound.sequence(midis, { gap: 0.04, duration: 1.4, instrument: instrumentName });
+    lab.sound.sequence(midis, { gap: 0.3, duration: 0.45, time: end + 1.1, instrument: instrumentName });
+  }
+
+  function next() {
+    window.clearTimeout(autoNext);
+    current = makeQuestion();
+    answered = false;
+    pickedRoot = null;
+    neck.clear();
+    $("next").hidden = true;
+    $("feedback").textContent = "";
+    $("feedback").className = "lab-feedback";
+    for (const button of [...$("roots").children, ...$("qualities").children]) button.classList.remove("lab-correct", "lab-wrong");
+    if (!current) {
+      answered = true;
+      $("readout").textContent = "–";
+      $("feedback").textContent = `None of these fit in the first ${maxFret()} frets: choose more frets under Advanced, or other shapes.`;
+      for (const id of ["roots", "qualities", "step"]) $(id).hidden = true;
+      return;
+    }
+    showAllowed();
+    const what = { notes: "note", intervals: "interval", chords: "chord" }[mode];
+    $("kind").textContent = mode === "intervals" ? "Name the interval, low note to high" : `Name the ${what}`;
+    $("readout").textContent = "?";
+    neck.mark(current.marks.map(({ string, fret }) => ({ string, fret })), "active");
+    showStep(mode === "notes" || (mode === "chords" && $("askRoot").checked) ? "root" : "quality");
+    if ($("autoplay").checked && touched) play();
+  }
+
+  function showStep(step) {
+    const root = step === "root";
+    $("step").hidden = false;
+    $("roots").hidden = !root;
+    $("qualities").hidden = root;
+    $("back").hidden = root || pickedRoot === null;
+    const what = mode === "intervals" ? "interval" : "chord";
+    $("step-label").textContent = mode === "notes" ? "Which note?" : root ? "Root" : pickedRoot === null ? `Which ${what}?` : `Root ${nameOf(spellRoot(pickedRoot, ["1P"]).root)}: which ${what}?`;
+  }
+
+  function chooseRoot(pc, button) {
+    if (answered) {
+      // After the answer, a note plays itself, to compare.
+      lab.sound.note(48 + pc + (instrumentId === "bass" ? -12 : 12), "4n", undefined, { instrument: instrument.sound });
+      return;
+    }
+    if (mode !== "notes") {
+      pickedRoot = pc;
+      showStep("quality");
+      return;
+    }
+    const right = pc === current.rootPc;
+    button.classList.add(right ? "lab-correct" : "lab-wrong");
+    if (!right) $("roots").querySelector(`[data-pc="${current.rootPc}"]`)?.classList.add("lab-correct");
+    const spot = current.marks[0];
+    settle(right, right ? `Yes: ${describe(current)}, ${where(spot)}.` : `It's ${describe(current)}: ${where(spot)}.`);
+    // Every place this note is within the frets, so the pattern shows.
+    neck.mark(PCS[current.rootPc], "hint");
+  }
+
+  function chooseQuality(item, button) {
+    if (answered) {
+      // After the answer, any kind plays itself from the same low note, to hear the difference.
+      const low = Math.min(...current.marks.map((p) => p.midi));
+      if (mode === "intervals") lab.sound.sequence([low, low + item.semis], { gap: 0.5, duration: 0.6, instrument: instrument.sound });
+      else {
+        const root = low - (((low - current.rootPc) % 12) + 12) % 12;
+        lab.sound.sequence(item.semis.map((s) => root + s), { gap: 0.05, duration: 1.2, instrument: instrument.sound });
+      }
+      return;
+    }
+    let right, kindRight = false, also = "";
+    if (mode === "intervals") right = item === current.item;
+    else {
+      const options = readings(current.marks.map((p) => p.midi));
+      right = options.some((r) => r.item === item && (pickedRoot === null || r.root === pickedRoot));
+      kindRight = !right && options.some((r) => r.item === item);
+      const others = options.filter((r) => !(r.item === current.item && r.root === current.rootPc));
+      if (others.length) also = ` Also read as ${others.slice(0, 2).map((r) => `${nameOf(spellRoot(r.root, r.item.intervals).root)} ${r.item.name}`).join(" or ")}.`;
+    }
+    button.classList.add(right ? "lab-correct" : "lab-wrong");
+    if (!right && !kindRight) $("qualities").querySelector(`[data-id="${CSS.escape(current.item.id)}"]`)?.classList.add("lab-correct");
+    const notes = current.names.map(nameOf).join(" ");
+    const slip = kindRight ? ` ${item.name[0].toUpperCase()}${item.name.slice(1)} is right, but the root is ${nameOf(current.root)}, not ${nameOf(spellRoot(pickedRoot, ["1P"]).root)}.` : "";
+    const said = mode === "intervals" ? an(describe(current)) : describe(current);
+    settle(right, right ? `Yes: ${describe(current)}, ${notes}.${also}` : `It's ${said}: ${notes}.${slip}${also}`);
+  }
+
+  // ---------- Scoring ----------
+  let autoNext = 0;
+  function settle(right, message) {
+    answered = true;
+    const label = current.item.label;
+    attempts += 1;
+    tally.add(label, right);
+    if (right) {
+      correct += 1;
+      streak += 1;
+      rightItems.add(label);
+      if (challenge) challenge.score += 1;
+    } else {
+      streak = 0;
+      missed.set(label, (missed.get(label) ?? 0) + 1);
+    }
+    sessionBest = Math.max(sessionBest, streak);
+    $("score").textContent = `${correct} / ${attempts}`;
+    $("streak").textContent = streak;
+    $("readout").textContent = describe(current).replace(/ \(.*\)$/, "");
+    $("feedback").textContent = message;
+    $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
+    lab.announce(right ? "Correct" : "Wrong");
+    // The answers stay: each now plays itself, to compare.
+    $("step").hidden = true;
+    $("roots").hidden = mode !== "notes";
+    $("qualities").hidden = mode === "notes";
+    report();
+    persist();
+    showProgress();
+    // In a challenge the clock is running: a right answer moves on at once, a wrong one after a moment.
+    if (challenge) { autoNext = window.setTimeout(() => { if (challenge) next(); }, right ? 350 : 1600); return; }
+    $("next").hidden = false;
+    $("next").focus({ preventScroll: true });
+  }
+
+  // ---------- Challenge ----------
+  function startChallenge() {
+    challenge = { endsAt: performance.now() + 60_000, score: 0 };
+    $("challenge").textContent = "Stop";
+    $("challenge").setAttribute("aria-pressed", "true");
+    $("clock-box").hidden = false;
+    challenge.timer = window.setInterval(() => {
+      const left = Math.max(0, Math.ceil((challenge.endsAt - performance.now()) / 1000));
+      $("clock").textContent = String(left);
+      if (left === 0) endChallenge();
+    }, 200);
+    next();
+  }
+
+  /** stopped: ended early, so the score doesn't count as a best. */
+  function endChallenge(stopped = false) {
+    if (!challenge) return;
+    window.clearInterval(challenge.timer);
+    window.clearTimeout(autoNext);
+    const score = challenge.score;
+    challenge = null;
+    $("challenge").textContent = "60-second challenge";
+    $("challenge").setAttribute("aria-pressed", "false");
+    $("clock-box").hidden = true;
+    answered = true;
+    $("next").hidden = false;
+    if (stopped) {
+      $("feedback").textContent = `Challenge stopped: ${score} right.`;
+      $("feedback").className = "lab-feedback";
+      return;
+    }
+    const record = score > (bests[bestKey()] ?? 0);
+    if (record) bests[bestKey()] = score;
+    topChallenge = Math.max(topChallenge, score);
+    $("best").textContent = bests[bestKey()] ?? 0;
+    $("feedback").textContent = record ? `New best: ${score} in 60 seconds!` : `${score} in 60 seconds. Best: ${bests[bestKey()]}.`;
+    $("feedback").className = `lab-feedback ${record ? "lab-good" : ""}`;
+    lab.announce($("feedback").textContent);
+    lab.sound.sequence(record ? ["C5", "E5", "G5", "C6"] : ["G4", "C5"], { gap: 0.12, duration: 0.4 });
+    persist();
+    report();
+  }
+
+  // ---------- Modes and options ----------
+  function setMode(next_) {
+    if (challenge) endChallenge(true);
+    mode = next_;
+    for (const button of document.querySelectorAll("[data-mode]")) button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+    $("spread-label").hidden = mode !== "intervals";
+    buildNeck();
+    buildSetSelect();
+    buildQualities();
+    $("best").textContent = bests[bestKey()] ?? 0;
+    showProgress();
+    next();
+  }
+
+  const changed = (fn) => () => { configured = true; if (challenge) endChallenge(true); fn(); persist(); };
+  for (const button of document.querySelectorAll("[data-mode]")) button.addEventListener("click", changed(() => setMode(button.dataset.mode)));
+  $("instrument").addEventListener("change", changed(() => {
+    instrumentId = $("instrument").value;
+    buildNeck();
+    $("best").textContent = bests[bestKey()] ?? 0;
+    next();
+  }));
+  $("set").addEventListener("change", changed(() => {
+    chosenSets[mode] = $("set").value;
+    buildPicker();
+    showAllowed();
+    showProgress();
+    if (!allowed().includes(current?.item)) next();
+  }));
+  $("maxFret").addEventListener("change", changed(() => { buildNeck(); next(); }));
+  $("spread").addEventListener("change", changed(() => { if (mode === "intervals") next(); }));
+  $("askRoot").addEventListener("change", changed(() => { if (mode === "chords" && !answered) next(); }));
+  $("labels").addEventListener("change", changed(() => { buildNeck(); next(); }));
+  $("names").addEventListener("change", changed(() => { buildNeck(); buildRoots(); buildQualities(); buildPicker(); showProgress(); next(); }));
+  $("autoplay").addEventListener("change", changed(() => {}));
+  $("back").addEventListener("click", () => { if (!answered) { pickedRoot = null; showStep("root"); } });
+  $("play").addEventListener("click", () => play());
+  $("next").addEventListener("click", next);
+  $("challenge").addEventListener("click", () => (challenge ? endChallenge(true) : startChallenge()));
+
+  $("names").replaceChildren(...SYSTEMS.map((s) => new Option(s.label, s.id)));
+
+  function apply(start) {
+    mode = ITEMS[start.mode] ? start.mode : "intervals";
+    instrumentId = INSTRUMENTS[start.instrument] ? start.instrument : "guitar";
+    $("instrument").value = instrumentId;
+    $("maxFret").value = Math.max(5, Math.min(15, Number(start.maxFret) || 7));
+    chosenSets.notes = SETS.notes[start.noteSet] || start.noteSet === "custom" ? start.noteSet : "naturals";
+    chosenSets.intervals = SETS.intervals[start.intervalSet] || start.intervalSet === "custom" ? start.intervalSet : "all";
+    chosenSets.chords = SETS.chords[start.chordSet] || start.chordSet === "custom" ? start.chordSet : "triads";
+    $("spread").value = ["any", "same", "next"].includes(start.spread) ? start.spread : "any";
+    $("askRoot").checked = start.askRoot !== false;
+    $("labels").checked = Boolean(start.labels);
+    $("autoplay").checked = start.autoplay !== false;
+    $("names").value = SYSTEMS.some((s) => s.id === start.names) ? start.names : "letter";
+    buildRoots();
+    setMode(mode);
+  }
+
+  // A routine opens it with its own settings; otherwise the player's last ones.
+  apply(lab.settings.values);
+  lab.load().then((saved) => {
+    tally = lab.tally(saved?.tally);
+    if (saved?.bests && typeof saved.bests === "object") bests = saved.bests;
+    if (saved?.custom && typeof saved.custom === "object") {
+      for (const kind of Object.keys(custom)) {
+        const list = Array.isArray(saved.custom[kind]) ? saved.custom[kind].filter((id) => ITEMS[kind].some((i) => i.id === id)) : [];
+        if (list.length >= 2) custom[kind] = list;
+      }
+    }
+    // Changed something or started answering before the saved settings arrived: keep what's on screen.
+    if (configured || touched) { showProgress(); $("best").textContent = bests[bestKey()] ?? 0; return; }
+    apply(lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved });
+  });
+</script>

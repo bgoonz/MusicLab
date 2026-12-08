@@ -1,4 +1,5 @@
 import { Note } from "tonal";
+import { NAMING_SYSTEMS, type NamingSystem } from "../../note-names";
 import { announce } from "../announce";
 import { createPitchFollower, formatCents, holdNote } from "../../input/tuner-follow";
 import { nearestCourse, tunerInstrument, type TunerCourse } from "../../tuner-instruments";
@@ -126,7 +127,7 @@ export function tuner({ mic, tuning: toolTuning }: Pick<Deps, "mic" | "tuning">)
       if (transpose === "Bb" || transpose === "Eb" || transpose === "F" || transpose === "C") options.transpose = transpose;
       else if (transpose && Number.isInteger(Number(transpose)) && Math.abs(Number(transpose)) <= 24) options.transpose = Number(transpose);
       const names = this.getAttribute("names");
-      if (names === "letter" || names === "solfege" || names === "movable-do") options.names = names;
+      if (names && NAMING_SYSTEMS.some((system) => system.id === names)) options.names = names as NamingSystem;
       // An instrument attribute names the wind's written pitch, unless transpose is set too.
       if (!this.hasAttribute("transpose") && this.instrument) options.transpose = this.instrument.transpose ?? 0;
       return options;

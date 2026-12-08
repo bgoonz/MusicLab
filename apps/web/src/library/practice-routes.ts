@@ -43,6 +43,17 @@ const slugs = {
   "practice-randomizer": "random-chord-progression",
   "pop-schema-ear": "pop-chord-progression-ear-training",
   "score-player": "musicxml-score-player",
+  "interval-reader": "interval-identification-practice",
+  "chord-reader": "chord-identification-practice",
+  "scale-reader": "scale-identification-practice",
+  "key-signature-reader": "key-signature-identification",
+  "keyboard-shapes": "piano-interval-chord-identification",
+  "fretboard-shapes": "guitar-fretboard-intervals-chords",
+  "note-ear": "note-ear-training",
+  "staff-paper": "printable-staff-paper",
+  "tone-row-matrix": "twelve-tone-matrix-calculator",
+  "staff-writer": "write-notes-intervals-chords-on-staff",
+  "theory-calculator": "music-theory-calculator",
 } as const;
 
 export function practiceRoute(file: keyof typeof slugs) {

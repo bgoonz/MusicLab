@@ -1,6 +1,6 @@
 import { Note } from "tonal";
 import type { Instrument, Pitch } from "../../sound";
-import { LabElement, numberAttr, toMidi, pitchClassOnly, emit, arrowKeys, MARKS, type Deps, type Mark } from "./shared";
+import { LabElement, numberAttr, toMidi, pitchClassOnly, emit, arrowKeys, MARKS, nameLabel, type Deps, type Mark } from "./shared";
 
 /** The <lab-keyboard> element, given the SDK services it uses. */
 export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
@@ -38,7 +38,7 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
       let html = '<div class="lab-keys">';
       for (const m of whites) {
         const name = Note.fromMidi(m);
-        const label = labels === "all" ? Note.pitchClass(name) : labels === "c" && m % 12 === 0 ? name : "";
+        const label = labels === "all" ? nameLabel(this, name, false) : labels === "c" && m % 12 === 0 ? nameLabel(this, name, true) : "";
         html += `<button type="button" class="lab-key white" data-midi="${m}" aria-label="${name}">${label}</button>`;
       }
       for (let m = from; m <= to; m++) {
@@ -46,7 +46,7 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
         const leftWhite = whites.indexOf(m - 1);
         if (leftWhite < 0) continue;
         const name = Note.fromMidi(m);
-        const label = labels === "all" ? Note.pitchClass(name) : "";
+        const label = labels === "all" ? nameLabel(this, name, false) : "";
         html += `<button type="button" class="lab-key black" data-midi="${m}" aria-label="${name}" style="left:${(leftWhite + 1) * width - width * 0.3}%;width:${width * 0.6}%">${label}</button>`;
       }
       this.#whites = whites;

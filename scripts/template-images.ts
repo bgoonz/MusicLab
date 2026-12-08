@@ -57,6 +57,17 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "practice-randomizer": ["Roll a progression and play it", ".shot"],
   "score-player": ["Play your own score, bar by bar", "lab-sheet"],
   "pop-schema-ear": ["Name the chord progression by ear", "#bars, #choices"],
+  "interval-reader": ["Name the interval on the staff", ".staff-card, .answers"],
+  "chord-reader": ["Name the chord on the staff", ".staff-card, .answers"],
+  "scale-reader": ["Name the scale on the staff", ".staff-card, .answers"],
+  "key-signature-reader": ["Name the key from its signature", ".staff-card, .answers"],
+  "keyboard-shapes": ["Name the shape on the keys", "#kind, #keys-host, #roots, #qualities"],
+  "fretboard-shapes": ["Name the shape on the neck", "#kind, #neck-host, #roots, #qualities"],
+  "note-ear": ["Hear a note and name it", ".ear > .top, .ask, #choices, .ear > .actions"],
+  "staff-paper": ["Print blank staff paper", ".paper"],
+  "tone-row-matrix": ["Every form of a twelve-tone row", "#matrix"],
+  "staff-writer": ["Write it on the staff", "#modes, #prompt, #work"],
+  "theory-calculator": ["Name any set of notes", "#typed, #headline, #facts"],
 };
 
 // Original, synthesized audio for these demos. The browser never opens a real microphone or recording.
@@ -140,6 +151,24 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
   "chord-play-along": startBacking("#current"),
   "improv-jam-tracks": startBacking("#chord"),
   "interval-ear": click("#start"),
+  "note-ear": async (_, frame) => {
+    await frame.locator("#noteSet").selectOption("key");
+    await frame.locator("#start").press("Enter");
+    await expect(frame.locator("#choices button").first()).toBeVisible();
+  },
+  "staff-writer": async (_, frame) => {
+    await frame.locator('#modes [data-mode="chord"]').press("Enter");
+    await frame.locator("#show").press("Enter");
+    await expect(frame.locator("#answer-card")).toBeVisible();
+  },
+  "theory-calculator": async (_, frame) => {
+    await frame.locator("#typed").fill("Ab C Eb F#");
+    await expect(frame.locator("#headline")).not.toBeEmpty();
+  },
+  "staff-paper": async (_, frame) => {
+    await frame.locator("#paper").selectOption("grand");
+    await frame.locator("#title").fill("Theory homework, week 3");
+  },
   "chord-quality-ear": click("#start"),
   "scale-ear": click("#start"),
   "functional-ear": click("#start"),
