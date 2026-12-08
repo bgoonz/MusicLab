@@ -11,7 +11,7 @@ import type { Excerpt } from "@practice-lab/protocol";
 import { usePassageSlot } from "../excerpts/passage-slot";
 import { useKeepScore } from "../tool/KeepScore";
 import { useSettingsLink } from "../tool/SettingsLink";
-import { communityImageUrl, communityKey, searchIndexable, type PublishedTool, type RatingSummary } from "../services/community";
+import { communityImageUrl, communityKey, searchIndexable, unpublishOrphans, type PublishedTool, type RatingSummary } from "../services/community";
 import { asNewTool, showableImage } from "../services/tools";
 import { ToolIntro } from "../tool/ToolIntro";
 import { PermissionBadges } from "../tool/PermissionBadges";
@@ -22,6 +22,7 @@ import type { ToolRecord } from "../services/tools";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
 import { Badge, Button, ButtonLink, Card, Notice, PageHeader } from "../ui";
+import { useDeleteTool } from "../tool/useDeleteTool";
 import styles from "./CommunityToolPage.module.css";
 
 const c = classes(styles);
@@ -77,6 +78,38 @@ export function CommunityToolPage() {
     return () => { live = false; };
   }, [tools, publishedId]);
 
+  // Your own published tool: its original in your library (undefined while looking; null when it's
+  // gone, deleted or in Recently deleted). Edit and Open show only once it's found, so they never
+  // lead to "Tool not found"; a gone original takes the entry out of the community (unpublishOrphans).
+  const [original, setOriginal] = useState<ToolRecord | null | undefined>(undefined);
+  const { deleteTool, dialog: deleteDialog } = useDeleteTool();
+  const ownerToolId = entry && entry.ownerId === user.id ? entry.toolId : null;
+  useEffect(() => {
+    setOriginal(undefined);
+    if (!ownerToolId) return;
+    let live = true;
+    void tools.get(ownerToolId).then((record) => {
+      if (!live) return;
+      setOriginal(record);
+      if (!record) {
+        void unpublishOrphans(community, user, tools)
+          .then((ids) => { if (live && ids.includes(publishedId ?? "")) setEntry(null); }, () => {});
+      }
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [tools, ownerToolId, community, user, publishedId]);
+
+  /** Take your own entry out of the community by hand (its original is gone but the clean-up held back). */
+  async function unpublishGone() {
+    if (!entry) return;
+    try {
+      await community.unpublish(entry.id);
+      setEntry(null);
+    } catch (e) {
+      setMessage(`Couldn't unpublish it: ${(e as Error).message}`);
+    }
+  }
+
   if (entry === undefined) return <main className="page" />;
   if (entry === null) {
     return (
@@ -116,6 +149,7 @@ export function CommunityToolPage() {
 
   return (
     <main className="page tool-page">
+      {deleteDialog}
       <p className={c("crumbs back")}><Link to="/community"><Icon name="arrow" size={16} /> Back to the community</Link></p>
       {/* The data-* attributes are what the build's pre-render reads for the page's structured data and sitemap date. */}
       <Card as="article" pad="lg" className={c("head")} data-testid="community-entry"
@@ -138,8 +172,13 @@ export function CommunityToolPage() {
           {mine ? (
             // Your own published tool: you edit the original, which you can republish.
             <>
-              {!IS_NATIVE && <ButtonLink to={`/t/${entry.toolId}/edit`} variant="primary" size="lg" data-testid="edit-original">Edit your original</ButtonLink>}
-              <ButtonLink to={`/t/${entry.toolId}`} size="lg">Open in your library</ButtonLink>
+              {original && !IS_NATIVE && <ButtonLink to={`/t/${entry.toolId}/edit`} variant="primary" size="lg" data-testid="edit-original">Edit your original</ButtonLink>}
+              {original && <ButtonLink to={`/t/${entry.toolId}`} size="lg">Open in your library</ButtonLink>}
+              {original && (
+                <Button variant="danger" size="lg" data-testid="delete-tool"
+                  onClick={() => void deleteTool(original).then((ok) => ok && navigate("/tools"))}>Delete</Button>
+              )}
+              {original === null && <Button variant="danger" size="lg" data-testid="unpublish-gone" onClick={() => void unpublishGone()}>Unpublish</Button>}
             </>
           ) : copy ? (
             <>
@@ -156,7 +195,8 @@ export function CommunityToolPage() {
             <Button variant="ghost" size="lg" data-testid="report" icon={<Icon name="flag" size={18} />} onClick={() => { setMessage(""); setReporting(true); }}>Report</Button>
           )}
         </div>
-        {mine && <p className={c("note")}>You published this. Edit your original, then choose which version is public from its page.</p>}
+        {mine && original !== null && <p className={c("note")}>You published this. Edit your original, then choose which version is public from its page.</p>}
+        {mine && original === null && <p className={c("note")} data-testid="original-gone">You published this, but its original isn't in your library any more (it was deleted). Unpublish takes it out of the community.</p>}
       </Card>
       {settingsLink.panel}
       {reporting && <ReportForm onSend={report} onCancel={() => setReporting(false)} />}

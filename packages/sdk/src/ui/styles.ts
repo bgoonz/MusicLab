@@ -608,6 +608,22 @@ select {
   /* Beat dots big enough to follow at arm's length. */
   lab-beats .lab-beat { width: 24px; height: 24px; }
   lab-beats .lab-beat.accent { width: 30px; height: 30px; }
+  /* A dropdown or text field with its name: the name sits above it in smaller type, the field takes the
+     width, as in the app's own forms. Side by side, a plain word next to a big box looked unbalanced
+     (Bryan, 8 December 2026). Two named fields in one row share it in halves. display wins over a tool's
+     own inline label style; a label around a number field ("every 3 loops") stays a sentence. */
+  label:has(> select, > input[type="text"]):not(:has(> input[type="checkbox"], > input[type="radio"])) {
+    display: grid !important; grid-template-columns: minmax(0, 1fr); gap: 4px; justify-items: stretch;
+    flex: 1 1 140px; min-width: 0; line-height: 1.3;
+    /* The name in the tools' own label style (.lab-label), so every tool's fields read alike. */
+    font-family: var(--lab-mono); font-size: 0.8125rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--lab-subtle);
+  }
+  label:has(> select, > input[type="text"]):not(:has(> input[type="checkbox"], > input[type="radio"])) > :not(.lab-label) {
+    font-family: var(--lab-font); font-weight: 400; letter-spacing: normal; text-transform: none;
+  }
+  label:has(> select, > input[type="text"]):not(:has(> input[type="checkbox"], > input[type="radio"])) > :is(select, input[type="text"]) {
+    width: 100%; min-width: 0; max-width: none; font-size: max(16px, 1rem); color: var(--lab-ink);
+  }
 }
 `;
 

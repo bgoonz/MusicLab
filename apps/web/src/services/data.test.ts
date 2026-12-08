@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
 import { addSlot, emptyWeek, withDay, type CalendarWeek } from "./calendar";
 import type { CommunityRepository } from "./community";
-import { deleteAllLessons, deleteEverything, exportAll, importAll, parseExport } from "./data";
+import { deleteAllLessons, deleteAllTools, deleteEverything, exportAll, importAll, parseExport } from "./data";
+import { DeviceCommunity, publishedId } from "./community";
 import type { ScoreRecord } from "./scores";
 import { IndexedDbLessonRepository, newLesson } from "./lessons";
 import type { ProgressRepository } from "./progress";
@@ -125,8 +126,37 @@ describe("export and import", () => {
     expect(() => parseExport(JSON.stringify(badVideo))).toThrow(/invalid video links/);
   });
 
-  it("deletes everything", async () => {
+  it("deleting all tools takes the published ones out of the community, and only the owner's", async () => {
+    const community = new DeviceCommunity(`data-community-${n}`);
+    const [record] = await source.tools.list();
+    const entry = (ownerId: string) => ({ id: publishedId(ownerId, record!.id), ownerId, ownerName: "Sam", toolId: record!.id, version: 1, title: "Drill", description: "", category: "Rhythm" as const, tool: tool("drill", "v1") });
+    await community.publish(entry("a"));
+    await community.publish(entry("someoneelse"));
+    await deleteAllTools(source, { repository: community, uid: "a" });
+    expect(await source.tools.list()).toEqual([]);
+    expect((await community.list()).map((e) => e.ownerId)).toEqual(["someoneelse"]);
+  });
+
+  it("leaves deleted tools and their progress out of an export, and imports over a deleted id as a copy", async () => {
+    await source.tools.addVersion({ tool: tool("gone", "x"), label: "Built", kind: "created" });
+    await source.progress.save("gone", { best: 1 });
+    await source.tools.trash("gone", 1_000);
+    const data = await exportAll(source);
+    expect(data.tools.map((t) => t.record.id)).toEqual(["drill"]);
+    expect(data.progress.map((p) => p.toolId)).toEqual(["drill"]);
+
+    // An older export that still has the tool: the one in Recently deleted stays as it is.
+    const old = parseExport(JSON.stringify({ ...data, tools: [{ record: { ...data.tools[0]!.record, id: "gone" }, versions: data.tools[0]!.versions }] }));
+    await importAll(source, old);
+    expect((await source.tools.listDeleted()).map((t) => [t.id, t.deletedAt])).toEqual([["gone", 1_000]]);
+    expect((await source.tools.list()).some((t) => t.basedOn === "gone")).toBe(true);
+  });
+
+  it("deletes everything, Recently deleted too", async () => {
+    await source.tools.addVersion({ tool: tool("gone", "x"), label: "Built", kind: "created" });
+    await source.tools.trash("gone");
     await deleteEverything(source);
+    expect(await source.tools.listDeleted()).toEqual([]);
     expect(await source.tools.list()).toEqual([]);
     expect(await source.lessons.list()).toEqual([]);
     expect(await source.routines.list()).toEqual([]);

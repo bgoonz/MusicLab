@@ -90,6 +90,97 @@ test("unpublishing takes a tool out of the community", async ({ page }) => {
   await expect(page.getByText("Nobody has published a tool yet")).toBeVisible();
 });
 
+test("deleting a published tool takes it off Community, its page says it's gone, and copies stay", async ({ page }) => {
+  await runTool(page, toolFile("gone-drill-bb2222", `<p>gone</p>`, { title: "Gone Drill", category: "Technique" }));
+  await page.goto("/t/gone-drill-bb2222");
+  await page.getByTestId("publish").click();
+  await page.getByTestId("confirm-publish").click();
+  await page.getByTestId("view-published").click();
+  await expect(page.getByTestId("community-title")).toHaveText("Gone Drill");
+  const entryUrl = page.url();
+
+  // Someone else adds a copy before it's deleted.
+  const owner = await page.evaluate(() => localStorage.getItem("practice-lab:guest-id"));
+  await switchPerson(page);
+  await page.getByTestId("add-to-library").click();
+  await expect(page.getByTestId("tool-title")).toHaveText("Gone Drill");
+  const copyUrl = page.url();
+  const copier = await page.evaluate(() => localStorage.getItem("practice-lab:guest-id"));
+
+  // The publisher deletes it; the dialog says it's unpublished too.
+  await page.evaluate((id) => localStorage.setItem("practice-lab:guest-id", id!), owner);
+  await page.goto("/t/gone-drill-bb2222");
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByTestId("delete-published-note")).toContainText("takes it out of the community");
+  await expect(page.getByTestId("confirm-ok")).toHaveText("Delete and unpublish");
+  await page.getByTestId("confirm-ok").click();
+  // It waits in Recently deleted on Your tools (delete-restore.spec.ts).
+  await expect(page).toHaveURL(/\/tools$/);
+
+  await page.goto("/community");
+  await expect(page.getByText("Nobody has published a tool yet")).toBeVisible();
+  await page.goto(entryUrl);
+  await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
+  await expect(page.getByText("This tool isn't published any more")).toBeVisible();
+
+  // The other person's copy is still theirs.
+  await page.evaluate((id) => localStorage.setItem("practice-lab:guest-id", id!), copier);
+  await page.goto(copyUrl);
+  await expect(page.getByTestId("tool-title")).toHaveText("Gone Drill");
+});
+
+/** Publish a tool, then delete it the way the app did before deleting unpublished: tool gone, entry kept. Returns the entry's URL. */
+async function publishThenLoseOriginal(page: Page, id: string, title: string) {
+  // Another tool stays, so the library isn't empty (an empty library is never trusted for clean-up).
+  await runTool(page, toolFile("kept-drill-dd4444", `<p>kept</p>`, { title: "Kept Drill", category: "Technique" }));
+  await runTool(page, toolFile(id, `<p>stale</p>`, { title, category: "Technique" }));
+  await page.goto(`/t/${id}`);
+  await page.getByTestId("publish").click();
+  await page.getByTestId("confirm-publish").click();
+  await page.getByTestId("view-published").click();
+  await expect(page.getByTestId("community-title")).toHaveText(title);
+  const url = page.url();
+  await page.evaluate((toolId) => new Promise<void>((done, fail) => {
+    const open = indexedDB.open("practice-lab", 1);
+    open.onerror = () => fail(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction(["tools"], "readwrite");
+      tx.objectStore("tools").delete(toolId);
+      tx.oncomplete = () => { open.result.close(); done(); };
+      tx.onerror = () => fail(tx.error);
+    };
+  }), id);
+  return url;
+}
+
+test("a published tool whose original is gone leaves Community when its owner opens it", async ({ page }) => {
+  await publishThenLoseOriginal(page, "stale-drill-cc3333", "Stale Drill");
+
+  // Someone else opening Community changes nothing (only the owner can tell the tool is gone).
+  const owner = await page.evaluate(() => localStorage.getItem("practice-lab:guest-id"));
+  await switchPerson(page);
+  await page.goto("/community");
+  await expect(page.getByTestId("community-list")).toContainText("Stale Drill");
+
+  // The owner opens Community: the entry is taken off without asking.
+  await page.evaluate((id) => localStorage.setItem("practice-lab:guest-id", id!), owner);
+  await page.goto("/community");
+  await expect(page.getByText("Nobody has published a tool yet")).toBeVisible();
+  await switchPerson(page);
+  await page.goto("/community");
+  await expect(page.getByText("Nobody has published a tool yet")).toBeVisible();
+});
+
+test("the owner's entry page never offers Edit original for a deleted original, and takes the entry off", async ({ page }) => {
+  const url = await publishThenLoseOriginal(page, "stale-page-ee5555", "Stale Page Drill");
+  await page.goto(url);
+  // It ends on "not published any more"; the Edit button never leads to "Tool not found".
+  await expect(page.getByText("This tool isn't published any more")).toBeVisible();
+  await expect(page.getByTestId("edit-original")).toHaveCount(0);
+  await page.goto("/community");
+  await expect(page.getByText("Nobody has published a tool yet")).toBeVisible();
+});
+
 test("tools in the library can be published straight from their card", async ({ page }) => {
   await runTool(page, toolFile("card-drill-abc123", `<p>card</p>`, { title: "Card Drill", category: "Rhythm" }));
   await page.goto("/");

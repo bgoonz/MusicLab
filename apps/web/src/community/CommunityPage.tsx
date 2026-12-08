@@ -1,13 +1,13 @@
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { CATEGORIES } from "@practice-lab/protocol";
 import { IS_NATIVE, siteUrl } from "../platform";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useServices } from "../app/services";
 import { shareImage, usePageMeta } from "../app/page-meta";
 import { Icon } from "../app/icons";
 import { timeAgo } from "../library/files";
-import { INSTRUMENTS, LEVELS, RATING_MAX, communityKey, formatRating, rankScore, type PublishedTool, type RatingSummary } from "../services/community";
+import { sweepOrphansOnce, INSTRUMENTS, LEVELS, RATING_MAX, communityKey, formatRating, rankScore, type PublishedTool, type RatingSummary } from "../services/community";
 import { asNewTool, showableImage, type ToolRecord, type ToolVersionRecord } from "../services/tools";
 import { PublishPanel } from "./PublishPanel";
 import { ToolFrame } from "../sandbox/ToolFrame";
@@ -17,6 +17,7 @@ import { PAGE_ART } from "../library/site-meta";
 import { classes } from "../app/classes";
 import styles from "./CommunityPage.module.css";
 import { useConfirm } from "../app/ConfirmDialog";
+import { useDeleteTool } from "../tool/useDeleteTool";
 import { SearchField } from "../library/SearchField";
 import { Badge, Button, ButtonLink, Card, EmptyState, Field, Notice, PageHeader } from "../ui";
 
@@ -38,6 +39,21 @@ export function CommunityPage() {
   const [error, setError] = useState("");
   const [ratings, setRatings] = useState<Record<string, RatingSummary>>({});
   const [reload, setReload] = useState(0);
+  // Ids of the tools in your library, so a card of yours can offer Delete when its original is there.
+  const [libraryIds, setLibraryIds] = useState<Set<string>>(new Set());
+  const { deleteTool, dialog: deleteDialog } = useDeleteTool();
+  useEffect(() => {
+    let live = true;
+    void myTools.list().then((list) => live && setLibraryIds(new Set(list.map((t) => t.id)))).catch(() => {});
+    return () => { live = false; };
+  }, [myTools, reload]);
+
+  /** Delete one of your tools (it goes to Recently deleted), which also takes it out of the community. */
+  async function deleteOriginal(tool: PublishedTool) {
+    if (!(await deleteTool({ id: tool.toolId, title: tool.title }))) return;
+    setTools((list) => list?.filter((t) => t.id !== tool.id) ?? null);
+    setLibraryIds((ids) => new Set([...ids].filter((id) => id !== tool.toolId)));
+  }
   // Search, category and sort live in the address, so coming back to the list keeps them.
   const [params, setParams] = useSearchParams();
   const search = params.get("q") ?? "";
@@ -56,10 +72,23 @@ export function CommunityPage() {
   const setSort = (value: Sort) => setParam("sort", value === "new" ? "" : value);
   usePageMeta("Community tools | Practice Lab", "Practice tools other musicians built and shared, rated out of 10.", { image: shareImage(PAGE_ART.community) });
 
+  // Your entries whose tool you deleted come out of the community as you open it (unpublishOrphans).
+  const swept = useRef(new Set<string>());
+  useEffect(() => {
+    let live = true;
+    sweepOrphansOnce(community, user, myTools).then((ids) => {
+      if (!live || !ids.length) return;
+      for (const id of ids) swept.current.add(id);
+      setTools((list) => list?.filter((t) => !swept.current.has(t.id)) ?? null);
+    }, () => {});
+    return () => { live = false; };
+  }, [community, user, myTools]);
+
   useEffect(() => {
     let live = true;
     if (reload === 0) setTools(null);
-    community.list().then((list) => {
+    community.list().then((all) => {
+      const list = all.filter((tool) => !swept.current.has(tool.id));
       if (!live) return;
       setTools(list);
       for (const tool of list) {
@@ -117,6 +146,7 @@ export function CommunityPage() {
   return (
     <main className={c("page community")}>
       {dialog}
+      {deleteDialog}
       <PageHeader
         className={c("intro")}
         eyebrow="Community"
@@ -188,7 +218,8 @@ export function CommunityPage() {
           <ul className={c("grid")} data-testid="community-list">
             {shown.map((tool) => (
               <CommunityCard key={tool.id} tool={tool} summary={ratings[tool.id]} mine={tool.ownerId === user.id} removing={removing === tool.id}
-                onAdd={() => void addToLibrary(tool)} onUnpublish={() => void unpublish(tool)} />
+                onAdd={() => void addToLibrary(tool)} onUnpublish={() => void unpublish(tool)}
+                onDelete={tool.ownerId === user.id && libraryIds.has(tool.toolId) ? () => void deleteOriginal(tool) : undefined} />
             ))}
           </ul>
         </div>
@@ -199,8 +230,10 @@ export function CommunityPage() {
   );
 }
 
-function CommunityCard({ tool, summary, mine, removing, onAdd, onUnpublish }: {
+function CommunityCard({ tool, summary, mine, removing, onAdd, onUnpublish, onDelete }: {
   tool: PublishedTool; summary: RatingSummary | undefined; mine: boolean; removing: boolean; onAdd: () => void; onUnpublish: () => void;
+  /** Yours, with its original in your library: delete it (and take it out of the community). */
+  onDelete?: () => void;
 }) {
   const fit = fitOf(tool);
   return (
@@ -231,6 +264,9 @@ function CommunityCard({ tool, summary, mine, removing, onAdd, onUnpublish }: {
             <Button variant="link" className={c("danger unpublish")} data-testid="card-unpublish" disabled={removing} onClick={onUnpublish}>
               {removing ? "Unpublishing…" : "Unpublish"}
             </Button>
+            {onDelete && (
+              <Button variant="link" className={c("danger unpublish")} data-testid="card-delete" disabled={removing} onClick={onDelete}>Delete</Button>
+            )}
           </>
         ) : (
           <Button data-testid="card-add" icon={<Icon name="plus" size={16} />} onClick={onAdd}>Add to my library</Button>

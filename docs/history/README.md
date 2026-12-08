@@ -13,6 +13,8 @@ Finished records, kept as written. Nothing here is a task list: open work is in 
 
 ## Finished plans
 
+The finished parts of plans still in progress (and two plans finished 7 December) are in [docs/archive](../archive/README.md).
+
 | Plan | Outcome |
 |---|---|
 | [alphaTab spike](plans/alphatab-spike.md) | Guitar Pro import through alphaTab: built and live 6 December (app `d1ac8e6`). |

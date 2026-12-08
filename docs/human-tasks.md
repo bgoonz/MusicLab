@@ -175,7 +175,7 @@ pay for or land on.
   - Press Admin › Growth › "Tell search engines" once, then check Bing's IndexNow report the next day.
   - Send one real feedback message, to check the email and GitHub-issue split.
   - Feedback rewards end to end, with a second account.
-  - Sources: [ag-grid-tables.md](plans/ag-grid-tables.md), [admin-and-operations.md](proposals/admin-and-operations.md), handoff Open task 16.
+  - Sources: [ag-grid-tables.md](archive/ag-grid-tables.md), [admin-and-operations.md](proposals/admin-and-operations.md), handoff Open task 16.
 - [ ] **C6. Accessibility sitting, about 1 hour, on a phone with VoiceOver.**
   - `<lab-staff-input>`, the lyrics lanes and the staff.
   - Routine Play scrolling, export and save, and markers on real video embeds.

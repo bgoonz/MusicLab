@@ -8,12 +8,14 @@ import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { IS_NATIVE } from "../platform";
 import { lastOpened } from "../services/recent";
+import { sweepOrphansOnce } from "../services/community";
 import type { ToolRecord } from "../services/tools";
 import { downloadAllTools, importToolFile } from "./files";
 import { matchesQuery } from "./TemplatesPage";
 import { TEMPLATES } from "./templates";
 import { byNewest, toolSource } from "./shelf";
 import { ToolCard, ToolList } from "./ToolCard";
+import { RecentlyDeleted } from "./RecentlyDeleted";
 import { Button, EmptyState, PageHeader } from "../ui";
 import { SearchField } from "./SearchField";
 import styles from "./YourToolsPage.module.css";
@@ -26,7 +28,9 @@ const TEMPLATE_IDS = new Set(TEMPLATES.flatMap((t) => (t.tool ? [t.tool.manifest
 export function YourToolsPage() {
   usePageMeta("Your tools | Practice Lab", IS_NATIVE ? "Every practice tool in your account." : "Every practice tool you've built, customized or imported.", { index: false });
   const navigate = useNavigate();
-  const { tools, user } = useServices();
+  const { tools, user, community } = useServices();
+  // Your community entries whose tool is gone leave the community (once per app load).
+  useEffect(() => { void sweepOrphansOnce(community, user, tools).catch(() => {}); }, [community, user, tools]);
   const [mine, setMine] = useState<ToolRecord[] | null>(null);
   const [query, setQuery] = useState("");
   const [exporting, setExporting] = useState(false);
@@ -35,6 +39,8 @@ export function YourToolsPage() {
   const fileInput = useRef<HTMLInputElement>(null);
   const exportLock = useRef(false);
   const opened = useMemo(() => lastOpened(user.id), [user.id]);
+  // Bumped when a tool is deleted here, so Recently deleted lists it.
+  const [deletedVersion, setDeletedVersion] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -119,10 +125,13 @@ export function YourToolsPage() {
       ) : (
         <ToolList data-testid="all-tools">
           {shown.map((tool) => (
-            <ToolCard key={tool.id} tool={tool} source={toolSource(tool.basedOn, TEMPLATE_IDS)} lastPracticed={opened.get(`/t/${tool.id}`)} />
+            <ToolCard key={tool.id} tool={tool} source={toolSource(tool.basedOn, TEMPLATE_IDS)} lastPracticed={opened.get(`/t/${tool.id}`)}
+              onDeleted={() => { setMine((list) => list?.filter((t) => t.id !== tool.id) ?? null); setDeletedVersion((n) => n + 1); }} />
           ))}
         </ToolList>
       )}
+
+      <RecentlyDeleted version={deletedVersion} onRestored={(record) => setMine((list) => (list ? [...list.filter((t) => t.id !== record.id), record] : list))} />
     </main>
   );
 }

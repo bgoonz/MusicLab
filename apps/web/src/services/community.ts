@@ -4,7 +4,7 @@ import type { Firestore } from "firebase/firestore";
 import { openDB, type IDBPDatabase } from "idb";
 import type { AppUser } from "./auth";
 import { z } from "zod";
-import { showableImage, type ToolRecord, type ToolVersionRecord } from "./tools";
+import { showableImage, type ToolRecord, type ToolRepository, type ToolVersionRecord } from "./tools";
 
 /**
  * The community: tools people chose to publish, and ratings out of 10 with short reviews for every
@@ -160,6 +160,8 @@ export interface CommunityRepository {
   /** Whether this user can publish and review (accounts need to be signed in). */
   canWrite(user: AppUser): boolean;
   list(): Promise<PublishedTool[]>;
+  /** Every entry one person published (for the clean-up of entries whose tool is gone). */
+  listBy(uid: string): Promise<PublishedTool[]>;
   get(id: string): Promise<PublishedTool | null>;
   publish(entry: Omit<PublishedTool, "publishedAt" | "updatedAt">): Promise<PublishedTool>;
   unpublish(id: string): Promise<void>;
@@ -211,6 +213,12 @@ export class FirestoreCommunity implements CommunityRepository {
     const [db, { getDocs, query, collection, orderBy, limit }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
     const snapshot = await getDocs(query(collection(db, "community"), orderBy("updatedAt", "desc"), limit(200)));
     return validPublished(snapshot.docs.filter((doc) => isPublishedToolAvailable(doc.id)).map((doc) => ({ id: doc.id, data: doc.data() })));
+  }
+
+  async listBy(uid: string) {
+    const [db, { getDocs, query, collection, where }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
+    const snapshot = await getDocs(query(collection(db, "community"), where("ownerId", "==", uid)));
+    return validPublished(snapshot.docs.map((doc) => ({ id: doc.id, data: doc.data() })));
   }
 
   async get(id: string) {
@@ -312,6 +320,11 @@ export class DeviceCommunity implements CommunityRepository {
     const all = (await (await this.#db).getAll("community")) as { id: string }[];
     return validPublished(all.filter(({ id }) => isPublishedToolAvailable(id)).map((data) => ({ id: data.id, data })))
       .sort((a, b) => b.updatedAt - a.updatedAt);
+  }
+
+  async listBy(uid: string) {
+    const all = (await (await this.#db).getAll("community")) as { id: string; ownerId?: unknown }[];
+    return validPublished(all.filter((data) => data.ownerId === uid).map((data) => ({ id: data.id, data })));
   }
 
   async get(id: string) {
@@ -425,6 +438,67 @@ export async function addPublishedImage(community: CommunityRepository, user: Ap
   if (!entry || entry.ownerId !== user.id || entry.version !== versionNumber || entry.image) return;
   const { publishedAt: _publishedAt, updatedAt: _updatedAt, ...rest } = entry;
   await community.publish({ ...rest, image });
+}
+
+/**
+ * Deleting one of your tools takes its community entry off too: its card, its /community/<id> page,
+ * search and the sitemap (the next build's prerender lists only entries that exist). Ratings stay in
+ * reviews/ and copies people added to their libraries stay theirs. True when there was one to remove.
+ */
+export async function unpublishTool(community: CommunityRepository, uid: string, toolId: string): Promise<boolean> {
+  const id = publishedId(uid, toolId);
+  const entry = await community.get(id);
+  if (!entry || entry.ownerId !== uid) return false;
+  await community.unpublish(id);
+  return true;
+}
+
+/**
+ * Your community entries whose tool isn't in your library any more (deleted for good, or waiting in
+ * Recently deleted). Only the owner can tell, since a library is private.
+ */
+export function orphanedEntries(published: readonly PublishedTool[], uid: string, libraryToolIds: Iterable<string>): PublishedTool[] {
+  const have = new Set(libraryToolIds);
+  return published.filter((entry) => entry.ownerId === uid && !have.has(entry.toolId));
+}
+
+/**
+ * Take the signed-in owner's community entries whose tool is gone out of the community, without
+ * asking: a tool you deleted must not stay public (Bryan, 8 December). Tools deleted before deleting
+ * unpublished (before app 2200850d) left such entries behind. Returns the ids taken off.
+ *
+ * It only acts on a library it can trust: both lists (yours and Recently deleted) must load, the
+ * device must be online (Firestore answers from its cache offline), and an account with published
+ * tools but nothing at all in its library is left alone, since that looks like a load that failed
+ * rather than a library emptied by hand. Any error leaves everything as it was.
+ */
+export async function unpublishOrphans(community: CommunityRepository, user: AppUser, tools: Pick<ToolRepository, "list" | "listDeleted">): Promise<string[]> {
+  if (!community.canWrite(user)) return [];
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return [];
+  const [mine, live, deleted] = await Promise.all([community.listBy(user.id), tools.list(), tools.listDeleted()]);
+  if (!mine.length || (!live.length && !deleted.length)) return [];
+  const removed: string[] = [];
+  for (const entry of orphanedEntries(mine, user.id, live.map((t) => t.id))) {
+    await community.unpublish(entry.id);
+    removed.push(entry.id);
+  }
+  return removed;
+}
+
+const sweeps = new Map<string, Promise<string[]>>();
+
+/** unpublishOrphans once per person per app load (Community, the library and Your tools all ask); a failed sweep is tried again next time. */
+export function sweepOrphansOnce(community: CommunityRepository, user: AppUser, tools: Pick<ToolRepository, "list" | "listDeleted">): Promise<string[]> {
+  const key = `${community.scope}:${user.id}`;
+  let sweep = sweeps.get(key);
+  if (!sweep) {
+    sweep = unpublishOrphans(community, user, tools).catch((error: unknown) => {
+      sweeps.delete(key);
+      throw error;
+    });
+    sweeps.set(key, sweep);
+  }
+  return sweep;
 }
 
 /**

@@ -24,6 +24,7 @@ import { Badge, Button, Card, Notice, PageHeader, type Crumb } from "../ui";
 import styles from "./WorkshopPage.module.css";
 import { useWorkshopPresence } from "../services/build-history";
 import { SignInNudge } from "../app/SignInNudge";
+import { useDeleteTool } from "../tool/useDeleteTool";
 
 const c = classes(styles);
 
@@ -47,6 +48,7 @@ export function WorkshopPage() {
   useWorkshopPresence();
   const navigate = useNavigate();
   const { progress, lessons } = useServices();
+  const { deleteTool, dialog: deleteDialog } = useDeleteTool();
   const ai = useAi();
   const models = useModels();
   const aiOff = useAiOff();
@@ -173,6 +175,7 @@ export function WorkshopPage() {
 
   return (
     <main className={c("page workshop")}>
+      {deleteDialog}
       {aiOff ? (
         <Notice data-testid="ai-off-note">
           AI is off{tool ? ": change this tool by editing its code (Show code), or export it." : ". Start from a ready-made tool in the Library or import a tool file there."}{" "}
@@ -252,6 +255,10 @@ export function WorkshopPage() {
           {tool && <button type="button" onClick={() => startRun(tool)}>Restart</button>}
           {tool && <button type="button" onClick={run.stop} disabled={!running}>Stop</button>}
           {tool && <button type="button" onClick={() => downloadTool(tool)}>Export</button>}
+          {subject.kind === "saved" && !gen.busy && (
+            <button type="button" className={c("pg-delete")} data-testid="delete-tool"
+              onClick={() => void deleteTool(subject.record).then((ok) => ok && navigate("/tools"))}>Delete</button>
+          )}
           <button type="button" data-testid="show-code" aria-expanded={showCode} onClick={() => setShowCode(!showCode)}>
             {showCode ? "Hide code" : "Show code"}
           </button>

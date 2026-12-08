@@ -18,26 +18,30 @@ import { ToolIntro } from "./ToolIntro";
 import { PermissionBadges } from "./PermissionBadges";
 import { useCountOpened } from "./useCountOpened";
 import { usePageMeta } from "../app/page-meta";
-import { forgetOpened, rememberOpened } from "../services/recent";
-import { useConfirm } from "../app/ConfirmDialog";
+import { rememberOpened } from "../services/recent";
+import { useDeleteTool } from "./useDeleteTool";
 import { Button, ButtonLink, PageHeader } from "../ui";
 import { useSettingsLink } from "./SettingsLink";
 
 type Loaded =
   | { kind: "loading" }
   | { kind: "missing" }
+  /** One of yours in Recently deleted. */
+  | { kind: "deleted"; record: ToolRecord }
   | { kind: "template"; tool: Tool; file: string }
   | { kind: "saved"; tool: Tool; record: ToolRecord; version: ToolVersionRecord };
 
 /** Run a tool full size: one of yours (/t/:id) or a template (/templates/:file). */
 export function ToolPage() {
-  const { confirm, dialog } = useConfirm();
+  const { deleteTool, dialog } = useDeleteTool();
   const aiOff = useAiOff();
   usePageMeta("Tool | Practice Lab", "A practice tool in your library.", { index: false });
   const { id, file } = useParams();
   const { tools, progress, analytics, user } = useServices();
   const { theme } = useTheme();
   const navigate = useNavigate();
+  // Bumped to load the tool again (after restoring it from Recently deleted).
+  const [reload, setReload] = useState(0);
   const [loaded, setLoaded] = useState<Loaded>(() => {
     // A template preloaded with the page (main.tsx) draws straight away.
     const ready = file ? loadedTemplate(file) : undefined;
@@ -67,12 +71,12 @@ export function ToolPage() {
       return () => { live = false; };
     }
     if (!id) return;
-    void Promise.all([tools.get(id), tools.current(id)]).then(([record, version]) => {
+    void Promise.all([tools.get(id), tools.current(id), tools.get(id, { includeDeleted: true })]).then(([record, version, any]) => {
       if (!live) return;
-      setLoaded(record && version ? { kind: "saved", tool: version.tool, record, version } : { kind: "missing" });
+      setLoaded(record && version ? { kind: "saved", tool: version.tool, record, version } : any?.deletedAt !== undefined ? { kind: "deleted", record: any } : { kind: "missing" });
     });
     return () => { live = false; };
-  }, [id, file, tools]);
+  }, [id, file, tools, reload]);
 
   // "Link with settings", and the settings a link opened this page with.
   const settingsLink = useSettingsLink(loaded.kind === "saved" || loaded.kind === "template" ? loaded.tool.manifest.settings : undefined, {
@@ -93,6 +97,20 @@ export function ToolPage() {
   useCountOpened(loaded.kind === "saved" || loaded.kind === "template", analytics);
 
   if (loaded.kind === "loading") return <main className="page" />;
+  if (loaded.kind === "deleted") {
+    const { record } = loaded;
+    return (
+      <main className="page narrow">
+        <PageHeader title={`"${record.title}" is in Recently deleted`} lede={<>
+          You deleted it {timeAgo(record.deletedAt!)}. Restore it to use it again, or find it under{" "}
+          <Link to="/tools#recently-deleted">Recently deleted</Link> in your library.
+        </>} />
+        <div className="row">
+          <Button variant="primary" data-testid="restore-here" onClick={() => void tools.restore(record.id).then(() => setReload((n) => n + 1))}>Restore</Button>
+        </div>
+      </main>
+    );
+  }
   if (loaded.kind === "missing") {
     return (
       <main className="page narrow">
@@ -106,15 +124,7 @@ export function ToolPage() {
 
   async function remove() {
     if (loaded.kind !== "saved") return;
-    const { title } = loaded.record;
-    if (!(await confirm({
-      title: `Delete "${title}"?`,
-      body: <p>This can't be undone.</p>,
-      action: "Delete tool",
-    }))) return;
-    await tools.remove(loaded.record.id);
-    forgetOpened(user.id, `/t/${loaded.record.id}`);
-    navigate("/");
+    if (await deleteTool(loaded.record)) navigate("/tools");
   }
 
   return (
@@ -138,7 +148,7 @@ export function ToolPage() {
           </ButtonLink>}
           {settingsLink.button}
           <Button onClick={() => downloadTool(tool)}>Export</Button>
-          {loaded.kind === "saved" && <Button variant="danger" onClick={() => void remove()}>Delete</Button>}
+          {loaded.kind === "saved" && <Button variant="danger" data-testid="delete-tool" onClick={() => void remove()}>Delete</Button>}
         </div>
       </div>
       {settingsLink.panel}

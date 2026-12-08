@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
-import { IndexedDbToolRepository, asNewTool, reviewBase } from "./tools";
+import { DELETED_KEEP_MS, IndexedDbToolRepository, asNewTool, daysLeft, expired, purgeExpired, reviewBase } from "./tools";
 
 const tool = (id: string, title = "Drill") =>
   parseToolFile(`<script type="application/lab-manifest">{"id":"${id}","version":1,"sdkVersion":"0","title":"${title}","description":"A drill.","category":"Rhythm"}</script><p>${title}</p>`);
@@ -110,5 +110,78 @@ describe("IndexedDbToolRepository", () => {
     expect(copy.manifest.id).toMatch(/^gap-click-ramp-[0-9a-f]{6}$/);
     const { record } = await tools.addVersion({ tool: copy, label: "Copied", kind: "copied", basedOn: "gap-click-ramp" });
     expect(record.basedOn).toBe("gap-click-ramp");
+  });
+});
+
+describe("Recently deleted (IndexedDB)", () => {
+  const DAY = 86_400_000;
+
+  it("moves a deleted tool out of the lists, keeping its version, until it is restored", async () => {
+    const tools = repo();
+    const { version } = await tools.addVersion({ tool: tool("drill-1"), label: "v1", kind: "created" });
+    await tools.addVersion({ tool: tool("drill-2"), label: "v1", kind: "created" });
+    await tools.trash("drill-1", 1_000);
+
+    expect((await tools.list()).map((t) => t.id)).toEqual(["drill-2"]);
+    expect(await tools.get("drill-1")).toBeNull();
+    expect(await tools.current("drill-1")).toBeNull();
+    expect((await tools.listDeleted()).map((t) => [t.id, t.deletedAt])).toEqual([["drill-1", 1_000]]);
+    expect(await tools.get("drill-1", { includeDeleted: true })).toMatchObject({ id: "drill-1", deletedAt: 1_000, currentVersionId: version.id });
+
+    await tools.restore("drill-1");
+    expect((await tools.list()).map((t) => t.id).sort()).toEqual(["drill-1", "drill-2"]);
+    expect(await tools.listDeleted()).toEqual([]);
+    expect((await tools.get("drill-1"))?.deletedAt).toBeUndefined();
+    expect((await tools.current("drill-1"))?.id).toBe(version.id);
+  });
+
+  it("lists the most recently deleted first, and a save doesn't bring a deleted tool back", async () => {
+    const tools = repo();
+    await tools.addVersion({ tool: tool("aa"), label: "v1", kind: "created" });
+    await tools.addVersion({ tool: tool("bb"), label: "v1", kind: "created" });
+    await tools.trash("aa", 1_000);
+    await tools.trash("bb", 2_000);
+    expect((await tools.listDeleted()).map((t) => t.id)).toEqual(["bb", "aa"]);
+    await tools.addVersion({ tool: tool("aa", "Changed"), label: "v2", kind: "changed" });
+    expect(await tools.get("aa")).toBeNull();
+    expect((await tools.get("aa", { includeDeleted: true }))?.deletedAt).toBe(1_000);
+  });
+
+  it("purges tools deleted 30 or more days ago, with what they saved, and keeps the rest", async () => {
+    const tools = repo();
+    const now = 100 * DAY;
+    for (const id of ["old", "recent", "kept"]) await tools.addVersion({ tool: tool(id), label: "v1", kind: "created" });
+    await tools.trash("old", now - 30 * DAY);
+    await tools.trash("recent", now - 29 * DAY);
+    const cleared: string[] = [];
+    expect(await purgeExpired(tools, { clear: async (id) => { cleared.push(id); } }, now)).toBe(1);
+    expect(cleared).toEqual(["old"]);
+    expect(await tools.get("old", { includeDeleted: true })).toBeNull();
+    expect(await tools.versions("old")).toEqual([]);
+    expect((await tools.listDeleted()).map((t) => t.id)).toEqual(["recent"]);
+    expect((await tools.list()).map((t) => t.id)).toEqual(["kept"]);
+  });
+
+  it("counts the days left", () => {
+    expect(daysLeft(0, 0)).toBe(30);
+    expect(daysLeft(0, 1)).toBe(30);
+    expect(daysLeft(0, 29.5 * DAY)).toBe(1);
+    expect(daysLeft(0, 31 * DAY)).toBe(0);
+    expect(expired({ deletedAt: 0 }, DELETED_KEEP_MS - 1)).toBe(false);
+    expect(expired({ deletedAt: 0 }, DELETED_KEEP_MS)).toBe(true);
+    expect(expired({}, DELETED_KEEP_MS * 9)).toBe(false);
+  });
+
+  it("only lets the owner delete or restore", async () => {
+    const name = `shared-${++n}`;
+    const alice = new IndexedDbToolRepository("guest-alice", name);
+    const bob = new IndexedDbToolRepository("guest-bob", name);
+    await alice.addVersion({ tool: tool("mine"), label: "v1", kind: "created" });
+    await bob.trash("mine");
+    expect(await alice.get("mine")).not.toBeNull();
+    await alice.trash("mine");
+    expect(await bob.listDeleted()).toEqual([]);
+    await bob.restore("mine");
+    expect(await alice.get("mine")).toBeNull();
   });
 });
