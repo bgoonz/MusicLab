@@ -3,7 +3,7 @@
 .admin-card h2 { font-size: var(--text-xl); }
 .admin-card h3 { margin: var(--space-1) 0 0; font-size: var(--text-base); }
 .admin-card input[type="email"] { min-width: 240px; }
-/* The six groups: one row that stays under the header while scrolling, and scrolls sideways on a narrow phone. */
+/* The groups: one row that stays under the header while scrolling, and scrolls sideways on a narrow phone. */
 .admin-groups {
   position: sticky; top: 0; z-index: 5; display: flex; gap: var(--space-1); overflow-x: auto; scrollbar-width: none;
   margin: 0 calc(-1 * var(--space-1)); padding: var(--space-1); background: var(--bg); border-bottom: 1px solid var(--line);
@@ -14,9 +14,9 @@
   border-radius: var(--radius-pill); color: var(--muted); text-decoration: none; font-size: var(--text-sm); font-weight: 600;
 }
 .admin-groups a:hover { color: var(--ink); }
-/* On a phone all six fit as a 3 × 2 grid, so none is hidden off the edge. */
+/* On a phone all seven fit as a 4 + 3 grid, so none is hidden off the edge. */
 @media (max-width: 520px) {
-  .admin-groups { display: grid; grid-template-columns: repeat(3, 1fr); overflow: visible; }
+  .admin-groups { display: grid; grid-template-columns: repeat(4, 1fr); overflow: visible; }
   .admin-groups a { justify-content: center; padding: 0 var(--space-1); }
 }
 .admin-groups a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }

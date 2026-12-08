@@ -7,6 +7,8 @@ import { MoneyView, type AdminMoney } from "./AdminMoney";
 import { SetupView } from "./SetupStatus";
 import type { AdminLogEntry } from "./audit-log";
 import { attentionItems, GROUPS, type AdminOverview, type GroupId } from "./home";
+import { AdminDocs } from "./AdminDocs";
+import type { DocEntry, DocsSource } from "./docs";
 import styles from "./AdminPage.module.css";
 
 /**
@@ -84,6 +86,23 @@ const accountWorker: AdminAccountRecord = {
   refunds: [{ amountMicro: 3_200_000, status: "open", createdAt: NOW - 6 * H }],
 };
 
+// Admin → Docs with a few made-up files (the real ones come from the Worker, staff only).
+const PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+const devDocs: Record<string, string> = {
+  "docs/README.md": "# Docs index\n\nStart with the [working rules](rules.md), then [credits](features/credits.md#refunds).\n\nCode lives in [the Worker](../apps/worker/src/app.ts). See [Google](https://example.com).\n\n| Doc | For |\n|---|---|\n| rules.md | how to work |\n| setup.md | a new computer |\n\n<script>window.injected = true</script>\n\n![The library](pictures/library.png)\n",
+  "docs/rules.md": "# Working rules\n\n## In flight\n\nAdd a line before editing. Back to the [index](README.md).\n",
+  "docs/features/credits.md": "# Credits\n\n" + "Credits are shown as credits.\n\n".repeat(40) + "## Refunds\n\nUnused purchased credit goes back to the card.\n",
+  "docs/history/old-plan.md": "# An old plan\n\nFinished.\n",
+};
+const devDocsSource: DocsSource = {
+  list: async () => [
+    ...Object.entries(devDocs).map(([path, text]): DocEntry => ({ path, title: /^# (.+)$/m.exec(text)![1]!, kind: "markdown", bytes: text.length })),
+    { path: "docs/pictures/library.png", title: "library.png", kind: "image", bytes: 70 },
+  ],
+  text: async (path) => devDocs[path] ?? "",
+  file: async () => new Blob([Uint8Array.from(atob(PIXEL), (ch) => ch.charCodeAt(0))], { type: "image/png" }),
+};
+
 export default function DevAdminPage() {
   const [group, setGroup] = useState<GroupId>("home");
   const items = attentionItems({ overview, openReports: 2, sandboxOk: true, adsCheckedAt: NOW - 10 * D, now: NOW });
@@ -104,7 +123,8 @@ export default function DevAdminPage() {
         </>
       )}
       {group === "system" && <><SetupView overview={overview} checks={{ topup: { at: NOW - 4 * D, by: "admin@example.com" } }} onTick={() => undefined} /></>}
-      {!["home", "money", "system", "people"].includes(group) && <p className={c("muted")}>This group shows the existing sections (people, messages, growth); see /dev/grids for their tables.</p>}
+      {group === "docs" && <AdminDocs source={devDocsSource} />}
+      {!["home", "money", "system", "people", "docs"].includes(group) && <p className={c("muted")}>This group shows the existing sections (people, messages, growth); see /dev/grids for their tables.</p>}
     </main>
   );
 }

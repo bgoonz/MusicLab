@@ -14,6 +14,7 @@ import { PaymentRecords } from "./payments";
 import { upstreamCredit } from "./upstream";
 import { buildAdminContext, type AdminContext } from "./admin-context";
 import { adminDocs } from "./admin-docs";
+import { docsLibrary } from "./docs-library";
 import { deployMeta } from "./deploy-meta";
 import { runDailyAlert, sendAlert, type SendEmail } from "./alerts";
 
@@ -94,6 +95,7 @@ export default {
       verify: firebaseVerifier(config.firebaseProjectId),
       ...(env.APP_CHECK_PROJECT_NUMBER ? { verifyAppCheck: appCheckVerifier(String(env.APP_CHECK_PROJECT_NUMBER)) } : {}),
       staff: String(env.STAFF_UIDS ?? "").split(",").map((u) => u.trim()).filter(Boolean),
+      docs: docsLibrary,
       // The credit check guards paid AI, so it reads the paid key's limit (when there's no management key).
       upstream: () => upstreamCredit({ apiKey: env.OPENROUTER_PAID_KEY ?? env.OPENROUTER_API_KEY!, ...(env.OPENROUTER_MANAGEMENT_KEY ? { managementKey: env.OPENROUTER_MANAGEMENT_KEY } : {}), lowUsd: config.billing.upstreamLowUsd, stopUsd: config.billing.upstreamStopUsd, now: Date.now() }),
       chat: createOpenRouterModel({ apiKey: env.OPENROUTER_API_KEY, referer: config.appOrigins[0] }),

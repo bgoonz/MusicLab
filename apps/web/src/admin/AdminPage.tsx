@@ -56,6 +56,7 @@ import { AccountPage, AccountSearch } from "./AdminAccount";
 import { SearchEngines } from "./SearchEngines";
 import { logAdminAction, recentAdminLog, type AdminLogEntry } from "./audit-log";
 import { GROUPS, groupOf, type GroupId } from "./home";
+import { AdminDocsSection } from "./AdminDocs";
 import styles from "./AdminPage.module.css";
 
 const c = classes(styles);
@@ -64,7 +65,7 @@ const DAY = 86_400_000;
 const since = (days: number) => Date.now() - days * DAY;
 
 /**
- * Owner-only dashboard in six groups (docs/proposals/admin-panel.md), each at its own address
+ * Owner-only dashboard in seven groups (Docs added 8 December) (docs/proposals/admin-panel.md), each at its own address
  * (/admin, /admin/people, …). Only the open group's sections mount, so only they read Firestore.
  */
 const SECTION_GROUP: Record<string, GroupId> = {
@@ -107,11 +108,12 @@ export function AdminPage() {
       {group === "messages" && <><Announcements db={db} /><FlagsSection db={db} /></>}
       {group === "growth" && <><Usage db={db} /><Analytics db={db} /><SearchEngines db={db} /><Advertising /></>}
       {group === "system" && <><SetupStatus db={db} /><Health /><AdminLog db={db} /><Services /><ModelLab db={db} /><AdminChat /></>}
+      {group === "docs" && <AdminDocsSection />}
     </main>
   );
 }
 
-/** The six groups: a sticky segmented bar (it scrolls sideways on a narrow phone). */
+/** The groups: a sticky segmented bar (it scrolls sideways on a narrow phone). */
 function GroupBar({ group }: { group: GroupId }) {
   return (
     <nav className={c("admin-groups")} aria-label="Admin sections">

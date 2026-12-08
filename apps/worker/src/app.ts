@@ -1,3 +1,4 @@
+import type { DocsLibrary } from "./docs-library";
 import { submitIndexNow } from "./indexnow";
 import { PAID_KEY, type AdminReports } from "./admin-reports";
 import {
@@ -79,6 +80,8 @@ export interface FreeAppDeps {
    * the live site with Stripe test keys), and see the exact OpenRouter balance. From STAFF_UIDS.
    */
   staff?: readonly string[];
+  /** The docs/ folder for Admin → Docs (docs-library.ts), staff only. */
+  docs?: DocsLibrary;
   /** Reads how much OpenRouter credit is left (paid AI stops before it runs out). */
   upstream?: () => Promise<UpstreamCredit>;
   /** Checkout and webhook records for reconciling payments (needed to sell credit). */
@@ -998,6 +1001,30 @@ export function createFreeApp(deps: FreeAppDeps) {
     if (!deps.indexNow) return c.json({ error: "IndexNow isn't set up (INDEXNOW_KEY)." }, 503);
     const result = await submitIndexNow({ ...deps.indexNow, site: config.appOrigins[0] ?? "" });
     return c.json(result, result.ok ? 200 : 502);
+  });
+
+  // Admin → Docs: the whole docs/ folder as of the last Worker deploy (docs-library.ts). Staff only,
+  // and never cached, since the docs are internal.
+  app.get("/free/admin/docs", (c) => {
+    c.header("Cache-Control", "no-store");
+    const refused = staffOnly(c);
+    if (refused) return refused;
+    if (!deps.docs) return c.json({ error: "Docs aren't bundled in this Worker." }, 503);
+    return c.json({ docs: deps.docs.list() });
+  });
+
+  app.get("/free/admin/docs/file", (c) => {
+    c.header("Cache-Control", "no-store");
+    const refused = staffOnly(c);
+    if (refused) return refused;
+    if (!deps.docs) return c.json({ error: "Docs aren't bundled in this Worker." }, 503);
+    const path = c.req.query("path") ?? "";
+    if (!path.startsWith("docs/") || path.includes("..") || path.length > 300) return c.json({ error: "Send a path inside docs/." }, 400);
+    const text = deps.docs.text(path);
+    if (text !== null) return c.json({ path, text });
+    const file = deps.docs.file(path);
+    if (!file) return c.json({ error: "No such file in docs/." }, 404);
+    return new Response(file.body, { headers: { "Content-Type": file.type, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
   });
 
   app.get("/free/admin/money", async (c) => {
