@@ -10,6 +10,7 @@ export const GROUPS = [
   { id: "messages", label: "Messages" },
   { id: "growth", label: "Growth" },
   { id: "system", label: "System" },
+  { id: "docs", label: "Docs" },
 ] as const;
 
 export type GroupId = (typeof GROUPS)[number]["id"];
