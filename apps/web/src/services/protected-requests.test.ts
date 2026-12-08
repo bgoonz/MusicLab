@@ -111,6 +111,9 @@ describe("requests the Worker checks with App Check", () => {
     expectAppCheck("/free/practice/start");
     await finishPractice(API, "id-token", "t", 60, "Scales");
     expectAppCheck("/free/practice/finish");
+    expect(JSON.parse(String(fetchMock.mock.lastCall?.[1]?.body))).toEqual({ token: "t", seconds: 60, title: "Scales" });
+    await finishPractice(API, "id-token", "t", 60, "Scales", [{ title: "Interval Reader", correct: 18, attempts: 20 }]);
+    expect(JSON.parse(String(fetchMock.mock.lastCall?.[1]?.body))).toEqual({ token: "t", seconds: 60, title: "Scales", results: [{ title: "Interval Reader", correct: 18, attempts: 20 }] });
     await verifyCode(API, "id-token", "c");
     expectAppCheck("/free/practice/verify");
   });

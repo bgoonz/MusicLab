@@ -322,6 +322,10 @@ lab-fretboard .lab-fret {
 }
 lab-fretboard .lab-fret::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: var(--string, 1px); background: color-mix(in srgb, var(--lab-ink) 55%, transparent); }
 lab-fretboard .lab-fret.open { border-right: 5px solid var(--lab-ink); }
+/* A string that starts up the neck (a banjo's fifth string): nothing before it, and its own small nut. */
+lab-fretboard .lab-fret-none::before { display: none; }
+lab-fretboard .lab-fret.open:not([data-fret="0"]) { border-right-width: 2px; }
+lab-fretboard .lab-fret.open:not([data-fret="0"])::before { left: 50%; }
 lab-fretboard .lab-fret span { position: relative; display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 50%; }
 lab-fretboard .lab-fret.active span, lab-fretboard .lab-fret.pressed span { background: var(--lab-accent); color: var(--lab-accent-ink); }
 lab-fretboard .lab-fret.good span { background: var(--lab-good); color: var(--lab-good-ink); }

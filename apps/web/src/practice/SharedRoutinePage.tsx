@@ -13,6 +13,22 @@ const c = classes();
 
 const minutesOf = (s: number) => `${Math.round(s / 60)} min`;
 
+type CodeReport = ReturnType<typeof describeCode>;
+
+/** A checked code: the sentence, then each drill's signed score on its own line. */
+function CodeResult({ report, testId }: { report: CodeReport; testId: string }) {
+  return (
+    <div className={c(report.ok ? "small" : "small error")} data-testid={testId}>
+      <p>{report.ok ? "✓ " : ""}{report.text}</p>
+      {report.lines?.length ? (
+        <ul data-testid={`${testId}-scores`}>
+          {report.lines.map((line, i) => <li key={i}>{line}</li>)}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * A routine a teacher shared by link. Students see the drills and add a copy to their routines;
  * the teacher sees the recaps students chose to send.
@@ -25,9 +41,9 @@ export function SharedRoutinePage() {
   const [shared, setShared] = useState<SharedRoutine | null | undefined>(undefined);
   const [recaps, setRecaps] = useState<SharedRecap[] | null>(null);
   // Completion codes (decision 8): each recap's code, checked by the Worker, and a box for codes sent another way.
-  const [checked, setChecked] = useState<Record<string, { ok: boolean; text: string }>>({});
+  const [checked, setChecked] = useState<Record<string, CodeReport>>({});
   const [pasted, setPasted] = useState("");
-  const [pastedResult, setPastedResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pastedResult, setPastedResult] = useState<CodeReport | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -100,7 +116,8 @@ export function SharedRoutinePage() {
       {mine ? (
         <Section title="Recaps from students" headingId="recaps-title" sub={<>
           Students send these when they finish this routine and choose to share. You see titles, time and each drill's result, never their saved progress.
-          A completion code is a signed time report of time with the routine open—not proof they practiced.
+          A completion code is a signed time report of time with the routine open—not proof they practiced. Newer codes also carry the
+          scores each tool reported on the student's device, signed so they can't be edited afterwards; they aren't proof of how anyone played.
         </>}>
           {recaps === null ? null : recaps.length === 0 ? <EmptyState>None yet.</EmptyState> : (
             <ul data-testid="shared-recaps">
@@ -113,9 +130,7 @@ export function SharedRoutinePage() {
                     ))}
                   </ul>
                   {recap.pickUp && <p className={c("small")}>Next time: {recap.pickUp}</p>}
-                  {recap.proof && checked[recap.id] && (
-                    <p className={c(checked[recap.id]!.ok ? "small" : "small error")} data-testid="recap-proof">{checked[recap.id]!.ok ? "✓ " : ""}{checked[recap.id]!.text}</p>
-                  )}
+                  {recap.proof && checked[recap.id] && <CodeResult report={checked[recap.id]!} testId="recap-proof" />}
                 </li>
               ))}
             </ul>
@@ -126,7 +141,7 @@ export function SharedRoutinePage() {
             </Field>
             <Button type="submit" disabled={!pasted.trim()}>Check</Button>
           </form>
-          {pastedResult && <p className={c(pastedResult.ok ? "small" : "small error")} data-testid="check-code-result">{pastedResult.ok ? "✓ " : ""}{pastedResult.text}</p>}
+          {pastedResult && <CodeResult report={pastedResult} testId="check-code-result" />}
         </Section>
       ) : (
         <div className={c("row")}>

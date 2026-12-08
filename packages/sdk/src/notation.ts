@@ -9,15 +9,52 @@ function load(): Promise<Abcjs> {
   return abcjs;
 }
 
-/** Clefs: "treble-8" is the guitar's treble clef an octave down; "percussion" is the neutral drum clef. */
-export const CLEFS = ["treble", "bass", "alto", "tenor", "treble-8", "percussion"] as const;
+/**
+ * Clefs: "treble-8" is the guitar's treble clef an octave down; "percussion" is the neutral drum clef.
+ * The C clefs sit on line 1 (soprano), 2 (mezzo-soprano), 3 (alto), 4 (tenor) or 5 ("baritone-c");
+ * "baritone" is the F clef on line 3, "sub-bass" the F clef on line 5 and "french-violin" the G clef
+ * on line 1. "grand" is the piano's grand staff: treble over bass, joined by a brace.
+ */
+export const CLEFS = [
+  "treble", "bass", "alto", "tenor", "treble-8", "percussion",
+  "soprano", "mezzo-soprano", "baritone", "baritone-c", "sub-bass", "french-violin", "grand",
+] as const;
 export type Clef = (typeof CLEFS)[number];
+/** Clefs drawn on one staff: every clef but "grand". */
+export type SingleClef = Exclude<Clef, "grand">;
 
-/** The ABC name for a clef (abcjs calls the percussion clef "perc"). */
+/** abcjs's names for the clefs whose ABC name differs from ours. */
+const ABC_CLEFS: Partial<Record<Clef, string>> = {
+  percussion: "perc",
+  soprano: "alto1",
+  "mezzo-soprano": "alto2",
+  "baritone-c": "alto5",
+  baritone: "bass3",
+  "sub-bass": "bass5",
+  "french-violin": "treble1",
+};
+
+/** The ABC name for a clef on one staff (abcjs calls the percussion clef "perc", the soprano clef "alto1"…). */
 export function abcClef(clef: string | null | undefined = "treble"): string {
-  const name = clef || "treble";
+  const name = (clef || "treble") as Clef;
   if (!(CLEFS as readonly string[]).includes(name)) throw new RangeError(`Unknown clef "${name}". Use one of: ${CLEFS.join(", ")}`);
-  return name === "percussion" ? "perc" : name;
+  if (name === "grand") throw new RangeError('The grand staff is two staves: pass clef "grand" to lab.notation.staff, notesToAbc or <lab-staff>, which split the notes between them.');
+  return ABC_CLEFS[name] ?? name;
+}
+
+/** The written note on each clef's top line (used to place taps and letter keys on a staff). */
+export function clefTopLine(clef: string | null | undefined): string {
+  switch (clef) {
+    case "bass": return "A3";
+    case "alto": return "G4";
+    case "tenor": return "E4";
+    case "soprano": return "D5";
+    case "mezzo-soprano": return "B4";
+    case "baritone": case "baritone-c": return "C4";
+    case "sub-bass": return "F3";
+    case "french-violin": return "A5";
+    default: return "F5"; // treble, treble-8 (drawn where treble is) and percussion
+  }
 }
 
 /** Open strings, low to high, in sounding pitch (as <lab-fretboard tuning> takes them). */
@@ -53,7 +90,15 @@ export function tablature(tab: string, options: { tuning?: string | readonly str
 }
 
 export interface StaffOptions {
+  /** One of CLEFS. "grand" splits the notes between a treble and a bass staff at `split`. */
   clef?: Clef;
+  /** On the grand staff: notes at or above this go on the treble staff, the rest on the bass staff. Default "C4". */
+  split?: string;
+  /**
+   * Text under each note, chord or rest in order (bar lines don't count): a Roman numeral, a figure, a
+   * scale degree. null, "" or "-" leaves one without. Start a label with "^" to put it above the staff.
+   */
+  labels?: readonly (string | null | undefined)[];
   /** Key signature, e.g. "G", "Bb", "Em". Default "C". */
   key?: string;
   /** Time signature, e.g. "4/4". Omitted by default. */
@@ -170,21 +215,77 @@ const tripletLength = (value: number) => !plainLength(value) && plainLength((val
  * half-note chord.
  */
 export function notesToAbc(items: (string | string[] | null)[], options: StaffOptions = {}): string {
-  // Spelled against the key, so each note sounds as written: F4 in G gets a natural sign.
-  const spell = keySpeller(options.key ?? "C");
-  // Each note (or chord, or rest) without its length, and the length; bar lines as null.
-  const written = items.map((item): [string, number] | null => {
-    if (item === null) return ["z", 1];
+  const grand = options.clef === "grand";
+  const split = grand ? Note.midi(options.split ?? "C4") : null;
+  if (grand && split === null) throw new RangeError(`Unknown split note "${options.split}": use a note like "C4"`);
+  // Each event: the pitches (null for a rest), its length and its label; bar lines as null.
+  const events: ({ pitches: string[] | null; length: number; label: string } | null)[] = [];
+  let labelIndex = 0;
+  for (const item of items) {
     if (item === "|") {
+      events.push(null);
+      continue;
+    }
+    const label = abcLabel(options.labels?.[labelIndex++]);
+    if (item === null) {
+      events.push({ pitches: null, length: 1, label });
+    } else if (Array.isArray(item)) {
+      const [last, length] = withLength(item.at(-1) ?? "");
+      events.push({ pitches: [...item.slice(0, -1), last], length, label });
+    } else {
+      const [note, length] = withLength(item);
+      events.push({ pitches: note === "z" ? null : [note], length, label });
+    }
+  }
+  const header = (clef: string) => [
+    "X:1",
+    options.title ? `T:${options.title}` : null,
+    `M:${options.meter ?? "none"}`,
+    `L:${options.length ?? "1/4"}`,
+    ...(clef === "grand" ? ["%%staves {RH LH}"] : []),
+    `K:${options.key ?? "C"}${clef === "grand" ? "" : ` clef=${abcClef(clef)}`}`,
+  ].filter(Boolean);
+  if (!grand) return `${header(options.clef ?? "treble").join("\n")}\n${voiceAbc(events, options.key, () => true, "")}`;
+  // The grand staff: each staff gets the notes on its side of the split, spelled against the key on
+  // its own (a sign lasts to the bar line on its own staff), and an invisible rest where the other
+  // hand has the only notes. Labels go under the bass staff, or above the treble one with "^".
+  const high = (pitch: string) => (Note.midi(pitch) ?? 60) >= split!;
+  const treble = voiceAbc(events, options.key, high, "^");
+  const bass = voiceAbc(events, options.key, (pitch) => !high(pitch), "_");
+  return `${header("grand").join("\n")}\nV:RH clef=treble\n${treble}\nV:LH clef=bass\n${bass}`;
+}
+
+/** A label as an ABC annotation ("_I" under the note, "^I" over it), or "" for none. */
+function abcLabel(label: string | null | undefined): string {
+  const text = (label ?? "").replace(/["\\]/g, "").trim();
+  if (!text || text === "-" || text === "^" || text === "_") return "";
+  return text.startsWith("^") ? `"^${text.slice(1)}"` : `"_${text.startsWith("_") ? text.slice(1) : text}"`;
+}
+
+/**
+ * One staff's music: the pitches `keep` says belong on it, spelled against the key. On a grand staff
+ * (`side` "^" or "_"), an event with no pitches here becomes an invisible rest, and only labels for
+ * this side are written.
+ */
+function voiceAbc(
+  events: readonly ({ pitches: string[] | null; length: number; label: string } | null)[],
+  key: string | undefined,
+  keep: (pitch: string) => boolean,
+  side: "" | "^" | "_",
+): string {
+  // Spelled against the key, so each note sounds as written: F4 in G gets a natural sign.
+  const spell = keySpeller(key ?? "C");
+  const written = events.map((event): [string, number] | null => {
+    if (event === null) {
       spell.bar();
       return null;
     }
-    if (Array.isArray(item)) {
-      const [last, length] = withLength(item.at(-1) ?? "");
-      return [`[${[...item.slice(0, -1), last].map((note) => spell.note(note)).join("")}]`, length];
-    }
-    const [note, length] = withLength(item);
-    return [note === "z" ? "z" : spell.note(note), length];
+    const label = !side || event.label.startsWith(`"${side}`) ? event.label : "";
+    if (event.pitches === null) return [`${label}z`, event.length];
+    const here = event.pitches.filter(keep);
+    if (!here.length) return [`${label}${side ? "x" : "z"}`, event.length];
+    const notes = here.map((note) => spell.note(note));
+    return [label + (notes.length === 1 ? notes[0] : `[${notes.join("")}]`), event.length];
   });
   // Notes in thirds of a beat are written in a tuplet: "(3:2:n" plays the next n notes at 2/3 of
   // their written length, so a 1/3-beat note is written as 1/2 inside it.
@@ -206,19 +307,12 @@ export function notesToAbc(items: (string | string[] | null)[], options: StaffOp
     }
   }
   endTriplet();
-  const body = tokens.join(" ");
-  const header = [
-    "X:1",
-    options.title ? `T:${options.title}` : null,
-    `M:${options.meter ?? "none"}`,
-    `L:${options.length ?? "1/4"}`,
-    `K:${options.key ?? "C"} clef=${abcClef(options.clef)}`,
-  ].filter(Boolean);
-  return `${header.join("\n")}\n${body}`;
+  return tokens.join(" ");
 }
 
 export const notation = {
   clefs: CLEFS,
+  clefTopLine,
   noteToAbc,
   notesToAbc,
   keySignature,
@@ -248,6 +342,7 @@ export const notation = {
     items: (string | string[] | null)[],
     options: StaffOptions & { scale?: number; tab?: Tab; tuning?: string | readonly string[]; capo?: number } = {},
   ) {
+    if (options.clef === "grand" && options.tab) throw new RangeError("Tab goes under a single staff, not the grand staff.");
     return notation.render(target, notesToAbc(items, options), {
       ...(options.scale ? { scale: options.scale } : {}),
       ...(options.tab ? { tablature: tablature(options.tab, options), paddingbottom: TAB_PADDING } : {}),

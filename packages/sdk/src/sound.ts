@@ -27,6 +27,8 @@ const STAND_IN: Record<SampledInstrumentId, SynthInstrument> = {
   "acoustic-bass": "bass", "electric-bass": "bass",
   organ: "pad", violin: "pad", cello: "pad", strings: "pad", choir: "pad",
   trumpet: "pad", trombone: "pad", "alto-sax": "pad", clarinet: "pad", flute: "pad",
+  piccolo: "pad", oboe: "pad", bassoon: "pad", "soprano-sax": "pad", "tenor-sax": "pad", "baritone-sax": "pad",
+  "french-horn": "pad", tuba: "pad", viola: "pad", contrabass: "pad", banjo: "synth",
 };
 
 type SynthDrum = "kick" | "snare" | "hat" | "openhat" | "rim" | "clap";

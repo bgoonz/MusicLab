@@ -24,7 +24,7 @@ import { classes } from "../app/classes";
 import { Badge, Button, ButtonLink, Card, Field, Notice, PageHeader } from "../ui";
 import styles from "./PlayRoutinePage.module.css";
 import { recapFrom, sendRecap } from "../services/shared-routines";
-import { finishPractice, startPractice } from "../services/completion-codes";
+import { finishPractice, scoresFrom, startPractice } from "../services/completion-codes";
 import { rememberOpened } from "../services/recent";
 import { FREE_API } from "../services/generation";
 
@@ -80,7 +80,7 @@ export function PlayRoutinePage() {
   const startedAt = useRef(Date.now());
   // A shared routine: the Worker's start token, and the signed code once it's finished (decision 8).
   const proofStart = useRef<Promise<string | null> | null>(null);
-  const [proof, setProof] = useState<{ code: string; seconds: number } | null>(null);
+  const [proof, setProof] = useState<{ code: string; seconds: number; scores: number } | null>(null);
   const [copied, setCopied] = useState(false);
   const chimed = useRef(new Set<number>());
 
@@ -174,11 +174,14 @@ export function PlayRoutinePage() {
     setPickUp(suggestPickUp(outcomes(skippedNow)));
     setPhase("recap");
     if (routine?.sharedFrom && proofStart.current && !proof) {
-      const total = outcomes(skippedNow).reduce((sum, o) => sum + o.seconds, 0);
+      const list = outcomes(skippedNow);
+      const total = list.reduce((sum, o) => sum + o.seconds, 0);
+      // Each drill's score as its tool reported it, signed into the code with the time.
+      const scores = scoresFrom(list);
       void proofStart.current.then(async (token) => {
         if (!token) return;
-        const done = await finishPractice(FREE_API, await auth.idToken().catch(() => null), token, total, routine.title);
-        if (done) setProof(done);
+        const done = await finishPractice(FREE_API, await auth.idToken().catch(() => null), token, total, routine.title, scores);
+        if (done) setProof({ ...done, scores: scores.length });
       });
     }
   }
@@ -256,8 +259,9 @@ export function PlayRoutinePage() {
           <div className={c("small")} data-testid="completion-code">
             <p>
               Completion code for {routine.sharedFrom.ownerName} (a signed time report): Practice Lab signed at least{" "}
-              {Math.floor(proof.seconds / 60)} min with this routine open—not proof you practiced or how you played. It goes with your recap if
-              you send it, or copy it to send another way.
+              {Math.floor(proof.seconds / 60)} min with this routine open
+              {proof.scores ? ", and the scores your tools reported on this device, so they can't be edited afterwards" : ""}—not proof
+              you practiced or how you played. It goes with your recap if you send it, or copy it to send another way.
             </p>
             <div className={c("row")}>
               <code className={c("proof-code")}>{proof.code.slice(0, 24)}…</code>

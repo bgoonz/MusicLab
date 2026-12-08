@@ -21,6 +21,7 @@ import { usePageMeta } from "../app/page-meta";
 import { forgetOpened, rememberOpened } from "../services/recent";
 import { useConfirm } from "../app/ConfirmDialog";
 import { Button, ButtonLink, PageHeader } from "../ui";
+import { useSettingsLink } from "./SettingsLink";
 
 type Loaded =
   | { kind: "loading" }
@@ -72,6 +73,12 @@ export function ToolPage() {
     });
     return () => { live = false; };
   }, [id, file, tools]);
+
+  // "Link with settings", and the settings a link opened this page with.
+  const settingsLink = useSettingsLink(loaded.kind === "saved" || loaded.kind === "template" ? loaded.tool.manifest.settings : undefined, {
+    idPrefix: "tool",
+    ...(loaded.kind === "saved" ? { note: "This tool is in your library, so the link opens it only for you. To share it, publish it to the community." } : {}),
+  });
 
   // A tool built with AI that has no picture of this version yet gets one while it runs.
   const snapshot = useThumbnailCapture(loaded.kind === "saved" ? loaded.record : null, loaded.kind === "saved" ? loaded.tool : null);
@@ -129,15 +136,18 @@ export function ToolPage() {
           {!IS_NATIVE && <ButtonLink to={editPath} variant="primary" data-testid="edit-tool">
             {loaded.kind === "template" ? "Customize" : aiOff ? "Edit" : "Change with AI"}
           </ButtonLink>}
+          {settingsLink.button}
           <Button onClick={() => downloadTool(tool)}>Export</Button>
           {loaded.kind === "saved" && <Button variant="danger" onClick={() => void remove()}>Delete</Button>}
         </div>
       </div>
+      {settingsLink.panel}
       {!IS_NATIVE && loaded.kind === "saved" && <PublishPanel record={loaded.record} version={loaded.version} />}
       <ToolIntro permissions={tool.manifest.permissions} instructions={tool.manifest.instructions} />
       {passage.home}
+      {settingsLink.notice}
       <div className="tool-stage">
-        {(!tool.manifest.excerpt || excerpt !== undefined) && <ToolFrame tool={tool} theme={theme} progress={progress} excerpt={excerpt ?? null} onSnapshot={snapshot} onFullPageSlot={passage.onFullPageSlot} />}
+        {(!tool.manifest.excerpt || excerpt !== undefined) && <ToolFrame tool={tool} theme={theme} progress={progress} settings={settingsLink.settings} excerpt={excerpt ?? null} onSnapshot={snapshot} onFullPageSlot={passage.onFullPageSlot} />}
       </div>
       {loaded.kind === "template" && <Ratings toolKey={templateKey(loaded.file)} />}
     </main>

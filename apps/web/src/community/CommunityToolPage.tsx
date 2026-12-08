@@ -10,6 +10,7 @@ import { ToolFrame } from "../sandbox/ToolFrame";
 import type { Excerpt } from "@practice-lab/protocol";
 import { usePassageSlot } from "../excerpts/passage-slot";
 import { useKeepScore } from "../tool/KeepScore";
+import { useSettingsLink } from "../tool/SettingsLink";
 import { communityImageUrl, communityKey, searchIndexable, type PublishedTool, type RatingSummary } from "../services/community";
 import { asNewTool, showableImage } from "../services/tools";
 import { ToolIntro } from "../tool/ToolIntro";
@@ -58,6 +59,8 @@ export function CommunityToolPage() {
   // Undefined until the picker has read the saved choice.
   const [excerpt, setExcerpt] = useState<Excerpt | null | undefined>(undefined);
   const passage = usePassageSlot(entry?.tool.manifest.excerpt ? `community:${entry.id}` : null, setExcerpt);
+  // "Link with settings", and the settings a link opened this page with.
+  const settingsLink = useSettingsLink(entry?.tool.manifest.settings, { idPrefix: "community", variant: "ghost", size: "lg", panelClassName: c("link-panel") });
 
   useEffect(() => {
     let live = true;
@@ -148,19 +151,22 @@ export function CommunityToolPage() {
             <Button size="lg" data-testid="add-to-library" title={COPY_NOTE} icon={<Icon name="plus" size={18} />} onClick={() => void addToLibrary()}>Add a copy to my library</Button>
           )}
           <Button variant="ghost" size="lg" icon={<Icon name="link" size={18} />} onClick={() => void copyLink()}>{copied ? "Link copied" : "Copy link"}</Button>
+          {settingsLink.button}
           {!mine && community.canWrite(user) && !reporting && (
             <Button variant="ghost" size="lg" data-testid="report" icon={<Icon name="flag" size={18} />} onClick={() => { setMessage(""); setReporting(true); }}>Report</Button>
           )}
         </div>
         {mine && <p className={c("note")}>You published this. Edit your original, then choose which version is public from its page.</p>}
       </Card>
+      {settingsLink.panel}
       {reporting && <ReportForm onSend={report} onCancel={() => setReporting(false)} />}
       {message && <Notice role="status">{message}</Notice>}
       <ToolIntro permissions={entry.tool.manifest.permissions} instructions={entry.tool.manifest.instructions} />
       {passage.home}
+      {settingsLink.notice}
       <div className="tool-stage">
         {keepScore.ready && (!entry.tool.manifest.excerpt || excerpt !== undefined)
-          ? <ToolFrame tool={entry.tool} theme={theme} progress={progress} storageKey={`community:${entry.id}`}
+          ? <ToolFrame tool={entry.tool} theme={theme} progress={progress} storageKey={`community:${entry.id}`} settings={settingsLink.settings}
             excerpt={excerpt ?? null} onFullPageSlot={passage.onFullPageSlot}
             onEvent={keepScore.onEvent} onActivity={keepScore.onActivity} />
           : <LoadingStatus>Loading the tool…</LoadingStatus>}

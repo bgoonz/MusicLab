@@ -17,6 +17,7 @@ import { ToolIntro } from "../tool/ToolIntro";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { useCountOpened } from "../tool/useCountOpened";
 import { useKeepScore } from "../tool/KeepScore";
+import { useSettingsLink } from "../tool/SettingsLink";
 import { shareImage, usePageMeta } from "../app/page-meta";
 import { SKILL_NAMES, pageBySlug, practiceImageSrc, practicePageTitle, relatedPages } from "./seo";
 import { TEMPLATES } from "./templates";
@@ -55,6 +56,8 @@ export function PracticePage() {
   useCountOpened(Boolean(tool), analytics);
   // Signed out, a finished score asks to sign in rather than staying on the device without a word.
   const keepScore = useKeepScore(manifest?.id ?? null);
+  // "Link with settings", and the settings a link opened this page with.
+  const settingsLink = useSettingsLink(manifest?.settings, { idPrefix: "practice" });
   useEffect(() => {
     if (page && manifest) rememberOpened(user.id, `/practice/${page.slug}`, manifest.title);
   }, [page, manifest, user.id]);
@@ -81,14 +84,17 @@ export function PracticePage() {
         </div>
         <div className={c("row")}>
           {/* Secondary: the tool's own Start is the page's main action. */}
+          {settingsLink.button}
           {!IS_NATIVE && <ButtonLink to={`/templates/${page.file}/edit`}>{aiOff ? "Customize" : "Customize with AI"}</ButtonLink>}
         </div>
       </div>
+      {settingsLink.panel}
       <ToolIntro permissions={manifest.permissions} instructions={manifest.instructions} />
       {passage.home}
+      {settingsLink.notice}
       <div className={c("tool-stage")}>
         {tool && (!manifest.excerpt || excerpt !== undefined) && keepScore.ready
-          ? <ToolFrame tool={tool} theme={theme} progress={progress} excerpt={excerpt ?? null} onFullPageSlot={passage.onFullPageSlot}
+          ? <ToolFrame tool={tool} theme={theme} progress={progress} settings={settingsLink.settings} excerpt={excerpt ?? null} onFullPageSlot={passage.onFullPageSlot}
             onEvent={(event) => { keepScore.onEvent(event); if (isGapClick) onGapClickResult(event); }} onActivity={keepScore.onActivity} />
           : <LoadingStatus>Loading the tool…</LoadingStatus>}
       </div>

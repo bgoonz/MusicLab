@@ -42,7 +42,7 @@ import { RELAY_PREFIX, type CreditLedger } from "./ledger";
 import type { PaymentRecords } from "./payments";
 import type { UpstreamCredit } from "./upstream";
 import { PACK_PRICE_IS_TOTAL, createCheckoutSession, createRefund, paymentCharge, verifyStripeSignature } from "./stripe";
-import { MAX_SESSION_MS, creditedSeconds, open, sign, type CompletionCode, type StartToken } from "./codes";
+import { MAX_SESSION_MS, cleanScores, creditedSeconds, open, openCode, sign, signCode, type StartToken } from "./codes";
 import { MODERATION_LIMITS, moderationPrompt, parseVerdict } from "./moderation";
 import { AdminChatRequestSchema, adminChatMessages, adminChatPeriod, type AdminChatEvent } from "./admin-chat";
 import type { AdminContext } from "./admin-context";
@@ -1197,26 +1197,29 @@ export function createFreeApp(deps: FreeAppDeps) {
   app.post("/free/practice/finish", async (c) => {
     const off = codesReady(c);
     if (off) return off;
-    const input = await c.req.json().catch(() => null) as { token?: unknown; seconds?: unknown; title?: unknown } | null;
+    const input = await c.req.json().catch(() => null) as { token?: unknown; seconds?: unknown; title?: unknown; results?: unknown } | null;
     const start = typeof input?.token === "string" ? await open<StartToken>(deps.codeSecret!, input.token, "start") : null;
     const at = now().getTime();
     if (!start || start.uid !== c.get("uid") || at - start.at > MAX_SESSION_MS) return c.json({ error: "This practice session can't be certified. Start the routine again." }, 400);
-    const code: CompletionCode = {
-      v: 1, kind: "done", uid: start.uid, shareId: start.shareId,
+    // Scores are what each tool reported on the student's device: signed so they can't be edited later, not checked.
+    const results = cleanScores(input?.results);
+    const code = {
+      uid: start.uid, shareId: start.shareId,
       title: String(input?.title ?? "").slice(0, 80),
       seconds: creditedSeconds(Number(input?.seconds) || 0, start.at, at),
       at,
+      ...(results.length ? { results } : {}),
     };
-    return c.json({ code: await sign(deps.codeSecret!, code), seconds: code.seconds });
+    return c.json({ code: await signCode(deps.codeSecret!, code), seconds: code.seconds });
   });
 
   app.post("/free/practice/verify", async (c) => {
     const off = codesReady(c);
     if (off) return off;
     const input = await c.req.json().catch(() => null) as { code?: unknown } | null;
-    const code = typeof input?.code === "string" ? await open<CompletionCode>(deps.codeSecret!, input.code, "done") : null;
+    const code = typeof input?.code === "string" ? await openCode(deps.codeSecret!, input.code) : null;
     if (!code) return c.json({ valid: false });
-    return c.json({ valid: true, shareId: code.shareId, uid: code.uid, title: code.title, seconds: code.seconds, at: code.at });
+    return c.json({ valid: true, shareId: code.shareId, uid: code.uid, title: code.title, seconds: code.seconds, at: code.at, ...(code.results ? { results: code.results } : {}) });
   });
 
   // Stripe tells us about payments here (outside /free/*: no sign-in, it's verified by signature).
