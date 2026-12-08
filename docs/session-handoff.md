@@ -109,6 +109,8 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- **Mobile app session (worktree `ux-decisions-893fcf`, branch `claude/mobile-app-store-submission-dc6bcb`), proposal for Bryan, 8 December:** phones get a Settings panel (SDK `ui/panel.ts`, the tool bar's Settings button, protocol `panel` messages) and a smaller SDK density scale; touches `packages/sdk/src/ui/styles.ts`, `packages/protocol/src/messages.ts`, `apps/sandbox/src/run.ts`, `apps/web/src/sandbox/{ToolFrame.tsx,controller.ts,ToolFrame.module.css}`, `templates/README.md`, `packages/sdk/REFERENCE.md`, `packages/generator/src/prompt.ts`, `tests/e2e/phone-fit.spec.ts`, `templates/interval-ear.html`. Not for merge until Bryan has seen the screenshots.
+
 
 
 
