@@ -169,7 +169,7 @@ service cloud.firestore {
           || (request.resource.data.file.keys().hasOnly(['name', 'type', 'size'])
             && request.resource.data.file.name is string && request.resource.data.file.name.size() <= 120
             && request.resource.data.file.type is string && request.resource.data.file.type.size() <= 100
-            && request.resource.data.file.size is int && request.resource.data.file.size <= 10000000))
+            && request.resource.data.file.size is int && request.resource.data.file.size >= 0 && request.resource.data.file.size <= 10000000))
         && request.resource.data.createdAt is int
         && request.resource.data.updatedAt is int
         // An item stays with the tool and shelf it was made on.

@@ -1,0 +1,353 @@
+/**
+ * firestore.rules against the Firestore emulator. Run with `npm run test:rules` (needs Java), which starts
+ * the emulator with the real rules; in the ordinary `vitest run` these tests are skipped.
+ *
+ * Each person is a Firebase client signed in with an emulator-only mock token, so this never reaches the
+ * real project (the project id starts with "demo-").
+ */
+import { deleteApp, initializeApp, type FirebaseApp } from "firebase/app";
+import {
+  collection,
+  collectionGroup,
+  connectFirestoreEmulator,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  initializeFirestore,
+  query,
+  setDoc,
+  terminate,
+  updateDoc,
+  where,
+  type Firestore,
+} from "firebase/firestore";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+
+const HOST = process.env.FIRESTORE_EMULATOR_HOST;
+const PROJECT = process.env.GCLOUD_PROJECT ?? "demo-practice-lab";
+
+const apps: FirebaseApp[] = [];
+const dbs: Firestore[] = [];
+
+/** A Firestore client as `uid` (signed in), or as a guest (null). */
+function as(uid: string | null, email?: string): Firestore {
+  const app = initializeApp(
+    { projectId: PROJECT, apiKey: "demo-key" },
+    `rules-${uid ?? "guest"}-${apps.length}`,
+  );
+  apps.push(app);
+  const db = initializeFirestore(app, {});
+  const [host, port] = HOST!.split(":");
+  connectFirestoreEmulator(
+    db,
+    host,
+    Number(port),
+    uid
+      ? {
+          mockUserToken: {
+            user_id: uid,
+            ...(email ? { email, email_verified: true } : {}),
+          },
+        }
+      : undefined,
+  );
+  dbs.push(db);
+  return db;
+}
+
+/** An admin added on the admin page (admin/config.adminEmails), seeded past the rules. */
+async function listedAdmin() {
+  const email = "admin@example.test";
+  const response = await fetch(
+    `http://${HOST}/v1/projects/${PROJECT}/databases/(default)/documents/admin/config`,
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: "Bearer owner",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        fields: {
+          adminEmails: { arrayValue: { values: [{ stringValue: email }] } },
+        },
+      }),
+    },
+  );
+  expect(response.ok).toBe(true);
+  return as("the-admin", email);
+}
+
+async function denied(promise: Promise<unknown>) {
+  await expect(promise).rejects.toMatchObject({ code: "permission-denied" });
+}
+
+const OWNER = "alice";
+const OTHER = "bob";
+const ID = "mem-0123456789abcdef0123456789abcdef";
+
+/** An item as FirestoreMemoryRepository.save writes it. */
+function item(overrides: Record<string, unknown> = {}) {
+  return {
+    id: ID,
+    ownerId: OWNER,
+    tool: "score-player",
+    shelf: "scores",
+    name: "Trio",
+    json: JSON.stringify({ speed: 80 }),
+    size: 13,
+    file: { name: "trio.musicxml", type: "application/xml", size: 502 },
+    createdAt: 1_765_000_000_000,
+    updatedAt: 1_765_000_000_000,
+    ...overrides,
+  };
+}
+
+describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
+  let alice: Firestore;
+  let bob: Firestore;
+  let guest: Firestore;
+
+  beforeEach(async () => {
+    const response = await fetch(
+      `http://${HOST}/emulator/v1/projects/${PROJECT}/databases/(default)/documents`,
+      { method: "DELETE" },
+    );
+    expect(response.ok).toBe(true);
+    alice ??= as(OWNER);
+    bob ??= as(OTHER);
+    guest ??= as(null);
+  });
+
+  afterAll(async () => {
+    await Promise.all(dbs.map((db) => terminate(db)));
+    await Promise.all(apps.map((app) => deleteApp(app)));
+  });
+
+  const mine = (db: Firestore, id = ID, uid = OWNER) =>
+    doc(db, "users", uid, "memory", id);
+
+  describe("users/{uid}/memory", () => {
+    it("the owner writes, reads, lists, queries by tool, updates and deletes their own items", async () => {
+      await setDoc(mine(alice), item());
+      expect((await getDoc(mine(alice))).data()).toEqual(item());
+      await setDoc(
+        mine(alice, "mem-second0000"),
+        item({ id: "mem-second0000", file: null, tool: "community:abc-riffs" }),
+      );
+      expect(
+        (await getDocs(collection(alice, "users", OWNER, "memory"))).size,
+      ).toBe(2);
+      const forTool = await getDocs(
+        query(
+          collection(alice, "users", OWNER, "memory"),
+          where("tool", "==", "score-player"),
+        ),
+      );
+      expect(forTool.docs.map((d) => d.id)).toEqual([ID]);
+      await setDoc(
+        mine(alice),
+        item({ name: "Trio, slow", updatedAt: 1_765_000_000_500 }),
+      );
+      await updateDoc(mine(alice), { json: "{}", size: 2 });
+      await deleteDoc(mine(alice));
+      expect((await getDoc(mine(alice))).exists()).toBe(false);
+    });
+
+    it("another signed-in person can't read, list, write or delete them", async () => {
+      await setDoc(mine(alice), item());
+      await denied(getDoc(mine(bob)));
+      await denied(getDocs(collection(bob, "users", OWNER, "memory")));
+      await denied(setDoc(mine(bob), item({ name: "Mine now" })));
+      await denied(
+        setDoc(mine(bob, "mem-bobwasere1"), item({ id: "mem-bobwasere1" })),
+      );
+      // Writing into their own space with the owner's id in it fails too.
+      await denied(setDoc(mine(bob, ID, OTHER), item({ ownerId: OWNER })));
+      await denied(deleteDoc(mine(bob)));
+      expect((await getDoc(mine(alice))).data()).toEqual(item());
+    });
+
+    it("a guest can't read, list, write or delete them", async () => {
+      await setDoc(mine(alice), item());
+      await denied(getDoc(mine(guest)));
+      await denied(getDocs(collection(guest, "users", OWNER, "memory")));
+      await denied(
+        setDoc(mine(guest, "mem-guest0000"), item({ id: "mem-guest0000" })),
+      );
+      await denied(deleteDoc(mine(guest)));
+    });
+
+    it("nobody reads memory across accounts with a collection-group query, admins included", async () => {
+      await setDoc(mine(alice), item());
+      await denied(getDocs(collectionGroup(bob, "memory")));
+      const admin = await listedAdmin();
+      await denied(getDocs(collectionGroup(admin, "memory")));
+      await denied(getDoc(mine(admin)));
+    });
+
+    it("item ids are the app's own (mem- and 8–40 lower-case letters or digits) and match the item", async () => {
+      for (const id of [
+        "mem-short",
+        "MEM-0123456789",
+        "mem-ABCDEF012345",
+        "x-0123456789ab",
+        `mem-${"a".repeat(41)}`,
+      ]) {
+        await denied(setDoc(mine(alice, id), item({ id })));
+      }
+      await setDoc(
+        mine(alice, `mem-${"a".repeat(40)}`),
+        item({ id: `mem-${"a".repeat(40)}` }),
+      );
+      await denied(
+        setDoc(mine(alice, "mem-aaaaaaaa1"), item({ id: "mem-aaaaaaaa2" })),
+      );
+    });
+
+    it("holds the size limits: name 120, data 100,000, file name 120, type 100, file 10 MB", async () => {
+      await setDoc(
+        mine(alice),
+        item({
+          name: "n".repeat(120),
+          json: "x".repeat(100_000),
+          size: 100_000,
+        }),
+      );
+      await denied(setDoc(mine(alice), item({ name: "n".repeat(121) })));
+      await denied(setDoc(mine(alice), item({ name: "" })));
+      await denied(setDoc(mine(alice), item({ json: "x".repeat(100_001) })));
+      await denied(setDoc(mine(alice), item({ size: 100_001 })));
+      await denied(setDoc(mine(alice), item({ size: -1 })));
+      await denied(setDoc(mine(alice), item({ tool: "" })));
+      await denied(setDoc(mine(alice), item({ tool: "t".repeat(201) })));
+      await setDoc(
+        mine(alice),
+        item({
+          file: {
+            name: "f".repeat(120),
+            type: "t".repeat(100),
+            size: 10_000_000,
+          },
+        }),
+      );
+      await denied(
+        setDoc(
+          mine(alice),
+          item({ file: { name: "f".repeat(121), type: "", size: 1 } }),
+        ),
+      );
+      await denied(
+        setDoc(
+          mine(alice),
+          item({ file: { name: "f", type: "t".repeat(101), size: 1 } }),
+        ),
+      );
+      await denied(
+        setDoc(
+          mine(alice),
+          item({ file: { name: "f", type: "", size: 10_000_001 } }),
+        ),
+      );
+      await denied(
+        setDoc(mine(alice), item({ file: { name: "f", type: "", size: -1 } })),
+      );
+    });
+
+    it("holds the shape: only the known fields, each of the right type, shelf names as lab.memory takes them", async () => {
+      await denied(setDoc(mine(alice), { ...item(), extra: true }));
+      await denied(
+        setDoc(mine(alice), {
+          ...item(),
+          file: { name: "f", type: "", size: 1, bytes: "AAAA" },
+        }),
+      );
+      const { createdAt: _c, ...noCreatedAt } = item();
+      await denied(setDoc(mine(alice), noCreatedAt));
+      const { file: _f, ...noFile } = item();
+      await denied(setDoc(mine(alice), noFile));
+      for (const shelf of [
+        "",
+        "Scores",
+        "-scores",
+        "my scores",
+        "s".repeat(41),
+        7,
+      ]) {
+        await denied(setDoc(mine(alice), item({ shelf })));
+      }
+      await setDoc(mine(alice), item({ shelf: "s".repeat(40) }));
+      await denied(setDoc(mine(alice), item({ json: { speed: 80 } })));
+      await denied(setDoc(mine(alice), item({ size: 1.5 })));
+      await denied(setDoc(mine(alice), item({ createdAt: "today" })));
+      await denied(setDoc(mine(alice), item({ updatedAt: null })));
+      await denied(setDoc(mine(alice), item({ name: 5 })));
+    });
+
+    it("an item stays with the tool and shelf it was made on", async () => {
+      await setDoc(mine(alice), item());
+      await denied(setDoc(mine(alice), item({ tool: "tab-riff-trainer" })));
+      await denied(updateDoc(mine(alice), { shelf: "riffs" }));
+      // Deleting and making it again elsewhere is the owner's own choice and allowed.
+      await deleteDoc(mine(alice));
+      await setDoc(
+        mine(alice),
+        item({ tool: "tab-riff-trainer", shelf: "riffs" }),
+      );
+    });
+  });
+
+  describe("the rules around it still behave", () => {
+    it("tools and progress stay owner-only", async () => {
+      const tool = { id: "t1", ownerId: OWNER, title: "Mine", versionCount: 1 };
+      await setDoc(doc(alice, "users", OWNER, "tools", "t1"), tool);
+      await denied(getDoc(doc(bob, "users", OWNER, "tools", "t1")));
+      await denied(getDoc(doc(guest, "users", OWNER, "tools", "t1")));
+      await denied(
+        setDoc(doc(bob, "users", OWNER, "tools", "t2"), { ...tool, id: "t2" }),
+      );
+      await setDoc(doc(alice, "users", OWNER, "progress", "t1"), {
+        json: "{}",
+      });
+      await denied(getDoc(doc(bob, "users", OWNER, "progress", "t1")));
+      await denied(
+        setDoc(doc(alice, "users", OWNER, "progress", "t1"), {
+          json: "x".repeat(100_001),
+        }),
+      );
+    });
+
+    it("settings keep their one document and size limit", async () => {
+      await setDoc(doc(alice, "users", OWNER, "settings", "prefs"), {
+        generationInstructions: "short",
+      });
+      await denied(setDoc(doc(alice, "users", OWNER, "settings", "other"), {}));
+      await denied(getDoc(doc(bob, "users", OWNER, "settings", "prefs")));
+    });
+
+    it("admins read tools across accounts; others can't", async () => {
+      await setDoc(doc(alice, "users", OWNER, "tools", "t1"), {
+        id: "t1",
+        ownerId: OWNER,
+        title: "Mine",
+        versionCount: 1,
+      });
+      await denied(getDocs(collectionGroup(bob, "tools")));
+      const admin = await listedAdmin();
+      expect((await getDocs(collectionGroup(admin, "tools"))).size).toBe(1);
+    });
+
+    it("Community is readable by everyone; a guest can't publish", async () => {
+      expect((await getDocs(collection(guest, "community"))).size).toBe(0);
+      await denied(setDoc(doc(guest, "community", "x-tool"), { id: "x-tool" }));
+    });
+
+    it("anything not named in the rules is closed", async () => {
+      await denied(setDoc(doc(alice, "somewhere", "else"), { a: 1 }));
+      await denied(getDoc(doc(alice, "somewhere", "else")));
+      await denied(
+        setDoc(doc(alice, "users", OWNER, "unknown", "x"), { a: 1 }),
+      );
+    });
+  });
+});
