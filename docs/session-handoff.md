@@ -110,6 +110,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
+- Claude (admin Docs section, 8 Dec): `claude/admin-docs` (worktree `.claude/worktrees/admin-docs`): new `apps/worker/src/docs-library.ts` + `/free/admin/docs` routes in `app.ts`, new `apps/web/src/admin/AdminDocs.tsx`, `admin/home.ts` GROUPS, `AdminPage.tsx`, `apps/web/package.json` (`marked`), e2e `admin-docs.spec.ts`. Bryan: "Deploy when done"; the orchestrator deploys (Worker then app).
 - Claude / Mac (mobile app, tools fit the phone): branch `claude/mobile-app-store-submission-dc6bcb` (worktree `.claude/worktrees/ux-decisions-893fcf`): fullscreen crash in the iOS app (`sandbox/full-page.tsx`, `live/useFullScreen.ts`, `apps/mobile/ios`), tools fit one phone screen (tool page header and frame on phones: `tool/ToolPage.tsx` header only, `sandbox/ToolFrame*`, `tool-bar.tsx`, `global.css` tool-page rules, SDK component CSS for short screens), and a "build your own on the website" link in the app.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Claude / Mac (tool-memory session): branch `claude/mtn-gaps` (worktree `.claude/worktrees/mtn-gaps`): SDK notation/theory/naming/export/fretboard/sounds, new theory templates, export types in `packages/protocol` and the app, completion codes with scores in the Worker. Will merge and deploy (Bryan's OK, 8 December).
