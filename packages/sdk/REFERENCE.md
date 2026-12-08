@@ -1165,10 +1165,12 @@ riffs.onChange((items) => …);             // after this tool adds, changes or 
 
 `<lab-shelf shelf="riffs">` lists a shelf for the musician, with Open, Rename and Delete (Delete
 asks again), and keeps itself up to date. It fires `open` with `{ item }`; load it with `get` or
-`file`:
+`file`. A shelf isn't part of a round, so on phones mark its card `data-lab-settings` and it goes into
+the Settings panel with the other settings; one kept on screen (`data-lab-inline`) shows about three items
+and scrolls in its own box:
 
 ```html
-<section class="lab-card"><h2 class="lab-label">My riffs</h2>
+<section class="lab-card" data-lab-settings><h2 class="lab-label">My riffs</h2>
   <lab-shelf id="mine" shelf="riffs" empty="Riffs you save show up here."></lab-shelf></section>
 <script>
   const riffs = lab.memory("riffs");

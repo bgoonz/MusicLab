@@ -7,7 +7,7 @@
   "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: a cursor follows the notes, and you can loop bars, slow it down, count in and mute parts.",
   "category": "Play-along",
   "permissions": ["midi"],
-  "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or Try a sample score. Press Play or the space bar; under Practice options, loop a few bars, slow them down and speed up each pass. Untick a part to play it yourself, or with a MIDI keyboard tick Wait for me so the cursor waits for your notes. Every score you open is kept under Your scores, with its own speed and loop, so next time it's one press away.",
+  "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or Try a sample score. Press Play or the space bar; under Practice options, loop a few bars, slow them down and speed up each pass. Untick a part to play it yourself, or with a MIDI keyboard tick Wait for me so the cursor waits for your notes. Every score you open is kept under Your scores (on a phone, in Settings), with its own speed and loop, so next time it's one press away.",
   "settings": [
     { "key": "speed", "label": "Speed", "type": "number", "default": 100, "min": 25, "max": 200, "unit": "%" },
     { "key": "loop", "label": "Loop", "type": "select", "default": "off",
@@ -44,7 +44,7 @@
     <span class="lab-muted">No file to hand?</span>
     <button id="sample" type="button">Try a sample score</button>
   </div>
-  <section class="lab-card" id="library" aria-labelledby="library-title" hidden>
+  <section class="lab-card" id="library" aria-labelledby="library-title" data-lab-settings hidden>
     <h2 class="lab-label" id="library-title">Your scores</h2>
     <lab-shelf id="scores" shelf="scores" empty="Scores you open are kept here."></lab-shelf>
   </section>
@@ -242,6 +242,6 @@
     const items = await shelf.list();
     const item = items.find((kept) => kept.id === last);
     if (item?.file?.here) await openKept(item, true).catch(() => {});
-    else if (item) note.textContent = `Last time: ${item.name}. Pick it under Your scores, or open the file again.`;
+    else if (item) note.textContent = `Last time: ${item.name}. Pick it under Your scores (in Settings on a phone), or open the file again.`;
   });
 </script>

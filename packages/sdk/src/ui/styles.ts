@@ -280,6 +280,15 @@ lab-shelf .lab-shelf-rename { flex: 1; display: flex; flex-wrap: wrap; gap: var(
 lab-shelf .lab-shelf-rename input { flex: 1 1 10em; min-width: 0; }
 lab-shelf .lab-shelf-empty { margin: 0; font-size: var(--lab-text-sm); }
 lab-shelf .lab-shelf-error { margin: var(--lab-space-1) 0 0; color: var(--lab-bad); font-size: var(--lab-text-sm); }
+/* Phones: a shelf kept on screen (data-lab-inline) shows about three items and scrolls in its own box, so a
+   long shelf never pushes the tool past one screen. In the Settings panel it lists them all. */
+@media (max-width: 520px) {
+  lab-shelf .lab-shelf-list { max-height: 11.5rem; overflow-y: auto; overscroll-behavior: contain; }
+  .lab-panel lab-shelf .lab-shelf-list { max-height: none; overflow: visible; }
+  lab-shelf .lab-shelf-item { padding: 0; }
+  lab-shelf .lab-shelf-open { min-height: 44px; padding: var(--lab-space-1) var(--lab-space-1h); }
+  lab-shelf .lab-shelf-small { min-height: 44px; }
+}
 
 /* lab-slider */
 lab-slider { display: block; min-width: 160px; }
