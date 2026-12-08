@@ -62,6 +62,11 @@ interface ToolFrameProps {
   className?: string;
   /** The app's Reset and Full screen bar above the tool (default on; off inside the tuner popup). */
   toolbar?: boolean;
+  /**
+   * Given, full screen keeps a place under its bar for the page's passage picker (excerpts/passage-slot.tsx):
+   * called with that place when full screen starts and with null when it ends.
+   */
+  onFullPageSlot?: (slot: HTMLElement | null) => void;
 }
 
 /** The card picture's size: the share-image shape (1200 × 630), small enough to keep with the tool. */
@@ -89,7 +94,7 @@ const MIC_PURPOSE =
   "Your browser is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.";
 
 /** Runs a tool in an isolated iframe and shows a recovery screen if it has to be stopped. */
-export function ToolFrame({ tool, theme, progress, storageKey, settings, review, excerpt, onEvent, onActivity, onSnapshot, className, toolbar = true }: ToolFrameProps) {
+export function ToolFrame({ tool, theme, progress, storageKey, settings, review, excerpt, onEvent, onActivity, onSnapshot, className, toolbar = true, onFullPageSlot }: ToolFrameProps) {
   const settingsKey = settings ? JSON.stringify(settings) : "";
   const reviewKey = review?.length ? JSON.stringify(review) : "";
   const excerptKey = excerpt ? JSON.stringify(excerpt) : "";
@@ -435,6 +440,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
           )}
         </ToolBar>
       )}
+      {fullPage.on && onFullPageSlot && !failure && <div ref={onFullPageSlot} className={c("tool-frame-passage")} data-testid="full-page-passage" />}
       <div ref={container} className={c("tool-frame-host")} />
       {tunerOpen && <TunerDialog theme={theme} progress={progress} onClose={() => setTunerOpen(false)} />}
       {/* Under the tool, so the tip appearing (once the mic opens) never moves what's being clicked. */}

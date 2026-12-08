@@ -160,7 +160,9 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
           </>
         )}
         <Button size="sm" data-testid="excerpt-import" disabled={busy} onClick={() => fileInput.current?.click()}
-          title="MusicXML (.musicxml, .mxl), Guitar Pro (.gp, .gp5, .gpx…) or text tab (.txt)">Import score or tab…</Button>
+          title="MusicXML (.musicxml, .mxl), Guitar Pro (.gp, .gp5, .gpx…) or text tab (.txt)" aria-label="Import score or tab…">
+          <span className={c("label-long")}>Import score or tab…</span><span className={c("label-short")} aria-hidden="true">Import file…</span>
+        </Button>
         <Button size="sm" data-testid="excerpt-paste" aria-expanded={pasting} disabled={busy} onClick={() => { setPasting(!pasting); setError(null); }}>Paste tab</Button>
         <input ref={fileInput} type="file" hidden accept={SCORE_ACCEPT} data-testid="excerpt-file"
           onChange={(event) => void onFile(event.target.files?.[0])} />
@@ -220,7 +222,7 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
       )}
       {error && <p className="error" role="alert" data-testid="excerpt-error">{error}</p>}
       {!current && !editing && !pasting && (
-        <p className={c("muted small")}>This tool can work with a passage of real music. Import MusicXML (.musicxml or .mxl) exported from MuseScore, Sibelius, Finale or Dorico, a Guitar Pro file (.gp, .gp5, .gpx…) or a text tab (.txt), or paste tab copied from a tab site.</p>
+        <p className={c("muted small")} data-testid="excerpt-hint">This tool can work with a passage of real music. Import MusicXML (.musicxml or .mxl) exported from MuseScore, Sibelius, Finale or Dorico, a Guitar Pro file (.gp, .gp5, .gpx…) or a text tab (.txt), or paste tab copied from a tab site.</p>
       )}
     </Card>
   );
