@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   byFolder,
   filterDocs,
+  outline,
+  readingMinutes,
   renderMarkdown,
   resolveLink,
   slug,
@@ -34,6 +36,16 @@ describe("admin docs", () => {
     expect(html).not.toContain("<script");
     expect(html).toContain("&lt;script&gt;");
     expect(html).not.toContain("<b>");
+  });
+
+  it("lists a doc's sections with ids that match its headings, and a reading time", () => {
+    const text = "# Title\n\n## Current state\n\nText.\n\n### Detail\n\n## `lab.memory` and [links](x.md)\n";
+    const sections = outline(text);
+    expect(sections.map((s) => s.text)).toEqual(["Current state", "lab.memory and links"]);
+    const html = renderMarkdown(text);
+    for (const section of sections) expect(html).toContain(`id="${section.id}"`);
+    expect(readingMinutes("word ".repeat(460))).toBe(2);
+    expect(readingMinutes("")).toBe(1);
   });
 
   it("makes GitHub-style heading ids", () => {

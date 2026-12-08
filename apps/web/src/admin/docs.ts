@@ -67,6 +67,23 @@ export function renderMarkdown(text: string): string {
   return marked.parse(text, { async: false }) as string;
 }
 
+export interface DocSection {
+  id: string;
+  text: string;
+}
+
+/** A doc's "## " sections, for its "On this page" list (ids match the rendered headings). */
+export function outline(text: string): DocSection[] {
+  return marked.lexer(text)
+    .filter((token): token is Tokens.Heading => token.type === "heading" && token.depth === 2)
+    .map((token) => ({ id: slug(token.text), text: token.text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[`*_]/g, "") }));
+}
+
+/** Minutes to read, at about 230 words a minute (code and tables count as words too). */
+export function readingMinutes(text: string): number {
+  return Math.max(1, Math.round(text.split(/\s+/).filter(Boolean).length / 230));
+}
+
 /** Joins a relative path onto a folder, resolving "." and "..". */
 function join(folder: string, relative: string): string {
   const parts = folder ? folder.split("/") : [];

@@ -4,16 +4,20 @@ import { classes } from "../app/classes";
 import { useServices } from "../app/services";
 import { FREE_API } from "../services/generation";
 import { workerFetch } from "../services/worker-request";
-import { Card, Notice } from "../ui";
+import { Button, Card, Notice } from "../ui";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import {
   DocsUnavailable,
   HOME_DOC,
   byFolder,
   filterDocs,
+  folderOf,
+  outline,
+  readingMinutes,
   renderMarkdown,
   resolveLink,
   type DocEntry,
+  type DocSection,
   type DocsSource,
 } from "./docs";
 import styles from "./AdminDocs.module.css";
@@ -61,17 +65,25 @@ export function AdminDocsSection() {
   return <AdminDocs source={source} />;
 }
 
-const kb = (bytes: number) =>
+const size = (bytes: number) =>
   bytes < 1024 ? `${bytes} B` : `${Math.round(bytes / 1024)} KB`;
 
+/** "docs/code-architecture" → "Docs / code-architecture". */
+const folderLabel = (folder: string) =>
+  folder === "docs" ? "Docs" : folder.replace(/^docs\//, "");
+
 /**
- * The whole docs/ folder, as of the last Worker deploy: a list by folder with a filter, and the open
- * doc (?doc=docs/…) drawn from Markdown. Links between docs stay here; links to code are marked.
+ * The whole docs/ folder, as of the last Worker deploy: a quiet file list by folder with a filter
+ * (behind "Browse docs" on a phone), and the open doc (?doc=docs/…) drawn from Markdown, with its
+ * place, size, reading time, a copyable link and, for long docs, its sections. Links between docs stay
+ * here; links to code are marked.
  */
 export function AdminDocs({ source }: { source: DocsSource }) {
   const [params, setParams] = useSearchParams();
   const [docs, setDocs] = useState<DocEntry[] | "staff" | "none" | null>(null);
   const [query, setQuery] = useState("");
+  // On a phone the list folds away behind "Browse docs" (on a wide screen it's always there).
+  const [browsing, setBrowsing] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -90,6 +102,7 @@ export function AdminDocs({ source }: { source: DocsSource }) {
 
   const list = Array.isArray(docs) ? docs : [];
   const paths = useMemo(() => new Set(list.map((d) => d.path)), [list]);
+  const known = useMemo(() => (p: string) => paths.has(p), [paths]);
   const asked = params.get("doc");
   const selected =
     asked && paths.has(asked)
@@ -106,6 +119,7 @@ export function AdminDocs({ source }: { source: DocsSource }) {
       return next;
     });
     pending.current = { hash };
+    setBrowsing(false);
   };
 
   if (docs === null)
@@ -133,65 +147,81 @@ export function AdminDocs({ source }: { source: DocsSource }) {
   const entry = list.find((d) => d.path === selected) ?? null;
   return (
     <section className={c("docs")} aria-label="Docs" data-testid="admin-docs">
-      <nav className={c("docs-nav")} aria-label="Docs files">
-        <input
-          type="search"
-          className={c("docs-search")}
-          placeholder={`Filter ${list.length} files`}
-          aria-label="Filter docs"
-          data-testid="docs-filter"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        {shown.length === 0 && (
-          <p className={c("muted small")}>No doc's title or path matches.</p>
-        )}
-        {byFolder(shown).map(({ folder, docs: inFolder }) => (
-          <details
-            key={folder}
-            className={c("docs-folder")}
-            open={
-              searching ||
-              !folder.startsWith("docs/history") ||
-              folderHas(inFolder, selected)
-            }
-          >
-            <summary>
-              {folder.replace(/^docs\/?/, "") || "docs"}{" "}
-              <span className={c("muted count")}>{inFolder.length}</span>
-            </summary>
-            <ul>
-              {inFolder.map((doc) => (
-                <li key={doc.path}>
-                  <a
-                    href={`?doc=${encodeURIComponent(doc.path)}`}
-                    aria-current={doc.path === selected ? "page" : undefined}
-                    title={doc.path}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      open(doc.path);
-                    }}
-                  >
-                    {doc.title}
-                    {doc.kind !== "markdown" && (
-                      <span className={c("muted")}>
-                        {" "}
-                        · {doc.kind === "pdf" ? "PDF" : "picture"}
-                      </span>
-                    )}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </details>
-        ))}
-      </nav>
+      <aside className={c("docs-side", browsing && "browsing")}>
+        <button
+          type="button"
+          className={c("browse")}
+          aria-expanded={browsing}
+          aria-controls="docs-files"
+          data-testid="docs-browse"
+          onClick={() => setBrowsing(!browsing)}
+        >
+          <span>{browsing ? "Hide the list" : "Browse docs"}</span>
+          <span className={c("browse-count")}>{list.length}</span>
+        </button>
+        <div className={c("side-panel")} id="docs-files">
+          <input
+            type="search"
+            className={c("docs-search")}
+            placeholder={`Filter ${list.length} files`}
+            aria-label="Filter docs"
+            data-testid="docs-filter"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <nav className={c("docs-nav")} aria-label="Docs files">
+            {shown.length === 0 && (
+              <p className={c("empty muted small")}>
+                No doc's title or path matches.
+              </p>
+            )}
+            {byFolder(shown).map(({ folder, docs: inFolder }) => (
+              <details
+                key={folder}
+                className={c("docs-folder")}
+                open={
+                  searching ||
+                  !folder.startsWith("docs/history") ||
+                  folderHas(inFolder, selected)
+                }
+              >
+                <summary>
+                  <span>{folderLabel(folder)}</span>
+                  <span className={c("count")}>{inFolder.length}</span>
+                </summary>
+                <ul>
+                  {inFolder.map((doc) => (
+                    <li key={doc.path}>
+                      <a
+                        href={`?doc=${encodeURIComponent(doc.path)}`}
+                        aria-current={doc.path === selected ? "page" : undefined}
+                        title={`${doc.title}\n${doc.path}`}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          open(doc.path);
+                        }}
+                      >
+                        <span className={c("item-title")}>{doc.title}</span>
+                        {doc.kind !== "markdown" && (
+                          <span className={c("item-kind")}>
+                            {doc.kind === "pdf" ? "PDF" : "Picture"}
+                          </span>
+                        )}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ))}
+          </nav>
+        </div>
+      </aside>
       {entry ? (
         <DocView
           key={entry.path}
           entry={entry}
           source={source}
-          known={(p) => paths.has(p)}
+          known={known}
           onOpen={open}
           pending={pending}
         />
@@ -204,6 +234,9 @@ export function AdminDocs({ source }: { source: DocsSource }) {
 
 const folderHas = (docs: DocEntry[], path: string | null) =>
   docs.some((d) => d.path === path);
+
+/** Long docs list their sections at the top; shorter ones don't need it. */
+const MIN_SECTIONS = 4;
 
 function DocView({
   entry,
@@ -218,9 +251,14 @@ function DocView({
   onOpen: (path: string, hash?: string) => void;
   pending: { current: { hash: string } | null };
 }) {
-  const [html, setHtml] = useState<string | null>(null);
+  const [doc, setDoc] = useState<{
+    html: string;
+    sections: DocSection[];
+    minutes: number;
+  } | null>(null);
   const [fileUrl, setFileUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [copied, setCopied] = useState(false);
   const article = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -230,7 +268,15 @@ function DocView({
     if (entry.kind === "markdown")
       source
         .text(entry.path)
-        .then((text) => live && setHtml(renderMarkdown(text)))
+        .then(
+          (text) =>
+            live &&
+            setDoc({
+              html: renderMarkdown(text),
+              sections: outline(text),
+              minutes: readingMinutes(text),
+            }),
+        )
         .catch(fail);
     else
       source
@@ -247,6 +293,7 @@ function DocView({
   }, [entry, source]);
 
   // After drawing: links get real addresses (doc links stay in Docs), tables scroll, pictures load.
+  const html = doc?.html ?? null;
   useEffect(() => {
     const root = article.current;
     if (!html || !root) return;
@@ -256,6 +303,10 @@ function DocView({
         continue;
       const wrap = document.createElement("div");
       wrap.className = styles["table-wrap"]!;
+      // A wide table scrolls on its own; let the keyboard reach it.
+      wrap.tabIndex = 0;
+      wrap.setAttribute("role", "region");
+      wrap.setAttribute("aria-label", "Table");
       table.replaceWith(wrap);
       wrap.append(table);
     }
@@ -276,6 +327,7 @@ function DocView({
       const target = resolveLink(entry.path, image.getAttribute("src")!, known);
       if (target.kind !== "doc") continue;
       image.removeAttribute("src");
+      image.loading = "lazy";
       void source
         .file(target.path)
         .then((blob) => {
@@ -296,7 +348,7 @@ function DocView({
     return () => urls.forEach((url) => URL.revokeObjectURL(url));
   }, [html, entry.path, known, source, pending]);
 
-  function onClick(event: MouseEvent<HTMLDivElement>) {
+  function onClick(event: MouseEvent<HTMLElement>) {
     const link = (event.target as HTMLElement).closest("a");
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
     const href = link.getAttribute("href");
@@ -316,15 +368,60 @@ function DocView({
     }
   }
 
+  async function copyLink() {
+    const url = new URL(window.location.href);
+    url.hash = "";
+    url.searchParams.set("doc", entry.path);
+    try {
+      await navigator.clipboard.writeText(url.toString());
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // No clipboard (an old browser or a denied permission): the address bar has the link anyway.
+    }
+  }
+
+  const folders = folderOf(entry.path).split("/");
+  const sections = doc?.sections ?? [];
   return (
     <Card as="article" pad="lg" className={c("doc")} data-testid="doc-view">
-      <p className={c("doc-path muted small")}>
-        {entry.path} · {kb(entry.bytes)}
-      </p>
+      <header className={c("doc-head")}>
+        <p className={c("doc-place")} data-testid="doc-place">
+          {folders.map((folder, i) => (
+            <span key={i}>
+              {i > 0 && <span className={c("sep")} aria-hidden="true">/</span>}
+              {folder}
+            </span>
+          ))}
+          <span className={c("sep")} aria-hidden="true">/</span>
+          <span className={c("file")}>{entry.path.slice(entry.path.lastIndexOf("/") + 1)}</span>
+        </p>
+        <div className={c("doc-meta")}>
+          <span>{size(entry.bytes)}</span>
+          {doc && <span>{doc.minutes} min read</span>}
+          <Button size="sm" variant="ghost" className={c("copy")} onClick={() => void copyLink()} data-testid="doc-copy-link">
+            {copied ? "Link copied" : "Copy link"}
+          </Button>
+        </div>
+      </header>
       {failed && <Notice tone="bad">Couldn't load {entry.path}.</Notice>}
+      {sections.length >= MIN_SECTIONS && (
+        <details className={c("toc")} data-testid="doc-sections">
+          <summary>
+            On this page <span className={c("count")}>{sections.length} sections</span>
+          </summary>
+          <ol onClick={onClick}>
+            {sections.map((section) => (
+              <li key={section.id}>
+                <a href={`#${section.id}`}>{section.text}</a>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
       {entry.kind === "markdown" &&
         !failed &&
-        (html === null ? (
+        (doc === null ? (
           <LoadingStatus>Loading…</LoadingStatus>
         ) : (
           // Rendered from the repository's own docs, with raw HTML escaped (renderMarkdown).
@@ -333,7 +430,7 @@ function DocView({
             className={c("doc-body")}
             data-testid="doc-body"
             onClick={onClick}
-            dangerouslySetInnerHTML={{ __html: html }}
+            dangerouslySetInnerHTML={{ __html: doc.html }}
           />
         ))}
       {entry.kind === "image" && fileUrl && (

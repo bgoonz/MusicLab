@@ -55,6 +55,40 @@ test("Docs lists the docs folder, opens a doc, follows links between docs, and k
   await page.reload();
 });
 
+test("a long doc lists its sections, and its link can be copied", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/dev/admin?doc=docs%2Frules.md");
+  await page.getByRole("navigation", { name: "Admin sections" }).getByRole("link", { name: "Docs" }).click();
+  await expect(page.getByTestId("doc-body").getByRole("heading", { level: 1 })).toHaveText("Working rules");
+  await expect(page.getByTestId("doc-place")).toHaveText("docs/rules.md");
+  const sections = page.getByTestId("doc-sections");
+  await expect(sections).toContainText("4 sections");
+  await sections.locator("summary").click();
+  await sections.getByRole("link", { name: "Deploying" }).click();
+  await expect(page.getByTestId("doc-body").locator("#deploying")).toBeInViewport();
+  // The index is short: no section list.
+  await page.getByRole("navigation", { name: "Docs files" }).getByRole("link", { name: "Docs index" }).click();
+  await expect(page.getByTestId("doc-body").getByRole("heading", { level: 1 })).toHaveText("Docs index");
+  await expect(page.getByTestId("doc-sections")).toHaveCount(0);
+  await page.getByTestId("doc-copy-link").click();
+  await expect(page.getByTestId("doc-copy-link")).toHaveText("Link copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\?doc=docs%2FREADME\.md$/);
+});
+
+test("on a phone the doc comes first, and the list opens behind Browse docs", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openDocs(page);
+  const nav = page.getByRole("navigation", { name: "Docs files" });
+  await expect(page.getByTestId("doc-body").getByRole("heading", { level: 1 })).toHaveText("Docs index");
+  await expect(nav).toBeHidden();
+  await page.getByTestId("docs-browse").click();
+  await expect(page.getByTestId("docs-browse")).toHaveAttribute("aria-expanded", "true");
+  await nav.getByRole("link", { name: "Credits" }).click();
+  await expect(nav).toBeHidden();
+  await expect(page.getByTestId("doc-body").getByRole("heading", { level: 1 })).toHaveText("Credits");
+  await expect(page.getByTestId("doc-view")).toBeInViewport();
+});
+
 for (const [name, size] of [["phone", { width: 375, height: 812 }], ["desktop", { width: 1280, height: 900 }]] as const) {
   test(`Docs fits a ${name} screen with seven admin groups`, async ({ page }) => {
     await page.setViewportSize(size);
