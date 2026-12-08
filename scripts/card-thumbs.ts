@@ -28,7 +28,7 @@ const pending = readdirSync(SOCIAL)
 if (pending.length === 0) {
   console.log("Card pictures are up to date.");
 } else {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ["--mute-audio"] });
   try {
     const page = await browser.newPage();
     for (const file of pending) {

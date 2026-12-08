@@ -273,7 +273,7 @@ mkdirSync(output, { recursive: true });
 const temp = mkdtempSync(join(tmpdir(), "practice-lab-template-art-"));
 const mic = join(temp, "vibrato.wav");
 writeFileSync(mic, demoWave("vibrato"));
-const browser = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${mic}`, "--autoplay-policy=no-user-gesture-required"] });
+const browser = await chromium.launch({ args: ["--mute-audio", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${mic}`, "--autoplay-policy=no-user-gesture-required"] });
 try {
   const context = await browser.newContext({ viewport: { width: 1480, height: 2000 }, deviceScaleFactor: 2, colorScheme: "dark", permissions: ["microphone"] });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1[:/]|localhost[:/])/, (route) => route.abort());
