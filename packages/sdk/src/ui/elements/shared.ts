@@ -35,9 +35,7 @@ export function escapeHtml(value: string) {
 
 export function numberAttr(element: Element, name: string, fallback: number) {
   const value = Number(element.getAttribute(name));
-  return element.hasAttribute(name) && Number.isFinite(value)
-    ? value
-    : fallback;
+  return element.hasAttribute(name) && Number.isFinite(value) ? value : fallback;
 }
 
 export function toMidi(pitch: Pitch): number | null {
@@ -62,22 +60,15 @@ export function emit(element: HTMLElement, type: string, detail: unknown) {
  * keys to move, Enter or Space to play. Pointer presses play on pointerdown (for low latency), so the
  * click that follows them is ignored; a click from the keyboard (detail 0) plays the cell.
  */
-export function arrowKeys(
-  host: HTMLElement,
-  selector: string,
-  options: {
-    play: (cell: HTMLElement) => void;
-    move: (cell: HTMLElement, key: string) => HTMLElement | null | undefined;
-    reveal?: (cell: HTMLElement) => void;
-  },
-) {
+export function arrowKeys(host: HTMLElement, selector: string, options: {
+  play: (cell: HTMLElement) => void;
+  move: (cell: HTMLElement, key: string) => HTMLElement | null | undefined;
+  reveal?: (cell: HTMLElement) => void;
+}) {
   const cells = [...host.querySelectorAll<HTMLElement>(selector)];
-  cells.forEach((cell, i) => {
-    cell.tabIndex = i === 0 ? 0 : -1;
-  });
+  cells.forEach((cell, i) => { cell.tabIndex = i === 0 ? 0 : -1; });
   const focusable = (cell: HTMLElement) => {
-    for (const other of host.querySelectorAll<HTMLElement>(selector))
-      other.tabIndex = other === cell ? 0 : -1;
+    for (const other of host.querySelectorAll<HTMLElement>(selector)) other.tabIndex = other === cell ? 0 : -1;
   };
   host.addEventListener("focusin", (event) => {
     const cell = (event.target as HTMLElement).closest<HTMLElement>(selector);
@@ -113,16 +104,10 @@ export function arrowKeys(
  * instrument should sound when the button goes down); a finger acts when it lifts having moved less
  * than 10 px, so swiping across a tab or neck on a phone scrolls without picking. Returns a cleanup.
  */
-export function onTap(
-  element: HTMLElement,
-  handler: (event: PointerEvent) => void,
-) {
+export function onTap(element: HTMLElement, handler: (event: PointerEvent) => void) {
   let start: { id: number; x: number; y: number } | null = null;
   const down = (event: PointerEvent) => {
-    if (event.pointerType !== "touch") {
-      if (event.button === 0) handler(event);
-      return;
-    }
+    if (event.pointerType !== "touch") { if (event.button === 0) handler(event); return; }
     start = { id: event.pointerId, x: event.clientX, y: event.clientY };
   };
   const up = (event: PointerEvent) => {
@@ -131,9 +116,7 @@ export function onTap(
     start = null;
     if (moved < 10) handler(event);
   };
-  const cancel = () => {
-    start = null;
-  };
+  const cancel = () => { start = null; };
   element.addEventListener("pointerdown", down);
   element.addEventListener("pointerup", up);
   element.addEventListener("pointercancel", cancel);
@@ -147,14 +130,7 @@ export function onTap(
 export function scrollCue(host: HTMLElement): () => void {
   const update = () => {
     const max = host.scrollWidth - host.clientWidth;
-    host.dataset.scroll =
-      max <= 1
-        ? "none"
-        : host.scrollLeft <= 1
-          ? "start"
-          : host.scrollLeft >= max - 1
-            ? "end"
-            : "middle";
+    host.dataset.scroll = max <= 1 ? "none" : host.scrollLeft <= 1 ? "start" : host.scrollLeft >= max - 1 ? "end" : "middle";
   };
   host.addEventListener("scroll", update, { passive: true });
   const resize = new ResizeObserver(update);
@@ -167,17 +143,11 @@ export function scrollCue(host: HTMLElement): () => void {
 }
 
 /** The render option for an element's tab="guitar" | "bass", tuning="…" and capo="2" attributes. */
-export function tabOption(
-  element: Element,
-  notation: Pick<Deps["notation"], "tablature">,
-) {
+export function tabOption(element: Element, notation: Pick<Deps["notation"], "tablature">) {
   const tab = element.getAttribute("tab");
   if (!tab) return {};
   return {
-    tablature: notation.tablature(tab, {
-      tuning: element.getAttribute("tuning"),
-      capo: numberAttr(element, "capo", 0),
-    }),
+    tablature: notation.tablature(tab, { tuning: element.getAttribute("tuning"), capo: numberAttr(element, "capo", 0) }),
     paddingbottom: TAB_PADDING,
   };
 }
@@ -205,20 +175,15 @@ export abstract class LabElement extends HTMLElement {
  * inside one ("V_of_V"). The inverse of formatLabels.
  */
 export function parseLabels(text: string | null): (string | null)[] {
-  return (text ?? "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => (word === "-" ? null : word.replace(/_/g, " ")));
+  return (text ?? "").split(/\s+/).filter(Boolean).map((word) => (word === "-" ? null : word.replace(/_/g, " ")));
 }
 
 /** Labels as the attribute writes them: spaces become "_", none becomes "-". */
 export function formatLabels(labels: readonly (string | null | undefined)[]) {
-  return labels
-    .map((label) => {
-      const text = (label ?? "").trim().replace(/\s+/g, "_");
-      return text || "-";
-    })
-    .join(" ");
+  return labels.map((label) => {
+    const text = (label ?? "").trim().replace(/\s+/g, "_");
+    return text || "-";
+  }).join(" ");
 }
 
 /**
@@ -226,11 +191,7 @@ export function formatLabels(labels: readonly (string | null | undefined)[]) {
  * `middle-c`) set on the element, the note in that naming system: <lab-keyboard labels="all"
  * names="solfege">, <lab-fretboard labels names="movable-do" key="G">.
  */
-export function nameLabel(
-  element: Element,
-  note: string,
-  withOctave: boolean,
-): string {
+export function nameLabel(element: Element, note: string, withOctave: boolean): string {
   const names = element.getAttribute("names") as NamingSystem | null;
   const middleC = Number(element.getAttribute("middle-c")) as 3 | 4 | 5;
   if (!names && !middleC) return withOctave ? note : Note.pitchClass(note);
