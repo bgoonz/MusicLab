@@ -2,8 +2,11 @@
  * Musical randomizers: progressions that move like songs, one-bar rhythms, and short scale licks.
  * Built on `lab.random`, so `lab.randomizer.seeded(seed)` repeats a roll exactly.
  *
- * A progression starts at home and ends on a chord that leads back there, unless those spots are
- * locked. Middle chords follow the usual pull: tonic, then predominant, then dominant.
+ * A progression is built from common, good-sounding progressions (I–V–vi–IV, I–vi–IV–V, I–vi–ii–V,
+ * i–VI–iv–V…), picked at random by weight, four chords to a phrase. Each phrase starts at home and
+ * ends on V or IV, so it resolves into the next phrase or back to the start (V–I or IV–I), and no
+ * chord comes twice in a row. Locked chords keep the phrases that fit them; when none does, the
+ * phrase is filled by the usual pull (tonic, predominant, dominant) instead.
  * "color" keeps that skeleton and may swap in a secondary dominant (V7 of the next chord),
  * a borrowed iv or bVII in major, or a borrowed major IV in minor.
  */
@@ -264,6 +267,75 @@ function chordFromNumeral(tonic: string, mode: RandomizerMode, numeral: string, 
   throw new RangeError(`randomizer: unknown numeral "${numeral}"`);
 }
 
+/**
+ * Common progressions, as triad numerals with a weight: how often each comes up. Every one starts on
+ * the tonic and ends on V or IV, so it resolves back to the tonic when it repeats or the next phrase
+ * starts; none has the same chord twice in a row. I–V–vi–IV also covers vi–IV–I–V and IV–I–V–vi,
+ * which are the same loop started elsewhere.
+ */
+const PATTERNS: Record<RandomizerMode, Record<number, readonly (readonly [readonly string[], number])[]>> = {
+  major: {
+    4: [
+      [["I", "V", "vi", "IV"], 6],
+      [["I", "vi", "IV", "V"], 5],
+      [["I", "vi", "ii", "V"], 4],
+      [["I", "IV", "vi", "V"], 3],
+      [["I", "IV", "I", "V"], 3],
+      [["I", "IV", "ii", "V"], 2],
+      [["I", "ii", "IV", "V"], 2],
+      [["I", "IV", "V", "IV"], 2],
+      [["I", "V", "IV", "V"], 1.5],
+      [["I", "iii", "IV", "V"], 1.5],
+      [["I", "iii", "vi", "IV"], 1],
+    ],
+    3: [
+      [["I", "IV", "V"], 3],
+      [["I", "ii", "V"], 3],
+      [["I", "V", "IV"], 2],
+      [["I", "vi", "V"], 1.5],
+      [["I", "vi", "IV"], 1.5],
+    ],
+    2: [
+      [["I", "V"], 3],
+      [["I", "IV"], 2],
+    ],
+  },
+  minor: {
+    4: [
+      [["i", "VI", "iv", "V"], 5],
+      [["i", "iv", "VI", "V"], 4],
+      [["i", "iv", "i", "V"], 3],
+      [["i", "VI", "ii°", "V"], 3],
+      [["i", "III", "iv", "V"], 3],
+      [["i", "V", "VI", "iv"], 2.5],
+      [["i", "VI", "III", "V"], 2],
+      [["i", "iv", "V", "iv"], 1.5],
+    ],
+    3: [
+      [["i", "iv", "V"], 3],
+      [["i", "ii°", "V"], 2],
+      [["i", "VI", "V"], 2],
+      [["i", "VI", "iv"], 1.5],
+    ],
+    2: [
+      [["i", "V"], 3],
+      [["i", "iv"], 2],
+    ],
+  },
+};
+
+/** Phrase lengths for `bars` chords: fours, then a three or a two (5 = 3 + 2). */
+function phraseLengths(bars: number): number[] {
+  const lengths: number[] = [];
+  let left = bars;
+  while (left > 0) {
+    const next = left === 5 ? 3 : left >= 4 ? 4 : left;
+    lengths.push(next);
+    left -= next;
+  }
+  return lengths;
+}
+
 function poolFor(mode: RandomizerMode, level: RandomizerLevel): DegreeSpec[] {
   if (level === "simple") return TRIADS[mode].filter((spec) => spec.degree === 0 || spec.degree === 3 || spec.degree === 4);
   return [...TRIADS[mode]];
@@ -321,7 +393,8 @@ function applyColor(chords: RandomChord[], tonic: string, mode: RandomizerMode, 
   const protect = new Set<number>();
   let placed = 0;
   const cap = Math.max(1, Math.floor(chords.length / 2));
-  for (let i = 0; i < chords.length - 1; i++) {
+  // The first chord stays home, so the last one still resolves into it.
+  for (let i = 1; i < chords.length - 1; i++) {
     if (protect.has(i) || lockedNumeral(locked, i) || placed >= cap) continue;
     const next = chords[i + 1]!;
     if (next.degree === null || next.degree === 0 || next.degree === 6) continue;
@@ -373,13 +446,59 @@ function buildProgression(options: ProgressionOptions, rng: Random): RandomProgr
     chords[index] = chordFromNumeral(tonic, mode, numeral);
     return true;
   };
+  const specOf = (numeral: string) => TRIADS[mode].find((spec) => spec.numeral === numeral)!;
+  const inPool = (numeral: string) => pool.some((spec) => spec.numeral === numeral);
+  // The chord a phrase leads into: the next phrase's first (home unless locked), or the first chord.
+  const startOf = (index: number) => {
+    const numeral = lockedNumeral(options.locked, index);
+    return numeral ? chordFromNumeral(tonic, mode, numeral) : realize(tonic, mode, home, sevenths);
+  };
 
-  if (!held(0)) place(0, home);
-  if (bars > 1 && !held(bars - 1)) place(bars - 1, cadence(chords[0]!, pool));
-  for (let i = 1; i < bars - 1; i++) {
-    if (held(i)) continue;
-    const weights = pool.map((spec) => motionWeight(chords[i - 1]!, spec));
-    place(i, weighted(rng, pool, weights));
+  let start = 0;
+  let previous: readonly string[] | null = null;
+  for (const length of phraseLengths(bars)) {
+    const end = start + length - 1;
+    if (length === 1) {
+      if (!held(start)) place(start, home);
+      start += 1;
+      continue;
+    }
+    // Common progressions in this level that agree with every chord locked in this phrase.
+    const fits = (PATTERNS[mode][length] ?? []).filter(([numerals]) =>
+      numerals.every((numeral, offset) => {
+        if (!inPool(numeral)) return false;
+        const lock = lockedNumeral(options.locked, start + offset);
+        return !lock || realize(tonic, mode, specOf(numeral), sevenths).numeral === lock;
+      }));
+    if (fits.length) {
+      // A second phrase is usually a different progression, sometimes the same one again.
+      let choices = fits;
+      if (previous && fits.length > 1 && rng.chance(0.7)) choices = fits.filter(([numerals]) => numerals !== previous);
+      const [numerals] = weighted(rng, choices, choices.map(([, weight]) => weight));
+      numerals.forEach((numeral, offset) => {
+        if (!held(start + offset)) place(start + offset, specOf(numeral));
+      });
+      previous = numerals;
+    } else {
+      // Nothing common fits the locks: start at home, end on a chord that leads on, and fill the
+      // middle by the usual pull, never the same chord twice in a row.
+      if (!held(start)) place(start, home);
+      const after = end === bars - 1 ? chords[0]! : startOf(end + 1);
+      if (!held(end)) place(end, cadence(after, pool));
+      for (let i = start + 1; i < end; i++) {
+        if (held(i)) continue;
+        const before = chords[i - 1]!;
+        const following = i === end - 1 ? chords[end]! : null;
+        const weights = pool.map((spec) => {
+          const symbol = diatonicSymbol(tonic, mode, spec.degree, sevenths);
+          if (symbol === before.symbol || symbol === following?.symbol) return 0;
+          return motionWeight(before, spec);
+        });
+        place(i, weighted(rng, pool, weights));
+      }
+      previous = null;
+    }
+    start += length;
   }
   if (level === "color") applyColor(chords, tonic, mode, options.locked, rng);
   return { key: tonic, mode, level, chords };
