@@ -483,6 +483,24 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example: "In C major with the key's chord as a reference, name the chord notes for five minutes. Then add the scale, then all twelve notes.",
     skills: ["ear"],
   },
+  {
+    ...practiceRoute("staff-paper"),
+    title: "Printable Staff Paper – Blank Sheet Music PDF",
+    searchTitle: "Printable Staff Paper PDF",
+    description: "Make blank manuscript paper to print: treble, bass or grand staves, guitar staff with tab, tab alone, or drum staves. Choose staff size, spacing and page.",
+    trains: "Writing music out by hand: dictation, transcription, theory homework and composing, on paper laid out for your instrument.",
+    example: "Print two pages of grand staff at a large staff size for theory homework, or guitar staff with tab for writing out a riff you transcribed.",
+    skills: ["reading"],
+  },
+  {
+    ...practiceRoute("tone-row-matrix"),
+    title: "Twelve-Tone Matrix Calculator – Tone Row Forms",
+    searchTitle: "Twelve-Tone Matrix Calculator",
+    description: "Build the 12×12 matrix of any tone row with every prime, retrograde, inversion and retrograde inversion labelled. Hear any form and print the matrix.",
+    trains: "Finding and reading the forms of a twelve-tone row for analysis or composition: primes, retrogrades, inversions and retrograde inversions.",
+    example: "Load Webern's Symphony op. 21, find the form that starts on A in inversion, play it, then print the matrix for your analysis notes.",
+    skills: ["harmony",  "reading"],
+  },
 ];
 
 export const PRACTICE_PAGES: PracticePage[] = PRACTICE_PAGE_SOURCES.filter(({ file }) => isTemplateAvailable(file)).map((page) => ({

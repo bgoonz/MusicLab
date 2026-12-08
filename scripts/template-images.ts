@@ -64,6 +64,8 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "keyboard-shapes": ["Name the shape on the keys", "#kind, #keys-host, #roots, #qualities"],
   "fretboard-shapes": ["Name the shape on the neck", "#kind, #neck-host, #roots, #qualities"],
   "note-ear": ["Hear a note and name it", "#readout, #choices"],
+  "staff-paper": ["Print blank staff paper", "#sheet"],
+  "tone-row-matrix": ["Every form of a twelve-tone row", "#matrix"],
 };
 
 // Original, synthesized audio for these demos. The browser never opens a real microphone or recording.

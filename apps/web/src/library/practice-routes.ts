@@ -50,6 +50,8 @@ const slugs = {
   "keyboard-shapes": "piano-interval-chord-identification",
   "fretboard-shapes": "guitar-fretboard-intervals-chords",
   "note-ear": "note-ear-training",
+  "staff-paper": "printable-staff-paper",
+  "tone-row-matrix": "twelve-tone-matrix-calculator",
 } as const;
 
 export function practiceRoute(file: keyof typeof slugs) {
