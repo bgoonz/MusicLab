@@ -88,9 +88,9 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
   - Why: the "?" help chat is built and deployed, but stays off until you approve this sentence.
   - Source: [page-help-chat.md](plans/page-help-chat.md).
 
-- [ ] **A8. `OPENROUTER_MANAGEMENT_KEY`** (~10 min): create a management key in OpenRouter, then run `wrangler secret put OPENROUTER_MANAGEMENT_KEY` (it isn't set today).
-  - Why: Admin can then show the live OpenRouter balance, and the paid-AI stop check can see the paid key's limit (bug hunt M).
-  - Sources: [admin-panel.md](proposals/admin-panel.md), [bug-hunt](plans/bug-hunt-2026-12-06.md).
+- [ ] **A8. `OPENROUTER_MANAGEMENT_KEY`** (~10 min): create a management key at openrouter.ai → Settings → Management keys, then in your own terminal run `cd apps/worker && npx wrangler secret put OPENROUTER_MANAGEMENT_KEY` (it isn't set today).
+  - Why: without it the Worker can't see the shared account balance, only the paid key's own limit. On 8 December the account fell to $2.82 and paid requests failed instead of pausing. Until it's set, admin Home and the daily alert warn "account balance not visible".
+  - Sources: [credits.md](features/credits.md#money-limit-or-moderation-refusal-8-december-2026), [admin-panel.md](proposals/admin-panel.md), [bug-hunt](plans/bug-hunt-2026-12-06.md).
 
 - [ ] **A9. `PRACTICE_CODE_SECRET`** (~5 min): run `wrangler secret put PRACTICE_CODE_SECRET` with any long random string (it isn't set today).
   - Why: teachers' completion codes can't be verified on the live site without it.

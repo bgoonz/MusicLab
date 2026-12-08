@@ -63,7 +63,7 @@ export function buildSiteGuide(templates: TemplateSummary[], options: { hidden?:
 }
 
 const FACTS = `- **Without an account** everything works and is kept in this browser only. Signing in (Google) keeps tools, routines, lessons and history in the account, on every device; work done before signing in can be moved into the account.
-- **Free AI**: signed-in musicians get a number of free tool builds, and separate free requests for lesson notes and the planner. Settings › Plan & billing shows what's left.
+- **Free AI needs an account**: there is no free AI build without signing in (use your own OpenRouter key instead). Signed-in musicians get a number of free tool builds, and separate free requests for lesson notes and the planner. Settings › Plan & billing shows what's left.
 - **Credits** pay for AI once the free allowance is used up, and for this page help. Buy them in [Settings › Plan & billing](/settings#billing). Each request charges what it actually used; a failed request costs nothing. Unused credits you paid for can be refunded to your card from the same page.
 - **Your own OpenRouter key** is an alternative to credits for building tools, lesson notes and the planner: Settings › AI.
 - **No AI**: Settings › AI has a switch that turns off every AI feature; the rest of the site keeps working.

@@ -123,7 +123,7 @@ Workers.
 | Key | Where | Pays for | Bounded by |
 |---|---|---|---|
 | The musician's own | `localStorage`, AES-GCM encrypted | Their own builds | Their OpenRouter account |
-| `OPENROUTER_API_KEY` | Wrangler secret | Free AI, the visitor trial, the publish check | `LAUNCH_CAP_USD` / `MONTHLY_CAP_USD` in `free_budget`, kept below the key's own monthly limit |
+| `OPENROUTER_API_KEY` | Wrangler secret | Free AI (signed-in accounts only), the publish check | `LAUNCH_CAP_USD` / `MONTHLY_CAP_USD` in `free_budget`, kept below the key's own monthly limit |
 | `OPENROUTER_PAID_KEY` | Wrangler secret | Credit-paid requests, page help, the admin chat | A hold per request (`PAID_HOLD_USD`), `PAID_MODELS`, `PAID_MAX_TOKENS`; the admin chat also `ADMIN_CHAT_MONTHLY_USD` |
 | `OPENROUTER_MANAGEMENT_KEY` | Wrangler secret (optional) | Nothing — it only *reads* the account's credit | — |
 

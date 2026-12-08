@@ -9,8 +9,6 @@ export interface FreeConfig {
   tiers: FreeTier[];
   /** The model, effort and number of free requests for everything else (lesson notes, the planner). */
   assists: FreeTier;
-  /** A signed-out visitor's one trial build (VISITOR_TIER, model:effort:1); the assists model when unset. */
-  visitor: FreeTier;
   /** Monthly cap in US dollars after the launch period. */
   monthlyCapUsd: number;
   /** A higher cap for the launch period, which runs until the end of `launchEnds` (UTC, YYYY-MM-DD). */
@@ -20,11 +18,6 @@ export interface FreeConfig {
   reserveUsd: number;
   /** The same for a lesson-notes or planner request, which costs far less. */
   assistReserveUsd: number;
-  /**
-   * Signed-out visitors' trial builds, all visitors together, per UTC day (VISITOR_DAILY_BUILDS), so
-   * a script with many addresses can't spend the shared free budget in a day (bug hunt AF).
-   */
-  visitorDailyBuilds: number;
   /**
    * Asked once when a build's own model keeps failing with provider errors (BUILD_FALLBACK_MODEL;
    * Claude Sonnet 5.5 when unset, "none" to turn it off).
@@ -92,8 +85,6 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
   const tiers = parseTiers(String(env.FREE_TIERS ?? "anthropic/claude-opus-5.5:low:2,openai/gpt-6.2-sol:medium:10"));
   const assists = parseTiers(String(env.FREE_ASSISTS ?? "deepseek/deepseek-v4.1-flash:medium:10"));
   if (assists.length !== 1) throw new Error("FREE_ASSISTS is one model:effort:count");
-  const visitor = env.VISITOR_TIER ? parseTiers(String(env.VISITOR_TIER)) : [{ ...assists[0]!, builds: 1 }];
-  if (visitor.length !== 1) throw new Error("VISITOR_TIER is one model:effort:count");
   const projectId = String(env.FIREBASE_PROJECT_ID ?? "");
   if (!projectId) throw new Error("FIREBASE_PROJECT_ID is required");
   const packs = parsePacks(String(env.CREDIT_PACKS ?? "small:500:3571429,medium:1000:7142857,large:2500:17857143"));
@@ -101,13 +92,11 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
     limits: { builds: tiers.reduce((sum, tier) => sum + tier.builds, 0), repairsPerBuild: number("FREE_REPAIRS_PER_BUILD", 2), assists: assists[0]!.builds, failures: number("FREE_FAILURES", 6) },
     tiers,
     assists: assists[0]!,
-    visitor: visitor[0]!,
     monthlyCapUsd: number("MONTHLY_CAP_USD", 100),
     launchCapUsd: number("LAUNCH_CAP_USD", 50),
     launchEnds: String(env.LAUNCH_ENDS ?? ""),
     reserveUsd: number("RESERVE_USD", 1),
     assistReserveUsd: number("ASSIST_RESERVE_USD", 0.05),
-    visitorDailyBuilds: number("VISITOR_DAILY_BUILDS", 100),
     buildFallbackModel: buildFallback(String(env.BUILD_FALLBACK_MODEL ?? "")),
     moderation: moderationModel(String(env.MODERATION_MODEL ?? ""), assists[0]!.model),
     firebaseProjectId: projectId,

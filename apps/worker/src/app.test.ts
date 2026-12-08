@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ChatModel, CompletionRequest } from "@practice-lab/generator";
 import type { FreeStatus, GenerateEvent } from "@practice-lab/protocol";
 import { OpenRouterError } from "@practice-lab/generator";
@@ -11,6 +11,7 @@ import type { LessonRoom, ReadLessonRoom } from "./lesson-room";
 import { PaymentRecords } from "./payments";
 import { stripeSignature } from "./stripe";
 import { d1 } from "./test-d1";
+import type { UpstreamCredit } from "./upstream";
 import { AdminReports } from "./admin-reports";
 import { sign, type CompletionCode } from "./codes";
 import { createDocsLibrary, docsLibrary, linkTargets, titleOf } from "./docs-library";
@@ -31,7 +32,7 @@ const fix = (base: unknown) => ({ mode: "repair", base, errors: ["Oops"] });
 const LESSON_REPLY = "```json\n" + JSON.stringify({ title: "Ear training", summary: "We worked on fifths.", topics: ["intervals"], notes: "## Fifths", plan: [] }) + "\n```";
 const PLAN_REPLY = '```json\n{"reply":"Rest tomorrow.","actions":[]}\n```';
 
-function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; staff?: string[]; docs?: boolean; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch; lessonRooms?: ReadLessonRoom }; paidChat?: ChatModel; chat?: ChatModel; adminReports?: boolean; runDeadlineMs?: number; indexNow?: { key: string; fetch?: typeof fetch }; waitUntil?: (promise: Promise<unknown>) => void } = {}) {
+function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; staff?: string[]; docs?: boolean; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch; lessonRooms?: ReadLessonRoom }; paidChat?: ChatModel; chat?: ChatModel; adminReports?: boolean; runDeadlineMs?: number; indexNow?: { key: string; fetch?: typeof fetch }; waitUntil?: (promise: Promise<unknown>) => void; upstream?: () => Promise<UpstreamCredit> } = {}) {
   const config: FreeConfig = {
     ...readConfig({ FIREBASE_PROJECT_ID: "p", APP_ORIGINS: APP, LAUNCH_ENDS: "2026-12-31" }),
     ...options.config,
@@ -66,6 +67,7 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
     ...(options.runDeadlineMs ? { runDeadlineMs: options.runDeadlineMs } : {}),
     ...(options.indexNow ? { indexNow: options.indexNow } : {}),
     ...(options.waitUntil ? { waitUntil: options.waitUntil } : {}),
+    ...(options.upstream ? { upstream: options.upstream } : {}),
     retrySleep: async () => {},
     now: () => clock,
   });
@@ -109,59 +111,42 @@ async function visitFrom(app: ReturnType<typeof createFreeApp>, ip: string) {
 }
 
 describe("free builds", () => {
-  it("gives a verified visitor one build without using their account allowance", async () => {
-    const t = setup();
-    const visit = (token: string) => t.app.request("/free/generate", {
-      method: "POST",
-      headers: { Origin: APP, "Content-Type": "application/json", "CF-Connecting-IP": "192.0.2.1", "X-Firebase-AppCheck": token },
-      body: JSON.stringify({ mode: "create", prompt: "a drone", model: "openai/gpt-6.2-sol" }),
-    });
-    expect((await visit("invalid")).status).toBe(403);
-    const first = await visit("visitor-check");
-    expect(first.status).toBe(200);
-    expect(await first.text()).toContain('"type":"tool"');
-    expect((await visit("visitor-check")).status).toBe(401);
-    expect(t.calls).toHaveLength(1);
-    expect((await t.status("ann")).remaining).toBe(12);
+  it("tells a free user their request was refused by the provider's content check, and records why", async () => {
+    const flagged: ChatModel = { complete: async () => { throw new OpenRouterError("OpenRouter error 403: flagged", 403, undefined, { code: 403, message: "Your input was flagged for \"harassment\".", reasons: ["harassment"] }); } };
+    const t = setup({ chat: flagged });
+    const logged: string[] = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((line: unknown) => void logged.push(String(line)));
+    const result = await t.build("ann");
+    spy.mockRestore();
+    expect(result.events?.at(-1)).toMatchObject({ type: "error", code: "content_refused" });
+    expect(JSON.stringify(result.events)).toContain("content check refused");
+    const row = await t.db.prepare("SELECT error FROM free_runs WHERE uid = ?").bind("ann").first<{ error: string }>();
+    expect(row?.error).toContain("[content_refused: status 403; code 403; reasons harassment");
+    expect(logged.find((l) => l.includes("free_failed"))).toContain('"refusal":"content_refused"');
   });
 
-  it("builds a visitor's trial on VISITOR_TIER, falling back to the assists model when it's unset", async () => {
-    const visit = (t: ReturnType<typeof setup>) => t.app.request("/free/generate", {
-      method: "POST",
-      headers: { Origin: APP, "Content-Type": "application/json", "CF-Connecting-IP": "192.0.2.9", "X-Firebase-AppCheck": "visitor-check" },
-      body: JSON.stringify({ mode: "create", prompt: "a drone", model: "openai/gpt-6.2-sol" }),
-    });
-    const opus = setup({ config: { visitor: { model: "anthropic/claude-opus-5.5", effort: "medium", builds: 1 } } });
-    expect((await visit(opus)).status).toBe(200);
-    expect(opus.calls.at(-1)).toMatchObject({ model: "anthropic/claude-opus-5.5", effort: "medium" });
-    const fallback = setup();
-    await (await visit(fallback)).text();
-    expect(fallback.calls.at(-1)).toMatchObject({ model: "deepseek/deepseek-v4.1-flash" });
-  });
-  it("gives one visitor trial per IPv6 /64, and treats an IPv4-mapped address as the IPv4 one (bug hunt AF)", async () => {
-    const t = setup();
-    const visit = (ip: string) => visitFrom(t.app, ip);
-    expect((await visit("2001:db8:a:b::1")).status).toBe(200);
-    expect((await visit("2001:db8:a:b:ffff::2")).status).toBe(401);
-    expect((await visit("2001:0db8:000a:000b:1:2:3:4")).status).toBe(401);
-    expect((await visit("2001:db8:a:c::1")).status).toBe(200);
-    expect((await visit("192.0.2.1")).status).toBe(200);
-    expect((await visit("::ffff:192.0.2.1")).status).toBe(401);
+  it("keeps a free 402's own message (no paid_limit offer for free AI)", async () => {
+    const broke: ChatModel = { complete: async () => { throw new OpenRouterError("Your OpenRouter account is out of credits.", 402, undefined, { code: 402, message: "Insufficient credits" }); } };
+    const t = setup({ chat: broke });
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const result = await t.build("ann");
+    spy.mockRestore();
+    const last = result.events?.at(-1) as { code?: string; message?: string } | undefined;
+    expect(last?.code).toBeUndefined();
+    expect(last?.message).toContain("out of credits");
   });
 
-  it("caps visitor trial builds for the whole service per UTC day (bug hunt AF)", async () => {
-    const t = setup({ config: { visitorDailyBuilds: 2 }, now: new Date("2026-12-05T23:00:00Z") });
-    const visit = (ip: string) => visitFrom(t.app, ip);
-    expect((await visit("192.0.2.1")).status).toBe(200);
-    expect((await visit("192.0.2.2")).status).toBe(200);
-    const refused = await visit("192.0.2.3");
-    expect(refused.status).toBe(429);
-    expect(JSON.parse(refused.body)).toMatchObject({ code: "visitor_daily_limit", error: expect.stringContaining("Sign in") });
-    expect(t.calls).toHaveLength(2);
-    // A refused visitor didn't use their trial, and signed-in accounts aren't affected.
+  it("gives a signed-out visitor no free build: sign in, or use your own key (Bryan, 8 December)", async () => {
+    const t = setup();
+    // With or without App Check, from any network: free AI is for accounts only.
+    for (const ip of ["192.0.2.1", "2001:db8:a:b::1"]) {
+      const refused = await visitFrom(t.app, ip);
+      expect(refused.status).toBe(401);
+      expect(JSON.parse(refused.body)).toMatchObject({ code: "signed_out", error: expect.stringMatching(/Free AI needs an account.*own OpenRouter key/) });
+    }
+    expect(t.calls).toHaveLength(0);
+    // Signed in, the account's free builds work as before.
     expect((await t.build("ann")).events?.at(-1)).toMatchObject({ type: "tool" });
-    t.setClock(new Date("2026-12-06T00:00:01Z"));
-    expect((await visit("192.0.2.3")).status).toBe(200);
   });
 
   it("gives a signed-in user 2 builds on Opus, then 10 on GPT, whatever model they asked for", async () => {
@@ -1062,17 +1047,26 @@ describe("testing payments on the live site", () => {
 });
 
 describe("paid requests stay within bounds", () => {
-  const paidSetup = (cost: number, reply?: string, paidChat?: ChatModel) => {
-    const ledger = new CreditLedger(d1());
+  const paidSetup = (cost: number, reply?: string, paidChat?: ChatModel, extra: { upstream?: () => Promise<UpstreamCredit>; billing?: Partial<FreeConfig["billing"]> } = {}) => {
+    const ledgerDb = d1();
+    const ledger = new CreditLedger(ledgerDb);
     const t = setup({
       ledger,
       cost,
       ...(reply ? { reply } : {}),
       ...(paidChat ? { paidChat } : {}),
-      config: { billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, live: true, holdUsd: 1, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000 } },
+      ...(extra.upstream ? { upstream: extra.upstream } : {}),
+      config: { billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, live: true, holdUsd: 1, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000, ...extra.billing } },
     });
     Object.assign(t.store, { begin: async () => ({ ok: false as const, reason: "used_up" as const }) });
-    return { ...t, ledger };
+    const failureReasons = async () => ((await ledgerDb.prepare("SELECT failure_reason AS reason FROM credit_holds ORDER BY created_at").all()).results as { reason: string | null }[]).map((r) => r.reason);
+    return { ...t, ledger, failureReasons };
+  };
+  const credit = (remainingUsd: number | null, extra: Partial<UpstreamCredit> = {}): UpstreamCredit => ({ level: remainingUsd === null ? "unknown" : remainingUsd <= 0.5 ? "out" : remainingUsd <= 20 ? "low" : "ok", remainingUsd, accountUsd: remainingUsd, keyUsd: 270, account: "known", checkedAt: 0, ...extra });
+  const quietErrors = () => {
+    const logged: string[] = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((line: unknown) => void logged.push(String(line)));
+    return { logged, restore: () => spy.mockRestore() };
   };
 
   it("uses only the server's paid models and caps each call's output", async () => {
@@ -1139,6 +1133,79 @@ describe("paid requests stay within bounds", () => {
     expect(result.events?.at(-1)).toMatchObject({ type: "error", code: "paid_limit" });
     expect(JSON.stringify(result.events)).toContain("still in testing");
     expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
+  });
+
+  it("answers paid_limit to a 402 (out of credit) and records why on the hold", async () => {
+    const broke: ChatModel = { complete: async () => { throw new OpenRouterError("Your OpenRouter account is out of credits.", 402, undefined, { code: 402, message: "Insufficient credits. Add more using https://openrouter.ai/credits" }); } };
+    const t = paidSetup(0.1, undefined, broke);
+    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const errors = quietErrors();
+    const result = await t.build("a", { mode: "create", prompt: "a secret drone idea", model: "openai/gpt-6.2-sol", effort: "high" });
+    errors.restore();
+    expect(result.events?.at(-1)).toMatchObject({ type: "error", code: "paid_limit" });
+    expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
+    expect((await t.failureReasons())[0]).toMatch(/^spending_limit: status 402; code 402; Insufficient credits/);
+    const line = errors.logged.find((l) => l.includes("paid_failed"));
+    expect(line).toContain('"uid":"a"');
+    expect(line).toContain("status 402");
+    expect(line).not.toContain("secret drone");
+  });
+
+  it("tells a moderation refusal (403, flagged) apart from a spending limit: no refund or reward offer", async () => {
+    const flagged: ChatModel = {
+      complete: async () => {
+        throw new OpenRouterError("OpenRouter error 403: flagged", 403, undefined, { code: 403, message: 'openai/gpt-6.2-sol requires moderation on OpenAI. Your input was flagged for "violence". No credits were charged.', reasons: ["violence"], provider: "OpenAI" });
+      },
+    };
+    const t = paidSetup(0.1, undefined, flagged);
+    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const errors = quietErrors();
+    const result = await t.build("a");
+    errors.restore();
+    expect(result.events?.at(-1)).toMatchObject({ type: "error", code: "content_refused" });
+    const text = JSON.stringify(result.events);
+    expect(text).toContain("content check refused");
+    expect(text).toContain("No credits were used");
+    expect(text).not.toContain("still in testing");
+    expect(text).not.toContain("refund");
+    expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
+    expect((await t.failureReasons())[0]).toMatch(/^content_refused: status 403; code 403; reasons violence; provider OpenAI/);
+    expect(errors.logged.some((l) => l.includes("content_refused"))).toBe(true);
+  });
+
+  it("pauses paid AI before it fails when the known balance is below what a build can cost", async () => {
+    // Stop line $0.50, a build holds up to $2: $1.50 left is above the stop line but below the hold.
+    const billing = { upstreamStopUsd: 0.5, buildHoldUsd: 2 };
+    const low = paidSetup(0.1, undefined, undefined, { billing, upstream: async () => credit(1.5) });
+    await low.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const errors = quietErrors();
+    expect(await low.build("a")).toMatchObject({ status: 503, json: { code: "paid_limit" } });
+    errors.restore();
+    expect(low.calls).toHaveLength(0);
+    expect(errors.logged.some((l) => l.includes("paid_paused"))).toBe(true);
+    // At or under the stop line too.
+    const out = paidSetup(0.1, undefined, undefined, { billing, upstream: async () => credit(0.4) });
+    await out.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const quiet = quietErrors();
+    expect(await out.build("a")).toMatchObject({ status: 503, json: { code: "paid_limit" } });
+    quiet.restore();
+    // Enough for the hold: runs.
+    const fine = paidSetup(0.1, undefined, undefined, { billing, upstream: async () => credit(3) });
+    await fine.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    expect((await fine.build("a")).status).toBe(200);
+  });
+
+  it("doesn't block paid AI when the account's balance is unknown (no management key), and staff see why", async () => {
+    const unknown = credit(270, { level: "ok", accountUsd: null, account: "unknown", accountProblem: "no_management_key" });
+    const t = paidSetup(0.1, undefined, undefined, { upstream: async () => unknown });
+    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    expect((await t.build("a")).status).toBe(200);
+    const staff = setup({ staff: ["boss"], upstream: async () => unknown });
+    const seen = (await (await staff.request("/free/upstream", { user: "boss" })).json()) as Record<string, unknown>;
+    expect(seen).toMatchObject({ account: "unknown", accountNote: "Account balance not visible: add OPENROUTER_MANAGEMENT_KEY." });
+    const other = (await (await staff.request("/free/upstream", { user: "ann" })).json()) as Record<string, unknown>;
+    expect(other.account).toBeUndefined();
+    expect(other.remainingUsd).toBeNull();
   });
 
   it("runs one paid request at a time per account", async () => {
@@ -1572,23 +1639,6 @@ describe("build reliability guards (docs/plans/build-reliability.md)", () => {
     expect(readConfig({ FIREBASE_PROJECT_ID: "p" }).buildFallbackModel).toBe("anthropic/claude-sonnet-5.5");
   });
 
-  it("lets a visitor's trial tool be fixed automatically, but nothing else", async () => {
-    const t = setup({ reply: numberedTools() });
-    const visit = (body: unknown) => t.app.request("/free/generate", {
-      method: "POST",
-      headers: { Origin: APP, "Content-Type": "application/json", "CF-Connecting-IP": "192.0.2.77", "X-Firebase-AppCheck": "visitor-check" },
-      body: JSON.stringify(body),
-    });
-    const built = (await (await visit({ mode: "create", prompt: "a drone" })).text()).trim().split("\n").map((line) => JSON.parse(line) as GenerateEvent);
-    const tool = toolOf({ events: built });
-    const fixed = await visit(fix(tool));
-    expect(fixed.status).toBe(200);
-    expect(await fixed.text()).toContain('"type":"tool"');
-    // Fixing a tool it didn't build, or changing one, still needs an account.
-    expect((await visit(fix(BASE_TOOL))).status).toBe(401);
-    expect((await visit({ mode: "refine", prompt: "faster", base: tool })).status).toBe(401);
-  });
-
   it("lets a paid build retry a provider refusal that cost nothing", async () => {
     const ledger = new CreditLedger(d1());
     let n = 0;
@@ -1699,31 +1749,4 @@ describe("paid hold decisions (Bryan, 7 December; docs/features/credits.md)", ()
     expect(budget.spentMicro).toBe(1_000_000);
   });
 
-  it("counts only visitor builds toward the daily visitor limit, not fixes of a trial tool", async () => {
-    const t = setup({ reply: numberedTools(), config: { visitorDailyBuilds: 2 } });
-    const visit = (ip: string, body: unknown) => t.app.request("/free/generate", {
-      method: "POST",
-      headers: { Origin: APP, "Content-Type": "application/json", "CF-Connecting-IP": ip, "X-Firebase-AppCheck": "visitor-check" },
-      body: JSON.stringify(body),
-    });
-    const events = async (response: Response) => (await response.text()).trim().split("\n").map((line) => JSON.parse(line) as GenerateEvent);
-    const tool = toolOf({ events: await events(await visit("192.0.2.10", { mode: "create", prompt: "a drone" })) });
-    // Two fixes of the first visitor's tool…
-    const fixed = toolOf({ events: await events(await visit("192.0.2.10", fix(tool))) });
-    expect((await visit("192.0.2.10", fix(fixed))).status).toBe(200);
-    // …leave room for a second visitor's build, and the limit still stops a third.
-    expect((await visit("192.0.2.11", { mode: "create", prompt: "a drone" })).status).toBe(200);
-    expect((await visit("192.0.2.12", { mode: "create", prompt: "a drone" })).status).toBe(429);
-  });
-
-  it("lets a visitor fix their trial tool after the day's visitor builds are used up", async () => {
-    const t = setup({ reply: numberedTools(), config: { visitorDailyBuilds: 1 } });
-    const visit = (body: unknown) => t.app.request("/free/generate", {
-      method: "POST",
-      headers: { Origin: APP, "Content-Type": "application/json", "CF-Connecting-IP": "192.0.2.20", "X-Firebase-AppCheck": "visitor-check" },
-      body: JSON.stringify(body),
-    });
-    const built = (await (await visit({ mode: "create", prompt: "a drone" })).text()).trim().split("\n").map((line) => JSON.parse(line) as GenerateEvent);
-    expect((await visit(fix(toolOf({ events: built })))).status).toBe(200);
-  });
 });

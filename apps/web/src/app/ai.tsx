@@ -243,9 +243,8 @@ export function AiProvider({ children }: { children: ReactNode }) {
     build: {
       key: keySource !== "none",
       // Free builds, or free fixes for tools the free AI made. The lesson/planner requests don't cover building.
-      free:
-        Boolean(FREE_API && user.isGuest && auth.canSignIn) ||
-        Boolean(
+      // Accounts only (Bryan, 8 December): signed out, there's no free build, only your own key.
+      free: Boolean(
           allowanceOpen &&
           free &&
           (free.remaining > 0 || (free.repairsRemaining ?? 0) > 0),
@@ -313,12 +312,12 @@ export function AiProvider({ children }: { children: ReactNode }) {
   const freeMessage = blocked(
     "build",
     `You've used your ${free?.limit ?? builds} free tool builds and their fixes. They're once per account and don't come back. ${buyOrKey} to keep building.`,
-    `Sign in to get ${builds} free AI tool builds, or add your own OpenRouter key.`,
+    `Free AI needs an account. Sign in to get ${builds} free AI tool builds, or add your own OpenRouter key (no sign-in needed).`,
   );
   const assistMessage = blocked(
     "assist",
     `You've used your ${free?.assists.limit ?? 0} free AI requests for lesson notes and the planner. They're once per account and don't come back. ${buyOrKey} to keep using them.`,
-    `Sign in to get ${freeOffer?.assists.builds ?? 0} free AI requests for lesson notes and the planner, or add your own OpenRouter key.`,
+    `Free AI needs an account. Sign in to get ${freeOffer?.assists.builds ?? 0} free AI requests for lesson notes and the planner, or add your own OpenRouter key (no sign-in needed).`,
   );
 
   const service = () =>
@@ -355,7 +354,13 @@ export function AiProvider({ children }: { children: ReactNode }) {
       closeOptions: () => setOptionsOpen(false),
       openKeySettings: () => setKeyOpen("key"),
       askForAi: () => {
-        if (user.isGuest && auth.canSignIn && FREE_API && payer !== "key")
+        // Signed out with nothing that can build: sign in for the free builds, or use your own key.
+        if (
+          user.isGuest &&
+          auth.canSignIn &&
+          FREE_API &&
+          (payer !== "key" || keySource === "none")
+        )
           setKeyOpen("sign-in");
         else if (!user.isGuest) setOptionsOpen(true);
         else setKeyOpen("key");

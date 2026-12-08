@@ -201,7 +201,8 @@ export class CreditLedger {
    * End a hold. A successful request is charged its real cost, never more than was held; a failed
    * or expired one is charged nothing. Settling twice changes nothing.
    */
-  async settle(settle: { id: string; costMicro: number; upstreamMicro?: number; ok: boolean; now: number; outcome?: "ok" | "failed" | "expired"; late?: boolean }): Promise<{ chargedMicro: number } | null> {
+  /** `reason`: why a failed request failed upstream (status, OpenRouter's code and message), kept on the hold. */
+  async settle(settle: { id: string; costMicro: number; upstreamMicro?: number; ok: boolean; now: number; outcome?: "ok" | "failed" | "expired"; late?: boolean; reason?: string }): Promise<{ chargedMicro: number } | null> {
     const hold = await this.db
       .prepare("SELECT uid, amount_micro AS amountMicro FROM credit_holds WHERE id = ? AND settled_at IS NULL")
       .bind(settle.id)
@@ -215,8 +216,8 @@ export class CreditLedger {
     const claimedHere = "EXISTS (SELECT 1 FROM credit_holds WHERE id = ?1 AND outcome = ?2)";
     const statements = [
       this.db
-        .prepare("UPDATE credit_holds SET settled_at = ?3, charged_micro = ?4, outcome = ?2, upstream_micro = ?5 WHERE id = ?1 AND settled_at IS NULL")
-        .bind(settle.id, `${outcome}:${token}`, settle.now, charged, settle.upstreamMicro ?? null),
+        .prepare("UPDATE credit_holds SET settled_at = ?3, charged_micro = ?4, outcome = ?2, upstream_micro = ?5, failure_reason = ?6 WHERE id = ?1 AND settled_at IS NULL")
+        .bind(settle.id, `${outcome}:${token}`, settle.now, charged, settle.upstreamMicro ?? null, settle.ok ? null : (settle.reason?.slice(0, 300) ?? null)),
       this.db
         .prepare(`UPDATE credit_accounts SET reserved_micro = MAX(0, reserved_micro - ?3), balance_micro = balance_micro - ?4, updated_at = ?5 WHERE uid = ?6 AND ${claimedHere}`)
         .bind(settle.id, `${outcome}:${token}`, hold.amountMicro, charged, settle.now, hold.uid),
@@ -245,7 +246,7 @@ export class CreditLedger {
    * hold is claimed once, so a hold is never charged twice (its usage entry's ref is the hold id too).
    * Null if the hold isn't an expired one, or another settle claimed it first.
    */
-  private async settleExpired(settle: { id: string; costMicro: number; upstreamMicro?: number; ok: boolean; now: number }): Promise<{ chargedMicro: number } | null> {
+  private async settleExpired(settle: { id: string; costMicro: number; upstreamMicro?: number; ok: boolean; now: number; reason?: string }): Promise<{ chargedMicro: number } | null> {
     const hold = await this.db
       .prepare("SELECT uid, amount_micro AS amountMicro FROM credit_holds WHERE id = ? AND outcome = 'expired'")
       .bind(settle.id)
@@ -259,8 +260,8 @@ export class CreditLedger {
     const charge = "EXISTS (SELECT 1 FROM credit_entries WHERE id = ?3)";
     const statements = [
       this.db
-        .prepare("UPDATE credit_holds SET outcome = ?2, upstream_micro = COALESCE(?3, upstream_micro) WHERE id = ?1 AND outcome = 'expired'")
-        .bind(settle.id, claim, settle.upstreamMicro ?? null),
+        .prepare("UPDATE credit_holds SET outcome = ?2, upstream_micro = COALESCE(?3, upstream_micro), failure_reason = COALESCE(?4, failure_reason) WHERE id = ?1 AND outcome = 'expired'")
+        .bind(settle.id, claim, settle.upstreamMicro ?? null, settle.ok ? null : (settle.reason?.slice(0, 300) ?? null)),
     ];
     if (charged > 0) {
       statements.push(

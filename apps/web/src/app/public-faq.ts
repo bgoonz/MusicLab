@@ -2,7 +2,7 @@ export const ABOUT_FAQ = {
   cost: {
     question: "Is Practice Lab Music free?",
     answer:
-      "The built-in practice tools are free to play without an account. Signed-in musicians can use a limited free AI allowance when available and buy optional credits for more hosted AI.",
+      "The built-in practice tools are free to play without an account. Free AI tool builds need an account: sign in with Google to get them, while the shared free budget lasts. Without an account you can still build with your own OpenRouter key. Signed-in musicians can buy optional credits for more hosted AI.",
   },
   data: {
     question: "Where is my practice data kept?",

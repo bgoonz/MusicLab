@@ -231,19 +231,20 @@ export async function fetchFreeOffer(): Promise<FreeOffer | null> {
 export function freeGenerator(
   idToken: () => Promise<string | null>,
 ): ToolGenerator {
-  const auth = async (
-    visitorAllowed = false,
-  ): Promise<Record<string, string>> => {
+  // Free AI is for signed-in accounts only (Bryan, 8 December: no signed-out trial build).
+  const auth = async (): Promise<Record<string, string>> => {
     const token = await idToken();
-    if (!token && !visitorAllowed)
-      throw new Error("Sign in to use your free AI requests.");
+    if (!token)
+      throw new Error(
+        "Free AI needs an account. Sign in to get your free builds, or use your own OpenRouter key.",
+      );
     return {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      Authorization: `Bearer ${token}`,
       ...(await appCheckHeaders()),
     };
   };
-  const headers = async (visitorAllowed: boolean, replace?: boolean) => ({
-    ...(await auth(visitorAllowed)),
+  const headers = async (replace?: boolean) => ({
+    ...(await auth()),
     ...(replace ? { "X-Replace-Running": "1" } : {}),
   });
   return {
@@ -258,7 +259,7 @@ export function freeGenerator(
           event.type === "tool"
             ? { tool: event.tool, summary: event.summary, usage: event.usage }
             : undefined,
-        await headers(request.mode === "create", options?.replace),
+        await headers(options?.replace),
       ),
     digestLesson: async (request, onEvent, signal, options) =>
       postStream<
@@ -273,7 +274,7 @@ export function freeGenerator(
           event.type === "lesson"
             ? { digest: event.digest, usage: event.usage }
             : undefined,
-        await headers(false, options?.replace),
+        await headers(options?.replace),
       ),
     plan: async (request, onEvent, signal, options) =>
       postStream<PlannerEvent, { plan: PlannerReply; usage?: GenerateUsage }>(
@@ -285,7 +286,7 @@ export function freeGenerator(
           event.type === "plan"
             ? { plan: event.plan, usage: event.usage }
             : undefined,
-        await headers(false, options?.replace),
+        await headers(options?.replace),
       ),
   };
 }

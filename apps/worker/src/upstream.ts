@@ -3,9 +3,19 @@
  * OpenRouter can't be topped up by API with a card: turn on auto top-up in its credit settings,
  * and this guards the gap. With a management key it reads the account's credits; otherwise the
  * key's own limit (if the key has one). Unknown means no limit is visible: paid AI isn't blocked.
+ * Without the management key only the key's limit is seen, so `account` is `unknown` and the admin
+ * page and the daily alert say so (the key's limit alone can't see the shared account running dry).
  */
 
 export type UpstreamLevel = "ok" | "low" | "out" | "unknown";
+
+/**
+ * Whether the OpenRouter account's balance could be read. `unknown` without OPENROUTER_MANAGEMENT_KEY
+ * (8 December 2026: the balance fell to $2.82 while only the paid key's own $300 limit was visible,
+ * so paid AI kept running and failed upstream), or when the read failed.
+ */
+export type AccountVisibility = "known" | "unknown";
+export const ACCOUNT_UNKNOWN_MESSAGE = "Account balance not visible: add OPENROUTER_MANAGEMENT_KEY.";
 
 export interface UpstreamCredit {
   level: UpstreamLevel;
@@ -15,6 +25,9 @@ export interface UpstreamCredit {
   accountUsd: number | null;
   /** What's left of the key's own limit (the paid key: $300 total). */
   keyUsd: number | null;
+  /** `unknown` when accountUsd couldn't be read; `accountProblem` says why. */
+  account: AccountVisibility;
+  accountProblem?: "no_management_key" | "read_failed";
   checkedAt: number;
 }
 
@@ -64,7 +77,15 @@ export async function upstreamCredit(options: {
   const keyUsd = typeof key?.data?.limit_remaining === "number" ? key.data.limit_remaining : null;
   const known = [accountUsd, keyUsd].filter((n): n is number => n !== null);
   const remainingUsd = known.length ? Math.min(...known) : null;
-  cache = { level: levelFor(remainingUsd, options.lowUsd, options.stopUsd), remainingUsd, accountUsd, keyUsd, checkedAt: options.now };
+  cache = {
+    level: levelFor(remainingUsd, options.lowUsd, options.stopUsd),
+    remainingUsd,
+    accountUsd,
+    keyUsd,
+    account: accountUsd === null ? "unknown" : "known",
+    ...(accountUsd === null ? { accountProblem: options.managementKey ? ("read_failed" as const) : ("no_management_key" as const) } : {}),
+    checkedAt: options.now,
+  };
   return cache;
 }
 
