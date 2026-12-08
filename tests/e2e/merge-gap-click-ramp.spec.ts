@@ -108,15 +108,25 @@ test("the public gap click reports practice only after playback and a complete s
   const state = frame.locator("#state");
   const play = frame.locator("lab-play-button button");
   await expect(play).toBeInViewport({ ratio: 1 });
-  await openAdvanced(frame);
-  await expect(frame.locator("#on input")).toHaveValue("2");
-  await expect(frame.locator("#off input")).toHaveValue("2");
-  await expect(frame.locator("#step input")).toHaveValue("0");
-  await expect(root).not.toHaveAttribute("data-gap-milestone-0", "seen");
-
+  // On a phone, Advanced waits in the Settings panel (the app's Settings button), not under the tool.
+  const settings = page.getByTestId("tool-panel");
+  const inSettings = async (change: () => Promise<void>) => {
+    await settings.click();
+    await expect(settings).toHaveAttribute("aria-expanded", "true");
+    await change();
+    // From the keyboard: the page under the panel keeps reflowing while the metronome runs.
+    await frame.getByRole("button", { name: "Done" }).press("Enter");
+    await expect(settings).toHaveAttribute("aria-expanded", "false");
+  };
+  await inSettings(async () => {
+    await expect(frame.locator("#on input")).toHaveValue("2");
+    await expect(frame.locator("#off input")).toHaveValue("2");
+    await expect(frame.locator("#step input")).toHaveValue("0");
+    await expect(root).not.toHaveAttribute("data-gap-milestone-0", "seen");
+    await frame.locator("#on input[type=range]").fill("1");
+    await frame.locator("#off input[type=range]").fill("3");
+  });
   await frame.locator("lab-tempo input[type=range]").fill("210");
-  await frame.locator("#on input[type=range]").fill("1");
-  await frame.locator("#off input[type=range]").fill("3");
   await start(page, frame);
   await expect(root).toHaveAttribute("data-gap-milestone-0", "seen");
   await expect(state).toHaveText("Silent: keep the pulse going");
@@ -126,20 +136,22 @@ test("the public gap click reports practice only after playback and a complete s
 
   await start(page, frame);
   await expect(state).toHaveText("Silent: keep the pulse going");
-  await frame.locator("#off input[type=range]").fill("0");
+  await inSettings(() => frame.locator("#off input[type=range]").fill("0"));
   await expect(state).toHaveText("Bar 1 of 1");
   await play.click();
   await expect(root).not.toHaveAttribute("data-gap-milestone-1", "seen");
 
-  await frame.locator("#step input[type=range]").fill("2");
+  await inSettings(() => frame.locator("#step input[type=range]").fill("2"));
   await start(page, frame);
   // With no silent bars the ramp can advance a cycle, but that is not an activation.
   await expect(frame.locator("lab-tempo .lab-tempo-number")).toHaveValue("212");
   await play.click();
   await expect(root).not.toHaveAttribute("data-gap-milestone-1", "seen");
 
-  await frame.locator("#off input[type=range]").fill("1");
-  await frame.locator("#step input[type=range]").fill("0");
+  await inSettings(async () => {
+    await frame.locator("#off input[type=range]").fill("1");
+    await frame.locator("#step input[type=range]").fill("0");
+  });
   await start(page, frame);
   await expect(state).toHaveText("Silent: keep the pulse going");
   await expect(root).not.toHaveAttribute("data-gap-milestone-1", "seen");

@@ -9,7 +9,9 @@ import type { InputEvent } from "@practice-lab/protocol";
  * What goes in: every `[data-lab-settings]` element, every `.lab-settings` grid and the `<details id="advanced">`
  * card, outermost first, unless it or a parent has `data-lab-inline`. The same nodes move (never copies), so a
  * tool's own code, ids and listeners keep working, and they move back when the screen gets wider than a phone.
- * On desktop nothing changes. Only when the app says it draws the button (init `panel: true`).
+ * On desktop nothing changes. Only when the app says it draws the button (init `panel: true`), and only while the app
+ * says its window is phone-sized: a tool's frame can be narrow on a wide screen (beside a video), and there its
+ * settings stay where they are.
  */
 export interface PanelState {
   /** There is a panel to open (a phone-width screen, and settings or instructions to show). */
@@ -20,7 +22,6 @@ export interface PanelState {
 }
 
 export const PANEL_SELECTOR = "[data-lab-settings], .lab-settings, details#advanced";
-export const PANEL_MEDIA = "(max-width: 520px)";
 
 interface Moved {
   node: HTMLElement;
@@ -36,8 +37,9 @@ export function installPanel(options: {
   report: (state: PanelState) => void;
   onInput: (listener: (event: InputEvent) => void) => void;
 }) {
-  if (typeof document === "undefined" || typeof matchMedia !== "function") return;
-  const phone = matchMedia(PANEL_MEDIA);
+  if (typeof document === "undefined") return;
+  // Phone-sized window, as the app says (its own window, not this frame); false until it does.
+  const phone = { matches: false };
   const help = options.help?.trim() ?? "";
   const moved: Moved[] = [];
   let open = false;
@@ -109,10 +111,9 @@ export function installPanel(options: {
       } else {
         made.body.append(node);
       }
-      if (node instanceof HTMLDetailsElement) {
-        entry.wasOpen = node.open;
-        node.open = true;
-      }
+      // A folded card is opened while the panel shows (setOpen) and folded again when it closes, so "closed"
+      // still means out of sight.
+      if (node instanceof HTMLDetailsElement) entry.wasOpen = node.open;
       moved.push(entry);
     }
   }
@@ -159,6 +160,9 @@ export function installPanel(options: {
     open = next;
     const { root, sheet, title } = made;
     title.textContent = moved.length ? "Settings" : "How to use";
+    for (const { node, wasOpen } of moved) {
+      if (node instanceof HTMLDetailsElement) node.open = open || !!wasOpen;
+    }
     if (open) {
       for (const child of document.body.children) {
         if (child === root || !(child instanceof HTMLElement) || child.inert || child.classList.contains("lab-announcer")) continue;
@@ -190,11 +194,14 @@ export function installPanel(options: {
   }
 
   options.onInput((event) => {
-    if (event.kind === "panel") setOpen(event.open);
+    if (event.kind !== "panel") return;
+    if (event.phone !== phone.matches) {
+      phone.matches = event.phone;
+      sync();
+    }
+    setOpen(event.open);
   });
-  phone.addEventListener("change", sync);
   // After the tool's scripts have drawn their controls; again once everything has loaded, for slower ones.
-  sync();
   if (document.readyState !== "complete") window.addEventListener("load", sync, { once: true });
   setTimeout(sync, 400);
 }

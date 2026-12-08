@@ -79,8 +79,11 @@ export const InputEventSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("looper"), state: LooperStateSchema }),
   /** The app showed the tool full page or put it back (its Exit button, Escape, or the tool's own request). */
   z.object({ kind: z.literal("view"), fullPage: z.boolean() }),
-  /** Phones: the musician pressed the app's Settings button, so open (or close) the tool's settings panel. */
-  z.object({ kind: z.literal("panel"), open: z.boolean() }),
+  /**
+   * The app's Settings button: whether the app's window is phone-sized (the panel is used only then, never
+   * because a tool's frame is narrow on a wide screen, beside a video say), and whether to open the panel.
+   */
+  z.object({ kind: z.literal("panel"), open: z.boolean(), phone: z.boolean() }),
 ]);
 export type InputEvent = z.infer<typeof InputEventSchema>;
 
