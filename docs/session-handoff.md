@@ -103,6 +103,8 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 ## In flight
 
+- Codex / Mac (docs archive): completed work in docs/plans and docs/proposals, archive index and affected links.
+
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
