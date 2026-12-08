@@ -191,5 +191,7 @@
 .month-grid.dragging .month-cell.past { opacity: 0.45; cursor: not-allowed; }
 /* Touch screens: mini-month days keep their 34px squares (seven fit at 375px), not stretched to 44px tall. */
 @media (pointer: coarse) {
-  .mini-day { min-height: 0; }
+  /* The days stay 34px circles; a ring makes each one a 44px finger target. */
+  .mini-day { min-height: 0; position: relative; }
+  .mini-day::after { content: ""; position: absolute; inset: -5px; }
 }

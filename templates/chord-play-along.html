@@ -74,6 +74,37 @@
     #examples { width: 100%; max-width: 100%; box-sizing: border-box; }
     .grid .cell { min-height: 52px; }
   }
+  /* Phones: the chord, Play, tempo, the chords box and the bars on one screen. Play beside a two-row tempo,
+     the chords and Examples side by side, the bars four to a row; a long chart scrolls inside its own box
+     (following the bar being played) instead of pushing the page. */
+  @media (max-width: 520px) {
+    .along { gap: 8px; }
+    .now { gap: 0; }
+    .now .lab-readout { --lab-readout-size: 2.75rem; }
+    #bar { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.03em; }
+    .along > .lab-card.lab-stack { gap: 10px; }
+    .transport { grid-template-columns: auto minmax(0, 1fr); gap: 12px; justify-items: stretch; }
+    .tempo-stack { gap: 2px; }
+    .transport lab-tempo { max-width: none; margin: 0; display: grid; gap: 4px 8px; align-items: center;
+      grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "minus value plus" "bottom bottom bottom"; }
+    .transport lab-tempo .lab-tempo-top { display: contents; }
+    .transport lab-tempo .lab-tempo-step:first-child { grid-area: minus; }
+    .transport lab-tempo .lab-tempo-step:last-child { grid-area: plus; }
+    .transport lab-tempo .lab-tempo-value { grid-area: value; display: flex; align-items: baseline; justify-content: center; gap: 4px; }
+    .transport lab-tempo .lab-tempo-number { width: 3ch; margin: 0; font-size: 2rem; }
+    .transport lab-tempo .lab-tempo-bottom { grid-area: bottom; margin: 0; }
+    .transport lab-tempo input[type="range"] { min-width: 0; }
+    .transport lab-tempo .lab-tempo-tap { padding-inline: 10px; }
+    #speed-info { font-size: var(--lab-text-sm); text-align: center; }
+    #speed-info:empty { display: none; }
+    .entry { grid-template-columns: minmax(0, 1fr) minmax(0, 8.5rem); gap: 8px; }
+    /* A whole chart scrolls inside the box rather than growing it: one line until you type in it, then three. */
+    #progression { min-height: 44px; max-height: 84px; overflow-y: auto; }
+    #progression:not(:focus) { max-height: 46px; white-space: nowrap; overflow: hidden; }
+    .error:empty { display: none; }
+    .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; max-height: 100px; overflow-y: auto; overscroll-behavior: contain; }
+    .grid .cell { min-height: 48px; padding: 10px 2px 4px; gap: 4px; font-size: var(--lab-text-md); flex-wrap: wrap; align-content: end; }
+  }
 </style>
 
 <div class="along">
@@ -332,6 +363,14 @@
     $("bars-note").hidden = !isChart;
   }
 
+  /** Phones: a long chart scrolls inside its box; keep the bar being played in it (not the page). */
+  function keepInView(cell) {
+    const grid = $("grid");
+    if (!cell || grid.scrollHeight <= grid.clientHeight) return;
+    const top = cell.getBoundingClientRect().top - grid.getBoundingClientRect().top + grid.scrollTop;
+    if (top < grid.scrollTop || top + cell.offsetHeight > grid.scrollTop + grid.clientHeight) grid.scrollTop = top - 4;
+  }
+
   function renderGrid(shown) {
     $("grid").replaceChildren(...shown.bars.map((bar, i) => {
       const cell = document.createElement("button");
@@ -506,6 +545,7 @@
         cell.classList.toggle("current", i === index);
         cell.classList.toggle("next", i === upcomingBar && upcomingBar !== index);
       });
+      keepInView($("grid").children[index]);
       $("current").classList.remove("count");
       $("current").textContent = now || "N.C.";
       $("next").textContent = upcoming ? `Next: ${upcoming}` : " ";

@@ -6,6 +6,7 @@ import type { LessonRecord } from "../services/lessons";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import { ButtonLink, EmptyState, Notice, PageHeader } from "../ui";
+import { useAiOff } from "../app/settings";
 import styles from "./LessonsPage.module.css";
 
 const c = classes(styles);
@@ -20,6 +21,7 @@ export function formatLessonDate(date: string) {
 export function LessonsPage() {
   usePageMeta("Lessons | Practice Lab", "Your lesson notes and practice plans.", { index: false });
   const { lessons } = useServices();
+  const aiOff = useAiOff();
   const [list, setList] = useState<LessonRecord[] | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -51,7 +53,7 @@ export function LessonsPage() {
       )}
       {list === null ? <LoadingStatus>Loading your lessons…</LoadingStatus> : list.length === 0 ? (
         <EmptyState action={<Link to="/lessons/new">Add your first lesson</Link>}>
-          Paste the transcript of a lesson, or your notes from it. AI tidies it up into notes and a practice plan, and builds tools for the plan.
+          Paste the transcript of a lesson, or your notes from it.{aiOff ? " They stay here by date, ready when you practice." : " AI tidies it up into notes and a practice plan, and builds tools for the plan."}
         </EmptyState>
       ) : (
         <div className={c("cards")} data-testid="lesson-list">

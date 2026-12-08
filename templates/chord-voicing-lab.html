@@ -43,6 +43,33 @@
   #advanced lab-tempo { max-width: 360px; min-width: 0; }
   /* Touch screens: the one-symbol buttons are circles, not wide pills. */
   @media (pointer: coarse) { #prev, #next { padding: 0; } }
+  /* Phones: Play, the chords, the shape and its arrows on one screen. The chords sit four to a row, the neck
+     shows all twelve frets in the card's width, and the spelled-out shape is kept for screen readers only
+     (the cards and the neck show the same). */
+  @media (max-width: 520px) {
+    .lab-voicing { gap: 8px; }
+    .transport { gap: 12px; }
+    .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .card { padding: 6px 8px; gap: 0; min-height: 44px; }
+    .card strong { font-size: var(--lab-text-lg); overflow-wrap: anywhere; }
+    .card .shape { font-size: var(--lab-text-sm); letter-spacing: 0; }
+    .card .notes { display: none; }
+    .detail { gap: 6px; }
+    .detail-head { flex-wrap: nowrap; gap: 8px; }
+    .detail-head > :first-child { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .detail-head .lab-label, #detail-info { display: none; }
+    .detail-head .lab-row { flex-wrap: nowrap; gap: 6px; }
+    #hear { padding-inline: 12px; }
+    #view lab-fretboard .lab-frets, #view lab-fretboard .lab-inlays { min-width: 0; }
+    #view lab-fretboard .lab-fret { height: 20px; }
+    #view lab-fretboard .lab-fret span { min-width: 18px; height: 18px; }
+    /* The SDK places inlays for 30px rows; between the middle strings here. */
+    #view lab-fretboard .lab-inlay { width: 8px; height: 8px; margin: -4px 0 0 -4px; top: 50% !important; }
+    #view lab-keyboard .lab-keys { height: 100px; }
+    .spelled { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    #movement { font-size: var(--lab-text-sm); }
+    #advanced .choices { display: grid; gap: 10px; }
+  }
 </style>
 
 <div class="lab-voicing">
@@ -50,11 +77,6 @@
     <div class="transport">
       <lab-play-button clock count-in="0"></lab-play-button>
       <label><span class="lab-label">Progression</span><input id="progression" type="text" value="Dm7 G7 Cmaj7 A7" spellcheck="false" /></label>
-    </div>
-    <div class="choices">
-      <label><span class="lab-label">Instrument</span>
-        <select id="instrument"><option value="guitar">Guitar</option><option value="ukulele">Ukulele</option><option value="keyboard">Keyboard</option></select></label>
-      <label class="lab-row"><input type="checkbox" id="smooth" checked /> Smooth voice leading</label>
     </div>
   </div>
   <div class="error lab-bad" id="error" role="status"></div>
@@ -75,7 +97,12 @@
   </div>
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
-    <lab-tempo clock min="40" max="160" value="80"></lab-tempo>
+    <div class="choices">
+      <label><span class="lab-label">Instrument</span>
+        <select id="instrument"><option value="guitar">Guitar</option><option value="ukulele">Ukulele</option><option value="keyboard">Keyboard</option></select></label>
+      <label class="lab-row"><input type="checkbox" id="smooth" checked /> Smooth voice leading</label>
+      <lab-tempo clock min="40" max="160" value="80"></lab-tempo>
+    </div>
   </details>
 </div>
 

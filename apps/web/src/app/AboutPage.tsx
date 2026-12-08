@@ -12,6 +12,7 @@ import styles from "./AboutPage.module.css";
 import { ButtonLink, PageHeader, Section } from "../ui";
 import { Icon } from "./icons";
 import { useAiOff } from "./settings";
+import { IS_NATIVE } from "../platform";
 import { PopularTools } from "../library/PopularTools";
 import { PRACTICE_PAGES } from "../library/seo";
 
@@ -33,8 +34,8 @@ export function AboutPage() {
   return (
     <main className={c("page narrow about")}>
       <PageHeader title={TITLE} lede={<>
-        Practice Lab Music is a set of free music practice tools that run in your browser: metronomes, ear trainers, tuners and
-        rhythm drills, with no account needed.{" "}
+        Practice Lab Music is a set of free music practice tools{IS_NATIVE ? "" : " that run in your browser"}: metronomes, ear
+        trainers, tuners and rhythm drills, with no account needed.{" "}
         {aiOff
           ? "Keep the ones you like, put them in a routine, and plan it on your calendar."
           : "When you need something more specific, describe it and AI builds a practice tool made for you."}
@@ -49,7 +50,7 @@ export function AboutPage() {
       } />
 
       <Section id="start" title="Start practicing" headingId="start-title"
-        sub="Each tool opens straight away, free and without signing in. Your progress is saved in this browser.">
+        sub={`Each tool opens straight away, free and without signing in. Your progress is saved ${IS_NATIVE ? "on this device" : "in this browser"}.`}>
         <PopularTools testId="about-popular" />
       </Section>
 
@@ -69,6 +70,17 @@ export function AboutPage() {
         </Section>
       )}
 
+      {/* The app has no builder, lessons AI or pricing (docs/plans/capacitor-app.md), so it says what it does have. */}
+      {IS_NATIVE ? (
+        <Section title="What you can do">
+          <ul>
+            <li><strong>Practice with ready-made tools</strong> from the <Link to="/templates">templates</Link>.</li>
+            <li><strong>Find tools other musicians made</strong> in the <Link to="/community">community library</Link>.</li>
+            <li><strong>Make your own</strong> on practicelabmusic.com: sign in with the same account and it shows up in your library here.</li>
+          </ul>
+          <p>New here? The <Link to="/guides">guides</Link> walk through <Link to="/guides/practice-routines">practicing with routines</Link> and <Link to="/guides/save-and-share">saving and sharing</Link>.</p>
+        </Section>
+      ) : (<>
       <Section title="What you can do">
         <ul>
           <li><strong>Build a tool</strong> from a sentence, or start from one of the <Link to="/templates">ready-made templates</Link>.</li>
@@ -87,12 +99,13 @@ export function AboutPage() {
         <p>{ABOUT_FAQ.cost.answer}</p>
         <p><Link to="/pricing" data-testid="about-pricing">See pricing</Link> · <Link to="/templates">Browse the free practice tools</Link></p>
       </Section>
+      </>)}
 
       <Section title="Your data">
         <h3>{ABOUT_FAQ.data.question}</h3>
         <p>{ABOUT_FAQ.data.answer}</p>
         <ul>
-          <li>If you use your own OpenRouter key, it is encrypted in your browser.</li>
+          {!IS_NATIVE && <li>If you use your own OpenRouter key, it is encrypted in your browser.</li>}
           <li>
             Every tool runs in a locked-down sandbox on a separate site. It can't read your key, your account or your
             other tools. If a tool uses the microphone, it gets pitch and timing from the app, never the raw audio.

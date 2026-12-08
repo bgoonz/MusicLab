@@ -87,7 +87,7 @@ export function NewLessonPage() {
         <Field label="Lesson date" className={c("date-field")}>
           <input type="date" disabled={busy} value={lessonDate} max={today()} onChange={(event) => setLessonDate(event.target.value || today())} />
         </Field>
-        <Field label={<>Title <span className={c("muted")}>(optional, AI suggests one)</span></>} className={c("title-field")}>
+        <Field label={<>Title <span className={c("muted")}>{aiOff ? "(optional)" : "(optional, AI suggests one)"}</span></>} className={c("title-field")}>
           <input type="text" disabled={busy} maxLength={120} value={title} placeholder="Guitar with Sam: barre chords" data-testid="lesson-title" onChange={(event) => setTitle(event.target.value)} />
         </Field>
       </FieldRow>

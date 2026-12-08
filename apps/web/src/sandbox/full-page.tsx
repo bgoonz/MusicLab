@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { classes } from "../app/classes";
 import { Button } from "../ui";
+import { IS_NATIVE } from "../platform";
 import styles from "./full-page.module.css";
 
 const c = classes(styles);
@@ -31,7 +32,9 @@ export function useFullPage(title: string, tell: (fullPage: boolean) => void) {
     onRef.current = wanted;
     setOn(wanted);
     const element = root.current;
-    if (wanted && element?.requestFullscreen && !document.fullscreenElement) {
+    // Not in the iOS and Android apps: the web view already fills the screen, and on iOS WebKit's
+    // element full screen aborts the app (it moves the web view out of its view controller).
+    if (wanted && !IS_NATIVE && element?.requestFullscreen && !document.fullscreenElement) {
       // Allowed only while the press in the tool still counts; the cover works without it.
       void element.requestFullscreen({ navigationUI: "hide" }).catch(() => undefined);
     }

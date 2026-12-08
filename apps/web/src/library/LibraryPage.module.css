@@ -13,6 +13,10 @@
 .hero-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .build-button { display: inline-flex; align-items: center; gap: var(--space-2); }
 .browse { align-self: flex-start; }
+/* The app's pointer to the website's builder (BuildOnWebsite.tsx). */
+.build-on-website { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.build-on-website p { margin: 0; color: var(--muted); }
+.build-on-website strong { color: var(--ink); }
 
 /* Your library */
 .shelf-card { flex: 1 1 360px; }

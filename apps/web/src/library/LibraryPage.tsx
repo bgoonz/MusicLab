@@ -27,6 +27,7 @@ import { classes } from "../app/classes";
 import { PromptPictures, usePromptImages } from "../workshop/PromptPictures";
 import { promptWithPictures } from "../workshop/prompt-images";
 import styles from "./LibraryPage.module.css";
+import { BuildOnWebsite } from "./BuildOnWebsite";
 
 const c = classes(styles);
 
@@ -144,6 +145,7 @@ export function LibraryPage() {
             />
             {firstDrill}
             {startFromTemplate}
+            {IS_NATIVE && <BuildOnWebsite />}
           </div>
         ) : (
           <div className={c("hero")}>

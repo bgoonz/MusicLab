@@ -65,7 +65,7 @@ export function Sidebar() {
             <path d="M17 22 L22 12" stroke="#F4F4F0" strokeWidth="2" strokeLinecap="round" />
             <circle cx="22" cy="12" r="1.8" fill="#F4F4F0" />
           </svg>
-          Practice Lab
+          <span className={c("brand-name")}>Practice Lab</span>
         </Link>
         <button
           type="button"

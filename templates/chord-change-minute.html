@@ -25,36 +25,67 @@
   .minute { display: grid; gap: var(--lab-space-4); }
   .minute > *, .run > * { min-width: 0; }
   .run { display: grid; gap: var(--lab-space-4); }
-  .run-head { display: flex; gap: var(--lab-space-4); align-items: center; flex-wrap: wrap; }
-  .now { display: grid; gap: var(--lab-space-0); min-width: 0; }
+  .run-head { display: flex; gap: var(--lab-space-4); align-items: center; }
+  .now { display: grid; gap: var(--lab-space-0); min-width: 0; flex: 1; }
+  .swap { flex: none; }
   /* The pad (lab-pad): long text wraps rather than overflowing. */
   .pad { white-space: normal; overflow-wrap: anywhere; }
   @media (pointer: coarse) { .key-hint { display: none; } }
   .verdict:empty { display: none; }
-  .pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--lab-space-3); align-items: end; }
-  .pair label { display: grid; gap: var(--lab-space-1h); min-width: 0; }
-  .pair input { width: 100%; min-width: 0; font-size: var(--lab-text-xl); font-weight: 600; }
-  .choices { grid-column: 1 / -1; --lab-settings-min: 140px; }
+  /* Each chord's card: its name (typed), its shape, and a check. */
   .shapes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: var(--lab-space-3); }
-  .shape { display: grid; gap: var(--lab-space-1h); padding: var(--lab-space-3); border-radius: var(--lab-radius); background: var(--lab-surface-2); border: 2px solid transparent; min-width: 0; }
+  .shape {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name frets" "view view" "check check";
+    gap: var(--lab-space-1h) var(--lab-space-3); align-items: end;
+    padding: var(--lab-space-3); border-radius: var(--lab-radius); background: var(--lab-surface-2); border: 2px solid transparent; min-width: 0;
+  }
   .shape > * { min-width: 0; }
   .shape.next { border-color: var(--lab-accent); }
-  .shape h3 { margin: 0; display: flex; justify-content: space-between; align-items: baseline; }
-  .shape h3 small { font: 600 var(--lab-text-md) var(--lab-mono); color: var(--lab-muted); }
+  .shape .name { grid-area: name; display: grid; gap: var(--lab-space-1); }
+  .shape .name input { width: 100%; min-width: 0; font-size: var(--lab-text-xl); font-weight: 600; }
+  .shape > small { grid-area: frets; font: 600 var(--lab-text-md) var(--lab-mono); color: var(--lab-muted); padding-bottom: var(--lab-space-1h); }
+  .shape > [id^="view-"] { grid-area: view; }
+  .check { grid-area: check; justify-self: start; }
   .history { display: flex; gap: var(--lab-space-1); align-items: end; height: 60px; }
   .history span { flex: 1; max-width: 28px; background: var(--lab-accent); border-radius: var(--lab-space-1) var(--lab-space-1) 0 0; min-height: 2px; }
   .history-card:has(.history:empty) { display: none; }
-  .check { justify-self: start; }
   .heard { min-height: 1.3em; margin: 0; }
-  .heard:empty { display: none; }
+  .heard:empty, .listen:has(> [hidden]) { display: none; }
   .status { font-size: var(--lab-text-md); }
   .status:empty { display: none; }
   #advanced .lab-settings { --lab-settings-min: 180px; }
-  @media (max-width: 520px) { .pair { gap: var(--lab-space-2); } .swap { padding-inline: var(--lab-space-3); } }
   /* Touch screens: the one-symbol button is a circle, not a wide pill. */
   @media (pointer: coarse) { .swap { padding: 0; } }
-  /* Phones: the chord names are thumb-sized fields, like the selects below. */
-  @media (max-width: 520px), (pointer: coarse) { .pair input { min-height: 44px; -webkit-appearance: none; appearance: none; } }
+  /* Phones and touch screens: the chord names are thumb-sized fields, like the selects. */
+  @media (max-width: 520px), (pointer: coarse) { .shape .name input { min-height: 44px; -webkit-appearance: none; appearance: none; } }
+  /* Phones: the whole minute on one screen. The two shapes sit side by side as small diagrams, each with its
+     chord's name to type and a Check button on top; the stats share one row and the pad is shorter. */
+  @media (max-width: 520px) {
+    .minute, .run { gap: 10px; }
+    .run-head { gap: 10px; }
+    .now .lab-label { letter-spacing: 0.03em; line-height: 1.3; }
+    .lab-stats { flex-wrap: nowrap; column-gap: 12px; }
+    .lab-stats .lab-label { letter-spacing: 0.02em; white-space: nowrap; }
+    .run .pad.lab-pad { min-height: 60px; padding: 8px; }
+    /* After a minute the verdict takes the idle pad's place, so nothing below moves. */
+    .run:has(.verdict:not(:empty)) .pad:disabled { display: none; }
+    .verdict { min-height: 60px; display: grid; place-items: center; }
+    /* Your last minutes: under Advanced on a phone, not between the shapes and it. */
+    .history-card { order: 1; }
+    .shapes { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .shape { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name check" "view view"; gap: 6px; padding: 6px; align-items: center; }
+    .shape .name .lab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .shape > small { display: none; }
+    .check { padding-inline: 10px; }
+    .check .long { display: none; }
+    /* A small diagram: every fret in the card's width, rows a dot apart. Display only, nothing to tap. */
+    .shape lab-fretboard .lab-frets, .shape lab-fretboard .lab-inlays { min-width: 0; }
+    .shape lab-fretboard .lab-fret { height: 13px; font-size: 0; }
+    .shape lab-fretboard .lab-fret span { min-width: 12px; height: 12px; }
+    .shape lab-fretboard .lab-inlay { width: 6px; height: 6px; margin: -3px 0 0 -3px; top: 50% !important; }
+    .shape lab-fretboard .lab-inlays { height: 13px; }
+    .shape lab-keyboard .lab-keys { height: 84px; }
+  }
 </style>
 
 <div class="minute">
@@ -65,6 +96,7 @@
         <span class="lab-label" id="prompt">Press Start, then change and tap</span>
         <strong class="lab-readout lab-readout-sm" id="now">–</strong>
       </div>
+      <button class="swap" id="swap" aria-label="Swap the chords" title="Swap the chords">⇄</button>
     </div>
     <div class="lab-stats">
       <div><span class="lab-label">Changes</span><strong id="count">0</strong></div>
@@ -75,27 +107,23 @@
     <p class="verdict lab-feedback" id="verdict" role="status"></p>
   </div>
 
-  <div class="lab-card pair">
-    <label><span class="lab-label">First chord</span><input type="text" id="chordA" value="C" maxlength="12" autocomplete="off" spellcheck="false" /></label>
-    <button class="swap" id="swap" aria-label="Swap the chords">⇄</button>
-    <label><span class="lab-label">Second chord</span><input type="text" id="chordB" value="G" maxlength="12" autocomplete="off" spellcheck="false" /></label>
-    <div class="choices lab-settings">
-      <label><span class="lab-label">Instrument</span>
-        <select id="instrument"><option value="guitar">Guitar</option><option value="ukulele">Ukulele</option><option value="keyboard">Keyboard</option></select>
-      </label>
-      <label><span class="lab-label">Time</span>
-        <select id="seconds"><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option></select>
-      </label>
+  <div class="shapes">
+    <div class="shape" id="shape-a">
+      <label class="name"><span class="lab-label">First chord</span><input type="text" id="chordA" value="C" maxlength="12" autocomplete="off" spellcheck="false" /></label>
+      <small id="frets-a"></small><span id="name-a" hidden>C</span>
+      <div id="view-a"></div>
+      <button class="check" data-which="a" aria-label="Check my C chord">Check<span class="long"> my chord</span></button>
+    </div>
+    <div class="shape" id="shape-b">
+      <label class="name"><span class="lab-label">Second chord</span><input type="text" id="chordB" value="G" maxlength="12" autocomplete="off" spellcheck="false" /></label>
+      <small id="frets-b"></small><span id="name-b" hidden>G</span>
+      <div id="view-b"></div>
+      <button class="check" data-which="b" aria-label="Check my G chord">Check<span class="long"> my chord</span></button>
     </div>
   </div>
   <div class="status lab-bad" id="error" role="status"></div>
 
-  <div class="shapes">
-    <div class="shape" id="shape-a"><h3><span id="name-a">C</span><small id="frets-a"></small></h3><div id="view-a"></div><button class="check" data-which="a" aria-label="Check my C chord">Check my chord</button></div>
-    <div class="shape" id="shape-b"><h3><span id="name-b">G</span><small id="frets-b"></small></h3><div id="view-b"></div><button class="check" data-which="b" aria-label="Check my G chord">Check my chord</button></div>
-  </div>
-
-  <div><button id="stop-listening" hidden>Stop listening</button></div>
+  <div class="listen"><button id="stop-listening" hidden>Stop listening</button></div>
   <p class="heard" id="heard" role="status"></p>
 
   <div class="lab-card lab-stack history-card">
@@ -121,6 +149,12 @@
           <option value="F Bb">F ↔ B♭</option>
         </select>
       </label>
+      <label><span class="lab-label">Instrument</span>
+        <select id="instrument"><option value="guitar">Guitar</option><option value="ukulele">Ukulele</option><option value="keyboard">Keyboard</option></select>
+      </label>
+      <label><span class="lab-label">Time</span>
+        <select id="seconds"><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option></select>
+      </label>
       <label><input type="checkbox" id="click" /> Pace click</label>
       <lab-tempo clock min="30" max="200" value="60"></lab-tempo>
     </div>
@@ -130,6 +164,7 @@
 <script>
   const $ = (id) => document.getElementById(id);
   const UKULELE = ["G4", "C4", "E4", "A4"];
+  const narrow = matchMedia("(max-width: 520px)");
   const select = { seconds: $("seconds"), instrument: $("instrument") };
   const inputs = { chordA: $("chordA"), chordB: $("chordB") };
 
@@ -168,8 +203,24 @@
     if (instrument === "keyboard") {
       const notes = lab.voicings.keyboard(text, { range: ["C3", "C6"] });
       const keyboard = document.createElement("lab-keyboard");
-      keyboard.setAttribute("from", "C3");
-      keyboard.setAttribute("to", "B5");
+      // Phones: only the keys the chord spans, so the small diagram shows it whole (no octave buttons).
+      const span = narrow.matches ? notes.map((n) => lab.theory.Note.midi(n)).filter((m) => m != null) : [];
+      if (span.length) {
+        const black = (m) => [1, 3, 6, 8, 10].includes(m % 12);
+        let low = Math.min(...span), high = Math.max(...span);
+        if (black(low)) low -= 1;
+        if (black(high)) high += 1;
+        // A white key either side for context, while it all still fits without octave buttons (7 white keys).
+        const whites = (a, b) => { let n = 0; for (let m = a; m <= b; m++) if (!black(m)) n++; return n; };
+        const down = (m) => (black(m - 1) ? m - 2 : m - 1), up = (m) => (black(m + 1) ? m + 2 : m + 1);
+        if (whites(down(low), high) <= 7) low = down(low);
+        if (whites(low, up(high)) <= 7) high = up(high);
+        keyboard.setAttribute("from", lab.theory.Note.fromMidi(low));
+        keyboard.setAttribute("to", lab.theory.Note.fromMidi(high));
+      } else {
+        keyboard.setAttribute("from", "C3");
+        keyboard.setAttribute("to", "B5");
+      }
       keyboard.setAttribute("labels", "c");
       view.replaceChildren(keyboard);
       requestAnimationFrame(() => keyboard.highlight(notes, "active"));

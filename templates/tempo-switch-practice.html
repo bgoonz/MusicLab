@@ -30,6 +30,15 @@
   /* Phones: the attempt and rating buttons are wide enough to hit without looking. */
   @media (max-width: 520px) {
     .actions > button { flex: 1 1 0; max-width: 320px; }
+    /* On one screen: no frames around the stage and settings, one-line field names. */
+    .practice { gap: 12px; }
+    .stage.lab-card, .settings.lab-card { padding: 0; border: 0; background: none; }
+    .stage { gap: 8px; }
+    .stage .phase { font-size: var(--lab-text-xl); }
+    #cue { font-size: var(--lab-text-sm); line-height: 1.35; min-height: 2.7em; }
+    #summary { gap: 8px; }
+    #summary > .lab-label, .settings .lab-label { letter-spacing: 0.02em; font-size: var(--lab-text-xs); }
+    .settings { gap: 8px 10px; }
   }
 </style>
 

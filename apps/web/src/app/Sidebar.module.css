@@ -51,6 +51,8 @@
 @media (max-width: 960px), (max-height: 500px) {
   .sidebar { position: relative; height: auto; flex-direction: row; align-items: center; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); overflow: visible; border-right: 0; border-bottom: 1px solid var(--side-line); }
   .sidebar { padding-top: calc(var(--space-2) + env(safe-area-inset-top)); }
+  /* With ← at its left edge, the name makes room for it; on narrow phones only the logo stays. */
+  :global(.app:has([data-testid="page-back"])) .sidebar { padding-left: calc(var(--space-2) + 44px + var(--space-1) + env(safe-area-inset-left)); }
   .top { flex: 1; padding: 0; }
   .logo { width: 30px; height: 30px; }
   .menu-button {
@@ -70,4 +72,21 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .menu, .more-button svg { transition: none; }
+}
+@media (max-width: 420px) {
+  :global(.app:has([data-testid="page-back"])) .brand-name {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+}
+
+/* Upright phones and small tablets: the bar stays on top while the page scrolls, like an app's navigation bar,
+   with Back, Share and ? in it (global.css, PageBack.module.css). Not in landscape, where the screen is only
+   about 375px tall: there the bar scrolls away with the page and they go with it (App.module.css). */
+@media (max-width: 960px) and (min-height: 501px) {
+  .sidebar { position: sticky; top: 0; }
+}
+/* Touch screens: the brand (the way home) is a 44px tall target. */
+@media (pointer: coarse) {
+  .brand { position: relative; }
+  .brand::after { content: ""; position: absolute; inset: -7px -4px; }
 }
