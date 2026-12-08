@@ -47,7 +47,8 @@
     .top label:has(#deck) { flex: 1 1 100%; }
     .due { font-size: var(--lab-text-md); line-height: 1.35; }
     .card { gap: 8px; min-height: 0; }
-    .card .lab-choices { gap: 8px; }
+    /* Two answers to a row, so a long answer ("C up to A♭") stays on one line and Start doesn't move. */
+    .card .lab-choices { gap: 8px; --lab-choice-min-phone: 40%; }
     .card .lab-feedback { font-size: var(--lab-text-md); line-height: 1.35; }
   }
   .lab-choices button.placeholder { visibility: hidden; }

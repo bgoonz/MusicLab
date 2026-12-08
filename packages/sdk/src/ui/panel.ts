@@ -34,12 +34,14 @@ interface Moved {
 
 export function installPanel(options: {
   help?: string;
+  /** Whether the app's window is phone-sized as the tool starts (init); later changes come as panel input. */
+  phone?: boolean;
   report: (state: PanelState) => void;
   onInput: (listener: (event: InputEvent) => void) => void;
 }) {
   if (typeof document === "undefined") return;
-  // Phone-sized window, as the app says (its own window, not this frame); false until it does.
-  const phone = { matches: false };
+  // Phone-sized window, as the app says (its own window, not this frame), from the start so nothing jumps.
+  const phone = { matches: !!options.phone };
   const help = options.help?.trim() ?? "";
   const moved: Moved[] = [];
   let open = false;
@@ -202,6 +204,7 @@ export function installPanel(options: {
     setOpen(event.open);
   });
   // After the tool's scripts have drawn their controls; again once everything has loaded, for slower ones.
+  sync();
   if (document.readyState !== "complete") window.addEventListener("load", sync, { once: true });
   setTimeout(sync, 400);
 }

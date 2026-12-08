@@ -215,7 +215,7 @@ function reportResult(message: SandboxToHost) {
   }, Math.max(0, wait));
 }
 
-function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: string[], defaults?: SettingValues, inputLatencyMs?: number, excerpt?: Excerpt, reviewItems?: ReviewItem[], panel?: boolean) {
+function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: string[], defaults?: SettingValues, inputLatencyMs?: number, excerpt?: Excerpt, reviewItems?: ReviewItem[], panel?: boolean, phone?: boolean) {
   applyTheme(theme);
   document.title = tool.manifest.title;
   installLab({
@@ -248,6 +248,7 @@ function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: st
   if (panel) {
     installPanel({
       help: tool.manifest.instructions,
+      phone,
       report: (state) => send({ type: "panel", ...state }),
       onInput: (listener) => inputListeners.add(listener),
     });
@@ -295,7 +296,7 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
       if (started) return;
       started = true;
       hostOrigin = event.origin;
-      runTool(message.tool, message.theme, message.settings, message.review, message.defaults, message.inputLatencyMs, message.excerpt, message.reviewItems, message.panel);
+      runTool(message.tool, message.theme, message.settings, message.review, message.defaults, message.inputLatencyMs, message.excerpt, message.reviewItems, message.panel, message.phone);
       break;
     case "ping":
       send({ type: "pong", id: message.id });

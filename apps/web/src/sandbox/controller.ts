@@ -593,7 +593,9 @@ export class SandboxController {
           ...(this.#options.tool.manifest.excerpt && this.#options.excerpt
             ? { excerpt: this.#options.excerpt }
             : {}),
-          ...(this.#options.panel ? { panel: true } : {}),
+          ...(this.#options.panel
+            ? { panel: true, phone: typeof matchMedia === "function" && matchMedia(PANEL_PHONE).matches }
+            : {}),
         });
         this.#startWatchdog();
         break;

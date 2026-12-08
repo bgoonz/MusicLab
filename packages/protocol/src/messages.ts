@@ -114,6 +114,8 @@ export const InitMessage = z.object({
    * settings stay where the tool put them.
    */
   panel: z.boolean().optional(),
+  /** With panel: whether the app's window is phone-sized as the tool starts (later changes come as panel input). */
+  phone: z.boolean().optional(),
 });
 
 export const PingMessage = z.object({
