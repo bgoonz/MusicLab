@@ -1,0 +1,452 @@
+<script type="application/lab-manifest">
+{
+  "id": "staff-paper",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Staff Paper",
+  "description": "Make printable manuscript paper and save it as a PDF: plain staves or staves with a clef, piano grand staves, guitar staff with tab, tab alone, or drum and percussion staves, in the page size, staff size and spacing you want.",
+  "category": "Theory",
+  "instructions": "Pick the paper, how many staves and how big; the preview shows the page as it will print. Add a title, name and date lines or bar lines if you like, then press Save PDF and print it at actual size (100%), not \"fit to page\".",
+  "permissions": ["export"],
+  "settings": [
+    { "key": "paper", "label": "Paper", "type": "select", "default": "staff",
+      "options": [{ "value": "staff", "label": "Single staves" }, { "value": "grand", "label": "Piano (grand staff)" }, { "value": "guitar", "label": "Guitar staff and tab" }, { "value": "tab6", "label": "Guitar tab (6 lines)" }, { "value": "tab4", "label": "Bass tab (4 lines)" }, { "value": "drums", "label": "Drum kit (5 lines)" }, { "value": "percussion", "label": "Percussion (1 line)" }] },
+    { "key": "clef", "label": "Clef on single staves", "type": "select", "default": "none",
+      "options": [{ "value": "none", "label": "None" }, { "value": "treble", "label": "Treble" }, { "value": "bass", "label": "Bass" }, { "value": "alto", "label": "Alto" }, { "value": "tenor", "label": "Tenor" }, { "value": "treble-8", "label": "Treble 8vb (guitar, tenor voice)" }] },
+    { "key": "clefs", "label": "Print clefs on piano, guitar, tab and drum paper", "type": "boolean", "default": true },
+    { "key": "staves", "label": "Staves per page", "type": "select", "default": "auto",
+      "options": [{ "value": "auto", "label": "As many as fit comfortably" }, "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"] },
+    { "key": "size", "label": "Staff size", "type": "select", "default": "medium",
+      "options": [{ "value": "small", "label": "Small" }, { "value": "medium", "label": "Medium" }, { "value": "large", "label": "Large (young players, big handwriting)" }] },
+    { "key": "page", "label": "Page size", "type": "select", "default": "letter",
+      "options": [{ "value": "letter", "label": "Letter" }, { "value": "a4", "label": "A4" }] },
+    { "key": "orientation", "label": "Orientation", "type": "select", "default": "portrait",
+      "options": [{ "value": "portrait", "label": "Portrait" }, { "value": "landscape", "label": "Landscape" }] },
+    { "key": "bars", "label": "Bars per line", "type": "select", "default": "0",
+      "options": [{ "value": "0", "label": "No bar lines" }, "1", "2", "3", "4", "5", "6", "8"] },
+    { "key": "title", "label": "Title", "type": "text", "default": "", "maxLength": 80 },
+    { "key": "nameDate", "label": "Name and date lines", "type": "boolean", "default": false },
+    { "key": "pages", "label": "Pages", "type": "number", "default": 1, "min": 1, "max": 20 }
+  ]
+}
+</script>
+
+<style>
+  .paper { display: grid; gap: var(--lab-space-4); }
+  /* Wide enough: the options beside the page, which stays in view while they change. */
+  @media (min-width: 600px) {
+    .paper { grid-template-columns: minmax(230px, 300px) minmax(0, 1fr); align-items: start; }
+    .preview { position: sticky; top: var(--lab-space-3); }
+  }
+  .controls { display: grid; gap: var(--lab-space-3); }
+  .controls .lab-settings { --lab-settings-min: 130px; }
+  .controls .lab-segmented { display: flex; }
+  .controls .lab-segmented > button { flex: 1; }
+  .preview { display: grid; gap: var(--lab-space-3); justify-items: center; }
+  /* The page itself: the same drawing the PDF gets, at screen size. */
+  .sheet { width: 100%; display: flex; justify-content: center; }
+  .sheet svg { display: block; width: 100%; height: auto; background: var(--lab-surface); color: var(--lab-ink); border: 1px solid var(--lab-line); border-radius: var(--lab-radius-xs); box-shadow: var(--lab-shadow); }
+  .sheet.portrait svg { max-width: 520px; }
+  .sheet.landscape svg { max-width: 680px; }
+  .save { display: flex; flex-wrap: wrap; gap: var(--lab-space-2); align-items: center; justify-content: center; }
+  .note { margin: 0; text-align: center; font-size: var(--lab-text-sm); }
+  /* The clef drawings are copied from notation drawn off screen. */
+  .glyph-source { position: absolute; left: -10000px; top: 0; width: 320px; visibility: hidden; }
+</style>
+
+<div class="paper">
+  <div class="controls">
+    <div class="lab-settings">
+      <label class="lab-wide"><span class="lab-label">Paper</span>
+        <select id="paper">
+          <option value="staff">Single staves</option>
+          <option value="grand">Piano (grand staff)</option>
+          <option value="guitar">Guitar staff and tab</option>
+          <option value="tab6">Guitar tab (6 lines)</option>
+          <option value="tab4">Bass tab (4 lines)</option>
+          <option value="drums">Drum kit (5 lines)</option>
+          <option value="percussion">Percussion (1 line)</option>
+        </select>
+      </label>
+      <label id="clef-field"><span class="lab-label">Clef</span>
+        <select id="clef">
+          <option value="none">None</option>
+          <option value="treble">Treble</option>
+          <option value="bass">Bass</option>
+          <option value="alto">Alto</option>
+          <option value="tenor">Tenor</option>
+          <option value="treble-8">Treble 8vb</option>
+        </select>
+      </label>
+      <label id="clefs-field"><input type="checkbox" id="clefs" checked /> Print clefs</label>
+      <label><span class="lab-label">Staves per page</span>
+        <select id="staves"></select>
+      </label>
+      <div class="lab-wide">
+        <span class="lab-label" id="size-label">Staff size</span>
+        <div class="lab-segmented" role="group" aria-labelledby="size-label" id="size">
+          <button type="button" data-size="small" aria-pressed="false">Small</button>
+          <button type="button" data-size="medium" aria-pressed="true">Medium</button>
+          <button type="button" data-size="large" aria-pressed="false">Large</button>
+        </div>
+      </div>
+      <label><span class="lab-label">Page size</span>
+        <select id="page"><option value="letter">Letter</option><option value="a4">A4</option></select>
+      </label>
+      <label><span class="lab-label">Orientation</span>
+        <select id="orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select>
+      </label>
+      <label class="lab-wide"><span class="lab-label">Title (optional)</span>
+        <input type="text" id="title" maxlength="80" placeholder="e.g. Theory homework, week 3" />
+      </label>
+      <label><span class="lab-label">Pages</span>
+        <input type="number" id="pages" min="1" max="20" value="1" inputmode="numeric" />
+      </label>
+      <label><span class="lab-label">Bar lines</span>
+        <select id="bars">
+          <option value="0">None</option>
+          <option value="1">1 bar a line</option><option value="2">2 bars a line</option><option value="3">3 bars a line</option>
+          <option value="4">4 bars a line</option><option value="5">5 bars a line</option><option value="6">6 bars a line</option><option value="8">8 bars a line</option>
+        </select>
+      </label>
+      <label class="lab-wide"><input type="checkbox" id="nameDate" /> Name and date lines at the top</label>
+    </div>
+  </div>
+
+  <div class="preview">
+    <div class="sheet portrait" id="sheet" role="img" aria-label="Preview of the page"></div>
+    <p class="note lab-muted" id="summary"></p>
+    <div class="save">
+      <button class="lab-primary" id="save">Save PDF</button>
+    </div>
+    <div class="lab-feedback lab-quiet" id="status" role="status"></div>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  // Staff line spacing in points (72 to an inch): a medium staff is 28 pt (about 1 cm) tall.
+  const SPACE = { small: 5.5, medium: 7, large: 9 };
+  const PAPER_NAMES = { staff: "staff", grand: "grand staff", guitar: "guitar staff and tab", tab6: "guitar tab", tab4: "bass tab", drums: "drum staff", percussion: "percussion staff" };
+  // What one system is called, and several, for the line under the preview.
+  const COUNT_NAMES = { staff: ["staff", "staves"], grand: ["grand staff", "grand staves"], guitar: ["staff with tab", "staves with tab"], tab6: ["tab staff", "tab staves"], tab4: ["tab staff", "tab staves"], drums: ["drum staff", "drum staves"], percussion: ["percussion line", "percussion lines"] };
+  const MARGIN = { side: 40, top: 42, bottom: 42 };
+  // Helvetica widths for laying out the header, from a PDF that's never saved.
+  const metrics = lab.pdf();
+
+  // ---- Clef drawings ------------------------------------------------------------------------
+  // Each clef is drawn once by lab.notation off screen; its paths are kept with where its staff's
+  // top line was, so it can be placed on staves of any size, on screen and in the PDF.
+  const glyphs = {};
+  async function loadGlyphs() {
+    const box = document.createElement("div");
+    box.className = "glyph-source";
+    box.setAttribute("aria-hidden", "true");
+    document.body.append(box);
+    for (const clef of ["treble", "bass", "alto", "tenor", "treble-8", "perc"]) {
+      const el = document.createElement("div");
+      box.append(el);
+      try {
+        await lab.notation.render(el, `X:1\nL:1/4\nK:C clef=${clef}\nx4|\n`);
+        const top = el.querySelector(".abcjs-top-line");
+        const second = top?.nextElementSibling;
+        const group = el.querySelector(".abcjs-clef");
+        if (!top || !second || !group) continue;
+        const a = top.getBBox(), b = second.getBBox();
+        glyphs[clef] = {
+          paths: [...group.querySelectorAll("path")].map((path) => path.getAttribute("d")).filter(Boolean),
+          left: a.x,
+          top: a.y + a.height / 2,
+          space: b.y + b.height / 2 - (a.y + a.height / 2),
+        };
+      } catch {
+        // Without a drawing the clef is left off; the paper is still usable.
+      }
+    }
+    box.remove();
+  }
+
+  // ---- Layout -------------------------------------------------------------------------------
+  // A system is what repeats down the page: one staff, or a grand staff, or a staff and its tab.
+  // Each part has its top at `y` (points from the system's top), its line count and spacing.
+  function systemOf(o) {
+    const s = SPACE[o.size];
+    const t = s * 1.4; // tab lines sit further apart than staff lines
+    const clefs = o.clefs;
+    switch (o.paper) {
+      case "grand":
+        return { s, height: 14.5 * s, gap: [6 * s, 8 * s], brace: true, joined: true, left: true,
+          parts: [{ y: 0, lines: 5, sp: s, clef: clefs && "treble" }, { y: 10.5 * s, lines: 5, sp: s, clef: clefs && "bass" }] };
+      case "guitar":
+        return { s, height: 8 * s + 5 * t, gap: [5 * s, 7 * s], left: true,
+          parts: [{ y: 0, lines: 5, sp: s, clef: clefs && "treble-8" }, { y: 8 * s, lines: 6, sp: t, clef: clefs && "tab" }] };
+      case "tab6":
+        return { s, height: 5 * t, gap: [3 * s, 5 * s], left: true, parts: [{ y: 0, lines: 6, sp: t, clef: clefs && "tab" }] };
+      case "tab4":
+        return { s, height: 3 * t, gap: [3.5 * s, 5.5 * s], left: true, parts: [{ y: 0, lines: 4, sp: t, clef: clefs && "tab" }] };
+      case "drums":
+        return { s, height: 4 * s, gap: [3 * s, 5 * s], parts: [{ y: 0, lines: 5, sp: s, clef: clefs && "perc" }] };
+      case "percussion":
+        // One line, with room a space above and below for the bar lines and notes either side.
+        return { s, height: 2 * s, gap: [3 * s, 5 * s], parts: [{ y: s, lines: 1, sp: s, clef: clefs && "perc" }] };
+      default:
+        return { s, height: 4 * s, gap: [3 * s, 5 * s], parts: [{ y: 0, lines: 5, sp: s, clef: o.clef === "none" ? null : o.clef }] };
+    }
+  }
+
+  function pageSize(o) {
+    const [w, h] = o.page === "a4" ? [595.28, 841.89] : [612, 792];
+    return o.orientation === "landscape" ? [h, w] : [w, h];
+  }
+
+  /** Where everything goes on a page, in points from its top-left corner. */
+  function layout(o) {
+    const [W, H] = pageSize(o);
+    const sys = systemOf(o);
+    let top = MARGIN.top;
+    const header = {};
+    if (o.title.trim()) { header.title = top + 18; top += 36; }
+    if (o.nameDate) { header.nameDate = top + 12; top += 34; }
+    const bottom = H - MARGIN.bottom;
+    const avail = bottom - top;
+    const fit = (gap) => Math.max(1, Math.floor((avail + gap) / (sys.height + gap)));
+    const most = Math.min(20, fit(sys.gap[0]));
+    const comfortable = Math.min(most, fit(sys.gap[1]));
+    const count = o.staves === "auto" ? comfortable : Math.min(most, Math.max(1, Number(o.staves) || comfortable));
+    // Spread the systems over the page, with half a gap above the first and below the last;
+    // a few staves keep a generous gap and start at the top rather than float apart.
+    const gap = Math.min((avail - count * sys.height) / count, 12 * sys.s);
+    const systems = Array.from({ length: count }, (_, i) => top + gap / 2 + i * (sys.height + gap));
+    const left = MARGIN.side + (sys.brace ? 2.4 * sys.s : 0);
+    return { W, H, sys, header, systems, left, right: W - MARGIN.side, most, comfortable, count };
+  }
+
+  // ---- Drawing ------------------------------------------------------------------------------
+  const f = (n) => String(Math.round(n * 100) / 100);
+  const escapeXml = (text) => text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  // A brace 8 units wide and 110 tall, scaled to the grand staff: thin at its tips and its point,
+  // thickest a quarter of the way in.
+  const BRACE = "M8 0C2 6 2.5 20 3 32C3.5 44 2.5 50 0 55C4.5 50 6 44 5.5 32C5 20 4 8 8 0Z" +
+    "M0 55C2.5 60 3.5 66 3 78C2.5 90 2 104 8 110C4 102 5 90 5.5 78C6 66 4.5 60 0 55Z";
+
+  /**
+   * One page as SVG markup in points. The preview and the PDF draw the same markup; the preview
+   * passes `currentColor` and a minimum line width so hairlines still show on a phone.
+   */
+  function pageMarkup(o, { ink, min = 0 }) {
+    const L = layout(o);
+    const { sys, left, right } = L;
+    const out = [];
+    const line = (x1, y1, x2, y2, width) => out.push(`<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${ink}" stroke-width="${f(Math.max(width, min))}"/>`);
+    const text = (x, y, value, size, { bold = false, anchor = "start" } = {}) =>
+      out.push(`<text x="${f(x)}" y="${f(y)}" font-family="Helvetica, Arial, sans-serif" font-size="${f(size)}"${bold ? ' font-weight="bold"' : ""} text-anchor="${anchor}" fill="${ink}">${escapeXml(value)}</text>`);
+    const staffWidth = { small: 0.5, medium: 0.6, large: 0.7 }[o.size];
+    const barWidth = staffWidth + 0.3;
+
+    if (L.header.title !== undefined) text(L.W / 2, L.header.title, o.title.trim(), 18, { bold: true, anchor: "middle" });
+    if (L.header.nameDate !== undefined) {
+      const y = L.header.nameDate;
+      const name = metrics.textWidth("Name", { size: 10 });
+      const date = metrics.textWidth("Date", { size: 10 });
+      const split = MARGIN.side + (L.W - 2 * MARGIN.side) * 0.64;
+      text(MARGIN.side, y, "Name", 10);
+      line(MARGIN.side + name + 6, y + 1.5, split - 18, y + 1.5, 0.6);
+      text(split, y, "Date", 10);
+      line(split + date + 6, y + 1.5, L.right, y + 1.5, 0.6);
+    }
+
+    for (const y0 of L.systems) {
+      const extents = sys.parts.map((part) => {
+        const top = y0 + part.y;
+        return { part, top, bottom: top + (part.lines - 1) * part.sp };
+      });
+      // Where the bars begin: after the clefs, so the first bar is as wide as the others.
+      let start = left;
+      for (const { part, top, bottom } of extents) {
+        if (part.clef === "tab") {
+          // T, A and B stacked to fill the staff, Helvetica capitals (0.72 of the size) a fifth apart;
+          // the inner lines start after them, the top and bottom lines run through.
+          const height = bottom - top;
+          const size = (0.86 * height) / (3 * 0.72 + 2 * 0.2);
+          const cap = 0.72 * size, step = cap + 0.2 * size;
+          const x = left + 0.6 * sys.s + metrics.textWidth("B", { size, bold: true }) / 2;
+          const half = metrics.textWidth("B", { size, bold: true }) / 2 + 0.25 * sys.s;
+          const first = top + (height - (3 * cap + 2 * 0.2 * size)) / 2 + cap;
+          ["T", "A", "B"].forEach((letter, i) => text(x, first + i * step, letter, size, { bold: true, anchor: "middle" }));
+          for (let i = 0; i < part.lines; i++) {
+            const y = top + i * part.sp;
+            if (i === 0 || i === part.lines - 1) line(left, y, right, y, staffWidth);
+            else line(x + half, y, right, y, staffWidth);
+          }
+          start = Math.max(start, x + half + 0.8 * sys.s);
+          continue;
+        }
+        for (let i = 0; i < part.lines; i++) line(left, top + i * part.sp, right, top + i * part.sp, staffWidth);
+        if (!part.clef) continue;
+        const glyph = glyphs[part.clef];
+        if (!glyph) continue;
+        const k = part.sp / glyph.space;
+        // A one-line percussion staff carries the clef as if that line were the middle of five.
+        const staffTop = part.lines === 1 ? top - 2 * part.sp : top;
+        out.push(`<g fill="${ink}" transform="translate(${f(left)} ${f(staffTop)}) scale(${f(k * 1000) / 1000}) translate(${f(-glyph.left)} ${f(-glyph.top)})">${glyph.paths.map((d) => `<path d="${d}"/>`).join("")}</g>`);
+        start = Math.max(start, left + (part.clef === "perc" ? 2.6 : 3.9) * part.sp);
+      }
+      const first = extents[0], last = extents[extents.length - 1];
+      // Lines that join the system's staves at the left, and the piano's brace.
+      if (sys.left) line(left, first.top, left, last.bottom, barWidth);
+      if (sys.brace) {
+        const height = last.bottom - first.top;
+        out.push(`<path fill="${ink}" transform="translate(${f(left - 2.2 * sys.s)} ${f(first.top)}) scale(${f((1.6 * sys.s) / 8)} ${f(height / 110)})" d="${BRACE}"/>`);
+      }
+      const bars = Number(o.bars);
+      if (bars > 0) {
+        const width = (right - start) / bars;
+        const xs = Array.from({ length: bars }, (_, i) => start + (i + 1) * width);
+        if (start === left && !sys.left) xs.unshift(left);
+        const spans = sys.joined
+          ? [[first.top, last.bottom]]
+          : extents.map(({ part, top, bottom }) => (part.lines === 1 ? [top - part.sp, top + part.sp] : [top, bottom]));
+        for (const x of xs) for (const [a, b] of spans) line(x, a, x, b, barWidth);
+      } else if (sys.joined) {
+        // A grand staff without bar lines still closes at the right, as printed piano paper does.
+        line(right, first.top, right, last.bottom, barWidth);
+      }
+    }
+    return { markup: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(L.W)} ${f(L.H)}" width="${f(L.W)}" height="${f(L.H)}">${out.join("")}</svg>`, layout: L };
+  }
+
+  // ---- Options ------------------------------------------------------------------------------
+  const sizeButtons = [...$("size").querySelectorAll("button")];
+  const options = () => ({
+    paper: $("paper").value,
+    clef: $("clef").value,
+    clefs: $("clefs").checked,
+    staves: $("staves").value || "auto",
+    size: sizeButtons.find((b) => b.getAttribute("aria-pressed") === "true")?.dataset.size ?? "medium",
+    page: $("page").value,
+    orientation: $("orientation").value,
+    bars: $("bars").value,
+    title: $("title").value.slice(0, 80),
+    nameDate: $("nameDate").checked,
+    pages: Math.min(20, Math.max(1, Math.round(Number($("pages").value) || 1))),
+  });
+  // Shown before applying them, so the staves list can be filled for the paper chosen.
+  let wantedStaves = "auto";
+
+  /** Offer the counts that fit this paper; keep the musician's choice when it still fits. */
+  function fillStaves() {
+    const o = { ...options(), staves: "auto" };
+    const { most, comfortable } = layout(o);
+    const select = $("staves");
+    select.replaceChildren();
+    select.append(new Option(`Auto (${comfortable})`, "auto"));
+    for (let n = 1; n <= most; n++) select.append(new Option(String(n), String(n)));
+    select.value = wantedStaves !== "auto" && Number(wantedStaves) <= most ? wantedStaves : "auto";
+  }
+
+  function render() {
+    const o = options();
+    const single = o.paper === "staff";
+    $("clef-field").hidden = !single;
+    $("clefs-field").hidden = single;
+    const sheet = $("sheet");
+    const width = sheet.clientWidth || 340;
+    const [W] = pageSize(o);
+    const shown = Math.min(width, o.orientation === "landscape" ? 680 : 520);
+    const { markup, layout: L } = pageMarkup(o, { ink: "currentColor", min: 0.8 * (W / shown) });
+    sheet.className = `sheet ${o.orientation}`;
+    sheet.innerHTML = markup;
+    const pageName = `${o.page === "a4" ? "A4" : "Letter"} ${o.orientation}`;
+    $("summary").textContent = `${L.count} ${COUNT_NAMES[o.paper][L.count === 1 ? 0 : 1]} a page · ${o.pages} page${o.pages === 1 ? "" : "s"} · ${pageName}`;
+    sheet.setAttribute("aria-label", `Preview: ${$("summary").textContent}`);
+    $("save").textContent = o.pages === 1 ? "Save PDF" : `Save PDF (${o.pages} pages)`;
+  }
+
+  const persist = () => { if (!lab.settings.preset) lab.save(options()); };
+  let saveTimer = 0;
+  // Set by the musician's first change, so settings that load late don't undo it.
+  let touched = false;
+  function changed({ restaff = false } = {}) {
+    touched = true;
+    if (restaff) fillStaves();
+    render();
+    window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(persist, 600);
+    $("status").textContent = "";
+  }
+
+  for (const id of ["paper", "clef", "clefs", "page", "orientation", "nameDate"]) $(id).addEventListener("change", () => changed({ restaff: true }));
+  $("title").addEventListener("input", () => changed({ restaff: true }));
+  $("staves").addEventListener("change", () => { wantedStaves = $("staves").value; changed(); });
+  $("bars").addEventListener("change", () => changed());
+  $("pages").addEventListener("change", () => { $("pages").value = options().pages; changed(); });
+  $("pages").addEventListener("input", () => changed());
+  for (const button of sizeButtons) {
+    button.addEventListener("click", () => {
+      for (const b of sizeButtons) b.setAttribute("aria-pressed", String(b === button));
+      changed({ restaff: true });
+    });
+  }
+  new ResizeObserver(() => render()).observe($("sheet"));
+
+  // ---- Saving -------------------------------------------------------------------------------
+  let savedFiles = 0, savedPages = 0;
+  $("save").addEventListener("click", async () => {
+    const o = options();
+    const name = o.title.trim() || `${PAPER_NAMES[o.paper][0].toUpperCase()}${PAPER_NAMES[o.paper].slice(1)} paper`;
+    const doc = lab.pdf({ size: o.page, landscape: o.orientation === "landscape", title: name });
+    const { markup } = pageMarkup(o, { ink: "black" });
+    for (let i = 0; i < o.pages; i++) {
+      if (i > 0) doc.page();
+      doc.svg(markup, { x: 0, y: 0, width: doc.width });
+    }
+    $("save").disabled = true;
+    try {
+      const { saved, name: savedAs } = await lab.export({ name, type: "pdf", data: doc.bytes() });
+      if (saved) {
+        savedFiles += 1;
+        savedPages += o.pages;
+        $("status").textContent = `Saved ${savedAs}. Print it at actual size (100%).`;
+        lab.result({
+          summary: `Saved ${o.pages} page${o.pages === 1 ? "" : "s"} of ${PAPER_NAMES[o.paper]} paper`,
+          reps: savedFiles,
+          measurements: { pages: savedPages },
+        });
+      } else {
+        $("status").textContent = "Not saved.";
+      }
+    } catch (error) {
+      $("status").textContent = `Couldn't save: ${error.message}`;
+    } finally {
+      $("save").disabled = false;
+    }
+  });
+
+  // ---- Start --------------------------------------------------------------------------------
+  // A routine or a teacher's link opens it with their paper; otherwise the musician's last one.
+  // With nothing saved, pick the page size most printers near them use.
+  lab.load().then(async (saved) => {
+    const defaults = { ...lab.settings.values };
+    if (!saved && !lab.settings.preset && !/^en-(US|CA)|^es-(MX|US)|^fr-CA/.test(navigator.language || "")) defaults.page = "a4";
+    const start = lab.settings.preset ? lab.settings.values : { ...defaults, ...saved };
+    if (!touched) applyStart(start);
+    fillStaves();
+    render();
+    await loadGlyphs();
+    render();
+  });
+  function applyStart(start) {
+    $("paper").value = start.paper;
+    $("clef").value = start.clef;
+    $("clefs").checked = start.clefs !== false;
+    $("page").value = start.page;
+    $("orientation").value = start.orientation;
+    $("bars").value = String(start.bars);
+    $("title").value = start.title ?? "";
+    $("nameDate").checked = !!start.nameDate;
+    $("pages").value = start.pages ?? 1;
+    for (const b of sizeButtons) b.setAttribute("aria-pressed", String(b.dataset.size === start.size));
+    wantedStaves = String(start.staves ?? "auto");
+  }
+</script>

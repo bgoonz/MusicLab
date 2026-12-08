@@ -18,7 +18,7 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
   // ---------- <lab-staff-input value="E4 G4:2" clef="treble" key="G" meter="4/4" rhythm> ----------
   // ---------- <lab-staff-input key-signature value="F# C#" clef="bass"> ----------
   class StaffInput extends LabElement {
-    static observedAttributes = ["value", "clef", "key", "meter", "rhythm", "scale", "key-signature"];
+    static observedAttributes = ["value", "clef", "key", "meter", "rhythm", "scale", "key-signature", "split"];
     #tokens: StaffToken[] = [];
     /** In key-signature mode: the signs written, in order. */
     #signature: SignatureAccidental[] = [];
@@ -301,59 +301,96 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
     }
 
     // ---------- tapping the staff ----------
-    /** Each token's drawing, left to right; null if the drawing doesn't match the tokens. */
-    #drawn(): Element[] | null {
+    /**
+     * Each token's drawing, left to right (on the grand staff, its parts on either staff); null if
+     * the drawing doesn't match the tokens.
+     */
+    #drawn(): Element[][] | null {
       const svg = this.#staff().querySelector("svg");
       if (!svg || !this.#tokens.length) return this.#tokens.length ? null : [];
-      const drawn = [...svg.querySelectorAll(".abcjs-note, .abcjs-rest, .abcjs-bar")]
+      const byLeft = (elements: Iterable<Element>) => [...elements]
         .map((element) => ({ element, left: element.getBoundingClientRect().left }))
         .sort((a, b) => a.left - b.left)
         .map(({ element }) => element);
-      return drawn.length === this.#tokens.length ? drawn : null;
+      if (!this.#grand) {
+        const drawn = byLeft(svg.querySelectorAll(".abcjs-note, .abcjs-rest, .abcjs-bar"));
+        return drawn.length === this.#tokens.length ? drawn.map((element) => [element]) : null;
+      }
+      // Each staff draws its bar lines, rests and the notes on its side of middle C; the invisible
+      // rests standing in for the other staff's notes aren't drawn.
+      const split = Note.midi(this.getAttribute("split") ?? "C4") ?? 60;
+      const parts: Element[][] = this.#tokens.map(() => []);
+      for (const [voice, high] of [[0, true], [1, false]] as const) {
+        const drawn = byLeft([...svg.querySelectorAll(`.abcjs-v${voice}`)].filter((element) => element.matches(".abcjs-note, .abcjs-rest, .abcjs-bar")));
+        const owners = this.#tokens.flatMap((token, i) =>
+          token.kind !== "note" || token.pitches.some((p) => ((Note.midi(p) ?? 60) >= split) === high) ? [i] : []);
+        if (drawn.length !== owners.length) return null;
+        owners.forEach((owner, k) => parts[owner]!.push(drawn[k]!));
+      }
+      return parts;
     }
-    /** Where the staff lines are on screen: the top line and the distance of one letter step. */
-    #lines() {
+    get #grand() {
+      return this.#clef === "grand" && !this.#rhythm;
+    }
+    /**
+     * Where the staves are on screen: each staff's top line, the distance of one letter step, and
+     * its clef (two staves on the grand staff).
+     */
+    #lines(): { top: number; step: number; clef: string }[] {
       // abcjs draws each staff line as a path inside the .abcjs-staff group.
       const ys = [...this.#staff().querySelectorAll("svg .abcjs-staff > path")]
         .map((line) => line.getBoundingClientRect())
         .filter((box) => box.height < 4 && box.width > 20)
         .map((box) => Math.round(box.top + box.height / 2));
       const unique = [...new Set(ys)].sort((a, b) => a - b);
-      if (unique.length < 2) return unique.length ? { top: unique[0]!, step: 0 } : null;
-      return { top: unique[0]!, step: (unique.at(-1)! - unique[0]!) / ((unique.length - 1) * 2) };
+      const staff = (lines: number[], clef: string) => ({
+        top: lines[0]!,
+        step: lines.length < 2 ? 0 : (lines.at(-1)! - lines[0]!) / ((lines.length - 1) * 2),
+        clef,
+      });
+      if (!unique.length) return [];
+      if (this.#clef === "grand" && unique.length >= 10) return [staff(unique.slice(0, 5), "treble"), staff(unique.slice(5, 10), "bass")];
+      return [staff(unique, this.#clef === "grand" ? "treble" : this.#clef)];
     }
     #tap(x: number, y: number, shift: boolean) {
-      const lines = this.#lines();
-      if (!lines) return;
+      const staves = this.#lines();
+      if (!staves.length) return;
+      // The staff nearer the tap: on the grand staff, the one whose middle line is closer.
+      const lines = staves.reduce((best, staff) =>
+        Math.abs(y - (staff.top + staff.step * 4)) < Math.abs(y - (best.top + best.step * 4)) ? staff : best);
       const below = lines.step ? Math.max(-6, Math.min(14, Math.round((y - lines.top) / lines.step))) : 4;
-      if (this.#keyMode) return this.#addSign(pitchAtStep(staffStep(topLine(this.#clef)) - below, "C")[0]!);
-      const pitch = this.#rhythm ? "B4" : pitchAtStep(staffStep(topLine(this.#clef)) - below, this.#key);
+      if (this.#keyMode) return this.#addSign(pitchAtStep(staffStep(topLine(lines.clef)) - below, "C")[0]!);
+      const pitch = this.#rhythm ? "B4" : pitchAtStep(staffStep(topLine(lines.clef)) - below, this.#key);
       const drawn = this.#drawn();
       if (!drawn) {
         this.#selected = this.#tokens.length - 1;
         return this.#addPitch(pitch, false);
       }
+      const boxes = drawn.map((parts) => parts.map((element) => element.getBoundingClientRect()));
       // On a note: tapping its head selects it; above or below it changes it (or adds to the chord).
-      const hit = drawn.findIndex((element) => {
-        const box = element.getBoundingClientRect();
-        return x >= box.left - 4 && x <= box.right + 4;
-      });
+      const hit = boxes.findIndex((parts) => parts.some((box) => x >= box.left - 4 && x <= box.right + 4));
       const token = this.#tokens[hit];
       if (token && token.kind !== "bar") {
-        const box = drawn[hit]!.getBoundingClientRect();
         this.#selected = hit;
-        if (y >= box.top && y <= box.bottom && (token.kind === "rest" || !(shift || this.#chord))) return this.#select(hit);
+        const onIt = boxes[hit]!.some((box) => y >= box.top && y <= box.bottom);
+        if (onIt && (token.kind === "rest" || !(shift || this.#chord))) return this.#select(hit);
         if (this.#rhythm) return this.#select(hit);
         if (token.kind === "note" && (shift || this.#chord)) return this.#addPitch(pitch, true);
-        this.#tokens[hit] = { kind: "note", pitches: [pitch], beats: token.beats };
+        // On the grand staff, a tap on the other staff changes only that staff's part of the chord.
+        const others = this.#grand && token.kind === "note" ? token.pitches.filter((p) => topLine(this.#staffOf(p)) !== topLine(lines.clef)) : [];
+        this.#tokens[hit] = { kind: "note", pitches: [...others, pitch].sort((a, b) => (Note.midi(a) ?? 0) - (Note.midi(b) ?? 0)), beats: token.beats };
         return this.#edited(describeToken(this.#tokens[hit]));
       }
       // Between notes: a new note there.
-      this.#selected = drawn.filter((element) => {
-        const box = element.getBoundingClientRect();
+      this.#selected = boxes.filter((parts) => {
+        const box = parts[0]!;
         return box.left + box.width / 2 < x;
       }).length - 1;
       this.#addPitch(pitch, false);
+    }
+    /** On the grand staff, the staff a note is written on. */
+    #staffOf(pitch: string) {
+      return (Note.midi(pitch) ?? 60) >= (Note.midi(this.getAttribute("split") ?? "C4") ?? 60) ? "treble" : "bass";
     }
 
     // ---------- drawing ----------
@@ -368,7 +405,7 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
         return;
       }
       const drawn = this.#drawn() ?? [];
-      drawn.forEach((element, i) => element.classList.toggle("lab-staff-input-selected", i === this.#selected));
+      drawn.forEach((parts, i) => parts.forEach((element) => element.classList.toggle("lab-staff-input-selected", i === this.#selected)));
       this.#staff().setAttribute("aria-label", `Staff, ${this.notes.length} ${this.notes.length === 1 ? "note" : "notes"}. At: ${describeToken(this.#current(), this.#rhythm)}`);
     }
     async #render() {
@@ -380,7 +417,7 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
         ? "Tap the line or press Space to add a note. Left and right arrows select; 2 to 6 set the length, . dots it; 0 adds a rest, | a bar line; Backspace deletes."
         : "Tap the staff to add a note. Letters A to G add one; up and down arrows move it (Shift: an octave); left and right select; 2 to 6 set the length, . dots it; # - = sharp, flat, natural; Shift and a letter adds to the chord; 0 rest; | bar line; Backspace deletes.";
       const scale = numberAttr(this, "scale", 1.4);
-      const abc = this.#keyMode ? signatureAbc(this.#signature, this.#clef) : staffInputAbc(this.#tokens, { clef: this.#clef, key: this.#key, meter: this.getAttribute("meter") ?? undefined, rhythm: this.#rhythm });
+      const abc = this.#keyMode ? signatureAbc(this.#signature, this.#clef) : staffInputAbc(this.#tokens, { clef: this.#clef, key: this.#key, meter: this.getAttribute("meter") ?? undefined, rhythm: this.#rhythm, split: this.getAttribute("split") ?? undefined });
       const target = document.createElement("div");
       staff.append(target);
       const width = staff.clientWidth || 300;

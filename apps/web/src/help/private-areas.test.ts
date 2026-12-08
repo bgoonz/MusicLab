@@ -10,7 +10,10 @@ import { PRIVATE } from "./snapshot";
 const source = (path: string) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-/** [file, the line that must carry data-help-private, what it holds] */
+/** Without whitespace, so reformatting (line breaks, indents) doesn't break the checks. */
+const squash = (text: string) => text.replace(/\s+/g, "");
+
+/** [file, the code that must carry data-help-private (whitespace ignored), what it holds] */
 const AREAS: [string, string, string][] = [
   [
     "app/KeySettings.tsx",
@@ -120,6 +123,6 @@ describe("private areas for page help", () => {
   });
 
   it.each(AREAS)("%s marks %j private (%s)", (file, marked) => {
-    expect(source(file)).toContain(marked);
+    expect(squash(source(file))).toContain(squash(marked));
   });
 });

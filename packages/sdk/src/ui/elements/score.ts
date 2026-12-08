@@ -1,7 +1,13 @@
 import type { Clef } from "../../notation";
 import type { MatchResult } from "../../input/match";
-import { LabElement, numberAttr, tabOption, type Deps } from "./shared";
+import { LabElement, numberAttr, parseLabels, tabOption, type Deps } from "./shared";
 import { lineWidth, measureHidden, oneLine, parseHide } from "../score-layout";
+
+/** <lab-score> follows one staff of notes, so it takes every clef but the grand staff. */
+function scoreClef(clef: string | null): Clef {
+  if (clef === "grand") throw new RangeError('<lab-score> draws one staff: use two <lab-score> elements (one per hand) or <lab-staff clef="grand">.');
+  return (clef ?? "treble") as Clef;
+}
 
 /** The <lab-score> element, given the SDK services it uses. */
 export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
@@ -22,7 +28,7 @@ export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
   const SCORE_MARKS: ScoreMark[] = ["active", "good", "ok", "bad", "hint", "selected"];
 
   class Score extends LabElement {
-    static observedAttributes = ["abc", "notes", "clef", "key", "meter", "length", "scale", "start-bar", "layout", "hide", "tab", "tuning", "capo"];
+    static observedAttributes = ["abc", "notes", "clef", "key", "meter", "length", "scale", "start-bar", "layout", "hide", "tab", "tuning", "capo", "labels"];
     #renderId = 0;
     #notes: (ScoreNote & { elements: Element[] })[] = [];
     #measureElements = new Map<number, Element[]>();
@@ -184,7 +190,8 @@ export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
         (this.getAttribute("notes") ?? "").split(/\s+/).filter(Boolean).map((token) =>
           token === "z" ? null : token.includes("+") ? token.split("+") : token),
         {
-          clef: (this.getAttribute("clef") ?? "treble") as Clef,
+          clef: scoreClef(this.getAttribute("clef")),
+          labels: parseLabels(this.getAttribute("labels")),
           key: this.getAttribute("key") ?? "C",
           meter: this.getAttribute("meter") ?? "4/4",
           length: this.getAttribute("length") ?? undefined,

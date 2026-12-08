@@ -17,6 +17,7 @@ import { ToolIntro } from "../tool/ToolIntro";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { useCountOpened } from "../tool/useCountOpened";
 import { useKeepScore } from "../tool/KeepScore";
+import { useSettingsLink } from "../tool/SettingsLink";
 import { shareImage, usePageMeta } from "../app/page-meta";
 import {
   SKILL_NAMES,
@@ -73,6 +74,10 @@ export function PracticePage() {
   useCountOpened(Boolean(tool), analytics);
   // Signed out, a finished score asks to sign in rather than staying on the device without a word.
   const keepScore = useKeepScore(manifest?.id ?? null);
+  // "Link with settings", and the settings a link opened this page with.
+  const settingsLink = useSettingsLink(manifest?.settings, {
+    idPrefix: "practice",
+  });
   useEffect(() => {
     if (page && manifest)
       rememberOpened(user.id, `/practice/${page.slug}`, manifest.title);
@@ -111,6 +116,7 @@ export function PracticePage() {
         </div>
         <div className={c("row")}>
           {/* Secondary: the tool's own Start is the page's main action. */}
+          {settingsLink.button}
           {!IS_NATIVE && (
             <ButtonLink to={`/templates/${page.file}/edit`}>
               {aiOff ? "Customize" : "Customize with AI"}
@@ -118,11 +124,13 @@ export function PracticePage() {
           )}
         </div>
       </div>
+      {settingsLink.panel}
       <ToolIntro
         permissions={manifest.permissions}
         instructions={manifest.instructions}
       />
       {passage.home}
+      {settingsLink.notice}
       <div className={c("tool-stage")}>
         {tool &&
         (!manifest.excerpt || excerpt !== undefined) &&
@@ -131,6 +139,7 @@ export function PracticePage() {
             tool={tool}
             theme={theme}
             progress={progress}
+            settings={settingsLink.settings}
             excerpt={excerpt ?? null}
             onFullPageSlot={passage.onFullPageSlot}
             onEvent={(event) => {

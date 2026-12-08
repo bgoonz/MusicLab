@@ -1,16 +1,17 @@
 <script type="application/lab-manifest">
 {
   "id": "roman-numeral-decoder",
-  "version": 2,
+  "version": 3,
   "sdkVersion": "0",
   "title": "Roman Numeral Decoder",
-  "description": "Turn Roman numerals into chords in any key, or name the numeral for a chord, with triads or sevenths.",
+  "description": "Turn Roman numerals into chords in any key, or name the numeral for a chord, with triads or sevenths. The Chromatic level adds secondary dominants, borrowed chords, the Neapolitan sixth and the Italian, French and German augmented sixths, spelled note by note.",
   "category": "Theory",
-  "instructions": "Read the key and the numeral, then pick the chord (or the other way round), saying the chord tones to yourself first. Start with major keys and triads, then add minor keys and sevenths.",
+  "instructions": "Read the key and the numeral, then pick the chord (or the other way round), saying the chord tones to yourself first. Start with major keys and triads, then add minor keys and sevenths. On the Chromatic level, find the chord the numeral points to first (V/V: the V of G in C major), then spell it; watch for answers that sound right but are spelled wrong. Hear it plays the key's tonic, the chord and where it leads.",
   "review": true,
   "settings": [
     { "key": "direction", "label": "Question", "type": "select", "default": "numeral", "options": [{ "value": "numeral", "label": "Numeral → chord" }, { "value": "chord", "label": "Chord → numeral" }] },
     { "key": "keys", "label": "Keys", "type": "select", "default": "major", "options": [{ "value": "major", "label": "Major" }, { "value": "minor", "label": "Minor" }, { "value": "both", "label": "Major and minor" }] },
+    { "key": "level", "label": "Chords", "type": "select", "default": "diatonic", "options": [{ "value": "diatonic", "label": "In the key" }, { "value": "chromatic", "label": "Chromatic: secondary, borrowed, Neapolitan, augmented 6ths" }, { "value": "both", "label": "Both" }] },
     { "key": "sevenths", "label": "Seventh chords", "type": "boolean", "default": false },
     { "key": "accidentalKeys", "label": "Keys with many sharps or flats", "type": "boolean", "default": false }
   ]
@@ -19,12 +20,25 @@
 
 <style>
   .decoder { display: grid; gap: var(--lab-space-4); }
+  .decoder > * { min-width: 0; }
+  .options { justify-content: space-between; flex-wrap: wrap; row-gap: var(--lab-space-2); }
+  .options .lab-row { flex-wrap: wrap; row-gap: var(--lab-space-2); }
   .question { display: grid; justify-items: center; gap: var(--lab-space-1); text-align: center; }
+  .question .lab-readout { overflow-wrap: anywhere; }
+  .question .notes { --lab-readout-size: 2.2rem; }
+  #staff { width: min(320px, 100%); }
   .lab-choices { --lab-choice-min: 110px; --lab-choice-min-phone: 28%; }
   .lab-choices > button { font-size: var(--lab-text-xl); }
+  /* Chromatic answers are spelled chords ("A♭ C E♭ F♯") or numerals with figures: two or three to a row. */
+  .lab-choices.wide { --lab-choice-min: 150px; --lab-choice-min-phone: 42%; }
+  .lab-choices.wide > button { font-size: var(--lab-text-lg); }
+  .fig { display: inline-flex; flex-direction: column; vertical-align: middle; font-size: 0.62em; line-height: 0.95; margin-left: 0.05em; text-align: left; }
+  .sup { font-size: 0.6em; vertical-align: super; line-height: 0; }
+  .why { text-align: center; margin: 0; min-height: 1.4em; }
   /* Phones: answers three to a row so all seven fit under the numeral. */
   @media (max-width: 520px) {
     .lab-choices > button { padding: var(--lab-space-2) var(--lab-space-1); }
+    .question .notes { --lab-readout-size: 1.7rem; }
   }
   /* Phones: one screen. The seven answers four to a row (two rows, not three), tighter spacing, and the
      answer line in a size that keeps it to one line. */
@@ -45,13 +59,16 @@
 </style>
 
 <div class="decoder">
-  <div class="lab-row" style="justify-content: space-between; flex-wrap: wrap">
+  <div class="lab-row options">
     <div class="lab-row">
       <label class="lab-row" style="gap: 6px">Question
         <select id="direction"><option value="numeral">Numeral → chord</option><option value="chord">Chord → numeral</option></select>
       </label>
       <label class="lab-row" style="gap: 6px">Keys
         <select id="keys"><option value="major">Major</option><option value="minor">Minor</option><option value="both">Both</option></select>
+      </label>
+      <label class="lab-row" style="gap: 6px">Chords
+        <select id="level"><option value="diatonic">In the key</option><option value="chromatic">Chromatic</option><option value="both">Both</option></select>
       </label>
       <label class="lab-row" style="gap: 6px"><input type="checkbox" id="sevenths" /> Sevenths</label>
       <label class="lab-row" style="gap: 6px"><input type="checkbox" id="accidentalKeys" /> All keys</label>
@@ -61,10 +78,12 @@
   <div class="question">
     <span class="lab-label" id="key">In C major</span>
     <span class="numeral lab-readout" id="prompt">V</span>
+    <lab-staff id="staff" clef="treble" hidden></lab-staff>
     <span class="lab-muted" id="hint">Which chord is it?</span>
   </div>
   <div class="lab-choices" id="answers"></div>
   <div class="lab-feedback" id="feedback" role="status"></div>
+  <p class="lab-muted why" id="why"></p>
   <div class="lab-row next-row" style="justify-content: center; flex-wrap: wrap"><button class="lab-primary" id="next" hidden>Next</button><button id="hear">Hear the progression I – this chord – I</button></div>
 </div>
 
@@ -79,6 +98,8 @@
   const MINOR = { triads: ["i", "ii°", "III", "iv", "V", "VI", "vii°"], sevenths: ["im7", "iiø7", "IIImaj7", "iv7", "V7", "VImaj7", "vii°7"] };
   const COMMON_KEYS = { major: ["C", "G", "D", "A", "F", "Bb", "Eb"], minor: ["A", "E", "B", "D", "G", "C"] };
   const ALL_KEYS = { major: ["C", "G", "D", "A", "E", "B", "F#", "F", "Bb", "Eb", "Ab", "Db", "Gb"], minor: ["A", "E", "B", "F#", "C#", "G#", "D", "G", "C", "F", "Bb", "Eb"] };
+  const CHROMATIC_KINDS = ["secondary", "borrowed", "neapolitan", "augmented-sixth"];
+  const AUG_SIXTHS = { It6: "Italian", Fr43: "French", Ger65: "German" };
 
   /** The chord symbols on each degree of a key (tonal names, e.g. "F#m", "C#dim", "A7"). */
   function chordsOf(tonic, mode, sevenths) {
@@ -95,28 +116,111 @@
   }
 
   const pretty = (symbol) => symbol.replace(/^([A-G])b/, "$1♭").replace(/^([A-G])#/, "$1♯").replace(/b5$/, "♭5");
+  const prettyNote = (note) => lab.theory.noteLabel(note, { names: "letter" });
+  const theoryKey = (q) => (q.mode === "minor" ? `${q.tonic} minor` : q.tonic);
   const keyLabel = (q) => `${q.tonic} ${q.mode}`;
+  const keyShown = (q) => `${prettyNote(q.tonic)} ${q.mode}`;
+  // Review and results use this label, so it stays as it was in earlier versions ("V7 in Bb major").
   const itemLabel = (q) => `${q.numeral} in ${keyLabel(q)}`;
+  const escape = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  /** A numeral with its figures stacked, as HTML: V65/V → V⁶₅/V. Screen readers get the plain symbol. */
+  function numeralHtml(symbol) {
+    const match = /^(.*?[^\d])(\d{1,2})?(\/.*)?$/.exec(symbol);
+    if (!match || !match[2]) return escape(symbol);
+    const [, head, figure, tail = ""] = match;
+    const figures = figure.length === 2
+      ? `<span class="fig"><span>${figure[0]}</span><span>${figure[1]}</span></span>`
+      : `<span class="sup">${figure}</span>`;
+    return `<span class="lab-sr-only">${escape(symbol)}</span><span aria-hidden="true">${escape(head)}${figures}${escape(tail)}</span>`;
+  }
 
-  let options = { direction: "numeral", keys: "major", sevenths: false, accidentalKeys: false };
+  let options = { direction: "numeral", keys: "major", level: "diatonic", sevenths: false, accidentalKeys: false };
   let current = null, streak = 0, best = 0, answered = false;
   let attempts = 0, correct = 0;
-  const missed = new Map();
+  const missed = new Map(), right = new Set();
   let lastItem = null;
   const REVIEW = lab.review;
 
-  function pool() {
+  function keysFor() {
     const modes = options.keys === "both" ? ["major", "minor"] : [options.keys];
     const keys = options.accidentalKeys ? ALL_KEYS : COMMON_KEYS;
+    return modes.flatMap((mode) => keys[mode].map((tonic) => ({ tonic, mode })));
+  }
+
+  function diatonicPool() {
     const items = [];
-    for (const mode of modes) {
-      for (const tonic of keys[mode]) {
-        const chords = chordsOf(tonic, mode, options.sevenths);
-        const numerals = (mode === "major" ? MAJOR : MINOR)[options.sevenths ? "sevenths" : "triads"];
-        chords.forEach((chord, degree) => items.push({ tonic, mode, degree, chord, numeral: numerals[degree], numerals, chords }));
-      }
+    for (const { tonic, mode } of keysFor()) {
+      const chords = chordsOf(tonic, mode, options.sevenths);
+      const numerals = (mode === "major" ? MAJOR : MINOR)[options.sevenths ? "sevenths" : "triads"];
+      chords.forEach((chord, degree) => items.push({ level: "diatonic", tonic, mode, degree, chord, numeral: numerals[degree], numerals, chords }));
     }
     return items;
+  }
+
+  /**
+   * The chromatic numerals of a key, each spelled: secondary dominants and leading-tone chords, chords
+   * borrowed from the parallel key, the Neapolitan sixth and the three common augmented sixths.
+   * Without sevenths: triads, plus V7 of each target and the French and German sixths.
+   */
+  function chromaticOf(tonic, mode) {
+    const key = mode === "minor" ? `${tonic} minor` : tonic;
+    const symbols = lab.theory.numerals(key, { kinds: CHROMATIC_KINDS, inversions: false })
+      .filter((s) => s !== "N" && s !== "Sw43")
+      .filter((s) => options.sevenths || !/7/.test(s) || /^V7\//.test(s));
+    return symbols.map((numeral) => {
+      const spelled = lab.theory.numeral(numeral, key);
+      return { level: "chromatic", tonic, mode, numeral, spelled, kind: spelled.kind, notes: spelled.notes.map(prettyNote).join(" ") };
+    });
+  }
+  let chromaticCache = new Map();
+  function chromaticPool() {
+    return keysFor().flatMap(({ tonic, mode }) => {
+      const id = `${tonic} ${mode} ${options.sevenths}`;
+      if (!chromaticCache.has(id)) chromaticCache.set(id, chromaticOf(tonic, mode));
+      return chromaticCache.get(id);
+    });
+  }
+
+  function pool() {
+    if (options.level === "chromatic") return chromaticPool();
+    if (options.level === "both") {
+      // Half and half, whatever the sizes of the two lists.
+      return lab.random.chance(0.5) ? diatonicPool() : chromaticPool();
+    }
+    return diatonicPool();
+  }
+
+  /** Six answers for a chromatic question: the right one, near misses, and a respelling that sounds the same. */
+  function chromaticChoices(q) {
+    const asking = options.direction === "numeral";
+    const same = chromaticCache.get(`${q.tonic} ${q.mode} ${options.sevenths}`) ?? chromaticOf(q.tonic, q.mode);
+    const key = theoryKey(q);
+    const diatonic = lab.theory.numerals(key, { kinds: ["diatonic"], inversions: false, sevenths: options.sevenths })
+      .map((numeral) => ({ numeral, spelled: lab.theory.numeral(numeral, key) }))
+      .map((d) => ({ ...d, kind: "diatonic", notes: d.spelled.notes.map(prettyNote).join(" ") }));
+    const root = q.spelled.root[0];
+    const size = q.spelled.notes.length;
+    const score = (c) => (c.spelled.root[0] === root ? 3 : 0) + (c.kind === q.kind ? 2 : 0) + (c.spelled.notes.length === size ? 1 : 0) + lab.random.float(0, 1.5);
+    const others = [...same, ...diatonic]
+      .filter((c) => c.numeral !== q.numeral && c.notes !== q.notes)
+      .sort((a, b) => score(b) - score(a));
+    const value = (c) => (asking ? c.notes : c.numeral);
+    const picked = [value(q)];
+    // A spelling trap: the right sounds with one note respelled (F♯ as G♭), so only the spelling tells.
+    if (asking) {
+      const notes = [...q.spelled.notes];
+      const at = lab.random.shuffle(notes.map((_, i) => i).filter((i) => i > 0 && /[#b]/.test(notes[i])))[0];
+      if (at !== undefined) {
+        notes[at] = lab.theory.Note.enharmonic(notes[at]);
+        const trap = notes.map(prettyNote).join(" ");
+        if (!picked.includes(trap)) picked.push(trap);
+      }
+    }
+    for (const c of others) {
+      if (picked.length >= 6) break;
+      if (!picked.includes(value(c))) picked.push(value(c));
+    }
+    return lab.random.shuffle(picked);
   }
 
   function next() {
@@ -127,59 +231,124 @@
     current = pick;
     lastItem = itemLabel(pick);
     answered = false;
-    $("key").textContent = `In ${keyLabel(current)}`;
+    $("key").textContent = `In ${keyShown(current)}`;
     $("feedback").textContent = "";
+    $("why").textContent = "";
     $("next").hidden = true;
     const asking = options.direction === "numeral";
-    $("prompt").textContent = asking ? current.numeral : pretty(current.chord);
-    $("hint").textContent = asking ? "Which chord is it?" : "Which numeral is it?";
-    const answers = asking ? current.chords.map(pretty) : current.numerals;
-    const right = asking ? pretty(current.chord) : current.numeral;
+    const chromatic = current.level === "chromatic";
+    $("hint").textContent = asking ? (chromatic ? "Which notes spell it?" : "Which chord is it?") : "Which numeral is it?";
+    $("hear").textContent = chromatic ? "Hear it: I – this chord – where it leads" : "Hear the progression I – this chord – I";
+    const prompt = $("prompt");
+    prompt.classList.toggle("notes", chromatic && !asking);
+    let answers, rightAnswer;
+    if (chromatic) {
+      if (asking) prompt.innerHTML = numeralHtml(current.numeral);
+      else prompt.textContent = current.notes;
+      showStaff(!asking);
+      answers = chromaticChoices(current);
+      rightAnswer = asking ? current.notes : current.numeral;
+    } else {
+      prompt.textContent = asking ? current.numeral : pretty(current.chord);
+      showStaff(false);
+      answers = asking ? current.chords.map(pretty) : current.numerals;
+      rightAnswer = asking ? pretty(current.chord) : current.numeral;
+    }
     const host = $("answers");
+    host.classList.toggle("wide", chromatic);
     host.replaceChildren(...answers.map((label) => {
       const button = document.createElement("button");
-      button.textContent = label;
-      button.onclick = () => answer(button, label === right, right);
+      button.dataset.value = label;
+      if (chromatic && !asking) button.innerHTML = numeralHtml(label);
+      else button.textContent = label;
+      button.onclick = () => answer(button, label === rightAnswer, rightAnswer);
       return button;
     }));
+  }
+
+  /** The chord on the staff: for a chromatic chord → numeral question, and with every chromatic answer. */
+  function showStaff(on) {
+    const staff = $("staff");
+    staff.hidden = !on;
+    if (!on || current?.level !== "chromatic") return;
+    const pitches = lab.theory.numeral(current.numeral, theoryKey(current), { octave: 4 }).pitches;
+    staff.setAttribute("notes", pitches.join("+") + ":2");
+  }
+
+  /** Where a chromatic chord goes: a secondary chord to its target, N6 and augmented sixths to V, borrowed chords home. */
+  function resolution(q) {
+    const key = theoryKey(q);
+    const target = q.numeral.includes("/") ? q.numeral.split("/")[1] : q.kind === "borrowed" ? (q.mode === "minor" ? "i" : "I") : "V";
+    try { return lab.theory.numeral(target, key, { octave: 3 }).pitches; } catch { return null; }
+  }
+  /** One line on how the numeral is built. */
+  function explain(q) {
+    const key = keyShown(q);
+    if (q.kind === "secondary") {
+      const [chord, target] = q.numeral.split("/");
+      const goal = lab.theory.numeral(target, theoryKey(q));
+      return `${chord} of ${target} (${prettyNote(goal.root)}): its leading tone is ${prettyNote(q.spelled.notes[chord.startsWith("V") ? 1 : 0])}, a half step below ${prettyNote(goal.root)}.`;
+    }
+    if (q.kind === "borrowed") return `Borrowed from ${prettyNote(q.tonic)} ${q.mode === "major" ? "minor" : "major"}, the parallel key.`;
+    if (q.kind === "neapolitan") return `♭II (${prettyNote(q.spelled.root)} major) with its third, ${prettyNote(q.spelled.bass)}, in the bass. It leads to V.`;
+    if (q.kind === "augmented-sixth") {
+      const sharp4 = q.spelled.notes.at(-1);
+      return `${AUG_SIXTHS[q.numeral] ?? ""} sixth: ♭6 (${prettyNote(q.spelled.bass)}) in the bass and ♯4 (${prettyNote(sharp4)}) above make an augmented 6th that opens out to the dominant of ${key}.`;
+    }
+    return "";
   }
 
   function play(symbol, time) {
     lab.sound.chord(symbol, "2n", time, { octave: 3 });
   }
+  function playChromatic(q) {
+    lab.sound.notes(lab.theory.numeral(q.numeral, theoryKey(q), { octave: 3 }).pitches, 1.2);
+  }
 
-  function answer(button, ok, right) {
+  function answer(button, ok, rightAnswer) {
     if (answered) return;
     answered = true;
     attempts++;
+    const chromatic = current.level === "chromatic";
+    const spelledAs = chromatic ? current.notes : pretty(current.chord);
     if (ok) {
       correct++;
       streak++;
       best = Math.max(best, streak);
+      right.add(itemLabel(current));
       button.classList.add("lab-correct");
-      button.setAttribute("aria-label", `${button.textContent}: Correct`);
-      $("feedback").textContent = `✓ ${current.numeral} in ${keyLabel(current)} is ${pretty(current.chord)}.`;
-      play(current.chord);
+      button.setAttribute("aria-label", `${button.dataset.value}: Correct`);
+      $("feedback").textContent = `✓ ${current.numeral} in ${keyShown(current)} is ${spelledAs}.`;
+      if (chromatic) playChromatic(current);
+      else play(current.chord);
     } else {
       streak = 0;
       button.classList.add("lab-wrong");
-      button.setAttribute("aria-label", `${button.textContent}: Wrong`);
-      for (const b of $("answers").children) if (b.textContent === right) b.classList.add("lab-correct");
-      $("feedback").textContent = `✗ It's ${right}: ${current.numeral} in ${keyLabel(current)} is ${pretty(current.chord)}.`;
+      button.setAttribute("aria-label", `${button.dataset.value}: Wrong`);
+      for (const b of $("answers").children) if (b.dataset.value === rightAnswer) b.classList.add("lab-correct");
+      const sameSound = chromatic && options.direction === "numeral" && sounds(button.dataset.value) === sounds(current.notes);
+      $("feedback").textContent = `✗ ${sameSound ? "Right sound, wrong spelling. " : ""}It's ${rightAnswer}: ${current.numeral} in ${keyShown(current)} is ${spelledAs}.`;
       missed.set(itemLabel(current), (missed.get(itemLabel(current)) ?? 0) + 1);
     }
-    lab.announce($("feedback").textContent);
+    if (chromatic) {
+      $("why").textContent = explain(current);
+      showStaff(true);
+    }
+    lab.announce(`${$("feedback").textContent} ${$("why").textContent}`.trim());
     $("streak").textContent = streak;
     $("best").textContent = best;
     report();
     persist();
-    // A right answer moves on; after a wrong one the explanation stays until Next.
-    if (ok) setTimeout(next, 1100);
+    // A right answer moves on (a chromatic one stays a little longer to read why); after a wrong one
+    // the explanation stays until Next.
+    if (ok) setTimeout(next, chromatic ? 2200 : 1100);
     else {
       $("next").hidden = false;
       $("next").focus();
     }
   }
+  /** Pitch classes as numbers, for "it sounds the same". */
+  const sounds = (text) => text.replace(/♯/g, "#").replace(/♭/g, "b").replace(/𝄪/g, "##").replace(/𝄫/g, "bb").split(" ").map((n) => lab.theory.Note.chroma(n)).join(",");
 
   function report() {
     lab.result({
@@ -188,6 +357,7 @@
       correct,
       measurements: { "best streak": best },
       missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).map(([label]) => label).slice(0, 30),
+      correctItems: [...right].filter((label) => !missed.has(label)).slice(-60),
     });
   }
 
@@ -196,24 +366,45 @@
   $("next").onclick = next;
   $("hear").onclick = () => {
     if (!current) return;
+    if (current.level === "chromatic") {
+      const key = theoryKey(current);
+      const home = lab.theory.numeral(current.mode === "minor" ? "i" : "I", key, { octave: 3 }).pitches;
+      const chord = lab.theory.numeral(current.numeral, key, { octave: 3 }).pitches;
+      const goal = resolution(current);
+      const steps = [home, chord, ...(goal ? [goal] : [])];
+      if (goal && goal.join() !== home.join()) steps.push(home);
+      lab.sound.sequence(steps, { gap: 0.8, duration: 0.75 });
+      return;
+    }
     const tonicChord = current.chords[0];
     lab.sound.sequence([lab.theory.chordNotes(tonicChord, 3), lab.theory.chordNotes(current.chord, 3), lab.theory.chordNotes(tonicChord, 3)], { gap: 0.8, duration: 0.75 });
   };
 
-  for (const id of ["direction", "keys", "sevenths", "accidentalKeys"]) {
+  function readOptions(start) {
+    return {
+      direction: start.direction === "chord" ? "chord" : "numeral",
+      keys: ["major", "minor", "both"].includes(start.keys) ? start.keys : "major",
+      level: ["diatonic", "chromatic", "both"].includes(start.level) ? start.level : "diatonic",
+      sevenths: Boolean(start.sevenths),
+      accidentalKeys: Boolean(start.accidentalKeys),
+    };
+  }
+  for (const id of ["direction", "keys", "level", "sevenths", "accidentalKeys"]) {
     $(id).addEventListener("change", () => {
-      options = { direction: $("direction").value, keys: $("keys").value, sevenths: $("sevenths").checked, accidentalKeys: $("accidentalKeys").checked };
+      options = readOptions({ direction: $("direction").value, keys: $("keys").value, level: $("level").value, sevenths: $("sevenths").checked, accidentalKeys: $("accidentalKeys").checked });
       persist();
       next();
     });
   }
 
+  // Saved data from versions 1 and 2 has no level: it opens on the diatonic level, as before.
   lab.load().then((saved) => {
     const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...(saved ?? {}) };
-    options = { direction: start.direction ?? "numeral", keys: start.keys ?? "major", sevenths: Boolean(start.sevenths), accidentalKeys: Boolean(start.accidentalKeys) };
-    best = Number(saved?.best ?? 0);
+    options = readOptions(start);
+    best = Number(saved?.best ?? 0) || 0;
     $("direction").value = options.direction;
     $("keys").value = options.keys;
+    $("level").value = options.level;
     $("sevenths").checked = options.sevenths;
     $("accidentalKeys").checked = options.accidentalKeys;
     $("best").textContent = best;

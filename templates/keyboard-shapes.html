@@ -1,0 +1,769 @@
+<script type="application/lab-manifest">
+{
+  "id": "keyboard-shapes",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Keyboard Shapes",
+  "description": "Keys light up on the piano and you name what they make: an interval, a scale or a chord. Or turn it round and build the interval or chord on the keys yourself, by tapping or on a MIDI keyboard.",
+  "category": "Theory",
+  "permissions": ["midi"],
+  "instructions": "Name it: look at the lit keys (press Play to hear them), pick the root, then the kind of interval, scale or chord. Build it: press the keys for what's asked, then Check (a MIDI keyboard checks a chord as soon as you hold enough notes). Start with a few shapes and widen the list as they get easy; the ones you miss come back more often. Try the 60-second challenge and beat your best.",
+  "review": true,
+  "settings": [
+    { "key": "mode", "label": "Practise", "type": "select", "default": "chords",
+      "options": [{ "value": "intervals", "label": "Intervals" }, { "value": "scales", "label": "Scales" }, { "value": "chords", "label": "Chords" }] },
+    { "key": "direction", "label": "Direction", "type": "select", "default": "name",
+      "options": [{ "value": "name", "label": "Name the lit keys" }, { "value": "build", "label": "Build it on the keys" }] },
+    { "key": "intervalSet", "label": "Intervals", "type": "select", "default": "all",
+      "options": [{ "value": "all", "label": "All, up to the octave" }, { "value": "small", "label": "Seconds and thirds" }, { "value": "perfect", "label": "Fourths, fifths, octave" }, { "value": "large", "label": "Sixths and sevenths" }] },
+    { "key": "scaleSet", "label": "Scales", "type": "select", "default": "majmin",
+      "options": [{ "value": "majmin", "label": "Major and the minors" }, { "value": "modes", "label": "The seven modes" }, { "value": "penta", "label": "Pentatonic and blues" }, { "value": "all", "label": "All scales" }] },
+    { "key": "chordSet", "label": "Chords", "type": "select", "default": "triads",
+      "options": [{ "value": "triads", "label": "Triads" }, { "value": "sus", "label": "Triads and sus chords" }, { "value": "sevenths", "label": "Seventh chords" }, { "value": "all", "label": "All chords" }] },
+    { "key": "inversions", "label": "Chord inversions", "type": "boolean", "default": false },
+    { "key": "askRoot", "label": "Name the root too", "type": "boolean", "default": true },
+    { "key": "range", "label": "Keyboard", "type": "select", "default": "two",
+      "options": [{ "value": "small", "label": "C4–E5" }, { "value": "two", "label": "C4–B5 (2 octaves)" }, { "value": "low", "label": "C3–B4 (2 octaves)" }, { "value": "three", "label": "C3–B5 (3 octaves)" }] },
+    { "key": "autoplay", "label": "Play each shape as it's shown", "type": "boolean", "default": true },
+    { "key": "labels", "label": "Key labels", "type": "select", "default": "c",
+      "options": [{ "value": "none", "label": "None" }, { "value": "c", "label": "C only" }, { "value": "all", "label": "Every key" }] },
+    { "key": "names", "label": "Note names", "type": "select", "default": "letter",
+      "options": [{ "value": "letter", "label": "Letters (C D E)" }, { "value": "german", "label": "German (H for B)" }, { "value": "solfege", "label": "Fixed do (Do Re Mi … Si)" }, { "value": "solfege-ti", "label": "Fixed do (… Ti)" }, { "value": "ut", "label": "Ut (Ut Re Mi)" }, { "value": "integer", "label": "Pitch-class numbers (C = 0)" }] }
+  ]
+}
+</script>
+
+<style>
+  .shapes { display: grid; gap: var(--lab-space-4); }
+  .shapes > * { min-width: 0; }
+  .top { justify-content: space-between; align-items: center; row-gap: var(--lab-space-2); }
+  .top select { min-width: 0; }
+  .ask { display: grid; justify-items: center; gap: var(--lab-space-1); text-align: center; }
+  .ask .lab-readout { --lab-readout-size: 2rem; min-height: 1em; }
+  .step { display: flex; justify-content: space-between; align-items: center; gap: var(--lab-space-2); min-height: 32px; }
+  .step button { padding: var(--lab-space-1) var(--lab-space-3); font-size: var(--lab-text-sm); }
+  #roots { --lab-choice-min: 64px; --lab-choice-min-phone: 15%; }
+  #roots > button { padding-inline: 0; font-weight: 600; }
+  #qualities { --lab-choice-min: 150px; }
+  .actions { justify-content: center; }
+  .keys-scroll { overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: var(--lab-space-1); }
+  /* Every key at least 33px wide, so a whole shape is always drawn; a phone scrolls the keys sideways. */
+  .keys-scroll lab-keyboard { display: block; min-width: calc(var(--whites, 14) * 33px); }
+  .keys-scroll .lab-key.hint { box-shadow: inset 0 -12px 0 var(--lab-key-lit); }
+  .pick { display: grid; gap: var(--lab-space-2); }
+  #progress summary .lab-muted, #advanced summary .lab-muted { font-weight: 400; }
+  #progress lab-accuracy { margin-top: var(--lab-space-3); }
+  .advanced { display: grid; gap: var(--lab-space-3); margin-top: var(--lab-space-3); }
+  @media (max-width: 520px) {
+    .top > * { flex: 1 1 100%; }
+    .top .lab-segmented { display: flex; }
+    .top .lab-segmented > button { flex: 1; }
+    .ask .lab-readout { --lab-readout-size: 1.6rem; }
+  }
+</style>
+
+<div class="shapes">
+  <div class="lab-row top">
+    <div class="lab-segmented" role="group" aria-label="What to practise">
+      <button type="button" data-mode="intervals" aria-pressed="false">Intervals</button>
+      <button type="button" data-mode="scales" aria-pressed="false">Scales</button>
+      <button type="button" data-mode="chords" aria-pressed="true">Chords</button>
+    </div>
+    <div class="lab-segmented" role="group" aria-label="Direction" id="directions">
+      <button type="button" data-direction="name" aria-pressed="true">Name it</button>
+      <button type="button" data-direction="build" aria-pressed="false">Build it</button>
+    </div>
+    <select id="set" aria-label="Which ones"></select>
+  </div>
+  <div class="pick" id="pick" hidden>
+    <span class="lab-label">Practise these (at least two)</span>
+    <div class="lab-chips" id="pick-list" role="group" aria-label="Practise these"></div>
+  </div>
+  <div class="lab-stats">
+    <div><span class="lab-label">Score</span><strong class="lab-num" id="score">0 / 0</strong></div>
+    <div><span class="lab-label">Streak</span><strong class="lab-num" id="streak">0</strong></div>
+    <div><span class="lab-label">Best challenge</span><strong class="lab-num" id="best">0</strong></div>
+    <div id="clock-box" hidden><span class="lab-label">Time left</span><strong class="lab-num" id="clock">60</strong></div>
+  </div>
+  <div class="ask">
+    <span class="lab-label" id="kind">Name the chord</span>
+    <strong class="lab-readout" id="readout">?</strong>
+  </div>
+  <div class="keys-scroll" id="keys-host"></div>
+  <div class="lab-feedback" id="feedback" role="status"></div>
+  <div class="step" id="step">
+    <span class="lab-label" id="step-label">Root</span>
+    <button type="button" id="back" hidden>‹ Change the root</button>
+  </div>
+  <div class="lab-choices" id="roots" role="group" aria-label="Root"></div>
+  <div class="lab-choices" id="qualities" role="group" aria-label="Kind"></div>
+  <div class="lab-row actions">
+    <button type="button" id="play">Play</button>
+    <button type="button" id="clear" hidden>Clear keys</button>
+    <button class="lab-primary" id="check" hidden>Check</button>
+    <button class="lab-primary" id="next" hidden>Next</button>
+    <button type="button" id="challenge" aria-pressed="false">60-second challenge</button>
+  </div>
+  <details class="lab-card" id="progress">
+    <summary><span id="progress-title">Your chords</span> <span class="lab-muted" id="weak"></span></summary>
+    <lab-accuracy id="accuracy"></lab-accuracy>
+  </details>
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="advanced">
+      <div class="lab-settings">
+        <label><input type="checkbox" id="inversions" /> Chord inversions</label>
+        <label><input type="checkbox" id="askRoot" checked /> Name the root too</label>
+        <label><input type="checkbox" id="autoplay" checked /> Play each shape as it's shown</label>
+        <label>Keyboard
+          <select id="range">
+            <option value="small">C4–E5</option>
+            <option value="two">C4–B5 (2 octaves)</option>
+            <option value="low">C3–B4 (2 octaves)</option>
+            <option value="three">C3–B5 (3 octaves)</option>
+          </select>
+        </label>
+        <label>Key labels
+          <select id="labels">
+            <option value="none">None</option>
+            <option value="c">C only</option>
+            <option value="all">Every key</option>
+          </select>
+        </label>
+        <label>Note names <select id="names"></select></label>
+      </div>
+      <div class="lab-row">
+        <button type="button" id="midi">Use a MIDI keyboard</button>
+        <span class="lab-muted" id="midi-status">Build it works with a MIDI keyboard too.</span>
+      </div>
+    </div>
+  </details>
+</div>
+
+<script>
+  const { Note, Interval, Chord, Scale } = lab.theory;
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- What can be asked ----------
+  // On a keyboard an interval is a number of semitones (an augmented 4th and a diminished 5th are the same
+  // keys), so intervals are named by their usual name; `ivl` spells the top note from the bottom one.
+  const INTERVALS = [
+    { id: "2m", semis: 1, name: "minor 2nd" }, { id: "2M", semis: 2, name: "major 2nd" },
+    { id: "3m", semis: 3, name: "minor 3rd" }, { id: "3M", semis: 4, name: "major 3rd" },
+    { id: "4P", semis: 5, name: "perfect 4th" }, { id: "4A", semis: 6, name: "tritone" },
+    { id: "5P", semis: 7, name: "perfect 5th" }, { id: "6m", semis: 8, name: "minor 6th" },
+    { id: "6M", semis: 9, name: "major 6th" }, { id: "7m", semis: 10, name: "minor 7th" },
+    { id: "7M", semis: 11, name: "major 7th" }, { id: "8P", semis: 12, name: "octave" },
+  ].map((i) => ({ ...i, kind: "intervals", label: i.name }));
+  const SCALES = [
+    { id: "major", name: "major", small: "Ionian" }, { id: "minor", name: "natural minor", small: "Aeolian" },
+    { id: "harmonic minor", name: "harmonic minor" }, { id: "melodic minor", name: "melodic minor", small: "ascending" },
+    { id: "dorian", name: "Dorian" }, { id: "phrygian", name: "Phrygian" }, { id: "lydian", name: "Lydian" },
+    { id: "mixolydian", name: "Mixolydian" }, { id: "locrian", name: "Locrian" },
+    { id: "major pentatonic", name: "major pentatonic" }, { id: "minor pentatonic", name: "minor pentatonic" },
+    { id: "blues", name: "blues", small: "minor blues" }, { id: "whole tone", name: "whole tone" },
+    { id: "diminished", name: "diminished", small: "whole-half" },
+  ].map((s) => ({ ...s, kind: "scales", label: `${s.name} scale`, intervals: Scale.get(`C ${s.id}`).intervals }));
+  const CHORDS = [
+    { id: "M", name: "major", symbol: "" }, { id: "m", name: "minor", symbol: "m" },
+    { id: "dim", name: "diminished", symbol: "°" }, { id: "aug", name: "augmented", symbol: "+" },
+    { id: "sus2", name: "sus2", symbol: "sus2" }, { id: "sus4", name: "sus4", symbol: "sus4" },
+    { id: "7", name: "dominant 7th", symbol: "7" }, { id: "maj7", name: "major 7th", symbol: "maj7" },
+    { id: "m7", name: "minor 7th", symbol: "m7" }, { id: "m7b5", name: "half-diminished 7th", symbol: "ø7" },
+    { id: "dim7", name: "diminished 7th", symbol: "°7" }, { id: "mM7", name: "minor-major 7th", symbol: "m(maj7)" },
+    { id: "7sus4", name: "7sus4", symbol: "7sus4" }, { id: "6", name: "major 6th", symbol: "6" },
+    { id: "m6", name: "minor 6th", symbol: "m6" },
+  ].map((c) => ({ ...c, kind: "chords", label: `${c.name} chord`, intervals: Chord.getChord(c.id, "C").intervals }));
+  for (const shape of [...SCALES, ...CHORDS]) shape.semis = shape.intervals.map((i) => Interval.semitones(i));
+
+  const ITEMS = { intervals: INTERVALS, scales: SCALES, chords: CHORDS };
+  const SETS = {
+    intervals: { all: ["2m", "2M", "3m", "3M", "4P", "4A", "5P", "6m", "6M", "7m", "7M", "8P"], small: ["2m", "2M", "3m", "3M"], perfect: ["4P", "5P", "8P"], large: ["6m", "6M", "7m", "7M"] },
+    scales: { majmin: ["major", "minor", "harmonic minor", "melodic minor"], modes: ["major", "dorian", "phrygian", "lydian", "mixolydian", "minor", "locrian"], penta: ["major pentatonic", "minor pentatonic", "blues"], all: SCALES.map((s) => s.id) },
+    chords: { triads: ["M", "m", "dim", "aug"], sus: ["M", "m", "dim", "aug", "sus2", "sus4"], sevenths: ["7", "maj7", "m7", "m7b5", "dim7"], all: CHORDS.map((c) => c.id) },
+  };
+  const SET_NAMES = {
+    intervals: { all: "All intervals", small: "2nds and 3rds", perfect: "4ths, 5ths, octave", large: "6ths and 7ths" },
+    scales: { majmin: "Major and minors", modes: "The seven modes", penta: "Pentatonic and blues", all: "All scales" },
+    chords: { triads: "Triads", sus: "Triads and sus", sevenths: "Seventh chords", all: "All chords" },
+  };
+  const SET_KEYS = { intervals: "intervalSet", scales: "scaleSet", chords: "chordSet" };
+  const RANGES = { small: ["C4", "E5"], two: ["C4", "B5"], low: ["C3", "B4"], three: ["C3", "B5"] };
+  const INVERSIONS = ["root position", "1st inversion", "2nd inversion", "3rd inversion"];
+
+  // ---------- Note names in the chosen system ----------
+  // Fixed systems only: a shape here has no key, so movable do and scale degrees would mean nothing.
+  const FIXED_SYSTEMS = ["letter", "german", "solfege", "solfege-ti", "ut", "integer"];
+  const SYSTEMS = lab.theory.namingSystems.filter((s) => FIXED_SYSTEMS.includes(s.id));
+  /** A spelled pitch class ("Eb") in the chosen naming system: "E♭", "Es", "Mi♭", "3". */
+  const nameOf = (pc) => lab.theory.noteLabel(pc, { names: $("names").value || "letter", octave: "none" });
+  const letters = () => ($("names").value || "letter") === "letter";
+  /** "a minor 3rd", "an octave". */
+  const an = (name) => `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
+
+  // ---------- Spelling ----------
+  // Each pitch class, as a sharp and as a flat; a shape is spelled from whichever root needs fewer accidentals
+  // (E♭ major, but G♯ minor and A♯ diminished 7th), so nothing is written C to D♯ when it's C to E♭.
+  const SPELLINGS = [["C"], ["C#", "Db"], ["D"], ["D#", "Eb"], ["E"], ["F"], ["F#", "Gb"], ["G"], ["G#", "Ab"], ["A"], ["A#", "Bb"], ["B"]];
+  const weight = (notes) => notes.reduce((sum, n) => sum + Math.abs(Note.get(n).alt), 0);
+  function spellRoot(pc, intervals) {
+    const options = SPELLINGS[pc].map((root) => ({ root, notes: intervals.map((i) => Note.transpose(root, i)) }));
+    options.sort((a, b) => weight(a.notes) - weight(b.notes) || (a.root.includes("b") ? -1 : 1));
+    return options[0];
+  }
+  // Whole-tone and diminished scales are spelled loosely by musicians: no double sharps or flats.
+  const tidy = (note) => (/##|bb/.test(note) ? Note.enharmonic(note) : note);
+
+  // ---------- State ----------
+  let mode = "chords", direction = "name";
+  let custom = { intervals: ["3m", "3M", "5P"], scales: ["major", "minor"], chords: ["M", "m"] };
+  let tally = lab.tally();
+  let bests = {};
+  let current = null, answered = true, missedThis = false, pickedRoot = null;
+  let selected = new Set(); // build it: the keys pressed so far
+  let keys = null, low = 60, high = 83;
+  let challenge = null; // { endsAt, score, timer }
+  let correct = 0, attempts = 0, streak = 0, sessionBest = 0, topChallenge = 0;
+  const missed = new Map(), rightItems = new Set();
+  let configured = false;
+  // Sound starts only from the musician: the first question waits for Play, later ones play themselves.
+  let touched = false;
+  for (const type of ["pointerdown", "keydown"]) document.addEventListener(type, () => { touched = true; }, { capture: true, once: true });
+
+  const allowed = () => {
+    const set = $("set").value;
+    const ids = set === "custom" ? custom[mode] : SETS[mode][set] ?? SETS[mode][Object.keys(SETS[mode])[0]];
+    return ITEMS[mode].filter((item) => ids.includes(item.id));
+  };
+  // Shapes missed in recent sessions come back about half the time: "minor 6th", "Dorian scale", "major 7th chord".
+  const REVIEW = [...INTERVALS, ...SCALES, ...CHORDS].filter((item) => lab.review.includes(item.label));
+  const bestKey = () => `${mode}-${mode === "scales" ? "name" : direction}`;
+
+  function preferences() {
+    return {
+      mode, direction, intervalSet: setValue("intervals"), scaleSet: setValue("scales"), chordSet: setValue("chords"),
+      inversions: $("inversions").checked, askRoot: $("askRoot").checked, autoplay: $("autoplay").checked,
+      range: $("range").value, labels: $("labels").value, names: $("names").value,
+      custom, bests, tally: tally.toJSON(),
+    };
+  }
+  const chosenSets = { intervals: "all", scales: "majmin", chords: "triads" };
+  const setValue = (kind) => (kind === mode ? $("set").value : chosenSets[kind]);
+  let saveTimer = 0;
+  const persist = () => {
+    window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(() => lab.save(preferences()).catch(() => {}), 400);
+  };
+
+  function report() {
+    lab.result({
+      summary: `${correct} of ${attempts} shapes right first time, best streak ${sessionBest}${topChallenge ? `, challenge ${topChallenge}` : ""}`,
+      attempts,
+      correct,
+      measurements: { "best streak": sessionBest, ...(topChallenge ? { "challenge score": topChallenge } : {}) },
+      missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([label]) => label),
+      correctItems: [...rightItems].filter((label) => !missed.has(label)).slice(-60),
+    });
+  }
+
+  // ---------- The keyboard ----------
+  // Labels and range are read when a keyboard is built, so a change makes a new one.
+  function buildKeyboard() {
+    const [from, to] = RANGES[$("range").value] ?? RANGES.two;
+    low = Note.midi(from);
+    high = Note.midi(to);
+    keys = document.createElement("lab-keyboard");
+    keys.setAttribute("from", from);
+    keys.setAttribute("to", to);
+    keys.setAttribute("sound", "");
+    keys.setAttribute("midi", "");
+    keys.setAttribute("labels", $("labels").value);
+    if (!letters()) keys.setAttribute("names", $("names").value);
+    keys.addEventListener("note", onKey);
+    let whites = 0;
+    for (let m = low; m <= high; m++) if (![1, 3, 6, 8, 10].includes(m % 12)) whites += 1;
+    $("keys-host").style.setProperty("--whites", String(whites));
+    $("keys-host").replaceChildren(keys);
+  }
+
+  /** On a phone the keys scroll sideways: bring the lit ones into view. */
+  function reveal(midis) {
+    const host = $("keys-host");
+    if (!midis.length || host.scrollWidth <= host.clientWidth) return;
+    const whites = [];
+    for (let m = low; m <= high; m++) if (![1, 3, 6, 8, 10].includes(m % 12)) whites.push(m);
+    const at = (m) => (whites.findIndex((w) => w >= m) + 0.5) / whites.length * host.scrollWidth;
+    const middle = (at(Math.min(...midis)) + at(Math.max(...midis))) / 2;
+    host.scrollTo({ left: Math.max(0, middle - host.clientWidth / 2), behavior: "smooth" });
+  }
+
+  function light(midis, mark = "active") {
+    keys.highlight(midis, mark);
+    reveal(midis);
+  }
+
+  // ---------- Answer buttons ----------
+  function buildRoots() {
+    $("roots").replaceChildren(...SPELLINGS.map((names, pc) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.pc = String(pc);
+      const labels = [...new Set(names.map(nameOf))];
+      button.textContent = labels[0];
+      if (labels[1]) { const small = document.createElement("small"); small.textContent = labels[1]; button.append(small); }
+      button.setAttribute("aria-label", labels.join(" or "));
+      button.addEventListener("click", () => chooseRoot(pc));
+      return button;
+    }));
+  }
+
+  function buildQualities() {
+    $("qualities").replaceChildren(...ITEMS[mode].map((item) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.id = item.id;
+      button.textContent = item.name;
+      const extra = item.small ?? (item.kind === "chords" && item.symbol ? `C${item.symbol}` : null);
+      if (extra && (item.kind !== "chords" || letters())) { const small = document.createElement("small"); small.textContent = extra; button.append(small); }
+      button.addEventListener("click", () => chooseQuality(item, button));
+      return button;
+    }));
+    showAllowed();
+  }
+
+  function showAllowed() {
+    const ids = allowed().map((item) => item.id);
+    for (const button of $("qualities").children) button.hidden = !ids.includes(button.dataset.id) && button.dataset.id !== current?.item.id;
+  }
+
+  function buildSetSelect() {
+    const options = Object.entries(SET_NAMES[mode]).map(([value, label]) => new Option(label, value));
+    $("set").replaceChildren(...options, new Option("Choose your own…", "custom"));
+    $("set").value = chosenSets[mode];
+    if (!$("set").value) $("set").value = Object.keys(SET_NAMES[mode])[0];
+    buildPicker();
+  }
+
+  function buildPicker() {
+    $("pick").hidden = $("set").value !== "custom";
+    $("pick-list").replaceChildren(...ITEMS[mode].map((item) => {
+      const chip = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = custom[mode].includes(item.id);
+      box.addEventListener("change", () => {
+        const next = ITEMS[mode].map((i) => i.id).filter((id) => (id === item.id ? box.checked : custom[mode].includes(id)));
+        if (next.length < 2) { box.checked = true; return; }
+        custom[mode] = next;
+        persist();
+        showAllowed();
+        showProgress();
+      });
+      chip.append(box, ` ${item.name}`);
+      return chip;
+    }));
+  }
+
+  function showProgress() {
+    const pool = allowed();
+    $("progress-title").textContent = `Your ${mode}`;
+    $("accuracy").show(pool.map((item) => ({ ...tally.stats(item.label), label: item.name })));
+    const weak = tally.weakest(2, pool.map((item) => item.label)).map((label) => ITEMS[mode].find((i) => i.label === label)?.name ?? label);
+    $("weak").textContent = weak.length ? `· work on ${weak.join(" and ")}` : "";
+  }
+
+  // ---------- Making a question ----------
+  /** Pitch classes of a scale or chord type on a root, as a sorted key to compare sets with. */
+  const pcKey = (pcs) => [...new Set(pcs.map((p) => ((p % 12) + 12) % 12))].sort((a, b) => a - b).join(",");
+  /** Every (root, type) that spells these keys: C6 is also Am7 in 1st inversion, an augmented triad has three roots. */
+  function readings(kind, midis, bassFixed) {
+    const key = pcKey(midis);
+    const bass = Math.min(...midis) % 12;
+    const found = [];
+    for (const item of ITEMS[kind]) {
+      for (let root = 0; root < 12; root++) {
+        if (bassFixed && root !== bass) continue;
+        if (pcKey(item.semis.map((s) => root + s)) === key) found.push({ item, root });
+      }
+    }
+    return found;
+  }
+
+  function pickItem() {
+    const pool = allowed();
+    const review = REVIEW.filter((item) => item.kind === mode);
+    if (!challenge && review.length && lab.random.chance(0.5)) return lab.random.pick(review);
+    return tally.pick(pool, (item) => item.label, current?.item);
+  }
+
+  function makeQuestion() {
+    const item = pickItem();
+    if (mode === "intervals") {
+      const bottom = lab.random.int(low, high - item.semis);
+      // A black key is spelled whichever way the pair needs fewer accidentals: D♯ up a minor 6th is B, not E♭ to C♭.
+      const { notes } = spellRoot(bottom % 12, ["1P", item.id]);
+      return { item, midis: [bottom, bottom + item.semis], names: notes, start: bottom };
+    }
+    if (mode === "scales") {
+      // The lowest key is the root and the scale climbs an octave, so it needs 13 keys of room.
+      const bases = [];
+      for (let m = low; m + 12 <= high; m++) bases.push(m);
+      const base = pickBase(bases, (m) => m % 12);
+      const rootPc = base % 12;
+      const { root, notes } = spellRoot(rootPc, item.intervals);
+      const midis = [...item.semis.map((s) => base + s), base + 12];
+      const names = [...notes, notes[0]].map((n) => (item.id === "whole tone" || item.id === "diminished" ? tidy(n) : n));
+      return { item, rootPc, root, midis, names, inversion: 0 };
+    }
+    // A chord in close position, maybe inverted: the lowest notes move up an octave.
+    const inversion = $("inversions").checked ? lab.random.int(0, item.semis.length - 1) : 0;
+    const order = [...item.semis.slice(inversion), ...item.semis.slice(0, inversion).map((s) => s + 12)];
+    const span = order[order.length - 1] - order[0];
+    const bottoms = [];
+    for (let m = low; m + span <= high; m++) bottoms.push(m);
+    const bottom = pickBase(bottoms, (m) => (((m - order[0]) % 12) + 12) % 12);
+    const rootPc = (((bottom - order[0]) % 12) + 12) % 12;
+    const { root, notes } = spellRoot(rootPc, item.intervals);
+    const spelled = [...notes.slice(inversion), ...notes.slice(0, inversion)];
+    return { item, rootPc, root, midis: order.map((s) => bottom - order[0] + s), names: spelled, inversion };
+  }
+
+  /** A starting key from those that fit, on a different root from the last question when it can be. */
+  function pickBase(candidates, rootOf) {
+    const fresh = candidates.filter((m) => rootOf(m) !== current?.rootPc);
+    return lab.random.pick(fresh.length ? fresh : candidates);
+  }
+
+  /** How a shape is said: "E♭ major 7th, 1st inversion", "D Dorian scale", "minor 6th". */
+  function describe(q) {
+    if (q.item.kind === "intervals") return q.item.name;
+    const rootName = nameOf(q.root);
+    const symbol = q.item.kind === "chords" && letters() && (q.item.symbol || q.inversion) ? ` (${rootName}${q.item.symbol}${q.inversion ? `/${nameOf(q.names[0])}` : ""})` : "";
+    const name = q.item.kind === "scales" ? `${rootName} ${q.item.name} scale` : `${rootName} ${q.item.name}`;
+    return `${name}${q.item.kind === "chords" && q.inversion ? `, ${INVERSIONS[q.inversion]}` : ""}${symbol}`;
+  }
+  const spelledNotes = (q) => q.names.map(nameOf).join(" ");
+
+  // ---------- Asking ----------
+  function play(q = current) {
+    if (!q) return;
+    const notes = q.midis;
+    if (q.item.kind === "scales") { lab.sound.sequence(notes, { gap: 0.28, duration: 0.4 }); return; }
+    const end = lab.sound.sequence(notes, { gap: q.item.kind === "intervals" ? 0.6 : 0.35, duration: 0.5 });
+    lab.sound.notes(notes, "2n", end + 0.15);
+  }
+
+  function next() {
+    window.clearTimeout(autoNext);
+    current = makeQuestion();
+    answered = false;
+    missedThis = false;
+    pickedRoot = null;
+    selected = new Set();
+    keys.clear();
+    $("next").hidden = true;
+    $("feedback").textContent = "";
+    $("feedback").className = "lab-feedback";
+    for (const button of [...$("roots").children, ...$("qualities").children]) {
+      button.classList.remove("lab-correct", "lab-wrong");
+      button.disabled = false;
+    }
+    showAllowed();
+    const what = mode === "intervals" ? "interval" : mode === "scales" ? "scale" : "chord";
+    if (direction === "build" && mode !== "scales") {
+      $("kind").textContent = mode === "intervals" ? "Build this interval up from the marked key" : `Build this chord${$("inversions").checked ? " (any inversion)" : " (root position)"}`;
+      $("readout").textContent = mode === "intervals" ? `${current.item.name} up from ${nameOf(current.names[0])}` : describe({ ...current, inversion: 0 });
+      if (mode === "intervals") light(current.start, "hint");
+      else reveal([current.midis[0]]);
+      $("roots").hidden = true;
+      $("qualities").hidden = true;
+      $("step").hidden = true;
+      $("check").hidden = mode === "intervals";
+      $("check").disabled = true;
+      $("clear").hidden = mode === "intervals";
+      $("play").hidden = true;
+      $("feedback").textContent = mode === "intervals" ? "Press the top key." : "Press the keys, then Check.";
+      return;
+    }
+    $("kind").textContent = `Name the ${what}`;
+    $("readout").textContent = "?";
+    $("check").hidden = true;
+    $("clear").hidden = true;
+    $("play").hidden = false;
+    light(current.midis);
+    showStep(mode !== "intervals" && $("askRoot").checked ? "root" : "quality");
+    if ($("autoplay").checked && touched) play();
+  }
+
+  function showStep(step) {
+    const root = step === "root";
+    $("step").hidden = false;
+    $("roots").hidden = !root;
+    $("qualities").hidden = root;
+    $("back").hidden = root || pickedRoot === null;
+    const what = mode === "intervals" ? "interval" : mode === "scales" ? "scale" : "chord";
+    $("step-label").textContent = root ? (mode === "scales" ? "Root (the lowest key)" : "Root") : pickedRoot === null ? `Which ${what}?` : `Root ${nameOf(spellRoot(pickedRoot, ["1P"]).root)}: which ${what}?`;
+  }
+
+  function chooseRoot(pc) {
+    if (answered) { playRootAnswer(pc); return; }
+    pickedRoot = pc;
+    showStep("quality");
+  }
+  // After an answer, a root plays its own note, to compare.
+  const playRootAnswer = (pc) => lab.sound.note(60 + pc, "4n");
+
+  /** Name it: is this (root, kind) a right reading of the lit keys? */
+  function chooseQuality(item, button) {
+    if (answered) {
+      // After the answer, any kind plays itself on the same root, to hear the difference.
+      if (mode === "intervals") play({ item, midis: [current.midis[0], current.midis[0] + item.semis] });
+      else play({ item, midis: item.semis.map((s) => current.midis[0] - (current.item.semis[current.inversion] ?? 0) + s).concat(mode === "scales" ? [current.midis[0] + 12] : []) });
+      return;
+    }
+    let right;
+    const options = mode === "intervals" ? [] : readings(mode, current.midis, mode === "scales" || !$("inversions").checked);
+    if (mode === "intervals") right = item.semis === current.item.semis;
+    else right = options.some((r) => r.item === item && (pickedRoot === null || r.root === pickedRoot));
+    // The kind can be right on the wrong root: say so, instead of marking one button both right and wrong.
+    const kindRight = !right && options.some((r) => r.item === item);
+    button.classList.add(right ? "lab-correct" : "lab-wrong");
+    if (!right && !kindRight) $("qualities").querySelector(`[data-id="${CSS.escape(current.item.id)}"]`)?.classList.add("lab-correct");
+    const others = options.filter((r) => !(r.item === current.item && r.root === current.rootPc));
+    const also = others.length ? ` Also read as ${others.slice(0, 2).map((r) => `${nameOf(spellRoot(r.root, r.item.intervals).root)} ${r.item.name}`).join(" or ")}.` : "";
+    const said = mode === "intervals" ? an(describe(current)) : mode === "scales" ? `the ${describe(current)}` : describe(current);
+    const slip = kindRight ? ` ${item.name[0].toUpperCase()}${item.name.slice(1)} is right, but the root is ${nameOf(current.root)}, not ${nameOf(spellRoot(pickedRoot, ["1P"]).root)}.` : "";
+    settle(right, right
+      ? `Yes: ${describe(current)}, ${spelledNotes(current)}.${also}`
+      : `It's ${said}: ${spelledNotes(current)}.${slip}${also}`);
+  }
+
+  // ---------- Build it ----------
+  function onKey(event) {
+    if (answered || direction !== "build" || mode === "scales") return;
+    const { midi, source } = event.detail;
+    if (mode === "intervals") {
+      if (midi === current.start) return;
+      const right = midi === current.midis[1];
+      keys.clear();
+      light(current.start, "hint");
+      keys.highlight(midi, right ? "good" : "bad");
+      if (!right) keys.highlight(current.midis[1], "good");
+      const playedName = Note.fromMidi(midi);
+      const diff = midi - current.start;
+      const heard = diff > 0 && diff <= 12 ? INTERVALS.find((i) => i.semis === diff)?.name : null;
+      settle(right, right
+        ? `Yes: ${nameOf(current.names[0])} up to ${nameOf(current.names[1])} is ${an(current.item.name)}.`
+        : `That's ${heard ? an(heard) : nameOf(Note.pitchClass(playedName))}. ${an(current.item.name).replace(/^a/, "A")} up from ${nameOf(current.names[0])} is ${nameOf(current.names[1])}.`);
+      if ($("autoplay").checked) lab.sound.sequence([current.start, current.midis[1]], { gap: 0.5, duration: 0.5, time: lab.clock.now() + 0.45 });
+      return;
+    }
+    // Chords: a tap toggles a key; a MIDI keyboard checks the keys held once there are enough of them.
+    if (source === "midi") {
+      selected = new Set(lab.midi.held);
+      showSelected();
+      if (pcKey([...selected]).split(",").length >= current.item.semis.length) checkChord();
+      return;
+    }
+    if (selected.has(midi)) selected.delete(midi);
+    else selected.add(midi);
+    showSelected();
+  }
+
+  function showSelected() {
+    keys.clear();
+    keys.highlight([...selected], "active");
+    $("check").disabled = selected.size < 2;
+  }
+
+  function checkChord() {
+    if (answered || !selected.size) return;
+    const pressed = [...selected].sort((a, b) => a - b);
+    const wanted = current.item.semis.map((s) => (current.rootPc + s) % 12);
+    const have = new Set(pressed.map((m) => m % 12));
+    const missing = wanted.filter((pc) => !have.has(pc));
+    const extra = pressed.filter((m) => !wanted.includes(m % 12));
+    const bassOk = $("inversions").checked || pressed[0] % 12 === current.rootPc;
+    const right = !missing.length && !extra.length && bassOk;
+    keys.clear();
+    for (const m of pressed) keys.highlight(m, wanted.includes(m % 12) ? "good" : "bad");
+    const spelled = current.item.intervals.map((i) => Note.transpose(current.root, i));
+    const nameAt = (pc) => nameOf(spelled[wanted.indexOf(pc)]);
+    let message;
+    if (right) message = `Yes: ${describe({ ...current, inversion: 0 })} is ${spelled.map(nameOf).join(" ")}.`;
+    else {
+      const parts = [];
+      if (missing.length) parts.push(`missing ${missing.map(nameAt).join(", ")}`);
+      if (extra.length) parts.push(`${[...new Set(extra.map((m) => Note.pitchClass(Note.fromMidi(m))))].map(nameOf).join(", ")} ${extra.length > 1 ? "aren't" : "isn't"} in it`);
+      if (!bassOk && !missing.length && !extra.length) parts.push(`the lowest note should be the root, ${nameOf(current.root)}`);
+      message = `Not quite: ${parts.join("; ")}. ${describe({ ...current, inversion: 0 })} is ${spelled.map(nameOf).join(" ")}.`;
+      // Show a right one, near where they played.
+      const near = pressed[0] - ((pressed[0] - current.rootPc) % 12 + 12) % 12;
+      const fit = near + current.item.semis[current.item.semis.length - 1] <= high && near >= low ? near : current.midis[0];
+      keys.highlight(current.item.semis.map((s) => fit + s), "hint");
+    }
+    settle(right, message);
+    play({ item: current.item, midis: pressed });
+  }
+
+  // ---------- Scoring ----------
+  let autoNext = 0;
+  function settle(right, message) {
+    answered = true;
+    const label = current.item.label;
+    attempts += 1;
+    tally.add(label, right);
+    if (right) {
+      correct += 1;
+      streak += 1;
+      rightItems.add(label);
+      if (challenge) challenge.score += 1;
+    } else {
+      streak = 0;
+      missed.set(label, (missed.get(label) ?? 0) + 1);
+    }
+    sessionBest = Math.max(sessionBest, streak);
+    $("score").textContent = `${correct} / ${attempts}`;
+    $("streak").textContent = streak;
+    $("readout").textContent = mode === "intervals" ? current.item.name : describe({ ...current, inversion: 0 }).replace(/ \(.*\)$/, "");
+    $("feedback").textContent = message;
+    $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
+    lab.announce(right ? "Correct" : "Wrong");
+    if (direction === "name" || mode === "scales") { $("step").hidden = true; $("roots").hidden = true; $("qualities").hidden = false; }
+    $("check").hidden = true;
+    $("clear").hidden = true;
+    $("play").hidden = false;
+    report();
+    persist();
+    showProgress();
+    // In a challenge the clock is running: a right answer moves on at once, a wrong one after a moment.
+    if (challenge) { autoNext = window.setTimeout(() => { if (challenge) next(); }, right ? 350 : 1600); return; }
+    $("next").hidden = false;
+    $("next").focus({ preventScroll: true });
+  }
+
+  // ---------- Challenge ----------
+  function startChallenge() {
+    challenge = { endsAt: performance.now() + 60_000, score: 0 };
+    $("challenge").textContent = "Stop";
+    $("challenge").setAttribute("aria-pressed", "true");
+    $("clock-box").hidden = false;
+    challenge.timer = window.setInterval(() => {
+      const left = Math.max(0, Math.ceil((challenge.endsAt - performance.now()) / 1000));
+      $("clock").textContent = String(left);
+      if (left === 0) endChallenge();
+    }, 200);
+    next();
+  }
+
+  /** stopped: ended early, so the score doesn't count as a best. */
+  function endChallenge(stopped = false) {
+    if (!challenge) return;
+    window.clearInterval(challenge.timer);
+    window.clearTimeout(autoNext);
+    const score = challenge.score;
+    challenge = null;
+    $("challenge").textContent = "60-second challenge";
+    $("challenge").setAttribute("aria-pressed", "false");
+    $("clock-box").hidden = true;
+    answered = true;
+    $("next").hidden = false;
+    if (stopped) {
+      $("feedback").textContent = `Challenge stopped: ${score} right.`;
+      $("feedback").className = "lab-feedback";
+      return;
+    }
+    const record = score > (bests[bestKey()] ?? 0);
+    if (record) bests[bestKey()] = score;
+    topChallenge = Math.max(topChallenge, score);
+    $("best").textContent = bests[bestKey()] ?? 0;
+    $("feedback").textContent = record ? `New best: ${score} in 60 seconds!` : `${score} in 60 seconds. Best: ${bests[bestKey()]}.`;
+    $("feedback").className = `lab-feedback ${record ? "lab-good" : ""}`;
+    lab.announce($("feedback").textContent);
+    lab.sound.sequence(record ? ["C5", "E5", "G5", "C6"] : ["G4", "C5"], { gap: 0.12, duration: 0.4 });
+    persist();
+    report();
+  }
+
+  // ---------- Modes and options ----------
+  function setMode(next_) {
+    if (challenge) endChallenge(true);
+    mode = next_;
+    for (const button of document.querySelectorAll("[data-mode]")) button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+    // Scales are only named: building one key by key is a different drill.
+    $("directions").hidden = mode === "scales";
+    buildSetSelect();
+    buildQualities();
+    $("best").textContent = bests[bestKey()] ?? 0;
+    showProgress();
+    next();
+  }
+  function setDirection(next_) {
+    if (challenge) endChallenge(true);
+    direction = next_;
+    for (const button of document.querySelectorAll("[data-direction]")) button.setAttribute("aria-pressed", String(button.dataset.direction === direction));
+    $("best").textContent = bests[bestKey()] ?? 0;
+    next();
+  }
+
+  for (const button of document.querySelectorAll("[data-mode]")) button.addEventListener("click", () => { configured = true; setMode(button.dataset.mode); persist(); });
+  for (const button of document.querySelectorAll("[data-direction]")) button.addEventListener("click", () => { configured = true; setDirection(button.dataset.direction); persist(); });
+  $("set").addEventListener("change", () => { configured = true; chosenSets[mode] = $("set").value; buildPicker(); showAllowed(); showProgress(); persist(); if (!allowed().includes(current?.item)) next(); });
+  for (const id of ["inversions", "askRoot", "autoplay"]) $(id).addEventListener("change", () => { configured = true; persist(); if (id !== "autoplay" && !answered) next(); });
+  for (const id of ["range", "labels"]) $(id).addEventListener("change", () => { configured = true; persist(); buildKeyboard(); next(); });
+  $("names").addEventListener("change", () => { configured = true; persist(); buildKeyboard(); buildRoots(); buildQualities(); next(); });
+  $("back").addEventListener("click", () => { if (!answered) { pickedRoot = null; showStep("root"); } });
+  $("play").addEventListener("click", () => play());
+  $("next").addEventListener("click", next);
+  $("check").addEventListener("click", checkChord);
+  $("clear").addEventListener("click", () => { selected = new Set(); showSelected(); });
+  $("challenge").addEventListener("click", () => (challenge ? endChallenge(true) : startChallenge()));
+  $("midi").addEventListener("click", async () => {
+    try {
+      await lab.midi.start();
+      const inputs = lab.midi.inputs;
+      $("midi-status").textContent = inputs.length ? `Listening to ${inputs.join(", ")}.` : "No MIDI keyboard found yet: plug one in.";
+    } catch (error) {
+      $("midi-status").textContent = error.message;
+    }
+  });
+  lab.midi.onChange?.(() => {
+    if (lab.midi.active) $("midi-status").textContent = lab.midi.inputs.length ? `Listening to ${lab.midi.inputs.join(", ")}.` : "No MIDI keyboard found yet: plug one in.";
+  });
+
+  $("names").replaceChildren(...SYSTEMS.map((s) => new Option(s.label, s.id)));
+
+  function apply(start) {
+    mode = ITEMS[start.mode] ? start.mode : "chords";
+    direction = start.direction === "build" ? "build" : "name";
+    chosenSets.intervals = SETS.intervals[start.intervalSet] || start.intervalSet === "custom" ? start.intervalSet : "all";
+    chosenSets.scales = SETS.scales[start.scaleSet] || start.scaleSet === "custom" ? start.scaleSet : "majmin";
+    chosenSets.chords = SETS.chords[start.chordSet] || start.chordSet === "custom" ? start.chordSet : "triads";
+    $("inversions").checked = Boolean(start.inversions);
+    $("askRoot").checked = start.askRoot !== false;
+    $("autoplay").checked = start.autoplay !== false;
+    $("range").value = RANGES[start.range] ? start.range : "two";
+    $("labels").value = ["none", "c", "all"].includes(start.labels) ? start.labels : "c";
+    $("names").value = SYSTEMS.some((s) => s.id === start.names) ? start.names : "letter";
+    buildKeyboard();
+    buildRoots();
+    for (const button of document.querySelectorAll("[data-direction]")) button.setAttribute("aria-pressed", String(button.dataset.direction === direction));
+    setMode(mode);
+  }
+
+  // A routine opens it with its own settings; otherwise the player's last ones.
+  apply(lab.settings.values);
+  lab.load().then((saved) => {
+    tally = lab.tally(saved?.tally);
+    if (saved?.bests && typeof saved.bests === "object") bests = saved.bests;
+    if (saved?.custom && typeof saved.custom === "object") {
+      for (const kind of Object.keys(custom)) {
+        const list = Array.isArray(saved.custom[kind]) ? saved.custom[kind].filter((id) => ITEMS[kind].some((i) => i.id === id)) : [];
+        if (list.length >= 2) custom[kind] = list;
+      }
+    }
+    // Changed something or started answering before the saved settings arrived: keep what's on screen.
+    if (configured || touched) { showProgress(); $("best").textContent = bests[bestKey()] ?? 0; return; }
+    apply(lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved });
+  });
+</script>

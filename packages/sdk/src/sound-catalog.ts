@@ -39,6 +39,17 @@ export const SAMPLED_INSTRUMENTS = [
   { id: "alto-sax", name: "Alto sax", program: 65, low: 49, high: 81, sustain: true, release: 0.2 },
   { id: "clarinet", name: "Clarinet", program: 71, low: 50, high: 94, sustain: true, release: 0.2 },
   { id: "flute", name: "Flute", program: 73, low: 60, high: 96, sustain: true, release: 0.2 },
+  { id: "piccolo", name: "Piccolo", program: 72, low: 74, high: 108, sustain: true, release: 0.2 },
+  { id: "oboe", name: "Oboe", program: 68, low: 58, high: 91, sustain: true, release: 0.2 },
+  { id: "bassoon", name: "Bassoon", program: 70, low: 34, high: 75, sustain: true, release: 0.2 },
+  { id: "soprano-sax", name: "Soprano sax", program: 64, low: 56, high: 88, sustain: true, release: 0.2 },
+  { id: "tenor-sax", name: "Tenor sax", program: 66, low: 44, high: 76, sustain: true, release: 0.2 },
+  { id: "baritone-sax", name: "Baritone sax", program: 67, low: 36, high: 69, sustain: true, release: 0.2 },
+  { id: "french-horn", name: "French horn", program: 60, low: 34, high: 77, sustain: true, release: 0.3 },
+  { id: "tuba", name: "Tuba", program: 58, low: 26, high: 65, sustain: true, release: 0.3 },
+  { id: "viola", name: "Viola", program: 41, low: 48, high: 88, sustain: true, release: 0.4 },
+  { id: "contrabass", name: "Double bass (bowed)", program: 43, low: 28, high: 67, sustain: true, release: 0.4 },
+  { id: "banjo", name: "Banjo", program: 105, low: 48, high: 84, sustain: false, release: 0.4 },
 ] as const satisfies readonly SampledInstrument[];
 
 export type SampledInstrumentId = (typeof SAMPLED_INSTRUMENTS)[number]["id"];

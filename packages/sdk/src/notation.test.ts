@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { abcClef, keySignature, notesToAbc, tablature } from "./notation";
+import { abcClef, clefTopLine, keySignature, notesToAbc, tablature } from "./notation";
 
 describe("notation clefs", () => {
   it("writes tenor, guitar and percussion clefs, and refuses unknown ones", () => {
@@ -7,7 +7,60 @@ describe("notation clefs", () => {
     expect(notesToAbc(["E3"], { clef: "treble-8" })).toContain("clef=treble-8");
     expect(abcClef("percussion")).toBe("perc");
     expect(abcClef(undefined)).toBe("treble");
-    expect(() => notesToAbc(["C4"], { clef: "soprano" as never })).toThrow(/Unknown clef "soprano"/);
+    expect(() => notesToAbc(["C4"], { clef: "descant" as never })).toThrow(/Unknown clef "descant"/);
+  });
+
+  it("writes the C, F and G clefs on other lines with abcjs's names", () => {
+    expect(abcClef("soprano")).toBe("alto1");
+    expect(abcClef("mezzo-soprano")).toBe("alto2");
+    expect(abcClef("baritone-c")).toBe("alto5");
+    expect(abcClef("baritone")).toBe("bass3");
+    expect(abcClef("sub-bass")).toBe("bass5");
+    expect(abcClef("french-violin")).toBe("treble1");
+    expect(notesToAbc(["C4"], { clef: "soprano" })).toContain("K:C clef=alto1");
+    expect(clefTopLine("soprano")).toBe("D5");
+    expect(clefTopLine("sub-bass")).toBe("F3");
+    expect(clefTopLine("french-violin")).toBe("A5");
+    expect(() => abcClef("grand")).toThrow(/two staves/);
+  });
+});
+
+describe("grand staff", () => {
+  it("splits notes at middle C, with invisible rests for the other hand", () => {
+    const abc = notesToAbc([["C3", "E4", "G4"], "|", "D3", "F#4", null], { clef: "grand", key: "G" });
+    expect(abc).toContain("%%staves {RH LH}");
+    expect(abc).toContain("K:G\n");
+    const [, treble, , bass] = abc.split("\n").slice(-4);
+    expect(treble).toBe("[EG] | x F z");
+    expect(bass).toBe("C, | D, x z");
+  });
+
+  it("splits where asked and spells each staff on its own", () => {
+    const abc = notesToAbc(["F4", "F#3", "F3"], { clef: "grand", split: "G4" });
+    const lines = abc.split("\n");
+    expect(lines.at(-3)).toBe("x x x");
+    expect(lines.at(-1)).toBe("F ^F, =F,");
+  });
+
+  it("refuses an unknown split note", () => {
+    expect(() => notesToAbc(["C4"], { clef: "grand", split: "middle" })).toThrow(/split note/);
+  });
+});
+
+describe("labels", () => {
+  it("writes a label under each note, chord or rest, skipping bar lines", () => {
+    const body = notesToAbc([["C4", "E4", "G4"], "|", "G4", null, "C4"], { labels: ["I", "V6/5", "-", "^top"] }).split("\n").at(-1);
+    expect(body).toBe('"_I"[CEG] | "_V6/5"G z "^top"C');
+  });
+
+  it("puts labels under the bass staff, or above the treble staff with ^", () => {
+    const lines = notesToAbc([["C3", "E4"], "D3"], { clef: "grand", labels: ["I", "^ii"] }).split("\n");
+    expect(lines.at(-3)).toBe('E "^ii"x');
+    expect(lines.at(-1)).toBe('"_I"C, D,');
+  });
+
+  it("drops quotes and backslashes that would break the notation", () => {
+    expect(notesToAbc(["C4"], { labels: ['a"b\\c'] }).split("\n").at(-1)).toBe('"_abc"C');
   });
 });
 
