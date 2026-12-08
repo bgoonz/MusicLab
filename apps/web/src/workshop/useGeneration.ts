@@ -99,15 +99,10 @@ export function useGeneration(deps: GenerationDeps) {
       baseToolId: "base" in request ? request.base.manifest.id : undefined,
     });
     analytics.count("gen_started");
-    // Who pays: a visitor's trial, the free allowance, credits, or the musician's own key.
+    // Who pays: the free allowance, credits, or the musician's own key (free AI is accounts only).
     const funnel = {
       mode: request.mode,
-      source:
-        generator.kind === "free" && user.isGuest
-          ? "visitor"
-          : generator.kind === "free"
-            ? ai.payer
-            : generator.kind,
+      source: generator.kind === "free" ? ai.payer : generator.kind,
     };
     reportFunnel("build_start", funnel);
     try {

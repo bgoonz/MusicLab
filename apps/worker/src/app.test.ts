@@ -136,59 +136,17 @@ describe("free builds", () => {
     expect(last?.message).toContain("out of credits");
   });
 
-  it("gives a verified visitor one build without using their account allowance", async () => {
+  it("gives a signed-out visitor no free build: sign in, or use your own key (Bryan, 8 December)", async () => {
     const t = setup();
-    const visit = (token: string) => t.app.request("/free/generate", {
-      method: "POST",
-      headers: { Origin: APP, "Content-Type": "application/json", "CF-Connecting-IP": "192.0.2.1", "X-Firebase-AppCheck": token },
-      body: JSON.stringify({ mode: "create", prompt: "a drone", model: "openai/gpt-6.2-sol" }),
-    });
-    expect((await visit("invalid")).status).toBe(403);
-    const first = await visit("visitor-check");
-    expect(first.status).toBe(200);
-    expect(await first.text()).toContain('"type":"tool"');
-    expect((await visit("visitor-check")).status).toBe(401);
-    expect(t.calls).toHaveLength(1);
-    expect((await t.status("ann")).remaining).toBe(12);
-  });
-
-  it("builds a visitor's trial on VISITOR_TIER, falling back to the assists model when it's unset", async () => {
-    const visit = (t: ReturnType<typeof setup>) => t.app.request("/free/generate", {
-      method: "POST",
-      headers: { Origin: APP, "Content-Type": "application/json", "CF-Connecting-IP": "192.0.2.9", "X-Firebase-AppCheck": "visitor-check" },
-      body: JSON.stringify({ mode: "create", prompt: "a drone", model: "openai/gpt-6.2-sol" }),
-    });
-    const opus = setup({ config: { visitor: { model: "anthropic/claude-opus-5.5", effort: "medium", builds: 1 } } });
-    expect((await visit(opus)).status).toBe(200);
-    expect(opus.calls.at(-1)).toMatchObject({ model: "anthropic/claude-opus-5.5", effort: "medium" });
-    const fallback = setup();
-    await (await visit(fallback)).text();
-    expect(fallback.calls.at(-1)).toMatchObject({ model: "deepseek/deepseek-v4.1-flash" });
-  });
-  it("gives one visitor trial per IPv6 /64, and treats an IPv4-mapped address as the IPv4 one (bug hunt AF)", async () => {
-    const t = setup();
-    const visit = (ip: string) => visitFrom(t.app, ip);
-    expect((await visit("2001:db8:a:b::1")).status).toBe(200);
-    expect((await visit("2001:db8:a:b:ffff::2")).status).toBe(401);
-    expect((await visit("2001:0db8:000a:000b:1:2:3:4")).status).toBe(401);
-    expect((await visit("2001:db8:a:c::1")).status).toBe(200);
-    expect((await visit("192.0.2.1")).status).toBe(200);
-    expect((await visit("::ffff:192.0.2.1")).status).toBe(401);
-  });
-
-  it("caps visitor trial builds for the whole service per UTC day (bug hunt AF)", async () => {
-    const t = setup({ config: { visitorDailyBuilds: 2 }, now: new Date("2026-12-05T23:00:00Z") });
-    const visit = (ip: string) => visitFrom(t.app, ip);
-    expect((await visit("192.0.2.1")).status).toBe(200);
-    expect((await visit("192.0.2.2")).status).toBe(200);
-    const refused = await visit("192.0.2.3");
-    expect(refused.status).toBe(429);
-    expect(JSON.parse(refused.body)).toMatchObject({ code: "visitor_daily_limit", error: expect.stringContaining("Sign in") });
-    expect(t.calls).toHaveLength(2);
-    // A refused visitor didn't use their trial, and signed-in accounts aren't affected.
+    // With or without App Check, from any network: free AI is for accounts only.
+    for (const ip of ["192.0.2.1", "2001:db8:a:b::1"]) {
+      const refused = await visitFrom(t.app, ip);
+      expect(refused.status).toBe(401);
+      expect(JSON.parse(refused.body)).toMatchObject({ code: "signed_out", error: expect.stringMatching(/Free AI needs an account.*own OpenRouter key/) });
+    }
+    expect(t.calls).toHaveLength(0);
+    // Signed in, the account's free builds work as before.
     expect((await t.build("ann")).events?.at(-1)).toMatchObject({ type: "tool" });
-    t.setClock(new Date("2026-12-06T00:00:01Z"));
-    expect((await visit("192.0.2.3")).status).toBe(200);
   });
 
   it("gives a signed-in user 2 builds on Opus, then 10 on GPT, whatever model they asked for", async () => {
@@ -1681,23 +1639,6 @@ describe("build reliability guards (docs/plans/build-reliability.md)", () => {
     expect(readConfig({ FIREBASE_PROJECT_ID: "p" }).buildFallbackModel).toBe("anthropic/claude-sonnet-5.5");
   });
 
-  it("lets a visitor's trial tool be fixed automatically, but nothing else", async () => {
-    const t = setup({ reply: numberedTools() });
-    const visit = (body: unknown) => t.app.request("/free/generate", {
-      method: "POST",
-      headers: { Origin: APP, "Content-Type": "application/json", "CF-Connecting-IP": "192.0.2.77", "X-Firebase-AppCheck": "visitor-check" },
-      body: JSON.stringify(body),
-    });
-    const built = (await (await visit({ mode: "create", prompt: "a drone" })).text()).trim().split("\n").map((line) => JSON.parse(line) as GenerateEvent);
-    const tool = toolOf({ events: built });
-    const fixed = await visit(fix(tool));
-    expect(fixed.status).toBe(200);
-    expect(await fixed.text()).toContain('"type":"tool"');
-    // Fixing a tool it didn't build, or changing one, still needs an account.
-    expect((await visit(fix(BASE_TOOL))).status).toBe(401);
-    expect((await visit({ mode: "refine", prompt: "faster", base: tool })).status).toBe(401);
-  });
-
   it("lets a paid build retry a provider refusal that cost nothing", async () => {
     const ledger = new CreditLedger(d1());
     let n = 0;
@@ -1808,31 +1749,4 @@ describe("paid hold decisions (Bryan, 7 December; docs/features/credits.md)", ()
     expect(budget.spentMicro).toBe(1_000_000);
   });
 
-  it("counts only visitor builds toward the daily visitor limit, not fixes of a trial tool", async () => {
-    const t = setup({ reply: numberedTools(), config: { visitorDailyBuilds: 2 } });
-    const visit = (ip: string, body: unknown) => t.app.request("/free/generate", {
-      method: "POST",
-      headers: { Origin: APP, "Content-Type": "application/json", "CF-Connecting-IP": ip, "X-Firebase-AppCheck": "visitor-check" },
-      body: JSON.stringify(body),
-    });
-    const events = async (response: Response) => (await response.text()).trim().split("\n").map((line) => JSON.parse(line) as GenerateEvent);
-    const tool = toolOf({ events: await events(await visit("192.0.2.10", { mode: "create", prompt: "a drone" })) });
-    // Two fixes of the first visitor's tool…
-    const fixed = toolOf({ events: await events(await visit("192.0.2.10", fix(tool))) });
-    expect((await visit("192.0.2.10", fix(fixed))).status).toBe(200);
-    // …leave room for a second visitor's build, and the limit still stops a third.
-    expect((await visit("192.0.2.11", { mode: "create", prompt: "a drone" })).status).toBe(200);
-    expect((await visit("192.0.2.12", { mode: "create", prompt: "a drone" })).status).toBe(429);
-  });
-
-  it("lets a visitor fix their trial tool after the day's visitor builds are used up", async () => {
-    const t = setup({ reply: numberedTools(), config: { visitorDailyBuilds: 1 } });
-    const visit = (body: unknown) => t.app.request("/free/generate", {
-      method: "POST",
-      headers: { Origin: APP, "Content-Type": "application/json", "CF-Connecting-IP": "192.0.2.20", "X-Firebase-AppCheck": "visitor-check" },
-      body: JSON.stringify(body),
-    });
-    const built = (await (await visit({ mode: "create", prompt: "a drone" })).text()).trim().split("\n").map((line) => JSON.parse(line) as GenerateEvent);
-    expect((await visit(fix(toolOf({ events: built })))).status).toBe(200);
-  });
 });

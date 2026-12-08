@@ -20,13 +20,13 @@ APP_ORIGINS = "https://practicelabmusic.com,https://practice-lab-dev-9d0aa3.web.
 # Messages from the feedback form become issues here, labelled "feedback".
 FEEDBACK_REPO = "bgoonz/MusicLab"
 # Free builds per user, in order, as model:effort:count. 2 on Claude Opus 5.5 at high effort (Bryan, 7 December;
-# was 2 Opus low + 10 GPT-6.2 Sol). Visitor trial builds use VISITOR_TIER, not these.
+# was 2 Opus low + 10 GPT-6.2 Sol). Accounts only: signed-out visitors get no free build (8 December).
 FREE_TIERS = "anthropic/claude-opus-5.5:high:2"
 FREE_REPAIRS_PER_BUILD = "2"
 # Free requests for everything else (lesson notes, the planner), as model:effort:count.
 FREE_ASSISTS = "deepseek/deepseek-v4.1-flash:medium:10"
 # Free AI is the owner's own money: $15 a month (raised from $10 on 4 December), shared by every free
-# account and by visitor trial builds. The launch period (until the end of LAUNCH_ENDS, UTC) keeps
+# account (signed-out visitors get none since 8 December). The launch period (until the end of LAUNCH_ENDS, UTC) keeps
 # December's spending so far on one counter, so December is $15 in all; each UTC calendar month after
 # that has its own $15. Keep these below the free key's (OPENROUTER_API_KEY, "MusicLab") monthly limit in
 # OpenRouter, now $20, so people see "budget used up" before OpenRouter refuses. Paid AI uses
@@ -43,15 +43,8 @@ MONTHLY_CAP_USD = "15"
 # build measured $0.66 on 2026-11-30, so this holds a little more than that.
 RESERVE_USD = "1"
 ASSIST_RESERVE_USD = "0.05"
-# Signed-out visitors get one trial build per network (an IPv4 address or an IPv6 /64). All visitors
-# together get at most this many a UTC day, so a script with many addresses can't spend the month's
-# free budget in a day.
-# Lowered from 100 on 7 December when the trial moved to Opus (VISITOR_TIER): 10 Opus builds a day is a few
-# dollars at most, so a busy day can't use up the month's $15.
-VISITOR_DAILY_BUILDS = "10"
-# A visitor's one trial build, as model:effort:1. The first AI result a visitor sees, so it's on the best
-# model at high effort, like the account builds (7 December, Bryan: no weaker free builds; it used DeepSeek before). Unset, it falls back to FREE_ASSISTS.
-VISITOR_TIER = "anthropic/claude-opus-5.5:high:1"
+# The signed-out visitor trial build (VISITOR_TIER, VISITOR_DAILY_BUILDS) was removed on 8 December 2026
+# (Bryan): free AI is for signed-in accounts only.
 # Paid credits (phase 19). On since 2 December 2026, with live Stripe keys (STRIPE_SECRET_KEY, a "full access
 # except sensitive operations" key, and STRIPE_WEBHOOK_SECRET for "Practice Lab Worker (live)"); webhook URL:
 # /stripe/webhook. "false" limits buying to STAFF_UIDS.

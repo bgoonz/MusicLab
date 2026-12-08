@@ -90,7 +90,7 @@ paying customers. So:
   (`/free/upstream`) reads the paid key when there's no management key.
 - **Free caps: $15** for the launch period (to 31 December) and **$15 every month** after (`LAUNCH_CAP_USD`,
   `MONTHLY_CAP_USD`; raised from $10 on 4 December), below the free key's $20 so people see "budget used up"
-  before OpenRouter refuses. Visitor trial builds (one per network, signed out) share it. (30 November said
+  before OpenRouter refuses. (Visitor trial builds, one per network signed out, shared it until they were removed on 8 December.) (30 November said
   $10; 1 December's "decision 16" had raised it to $100.)
 - **Paid AI is prepaid:** credit is held before each request and packs are cost + 40%, so it can't lose money;
   the one exposure is a dispute after the credit was spent.
@@ -185,7 +185,20 @@ expires 31 May 2027). Like every grant, it isn't refundable.
 
 `apps/worker/src/ledger.test.ts` runs the real SQL on Node's SQLite: idempotent purchases, holds capped and settled once, insufficient holds, free failures and expiry, and refusing negative balances.
 
+## Free AI is accounts only (8 December 2026)
+
+Bryan: "you need to log in to get the two free uses." The signed-out visitor trial build is removed
+(Worker: no `visitor:` uids, no `VISITOR_TIER` / `VISITOR_DAILY_BUILDS`; app: no "one free build to
+try"). Signed-in accounts keep their 2 free builds (Opus 5.5 high) and the DeepSeek lesson/planner
+requests. Signed out, Build opens the sign-in card: **Sign in** for the free builds, or **Use my own
+OpenRouter key** (bring-your-own-key works without an account, as before). Every message says free AI
+needs an account: the Worker's `signed_out`, the builder's AI line, "How free AI works", Pricing, the
+About FAQ, the build guide and the page-help facts. Moving a guest's work into a new account is
+unchanged.
+
 ## Funnel events, inline buy button, Opus visitor trial (7 December 2026)
+
+*(The visitor trial below was removed on 8 December 2026; see above.)*
 
 - **Funnel events** (`apps/web/src/services/funnel.ts`, Google Analytics on the live site only): `sign_up` / `login`, `build_start` / `build_done` / `build_failed` (mode, who pays: visitor, free, credits, browser or server key; a failure's code, never its message), `free_builds_used` (once a tab), `begin_checkout` (pack, price, where: `settings` or `free_builds_used`), `checkout_cancelled`, and `purchase` (`purchase-measurement.ts`). No account, email, prompt or payment detail is sent.
 - **Inline buy button** (`app/BuyCredits.tsx`): where a signed-in person's free builds run out, "Buy 500 credits, $5.00" goes straight to Stripe Checkout for the smallest pack on sale (`GET /free/offer` packs), with "Other packs" linking to Plan & billing. Not in the iOS and Android apps.

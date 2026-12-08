@@ -44,15 +44,8 @@ export interface BudgetUsage {
   reservedMicro: number;
 }
 
-export type BeginResult = { ok: true } | { ok: false; reason: "used_up" | "busy" | "budget" | "failing" | "visitor_cap" };
+export type BeginResult = { ok: true } | { ok: false; reason: "used_up" | "busy" | "budget" | "failing" };
 
-/** Signed-out visitors' uids start with this (app.ts: `visitor:` + a hash of their network). */
-export const VISITOR_PREFIX = "visitor:";
-/**
- * SQL counting visitor builds started since a parameter (a range on uid, so free_runs_uid is used).
- * Fixes of a trial tool aren't counted (Bryan, 7 December: "Count builds only").
- */
-const VISITOR_RUNS_SINCE = (since: string) => `SELECT COUNT(*) FROM free_runs WHERE uid >= 'visitor:' AND uid < 'visitor;' AND started_at >= ${since} AND kind = 'build'`;
 
 /**
  * How long a run may hold its user's slot and its budget reservation before it's presumed dead.
@@ -110,12 +103,7 @@ export class FreeStore {
    * With `replace`, take the slot even when another of this user's runs still holds it. That run
    * keeps its row until it finishes; it no longer owns the slot, so its finish won't clear the new one.
    */
-  /**
-   * With `visitorCap` (builds only), a visitor's build also needs fewer than `max` visitor builds (every
-   * uid starting VISITOR_PREFIX, however they ended) started since `since`, checked in the same
-   * transaction as the budget, so many visitors at once can't pass it together.
-   */
-  async begin(run: { id: string; uid: string; kind: RunKind; period: string; capMicro: number; reserveMicro: number; limits: Limits; now: number; replace?: boolean; visitorCap?: { since: number; max: number } }): Promise<BeginResult> {
+  async begin(run: { id: string; uid: string; kind: RunKind; period: string; capMicro: number; reserveMicro: number; limits: Limits; now: number; replace?: boolean }): Promise<BeginResult> {
     await this.reclaimStale(run.now);
     await this.db.prepare("INSERT OR IGNORE INTO free_users (uid, created_at) VALUES (?, ?)").bind(run.uid, run.now).run();
     const allowed = { build: "builds < ?", repair: "repairs < builds * ?", assist: "assists < ?" }[run.kind];
@@ -142,10 +130,9 @@ export class FreeStore {
       this.db
         .prepare(
           `INSERT INTO free_runs (id, uid, period, kind, reserved_micro, started_at) SELECT ?1, ?2, ?3, ?4, ?5, ?6
-           WHERE EXISTS (SELECT 1 FROM free_budget WHERE period = ?3 AND spent_micro + reserved_micro + ?5 <= ?7)
-             AND (?8 IS NULL OR (${VISITOR_RUNS_SINCE("?8")}) < ?9)`,
+           WHERE EXISTS (SELECT 1 FROM free_budget WHERE period = ?3 AND spent_micro + reserved_micro + ?5 <= ?7)`,
         )
-        .bind(run.id, run.uid, run.period, run.kind, run.reserveMicro, run.now, run.capMicro, run.visitorCap?.since ?? null, run.visitorCap?.max ?? 0),
+        .bind(run.id, run.uid, run.period, run.kind, run.reserveMicro, run.now, run.capMicro),
       this.db
         .prepare("UPDATE free_budget SET reserved_micro = reserved_micro + ?1 WHERE period = ?2 AND EXISTS (SELECT 1 FROM free_runs WHERE id = ?3 AND finished_at IS NULL)")
         .bind(run.reserveMicro, run.period, run.id),
@@ -153,11 +140,6 @@ export class FreeStore {
     if (made?.meta.changes !== 1) {
       // Only drop the slot if this run still holds it. A newer request may have taken it already.
       await this.db.prepare("UPDATE free_users SET busy_until = 0, busy_run = NULL WHERE uid = ? AND busy_run = ?").bind(run.uid, run.id).run();
-      // Why not (read after the fact, so only the reason can be out of date).
-      if (run.visitorCap) {
-        const row = await this.db.prepare(`SELECT (${VISITOR_RUNS_SINCE("?1")}) AS n`).bind(run.visitorCap.since).first<{ n: number }>();
-        if ((row?.n ?? 0) >= run.visitorCap.max) return { ok: false, reason: "visitor_cap" };
-      }
       return { ok: false, reason: "budget" };
     }
     return { ok: true };
