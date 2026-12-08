@@ -43,7 +43,7 @@ is meant to be the same.
 | About 150 exports are used only inside their own file | Harmless, and dropping `export` is churn across files other sessions edit |
 | `PAGE_HELP_PRIVACY_DRAFT` (`legal/messages.ts`) is unused | Waiting for the owner to approve the page-help sentence |
 | Unused CSS rules `.ai-advanced`, `.ai-advanced-body`, `.ai-quality`, `.key-button` (`workshop/AiBar.module.css`) | `AiBar.tsx` had uncommitted work in the main checkout. Delete once it lands |
-| `SECRET_PATTERNS` is written twice (`app/public-feedback.ts`, `apps/worker/src/feedback.ts`) | The Worker copy is a security gate and the Worker was being edited. See [reuse-next.md](../../plans/reuse-next.md#5-one-list-of-secret-patterns) |
+| `SECRET_PATTERNS` is written twice (`app/public-feedback.ts`, `apps/worker/src/feedback.ts`) | The Worker copy is a security gate and the Worker was being edited. See [reuse-next.md](../../archive/archive-reuse-next.md#5-one-list-of-secret-patterns) |
 | Script activation is similar in `apps/sandbox/src/run.ts` and `packages/sdk/src/standalone.ts` | The sandbox boundary: two small copies are easier to review than a shared one |
 | Guest and account wiring repeats in `app/services.tsx` | Two explicit lists make a missing store easy to see |
 | Templates repeat score blocks and tap handlers | A template is one self-contained file and also an example for the AI. See [reuse-next.md](../../plans/reuse-next.md#7-repeated-pieces-in-templates) |

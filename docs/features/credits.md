@@ -149,7 +149,7 @@ expires 31 May 2027). Like every grant, it isn't refundable.
 
 ## Paid hold decisions (7 December 2026)
 
-Bryan's answers to the questions in [build reliability](../plans/build-reliability.md#not-changed-for-bryan-to-decide):
+Bryan's answers to the questions in [build reliability](../archive/archive-build-reliability.md#paid-hold-findings-and-decisions):
 
 | Question | Answer | What it does (`apps/worker/src/app.ts`) |
 |---|---|---|
