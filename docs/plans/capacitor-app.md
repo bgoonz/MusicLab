@@ -57,8 +57,8 @@ plan re-checks those rules as of today and grounds each technical claim in the c
   Firebase Auth's authorized domains already include `localhost` by default, and native credential sign-in
   doesn't use them. Without the first two lists, no tool runs and no Worker call succeeds.
 - **Sign-in goes native.** Google blocks its sign-in page in web views, and Firebase's popup refuses to run
-  on `capacitor://`. Use `@capacitor-firebase/authentication` for **Google + Sign in with Apple**, then
-  `signInWithCredential` in the web SDK, so Firestore and the rest of the app don't change. Apple's 4.8
+  on `capacitor://`. The app's own small plugin (`NativeSignInPlugin.swift`) does **Google + Sign in with
+  Apple**, then `signInWithCredential` in the web SDK, so Firestore and the rest of the app don't change. Apple's 4.8
   requires Sign in with Apple once Google is offered. Add it to the website too.
 - **One real security finding needs a fix before anything ships.** On iOS, Capacitor's bridge message
   handler doesn't check which frame sent a message. Capacitor also **grants microphone and camera to every
@@ -366,34 +366,42 @@ The site uses reCAPTCHA Enterprise (`services/app-check.ts:43-55`), which doesn'
 - Google also refuses OAuth inside embedded web views with **403 `disallowed_useragent`**
   ([Google Developers Blog](https://developers.googleblog.com/upcoming-security-changes-to-googles-oauth-20-authorization-endpoint-in-embedded-webviews/)).
 
-### The native flow
+### The native flow (built 9 December 2026, iOS)
 
 ```
-Sign in button (native)
-  └─ FirebaseAuthentication.signInWithGoogle({ skipNativeAuth: true })    // or signInWithApple
-       └─ returns { credential: { idToken, accessToken?, nonce? } }
-            └─ web SDK: signInWithCredential(auth, GoogleAuthProvider.credential(idToken))
-                                         or OAuthProvider("apple.com").credential({ idToken, rawNonce })
-                 └─ onAuthStateChanged fires → FirebaseAuthService works exactly as today
+Sign in (native) → SignInChooser sheet: "Sign in with Apple" / "Sign in with Google"
+  └─ NativeSignIn.signInWithApple({ nonce: sha256(raw) })   // ASAuthorizationController
+     NativeSignIn.signInWithGoogle({ clientId })            // ASWebAuthenticationSession + PKCE
+       └─ returns { idToken, accessToken? | authorizationCode?, givenName?, familyName? }
+            └─ web SDK: signInWithCredential(auth, OAuthProvider("apple.com").credential({ idToken, rawNonce }))
+                                         or GoogleAuthProvider.credential(idToken, accessToken)
+                 └─ onAuthStateChanged fires → FirebaseAuthService works exactly as before
 ```
 
-- **Plugin:** `@capacitor-firebase/authentication` 9.x requires Capacitor 9
-  ([docs](https://capawesome.io/plugins/firebase/authentication/)).
-  - On Android, Google sign-in goes through Credential Manager.
-  - On iOS, Apple sign-in uses AuthenticationServices, and Google uses the Google Sign-In SDK through Swift
-    Package Manager.
-  - `skipNativeAuth: true` means only the web SDK holds the session. The app keeps **one** source of truth
-    (`initializeAuth` with IndexedDB persistence, `firebase-auth.ts:30`). Without it, the native Firebase SDK
-    and the web SDK would each have a user, which drift on sign-out.
-- **Code change:** `FirebaseAuthService.signIn()` branches on `isNative`; nothing else in the app knows.
-  `sign-in-error.ts` maps the plugin's cancel error to `null`, the same "say nothing" as a closed popup.
-- **Deleting an account** (`SettingsPage.tsx:66-91` → `firebase-auth.ts:150-164`) catches
-  `auth/requires-recent-login`. Natively, it runs the same plugin sign-in for the account's provider and then
-  calls `reauthenticateWithCredential`. Apple also expects a Sign in with Apple account deletion to
-  **revoke the Apple token** (`/auth/revoke`). Firebase's `revokeAccessToken(auth, authorizationCode)` does
-  that, with the authorization code from a fresh Apple sign-in.
-- **Sign-out** calls both `FirebaseAuthentication.signOut()` (clearing the Google/Apple native session) and
-  the web `signOut`.
+- **Our own plugin, not `@capacitor-firebase/authentication`.** Its latest release (8.7.0) needs
+  `capacitor-swift-pm` 8.x, which doesn't build against Capacitor 9's local `capacitor-ios` package. The
+  app's plugin is one Swift file, `apps/mobile/ios/App/App/NativeSignInPlugin.swift`, registered in
+  `CapacitorView.swift` with `registerPluginInstance`. It uses only Apple frameworks, no Google SDK:
+  - **Apple:** AuthenticationServices with a SHA-256 nonce. Needs the `com.apple.developer.applesignin`
+    entitlement (`App.entitlements`).
+  - **Google:** the system sign-in sheet (`ASWebAuthenticationSession`) on accounts.google.com with PKCE,
+    using the Firebase project's **iOS OAuth client** (`googleIosClientId` in `deploy.json`, built in as
+    `VITE_GOOGLE_IOS_CLIENT_ID`). The redirect is the client's reversed ID
+    (`com.googleusercontent.apps.<id>:/oauthredirect`); iOS returns it to the session, so no URL scheme is
+    registered. The code is exchanged at oauth2.googleapis.com/token (no secret for an iOS client).
+  - Cancel returns `auth/user-cancelled`, which `sign-in-error.ts` treats like a closed popup: say nothing.
+- **Only the web SDK holds the session** (`initializeAuth` with IndexedDB). The plugin keeps nothing, so
+  sign-out is just the web `signOut`.
+- **Code:** `FirebaseAuthService.signIn(method?)` branches on `IS_NATIVE` (`#signInNative`); the chooser
+  registers through `services/sign-in-method.ts`. The website keeps the Google popup and the label "Sign in
+  with Google"; the app says "Sign in". Apple gives the name only on the first sign-in, so it's saved with
+  `updateProfile` then.
+- **Deleting an account** reauthenticates natively with the account's provider (`accountMethod` reads
+  `providerData`). An Apple account always signs in with Apple again, so the fresh authorization code can
+  revoke the Apple token (`revokeAccessToken`, best effort) before `deleteUser`. Revoking needs the Apple
+  key in the Firebase Apple provider (Bryan's task); until then it fails quietly and the account is still
+  deleted.
+- **Android:** not built yet. It will need Credential Manager for Google (the iOS client can't be used).
 
 ### Sign in with Apple, required, and on the website too
 
@@ -416,6 +424,16 @@ Sign in button (native)
 - **Free-AI abuse doesn't apply in the app.** The app has no AI, so cheap hidden-email accounts can't spend
   the free allowance there. On the website, Sign in with Apple makes new accounts slightly cheaper to
   create; watch the $15 monthly cap after it ships.
+
+- **Set up so far (9 December, mobile app session, Bryan's request):**
+  - **Apple Developer** (team `9DN5X6UGGU`):
+    - App ID "Practice Lab Music", `com.practicelabmusic.app` (explicit), with Sign In with Apple as the primary App ID. The bundle ID is now registered.
+    - Services ID "Practice Lab Music", `com.practicelabmusic.signin`, with Sign in with Apple on. Domains: `practice-lab-dev-9d0aa3.firebaseapp.com` and `practicelabmusic.com`; return URLs: each domain's `/__/auth/handler`.
+  - **Firebase** (`practice-lab-dev-9d0aa3`): the Apple provider is enabled with Services ID `com.practicelabmusic.signin`.
+  - **Still Bryan's: the key.**
+    - On Apple's site, the key form is filled in: "Practice Lab Sign in with Apple", primary App ID `com.practicelabmusic.app`. He clicks Continue, Register, then Download. The `.p8` downloads only once, so he keeps an offline copy.
+    - Then in Firebase › Authentication › Sign-in method › Apple › OAuth code flow configuration, he enters team ID `9DN5X6UGGU`, the Key ID and the `.p8` contents, and saves. Firebase won't save the team ID without the key.
+  - **Not done yet:** the Firebase iOS app registration (`GoogleService-Info.plist`, Google iOS client ID) and any sign-in code. Native sign-in waits on Bryan's go-ahead.
 
 ### Guest mode stays
 

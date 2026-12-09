@@ -24,6 +24,7 @@ import {
 import { classes } from "../app/classes";
 import { CommunityToolCards } from "./CommunityToolCards";
 import { Button, ButtonLink, Field, PageHeader } from "../ui";
+import { SIGN_IN_LABEL } from "../services/sign-in-method";
 import styles from "./Profiles.module.css";
 
 const c = classes(styles);
@@ -236,7 +237,7 @@ export function EditProfilePage() {
               variant="primary"
               onClick={() => void auth.signIn().catch(() => {})}
             >
-              Sign in with Google
+              {SIGN_IN_LABEL}
             </Button>
           }
         />

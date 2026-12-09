@@ -20,7 +20,7 @@ The same checks are on the admin Home's "Needs attention", which also has the sa
 
 ## Turning the email on (once)
 
-Until this is done the check runs and only logs (`npx wrangler tail` shows "not sent").
+**Done 9 December 2026.** Kept for reference, for example to move it to another address (add and verify it, then `npx wrangler secret put ALERT_TO --name practice-lab-free`). Without the binding or the secrets the check only logs (`npx wrangler tail` shows "not sent").
 
 1. Cloudflare dashboard › practicelabmusic.com › **Email › Email Routing**: enable it (it adds MX and SPF records;
    the domain sends no other mail, so nothing breaks).

@@ -25,6 +25,12 @@ FREE_TIERS = "anthropic/claude-opus-5.5:high:2"
 FREE_REPAIRS_PER_BUILD = "2"
 # Free requests for everything else (lesson notes, the planner), as model:effort:count.
 FREE_ASSISTS = "deepseek/deepseek-v4.1-flash:medium:10"
+# "Auto" model choice (9 December): when the musician leaves the model to Auto, a short Opus 5.5 low-effort
+# call picks the model first. Paid requests pick among PAID_MODELS; free requests among the models below
+# (Bryan, 9 December: "Everything should use the auto picker. Not just paid requests."). The pick is charged
+# to the free budget. The effort and the count still come from FREE_TIERS / FREE_ASSISTS, whose model is the
+# fallback when the pick fails; a fix keeps the model that made the tool. Empty = free AI ignores Auto.
+FREE_AUTO_MODELS = "anthropic/claude-opus-5.5,anthropic/claude-sonnet-5.5,openai/gpt-6.2-sol,moonshotai/kimi-k3,anthropic/claude-haiku-5.5,deepseek/deepseek-v4.1-flash"
 # Free AI is the owner's own money: $15 a month (raised from $10 on 4 December), shared by every free
 # account (signed-out visitors get none since 8 December). The launch period (until the end of LAUNCH_ENDS, UTC) keeps
 # December's spending so far on one counter, so December is $15 in all; each UTC calendar month after
@@ -97,12 +103,22 @@ APP_CHECK_PROJECT_NUMBER = "138237056136"
 # so paid AI pauses only if a top-up fails.
 UPSTREAM_LOW_USD = "20"
 UPSTREAM_STOP_USD = "5"
+# The welcome email to new accounts (src/welcome-email.ts, docs/features/welcome-email.md) sends through
+# Resend once these two secrets are set; without them it does nothing:
+#   npx wrangler@4 secret put RESEND_API_KEY
+#   npx wrangler@4 secret put WELCOME_REPLY_TO
+# Optional: WELCOME_FROM (default "Practice Lab <welcome@practicelabmusic.com>") and WELCOME_DAILY_MAX (90).
 # IndexNow key (public by design: the site serves it at /<key>.txt, apps/web/public).
 INDEXNOW_KEY = "fa1fd02abd93888cd65b992868737663"
 
 # The daily admin alert check (alerts.ts): 13:00 UTC, about 8 am in New Jersey.
 [triggers]
 crons = ["0 13 * * *"]
+
+# Sends the daily alert through Cloudflare Email Routing (on since 9 December 2026). The addresses are the
+# ALERT_TO (a verified destination) and ALERT_FROM secrets, so none is in the repo (docs/features/admin-alerts.md).
+[[send_email]]
+name = "ALERT_EMAIL"
 
 [[d1_databases]]
 binding = "DB"

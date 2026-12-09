@@ -59,6 +59,7 @@ const overview: AdminOverview = {
     completionCodes: true,
     feedbackIssues: true,
     staff: true,
+    welcomeEmail: true,
   },
   reports: {
     refunds: { open: 1, openMicro: 3_200_000 },
@@ -71,6 +72,16 @@ const overview: AdminOverview = {
     disputes: { open: 1 },
   },
   staff: ["u1aaaaaaaaaaaaaaaaaaaa"],
+  welcomeEmail: {
+    configured: true,
+    enabled: true,
+    sent: 42,
+    failed: 1,
+    skipped: 0,
+    sentToday: 3,
+    dailyMax: 90,
+    lastSentAt: NOW - 2 * H,
+  },
 };
 
 const log: AdminLogEntry[] = [

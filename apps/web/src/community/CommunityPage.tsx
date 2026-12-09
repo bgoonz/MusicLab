@@ -13,6 +13,7 @@ import {
   LEVELS,
   RATING_MAX,
   communityKey,
+  isFormerMember,
   formatRating,
   rankScore,
   type PublishedTool,
@@ -176,12 +177,16 @@ export function CommunityPage() {
       })
       .filter((tool, _, all) => {
         // The same person publishing a tool again under the same title shows once: their latest.
-        const key = `${tool.ownerId}\u0000${tool.title.trim().toLowerCase()}`;
+        // Former members' tools are each kept: they may be different people.
+        const same = (entry: typeof tool) =>
+          isFormerMember(entry)
+            ? entry.id
+            : `${entry.ownerId}\u0000${entry.title.trim().toLowerCase()}`;
+        const key = same(tool);
         return !all.some(
           (other) =>
             other !== tool &&
-            `${other.ownerId}\u0000${other.title.trim().toLowerCase()}` ===
-              key &&
+            same(other) === key &&
             other.updatedAt > tool.updatedAt,
         );
       });

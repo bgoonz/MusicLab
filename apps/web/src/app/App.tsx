@@ -296,6 +296,13 @@ const DevAdminPage = import.meta.env.DEV
   ? lazy(() => import("../admin/DevAdminPage"))
   : null;
 
+// The app's Sign in with Apple or Google choice (sign-in-method.ts); the website signs in with Google.
+const SignInChooser = IS_NATIVE
+  ? lazy(() =>
+      import("./SignInChooser").then((m) => ({ default: m.SignInChooser })),
+    )
+  : null;
+
 function Footer() {
   const location = useLocation();
   return (
@@ -444,6 +451,11 @@ export function App({ platform }: { platform: Platform }) {
               <LiveDockProvider>
                 <ScrollToTop />
                 {!IS_NATIVE && <ReloadOnNavigate />}
+                {SignInChooser && (
+                  <Suspense fallback={null}>
+                    <SignInChooser />
+                  </Suspense>
+                )}
                 <div className={`${c("app")} app`}>
                   <SkipLink />
                   <Sidebar />

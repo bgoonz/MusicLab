@@ -72,7 +72,8 @@ older, smaller versions of these two; they still work, but new tools use `lab.vi
 - No `localStorage`, cookies or IndexedDB. Use `lab.save` / `lab.load` for progress and settings,
   and `lab.memory` for things the musician keeps (riffs, scores, files).
 - No `alert`, `confirm`, `prompt`, popups, forms that submit, or navigation. Show messages in
-  the page instead.
+  the page instead. The one exception: `lab.openLink` asks the app to open a YouTube or TikTok
+  search or video in a new tab (below).
 - No `eval` or `new Function`.
 - Audio starts after the first click or key press. Start sounds from a button.
 - It can't load videos or open files itself. Offer a video link with `lab.video` or ask the
@@ -502,6 +503,7 @@ Durations are Tone times (`"8n"`, `"2n"`) or seconds. `time` defaults to now.
 | `click(time?, { accent, volume, sound })` | Metronome click. `sound`: `"beep"` (default) or `"wood"` (synthesized), `"woodblock"`, `"claves"`, `"rim"` (sampled). |
 | `note(pitch, duration?, time?, { instrument, velocity, glide, muted })` | One note. The default instrument is `"piano"`. Pitch is a note name (`"A4"`), a MIDI number, a frequency of 128 or more, or a frequency written `"82.4Hz"` (a bare number below 128 is a MIDI note, so a bass string at a reference other than 440 is written with `Hz`). `glide: { to, after?, over? }` slides the pitch to `to` (a bend, slide or slur), starting `after` seconds into the note (default 0) and taking `over` seconds (default 0.08). `muted: true` plays a dead note: a short scratch with a hint of pitch. |
 | `notes(pitches, duration?, time?, opts)` | Several notes at once (`muted` works here too; `glide` is for `note` only). |
+| `hold(pitch, { instrument, velocity })` | A note that sounds until you call the function it returns (a key held down; `<lab-keyboard sound>` uses it for computer keys). Stop releases it too. |
 | `chord("Cmaj7" \| pitches, duration?, time?, { octave, instrument })` | A chord from a symbol, voiced upward. |
 | `sequence(items, { gap, duration, time, instrument })` | Melody or arpeggio; `null` is a rest, a nested array is a chord. Returns the end time. |
 | `drum(name, time?, { velocity })` | A hit from the sampled drum kit (names below). A closed hi-hat cuts off an open one. |
@@ -1494,6 +1496,28 @@ They also work when pressed on the app's page around the tool. A tool that uses 
 (Space to tap the beat) listens on `document` and calls `event.preventDefault()`; the built-in shortcut
 then leaves that key alone.
 
+**Every `<lab-keyboard>` plays from the computer keyboard, built in.** Musicians without a MIDI keyboard
+play it the way DAWs do (Ableton, Logic's Musical Typing): the home row A S D F G H J K L ; ' plays the
+white keys from C, W E T Y U O P the black keys above them, and Z / X move an octave down / up. Keys are
+matched by position, so the layout is the same on AZERTY or QWERTZ. Each key held sounds until it's let go
+(with `sound`), chords work, and a held key doesn't retrigger. Every press fires the same `note` event as a
+click (`source: "keys"`) and every release a `note-off`; `.held` lists the keys down right now. Don't map
+letters to notes yourself, and don't add a "use your computer keyboard" mode: it's already there.
+- **Which keyboard plays:** the one last clicked or tabbed into, else the first one on screen (one with
+  `sound` before one without). Hidden keyboards, ones outside an open `<dialog>` and ones with
+  `computer-keys="off"` never play. Give a keyboard that is only a picture (a chord diagram, notes lit
+  while a score plays) `computer-keys="off"`.
+- **What it shows:** on a device with a mouse or trackpad (or once a hardware key is pressed, as on a
+  tablet), the keyboard that plays shows a faint letter on each key it reaches and a line under it with
+  the range and Z / X; **Hide letters** there turns the letters off (remembered on the device). Phones
+  show neither.
+- **What it leaves alone:** keys typed in an `input`, `textarea`, `select` or contenteditable (and in
+  `<lab-staff-input>`), keys with Ctrl / Cmd / Alt, and any key your own handler already took: a tool that
+  uses a letter itself (say R to roll) listens on `document` and calls `event.preventDefault()`. Space,
+  digits, arrows and Enter are never piano keys. K plays C while a keyboard is on screen (Space still
+  starts and stops); with no keyboard K is Start/Stop as before.
+- The keys also work when pressed on the app's page around the tool, before the tool has been clicked.
+
 The base stylesheet styles plain `button`, `input`, `select` and headings, and adds helper
 classes: `lab-card`, `lab-row`, `lab-stack`, `lab-center`, `lab-grid`, `lab-big`, `lab-label`,
 `lab-muted`, `lab-good`, `lab-bad`, and `button.lab-primary`, `.lab-correct`, `.lab-wrong`.
@@ -1543,7 +1567,7 @@ are the colour of a lit piano key (keys stay white and black in both themes), ha
 | `<lab-slider label min max step value unit>` | | `.value` (number); native `input`/`change` |
 | `<lab-beats clock beats editable levels="X..-">` | `clock` lights beats automatically; during a count-in the lit dot shows its number. Each beat has a level: accent (big dot), normal, or silent (dashed ring); beat 1 is the accent by default, and `levels` sets them, one character a beat (`X` accent, `.` normal, `-` silent). With `editable` each dot is a button: tapping it goes normal → accent → silent, as on a metronome app | `.highlight(i, { dim })`, `.clear()`, `.levels` (array of 2/1/0, one per beat; set it to restore saved ones), `.level(beat)` (wraps); `change` → `{ levels, beat }`. Play the click from it: `const level = beats.level(beat); if (level) lab.sound.click(time, { accent: level === 2 })` |
 | `<lab-pads rows="Kick,Snare" steps="16" pattern="x...\|..X.">` | `x` on, `X` accent | `.value` (rows × steps of 0/1/2), `.highlight(step)`, `.clear()`; `change`. A pad keeps focus as it cycles, and screen readers hear "accent" |
-| `<lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c\|all\|none" names key middle-c midi>` | `sound` plays pressed keys; `midi` also takes keys from a MIDI keyboard (after `lab.midi.start()`). `names` labels the keys in a naming system from `lab.theory.namingSystems` (`solfege`, `movable-do` with `key`, `german`, `integer`…); `middle-c="3"` or `"5"` numbers octaves the other common way | `.highlight(notes, "active"\|"good"\|"bad"\|"hint")`, `.clear(mark?)`; `note` → `{ note, midi, pitchClass, source: "pointer" \| "midi" }` |
+| `<lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c\|all\|none" names key middle-c midi computer-keys="off">` | `sound` plays pressed keys; `midi` also takes keys from a MIDI keyboard (after `lab.midi.start()`). `names` labels the keys in a naming system from `lab.theory.namingSystems` (`solfege`, `movable-do` with `key`, `german`, `integer`…); `middle-c="3"` or `"5"` numbers octaves the other common way | `.highlight(notes, "active"\|"good"\|"bad"\|"hint")`, `.clear(mark?)`, `.held` (MIDI numbers down now); `note` → `{ note, midi, pitchClass, source: "pointer" \| "midi" \| "keys" }`, `note-off` → the same when a key is let go. Plays from the computer keyboard (A–' and W E T Y U O P, Z/X octave; see Shortcut keys); `computer-keys="off"` for a keyboard that's only a picture |
 | `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" starts sound labels names key>` | string 0 = lowest (players call the highest string 1; the board's labels do). Inlays, fret numbers and arrow-key play are built in. `starts` gives each string's first fret, for a banjo's short fifth string: `tuning="G4 D3 G3 B3 D4" starts="5 0 0 0 0"` (its open G sounds at fret 5, and fret 7 on it is A4). `names`/`key` label notes as on `<lab-keyboard>`. Set the attributes before it's added to the page; to change them, make a new one | `.mark({ string, fret } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
 | `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale tab tuning capo labels split>` | `+` joins a chord, `z` is a rest, `:2` after one makes it two beats long. `clef="grand"` for the piano's two staves (`split` sets the dividing note), `labels` for text under the notes | `.show(notes, labels?)`, `.labels`; or set `abc` for raw ABC |
 | `<lab-staff-input value="E4 G4:2" clef key meter rhythm split>` | The musician writes notes (below); `clef="grand"` gives both staves, a tap writing on the staff it lands on | `.value` (text as `<lab-staff notes>` takes), `.notes` → `[{ pitches, midi, beats, rest }]`, `.clear()`; `change` → `{ value, notes }` |
@@ -1766,6 +1790,25 @@ tool is now full page (false without a click, or in a tool file run on its own).
 ```js
 fullButton.addEventListener("click", () => lab.view.setFullPage(!lab.view.fullPage));
 lab.view.onChange((on) => { fullButton.textContent = on ? "Exit full page" : "Full page"; });
+```
+
+## `lab.openLink(url)`: a video search in a new tab
+
+For tools with `"video"` (or `"youtube"`, for YouTube links) in their `permissions`. Called from a
+click, `await lab.openLink(url)` asks the app to open the link in a new tab (in the iPhone and
+Android apps, the system browser). Only these links work, anything else throws:
+
+- a YouTube search: `https://www.youtube.com/results?search_query=…`
+- a YouTube video: watch, youtu.be or Shorts links
+- a TikTok search (`https://www.tiktok.com/search?q=…`) or video (`tiktok.com/@name/video/…`)
+
+It resolves `true` when the app opened it, `false` without a click just before. A browser's pop-up
+blocker can still stop the tab, so keep the link on the page to copy as well.
+
+```js
+const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(query + " guitar lesson")}`;
+link.value = url;
+openButton.addEventListener("click", () => lab.openLink(url));
 ```
 
 ## `lab.tool`

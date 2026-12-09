@@ -5,7 +5,8 @@ import {
 } from "@practice-lab/protocol";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { ModelGuide, ModelSelect } from "../workshop/ModelGuide";
+import { AUTO_LABEL, ModelGuide, ModelSelect } from "../workshop/ModelGuide";
+import { AUTO_MODEL, isAuto } from "./ai-progress";
 import { MODEL_GUIDE } from "../workshop/model-guide";
 import { useUserSettings } from "./settings";
 import { useAi, useModels, type AiPayer } from "./ai";
@@ -48,16 +49,18 @@ export function AiOptions({
     ai.payer === "credits"
       ? models.filter((item) => PAID_MODELS.has(item.id))
       : models;
+  // No saved model is Auto, for the planner as for tools.
   const currentModel =
-    model === "planner" ? (settings.plannerModel ?? "") : ai.model;
+    model === "planner" ? (settings.plannerModel ?? AUTO_MODEL) : ai.model;
   // With no saved choice the planner runs at its own lower effort, so show that one.
   const currentEffort =
     model === "planner"
       ? (settings.effort ?? DEFAULT_PLANNER_EFFORT)
       : ai.effort;
   const setCurrentModel = (id: string) => {
-    if (ai.payer === "credits" && !PAID_MODELS.has(id)) return;
-    if (model === "planner") update({ plannerModel: id || null });
+    if (ai.payer === "credits" && !isAuto(id) && !PAID_MODELS.has(id)) return;
+    if (model === "planner")
+      update({ plannerModel: isAuto(id) ? null : id || null });
     else ai.setModel(id);
   };
 
@@ -241,7 +244,8 @@ export function AiOptions({
           )}
           {ai.payer === "free" && (
             <p className={c("hint")}>
-              Free AI uses {assigned}. The allowance is once per account. Model
+              Free AI uses Auto: it picks the model for each request, or uses{" "}
+              {assigned} if it can't. The allowance is once per account. Model
               and effort apply when you use your key or credits.
             </p>
           )}
@@ -254,15 +258,11 @@ export function AiOptions({
                   onChange={setCurrentModel}
                   label={model === "planner" ? "Planner model" : "Model"}
                   testId="ai-model"
-                  defaultLabel={
-                    model === "planner"
-                      ? "Default (Claude Haiku 5.5)"
-                      : undefined
-                  }
+                  autoLabel={AUTO_LABEL}
                 />
                 <ModelGuide
                   models={shown}
-                  current={currentModel || ai.model}
+                  current={currentModel}
                   onPick={setCurrentModel}
                 />
               </div>
@@ -283,6 +283,13 @@ export function AiOptions({
                   ))}
                 </select>
               </label>
+              {isAuto(currentModel) && (
+                <p className={c("hint")} data-testid="ai-auto-hint">
+                  Auto asks Claude Opus 5.5 (low effort) which model suits each
+                  request, weighing quality, speed and cost. That short check is
+                  paid like the request.
+                </p>
+              )}
               {ai.payer === "credits" && (
                 <p className={c("hint")}>
                   Credits can use the recommended models.

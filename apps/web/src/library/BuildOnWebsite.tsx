@@ -2,6 +2,7 @@ import { siteUrl } from "../platform";
 import { ButtonLink } from "../ui";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
+import { SignInButton } from "../app/SignInButton";
 import styles from "./LibraryPage.module.css";
 
 const c = classes(styles);
@@ -24,6 +25,7 @@ export function BuildOnWebsite() {
         practicelabmusic.com and Practice Lab builds it. Sign in with the same
         account and it shows up here under Your tools.
       </p>
+      <SignInButton className={c("browse")} />
       <ButtonLink
         href={siteUrl(WEBSITE_BUILD_PATH, true)}
         className={c("browse")}

@@ -1,3 +1,5 @@
+import { friendlyError } from "../services/run-recovery";
+
 /** Shown with a free-AI error. `replaceable` means a request is already running and this one can take its place. */
 export function RequestError({
   message,
@@ -10,7 +12,8 @@ export function RequestError({
 }) {
   return (
     <span className="error request-error">
-      <span>{message}</span>
+      {/* Never a browser's raw "Load failed" / "Failed to fetch". */}
+      <span>{friendlyError(message)}</span>
       {replaceable && onReplace && (
         <button
           type="button"

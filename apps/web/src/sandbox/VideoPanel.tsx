@@ -2,6 +2,7 @@ import {
   newMarkerId,
   VIDEO_CAPABILITIES,
   VIDEO_PROVIDER_NAMES,
+  VideoPlayerKeySchema,
   VideoPlayerStateSchema,
   applyMarkerControl,
   markerLoop,
@@ -19,6 +20,7 @@ import { SANDBOX_ORIGIN } from "../config";
 import styles from "./ToolFrame.module.css";
 import { MarkerList } from "./MarkerList";
 import { loadMarkers, saveMarkers } from "./markerStore";
+import { videoLayout } from "./video-layout";
 
 function playerUrl(video: Video, theme: "light" | "dark") {
   const url = new URL(`/${video.source.provider}.html`, SANDBOX_ORIGIN);
@@ -61,7 +63,13 @@ export function VideoPanel({
   const [player, setPlayer] = useState<string | null>(() =>
     loadImmediately || embed ? playerUrl(video, theme) : null,
   );
-  const [size, setSize] = useState(50);
+  const [size, setSize] = useState(35);
+  const [fullPage, setFullPage] = useState(false);
+  const section = useRef<HTMLElement>(null);
+  const fullPageButton = useRef<HTMLButtonElement>(null);
+  const exitButton = useRef<HTMLButtonElement>(null);
+  /** The tool frame's width and the window's size, for videoLayout. */
+  const [space, setSpace] = useState({ frame: 0, width: 0, height: 0 });
   const frame = useRef<HTMLIFrameElement>(null);
   const applied = useRef(0);
   const requestedPlay = useRef(false);
@@ -109,6 +117,11 @@ export function VideoPanel({
         event.origin !== SANDBOX_ORIGIN
       )
         return;
+      // Escape pressed in the player page (its controls had focus) leaves full page too.
+      if (VideoPlayerKeySchema.safeParse(event.data).success) {
+        setFullPage(false);
+        return;
+      }
       const parsed = VideoPlayerStateSchema.safeParse(event.data);
       if (
         parsed.success &&
@@ -196,18 +209,88 @@ export function VideoPanel({
     if (list !== marks.current) changeMarkers(list);
   }, [commands, player]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The frame's width decides whether the video fits beside the tool (VideoPanel sits inside it).
+  useEffect(() => {
+    const host = section.current?.parentElement;
+    if (!host) return;
+    const measure = () =>
+      setSpace({
+        frame: host.clientWidth,
+        width: window.innerWidth,
+        height: window.innerHeight,
+      });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(host);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
+  // Full page: the panel covers the window (the app's own cover, not the browser's full screen, which
+  // would show only YouTube's player); Escape or Exit full page leaves it.
+  useEffect(() => {
+    if (!fullPage) return;
+    const html = document.documentElement;
+    const before = html.style.overflow;
+    html.style.overflow = "hidden";
+    exitButton.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      // The page's own Escape (a lab.view full page around the tool) waits for the next press.
+      event.stopImmediatePropagation();
+      setFullPage(false);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      html.style.overflow = before;
+      window.removeEventListener("keydown", onKey, true);
+      fullPageButton.current?.focus();
+    };
+  }, [fullPage]);
+
+  const layout = videoLayout({
+    frame: fullPage ? space.width : space.frame,
+    viewport: space.height,
+    size,
+    portrait,
+    fullPage,
+  });
   const dimensions = {
-    "--youtube-width": `${35 + 0.3 * size}%`,
-    "--youtube-height": `${(portrait ? 480 : 320) + 1.6 * size}px`,
+    "--video-panel-width": `${layout.panelWidth}px`,
+    "--youtube-width": `${layout.playerWidth}px`,
+    "--youtube-height": `${layout.playerHeight}px`,
   } as CSSProperties;
+  const measured = Boolean(player) && space.frame > 0;
   return (
     <section
+      ref={section}
       className={styles["youtube-panel"]}
-      style={player ? dimensions : undefined}
+      style={measured ? dimensions : undefined}
       aria-label={`${name} practice video`}
       data-testid="video-panel"
+      data-layout={
+        !player ? undefined : fullPage ? "full-page" : layout.side ? "side" : "stacked"
+      }
+      role={fullPage ? "dialog" : undefined}
+      aria-modal={fullPage || undefined}
     >
-      <div className={styles["youtube-actions"]}>
+      {fullPage && (
+        <div className={styles["youtube-full-bar"]}>
+          <span className={styles["youtube-full-title"]}>{name} practice video</span>
+          <button
+            ref={exitButton}
+            type="button"
+            onClick={() => setFullPage(false)}
+            data-testid="video-full-page-exit"
+          >
+            Exit full page
+          </button>
+        </div>
+      )}
+      <div className={styles["youtube-actions"]} hidden={fullPage}>
         {!player && (
           <>
             <span>Loading this player connects to {name}.</span>
@@ -231,6 +314,17 @@ export function VideoPanel({
               onChange={(event) => setSize(event.currentTarget.valueAsNumber)}
             />
           </label>
+        )}
+        {player && (
+          <button
+            ref={fullPageButton}
+            type="button"
+            onClick={() => setFullPage(true)}
+            data-testid="video-full-page"
+            title="Show the video across the whole window, with its practice controls under it"
+          >
+            Full page
+          </button>
         )}
         {onClose && (
           <button type="button" autoFocus={loadImmediately} onClick={onClose}>

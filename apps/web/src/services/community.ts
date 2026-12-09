@@ -207,6 +207,21 @@ export function searchIndexable(
   );
 }
 
+/**
+ * Who a Community entry belongs to once its publisher deleted their account: the entry stays up
+ * (Bryan, 9 December) under this owner and name, and only admins can change or remove it.
+ * firestore.rules repeats both values: change both.
+ */
+export const FORMER_OWNER_ID = "former-member";
+export const FORMER_OWNER_NAME = "Former member";
+export const isFormerMember = (entry: Pick<PublishedTool, "ownerId">) =>
+  entry.ownerId === FORMER_OWNER_ID;
+
+/** The same entry without its publisher's name or uid (its id, and so its link, stays as it was). */
+export function anonymized<T extends PublishedTool>(entry: T): T {
+  return { ...entry, ownerId: FORMER_OWNER_ID, ownerName: FORMER_OWNER_NAME };
+}
+
 export const publishedId = (ownerId: string, toolId: string) =>
   `${ownerId
     .replace(/[^a-zA-Z0-9]/g, "")
@@ -245,7 +260,10 @@ export interface CommunityRepository {
   }): Promise<void>;
   /** Whether a report is waiting for an admin's review. */
   underReview(id: string): Promise<boolean>;
-  /** Unpublish everything this person published and delete their reviews. */
+  /**
+   * When an account is deleted: everything this person published stays up, anonymized (Former
+   * member, no uid; ratings, tags and picture kept), and the reviews they wrote are deleted.
+   */
   removeAllBy(uid: string): Promise<void>;
 }
 
@@ -450,14 +468,21 @@ export class FirestoreCommunity implements CommunityRepository {
   }
 
   async removeAllBy(uid: string) {
-    const [db, { getDocs, query, collection, where, deleteDoc }] =
+    const [db, { getDocs, query, collection, where, deleteDoc, updateDoc }] =
       await Promise.all([this.loadDb(), import("firebase/firestore")]);
     const [published, reviews] = await Promise.all([
       getDocs(query(collection(db, "community"), where("ownerId", "==", uid))),
       getDocs(query(collection(db, "reviews"), where("uid", "==", uid))),
     ]);
-    for (const d of [...published.docs, ...reviews.docs])
-      await deleteDoc(d.ref);
+    // Only these two fields change (firestore.rules allows exactly that): updatedAt stays, so the
+    // tool keeps its place in the list.
+    for (const d of published.docs)
+      await updateDoc(d.ref, {
+        ownerId: FORMER_OWNER_ID,
+        ownerName: FORMER_OWNER_NAME,
+      });
+    // A review's id holds its writer's uid, so it can't be kept anonymously: it goes.
+    for (const d of reviews.docs) await deleteDoc(d.ref);
   }
 }
 
@@ -584,7 +609,7 @@ export class DeviceCommunity implements CommunityRepository {
   async removeAllBy(uid: string) {
     const db = await this.#db;
     for (const entry of (await db.getAll("community")) as PublishedTool[])
-      if (entry.ownerId === uid) await db.delete("community", entry.id);
+      if (entry.ownerId === uid) await db.put("community", anonymized(entry));
     for (const review of (await db.getAll("reviews")) as Review[])
       if (review.uid === uid) await db.delete("reviews", review.id);
   }

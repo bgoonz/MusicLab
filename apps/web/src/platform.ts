@@ -7,6 +7,15 @@
  */
 export const IS_NATIVE: boolean = import.meta.env.VITE_TARGET === "native";
 
+/**
+ * The app's build, for Settings → About: the commit it was built from and when (scripts/build-prod.mjs
+ * native). Empty on the website and in development.
+ */
+export const APP_BUILD: string = String(import.meta.env.VITE_APP_BUILD ?? "");
+export const APP_BUILT_AT: string = String(
+  import.meta.env.VITE_APP_BUILT_AT ?? "",
+);
+
 /** The live site's address without a trailing slash, from deploy.json (empty in local development). */
 const SITE_URL: string = String(import.meta.env.VITE_SITE_URL ?? "").replace(
   /\/+$/,

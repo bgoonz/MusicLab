@@ -18,6 +18,7 @@ import { adminDocs } from "./admin-docs";
 import { docsLibrary } from "./docs-library";
 import { deployMeta } from "./deploy-meta";
 import { runDailyAlert, sendAlert, type SendEmail } from "./alerts";
+import { WelcomeEmailStore, welcomeConfig } from "./welcome-email";
 
 /** The admin chat's docs bundle, built once per Worker instance from the docs bundled at build time. */
 let adminContext: AdminContext | undefined;
@@ -40,6 +41,9 @@ interface Env {
   PRACTICE_CODE_SECRET?: string;
   /** Optional Cloudflare Email Routing binding for the daily alert, with ALERT_TO and ALERT_FROM (docs/features/admin-alerts.md). */
   ALERT_EMAIL?: SendEmail;
+  /** Resend API key and the reply-to address for the welcome email (docs/features/welcome-email.md). */
+  RESEND_API_KEY?: string;
+  WELCOME_REPLY_TO?: string;
   [name: string]: unknown;
 }
 
@@ -89,7 +93,9 @@ export default {
         completionCodes: Boolean(env.PRACTICE_CODE_SECRET),
         feedbackIssues: Boolean(env.GITHUB_TOKEN),
         staff: Boolean(String(env.STAFF_UIDS ?? "").trim()),
+        welcomeEmail: Boolean(env.RESEND_API_KEY && env.WELCOME_REPLY_TO),
       },
+      welcome: welcomeConfig(env, new WelcomeEmailStore(env.DB), config.appOrigins[0] ?? "https://practicelabmusic.com"),
       payments: new PaymentRecords(env.DB),
       ...(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET ? { stripe: { secretKey: env.STRIPE_SECRET_KEY, webhookSecret: env.STRIPE_WEBHOOK_SECRET } } : {}),
       ...(env.PRACTICE_CODE_SECRET ? { codeSecret: env.PRACTICE_CODE_SECRET } : {}),

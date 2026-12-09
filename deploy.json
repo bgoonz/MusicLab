@@ -15,5 +15,6 @@
   "cloudflareAnalyticsToken": "",
   "firebaseMeasurementId": "G-E9RXM1DZGH",
   "appCheckSiteKey": "6LfVVT0uAAAAAAHeYRrjKTZ-L7pN32IY4GVmaHNp",
-  "freeApi": "https://practice-lab-free.bryan-guner5677.workers.dev"
+  "freeApi": "https://practice-lab-free.bryan-guner5677.workers.dev",
+  "googleIosClientId": "138237056136-krhli13bbfv3ju954mccsnu1lpcuh35m.apps.googleusercontent.com"
 }

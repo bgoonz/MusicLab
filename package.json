@@ -18,13 +18,15 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:rules": "firebase emulators:exec --config firebase.emulators.json --only firestore --project demo-practice-lab \"vitest run apps/web/src/services/firestore-rules.test.ts\"",
+    "test:tool-edit": "firebase emulators:exec --config firebase.emulators.json --only firestore,auth --project demo-practice-lab \"vitest run scripts/tool.test.ts\"",
     "test:e2e": "playwright test",
     "test:e2e:live": "playwright test -c playwright.live.config.ts",
     "check": "npm run typecheck && npm test && npm run test:e2e",
     "sounds": "tsx scripts/render-sounds.ts",
     "bench": "tsx scripts/benchmark.ts",
     "social-images": "tsx scripts/social-images.ts",
-    "card-thumbs": "tsx scripts/card-thumbs.ts"
+    "card-thumbs": "tsx scripts/card-thumbs.ts",
+    "tool": "tsx scripts/tool.ts"
   },
   "devDependencies": {
     "@breezystack/lamejs": "^1.2.7",

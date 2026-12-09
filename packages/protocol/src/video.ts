@@ -151,6 +151,11 @@ export const VideoPlayerStateSchema = z.object({
   type: z.literal("lab-video-state"),
   state: VideoPlaybackSchema,
 });
+/** A player page passing on Escape, pressed while its controls had focus (the app's keys can't hear it). */
+export const VideoPlayerKeySchema = z.object({
+  type: z.literal("lab-video-key"),
+  key: z.literal("Escape"),
+});
 
 export type VideoLinkResult = { ok: true; source: VideoSource } | { ok: false; error: string };
 

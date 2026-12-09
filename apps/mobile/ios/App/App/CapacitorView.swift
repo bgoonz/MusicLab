@@ -23,6 +23,8 @@ class PracticeLabViewController: CAPBridgeViewController {
 
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
+        // Sign in with Apple and Google (NativeSignInPlugin.swift), for the web sign-in.
+        bridge?.registerPluginInstance(NativeSignInPlugin())
         // Swiping in from the screen's left edge goes back a page, like other iOS apps.
         webView?.allowsBackForwardNavigationGestures = true
         // No link-preview pop-up on a long press of a link: it would offer to open the page in Safari.

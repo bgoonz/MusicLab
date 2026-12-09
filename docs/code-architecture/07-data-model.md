@@ -54,6 +54,7 @@ can find and migrate leftover guest data.
 | Free-AI usage | — | Cloudflare **D1** (`free_users`, `free_budget`, `free_runs`) | Keyed by Firebase uid |
 | Feedback rate limits | — | Cloudflare D1 (`feedback_sends`) | A hash of the IP, never the IP |
 | Feedback for credits | — | Cloudflare D1 (`reward_feedback`) | Keyed by Firebase uid; staff award credits from it |
+| Welcome email sent | — | Cloudflare D1 (`welcome_emails`, `worker_settings`) | One row per uid, claimed before sending; no email address ([welcome-email.md](../features/welcome-email.md)) |
 | Promotion banner | `localStorage["practice-lab:promotion-dismissed"]` | Firestore `announcements/promotion` | Admins write it |
 | Hidden/deleted templates | `localStorage["practice-lab:template-status"]` (last copy seen) | Firestore `templateCatalog/status` | Anyone reads; admins write ([below](#template-catalog-status)) |
 
@@ -147,6 +148,18 @@ Rules both implementations enforce identically:
   `og:image` and the pre-rendered page also puts in its structured data. The rules cap both fields at
   400,000 characters.
 
+### Deleting an account keeps its Community tools
+
+Bryan, 9 December: a person's published tools outlive their account. Account deletion
+(`deleteEverything` → `CommunityRepository.removeAllBy`) changes each of their `community/{id}` entries'
+`ownerId` to `former-member` and `ownerName` to `Former member` (`FORMER_OWNER_ID` / `FORMER_OWNER_NAME`
+in `services/community.ts`) and changes nothing else: title, tags, picture, `updatedAt` and the ratings
+others gave it stay. The reviews the person wrote are deleted (a review's id holds the writer's uid, so it
+can't be kept anonymously). The rules allow exactly that one update by the owner, banned or not; after it
+nobody owns the entry, so only an admin can delete it (Admin › Published, which hides Warn and Ban for
+it). The entry's id keeps its first-10-characters-of-the-uid prefix, so its `/community/{id}` link keeps
+working. Community's same-owner, same-title de-duplication skips former members.
+
 ### Routines and sessions
 
 ```ts
@@ -225,7 +238,7 @@ walks through it in full, including live lessons, shared routines and usernames.
 |---|---|---|
 | `users/{uid}/**` | owner, or admin (collection-group reads for the dashboard) | owner only |
 | `users/{uid}` (profile) | owner or admin | owner, **and** only the 5 allowed keys with type checks |
-| `community/{id}` | anyone | the publisher |
+| `community/{id}` | anyone | the publisher; a former member's entry: admin delete only |
 | `reviews/{toolKey__uid}` | anyone | that reviewer |
 | `reports/{id}` | admin | anyone may create |
 | `underReview/{publishedId}` | anyone | a signed-in, unbanned account may create (first report); admin deletes ([search-and-indexing](../features/search-and-indexing.md)) |
@@ -308,7 +321,7 @@ their full reservation.
 Paid credits (phases 17 and 19, migrations `0005`–`0011`) add `credit_accounts`, `credit_entries`
 (the ledger), `credit_holds`, `refund_requests`, `credit_shortfalls`, `stripe_checkouts`,
 `stripe_events`, `payment_locks` and `turn_requests`. Migration `0013` adds `reward_feedback` (feedback
-that can earn credits; an award is a `grant` with ref `feedback:<id>`, see `apps/worker/src/reward-feedback.ts`). The rules are in the header of `apps/worker/src/ledger.ts`:
+that can earn credits; an award is a `grant` with ref `feedback:<id>`, see `apps/worker/src/reward-feedback.ts`). Migration `0016` adds `welcome_emails` (one row per account that got, or was meant to get, the welcome email) and `worker_settings` (switches staff flip on the admin page, e.g. `welcome_email` on/off). The rules are in the header of `apps/worker/src/ledger.ts`:
 holds, settles and refunds are single D1 batches with conditional writes, so reserved credit never
 exceeds the balance. Credits are shown to people as credits (1 per cent a pack costs), never as
 dollars; see [credits.md](../features/credits.md).

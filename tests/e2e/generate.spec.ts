@@ -171,7 +171,9 @@ test("a key entered in the browser is stored encrypted and used directly with Op
   await page.getByTestId("ai-prompt").fill("a tapping game");
   await page.getByTestId("ai-create").click();
   await expect(toolFrame(page).locator("#ok")).toHaveText("Browser Built works");
-  expect(seenAuth).toEqual([`Bearer ${TEST_KEY}`]);
+  // Two calls on the person's own key: Auto's model pick (its reply here isn't a pick, so today's
+  // default is used), then the build.
+  expect(seenAuth).toEqual([`Bearer ${TEST_KEY}`, `Bearer ${TEST_KEY}`]);
 
   // The key survives a reload (decrypted from storage) and can be removed.
   await page.reload();
@@ -237,12 +239,12 @@ test("without a server, new tools start at medium effort, and a chosen effort is
   await expect(page.getByTestId("pref-effort")).toHaveValue("high");
 });
 
-test("new users start on Opus 5.5 at medium, and the model guide picks a tested model", async ({ page }) => {
+test("new users start on Auto at medium, and the model guide picks a tested model", async ({ page }) => {
   // The server's own default effort (here "high") doesn't change what users start with.
   await mockServer(page, true);
   await page.goto("/new");
   await page.getByTestId("ai-options").click();
-  await expect(page.getByTestId("ai-model")).toHaveValue("anthropic/claude-opus-5.5");
+  await expect(page.getByTestId("ai-model")).toHaveValue("auto");
   await expect(page.getByTestId("ai-effort")).toHaveValue("medium");
   // Tested models are offered even when OpenRouter's list (mocked to two models) leaves them out.
   await expect(page.getByTestId("ai-model").locator("option[value='moonshotai/kimi-k3']")).toHaveCount(1);

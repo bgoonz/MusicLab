@@ -1,6 +1,5 @@
 import {
   BETA_FEATURES,
-  DEFAULT_PLANNER_MODEL,
   EFFORTS,
   PREFERRED_SOUNDS,
   THEME_MODES,
@@ -31,14 +30,15 @@ import { useServices } from "./services";
 import { deletePublicProfile } from "../services/public-profiles";
 import { deleteAccountInOrder } from "../services/delete-account";
 import { useUserSettings } from "./settings";
-import { ModelGuide, ModelSelect } from "../workshop/ModelGuide";
-import { guideFor } from "../workshop/model-guide";
+import { AUTO_LABEL, ModelGuide, ModelSelect } from "../workshop/ModelGuide";
+import { AUTO_MODEL, isAuto } from "./ai-progress";
 import { classes } from "./classes";
 import styles from "./SettingsPage.module.css";
 import { SETTINGS as T } from "./SettingsPage.messages";
 import { Text } from "./RichText";
-import { IS_NATIVE } from "../platform";
+import { APP_BUILD, APP_BUILT_AT, IS_NATIVE } from "../platform";
 import { FEEDBACK_FORM } from "./ContactForm";
+import { SignInButton } from "./SignInButton";
 import { Button, Card, Field, Notice, PageHeader } from "../ui";
 
 const c = classes(styles);
@@ -300,7 +300,16 @@ export function SettingsPage() {
               >
                 <h2 id="account-title">{T.account.title}</h2>
                 {user.isGuest ? (
-                  auth.canSignIn ? (
+                  auth.canSignIn && IS_NATIVE ? (
+                    // The app: a real button, not only a link in the sentence (Bryan couldn't find it).
+                    <>
+                      <p>
+                        {T.account.guestBefore} {T.account.signIn}{" "}
+                        {T.account.guestAfter}
+                      </p>
+                      <SignInButton className={c("sign-in-button")} />
+                    </>
+                  ) : auth.canSignIn ? (
                     <p>
                       {T.account.guestBefore}{" "}
                       <Button
@@ -511,6 +520,7 @@ export function SettingsPage() {
                               onChange={ai.setModel}
                               label={T.ai.model}
                               testId="pref-model"
+                              autoLabel={AUTO_LABEL}
                             />
                           </div>
                           <ModelGuide
@@ -525,14 +535,15 @@ export function SettingsPage() {
                           </span>
                           <ModelSelect
                             models={models}
-                            value={settings.plannerModel ?? ""}
-                            onChange={(id) => set("plannerModel")(id || null)}
+                            value={settings.plannerModel ?? AUTO_MODEL}
+                            onChange={(id) =>
+                              set("plannerModel")(
+                                isAuto(id) ? null : id || null,
+                              )
+                            }
                             label={T.ai.plannerModel}
                             testId="pref-planner-model"
-                            defaultLabel={T.ai.plannerDefault(
-                              guideFor(DEFAULT_PLANNER_MODEL)?.name ??
-                                DEFAULT_PLANNER_MODEL,
-                            )}
+                            autoLabel={AUTO_LABEL}
                           />
                         </div>
                         <Field label={T.ai.effort}>
@@ -821,6 +832,14 @@ export function SettingsPage() {
                     <Link to="/terms">Terms of use</Link>
                     <Link to="/privacy">Privacy policy</Link>
                   </nav>
+                  {APP_BUILD && (
+                    <p
+                      className={c("muted small")}
+                      data-testid="app-build"
+                    >
+                      {T.appBuild(APP_BUILD, APP_BUILT_AT)}
+                    </p>
+                  )}
                 </Card>
               )}
 

@@ -31,7 +31,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 | **20 Jan 2027** | First NJ ST-50 sales tax return (Q4 2026), even if $0 | [B1](#b1) |
 | **1 Feb 2027** | Google Play trader status (only if you go ahead with Android) | [F6](#f6) |
 | **1 Mar 2027** | Play shows an individual's address and phone, so get a non-home address first (Android only) | [F6](#f6) |
-| **~1 Apr 2027** | Paid OpenRouter key expiry alerts start (once alert email is set up) | [A2](#a2) |
+| **~1 Apr 2027** | Paid OpenRouter key expiry alerts start (by email) | [A2](#a2) |
 | **31 May 2027** | Paid OpenRouter key expires, or sooner if the $300 runs out | [A2](#a2) |
 
 ---
@@ -39,14 +39,32 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 ## A. Quick and high impact (15 minutes or less each): do these first
 
 <a id="a1"></a>
-- [ ] **A1. Turn on the alert email** (~20 min). You asked to be reminded about this first.
+- [x] **A1. Turn on the alert email** (done 9 December: Email Routing on, address verified, ALERT_TO and ALERT_FROM set, Worker `05cd0619` has the binding).
   - Steps:
     1. Cloudflare › practicelabmusic.com › Email › Email Routing: enable it.
     2. Add your address and click the link in Cloudflare's verification email.
-    3. Run `wrangler secret put ALERT_TO` and `ALERT_FROM` (neither is set today).
+    3. Run `wrangler secret put ALERT_TO` and `ALERT_FROM`.
     4. Tell a session. It adds the `[[send_email]]` binding and redeploys the Worker.
   - Why: until then, refund requests, card disputes, low OpenRouter credit and key-expiry warnings reach no one. The check only writes to the logs.
   - Source: [admin-alerts.md](features/admin-alerts.md).
+
+<a id="a18"></a>
+- [ ] **A18. Name the app on Google's sign-in page** (~5 min, free). Google's sign-in screen in the app says "to continue to project-138237056136" because the OAuth consent screen has no app name. Google Cloud console (project practice-lab-dev-9d0aa3, your second Google account) › APIs & Services › OAuth consent screen › Branding: set the app name to **Practice Lab** (and optionally the logo and practicelabmusic.com links), then Save. Or tell the mobile app session it may do it.
+
+<a id="a16"></a>
+- [ ] **A17. Register the Sign in with Apple key** (~10 min, free). Apple sign-in in the iPhone app already works without it (Bryan tested it, 9 December). The key is what lets Practice Lab cancel someone's Apple sign-in when they delete their account (App Review 5.1.1); without it that step quietly fails. Needed before App Store submission, and for Apple sign-in on the website later.
+  1. On developer.apple.com › Keys, the form is already filled in ("Practice Lab Sign in with Apple", primary App ID `com.practicelabmusic.app`): click **Continue**, **Register**, then **Download**. The `.p8` file downloads only once, so keep an offline copy.
+  2. Firebase console › Authentication › Sign-in method › Apple › OAuth code flow configuration: enter team ID `9DN5X6UGGU`, the **Key ID** and the `.p8` contents, then **Save**.
+  - Details: [capacitor-app.md](plans/capacitor-app.md#sign-in-with-apple-required-and-on-the-website-too).
+
+- [x] **A16. Turn on the welcome email** (~20 min, free). Done 9 December: Resend set up, domain verified, both secrets on the Worker, and Bryan's test sign-up got the email.
+  - Steps (details in [welcome-email.md](features/welcome-email.md#bryans-setup-once-20-minutes)):
+    1. Make a free Resend account (resend.com). Don't add a card: the free plan stops at 100 a day instead of charging.
+    2. Resend › Domains › add `practicelabmusic.com`, and add the DNS records it shows in Cloudflare DNS (or use its Cloudflare auto-configure). Wait for **Verified**.
+    3. Resend › API Keys › create one with **Sending access** for that domain.
+    4. In your own terminal: `cd apps/worker && npx wrangler secret put RESEND_API_KEY`, then `npx wrangler secret put WELCOME_REPLY_TO` (the address replies should go to).
+    5. Sign up with a test Google account and check the email arrives; Admin › Home › Welcome email counts it.
+  - Why: new accounts get a short welcome with the Library, Templates, Community and their 2 free AI builds.
 
 <a id="a2"></a>
 - [ ] **A2. Check the paid OpenRouter key's headroom, and replace the key** (~15 min).
@@ -88,7 +106,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
   - Why: the "?" help chat is built and deployed, but stays off until you approve this sentence.
   - Source: [page-help-chat.md](plans/page-help-chat.md).
 
-- [ ] **A8. `OPENROUTER_MANAGEMENT_KEY`** (~10 min): create a management key at openrouter.ai → Settings → Management keys, then in your own terminal run `cd apps/worker && npx wrangler secret put OPENROUTER_MANAGEMENT_KEY` (it isn't set today).
+- [x] **A8. `OPENROUTER_MANAGEMENT_KEY`** (done 9 December 2026: Bryan set the secret) (~10 min): create a management key at openrouter.ai → Settings → Management keys, then in your own terminal run `cd apps/worker && npx wrangler secret put OPENROUTER_MANAGEMENT_KEY` (it isn't set today).
   - Why: without it the Worker can't see the shared account balance, only the paid key's own limit. On 8 December the account fell to $2.82 and paid requests failed instead of pausing. Until it's set, admin Home and the daily alert warn "account balance not visible".
   - Sources: [credits.md](features/credits.md#money-limit-or-moderation-refusal-8-december-2026), [admin-panel.md](proposals/admin-panel.md), [bug-hunt](plans/bug-hunt-2026-12-06.md).
 
@@ -115,7 +133,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 - [ ] **A14. Close GitHub issue #12** (~5 min). The "$5 pack charged $5.33" report is the tax-inclusive price, which is now live. Reply and close.
 
-- [ ] **A15. Approve worktree and branch housekeeping** (~2 min). These merged worktrees can be removed: `admin-panel`, `deploy-precall`, `brave-feistel-9b2bd8`, `ag-grid-tables-fe8e7a`, `paid-hold`, `ux-decisions-893fcf`, `template-competitors` (after its fix is deployed) and the rest of today's merged ones.
+- [ ] **A15. Approve worktree and branch housekeeping** (~2 min). These merged worktrees can be removed: `admin-panel`, `deploy-precall`, `brave-feistel-9b2bd8`, `ag-grid-tables-fe8e7a`, `paid-hold`, `template-competitors` (after its fix is deployed) and the rest of today's merged ones.
   - A session backs them up to a bundle first, as on 6 and 7 December.
 
 ## B. Money and legal with fixed dates (short, but can't slip)
@@ -318,7 +336,8 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Console setup:
     - Firebase iOS and Android apps, App Attest, Play Integrity and SHA-256 keys;
     - the API key's restrictions, and Formspree's allowed domains;
-    - Sign in with Apple (Services ID and key).
+    - ~~Sign in with Apple Services ID and App ID~~ (done 9 December); the key is [A17](#a16).
+    - ~~Native sign-in in the iOS app~~ (done 9 December: Apple and Google, offered at first launch; Bryan tested it on his iPhone). Next for the app: the App Store Connect record, then TestFlight.
   - Signing: an App Store Connect API key, a fastlane match passphrase, and the Android keystore with an offline backup.
   - Later:
     - the Phase 1 spike on real phones (days);

@@ -1,9 +1,23 @@
-import { LoadingStatus } from "../ui/LoadingStatus";
+import { AiProgress, PickedModel } from "../app/AiProgress";
+import {
+  RECONNECTING,
+  friendlyError,
+  withRecovery,
+} from "../services/run-recovery";
+import {
+  AUTO_MODEL,
+  isAuto,
+  modelFields,
+  progressAfter,
+  startProgress,
+  type AiProgressState,
+} from "../app/ai-progress";
 import { Icon } from "../app/icons";
 import {
   DEFAULT_PLANNER_EFFORT,
   DEFAULT_PLANNER_MODEL,
   ModelIdSchema,
+  type PlannerReply,
 } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
@@ -68,9 +82,13 @@ export function PlannerChat({
   const navigate = useNavigate();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  // Characters, time and Auto's pick for the request that's running (or the last one).
+  const [progress, setProgress] = useState<AiProgressState>({});
   const [error, setError] = useState("");
   const [replaceable, setReplaceable] = useState(false);
   const abort = useRef<AbortController | null>(null);
+  // The Worker request that's running, so Stop also stops it there after its stream broke.
+  const running = useRef<{ runId: string; cancel?: (runId: string) => Promise<void> } | null>(null);
   const lastHistory = useRef<PlannerChatMessage[] | null>(null);
   const list = useRef<HTMLOListElement>(null);
   const chat = week?.chat ?? [];
@@ -98,8 +116,9 @@ export function PlannerChat({
     if (!week) return;
     const generator = ai.assistGenerator();
     if (!generator) return ai.askForAi();
-    const model = settings.plannerModel ?? DEFAULT_PLANNER_MODEL;
-    if (!ModelIdSchema.safeParse(model).success) {
+    // No saved planner model is Auto; Claude Haiku 5.5 is the default if Auto can't choose.
+    const model = settings.plannerModel ?? AUTO_MODEL;
+    if (!isAuto(model) && !ModelIdSchema.safeParse(model).success) {
       setReplaceable(false);
       setError(
         `"${model}" isn't a valid OpenRouter model id. Change the planner model in Settings.`,
@@ -110,6 +129,7 @@ export function PlannerChat({
     setError("");
     setReplaceable(false);
     setBusy("Reading your practice…");
+    setProgress(startProgress(Date.now(), "Reading your practice…"));
     const controller = new AbortController();
     abort.current = controller;
     try {
@@ -134,20 +154,41 @@ export function PlannerChat({
         tools,
         weeks: weeks.filter((w): w is CalendarWeek => w !== null),
       });
-      const { plan } = await generator.plan(
+      const runId =
+        generator.runStatus
+          ? crypto.randomUUID()
+          : undefined;
+      running.current = runId
+        ? { runId, ...(generator.cancelRun ? { cancel: generator.cancelRun } : {}) }
+        : null;
+      const { plan } = await withRecovery(
+        (signal) =>
+          generator.plan(
+            {
+              messages: history
+                .slice(-20)
+                .map((m) => ({ role: m.role, text: m.text })),
+              context,
+              ...modelFields(model, DEFAULT_PLANNER_MODEL),
+              effort: settings.effort ?? DEFAULT_PLANNER_EFFORT,
+            },
+            (event) => {
+              if (event.type === "status") setBusy(event.message);
+              setProgress((p) => progressAfter(p, event, Date.now()));
+            },
+            signal,
+            { ...(replace ? { replace: true } : {}), ...(runId ? { runId } : {}) },
+          ),
         {
-          messages: history
-            .slice(-20)
-            .map((m) => ({ role: m.role, text: m.text })),
-          context,
-          model,
-          effort: settings.effort ?? DEFAULT_PLANNER_EFFORT,
+          runId,
+          ...(generator.runStatus ? { lookup: { status: generator.runStatus } } : {}),
+          result: (event) => {
+            const e = event as { type?: string; plan?: PlannerReply } | undefined;
+            return e?.type === "plan" && e.plan ? { plan: e.plan } : undefined;
+          },
+          signal: controller.signal,
+          onReconnecting: () => setBusy(RECONNECTING),
         },
-        (event) => {
-          if (event.type === "status") setBusy(event.message);
-        },
-        controller.signal,
-        replace ? { replace: true } : undefined,
       );
       await saveChat((current) => [
         ...current,
@@ -169,10 +210,15 @@ export function PlannerChat({
       setReplaceable(
         !controller.signal.aborted && e instanceof ServerError && e.replaceable,
       );
-      setError(controller.signal.aborted ? "Cancelled." : (e as Error).message);
+      setError(
+        controller.signal.aborted
+          ? "Cancelled."
+          : friendlyError((e as Error).message),
+      );
     } finally {
       setBusy(null);
       abort.current = null;
+      running.current = null;
       if (generator.kind === "free") ai.refreshFree();
     }
   }
@@ -182,8 +228,8 @@ export function PlannerChat({
     if (!question || !week || busy) return;
     const generator = ai.assistGenerator();
     if (!generator) return ai.askForAi();
-    const model = settings.plannerModel ?? DEFAULT_PLANNER_MODEL;
-    if (!ModelIdSchema.safeParse(model).success)
+    const model = settings.plannerModel ?? AUTO_MODEL;
+    if (!isAuto(model) && !ModelIdSchema.safeParse(model).success)
       return setError(
         `"${model}" isn't a valid OpenRouter model id. Change the planner model in Settings.`,
       );
@@ -345,7 +391,13 @@ export function PlannerChat({
         ))}
         {busy && (
           <li>
-            <LoadingStatus>{busy}</LoadingStatus>
+            <span role="status" className="ai-progress-block">
+              <AiProgress
+                progress={{ ...progress, message: busy }}
+                testId="planner-progress"
+              />
+              {progress.pick && <PickedModel pick={progress.pick} />}
+            </span>
           </li>
         )}
       </ol>
@@ -399,7 +451,15 @@ export function PlannerChat({
               }}
             />
             {busy && abort.current ? (
-              <Button onClick={() => abort.current?.abort()}>Cancel</Button>
+              <Button
+                onClick={() => {
+                  abort.current?.abort();
+                  const run = running.current;
+                  if (run?.cancel) void run.cancel(run.runId);
+                }}
+              >
+                Cancel
+              </Button>
             ) : (
               <Button
                 type="submit"

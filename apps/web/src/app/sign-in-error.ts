@@ -20,6 +20,9 @@ export function explainSignInError(error: unknown): string | null {
     code === "auth/configuration-not-found"
   )
     return "Google sign-in isn't enabled for this project yet.";
+  // The app's sign-in plugin isn't on this platform yet (Android).
+  if (code === "UNIMPLEMENTED")
+    return "Signing in isn't available in this version of the app yet.";
   if (code === "auth/unauthorized-domain")
     return "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.";
   return "Sign-in didn't work. Please try again.";

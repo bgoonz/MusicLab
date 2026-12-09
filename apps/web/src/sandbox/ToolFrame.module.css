@@ -195,6 +195,11 @@
   flex: 1;
   min-height: 0;
 }
+/* The video panel (VideoPanel.tsx; sizes from video-layout.ts). Before a video loads, and wherever it
+   doesn't fit beside the tool, it sits above the tool. */
+.tool-frame-main {
+  display: contents;
+}
 .youtube-panel {
   padding: var(--space-2);
   display: grid;
@@ -209,6 +214,9 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+.youtube-actions[hidden] {
+  display: none;
+}
 .youtube-size {
   display: inline-flex;
   align-items: center;
@@ -220,38 +228,83 @@
 }
 .youtube-player {
   display: block;
-  width: min(100%, 680px);
-  height: var(--youtube-height);
+  width: min(100%, var(--youtube-width, 680px));
+  height: var(--youtube-height, 440px);
   border: 0;
 }
-@media (width < 1000px) {
-  .tool-frame:has(.youtube-player) {
-    overflow-y: auto;
-  }
-  .tool-frame:has(.youtube-player) .tool-frame-host {
-    min-height: 320px;
-  }
+/* Above the tool in a frame of fixed height (lessons, routines): the frame scrolls. */
+.tool-frame:has(> .youtube-panel[data-layout="stacked"]) {
+  overflow-y: auto;
 }
-@media (width >= 1000px) {
-  .tool-frame:has(.youtube-player) {
-    flex-direction: row;
-  }
-  .youtube-panel:has(.youtube-player) {
-    flex: 0 0 min(var(--youtube-width), 900px);
-    min-width: 0;
-    align-content: start;
-    border-bottom: 0;
-    border-right: 1px solid var(--line);
-  }
-  .youtube-player {
-    width: 100%;
-  }
-  /* Beside the video, the tool takes the remaining width (not a full row of its own). */
-  :global(.tool-stage) .tool-frame:has(.youtube-player) .tool-frame-host {
-    flex: 1 1 0;
-    width: auto;
-    min-width: 0;
-  }
+.tool-frame:has(> .youtube-panel[data-layout="stacked"]) .tool-frame-host {
+  min-height: 320px;
+}
+/* Beside the tool, when the tool keeps at least TOOL_MIN_WIDTH: the tool and its bar (Reset, Full
+   screen) make one column, and the video stays in view while a tall tool scrolls past it. */
+.tool-frame:has(> .youtube-panel[data-layout="side"]) {
+  flex-direction: row;
+}
+.youtube-panel[data-layout="side"] {
+  flex: 0 0 var(--video-panel-width);
+  width: var(--video-panel-width);
+  align-self: flex-start;
+  align-content: start;
+  position: sticky;
+  top: 0;
+  border-bottom: 0;
+}
+.tool-frame:has(> .youtube-panel[data-layout="side"]) > .tool-frame-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 360px;
+  border-left: 1px solid var(--line);
+}
+/* Full page: the video across the window with its practice controls and markers under it, above
+   everything else (a tool's own full page is at 10000). */
+.youtube-panel[data-layout="full-page"] {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 max(var(--space-2), env(safe-area-inset-right))
+    max(var(--space-2), env(safe-area-inset-bottom))
+    max(var(--space-2), env(safe-area-inset-left));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  background: var(--surface);
+}
+.youtube-panel[data-layout="full-page"] > * {
+  flex: none;
+}
+.youtube-panel[data-layout="full-page"] > :last-child:not(iframe) {
+  width: min(100%, var(--youtube-width));
+}
+.youtube-full-bar {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding-top: env(safe-area-inset-top);
+  border-bottom: 1px solid var(--line);
+}
+.youtube-full-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.youtube-full-bar button {
+  min-height: 44px;
+  flex: none;
 }
 .tool-frame-failure {
   position: absolute;

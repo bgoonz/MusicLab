@@ -13,6 +13,9 @@ import {
   LooperRequestSchema,
   MemoryRequestSchema,
   ViewRequestSchema,
+  LinkOpenRequestSchema,
+  mayOpenLink,
+  openableLink,
   handleMemoryRequest,
   type MemoryBackend,
   TranscribeRangeSchema,
@@ -36,6 +39,7 @@ import {
   type ReviewItem,
   type HostToSandbox,
   type ShortcutKey,
+  type PianoKeyCode,
   type Excerpt,
   type SessionResult,
   type SettingValues,
@@ -50,6 +54,7 @@ import type { ProgressRepository } from "../services/progress";
 import { loadLatency, onLatencyChange } from "../services/latency";
 import { measureLatency } from "./calibration";
 import { InputBroker } from "./input";
+import { IS_NATIVE } from "../platform";
 import styles from "./controller.module.css";
 
 /**
@@ -340,6 +345,13 @@ export class SandboxController {
   pressKey(key: ShortcutKey): boolean {
     if (!this.#ready || this.#status !== "running") return false;
     this.#post({ type: "key", key });
+    return true;
+  }
+
+  /** Pass a computer-keyboard piano key going down or up on the page to the tool. False when it isn't running. */
+  pressPianoKey(code: PianoKeyCode, key: string, down: boolean): boolean {
+    if (!this.#ready || this.#status !== "running") return false;
+    this.#post({ type: "piano-key", code, key, down });
     return true;
   }
 
@@ -950,6 +962,40 @@ export class SandboxController {
           document.activeElement === this.#iframe;
         const result = await this.#options.takes.handle(parsed.data, pressed);
         return respond(true, result ?? null);
+      }
+      if (method === "link.open") {
+        const parsed = LinkOpenRequestSchema.safeParse(params);
+        const link = parsed.success ? openableLink(parsed.data.url) : null;
+        if (!link)
+          return respond(
+            false,
+            undefined,
+            "lab.openLink opens only a YouTube or TikTok search or video link.",
+          );
+        if (!mayOpenLink(this.#options.tool.manifest.permissions, link.provider))
+          return respond(
+            false,
+            undefined,
+            'This tool needs "video" (or "youtube", for YouTube) in its manifest permissions to use lab.openLink.',
+          );
+        // Only after a press in the tool, so a tool can't open tabs by itself.
+        const activation = (
+          navigator as Navigator & { userActivation?: { isActive: boolean } }
+        ).userActivation;
+        const pressed =
+          (activation ? activation.isActive : true) &&
+          document.activeElement === this.#iframe;
+        if (!pressed) return respond(true, false);
+        if (IS_NATIVE) {
+          // The apps' web view can't open tabs: the system browser sheet, as for other sites' links.
+          void import("@capacitor/browser").then(({ Browser }) =>
+            Browser.open({ url: link.url, presentationStyle: "popover" }),
+          );
+        } else {
+          // noopener: the new tab gets no handle on the app (window.open then returns null).
+          window.open(link.url, "_blank", "noopener,noreferrer");
+        }
+        return respond(true, true);
       }
       if (method === "view") {
         const parsed = ViewRequestSchema.safeParse(params);

@@ -46,7 +46,15 @@ same regardless of path:
 {"type":"error","message":"…"}
 ```
 
-`postStream()` reads them with a `TextDecoderStream`, buffering partial lines.
+`postStream()` reads them with a `TextDecoderStream`, buffering partial lines. Auto adds
+`{"type":"model","pick":{"model","reason","auto":true}}` before the work starts.
+
+**Progress while the model thinks.** Reasoning isn't streamed back (`exclude: true`), so a build can go a
+minute or more with no text. `onActivity` (any bytes from OpenRouter, keep-alive comments included) repeats
+the last `progress` count at most every 4 s (`progressCallbacks`), so the app can tell slow from stuck.
+`app/AiProgress.tsx` shows the status, "Thinking before writing" or "N.Nk characters written", the time so
+far, and after 45 s with no event a calm "Nothing new from the AI" notice. With reduced motion the spinner
+fades instead of turning (`global.css`).
 
 ## The prompt
 
@@ -174,6 +182,24 @@ on 4 December), on its own OpenRouter key.
 shares one `"launch"` row, and each UTC calendar month after that has its own `"YYYY-MM"`. Keeping
 both at $15 through December means spending already recorded this month stays on one counter.
 
+### Run recovery (9 December 2026)
+
+On a phone, switching apps can cut the stream while the Worker is still building ("Load failed" in
+Safari). So every request from the app carries a `runId` (8–64 letters, digits, `-`, `_`). With one:
+
+- the Worker keeps the request running when the browser disconnects, and records the outcome
+  (done with its final event, or failed with a message, a code and whether credits were charged) in
+  D1 `run_results` (migration `0015_run_results.sql`; rows older than a day are deleted when the
+  same account starts another run);
+- `GET /free/run/:id` reports `running`, `done`, `failed` or `unknown` (a row still running long
+  past its deadline is marked failed); `POST /free/run/:id/cancel` sets a flag the request's watch
+  loop picks up. The local server (`apps/server`) has the same routes under `/api/run/:id`, in memory;
+- the app (`apps/web/src/services/run-recovery.ts`) wraps each stream in `withRecovery`: on a network
+  error, or when the page comes back into view, it asks for the run's status every 3 s until it is
+  done or failed, and uses that result. `friendlyError` turns browser network text into plain words.
+
+Without a `runId` (an old app), a disconnect aborts the request as before.
+
 ### No visitor trial (removed 8 December 2026)
 
 Free AI is for signed-in accounts only (Bryan, 8 December). A request with no `Authorization`
@@ -251,6 +277,13 @@ the browser; the Worker only files the issue.
 
 ## Model selection
 
+- **Auto (default since 9 December).** The app stores Auto as no saved model (`AUTO_MODEL` in
+  `apps/web/src/app/ai-progress.ts`) and sends `autoModel: true` plus the fallback `model`. `generateTool`,
+  `digestLesson` and `planPractice` then call `chooseModel` (`pick-model.ts`): a short Opus 5.5 low-effort
+  pick among `AUTO_CANDIDATES` (the Worker limits them to `PAID_MODELS`, or `FREE_AUTO_MODELS` for free AI,
+  all six since 9 December; empty = Auto ignored; `freeGenerator` always sends `autoModel` unless paying with credits), a `{"type":"model","pick":{…}}` event, then the real request on the picked model.
+  The pick's usage is added to the request's. A failed or invalid pick uses the fallback (`fellBack: true`).
+  Rules and costs: [credits](../features/credits.md#auto-model-choice-9-december-2026).
 - `DEFAULT_MODEL = "anthropic/claude-opus-5.5"`, `DEFAULT_EFFORT = "medium"`.
 - `RECOMMENDED_MODELS` orders the picker; the first four are the benchmarked ones. Keep it in step
   with `apps/web/src/workshop/model-guide.ts`.

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
 {
   "id": "chord-change-minute",
-  "version": 4,
+  "version": 5,
   "sdkVersion": "0",
   "title": "Chord-Change Minute",
   "permissions": ["microphone"],
@@ -237,6 +237,8 @@
         keyboard.setAttribute("to", "B5");
       }
       keyboard.setAttribute("labels", "c");
+      // A chord diagram, not an instrument: the computer keys don't play it.
+      keyboard.setAttribute("computer-keys", "off");
       view.replaceChildren(keyboard);
       requestAnimationFrame(() => keyboard.highlight(notes, "active"));
       $(`frets-${which}`).textContent = notes.join(" ");

@@ -58,6 +58,21 @@ export interface AdminOverview {
     /** Card disputes Stripe opened that haven't closed. */
     disputes?: { open: number };
   } | null;
+  /** The welcome email for new accounts (apps/worker/src/welcome-email.ts); absent on an older Worker. */
+  welcomeEmail?: WelcomeEmailStats;
+}
+
+export interface WelcomeEmailStats {
+  /** Whether RESEND_API_KEY and WELCOME_REPLY_TO are set on the Worker. */
+  configured: boolean;
+  /** Staff can turn it off; on by default. */
+  enabled: boolean;
+  sent: number;
+  failed: number;
+  skipped: number;
+  sentToday: number;
+  dailyMax: number;
+  lastSentAt: number | null;
 }
 
 export type SetupKey =
@@ -68,7 +83,8 @@ export type SetupKey =
   | "stripeWebhook"
   | "completionCodes"
   | "feedbackIssues"
-  | "staff";
+  | "staff"
+  | "welcomeEmail";
 
 /** The Worker's yes/no setup flags, in the words the Setup list uses, and what each one unlocks. */
 export const SETUP_ITEMS: { key: SetupKey; label: string; why: string }[] = [
@@ -111,6 +127,11 @@ export const SETUP_ITEMS: { key: SetupKey; label: string; why: string }[] = [
     key: "staff",
     label: "Staff accounts (STAFF_UIDS)",
     why: "Worker numbers and Award buttons here",
+  },
+  {
+    key: "welcomeEmail",
+    label: "Welcome email (RESEND_API_KEY, WELCOME_REPLY_TO)",
+    why: "New accounts get a welcome email",
   },
 ];
 

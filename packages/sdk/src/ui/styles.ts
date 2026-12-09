@@ -543,6 +543,13 @@ lab-keyboard .lab-keys-nav { display: flex; align-items: center; justify-content
 lab-keyboard .lab-keys-nav[hidden] { display: none; }
 lab-keyboard .lab-keys-nav span { font-size: 0.85rem; color: var(--lab-muted); font-variant-numeric: tabular-nums; }
 lab-keyboard .lab-keys-nav button { padding: 0.4em 0.9em; font-size: 0.9rem; }
+/* lab-keyboard played from the computer keyboard: a faint letter on each key it reaches, and one line under it. */
+lab-keyboard .lab-key-letter { position: absolute; left: 0; right: 0; bottom: 24px; text-align: center; font-size: 0.62rem; font-weight: 600; line-height: 1; opacity: 0.5; pointer-events: none; }
+lab-keyboard .lab-key.black .lab-key-letter { bottom: 6px; }
+lab-keyboard .lab-keys-typing { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; font-size: 0.75rem; color: var(--lab-muted); }
+lab-keyboard .lab-keys-typing[hidden] { display: none; }
+lab-keyboard .lab-keys-typing output { font-variant-numeric: tabular-nums; color: var(--lab-ink); }
+lab-keyboard .lab-keys-typing button { padding: 0.1em 0.6em; font-size: 0.75rem; min-height: 0; }
 
 /* lab-pads on narrow screens: the name above, eight steps per line. */
 lab-pads { container-type: inline-size; }

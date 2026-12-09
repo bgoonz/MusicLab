@@ -2,7 +2,7 @@
 // The site's sandbox does this job inside the app. Here there is no host window, so storage
 // stays in this browser and saving a file downloads it. Microphone, video and recording still
 // need the app.
-import { LIMITS, MemoryRequestSchema, handleMemoryRequest, jsonByteLength, parseToolFile, prepareExport, type RequestMethod, type Tool } from "@practice-lab/protocol";
+import { LIMITS, LinkOpenRequestSchema, MemoryRequestSchema, mayOpenLink, openableLink, handleMemoryRequest, jsonByteLength, parseToolFile, prepareExport, type RequestMethod, type Tool } from "@practice-lab/protocol";
 import { createStandaloneMemory } from "./standalone-memory";
 import { installLab } from "./index";
 
@@ -97,6 +97,13 @@ export function bootDownloadedTool() {
       }
       // A saved tool file is already the whole page; there is no app around it to cover.
       if (method === "view") return false;
+      // A saved tool file runs as its own page: it opens the (already checked) link itself.
+      if (method === "link.open") {
+        const link = openableLink(LinkOpenRequestSchema.parse(params).url);
+        if (!link || !mayOpenLink(tool.manifest.permissions, link.provider)) return false;
+        window.open(link.url, "_blank", "noopener,noreferrer");
+        return true;
+      }
       throw new Error("Open this tool in Practice Lab to use that.");
     },
   });

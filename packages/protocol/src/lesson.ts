@@ -1,6 +1,6 @@
 import "./zod-config";
 import { z } from "zod";
-import { EFFORTS, ModelIdSchema, type GenerateUsage } from "./generate";
+import { EFFORTS, ModelIdSchema, RunIdSchema, type GenerateUsage, type ModelPick } from "./generate";
 
 /**
  * Lessons: a transcript or notes from a music lesson, cleaned up by AI into organized notes and
@@ -45,6 +45,9 @@ export const DigestLessonRequestSchema = z.object({
   about: z.string().max(600).optional(),
   /** Free allowance or paid credits. Omitted, free is used first. */
   payWith: z.enum(["free", "credits"]).optional(),
+  /** No model chosen ("Auto"): a short call picks one first. */
+  autoModel: z.boolean().optional(),
+  runId: RunIdSchema.optional(),
 });
 export type DigestLessonRequest = z.infer<typeof DigestLessonRequestSchema>;
 
@@ -52,5 +55,6 @@ export type DigestLessonRequest = z.infer<typeof DigestLessonRequestSchema>;
 export type DigestLessonEvent =
   | { type: "status"; message: string }
   | { type: "progress"; chars: number }
+  | { type: "model"; pick: ModelPick }
   | { type: "lesson"; digest: LessonDigest; usage?: GenerateUsage }
   | { type: "error"; message: string };
