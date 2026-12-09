@@ -73,35 +73,35 @@ indexed anyway, so they're left out):**
 
 ## URLs, category and other fields
 
-| Field | Value |
-|---|---|
-| Support URL | `https://practicelabmusic.com/about#contact` (the About page's contact form; it's also reachable in the app from Settings → About) |
-| Marketing URL (optional) | `https://practicelabmusic.com` |
-| Privacy policy URL | `https://practicelabmusic.com/privacy` (update it first: [legal draft](app-store-legal-draft.md)) |
-| Licence agreement | Apple's standard EULA, unless Bryan prefers our Terms; the draft has the Apple section either way |
-| Primary category | Music |
-| Secondary category | Education |
-| Price | Free; no in-app purchases |
-| Availability | All countries, or start with a few. EU: the trader declaration (individual account, decided 6 December) needs a contact address that isn't home |
-| Copyright | `2026 <Bryan's legal name or business name>`: Bryan fills it in |
-| Version / build | 1.0 (1), from `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` in the Xcode project |
-| Devices | iPhone and iPad (`TARGETED_DEVICE_FAMILY = 1,2`). Untick "Make this app available on Mac" (Apple silicon) and Vision Pro for v1 |
-| Sign-in required? | No: every template and the Community work as a guest |
+| Field                    | Value                                                                                                                                           |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Support URL              | `https://practicelabmusic.com/about#contact` (the About page's contact form; it's also reachable in the app from Settings → About)              |
+| Marketing URL (optional) | `https://practicelabmusic.com`                                                                                                                  |
+| Privacy policy URL       | `https://practicelabmusic.com/privacy` (update it first: [legal draft](app-store-legal-draft.md))                                               |
+| Licence agreement        | Apple's standard EULA, unless Bryan prefers our Terms; the draft has the Apple section either way                                               |
+| Primary category         | Music                                                                                                                                           |
+| Secondary category       | Education                                                                                                                                       |
+| Price                    | Free; no in-app purchases                                                                                                                       |
+| Availability             | All countries, or start with a few. EU: the trader declaration (individual account, decided 6 December) needs a contact address that isn't home |
+| Copyright                | `2026 <Bryan's legal name or business name>`: Bryan fills it in                                                                                 |
+| Version / build          | 1.0 (1), from `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` in the Xcode project                                                              |
+| Devices                  | iPhone and iPad (`TARGETED_DEVICE_FAMILY = 1,2`). Untick "Make this app available on Mac" (Apple silicon) and Vision Pro for v1                 |
+| Sign-in required?        | No: every template and the Community work as a guest                                                                                            |
 
 ## Age rating answers
 
 Apple's questionnaire (the 2025 version with 4+, 9+, 13+, 16+ and 18+). Answers as the app ships today:
 
-| Question | Answer | Why |
-|---|---|---|
-| Parental controls | No | |
-| Age assurance | No | |
-| Unrestricted web access | **No** | No browser and no address bar. Links to other sites open in an in-app Safari view, and a tool can only open a YouTube or TikTok search or video (`lab.openLink`). Bryan's call: if a reviewer reads the Safari view as web access, the answer becomes Yes (18+) |
-| User-generated content | **Yes** | Community tools, ratings and reviews. Filtered by the publish check, reportable in the app |
-| Messaging and chat | **No, unless Live lessons ships switched on.** It is off behind Settings → Beta features. If the build lets a reviewer turn it on, answer Yes: it's a video call with chat between two people |
-| Advertising | No | |
-| Violence, sexual content, nudity, profanity, horror, drugs, alcohol, tobacco, gambling, contests, medical or treatment information, mature themes | None for every one | Practice exercises only. User-made tools could contain anything; the publish check and reports cover that, and it's what the UGC answer is for |
-| Loot boxes, simulated gambling | No | |
+| Question                                                                                                                                          | Answer                                                                                                                                                                                        | Why                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Parental controls                                                                                                                                 | No                                                                                                                                                                                            |                                                                                                                                                                                                                                                                 |
+| Age assurance                                                                                                                                     | No                                                                                                                                                                                            |                                                                                                                                                                                                                                                                 |
+| Unrestricted web access                                                                                                                           | **No**                                                                                                                                                                                        | No browser and no address bar. Links to other sites open in an in-app Safari view, and a tool can only open a YouTube or TikTok search or video (`lab.openLink`). Bryan's call: if a reviewer reads the Safari view as web access, the answer becomes Yes (18+) |
+| User-generated content                                                                                                                            | **Yes**                                                                                                                                                                                       | Community tools, ratings and reviews. Filtered by the publish check, reportable in the app                                                                                                                                                                      |
+| Messaging and chat                                                                                                                                | **No, unless Live lessons ships switched on.** It is off behind Settings → Beta features. If the build lets a reviewer turn it on, answer Yes: it's a video call with chat between two people |
+| Advertising                                                                                                                                       | No                                                                                                                                                                                            |                                                                                                                                                                                                                                                                 |
+| Violence, sexual content, nudity, profanity, horror, drugs, alcohol, tobacco, gambling, contests, medical or treatment information, mature themes | None for every one                                                                                                                                                                            | Practice exercises only. User-made tools could contain anything; the publish check and reports cover that, and it's what the UGC answer is for                                                                                                                  |
+| Loot boxes, simulated gambling                                                                                                                    | No                                                                                                                                                                                            |                                                                                                                                                                                                                                                                 |
 
 **Expected result: 13+** because of user-generated content. Choose 13+ even if the questionnaire comes out
 lower: the privacy policy says Practice Lab isn't aimed at children under 13. Plan item 4.7.5 (an age label
@@ -120,13 +120,13 @@ check the host, and the app's page is `capacitor://localhost`).
 
 **Data linked to you** (all only for signed-in accounts, all for **App Functionality** only):
 
-| Category | Data type | What it is |
-|---|---|---|
-| Contact info | Email address | From Apple or Google sign-in (with Apple it can be a private relay address). Used for the account and the one welcome email. The optional reply email on the feedback form |
-| Contact info | Name | From Apple (first sign-in, if shared) or Google. Shown as your first name on what you publish |
-| Identifiers | User ID | The account ID |
-| User content | Other user content | Saved tools and their versions, settings, progress, routines, ratings and reviews |
-| User content | Customer support | Feedback sent from the app's About page |
+| Category     | Data type          | What it is                                                                                                                                                                 |
+| ------------ | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contact info | Email address      | From Apple or Google sign-in (with Apple it can be a private relay address). Used for the account and the one welcome email. The optional reply email on the feedback form |
+| Contact info | Name               | From Apple (first sign-in, if shared) or Google. Shown as your first name on what you publish                                                                              |
+| Identifiers  | User ID            | The account ID                                                                                                                                                             |
+| User content | Other user content | Saved tools and their versions, settings, progress, routines, ratings and reviews                                                                                          |
+| User content | Customer support   | Feedback sent from the app's About page                                                                                                                                    |
 
 **Not collected:** location, contacts, health, financial info, purchases (nothing is sold in the app),
 browsing or search history, diagnostics or crash data (no crash SDK; App Store Connect's own crash reports
@@ -159,11 +159,11 @@ Taken 9 December 2026 in the iOS 27.2 simulator from this branch's build, signed
 set to 9:41 with full signal and battery. Saved as JPEG (App Store Connect takes PNG or JPEG) in
 [`docs/app-store/screenshots/`](../app-store/screenshots/):
 
-| Slot | Device | Size (pixels) | Files |
-|---|---|---|---|
-| iPhone 6.9″ (required) | iPhone 18 Pro Max | 1320 × 2868 | `iphone-6.9/01-library.jpg` … `04-community.jpg` |
-| iPhone 6.5″ (optional once 6.9″ is given) | iPhone 11 Pro Max | 1242 × 2688 | `iphone-6.5/…` |
-| iPad 13″ (required: the app runs on iPad) | iPad Pro 13-inch (M5) | 2064 × 2752 | `ipad-13/…` |
+| Slot                                      | Device                | Size (pixels) | Files                                            |
+| ----------------------------------------- | --------------------- | ------------- | ------------------------------------------------ |
+| iPhone 6.9″ (required)                    | iPhone 18 Pro Max     | 1320 × 2868   | `iphone-6.9/01-library.jpg` … `04-community.jpg` |
+| iPhone 6.5″ (optional once 6.9″ is given) | iPhone 11 Pro Max     | 1242 × 2688   | `iphone-6.5/…`                                   |
+| iPad 13″ (required: the app runs on iPad) | iPad Pro 13-inch (M5) | 2064 × 2752   | `ipad-13/…`                                      |
 
 Order: 1 Library, 2 Templates, 3 a tool (Gap Click Ramp, the two-minute timing drill), 4 Community. They
 are plain screens: no captions or device frames yet. Captions are optional; if Bryan wants them, put short
@@ -223,15 +223,18 @@ form in the app (Settings → About).
 
 **Still open, code (not done here, each is its own piece of work):**
 
-1. **Block a user (1.2, 4.7.1).** The app has Report but no Block. App Review asks UGC apps for a way to
-   block abusive users. Plan: a `blocked` list on the profile that hides that person's tools, ratings and
-   reviews from the blocker. Most likely review question; worth building before submitting.
-2. **Age labels and an age gate (4.7.5),** if Community tools ship: a label on each published tool and the
-   person's declared age. With the 13+ rating and moderated tools this may be accepted without it; the
-   [fallback ladder](capacitor-app.md#guideline-252-vs-47) applies if not.
-3. **Universal links and the index of tools (4.7.4):** `apple-app-site-association` on the website and the
-   Associated Domains entitlement, so each Community tool and template has a link that opens in the app.
-4. **Reports reach a person within 24 hours:** an admin email alert on a new report (4.7.1 says "timely").
+1. **Block a user (1.2, 4.7.1). Built** on branch `claude/app-review-ugc`: Block on a creator's tool page,
+   their profile, and beside each review and comment. It hides that person's tools, posts, reviews and comments
+   from the blocker; Settings → Account lists them with Unblock. Guests now see Report too (it asks them to
+   sign in).
+2. **Age labels and an age gate (4.7.5),** if Community tools ship. Proposal with three options:
+   [app-store-age-labels.md](app-store-age-labels.md). Needs Bryan's choice (A20).
+3. **Universal links and the index of tools (4.7.4). Half built** on `claude/app-review-ugc`: the website serves
+   `/.well-known/apple-app-site-association` (a rewrite to `app-links/apple-app-site-association.json`), and the
+   app sends a website link to React Router. Still needed: the Associated Domains capability in Xcode (A22), which
+   changes the App ID on developer.apple.com.
+4. **Reports reach a person within 24 hours. Built** on `claude/app-review-ugc`: a report emails Bryan at once
+   through the daily alert's Email Routing binding (`POST /free/report-alert`). Needs a Worker deploy.
 
 **Still open, Bryan's:**
 

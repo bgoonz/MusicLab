@@ -730,6 +730,11 @@ a build-time choice made before resubmitting, never a remote switch.
 
 ### Deep links and universal links
 
+**Status (9 December 2026, branch `claude/app-review-ugc`):** the Apple file and its rewrite are in
+`firebase.json` (`apps/web/public/app-links/apple-app-site-association.json`), and `native/shell.ts` sends
+`appUrlOpen` and `getLaunchUrl()` links to React Router. The Associated Domains entitlement is Bryan's (A22).
+Android's `assetlinks.json` waits for the Play signing key.
+
 - **Hosting.**
   - Serve `/.well-known/apple-app-site-association` (`TEAMID.com.practicelabmusic.app`) and
     `/.well-known/assetlinks.json` (the Play signing key's SHA-256) from practicelabmusic.com
