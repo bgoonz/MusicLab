@@ -23,6 +23,10 @@ test("admin Home lists what needs attention, worst first, and the limits", async
   await expect(page.getByTestId("admin-limits")).toContainText("$142.50 of $300.00 left");
   await expect(page.getByTestId("admin-limits")).not.toContainText("bug-hunt");
   await expect(page.getByTestId("admin-log")).toContainText("Warned a publisher");
+  const welcome = page.getByTestId("admin-welcome-email");
+  await expect(welcome).toContainText("On. Each new account gets one email; at most 90 a day.");
+  await expect(welcome).toContainText("42");
+  await expect(welcome).toContainText("3 today");
 });
 
 test("admin change log is a paged, searchable table with each commit's message on request", async ({ page }) => {

@@ -48,6 +48,16 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
   - Why: until then, refund requests, card disputes, low OpenRouter credit and key-expiry warnings reach no one. The check only writes to the logs.
   - Source: [admin-alerts.md](features/admin-alerts.md).
 
+<a id="a16"></a>
+- [ ] **A16. Turn on the welcome email** (~20 min, free). Code built 9 December; it sends nothing until this is done.
+  - Steps (details in [welcome-email.md](features/welcome-email.md#bryans-setup-once-20-minutes)):
+    1. Make a free Resend account (resend.com). Don't add a card: the free plan stops at 100 a day instead of charging.
+    2. Resend › Domains › add `practicelabmusic.com`, and add the DNS records it shows in Cloudflare DNS (or use its Cloudflare auto-configure). Wait for **Verified**.
+    3. Resend › API Keys › create one with **Sending access** for that domain.
+    4. In your own terminal: `cd apps/worker && npx wrangler secret put RESEND_API_KEY`, then `npx wrangler secret put WELCOME_REPLY_TO` (the address replies should go to).
+    5. Sign up with a test Google account and check the email arrives; Admin › Home › Welcome email counts it.
+  - Why: new accounts get a short welcome with the Library, Templates, Community and their 2 free AI builds.
+
 <a id="a2"></a>
 - [ ] **A2. Check the paid OpenRouter key's headroom, and replace the key** (~15 min).
   - Check usage: OpenRouter › Keys › "MusicLabPaidAutoTopUp". The docs disagree on whether $276 is used or left.
