@@ -98,6 +98,7 @@ import { useConfirm } from "../app/ConfirmDialog";
 import { AdminHome, AdminLogList, LimitsCard, useOverview } from "./AdminHome";
 import { AdminMoneySection } from "./AdminMoney";
 import { SetupStatus } from "./SetupStatus";
+import { TemplatesAdmin } from "./TemplatesAdmin";
 import { AccountPage, AccountSearch } from "./AdminAccount";
 import { SearchEngines } from "./SearchEngines";
 import {
@@ -203,6 +204,7 @@ export function AdminPage() {
         <>
           <Announcements db={db} />
           <FlagsSection db={db} />
+          <TemplatesAdmin />
         </>
       )}
       {group === "growth" && (

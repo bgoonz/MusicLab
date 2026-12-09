@@ -7,6 +7,7 @@ import { firestoreLessonRooms } from "./lesson-room";
 import { communityImage, isCommunityImagePath } from "./community-image";
 import { budgetPeriod, readConfig } from "./config";
 import { sources } from "./sources";
+import { listedSources } from "./template-status";
 import { FreeStore, type D1Database } from "./store";
 import { CreditLedger } from "./ledger";
 import { RewardFeedbackStore } from "./reward-feedback";
@@ -100,7 +101,8 @@ export default {
       upstream: () => upstreamCredit({ apiKey: env.OPENROUTER_PAID_KEY ?? env.OPENROUTER_API_KEY!, ...(env.OPENROUTER_MANAGEMENT_KEY ? { managementKey: env.OPENROUTER_MANAGEMENT_KEY } : {}), lowUsd: config.billing.upstreamLowUsd, stopUsd: config.billing.upstreamStopUsd, now: Date.now() }),
       chat: createOpenRouterModel({ apiKey: env.OPENROUTER_API_KEY, referer: config.appOrigins[0] }),
       ...(env.OPENROUTER_PAID_KEY ? { paidChat: createOpenRouterModel({ apiKey: env.OPENROUTER_PAID_KEY, referer: config.appOrigins[0] }) } : {}),
-      sources,
+      // Without the templates admins hid or deleted on the live site (read from Firestore, kept a minute).
+      sources: await listedSources(sources, { projectId: config.firebaseProjectId }),
       ...(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN ? { turn: { keyId: env.TURN_KEY_ID, apiToken: env.TURN_KEY_API_TOKEN, lessonRooms: firestoreLessonRooms(config.firebaseProjectId) } } : {}),
       waitUntil: (promise) => context.waitUntil(promise),
       // The admin chat spends the paid key (the owner's choice, 4 December), never the free one.

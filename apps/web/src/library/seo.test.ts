@@ -71,6 +71,14 @@ describe("public practice pages", () => {
     for (const page of PRACTICE_PAGES)
       expect(relatedPages(page).length, page.slug).toBeGreaterThan(0);
   });
+
+  it("leaves templates an admin hid or deleted out of related pages", () => {
+    const page = PRACTICE_PAGES[0]!;
+    const first = relatedPages(page)[0]!;
+    const related = relatedPages(page, 3, (file) => file !== first.file);
+    expect(related.map((p) => p.file)).not.toContain(first.file);
+    expect(related.length).toBe(3);
+  });
 });
 
 describe("public page search details", () => {

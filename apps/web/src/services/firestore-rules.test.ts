@@ -342,6 +342,38 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
       await denied(setDoc(doc(guest, "community", "x-tool"), { id: "x-tool" }));
     });
 
+    it("template catalog status: everyone reads it, only admins write it, in its shape", async () => {
+      const status = (db: Firestore, id = "status") =>
+        doc(db, "templateCatalog", id);
+      const good = {
+        hidden: ["looper"],
+        deleted: ["staff-paper"],
+        updatedAt: 1_765_000_000_000,
+      };
+      // Nobody but an admin writes it: not a guest, not a signed-in musician.
+      await denied(setDoc(status(guest), good));
+      await denied(setDoc(status(alice), good));
+      const admin = await listedAdmin();
+      await setDoc(status(admin), good);
+      // Everyone reads it, signed out too (the Worker and the build read it over REST, unsigned).
+      expect((await getDoc(status(guest))).data()).toEqual(good);
+      expect((await getDoc(status(alice))).data()).toEqual(good);
+      await denied(updateDoc(status(alice), { hidden: [] }));
+      // Admins keep to the one document and its fields.
+      await denied(setDoc(status(admin, "other"), good));
+      await denied(setDoc(status(admin), { ...good, extra: true }));
+      await denied(setDoc(status(admin), { ...good, hidden: "looper" }));
+      await denied(
+        setDoc(status(admin), {
+          ...good,
+          deleted: Array.from({ length: 201 }, (_, i) => `t${i}`),
+        }),
+      );
+      await setDoc(status(admin), { hidden: [], deleted: [], updatedAt: 1 });
+      await denied(deleteDoc(status(alice)));
+      await deleteDoc(status(admin));
+    });
+
     it("anything not named in the rules is closed", async () => {
       await denied(setDoc(doc(alice, "somewhere", "else"), { a: 1 }));
       await denied(getDoc(doc(alice, "somewhere", "else")));

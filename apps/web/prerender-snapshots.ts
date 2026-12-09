@@ -58,6 +58,12 @@ import {
   TERMS_DETAIL,
   guideDetail,
 } from "./src/library/search-details.ts";
+import {
+  EMPTY_TEMPLATE_STATUS,
+  fetchTemplateStatus,
+  templateListed,
+  templateState,
+} from "../../templates/catalog-status.ts";
 
 const [distArg, siteArg] = process.argv.slice(2);
 if (!distArg || !siteArg) {
@@ -70,6 +76,31 @@ const dist = resolve(distArg);
 const site = siteArg.replace(/\/$/, "");
 const shell = readFileSync(join(dist, "index.html"), "utf8");
 const PAGE_META = /<!-- page-meta -->[\s\S]*?<!-- \/page-meta -->/;
+
+/**
+ * Templates admins hid or deleted on the live site (templates/catalog-status.ts), read from the
+ * project in .firebaserc: a hidden one's page is still pre-rendered but noindex and out of the sitemap
+ * and llms.txt; a deleted one isn't pre-rendered (the app sends its address to /templates).
+ */
+const firebaseProject = (): string => {
+  try {
+    return (
+      process.env.PRERENDER_FIREBASE_PROJECT ??
+      JSON.parse(readFileSync(resolve(".firebaserc"), "utf8")).projects.default
+    );
+  } catch {
+    return "";
+  }
+};
+const catalog =
+  (await fetchTemplateStatus(firebaseProject())) ?? EMPTY_TEMPLATE_STATUS;
+if (catalog.hidden.length || catalog.deleted.length)
+  console.log(
+    `Templates hidden: ${catalog.hidden.join(", ") || "none"}; deleted: ${catalog.deleted.join(", ") || "none"}.`,
+  );
+const listedPractice = PRACTICE_PAGES.filter((p) =>
+  templateListed(catalog, p.file),
+);
 
 type PageMeta = { title: string; description: string; url: string };
 
@@ -99,7 +130,11 @@ function faqJsonLd(
 }
 
 /** Public pages rendered from the app, with the structured data each one describes. */
-const PAGE_LIST: { path: string; jsonLd?: (meta: PageMeta) => object }[] = [
+const PAGE_LIST: {
+  path: string;
+  jsonLd?: (meta: PageMeta) => object;
+  noindex?: boolean;
+}[] = [
   { path: "/", jsonLd: () => homeJsonLd(site) },
   {
     path: "/about",
@@ -194,9 +229,12 @@ const PAGE_LIST: { path: string; jsonLd?: (meta: PageMeta) => object }[] = [
     }),
   },
   // One page per built-in tool.
-  ...PRACTICE_PAGES.map((p) => ({
+  ...PRACTICE_PAGES.filter(
+    (p) => templateState(catalog, p.file) !== "deleted",
+  ).map((p) => ({
     path: `/practice/${p.slug}`,
     jsonLd: () => practiceJsonLd(p, site),
+    noindex: templateState(catalog, p.file) === "hidden",
   })),
 ];
 /** Each page's own picture, the same one its sitemap entry lists (pageImagePath). */
@@ -338,7 +376,7 @@ try {
   const community: string[] = [];
   const guides: { path: string; title: string }[] = [];
   const published: CommunityFacts[] = [];
-  for (const { path, jsonLd, image } of PAGES) {
+  for (const { path, jsonLd, image, noindex } of PAGES) {
     const snap = await snapshot(browser, `${origin}${path}`);
     if (!snap.html.includes("<h1"))
       throw new Error(
@@ -348,7 +386,7 @@ try {
       throw new Error(
         `${path} rendered "Not found": does its template still exist?`,
       );
-    write(path, page(snap, path, jsonLd, image));
+    write(path, page(snap, path, jsonLd, image, noindex));
     console.log(`Pre-rendered ${path}: ${snap.title}`);
     if (path.startsWith("/guides"))
       guides.push({
@@ -409,6 +447,22 @@ try {
     );
   }
 
+  // prerender.ts listed every practice page; take out the ones admins hid or deleted.
+  {
+    const sitemap = join(dist, "sitemap.xml");
+    const gone = PRACTICE_PAGES.filter((p) => !listedPractice.includes(p)).map(
+      (p) => `<loc>${sitemapUrl(site, `/practice/${p.slug}`)}</loc>`,
+    );
+    if (gone.length)
+      writeFileSync(
+        sitemap,
+        readFileSync(sitemap, "utf8")
+          .split("\n")
+          .filter((line) => !gone.some((loc) => line.includes(loc)))
+          .join("\n"),
+      );
+  }
+
   // Published community tools join the sitemap that prerender.ts wrote, dated by their last update.
   const listed = published.filter((tool) => tool.indexable);
   if (listed.length) {
@@ -433,7 +487,7 @@ try {
   }
   writeFileSync(
     join(dist, "llms.txt"),
-    llmsTxt(site, { practice: PRACTICE_PAGES, guides, community: published }),
+    llmsTxt(site, { practice: listedPractice, guides, community: published }),
   );
   console.log(
     `Sitemap and llms.txt: ${listed.length} of ${published.length} community tools added.`,

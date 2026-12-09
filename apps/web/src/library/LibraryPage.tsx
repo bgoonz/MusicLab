@@ -35,6 +35,7 @@ import {
 import { REMOVED_TEMPLATES, TEMPLATES } from "./templates";
 import { templatePath } from "./TemplatesPage";
 import { matchTemplate } from "./template-match";
+import { useListedTemplates } from "./useTemplateStatus";
 import { byNewest, toolSource } from "./shelf";
 import { ToolCard, ToolList } from "./ToolCard";
 import {
@@ -463,7 +464,16 @@ function TemplateSuggestion({
     const timer = setTimeout(() => setDebounced(request), 300);
     return () => clearTimeout(timer);
   }, [request]);
-  const found = useMemo(() => matchTemplate(TEMPLATES, debounced), [debounced]);
+  // Only templates this visitor can see in the catalog (none an admin hid or deleted).
+  const { listed } = useListedTemplates();
+  const found = useMemo(
+    () =>
+      matchTemplate(
+        TEMPLATES.filter((t) => listed(t.file)),
+        debounced,
+      ),
+    [debounced, listed],
+  );
   if (!found?.tool || dismissed === found.file || !request.trim()) return null;
   return (
     <Notice role="status" data-testid="template-suggestion">

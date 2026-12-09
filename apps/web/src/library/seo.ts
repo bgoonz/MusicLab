@@ -690,9 +690,18 @@ export const pageBySlug = (slug: string) =>
 export const practicePageTitle = (page: PracticePage) =>
   `${page.searchTitle ?? page.title} · ${SITE_NAME}`;
 
-/** Other pages that share a skill, most shared skills first, topped up with the first pages listed. */
-export function relatedPages(page: PracticePage, limit = 3): PracticePage[] {
-  const others = PRACTICE_PAGES.filter((other) => other.slug !== page.slug);
+/**
+ * Other pages that share a skill, most shared skills first, topped up with the first pages listed.
+ * `listed` leaves out templates an admin hid or deleted.
+ */
+export function relatedPages(
+  page: PracticePage,
+  limit = 3,
+  listed: (file: string) => boolean = () => true,
+): PracticePage[] {
+  const others = PRACTICE_PAGES.filter(
+    (other) => other.slug !== page.slug && listed(other.file),
+  );
   const sharing = others
     .map((other) => ({
       other,

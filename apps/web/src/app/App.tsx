@@ -23,6 +23,7 @@ import {
 } from "react-router";
 import { LibraryPage } from "../library/LibraryPage";
 import { TemplatesPage } from "../library/TemplatesPage";
+import { TemplateGate } from "../library/TemplateGate";
 import { practiceFile } from "../library/practice-routes";
 import { loadTemplate } from "../library/templates";
 import { FEEDBACK_FORM } from "./ContactForm";
@@ -543,7 +544,11 @@ export function App({ platform }: { platform: Platform }) {
                             />
                             <Route
                               path="/practice/:slug"
-                              element={<PracticePage />}
+                              element={
+                                <TemplateGate by="slug">
+                                  <PracticePage />
+                                </TemplateGate>
+                              }
                             />
                             <Route
                               path="/feedback"
@@ -681,11 +686,19 @@ export function App({ platform }: { platform: Platform }) {
                             />
                             <Route
                               path="/templates/:file"
-                              element={<ToolPage />}
+                              element={
+                                <TemplateGate by="file">
+                                  <ToolPage />
+                                </TemplateGate>
+                              }
                             />
                             <Route
                               path="/templates/:file/edit"
-                              element={<WorkshopPage />}
+                              element={
+                                <TemplateGate by="file">
+                                  <WorkshopPage />
+                                </TemplateGate>
+                              }
                             />
                             <Route path="*" element={<NotFound />} />
                           </Routes>
