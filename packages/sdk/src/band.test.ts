@@ -86,6 +86,7 @@ describe("lab.band: styles written in the chart", () => {
     const { band, played, play } = rig();
     const handle = band({
       chart: "[A: bossa] | C | C | [B: medium swing] | Dm7 | G7 |",
+      feel: "strict",
     });
     expect(handle.styleAt(0)).toMatchObject({
       groove: "bossa",
@@ -137,6 +138,7 @@ describe("lab.band: styles written in the chart", () => {
       chart: "[A: bossa] | C | [B: medium swing] | F |",
       bass: false,
       comping: "off",
+      feel: "strict",
     });
     play(2);
     expect(
@@ -154,6 +156,7 @@ describe("lab.band: styles written in the chart", () => {
       bass: "two-beat",
       groove: "off",
       comping: "off",
+      feel: "strict",
     });
     play(2);
     expect(played.map((p) => Note.fromMidi(p.note as number))).toEqual([

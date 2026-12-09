@@ -270,7 +270,7 @@ describe("lab.band effects", () => {
       onBeat: () => () => {},
     } as unknown as Clock;
     const parts = createParts(sound, clock);
-    const band = createBand(clock, parts, sound)({ chords: ["C"] });
+    const band = createBand(clock, parts, sound)({ chords: ["C"], room: 0 });
     expect(band.parts.chords.bus).toBeUndefined();
     band.effects({ reverb: 0 });
     expect(band.parts.chords.bus).toBeUndefined();

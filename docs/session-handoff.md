@@ -107,6 +107,12 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+
+
+
+
+
+- Claude / Mac (music engine, branch `claude/music-engine-34b074`, worktree `.claude/worktrees/music-engine-34b074`): research + revised `docs/proposals/music-intelligence-plan.md`; SDK sound/voicing/comping/humanize (`packages/sdk/src/sound.ts`, `samples.ts`, `sound-catalog.ts`, `band.ts`, `bass.ts`, `patterns.ts`, `voicings.ts`, new `packages/sdk/src/music/*`), `packages/sdk/REFERENCE.md` music section, a few backing-track templates. Localhost demo only: NOT to be merged or deployed (Bryan's exception).
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
@@ -141,6 +147,15 @@ its one handoff-only commit `e0b13d3` is in `~/Documents/Practice Lab backups/20
 (its `.claude/launch.json` beside it). Start new app work from a fresh worktree of `main`.
 
 **Merged and deployed 7 Dec (orchestrator):** `claude/ux-decisions-893fcf` (worktree `.claude/worktrees/ux-decisions-893fcf`): Bryan's six UX decisions of 7 December, see [ux-decisions-2026-12-07.md](archive/ux-decisions-2026-12-07.md). Next: review and merge; it ships in sandbox (SDK `rhythm()`), app, and Worker (`REFERENCE.md`).
+
+**`claude/music-engine-34b074`** (worktree `.claude/worktrees/music-engine-34b074`, **ready for review**, contains `main` as of `4f105f5a`; NOT to be merged or deployed until Bryan has listened and said yes: his localhost-demo exception, 9 Dec).
+  - **What changes for users:** every backing band (Improv Jam Tracks, Chord Play-Along, Trade Fours, any tool on `lab.band`) plays like players instead of block chords on the beat: voiced, voice-led comping by style (rootless jazz, shells, triads, drop-2, power chords), style bass lines with approach notes (walking, funk, bossa, boogie, reggae…), drum fills at 4- and 8-bar phrase ends with a crash after, ghost notes, swing in swing/shuffle styles, small timing and dynamics feel, a little room reverb. New styles `fusion` and `blues`; Improv Jam Tracks v3 (fusion vamp, boogie blues, funk Dorian). iPhone: sound plays with the silent switch on, where Safari supports `navigator.audioSession`. For tool authors: `lab.music` (arrange, voice, voiceProgression, bassLine, toTracks for MIDI export, and `phrase`: motif-and-answer melodic exercises over chords), REFERENCE.md and the generator prompt. `lab.band({ feel: "strict" })` is the old playback.
+  - **Fail-soft:** if the arranger throws, that bar plays the old strict way (one warning, no error); `audioSession` is in a try/catch.
+  - **Tests (9 Dec, after merging main):** typecheck clean; vitest 1538 passed / 27 skipped; Playwright band/jam/audio specs (friction-ear, friction-playalong, friction-timing, merge-chord-play-along, sandbox, stop-silence, timing, ux-batch-2, generate) 85/85, including a new real-time human-band test. One flake seen: `friction-ear.spec.ts:84` (scale ear) failed 1 of 3 alone and passed on the next full run; that tool uses nothing this branch changes.
+  - **Files:** new `packages/sdk/src/music/{feel,voicing,bass-lines,drummer,arrange,phrase,index}.ts` and `music.test.ts`, `packages/sdk/src/band-feel.test.ts`; changed `packages/sdk/src/{parts,patterns,index,sound}.ts`, `band.test.ts`, `effects.test.ts`, `packages/sdk/REFERENCE.md`, `packages/generator/src/prompt.ts`, `templates/improv-jam-tracks.html`, `tests/e2e/{timing,friction-playalong}.spec.ts`, `docs/proposals/music-intelligence-plan.md`.
+  - **Deploy when approved:** sandbox → Worker (REFERENCE.md and prompt changed) → app.
+  - **Next:** Bryan listens on localhost (launch entry `music-engine`, http://localhost:5383/templates/improv-jam-tracks, chord-play-along, trade-fours), then decides. Sample upgrade (Salamander piano, FreePats drums) waits for his OK to download. AI tracks (music-gen) on hold.
+**`claude/music-gen-…`** (side session "music-gen", its own worktree from `claude/music-engine-34b074`): experimental cache-first jam-track generation via the free ACE-Step 1.5 ZeroGPU Space, localhost only. **`claude/music-gen-34b074`** / `.claude/worktrees/music-gen-34b074`: an empty worktree made by mistake (no commits beyond `d7308cb1`); remove once Bryan OKs.
 
 **Stashes:** none.
 

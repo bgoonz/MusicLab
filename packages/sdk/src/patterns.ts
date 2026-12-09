@@ -432,6 +432,15 @@ export const GROOVES: Record<string, Pattern> = {
     },
     { step: 0.5 },
   ),
+  /** Jazz fusion: sixteenth hats, syncopated kick, ghosted snare around the backbeat. */
+  fusion: drums(
+    {
+      kick: "x..x..x...x..x..",
+      snare: "....X..g.g..X..g",
+      hat: "xxxxxxxxxxxxxxxx",
+    },
+    { step: 0.25 },
+  ),
 };
 
 /** One bar of 4/4 comping rhythms for "the current chord". */
@@ -464,6 +473,8 @@ export const COMPING: Record<string, Pattern> = {
   country: rhythm("..x...xx", { step: 0.5, chord: true }),
   /** Funk: short sixteenth stabs off the beat. */
   funk: rhythm("..x...x.x.x...x.", { step: 0.25, chord: true }),
+  /** Fusion: held chords pushed off the beat. */
+  fusion: rhythm("x--x---x--x.x---", { step: 0.25, chord: true }),
 };
 
 /** A named band style: a groove, comping and bass that go together (lab.band({ style })). */
@@ -528,6 +539,10 @@ export const STYLES: Record<string, Style> = {
   },
   train: { groove: "train", comping: "half notes", bass: "two-beat", beats: 4 },
   waltz: { groove: "waltz", comping: "waltz", bass: "roots", beats: 3 },
+  /** Jazz fusion: sixteenth groove, fourths voicings, a syncopated electric bass. */
+  fusion: { groove: "fusion", comping: "fusion", bass: "roots", beats: 4 },
+  /** A blues shuffle with a boogie bass line (R 3 5 6 b7 6 5 3) and shell voicings. */
+  blues: { groove: "shuffle", comping: "shuffle", bass: "roots", beats: 4 },
 };
 
 /** A style written in a chart section ("[B: bossa, comping=pulse]"): a style name and/or changes. */

@@ -196,7 +196,7 @@ test("the jam tracks move through the keys on the bar and show each key's scale"
   await frame.locator("#feel").selectOption("vamp");
   expect(
     await sandbox.evaluate("[band.options.groove, band.options.comping]"),
-  ).toEqual(["funk", "pulse"]);
+  ).toEqual(["funk", "funk"]);
   await expect(frame.locator("lab-keyboard .lab-key.active")).not.toHaveCount(
     0,
   );

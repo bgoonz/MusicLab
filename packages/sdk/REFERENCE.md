@@ -13,7 +13,7 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------ |
 | Musical time, tempo, count-ins, looping bars, tempo ramps                                                                                                                                                             | `lab.clock`                                                                             | —                                          |
 | Clicks, notes, chords, drums, drones, sampled instruments                                                                                                                                                             | `lab.sound`                                                                             | —                                          |
-| Rhythms, grooves, comping and melodies; backing parts and a band (styles, walking bass, chord charts with per-section styles)                                                                                         | `lab.patterns`, `lab.parts`, `lab.band`, `lab.charts`                                   | —                                          |
+| Rhythms, grooves, comping and melodies; backing parts and a band that plays like players (styles, voicings, bass lines, fills, swing, chord charts with per-section styles); arrangements as data                     | `lab.patterns`, `lab.parts`, `lab.band`, `lab.music`, `lab.charts`                      | —                                          |
 | Scales, chords, intervals, keys; Roman numeral analysis (figures, secondary chords, N6, augmented sixths); note names in any system (solfège, German, scale degrees…); twelve-tone rows; guitar and keyboard voicings | `lab.theory`, `lab.voicings`                                                            | —                                          |
 | Staff notation, an interactive score, random exercises, a rolled progression or rhythm                                                                                                                                | `lab.notation`, `<lab-score>`, `lab.random`, `lab.randomizer`                           | —                                          |
 | Hearing the player: pitch, note attacks, level; MIDI keyboards                                                                                                                                                        | `lab.mic`, `lab.midi`                                                                   | `"microphone"`, `"midi"`                   |
@@ -590,18 +590,18 @@ the user picks one: `lab.sound.load("cello", "drums")`.
 Beat-relative events you build once and reuse: transpose, retempo, join, play on the clock,
 and score. Events are `{ beat, duration?, velocity?, pitch?, drum?, chord? }` (beats from 0).
 
-| Make                                                                                                                                                                                                                                |                                                                                                                                                                                                                         |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rhythm("x.x.X--.", { step, pitch?, drum?, chord? })`                                                                                                                                                                               | `x` note, `X` accent, `g` ghost note, `.` rest, `-` holds what came before (a note, or a rest after `.`); each character is `step` beats (default 0.25).                                                                |
-| `drums({ kick: "x...x...", snare: "..x...x." }, { step: 0.5 })`                                                                                                                                                                     | A groove, one grid per drum.                                                                                                                                                                                            |
-| `melody(["C4", "E4", null, "G4"], { step: 0.5 })`                                                                                                                                                                                   | Notes in a row; `null` is a rest.                                                                                                                                                                                       |
-| `pattern(events, { beats })`                                                                                                                                                                                                        | Anything else. `chord: true` means "the current chord" (comping).                                                                                                                                                       |
-| `grooves.rock` … `pop`, `ballad`, `swing`, `bossa`, `funk`, `"hip-hop"`, `samba`, `reggae`, `train`, `shuffle`, `"afro 6/8"`, `waltz`, `gospel`, `"12/8 blues"`, `motown`, `disco`, `"cha-cha"`, `"jazz waltz"`, `country`          | One bar of drums: 4/4, except `waltz` and `"jazz waltz"` (3 beats, for `setMeter(3)`); `shuffle`, `"afro 6/8"`, `gospel` and `"12/8 blues"` are in triplets.                                                            |
-| `comping.sustain` … `pulse`, `charleston`, `"half notes"`, `anticipation`, `skank`, `bossa`, `shuffle`, `waltz`, `gospel`, `"12/8 blues"`, `offbeats`, `"cha-cha"`, `"jazz waltz"`, `country`, `funk`                               | One bar of chord rhythm (`skank`: 2 and 4; `country`: 2, 4 and a push; `funk`: sixteenth stabs; `waltz`: beats 2 and 3, 3/4; `"jazz waltz"`: 1 and the off-beat of 2).                                                  |
-| `styles["medium swing"]` … `"jazz waltz"`, `bossa`, `samba`, `"cha-cha"`, `"afro 6/8"`, `gospel`, `"slow blues"`, `shuffle`, `rock`, `pop`, `ballad`, `funk`, `"hip-hop"`, `motown`, `disco`, `reggae`, `country`, `train`, `waltz` | `{ groove, comping, bass, beats }` that go together, for `lab.band({ style })`.                                                                                                                                         |
-| `readStyle("medium swing, comping=pulse")`                                                                                                                                                                                          | A style as text, as in a chart's `[B: …]`: a style name, then `groove=`, `comping=`, `bass=` (`roots`, `walking`, `two-beat`, `off`) changes. Returns `{ style?, groove?, comping?, bass? }`; throws for unknown names. |
-| `rhythms.tresillo` … `quarters`, `eighths`, `"son clave"`, `"rumba clave"`, `backbeat`, `offbeats`                                                                                                                                  | Rhythm cells.                                                                                                                                                                                                           |
-| `transposeChord("Dm7", 2)`                                                                                                                                                                                                          | `"Em7"` (keeps quality and slash bass).                                                                                                                                                                                 |
+| Make                                                                                                                                                                                                                                                   |                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rhythm("x.x.X--.", { step, pitch?, drum?, chord? })`                                                                                                                                                                                                  | `x` note, `X` accent, `g` ghost note, `.` rest, `-` holds what came before (a note, or a rest after `.`); each character is `step` beats (default 0.25).                                                                |
+| `drums({ kick: "x...x...", snare: "..x...x." }, { step: 0.5 })`                                                                                                                                                                                        | A groove, one grid per drum.                                                                                                                                                                                            |
+| `melody(["C4", "E4", null, "G4"], { step: 0.5 })`                                                                                                                                                                                                      | Notes in a row; `null` is a rest.                                                                                                                                                                                       |
+| `pattern(events, { beats })`                                                                                                                                                                                                                           | Anything else. `chord: true` means "the current chord" (comping).                                                                                                                                                       |
+| `grooves.rock` … `pop`, `ballad`, `swing`, `bossa`, `funk`, `"hip-hop"`, `samba`, `reggae`, `train`, `shuffle`, `"afro 6/8"`, `waltz`, `gospel`, `"12/8 blues"`, `motown`, `disco`, `"cha-cha"`, `"jazz waltz"`, `country`, `fusion`                   | One bar of drums: 4/4, except `waltz` and `"jazz waltz"` (3 beats, for `setMeter(3)`); `shuffle`, `"afro 6/8"`, `gospel` and `"12/8 blues"` are in triplets.                                                            |
+| `comping.sustain` … `pulse`, `charleston`, `"half notes"`, `anticipation`, `skank`, `bossa`, `shuffle`, `waltz`, `gospel`, `"12/8 blues"`, `offbeats`, `"cha-cha"`, `"jazz waltz"`, `country`, `funk`, `fusion`                                        | One bar of chord rhythm (`skank`: 2 and 4; `country`: 2, 4 and a push; `funk`: sixteenth stabs; `waltz`: beats 2 and 3, 3/4; `"jazz waltz"`: 1 and the off-beat of 2).                                                  |
+| `styles["medium swing"]` … `"jazz waltz"`, `bossa`, `samba`, `"cha-cha"`, `"afro 6/8"`, `gospel`, `"slow blues"`, `shuffle`, `rock`, `pop`, `ballad`, `funk`, `"hip-hop"`, `motown`, `disco`, `reggae`, `country`, `train`, `waltz`, `fusion`, `blues` | `{ groove, comping, bass, beats }` that go together, for `lab.band({ style })`.                                                                                                                                         |
+| `readStyle("medium swing, comping=pulse")`                                                                                                                                                                                                             | A style as text, as in a chart's `[B: …]`: a style name, then `groove=`, `comping=`, `bass=` (`roots`, `walking`, `two-beat`, `off`) changes. Returns `{ style?, groove?, comping?, bass? }`; throws for unknown names. |
+| `rhythms.tresillo` … `quarters`, `eighths`, `"son clave"`, `"rumba clave"`, `backbeat`, `offbeats`                                                                                                                                                     | Rhythm cells.                                                                                                                                                                                                           |
+| `transposeChord("Dm7", 2)`                                                                                                                                                                                                                             | `"Em7"` (keeps quality and slash bass).                                                                                                                                                                                 |
 
 A pattern has `events`, `beats`, and returns new patterns from `transpose(semitones)`,
 `stretch(factor)` (2 = half speed), `shift(beats)`, `then(other)`, `repeat(n)`,
@@ -680,10 +680,30 @@ band.styleAt(bar); // the chart section, and what plays there
 band.remove(); // take the band off the clock
 ```
 
+**The band plays like a band** (`feel: "human"`, the default). It doesn't just repeat the
+patterns: the pianist voices each chord the way the style does (rootless voicings in jazz and bossa,
+shells in blues, triad inversions in pop, power chords in rock, drop-2 in ballads, fourths in
+fusion) and moves to the nearest voicing of the next chord; varies the comping rhythm bar to bar and
+sometimes pushes the next chord in early; the bassist plays the style's line (pop, rock, funk with dead
+notes, bossa, Motown, boogie, reggae, disco, walking…) with approach notes into each change; the
+drummer plays dynamics, ghost notes and a fill at the end of every 4- and 8-bar phrase, with a crash
+on the next downbeat. Off-beats swing in swing styles (or by `lab.clock.setSwing`), each player sits a
+little ahead of or behind the beat, and the band gets a little room reverb. It's repeatable: the same
+bar always plays the same way.
+
+- **Use `feel: "strict"` when timing must be exact** (a rhythm-accuracy drill that plays the band as
+  the reference): every part exactly on the grid, the written comping every bar, chords in root position.
+  `humanize: 0.5` keeps the arrangement but halves the timing and dynamics feel; `room: 0` is dry.
+  Grading the _player_ never depends on the band's feel: score against your own expected notes.
+- **Don't write your own synth, comping or bass logic for a backing track:** give `lab.band` the
+  chords and a style; set `instrument` (`"piano"`, `"electric-piano"`, `"organ"`,
+  `"electric-guitar"`, `"nylon-guitar"`…) and `bassInstrument` (`"acoustic-bass"` for jazz).
+- If the arranger ever fails, the band plays that bar the plain way, so a tool never goes silent.
+
 `bass: "walking"` plays a walking line, one note a beat: the root, then a way through the chord's
 tones, its scale (Dorian on minor chords, Mixolydian on dominants, …) or chromatic steps, and an
 approach into the next chord from a half step below or above, or from its fifth (`true` or `"roots"`
-plays roots on 1 and 3; `"two-beat"` plays the root on 1 and the fifth below on 3, as in bossa and country). The line changes shape from bar to bar. Instead of
+plays the style's own line, roots on 1 and 3 with `feel: "strict"`; `"two-beat"` plays the root on 1 and the fifth below on 3, as in country; or name a line: `"pop"`, `"rock"`, `"funk"`, `"bossa"`, `"latin"`, `"reggae"`, `"motown"`, `"ballad"`, `"disco"`, `"boogie"`, `"hip-hop"`). The line changes shape from bar to bar. Instead of
 `chords`, give a **chord chart** with several chords in a bar, repeats and endings, and change the
 style per **section** (by the chart's `[A]` names):
 
@@ -705,6 +725,53 @@ doesn't have throws a RangeError naming the ones it has; `set({ chart })` checks
 `sections: null` to drop them). With meter changes in the tempo map, the band plays each bar in its
 meter and fits a chart bar's chords to it; a chart with time signatures gives those changes as
 `chart.meterMap`: `lab.clock.setTempoMap([...chart.meterMap, { bar: 0, bpm: 120 }])`.
+
+## `lab.music`: the music engine (arrangements as data)
+
+What `lab.band` plays, as plain data, for tools that draw, export or play it themselves. Pure and
+repeatable (`seed`).
+
+| Call                                                                    | Returns                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `arrange({ chords, style, barsPerChord, bars, beats, humanize, seed })` | Events `{ bar, beat, nudge, duration, velocity, role, drum? , notes?, chord?, muted?, strum? }`: `role` is `"drums"`, `"bass"` or `"comp"`; `beat` is swung, from the bar's start; `nudge` is seconds of feel; `duration` in beats; `notes` MIDI numbers.                                                                                                                                                                                   |
+| `toTracks(events, { bpm, beatsPerBar, instrument, bassInstrument })`    | Three tracks for `lab.notation.toMidi({ bpm, tracks })`.                                                                                                                                                                                                                                                                                                                                                                                    |
+| `voice("G7", { style, range, previous })`                               | One voicing as MIDI notes, nearest `previous`. `style`: `"rootless"`, `"shell"`, `"triads"`, `"close"`, `"open"` (drop-2), `"power"`, `"quartal"`. `range` `[low, high]` MIDI (default 48–79).                                                                                                                                                                                                                                              |
+| `voiceProgression(["Dm7", "G7", "Cmaj7"], { style, range })`            | A voice-led voicing per chord.                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `bassLine(style, chord, nextChord, { beats, bar, previous })`           | `{ beat, midi, duration, velocity, muted? }` for one chord.                                                                                                                                                                                                                                                                                                                                                                                 |
+| `phrase({ chords, bars, scale, beatsPerBar, range, density, seed })`    | A melodic exercise over the chords: a motif and its answer (same rhythm, opposite direction), chord tones on strong beats, steps through `scale` between them, ending on the last chord's root. `{ notes: [{ beat, duration, midi, note, chord, chordTone }], motifBars, bars }`. `density`: `"sparse"` (default) or `"busy"`; `range` default 60–79. Use it for play-back, sing-back or sight-reading lines instead of random scale notes. |
+| `feels`, `feelFor(style)`                                               | Each style's swing, timing, voicing, bass and fill settings.                                                                                                                                                                                                                                                                                                                                                                                |
+
+```js
+// Your own comping part, voiced like a pianist and moving smoothly.
+let last = null;
+lab.clock.onBeat(({ time, beat, bar }) => {
+  if (beat !== 0) return;
+  last = lab.music.voice(chords[bar % chords.length], {
+    style: "rootless",
+    previous: last,
+  });
+  comp.notes(last, "2n", time);
+});
+// Save the backing as a MIDI file (from a button; needs "export" in the manifest).
+const events = lab.music.arrange({
+  chords: ["Am7", "D7"],
+  style: "bossa",
+  bars: 8,
+});
+await lab.export({
+  name: "Bossa backing",
+  type: "midi",
+  data: lab.notation.toMidi({
+    bpm: 120,
+    tracks: lab.music.toTracks(events, { bpm: 120 }),
+  }),
+});
+// A four-bar line to play back: chord tones on the beat, answered in bars 3–4.
+const line = lab.music.phrase({
+  chords: ["Dm7", "G7", "Cmaj7", "Cmaj7"],
+  seed: round,
+}); // a new line each round
+```
 
 ## `lab.charts`: chord charts
 

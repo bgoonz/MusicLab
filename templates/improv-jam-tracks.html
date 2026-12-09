@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "improv-jam-tracks",
-    "version": 2,
+    "version": 3,
     "sdkVersion": "0",
     "title": "Improv Jam Tracks in 12 Keys",
     "description": "A band plays a vamp (blues, ii–V–I, a Dorian or rock groove, in its own feel or swing, bossa, funk, gospel, 12/8 blues, country and more) and moves through all twelve keys on a schedule, with the scale to improvise with shown on a keyboard or fretboard.",
@@ -9,9 +9,9 @@
     "instructions": "Pick a vamp, press play and improvise over the band with the highlighted scale (the root is marked). Watch the countdown and aim the first note of each new key at its root or third. It starts on the cycle of fourths; try random keys under Advanced once that feels easy.",
     "settings": [
       { "key": "vamp", "label": "Vamp", "type": "select", "default": "ii-V-I",
-        "options": [{ "value": "blues", "label": "12-bar blues" }, { "value": "ii-V-I", "label": "ii–V–I" }, { "value": "dorian", "label": "Dorian vamp (i7–IV7)" }, { "value": "rock", "label": "Rock (I–♭VII–IV–I)" }, { "value": "pop", "label": "Pop (I–V–vi–IV)" }, { "value": "minor", "label": "Minor (i–♭VI–♭VII–i)" }] },
+        "options": [{ "value": "blues", "label": "12-bar blues" }, { "value": "ii-V-I", "label": "ii–V–I" }, { "value": "dorian", "label": "Dorian vamp (i7–IV7)" }, { "value": "rock", "label": "Rock (I–♭VII–IV–I)" }, { "value": "pop", "label": "Pop (I–V–vi–IV)" }, { "value": "minor", "label": "Minor (i–♭VI–♭VII–i)" }, { "value": "fusion", "label": "Fusion (i9–IV13)" }] },
       { "key": "feel", "label": "Feel", "type": "select", "default": "vamp",
-        "options": [{ "value": "vamp", "label": "The vamp's own" }, { "value": "medium swing", "label": "Swing" }, { "value": "bossa", "label": "Bossa nova" }, { "value": "funk", "label": "Funk" }, { "value": "gospel", "label": "Gospel" }, { "value": "slow blues", "label": "12/8 slow blues" }, { "value": "country", "label": "Country two-beat" }, { "value": "shuffle", "label": "Shuffle" }, { "value": "reggae", "label": "Reggae" }, { "value": "rock", "label": "Rock" }, { "value": "cha-cha", "label": "Cha-cha" }, { "value": "motown", "label": "Motown" }] },
+        "options": [{ "value": "vamp", "label": "The vamp's own" }, { "value": "medium swing", "label": "Swing" }, { "value": "bossa", "label": "Bossa nova" }, { "value": "funk", "label": "Funk" }, { "value": "gospel", "label": "Gospel" }, { "value": "slow blues", "label": "12/8 slow blues" }, { "value": "country", "label": "Country two-beat" }, { "value": "shuffle", "label": "Shuffle" }, { "value": "reggae", "label": "Reggae" }, { "value": "rock", "label": "Rock" }, { "value": "cha-cha", "label": "Cha-cha" }, { "value": "motown", "label": "Motown" }, { "value": "fusion", "label": "Jazz fusion" }, { "value": "blues", "label": "Blues shuffle (boogie bass)" }] },
       { "key": "bpm", "label": "Tempo", "type": "number", "default": 100, "min": 50, "max": 240, "unit": "BPM" },
       { "key": "order", "label": "Key order", "type": "select", "default": "fourths",
         "options": [{ "value": "fourths", "label": "Cycle of fourths (C F B♭…)" }, { "value": "fifths", "label": "Cycle of fifths (C G D…)" }, { "value": "chromatic", "label": "Up in half steps" }, { "value": "random", "label": "Random order" }, { "value": "stay", "label": "Stay in one key" }] },
@@ -251,6 +251,7 @@
         <option value="rock">Rock (I–♭VII–IV–I)</option>
         <option value="pop">Pop (I–V–vi–IV)</option>
         <option value="minor">Minor (i–♭VI–♭VII–i)</option>
+        <option value="fusion">Fusion (i9–IV13)</option>
       </select>
     </label>
   </div>
@@ -294,6 +295,8 @@
           <option value="rock">Rock</option>
           <option value="cha-cha">Cha-cha</option>
           <option value="motown">Motown</option>
+          <option value="fusion">Jazz fusion</option>
+          <option value="blues">Blues shuffle (boogie bass)</option>
         </select>
       </label>
       <label
@@ -371,7 +374,7 @@
       simple: "minor pentatonic",
       groove: "shuffle",
       comping: "shuffle",
-      bass: "walking",
+      bass: "boogie",
     },
     "ii-V-I": {
       chords: ["Dm7", "G7", "Cmaj7", "Cmaj7"],
@@ -386,8 +389,8 @@
       scale: "dorian",
       simple: "minor pentatonic",
       groove: "funk",
-      comping: "pulse",
-      bass: "roots",
+      comping: "funk",
+      bass: "funk",
     },
     rock: {
       chords: ["C", "Bb", "F", "C"],
@@ -412,6 +415,14 @@
       groove: "hip-hop",
       comping: "sustain",
       bass: "roots",
+    },
+    fusion: {
+      chords: ["Cm9", "F13"],
+      scale: "dorian",
+      simple: "minor pentatonic",
+      groove: "fusion",
+      comping: "fusion",
+      bass: "funk",
     },
   };
   const KEYS = [
@@ -466,7 +477,8 @@
   const barsPerKey = () => vamp().chords.length * Number(select.times.value);
   const scaleName = () =>
     $("pentatonic").checked ? vamp().simple : vamp().scale;
-  const isMinor = () => ["dorian", "minor"].includes(select.vamp.value);
+  const isMinor = () =>
+    ["dorian", "minor", "fusion"].includes(select.vamp.value);
   /** A key's name for this vamp: flats for major keys, the usual spelling for minor ones. */
   const keyName = (key) =>
     (isMinor() ? MINOR_KEYS : KEYS)[lab.theory.Note.chroma(key)];
