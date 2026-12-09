@@ -7,6 +7,8 @@ import { COMPING, GROOVES, STYLES, type Pattern } from "./patterns";
 import type { Effects, EffectsInput } from "./effects";
 import type { ChordOptions, Drum, Instrument, NoteOptions, Pitch, Sound } from "./sound";
 import { Chord, Note } from "tonal";
+import { arrangeBar, initialArrangeState, type ArrangedEvent, type ArrangeState } from "./music/arrange";
+import { feelFor, type BassStyle, type Feel } from "./music/feel";
 
 /**
  * Backing parts: named layers (chords, bass, drums, click, or any a tool makes) that play on the
@@ -188,10 +190,12 @@ export interface BandStyle {
   /** Comping rhythm name (see lab.patterns.comping) or a pattern, or "off". */
   comping?: string | Pattern;
   /**
-   * Bass: root notes on beats 1 and 3 (true or "roots", the default), a walking line ("walking"),
-   * the root on 1 and the fifth below on 3 ("two-beat"), or none (false).
+   * Bass: the style's own line (true or "roots", the default: with feel "strict", root notes on beats 1
+   * and 3), a walking line ("walking"), the root on 1 and the fifth below on 3 ("two-beat"), a named
+   * line ("pop", "rock", "funk", "bossa", "latin", "reggae", "motown", "ballad", "disco", "boogie",
+   * "hip-hop"), or none (false).
    */
-  bass?: boolean | "roots" | "walking" | "two-beat";
+  bass?: boolean | BassStyle;
   instrument?: Instrument;
   bassInstrument?: Instrument;
 }
@@ -216,9 +220,20 @@ export interface BandOptions extends BandStyle {
   click?: boolean;
   /** Crash cymbal at the top of each pass through the chords. Default true. */
   crash?: boolean;
+  /**
+   * "human" (default): the band plays like players: voiced and voice-led chords, a bass line and
+   * drum fills in the style, swing, dynamics and timing feel (lab.music). "strict": every part exactly
+   * on the grid, chords in root position, as before. If the arranger ever fails, the band plays that
+   * bar strictly instead, so a tool never goes silent.
+   */
+  feel?: "human" | "strict";
+  /** How much timing and dynamics feel to use with feel "human": 0 (on the grid) to 1 (default). */
+  humanize?: number;
+  /** Room reverb on the band with feel "human" (0–1; default the style's, about 0.15–0.25; 0 for dry). */
+  room?: number;
 }
 
-const BASS_VALUES = [true, false, "roots", "walking", "two-beat"];
+const BASS_VALUES: unknown[] = [true, false, "roots", "walking", "two-beat", "pop", "rock", "funk", "bossa", "latin", "reggae", "motown", "ballad", "disco", "boogie", "hip-hop"];
 
 /**
  * Check a style's names and spell a named style out as its groove, comping and bass; anything the
@@ -229,7 +244,7 @@ export function expandStyle(settings: BandStyle, label = "band"): Omit<BandStyle
   if (style !== undefined && !STYLES[style]) throw new RangeError(`${label}: unknown style "${style}". Use one of: ${Object.keys(STYLES).join(", ")}`);
   if (typeof rest.groove === "string" && rest.groove !== "off" && !GROOVES[rest.groove]) throw new RangeError(`${label}: unknown groove "${rest.groove}". Use one of: ${Object.keys(GROOVES).join(", ")}`);
   if (typeof rest.comping === "string" && rest.comping !== "off" && !COMPING[rest.comping]) throw new RangeError(`${label}: unknown comping "${rest.comping}". Use one of: ${Object.keys(COMPING).join(", ")}`);
-  if (rest.bass !== undefined && !BASS_VALUES.includes(rest.bass)) throw new RangeError(`${label}: bass must be true, false, "roots", "walking" or "two-beat"`);
+  if (rest.bass !== undefined && !BASS_VALUES.includes(rest.bass)) throw new RangeError(`${label}: bass must be true, false, or one of ${BASS_VALUES.slice(2).map((b) => `"${b}"`).join(", ")}`);
   const named = style ? STYLES[style]! : null;
   const defined = Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== undefined)) as Omit<BandStyle, "style">;
   return named ? { groove: named.groove, comping: named.comping, bass: named.bass, ...defined } : defined;
@@ -248,10 +263,15 @@ export function chartSections(chart: Chart): (string | undefined)[] {
 export function createBand(clock: Clock, parts: Parts, sound: Sound) {
   return function band(initial: BandOptions = {}) {
     type Settings = Omit<BandStyle, "style"> & { instrument: Instrument; bassInstrument: Instrument };
-    let options: Settings & { style?: string; chords: string[]; barsPerChord: number; chart: Chart | null; sections: Record<string, BandStyle> | null; click: boolean; crash: boolean } = {
+    let options: Settings & { style?: string; chords: string[]; barsPerChord: number; chart: Chart | null; sections: Record<string, BandStyle> | null; click: boolean; crash: boolean; feel: "human" | "strict"; humanize: number; room: number | undefined } = {
       chords: ["C"], barsPerChord: 1, groove: "pop", comping: "sustain", bass: true, click: false,
       instrument: "piano", bassInstrument: "electric-bass", crash: true, chart: null, sections: null,
+      feel: "human", humanize: 1, room: undefined,
     };
+    let arrangeState: ArrangeState = initialArrangeState();
+    /** Bars the arranger failed on: they play strictly (the per-beat bass included). */
+    const strictBars = new Set<number>();
+    let warned = false;
     // Each section's settings spelled out (style expanded), and the section of each chart bar.
     let sectionSettings: Record<string, Omit<BandStyle, "style">> = {};
     let barSections: (string | undefined)[] = [];
@@ -286,6 +306,9 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
         ...(next.barsPerChord !== undefined ? { barsPerChord: Math.max(1, Math.floor(next.barsPerChord)) } : {}),
         ...(next.click !== undefined ? { click: next.click } : {}),
         ...(next.crash !== undefined ? { crash: next.crash } : {}),
+        ...(next.feel !== undefined ? { feel: next.feel === "strict" ? "strict" as const : "human" as const } : {}),
+        ...(next.humanize !== undefined && Number.isFinite(next.humanize) ? { humanize: Math.min(1, Math.max(0, next.humanize)) } : {}),
+        ...(next.room !== undefined && Number.isFinite(next.room) ? { room: Math.min(1, Math.max(0, next.room)) } : {}),
         chords: chords.length ? chords : ["C"], chart, sections: sections ?? null,
       };
       sectionSettings = expanded;
@@ -327,6 +350,38 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
     const chordAtBeat = (bar: number, beat: number, beats: number) =>
       options.chart ? options.chart.chordAt(Math.max(0, bar), (beat * options.chart.beatsPerBar) / beats) : chordAt(bar, beat);
     const passBars = () => (options.chart ? options.chart.bars.length : options.chords.length * options.barsPerChord);
+    /** The feel for a bar: the band's style when the bar plays its groove, else one from the groove. */
+    const feelAt = (settings: Settings): Feel => {
+      const style = options.style ? STYLES[options.style] : undefined;
+      const groove = typeof settings.groove === "string" ? settings.groove : undefined;
+      return style && (groove === undefined || style.groove === groove) ? feelFor(options.style, groove) : feelFor(undefined, groove);
+    };
+    /** The bass line: the feel's own for true, "roots" or the style's own bass; anything else as named. */
+    const bassStyleOf = (bass: Settings["bass"], feel: Feel): BassStyle | false => {
+      if (bass === false || bass === undefined) return false;
+      const styleBass = options.style ? STYLES[options.style]?.bass : undefined;
+      return bass === true || bass === "roots" || bass === styleBass ? feel.bass : bass;
+    };
+
+    /** Play one arranged bar starting at `time`. */
+    function playArranged(events: ArrangedEvent[], time: number, perBeat: number, settings: Settings) {
+      for (const event of events) {
+        const at = time + event.beat * perBeat + event.nudge;
+        const seconds = Math.max(0.05, event.duration * perBeat);
+        if (event.role === "drums" && event.drum) {
+          named.drums.drum(event.drum as Drum, at, { velocity: event.velocity });
+        } else if (event.role === "bass" && event.notes?.length) {
+          named.bass.note(event.notes[0]!, seconds, at, { instrument: settings.bassInstrument, velocity: event.velocity, ...(event.muted ? { muted: true } : {}) });
+        } else if (event.role === "comp" && event.notes?.length) {
+          const notes = [...event.notes].sort((a, b) => a - b);
+          const step = notes.length > 1 ? (event.strum ?? 0) / (notes.length - 1) : 0;
+          if (step <= 0) named.chords.notes(notes, seconds, at, { instrument: settings.instrument, velocity: event.velocity });
+          // A strum or a rolled chord: low to high, the top note a touch louder (it carries the line).
+          else notes.forEach((midi, i) => named.chords.note(midi, seconds - i * step, at + i * step, { instrument: settings.instrument, velocity: Math.min(1, event.velocity * (i === notes.length - 1 ? 1.08 : 0.95)) }));
+        }
+      }
+    }
+
     const handle = (info: BeatInfo) => {
       const { time, bar, beat, bpm, isDownbeat } = info;
       const beats = info.meter?.beats ?? clock.meter.beats;
@@ -335,6 +390,34 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
       const comping = resolve(settings.comping, COMPING);
       const symbol = chordAtBeat(bar, beat, beats);
       const perBeat = 60 / bpm;
+      if (isDownbeat && options.feel === "human") {
+        strictBars.delete(bar - 2);
+        try {
+          const feel = feelAt(settings);
+          const sectionStart = Boolean(options.chart && bar > 0 && options.chart.bars[barIndex(bar)]!.section !== undefined && sectionAt(bar) !== sectionAt(bar - 1));
+          const clockSwing = (clock as { swing?: number }).swing;
+          const result = arrangeBar({
+            bar, beats, feel, segments: segments(bar, beats).filter((s) => s.symbol), next: chordAtBeat(bar + 1, 0, beats),
+            swing: typeof clockSwing === "number" && clockSwing > 0 ? clockSwing : undefined,
+            groove, comping, compingName: typeof settings.comping === "string" ? settings.comping : undefined,
+            bass: symbol || segments(bar, beats).some((s) => s.symbol) ? bassStyleOf(settings.bass, feel) : false,
+            crash: Boolean(options.crash && groove && (bar % passBars() === 0 || sectionStart)),
+            humanize: options.humanize,
+          }, arrangeState);
+          arrangeState = result.state;
+          playArranged(result.events, time, perBeat, settings);
+          if (options.click) named.click.click(time, { accent: true, volume: 0.5 });
+          return;
+        } catch (error) {
+          // The arranger is a nice-to-have: if it fails, this bar plays the plain way.
+          if (!warned) { warned = true; console.warn("lab.band: the arranger failed; playing plainly instead.", error); }
+          strictBars.add(bar);
+          arrangeState = initialArrangeState();
+        }
+      } else if (options.feel === "human" && !strictBars.has(bar)) {
+        if (options.click) named.click.click(time, { accent: beat === 0, volume: 0.5 });
+        return;
+      }
       if (isDownbeat) {
         if (groove) named.drums.play(groove.slice(0, beats), time, bpm);
         if (comping) {
@@ -372,10 +455,30 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
     };
     let cancel: (() => void) | null = clock.onBeat(handle);
 
+    /** Whether the tool set the band's effects itself (then the room is left to it). */
+    let ownEffects = false;
+    /** A little room on the band with feel "human", unless the tool set its own effects. */
+    function applyRoom() {
+      if (ownEffects) return;
+      try {
+        const room = options.feel === "human" ? options.room ?? feelAt(settingsAt(0)).room : 0;
+        const before = sound.effects("band");
+        if (!room && !before.reverb) return;
+        const now = sound.effects("band", { reverb: room });
+        if (now.reverb) for (const part of [named.chords, named.bass, named.drums]) part.bus ??= "band";
+      } catch {
+        // No effects (an offline render or a test double): the band plays dry.
+      }
+    }
+    applyRoom();
+
     return {
       parts: named,
-      /** Change chords, chart, style, sections, groove, comping, bass, click or sounds; takes effect from the next beat. */
-      set: update,
+      /** Change chords, chart, style, sections, groove, comping, bass, click, feel or sounds; takes effect from the next beat. */
+      set(next: BandOptions) {
+        update(next);
+        if (next.feel !== undefined || next.room !== undefined || next.style !== undefined) applyRoom();
+      },
       /** The chord playing at a bar. */
       chordAt,
       /** The chart section a bar is in (undefined without a chart or before its first [mark]). */
@@ -395,6 +498,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
        */
       effects(settings?: EffectsInput): Effects {
         if (settings === undefined) return sound.effects("band");
+        ownEffects = true;
         const now = sound.effects("band", settings);
         if (now.eq || now.reverb || now.delay || now.drive) {
           for (const part of [named.chords, named.bass, named.drums]) part.bus ??= "band";

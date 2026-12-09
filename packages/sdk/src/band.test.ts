@@ -38,7 +38,7 @@ const pitchClass = (note: number | string | undefined) => Note.pitchClass(Note.f
 describe("lab.band: styles written in the chart", () => {
   it("plays each section in the style its chart mark names", () => {
     const { band, played, play } = rig();
-    const handle = band({ chart: "[A: bossa] | C | C | [B: medium swing] | Dm7 | G7 |" });
+    const handle = band({ chart: "[A: bossa] | C | C | [B: medium swing] | Dm7 | G7 |", feel: "strict" });
     expect(handle.styleAt(0)).toMatchObject({ groove: "bossa", comping: "bossa", bass: "two-beat" });
     expect(handle.styleAt(2)).toMatchObject({ groove: "swing", comping: "charleston", bass: "walking" });
     play(4);
@@ -64,7 +64,7 @@ describe("lab.band: styles written in the chart", () => {
 
   it("keeps a part the player took over off in every section", () => {
     const { band, played, play } = rig();
-    band({ chart: "[A: bossa] | C | [B: medium swing] | F |", bass: false, comping: "off" });
+    band({ chart: "[A: bossa] | C | [B: medium swing] | F |", bass: false, comping: "off", feel: "strict" });
     play(2);
     expect(played.filter((p) => p.part === "bass" || p.part === "chords")).toEqual([]);
     expect(played.filter((p) => p.part === "drums" && p.kind === "play")).toHaveLength(2);
@@ -72,7 +72,7 @@ describe("lab.band: styles written in the chart", () => {
 
   it("plays two-beat bass on its own: the root, then the fifth below", () => {
     const { band, played, play } = rig();
-    band({ chords: ["F", "C"], bass: "two-beat", groove: "off", comping: "off" });
+    band({ chords: ["F", "C"], bass: "two-beat", groove: "off", comping: "off", feel: "strict" });
     play(2);
     expect(played.map((p) => Note.fromMidi(p.note as number))).toEqual(["F2", "C2", "C2", "G1"]);
   });
