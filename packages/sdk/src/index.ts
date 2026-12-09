@@ -43,6 +43,7 @@ import { STANDARD_TUNING, chordParts, guitar, keyboard, keyboardVoicings, moveme
 import { createSound } from "./sound";
 import { createTheory } from "./theory";
 import { createYouTube } from "./youtube";
+import { createOpenLink } from "./open-link";
 import { createAudio } from "./audio";
 import { createVideo } from "./video";
 import { createMedia } from "./media";
@@ -248,6 +249,11 @@ function createLab(host: LabHost) {
     audio: createAudio(host.manifest.permissions.includes("audio"), host.request, host.onInput),
     /** A YouTube, TikTok, Facebook or Instagram video in the site's own player. Needs "video" in the manifest permissions. */
     video: createVideo(host.manifest.permissions.includes("video"), host.request, host.onInput),
+    /**
+     * Open a YouTube or TikTok search, or one video, in a new tab, from a click handler (the app opens
+     * it; tools can't open windows). Needs "video" (or "youtube", for YouTube) in the manifest permissions.
+     */
+    openLink: createOpenLink(host.manifest.permissions, host.request),
     /** An audio or video file the musician opens in the app. Needs "media" in the manifest permissions. */
     media: createMedia(host.manifest.permissions.includes("media"), host.request, host.onInput),
     /**

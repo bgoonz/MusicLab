@@ -30,7 +30,7 @@ export type StorageMethod = (typeof STORAGE_METHODS)[number];
  * recording and replaying takes in the app ("takes", see takes.ts), the app's looper ("looper", see looper.ts),
  * and the items a tool keeps between visits ("memory", see memory.ts).
  */
-export const REQUEST_METHODS = [...STORAGE_METHODS, "input.start", "input.stop", "latency.calibrate", "youtube.player", "audio.player", "audio.control", "video.player", "video.control", "media.player", "media.control", "media.transcribe", "file.export", "takes", "looper", "memory", "view"] as const;
+export const REQUEST_METHODS = [...STORAGE_METHODS, "input.start", "input.stop", "latency.calibrate", "youtube.player", "audio.player", "audio.control", "video.player", "video.control", "media.player", "media.control", "media.transcribe", "file.export", "takes", "looper", "memory", "view", "link.open"] as const;
 export type RequestMethod = (typeof REQUEST_METHODS)[number];
 
 /**
