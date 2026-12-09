@@ -107,6 +107,8 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Claude, admin docs links, branch `claude/admin-docs-links-3db4b5`): `apps/web/src/admin/AdminDocs.tsx`, `apps/web/src/admin/docs.ts` (+test), `apps/worker/src/docs-library.ts`, the docs routes in `apps/worker/src/app.ts`, `tests/e2e/admin-docs.spec.ts`, worker/vitest configs.
+
 
 
 
