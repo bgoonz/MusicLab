@@ -238,6 +238,12 @@ export const SETTINGS = {
         "It can't be undone. Your OpenRouter key stays in this browser until you remove it.",
         "Any unused credits you bought are refunded to the card you paid with.",
       ],
+      /** The app's version: either sign-in may ask again, no OpenRouter key, and no credit or purchase wording (App Review 3.1.1). */
+      afterApp: [
+        "Tools you published to the Community stay up, shown as by a “Former member”: your name and account are taken off them. To take a tool down, unpublish it before you delete your account.",
+        "You'll be asked to sign in again first. Nothing is deleted until you do.",
+        "It can't be undone.",
+      ],
       action: "Delete my account",
       typeToConfirm: "DELETE",
     },

@@ -130,7 +130,7 @@ export function SettingsPage() {
               <li key={item}>{item}</li>
             ))}
           </ul>
-          {text.after.map((line) => (
+          {(IS_NATIVE ? text.afterApp : text.after).map((line) => (
             <p key={line}>{line}</p>
           ))}
         </>
