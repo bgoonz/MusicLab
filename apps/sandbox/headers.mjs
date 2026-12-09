@@ -156,3 +156,32 @@ export function cloudflareHeadersFile(origins) {
     "",
   ].join("\n\n");
 }
+
+/**
+ * The copy of the sandbox inside the iOS and Android apps, for running templates and saved tools with no
+ * network (docs/plans/mobile-offline.md). The player pages are left out: YouTube and the other players
+ * need the internet anyway. So are source maps.
+ * @param {string} path a built file's path inside the sandbox's dist folder, with "/" separators
+ */
+export function shipsOffline(path) {
+  if (path === "run.html" || path === "score.html") return true;
+  if (path.startsWith("sounds/")) return true;
+  if (!path.startsWith("assets/") || path.endsWith(".map")) return false;
+  return !PLAYERS.some((provider) => path.startsWith(`assets/${provider}-`));
+}
+
+/**
+ * The headers the apps' native code sends with the bundled sandbox (OfflineSandboxSchemeHandler on iOS,
+ * OfflineSandboxWebViewClient on Android): the same ones the live sandbox sends. A key ending in "/" covers
+ * every file under it; any other key is one file.
+ * @param {{ sandboxOrigin: string, appOrigins: string[] }} origins
+ */
+export function offlineSandboxHeaders(origins) {
+  const assets = assetHeaders();
+  return {
+    "/run.html": documentHeaders(origins),
+    "/score.html": scoreHeaders(origins),
+    "/assets/": assets,
+    "/sounds/": assets,
+  };
+}

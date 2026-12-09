@@ -4,8 +4,10 @@ import {
   assetHeaders,
   cloudflareHeadersFile,
   documentHeaders,
+  offlineSandboxHeaders,
   playerHeaders,
   scoreHeaders,
+  shipsOffline,
   youtubeHeaders,
 } from "./headers.mjs";
 
@@ -117,5 +119,33 @@ describe("sandbox headers", () => {
     expect(policy).not.toContain("connect-src");
     expect(policy).not.toContain("frame-src");
     expect(policy).toContain("frame-ancestors https://app.example");
+  });
+});
+
+describe("the sandbox inside the apps", () => {
+  it("ships the runner, the score page, the SDK and the samples, without maps or players", () => {
+    expect(shipsOffline("run.html")).toBe(true);
+    expect(shipsOffline("score.html")).toBe(true);
+    expect(shipsOffline("assets/run-c-H3KK2X.js")).toBe(true);
+    expect(shipsOffline("sounds/ms-basic/manifest.json")).toBe(true);
+    expect(shipsOffline("assets/run-c-H3KK2X.js.map")).toBe(false);
+    expect(shipsOffline("youtube.html")).toBe(false);
+    expect(shipsOffline("assets/youtube-BYhI6RHW.js")).toBe(false);
+    expect(shipsOffline("assets/tiktok-DbBi9EMS.js")).toBe(false);
+  });
+
+  it("sends the live sandbox's headers for its own origin", () => {
+    const origins = {
+      sandboxOrigin: "plsandbox://sandbox",
+      appOrigins: ["capacitor://localhost", "https://localhost"],
+    };
+    const headers = offlineSandboxHeaders(origins);
+    expect(headers["/run.html"]).toEqual(documentHeaders(origins));
+    expect(headers["/run.html"]["Content-Security-Policy"]).toContain(
+      "connect-src plsandbox://sandbox/sounds/",
+    );
+    expect(headers["/score.html"]).toEqual(scoreHeaders(origins));
+    expect(headers["/sounds/"]["Access-Control-Allow-Origin"]).toBe("*");
+    expect(headers["/assets/"]).toEqual(assetHeaders());
   });
 });

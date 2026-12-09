@@ -53,6 +53,7 @@ import { UpdateBanner } from "./UpdateBanner";
 import { PaidLimitNotice } from "./PaidLimitNotice";
 import { AnnouncementBanner } from "./AnnouncementBanner";
 import { PromotionBanner } from "./PromotionBanner";
+import { OfflineNote, OnlineOnlyGate } from "./OfflineNote";
 import { PageTip } from "./PageTip";
 import { PageShare } from "./PageShare";
 import { useHelp } from "../help/store";
@@ -463,6 +464,7 @@ export function App({ platform }: { platform: Platform }) {
                     {!IS_NATIVE && <UpdateBanner />}
                     <AnnouncementBanner />
                     <PromotionBanner />
+                    <OfflineNote />
                     <BuildNotice />
                     {/* Share and ? sit on the page, below any banner, so they never cover a banner's text. */}
                     <div className={c("page-area")}>
@@ -479,241 +481,255 @@ export function App({ platform }: { platform: Platform }) {
                             </main>
                           }
                         >
-                          <Routes>
-                            <Route path="/" element={<LibraryPage />} />
-                            <Route path="/tools" element={<YourToolsPage />} />
-                            <Route path="/new" element={<WorkshopPage />} />
-                            <Route
-                              path="/history"
-                              element={<Navigate to="/" replace />}
-                            />
-                            <Route
-                              path="/calendar"
-                              element={<CalendarPage />}
-                            />
-                            {/* The Today page became part of the calendar. */}
-                            <Route
-                              path="/today"
-                              element={<Navigate to="/calendar" replace />}
-                            />
-                            <Route
-                              path="/routines/:routineId"
-                              element={<RoutinePage />}
-                            />
-                            <Route
-                              path="/routines/:routineId/play"
-                              element={<PlayRoutinePage />}
-                            />
-                            <Route
-                              path="/shared/:shareId"
-                              element={
-                                <DatabaseRoute>
-                                  <SharedRoutinePage />
-                                </DatabaseRoute>
-                              }
-                            />
-                            <Route path="/lessons" element={<LessonsPage />} />
-                            <Route
-                              path="/videos"
-                              element={<YouTubeLibraryPage />}
-                            />
-                            <Route
-                              path="/lessons/new"
-                              element={<NewLessonPage />}
-                            />
-                            <Route
-                              path="/lessons/:lessonId"
-                              element={<LessonPage />}
-                            />
-                            <Route
-                              path="/live"
-                              element={
-                                <DatabaseRoute>
-                                  <LivePage />
-                                </DatabaseRoute>
-                              }
-                            />
-                            <Route
-                              path="/live/:roomId"
-                              element={
-                                <DatabaseRoute>
-                                  <LiveRoomPage />
-                                </DatabaseRoute>
-                              }
-                            />
-                            <Route
-                              path="/audio"
-                              element={
-                                <Unfinished feature="audio">
-                                  <AudioPracticePage />
-                                </Unfinished>
-                              }
-                            />
-                            <Route path="/t/:id" element={<ToolPage />} />
-                            <Route
-                              path="/t/:id/edit"
-                              element={<WorkshopPage />}
-                            />
-                            <Route
-                              path="/practice/:slug"
-                              element={
-                                <TemplateGate by="slug">
-                                  <PracticePage />
-                                </TemplateGate>
-                              }
-                            />
-                            <Route
-                              path="/feedback"
-                              element={<FeedbackPage />}
-                            />
-                            <Route path="/about" element={<AboutPage />} />
-                            <Route path="/pricing" element={<PricingPage />} />
-                            <Route
-                              path="/start"
-                              element={<Navigate to="/guides" replace />}
-                            />
-                            <Route path="/guides" element={<GuidesPage />} />
-                            <Route
-                              path="/guides/:slug"
-                              element={<GuidePage />}
-                            />
-                            <Route path="/terms" element={<TermsPage />} />
-                            <Route path="/privacy" element={<PrivacyPage />} />
-                            <Route
-                              path="/community"
-                              element={<CommunityPage />}
-                            />
-                            <Route
-                              path="/community/:publishedId"
-                              element={<CommunityToolPage />}
-                            />
-                            <Route
-                              path="/discover"
-                              element={
-                                <Unfinished feature="profiles">
-                                  <DatabaseRoute>
-                                    <DiscoverPage />
-                                  </DatabaseRoute>
-                                </Unfinished>
-                              }
-                            />
-                            <Route
-                              path="/u/:username"
-                              element={
-                                <Unfinished feature="profiles">
-                                  <DatabaseRoute>
-                                    <ProfilePage />
-                                  </DatabaseRoute>
-                                </Unfinished>
-                              }
-                            />
-                            <Route
-                              path="/profile"
-                              element={
-                                <Unfinished feature="profiles">
-                                  <DatabaseRoute>
-                                    <EditProfilePage />
-                                  </DatabaseRoute>
-                                </Unfinished>
-                              }
-                            />
-                            <Route
-                              path="/posts/new"
-                              element={
-                                <Unfinished feature="profiles">
-                                  <DatabaseRoute>
-                                    <PostEditorPage />
-                                  </DatabaseRoute>
-                                </Unfinished>
-                              }
-                            />
-                            <Route
-                              path="/posts/:postId"
-                              element={
-                                <Unfinished feature="profiles">
-                                  <DatabaseRoute>
-                                    <PostPage />
-                                  </DatabaseRoute>
-                                </Unfinished>
-                              }
-                            />
-                            <Route
-                              path="/posts/:postId/edit"
-                              element={
-                                <Unfinished feature="profiles">
-                                  <DatabaseRoute>
-                                    <PostEditorPage />
-                                  </DatabaseRoute>
-                                </Unfinished>
-                              }
-                            />
-                            <Route
-                              path="/settings"
-                              element={<SettingsPage />}
-                            />
-                            <Route path="/admin" element={<AdminPage />} />
-                            <Route
-                              path="/admin/:group"
-                              element={<AdminPage />}
-                            />
-                            <Route
-                              path="/admin/:group/:uid"
-                              element={<AdminPage />}
-                            />
-                            {DevModelsPage && (
+                          <OnlineOnlyGate>
+                            <Routes>
+                              <Route path="/" element={<LibraryPage />} />
                               <Route
-                                path="/dev/models"
+                                path="/tools"
+                                element={<YourToolsPage />}
+                              />
+                              <Route path="/new" element={<WorkshopPage />} />
+                              <Route
+                                path="/history"
+                                element={<Navigate to="/" replace />}
+                              />
+                              <Route
+                                path="/calendar"
+                                element={<CalendarPage />}
+                              />
+                              {/* The Today page became part of the calendar. */}
+                              <Route
+                                path="/today"
+                                element={<Navigate to="/calendar" replace />}
+                              />
+                              <Route
+                                path="/routines/:routineId"
+                                element={<RoutinePage />}
+                              />
+                              <Route
+                                path="/routines/:routineId/play"
+                                element={<PlayRoutinePage />}
+                              />
+                              <Route
+                                path="/shared/:shareId"
                                 element={
-                                  <Suspense fallback={null}>
+                                  <DatabaseRoute>
+                                    <SharedRoutinePage />
+                                  </DatabaseRoute>
+                                }
+                              />
+                              <Route
+                                path="/lessons"
+                                element={<LessonsPage />}
+                              />
+                              <Route
+                                path="/videos"
+                                element={<YouTubeLibraryPage />}
+                              />
+                              <Route
+                                path="/lessons/new"
+                                element={<NewLessonPage />}
+                              />
+                              <Route
+                                path="/lessons/:lessonId"
+                                element={<LessonPage />}
+                              />
+                              <Route
+                                path="/live"
+                                element={
+                                  <DatabaseRoute>
+                                    <LivePage />
+                                  </DatabaseRoute>
+                                }
+                              />
+                              <Route
+                                path="/live/:roomId"
+                                element={
+                                  <DatabaseRoute>
+                                    <LiveRoomPage />
+                                  </DatabaseRoute>
+                                }
+                              />
+                              <Route
+                                path="/audio"
+                                element={
+                                  <Unfinished feature="audio">
+                                    <AudioPracticePage />
+                                  </Unfinished>
+                                }
+                              />
+                              <Route path="/t/:id" element={<ToolPage />} />
+                              <Route
+                                path="/t/:id/edit"
+                                element={<WorkshopPage />}
+                              />
+                              <Route
+                                path="/practice/:slug"
+                                element={
+                                  <TemplateGate by="slug">
+                                    <PracticePage />
+                                  </TemplateGate>
+                                }
+                              />
+                              <Route
+                                path="/feedback"
+                                element={<FeedbackPage />}
+                              />
+                              <Route path="/about" element={<AboutPage />} />
+                              <Route
+                                path="/pricing"
+                                element={<PricingPage />}
+                              />
+                              <Route
+                                path="/start"
+                                element={<Navigate to="/guides" replace />}
+                              />
+                              <Route path="/guides" element={<GuidesPage />} />
+                              <Route
+                                path="/guides/:slug"
+                                element={<GuidePage />}
+                              />
+                              <Route path="/terms" element={<TermsPage />} />
+                              <Route
+                                path="/privacy"
+                                element={<PrivacyPage />}
+                              />
+                              <Route
+                                path="/community"
+                                element={<CommunityPage />}
+                              />
+                              <Route
+                                path="/community/:publishedId"
+                                element={<CommunityToolPage />}
+                              />
+                              <Route
+                                path="/discover"
+                                element={
+                                  <Unfinished feature="profiles">
                                     <DatabaseRoute>
-                                      <DevModelsPage />
+                                      <DiscoverPage />
                                     </DatabaseRoute>
-                                  </Suspense>
+                                  </Unfinished>
                                 }
                               />
-                            )}
-                            {DevGridsPage && (
                               <Route
-                                path="/dev/grids"
+                                path="/u/:username"
                                 element={
-                                  <Suspense fallback={null}>
-                                    <DevGridsPage />
-                                  </Suspense>
+                                  <Unfinished feature="profiles">
+                                    <DatabaseRoute>
+                                      <ProfilePage />
+                                    </DatabaseRoute>
+                                  </Unfinished>
                                 }
                               />
-                            )}
-                            {DevAdminPage && (
                               <Route
-                                path="/dev/admin"
+                                path="/profile"
                                 element={
-                                  <Suspense fallback={null}>
-                                    <DevAdminPage />
-                                  </Suspense>
+                                  <Unfinished feature="profiles">
+                                    <DatabaseRoute>
+                                      <EditProfilePage />
+                                    </DatabaseRoute>
+                                  </Unfinished>
                                 }
                               />
-                            )}
-                            <Route
-                              path="/templates"
-                              element={<TemplatesPage />}
-                            />
-                            <Route
-                              path="/templates/:file"
-                              element={
-                                <TemplateGate by="file">
-                                  <ToolPage />
-                                </TemplateGate>
-                              }
-                            />
-                            <Route
-                              path="/templates/:file/edit"
-                              element={
-                                <TemplateGate by="file">
-                                  <WorkshopPage />
-                                </TemplateGate>
-                              }
-                            />
-                            <Route path="*" element={<NotFound />} />
-                          </Routes>
+                              <Route
+                                path="/posts/new"
+                                element={
+                                  <Unfinished feature="profiles">
+                                    <DatabaseRoute>
+                                      <PostEditorPage />
+                                    </DatabaseRoute>
+                                  </Unfinished>
+                                }
+                              />
+                              <Route
+                                path="/posts/:postId"
+                                element={
+                                  <Unfinished feature="profiles">
+                                    <DatabaseRoute>
+                                      <PostPage />
+                                    </DatabaseRoute>
+                                  </Unfinished>
+                                }
+                              />
+                              <Route
+                                path="/posts/:postId/edit"
+                                element={
+                                  <Unfinished feature="profiles">
+                                    <DatabaseRoute>
+                                      <PostEditorPage />
+                                    </DatabaseRoute>
+                                  </Unfinished>
+                                }
+                              />
+                              <Route
+                                path="/settings"
+                                element={<SettingsPage />}
+                              />
+                              <Route path="/admin" element={<AdminPage />} />
+                              <Route
+                                path="/admin/:group"
+                                element={<AdminPage />}
+                              />
+                              <Route
+                                path="/admin/:group/:uid"
+                                element={<AdminPage />}
+                              />
+                              {DevModelsPage && (
+                                <Route
+                                  path="/dev/models"
+                                  element={
+                                    <Suspense fallback={null}>
+                                      <DatabaseRoute>
+                                        <DevModelsPage />
+                                      </DatabaseRoute>
+                                    </Suspense>
+                                  }
+                                />
+                              )}
+                              {DevGridsPage && (
+                                <Route
+                                  path="/dev/grids"
+                                  element={
+                                    <Suspense fallback={null}>
+                                      <DevGridsPage />
+                                    </Suspense>
+                                  }
+                                />
+                              )}
+                              {DevAdminPage && (
+                                <Route
+                                  path="/dev/admin"
+                                  element={
+                                    <Suspense fallback={null}>
+                                      <DevAdminPage />
+                                    </Suspense>
+                                  }
+                                />
+                              )}
+                              <Route
+                                path="/templates"
+                                element={<TemplatesPage />}
+                              />
+                              <Route
+                                path="/templates/:file"
+                                element={
+                                  <TemplateGate by="file">
+                                    <ToolPage />
+                                  </TemplateGate>
+                                }
+                              />
+                              <Route
+                                path="/templates/:file/edit"
+                                element={
+                                  <TemplateGate by="file">
+                                    <WorkshopPage />
+                                  </TemplateGate>
+                                }
+                              />
+                              <Route path="*" element={<NotFound />} />
+                            </Routes>
+                          </OnlineOnlyGate>
                         </Suspense>
                       </PageErrorBoundary>
                     </div>

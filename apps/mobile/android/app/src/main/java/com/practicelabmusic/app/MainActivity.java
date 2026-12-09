@@ -10,5 +10,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        // The copy of the sandbox inside the app, for running tools offline (docs/plans/mobile-offline.md).
+        bridge.setWebViewClient(new OfflineSandboxWebViewClient(bridge));
     }
 }

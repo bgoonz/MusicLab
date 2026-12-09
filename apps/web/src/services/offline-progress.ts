@@ -1,0 +1,234 @@
+/**
+ * A signed-in person's practice progress (what tools write with lab.save), kept usable with no network
+ * (docs/plans/mobile-offline.md).
+ *
+ * Firestore's `setDoc` only resolves once the server has the write, so offline a tool's save never
+ * finished. This keeps a copy of each tool's progress on the device: a save lands there at once and is
+ * sent to the account in the background, again when the connection comes back, and again at the next
+ * start if the app was closed first. A save counts as sent only if nothing newer was saved meanwhile.
+ */
+import type { ProgressRepository } from "./progress";
+
+/** The part of `Storage` this needs (localStorage in the app; a map in tests). */
+export type KeyValueStore = Pick<
+  Storage,
+  "getItem" | "setItem" | "removeItem" | "key" | "length"
+>;
+
+interface Entry {
+  /** The progress itself; null after a clear. */
+  data: unknown;
+  /** What still has to reach the account, if anything. */
+  pending: "save" | "clear" | null;
+  /** When this copy was written (ms), so a slow send can't mark a newer save as sent. */
+  at: number;
+}
+
+export interface OfflineProgressOptions {
+  store?: KeyValueStore;
+  /** How long to wait for the account before using the device's copy. */
+  loadTimeoutMs?: number;
+  now?: () => number;
+}
+
+const PREFIX = "practice-lab:offline-progress:";
+
+export class OfflineFirstProgressRepository implements ProgressRepository {
+  readonly #remote: ProgressRepository;
+  readonly #prefix: string;
+  readonly #store: KeyValueStore;
+  readonly #loadTimeoutMs: number;
+  readonly #now: () => number;
+  /** Sends in progress, so a flush doesn't send the same save twice at once. */
+  readonly #sending = new Map<string, Promise<void>>();
+
+  constructor(
+    remote: ProgressRepository,
+    scope: string,
+    options: OfflineProgressOptions = {},
+  ) {
+    this.#remote = remote;
+    this.#prefix = `${PREFIX}${scope}:`;
+    this.#store = options.store ?? localStorage;
+    this.#loadTimeoutMs = options.loadTimeoutMs ?? 4_000;
+    this.#now = options.now ?? Date.now;
+  }
+
+  #read(toolId: string): Entry | null {
+    const raw = this.#store.getItem(this.#prefix + toolId);
+    if (raw === null) return null;
+    try {
+      return JSON.parse(raw) as Entry;
+    } catch {
+      return null;
+    }
+  }
+
+  #write(toolId: string, entry: Entry) {
+    try {
+      this.#store.setItem(this.#prefix + toolId, JSON.stringify(entry));
+    } catch {
+      // Storage full or unavailable: the account still gets the save, as before this existed.
+    }
+  }
+
+  #toolIds(): string[] {
+    const ids: string[] = [];
+    for (let i = 0; i < this.#store.length; i++) {
+      const key = this.#store.key(i);
+      if (key?.startsWith(this.#prefix))
+        ids.push(key.slice(this.#prefix.length));
+    }
+    return ids;
+  }
+
+  async load(toolId: string): Promise<unknown | null> {
+    const local = this.#read(toolId);
+    // Not yet sent: the device's copy is the newest there is.
+    if (local?.pending) return local.pending === "clear" ? null : local.data;
+    const remote = this.#remote.load(toolId);
+    // With no copy on the device there's nothing to fall back to, so wait for the account however long
+    // it takes (Firestore answers from its own cache when offline).
+    if (!local) {
+      const data = await remote;
+      this.#write(toolId, { data, pending: null, at: this.#now() });
+      return data;
+    }
+    try {
+      const data = await withTimeout(remote, this.#loadTimeoutMs);
+      if (!this.#read(toolId)?.pending)
+        this.#write(toolId, { data, pending: null, at: this.#now() });
+      return data;
+    } catch {
+      remote.catch(() => {});
+      return local.data;
+    }
+  }
+
+  async save(toolId: string, data: unknown): Promise<void> {
+    this.#write(toolId, { data, pending: "save", at: this.#now() });
+    void this.#send(toolId);
+  }
+
+  async clear(toolId: string): Promise<void> {
+    this.#write(toolId, { data: null, pending: "clear", at: this.#now() });
+    void this.#send(toolId);
+  }
+
+  async list(): Promise<{ toolId: string; data: unknown }[]> {
+    const pending = new Map<string, Entry>();
+    for (const toolId of this.#toolIds()) {
+      const entry = this.#read(toolId);
+      if (entry?.pending) pending.set(toolId, entry);
+    }
+    let remote: { toolId: string; data: unknown }[];
+    try {
+      remote = await withTimeout(this.#remote.list(), this.#loadTimeoutMs);
+    } catch (error) {
+      const local = this.#toolIds().flatMap((toolId) => {
+        const entry = this.#read(toolId);
+        return entry && entry.data !== null
+          ? [{ toolId, data: entry.data }]
+          : [];
+      });
+      if (local.length === 0) throw error;
+      return local;
+    }
+    const merged = new Map(remote.map((item) => [item.toolId, item.data]));
+    for (const [toolId, entry] of pending) {
+      if (entry.pending === "clear") merged.delete(toolId);
+      else merged.set(toolId, entry.data);
+    }
+    return [...merged].map(([toolId, data]) => ({ toolId, data }));
+  }
+
+  async clearAll(): Promise<void> {
+    for (const toolId of this.#toolIds())
+      this.#store.removeItem(this.#prefix + toolId);
+    await this.#remote.clearAll();
+  }
+
+  /** Sends every save the account doesn't have yet. Safe to call often. */
+  async flush(): Promise<void> {
+    await Promise.all(
+      this.#toolIds()
+        .filter((toolId) => this.#read(toolId)?.pending)
+        .map((toolId) => this.#send(toolId)),
+    );
+  }
+
+  /** How many saves are waiting for the connection. */
+  pendingCount(): number {
+    return this.#toolIds().filter((toolId) => this.#read(toolId)?.pending)
+      .length;
+  }
+
+  #send(toolId: string): Promise<void> {
+    const running = this.#sending.get(toolId);
+    // A newer save waits for the send in progress, then goes itself.
+    const next = (running ?? Promise.resolve()).then(() =>
+      this.#sendNow(toolId),
+    );
+    const tracked = next.finally(() => {
+      if (this.#sending.get(toolId) === tracked) this.#sending.delete(toolId);
+    });
+    this.#sending.set(toolId, tracked);
+    return tracked;
+  }
+
+  async #sendNow(toolId: string): Promise<void> {
+    const entry = this.#read(toolId);
+    if (!entry?.pending) return;
+    try {
+      if (entry.pending === "save") await this.#remote.save(toolId, entry.data);
+      else await this.#remote.clear(toolId);
+    } catch {
+      return; // Still pending: the next flush tries again.
+    }
+    const now = this.#read(toolId);
+    if (!now || now.at !== entry.at || now.pending !== entry.pending) return;
+    if (entry.pending === "clear")
+      this.#store.removeItem(this.#prefix + toolId);
+    else this.#write(toolId, { ...entry, pending: null });
+  }
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("timed out")), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error instanceof Error ? error : new Error(String(error)));
+      },
+    );
+  });
+}
+
+/** One per account, so every page shares the same queue, and one listener sends them when back online. */
+const byScope = new Map<string, OfflineFirstProgressRepository>();
+let listening = false;
+
+export function offlineFirstProgress(
+  remote: ProgressRepository,
+  scope: string,
+): OfflineFirstProgressRepository {
+  let repository = byScope.get(scope);
+  if (!repository) {
+    repository = new OfflineFirstProgressRepository(remote, scope);
+    byScope.set(scope, repository);
+    // Saves left from the last time the app was open.
+    void repository.flush();
+  }
+  if (!listening && typeof window !== "undefined") {
+    listening = true;
+    window.addEventListener("online", () => {
+      for (const each of byScope.values()) void each.flush();
+    });
+  }
+  return repository;
+}

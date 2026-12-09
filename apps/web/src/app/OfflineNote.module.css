@@ -1,0 +1,39 @@
+/* OfflineNote.tsx: a quiet grey line, not a warning. Nothing is broken; some pages just need the internet. */
+.offline-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-1h) var(--gutter);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted, currentColor);
+  opacity: 0.6;
+}
+.needs-connection {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-top: var(--space-6, 2rem);
+  padding: var(--space-4) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius, 12px);
+  background: var(--surface);
+  color: var(--ink);
+  line-height: 1.5;
+}
+.needs-connection p {
+  margin: 0;
+}
+.icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
