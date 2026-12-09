@@ -210,7 +210,7 @@ export const SETTINGS = {
     deleted: (what: string) => `Deleted ${what}.`,
     accountTitle: "Delete your account",
     accountBody:
-      "Removes the account and everything in it, including what you published.",
+      "Removes the account and everything in it. Tools you published to the Community stay up, without your name.",
     accountButton: "Delete account…",
     accountConfirm: {
       title: "Delete your account?",
@@ -226,10 +226,11 @@ export const SETTINGS = {
         `${n.tools} tools with all their versions and saved progress`,
         `${n.lessons} lessons, ${n.routines} routines and ${n.sessions} practice sessions`,
         `${n.videos} saved YouTube videos and ${n.playlists} playlists`,
-        "Your settings, and anything you published or reviewed in the community",
+        "Your settings, and the ratings and reviews you wrote in the Community",
         "Routines you shared with students (their links stop working) and the recaps sent back",
       ],
       after: [
+        "Tools you published to the Community stay up, shown as by a “Former member”: your name and account are taken off them. To take a tool down, unpublish it before you delete your account.",
         "Google may ask you to sign in again first. Nothing is deleted until you do.",
         "It can't be undone. Your OpenRouter key stays in this browser until you remove it.",
         "Any unused credits you bought are refunded to the card you paid with.",

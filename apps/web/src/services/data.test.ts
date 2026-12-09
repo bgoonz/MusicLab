@@ -322,6 +322,41 @@ describe("export and import", () => {
     ]);
   });
 
+  it("deleting the account leaves its published tools up as a Former member's and removes the rest", async () => {
+    const community = new DeviceCommunity(`data-community-account-${n}`);
+    const [record] = await source.tools.list();
+    const entry = (ownerId: string) => ({
+      id: publishedId(ownerId, record!.id),
+      ownerId,
+      ownerName: "Sam",
+      toolId: record!.id,
+      version: 1,
+      title: "Drill",
+      description: "",
+      category: "Rhythm" as const,
+      instrument: "guitar",
+      tool: tool("drill", "v1"),
+    });
+    const before = await community.publish(entry("a"));
+    await community.publish(entry("someoneelse"));
+    await deleteEverything(source, { repository: community, uid: "a" });
+    expect(await source.tools.list()).toEqual([]);
+    expect(await source.lessons.list()).toEqual([]);
+    expect(await source.routines.list()).toEqual([]);
+    const kept = await community.get(before.id);
+    expect(kept).toEqual({
+      ...before,
+      ownerId: "former-member",
+      ownerName: "Former member",
+    });
+    expect(
+      (await community.list()).map((e) => [e.ownerId, e.ownerName]).sort(),
+    ).toEqual([
+      ["former-member", "Former member"],
+      ["someoneelse", "Sam"],
+    ]);
+  });
+
   it("leaves deleted tools and their progress out of an export, and imports over a deleted id as a copy", async () => {
     await source.tools.addVersion({
       tool: tool("gone", "x"),

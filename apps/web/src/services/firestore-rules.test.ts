@@ -23,6 +23,16 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { parseToolFile } from "@practice-lab/protocol";
+import type { AppUser } from "./auth";
+import {
+  FirestoreCommunity,
+  communityKey,
+  publishVersion,
+  publishedId,
+} from "./community";
+import { deleteEverything } from "./data";
+import { createAccountStorage } from "./firestore";
 
 const HOST = process.env.FIRESTORE_EMULATOR_HOST;
 const PROJECT = process.env.GCLOUD_PROJECT ?? "demo-practice-lab";
@@ -294,6 +304,171 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         mine(alice),
         item({ tool: "tab-riff-trainer", shelf: "riffs" }),
       );
+    });
+  });
+
+  describe("community entries after their publisher deletes the account", () => {
+    const ENTRY = "alice-drill-abc";
+    const entry = (overrides: Record<string, unknown> = {}) => ({
+      id: ENTRY,
+      ownerId: OWNER,
+      ownerName: "Alice",
+      toolId: "drill-abc",
+      version: 1,
+      title: "Drill",
+      description: "A drill.",
+      category: "Rhythm",
+      instrument: "guitar",
+      image: "data:image/jpeg;base64,AAAA",
+      tool: { manifest: { id: "drill-abc" }, html: "<p>x</p>" },
+      publishedAt: Date.now() - 1000,
+      updatedAt: Date.now() - 1000,
+      ...overrides,
+    });
+    const former = { ownerId: "former-member", ownerName: "Former member" };
+    const at = (db: Firestore) => doc(db, "community", ENTRY);
+
+    it("the publisher can hand an entry to Former member, changing nothing else", async () => {
+      await setDoc(at(alice), entry());
+      await denied(updateDoc(at(bob), former));
+      await denied(updateDoc(at(alice), { ...former, title: "Other" }));
+      await denied(updateDoc(at(alice), { ...former, updatedAt: Date.now() }));
+      await denied(updateDoc(at(alice), { ownerId: "former-member" }));
+      await denied(
+        updateDoc(at(alice), { ...former, ownerName: "Alice (gone)" }),
+      );
+      await denied(updateDoc(at(alice), { ...former, ownerId: OTHER }));
+      await updateDoc(at(alice), former);
+      expect((await getDoc(at(guest))).data()).toEqual({
+        ...entry(),
+        ...former,
+        publishedAt: expect.any(Number),
+        updatedAt: expect.any(Number),
+      });
+    });
+
+    it("a Former member's entry stays up; only an admin can take it down", async () => {
+      await setDoc(at(alice), entry());
+      await updateDoc(at(alice), former);
+      // Its old publisher (or someone with the same id prefix) can't republish, rename or delete it.
+      await denied(setDoc(at(alice), entry()));
+      await denied(updateDoc(at(alice), { ownerName: "Alice" }));
+      await denied(deleteDoc(at(alice)));
+      await denied(deleteDoc(at(bob)));
+      await denied(deleteDoc(at(guest)));
+      // Not even an account whose uid is the placeholder.
+      const placeholder = as("former-member");
+      await denied(updateDoc(at(placeholder), { title: "Taken" }));
+      await denied(deleteDoc(at(placeholder)));
+      await denied(
+        setDoc(doc(placeholder, "community", "formermemb-drill-abc"), {
+          ...entry(),
+          ...former,
+          id: "formermemb-drill-abc",
+        }),
+      );
+      const admin = await listedAdmin();
+      await denied(updateDoc(at(admin), { title: "Edited" }));
+      await deleteDoc(at(admin));
+      expect((await getDoc(at(guest))).exists()).toBe(false);
+    });
+
+    it("ratings others gave it stay; the publisher deletes the ones they wrote", async () => {
+      await setDoc(at(alice), entry());
+      const review = (uid: string, toolKey: string) => ({
+        toolKey,
+        uid,
+        name: uid,
+        rating: 8,
+        text: "",
+      });
+      const bobsKey = "community:bob-riffs";
+      await setDoc(
+        doc(bob, "reviews", `community:${ENTRY}__${OTHER}`),
+        review(OTHER, `community:${ENTRY}`),
+      );
+      await setDoc(
+        doc(alice, "reviews", `${bobsKey}__${OWNER}`),
+        review(OWNER, bobsKey),
+      );
+      await updateDoc(at(alice), former);
+      await denied(deleteDoc(doc(alice, "reviews", `community:${ENTRY}__${OTHER}`)));
+      await deleteDoc(doc(alice, "reviews", `${bobsKey}__${OWNER}`));
+      expect(
+        (
+          await getDocs(
+            query(
+              collection(guest, "reviews"),
+              where("toolKey", "==", `community:${ENTRY}`),
+            ),
+          )
+        ).size,
+      ).toBe(1);
+    });
+  });
+
+  describe("deleting an account (the app's own code, as Settings runs it)", () => {
+    it("removes the library and the reviews written, and leaves the Community copy up, anonymized", async () => {
+      const stores = createAccountStorage(alice).repositories(OWNER);
+      const community = new FirestoreCommunity(async () => alice);
+      const user = {
+        id: OWNER,
+        name: "Alice Example",
+        isGuest: false,
+      } as AppUser;
+      const tool = parseToolFile(
+        `<script type="application/lab-manifest">{"id":"drill-abc","version":1,"sdkVersion":"0","title":"Drill","description":"A drill.","category":"Rhythm"}</script><p>x</p>`,
+      );
+      const { record, version } = await stores.tools.addVersion({
+        tool,
+        label: "Built",
+        kind: "created",
+      });
+      const published = await publishVersion(
+        community,
+        user,
+        record,
+        version,
+        "Alice",
+        { instrument: "guitar", level: "beginner" },
+      );
+      const bobsCommunity = new FirestoreCommunity(async () => bob);
+      await bobsCommunity.saveReview({
+        toolKey: communityKey(published.id),
+        uid: OTHER,
+        name: "Bob",
+        rating: 9,
+        text: "great",
+      });
+      await community.saveReview({
+        toolKey: "template:looper",
+        uid: OWNER,
+        name: "Alice",
+        rating: 4,
+        text: "meh",
+      });
+
+      await deleteEverything(stores, { repository: community, uid: OWNER });
+
+      expect(await stores.tools.list()).toEqual([]);
+      expect(await stores.tools.listDeleted()).toEqual([]);
+      const seen = new FirestoreCommunity(async () => guest);
+      const kept = await seen.get(publishedId(OWNER, record.id));
+      expect(kept).toEqual({
+        ...published,
+        ownerId: "former-member",
+        ownerName: "Former member",
+      });
+      expect(JSON.stringify(kept)).not.toContain("Alice");
+      expect(await seen.summary(communityKey(published.id))).toEqual({
+        average: 9,
+        count: 1,
+      });
+      expect(await seen.summary("template:looper")).toEqual({
+        average: null,
+        count: 0,
+      });
+      expect(await seen.listBy(OWNER)).toEqual([]);
     });
   });
 
