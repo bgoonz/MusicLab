@@ -194,7 +194,8 @@ test("the microphone answers from Advanced, in practice and in a race", async ({
   await frame.locator("#advanced summary").press("Enter");
   await frame.locator("#input").selectOption("mic");
   await expect(frame.locator("lab-keyboard")).toBeHidden();
-  await frame.getByRole("button", { name: "Start listening" }).click();
+  // Presses by keyboard: the frame can move under a mouse click while the tool resizes.
+  await frame.getByRole("button", { name: "Start listening" }).press("Enter");
   await expect(frame.locator("#feedback")).toHaveText(
     "Play or sing each note, one clear note at a time.",
   );
@@ -202,7 +203,7 @@ test("the microphone answers from Advanced, in practice and in a race", async ({
   await sing(page, [[440 * 2 ** ((sung - 69) / 12), 0.4]]);
   await expect(frame.locator("#streak")).toHaveText("1");
 
-  await frame.locator("#race-button").click();
+  await frame.locator("#race-button").press("Enter");
   await expect(frame.locator("#race-button")).toHaveText("Stop race");
   await expect(frame.locator("#feedback")).toHaveText(
     "Play each note, one clear note at a time.",

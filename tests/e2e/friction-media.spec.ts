@@ -231,15 +231,17 @@ test("a TikTok video loops a passage the tool sets and counts passes", async ({
     frame.getByRole("button", { name: "Clean rep (+1)" }),
   ).toBeDisabled();
   const tiktokFrame = player.frameLocator('iframe[title="TikTok video"]');
-  await tiktokFrame.getByRole("button", { name: "Play" }).click();
+  // By keyboard: two frames deep, a mouse click aimed while the player is still settling can land
+  // beside the button, and then no click reaches it at all.
+  await tiktokFrame.getByRole("button", { name: "Play" }).press("Enter");
   await expect(player.locator("#status")).toHaveText("");
   await expect(player.locator("#rate-label")).toBeHidden();
   await expect(
     frame.getByRole("button", { name: "Clean rep (+1)" }),
   ).toBeEnabled();
 
-  // The player's Play passage seeks to the start.
-  await player.getByRole("button", { name: "Play passage" }).click();
+  // The player's Play passage seeks to the start (by keyboard, as above).
+  await player.getByRole("button", { name: "Play passage" }).press("Enter");
   await expect
     .poll(() =>
       page
@@ -267,7 +269,7 @@ test("a TikTok video loops a passage the tool sets and counts passes", async ({
     timeout: 4_000,
   });
   await expect(player.locator("#passes")).toHaveText("1 pass");
-  await frame.getByRole("button", { name: "Clean rep (+1)" }).click();
+  await frame.getByRole("button", { name: "Clean rep (+1)" }).press("Enter");
   await expect(frame.locator("#reps")).toHaveText("1 / 10");
 });
 

@@ -183,7 +183,8 @@ test("echo a phrase: Start becomes Stop, the pad doesn't move the page, and the 
       );
   const top = await keysTop();
   await expect(frame.locator("#rhythm")).toHaveText("–");
-  await frame.locator("#start").click();
+  // Presses by keyboard: the frame can move under a mouse click while the tool resizes.
+  await frame.locator("#start").press("Enter");
   await expect(frame.locator("#start")).toHaveText("Stop");
   await expect(frame.locator("#replay")).toBeHidden();
   await expect(frame.locator("#phase")).toHaveText(/Your turn/, {
@@ -206,12 +207,12 @@ test("echo a phrase: Start becomes Stop, the pad doesn't move the page, and the 
   await expect(frame.locator("#replay")).toHaveText("Hear it again");
   // Hear it again replays the same phrase; Next phrase makes a new one.
   const phrase = await frame.locator("#answer").textContent();
-  await frame.locator("#replay").click();
+  await frame.locator("#replay").press("Enter");
   await expect(frame.locator("#answer")).toHaveText(phrase!);
   await expect(frame.locator("#phase")).toHaveText("Now the notes");
-  await frame.locator("#start").click();
+  await frame.locator("#start").press("Enter");
   await expect(frame.locator("#start")).toHaveText("Stop");
-  await frame.locator("#start").click();
+  await frame.locator("#start").press("Enter");
   await expect(frame.locator("#phase")).toHaveText("Stopped.");
   await expect(frame.locator("#start")).toHaveText("Next phrase");
 });

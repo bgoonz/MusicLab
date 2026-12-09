@@ -45,7 +45,7 @@ test("the play-along opens on Play, tempo, the chords box and Examples, counts i
   await expect(frame.locator("#loop-summary")).toBeHidden();
 
   await frame.locator("lab-tempo input[type=range]").fill("120");
-  await play.click();
+  await play.press("Enter");
   await expect(play).toHaveAttribute("data-playing", "true");
   // The count-in shows its beats big, where the chord will be.
   await expect(frame.locator("#bar")).toHaveText("Count-in", {
@@ -55,7 +55,7 @@ test("the play-along opens on Play, tempo, the chords box and Examples, counts i
   await expect(frame.locator("#next")).toHaveText("First: C");
   await expect(frame.locator("#current")).toHaveText("C", { timeout: 6_000 });
   await expect(frame.locator("#next")).toHaveText("Next: G");
-  await play.click();
+  await play.press("Enter");
   await expect(play).toHaveAttribute("data-playing", "false");
   await expect(frame.locator("#bar")).toHaveText("Ready");
 });
@@ -67,7 +67,7 @@ test("the play-along follows a typed progression and flags bad symbols", async (
   await frame.locator("#progression").fill("C Q7 G");
   await expect(frame.locator("#error")).toHaveText("Not recognized: Q7");
   await expect(frame.locator("#grid .cell")).toHaveText(["C", "G"]);
-  await frame.locator("lab-play-button button").click();
+  await frame.locator("lab-play-button button").press("Enter");
   await expect(frame.locator("#current")).toHaveText("C", { timeout: 6_000 });
   await expect(frame.locator("#grid .cell.current")).toHaveText("C");
   // Bars per chord stretches a typed progression.
@@ -84,9 +84,10 @@ test("the play-along loops the hard part, ramping the tempo each pass", async ({
 }) => {
   const frame = await openPlayAlong(page);
   await frame.locator("#progression").fill("C G Am F");
-  // Click the first and last bar of the hard part: Am and F are bars 3–4.
-  await frame.locator("#grid .cell", { hasText: "Am" }).click();
-  await frame.locator("#grid .cell", { hasText: "F" }).click();
+  // Press the first and last bar of the hard part: Am and F are bars 3–4. Every press in this file is by
+  // keyboard: the frame can move under a mouse click while the tool resizes.
+  await frame.locator("#grid .cell", { hasText: "Am" }).press("Enter");
+  await frame.locator("#grid .cell", { hasText: "F" }).press("Enter");
   await expect(frame.locator("#loop-summary")).toBeVisible();
   await expect(frame.locator("#loop-line")).toHaveText(
     "Looping: Bars 3–4, 4 times.",
@@ -104,7 +105,7 @@ test("the play-along loops the hard part, ramping the tempo each pass", async ({
     "Bars 3–4, 2 times, +10 BPM a pass up to 195.",
   );
   await frame.locator("lab-tempo input[type=range]").fill("180");
-  await frame.locator("lab-play-button button").click();
+  await frame.locator("lab-play-button button").press("Enter");
   await expect(frame.locator("#bar")).toHaveText(
     /^Bar 3 of 4 · beat \d · pass 1 of 2 · 180 BPM$/,
     { timeout: 8_000 },
@@ -122,7 +123,7 @@ test("the play-along loops the hard part, ramping the tempo each pass", async ({
   );
   await expect(frame.locator("lab-tempo .lab-tempo-number")).toHaveValue("180");
   // Stop looping is one click, outside Advanced.
-  await frame.locator("#loop-off").click();
+  await frame.locator("#loop-off").press("Enter");
   await expect(frame.locator("#loop")).not.toBeChecked();
   await expect(frame.locator("#grid .cell.in-loop")).toHaveCount(0);
 });
@@ -140,7 +141,7 @@ test("the play-along takes the progression through the keys at a practice speed"
     "Playing at 140 BPM (70% of 200)",
   );
   await frame.locator("#keys").selectOption("5");
-  await frame.locator("lab-play-button button").click();
+  await frame.locator("lab-play-button button").press("Enter");
   await expect(frame.locator("#bar")).toHaveText(/in C$/, { timeout: 8_000 });
   // Second time around, everything is up a 4th: F and C, and the band plays it there too.
   await expect(frame.locator("#bar")).toHaveText(/^Bar 1 of 2 .* in F$/, {
@@ -155,7 +156,7 @@ test("the play-along takes the progression through the keys at a practice speed"
   expect(
     await sandbox.evaluate("[lab.clock.speed, Math.round(lab.clock.bpm)]"),
   ).toEqual([0.7, 200]);
-  await frame.locator("lab-play-button button").click();
+  await frame.locator("lab-play-button button").press("Enter");
   await expect(frame.locator("#grid .cell")).toHaveText(["C", "G"]);
   expect(await sandbox.evaluate("band.chordAt(0)")).toBe("C");
 });
@@ -182,7 +183,7 @@ test("the play-along band plays a drum groove with a crash at the top, and its f
   await expect(frame.locator("#style")).toHaveValue("pulse");
   await frame.locator("lab-tempo input[type=range]").fill("200");
   await tool.evaluate(() => window.lab.sound.unlock());
-  await frame.locator("lab-play-button button").click();
+  await frame.locator("lab-play-button button").press("Enter");
   await expect(frame.locator("#bar")).toHaveText(
     /chorus|Bar 1 of 2 · beat [34]/,
     { timeout: 15_000 },

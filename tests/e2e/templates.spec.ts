@@ -168,7 +168,7 @@ test("echo a phrase plays the pitches back on the keyboard", async ({
 }) => {
   const frame = await openTemplate(page, "Echo a Phrase");
   await frame.locator("#step").selectOption("pitches");
-  await frame.locator("#start").click();
+  await frame.locator("#start").press("Enter");
   const LETTER: Record<string, number> = {
     C: 0,
     D: 2,
@@ -200,7 +200,7 @@ test("echo a phrase plays a rhythm and then scores the taps", async ({
 }) => {
   const frame = await openTemplate(page, "Echo a Phrase");
   await frame.locator("#step").selectOption("rhythm");
-  await frame.locator("#start").click();
+  await frame.locator("#start").press("Enter");
   await expect(frame.locator("#phase")).toHaveText(/Your turn/, {
     timeout: 12_000,
   });

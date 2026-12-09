@@ -107,7 +107,8 @@ async function wrongStaysUntilNext(
       ),
     })
     .first();
-  await wrong.click();
+  // By keyboard: the frame can move under a mouse click while the tool resizes.
+  await wrong.press("Enter");
   await expect(frame.locator("#feedback")).toHaveText(/^✗/);
   const explanation = await frame.locator("#feedback").textContent();
   await expect(
@@ -142,7 +143,7 @@ test("the accidental helper keeps the explanation after a wrong answer until Nex
   await frame
     .locator("#answers")
     .getByRole("button", { name: await label(), exact: true })
-    .click();
+    .press("Enter");
   await expect(frame.locator("#feedback")).toHaveText(/^✓/);
   await expect(
     frame.getByRole("button", { name: "Next", exact: true }),
@@ -164,7 +165,7 @@ test("the roman numeral decoder keeps the explanation after a wrong answer until
   await frame
     .locator("#answers")
     .getByRole("button", { name: await label(), exact: true })
-    .click();
+    .press("Enter");
   await expect(frame.locator("#feedback")).toHaveText(/^✓/);
   await expect(
     frame.getByRole("button", { name: "Next", exact: true }),
