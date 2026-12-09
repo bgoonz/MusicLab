@@ -190,13 +190,12 @@ Draft for the "Notes" box in App Review Information:
 > About the practice tools (guideline 4.7): each tool is a small HTML5/JavaScript practice exercise that
 > runs in a sandboxed iframe with no access to native APIs, the account or other tools. The app does not
 > generate, download or run code that changes the app's features: the templates are bundled in the binary,
-> and Community tools are reviewed by an automated check before they're published, can be reported from
-> each tool's page (Report), and can be removed by us. The app has no AI features.
+> and Community tools can be reported from each tool's page (Report) and removed by us. The app has no AI features.
 >
 > Age rating and Community tools (guideline 4.7.5): the Community is rated 13+, the same as the app. The
-> Terms of use say nothing beyond 13+ may be published, and each Community tool's page says "Rated 13+,
-> checked before publishing". Publishing runs an automated check that blocks sexual content, graphic
-> violence, hate, harassment and instructions for harm, and sends mild profanity to a person. Anyone can
+> Terms of use say nothing beyond 13+ may be published, and each Community tool's page says "Rated 13+". An
+> automated check reads most tools as they're published; it blocks sexual content, graphic violence, hate,
+> harassment and instructions for harm, and sends mild profanity to a person. Anyone can
 > report a tool from its page (it leaves search and we're emailed at once) or block its creator, which hides
 > their tools, reviews and comments.
 >
@@ -234,8 +233,8 @@ form in the app (Settings → About).
    their profile, and beside each review and comment. It hides that person's tools, posts, reviews and comments
    from the blocker; Settings → Account lists them with Unblock. Guests now see Report too (it asks them to
    sign in).
-2. **Age labels (4.7.5). Built** on branch `claude/age-labels` (Bryan chose option A, 9 December): "Rated 13+,
-   checked before publishing" on each Community tool page, and the Terms' Community rules say nothing beyond
+2. **Age labels (4.7.5). Built** on branch `claude/age-labels` (Bryan chose option A, 9 December): "Rated 13+"
+   on each Community tool page (linking to the Terms), and the Terms' Community rules say nothing beyond
    13+ may be published. Review notes above. If App Review asks for an age gate, option B in
    [app-store-age-labels.md](app-store-age-labels.md) is next.
 3. **Universal links and the index of tools (4.7.4). Half built** on `claude/app-review-ugc`: the website serves

@@ -118,9 +118,7 @@ test("Block on a creator's tool page asks first, then hides the tool", async ({
   await page.goto(url);
   await expect(page.getByTestId("community-title")).toHaveText("Loud Drill");
   // Every Community tool says it fits the app's 13+ rating (App Review 4.7.5).
-  await expect(page.getByTestId("age-label")).toHaveText(
-    "Rated 13+, checked before publishing",
-  );
+  await expect(page.getByTestId("age-label")).toHaveText("Rated 13+");
   await page.getByTestId("block-owner").click();
   // Cancel keeps it.
   await page.getByTestId("confirm-cancel").click();

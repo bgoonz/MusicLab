@@ -342,7 +342,7 @@ export function CommunityToolPage() {
         </p>
         {/* App Review 4.7.5: nothing above the app's 13+ rating may be published (Terms, The Community). */}
         <p className={c("age-label")} data-testid="age-label">
-          Rated 13+, <Link to="/terms">checked before publishing</Link>
+          <Link to="/terms">Rated 13+</Link>
         </p>
         <PermissionBadges permissions={entry.tool.manifest.permissions} />
         <div className={c("actions")}>

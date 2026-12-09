@@ -1,14 +1,15 @@
 # Age labels for Community tools (App Review 4.7.5): proposal
 
-Status: **Bryan chose option A** (9 December 2026: "do the suggestion"). Built on branch `claude/age-labels`:
-the line on each Community tool page (`CommunityToolPage.tsx`, `data-testid="age-label"`), the rule in the
+Status: **Bryan chose option A** (9 December 2026: "do the suggestion"), with the line reading **"Rated 13+"**
+only (the orchestrator's recommendation, which Bryan accepted: "Do whatever you reccomend for each"). Built on
+branch `claude/age-labels`: the line on each Community tool page (`CommunityToolPage.tsx`, `data-testid="age-label"`), the rule in the
 Terms' Community section (`legal/messages.ts`), and the App Review note in the listing. B and C stay here as
 the next steps if App Review asks for an age gate.
 
-**Gap to know about:** "checked before publishing" isn't true of every tool. The check is skipped when the
-publisher has No AI on, and a tool publishes unchecked when the Worker can't be reached or the free AI budget
-is spent (`PublishPanel.tsx`, `services/publish-check.ts`). Closing it would mean treating those publishes like
-"flag" (a report a person looks at, which also takes the tool out of search until then): Bryan's call. Part of the App Store work in
+**Why not "checked before publishing":** the check is skipped when the publisher has No AI on, and a tool
+publishes unchecked when the Worker can't be reached or the free AI budget is spent (`PublishPanel.tsx`,
+`services/publish-check.ts`). So the page makes no claim about the check, and No AI publishes need no review
+queue. The review notes say "most tools". Part of the App Store work in
 [app-store-listing.md](app-store-listing.md#before-submitting-whats-left).
 
 ## What Apple asks
@@ -32,11 +33,11 @@ The listing asks for a **13+** rating ([listing](app-store-listing.md)).
 
 ## Options
 
-| Option                                                | What people see                                                                                                                                                                             | Work                                                                                                                                                       | Risk at review                                                                                     |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| **A. One rating for everything (recommended for v1)** | Every Community tool page says "Rated 13+, checked before publishing". The Community Guidelines say nothing beyond 13+ may be published. Review notes explain the check, reports and Block. | S: a line on the tool page and in the guidelines; review-note text. No data change.                                                                        | A reviewer may still ask for an age gate. Then move to B.                                          |
-| B. Creator's label plus a declared age                | Publishing asks "Suitable for: everyone / 13+ / 17+". The first Community visit in the app asks for a birth year (kept on the device and in settings). 17+ tools are hidden below 17.       | M: a `ageLabel` field on published tools (Firestore rules and the publish check), a settings field, the Community filter, tests. Existing tools get "13+". | Low. Matches 4.7.5 word for word. Costs a question at the door for everyone.                       |
-| C. Apple's Declared Age Range                         | iOS asks the person (or their parent, through Family Sharing) to share an age range once; the app hides 17+ tools below it.                                                                 | M–L: a small native Capacitor plugin around the `DeclaredAgeRange` framework, plus B's label. iOS only; the website and Android need B's question anyway.  | Lowest on iOS, and the direction Apple is pushing. Newest API, so test it on Bryan's iPhone first. |
+| Option                                                | What people see                                                                                                                                                                       | Work                                                                                                                                                       | Risk at review                                                                                     |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| **A. One rating for everything (recommended for v1)** | Every Community tool page says "Rated 13+". The Community Guidelines say nothing beyond 13+ may be published. Review notes explain the check, reports and Block.                      | S: a line on the tool page and in the guidelines; review-note text. No data change.                                                                        | A reviewer may still ask for an age gate. Then move to B.                                          |
+| B. Creator's label plus a declared age                | Publishing asks "Suitable for: everyone / 13+ / 17+". The first Community visit in the app asks for a birth year (kept on the device and in settings). 17+ tools are hidden below 17. | M: a `ageLabel` field on published tools (Firestore rules and the publish check), a settings field, the Community filter, tests. Existing tools get "13+". | Low. Matches 4.7.5 word for word. Costs a question at the door for everyone.                       |
+| C. Apple's Declared Age Range                         | iOS asks the person (or their parent, through Family Sharing) to share an age range once; the app hides 17+ tools below it.                                                           | M–L: a small native Capacitor plugin around the `DeclaredAgeRange` framework, plus B's label. iOS only; the website and Android need B's question anyway.  | Lowest on iOS, and the direction Apple is pushing. Newest API, so test it on Bryan's iPhone first. |
 
 ## Recommendation
 
