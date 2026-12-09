@@ -143,8 +143,15 @@ test("lab.sound glides a note's pitch (sampled and synth) and plays a dead note 
     <script>
       // Mono samples of a 16-bit stereo WAV (44-byte header), left channel.
       const samples = (wav) => { const view = new DataView(wav.buffer, wav.byteOffset); const out = []; for (let i = 44; i + 1 < wav.length; i += 4) out.push(view.getInt16(i, true) / 32768); return out; };
-      // Zero crossings per second between two times: twice the pitch, near enough.
-      const rate = (data, from, to) => { let n = 0; for (let i = Math.round(from * 44100) + 1; i < to * 44100; i++) if ((data[i - 1] < 0) !== (data[i] < 0)) n++; return n / (to - from); };
+      // Pitch between two times by autocorrelation (60–1000 Hz): the shortest lag that repeats almost
+      // as well as the best one, so a sampled piano's overtones don't fool it.
+      const rate = (data, from, to) => {
+        const a = Math.round(from * 44100), b = Math.round(to * 44100), corr = [];
+        for (let lag = 44; lag <= 735; lag++) { let sum = 0; for (let i = a; i + lag < b; i++) sum += data[i] * data[i + lag]; corr[lag] = sum / (b - a - lag); }
+        const best = Math.max(...corr.slice(44));
+        for (let lag = 45; lag < 735; lag++) if (corr[lag] >= 0.9 * best && corr[lag] >= corr[lag - 1] && corr[lag] >= corr[lag + 1]) return 44100 / lag;
+        return 0;
+      };
       const level = (data, from, to) => { let peak = 0; for (let i = Math.round(from * 44100); i < to * 44100; i++) peak = Math.max(peak, Math.abs(data[i])); return peak; };
       (async () => {
         await lab.sound.load("piano");
@@ -166,7 +173,7 @@ test("lab.sound glides a note's pitch (sampled and synth) and plays a dead note 
   const result = toolFrame(page).locator("#result");
   await expect(result).not.toHaveText("rendering", { timeout: 20_000 });
   const [keys, piano, dead] = (await result.textContent())!.split(" ");
-  // An octave up doubles the pitch (crossings per second include overtones, so allow some slack).
+  // An octave up doubles the pitch.
   for (const [name, ratio] of [keys, piano].map((item) => item!.split(":"))) {
     expect(Number(ratio), `${name} glides an octave`).toBeGreaterThan(1.6);
     expect(Number(ratio), `${name} glides an octave`).toBeLessThan(2.5);

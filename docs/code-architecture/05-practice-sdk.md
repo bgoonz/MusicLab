@@ -162,7 +162,12 @@ ramping tempo per pass. Callbacks still report the musical `bar`/`beat` *inside*
 
 Sampled instruments are MP3s at every third semitone, committed under
 `apps/sandbox/public/sounds/ms-basic/` and rendered by `npm run sounds` from MuseScore's MS Basic
-SoundFont (MIT — the licence file must stay with them). Until samples arrive, a synth stand-in
+SoundFont (MIT). Then `npm run sounds:acoustic` replaces the grand piano with the Salamander Grand
+Piano (CC-BY 3.0, `scripts/render-piano.ts`) and the drum kit's pieces with FreePats' MuldjordKit at
+three velocity layers (CC-BY 4.0, `scripts/render-drums.ts`; the manifest's `drumLayers`, picked by
+`drumHit` in `samples.ts`, loudness still proportional to velocity). Both need their sources in
+`.cache/soundfonts/` (see each script's header). The licence file, with all three attributions, must
+stay with the samples. Until samples arrive, a synth stand-in
 plays (`STAND_IN` / `DRUM_STAND_IN` in `sound.ts`), so a tool is never silent on first click.
 `samples.ts` trims the ~25 ms of leading silence MP3 encoders add, otherwise every sampled note
 would be late.
