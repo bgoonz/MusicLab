@@ -417,6 +417,16 @@ Sign in button (native)
   the free allowance there. On the website, Sign in with Apple makes new accounts slightly cheaper to
   create; watch the $15 monthly cap after it ships.
 
+- **Set up so far (9 December, mobile app session, Bryan's request):**
+  - **Apple Developer** (team `9DN5X6UGGU`):
+    - App ID "Practice Lab Music", `com.practicelabmusic.app` (explicit), with Sign In with Apple as the primary App ID. The bundle ID is now registered.
+    - Services ID "Practice Lab Music", `com.practicelabmusic.signin`, with Sign in with Apple on. Domains: `practice-lab-dev-9d0aa3.firebaseapp.com` and `practicelabmusic.com`; return URLs: each domain's `/__/auth/handler`.
+  - **Firebase** (`practice-lab-dev-9d0aa3`): the Apple provider is enabled with Services ID `com.practicelabmusic.signin`.
+  - **Still Bryan's: the key.**
+    - On Apple's site, the key form is filled in: "Practice Lab Sign in with Apple", primary App ID `com.practicelabmusic.app`. He clicks Continue, Register, then Download. The `.p8` downloads only once, so he keeps an offline copy.
+    - Then in Firebase › Authentication › Sign-in method › Apple › OAuth code flow configuration, he enters team ID `9DN5X6UGGU`, the Key ID and the `.p8` contents, and saves. Firebase won't save the team ID without the key.
+  - **Not done yet:** the Firebase iOS app registration (`GoogleService-Info.plist`, Google iOS client ID) and any sign-in code. Native sign-in waits on Bryan's go-ahead.
+
 ### Guest mode stays
 
 Signed out, the app works fully on the device (`LocalAuthService` / guest IndexedDB, as today). Apple

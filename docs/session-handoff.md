@@ -233,6 +233,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
     (`app/sign-in-error.ts`). The homepage font and deferred Firestore follow-up (`a38dfcc`) shipped in `a2f6250`.
     Local follow-up `516e431` is deployed in `ea98730`. Cold homepage JS was 321.3 KiB Brotli locally, including idle downloads (21.3 KiB over the 300 KiB budget; Firestore is still 142.5 KiB). Recheck live PageSpeed, hosted transfer size, real-device audio, live sign-in and first-practice attribution. A real-phone Share sheet was not checked.
 13. **Mobile apps (paused, all on `main`; the `capacitor-app` branch and worktree were removed 6 December):** plan [capacitor-app.md](plans/capacitor-app.md)
+    **Sign in with Apple (9 December):** App ID `com.practicelabmusic.app` and Services ID `com.practicelabmusic.signin` registered (team `9DN5X6UGGU`); Firebase Apple provider enabled. Still Bryan's: register and download the Sign in with Apple key (`.p8`, once only) and enter team ID, Key ID and key in Firebase. Not done: Firebase iOS app registration and native sign-in code (waits on his go-ahead). Details: [capacitor-app.md](plans/capacitor-app.md#sign-in-with-apple-required-and-on-the-website-too).
     (bundled Capacitor 9; no AI in the app; Library, Community, Templates, the rest behind Beta features).
     Accounts: **individual** (Bryan, 6 December). Built so far: the native web build, `apps/mobile` with
     generated iOS and Android projects, a bottom tab bar, safe areas, splash and icon, Android back button,
