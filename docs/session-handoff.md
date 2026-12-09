@@ -113,6 +113,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 - Claude / Mac (music engine, branch `claude/music-engine-34b074`, worktree `.claude/worktrees/music-engine-34b074`): research + revised `docs/proposals/music-intelligence-plan.md`; SDK sound/voicing/comping/humanize (`packages/sdk/src/sound.ts`, `samples.ts`, `sound-catalog.ts`, `band.ts`, `bass.ts`, `patterns.ts`, `voicings.ts`, new `packages/sdk/src/music/*`), `packages/sdk/REFERENCE.md` music section, a few backing-track templates. Localhost demo only: NOT to be merged or deployed (Bryan's exception).
+- Claude / Mac (small fixes, branch `claude/small-fixes-f69db1`, worktree `.claude/worktrees/small-fixes-f69db1`): flaky e2e specs in `tests/e2e/` (media, echo, today, rhythm, playalong, note-reader, sing-back), `templates/spaced-repetition-quiz.html` phone layout, bug-hunt S/Y (`packages/protocol/src/youtube.ts`, `packages/sdk/src/patterns.ts`).
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
