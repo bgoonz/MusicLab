@@ -8,7 +8,12 @@ import { openDB, type DBSchema, type IDBPDatabase } from "idb";
  */
 
 export type VersionKind =
-  "created" | "changed" | "repaired" | "edited" | "imported" | "copied";
+  | "created"
+  | "changed"
+  | "repaired"
+  | "edited"
+  | "imported"
+  | "copied";
 
 export interface ToolRecord {
   id: string;
@@ -22,6 +27,11 @@ export interface ToolRecord {
   versionCount: number;
   /** The template or tool this one was copied from, if any. */
   basedOn?: string;
+  /**
+   * For a copy of a template: the template's manifest `version` when the copy was made, or last
+   * updated from it. Copies saved before 9 December 2026 don't have it (library/template-update.ts).
+   */
+  basedOnVersion?: number;
   /** A picture of the tool, taken when a version built with AI first ran: its card image. */
   thumbnail?: ToolThumbnail;
   /**
@@ -116,6 +126,8 @@ export interface NewVersion {
   kind: VersionKind;
   usage?: GenerateUsage;
   basedOn?: string;
+  /** The template version this copy is of; replaces the one recorded before (an update). */
+  basedOnVersion?: number;
   replaces?: string;
 }
 
@@ -288,6 +300,9 @@ export class IndexedDbToolRepository implements ToolRepository {
       versionCount: number,
       ...((existing?.basedOn ?? input.basedOn)
         ? { basedOn: existing?.basedOn ?? input.basedOn }
+        : {}),
+      ...((input.basedOnVersion ?? existing?.basedOnVersion) !== undefined
+        ? { basedOnVersion: input.basedOnVersion ?? existing?.basedOnVersion }
         : {}),
       // The last picture stays until the new version has its own.
       ...(existing?.thumbnail ? { thumbnail: existing.thumbnail } : {}),

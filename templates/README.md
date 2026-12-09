@@ -125,3 +125,11 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 3. `npm test` checks the manifest and the sandbox rules; `npm run test:e2e` checks it loads
    with no errors or warnings. Add an interaction test to `tests/e2e/templates.spec.ts` if
    it has behaviour worth protecting.
+
+## Improving a template
+
+Raise the manifest's `"version"` when a change is worth offering to people who saved a copy (a fix,
+a feature, a better layout; not formatting). A saved copy remembers the version it was made from, and
+its page offers "Update to the latest version" once the template's number is higher
+([how it works](../docs/features/template-updates.md)). Keep `lab.save` data readable by the new
+version: an updated copy keeps the settings and progress it saved.

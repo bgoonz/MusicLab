@@ -224,6 +224,37 @@ describe("IndexedDbToolRepository", () => {
     });
     expect(record.basedOn).toBe("gap-click-ramp");
   });
+
+  it("keeps the template version a copy was made from until an update replaces it", async () => {
+    const tools = repo();
+    const copy = asNewTool(tool("gap-click-ramp", "Gap Click Ramp"));
+    const first = await tools.addVersion({
+      tool: copy,
+      label: "Copied",
+      kind: "copied",
+      basedOn: "gap-click-ramp",
+      basedOnVersion: 2,
+    });
+    expect(first.record.basedOnVersion).toBe(2);
+    const edited = await tools.addVersion({
+      tool: copy,
+      label: "Edited by hand",
+      kind: "edited",
+    });
+    expect(edited.record.basedOnVersion).toBe(2);
+    const updated = await tools.addVersion({
+      tool: copy,
+      label: "Updated",
+      kind: "copied",
+      basedOnVersion: 3,
+    });
+    expect(updated.record).toMatchObject({
+      basedOn: "gap-click-ramp",
+      basedOnVersion: 3,
+    });
+    const kept = await tools.keepOnly(copy.manifest.id, updated.version.id);
+    expect(kept.record.basedOnVersion).toBe(3);
+  });
 });
 
 describe("Recently deleted (IndexedDB)", () => {

@@ -22,6 +22,7 @@ import { rememberOpened } from "../services/recent";
 import { useDeleteTool } from "./useDeleteTool";
 import { Button, ButtonLink, PageHeader } from "../ui";
 import { useSettingsLink } from "./SettingsLink";
+import { TemplateUpdateBar } from "./TemplateUpdateBar";
 
 type Loaded =
   | { kind: "loading" }
@@ -227,7 +228,9 @@ export function ToolPage() {
           <p className="muted small">
             {loaded.kind === "template"
               ? `${tool.manifest.category} · Template`
-              : `${tool.manifest.category} · saved ${timeAgo(loaded.version.createdAt)}`}{" "}
+              : `${tool.manifest.category} · saved ${timeAgo(
+                  loaded.version.createdAt,
+                )}`}{" "}
             <PermissionBadges permissions={tool.manifest.permissions} />
           </p>
         </div>
@@ -266,6 +269,14 @@ export function ToolPage() {
         </div>
       </div>
       {settingsLink.panel}
+      {loaded.kind === "saved" && (
+        <TemplateUpdateBar
+          key={loaded.record.id}
+          record={loaded.record}
+          tool={tool}
+          onUpdated={() => setReload((n) => n + 1)}
+        />
+      )}
       {!IS_NATIVE && loaded.kind === "saved" && (
         <PublishPanel record={loaded.record} version={loaded.version} />
       )}

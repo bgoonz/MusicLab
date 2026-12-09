@@ -2,6 +2,7 @@ import type { GenerateUsage, Tool } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useServices } from "../app/services";
+import { templateVersionOf } from "../library/template-update";
 import {
   TEMPLATES,
   currentTemplate,
@@ -156,11 +157,16 @@ export function useToolVersions({
     // An AI change already waiting for Keep or Undo: anything saved now joins it.
     const waiting = sameTool ? reviewBase(recordsRef.current, shown) : null;
     const replaces = waiting?.id ?? (review && shown ? shown.id : undefined);
+    // A new copy of a template remembers which version of it it was made from.
+    const basedOnVersion = sameTool
+      ? undefined
+      : templateVersionOf(extra.basedOn);
     const { record, version } = await tools.addVersion({
       tool: next,
       label,
       kind,
       ...extra,
+      ...(basedOnVersion !== undefined ? { basedOnVersion } : {}),
       ...(replaces ? { replaces } : {}),
     });
     setSubject({ kind: "saved", record });
