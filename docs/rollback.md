@@ -43,6 +43,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 10 Dec ~01:35 | Templates admin row: Hidden badge centred between Unhide and Delete (CSS only). Built from `main` (this row's commit) | app | this row's commit | app `f40c0073` | Roll back the app. CSS only. |
 | 10 Dec ~01:20 | Phone apps offline, website part: Offline note, "needs a connection" pages, signed-in practice progress saved in the browser first and sent to Firestore when it can (merge of `claude/mobile-offline-499544`, `db124455`). The bundled sandbox only reaches phones with the next app build. Built from `main` (this row's commit) | app | this row's commit | app `472ab579` | Roll back the app. Progress saved meanwhile that hasn't reached Firestore stays in the browser's localStorage (`practice-lab:offline-progress:…`) and the old app doesn't send it. |
 | 10 Dec ~00:50 | Templates admin row: Hide left, Delete right, one line (CSS only). Built from `main` (this row's commit) | app | this row's commit | app `9bb04531` | Roll back the app. CSS only. |
 | 10 Dec ~00:35 | Templates page: admin Hide/Delete inside each card (CSS only). Built from `main` (this row's commit) | app | this row's commit | app `ae0197df` | Roll back the app. CSS only. |
