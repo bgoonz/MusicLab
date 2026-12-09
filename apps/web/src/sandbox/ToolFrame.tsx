@@ -295,6 +295,8 @@ export function ToolFrame({
     return passPageKeys(
       () => container.current,
       (key) => controller.current?.pressKey(key) ?? false,
+      (code, key, down) =>
+        controller.current?.pressPianoKey(code, key, down) ?? false,
     );
   }, [toolbar]);
   // What page help knows about this tool (its frame can't be read): manifest, presets, errors.

@@ -319,6 +319,10 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
       (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key: message.key, code, bubbles: true, cancelable: true }));
       break;
     }
+    case "piano-key":
+      // As if pressed in the tool, down and up: <lab-keyboard> plays it (computer-keys.ts), or K starts/stops.
+      (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent(message.down ? "keydown" : "keyup", { key: message.key, code: message.code, bubbles: true, cancelable: true }));
+      break;
     case "input":
       for (const listener of inputListeners) {
         try {

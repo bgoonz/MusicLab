@@ -36,6 +36,7 @@ import {
   type ReviewItem,
   type HostToSandbox,
   type ShortcutKey,
+  type PianoKeyCode,
   type Excerpt,
   type SessionResult,
   type SettingValues,
@@ -340,6 +341,13 @@ export class SandboxController {
   pressKey(key: ShortcutKey): boolean {
     if (!this.#ready || this.#status !== "running") return false;
     this.#post({ type: "key", key });
+    return true;
+  }
+
+  /** Pass a computer-keyboard piano key going down or up on the page to the tool. False when it isn't running. */
+  pressPianoKey(code: PianoKeyCode, key: string, down: boolean): boolean {
+    if (!this.#ready || this.#status !== "running") return false;
+    this.#post({ type: "piano-key", code, key, down });
     return true;
   }
 

@@ -500,6 +500,24 @@ export function createSound() {
       play(at, () => instrument.triggerAttackRelease(frequencies, duration, at, velocity));
     },
 
+    /**
+     * Start a note that sounds until you release it, like a key held down. Returns the release
+     * function (calling it again does nothing). Stop releases held notes too.
+     */
+    hold(pitch: Pitch, options: Omit<NoteOptions, "glide" | "muted"> = {}): () => void {
+      const instrument = voice(options.instrument, options.bus);
+      const frequency = toFrequency(pitch);
+      const velocity = clamp01(options.velocity, 0.8);
+      const at = Tone.now();
+      play(at, () => instrument.triggerAttack(frequency, at, velocity));
+      let released = false;
+      return () => {
+        if (released) return;
+        released = true;
+        instrument.triggerRelease(frequency, Math.max(at + 0.02, Tone.now()));
+      };
+    },
+
     /** Every instrument name: the sampled ones, then the synths. */
     get instruments(): readonly Instrument[] {
       return INSTRUMENTS;

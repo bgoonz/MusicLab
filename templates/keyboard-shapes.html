@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
 {
   "id": "keyboard-shapes",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Keyboard Shapes",
   "description": "Keys light up on the piano and you name what they make: an interval, a scale or a chord. Or turn it round and build the interval or chord on the keys yourself, by tapping or on a MIDI keyboard.",
   "category": "Theory",
   "permissions": ["midi"],
-  "instructions": "Name it: look at the lit keys (press Play to hear them), pick the root, then the kind of interval, scale or chord. Build it: press the keys for what's asked, then Check (a MIDI keyboard checks a chord as soon as you hold enough notes). Start with a few shapes and widen the list as they get easy; the ones you miss come back more often. Try the 60-second challenge and beat your best.",
+  "instructions": "Name it: look at the lit keys (press Play to hear them), pick the root, then the kind of interval, scale or chord. Build it: press the keys for what's asked, then Check (held on a MIDI keyboard or the computer keys, a chord is checked as soon as you hold enough notes). Start with a few shapes and widen the list as they get easy; the ones you miss come back more often. Try the 60-second challenge and beat your best.",
   "review": true,
   "settings": [
     { "key": "mode", "label": "Practise", "type": "select", "default": "chords",
@@ -570,9 +570,9 @@
       if ($("autoplay").checked) lab.sound.sequence([current.start, current.midis[1]], { gap: 0.5, duration: 0.5, time: lab.clock.now() + 0.45 });
       return;
     }
-    // Chords: a tap toggles a key; a MIDI keyboard checks the keys held once there are enough of them.
-    if (source === "midi") {
-      selected = new Set(lab.midi.held);
+    // Chords: a tap toggles a key; a MIDI keyboard or the computer keys check the keys held once there are enough of them.
+    if (source === "midi" || source === "keys") {
+      selected = new Set(source === "midi" ? lab.midi.held : keys.held);
       showSelected();
       if (pcKey([...selected]).split(",").length >= current.item.semis.length) checkChord();
       return;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shortcutFor, type PageKey } from "./page-keys";
+import { pianoKeyFor, shortcutFor, type PageKey } from "./page-keys";
 
 const press = (key: string, more: Partial<PageKey> = {}): PageKey => ({
   key,
@@ -13,8 +13,8 @@ const press = (key: string, more: Partial<PageKey> = {}): PageKey => ({
 const inView = { top: 100, bottom: 700 };
 
 describe("shortcutFor", () => {
-  it("passes Space, K and 1–9 to a tool in view when nothing on the page has focus", () => {
-    for (const key of [" ", "k", "K", "1", "9"])
+  it("passes Space and 1–9 to a tool in view when nothing on the page has focus", () => {
+    for (const key of [" ", "1", "9"])
       expect(shortcutFor(press(key), inView, 800)).toBe(key);
   });
   it("leaves other keys, held keys, shortcuts with modifiers and handled keys alone", () => {
@@ -35,5 +35,24 @@ describe("shortcutFor", () => {
   it("lets Space scroll when the tool is mostly off screen", () => {
     expect(shortcutFor(press(" "), { top: 750, bottom: 1400 }, 800)).toBeNull();
     expect(shortcutFor(press(" "), { top: 500, bottom: 1400 }, 800)).toBe(" ");
+  });
+});
+
+describe("pianoKeyFor", () => {
+  const piano = (code: string, more: Partial<PageKey> = {}) =>
+    press(code.replace(/^Key/, "").toLowerCase(), { code, ...more });
+  it("passes the computer-keyboard piano keys (and K) by position", () => {
+    for (const code of ["KeyA", "KeyW", "KeyK", "Semicolon", "Quote", "KeyZ", "KeyX"])
+      expect(pianoKeyFor(piano(code), inView, 800)).toBe(code);
+    expect(shortcutFor(piano("KeyK"), inView, 800)).toBeNull();
+  });
+  it("leaves other letters, held keys, modified keys and focused controls alone", () => {
+    expect(pianoKeyFor(piano("KeyR"), inView, 800)).toBeNull();
+    expect(pianoKeyFor(piano("KeyQ"), inView, 800)).toBeNull();
+    expect(pianoKeyFor(piano("KeyA", { repeat: true }), inView, 800)).toBeNull();
+    expect(pianoKeyFor(piano("KeyA", { modified: true }), inView, 800)).toBeNull();
+    expect(pianoKeyFor(piano("KeyA", { pageFocused: false }), inView, 800)).toBeNull();
+    expect(pianoKeyFor(piano("KeyA", { overlay: true }), inView, 800)).toBeNull();
+    expect(pianoKeyFor(piano("KeyA"), { top: 750, bottom: 1400 }, 800)).toBeNull();
   });
 });

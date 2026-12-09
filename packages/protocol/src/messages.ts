@@ -164,6 +164,25 @@ export const KeyMessage = z.object({
 });
 export type ShortcutKey = z.infer<typeof KeyMessage>["key"];
 
+/** Physical keys of the computer-keyboard piano (`<lab-keyboard>`): A–' and W E T Y U O P play, Z and X move the octave. */
+export const PIANO_KEY_CODES = [
+  "KeyA", "KeyW", "KeyS", "KeyE", "KeyD", "KeyF", "KeyT", "KeyG", "KeyY", "KeyH", "KeyU", "KeyJ",
+  "KeyK", "KeyO", "KeyL", "KeyP", "Semicolon", "Quote", "KeyZ", "KeyX",
+] as const;
+
+/**
+ * A piano key pressed or let go on the app's page while nothing there had focus, passed to the tool
+ * (down and up, so held notes sustain). K travels this way too: the tool plays it, or starts and stops.
+ */
+export const PianoKeyMessage = z.object({
+  type: z.literal("piano-key"),
+  code: z.enum(PIANO_KEY_CODES),
+  /** The character in the musician's layout ("k"), for the tool's shortcuts. */
+  key: z.string().max(4),
+  down: z.boolean(),
+});
+export type PianoKeyCode = (typeof PIANO_KEY_CODES)[number];
+
 export const HostToSandboxSchema = z.discriminatedUnion("type", [
   InitMessage,
   SnapshotRequestMessage,
@@ -172,6 +191,7 @@ export const HostToSandboxSchema = z.discriminatedUnion("type", [
   ThemeMessage,
   InputMessage,
   KeyMessage,
+  PianoKeyMessage,
 ]);
 export type HostToSandbox = z.infer<typeof HostToSandboxSchema>;
 
