@@ -23,7 +23,8 @@ export function createView(
   const set = (on: boolean) => {
     if (on === fullPage) return;
     fullPage = on;
-    if (typeof document !== "undefined") document.documentElement.toggleAttribute("data-lab-full-page", on);
+    if (typeof document !== "undefined")
+      document.documentElement.toggleAttribute("data-lab-full-page", on);
     for (const listener of listeners) listener(on);
   };
   onInput((event) => {
@@ -32,11 +33,14 @@ export function createView(
   // Escape inside the tool leaves full page too (the app's own Escape can't see keys pressed in here).
   if (typeof document !== "undefined") {
     document.addEventListener("keydown", (event) => {
-      if (fullPage && event.key === "Escape") void request("view", { fullPage: false }).finally(() => set(false));
+      if (fullPage && event.key === "Escape")
+        void request("view", { fullPage: false }).finally(() => set(false));
     });
   }
   return {
-    get fullPage() { return fullPage; },
+    get fullPage() {
+      return fullPage;
+    },
     async setFullPage(on) {
       const result = await request("view", { fullPage: on });
       set(result === true);

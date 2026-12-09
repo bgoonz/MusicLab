@@ -21,7 +21,8 @@ import type { D1Database } from "./store";
 
 export const HOLD_TIMEOUT_MS = 15 * 60_000;
 
-export type CreditKind = "grant" | "purchase" | "usage" | "adjustment" | "refund";
+export type CreditKind =
+  "grant" | "purchase" | "usage" | "adjustment" | "refund";
 
 export interface CreditBalance {
   balanceMicro: number;
@@ -40,9 +41,17 @@ export interface CreditEntry {
   createdAt: number;
 }
 
-export type CreditResult = { ok: true; entry: CreditEntry } | { ok: false; reason: "duplicate" | "insufficient" };
-export type HoldResult = { ok: true } | { ok: false; reason: "insufficient" | "busy" };
-export type RelayHoldResult = { ok: true } | { ok: false; reason: "insufficient" | "account_limit" | "service_limit" | "duplicate" };
+export type CreditResult =
+  | { ok: true; entry: CreditEntry }
+  | { ok: false; reason: "duplicate" | "insufficient" };
+export type HoldResult =
+  { ok: true } | { ok: false; reason: "insufficient" | "busy" };
+export type RelayHoldResult =
+  | { ok: true }
+  | {
+      ok: false;
+      reason: "insufficient" | "account_limit" | "service_limit" | "duplicate";
+    };
 
 /** TURN relay holds: their ids start with this, and the daily limits count them over this window. */
 export const RELAY_PREFIX = "turn:";
@@ -52,44 +61,86 @@ export const RELAY_WINDOW_MS = 86_400_000;
  * Failed and expired holds delivered nothing and charged nothing. While a hold is being settled its
  * outcome carries a token ("ok:…"), so outcomes are compared by prefix.
  */
-const relayCounted = (since: string) => `substr(id, 1, 5) = 'turn:' AND created_at >= ${since} AND (outcome IS NULL OR substr(outcome, 1, 2) = 'ok')`;
+const relayCounted = (since: string) =>
+  `substr(id, 1, 5) = 'turn:' AND created_at >= ${since} AND (outcome IS NULL OR substr(outcome, 1, 2) = 'ok')`;
 
-const isUniqueViolation = (error: unknown) => /UNIQUE|constraint/i.test(String((error as Error)?.message ?? error));
-const isCheckViolation = (error: unknown) => /CHECK/i.test(String((error as Error)?.message ?? error));
+const isUniqueViolation = (error: unknown) =>
+  /UNIQUE|constraint/i.test(String((error as Error)?.message ?? error));
+const isCheckViolation = (error: unknown) =>
+  /CHECK/i.test(String((error as Error)?.message ?? error));
 
 export class CreditLedger {
-  constructor(private readonly db: D1Database, private readonly newId: () => string = () => crypto.randomUUID()) {}
+  constructor(
+    private readonly db: D1Database,
+    private readonly newId: () => string = () => crypto.randomUUID(),
+  ) {}
 
   async balance(uid: string): Promise<CreditBalance> {
     const row = await this.db
-      .prepare("SELECT balance_micro AS balanceMicro, reserved_micro AS reservedMicro FROM credit_accounts WHERE uid = ?")
+      .prepare(
+        "SELECT balance_micro AS balanceMicro, reserved_micro AS reservedMicro FROM credit_accounts WHERE uid = ?",
+      )
       .bind(uid)
       .first<{ balanceMicro: number; reservedMicro: number }>();
     const balanceMicro = row?.balanceMicro ?? 0;
     const reservedMicro = row?.reservedMicro ?? 0;
-    return { balanceMicro, reservedMicro, availableMicro: Math.max(0, balanceMicro - reservedMicro) };
+    return {
+      balanceMicro,
+      reservedMicro,
+      availableMicro: Math.max(0, balanceMicro - reservedMicro),
+    };
   }
 
   /**
    * Add (or, for a negative adjustment or a refund, remove) credit. With a `ref`, the same event
    * is applied once however often it's sent.
    */
-  async credit(entry: { uid: string; kind: Exclude<CreditKind, "usage">; amountMicro: number; ref?: string; note?: string; now: number }): Promise<CreditResult> {
-    if (!Number.isInteger(entry.amountMicro) || entry.amountMicro === 0) throw new Error("A credit entry needs a whole, non-zero amount.");
-    if ((entry.kind === "grant" || entry.kind === "purchase") && entry.amountMicro < 0) throw new Error(`A ${entry.kind} adds credit.`);
+  async credit(entry: {
+    uid: string;
+    kind: Exclude<CreditKind, "usage">;
+    amountMicro: number;
+    ref?: string;
+    note?: string;
+    now: number;
+  }): Promise<CreditResult> {
+    if (!Number.isInteger(entry.amountMicro) || entry.amountMicro === 0)
+      throw new Error("A credit entry needs a whole, non-zero amount.");
+    if (
+      (entry.kind === "grant" || entry.kind === "purchase") &&
+      entry.amountMicro < 0
+    )
+      throw new Error(`A ${entry.kind} adds credit.`);
     const id = this.newId();
     try {
       await this.db.batch([
-        this.db.prepare("INSERT OR IGNORE INTO credit_accounts (uid, updated_at) VALUES (?, ?)").bind(entry.uid, entry.now),
-        this.db.prepare("UPDATE credit_accounts SET balance_micro = balance_micro + ?, updated_at = ? WHERE uid = ?").bind(entry.amountMicro, entry.now, entry.uid),
+        this.db
+          .prepare(
+            "INSERT OR IGNORE INTO credit_accounts (uid, updated_at) VALUES (?, ?)",
+          )
+          .bind(entry.uid, entry.now),
+        this.db
+          .prepare(
+            "UPDATE credit_accounts SET balance_micro = balance_micro + ?, updated_at = ? WHERE uid = ?",
+          )
+          .bind(entry.amountMicro, entry.now, entry.uid),
         this.db
           .prepare(
             "INSERT INTO credit_entries (id, uid, kind, amount_micro, balance_after_micro, ref, note, created_at) VALUES (?, ?, ?, ?, (SELECT balance_micro FROM credit_accounts WHERE uid = ?), ?, ?, ?)",
           )
-          .bind(id, entry.uid, entry.kind, entry.amountMicro, entry.uid, entry.ref ?? null, entry.note?.slice(0, 500) ?? null, entry.now),
+          .bind(
+            id,
+            entry.uid,
+            entry.kind,
+            entry.amountMicro,
+            entry.uid,
+            entry.ref ?? null,
+            entry.note?.slice(0, 500) ?? null,
+            entry.now,
+          ),
       ]);
     } catch (error) {
-      if (isUniqueViolation(error) && !isCheckViolation(error)) return { ok: false, reason: "duplicate" };
+      if (isUniqueViolation(error) && !isCheckViolation(error))
+        return { ok: false, reason: "duplicate" };
       if (isCheckViolation(error)) return { ok: false, reason: "insufficient" };
       throw error;
     }
@@ -102,16 +153,23 @@ export class CreditLedger {
    * credit stays on the balance. Credit held by a request in progress stays. Null when there's
    * nothing to refund.
    */
-  async requestRefund(request: { uid: string; reason: string; now: number }): Promise<{ id: string; amountMicro: number } | null> {
+  async requestRefund(request: {
+    uid: string;
+    reason: string;
+    now: number;
+  }): Promise<{ id: string; amountMicro: number } | null> {
     const cap = await this.refundableMicro(request.uid);
     if (cap <= 0) return null;
     const id = this.newId();
     // One transaction: the request, its ledger entry and the debit are all computed from the same
     // row, so a hold starting at the same moment can't leave the balance below what's reserved.
-    const unused = "SELECT uid, MIN(balance_micro - reserved_micro, ?5) AS amount, balance_micro FROM credit_accounts WHERE uid = ?1 AND balance_micro > reserved_micro";
+    const unused =
+      "SELECT uid, MIN(balance_micro - reserved_micro, ?5) AS amount, balance_micro FROM credit_accounts WHERE uid = ?1 AND balance_micro > reserved_micro";
     const [made] = await this.db.batch([
       this.db
-        .prepare(`INSERT INTO refund_requests (id, uid, amount_micro, reason, created_at) SELECT ?2, uid, amount, ?3, ?4 FROM (${unused})`)
+        .prepare(
+          `INSERT INTO refund_requests (id, uid, amount_micro, reason, created_at) SELECT ?2, uid, amount, ?3, ?4 FROM (${unused})`,
+        )
         .bind(request.uid, id, request.reason.slice(0, 300), request.now, cap),
       this.db
         .prepare(
@@ -121,11 +179,18 @@ export class CreditLedger {
         )
         .bind(request.uid, this.newId(), id, request.now, cap),
       this.db
-        .prepare("UPDATE credit_accounts SET balance_micro = balance_micro - (SELECT amount_micro FROM refund_requests WHERE id = ?3), updated_at = ?2 WHERE uid = ?1 AND EXISTS (SELECT 1 FROM refund_requests WHERE id = ?3)")
+        .prepare(
+          "UPDATE credit_accounts SET balance_micro = balance_micro - (SELECT amount_micro FROM refund_requests WHERE id = ?3), updated_at = ?2 WHERE uid = ?1 AND EXISTS (SELECT 1 FROM refund_requests WHERE id = ?3)",
+        )
         .bind(request.uid, request.now, id),
     ]);
     if (made?.meta.changes !== 1) return null;
-    const row = await this.db.prepare("SELECT amount_micro AS amountMicro FROM refund_requests WHERE id = ?").bind(id).first<{ amountMicro: number }>();
+    const row = await this.db
+      .prepare(
+        "SELECT amount_micro AS amountMicro FROM refund_requests WHERE id = ?",
+      )
+      .bind(id)
+      .first<{ amountMicro: number }>();
     return row ? { id, amountMicro: row.amountMicro } : null;
   }
 
@@ -141,7 +206,9 @@ export class CreditLedger {
    */
   async paidCreditMicro(uid: string): Promise<number> {
     const { results } = await this.db
-      .prepare("SELECT kind, amount_micro AS amountMicro, ref FROM credit_entries WHERE uid = ? ORDER BY rowid")
+      .prepare(
+        "SELECT kind, amount_micro AS amountMicro, ref FROM credit_entries WHERE uid = ? ORDER BY rowid",
+      )
       .bind(uid)
       .all<{ kind: CreditKind; amountMicro: number; ref: string | null }>();
     let paid = 0;
@@ -151,7 +218,11 @@ export class CreditLedger {
         const fromPaid = Math.min(paid, -amountMicro);
         paid -= fromPaid;
         granted = Math.max(0, granted - (-amountMicro - fromPaid));
-      } else if (kind === "purchase" || kind === "refund" || (kind === "adjustment" && ref?.endsWith(":dispute-won"))) {
+      } else if (
+        kind === "purchase" ||
+        kind === "refund" ||
+        (kind === "adjustment" && ref?.endsWith(":dispute-won"))
+      ) {
         paid += amountMicro;
       } else {
         granted += amountMicro;
@@ -165,13 +236,22 @@ export class CreditLedger {
    * reserved (a request in progress spends paid credit first too), and never more than is available.
    */
   async refundableMicro(uid: string): Promise<number> {
-    const [paid, { reservedMicro, availableMicro }] = await Promise.all([this.paidCreditMicro(uid), this.balance(uid)]);
+    const [paid, { reservedMicro, availableMicro }] = await Promise.all([
+      this.paidCreditMicro(uid),
+      this.balance(uid),
+    ]);
     return Math.max(0, Math.min(availableMicro, paid - reservedMicro));
   }
 
   /** Hold credit for a paid request, or say there isn't enough available. */
   /** With `exclusive`, refused ("busy") while another non-relay hold of this account is open. */
-  async hold(hold: { id: string; uid: string; amountMicro: number; now: number; exclusive?: boolean }): Promise<HoldResult> {
+  async hold(hold: {
+    id: string;
+    uid: string;
+    amountMicro: number;
+    now: number;
+    exclusive?: boolean;
+  }): Promise<HoldResult> {
     await this.expireStale(hold.now);
     // One transaction: the hold row is written only if the credit is available, and the
     // reservation only if that row was written, so neither can exist without the other.
@@ -182,7 +262,13 @@ export class CreditLedger {
            WHERE EXISTS (SELECT 1 FROM credit_accounts WHERE uid = ?2 AND balance_micro - reserved_micro >= ?3)
              AND (?5 = 0 OR NOT EXISTS (SELECT 1 FROM credit_holds WHERE uid = ?2 AND settled_at IS NULL AND substr(id, 1, 5) NOT IN ('turn:', 'help:')))`,
         )
-        .bind(hold.id, hold.uid, hold.amountMicro, hold.now, hold.exclusive ? 1 : 0),
+        .bind(
+          hold.id,
+          hold.uid,
+          hold.amountMicro,
+          hold.now,
+          hold.exclusive ? 1 : 0,
+        ),
       this.db
         .prepare(
           `UPDATE credit_accounts SET reserved_micro = reserved_micro + ?3, updated_at = ?4
@@ -191,7 +277,15 @@ export class CreditLedger {
         .bind(hold.id, hold.uid, hold.amountMicro, hold.now),
     ]);
     if (made?.meta.changes === 1) return { ok: true };
-    if (hold.exclusive && (await this.db.prepare("SELECT 1 AS yes FROM credit_holds WHERE uid = ? AND settled_at IS NULL AND substr(id, 1, 5) NOT IN ('turn:', 'help:')").bind(hold.uid).first())) {
+    if (
+      hold.exclusive &&
+      (await this.db
+        .prepare(
+          "SELECT 1 AS yes FROM credit_holds WHERE uid = ? AND settled_at IS NULL AND substr(id, 1, 5) NOT IN ('turn:', 'help:')",
+        )
+        .bind(hold.uid)
+        .first())
+    ) {
       return { ok: false, reason: "busy" };
     }
     return { ok: false, reason: "insufficient" };
@@ -202,25 +296,57 @@ export class CreditLedger {
    * or expired one is charged nothing. Settling twice changes nothing.
    */
   /** `reason`: why a failed request failed upstream (status, OpenRouter's code and message), kept on the hold. */
-  async settle(settle: { id: string; costMicro: number; upstreamMicro?: number; ok: boolean; now: number; outcome?: "ok" | "failed" | "expired"; late?: boolean; reason?: string }): Promise<{ chargedMicro: number } | null> {
+  async settle(settle: {
+    id: string;
+    costMicro: number;
+    upstreamMicro?: number;
+    ok: boolean;
+    now: number;
+    outcome?: "ok" | "failed" | "expired";
+    late?: boolean;
+    reason?: string;
+  }): Promise<{ chargedMicro: number } | null> {
     const hold = await this.db
-      .prepare("SELECT uid, amount_micro AS amountMicro FROM credit_holds WHERE id = ? AND settled_at IS NULL")
+      .prepare(
+        "SELECT uid, amount_micro AS amountMicro FROM credit_holds WHERE id = ? AND settled_at IS NULL",
+      )
       .bind(settle.id)
       .first<{ uid: string; amountMicro: number }>();
     if (!hold) return settle.late ? this.settleExpired(settle) : null;
-    const charged = settle.ok ? Math.max(0, Math.min(hold.amountMicro, Math.round(settle.costMicro))) : 0;
+    const charged = settle.ok
+      ? Math.max(0, Math.min(hold.amountMicro, Math.round(settle.costMicro)))
+      : 0;
     const outcome = settle.outcome ?? (settle.ok ? "ok" : "failed");
     // One transaction: claim the hold (exactly once, even if two settles race), then release the
     // reservation and charge, only if this batch made the claim. A token marks this claim.
     const token = this.newId();
-    const claimedHere = "EXISTS (SELECT 1 FROM credit_holds WHERE id = ?1 AND outcome = ?2)";
+    const claimedHere =
+      "EXISTS (SELECT 1 FROM credit_holds WHERE id = ?1 AND outcome = ?2)";
     const statements = [
       this.db
-        .prepare("UPDATE credit_holds SET settled_at = ?3, charged_micro = ?4, outcome = ?2, upstream_micro = ?5, failure_reason = ?6 WHERE id = ?1 AND settled_at IS NULL")
-        .bind(settle.id, `${outcome}:${token}`, settle.now, charged, settle.upstreamMicro ?? null, settle.ok ? null : (settle.reason?.slice(0, 300) ?? null)),
+        .prepare(
+          "UPDATE credit_holds SET settled_at = ?3, charged_micro = ?4, outcome = ?2, upstream_micro = ?5, failure_reason = ?6 WHERE id = ?1 AND settled_at IS NULL",
+        )
+        .bind(
+          settle.id,
+          `${outcome}:${token}`,
+          settle.now,
+          charged,
+          settle.upstreamMicro ?? null,
+          settle.ok ? null : (settle.reason?.slice(0, 300) ?? null),
+        ),
       this.db
-        .prepare(`UPDATE credit_accounts SET reserved_micro = MAX(0, reserved_micro - ?3), balance_micro = balance_micro - ?4, updated_at = ?5 WHERE uid = ?6 AND ${claimedHere}`)
-        .bind(settle.id, `${outcome}:${token}`, hold.amountMicro, charged, settle.now, hold.uid),
+        .prepare(
+          `UPDATE credit_accounts SET reserved_micro = MAX(0, reserved_micro - ?3), balance_micro = balance_micro - ?4, updated_at = ?5 WHERE uid = ?6 AND ${claimedHere}`,
+        )
+        .bind(
+          settle.id,
+          `${outcome}:${token}`,
+          hold.amountMicro,
+          charged,
+          settle.now,
+          hold.uid,
+        ),
     ];
     if (charged > 0) {
       statements.push(
@@ -229,11 +355,24 @@ export class CreditLedger {
             `INSERT INTO credit_entries (id, uid, kind, amount_micro, balance_after_micro, ref, note, created_at)
              SELECT ?3, ?4, 'usage', ?5, (SELECT balance_micro FROM credit_accounts WHERE uid = ?4), ?1, NULL, ?6 WHERE ${claimedHere}`,
           )
-          .bind(settle.id, `${outcome}:${token}`, this.newId(), hold.uid, -charged, settle.now),
+          .bind(
+            settle.id,
+            `${outcome}:${token}`,
+            this.newId(),
+            hold.uid,
+            -charged,
+            settle.now,
+          ),
       );
     }
     // The outcome loses its token once the charge is in.
-    statements.push(this.db.prepare("UPDATE credit_holds SET outcome = ?3 WHERE id = ?1 AND outcome = ?2").bind(settle.id, `${outcome}:${token}`, outcome));
+    statements.push(
+      this.db
+        .prepare(
+          "UPDATE credit_holds SET outcome = ?3 WHERE id = ?1 AND outcome = ?2",
+        )
+        .bind(settle.id, `${outcome}:${token}`, outcome),
+    );
     const [claimed] = await this.db.batch(statements);
     if (claimed?.meta.changes !== 1) return null;
     return { chargedMicro: charged };
@@ -246,22 +385,48 @@ export class CreditLedger {
    * hold is claimed once, so a hold is never charged twice (its usage entry's ref is the hold id too).
    * Null if the hold isn't an expired one, or another settle claimed it first.
    */
-  private async settleExpired(settle: { id: string; costMicro: number; upstreamMicro?: number; ok: boolean; now: number; reason?: string }): Promise<{ chargedMicro: number } | null> {
+  private async settleExpired(settle: {
+    id: string;
+    costMicro: number;
+    upstreamMicro?: number;
+    ok: boolean;
+    now: number;
+    reason?: string;
+  }): Promise<{ chargedMicro: number } | null> {
     const hold = await this.db
-      .prepare("SELECT uid, amount_micro AS amountMicro FROM credit_holds WHERE id = ? AND outcome = 'expired'")
+      .prepare(
+        "SELECT uid, amount_micro AS amountMicro FROM credit_holds WHERE id = ? AND outcome = 'expired'",
+      )
       .bind(settle.id)
       .first<{ uid: string; amountMicro: number }>();
     if (!hold) return null;
     const { availableMicro } = await this.balance(hold.uid);
-    const charged = settle.ok ? Math.max(0, Math.min(hold.amountMicro, Math.round(settle.costMicro), availableMicro)) : 0;
+    const charged = settle.ok
+      ? Math.max(
+          0,
+          Math.min(
+            hold.amountMicro,
+            Math.round(settle.costMicro),
+            availableMicro,
+          ),
+        )
+      : 0;
     const claim = `late:${this.newId()}`;
     const entryId = this.newId();
-    const claimedHere = "EXISTS (SELECT 1 FROM credit_holds WHERE id = ?1 AND outcome = ?2)";
+    const claimedHere =
+      "EXISTS (SELECT 1 FROM credit_holds WHERE id = ?1 AND outcome = ?2)";
     const charge = "EXISTS (SELECT 1 FROM credit_entries WHERE id = ?3)";
     const statements = [
       this.db
-        .prepare("UPDATE credit_holds SET outcome = ?2, upstream_micro = COALESCE(?3, upstream_micro), failure_reason = COALESCE(?4, failure_reason) WHERE id = ?1 AND outcome = 'expired'")
-        .bind(settle.id, claim, settle.upstreamMicro ?? null, settle.ok ? null : (settle.reason?.slice(0, 300) ?? null)),
+        .prepare(
+          "UPDATE credit_holds SET outcome = ?2, upstream_micro = COALESCE(?3, upstream_micro), failure_reason = COALESCE(?4, failure_reason) WHERE id = ?1 AND outcome = 'expired'",
+        )
+        .bind(
+          settle.id,
+          claim,
+          settle.upstreamMicro ?? null,
+          settle.ok ? null : (settle.reason?.slice(0, 300) ?? null),
+        ),
     ];
     if (charged > 0) {
       statements.push(
@@ -274,14 +439,25 @@ export class CreditLedger {
           )
           .bind(settle.id, claim, entryId, hold.uid, charged, settle.now),
         this.db
-          .prepare(`UPDATE credit_accounts SET balance_micro = balance_micro - ?5, updated_at = ?6 WHERE uid = ?4 AND ${charge}`)
+          .prepare(
+            `UPDATE credit_accounts SET balance_micro = balance_micro - ?5, updated_at = ?6 WHERE uid = ?4 AND ${charge}`,
+          )
           .bind(settle.id, claim, entryId, hold.uid, charged, settle.now),
       );
     }
     statements.push(
       this.db
-        .prepare(`UPDATE credit_holds SET outcome = ?4, charged_micro = CASE WHEN ${charge} THEN ?5 ELSE 0 END, settled_at = ?6 WHERE id = ?1 AND outcome = ?2`)
-        .bind(settle.id, claim, entryId, settle.ok ? "ok" : "failed", charged, settle.now),
+        .prepare(
+          `UPDATE credit_holds SET outcome = ?4, charged_micro = CASE WHEN ${charge} THEN ?5 ELSE 0 END, settled_at = ?6 WHERE id = ?1 AND outcome = ?2`,
+        )
+        .bind(
+          settle.id,
+          claim,
+          entryId,
+          settle.ok ? "ok" : "failed",
+          charged,
+          settle.now,
+        ),
     );
     try {
       const [claimed] = await this.db.batch(statements);
@@ -300,8 +476,17 @@ export class CreditLedger {
    * one. Relay holds that failed or expired (no credential was delivered, nothing was charged) don't
    * count toward either limit.
    */
-  async holdRelay(hold: { id: string; uid: string; amountMicro: number; now: number; requestKey?: string; accountLimit: number; serviceLimit: number }): Promise<RelayHoldResult> {
-    if (!hold.id.startsWith(RELAY_PREFIX)) throw new Error(`A relay hold's id starts with "${RELAY_PREFIX}".`);
+  async holdRelay(hold: {
+    id: string;
+    uid: string;
+    amountMicro: number;
+    now: number;
+    requestKey?: string;
+    accountLimit: number;
+    serviceLimit: number;
+  }): Promise<RelayHoldResult> {
+    if (!hold.id.startsWith(RELAY_PREFIX))
+      throw new Error(`A relay hold's id starts with "${RELAY_PREFIX}".`);
     await this.expireStale(hold.now);
     const since = hold.now - RELAY_WINDOW_MS;
     const key = hold.requestKey ?? null;
@@ -316,7 +501,16 @@ export class CreditLedger {
                SELECT 1 FROM turn_requests t JOIN credit_holds h ON h.id = t.hold_id
                WHERE t.uid = ?2 AND t.request_key = ?8 AND (h.outcome IS NULL OR substr(h.outcome, 1, 2) = 'ok')))`,
         )
-        .bind(hold.id, hold.uid, hold.amountMicro, hold.now, since, hold.accountLimit, hold.serviceLimit, key),
+        .bind(
+          hold.id,
+          hold.uid,
+          hold.amountMicro,
+          hold.now,
+          since,
+          hold.accountLimit,
+          hold.serviceLimit,
+          key,
+        ),
       this.db
         .prepare(
           `UPDATE credit_accounts SET reserved_micro = reserved_micro + ?3, updated_at = ?4
@@ -332,35 +526,79 @@ export class CreditLedger {
         )
         .bind(hold.id, hold.uid, key, hold.now),
       // Keys are only needed while a retry is likely.
-      this.db.prepare("DELETE FROM turn_requests WHERE created_at < ?").bind(hold.now - 2 * RELAY_WINDOW_MS),
+      this.db
+        .prepare("DELETE FROM turn_requests WHERE created_at < ?")
+        .bind(hold.now - 2 * RELAY_WINDOW_MS),
     ]);
     if (made?.meta.changes === 1) return { ok: true };
     // Why not (read after the fact, so only the message can be out of date).
     if (key) {
       const earlier = await this.relayRequest(hold.uid, key);
-      if (earlier && (earlier.outcome === null || earlier.outcome.startsWith("ok"))) return { ok: false, reason: "duplicate" };
+      if (
+        earlier &&
+        (earlier.outcome === null || earlier.outcome.startsWith("ok"))
+      )
+        return { ok: false, reason: "duplicate" };
     }
-    const count = async (sql: string, ...values: unknown[]) => (await this.db.prepare(sql).bind(...values).first<{ n: number }>())?.n ?? 0;
-    if ((await count(`SELECT COUNT(*) AS n FROM credit_holds WHERE ${relayCounted("?1")}`, since)) >= hold.serviceLimit) return { ok: false, reason: "service_limit" };
-    if ((await count(`SELECT COUNT(*) AS n FROM credit_holds WHERE uid = ?2 AND ${relayCounted("?1")}`, since, hold.uid)) >= hold.accountLimit) return { ok: false, reason: "account_limit" };
+    const count = async (sql: string, ...values: unknown[]) =>
+      (
+        await this.db
+          .prepare(sql)
+          .bind(...values)
+          .first<{ n: number }>()
+      )?.n ?? 0;
+    if (
+      (await count(
+        `SELECT COUNT(*) AS n FROM credit_holds WHERE ${relayCounted("?1")}`,
+        since,
+      )) >= hold.serviceLimit
+    )
+      return { ok: false, reason: "service_limit" };
+    if (
+      (await count(
+        `SELECT COUNT(*) AS n FROM credit_holds WHERE uid = ?2 AND ${relayCounted("?1")}`,
+        since,
+        hold.uid,
+      )) >= hold.accountLimit
+    )
+      return { ok: false, reason: "account_limit" };
     return { ok: false, reason: "insufficient" };
   }
 
   /** The relay hold an account's idempotency key points at, and how it ended (null while it's open). */
-  async relayRequest(uid: string, requestKey: string): Promise<{ holdId: string; createdAt: number; outcome: string | null; chargedMicro: number | null } | null> {
+  async relayRequest(
+    uid: string,
+    requestKey: string,
+  ): Promise<{
+    holdId: string;
+    createdAt: number;
+    outcome: string | null;
+    chargedMicro: number | null;
+  } | null> {
     return this.db
       .prepare(
         `SELECT h.id AS holdId, h.created_at AS createdAt, h.outcome AS outcome, h.charged_micro AS chargedMicro
          FROM turn_requests t JOIN credit_holds h ON h.id = t.hold_id WHERE t.uid = ? AND t.request_key = ?`,
       )
       .bind(uid, requestKey)
-      .first<{ holdId: string; createdAt: number; outcome: string | null; chargedMicro: number | null }>();
+      .first<{
+        holdId: string;
+        createdAt: number;
+        outcome: string | null;
+        chargedMicro: number | null;
+      }>();
   }
 
   /** How many of this person's holds with ids starting `prefix` were made since `since`. */
-  async countHolds(uid: string, prefix: string, since: number): Promise<number> {
+  async countHolds(
+    uid: string,
+    prefix: string,
+    since: number,
+  ): Promise<number> {
     const row = await this.db
-      .prepare("SELECT COUNT(*) AS n FROM credit_holds WHERE uid = ? AND substr(id, 1, ?) = ? AND created_at >= ?")
+      .prepare(
+        "SELECT COUNT(*) AS n FROM credit_holds WHERE uid = ? AND substr(id, 1, ?) = ? AND created_at >= ?",
+      )
       .bind(uid, prefix.length, prefix, since)
       .first<{ n: number }>();
     return row?.n ?? 0;
@@ -370,18 +608,28 @@ export class CreditLedger {
   async expireStale(now: number) {
     for (;;) {
       const stale = await this.db
-        .prepare("SELECT id FROM credit_holds WHERE settled_at IS NULL AND created_at < ? LIMIT 1")
+        .prepare(
+          "SELECT id FROM credit_holds WHERE settled_at IS NULL AND created_at < ? LIMIT 1",
+        )
         .bind(now - HOLD_TIMEOUT_MS)
         .first<{ id: string }>();
       if (!stale) return;
-      await this.settle({ id: stale.id, costMicro: 0, ok: false, now, outcome: "expired" });
+      await this.settle({
+        id: stale.id,
+        costMicro: 0,
+        ok: false,
+        now,
+        outcome: "expired",
+      });
     }
   }
 
   /** The purchase recorded for an external payment (its Stripe payment intent), for refunds. */
   async purchase(ref: string): Promise<CreditEntry | null> {
     return this.db
-      .prepare("SELECT id, uid, kind, amount_micro AS amountMicro, balance_after_micro AS balanceAfterMicro, ref, note, created_at AS createdAt FROM credit_entries WHERE kind = 'purchase' AND ref = ?")
+      .prepare(
+        "SELECT id, uid, kind, amount_micro AS amountMicro, balance_after_micro AS balanceAfterMicro, ref, note, created_at AS createdAt FROM credit_entries WHERE kind = 'purchase' AND ref = ?",
+      )
       .bind(ref)
       .first<CreditEntry>();
   }
@@ -389,7 +637,9 @@ export class CreditLedger {
   /** A refund entry by its ref (e.g. what a dispute took back). */
   async refundEntry(ref: string): Promise<CreditEntry | null> {
     return this.db
-      .prepare("SELECT id, uid, kind, amount_micro AS amountMicro, balance_after_micro AS balanceAfterMicro, ref, note, created_at AS createdAt FROM credit_entries WHERE kind = 'refund' AND ref = ?")
+      .prepare(
+        "SELECT id, uid, kind, amount_micro AS amountMicro, balance_after_micro AS balanceAfterMicro, ref, note, created_at AS createdAt FROM credit_entries WHERE kind = 'refund' AND ref = ?",
+      )
       .bind(ref)
       .first<CreditEntry>();
   }
@@ -397,7 +647,9 @@ export class CreditLedger {
   /** An account's purchases, newest first (each one's `ref` is its Stripe payment). */
   async purchases(uid: string): Promise<CreditEntry[]> {
     const { results } = await this.db
-      .prepare("SELECT id, uid, kind, amount_micro AS amountMicro, balance_after_micro AS balanceAfterMicro, ref, note, created_at AS createdAt FROM credit_entries WHERE kind = 'purchase' AND uid = ? ORDER BY created_at DESC, rowid DESC")
+      .prepare(
+        "SELECT id, uid, kind, amount_micro AS amountMicro, balance_after_micro AS balanceAfterMicro, ref, note, created_at AS createdAt FROM credit_entries WHERE kind = 'purchase' AND uid = ? ORDER BY created_at DESC, rowid DESC",
+      )
       .bind(uid)
       .all<CreditEntry>();
     return results ?? [];
@@ -410,15 +662,22 @@ export class CreditLedger {
    */
   async refundedFor(paymentRef: string): Promise<number> {
     const row = await this.db
-      .prepare("SELECT COALESCE(SUM(-amount_micro), 0) AS total FROM credit_entries WHERE ref LIKE ?1 ESCAPE '\\' AND (kind = 'refund' OR (kind = 'adjustment' AND ref = ?2))")
-      .bind(`${paymentRef.replace(/[\\%_]/g, (m) => `\\${m}`)}:%`, `${paymentRef}:dispute-won`)
+      .prepare(
+        "SELECT COALESCE(SUM(-amount_micro), 0) AS total FROM credit_entries WHERE ref LIKE ?1 ESCAPE '\\' AND (kind = 'refund' OR (kind = 'adjustment' AND ref = ?2))",
+      )
+      .bind(
+        `${paymentRef.replace(/[\\%_]/g, (m) => `\\${m}`)}:%`,
+        `${paymentRef}:dispute-won`,
+      )
       .first<{ total: number }>();
     return row?.total ?? 0;
   }
 
   async entry(id: string): Promise<CreditEntry | null> {
     return this.db
-      .prepare("SELECT id, uid, kind, amount_micro AS amountMicro, balance_after_micro AS balanceAfterMicro, ref, note, created_at AS createdAt FROM credit_entries WHERE id = ?")
+      .prepare(
+        "SELECT id, uid, kind, amount_micro AS amountMicro, balance_after_micro AS balanceAfterMicro, ref, note, created_at AS createdAt FROM credit_entries WHERE id = ?",
+      )
       .bind(id)
       .first<CreditEntry>();
   }
@@ -426,7 +685,9 @@ export class CreditLedger {
   /** The account's ledger, newest first. */
   async history(uid: string, limit = 50): Promise<CreditEntry[]> {
     const statement = this.db
-      .prepare("SELECT id, uid, kind, amount_micro AS amountMicro, balance_after_micro AS balanceAfterMicro, ref, note, created_at AS createdAt FROM credit_entries WHERE uid = ? ORDER BY created_at DESC, rowid DESC LIMIT ?")
+      .prepare(
+        "SELECT id, uid, kind, amount_micro AS amountMicro, balance_after_micro AS balanceAfterMicro, ref, note, created_at AS createdAt FROM credit_entries WHERE uid = ? ORDER BY created_at DESC, rowid DESC LIMIT ?",
+      )
       .bind(uid, limit);
     return (await statement.all<CreditEntry>()).results;
   }
@@ -435,14 +696,27 @@ export class CreditLedger {
    * Totals for everyone's holds with ids starting `prefix` since `since` (the admin page's Page help
    * line): how many, how many people, how many were answered, and what they were charged. No uids.
    */
-  async prefixTotals(prefix: string, since: number): Promise<{ count: number; people: number; answered: number; chargedMicro: number }> {
+  async prefixTotals(
+    prefix: string,
+    since: number,
+  ): Promise<{
+    count: number;
+    people: number;
+    answered: number;
+    chargedMicro: number;
+  }> {
     const row = await this.db
       .prepare(
         `SELECT COUNT(*) AS count, COUNT(DISTINCT uid) AS people, COALESCE(SUM(outcome = 'ok'), 0) AS answered, COALESCE(SUM(charged_micro), 0) AS chargedMicro
            FROM credit_holds WHERE substr(id, 1, ?1) = ?2 AND created_at >= ?3`,
       )
       .bind(prefix.length, prefix, since)
-      .first<{ count: number; people: number; answered: number; chargedMicro: number }>();
+      .first<{
+        count: number;
+        people: number;
+        answered: number;
+        chargedMicro: number;
+      }>();
     return row ?? { count: 0, people: 0, answered: 0, chargedMicro: 0 };
   }
 }

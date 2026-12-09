@@ -272,14 +272,22 @@ export function VideoPanel({
       aria-label={`${name} practice video`}
       data-testid="video-panel"
       data-layout={
-        !player ? undefined : fullPage ? "full-page" : layout.side ? "side" : "stacked"
+        !player
+          ? undefined
+          : fullPage
+            ? "full-page"
+            : layout.side
+              ? "side"
+              : "stacked"
       }
       role={fullPage ? "dialog" : undefined}
       aria-modal={fullPage || undefined}
     >
       {fullPage && (
         <div className={styles["youtube-full-bar"]}>
-          <span className={styles["youtube-full-title"]}>{name} practice video</span>
+          <span className={styles["youtube-full-title"]}>
+            {name} practice video
+          </span>
           <button
             ref={exitButton}
             type="button"

@@ -10,28 +10,33 @@ only possible because it:
 - accepts a `ChatModel` interface, so tests can inject a scripted fake.
 
 ```ts
-interface ChatModel { complete(request: CompletionRequest): Promise<CompletionResult>; }
-interface GeneratorSources { reference: string; conventions: string;
-                             templates: { file: string; source: string }[]; }
+interface ChatModel {
+  complete(request: CompletionRequest): Promise<CompletionResult>;
+}
+interface GeneratorSources {
+  reference: string;
+  conventions: string;
+  templates: { file: string; source: string }[];
+}
 ```
 
 Where the sources come from in each host:
 
-| Host | Sources |
-|---|---|
-| Browser | `services/browser-generation.ts` (its own chunk): `?raw` imports of `REFERENCE.md` and `templates/README.md`, plus every template's HTML (`loadTemplateSources()`) |
-| `apps/server` | `readFile` on every request, so edits show up without a restart |
-| `apps/worker` | Bundled at build time (`src/sources.ts`) — Workers have no filesystem |
+| Host          | Sources                                                                                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Browser       | `services/browser-generation.ts` (its own chunk): `?raw` imports of `REFERENCE.md` and `templates/README.md`, plus every template's HTML (`loadTemplateSources()`) |
+| `apps/server` | `readFile` on every request, so edits show up without a restart                                                                                                    |
+| `apps/worker` | Bundled at build time (`src/sources.ts`) — Workers have no filesystem                                                                                              |
 
 ## The three generation paths
 
 `apps/web/src/services/generation.ts` defines one interface with three implementations:
 
-| Kind | When | Where the request goes | Who pays |
-|---|---|---|---|
-| `browser` | The user saved their own OpenRouter key | Browser → `openrouter.ai` directly | The user |
-| `server` | Local dev with `OPENROUTER_API_KEY` in `.env` | Browser → `/api/*` (Vite proxy) → loopback Hono | The developer |
-| `free` | Signed in, allowance left, no personal key | Browser → Cloudflare Worker → OpenRouter | The app's key, under a budget |
+| Kind      | When                                          | Where the request goes                          | Who pays                      |
+| --------- | --------------------------------------------- | ----------------------------------------------- | ----------------------------- |
+| `browser` | The user saved their own OpenRouter key       | Browser → `openrouter.ai` directly              | The user                      |
+| `server`  | Local dev with `OPENROUTER_API_KEY` in `.env` | Browser → `/api/*` (Vite proxy) → loopback Hono | The developer                 |
+| `free`    | Signed in, allowance left, no personal key    | Browser → Cloudflare Worker → OpenRouter        | The app's key, under a budget |
 
 `AiProvider` picks one per call via `toolGenerator()` (tool builds) and `assistGenerator()`
 (lesson notes and the planner — a separate, cheaper allowance). A personal key always wins.
@@ -62,7 +67,7 @@ fades instead of turning (`global.css`).
 OpenRouter cache breakpoint (`cache_control: { type: "ephemeral", ttl: "1h" }`). An hour suits
 someone iterating on one tool, and the cached prefix is by far the largest part of the request.
 
-```
+````
 You write music-practice tools for Practice Lab. …
 
 <sdk_reference>      ← packages/sdk/REFERENCE.md, verbatim
@@ -72,16 +77,16 @@ How to build a good tool:  (musical goal first, one focused screen,
                             readable code, keep the manifest id when changing)
 Output format: at most two sentences, then the whole file in one ```html block
 <examples>           ← all 40 templates, sorted by file name
-```
+````
 
 **Nothing request-specific may go in the system prompt** — that would break caching for everyone.
 
 `buildUserMessage(request)` differs per mode:
 
-| Mode | Contains |
-|---|---|
-| `create` | `<request>`, optional `<lesson_notes>`, optional `<about_the_musician>`, optional pictures |
-| `refine` | `<current_tool>` (serialised tool file), `<request>`, optional about, optional pictures |
+| Mode     | Contains                                                                                                 |
+| -------- | -------------------------------------------------------------------------------------------------------- |
+| `create` | `<request>`, optional `<lesson_notes>`, optional `<about_the_musician>`, optional pictures               |
+| `refine` | `<current_tool>` (serialised tool file), `<request>`, optional about, optional pictures                  |
 | `repair` | `<current_tool>`, `<errors>`, optional `<original_request>`, optional pictures, "find and fix the cause" |
 
 Pictures are up to three JPEG data URLs (`PROMPT_IMAGE_LIMITS` in `packages/protocol`). The
@@ -96,7 +101,7 @@ screen) and not to copy logos, trademarks, or artwork. `/free/generate` and the 
 
 ## The validation loop
 
-```ts
+````ts
 for (attempt of 1..maxAttempts) {          // default 2
   result = await chat.complete({ model, effort, messages, stream, onText })
   if (result.finishReason === "length") throw "ran out of output space…"
@@ -107,7 +112,7 @@ for (attempt of 1..maxAttempts) {          // default 2
                 "The file you returned can't be used yet: …  Return the complete corrected file.")
 }
 throw `still had problems after ${maxAttempts} attempts`
-```
+````
 
 `finalizeTool` checks: the manifest tag exists, the JSON parses, `ToolManifestSchema` passes, the
 HTML fits in 256 KB, no lint rule fires, and — for `refine`/`repair` — the manifest id still
@@ -212,9 +217,9 @@ free builds, or "Use my own OpenRouter key".
 
 ### Two keys, two kinds of cap
 
-| Key (Wrangler secret) | Pays for | Bounded by |
-|---|---|---|
-| `OPENROUTER_API_KEY` | Free AI and the publish-time check | The Worker's `LAUNCH_CAP_USD` / `MONTHLY_CAP_USD`, set below the key's own monthly limit |
+| Key (Wrangler secret) | Pays for                                            | Bounded by                                                                                                                                                                        |
+| --------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OPENROUTER_API_KEY`  | Free AI and the publish-time check                  | The Worker's `LAUNCH_CAP_USD` / `MONTHLY_CAP_USD`, set below the key's own monthly limit                                                                                          |
 | `OPENROUTER_PAID_KEY` | Requests paid with credits (`paidChat` in `app.ts`) | A hold per request (`PAID_HOLD_USD`, or `PAID_BUILD_HOLD_USD` for builds; `PAID_MODELS`, `PAID_MAX_TOKENS`); only the reported cost is charged and the key's own limit and expiry |
 
 A paid request blocked by an OpenRouter limit answers `paid_limit` and uses no credits. The limits,
@@ -252,7 +257,7 @@ The run lifecycle:
    refuse with a reason: `signed_out` · `used_up` · `busy` · `failing` · `budget`.
 2. **Fallback** — if builds are used up, the request silently retries as an `assist` before
    refusing, so the cheaper allowance is consumed first.
-3. **Choose the model server-side** — never from the request. A build uses the tier for *that*
+3. **Choose the model server-side** — never from the request. A build uses the tier for _that_
    build number; a repair uses the model that originally made the tool; anything else uses the
    assist model.
 4. **Run** — stream the work through a `metered()` wrapper that sums every call's reported cost.
@@ -260,12 +265,12 @@ The run lifecycle:
    unknown), release the slot and reservation, count a success or a failure. `waitUntil` keeps the
    Worker alive until settling finishes, even after the response has ended.
 
-A repair is only free for a tool the free AI made *for this user*: the request's base HTML is
+A repair is only free for a tool the free AI made _for this user_: the request's base HTML is
 SHA-256 hashed and looked up in `free_runs.output_hash`. Fixing a template, your own hand edits,
 or a tool built with your own key counts as a build.
 
 Each refusal has a specific, actionable message, and `AiProvider` mirrors the same logic in the
-app so the reason can be shown *before* the user tries.
+app so the reason can be shown _before_ the user tries.
 
 ## Feedback → GitHub issues
 

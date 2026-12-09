@@ -1,106 +1,319 @@
 <script type="application/lab-manifest">
-{
-  "id": "theory-calculator",
-  "version": 1,
-  "sdkVersion": "0",
-  "title": "Theory Calculator",
-  "description": "Write, tap or type some notes and see what they are: the interval, the chord and its inversion, the scale, and the Roman numeral in any key, spelled properly. Or build an interval, chord, scale or numeral and see it on the staff and the keyboard. Play it to hear it.",
-  "category": "Theory",
-  "instructions": "Tap notes onto the staff or the keyboard, or type them (C E G B♭, or with octaves: C4 E4 G4), and read what they make under What it is. Pick a key to see the chord's Roman numeral there and the keys it belongs to. Or open Build and choose an interval, chord, scale or numeral to have it written out. Play hears the notes together or one at a time. Use it to check homework, to spell a chord before you write it, or to work out a chord you found.",
-  "settings": [
-    { "key": "key", "label": "Key", "type": "select", "default": "C",
-      "options": [{ "value": "C", "label": "C major" }, { "value": "G", "label": "G major" }, { "value": "D", "label": "D major" }, { "value": "A", "label": "A major" }, { "value": "E", "label": "E major" }, { "value": "B", "label": "B major" }, { "value": "F#", "label": "F♯ major" }, { "value": "C#", "label": "C♯ major" }, { "value": "F", "label": "F major" }, { "value": "Bb", "label": "B♭ major" }, { "value": "Eb", "label": "E♭ major" }, { "value": "Ab", "label": "A♭ major" }, { "value": "Db", "label": "D♭ major" }, { "value": "Gb", "label": "G♭ major" }, { "value": "Cb", "label": "C♭ major" },
-        { "value": "A minor", "label": "A minor" }, { "value": "E minor", "label": "E minor" }, { "value": "B minor", "label": "B minor" }, { "value": "F# minor", "label": "F♯ minor" }, { "value": "C# minor", "label": "C♯ minor" }, { "value": "G# minor", "label": "G♯ minor" }, { "value": "D# minor", "label": "D♯ minor" }, { "value": "A# minor", "label": "A♯ minor" }, { "value": "D minor", "label": "D minor" }, { "value": "G minor", "label": "G minor" }, { "value": "C minor", "label": "C minor" }, { "value": "F minor", "label": "F minor" }, { "value": "Bb minor", "label": "B♭ minor" }, { "value": "Eb minor", "label": "E♭ minor" }, { "value": "Ab minor", "label": "A♭ minor" }] },
-    { "key": "clef", "label": "Clef", "type": "select", "default": "treble",
-      "options": [{ "value": "treble", "label": "Treble" }, { "value": "bass", "label": "Bass" }, { "value": "alto", "label": "Alto" }, { "value": "tenor", "label": "Tenor" }, { "value": "grand", "label": "Grand staff" }, { "value": "treble-8", "label": "Treble 8vb (guitar)" }, { "value": "soprano", "label": "Soprano (C clef)" }, { "value": "mezzo-soprano", "label": "Mezzo-soprano (C clef)" }, { "value": "baritone-c", "label": "Baritone (C clef)" }, { "value": "baritone", "label": "Baritone (F clef)" }, { "value": "sub-bass", "label": "Sub-bass (F clef)" }, { "value": "french-violin", "label": "French violin (G clef)" }] },
-    { "key": "notes", "label": "Notes to open with (e.g. F#3 A3 C4 D4)", "type": "text", "default": "", "maxLength": 120 },
-    { "key": "build", "label": "Build", "type": "select", "default": "chord",
-      "options": [{ "value": "interval", "label": "An interval" }, { "value": "chord", "label": "A chord" }, { "value": "scale", "label": "A scale" }, { "value": "numeral", "label": "A Roman numeral" }] },
-    { "key": "layout", "label": "Write the notes", "type": "select", "default": "chord",
-      "options": [{ "value": "chord", "label": "Together, as a chord" }, { "value": "line", "label": "One after another" }] },
-    { "key": "keysig", "label": "Key signature on the staff", "type": "boolean", "default": false },
-    { "key": "names", "label": "Note names", "type": "select", "default": "letter",
-      "options": [{ "value": "letter", "label": "Letters (C D E)" }, { "value": "german", "label": "German (H for B)" }, { "value": "solfege", "label": "Fixed do (… Si)" }, { "value": "solfege-ti", "label": "Fixed do (… Ti)" }, { "value": "ut", "label": "Ut (Ut Re Mi)" }, { "value": "movable-do", "label": "Movable do" }, { "value": "chromatic-do", "label": "Movable do, chromatic" }, { "value": "integer", "label": "Pitch-class numbers" }] }
-  ]
-}
+  {
+    "id": "theory-calculator",
+    "version": 1,
+    "sdkVersion": "0",
+    "title": "Theory Calculator",
+    "description": "Write, tap or type some notes and see what they are: the interval, the chord and its inversion, the scale, and the Roman numeral in any key, spelled properly. Or build an interval, chord, scale or numeral and see it on the staff and the keyboard. Play it to hear it.",
+    "category": "Theory",
+    "instructions": "Tap notes onto the staff or the keyboard, or type them (C E G B♭, or with octaves: C4 E4 G4), and read what they make under What it is. Pick a key to see the chord's Roman numeral there and the keys it belongs to. Or open Build and choose an interval, chord, scale or numeral to have it written out. Play hears the notes together or one at a time. Use it to check homework, to spell a chord before you write it, or to work out a chord you found.",
+    "settings": [
+      { "key": "key", "label": "Key", "type": "select", "default": "C",
+        "options": [{ "value": "C", "label": "C major" }, { "value": "G", "label": "G major" }, { "value": "D", "label": "D major" }, { "value": "A", "label": "A major" }, { "value": "E", "label": "E major" }, { "value": "B", "label": "B major" }, { "value": "F#", "label": "F♯ major" }, { "value": "C#", "label": "C♯ major" }, { "value": "F", "label": "F major" }, { "value": "Bb", "label": "B♭ major" }, { "value": "Eb", "label": "E♭ major" }, { "value": "Ab", "label": "A♭ major" }, { "value": "Db", "label": "D♭ major" }, { "value": "Gb", "label": "G♭ major" }, { "value": "Cb", "label": "C♭ major" },
+          { "value": "A minor", "label": "A minor" }, { "value": "E minor", "label": "E minor" }, { "value": "B minor", "label": "B minor" }, { "value": "F# minor", "label": "F♯ minor" }, { "value": "C# minor", "label": "C♯ minor" }, { "value": "G# minor", "label": "G♯ minor" }, { "value": "D# minor", "label": "D♯ minor" }, { "value": "A# minor", "label": "A♯ minor" }, { "value": "D minor", "label": "D minor" }, { "value": "G minor", "label": "G minor" }, { "value": "C minor", "label": "C minor" }, { "value": "F minor", "label": "F minor" }, { "value": "Bb minor", "label": "B♭ minor" }, { "value": "Eb minor", "label": "E♭ minor" }, { "value": "Ab minor", "label": "A♭ minor" }] },
+      { "key": "clef", "label": "Clef", "type": "select", "default": "treble",
+        "options": [{ "value": "treble", "label": "Treble" }, { "value": "bass", "label": "Bass" }, { "value": "alto", "label": "Alto" }, { "value": "tenor", "label": "Tenor" }, { "value": "grand", "label": "Grand staff" }, { "value": "treble-8", "label": "Treble 8vb (guitar)" }, { "value": "soprano", "label": "Soprano (C clef)" }, { "value": "mezzo-soprano", "label": "Mezzo-soprano (C clef)" }, { "value": "baritone-c", "label": "Baritone (C clef)" }, { "value": "baritone", "label": "Baritone (F clef)" }, { "value": "sub-bass", "label": "Sub-bass (F clef)" }, { "value": "french-violin", "label": "French violin (G clef)" }] },
+      { "key": "notes", "label": "Notes to open with (e.g. F#3 A3 C4 D4)", "type": "text", "default": "", "maxLength": 120 },
+      { "key": "build", "label": "Build", "type": "select", "default": "chord",
+        "options": [{ "value": "interval", "label": "An interval" }, { "value": "chord", "label": "A chord" }, { "value": "scale", "label": "A scale" }, { "value": "numeral", "label": "A Roman numeral" }] },
+      { "key": "layout", "label": "Write the notes", "type": "select", "default": "chord",
+        "options": [{ "value": "chord", "label": "Together, as a chord" }, { "value": "line", "label": "One after another" }] },
+      { "key": "keysig", "label": "Key signature on the staff", "type": "boolean", "default": false },
+      { "key": "names", "label": "Note names", "type": "select", "default": "letter",
+        "options": [{ "value": "letter", "label": "Letters (C D E)" }, { "value": "german", "label": "German (H for B)" }, { "value": "solfege", "label": "Fixed do (… Si)" }, { "value": "solfege-ti", "label": "Fixed do (… Ti)" }, { "value": "ut", "label": "Ut (Ut Re Mi)" }, { "value": "movable-do", "label": "Movable do" }, { "value": "chromatic-do", "label": "Movable do, chromatic" }, { "value": "integer", "label": "Pitch-class numbers" }] }
+    ]
+  }
 </script>
 
 <style>
-  .calc { display: grid; gap: var(--lab-space-4); }
-  .calc > * { min-width: 0; }
-  .main { display: grid; gap: var(--lab-space-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
-  .main > * { min-width: 0; }
-  @media (min-width: 900px) { .main { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
-  .write { display: grid; gap: var(--lab-space-3); }
-  .write-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--lab-space-2); }
-  .write-head h2, .about h2, .build h2 { margin: 0; font-size: var(--lab-text-lg); }
-  .typed { display: grid; gap: var(--lab-space-1); }
-  .typed input { width: 100%; font-family: var(--lab-mono); }
-  .typed .lab-muted { font-size: var(--lab-text-sm); min-height: 1.3em; }
-  .typed .lab-bad { color: var(--lab-bad); }
-  .actions { display: flex; flex-wrap: wrap; gap: var(--lab-space-2); }
-  .keys-scroll { overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: var(--lab-space-1); }
+  .calc {
+    display: grid;
+    gap: var(--lab-space-4);
+  }
+  .calc > * {
+    min-width: 0;
+  }
+  .main {
+    display: grid;
+    gap: var(--lab-space-4);
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+  .main > * {
+    min-width: 0;
+  }
+  @media (min-width: 900px) {
+    .main {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+  }
+  .write {
+    display: grid;
+    gap: var(--lab-space-3);
+  }
+  .write-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--lab-space-2);
+  }
+  .write-head h2,
+  .about h2,
+  .build h2 {
+    margin: 0;
+    font-size: var(--lab-text-lg);
+  }
+  .typed {
+    display: grid;
+    gap: var(--lab-space-1);
+  }
+  .typed input {
+    width: 100%;
+    font-family: var(--lab-mono);
+  }
+  .typed .lab-muted {
+    font-size: var(--lab-text-sm);
+    min-height: 1.3em;
+  }
+  .typed .lab-bad {
+    color: var(--lab-bad);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lab-space-2);
+  }
+  .keys-scroll {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-bottom: var(--lab-space-1);
+  }
   /* Every key at least 33px wide, so the keyboard never shows just a window of itself; a phone scrolls the keys sideways. */
-  .keys-scroll lab-keyboard { display: block; min-width: calc(var(--whites, 14) * 33px); }
-  .about { display: grid; gap: var(--lab-space-3); }
-  .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--lab-space-2) var(--lab-space-3); margin: 0; }
-  .facts dt { font-family: var(--lab-mono); font-size: var(--lab-text-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--lab-muted); padding-top: 0.3em; }
-  .facts dd { margin: 0; overflow-wrap: anywhere; }
-  .facts dd strong { font-family: var(--lab-display); font-size: var(--lab-text-lg); }
-  .facts dd .lab-muted { display: block; font-size: var(--lab-text-sm); }
-  .headline { font-family: var(--lab-display); font-size: var(--lab-text-2xl); font-weight: 700; line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
-  .fig { display: inline-flex; flex-direction: column; vertical-align: middle; font-size: 0.62em; line-height: 0.95; margin-left: 0.05em; text-align: left; }
-  .sup { font-size: 0.6em; vertical-align: super; line-height: 0; }
-  .chips-list { display: flex; flex-wrap: wrap; gap: var(--lab-space-1) var(--lab-space-4); }
-  .chips-list > span { white-space: nowrap; }
-  .build { display: grid; gap: var(--lab-space-3); }
-  .build .lab-segmented { display: flex; }
-  .build .lab-segmented > button { flex: 1; }
-  .lab-settings { --lab-settings-min: 160px; }
-  #entry .lab-staff-input-help { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .keys-scroll lab-keyboard {
+    display: block;
+    min-width: calc(var(--whites, 14) * 33px);
+  }
+  .about {
+    display: grid;
+    gap: var(--lab-space-3);
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--lab-space-2) var(--lab-space-3);
+    margin: 0;
+  }
+  .facts dt {
+    font-family: var(--lab-mono);
+    font-size: var(--lab-text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--lab-muted);
+    padding-top: 0.3em;
+  }
+  .facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .facts dd strong {
+    font-family: var(--lab-display);
+    font-size: var(--lab-text-lg);
+  }
+  .facts dd .lab-muted {
+    display: block;
+    font-size: var(--lab-text-sm);
+  }
+  .headline {
+    font-family: var(--lab-display);
+    font-size: var(--lab-text-2xl);
+    font-weight: 700;
+    line-height: 1.2;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .fig {
+    display: inline-flex;
+    flex-direction: column;
+    vertical-align: middle;
+    font-size: 0.62em;
+    line-height: 0.95;
+    margin-left: 0.05em;
+    text-align: left;
+  }
+  .sup {
+    font-size: 0.6em;
+    vertical-align: super;
+    line-height: 0;
+  }
+  .chips-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lab-space-1) var(--lab-space-4);
+  }
+  .chips-list > span {
+    white-space: nowrap;
+  }
+  .build {
+    display: grid;
+    gap: var(--lab-space-3);
+  }
+  .build .lab-segmented {
+    display: flex;
+  }
+  .build .lab-segmented > button {
+    flex: 1;
+  }
+  .lab-settings {
+    --lab-settings-min: 160px;
+  }
+  #entry .lab-staff-input-help {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
   @media (max-width: 520px) {
-    .headline { font-size: var(--lab-text-xl); }
-    .build .lab-segmented > button { padding-inline: var(--lab-space-1); }
-    .about { gap: var(--lab-space-2); }
+    .headline {
+      font-size: var(--lab-text-xl);
+    }
+    .build .lab-segmented > button {
+      padding-inline: var(--lab-space-1);
+    }
+    .about {
+      gap: var(--lab-space-2);
+    }
     /* The answer is the card's title on a phone. */
-    #about-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    .write { grid-template-columns: minmax(0, 1fr); }
+    #about-title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+    .write {
+      grid-template-columns: minmax(0, 1fr);
+    }
     /* The note tools in one row that scrolls sideways: sharps, flats, Chord and Delete first, the note lengths
        (which don't change what the notes are) after them. */
     #entry .lab-staff-input-tools {
-      flex-wrap: nowrap; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
-      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
-      mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+      flex-wrap: nowrap;
+      gap: 4px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      -webkit-mask-image: linear-gradient(
+        to right,
+        #000 calc(100% - 24px),
+        transparent
+      );
+      mask-image: linear-gradient(
+        to right,
+        #000 calc(100% - 24px),
+        transparent
+      );
     }
-    #entry .lab-staff-input-tools::-webkit-scrollbar { display: none; }
-    #entry .lab-staff-input-tools button { flex: none; min-width: 44px; min-height: 44px; padding: 0 10px; font-size: 15px; }
-    #entry .lab-staff-input-tools button:not(.lab-staff-input-pitched, [data-action="delete"]) { order: 1; }
-    .actions { flex-wrap: nowrap; gap: 6px; }
-    .actions > button { flex: 1 0 auto; padding-inline: 8px; font-size: 14px; white-space: nowrap; }
-    .fold > summary { box-sizing: border-box; min-height: 44px; padding-block: 11px; cursor: pointer; font-weight: 600; color: var(--lab-muted); }
-    #more-entry[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lab-space-3); }
+    #entry .lab-staff-input-tools::-webkit-scrollbar {
+      display: none;
+    }
+    #entry .lab-staff-input-tools button {
+      flex: none;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 10px;
+      font-size: 15px;
+    }
+    #entry
+      .lab-staff-input-tools
+      button:not(.lab-staff-input-pitched, [data-action="delete"]) {
+      order: 1;
+    }
+    .actions {
+      flex-wrap: nowrap;
+      gap: 6px;
+    }
+    .actions > button {
+      flex: 1 0 auto;
+      padding-inline: 8px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    .fold > summary {
+      box-sizing: border-box;
+      min-height: 44px;
+      padding-block: 11px;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--lab-muted);
+    }
+    #more-entry[open] {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--lab-space-3);
+    }
   }
 </style>
 
 <div class="calc">
   <div class="lab-settings">
-    <label><span class="lab-label">Key</span>
+    <label
+      ><span class="lab-label">Key</span>
       <select id="key">
         <optgroup label="Major">
-          <option value="C">C major</option><option value="G">G major</option><option value="D">D major</option><option value="A">A major</option><option value="E">E major</option><option value="B">B major</option><option value="F#">F♯ major</option><option value="C#">C♯ major</option>
-          <option value="F">F major</option><option value="Bb">B♭ major</option><option value="Eb">E♭ major</option><option value="Ab">A♭ major</option><option value="Db">D♭ major</option><option value="Gb">G♭ major</option><option value="Cb">C♭ major</option>
+          <option value="C">C major</option>
+          <option value="G">G major</option>
+          <option value="D">D major</option>
+          <option value="A">A major</option>
+          <option value="E">E major</option>
+          <option value="B">B major</option>
+          <option value="F#">F♯ major</option>
+          <option value="C#">C♯ major</option>
+          <option value="F">F major</option>
+          <option value="Bb">B♭ major</option>
+          <option value="Eb">E♭ major</option>
+          <option value="Ab">A♭ major</option>
+          <option value="Db">D♭ major</option>
+          <option value="Gb">G♭ major</option>
+          <option value="Cb">C♭ major</option>
         </optgroup>
         <optgroup label="Minor">
-          <option value="A minor">A minor</option><option value="E minor">E minor</option><option value="B minor">B minor</option><option value="F# minor">F♯ minor</option><option value="C# minor">C♯ minor</option><option value="G# minor">G♯ minor</option><option value="D# minor">D♯ minor</option><option value="A# minor">A♯ minor</option>
-          <option value="D minor">D minor</option><option value="G minor">G minor</option><option value="C minor">C minor</option><option value="F minor">F minor</option><option value="Bb minor">B♭ minor</option><option value="Eb minor">E♭ minor</option><option value="Ab minor">A♭ minor</option>
+          <option value="A minor">A minor</option>
+          <option value="E minor">E minor</option>
+          <option value="B minor">B minor</option>
+          <option value="F# minor">F♯ minor</option>
+          <option value="C# minor">C♯ minor</option>
+          <option value="G# minor">G♯ minor</option>
+          <option value="D# minor">D♯ minor</option>
+          <option value="A# minor">A♯ minor</option>
+          <option value="D minor">D minor</option>
+          <option value="G minor">G minor</option>
+          <option value="C minor">C minor</option>
+          <option value="F minor">F minor</option>
+          <option value="Bb minor">B♭ minor</option>
+          <option value="Eb minor">E♭ minor</option>
+          <option value="Ab minor">A♭ minor</option>
         </optgroup>
       </select>
     </label>
-    <label><span class="lab-label">Clef</span>
+    <label
+      ><span class="lab-label">Clef</span>
       <select id="clef">
-        <option value="treble">Treble</option><option value="bass">Bass</option><option value="alto">Alto</option><option value="tenor">Tenor</option><option value="grand">Grand staff</option>
+        <option value="treble">Treble</option>
+        <option value="bass">Bass</option>
+        <option value="alto">Alto</option>
+        <option value="tenor">Tenor</option>
+        <option value="grand">Grand staff</option>
         <optgroup label="More clefs">
-          <option value="treble-8">Treble 8vb (guitar)</option><option value="soprano">Soprano (C clef)</option><option value="mezzo-soprano">Mezzo-soprano (C clef)</option><option value="baritone-c">Baritone (C clef)</option><option value="baritone">Baritone (F clef)</option><option value="sub-bass">Sub-bass (F clef)</option><option value="french-violin">French violin (G clef)</option>
+          <option value="treble-8">Treble 8vb (guitar)</option>
+          <option value="soprano">Soprano (C clef)</option>
+          <option value="mezzo-soprano">Mezzo-soprano (C clef)</option>
+          <option value="baritone-c">Baritone (C clef)</option>
+          <option value="baritone">Baritone (F clef)</option>
+          <option value="sub-bass">Sub-bass (F clef)</option>
+          <option value="french-violin">French violin (G clef)</option>
         </optgroup>
       </select>
     </label>
@@ -110,17 +323,38 @@
     <section class="lab-card write" aria-labelledby="write-title">
       <div class="write-head" data-lab-settings>
         <h2 id="write-title">Notes</h2>
-        <div class="lab-segmented" role="group" aria-label="Write the notes" id="layout">
-          <button type="button" data-layout="chord" aria-pressed="true">Together</button>
-          <button type="button" data-layout="line" aria-pressed="false">One by one</button>
+        <div
+          class="lab-segmented"
+          role="group"
+          aria-label="Write the notes"
+          id="layout"
+        >
+          <button type="button" data-layout="chord" aria-pressed="true">
+            Together
+          </button>
+          <button type="button" data-layout="line" aria-pressed="false">
+            One by one
+          </button>
         </div>
       </div>
       <lab-staff-input id="entry" clef="treble"></lab-staff-input>
       <!-- Phones only: the keyboard and the typing box fold away here, so the staff and what it is share the screen. -->
-      <details class="fold" id="more-entry" hidden><summary>Piano keys, or type them</summary></details>
-      <label class="typed"><span class="lab-label">Or type them</span>
-        <input id="typed" type="text" autocomplete="off" spellcheck="false" placeholder="C E G B♭ or F#3 A3 C4 D4" aria-describedby="typed-help" />
-        <span class="lab-muted" id="typed-help">Letters with # or b; add an octave number to place them.</span>
+      <details class="fold" id="more-entry" hidden>
+        <summary>Piano keys, or type them</summary>
+      </details>
+      <label class="typed"
+        ><span class="lab-label">Or type them</span>
+        <input
+          id="typed"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="C E G B♭ or F#3 A3 C4 D4"
+          aria-describedby="typed-help"
+        />
+        <span class="lab-muted" id="typed-help"
+          >Letters with # or b; add an octave number to place them.</span
+        >
       </label>
       <div class="keys-scroll" id="keys-host"></div>
       <div class="actions">
@@ -135,79 +369,197 @@
       <p class="headline" id="headline" aria-live="polite">…</p>
       <dl class="facts" id="facts"></dl>
       <!-- Phones only: the rest of what it is, folded. -->
-      <details class="fold" id="more-facts" hidden><summary>More about these notes</summary><dl class="facts" id="facts-more"></dl></details>
+      <details class="fold" id="more-facts" hidden>
+        <summary>More about these notes</summary>
+        <dl class="facts" id="facts-more"></dl>
+      </details>
     </section>
   </div>
 
-  <section class="lab-card build" aria-labelledby="build-title" data-lab-settings>
+  <section
+    class="lab-card build"
+    aria-labelledby="build-title"
+    data-lab-settings
+  >
     <h2 id="build-title">Build</h2>
-    <div class="lab-segmented" role="group" aria-label="What to build" id="builds">
-      <button type="button" data-build="interval" aria-pressed="false">Interval</button>
-      <button type="button" data-build="chord" aria-pressed="true">Chord</button>
-      <button type="button" data-build="scale" aria-pressed="false">Scale</button>
-      <button type="button" data-build="numeral" aria-pressed="false">Numeral</button>
+    <div
+      class="lab-segmented"
+      role="group"
+      aria-label="What to build"
+      id="builds"
+    >
+      <button type="button" data-build="interval" aria-pressed="false">
+        Interval
+      </button>
+      <button type="button" data-build="chord" aria-pressed="true">
+        Chord
+      </button>
+      <button type="button" data-build="scale" aria-pressed="false">
+        Scale
+      </button>
+      <button type="button" data-build="numeral" aria-pressed="false">
+        Numeral
+      </button>
     </div>
     <div class="lab-settings" id="build-interval" hidden>
-      <label><span class="lab-label">From</span><select id="iv-from" class="note-select"></select></label>
-      <label><span class="lab-label">Interval</span>
+      <label
+        ><span class="lab-label">From</span
+        ><select id="iv-from" class="note-select"></select
+      ></label>
+      <label
+        ><span class="lab-label">Interval</span>
         <select id="iv-name">
           <optgroup label="Up to an octave">
-            <option value="1P">Unison</option><option value="2m">Minor 2nd</option><option value="2M">Major 2nd</option><option value="3m">Minor 3rd</option><option value="3M" selected>Major 3rd</option><option value="4P">Perfect 4th</option><option value="4A">Augmented 4th</option><option value="5d">Diminished 5th</option><option value="5P">Perfect 5th</option><option value="6m">Minor 6th</option><option value="6M">Major 6th</option><option value="7m">Minor 7th</option><option value="7M">Major 7th</option><option value="8P">Octave</option>
+            <option value="1P">Unison</option>
+            <option value="2m">Minor 2nd</option>
+            <option value="2M">Major 2nd</option>
+            <option value="3m">Minor 3rd</option>
+            <option value="3M" selected>Major 3rd</option>
+            <option value="4P">Perfect 4th</option>
+            <option value="4A">Augmented 4th</option>
+            <option value="5d">Diminished 5th</option>
+            <option value="5P">Perfect 5th</option>
+            <option value="6m">Minor 6th</option>
+            <option value="6M">Major 6th</option>
+            <option value="7m">Minor 7th</option>
+            <option value="7M">Major 7th</option>
+            <option value="8P">Octave</option>
           </optgroup>
           <optgroup label="Augmented and diminished">
-            <option value="1A">Augmented unison</option><option value="2A">Augmented 2nd</option><option value="3d">Diminished 3rd</option><option value="3A">Augmented 3rd</option><option value="4d">Diminished 4th</option><option value="5A">Augmented 5th</option><option value="6d">Diminished 6th</option><option value="6A">Augmented 6th</option><option value="7d">Diminished 7th</option><option value="8d">Diminished octave</option>
+            <option value="1A">Augmented unison</option>
+            <option value="2A">Augmented 2nd</option>
+            <option value="3d">Diminished 3rd</option>
+            <option value="3A">Augmented 3rd</option>
+            <option value="4d">Diminished 4th</option>
+            <option value="5A">Augmented 5th</option>
+            <option value="6d">Diminished 6th</option>
+            <option value="6A">Augmented 6th</option>
+            <option value="7d">Diminished 7th</option>
+            <option value="8d">Diminished octave</option>
           </optgroup>
           <optgroup label="Compound">
-            <option value="9m">Minor 9th</option><option value="9M">Major 9th</option><option value="10m">Minor 10th</option><option value="10M">Major 10th</option><option value="11P">Perfect 11th</option><option value="11A">Augmented 11th</option><option value="12P">Perfect 12th</option><option value="13m">Minor 13th</option><option value="13M">Major 13th</option><option value="15P">Two octaves</option>
+            <option value="9m">Minor 9th</option>
+            <option value="9M">Major 9th</option>
+            <option value="10m">Minor 10th</option>
+            <option value="10M">Major 10th</option>
+            <option value="11P">Perfect 11th</option>
+            <option value="11A">Augmented 11th</option>
+            <option value="12P">Perfect 12th</option>
+            <option value="13m">Minor 13th</option>
+            <option value="13M">Major 13th</option>
+            <option value="15P">Two octaves</option>
           </optgroup>
         </select>
       </label>
-      <label><span class="lab-label">Direction</span><select id="iv-dir"><option value="up">Above</option><option value="down">Below</option></select></label>
+      <label
+        ><span class="lab-label">Direction</span
+        ><select id="iv-dir">
+          <option value="up">Above</option>
+          <option value="down">Below</option>
+        </select></label
+      >
     </div>
     <div class="lab-settings" id="build-chord">
-      <label><span class="lab-label">Root</span><select id="ch-root" class="note-select"></select></label>
-      <label><span class="lab-label">Chord</span>
+      <label
+        ><span class="lab-label">Root</span
+        ><select id="ch-root" class="note-select"></select
+      ></label>
+      <label
+        ><span class="lab-label">Chord</span>
         <select id="ch-type">
           <optgroup label="Triads">
-            <option value="M">Major</option><option value="m">Minor</option><option value="dim">Diminished</option><option value="aug">Augmented</option><option value="sus2">Suspended 2nd</option><option value="sus4">Suspended 4th</option>
+            <option value="M">Major</option>
+            <option value="m">Minor</option>
+            <option value="dim">Diminished</option>
+            <option value="aug">Augmented</option>
+            <option value="sus2">Suspended 2nd</option>
+            <option value="sus4">Suspended 4th</option>
           </optgroup>
           <optgroup label="Sevenths">
-            <option value="maj7">Major 7th</option><option value="7">Dominant 7th</option><option value="m7">Minor 7th</option><option value="m7b5">Half-diminished 7th</option><option value="dim7">Diminished 7th</option><option value="mMaj7">Minor-major 7th</option><option value="maj7#5">Augmented major 7th</option><option value="7sus4">Dominant 7th sus4</option>
+            <option value="maj7">Major 7th</option>
+            <option value="7">Dominant 7th</option>
+            <option value="m7">Minor 7th</option>
+            <option value="m7b5">Half-diminished 7th</option>
+            <option value="dim7">Diminished 7th</option>
+            <option value="mMaj7">Minor-major 7th</option>
+            <option value="maj7#5">Augmented major 7th</option>
+            <option value="7sus4">Dominant 7th sus4</option>
           </optgroup>
           <optgroup label="Sixths and extended">
-            <option value="6">Major 6th</option><option value="m6">Minor 6th</option><option value="add9">Add 9</option><option value="9">Dominant 9th</option><option value="maj9">Major 9th</option><option value="m9">Minor 9th</option><option value="7b9">7♭9</option><option value="7#9">7♯9</option><option value="11">11th</option><option value="13">13th</option>
+            <option value="6">Major 6th</option>
+            <option value="m6">Minor 6th</option>
+            <option value="add9">Add 9</option>
+            <option value="9">Dominant 9th</option>
+            <option value="maj9">Major 9th</option>
+            <option value="m9">Minor 9th</option>
+            <option value="7b9">7♭9</option>
+            <option value="7#9">7♯9</option>
+            <option value="11">11th</option>
+            <option value="13">13th</option>
           </optgroup>
         </select>
       </label>
-      <label><span class="lab-label">Inversion</span><select id="ch-inv"></select></label>
+      <label
+        ><span class="lab-label">Inversion</span
+        ><select id="ch-inv"></select
+      ></label>
     </div>
     <div class="lab-settings" id="build-scale" hidden>
-      <label><span class="lab-label">Tonic</span><select id="sc-tonic" class="note-select"></select></label>
-      <label><span class="lab-label">Scale</span>
+      <label
+        ><span class="lab-label">Tonic</span
+        ><select id="sc-tonic" class="note-select"></select
+      ></label>
+      <label
+        ><span class="lab-label">Scale</span>
         <select id="sc-type">
           <optgroup label="Major and minor">
-            <option value="major">Major</option><option value="minor">Natural minor</option><option value="harmonic minor">Harmonic minor</option><option value="melodic minor">Melodic minor (up)</option>
+            <option value="major">Major</option>
+            <option value="minor">Natural minor</option>
+            <option value="harmonic minor">Harmonic minor</option>
+            <option value="melodic minor">Melodic minor (up)</option>
           </optgroup>
           <optgroup label="Modes">
-            <option value="ionian">Ionian</option><option value="dorian">Dorian</option><option value="phrygian">Phrygian</option><option value="lydian">Lydian</option><option value="mixolydian">Mixolydian</option><option value="aeolian">Aeolian</option><option value="locrian">Locrian</option>
+            <option value="ionian">Ionian</option>
+            <option value="dorian">Dorian</option>
+            <option value="phrygian">Phrygian</option>
+            <option value="lydian">Lydian</option>
+            <option value="mixolydian">Mixolydian</option>
+            <option value="aeolian">Aeolian</option>
+            <option value="locrian">Locrian</option>
           </optgroup>
           <optgroup label="Others">
-            <option value="major pentatonic">Major pentatonic</option><option value="minor pentatonic">Minor pentatonic</option><option value="minor blues">Blues</option><option value="whole tone">Whole tone</option><option value="diminished">Diminished (whole–half)</option><option value="harmonic major">Harmonic major</option><option value="phrygian dominant">Phrygian dominant</option><option value="lydian dominant">Lydian dominant</option><option value="altered">Altered</option>
+            <option value="major pentatonic">Major pentatonic</option>
+            <option value="minor pentatonic">Minor pentatonic</option>
+            <option value="minor blues">Blues</option>
+            <option value="whole tone">Whole tone</option>
+            <option value="diminished">Diminished (whole–half)</option>
+            <option value="harmonic major">Harmonic major</option>
+            <option value="phrygian dominant">Phrygian dominant</option>
+            <option value="lydian dominant">Lydian dominant</option>
+            <option value="altered">Altered</option>
           </optgroup>
         </select>
       </label>
       <label><input type="checkbox" id="sc-down" /> Up and back down</label>
     </div>
     <div class="lab-settings" id="build-numeral" hidden>
-      <label class="lab-wide"><span class="lab-label" id="nu-label">Numeral in C major</span><select id="nu-symbol" aria-labelledby="nu-label"></select></label>
+      <label class="lab-wide"
+        ><span class="lab-label" id="nu-label">Numeral in C major</span
+        ><select id="nu-symbol" aria-labelledby="nu-label"></select
+      ></label>
     </div>
   </section>
 
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
     <div class="lab-settings">
-      <label><span class="lab-label">Note names</span><select id="names"></select></label>
-      <label><input type="checkbox" id="keysig" /> Key signature on the staff</label>
+      <label
+        ><span class="lab-label">Note names</span
+        ><select id="names"></select
+      ></label>
+      <label
+        ><input type="checkbox" id="keysig" /> Key signature on the staff</label
+      >
     </div>
   </details>
 </div>
@@ -220,44 +572,109 @@
   lab.sound.load("piano");
 
   const LETTERS = "CDEFGAB";
-  const PCS = ["C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B"];
+  const PCS = [
+    "C",
+    "C#",
+    "Db",
+    "D",
+    "D#",
+    "Eb",
+    "E",
+    "F",
+    "F#",
+    "Gb",
+    "G",
+    "G#",
+    "Ab",
+    "A",
+    "A#",
+    "Bb",
+    "B",
+  ];
   const RARE_PCS = ["E#", "Fb", "B#", "Cb"];
   const BLACK = [1, 3, 6, 8, 10];
-  const NAMES = ["letter", "german", "solfege", "solfege-ti", "ut", "movable-do", "chromatic-do", "integer"];
-  const QUALITY = { P: "perfect", M: "major", m: "minor", A: "augmented", d: "diminished", AA: "doubly augmented", dd: "doubly diminished" };
+  const NAMES = [
+    "letter",
+    "german",
+    "solfege",
+    "solfege-ti",
+    "ut",
+    "movable-do",
+    "chromatic-do",
+    "integer",
+  ];
+  const QUALITY = {
+    P: "perfect",
+    M: "major",
+    m: "minor",
+    A: "augmented",
+    d: "diminished",
+    AA: "doubly augmented",
+    dd: "doubly diminished",
+  };
   const KIND_WORDS = {
     diatonic: "a chord of the key",
     secondary: "a secondary (applied) chord",
     borrowed: "borrowed from the parallel key",
     neapolitan: "the Neapolitan: ♭II, mostly in first inversion, leading to V",
-    "augmented-sixth": "an augmented sixth chord: its ♭6 and ♯4 spread out to the dominant",
+    "augmented-sixth":
+      "an augmented sixth chord: its ♭6 and ♯4 spread out to the dominant",
   };
-  const AUG_SIXTHS = { It: "Italian", Fr: "French", Ger: "German", Sw: "Swiss" };
+  const AUG_SIXTHS = {
+    It: "Italian",
+    Fr: "French",
+    Ger: "German",
+    Sw: "Swiss",
+  };
   const BUILDS = ["interval", "chord", "scale", "numeral"];
 
   // ---- small helpers ------------------------------------------------------------------------
   const pc = (n) => Note.get(n).pc;
   /** Diatonic step: C0 = 0, D0 = 1 … so notes compare by their place on the staff. */
-  const stepOf = (n) => { const x = Note.get(n); return x.oct * 7 + LETTERS.indexOf(x.letter); };
-  const byPitch = (a, b) => Note.midi(a) - Note.midi(b) || stepOf(a) - stepOf(b);
+  const stepOf = (n) => {
+    const x = Note.get(n);
+    return x.oct * 7 + LETTERS.indexOf(x.letter);
+  };
+  const byPitch = (a, b) =>
+    Note.midi(a) - Note.midi(b) || stepOf(a) - stepOf(b);
   const keyValue = () => $("key").value;
   const isMinor = () => keyValue().endsWith(" minor");
   const tonic = () => keyValue().replace(" minor", "");
-  const keyName = () => `${say(tonic(), false)} ${isMinor() ? "minor" : "major"}`;
+  const keyName = () =>
+    `${say(tonic(), false)} ${isMinor() ? "minor" : "major"}`;
   /** A note as the musician reads it, in the chosen naming system. */
   function say(note, octave = true) {
     try {
       const plain = octave ? note : pc(note);
-      return lab.theory.noteLabel(plain, { names: $("names").value, key: isMinor() ? `${tonic()} minor` : tonic() });
-    } catch { return pretty(note); }
+      return lab.theory.noteLabel(plain, {
+        names: $("names").value,
+        key: isMinor() ? `${tonic()} minor` : tonic(),
+      });
+    } catch {
+      return pretty(note);
+    }
   }
-  const pretty = (text) => text.replace(/##/g, "𝄪").replace(/([A-G])bb/g, "$1𝄫").replace(/#/g, "♯").replace(/([A-G])b/g, "$1♭").replace(/(\d)b(\d)/g, "$1♭$2").replace(/b(\d)/g, "♭$1");
-  const escape = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const pretty = (text) =>
+    text
+      .replace(/##/g, "𝄪")
+      .replace(/([A-G])bb/g, "$1𝄫")
+      .replace(/#/g, "♯")
+      .replace(/([A-G])b/g, "$1♭")
+      .replace(/(\d)b(\d)/g, "$1♭$2")
+      .replace(/b(\d)/g, "♭$1");
+  const escape = (text) =>
+    String(text).replace(
+      /[&<>"]/g,
+      (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+    );
   const ordinal = (n) => {
     if (n === 1) return "unison";
     if (n === 8) return "octave";
     if (n === 15) return "double octave";
-    const tail = n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" })[n % 10] ?? "th";
+    const tail =
+      n % 100 >= 11 && n % 100 <= 13
+        ? "th"
+        : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th");
     return `${n}${tail}`;
   };
   /** "3M" → "major 3rd", "-6m" → "minor 6th". */
@@ -266,22 +683,28 @@
     if (ivl.empty) return name;
     return `${QUALITY[ivl.q] ?? ivl.q} ${ordinal(Math.abs(ivl.num))}`;
   }
-  const article = (words) => (/^[aeiou8]|^11|^18/i.test(words) ? `an ${words}` : `a ${words}`);
+  const article = (words) =>
+    /^[aeiou8]|^11|^18/i.test(words) ? `an ${words}` : `a ${words}`;
   /** A Roman numeral with its figures stacked: V65/V → V⁶₅/V (as HTML). */
   function numeralHtml(symbol) {
     const match = /^(.*?[^\d])(\d{1,2})?(\/.*)?$/.exec(symbol);
     if (!match) return escape(symbol);
     const [, head, figure = "", tail = ""] = match;
     let figures = "";
-    if (figure.length === 2) figures = `<span class="fig" aria-hidden="true"><span>${figure[0]}</span><span>${figure[1]}</span></span>`;
-    else if (figure) figures = `<span class="sup" aria-hidden="true">${figure}</span>`;
+    if (figure.length === 2)
+      figures = `<span class="fig" aria-hidden="true"><span>${figure[0]}</span><span>${figure[1]}</span></span>`;
+    else if (figure)
+      figures = `<span class="sup" aria-hidden="true">${figure}</span>`;
     return `<span class="lab-sr-only">${escape(symbol)}</span><span aria-hidden="true">${escape(head)}</span>${figures}<span aria-hidden="true">${escape(tail)}</span>`;
   }
   /** Pitch classes with octaves, each a step above the one before: ["A","C","E"] from A3 → A3 C4 E4. */
   function stack(pcs, octave) {
     let previous = -Infinity;
     return pcs.map((p, i) => {
-      if (/\d/.test(p)) { previous = stepOf(p); return p; }
+      if (/\d/.test(p)) {
+        previous = stepOf(p);
+        return p;
+      }
       let oct = i === 0 ? octave : octave - 1;
       while (stepOf(p + oct) <= previous) oct++;
       previous = stepOf(p + oct);
@@ -299,14 +722,23 @@
   function centred(build) {
     const [lo, hi] = staffRange();
     const middle = (lo + hi) / 2 - 1;
-    let best = null, bestScore = Infinity;
+    let best = null,
+      bestScore = Infinity;
     for (let octave = 1; octave <= 6; octave++) {
       const notes = build(octave);
       if (!notes?.length) continue;
       const steps = notes.map(stepOf);
-      const outside = steps.reduce((sum, s) => sum + Math.max(0, lo - s, s - hi), 0);
-      const score = outside * 10 + Math.abs((Math.min(...steps) + Math.max(...steps)) / 2 - middle);
-      if (score < bestScore) { best = notes; bestScore = score; }
+      const outside = steps.reduce(
+        (sum, s) => sum + Math.max(0, lo - s, s - hi),
+        0,
+      );
+      const score =
+        outside * 10 +
+        Math.abs((Math.min(...steps) + Math.max(...steps)) / 2 - middle);
+      if (score < bestScore) {
+        best = notes;
+        bestScore = score;
+      }
     }
     return best ?? [];
   }
@@ -314,13 +746,27 @@
   function spell(midi) {
     const t = tonic();
     const scales = isMinor()
-      ? [Key.minorKey(t).natural.scale, Key.minorKey(t).harmonic.scale, Key.minorKey(t).melodic.scale]
+      ? [
+          Key.minorKey(t).natural.scale,
+          Key.minorKey(t).harmonic.scale,
+          Key.minorKey(t).melodic.scale,
+        ]
       : [Key.majorKey(t).scale];
     let name = null;
-    for (const scale of scales) { name = scale.find((n) => Note.chroma(n) === midi % 12); if (name) break; }
-    const flats = isMinor() ? Key.majorKey(Key.minorKey(t).relativeMajor).alteration < 0 : Key.majorKey(t).alteration < 0;
+    for (const scale of scales) {
+      name = scale.find((n) => Note.chroma(n) === midi % 12);
+      if (name) break;
+    }
+    const flats = isMinor()
+      ? Key.majorKey(Key.minorKey(t).relativeMajor).alteration < 0
+      : Key.majorKey(t).alteration < 0;
     name ??= lab.theory.noteName(midi, { flats, octave: false });
-    for (let oct = Math.floor(midi / 12) - 2; oct <= Math.floor(midi / 12); oct++) if (Note.midi(name + oct) === midi) return name + oct;
+    for (
+      let oct = Math.floor(midi / 12) - 2;
+      oct <= Math.floor(midi / 12);
+      oct++
+    )
+      if (Note.midi(name + oct) === midi) return name + oct;
     return Note.fromMidi(midi);
   }
 
@@ -338,12 +784,17 @@
   const counts = { interval: 0, chord: 0, scale: 0, numeral: 0 };
 
   /** Unique notes, lowest first. */
-  const sorted = () => [...new Map(notes.map((n) => [Note.get(n).name, n])).values()].sort(byPitch);
+  const sorted = () =>
+    [...new Map(notes.map((n) => [Note.get(n).name, n])).values()].sort(
+      byPitch,
+    );
 
   /** Set the notes from one place and show them in the others. */
   function setNotes(list, { from, keepBuilt = false } = {}) {
     lastFrom = from;
-    notes = list.filter((n) => !Note.get(n).empty && Note.get(n).oct !== undefined).map((n) => Note.get(n).name);
+    notes = list
+      .filter((n) => !Note.get(n).empty && Note.get(n).oct !== undefined)
+      .map((n) => Note.get(n).name);
     if (!keepBuilt) built = null;
     if (from !== "staff") showStaff();
     if (from !== "typed") {
@@ -359,21 +810,30 @@
   }
   function setLayout(value) {
     layout = value === "line" ? "line" : "chord";
-    for (const button of $("layout").children) button.setAttribute("aria-pressed", String(button.dataset.layout === layout));
+    for (const button of $("layout").children)
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.layout === layout),
+      );
     $("play").classList.toggle("lab-primary", layout === "chord");
     $("play-line").classList.toggle("lab-primary", layout === "line");
   }
 
   // The keyboard covers whole octaves around the notes (two at least), rebuilt when that changes.
-  let keys = null, keyRange = "";
+  let keys = null,
+    keyRange = "";
   function showKeys() {
     const list = sorted();
     const midis = list.map((n) => Note.midi(n));
     // Octaves by MIDI number (C4 = 60 starts octave 4), so B♯3 and C♭5 land on the right keys.
     let low = midis.length ? Math.floor(Math.min(...midis) / 12) - 1 : 4;
     let high = midis.length ? Math.floor(Math.max(...midis) / 12) - 1 : 5;
-    if (high === low) { if (low <= 4) high = low + 1; else low = high - 1; }
-    low = Math.max(0, low); high = Math.min(8, Math.max(high, low + 1));
+    if (high === low) {
+      if (low <= 4) high = low + 1;
+      else low = high - 1;
+    }
+    low = Math.max(0, low);
+    high = Math.min(8, Math.max(high, low + 1));
     const range = `${low}-${high}`;
     if (range !== keyRange) {
       keyRange = range;
@@ -383,7 +843,10 @@
       keys.setAttribute("sound", "");
       keys.setAttribute("labels", "c");
       keys.addEventListener("note", (event) => toggleKey(event.detail.midi));
-      $("keys-host").style.setProperty("--whites", String((high - low + 1) * 7));
+      $("keys-host").style.setProperty(
+        "--whites",
+        String((high - low + 1) * 7),
+      );
       $("keys-host").replaceChildren(keys);
     }
     keys.clear();
@@ -395,8 +858,12 @@
     const host = $("keys-host");
     requestAnimationFrame(() => {
       if (!midis.length || host.scrollWidth <= host.clientWidth) return;
-      const box = (m) => host.querySelector(`.lab-key[data-midi="${m}"]`)?.getBoundingClientRect();
-      const first = box(Math.min(...midis)), last = box(Math.max(...midis));
+      const box = (m) =>
+        host
+          .querySelector(`.lab-key[data-midi="${m}"]`)
+          ?.getBoundingClientRect();
+      const first = box(Math.min(...midis)),
+        last = box(Math.max(...midis));
       if (!first || !last) return;
       const left = host.getBoundingClientRect().left;
       const middle = (first.left + last.right) / 2 - left + host.scrollLeft;
@@ -406,13 +873,25 @@
   /** A key tapped: add that note (spelled for the key), or take it away if it's there. */
   function toggleKey(midi) {
     const there = notes.filter((n) => Note.midi(n) === midi);
-    setNotes(there.length ? notes.filter((n) => Note.midi(n) !== midi) : [...notes, spell(midi)], { from: "keys" });
+    setNotes(
+      there.length
+        ? notes.filter((n) => Note.midi(n) !== midi)
+        : [...notes, spell(midi)],
+      { from: "keys" },
+    );
   }
 
   /** "C E G Bb" or "F#3 A3 C4" → notes (no octave: stacked upward from the middle of the staff). */
   function parseTyped(text) {
-    const words = text.replace(/♯/g, "#").replace(/♭/g, "b").replace(/𝄪/g, "##").replace(/𝄫/g, "bb").split(/[\s,+]+/).filter(Boolean);
-    const good = [], bad = [];
+    const words = text
+      .replace(/♯/g, "#")
+      .replace(/♭/g, "b")
+      .replace(/𝄪/g, "##")
+      .replace(/𝄫/g, "bb")
+      .split(/[\s,+]+/)
+      .filter(Boolean);
+    const good = [],
+      bad = [];
     for (const word of words) {
       const fixed = word[0].toUpperCase() + word.slice(1).replace(/x/g, "##");
       const note = Note.get(fixed);
@@ -429,12 +908,46 @@
   function setTypedHelp(bad = []) {
     const help = $("typed-help");
     help.classList.toggle("lab-bad", bad.length > 0);
-    help.textContent = bad.length ? `Not a note: ${bad.join(", ")}. Use letters A–G with # or b (C#, Eb), and an octave if you like (Eb4).` : "Letters with # or b; add an octave number to place them.";
+    help.textContent = bad.length
+      ? `Not a note: ${bad.join(", ")}. Use letters A–G with # or b (C#, Eb), and an octave if you like (Eb4).`
+      : "Letters with # or b; add an octave number to place them.";
   }
 
   // ---- what it is -----------------------------------------------------------------------------
-  const KEYS_MAJOR = ["C", "G", "D", "A", "E", "B", "F#", "C#", "F", "Bb", "Eb", "Ab", "Db", "Gb", "Cb"];
-  const KEYS_MINOR = ["A", "E", "B", "F#", "C#", "G#", "D#", "A#", "D", "G", "C", "F", "Bb", "Eb", "Ab"];
+  const KEYS_MAJOR = [
+    "C",
+    "G",
+    "D",
+    "A",
+    "E",
+    "B",
+    "F#",
+    "C#",
+    "F",
+    "Bb",
+    "Eb",
+    "Ab",
+    "Db",
+    "Gb",
+    "Cb",
+  ];
+  const KEYS_MINOR = [
+    "A",
+    "E",
+    "B",
+    "F#",
+    "C#",
+    "G#",
+    "D#",
+    "A#",
+    "D",
+    "G",
+    "C",
+    "F",
+    "Bb",
+    "Eb",
+    "Ab",
+  ];
 
   /** The chord these notes spell: { symbol, name, root, tones, inversion, spelled } or null. */
   function nameChord(list) {
@@ -447,14 +960,33 @@
       const root = chord.tonic;
       const alias = chord.aliases[0] ?? "";
       const tones = Chord.getChord(alias, root).notes;
-      const spelled = tones.length === pcs.length && tones.every((t) => pcs.includes(t));
-      return { root, alias, type: chord.type || chord.name, tones, spelled, inversion: tones.indexOf(pcs[0]) };
+      const spelled =
+        tones.length === pcs.length && tones.every((t) => pcs.includes(t));
+      return {
+        root,
+        alias,
+        type: chord.type || chord.name,
+        tones,
+        spelled,
+        inversion: tones.indexOf(pcs[0]),
+      };
     };
     const all = candidates.map(read);
     const best = all.find((c) => c.spelled) ?? all[0];
     return { ...best, others: all.filter((c) => c !== best && c.spelled) };
   }
-  const SYMBOLS = { M: "", m: "m", dim: "°", aug: "+", m7b5: "ø7", dim7: "°7", maj7: "maj7", "7": "7", m7: "m7", mMaj7: "m(maj7)" };
+  const SYMBOLS = {
+    M: "",
+    m: "m",
+    dim: "°",
+    aug: "+",
+    m7b5: "ø7",
+    dim7: "°7",
+    maj7: "maj7",
+    7: "7",
+    m7: "m7",
+    mMaj7: "m(maj7)",
+  };
   const chordSymbol = (c) => {
     const tail = c.inversion > 0 ? `/${say(c.tones[c.inversion], false)}` : "";
     return `${say(c.root, false)}${SYMBOLS[c.alias] ?? pretty(c.alias)}${tail}`;
@@ -462,34 +994,68 @@
   function inversionWords(c) {
     if (c.inversion < 0) return "";
     const n = c.tones.length;
-    const figures = n === 3 ? ["5/3", "6", "6/4"] : n === 4 ? ["7", "6/5", "4/3", "4/2"] : null;
-    const words = ["root position", "first inversion", "second inversion", "third inversion", "fourth inversion", "fifth inversion"][c.inversion] ?? "";
+    const figures =
+      n === 3
+        ? ["5/3", "6", "6/4"]
+        : n === 4
+          ? ["7", "6/5", "4/3", "4/2"]
+          : null;
+    const words =
+      [
+        "root position",
+        "first inversion",
+        "second inversion",
+        "third inversion",
+        "fourth inversion",
+        "fifth inversion",
+      ][c.inversion] ?? "";
     return figures ? `${words} (${figures[c.inversion]})` : words;
   }
   /** Major and minor keys whose notes include all of these (spelled as written). */
   function keysWith(pcs) {
     const fits = (scale) => pcs.every((p) => scale.includes(p));
-    const major = KEYS_MAJOR.filter((t) => fits(Key.majorKey(t).scale)).map((t) => `${say(t, false)} major`);
-    const harmonic = KEYS_MINOR.filter((t) => fits(Key.minorKey(t).harmonic.scale) && !fits(Key.minorKey(t).natural.scale)).map((t) => `${say(t, false)} harmonic minor`);
-    const minor = KEYS_MINOR.filter((t) => fits(Key.minorKey(t).natural.scale)).map((t) => `${say(t, false)} minor`);
+    const major = KEYS_MAJOR.filter((t) => fits(Key.majorKey(t).scale)).map(
+      (t) => `${say(t, false)} major`,
+    );
+    const harmonic = KEYS_MINOR.filter(
+      (t) =>
+        fits(Key.minorKey(t).harmonic.scale) &&
+        !fits(Key.minorKey(t).natural.scale),
+    ).map((t) => `${say(t, false)} harmonic minor`);
+    const minor = KEYS_MINOR.filter((t) =>
+      fits(Key.minorKey(t).natural.scale),
+    ).map((t) => `${say(t, false)} minor`);
     return [...major, ...minor, ...harmonic];
   }
   /** Where else this chord is one of the key's own: "V7 in C major". */
   function diatonicIn(list) {
     const found = [];
-    for (const [tonics, minor] of [[KEYS_MAJOR, false], [KEYS_MINOR, true]]) {
+    for (const [tonics, minor] of [
+      [KEYS_MAJOR, false],
+      [KEYS_MINOR, true],
+    ]) {
       for (const t of tonics) {
         const key = minor ? `${t} minor` : t;
         try {
           const result = lab.theory.analyze(list, key);
-          if (result?.kind === "diatonic") found.push({ numeral: result.numeral, key: `${say(t, false)} ${minor ? "minor" : "major"}` });
-        } catch { /* a key tonal can't spell */ }
+          if (result?.kind === "diatonic")
+            found.push({
+              numeral: result.numeral,
+              key: `${say(t, false)} ${minor ? "minor" : "major"}`,
+            });
+        } catch {
+          /* a key tonal can't spell */
+        }
       }
     }
     return found;
   }
   function analyzeIn(list) {
-    try { return lab.theory.analyze(list, keyValue()); } catch { return null; }
+    try {
+      return lab.theory.analyze(list, keyValue());
+    } catch {
+      return null;
+    }
   }
 
   function row(label, html) {
@@ -498,7 +1064,8 @@
 
   /** A phone keeps on screen what the notes are and what they are in the key, without the explanations;
       those and the other facts fold into "More about these notes". A wider screen shows them all. */
-  const MAIN_FACT = /^<dt>(Start|Chord|Interval|Scale|In the key|In (?!other keys)[^<]*)<\/dt>/;
+  const MAIN_FACT =
+    /^<dt>(Start|Chord|Interval|Scale|In the key|In (?!other keys)[^<]*)<\/dt>/;
   function showFacts(rows) {
     if (!phone.matches) {
       $("facts").innerHTML = rows.join("");
@@ -512,7 +1079,12 @@
     for (const dd of main.content.querySelectorAll("dd")) {
       const notes = [...dd.querySelectorAll(":scope > .lab-muted")];
       if (!notes.length) continue;
-      more.push(row(dd.previousElementSibling.textContent, notes.map((n) => n.innerHTML).join(" ")));
+      more.push(
+        row(
+          dd.previousElementSibling.textContent,
+          notes.map((n) => n.innerHTML).join(" "),
+        ),
+      );
       for (const n of notes) n.remove();
     }
     more.push(...rows.filter((r) => !MAIN_FACT.test(r)));
@@ -529,49 +1101,112 @@
     let kind = null;
     if (!list.length) {
       $("headline").textContent = "Write, tap or type some notes";
-      showFacts([row("Start", "Tap the staff or the keys, type notes in the box, or build something below.")]);
+      showFacts([
+        row(
+          "Start",
+          "Tap the staff or the keys, type notes in the box, or build something below.",
+        ),
+      ]);
       report();
       return;
     }
     const inKey = keyName();
     // A scale (built, or five or more notes that make one) isn't also described as a chord.
-    const detected = !built && pcs.length >= 5 ? Scale.detect(pcs, { tonic: pcs[0], match: "exact" }).filter((s) => !/chromatic/.test(s)).slice(0, 2) : [];
+    const detected =
+      !built && pcs.length >= 5
+        ? Scale.detect(pcs, { tonic: pcs[0], match: "exact" })
+            .filter((s) => !/chromatic/.test(s))
+            .slice(0, 2)
+        : [];
     const scaleLike = built?.kind === "scale" || detected.length > 0;
-    facts.push(row("Notes", `${list.map((n) => escape(say(n))).join(" ")}<span class="lab-muted">In ${escape(inKey)}: ${list.map((n) => escape(lab.theory.noteLabel(pc(n), { names: "degree", key: isMinor() ? `${tonic()} minor` : tonic() }))).join(" ")} (scale degrees)</span>`));
+    facts.push(
+      row(
+        "Notes",
+        `${list.map((n) => escape(say(n))).join(" ")}<span class="lab-muted">In ${escape(inKey)}: ${list.map((n) => escape(lab.theory.noteLabel(pc(n), { names: "degree", key: isMinor() ? `${tonic()} minor` : tonic() }))).join(" ")} (scale degrees)</span>`,
+      ),
+    );
 
     if (list.length === 1) {
       const [n] = list;
-      const degree = lab.theory.noteLabel(n, { names: "degree-name", key: isMinor() ? `${tonic()} minor` : tonic() });
+      const degree = lab.theory.noteLabel(n, {
+        names: "degree-name",
+        key: isMinor() ? `${tonic()} minor` : tonic(),
+      });
       headline = escape(say(n));
       facts.push(row("In the key", `${escape(degree)} of ${escape(inKey)}`));
-      facts.push(row("Pitch", `MIDI ${Note.midi(n)} · ${Note.freq(n).toFixed(1)} Hz`));
+      facts.push(
+        row("Pitch", `MIDI ${Note.midi(n)} · ${Note.freq(n).toFixed(1)} Hz`),
+      );
       kind = "note";
     }
 
     // Intervals: two notes are one interval (melodic in the order written); more are measured from the bass.
     if (list.length === 2) {
-      const [a, b] = layout === "line" && notes.length >= 2 ? [notes[0], notes[notes.length - 1]] : list;
+      const [a, b] =
+        layout === "line" && notes.length >= 2
+          ? [notes[0], notes[notes.length - 1]]
+          : list;
       const name = Interval.distance(a, b);
       const ivl = Interval.get(name);
       const up = ivl.dir >= 0;
       const words = intervalWords(name);
       headline = escape(words[0].toUpperCase() + words.slice(1));
-      const simple = Math.abs(ivl.num) > 8 ? ` (${article(intervalWords(`${ivl.simple}${ivl.q}`))} plus ${Math.abs(ivl.oct) > 1 ? `${Math.abs(ivl.oct)} octaves` : "an octave"})` : "";
-      facts.push(row("Interval", `<strong>${escape(words)}</strong>${escape(simple)}<span class="lab-muted">${escape(say(a))} ${layout === "line" ? (up ? "up" : "down") + " to" : "and"} ${escape(say(b))}: ${Math.abs(ivl.semitones)} half steps</span>`));
+      const simple =
+        Math.abs(ivl.num) > 8
+          ? ` (${article(intervalWords(`${ivl.simple}${ivl.q}`))} plus ${Math.abs(ivl.oct) > 1 ? `${Math.abs(ivl.oct)} octaves` : "an octave"})`
+          : "";
+      facts.push(
+        row(
+          "Interval",
+          `<strong>${escape(words)}</strong>${escape(simple)}<span class="lab-muted">${escape(say(a))} ${layout === "line" ? (up ? "up" : "down") + " to" : "and"} ${escape(say(b))}: ${Math.abs(ivl.semitones)} half steps</span>`,
+        ),
+      );
       const notes2 = [...list];
-      const inverted = Interval.distance(notes2[1], Note.transpose(notes2[0], "8P"));
-      if (Math.abs(ivl.num) <= 8 && !Interval.get(inverted).empty) facts.push(row("Inverted", `${escape(intervalWords(inverted))}<span class="lab-muted">The upper note moved below the lower: the two always add up to 9.</span>`));
-      if (["A", "d", "AA", "dd"].includes(ivl.q) && Math.abs(ivl.semitones) % 12 !== 6) {
+      const inverted = Interval.distance(
+        notes2[1],
+        Note.transpose(notes2[0], "8P"),
+      );
+      if (Math.abs(ivl.num) <= 8 && !Interval.get(inverted).empty)
+        facts.push(
+          row(
+            "Inverted",
+            `${escape(intervalWords(inverted))}<span class="lab-muted">The upper note moved below the lower: the two always add up to 9.</span>`,
+          ),
+        );
+      if (
+        ["A", "d", "AA", "dd"].includes(ivl.q) &&
+        Math.abs(ivl.semitones) % 12 !== 6
+      ) {
         const same = Interval.fromSemitones(Math.abs(ivl.semitones));
-        facts.push(row("Sounds like", `${escape(article(intervalWords(same)))}<span class="lab-muted">Same keys on the piano, but spelled with different letter names.</span>`));
+        facts.push(
+          row(
+            "Sounds like",
+            `${escape(article(intervalWords(same)))}<span class="lab-muted">Same keys on the piano, but spelled with different letter names.</span>`,
+          ),
+        );
       } else if (Math.abs(ivl.semitones) % 12 === 6) {
-        facts.push(row("Sounds like", `the tritone<span class="lab-muted">Three whole steps: an augmented 4th or a diminished 5th, depending on the spelling.</span>`));
+        facts.push(
+          row(
+            "Sounds like",
+            `the tritone<span class="lab-muted">Three whole steps: an augmented 4th or a diminished 5th, depending on the spelling.</span>`,
+          ),
+        );
       }
       kind = "interval";
     } else if (list.length > 2 && !scaleLike) {
       const bass = list[0];
-      const above = list.slice(1).map((n) => `<span>${escape(say(n))}: ${escape(intervalWords(Interval.distance(bass, n)))}</span>`);
-      facts.push(row("Above the bass", `<span class="chips-list">${above.join("")}</span>`));
+      const above = list
+        .slice(1)
+        .map(
+          (n) =>
+            `<span>${escape(say(n))}: ${escape(intervalWords(Interval.distance(bass, n)))}</span>`,
+        );
+      facts.push(
+        row(
+          "Above the bass",
+          `<span class="chips-list">${above.join("")}</span>`,
+        ),
+      );
     }
 
     // Chords
@@ -579,15 +1214,30 @@
     const chord = scaleLike ? null : nameChord(list);
     if (chord) {
       const symbol = chordSymbol(chord);
-      const sound = chord.spelled ? "" : `<span class="lab-muted">Spelled ${pcs.map((p) => escape(say(p, false))).join(" ")}, it isn't written as ${escape(article(chord.type))} chord would be (${chord.tones.map((t) => escape(say(t, false))).join(" ")}); it only sounds like one.</span>`;
+      const sound = chord.spelled
+        ? ""
+        : `<span class="lab-muted">Spelled ${pcs.map((p) => escape(say(p, false))).join(" ")}, it isn't written as ${escape(article(chord.type))} chord would be (${chord.tones.map((t) => escape(say(t, false))).join(" ")}); it only sounds like one.</span>`;
       if (analysis?.kind === "augmented-sixth") {
-        const which = AUG_SIXTHS[/^[A-Z][a-z]+/.exec(analysis.numeral)?.[0]] ?? "";
+        const which =
+          AUG_SIXTHS[/^[A-Z][a-z]+/.exec(analysis.numeral)?.[0]] ?? "";
         headline = escape(`${which} augmented sixth`);
-        facts.push(row("Chord", `<strong>${escape(which)} augmented sixth</strong><span class="lab-muted">It sounds like ${escape(symbol)}, but the ${escape(say(pcs.find((p) => Interval.distance(pcs[0], p) === "6A") ?? pcs.at(-1), false))} is spelled as an augmented 6th above the bass.</span>`));
+        facts.push(
+          row(
+            "Chord",
+            `<strong>${escape(which)} augmented sixth</strong><span class="lab-muted">It sounds like ${escape(symbol)}, but the ${escape(say(pcs.find((p) => Interval.distance(pcs[0], p) === "6A") ?? pcs.at(-1), false))} is spelled as an augmented 6th above the bass.</span>`,
+          ),
+        );
       } else {
         headline = escape(symbol);
-        const others = chord.others.length ? `<span class="lab-muted">Also read as ${chord.others.map((c) => escape(chordSymbol(c))).join(", ")}.</span>` : "";
-        facts.push(row("Chord", `<strong>${escape(symbol)}</strong>: ${escape(say(chord.root, false))} ${escape(chord.type)}${chord.inversion >= 0 ? `, ${escape(inversionWords(chord))}` : ""}${sound}${others}`));
+        const others = chord.others.length
+          ? `<span class="lab-muted">Also read as ${chord.others.map((c) => escape(chordSymbol(c))).join(", ")}.</span>`
+          : "";
+        facts.push(
+          row(
+            "Chord",
+            `<strong>${escape(symbol)}</strong>: ${escape(say(chord.root, false))} ${escape(chord.type)}${chord.inversion >= 0 ? `, ${escape(inversionWords(chord))}` : ""}${sound}${others}`,
+          ),
+        );
       }
       kind = "chord";
     } else if (list.length >= 3 && pcs.length >= 3 && !scaleLike) {
@@ -598,31 +1248,86 @@
     if (list.length >= 3) {
       if (analysis) {
         const where = KIND_WORDS[analysis.kind] ?? "";
-        facts.push(row(`In ${inKey}`, `<strong>${numeralHtml(analysis.numeral)}</strong>${where ? `<span class="lab-muted">${escape(where[0].toUpperCase() + where.slice(1))}.</span>` : ""}`));
+        facts.push(
+          row(
+            `In ${inKey}`,
+            `<strong>${numeralHtml(analysis.numeral)}</strong>${where ? `<span class="lab-muted">${escape(where[0].toUpperCase() + where.slice(1))}.</span>` : ""}`,
+          ),
+        );
         if (!chord && !headline) headline = numeralHtml(analysis.numeral);
       } else if (chord) {
-        facts.push(row(`In ${inKey}`, `Not one of its numerals<span class="lab-muted">Try another key, or check the spelling.</span>`));
+        facts.push(
+          row(
+            `In ${inKey}`,
+            `Not one of its numerals<span class="lab-muted">Try another key, or check the spelling.</span>`,
+          ),
+        );
       }
-      const elsewhere = chord ? diatonicIn(list).filter((f) => f.key !== inKey).slice(0, 6) : [];
-      if (elsewhere.length) facts.push(row("In other keys", `<span class="chips-list">${elsewhere.map((f) => `<span>${numeralHtml(f.numeral)} in ${escape(f.key)}</span>`).join("")}</span>`));
+      const elsewhere = chord
+        ? diatonicIn(list)
+            .filter((f) => f.key !== inKey)
+            .slice(0, 6)
+        : [];
+      if (elsewhere.length)
+        facts.push(
+          row(
+            "In other keys",
+            `<span class="chips-list">${elsewhere.map((f) => `<span>${numeralHtml(f.numeral)} in ${escape(f.key)}</span>`).join("")}</span>`,
+          ),
+        );
     }
 
     // Scales
     if (built?.kind === "scale") {
-      facts.push(row("Scale", `<strong>${escape(say(built.tonic, false))} ${escape(built.label.toLowerCase())}</strong><span class="lab-muted">${escape(stepsOf(built.pcs))}</span>`));
-      headline = escape(`${say(built.tonic, false)} ${built.label.toLowerCase()}`);
-      if (built.pcs.length === 7) facts.push(row("Its chords", `<span class="chips-list">${triadsOf(built.pcs).map((t) => `<span>${numeralHtml(t.numeral)} ${escape(t.symbol)}</span>`).join("")}</span>`));
+      facts.push(
+        row(
+          "Scale",
+          `<strong>${escape(say(built.tonic, false))} ${escape(built.label.toLowerCase())}</strong><span class="lab-muted">${escape(stepsOf(built.pcs))}</span>`,
+        ),
+      );
+      headline = escape(
+        `${say(built.tonic, false)} ${built.label.toLowerCase()}`,
+      );
+      if (built.pcs.length === 7)
+        facts.push(
+          row(
+            "Its chords",
+            `<span class="chips-list">${triadsOf(built.pcs)
+              .map(
+                (t) =>
+                  `<span>${numeralHtml(t.numeral)} ${escape(t.symbol)}</span>`,
+              )
+              .join("")}</span>`,
+          ),
+        );
       kind = "scale";
     } else if (detected.length) {
       const [first] = detected.map((s) => Scale.get(s));
-      facts.push(row("Scale", `<strong>${detected.map((s) => escape(`${say(Scale.get(s).tonic, false)} ${Scale.get(s).type}`)).join(", ")}</strong><span class="lab-muted">${escape(stepsOf(first.notes))}</span>`));
+      facts.push(
+        row(
+          "Scale",
+          `<strong>${detected.map((s) => escape(`${say(Scale.get(s).tonic, false)} ${Scale.get(s).type}`)).join(", ")}</strong><span class="lab-muted">${escape(stepsOf(first.notes))}</span>`,
+        ),
+      );
       headline = escape(`${say(first.tonic, false)} ${first.type}`);
       kind = "scale";
     }
 
     if (pcs.length >= 2) {
       const keysList = keysWith(pcs);
-      facts.push(row("Fits in", keysList.length ? `<span class="chips-list">${keysList.slice(0, 8).map((k) => `<span>${escape(k)}</span>`).join("")}${keysList.length > 8 ? `<span class="lab-muted">and ${keysList.length - 8} more</span>` : ""}</span>` : "No major or minor key holds all of these as spelled."));
+      facts.push(
+        row(
+          "Fits in",
+          keysList.length
+            ? `<span class="chips-list">${keysList
+                .slice(0, 8)
+                .map((k) => `<span>${escape(k)}</span>`)
+                .join(
+                  "",
+                )}${keysList.length > 8 ? `<span class="lab-muted">and ${keysList.length - 8} more</span>` : ""}</span>`
+            : "No major or minor key holds all of these as spelled.",
+        ),
+      );
     }
     if (!headline) headline = list.map((n) => escape(say(n))).join(" ");
     $("headline").innerHTML = headline;
@@ -630,7 +1335,10 @@
 
     if (!starting && kind && kind !== "note") {
       const label = $("headline").textContent;
-      if (!looked.has(`${kind}:${label}`)) { looked.add(`${kind}:${label}`); counts[kind] += 1; }
+      if (!looked.has(`${kind}:${label}`)) {
+        looked.add(`${kind}:${label}`);
+        counts[kind] += 1;
+      }
     }
     report();
   }
@@ -639,7 +1347,7 @@
     const steps = pcs.map((p, i) => {
       const next = pcs[(i + 1) % pcs.length];
       const semis = (Note.chroma(next) - Note.chroma(p) + 12) % 12;
-      return ({ 1: "H", 2: "W", 3: "W+H" })[semis] ?? `${semis}`;
+      return { 1: "H", 2: "W", 3: "W+H" }[semis] ?? `${semis}`;
     });
     return `Steps: ${steps.join(" ")}`;
   }
@@ -650,53 +1358,102 @@
       const tones = [root, pcs[(i + 2) % 7], pcs[(i + 4) % 7]];
       const third = (Note.chroma(tones[1]) - Note.chroma(root) + 12) % 12;
       const fifth = (Note.chroma(tones[2]) - Note.chroma(root) + 12) % 12;
-      const quality = third === 4 ? (fifth === 8 ? "aug" : "M") : (fifth === 6 ? "dim" : "m");
-      const numeral = quality === "M" ? ROMAN[i] : quality === "aug" ? `${ROMAN[i]}+` : quality === "dim" ? `${ROMAN[i].toLowerCase()}°` : ROMAN[i].toLowerCase();
+      const quality =
+        third === 4 ? (fifth === 8 ? "aug" : "M") : fifth === 6 ? "dim" : "m";
+      const numeral =
+        quality === "M"
+          ? ROMAN[i]
+          : quality === "aug"
+            ? `${ROMAN[i]}+`
+            : quality === "dim"
+              ? `${ROMAN[i].toLowerCase()}°`
+              : ROMAN[i].toLowerCase();
       return { numeral, symbol: `${say(root, false)}${SYMBOLS[quality]}` };
     });
   }
 
   function report() {
-    const parts = Object.entries(counts).filter(([, n]) => n).map(([k, n]) => `${n} ${k}${n === 1 ? "" : "s"}`);
+    const parts = Object.entries(counts)
+      .filter(([, n]) => n)
+      .map(([k, n]) => `${n} ${k}${n === 1 ? "" : "s"}`);
     lab.result({
-      summary: parts.length ? `Looked up ${parts.join(", ")}` : "Opened the theory calculator",
+      summary: parts.length
+        ? `Looked up ${parts.join(", ")}`
+        : "Opened the theory calculator",
       reps: Object.values(counts).reduce((a, b) => a + b, 0),
-      measurements: Object.fromEntries(Object.entries(counts).filter(([, n]) => n).map(([k, n]) => [`${k}s`, n])),
+      measurements: Object.fromEntries(
+        Object.entries(counts)
+          .filter(([, n]) => n)
+          .map(([k, n]) => [`${k}s`, n]),
+      ),
     });
   }
 
   // ---- building -----------------------------------------------------------------------------
   function fillNoteSelect(select, value) {
-    select.innerHTML = PCS.map((p) => `<option value="${p}">${escape(pretty(p))}</option>`).join("") +
+    select.innerHTML =
+      PCS.map((p) => `<option value="${p}">${escape(pretty(p))}</option>`).join(
+        "",
+      ) +
       `<optgroup label="Rare">${RARE_PCS.map((p) => `<option value="${p}">${escape(pretty(p))}</option>`).join("")}</optgroup>`;
     select.value = value;
   }
   function fillInversions() {
     const count = Chord.getChord($("ch-type").value, "C").notes.length;
-    const words = ["Root position", "First inversion", "Second inversion", "Third inversion", "Fourth inversion", "Fifth inversion"];
+    const words = [
+      "Root position",
+      "First inversion",
+      "Second inversion",
+      "Third inversion",
+      "Fourth inversion",
+      "Fifth inversion",
+    ];
     const was = $("ch-inv").value;
-    $("ch-inv").innerHTML = words.slice(0, count).map((w, i) => `<option value="${i}">${w}</option>`).join("");
+    $("ch-inv").innerHTML = words
+      .slice(0, count)
+      .map((w, i) => `<option value="${i}">${w}</option>`)
+      .join("");
     $("ch-inv").value = was !== "" && Number(was) < count ? was : "0";
   }
-  const KIND_GROUPS = [["diatonic", "In the key"], ["secondary", "Secondary"], ["borrowed", "Borrowed"], ["neapolitan", "Neapolitan"], ["augmented-sixth", "Augmented sixths"]];
+  const KIND_GROUPS = [
+    ["diatonic", "In the key"],
+    ["secondary", "Secondary"],
+    ["borrowed", "Borrowed"],
+    ["neapolitan", "Neapolitan"],
+    ["augmented-sixth", "Augmented sixths"],
+  ];
   function fillNumerals() {
     const key = keyValue();
     const was = $("nu-symbol").value || "V7";
     const groups = Object.fromEntries(KIND_GROUPS.map(([k]) => [k, []]));
     for (const symbol of lab.theory.numerals(key)) {
-      try { groups[lab.theory.numeral(symbol, key).kind]?.push(symbol); } catch { /* skip */ }
+      try {
+        groups[lab.theory.numeral(symbol, key).kind]?.push(symbol);
+      } catch {
+        /* skip */
+      }
     }
     $("nu-symbol").innerHTML = KIND_GROUPS.filter(([k]) => groups[k].length)
-      .map(([k, label]) => `<optgroup label="${label}">${groups[k].map((s) => `<option value="${escape(s)}">${escape(s)}</option>`).join("")}</optgroup>`).join("");
+      .map(
+        ([k, label]) =>
+          `<optgroup label="${label}">${groups[k].map((s) => `<option value="${escape(s)}">${escape(s)}</option>`).join("")}</optgroup>`,
+      )
+      .join("");
     const all = [...$("nu-symbol").options].map((o) => o.value);
-    $("nu-symbol").value = all.includes(was) ? was : all.includes("V7") ? "V7" : all[0];
+    $("nu-symbol").value = all.includes(was)
+      ? was
+      : all.includes("V7")
+        ? "V7"
+        : all[0];
     $("nu-label").textContent = `Numeral in ${keyName()}`;
   }
 
   /** Write out what the Build controls say. */
   function applyBuild() {
     if (build === "interval") {
-      const from = $("iv-from").value, name = $("iv-name").value, down = $("iv-dir").value === "down";
+      const from = $("iv-from").value,
+        name = $("iv-name").value,
+        down = $("iv-dir").value === "down";
       const pair = centred((octave) => {
         const start = from + octave;
         return [start, Note.transpose(start, down ? `-${name}` : name)];
@@ -704,38 +1461,60 @@
       setLayout(pair.length && name !== "1P" ? layout : "chord");
       setNotes(pair, { from: "build" });
     } else if (build === "chord") {
-      const root = $("ch-root").value, type = $("ch-type").value, inv = Number($("ch-inv").value);
+      const root = $("ch-root").value,
+        type = $("ch-type").value,
+        inv = Number($("ch-inv").value);
       const tones = Chord.getChord(type, root).notes;
       if (!tones.length) return;
       const order = [...tones.slice(inv), ...tones.slice(0, inv)];
       setLayout("chord");
-      setNotes(centred((octave) => stack(order, octave)), { from: "build" });
+      setNotes(
+        centred((octave) => stack(order, octave)),
+        { from: "build" },
+      );
     } else if (build === "scale") {
-      const t = $("sc-tonic").value, type = $("sc-type").value;
+      const t = $("sc-tonic").value,
+        type = $("sc-type").value;
       const pcs = Scale.get(`${t} ${type}`).notes;
       if (!pcs.length) return;
       const option = $("sc-type").selectedOptions[0];
       const line = centred((octave) => {
         const up = [...stack(pcs, octave)];
         up.push(Note.transpose(up[0], "8P"));
-        return $("sc-down").checked ? [...up, ...up.slice(0, -1).reverse()] : up;
+        return $("sc-down").checked
+          ? [...up, ...up.slice(0, -1).reverse()]
+          : up;
       });
       setLayout("line");
-      built = { kind: "scale", tonic: t, label: option.textContent.replace(" (up)", ""), pcs };
+      built = {
+        kind: "scale",
+        tonic: t,
+        label: option.textContent.replace(" (up)", ""),
+        pcs,
+      };
       setNotes(line, { from: "build", keepBuilt: true });
     } else {
       const symbol = $("nu-symbol").value;
       if (!symbol) return;
       try {
-        const pitches = centred((octave) => lab.theory.numeral(symbol, keyValue(), { octave }).pitches);
+        const pitches = centred(
+          (octave) =>
+            lab.theory.numeral(symbol, keyValue(), { octave }).pitches,
+        );
         setLayout("chord");
         setNotes(pitches, { from: "build" });
-      } catch { /* a numeral this key can't spell */ }
+      } catch {
+        /* a numeral this key can't spell */
+      }
     }
   }
   function setBuild(value) {
     build = BUILDS.includes(value) ? value : "chord";
-    for (const button of $("builds").children) button.setAttribute("aria-pressed", String(button.dataset.build === build));
+    for (const button of $("builds").children)
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.build === build),
+      );
     for (const b of BUILDS) $(`build-${b}`).hidden = b !== build;
   }
 
@@ -746,7 +1525,11 @@
   });
   $("play-line").addEventListener("click", () => {
     const list = layout === "line" ? notes : sorted();
-    if (list.length) lab.sound.sequence(list, { gap: list.length > 5 ? 0.35 : 0.5, duration: 0.55 });
+    if (list.length)
+      lab.sound.sequence(list, {
+        gap: list.length > 5 ? 0.35 : 0.5,
+        duration: 0.55,
+      });
   });
   $("clear").addEventListener("click", () => {
     setNotes([], { from: "clear" });
@@ -754,13 +1537,30 @@
   });
 
   // ---- saving -------------------------------------------------------------------------------
-  const BUILD_IDS = ["iv-from", "iv-name", "iv-dir", "ch-root", "ch-type", "ch-inv", "sc-tonic", "sc-type", "sc-down", "nu-symbol"];
-  const valueOf = (id) => ($(id).type === "checkbox" ? $(id).checked : $(id).value);
+  const BUILD_IDS = [
+    "iv-from",
+    "iv-name",
+    "iv-dir",
+    "ch-root",
+    "ch-type",
+    "ch-inv",
+    "sc-tonic",
+    "sc-type",
+    "sc-down",
+    "nu-symbol",
+  ];
+  const valueOf = (id) =>
+    $(id).type === "checkbox" ? $(id).checked : $(id).value;
   function persist() {
     if (starting) return;
     lab.save({
-      key: keyValue(), clef: $("clef").value, names: $("names").value, keysig: $("keysig").checked,
-      build, layout, notes: notes.join(" "),
+      key: keyValue(),
+      clef: $("clef").value,
+      names: $("names").value,
+      keysig: $("keysig").checked,
+      build,
+      layout,
+      notes: notes.join(" "),
       controls: Object.fromEntries(BUILD_IDS.map((id) => [id, valueOf(id)])),
     });
   }
@@ -769,7 +1569,10 @@
   entry.addEventListener("change", () => {
     const written = entry.notes.filter((n) => !n.rest);
     setLayout(written.length > 1 ? "line" : "chord");
-    setNotes(written.flatMap((n) => n.pitches), { from: "staff" });
+    setNotes(
+      written.flatMap((n) => n.pitches),
+      { from: "staff" },
+    );
   });
   $("typed").addEventListener("input", () => {
     const { notes: list, bad } = parseTyped($("typed").value);
@@ -793,18 +1596,32 @@
   $("ch-type").addEventListener("change", fillInversions);
   for (const id of BUILD_IDS) $(id).addEventListener("change", applyBuild);
   /** abcjs draws key signatures in the right place on these clefs only; elsewhere each note carries its sign. */
-  const SIGNATURE_CLEFS = ["treble", "treble-8", "bass", "alto", "tenor", "grand"];
+  const SIGNATURE_CLEFS = [
+    "treble",
+    "treble-8",
+    "bass",
+    "alto",
+    "tenor",
+    "grand",
+  ];
   function staffKey() {
-    if (!$("keysig").checked || !SIGNATURE_CLEFS.includes($("clef").value)) return "C";
+    if (!$("keysig").checked || !SIGNATURE_CLEFS.includes($("clef").value))
+      return "C";
     return isMinor() ? `${tonic()}m` : tonic();
   }
   $("key").addEventListener("change", () => {
     fillNumerals();
     entry.setAttribute("key", staffKey());
     if (build === "numeral") applyBuild();
-    else { describe(); persist(); }
+    else {
+      describe();
+      persist();
+    }
   });
-  $("keysig").addEventListener("change", () => { entry.setAttribute("key", staffKey()); persist(); });
+  $("keysig").addEventListener("change", () => {
+    entry.setAttribute("key", staffKey());
+    persist();
+  });
   $("clef").addEventListener("change", () => {
     entry.setAttribute("clef", $("clef").value);
     entry.setAttribute("key", staffKey());
@@ -812,7 +1629,10 @@
     if (lastFrom === "build") applyBuild();
     else persist();
   });
-  $("names").addEventListener("change", () => { describe(); persist(); });
+  $("names").addEventListener("change", () => {
+    describe();
+    persist();
+  });
 
   // ---- phones -------------------------------------------------------------------------------
   // The keyboard and the typing box fold into "Piano keys, or type them" (the same nodes, moved back on a wider screen).
@@ -824,16 +1644,34 @@
     fold.hidden = !phone.matches;
   }
   placeForPhone();
-  phone.addEventListener("change", () => { placeForPhone(); describe(); });
-  $("more-entry").addEventListener("toggle", () => { if ($("more-entry").open) reveal(sorted().map((n) => Note.midi(n))); });
+  phone.addEventListener("change", () => {
+    placeForPhone();
+    describe();
+  });
+  $("more-entry").addEventListener("toggle", () => {
+    if ($("more-entry").open) reveal(sorted().map((n) => Note.midi(n)));
+  });
 
   // ---- starting -----------------------------------------------------------------------------
-  for (const select of document.querySelectorAll(".note-select")) fillNoteSelect(select, "C");
-  $("names").innerHTML = lab.theory.namingSystems.filter((s) => NAMES.includes(s.id)).map((s) => `<option value="${s.id}">${escape(s.label)}</option>`).join("");
+  for (const select of document.querySelectorAll(".note-select"))
+    fillNoteSelect(select, "C");
+  $("names").innerHTML = lab.theory.namingSystems
+    .filter((s) => NAMES.includes(s.id))
+    .map((s) => `<option value="${s.id}">${escape(s.label)}</option>`)
+    .join("");
 
   lab.load().then((saved) => {
-    const start = lab.settings.preset ? { ...lab.settings.values } : { ...lab.settings.values, ...(saved ?? {}) };
-    const setSelect = (id, value) => { if (value === undefined) return; $(id).value = String(value); if (!$(id).value) $(id).value = String(lab.settings.values[id] ?? $(id).options[0]?.value); };
+    const start = lab.settings.preset
+      ? { ...lab.settings.values }
+      : { ...lab.settings.values, ...(saved ?? {}) };
+    const setSelect = (id, value) => {
+      if (value === undefined) return;
+      $(id).value = String(value);
+      if (!$(id).value)
+        $(id).value = String(
+          lab.settings.values[id] ?? $(id).options[0]?.value,
+        );
+    };
     setSelect("key", start.key);
     setSelect("clef", start.clef);
     setSelect("names", start.names);
@@ -841,7 +1679,12 @@
     entry.setAttribute("clef", $("clef").value);
     entry.setAttribute("key", staffKey());
     fillNumerals();
-    const controls = !lab.settings.preset && saved?.controls && typeof saved.controls === "object" ? saved.controls : {};
+    const controls =
+      !lab.settings.preset &&
+      saved?.controls &&
+      typeof saved.controls === "object"
+        ? saved.controls
+        : {};
     for (const id of BUILD_IDS) {
       if (controls[id] === undefined) continue;
       if (id === "ch-inv") fillInversions();
@@ -849,11 +1692,13 @@
       else setSelect(id, controls[id]);
     }
     fillInversions();
-    if (controls["ch-inv"] !== undefined) setSelect("ch-inv", controls["ch-inv"]);
+    if (controls["ch-inv"] !== undefined)
+      setSelect("ch-inv", controls["ch-inv"]);
     setBuild(start.build);
     setLayout(start.layout);
     starting = false;
-    const opening = typeof start.notes === "string" ? parseTyped(start.notes).notes : [];
+    const opening =
+      typeof start.notes === "string" ? parseTyped(start.notes).notes : [];
     if (opening.length) setNotes(opening, { from: "settings" });
     else applyBuild();
   });

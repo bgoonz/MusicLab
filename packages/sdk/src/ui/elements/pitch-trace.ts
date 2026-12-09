@@ -11,7 +11,13 @@ const HEIGHT = 200;
 export function pitchTrace({ mic, tuning }: Pick<Deps, "mic" | "tuning">) {
   // ---------- <lab-pitch-trace live seconds="6" targets="A4" tolerance="20" from="G3" to="C5"> ----------
   class PitchTrace extends LabElement {
-    static observedAttributes = ["seconds", "targets", "tolerance", "from", "to"];
+    static observedAttributes = [
+      "seconds",
+      "targets",
+      "tolerance",
+      "from",
+      "to",
+    ];
     #points: TracePoint[] = [];
     #frame = 0;
     #lastSpoken = 0;
@@ -32,7 +38,15 @@ export function pitchTrace({ mic, tuning }: Pick<Deps, "mic" | "tuning">) {
         this.#pendingDescribe = 0;
       });
       if (!this.hasAttribute("live")) return;
-      this.cleanups.push(mic.onPitch((reading) => this.add({ time: reading.time, pitch: exactPitch(reading.hz, tuning.current ?? undefined), clarity: reading.clarity })));
+      this.cleanups.push(
+        mic.onPitch((reading) =>
+          this.add({
+            time: reading.time,
+            pitch: exactPitch(reading.hz, tuning.current ?? undefined),
+            clarity: reading.clarity,
+          }),
+        ),
+      );
     }
     attributeChangedCallback() {
       if (this.built) this.#schedule();
@@ -61,7 +75,9 @@ export function pitchTrace({ mic, tuning }: Pick<Deps, "mic" | "tuning">) {
     }
     /** Replace the readings, e.g. with lab.analysis.pitchTrace().points(). */
     show(points: readonly TracePoint[]) {
-      this.#points = points.filter((p) => Number.isFinite(p.pitch) && Number.isFinite(p.time)).sort((a, b) => a.time - b.time);
+      this.#points = points
+        .filter((p) => Number.isFinite(p.pitch) && Number.isFinite(p.time))
+        .sort((a, b) => a.time - b.time);
       this.#trim();
       this.#schedule();
     }
@@ -73,7 +89,8 @@ export function pitchTrace({ mic, tuning }: Pick<Deps, "mic" | "tuning">) {
       const latest = this.#points.at(-1)?.time;
       if (latest === undefined) return;
       const from = latest - this.seconds;
-      if (this.#points[0]!.time < from) this.#points = this.#points.filter((p) => p.time >= from);
+      if (this.#points[0]!.time < from)
+        this.#points = this.#points.filter((p) => p.time >= from);
     }
     #schedule() {
       if (this.#frame || !this.built) return;
@@ -89,10 +106,17 @@ export function pitchTrace({ mic, tuning }: Pick<Deps, "mic" | "tuning">) {
       const targets = this.targets;
       const fromAttr = this.getAttribute("from");
       const toAttr = this.getAttribute("to");
-      const { low, high } = pitchRange(this.#points, targets, fromAttr ? Note.midi(fromAttr) ?? null : null, toAttr ? Note.midi(toAttr) ?? null : null);
-      const y = (pitch: number) => HEIGHT - ((pitch - low) / (high - low)) * HEIGHT;
+      const { low, high } = pitchRange(
+        this.#points,
+        targets,
+        fromAttr ? (Note.midi(fromAttr) ?? null) : null,
+        toAttr ? (Note.midi(toAttr) ?? null) : null,
+      );
+      const y = (pitch: number) =>
+        HEIGHT - ((pitch - low) / (high - low)) * HEIGHT;
       const latest = this.#points.at(-1)?.time ?? 0;
-      const x = (time: number) => WIDTH - ((latest - time) / this.seconds) * WIDTH;
+      const x = (time: number) =>
+        WIDTH - ((latest - time) / this.seconds) * WIDTH;
 
       // A faint line on every semitone, stronger on C; note names on C and the ends of the range.
       const labels: string[] = [];
@@ -100,14 +124,18 @@ export function pitchTrace({ mic, tuning }: Pick<Deps, "mic" | "tuning">) {
       for (let midi = Math.ceil(low); midi <= high; midi++) {
         const c = midi % 12 === 0;
         grid += `<line x1="0" x2="${WIDTH}" y1="${y(midi)}" y2="${y(midi)}" class="${c ? "lab-trace-c" : ""}" vector-effect="non-scaling-stroke" />`;
-        if (c || midi === Math.ceil(low) || midi === Math.floor(high)) labels.push(this.#label(midi, y(midi), false));
+        if (c || midi === Math.ceil(low) || midi === Math.floor(high))
+          labels.push(this.#label(midi, y(midi), false));
       }
       svg.querySelector(".lab-trace-grid")!.innerHTML = grid;
 
       const band = this.tolerance / 100;
       svg.querySelector(".lab-trace-targets")!.innerHTML = targets
-        .map((t) => `<rect x="0" width="${WIDTH}" y="${y(t + band)}" height="${Math.max(1, y(t - band) - y(t + band))}" class="lab-trace-band" />` +
-          `<line x1="0" x2="${WIDTH}" y1="${y(t)}" y2="${y(t)}" class="lab-trace-target" vector-effect="non-scaling-stroke" />`)
+        .map(
+          (t) =>
+            `<rect x="0" width="${WIDTH}" y="${y(t + band)}" height="${Math.max(1, y(t - band) - y(t + band))}" class="lab-trace-band" />` +
+            `<line x1="0" x2="${WIDTH}" y1="${y(t)}" y2="${y(t)}" class="lab-trace-target" vector-effect="non-scaling-stroke" />`,
+        )
         .join("");
       for (const t of targets) labels.push(this.#label(t, y(t), true));
       this.querySelector(".lab-trace-labels")!.innerHTML = labels.join("");
@@ -115,8 +143,19 @@ export function pitchTrace({ mic, tuning }: Pick<Deps, "mic" | "tuning">) {
       // The trace itself, split at gaps; each stroke coloured by whether it sits on a target.
       svg.querySelector(".lab-trace-line")!.innerHTML = strokes(this.#points)
         .map((stroke) => {
-          const onTarget = targets.length > 0 && stroke.filter((p) => Math.abs(centsOff(p.pitch, targets).cents) <= this.tolerance).length >= stroke.length / 2;
-          const path = stroke.map((p) => `${x(p.time).toFixed(1)},${y(Math.min(high, Math.max(low, p.pitch))).toFixed(1)}`).join(" ");
+          const onTarget =
+            targets.length > 0 &&
+            stroke.filter(
+              (p) =>
+                Math.abs(centsOff(p.pitch, targets).cents) <= this.tolerance,
+            ).length >=
+              stroke.length / 2;
+          const path = stroke
+            .map(
+              (p) =>
+                `${x(p.time).toFixed(1)},${y(Math.min(high, Math.max(low, p.pitch))).toFixed(1)}`,
+            )
+            .join(" ");
           return stroke.length === 1
             ? `<circle cx="${x(stroke[0]!.time)}" cy="${y(stroke[0]!.pitch)}" r="2" class="${onTarget ? "on-target" : ""}" />`
             : `<polyline points="${path}" class="${onTarget ? "on-target" : ""}" vector-effect="non-scaling-stroke" />`;
@@ -133,10 +172,13 @@ export function pitchTrace({ mic, tuning }: Pick<Deps, "mic" | "tuning">) {
       const last = this.#points.at(-1);
       if (last && now - this.#lastSpoken < 500) {
         // Too soon after the last update: say the latest once the half second is up.
-        this.#pendingDescribe ||= window.setTimeout(() => {
-          this.#pendingDescribe = 0;
-          this.#describe();
-        }, 500 - (now - this.#lastSpoken));
+        this.#pendingDescribe ||= window.setTimeout(
+          () => {
+            this.#pendingDescribe = 0;
+            this.#describe();
+          },
+          500 - (now - this.#lastSpoken),
+        );
         return;
       }
       this.#lastSpoken = now;
@@ -145,9 +187,16 @@ export function pitchTrace({ mic, tuning }: Pick<Deps, "mic" | "tuning">) {
         return;
       }
       const { note, cents } = centsOff(last.pitch, this.targets);
-      const off = cents === 0 ? "in tune" : `${Math.abs(cents)} cents ${cents > 0 ? "sharp" : "flat"}`;
-      const spoken = (midi: number) => Note.fromMidiSharps(midi).replace("#", " sharp ");
-      this.setAttribute("aria-label", `Pitch trace: ${spoken(Math.round(last.pitch))}, ${off}${this.targets.length ? ` of ${spoken(note)}` : ""}`);
+      const off =
+        cents === 0
+          ? "in tune"
+          : `${Math.abs(cents)} cents ${cents > 0 ? "sharp" : "flat"}`;
+      const spoken = (midi: number) =>
+        Note.fromMidiSharps(midi).replace("#", " sharp ");
+      this.setAttribute(
+        "aria-label",
+        `Pitch trace: ${spoken(Math.round(last.pitch))}, ${off}${this.targets.length ? ` of ${spoken(note)}` : ""}`,
+      );
     }
   }
   return PitchTrace;

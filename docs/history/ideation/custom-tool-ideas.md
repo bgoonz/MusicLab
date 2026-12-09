@@ -50,29 +50,29 @@ Seed the community catalog with starter tools that musicians can launch as-is or
 
 ### Exercises
 
-| Starter family | Modes to offer | Practice Lab starting point |
-|---|---|---|
-| Staff recognition | Name a written note, key signature, interval, scale, or chord. | Use Note Reader for the note mode and add prompts for the other four. |
-| Staff construction | Place a note, fill in a key signature, or build an interval, scale, or chord. | Start with keyboard or accidental controls that update the staff. |
-| Keyboard recognition | Name a highlighted note, find a named note on the keys, or identify a highlighted interval, scale, or chord. | Extend Keyboard Note Finder with both prompt directions and multi-note questions. |
-| Fretboard recognition | Identify a marked note, interval, scale, or chord shape. | Extend Fretboard Finder with multi-position questions and configurable string and fret ranges. |
-| Ear training | Match a heard note on the keyboard, name a note by ear, or identify a heard interval, scale, or chord. | Adapt the existing interval, scale, and chord quizzes. For single notes, offer an optional reference pitch. |
+| Starter family        | Modes to offer                                                                                               | Practice Lab starting point                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Staff recognition     | Name a written note, key signature, interval, scale, or chord.                                               | Use Note Reader for the note mode and add prompts for the other four.                                       |
+| Staff construction    | Place a note, fill in a key signature, or build an interval, scale, or chord.                                | Start with keyboard or accidental controls that update the staff.                                           |
+| Keyboard recognition  | Name a highlighted note, find a named note on the keys, or identify a highlighted interval, scale, or chord. | Extend Keyboard Note Finder with both prompt directions and multi-note questions.                           |
+| Fretboard recognition | Identify a marked note, interval, scale, or chord shape.                                                     | Extend Fretboard Finder with multi-position questions and configurable string and fret ranges.              |
+| Ear training          | Match a heard note on the keyboard, name a note by ear, or identify a heard interval, scale, or chord.       | Adapt the existing interval, scale, and chord quizzes. For single notes, offer an optional reference pitch. |
 
 [Source exercise catalog](https://www.musictheory.net/exercises)
 
 ### Calculators and utilities
 
-| Community starter | What it does |
-|---|---|
-| Accidental helper | Given a note spelling and key signature, show whether the staff needs a sharp, flat, natural, or no accidental. |
-| Interval builder | Choose a starting note, interval, and key to see and hear the resulting pair. |
-| Scale builder | Choose a tonic and scale type to get the spelled scale, staff view, and playback. |
-| Chord builder | Choose a root, chord quality, and key to get the notes, with block and arpeggiated playback. |
-| Roman numeral decoder | Enter a key and an analysis symbol such as ii⁶ to get the chord spelling and hear it in context. |
-| Twelve-tone matrix | Enter a tone row and generate a matrix with labeled transformations and playable rows. |
-| Tap-to-tempo | Tap a steady pulse to estimate BPM, then open a Practice Lab metronome at that speed. Build on the SDK’s existing tap-tempo control. |
-| Printable staff paper | Choose page size, staves per page, and optional clefs or barlines, then print or save the sheet. |
-| Quick piano | Open a playable on-screen keyboard for checking pitches and trying a phrase or chord. Reuse the SDK keyboard component. |
+| Community starter     | What it does                                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Accidental helper     | Given a note spelling and key signature, show whether the staff needs a sharp, flat, natural, or no accidental.                      |
+| Interval builder      | Choose a starting note, interval, and key to see and hear the resulting pair.                                                        |
+| Scale builder         | Choose a tonic and scale type to get the spelled scale, staff view, and playback.                                                    |
+| Chord builder         | Choose a root, chord quality, and key to get the notes, with block and arpeggiated playback.                                         |
+| Roman numeral decoder | Enter a key and an analysis symbol such as ii⁶ to get the chord spelling and hear it in context.                                     |
+| Twelve-tone matrix    | Enter a tone row and generate a matrix with labeled transformations and playable rows.                                               |
+| Tap-to-tempo          | Tap a steady pulse to estimate BPM, then open a Practice Lab metronome at that speed. Build on the SDK’s existing tap-tempo control. |
+| Printable staff paper | Choose page size, staves per page, and optional clefs or barlines, then print or save the sheet.                                     |
+| Quick piano           | Open a playable on-screen keyboard for checking pitches and trying a phrase or chord. Reuse the SDK keyboard component.              |
 
 [Source tool catalog](https://www.musictheory.net/tools)
 

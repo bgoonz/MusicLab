@@ -6,14 +6,14 @@
 
 Both runs used Lighthouse 13.6.0, an emulated Moto G Power, a cold load, and simulated Slow 4G. PageSpeed showed no Chrome UX Report field data in either run. The supplied report predates the 10:34 a.m. Eastern deployment of `f7f75a5`. The repeat was captured afterward. [Supplied report](https://pagespeed.web.dev/analysis/https-practicelabmusic-com/829bpx8ezjp1js5l8h73bk?utm_source=search_console&form_factor=mobile&hl=en) · [Repeat report](https://pagespeed.web.dev/analysis/https-practicelabmusic-com/dbqi2m2vwijnvecyjjulgg?form_factor=mobile) · [Deployment metadata](https://practicelabmusic.com/deploy-meta.json)
 
-| Mobile lab metric | Supplied, Dec 3 at 10:22 a.m. | Repeat, Dec 3 at 10:48 a.m. | Proposed release target |
-|---|---:|---:|---:|
-| Lighthouse performance | 56 | 62 | ≥90 |
-| Largest Contentful Paint (LCP) | 10.2 s | 7.3 s | ≤2.5 s |
-| Total Blocking Time (TBT) | 430 ms | 490 ms | ≤200 ms |
-| Cumulative Layout Shift (CLS) | 0.182 | 0 | ≤0.10 |
-| First Contentful Paint (FCP) | 0.9 s | 0.9 s | ≤1.2 s |
-| Speed Index | 2.3 s | 4.1 s | Track against the baseline |
+| Mobile lab metric              | Supplied, Dec 3 at 10:22 a.m. | Repeat, Dec 3 at 10:48 a.m. |    Proposed release target |
+| ------------------------------ | ----------------------------: | --------------------------: | -------------------------: |
+| Lighthouse performance         |                            56 |                          62 |                        ≥90 |
+| Largest Contentful Paint (LCP) |                        10.2 s |                       7.3 s |                     ≤2.5 s |
+| Total Blocking Time (TBT)      |                        430 ms |                      490 ms |                    ≤200 ms |
+| Cumulative Layout Shift (CLS)  |                         0.182 |                           0 |                      ≤0.10 |
+| First Contentful Paint (FCP)   |                         0.9 s |                       0.9 s |                     ≤1.2 s |
+| Speed Index                    |                         2.3 s |                       4.1 s | Track against the baseline |
 
 Both reports identify the hero description (`p#hero-help`) as the LCP element. Their LCP breakdown tables show 0.91 s and 1.31 s of observed render delay, much shorter than the simulated headline metrics. Record a trace with throttling applied during load to identify when the hero paints, disappears, or repaints. Both runs also show an App Check token-exchange 403. The earlier run logged Firestore timeouts and flagged three web fonts alongside its layout shift. Treat the font shift as an intermittent issue to reproduce. [Lighthouse explanation of the LCP breakdown](https://github.com/GoogleChrome/lighthouse/issues/16947) · [Chrome guidance on LCP](https://web.dev/articles/optimize-lcp)
 
@@ -25,27 +25,27 @@ production builds (`scripts/build-prod.mjs app` with the public Firebase web con
 after = the branch. Headless Chromium, Moto G4 profile, fresh signed-out context, no interaction.
 Lighthouse on the live site and real phones come after a deploy.
 
-| Local production build | Before | After |
-|---|---:|---:|
-| Entry JavaScript, brotli (gzip / raw) | 466.5 KiB (566 / 1,913) | **304.5 KiB** (360 / 1,197) |
-| Entry CSS, brotli | 18.7 KiB | 8.1 KiB |
-| Requests from a cold visit to `/` (8 s, no interaction) | 24 | 10 |
-| reCAPTCHA, App Check, Auth iframe, gapi, Auth `getProjectConfig`, OpenRouter models | all 6 | **none** |
-| Left after the page has loaded (idle) | | `/free/offer`, `deploy-meta.json`, 2 Firestore listens (announcement, flags) |
+| Local production build                                                              |                  Before |                                                                        After |
+| ----------------------------------------------------------------------------------- | ----------------------: | ---------------------------------------------------------------------------: |
+| Entry JavaScript, brotli (gzip / raw)                                               | 466.5 KiB (566 / 1,913) |                                                  **304.5 KiB** (360 / 1,197) |
+| Entry CSS, brotli                                                                   |                18.7 KiB |                                                                      8.1 KiB |
+| Requests from a cold visit to `/` (8 s, no interaction)                             |                      24 |                                                                           10 |
+| reCAPTCHA, App Check, Auth iframe, gapi, Auth `getProjectConfig`, OpenRouter models |                   all 6 |                                                                     **none** |
+| Left after the page has loaded (idle)                                               |                         | `/free/offer`, `deploy-meta.json`, 2 Firestore listens (announcement, flags) |
 
 With throttling applied in the browser (150 ms RTT, 1.6 Mbps down, 4× CPU; not Lighthouse's
 simulated throttling, so compare before with after, not with PageSpeed):
 
-| Throttled, cold, signed out | Before | After |
-|---|---:|---:|
-| `/`: app first renders | 10.8 s | 7.0 s |
-| `/`: hero on screen | 0.3–10.9 s, gone 10.9–11.5 s, back at 11.5 s | from 0.3 s, never gone |
-| `/`: LCP (`p#hero-help`) | 11.4 s | 7.0 s |
-| `/templates`: LCP | 1.4 s | 0.8 s |
-| `/practice/metronome-with-silent-bars`: LCP | 11.4 s | 0.8 s |
+| Throttled, cold, signed out                 |                                       Before |                  After |
+| ------------------------------------------- | -------------------------------------------: | ---------------------: |
+| `/`: app first renders                      |                                       10.8 s |                  7.0 s |
+| `/`: hero on screen                         | 0.3–10.9 s, gone 10.9–11.5 s, back at 11.5 s | from 0.3 s, never gone |
+| `/`: LCP (`p#hero-help`)                    |                                       11.4 s |                  7.0 s |
+| `/templates`: LCP                           |                                        1.4 s |                  0.8 s |
+| `/practice/metronome-with-silent-bars`: LCP |                                       11.4 s |                  0.8 s |
 
 **Why the hero vanished:** `getAuth()` sets up the sign-in popup, and on phones and Safari Firebase
-loads Google's iframe *before* it reports who's signed in; `ServicesProvider` renders nothing until
+loads Google's iframe _before_ it reports who's signed in; `ServicesProvider` renders nothing until
 then, and `createRoot` had already emptied `#root`. Now Auth uses `initializeAuth()` without the
 popup, and `main.tsx` keeps the pre-rendered page until Auth (read from the device) and the landing
 page's code are ready.
@@ -101,13 +101,13 @@ before account deletion; Lighthouse and the LCP and TBT on real phones.
 
 A fresh signed-out visit to `/` fetched four first-party JavaScript files through eight seconds after load, including idle callbacks. The homepage needs the practice URL for each template card. The revised entry ships that lookup and loads the full descriptions, examples and related-tool copy with the practice page. The same route table supplies the pre-renderer.
 
-| Requested JavaScript (Brotli bytes) | Parent build (`de93f39`) | Revised build |
-|---|---:|---:|
-| Entry | 180,795 | 176,247 |
-| Firebase Analytics | 6,247 | 6,242 |
-| Moderation | 635 | 633 |
-| Full Firestore SDK | 145,850 | 145,903 |
-| **Total** | **333,527 (325.7 KiB)** | **329,025 (321.3 KiB)** |
+| Requested JavaScript (Brotli bytes) | Parent build (`de93f39`) |           Revised build |
+| ----------------------------------- | -----------------------: | ----------------------: |
+| Entry                               |                  180,795 |                 176,247 |
+| Firebase Analytics                  |                    6,247 |                   6,242 |
+| Moderation                          |                      635 |                     633 |
+| Full Firestore SDK                  |                  145,850 |                 145,903 |
+| **Total**                           |  **333,527 (325.7 KiB)** | **329,025 (321.3 KiB)** |
 
 The reduction was **4.4 KiB**, leaving **21.3 KiB** above the 300 KiB budget. The flags and announcement listeners and the visit-counter flush independently need Firestore on an idle homepage. Moving only the counter would still load the SDK. These measurements include the optional Analytics module with a measurement ID configured.
 

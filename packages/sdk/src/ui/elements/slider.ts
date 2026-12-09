@@ -6,9 +6,16 @@ export function slider() {
   class Slider extends LabElement {
     #input!: HTMLInputElement;
     #output!: HTMLOutputElement;
-    get value() { return this.#input ? Number(this.#input.value) : numberAttr(this, "value", 0); }
+    get value() {
+      return this.#input
+        ? Number(this.#input.value)
+        : numberAttr(this, "value", 0);
+    }
     set value(value: number) {
-      if (!this.#input) { this.setAttribute("value", String(value)); return; }
+      if (!this.#input) {
+        this.setAttribute("value", String(value));
+        return;
+      }
       this.#input.value = String(value);
       this.#show();
     }

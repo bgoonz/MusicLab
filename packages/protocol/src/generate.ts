@@ -29,7 +29,13 @@ export interface RunStatus {
 }
 
 /** An OpenRouter model id such as "anthropic/claude-opus-5.5". */
-export const ModelIdSchema = z.string().regex(/^~?[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/i, "Not a valid model id").max(120);
+export const ModelIdSchema = z
+  .string()
+  .regex(
+    /^~?[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/i,
+    "Not a valid model id",
+  )
+  .max(120);
 
 /**
  * Pictures pasted with a build. The browser shrinks them to JPEG data URLs first, so a request
@@ -44,9 +50,14 @@ export const PROMPT_IMAGE_LIMITS = {
 const PromptImageSchema = z
   .string()
   .max(PROMPT_IMAGE_LIMITS.maxDataUrlChars)
-  .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/, "A picture must be a JPEG data URL.");
+  .regex(
+    /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/,
+    "A picture must be a JPEG data URL.",
+  );
 
-export const PromptImagesSchema = z.array(PromptImageSchema).max(PROMPT_IMAGE_LIMITS.maxCount);
+export const PromptImagesSchema = z
+  .array(PromptImageSchema)
+  .max(PROMPT_IMAGE_LIMITS.maxCount);
 
 /** JPEG pictures of a tool, sketch, or screen, for the model to look at. */
 const images = PromptImagesSchema.optional();
@@ -106,7 +117,12 @@ export type GenerateEvent =
   | { type: "status"; message: string }
   | { type: "progress"; chars: number }
   | { type: "model"; pick: ModelPick }
-  | { type: "tool"; tool: z.infer<typeof ToolSchema>; summary: string; usage?: GenerateUsage }
+  | {
+      type: "tool";
+      tool: z.infer<typeof ToolSchema>;
+      summary: string;
+      usage?: GenerateUsage;
+    }
   | { type: "error"; message: string };
 
 /** Which model "Auto" chose for a request, and why in one line. `fellBack`: the pick failed, so the default ran. */
@@ -182,7 +198,13 @@ export interface FreeStatus {
   /** When the budget starts again (ISO date). */
   resetsAt: string;
   /** Free requests for everything else (lesson notes, the planner). */
-  assists: { limit: number; used: number; remaining: number; model: string; effort: Effort };
+  assists: {
+    limit: number;
+    used: number;
+    remaining: number;
+    model: string;
+    effort: Effort;
+  };
   /**
    * Paid credits (phase 19): `ready` when this account can pay for a request with credits once its
    * free allowance is used up (billing is open to it and it has at least one request's hold).
@@ -192,4 +214,5 @@ export interface FreeStatus {
 }
 
 /** Why a free build was refused. */
-export type FreeRefusal = "used_up" | "busy" | "budget" | "failing" | "signed_out";
+export type FreeRefusal =
+  "used_up" | "busy" | "budget" | "failing" | "signed_out";

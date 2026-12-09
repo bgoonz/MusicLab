@@ -40,13 +40,13 @@ Leave these workbook tasks alone. They are not drills:
 
 ## What a row means
 
-| Word | Meaning |
-|---|---|
-| **Have** | A template already drills this. Extend it before adding a near-duplicate. |
+| Word         | Meaning                                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Have**     | A template already drills this. Extend it before adding a near-duplicate.                                                         |
 | **Template** | A new template on today's SDK: staff, staff input (alto and tenor included), theory, band, clock, mic, MIDI, sampled instruments. |
-| **Checker** | Same, plus a new rule module. No new host feature. |
-| **Score** | Worth doing once a real excerpt can be imported. |
-| **Reading** | The chapter is context. No drill. |
+| **Checker**  | Same, plus a new rule module. No new host feature.                                                                                |
+| **Score**    | Worth doing once a real excerpt can be imported.                                                                                  |
+| **Reading**  | The chapter is context. No drill.                                                                                                 |
 
 `lab.theory` is Tonal, so notes, intervals, chords, scales, keys, Roman numerals, progressions,
 and pitch-class sets are already callable. The holes are the drills and the checkers.
@@ -63,16 +63,16 @@ and pitch-class sets are already callable. The holes are the drills and the chec
 
 ## What we already practice
 
-| Skill in the book | Template | What it does not cover |
-|---|---|---|
-| Name a treble or bass note; find a key | Note Reader, Keyboard Note Finder | Alto, tenor, other C clefs, ledger-line depth, ASPN, neutral clef |
-| Write a key signature; choose an accidental | Key Signature Writer, Accidental Helper | Writing the scale, degrees, the circle, relative and parallel |
-| Hear an interval, scale, or chord quality | Interval Ear, Scale Ear, Chord Quality Ear | Writing the interval or chord, inversions, diminished and augmented, sevenths by name |
-| Hear a scale degree after a cadence | Functional Ear | Naming a cadence, or a schema |
-| Name a diatonic Roman numeral | Roman Numeral Decoder | Sevenths, figures, inversions, a phrase, applied chords |
-| Read and tap a rhythm | Rhythm Reading, Sight-Reading Placement, Polyrhythm Trainer, Silent-Bar Drift | Completing or rebeaming a bar, counting, conducting, hypermeter |
-| Voice a chord; play a chart; roll a progression | Chord Voicing Lab, Chord Play-Along, Chart Play-Along, Practice Randomizer, Improv Jam Tracks, Groove Pads | Jazz guide-tone lines, a named pop schema, shell voicings, tritone subs |
-| Sing back a short line; match a pitch | Sing-back, Pitch Match, Echo a Phrase | Writing a dictation, solfège in a melody, sight-counting |
+| Skill in the book                               | Template                                                                                                   | What it does not cover                                                                |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Name a treble or bass note; find a key          | Note Reader, Keyboard Note Finder                                                                          | Alto, tenor, other C clefs, ledger-line depth, ASPN, neutral clef                     |
+| Write a key signature; choose an accidental     | Key Signature Writer, Accidental Helper                                                                    | Writing the scale, degrees, the circle, relative and parallel                         |
+| Hear an interval, scale, or chord quality       | Interval Ear, Scale Ear, Chord Quality Ear                                                                 | Writing the interval or chord, inversions, diminished and augmented, sevenths by name |
+| Hear a scale degree after a cadence             | Functional Ear                                                                                             | Naming a cadence, or a schema                                                         |
+| Name a diatonic Roman numeral                   | Roman Numeral Decoder                                                                                      | Sevenths, figures, inversions, a phrase, applied chords                               |
+| Read and tap a rhythm                           | Rhythm Reading, Sight-Reading Placement, Polyrhythm Trainer, Silent-Bar Drift                              | Completing or rebeaming a bar, counting, conducting, hypermeter                       |
+| Voice a chord; play a chart; roll a progression | Chord Voicing Lab, Chord Play-Along, Chart Play-Along, Practice Randomizer, Improv Jam Tracks, Groove Pads | Jazz guide-tone lines, a named pop schema, shell voicings, tritone subs               |
+| Sing back a short line; match a pitch           | Sing-back, Pitch Match, Echo a Phrase                                                                      | Writing a dictation, solfège in a melody, sight-counting                              |
 
 The randomizer can drop in a secondary dominant or a borrowed chord. That is a taste of
 tonicization and mixture, not a spelling drill.
@@ -87,51 +87,51 @@ Cross-listed chapters are the same text under another part.
 
 [Part](https://viva.pressbooks.pub/openmusictheory/part/fundamentals/).
 
-| Chapter | Subsections | Tool |
-|---|---|---|
-| [Western notation](https://viva.pressbooks.pub/openmusictheory/chapter/introduction-to-western-musical-notation/) | (overview) | Reading. The drills start at the next chapter. |
-| [Notes, clefs, ledger lines](https://viva.pressbooks.pub/openmusictheory/chapter/notation-of-notes-clefs-and-ledger-lines/) | Noteheads, staff, placement, stems and beams, drawing seconds, drawing clefs, ledger lines | Clef ladder for reading. Handwriting is out of scope. |
-| [Reading clefs](https://viva.pressbooks.pub/openmusictheory/chapter/clefs/) | Treble, bass, alto, tenor, other C clefs, ledger lines, neutral clef, ranges | Clef ladder |
-| [Keyboard and grand staff](https://viva.pressbooks.pub/openmusictheory/chapter/the-keyboard-and-grand-staff/) | Keyboard, octave equivalence, white-key names, grand staff, generic interval size | Clef ladder, both directions, keyboard and staff |
-| [Half and whole steps](https://viva.pressbooks.pub/openmusictheory/chapter/half-and-whole-steps/) | Steps, sharps flats naturals, black keys, enharmonic equivalence | Step drill |
-| [ASPN](https://viva.pressbooks.pub/openmusictheory/chapter/aspn/) | Pitch versus pitch class, octave designations, keyboard, staff | Clef ladder, ASPN mode |
-| [Other notation](https://viva.pressbooks.pub/openmusictheory/chapter/other-aspects-of-notation/) | Dynamics, articulations, tempo, structural marks, style periods | Notation symbols |
-| [Texture](https://viva.pressbooks.pub/openmusictheory/chapter/texture/) | Monophony, heterophony, homophony, polyphony | Texture ear |
-| [Notating rhythm](https://viva.pressbooks.pub/openmusictheory/chapter/notating-rhythm/) | Note values, rests, dots and ties | Rhythm notation |
-| [Simple meter](https://viva.pressbooks.pub/openmusictheory/chapter/simple-meter-and-time-signatures/) | Terms, listening, conducting, signatures, counting, beat units of 2, 8, and 16, beaming, ties | Rhythm notation |
-| [Compound meter](https://viva.pressbooks.pub/openmusictheory/chapter/compound-meters-and-time-signatures/) | Listening and conducting, signatures, counting, divisions of 4 and 16, beaming | Rhythm notation |
-| [Other rhythm](https://viva.pressbooks.pub/openmusictheory/chapter/other-rhythmic-essentials/) | Borrowed divisions, a first look at hypermeter, syncopation | Rhythm notation. Hypermeter itself is the later tool. |
-| [Major scales](https://viva.pressbooks.pub/openmusictheory/chapter/major-scales/) | Scale, degree names and solfège, signatures, circle of fifths | Scale and circle. Signatures: **Have**, Key Signature Writer. |
-| [Minor scales](https://viva.pressbooks.pub/openmusictheory/chapter/minor-scales/) | Natural, harmonic, melodic, degree names, parallel and relative, signatures, circle, major or minor | Scale and circle |
-| [Modes and the chromatic scale](https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-diatonic-modes-and-the-chromatic-scale/) | Modes in parallel, pentatonic collection, chromatic scales | Scale and circle. Hearing the collections is Collection ear. |
-| [Sight-singing cross-list](https://viva.pressbooks.pub/openmusictheory/chapter/the-basics-of-sight-singing-and-dictation-crosslist/) | | Sight-singing levels and Dictation pad |
-| [Intervals](https://viva.pressbooks.pub/openmusictheory/chapter/intervals/) | Size, perfect major minor, major-scale method, augmented and diminished, doubly and triply, compound, inversion, consonance and dissonance, white-key method, enharmonic intervals | Interval builder. Hearing: **Have**, Interval Ear. |
-| [Triads](https://viva.pressbooks.pub/openmusictheory/chapter/triads/) | Quality, listening, symbols, quality in major and minor, spelling, doubling and spacing | Chord speller. Hearing: **Have**, Chord Quality Ear. |
-| [Seventh chords](https://viva.pressbooks.pub/openmusictheory/chapter/seventh-chords/) | Quality and names, listening, quality in a key, spelling, doubling and spacing | Chord speller |
-| [Inversion](https://viva.pressbooks.pub/openmusictheory/chapter/inversion/) | Spell and identify triads and sevenths in inversion | Chord speller, inversion mode |
-| [Roman numerals](https://viva.pressbooks.pub/openmusictheory/chapter/roman-numerals/) | Quality, sevenths, analysis of a phrase | **Have** for diatonic triads (Roman Numeral Decoder). Extend to sevenths and a short generated chorale. |
-| [Figured bass](https://viva.pressbooks.pub/openmusictheory/chapter/figured-bass/) | Triad figures, seventh figures, other symbols, numerals with figures | Figured bass |
-| [SATB style](https://viva.pressbooks.pub/openmusictheory/chapter/chords-in-satb-style/) | Stem direction, construction, range, spacing, crossing, doubling | SATB part-writer |
+| Chapter                                                                                                                               | Subsections                                                                                                                                                                        | Tool                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| [Western notation](https://viva.pressbooks.pub/openmusictheory/chapter/introduction-to-western-musical-notation/)                     | (overview)                                                                                                                                                                         | Reading. The drills start at the next chapter.                                                          |
+| [Notes, clefs, ledger lines](https://viva.pressbooks.pub/openmusictheory/chapter/notation-of-notes-clefs-and-ledger-lines/)           | Noteheads, staff, placement, stems and beams, drawing seconds, drawing clefs, ledger lines                                                                                         | Clef ladder for reading. Handwriting is out of scope.                                                   |
+| [Reading clefs](https://viva.pressbooks.pub/openmusictheory/chapter/clefs/)                                                           | Treble, bass, alto, tenor, other C clefs, ledger lines, neutral clef, ranges                                                                                                       | Clef ladder                                                                                             |
+| [Keyboard and grand staff](https://viva.pressbooks.pub/openmusictheory/chapter/the-keyboard-and-grand-staff/)                         | Keyboard, octave equivalence, white-key names, grand staff, generic interval size                                                                                                  | Clef ladder, both directions, keyboard and staff                                                        |
+| [Half and whole steps](https://viva.pressbooks.pub/openmusictheory/chapter/half-and-whole-steps/)                                     | Steps, sharps flats naturals, black keys, enharmonic equivalence                                                                                                                   | Step drill                                                                                              |
+| [ASPN](https://viva.pressbooks.pub/openmusictheory/chapter/aspn/)                                                                     | Pitch versus pitch class, octave designations, keyboard, staff                                                                                                                     | Clef ladder, ASPN mode                                                                                  |
+| [Other notation](https://viva.pressbooks.pub/openmusictheory/chapter/other-aspects-of-notation/)                                      | Dynamics, articulations, tempo, structural marks, style periods                                                                                                                    | Notation symbols                                                                                        |
+| [Texture](https://viva.pressbooks.pub/openmusictheory/chapter/texture/)                                                               | Monophony, heterophony, homophony, polyphony                                                                                                                                       | Texture ear                                                                                             |
+| [Notating rhythm](https://viva.pressbooks.pub/openmusictheory/chapter/notating-rhythm/)                                               | Note values, rests, dots and ties                                                                                                                                                  | Rhythm notation                                                                                         |
+| [Simple meter](https://viva.pressbooks.pub/openmusictheory/chapter/simple-meter-and-time-signatures/)                                 | Terms, listening, conducting, signatures, counting, beat units of 2, 8, and 16, beaming, ties                                                                                      | Rhythm notation                                                                                         |
+| [Compound meter](https://viva.pressbooks.pub/openmusictheory/chapter/compound-meters-and-time-signatures/)                            | Listening and conducting, signatures, counting, divisions of 4 and 16, beaming                                                                                                     | Rhythm notation                                                                                         |
+| [Other rhythm](https://viva.pressbooks.pub/openmusictheory/chapter/other-rhythmic-essentials/)                                        | Borrowed divisions, a first look at hypermeter, syncopation                                                                                                                        | Rhythm notation. Hypermeter itself is the later tool.                                                   |
+| [Major scales](https://viva.pressbooks.pub/openmusictheory/chapter/major-scales/)                                                     | Scale, degree names and solfège, signatures, circle of fifths                                                                                                                      | Scale and circle. Signatures: **Have**, Key Signature Writer.                                           |
+| [Minor scales](https://viva.pressbooks.pub/openmusictheory/chapter/minor-scales/)                                                     | Natural, harmonic, melodic, degree names, parallel and relative, signatures, circle, major or minor                                                                                | Scale and circle                                                                                        |
+| [Modes and the chromatic scale](https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-diatonic-modes-and-the-chromatic-scale/) | Modes in parallel, pentatonic collection, chromatic scales                                                                                                                         | Scale and circle. Hearing the collections is Collection ear.                                            |
+| [Sight-singing cross-list](https://viva.pressbooks.pub/openmusictheory/chapter/the-basics-of-sight-singing-and-dictation-crosslist/)  |                                                                                                                                                                                    | Sight-singing levels and Dictation pad                                                                  |
+| [Intervals](https://viva.pressbooks.pub/openmusictheory/chapter/intervals/)                                                           | Size, perfect major minor, major-scale method, augmented and diminished, doubly and triply, compound, inversion, consonance and dissonance, white-key method, enharmonic intervals | Interval builder. Hearing: **Have**, Interval Ear.                                                      |
+| [Triads](https://viva.pressbooks.pub/openmusictheory/chapter/triads/)                                                                 | Quality, listening, symbols, quality in major and minor, spelling, doubling and spacing                                                                                            | Chord speller. Hearing: **Have**, Chord Quality Ear.                                                    |
+| [Seventh chords](https://viva.pressbooks.pub/openmusictheory/chapter/seventh-chords/)                                                 | Quality and names, listening, quality in a key, spelling, doubling and spacing                                                                                                     | Chord speller                                                                                           |
+| [Inversion](https://viva.pressbooks.pub/openmusictheory/chapter/inversion/)                                                           | Spell and identify triads and sevenths in inversion                                                                                                                                | Chord speller, inversion mode                                                                           |
+| [Roman numerals](https://viva.pressbooks.pub/openmusictheory/chapter/roman-numerals/)                                                 | Quality, sevenths, analysis of a phrase                                                                                                                                            | **Have** for diatonic triads (Roman Numeral Decoder). Extend to sevenths and a short generated chorale. |
+| [Figured bass](https://viva.pressbooks.pub/openmusictheory/chapter/figured-bass/)                                                     | Triad figures, seventh figures, other symbols, numerals with figures                                                                                                               | Figured bass                                                                                            |
+| [SATB style](https://viva.pressbooks.pub/openmusictheory/chapter/chords-in-satb-style/)                                               | Stem direction, construction, range, spacing, crossing, doubling                                                                                                                   | SATB part-writer                                                                                        |
 
 ### II. Counterpoint and galant schemas
 
 [Part](https://viva.pressbooks.pub/openmusictheory/part/counterpoint/).
 
-| Chapter | Subsections | Tool |
-|---|---|---|
-| [Species introduction](https://viva.pressbooks.pub/openmusictheory/chapter/species-counterpoint/) | Consonance and dissonance, types of motion, writing a cantus firmus, melodic and harmonic rules, why the method is taught this way | Species workshop, cantus mode. The psychology section is reading. |
-| [First species](https://viva.pressbooks.pub/openmusictheory/chapter/first-species-counterpoint/) | The line, beginning and ending, independence, intervals and motion | Species workshop |
-| [Second species](https://viva.pressbooks.pub/openmusictheory/chapter/second-species-counterpoint/) | 2:1, strong beats, weak beats | Species workshop |
-| [Third species](https://viva.pressbooks.pub/openmusictheory/chapter/third-species-counterpoint/) | 4:1, strong beats, the other beats, consonance, dissonance | Species workshop |
-| [Fourth species](https://viva.pressbooks.pub/openmusictheory/chapter/fourth-species-counterpoint/) | The suspension, the offset line, beginning and ending | Species workshop |
-| [Fifth species](https://viva.pressbooks.pub/openmusictheory/chapter/fifth-species-counterpoint/) | Beginning and ending, embellished suspensions, mixed rhythms | Species workshop |
-| [Gradus exercises](https://viva.pressbooks.pub/openmusictheory/chapter/gradus-ad-parnassum-exercises/) | Fux's set, for download | Reading and a source of cantus shapes. Generate our own. Do not ship his files. |
-| [16th-century style](https://viva.pressbooks.pub/openmusictheory/chapter/16th-century-contrapuntal-style/) | Imitation, melody, rhythm and meter, text setting, texture, harmony | Renaissance imitation |
-| [Fugal exposition](https://viva.pressbooks.pub/openmusictheory/chapter/high-baroque-fugal-exposition/) | Entries, subject, real and tonal answer, countersubject, free counterpoint, links | Fugal answer now. Marking entries in a real fugue is **Score**. |
-| [Ground bass](https://viva.pressbooks.pub/openmusictheory/chapter/ground-bass/) | Several harmonizations of one bass; a Purcell analysis | Ground bass. The Purcell analysis is **Score**. |
-| [Galant schemas](https://viva.pressbooks.pub/openmusictheory/chapter/galant-schemas/) | Opening gambits (Meyer and the tonic-return family), Prinner, and the others the chapter points at | Galant lab |
-| [Schema summary](https://viva.pressbooks.pub/openmusictheory/chapter/galant-schemas-summary/) | The itemized list below | Galant lab |
-| [Rule of the octave](https://viva.pressbooks.pub/openmusictheory/chapter/rule-of-the-octave/) | The rule of the octave, harmonizing a scale with sequences | Galant lab, two further modes |
+| Chapter                                                                                                    | Subsections                                                                                                                        | Tool                                                                            |
+| ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| [Species introduction](https://viva.pressbooks.pub/openmusictheory/chapter/species-counterpoint/)          | Consonance and dissonance, types of motion, writing a cantus firmus, melodic and harmonic rules, why the method is taught this way | Species workshop, cantus mode. The psychology section is reading.               |
+| [First species](https://viva.pressbooks.pub/openmusictheory/chapter/first-species-counterpoint/)           | The line, beginning and ending, independence, intervals and motion                                                                 | Species workshop                                                                |
+| [Second species](https://viva.pressbooks.pub/openmusictheory/chapter/second-species-counterpoint/)         | 2:1, strong beats, weak beats                                                                                                      | Species workshop                                                                |
+| [Third species](https://viva.pressbooks.pub/openmusictheory/chapter/third-species-counterpoint/)           | 4:1, strong beats, the other beats, consonance, dissonance                                                                         | Species workshop                                                                |
+| [Fourth species](https://viva.pressbooks.pub/openmusictheory/chapter/fourth-species-counterpoint/)         | The suspension, the offset line, beginning and ending                                                                              | Species workshop                                                                |
+| [Fifth species](https://viva.pressbooks.pub/openmusictheory/chapter/fifth-species-counterpoint/)           | Beginning and ending, embellished suspensions, mixed rhythms                                                                       | Species workshop                                                                |
+| [Gradus exercises](https://viva.pressbooks.pub/openmusictheory/chapter/gradus-ad-parnassum-exercises/)     | Fux's set, for download                                                                                                            | Reading and a source of cantus shapes. Generate our own. Do not ship his files. |
+| [16th-century style](https://viva.pressbooks.pub/openmusictheory/chapter/16th-century-contrapuntal-style/) | Imitation, melody, rhythm and meter, text setting, texture, harmony                                                                | Renaissance imitation                                                           |
+| [Fugal exposition](https://viva.pressbooks.pub/openmusictheory/chapter/high-baroque-fugal-exposition/)     | Entries, subject, real and tonal answer, countersubject, free counterpoint, links                                                  | Fugal answer now. Marking entries in a real fugue is **Score**.                 |
+| [Ground bass](https://viva.pressbooks.pub/openmusictheory/chapter/ground-bass/)                            | Several harmonizations of one bass; a Purcell analysis                                                                             | Ground bass. The Purcell analysis is **Score**.                                 |
+| [Galant schemas](https://viva.pressbooks.pub/openmusictheory/chapter/galant-schemas/)                      | Opening gambits (Meyer and the tonic-return family), Prinner, and the others the chapter points at                                 | Galant lab                                                                      |
+| [Schema summary](https://viva.pressbooks.pub/openmusictheory/chapter/galant-schemas-summary/)              | The itemized list below                                                                                                            | Galant lab                                                                      |
+| [Rule of the octave](https://viva.pressbooks.pub/openmusictheory/chapter/rule-of-the-octave/)              | The rule of the octave, harmonizing a scale with sequences                                                                         | Galant lab, two further modes                                                   |
 
 The summary chapter's itemized list, in its order: Romanesca, Do-Re-Mi, Sol-Fa-Mi, Meyer, Aprile,
 Jupiter, Pastorella, Prinner, Modulating Prinner, Fonte, Monte, Ponte, Fenaroli, Indugio, deceptive
@@ -144,77 +144,77 @@ the chapter's MuseScore files.
 
 [Part](https://viva.pressbooks.pub/openmusictheory/part/diatonic-harmony/).
 
-| Chapter | Subsections | Tool |
-|---|---|---|
-| [Cadences and phrase endings](https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-harmony/) | Authentic, half, IAC versus PAC, hearing cadences, writing I–V and i–V only | Cadence lab |
-| [V7](https://viva.pressbooks.pub/openmusictheory/chapter/strengthening-endings-with-v7/) | Default resolution to I, alternative resolutions | Cadence lab, then SATB part-writer |
-| [Strong predominants](https://viva.pressbooks.pub/openmusictheory/chapter/strong-predominants/) | ii6, IV, root-position ii, IV with ii6 | Cadence lab and SATB part-writer |
-| [Embellishing tones](https://viva.pressbooks.pub/openmusictheory/chapter/embellishing-tones/) | Passing and neighbor; appoggiatura and escape; suspension, anticipation, and pedal | Embellishing tones |
-| [Cadential 6/4](https://viva.pressbooks.pub/openmusictheory/chapter/cadential-64/) | Labeling, writing | Cadence lab |
-| [V6 and inverted V7](https://viva.pressbooks.pub/openmusictheory/chapter/inverted-v7s/) | Tonic prolongation, combining progressions, bass-line summary | Prolongation lab |
-| [Phrase model](https://viva.pressbooks.pub/openmusictheory/chapter/performing-harmonic-analysis-using-the-phrase-model/) | Doing an analysis, finding the model in an excerpt | Cadence lab, phrase-model mode |
-| [Leading-tone chord](https://viva.pressbooks.pub/openmusictheory/chapter/leading-tone-chord/) | Standing in for V(7), vii°4/2, half-diminished seventh | Prolongation lab |
-| [6/4 as prolongation](https://viva.pressbooks.pub/openmusictheory/chapter/64-chords-as-prolongations/) | The types, summarized | Prolongation lab |
-| [Plagal motion](https://viva.pressbooks.pub/openmusictheory/chapter/plagal-motion/) | After an authentic cadence, and at a beginning | Prolongation lab |
-| [La in the bass](https://viva.pressbooks.pub/openmusictheory/chapter/la-in-the-bass/) | Beginnings, middles, endings | Prolongation lab |
-| [The mediant](https://viva.pressbooks.pub/openmusictheory/chapter/the-mediant/) | iii under mi in the bass | Prolongation lab |
-| [Predominant sevenths](https://viva.pressbooks.pub/openmusictheory/chapter/predominant-seventh-chords/) | A seventh on ii, and the other predominant sevenths | SATB part-writer |
-| [Diatonic sequences](https://viva.pressbooks.pub/openmusictheory/chapter/diatonic-sequences/) | Descending fifths, descending thirds, ascending 5–6 | Sequence lab |
-| [Tonicization](https://viva.pressbooks.pub/openmusictheory/chapter/tonicization/) | V, other chords, tonicized deceptive motion, adding one to a diatonic progression, applied chords as altered diatonic chords | Applied chords |
-| [Modulation](https://viva.pressbooks.pub/openmusictheory/chapter/extended-tonicization-and-modulation-to-closely-related-keys/) | Analysis, writing with a pivot, tonicization versus modulation | Pivot modulation |
+| Chapter                                                                                                                         | Subsections                                                                                                                  | Tool                               |
+| ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| [Cadences and phrase endings](https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-harmony/)                            | Authentic, half, IAC versus PAC, hearing cadences, writing I–V and i–V only                                                  | Cadence lab                        |
+| [V7](https://viva.pressbooks.pub/openmusictheory/chapter/strengthening-endings-with-v7/)                                        | Default resolution to I, alternative resolutions                                                                             | Cadence lab, then SATB part-writer |
+| [Strong predominants](https://viva.pressbooks.pub/openmusictheory/chapter/strong-predominants/)                                 | ii6, IV, root-position ii, IV with ii6                                                                                       | Cadence lab and SATB part-writer   |
+| [Embellishing tones](https://viva.pressbooks.pub/openmusictheory/chapter/embellishing-tones/)                                   | Passing and neighbor; appoggiatura and escape; suspension, anticipation, and pedal                                           | Embellishing tones                 |
+| [Cadential 6/4](https://viva.pressbooks.pub/openmusictheory/chapter/cadential-64/)                                              | Labeling, writing                                                                                                            | Cadence lab                        |
+| [V6 and inverted V7](https://viva.pressbooks.pub/openmusictheory/chapter/inverted-v7s/)                                         | Tonic prolongation, combining progressions, bass-line summary                                                                | Prolongation lab                   |
+| [Phrase model](https://viva.pressbooks.pub/openmusictheory/chapter/performing-harmonic-analysis-using-the-phrase-model/)        | Doing an analysis, finding the model in an excerpt                                                                           | Cadence lab, phrase-model mode     |
+| [Leading-tone chord](https://viva.pressbooks.pub/openmusictheory/chapter/leading-tone-chord/)                                   | Standing in for V(7), vii°4/2, half-diminished seventh                                                                       | Prolongation lab                   |
+| [6/4 as prolongation](https://viva.pressbooks.pub/openmusictheory/chapter/64-chords-as-prolongations/)                          | The types, summarized                                                                                                        | Prolongation lab                   |
+| [Plagal motion](https://viva.pressbooks.pub/openmusictheory/chapter/plagal-motion/)                                             | After an authentic cadence, and at a beginning                                                                               | Prolongation lab                   |
+| [La in the bass](https://viva.pressbooks.pub/openmusictheory/chapter/la-in-the-bass/)                                           | Beginnings, middles, endings                                                                                                 | Prolongation lab                   |
+| [The mediant](https://viva.pressbooks.pub/openmusictheory/chapter/the-mediant/)                                                 | iii under mi in the bass                                                                                                     | Prolongation lab                   |
+| [Predominant sevenths](https://viva.pressbooks.pub/openmusictheory/chapter/predominant-seventh-chords/)                         | A seventh on ii, and the other predominant sevenths                                                                          | SATB part-writer                   |
+| [Diatonic sequences](https://viva.pressbooks.pub/openmusictheory/chapter/diatonic-sequences/)                                   | Descending fifths, descending thirds, ascending 5–6                                                                          | Sequence lab                       |
+| [Tonicization](https://viva.pressbooks.pub/openmusictheory/chapter/tonicization/)                                               | V, other chords, tonicized deceptive motion, adding one to a diatonic progression, applied chords as altered diatonic chords | Applied chords                     |
+| [Modulation](https://viva.pressbooks.pub/openmusictheory/chapter/extended-tonicization-and-modulation-to-closely-related-keys/) | Analysis, writing with a pivot, tonicization versus modulation                                                               | Pivot modulation                   |
 
 ### IV. Form
 
 [Part](https://viva.pressbooks.pub/openmusictheory/part/form/).
 
-| Chapter | Subsections | Tool |
-|---|---|---|
-| [Phrase foundations](https://viva.pressbooks.pub/openmusictheory/chapter/foundational-concepts/) | Hierarchy, motives, the idea, segmentation | Phrase-form lab |
-| [Archetypes and unique forms](https://viva.pressbooks.pub/openmusictheory/chapter/phrase-archetypes-unique-forms/) | Sentence, period, repeated phrase, compound forms, unique forms | Phrase-form lab |
-| [Hybrids](https://viva.pressbooks.pub/openmusictheory/chapter/hybrid-phrase-level-forms/) | Beginnings, endings, the hybrid pairs, listening | Phrase-form lab |
-| [Expansion and contraction](https://viva.pressbooks.pub/openmusictheory/chapter/expansion-and-contraction/) | Internal, external, contraction | Phrase-form lab |
-| [Sections in general](https://viva.pressbooks.pub/openmusictheory/chapter/formal-sections-in-general/) | Core, auxiliary, external auxiliary, connective | Section diagram |
-| [Binary](https://viva.pressbooks.pub/openmusictheory/chapter/binary-form/) | Repeats, rounded, simple, balanced, harmonic expectations | Section diagram |
-| [Ternary](https://viva.pressbooks.pub/openmusictheory/chapter/ternary-form/) | Simple versus compound sections, contrast, stability, keys, auxiliaries | Section diagram |
-| [Sonata](https://viva.pressbooks.pub/openmusictheory/chapter/sonata-form/) | Exposition, development, recapitulation, relation to binary, MC / EEC / ESC, introduction and closing | **Score** |
-| [Rondo](https://viva.pressbooks.pub/openmusictheory/chapter/rondo/) | Refrain, episode, auxiliaries, five-part, sonata-rondo | **Score** |
-| Pop form cross-lists | | Section diagram, pop modes |
+| Chapter                                                                                                            | Subsections                                                                                           | Tool                       |
+| ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- | -------------------------- |
+| [Phrase foundations](https://viva.pressbooks.pub/openmusictheory/chapter/foundational-concepts/)                   | Hierarchy, motives, the idea, segmentation                                                            | Phrase-form lab            |
+| [Archetypes and unique forms](https://viva.pressbooks.pub/openmusictheory/chapter/phrase-archetypes-unique-forms/) | Sentence, period, repeated phrase, compound forms, unique forms                                       | Phrase-form lab            |
+| [Hybrids](https://viva.pressbooks.pub/openmusictheory/chapter/hybrid-phrase-level-forms/)                          | Beginnings, endings, the hybrid pairs, listening                                                      | Phrase-form lab            |
+| [Expansion and contraction](https://viva.pressbooks.pub/openmusictheory/chapter/expansion-and-contraction/)        | Internal, external, contraction                                                                       | Phrase-form lab            |
+| [Sections in general](https://viva.pressbooks.pub/openmusictheory/chapter/formal-sections-in-general/)             | Core, auxiliary, external auxiliary, connective                                                       | Section diagram            |
+| [Binary](https://viva.pressbooks.pub/openmusictheory/chapter/binary-form/)                                         | Repeats, rounded, simple, balanced, harmonic expectations                                             | Section diagram            |
+| [Ternary](https://viva.pressbooks.pub/openmusictheory/chapter/ternary-form/)                                       | Simple versus compound sections, contrast, stability, keys, auxiliaries                               | Section diagram            |
+| [Sonata](https://viva.pressbooks.pub/openmusictheory/chapter/sonata-form/)                                         | Exposition, development, recapitulation, relation to binary, MC / EEC / ESC, introduction and closing | **Score**                  |
+| [Rondo](https://viva.pressbooks.pub/openmusictheory/chapter/rondo/)                                                | Refrain, episode, auxiliaries, five-part, sonata-rondo                                                | **Score**                  |
+| Pop form cross-lists                                                                                               |                                                                                                       | Section diagram, pop modes |
 
 ### V. Chromaticism
 
 [Part](https://viva.pressbooks.pub/openmusictheory/part/chromaticism/).
 
-| Chapter | Subsections | Tool |
-|---|---|---|
-| [Modal mixture](https://viva.pressbooks.pub/openmusictheory/chapter/modal-mixture/) | Common progressions, use, Picardy third, mixture across a section | Chromatic speller |
-| [Neapolitan](https://viva.pressbooks.pub/openmusictheory/chapter/bii6/) | Context, voice leading, the progressions it joins | Chromatic speller |
-| [Augmented sixths](https://viva.pressbooks.pub/openmusictheory/chapter/augmented-sixth-chords/) | Italian, French, German, the lament-bass link, the German diminished third | Chromatic speller |
-| [Common-tone chords](https://viva.pressbooks.pub/openmusictheory/chapter/common-tone-chords/) | CTo7 from neighbors, spelling, resolving to V7, incomplete neighbors, CT+6 | Chromatic speller |
-| [Harmonic elision](https://viva.pressbooks.pub/openmusictheory/chapter/harmonic-elision/) | Raised-root elision, finding it | **Score**. The judgment depends on a real passage. |
-| [Chromatic modulation](https://viva.pressbooks.pub/openmusictheory/chapter/reinterpreting-augmented-sixth-chords/) | Enharmonic reinterpretation, diminished sevenths | Chromatic speller, respelling mode |
-| [Augmented options](https://viva.pressbooks.pub/openmusictheory/chapter/augmented-options/) | Readings of an augmented triad | Chromatic speller for spelling. "Which reading of this passage" is **Score**. |
-| [Equal divisions](https://viva.pressbooks.pub/openmusictheory/chapter/equal-divisions-of-the-octave/) | | Pattern lab |
-| [Chromatic sequences](https://viva.pressbooks.pub/openmusictheory/chapter/chromatic-sequences/) | Descending fifths, ascending 5–6, descending 5–6, parallel 6/3, further variants | Sequence lab |
-| [Omnibus](https://viva.pressbooks.pub/openmusictheory/chapter/the-omnibus-progression/) | Converging, diverging | Pattern lab |
-| [Altered and extended chords](https://viva.pressbooks.pub/openmusictheory/chapter/altered-and-extended-dominant-chords/) | Altered, extended, fake versus real extensions | Chromatic speller, and Jazz symbols for the lead-sheet names |
-| [Neo-Riemannian](https://viva.pressbooks.pub/openmusictheory/chapter/neo-riemannian-triadic-progressions/) | P, L, R, the Tonnetz, chains, further operations, networks | Transformation lab |
-| [Mediants](https://viva.pressbooks.pub/openmusictheory/chapter/mediants/) | Diatonic (grade 1), chromatic (grade 2), doubly chromatic (grade 3) | Transformation lab |
+| Chapter                                                                                                                  | Subsections                                                                      | Tool                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [Modal mixture](https://viva.pressbooks.pub/openmusictheory/chapter/modal-mixture/)                                      | Common progressions, use, Picardy third, mixture across a section                | Chromatic speller                                                             |
+| [Neapolitan](https://viva.pressbooks.pub/openmusictheory/chapter/bii6/)                                                  | Context, voice leading, the progressions it joins                                | Chromatic speller                                                             |
+| [Augmented sixths](https://viva.pressbooks.pub/openmusictheory/chapter/augmented-sixth-chords/)                          | Italian, French, German, the lament-bass link, the German diminished third       | Chromatic speller                                                             |
+| [Common-tone chords](https://viva.pressbooks.pub/openmusictheory/chapter/common-tone-chords/)                            | CTo7 from neighbors, spelling, resolving to V7, incomplete neighbors, CT+6       | Chromatic speller                                                             |
+| [Harmonic elision](https://viva.pressbooks.pub/openmusictheory/chapter/harmonic-elision/)                                | Raised-root elision, finding it                                                  | **Score**. The judgment depends on a real passage.                            |
+| [Chromatic modulation](https://viva.pressbooks.pub/openmusictheory/chapter/reinterpreting-augmented-sixth-chords/)       | Enharmonic reinterpretation, diminished sevenths                                 | Chromatic speller, respelling mode                                            |
+| [Augmented options](https://viva.pressbooks.pub/openmusictheory/chapter/augmented-options/)                              | Readings of an augmented triad                                                   | Chromatic speller for spelling. "Which reading of this passage" is **Score**. |
+| [Equal divisions](https://viva.pressbooks.pub/openmusictheory/chapter/equal-divisions-of-the-octave/)                    |                                                                                  | Pattern lab                                                                   |
+| [Chromatic sequences](https://viva.pressbooks.pub/openmusictheory/chapter/chromatic-sequences/)                          | Descending fifths, ascending 5–6, descending 5–6, parallel 6/3, further variants | Sequence lab                                                                  |
+| [Omnibus](https://viva.pressbooks.pub/openmusictheory/chapter/the-omnibus-progression/)                                  | Converging, diverging                                                            | Pattern lab                                                                   |
+| [Altered and extended chords](https://viva.pressbooks.pub/openmusictheory/chapter/altered-and-extended-dominant-chords/) | Altered, extended, fake versus real extensions                                   | Chromatic speller, and Jazz symbols for the lead-sheet names                  |
+| [Neo-Riemannian](https://viva.pressbooks.pub/openmusictheory/chapter/neo-riemannian-triadic-progressions/)               | P, L, R, the Tonnetz, chains, further operations, networks                       | Transformation lab                                                            |
+| [Mediants](https://viva.pressbooks.pub/openmusictheory/chapter/mediants/)                                                | Diatonic (grade 1), chromatic (grade 2), doubly chromatic (grade 3)              | Transformation lab                                                            |
 
 ### VI. Jazz
 
 [Part](https://viva.pressbooks.pub/openmusictheory/part/jazz/).
 
-| Chapter | Subsections | Tool |
-|---|---|---|
-| [Swing](https://viva.pressbooks.pub/openmusictheory/chapter/swing-rhythms/) | Swing eighths, backbeat, syncopation | Swing coach. The partner video is out of scope. |
-| [Chord symbols](https://viva.pressbooks.pub/openmusictheory/chapter/chord-symbols/) | Triads and sevenths, extensions, add and sus, symbols versus numerals | Jazz symbols and voicings |
-| [Voicings](https://viva.pressbooks.pub/openmusictheory/chapter/jazz-voicings/) | Spacing, doubling the bass or the root, omitting the fifth, smooth voice leading, the paradigms | Jazz symbols and voicings. **Have** for guitar and keyboard shapes (Chord Voicing Lab), which does not drill these guidelines. |
-| [ii–V–I](https://viva.pressbooks.pub/openmusictheory/chapter/ii-v-i/) | The schema, applied ii–Vs, turnarounds | Changes lab |
-| [Embellishing chords](https://viva.pressbooks.pub/openmusictheory/chapter/jazz-embellishing-chords/) | Embellishing an applied chord, common-tone diminished, rhythm, what a lead sheet shows and hides | Changes lab |
-| [Substitutions](https://viva.pressbooks.pub/openmusictheory/chapter/substitutions/) | Applied chords, mode mixture, tritone substitution, parentheses on a lead sheet | Changes lab |
-| [Chord-scales](https://viva.pressbooks.pub/openmusictheory/chapter/chord-scale-theory/) | The basic pairs, the seven diatonic modes, choices by quality, and the chapter's own warnings | Chord-scale. The warnings (voice leading, blue notes, bebop chromaticism) are a mode, not a lecture. |
-| [Blues harmony](https://viva.pressbooks.pub/openmusictheory/chapter/blues-harmony/) | 12-bar, guide-tone voice leading, 16-bar, minor, jazz blues with ii–Vs | Blues lab |
-| [Blues melody](https://viva.pressbooks.pub/openmusictheory/chapter/blues-melodies-and-the-blues-scale/) | Phrase and lyric structure, the blues scale | Blues lab. The call-and-response video is out of scope; Trade Fours is the pattern for a two-bar trade with the band. |
+| Chapter                                                                                                 | Subsections                                                                                      | Tool                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| [Swing](https://viva.pressbooks.pub/openmusictheory/chapter/swing-rhythms/)                             | Swing eighths, backbeat, syncopation                                                             | Swing coach. The partner video is out of scope.                                                                                |
+| [Chord symbols](https://viva.pressbooks.pub/openmusictheory/chapter/chord-symbols/)                     | Triads and sevenths, extensions, add and sus, symbols versus numerals                            | Jazz symbols and voicings                                                                                                      |
+| [Voicings](https://viva.pressbooks.pub/openmusictheory/chapter/jazz-voicings/)                          | Spacing, doubling the bass or the root, omitting the fifth, smooth voice leading, the paradigms  | Jazz symbols and voicings. **Have** for guitar and keyboard shapes (Chord Voicing Lab), which does not drill these guidelines. |
+| [ii–V–I](https://viva.pressbooks.pub/openmusictheory/chapter/ii-v-i/)                                   | The schema, applied ii–Vs, turnarounds                                                           | Changes lab                                                                                                                    |
+| [Embellishing chords](https://viva.pressbooks.pub/openmusictheory/chapter/jazz-embellishing-chords/)    | Embellishing an applied chord, common-tone diminished, rhythm, what a lead sheet shows and hides | Changes lab                                                                                                                    |
+| [Substitutions](https://viva.pressbooks.pub/openmusictheory/chapter/substitutions/)                     | Applied chords, mode mixture, tritone substitution, parentheses on a lead sheet                  | Changes lab                                                                                                                    |
+| [Chord-scales](https://viva.pressbooks.pub/openmusictheory/chapter/chord-scale-theory/)                 | The basic pairs, the seven diatonic modes, choices by quality, and the chapter's own warnings    | Chord-scale. The warnings (voice leading, blue notes, bebop chromaticism) are a mode, not a lecture.                           |
+| [Blues harmony](https://viva.pressbooks.pub/openmusictheory/chapter/blues-harmony/)                     | 12-bar, guide-tone voice leading, 16-bar, minor, jazz blues with ii–Vs                           | Blues lab                                                                                                                      |
+| [Blues melody](https://viva.pressbooks.pub/openmusictheory/chapter/blues-melodies-and-the-blues-scale/) | Phrase and lyric structure, the blues scale                                                      | Blues lab. The call-and-response video is out of scope; Trade Fours is the pattern for a two-bar trade with the band.          |
 
 Chord-scale pairs the chapter tables for a major key: IΔ ionian, ii7 dorian, iii7 phrygian,
 IVΔ lydian, V7 mixolydian, vi7 aeolian, viiø7 locrian. By quality, a minor seventh may be dorian,
@@ -225,63 +225,63 @@ fits the key, not every scale that fits the quality.
 
 [Part](https://viva.pressbooks.pub/openmusictheory/part/popular-music/).
 
-| Chapter | Subsections | Tool |
-|---|---|---|
-| [Pop rhythm](https://viva.pressbooks.pub/openmusictheory/chapter/rhythm-and-meter-in-pop-music/) | Straight syncopation, tresillo | Pop syncopation |
-| [Drumbeats](https://viva.pressbooks.pub/openmusictheory/chapter/drumbeats/) | The kit, five-line notation, snare backbeat, kick, cymbals, compound quadruple and simple triple | Drumbeat grid. The chapter names basic rock, double-time, half-time, four-on-the-floor, and dembow. |
-| [Melody and phrasing](https://viva.pressbooks.pub/openmusictheory/chapter/melody-and-phrasing/) | Two-part, three-part, four-part phrases | Section diagram |
-| [Pop form introduction](https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-form-in-popular-music/) | Sections, terms, analytical notation | Section diagram |
-| [AABA and strophic](https://viva.pressbooks.pub/openmusictheory/chapter/aaba-and-strophic-form/) | Strophic, 32-bar AABA, sections, refrains | Section diagram |
-| [Verse-chorus](https://viva.pressbooks.pub/openmusictheory/chapter/verse-chorus-form/) | Sections, standout lyrics | Section diagram. Lyric identity is the musician's own track, not a shipped song. |
-| [Pop texture](https://viva.pressbooks.pub/openmusictheory/chapter/texture-in-pop-music/) | Explicit beat, functional bass, melody, harmonic filler, novelty | Pop texture |
-| [Schemas introduction](https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-pop-schemas/) | | Pop schema ear |
-| [Blues-based schemas](https://viva.pressbooks.pub/openmusictheory/chapter/blues-based-schemas/) | Plagal IV–I, minor iv, double plagal ♭VII–IV–I, extended ♭VI–♭III–♭VII–IV–I | Pop schema ear |
-| [Four-chord schemas](https://viva.pressbooks.pub/openmusictheory/chapter/4-chord-schemas/) | Doo-wop I–vi–IV–V (ii for IV; rotations), singer/songwriter vi–IV–I–V or I–V–vi–IV (also i–VI–III–VII), hopscotch IV–V–vi–I (VI–VII–i–III, sometimes V for VII) | Pop schema ear |
-| [Classical schemas in pop](https://viva.pressbooks.pub/openmusictheory/chapter/classical-schemas/) | Lament, circle of fifths (often minor, pulling toward the relative major) | Pop schema ear |
-| [Puff schemas](https://viva.pressbooks.pub/openmusictheory/chapter/puff-schemas/) | I–III♯–IV, and III♯–IV heard as a deceptive move | Pop schema ear |
-| [Modal schemas](https://viva.pressbooks.pub/openmusictheory/chapter/modal-schemas/) | Mixolydian ♭VII, Aeolian ♭VII and ♭VI, Dorian IV under a minor tonic, Lydian II♯ | Pop schema ear |
-| [Pentatonic harmony](https://viva.pressbooks.pub/openmusictheory/chapter/pentatonic-harmony/) | | Pop schema ear |
-| [Fragile, absent, emergent tonics](https://viva.pressbooks.pub/openmusictheory/chapter/fragile-absent-and-emergent-tonics/) | Fragile: the tonic is there and weakened, often by inversion. Emergent: the tonic is withheld until a later section. Absent: the tonic never arrives as a chord and is carried by the melody and a familiar progression. | Pop schema ear, rewrite mode |
+| Chapter                                                                                                                     | Subsections                                                                                                                                                                                                              | Tool                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| [Pop rhythm](https://viva.pressbooks.pub/openmusictheory/chapter/rhythm-and-meter-in-pop-music/)                            | Straight syncopation, tresillo                                                                                                                                                                                           | Pop syncopation                                                                                     |
+| [Drumbeats](https://viva.pressbooks.pub/openmusictheory/chapter/drumbeats/)                                                 | The kit, five-line notation, snare backbeat, kick, cymbals, compound quadruple and simple triple                                                                                                                         | Drumbeat grid. The chapter names basic rock, double-time, half-time, four-on-the-floor, and dembow. |
+| [Melody and phrasing](https://viva.pressbooks.pub/openmusictheory/chapter/melody-and-phrasing/)                             | Two-part, three-part, four-part phrases                                                                                                                                                                                  | Section diagram                                                                                     |
+| [Pop form introduction](https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-form-in-popular-music/)                | Sections, terms, analytical notation                                                                                                                                                                                     | Section diagram                                                                                     |
+| [AABA and strophic](https://viva.pressbooks.pub/openmusictheory/chapter/aaba-and-strophic-form/)                            | Strophic, 32-bar AABA, sections, refrains                                                                                                                                                                                | Section diagram                                                                                     |
+| [Verse-chorus](https://viva.pressbooks.pub/openmusictheory/chapter/verse-chorus-form/)                                      | Sections, standout lyrics                                                                                                                                                                                                | Section diagram. Lyric identity is the musician's own track, not a shipped song.                    |
+| [Pop texture](https://viva.pressbooks.pub/openmusictheory/chapter/texture-in-pop-music/)                                    | Explicit beat, functional bass, melody, harmonic filler, novelty                                                                                                                                                         | Pop texture                                                                                         |
+| [Schemas introduction](https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-pop-schemas/)                           |                                                                                                                                                                                                                          | Pop schema ear                                                                                      |
+| [Blues-based schemas](https://viva.pressbooks.pub/openmusictheory/chapter/blues-based-schemas/)                             | Plagal IV–I, minor iv, double plagal ♭VII–IV–I, extended ♭VI–♭III–♭VII–IV–I                                                                                                                                              | Pop schema ear                                                                                      |
+| [Four-chord schemas](https://viva.pressbooks.pub/openmusictheory/chapter/4-chord-schemas/)                                  | Doo-wop I–vi–IV–V (ii for IV; rotations), singer/songwriter vi–IV–I–V or I–V–vi–IV (also i–VI–III–VII), hopscotch IV–V–vi–I (VI–VII–i–III, sometimes V for VII)                                                          | Pop schema ear                                                                                      |
+| [Classical schemas in pop](https://viva.pressbooks.pub/openmusictheory/chapter/classical-schemas/)                          | Lament, circle of fifths (often minor, pulling toward the relative major)                                                                                                                                                | Pop schema ear                                                                                      |
+| [Puff schemas](https://viva.pressbooks.pub/openmusictheory/chapter/puff-schemas/)                                           | I–III♯–IV, and III♯–IV heard as a deceptive move                                                                                                                                                                         | Pop schema ear                                                                                      |
+| [Modal schemas](https://viva.pressbooks.pub/openmusictheory/chapter/modal-schemas/)                                         | Mixolydian ♭VII, Aeolian ♭VII and ♭VI, Dorian IV under a minor tonic, Lydian II♯                                                                                                                                         | Pop schema ear                                                                                      |
+| [Pentatonic harmony](https://viva.pressbooks.pub/openmusictheory/chapter/pentatonic-harmony/)                               |                                                                                                                                                                                                                          | Pop schema ear                                                                                      |
+| [Fragile, absent, emergent tonics](https://viva.pressbooks.pub/openmusictheory/chapter/fragile-absent-and-emergent-tonics/) | Fragile: the tonic is there and weakened, often by inversion. Emergent: the tonic is withheld until a later section. Absent: the tonic never arrives as a chord and is carried by the melody and a familiar progression. | Pop schema ear, rewrite mode                                                                        |
 
 ### VIII. 20th- and 21st-century techniques
 
 [Part](https://viva.pressbooks.pub/openmusictheory/part/20th-and-21st-century-techniques/).
 
-| Chapter | Subsections | Tool |
-|---|---|---|
-| [20th-century rhythm](https://viva.pressbooks.pub/openmusictheory/chapter/twentieth-century-rhythmic-techniques/) | Asymmetrical meter, ametric music, heard versus notated meter, changing meter, polymeter, metric modulation, timeline notation, feathered notes, ostinato | Modern rhythm. Feathered beams and ametric graphics are reading until the staff can draw them. |
-| [Pitch and pitch class](https://viva.pressbooks.pub/openmusictheory/chapter/pitch-and-pitch-class/) | Pitch, pitch class, integers | Integer lab |
-| [Integer intervals](https://viva.pressbooks.pub/openmusictheory/chapter/intervals-in-integer-notation/) | Ordered and unordered pitch intervals, ordered pitch-class intervals, interval class | Integer lab |
-| [Sets, normal order, Tn and In](https://viva.pressbooks.pub/openmusictheory/chapter/pc-sets-normal-order-and-transformations/) | Sets, normal order, transposition, inversion, the clock | Set-class bench |
-| [Set class and prime form](https://viva.pressbooks.pub/openmusictheory/chapter/set-class-and-prime-form/) | Prime form, the set-class table | Set-class bench |
-| [Interval-class vectors](https://viva.pressbooks.pub/openmusictheory/chapter/interval-class-vectors/) | The method, use in analysis | Set-class bench |
-| [Analyzing with sets](https://viva.pressbooks.pub/openmusictheory/chapter/analyzing-with-set-theory/) | Segmentation, relations, and what the method will not say | Set-class bench can ask "what do these notes share?" A named piece is **Score**. The caution section is reading. |
-| [Diatonic modes](https://viva.pressbooks.pub/openmusictheory/chapter/diatonic-modes/) | Church modes, later use, modes beyond this repertoire | Collection ear. The global-context section is reading. |
-| [Collections](https://viva.pressbooks.pub/openmusictheory/chapter/collections/) | Diatonic and pandiatonic, pentatonic, whole tone (even and odd), octatonic (three), hexatonic (four, named by the lowest semitone), acoustic (raised 4, lowered 7) | Collection ear |
-| [Analysis with collections](https://viva.pressbooks.pub/openmusictheory/chapter/analyzing-with-collections-scales-and-modes/) | | **Score** for a named work. The "in theory" framing is reading. |
+| Chapter                                                                                                                        | Subsections                                                                                                                                                        | Tool                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| [20th-century rhythm](https://viva.pressbooks.pub/openmusictheory/chapter/twentieth-century-rhythmic-techniques/)              | Asymmetrical meter, ametric music, heard versus notated meter, changing meter, polymeter, metric modulation, timeline notation, feathered notes, ostinato          | Modern rhythm. Feathered beams and ametric graphics are reading until the staff can draw them.                   |
+| [Pitch and pitch class](https://viva.pressbooks.pub/openmusictheory/chapter/pitch-and-pitch-class/)                            | Pitch, pitch class, integers                                                                                                                                       | Integer lab                                                                                                      |
+| [Integer intervals](https://viva.pressbooks.pub/openmusictheory/chapter/intervals-in-integer-notation/)                        | Ordered and unordered pitch intervals, ordered pitch-class intervals, interval class                                                                               | Integer lab                                                                                                      |
+| [Sets, normal order, Tn and In](https://viva.pressbooks.pub/openmusictheory/chapter/pc-sets-normal-order-and-transformations/) | Sets, normal order, transposition, inversion, the clock                                                                                                            | Set-class bench                                                                                                  |
+| [Set class and prime form](https://viva.pressbooks.pub/openmusictheory/chapter/set-class-and-prime-form/)                      | Prime form, the set-class table                                                                                                                                    | Set-class bench                                                                                                  |
+| [Interval-class vectors](https://viva.pressbooks.pub/openmusictheory/chapter/interval-class-vectors/)                          | The method, use in analysis                                                                                                                                        | Set-class bench                                                                                                  |
+| [Analyzing with sets](https://viva.pressbooks.pub/openmusictheory/chapter/analyzing-with-set-theory/)                          | Segmentation, relations, and what the method will not say                                                                                                          | Set-class bench can ask "what do these notes share?" A named piece is **Score**. The caution section is reading. |
+| [Diatonic modes](https://viva.pressbooks.pub/openmusictheory/chapter/diatonic-modes/)                                          | Church modes, later use, modes beyond this repertoire                                                                                                              | Collection ear. The global-context section is reading.                                                           |
+| [Collections](https://viva.pressbooks.pub/openmusictheory/chapter/collections/)                                                | Diatonic and pandiatonic, pentatonic, whole tone (even and odd), octatonic (three), hexatonic (four, named by the lowest semitone), acoustic (raised 4, lowered 7) | Collection ear                                                                                                   |
+| [Analysis with collections](https://viva.pressbooks.pub/openmusictheory/chapter/analyzing-with-collections-scales-and-modes/)  |                                                                                                                                                                    | **Score** for a named work. The "in theory" framing is reading.                                                  |
 
 ### IX. Twelve-tone music
 
 [Part](https://viva.pressbooks.pub/openmusictheory/part/twelve-tone-music/).
 
-| Chapter | Subsections | Tool |
-|---|---|---|
-| [Basics](https://viva.pressbooks.pub/openmusictheory/chapter/basics-of-twelve-tone-theory/) | Rows, P R I RI, the matrix, and how loosely real pieces follow the textbook | Row matrix |
-| [Naming](https://viva.pressbooks.pub/openmusictheory/chapter/naming-conventions-for-rows/) | Pitch labels, row labels, matrix labels | Row matrix |
-| [Row properties](https://viva.pressbooks.pub/openmusictheory/chapter/row-properties/) | All-interval rows, derived rows, segmental invariance, hexachords, partially ordered sets, other special forms | Row properties |
-| [Webern Op. 21 and 24](https://viva.pressbooks.pub/openmusictheory/chapter/twelve-tone-analysis-examples-webern-op-21-and-24/) | | **Score** |
-| [Composing](https://viva.pressbooks.pub/openmusictheory/chapter/composing-with-twelve-tones/) | Choosing a row, examples | A free-write on the matrix. Not a checker. |
-| [History](https://viva.pressbooks.pub/openmusictheory/chapter/history-and-context-of-serialism/) | | Reading |
+| Chapter                                                                                                                        | Subsections                                                                                                    | Tool                                       |
+| ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Basics](https://viva.pressbooks.pub/openmusictheory/chapter/basics-of-twelve-tone-theory/)                                    | Rows, P R I RI, the matrix, and how loosely real pieces follow the textbook                                    | Row matrix                                 |
+| [Naming](https://viva.pressbooks.pub/openmusictheory/chapter/naming-conventions-for-rows/)                                     | Pitch labels, row labels, matrix labels                                                                        | Row matrix                                 |
+| [Row properties](https://viva.pressbooks.pub/openmusictheory/chapter/row-properties/)                                          | All-interval rows, derived rows, segmental invariance, hexachords, partially ordered sets, other special forms | Row properties                             |
+| [Webern Op. 21 and 24](https://viva.pressbooks.pub/openmusictheory/chapter/twelve-tone-analysis-examples-webern-op-21-and-24/) |                                                                                                                | **Score**                                  |
+| [Composing](https://viva.pressbooks.pub/openmusictheory/chapter/composing-with-twelve-tones/)                                  | Choosing a row, examples                                                                                       | A free-write on the matrix. Not a checker. |
+| [History](https://viva.pressbooks.pub/openmusictheory/chapter/history-and-context-of-serialism/)                               |                                                                                                                | Reading                                    |
 
 ### X. Orchestration
 
 [Part](https://viva.pressbooks.pub/openmusictheory/part/orchestration/).
 
-| Chapter | Subsections | Tool |
-|---|---|---|
-| [Core principles](https://viva.pressbooks.pub/openmusictheory/chapter/core-principles-of-orchestration/) | Vertical blend (treat each family as if it could stand alone), horizontal succession, dovetailing a line across instruments | Color ear |
-| [Subtle color](https://viva.pressbooks.pub/openmusictheory/chapter/subtle-color-changes/) | A timbral cadence, a structural boundary, attack then sustain, a crescendo handed across families, a melody passed for color | Color ear, as short A/B listenings. A real orchestration is **Score**. |
-| [From piano](https://viva.pressbooks.pub/openmusictheory/chapter/transcription-from-piano/) | Principles, case studies | Range desk for a generated bar. Case studies are **Score**. |
+| Chapter                                                                                                  | Subsections                                                                                                                  | Tool                                                                   |
+| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [Core principles](https://viva.pressbooks.pub/openmusictheory/chapter/core-principles-of-orchestration/) | Vertical blend (treat each family as if it could stand alone), horizontal succession, dovetailing a line across instruments  | Color ear                                                              |
+| [Subtle color](https://viva.pressbooks.pub/openmusictheory/chapter/subtle-color-changes/)                | A timbral cadence, a structural boundary, attack then sustain, a crescendo handed across families, a melody passed for color | Color ear, as short A/B listenings. A real orchestration is **Score**. |
+| [From piano](https://viva.pressbooks.pub/openmusictheory/chapter/transcription-from-piano/)              | Principles, case studies                                                                                                     | Range desk for a generated bar. Case studies are **Score**.            |
 
 ### XI. Rhythm and meter
 
@@ -289,21 +289,21 @@ fits the key, not every scale that fits the quality.
 chapters, swing, pop rhythm, drumbeats, and twentieth-century rhythm are cross-lists. The two
 chapters that exist only here:
 
-| Chapter | Subsections | Tool |
-|---|---|---|
-| [Hypermeter](https://viva.pressbooks.pub/openmusictheory/chapter/hypermeter/) | Hyperbeats in threes, performance, how deep a hypermeter can go | Hypermeter |
-| [Metrical dissonance](https://viva.pressbooks.pub/openmusictheory/chapter/metrical-dissonance/) | Displacement, grouping, a dissonance that changes | Metrical dissonance |
+| Chapter                                                                                                      | Subsections                                                             | Tool                                                                                    |
+| ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [Hypermeter](https://viva.pressbooks.pub/openmusictheory/chapter/hypermeter/)                                | Hyperbeats in threes, performance, how deep a hypermeter can go         | Hypermeter                                                                              |
+| [Metrical dissonance](https://viva.pressbooks.pub/openmusictheory/chapter/metrical-dissonance/)              | Displacement, grouping, a dissonance that changes                       | Metrical dissonance                                                                     |
 | [Hypermeter, new version](https://viva.pressbooks.pub/openmusictheory/chapter/hypermeter2/) (in development) | Tactus versus meter, reinterpretation, repetition that shifts the count | Hypermeter, once that chapter settles. The current chapter is the one to build against. |
 
 ### Ear training, anthology, and the rest
 
-| Chapter | Tool |
-|---|---|
-| [Sight-singing and dictation](https://viva.pressbooks.pub/openmusictheory/chapter/the-basics-of-sight-singing-and-dictation/) | Strategies, then protonotation, then staff dictation. Sight-singing levels and Dictation pad. |
-| [Level 1 examples](https://viva.pressbooks.pub/openmusictheory/chapter/examples-for-sight-counting-and-sight-singing/) and [level 2](https://viva.pressbooks.pub/openmusictheory/chapter/examples-for-sight-counting-and-sight-singing-level-2/) | Read them for how hard each section gets. Generate. Do not store the examples. |
-| Harmony, meter, and twelve-tone anthologies | **Score**, or a row the musician types into the matrix. |
-| [Graphic notation](https://viva.pressbooks.pub/openmusictheory/chapter/graphic-notation-and-scores/) | Reading. Composing a graphic score is out of scope. |
-| Glossary, instructor pages, changelog, translations | Not drills. |
+| Chapter                                                                                                                                                                                                                                          | Tool                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| [Sight-singing and dictation](https://viva.pressbooks.pub/openmusictheory/chapter/the-basics-of-sight-singing-and-dictation/)                                                                                                                    | Strategies, then protonotation, then staff dictation. Sight-singing levels and Dictation pad. |
+| [Level 1 examples](https://viva.pressbooks.pub/openmusictheory/chapter/examples-for-sight-counting-and-sight-singing/) and [level 2](https://viva.pressbooks.pub/openmusictheory/chapter/examples-for-sight-counting-and-sight-singing-level-2/) | Read them for how hard each section gets. Generate. Do not store the examples.                |
+| Harmony, meter, and twelve-tone anthologies                                                                                                                                                                                                      | **Score**, or a row the musician types into the matrix.                                       |
+| [Graphic notation](https://viva.pressbooks.pub/openmusictheory/chapter/graphic-notation-and-scores/)                                                                                                                                             | Reading. Composing a graphic score is out of scope.                                           |
+| Glossary, instructor pages, changelog, translations                                                                                                                                                                                              | Not drills.                                                                                   |
 
 ## The drills
 
@@ -836,20 +836,20 @@ pitches and asks for the count, tapped.
 
 ## Coverage
 
-| Part | Already | Build now | After a score |
-|---|---:|---:|---:|
-| Fundamentals | 7 | 9 | 0 |
-| Counterpoint and galant schemas | 0 | 5 | 1 |
-| Diatonic harmony | 3 | 7 | 0 |
-| Form | 0 | 2 | 1 |
-| Chromaticism | 0 | 3 | 1 |
-| Jazz | 3 | 5 | 0 |
-| Popular music | 2 | 4 | 0 |
-| 20th- and 21st-century techniques | 0 | 4 | 1 |
-| Twelve-tone | 0 | 2 | 1 |
-| Orchestration | 0 | 2 | 1 |
-| Rhythm and meter | 3 | 2 | 0 |
-| Aural skills | 3 | 2 | 0 |
+| Part                              | Already | Build now | After a score |
+| --------------------------------- | ------: | --------: | ------------: |
+| Fundamentals                      |       7 |         9 |             0 |
+| Counterpoint and galant schemas   |       0 |         5 |             1 |
+| Diatonic harmony                  |       3 |         7 |             0 |
+| Form                              |       0 |         2 |             1 |
+| Chromaticism                      |       0 |         3 |             1 |
+| Jazz                              |       3 |         5 |             0 |
+| Popular music                     |       2 |         4 |             0 |
+| 20th- and 21st-century techniques |       0 |         4 |             1 |
+| Twelve-tone                       |       0 |         2 |             1 |
+| Orchestration                     |       0 |         2 |             1 |
+| Rhythm and meter                  |       3 |         2 |             0 |
+| Aural skills                      |       3 |         2 |             0 |
 
 Forty-seven drills are templates or checkers. The six "after a score" cells are one job each:
 fugal entries, sonata and rondo, harmonic elision, a named post-tonal analysis, the Webern

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { createFeedbackApp, FEEDBACK_LIMITS, issueBody, issueTitle, messageHasSecret, publicIssuePage } from "./feedback";
+import {
+  createFeedbackApp,
+  FEEDBACK_LIMITS,
+  issueBody,
+  issueTitle,
+  messageHasSecret,
+  publicIssuePage,
+} from "./feedback";
 import { d1 } from "./test-d1";
 
 function setup(token = "t0ken") {
@@ -16,17 +23,31 @@ function setup(token = "t0ken") {
     }) as typeof fetch,
   });
   const post = (body: unknown, ip = "1.2.3.4") =>
-    app.request("/feedback", { method: "POST", headers: { "Content-Type": "application/json", "CF-Connecting-IP": ip, Origin: "https://practicelabmusic.com" }, body: JSON.stringify(body) });
+    app.request("/feedback", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "CF-Connecting-IP": ip,
+        Origin: "https://practicelabmusic.com",
+      },
+      body: JSON.stringify(body),
+    });
   return { calls, post };
 }
 
 describe("feedback issues", () => {
   it("files a message as a labelled issue, without anything about the sender", async () => {
     const { calls, post } = setup();
-    const response = await post({ message: "The tuner flickers\nwhen I play low notes. cc @someone", page: "/practice/online-tuner-long-tones", email: "me@example.com" });
+    const response = await post({
+      message: "The tuner flickers\nwhen I play low notes. cc @someone",
+      page: "/practice/online-tuner-long-tones",
+      email: "me@example.com",
+    });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true, issue: 41 });
-    expect(calls[0]!.url).toBe("https://api.github.com/repos/owner/repo/issues");
+    expect(calls[0]!.url).toBe(
+      "https://api.github.com/repos/owner/repo/issues",
+    );
     const sent = JSON.parse(String(calls[0]!.init.body));
     expect(sent.title).toBe("Feedback: The tuner flickers");
     expect(sent.labels).toEqual(["feedback"]);
@@ -45,38 +66,59 @@ describe("feedback issues", () => {
 
   it("limits how often one sender can file issues", async () => {
     const { calls, post } = setup();
-    for (let i = 0; i < FEEDBACK_LIMITS.perSenderPerHour; i++) expect((await post({ message: `idea ${i}` })).status).toBe(200);
+    for (let i = 0; i < FEEDBACK_LIMITS.perSenderPerHour; i++)
+      expect((await post({ message: `idea ${i}` })).status).toBe(200);
     expect((await post({ message: "one more" })).status).toBe(429);
-    expect((await post({ message: "someone else" }, "5.6.7.8")).status).toBe(200);
+    expect((await post({ message: "someone else" }, "5.6.7.8")).status).toBe(
+      200,
+    );
     expect(calls).toHaveLength(FEEDBACK_LIMITS.perSenderPerHour + 1);
   });
 
   it("keeps to the limit when messages arrive at the same moment", async () => {
     const { calls, post } = setup();
-    const results = await Promise.all(Array.from({ length: FEEDBACK_LIMITS.perSenderPerHour + 3 }, (_, i) => post({ message: `burst ${i}` })));
-    expect(results.filter((r) => r.status === 200)).toHaveLength(FEEDBACK_LIMITS.perSenderPerHour);
+    const results = await Promise.all(
+      Array.from({ length: FEEDBACK_LIMITS.perSenderPerHour + 3 }, (_, i) =>
+        post({ message: `burst ${i}` }),
+      ),
+    );
+    expect(results.filter((r) => r.status === 200)).toHaveLength(
+      FEEDBACK_LIMITS.perSenderPerHour,
+    );
     expect(results.filter((r) => r.status === 429)).toHaveLength(3);
     expect(calls).toHaveLength(FEEDBACK_LIMITS.perSenderPerHour);
   });
 
   it("shortens long titles", () => {
     expect(issueTitle("x".repeat(200))).toHaveLength("Feedback: ".length + 70);
-    expect(issueBody("a", "", new Date("2026-12-01"))).toContain("Sent from the feedback form on 2026-12-01");
-    expect(issueBody("a", null, new Date("2026-12-01"))).toContain("Sent from a private page");
+    expect(issueBody("a", "", new Date("2026-12-01"))).toContain(
+      "Sent from the feedback form on 2026-12-01",
+    );
+    expect(issueBody("a", null, new Date("2026-12-01"))).toContain(
+      "Sent from a private page",
+    );
   });
 
   it("does not publish a key, a token, or a private page path", async () => {
     const { calls, post } = setup();
-    const secret = await post({ message: "my key is sk-or-v1-abc1234567890 please look", page: "/practice/tuner" });
+    const secret = await post({
+      message: "my key is sk-or-v1-abc1234567890 please look",
+      page: "/practice/tuner",
+    });
     expect(secret.status).toBe(400);
     expect(calls).toHaveLength(0);
-    const filed = await post({ message: "The room page froze", page: "/live/room-9f3a" });
+    const filed = await post({
+      message: "The room page froze",
+      page: "/live/room-9f3a",
+    });
     expect(filed.status).toBe(200);
     const sent = JSON.parse(String(calls[0]!.init.body));
     expect(sent.body).toContain("Sent from a private page");
     expect(sent.body).not.toContain("room-9f3a");
     expect(messageHasSecret("ordinary tuner bug")).toBe(false);
-    expect(publicIssuePage("/practice/online-tuner-long-tones")).toBe("/practice/online-tuner-long-tones");
+    expect(publicIssuePage("/practice/online-tuner-long-tones")).toBe(
+      "/practice/online-tuner-long-tones",
+    );
     expect(publicIssuePage("/lessons/new")).toBe("/lessons/new");
     expect(publicIssuePage("/settings")).toBeNull();
     expect(publicIssuePage("/t/abc")).toBeNull();

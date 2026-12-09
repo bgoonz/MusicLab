@@ -44,7 +44,7 @@ tools render at half width in Chromium phone screenshots. Real phones and WebKit
 
 **Paper, ink and one strip of tape.** The site stays warm paper with near-black ink as the accent (Bryan's
 `#16181d`, dark `#f1f1ec`), with no new hues. The logo's marigold (`--highlight`, `#ffc24b`) becomes the one
-colour, used like a strip of tape on a practice-room wall. It marks only *where you are* and *read this*:
+colour, used like a strip of tape on a practice-room wall. It marks only _where you are_ and _read this_:
 
 - the picked item in the sidebar,
 - the start of a page's eyebrow,
@@ -54,18 +54,18 @@ colour, used like a strip of tape on a practice-room wall. It marks only *where 
 It's never used for text or for something you press, because marigold on white is 1.6:1. Everything else stays
 ink. That restraint is what keeps it from looking like a generic AI-made gradient site.
 
-| Area | Before | After |
-|---|---|---|
-| **Colour** | Black accent; info notices tinted from it (grey) | Unchanged palette in both themes. The existing marigold `--highlight` marks location and notes. |
-| **Surfaces and shadows** | Flat cards, hairline only | New `--shadow-xs` (a hairline shadow) plus `--edge` (a lit 1px top edge) on cards, the tool stage and the picked nav item. Hover lifts 2px to `--shadow`. Sunken and muted cards stay flat. |
-| **Buttons** | Grey slab when disabled | The primary button is a key: a lit top edge and a short shadow. Disabled primary is a quiet outline (`--surface-2`, `--subtle` text). Every button sinks 1px when pressed (`translate`, so modules' own transforms are kept). |
-| **Notices** | Grey box, dark border | Surface box, hairline border, a 3px strip on the left: marigold for info, then green, amber and red for the tones. `.banner` matches. |
-| **Type** | Orphans, lopsided titles | `text-wrap: balance` on h1–h3 and `pretty` on paragraphs, list items and ledes. Links get a 1px underline at 0.22em, half-strength until hover. |
-| **Motion** | None | `--ease-out` (a soft, quick curve), `--dur-1` 120ms (press), `--dur-2` 200ms (hover, fades), `--dur-3` 280ms (dialogs). Dialogs rise in, phone sheets slide up, pop-ups drop in, and backdrops fade. With reduced motion on, nothing moves (spinners still turn). |
-| **Spacing rhythm** | 4px grid | Unchanged; it was already right. |
-| **Icons and logo** | One stroke icon set; marigold logo | Unchanged. The logo's tile in dark mode is warm to match. |
-| **Empty states** | Dashed box | A blank stave (five hairlines) above the title: the one drawn motif, and it's about music. |
-| **Tool frame** | Solid grey bar | A lighter bar (`--surface-2` mixed into `--surface`); the stage gets the resting shadow. |
+| Area                     | Before                                           | After                                                                                                                                                                                                                                                             |
+| ------------------------ | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Colour**               | Black accent; info notices tinted from it (grey) | Unchanged palette in both themes. The existing marigold `--highlight` marks location and notes.                                                                                                                                                                   |
+| **Surfaces and shadows** | Flat cards, hairline only                        | New `--shadow-xs` (a hairline shadow) plus `--edge` (a lit 1px top edge) on cards, the tool stage and the picked nav item. Hover lifts 2px to `--shadow`. Sunken and muted cards stay flat.                                                                       |
+| **Buttons**              | Grey slab when disabled                          | The primary button is a key: a lit top edge and a short shadow. Disabled primary is a quiet outline (`--surface-2`, `--subtle` text). Every button sinks 1px when pressed (`translate`, so modules' own transforms are kept).                                     |
+| **Notices**              | Grey box, dark border                            | Surface box, hairline border, a 3px strip on the left: marigold for info, then green, amber and red for the tones. `.banner` matches.                                                                                                                             |
+| **Type**                 | Orphans, lopsided titles                         | `text-wrap: balance` on h1–h3 and `pretty` on paragraphs, list items and ledes. Links get a 1px underline at 0.22em, half-strength until hover.                                                                                                                   |
+| **Motion**               | None                                             | `--ease-out` (a soft, quick curve), `--dur-1` 120ms (press), `--dur-2` 200ms (hover, fades), `--dur-3` 280ms (dialogs). Dialogs rise in, phone sheets slide up, pop-ups drop in, and backdrops fade. With reduced motion on, nothing moves (spinners still turn). |
+| **Spacing rhythm**       | 4px grid                                         | Unchanged; it was already right.                                                                                                                                                                                                                                  |
+| **Icons and logo**       | One stroke icon set; marigold logo               | Unchanged. The logo's tile in dark mode is warm to match.                                                                                                                                                                                                         |
+| **Empty states**         | Dashed box                                       | A blank stave (five hairlines) above the title: the one drawn motif, and it's about music.                                                                                                                                                                        |
+| **Tool frame**           | Solid grey bar                                   | A lighter bar (`--surface-2` mixed into `--surface`); the stage gets the resting shadow.                                                                                                                                                                          |
 
 The new tokens (`--shadow-xs`, `--edge`, `--ease-out`, `--dur-*`) are app-only for now. No tool uses them, so the
 SDK's `--lab-*` mirror is unchanged and its drift test still passes.
@@ -93,10 +93,10 @@ Phones: balanced titles, the eyebrow tick, a quiet disabled Build.
 No text colour changed. These are the lowest ratios, on `--surface-2`, the darkest light background and the
 lightest dark one:
 
-| Theme | ink | muted | subtle | good | warn | bad |
-|---|---|---|---|---|---|---|
-| Light | 15.5 | 7.2 | 5.6 | 6.2 | 4.6 | 5.8 |
-| Dark | 13.5 | 7.6 | 6.4 | 9.1 | 7.9 | 6.7 |
+| Theme | ink  | muted | subtle | good | warn | bad |
+| ----- | ---- | ----- | ------ | ---- | ---- | --- |
+| Light | 15.5 | 7.2   | 5.6    | 6.2  | 4.6  | 5.8 |
+| Dark  | 13.5 | 7.6   | 6.4    | 9.1  | 7.9  | 6.7 |
 
 Everything passes 4.5:1. Two things are already known and weren't changed here:
 

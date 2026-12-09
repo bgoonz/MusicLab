@@ -23,7 +23,6 @@ Publish a public catalog with one indexable page per built-in tool. Start with p
 
 **Suggested starting point.** Publish the first searchable tool pages, then build Today’s Practice to give returning musicians a routine. Connect lesson notes to saved routines through practice packs.
 
-
 ## User feedback
 
 Add a clearly reachable feedback form using [Formspree](https://formspree.io/) that delivers

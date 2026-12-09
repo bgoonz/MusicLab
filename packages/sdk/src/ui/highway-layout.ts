@@ -2,7 +2,8 @@
 
 const BLACK = [1, 3, 6, 8, 10];
 
-export const isBlack = (midi: number) => BLACK.includes(((midi % 12) + 12) % 12);
+export const isBlack = (midi: number) =>
+  BLACK.includes(((midi % 12) + 12) % 12);
 
 /**
  * Where a note's lane sits across a keyboard from `from` to `to` (MIDI), in percent of its width,
@@ -14,10 +15,15 @@ export function laneFor(midi: number, from: number, to: number) {
   const whites: number[] = [];
   for (let m = from; m <= to; m++) if (!isBlack(m)) whites.push(m);
   const width = 100 / whites.length;
-  if (!isBlack(midi)) return { left: whites.indexOf(midi) * width, width, black: false };
+  if (!isBlack(midi))
+    return { left: whites.indexOf(midi) * width, width, black: false };
   const below = whites.indexOf(midi - 1);
   if (below < 0) return null; // a black key at the very bottom edge has no white key to sit on
-  return { left: (below + 1) * width - width * 0.3, width: width * 0.6, black: true };
+  return {
+    left: (below + 1) * width - width * 0.3,
+    width: width * 0.6,
+    black: true,
+  };
 }
 
 export interface HighwayNote {
@@ -38,7 +44,13 @@ export interface HighwayNote {
  * seconds: it lands on the bottom edge at its time and then passes below it. Null when it's out of
  * view (not yet in, or gone).
  */
-export function noteBox(note: Pick<HighwayNote, "time" | "duration">, now: number, lead: number, height: number, shortest = 4) {
+export function noteBox(
+  note: Pick<HighwayNote, "time" | "duration">,
+  now: number,
+  lead: number,
+  height: number,
+  shortest = 4,
+) {
   const perSecond = height / lead;
   const bottom = height - (note.time - now) * perSecond;
   const length = Math.max(shortest, note.duration * perSecond);
@@ -51,7 +63,11 @@ export function noteBox(note: Pick<HighwayNote, "time" | "duration">, now: numbe
  * Where a note goes on a neck when no string is given: the highest string (open strings lowest
  * first, MIDI) that reaches it within `frets`. Null when none does.
  */
-export function placeOnNeck(midi: number, tuning: readonly number[], frets: number) {
+export function placeOnNeck(
+  midi: number,
+  tuning: readonly number[],
+  frets: number,
+) {
   for (let string = tuning.length - 1; string >= 0; string--) {
     const fret = midi - tuning[string]!;
     if (fret >= 0 && fret <= frets) return { string, fret };
@@ -82,13 +98,17 @@ export function readNotes(
   const read: HighwayNote[] = [];
   notes.forEach((note, i) => {
     if (!Number.isFinite(note.time)) return;
-    const given = Number.isInteger(note.string) && Number.isInteger(note.fret) ? { string: note.string!, fret: note.fret! } : null;
+    const given =
+      Number.isInteger(note.string) && Number.isInteger(note.fret)
+        ? { string: note.string!, fret: note.fret! }
+        : null;
     let pitch = note.pitch === undefined ? null : toMidi(note.pitch);
     let place: { string: number; fret: number } | null = null;
     if (neck) {
       if (given) {
         const open = neck.tuning[given.string];
-        if (open === undefined || given.fret < 0 || given.fret > neck.frets) return;
+        if (open === undefined || given.fret < 0 || given.fret > neck.frets)
+          return;
         place = given;
         pitch ??= open + given.fret;
       } else if (pitch !== null) {
@@ -97,7 +117,13 @@ export function readNotes(
       if (!place) return;
     }
     if (pitch === null) return;
-    read.push({ time: note.time, pitch, duration: Math.max(0, note.duration ?? 0.2), id: note.id ?? i, ...(place ?? {}) });
+    read.push({
+      time: note.time,
+      pitch,
+      duration: Math.max(0, note.duration ?? 0.2),
+      id: note.id ?? i,
+      ...(place ?? {}),
+    });
   });
   return read.sort((a, b) => a.time - b.time);
 }

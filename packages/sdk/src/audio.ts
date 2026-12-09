@@ -1,6 +1,23 @@
-import { AudioControlSchema, AudioOfferSchema, type AudioControl, type AudioOffer, type AudioState, type InputEvent, type RequestMethod } from "@practice-lab/protocol";
+import {
+  AudioControlSchema,
+  AudioOfferSchema,
+  type AudioControl,
+  type AudioOffer,
+  type AudioState,
+  type InputEvent,
+  type RequestMethod,
+} from "@practice-lab/protocol";
 
-const EMPTY: AudioState = { loaded: false, duration: 0, time: 0, playing: false, rate: 1, start: 0, end: 0, loop: false };
+const EMPTY: AudioState = {
+  loaded: false,
+  duration: 0,
+  time: 0,
+  playing: false,
+  rate: 1,
+  start: 0,
+  end: 0,
+  loop: false,
+};
 
 /**
  * lab.audio: practice with a recording the musician opens in the app. The app plays it (pitch
@@ -26,12 +43,18 @@ export function createAudio(
   }
 
   function check() {
-    if (!allowed) throw new Error('This tool needs "audio" in its manifest permissions to use lab.audio.');
+    if (!allowed)
+      throw new Error(
+        'This tool needs "audio" in its manifest permissions to use lab.audio.',
+      );
   }
   async function control(command: AudioControl) {
     check();
     const parsed = AudioControlSchema.safeParse(command);
-    if (!parsed.success) throw new RangeError("Times are seconds from 0 to 86400 and the rate is 0.25 to 2.");
+    if (!parsed.success)
+      throw new RangeError(
+        "Times are seconds from 0 to 86400 and the rate is 0.25 to 2.",
+      );
     await request("audio.control", parsed.data);
   }
 
@@ -40,7 +63,10 @@ export function createAudio(
     async offer(options: AudioOffer = {}): Promise<void> {
       check();
       const parsed = AudioOfferSchema.safeParse(options);
-      if (!parsed.success) throw new RangeError("Use seconds from 0 to 86400 (end after start), a rate from 0.25 to 2, and a prompt of at most 200 characters.");
+      if (!parsed.success)
+        throw new RangeError(
+          "Use seconds from 0 to 86400 (end after start), a rate from 0.25 to 2, and a prompt of at most 200 characters.",
+        );
       await request("audio.player", { action: "show", offer: parsed.data });
     },
     /** Remove the player. */
@@ -52,19 +78,26 @@ export function createAudio(
     pause: () => control({ action: "pause" }),
     seek: (time: number) => control({ action: "seek", time }),
     /** Loop (or play) between two times in seconds. */
-    setRange: (start: number, end: number) => control({ action: "range", start, end }),
+    setRange: (start: number, end: number) =>
+      control({ action: "range", start, end }),
     /** Speed, 0.25–2; the pitch stays the same. */
     setRate: (rate: number) => control({ action: "rate", rate }),
     setLoop: (loop: boolean) => control({ action: "loop", loop }),
     /** The player's latest state. */
-    get state(): AudioState { return state; },
+    get state(): AudioState {
+      return state;
+    },
     /** Loudest level (0–1) per slice of the whole file, for drawing a waveform; empty until loaded. */
-    get peaks(): readonly number[] { return peaks; },
+    get peaks(): readonly number[] {
+      return peaks;
+    },
     /** Hear every change: a file loaded, play or pause, the position (a few times a second), range or speed. */
     onChange(listener: (state: AudioState) => void): () => void {
       check();
       listeners.add(listener);
-      return () => { listeners.delete(listener); };
+      return () => {
+        listeners.delete(listener);
+      };
     },
   });
 }

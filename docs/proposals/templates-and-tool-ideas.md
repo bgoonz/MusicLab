@@ -19,20 +19,20 @@ From the survey: features rival apps sell that the SDK can already do. Each woul
 or community starter. Rows marked **Built** are merged and deployed (release named); nobody has listened
 to them or played a real instrument or voice into them.
 
-| Idea | Inspired by | What it does |
-|---|---|---|
-| **Silent-bar drift check** | Time Guru, Tempo, TempoMetro | Click drops out for N bars; mic onsets or MIDI measure how far the player drifted and whether they rushed or dragged, shown per bar in ms. Almost no metronome measures this. **Built** as `silent-bar-drift` (taps and mic onsets; deployed in `7b035f1`). |
-| **Polyrhythm trainer** | PolyNome, Bounce Metronome | Two or three voices (3:2, 4:3, 5:4), mute one voice and play it yourself, scored. **Built** as `polyrhythm-trainer` (`46fd41e`). |
-| **Functional ear trainer** | Functional Ear Trainer, Perfect Ear | Cadence sets the key, one note plays, answer the scale degree, hear it resolve to the tonic. **Built** as `functional-ear` (`46fd41e`). |
-| **Sing-back interval and melody check** | EarMaster, Theta | Hear an interval or short melody, sing it, pitch matched by the mic. **Built** as `sing-back` (`cb52f7c`, deployed in `cc7ec96`). |
-| **Wait-mode MIDI play-along** | Synthesia, Flowkey, Simply Piano | The clock pauses until the right key is pressed; per-hand practice from an excerpt. **Built** as `wait-mode-play-along` (`cb52f7c`, deployed in `cc7ec96`). |
-| **Vocal range finder and warm-ups** | Singing Carrots, SWIFTSCALES | Find lowest and highest steady notes, then generate warm-up scales inside that range. `vibrato-range-coach` tracks the range (`7b035f1`). **Built** (not deployed) as `vocal-warm-ups`: sirens, a five-note scale and lip trills moved a half step at a time through the singer's range and back down. |
-| **Long-tone stability score** | FirstChair, Tonestro | Timer runs only while sounding; score from pitch and level steadiness. **Partly built:** `intonation-long-tones` measures held notes' intonation and steadiness (`7b035f1`). |
-| **Note-reading race** | Note Rush, Flashnote Derby | Notes on the staff, answer by playing them (mic or MIDI), timed stars. **Built** as `note-reading-race` (`46fd41e`). |
-| **Sight-reading placement test** | Piano Marvel SASR | Seeded passages get harder until accuracy drops; reports a level. **Built** as `sight-reading-placement` (`46fd41e`). |
-| **Spaced-repetition quiz mode** | (none surveyed has it) | Uses `lab.review` misses on a Leitner schedule; better with [tool data proposal 4](sdk-tool-data-and-host-bridge.md). **Built** as `spaced-repetition-quiz` (`46fd41e`; keeps its own deck). |
-| **Improv jam tracks in 12 keys** | Improvise for Real, iReal Pro | Band plays a vamp; scale tones shown on the fretboard or keyboard; key moves on a schedule. **Built** as `improv-jam-tracks` (`46fd41e`). |
-| **Chord-change minute** | JustinGuitar One Minute Changes | Count changes between two chords in a minute. By tapping today; by ear once chord detection exists ([listening proposal 2](sdk-listening-and-analysis.md)). **Built** (tapping) as `chord-change-minute` (`46fd41e`). |
+| Idea                                    | Inspired by                         | What it does                                                                                                                                                                                                                                                                                           |
+| --------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Silent-bar drift check**              | Time Guru, Tempo, TempoMetro        | Click drops out for N bars; mic onsets or MIDI measure how far the player drifted and whether they rushed or dragged, shown per bar in ms. Almost no metronome measures this. **Built** as `silent-bar-drift` (taps and mic onsets; deployed in `7b035f1`).                                            |
+| **Polyrhythm trainer**                  | PolyNome, Bounce Metronome          | Two or three voices (3:2, 4:3, 5:4), mute one voice and play it yourself, scored. **Built** as `polyrhythm-trainer` (`46fd41e`).                                                                                                                                                                       |
+| **Functional ear trainer**              | Functional Ear Trainer, Perfect Ear | Cadence sets the key, one note plays, answer the scale degree, hear it resolve to the tonic. **Built** as `functional-ear` (`46fd41e`).                                                                                                                                                                |
+| **Sing-back interval and melody check** | EarMaster, Theta                    | Hear an interval or short melody, sing it, pitch matched by the mic. **Built** as `sing-back` (`cb52f7c`, deployed in `cc7ec96`).                                                                                                                                                                      |
+| **Wait-mode MIDI play-along**           | Synthesia, Flowkey, Simply Piano    | The clock pauses until the right key is pressed; per-hand practice from an excerpt. **Built** as `wait-mode-play-along` (`cb52f7c`, deployed in `cc7ec96`).                                                                                                                                            |
+| **Vocal range finder and warm-ups**     | Singing Carrots, SWIFTSCALES        | Find lowest and highest steady notes, then generate warm-up scales inside that range. `vibrato-range-coach` tracks the range (`7b035f1`). **Built** (not deployed) as `vocal-warm-ups`: sirens, a five-note scale and lip trills moved a half step at a time through the singer's range and back down. |
+| **Long-tone stability score**           | FirstChair, Tonestro                | Timer runs only while sounding; score from pitch and level steadiness. **Partly built:** `intonation-long-tones` measures held notes' intonation and steadiness (`7b035f1`).                                                                                                                           |
+| **Note-reading race**                   | Note Rush, Flashnote Derby          | Notes on the staff, answer by playing them (mic or MIDI), timed stars. **Built** as `note-reading-race` (`46fd41e`).                                                                                                                                                                                   |
+| **Sight-reading placement test**        | Piano Marvel SASR                   | Seeded passages get harder until accuracy drops; reports a level. **Built** as `sight-reading-placement` (`46fd41e`).                                                                                                                                                                                  |
+| **Spaced-repetition quiz mode**         | (none surveyed has it)              | Uses `lab.review` misses on a Leitner schedule; better with [tool data proposal 4](sdk-tool-data-and-host-bridge.md). **Built** as `spaced-repetition-quiz` (`46fd41e`; keeps its own deck).                                                                                                           |
+| **Improv jam tracks in 12 keys**        | Improvise for Real, iReal Pro       | Band plays a vamp; scale tones shown on the fretboard or keyboard; key moves on a schedule. **Built** as `improv-jam-tracks` (`46fd41e`).                                                                                                                                                              |
+| **Chord-change minute**                 | JustinGuitar One Minute Changes     | Count changes between two chords in a minute. By tapping today; by ear once chord detection exists ([listening proposal 2](sdk-listening-and-analysis.md)). **Built** (tapping) as `chord-change-minute` (`46fd41e`).                                                                                  |
 
 ## Earlier tool ideas (C)
 
@@ -52,6 +52,7 @@ to them or played a real instrument or voice into them.
 9. **Chord voicing lab**: **shipped**.
 10. **Practice with your own audio**: **shipped** (Media Speed Trainer, Transcribe Helper).
 11. **Record, listen, retry**: needs [take recording](sdk-media-and-recording.md).
+
 - **Practice at a percentage of the written tempo**, **ramp a section to performance tempo** (Aria):
   **shipped** in the clock; practice-speed presets (50, 70, 85, 100 %) built 3 December in Rhythm
   Reading and Chord Chart Play-Along (Chord Play-Along already had 50–100 %). Deployed in `d7b9909`.
@@ -62,18 +63,18 @@ to them or played a real instrument or voice into them.
 
 Original exercises in Practice Lab's own style, each with a clear goal and a few settings.
 
-| Starter | Modes | Needs |
-|---|---|---|
-| Staff recognition | Name a note, key signature, interval, scale or chord | Today (extend Note Reader) |
-| Staff construction | Place a note, fill a key signature, build an interval, scale or chord | Key signatures shipped (`key-signature-writer`). Notes, intervals and chords can use [`<lab-staff-input>`](sdk-notation-and-scores.md) |
-| Keyboard recognition | Both directions; multi-note questions | Today (extend Keyboard Note Finder) |
-| Fretboard recognition | Notes, intervals, scales, chord shapes; string and fret ranges | Today (extend Fretboard Finder) |
-| Ear training | Single notes with optional reference; intervals, scales, chords | Today (adapt the ear trainers) |
-| Accidental helper, interval, scale and chord builders | Calculators with staff view and playback | Today |
-| Twelve-tone matrix | Row → matrix with labelled transformations | Removed 5 December 2026. The catalog page was too complicated. |
-| Tap-to-tempo | Tap to estimate BPM, open a metronome at it | Today |
-| Printable staff paper | Page size, staves, clefs | [PDF and printing](sdk-tool-data-and-host-bridge.md) (file export shipped; these didn't) |
-| Quick piano | Playable keyboard | Today |
+| Starter                                               | Modes                                                                 | Needs                                                                                                                                  |
+| ----------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Staff recognition                                     | Name a note, key signature, interval, scale or chord                  | Today (extend Note Reader)                                                                                                             |
+| Staff construction                                    | Place a note, fill a key signature, build an interval, scale or chord | Key signatures shipped (`key-signature-writer`). Notes, intervals and chords can use [`<lab-staff-input>`](sdk-notation-and-scores.md) |
+| Keyboard recognition                                  | Both directions; multi-note questions                                 | Today (extend Keyboard Note Finder)                                                                                                    |
+| Fretboard recognition                                 | Notes, intervals, scales, chord shapes; string and fret ranges        | Today (extend Fretboard Finder)                                                                                                        |
+| Ear training                                          | Single notes with optional reference; intervals, scales, chords       | Today (adapt the ear trainers)                                                                                                         |
+| Accidental helper, interval, scale and chord builders | Calculators with staff view and playback                              | Today                                                                                                                                  |
+| Twelve-tone matrix                                    | Row → matrix with labelled transformations                            | Removed 5 December 2026. The catalog page was too complicated.                                                                         |
+| Tap-to-tempo                                          | Tap to estimate BPM, open a metronome at it                           | Today                                                                                                                                  |
+| Printable staff paper                                 | Page size, staves, clefs                                              | [PDF and printing](sdk-tool-data-and-host-bridge.md) (file export shipped; these didn't)                                               |
+| Quick piano                                           | Playable keyboard                                                     | Today                                                                                                                                  |
 
 **First batch:** staff note recognition (Note Reader), keyboard note finding in both directions (Keyboard
 Note Finder; "Name the key" is written, not committed), and interval ear training are in the catalog.

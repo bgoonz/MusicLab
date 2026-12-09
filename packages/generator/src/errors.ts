@@ -6,6 +6,7 @@ import { OpenRouterError } from "./openrouter";
  * else gets `failure` ("Generation failed", "Planning failed", …) in front of its message.
  */
 export function failureMessage(error: unknown, failure: string): string {
-  if (error instanceof GenerationError || error instanceof OpenRouterError) return error.message;
+  if (error instanceof GenerationError || error instanceof OpenRouterError)
+    return error.message;
   return `${failure}: ${error instanceof Error ? error.message : String(error)}`;
 }

@@ -21,15 +21,25 @@ export interface TemplateSummary {
 }
 
 /** Titles and descriptions of the template files, for the lesson prompt. */
-export function summarizeTemplates(templates: { file: string; source: string }[]): TemplateSummary[] {
-  return templates.flatMap(({ file, source }) => {
-    try {
-      const { manifest } = parseToolFile(source);
-      return [{ file: file.replace(/\.html$/, ""), title: manifest.title, description: manifest.description }];
-    } catch {
-      return [];
-    }
-  }).sort((a, b) => a.file.localeCompare(b.file));
+export function summarizeTemplates(
+  templates: { file: string; source: string }[],
+): TemplateSummary[] {
+  return templates
+    .flatMap(({ file, source }) => {
+      try {
+        const { manifest } = parseToolFile(source);
+        return [
+          {
+            file: file.replace(/\.html$/, ""),
+            title: manifest.title,
+            description: manifest.description,
+          },
+        ];
+      } catch {
+        return [];
+      }
+    })
+    .sort((a, b) => a.file.localeCompare(b.file));
 }
 
 export function buildLessonSystemPrompt(templates: TemplateSummary[]): string {
@@ -88,21 +98,38 @@ export interface DigestLessonOptions {
  * Clean up a lesson transcript into notes and a practice plan. A reply that doesn't validate is
  * sent back with the problems, like tool generation.
  */
-export async function digestLesson(request: DigestLessonRequest, options: DigestLessonOptions): Promise<{ digest: LessonDigest; usage?: GenerateUsage }> {
+export async function digestLesson(
+  request: DigestLessonRequest,
+  options: DigestLessonOptions,
+): Promise<{ digest: LessonDigest; usage?: GenerateUsage }> {
   const emit = options.onEvent ?? (() => {});
   const maxAttempts = options.maxAttempts ?? 2;
   const known = new Set(options.templates.map((t) => t.file));
   const messages: ChatMessage[] = [
-    { role: "system", content: [{ type: "text", text: buildLessonSystemPrompt(options.templates), cache_control: { type: "ephemeral", ttl: "1h" } }] },
+    {
+      role: "system",
+      content: [
+        {
+          type: "text",
+          text: buildLessonSystemPrompt(options.templates),
+          cache_control: { type: "ephemeral", ttl: "1h" },
+        },
+      ],
+    },
     {
       role: "user",
       content: [
         `<lesson>\n${request.transcript.trim()}\n</lesson>`,
-        request.about?.trim() ? `<about_the_student>\n${request.about.trim()}\n</about_the_student>` : "",
-      ].filter(Boolean).join("\n\n"),
+        request.about?.trim()
+          ? `<about_the_student>\n${request.about.trim()}\n</about_the_student>`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
     },
   ];
-  if (request.autoModel && options.auto !== false) emit({ type: "status", message: "Choosing a model…" });
+  if (request.autoModel && options.auto !== false)
+    emit({ type: "status", message: "Choosing a model…" });
   const chosen = await chooseModel({
     autoModel: request.autoModel,
     model: request.model,
@@ -110,14 +137,23 @@ export async function digestLesson(request: DigestLessonRequest, options: Digest
     auto: options.auto,
     chat: options.chat,
     signal: options.signal,
-    task: () => ({ kind: "lesson", text: request.transcript, facts: [`transcript ${Math.round(request.transcript.length / 100) / 10}k characters`] }),
+    task: () => ({
+      kind: "lesson",
+      text: request.transcript,
+      facts: [
+        `transcript ${Math.round(request.transcript.length / 100) / 10}k characters`,
+      ],
+    }),
     onPick: (pick) => emit({ type: "model", pick }),
   });
   let usage: GenerateUsage | undefined = chosen.usage;
   let problems: string[] = [];
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    emit({ type: "status", message: attempt === 1 ? "Reading your lesson…" : "Fixing the notes…" });
+    emit({
+      type: "status",
+      message: attempt === 1 ? "Reading your lesson…" : "Fixing the notes…",
+    });
     const result = await options.chat.complete({
       model: chosen.model,
       effort: request.effort ?? options.defaultEffort ?? "medium",
@@ -127,20 +163,34 @@ export async function digestLesson(request: DigestLessonRequest, options: Digest
       ...progressCallbacks((chars) => emit({ type: "progress", chars })),
     });
     usage = addUsage(usage, result.usage);
-    if (result.finishReason === "length") throw new GenerationError("The lesson is too long to clean up in one go. Try splitting it into parts.");
+    if (result.finishReason === "length")
+      throw new GenerationError(
+        "The lesson is too long to clean up in one go. Try splitting it into parts.",
+      );
 
     const parsed = LessonDigestSchema.safeParse(extractJson(result.text));
     if (parsed.success) {
       const digest = parsed.data;
       // Only point at templates that exist.
-      digest.plan = digest.plan.map((item) => ({ ...item, template: item.template && known.has(item.template.replace(/\.html$/, "")) ? item.template.replace(/\.html$/, "") : null }));
+      digest.plan = digest.plan.map((item) => ({
+        ...item,
+        template:
+          item.template && known.has(item.template.replace(/\.html$/, ""))
+            ? item.template.replace(/\.html$/, "")
+            : null,
+      }));
       return { digest, usage };
     }
     problems = issueList(parsed.error, "reply");
     messages.push(
       { role: "assistant", content: result.text || "(empty reply)" },
-      { role: "user", content: `That reply can't be used:\n${problems.map((p) => `- ${p}`).join("\n")}\n\nReply with the complete corrected JSON object in one \`\`\`json block.` },
+      {
+        role: "user",
+        content: `That reply can't be used:\n${problems.map((p) => `- ${p}`).join("\n")}\n\nReply with the complete corrected JSON object in one \`\`\`json block.`,
+      },
     );
   }
-  throw new GenerationError(`The model's lesson notes still had problems after ${maxAttempts} attempts: ${problems.join("; ")}`);
+  throw new GenerationError(
+    `The model's lesson notes still had problems after ${maxAttempts} attempts: ${problems.join("; ")}`,
+  );
 }

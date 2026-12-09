@@ -392,7 +392,9 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         review(OWNER, bobsKey),
       );
       await updateDoc(at(alice), former);
-      await denied(deleteDoc(doc(alice, "reviews", `community:${ENTRY}__${OTHER}`)));
+      await denied(
+        deleteDoc(doc(alice, "reviews", `community:${ENTRY}__${OTHER}`)),
+      );
       await deleteDoc(doc(alice, "reviews", `${bobsKey}__${OWNER}`));
       expect(
         (

@@ -9,12 +9,12 @@ production.
 
 ## What exists now
 
-| Piece | Production | Deployed by |
-|---|---|---|
-| App (Firebase Hosting) | `practicelabmusic.com`, project `practice-lab-dev-9d0aa3` | `npm run deploy:app` |
-| Firestore + Auth | same project | `node scripts/deploy.mjs rules` |
-| Worker + D1 | `practice-lab-free`, D1 `practice-lab-free` | `node scripts/deploy.mjs worker` |
-| Sandbox (Cloudflare Pages) | `practice-lab-sandbox.pages.dev`, branch `main` | `npm run deploy:sandbox` |
+| Piece                      | Production                                                | Deployed by                      |
+| -------------------------- | --------------------------------------------------------- | -------------------------------- |
+| App (Firebase Hosting)     | `practicelabmusic.com`, project `practice-lab-dev-9d0aa3` | `npm run deploy:app`             |
+| Firestore + Auth           | same project                                              | `node scripts/deploy.mjs rules`  |
+| Worker + D1                | `practice-lab-free`, D1 `practice-lab-free`               | `node scripts/deploy.mjs worker` |
+| Sandbox (Cloudflare Pages) | `practice-lab-sandbox.pages.dev`, branch `main`           | `npm run deploy:sandbox`         |
 
 Watch out: the **production** Firebase project is the one named `practice-lab-dev-9d0aa3`. The name is only
 a leftover. Don't use it as the dev project.
@@ -31,15 +31,15 @@ rules are separate. Preview channels can still come later for a quick look at fr
 
 ## Target layout
 
-| Piece | Dev |
-|---|---|
-| App | new Firebase project, served at `https://<project>.web.app` (optionally `dev.practicelabmusic.com`) |
-| Firestore + Auth | that project. Google sign-in enabled, with authorized domains for the dev host and localhost. |
-| Worker | `[env.dev]` in `apps/worker/wrangler.toml` → Worker `practice-lab-free-dev` |
-| D1 | new database `practice-lab-free-dev`, same `migrations/` |
-| Sandbox | same Pages project, branch `dev` → `dev.practice-lab-sandbox.pages.dev` |
-| Payments | Stripe **test mode** keys and its own test webhook, `BILLING_LIVE` stays true so checkout runs |
-| AI | its own OpenRouter key with a **$5 limit**, so dev can never draw on the $15 free cap or the $300 paid key |
+| Piece            | Dev                                                                                                        |
+| ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| App              | new Firebase project, served at `https://<project>.web.app` (optionally `dev.practicelabmusic.com`)        |
+| Firestore + Auth | that project. Google sign-in enabled, with authorized domains for the dev host and localhost.              |
+| Worker           | `[env.dev]` in `apps/worker/wrangler.toml` → Worker `practice-lab-free-dev`                                |
+| D1               | new database `practice-lab-free-dev`, same `migrations/`                                                   |
+| Sandbox          | same Pages project, branch `dev` → `dev.practice-lab-sandbox.pages.dev`                                    |
+| Payments         | Stripe **test mode** keys and its own test webhook, `BILLING_LIVE` stays true so checkout runs             |
+| AI               | its own OpenRouter key with a **$5 limit**, so dev can never draw on the $15 free cap or the $300 paid key |
 
 ## Steps
 
@@ -57,7 +57,7 @@ rules are separate. Preview channels can still come later for a quick look at fr
    - deploys Pages with `--branch dev`, the Worker with `--env dev`, and D1 migrations with
      `--env dev --remote`;
    - refuses `--dev` when `firebaseProject` equals the production one.
-   Add `deploy:dev:app`, `deploy:dev:sandbox`, `deploy:dev:worker`, `deploy:dev:rules` to `package.json`.
+     Add `deploy:dev:app`, `deploy:dev:sandbox`, `deploy:dev:worker`, `deploy:dev:rules` to `package.json`.
 4. **Worker env.** Add `[env.dev]` to `wrangler.toml`. Wrangler does **not** inherit `vars` or bindings
    into an env, so repeat every var and the D1 binding there, with `FIREBASE_PROJECT_ID`, `APP_ORIGINS` and
    `APP_CHECK` changed and caps lowered (`LAUNCH_CAP_USD`/`MONTHLY_CAP_USD` = 2). Create the D1 database

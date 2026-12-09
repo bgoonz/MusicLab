@@ -2,15 +2,43 @@ import { Note } from "tonal";
 import type { Clef } from "../../notation";
 import { announce } from "../announce";
 import {
-  LENGTHS, describeSignature, describeToken, formatStaffValue, lengthName, letterNear, moveByStep, parseSignatureValue, parseStaffValue, pitchAtStep, readSignature,
-  signatureAbc, speakPitch, staffInputAbc, staffStep, topLine, withAccidental,
-  type SignatureAccidental, type StaffToken,
+  LENGTHS,
+  describeSignature,
+  describeToken,
+  formatStaffValue,
+  lengthName,
+  letterNear,
+  moveByStep,
+  parseSignatureValue,
+  parseStaffValue,
+  pitchAtStep,
+  readSignature,
+  signatureAbc,
+  speakPitch,
+  staffInputAbc,
+  staffStep,
+  topLine,
+  withAccidental,
+  type SignatureAccidental,
+  type StaffToken,
 } from "../staff-input-model";
 import { LabElement, numberAttr, type Deps } from "./shared";
 
 /** Number keys for lengths, as in MuseScore: 6 whole, 5 half, 4 quarter, 3 eighth, 2 sixteenth. */
-const LENGTH_KEYS: Record<string, number> = { "6": 4, "5": 2, "4": 1, "3": 0.5, "2": 0.25 };
-const LENGTH_LABELS: Record<string, string> = { whole: "Whole", half: "Half", quarter: "Quarter", eighth: "8th", sixteenth: "16th" };
+const LENGTH_KEYS: Record<string, number> = {
+  "6": 4,
+  "5": 2,
+  "4": 1,
+  "3": 0.5,
+  "2": 0.25,
+};
+const LENGTH_LABELS: Record<string, string> = {
+  whole: "Whole",
+  half: "Half",
+  quarter: "Quarter",
+  eighth: "8th",
+  sixteenth: "16th",
+};
 let count = 0;
 
 /** The <lab-staff-input> element, given the SDK services it uses. */
@@ -18,7 +46,16 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
   // ---------- <lab-staff-input value="E4 G4:2" clef="treble" key="G" meter="4/4" rhythm> ----------
   // ---------- <lab-staff-input key-signature value="F# C#" clef="bass"> ----------
   class StaffInput extends LabElement {
-    static observedAttributes = ["value", "clef", "key", "meter", "rhythm", "scale", "key-signature", "split"];
+    static observedAttributes = [
+      "value",
+      "clef",
+      "key",
+      "meter",
+      "rhythm",
+      "scale",
+      "key-signature",
+      "split",
+    ];
     #tokens: StaffToken[] = [];
     /** In key-signature mode: the signs written, in order. */
     #signature: SignatureAccidental[] = [];
@@ -62,14 +99,22 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
         staff.focus();
         this.#tap(event.clientX, event.clientY, event.shiftKey);
       });
-      this.querySelector(".lab-staff-input-tools")!.addEventListener("click", (event) => {
-        const button = (event.target as Element).closest("button");
-        if (!button) return;
-        if (button.dataset.beats) this.#setLength(Number(button.dataset.beats), this.#dotted);
-        else this.#action(button.dataset.action ?? "");
-      });
+      this.querySelector(".lab-staff-input-tools")!.addEventListener(
+        "click",
+        (event) => {
+          const button = (event.target as Element).closest("button");
+          if (!button) return;
+          if (button.dataset.beats)
+            this.#setLength(Number(button.dataset.beats), this.#dotted);
+          else this.#action(button.dataset.action ?? "");
+        },
+      );
       const observer = new ResizeObserver(() => {
-        if (staff.clientWidth > 0 && Math.abs(staff.clientWidth - this.#lastWidth) > 24) void this.#render();
+        if (
+          staff.clientWidth > 0 &&
+          Math.abs(staff.clientWidth - this.#lastWidth) > 24
+        )
+          void this.#render();
       });
       observer.observe(staff);
       this.cleanups.push(() => observer.disconnect());
@@ -77,14 +122,16 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
 
     attributeChangedCallback(name: string) {
       if (!this.built) return;
-      if (name === "value" || name === "key-signature") this.#read(this.getAttribute("value"));
+      if (name === "value" || name === "key-signature")
+        this.#read(this.getAttribute("value"));
       void this.#render();
     }
 
     #read(text: string | null) {
       this.#tokens = this.#keyMode ? [] : parseStaffValue(text);
       this.#signature = this.#keyMode ? parseSignatureValue(text) : [];
-      if (this.#signature.length) this.#sign = this.#signature.at(-1)![1] as "#" | "b";
+      if (this.#signature.length)
+        this.#sign = this.#signature.at(-1)![1] as "#" | "b";
       this.#selected = this.#tokens.length - 1;
       this.#picked = false;
     }
@@ -94,7 +141,9 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
      * In key-signature mode, the signs in the order written: "F# C# G#".
      */
     get value() {
-      return this.#keyMode ? this.#signature.join(" ") : formatStaffValue(this.#tokens);
+      return this.#keyMode
+        ? this.#signature.join(" ")
+        : formatStaffValue(this.#tokens);
     }
     set value(text: string) {
       this.#read(text);
@@ -112,8 +161,18 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
       return this.#tokens
         .filter((token) => token.kind !== "bar")
         .map((token) => {
-          const pitches = token.kind === "note" ? (this.#rhythm ? [] : [...token.pitches]) : [];
-          return { pitches, midi: pitches.map((p) => Note.midi(p)!), beats: token.beats, rest: token.kind === "rest" };
+          const pitches =
+            token.kind === "note"
+              ? this.#rhythm
+                ? []
+                : [...token.pitches]
+              : [];
+          return {
+            pitches,
+            midi: pitches.map((p) => Note.midi(p)!),
+            beats: token.beats,
+            rest: token.kind === "rest",
+          };
         });
     }
     clear() {
@@ -134,7 +193,9 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
       return (this.getAttribute("clef") ?? "treble") as Clef;
     }
     get #key() {
-      return this.#rhythm || this.#keyMode ? "C" : this.getAttribute("key") ?? "C";
+      return this.#rhythm || this.#keyMode
+        ? "C"
+        : (this.getAttribute("key") ?? "C");
     }
     #staff() {
       return this.querySelector<HTMLElement>(".lab-staff-input-staff")!;
@@ -156,10 +217,18 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
     /** A note by pitch: a new one, or one more in the selected chord. */
     #addPitch(pitch: string, toChord: boolean) {
       const current = this.#current();
-      if (this.#rhythm) return this.#insert({ kind: "note", pitches: ["B4"], beats: this.#length() });
+      if (this.#rhythm)
+        return this.#insert({
+          kind: "note",
+          pitches: ["B4"],
+          beats: this.#length(),
+        });
       if (toChord && current?.kind === "note") {
-        if (!current.pitches.some((p) => Note.midi(p) === Note.midi(pitch))) current.pitches.push(pitch);
-        return this.#edited(`Added ${speakPitch(pitch)}: ${describeToken(current)}`);
+        if (!current.pitches.some((p) => Note.midi(p) === Note.midi(pitch)))
+          current.pitches.push(pitch);
+        return this.#edited(
+          `Added ${speakPitch(pitch)}: ${describeToken(current)}`,
+        );
       }
       this.#insert({ kind: "note", pitches: [pitch], beats: this.#length() });
     }
@@ -167,7 +236,9 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
     #editPitch(change: (pitch: string) => string) {
       const current = this.#current();
       if (current?.kind !== "note" || this.#rhythm) return;
-      current.pitches[current.pitches.length - 1] = change(current.pitches.at(-1)!);
+      current.pitches[current.pitches.length - 1] = change(
+        current.pitches.at(-1)!,
+      );
       this.#edited(describeToken(current));
     }
     #remove() {
@@ -200,15 +271,23 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
     }
     /** Key-signature mode: a sign on a letter, after the others (or changing the one already there). */
     #addSign(letter: string) {
-      const sign = `${letter.toUpperCase()}${this.#sign}` as SignatureAccidental;
+      const sign =
+        `${letter.toUpperCase()}${this.#sign}` as SignatureAccidental;
       const at = this.#signature.findIndex((a) => a[0] === sign[0]);
       if (at >= 0) {
-        if (this.#signature[at] === sign) return announce(`${describeSignature([sign])} is already there: ${describeSignature(this.#signature)}`);
+        if (this.#signature[at] === sign)
+          return announce(
+            `${describeSignature([sign])} is already there: ${describeSignature(this.#signature)}`,
+          );
         this.#signature[at] = sign;
-        return this.#edited(`Changed to ${describeSignature([sign])}: ${describeSignature(this.#signature)}`);
+        return this.#edited(
+          `Changed to ${describeSignature([sign])}: ${describeSignature(this.#signature)}`,
+        );
       }
       this.#signature.push(sign);
-      this.#edited(`Added ${describeSignature([sign])}: ${describeSignature(this.#signature)}`);
+      this.#edited(
+        `Added ${describeSignature([sign])}: ${describeSignature(this.#signature)}`,
+      );
     }
     #setSign(sign: "#" | "b") {
       this.#sign = sign;
@@ -218,26 +297,42 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
     #action(action: string) {
       if (this.#keyMode) {
         switch (action) {
-          case "sign#": return this.#setSign("#");
-          case "signb": return this.#setSign("b");
+          case "sign#":
+            return this.#setSign("#");
+          case "signb":
+            return this.#setSign("b");
           case "delete": {
             const removed = this.#signature.pop();
-            if (removed) this.#edited(`Deleted ${describeSignature([removed])}: ${describeSignature(this.#signature)}`);
+            if (removed)
+              this.#edited(
+                `Deleted ${describeSignature([removed])}: ${describeSignature(this.#signature)}`,
+              );
             return;
           }
         }
         return;
       }
       switch (action) {
-        case "dot": return this.#setLength(this.#beats, !this.#dotted);
-        case "rest": return this.#insert({ kind: "rest", beats: this.#length() });
-        case "bar": return this.#insert({ kind: "bar" });
-        case "delete": return this.#remove();
+        case "dot":
+          return this.#setLength(this.#beats, !this.#dotted);
+        case "rest":
+          return this.#insert({ kind: "rest", beats: this.#length() });
+        case "bar":
+          return this.#insert({ kind: "bar" });
+        case "delete":
+          return this.#remove();
         case "chord":
           this.#chord = !this.#chord;
           this.#paint();
-          return announce(this.#chord ? "Chord: new notes join the selected one" : "Chord off");
-        case "#": case "b": case "n": return this.#editPitch((pitch) => withAccidental(pitch, action));
+          return announce(
+            this.#chord
+              ? "Chord: new notes join the selected one"
+              : "Chord off",
+          );
+        case "#":
+        case "b":
+        case "n":
+          return this.#editPitch((pitch) => withAccidental(pitch, action));
       }
     }
     /** The pitch a typed letter should land near: the note being edited, or the one before. */
@@ -254,7 +349,9 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
       this.#changed();
     }
     #changed() {
-      const detail = this.#keyMode ? { value: this.value, signature: this.signature } : { value: this.value, notes: this.notes };
+      const detail = this.#keyMode
+        ? { value: this.value, signature: this.signature }
+        : { value: this.value, notes: this.notes };
       this.dispatchEvent(new CustomEvent("change", { detail }));
     }
 
@@ -264,17 +361,35 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
       const key = event.key;
       const handled = () => event.preventDefault();
       if (this.#keyMode) {
-        if (/^[a-g]$/i.test(key)) { handled(); return this.#addSign(key); }
-        if (key === "#") { handled(); return this.#setSign("#"); }
-        if (key === "-") { handled(); return this.#setSign("b"); }
-        if (key === "Backspace" || key === "Delete") { handled(); return this.#action("delete"); }
+        if (/^[a-g]$/i.test(key)) {
+          handled();
+          return this.#addSign(key);
+        }
+        if (key === "#") {
+          handled();
+          return this.#setSign("#");
+        }
+        if (key === "-") {
+          handled();
+          return this.#setSign("b");
+        }
+        if (key === "Backspace" || key === "Delete") {
+          handled();
+          return this.#action("delete");
+        }
         return;
       }
       if (/^[a-g]$/i.test(key) && !this.#rhythm) {
         handled();
-        return this.#addPitch(letterNear(key, this.#nearPitch(), this.#clef, this.#key), event.shiftKey || this.#chord);
+        return this.#addPitch(
+          letterNear(key, this.#nearPitch(), this.#clef, this.#key),
+          event.shiftKey || this.#chord,
+        );
       }
-      if (this.#rhythm && (key === " " || key === "Enter" || /^[a-gnx]$/i.test(key))) {
+      if (
+        this.#rhythm &&
+        (key === " " || key === "Enter" || /^[a-gnx]$/i.test(key))
+      ) {
         handled();
         return this.#addPitch("B4", false);
       }
@@ -283,20 +398,52 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
         return this.#setLength(LENGTH_KEYS[key]!, this.#dotted);
       }
       switch (key) {
-        case "ArrowUp": case "ArrowDown":
+        case "ArrowUp":
+        case "ArrowDown":
           handled();
-          return this.#editPitch((pitch) => moveByStep(pitch, (key === "ArrowUp" ? 1 : -1) * (event.shiftKey ? 7 : 1), this.#key));
-        case "ArrowLeft": handled(); return this.#select(this.#selected - 1);
-        case "ArrowRight": handled(); return this.#select(this.#selected + 1);
-        case "Home": handled(); return this.#select(-1);
-        case "End": handled(); return this.#select(this.#tokens.length - 1);
-        case ".": handled(); return this.#action("dot");
-        case "0": case "r": case "R": handled(); return this.#action("rest");
-        case "|": handled(); return this.#action("bar");
-        case "#": handled(); return this.#action("#");
-        case "-": handled(); return this.#action("b");
-        case "=": handled(); return this.#action("n");
-        case "Backspace": case "Delete": handled(); return this.#remove();
+          return this.#editPitch((pitch) =>
+            moveByStep(
+              pitch,
+              (key === "ArrowUp" ? 1 : -1) * (event.shiftKey ? 7 : 1),
+              this.#key,
+            ),
+          );
+        case "ArrowLeft":
+          handled();
+          return this.#select(this.#selected - 1);
+        case "ArrowRight":
+          handled();
+          return this.#select(this.#selected + 1);
+        case "Home":
+          handled();
+          return this.#select(-1);
+        case "End":
+          handled();
+          return this.#select(this.#tokens.length - 1);
+        case ".":
+          handled();
+          return this.#action("dot");
+        case "0":
+        case "r":
+        case "R":
+          handled();
+          return this.#action("rest");
+        case "|":
+          handled();
+          return this.#action("bar");
+        case "#":
+          handled();
+          return this.#action("#");
+        case "-":
+          handled();
+          return this.#action("b");
+        case "=":
+          handled();
+          return this.#action("n");
+        case "Backspace":
+        case "Delete":
+          handled();
+          return this.#remove();
       }
     }
 
@@ -308,22 +455,41 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
     #drawn(): Element[][] | null {
       const svg = this.#staff().querySelector("svg");
       if (!svg || !this.#tokens.length) return this.#tokens.length ? null : [];
-      const byLeft = (elements: Iterable<Element>) => [...elements]
-        .map((element) => ({ element, left: element.getBoundingClientRect().left }))
-        .sort((a, b) => a.left - b.left)
-        .map(({ element }) => element);
+      const byLeft = (elements: Iterable<Element>) =>
+        [...elements]
+          .map((element) => ({
+            element,
+            left: element.getBoundingClientRect().left,
+          }))
+          .sort((a, b) => a.left - b.left)
+          .map(({ element }) => element);
       if (!this.#grand) {
-        const drawn = byLeft(svg.querySelectorAll(".abcjs-note, .abcjs-rest, .abcjs-bar"));
-        return drawn.length === this.#tokens.length ? drawn.map((element) => [element]) : null;
+        const drawn = byLeft(
+          svg.querySelectorAll(".abcjs-note, .abcjs-rest, .abcjs-bar"),
+        );
+        return drawn.length === this.#tokens.length
+          ? drawn.map((element) => [element])
+          : null;
       }
       // Each staff draws its bar lines, rests and the notes on its side of middle C; the invisible
       // rests standing in for the other staff's notes aren't drawn.
       const split = Note.midi(this.getAttribute("split") ?? "C4") ?? 60;
       const parts: Element[][] = this.#tokens.map(() => []);
-      for (const [voice, high] of [[0, true], [1, false]] as const) {
-        const drawn = byLeft([...svg.querySelectorAll(`.abcjs-v${voice}`)].filter((element) => element.matches(".abcjs-note, .abcjs-rest, .abcjs-bar")));
+      for (const [voice, high] of [
+        [0, true],
+        [1, false],
+      ] as const) {
+        const drawn = byLeft(
+          [...svg.querySelectorAll(`.abcjs-v${voice}`)].filter((element) =>
+            element.matches(".abcjs-note, .abcjs-rest, .abcjs-bar"),
+          ),
+        );
         const owners = this.#tokens.flatMap((token, i) =>
-          token.kind !== "note" || token.pitches.some((p) => ((Note.midi(p) ?? 60) >= split) === high) ? [i] : []);
+          token.kind !== "note" ||
+          token.pitches.some((p) => (Note.midi(p) ?? 60) >= split === high)
+            ? [i]
+            : [],
+        );
         if (drawn.length !== owners.length) return null;
         owners.forEach((owner, k) => parts[owner]!.push(drawn[k]!));
       }
@@ -345,11 +511,18 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
       const unique = [...new Set(ys)].sort((a, b) => a - b);
       const staff = (lines: number[], clef: string) => ({
         top: lines[0]!,
-        step: lines.length < 2 ? 0 : (lines.at(-1)! - lines[0]!) / ((lines.length - 1) * 2),
+        step:
+          lines.length < 2
+            ? 0
+            : (lines.at(-1)! - lines[0]!) / ((lines.length - 1) * 2),
         clef,
       });
       if (!unique.length) return [];
-      if (this.#clef === "grand" && unique.length >= 10) return [staff(unique.slice(0, 5), "treble"), staff(unique.slice(5, 10), "bass")];
+      if (this.#clef === "grand" && unique.length >= 10)
+        return [
+          staff(unique.slice(0, 5), "treble"),
+          staff(unique.slice(5, 10), "bass"),
+        ];
       return [staff(unique, this.#clef === "grand" ? "treble" : this.#clef)];
     }
     #tap(x: number, y: number, shift: boolean) {
@@ -357,56 +530,119 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
       if (!staves.length) return;
       // The staff nearer the tap: on the grand staff, the one whose middle line is closer.
       const lines = staves.reduce((best, staff) =>
-        Math.abs(y - (staff.top + staff.step * 4)) < Math.abs(y - (best.top + best.step * 4)) ? staff : best);
-      const below = lines.step ? Math.max(-6, Math.min(14, Math.round((y - lines.top) / lines.step))) : 4;
-      if (this.#keyMode) return this.#addSign(pitchAtStep(staffStep(topLine(lines.clef)) - below, "C")[0]!);
-      const pitch = this.#rhythm ? "B4" : pitchAtStep(staffStep(topLine(lines.clef)) - below, this.#key);
+        Math.abs(y - (staff.top + staff.step * 4)) <
+        Math.abs(y - (best.top + best.step * 4))
+          ? staff
+          : best,
+      );
+      const below = lines.step
+        ? Math.max(-6, Math.min(14, Math.round((y - lines.top) / lines.step)))
+        : 4;
+      if (this.#keyMode)
+        return this.#addSign(
+          pitchAtStep(staffStep(topLine(lines.clef)) - below, "C")[0]!,
+        );
+      const pitch = this.#rhythm
+        ? "B4"
+        : pitchAtStep(staffStep(topLine(lines.clef)) - below, this.#key);
       const drawn = this.#drawn();
       if (!drawn) {
         this.#selected = this.#tokens.length - 1;
         return this.#addPitch(pitch, false);
       }
-      const boxes = drawn.map((parts) => parts.map((element) => element.getBoundingClientRect()));
+      const boxes = drawn.map((parts) =>
+        parts.map((element) => element.getBoundingClientRect()),
+      );
       // On a note: tapping its head selects it; above or below it changes it (or adds to the chord).
-      const hit = boxes.findIndex((parts) => parts.some((box) => x >= box.left - 4 && x <= box.right + 4));
+      const hit = boxes.findIndex((parts) =>
+        parts.some((box) => x >= box.left - 4 && x <= box.right + 4),
+      );
       const token = this.#tokens[hit];
       if (token && token.kind !== "bar") {
         this.#selected = hit;
         const onIt = boxes[hit]!.some((box) => y >= box.top && y <= box.bottom);
-        if (onIt && (token.kind === "rest" || !(shift || this.#chord))) return this.#select(hit);
+        if (onIt && (token.kind === "rest" || !(shift || this.#chord)))
+          return this.#select(hit);
         if (this.#rhythm) return this.#select(hit);
-        if (token.kind === "note" && (shift || this.#chord)) return this.#addPitch(pitch, true);
+        if (token.kind === "note" && (shift || this.#chord))
+          return this.#addPitch(pitch, true);
         // On the grand staff, a tap on the other staff changes only that staff's part of the chord.
-        const others = this.#grand && token.kind === "note" ? token.pitches.filter((p) => topLine(this.#staffOf(p)) !== topLine(lines.clef)) : [];
-        this.#tokens[hit] = { kind: "note", pitches: [...others, pitch].sort((a, b) => (Note.midi(a) ?? 0) - (Note.midi(b) ?? 0)), beats: token.beats };
+        const others =
+          this.#grand && token.kind === "note"
+            ? token.pitches.filter(
+                (p) => topLine(this.#staffOf(p)) !== topLine(lines.clef),
+              )
+            : [];
+        this.#tokens[hit] = {
+          kind: "note",
+          pitches: [...others, pitch].sort(
+            (a, b) => (Note.midi(a) ?? 0) - (Note.midi(b) ?? 0),
+          ),
+          beats: token.beats,
+        };
         return this.#edited(describeToken(this.#tokens[hit]));
       }
       // Between notes: a new note there.
-      this.#selected = boxes.filter((parts) => {
-        const box = parts[0]!;
-        return box.left + box.width / 2 < x;
-      }).length - 1;
+      this.#selected =
+        boxes.filter((parts) => {
+          const box = parts[0]!;
+          return box.left + box.width / 2 < x;
+        }).length - 1;
       this.#addPitch(pitch, false);
     }
     /** On the grand staff, the staff a note is written on. */
     #staffOf(pitch: string) {
-      return (Note.midi(pitch) ?? 60) >= (Note.midi(this.getAttribute("split") ?? "C4") ?? 60) ? "treble" : "bass";
+      return (Note.midi(pitch) ?? 60) >=
+        (Note.midi(this.getAttribute("split") ?? "C4") ?? 60)
+        ? "treble"
+        : "bass";
     }
 
     // ---------- drawing ----------
     #paint() {
-      for (const button of this.querySelectorAll<HTMLButtonElement>("[data-beats]")) button.setAttribute("aria-pressed", String(Number(button.dataset.beats) === this.#beats));
-      this.querySelector('[data-action="dot"]')!.setAttribute("aria-pressed", String(this.#dotted));
-      this.querySelector('[data-action="chord"]')!.setAttribute("aria-pressed", String(this.#chord));
-      this.querySelector('[data-action="sign#"]')!.setAttribute("aria-pressed", String(this.#sign === "#"));
-      this.querySelector('[data-action="signb"]')!.setAttribute("aria-pressed", String(this.#sign === "b"));
+      for (const button of this.querySelectorAll<HTMLButtonElement>(
+        "[data-beats]",
+      ))
+        button.setAttribute(
+          "aria-pressed",
+          String(Number(button.dataset.beats) === this.#beats),
+        );
+      this.querySelector('[data-action="dot"]')!.setAttribute(
+        "aria-pressed",
+        String(this.#dotted),
+      );
+      this.querySelector('[data-action="chord"]')!.setAttribute(
+        "aria-pressed",
+        String(this.#chord),
+      );
+      this.querySelector('[data-action="sign#"]')!.setAttribute(
+        "aria-pressed",
+        String(this.#sign === "#"),
+      );
+      this.querySelector('[data-action="signb"]')!.setAttribute(
+        "aria-pressed",
+        String(this.#sign === "b"),
+      );
       if (this.#keyMode) {
-        this.#staff().setAttribute("aria-label", `Key signature: ${describeSignature(this.#signature)}`);
+        this.#staff().setAttribute(
+          "aria-label",
+          `Key signature: ${describeSignature(this.#signature)}`,
+        );
         return;
       }
       const drawn = this.#drawn() ?? [];
-      drawn.forEach((parts, i) => parts.forEach((element) => element.classList.toggle("lab-staff-input-selected", i === this.#selected)));
-      this.#staff().setAttribute("aria-label", `Staff, ${this.notes.length} ${this.notes.length === 1 ? "note" : "notes"}. At: ${describeToken(this.#current(), this.#rhythm)}`);
+      drawn.forEach((parts, i) =>
+        parts.forEach((element) =>
+          element.classList.toggle(
+            "lab-staff-input-selected",
+            i === this.#selected,
+          ),
+        ),
+      );
+      this.#staff().setAttribute(
+        "aria-label",
+        `Staff, ${this.notes.length} ${this.notes.length === 1 ? "note" : "notes"}. At: ${describeToken(this.#current(), this.#rhythm)}`,
+      );
     }
     async #render() {
       const id = ++this.#renderId;
@@ -414,17 +650,29 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
       this.querySelector(".lab-staff-input-help")!.textContent = this.#keyMode
         ? "Tap a line or space to put a sharp or flat there, in the order you would write them. Letters A to G add one; # adds sharps, - flats; Backspace deletes the last."
         : this.#rhythm
-        ? "Tap the line or press Space to add a note. Left and right arrows select; 2 to 6 set the length, . dots it; 0 adds a rest, | a bar line; Backspace deletes."
-        : "Tap the staff to add a note. Letters A to G add one; up and down arrows move it (Shift: an octave); left and right select; 2 to 6 set the length, . dots it; # - = sharp, flat, natural; Shift and a letter adds to the chord; 0 rest; | bar line; Backspace deletes.";
+          ? "Tap the line or press Space to add a note. Left and right arrows select; 2 to 6 set the length, . dots it; 0 adds a rest, | a bar line; Backspace deletes."
+          : "Tap the staff to add a note. Letters A to G add one; up and down arrows move it (Shift: an octave); left and right select; 2 to 6 set the length, . dots it; # - = sharp, flat, natural; Shift and a letter adds to the chord; 0 rest; | bar line; Backspace deletes.";
       const scale = numberAttr(this, "scale", 1.4);
-      const abc = this.#keyMode ? signatureAbc(this.#signature, this.#clef) : staffInputAbc(this.#tokens, { clef: this.#clef, key: this.#key, meter: this.getAttribute("meter") ?? undefined, rhythm: this.#rhythm, split: this.getAttribute("split") ?? undefined });
+      const abc = this.#keyMode
+        ? signatureAbc(this.#signature, this.#clef)
+        : staffInputAbc(this.#tokens, {
+            clef: this.#clef,
+            key: this.#key,
+            meter: this.getAttribute("meter") ?? undefined,
+            rhythm: this.#rhythm,
+            split: this.getAttribute("split") ?? undefined,
+          });
       const target = document.createElement("div");
       staff.append(target);
       const width = staff.clientWidth || 300;
       this.#lastWidth = width;
       try {
         // Room past the last note to tap the next one in.
-        await notation.render(target, abc, { scale, staffwidth: Math.max(80, Math.round(width / scale) - 20), paddingright: 40 });
+        await notation.render(target, abc, {
+          scale,
+          staffwidth: Math.max(80, Math.round(width / scale) - 20),
+          paddingright: 40,
+        });
       } catch (error) {
         target.remove();
         throw error;
@@ -433,7 +681,8 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
         target.remove();
         return;
       }
-      for (const child of [...staff.children]) if (child !== target) child.remove();
+      for (const child of [...staff.children])
+        if (child !== target) child.remove();
       this.#paint();
     }
   }

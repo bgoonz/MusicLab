@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { Chord, Note } from "tonal";
 import { chordScale, walkingBass } from "./bass";
 
-const names = (line: number[]) => line.map((m) => Note.pitchClass(Note.fromMidi(m)));
+const names = (line: number[]) =>
+  line.map((m) => Note.pitchClass(Note.fromMidi(m)));
 
 describe("walking bass", () => {
   it("starts on the root, walks chord tones and approaches the next root by a half step", () => {
@@ -21,7 +22,10 @@ describe("walking bass", () => {
     let previous = 40;
     const chords = ["C", "Am7", "Dm7", "G7", "C", "F", "Bb7", "Eb"];
     chords.forEach((chord, bar) => {
-      const line = walkingBass(chord, chords[(bar + 1) % chords.length]!, { previous, bar });
+      const line = walkingBass(chord, chords[(bar + 1) % chords.length]!, {
+        previous,
+        bar,
+      });
       for (const note of line) {
         expect(note).toBeGreaterThanOrEqual(28);
         expect(note).toBeLessThanOrEqual(55);
@@ -43,14 +47,21 @@ describe("walking bass", () => {
     let previous: number | undefined;
     const outside = new Set<string>();
     chords.forEach((chord, bar) => {
-      const line = walkingBass(chord, chords[(bar + 1) % chords.length]!, { bar, previous });
+      const line = walkingBass(chord, chords[(bar + 1) % chords.length]!, {
+        bar,
+        previous,
+      });
       const tones = Chord.get(chord).notes.map((n) => Note.chroma(n));
-      for (const note of line.slice(1, -1)) if (!tones.includes(note % 12)) outside.add(`${chord}:${names([note])[0]}`);
+      for (const note of line.slice(1, -1))
+        if (!tones.includes(note % 12))
+          outside.add(`${chord}:${names([note])[0]}`);
       previous = line.at(-1);
     });
     expect(outside.size).toBeGreaterThan(2);
     // G7 in bar 1 steps up its scale: G A B, then a half step above C.
-    expect(names(walkingBass("G7", "Cmaj7", { bar: 1, previous: 42 }))).toEqual(["G", "A", "B", "Db"]);
+    expect(names(walkingBass("G7", "Cmaj7", { bar: 1, previous: 42 }))).toEqual(
+      ["G", "A", "B", "Db"],
+    );
   });
 
   it("approaches from the next chord's fifth every fourth bar", () => {
@@ -59,10 +70,26 @@ describe("walking bass", () => {
   });
 
   it("moves smoothly: no repeated notes, and at most a fourth between beats on a common progression", () => {
-    const chords = ["Cmaj7", "Am7", "Dm7", "G7", "Em7", "A7", "Dm7", "G7", "Fmaj7", "Bb7", "Em7b5", "A7b9"];
+    const chords = [
+      "Cmaj7",
+      "Am7",
+      "Dm7",
+      "G7",
+      "Em7",
+      "A7",
+      "Dm7",
+      "G7",
+      "Fmaj7",
+      "Bb7",
+      "Em7b5",
+      "A7b9",
+    ];
     let previous: number | undefined;
     chords.forEach((chord, bar) => {
-      const line = walkingBass(chord, chords[(bar + 1) % chords.length]!, { bar, previous });
+      const line = walkingBass(chord, chords[(bar + 1) % chords.length]!, {
+        bar,
+        previous,
+      });
       for (let i = 1; i < line.length; i++) {
         expect(line[i]).not.toBe(line[i - 1]);
         expect(Math.abs(line[i]! - line[i - 1]!)).toBeLessThanOrEqual(5);
@@ -74,7 +101,10 @@ describe("walking bass", () => {
   it("can keep to chord tones only", () => {
     const chords = ["Dm7", "G7", "Cmaj7", "A7"];
     chords.forEach((chord, bar) => {
-      const line = walkingBass(chord, chords[(bar + 1) % chords.length]!, { bar, chordTonesOnly: true });
+      const line = walkingBass(chord, chords[(bar + 1) % chords.length]!, {
+        bar,
+        chordTonesOnly: true,
+      });
       const tones = Chord.get(chord).notes.map((n) => Note.chroma(n));
       for (const note of line.slice(0, -1)) expect(tones).toContain(note % 12);
     });

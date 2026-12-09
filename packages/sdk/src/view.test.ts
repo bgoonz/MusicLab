@@ -6,10 +6,15 @@ import { sheetScale } from "./sheet";
 function setup(answer: (params: { fullPage: boolean }) => unknown) {
   const requests: [string, unknown][] = [];
   let listener: (event: InputEvent) => void = () => {};
-  const view = createView(async (method, params) => {
-    requests.push([method, params]);
-    return answer(params as { fullPage: boolean });
-  }, (fn) => { listener = fn; });
+  const view = createView(
+    async (method, params) => {
+      requests.push([method, params]);
+      return answer(params as { fullPage: boolean });
+    },
+    (fn) => {
+      listener = fn;
+    },
+  );
   return { view, requests, send: (event: InputEvent) => listener(event) };
 }
 

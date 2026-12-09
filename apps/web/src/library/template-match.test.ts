@@ -51,7 +51,9 @@ describe("matchTemplate", () => {
       ),
     ).toBeNull();
     expect(match("a game")).toBeNull();
-    expect(match("a quiz on which year each famous composer was born")).toBeNull();
+    expect(
+      match("a quiz on which year each famous composer was born"),
+    ).toBeNull();
     expect(match("")).toBeNull();
   });
 });

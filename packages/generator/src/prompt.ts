@@ -1,4 +1,9 @@
-import { CATEGORIES, PERMISSIONS, serializeToolFile, type GenerateRequest } from "@practice-lab/protocol";
+import {
+  CATEGORIES,
+  PERMISSIONS,
+  serializeToolFile,
+  type GenerateRequest,
+} from "@practice-lab/protocol";
 import type { ChatMessage } from "./openrouter";
 
 /** The documents the generator teaches the model with. Loaded from disk on the server, bundled in the browser. */
@@ -48,7 +53,7 @@ How to build a good tool:
 - When hearing yourself back helps (singing, a solo, sight-reading a passage, comparing with a recording), let the musician record takes with lab.takes and declare "record": call lab.takes.record({ countIn, at, name }) only from a button they press (the app refuses otherwise; pass at to begin later), lab.takes.stop() for the new take, lab.takes.play(take, { from, at, withReference }) to listen back lined up with the clock or lab.media, and setData to keep your scores with it. The app shows the recording sign and the list of takes; never record or play audio any other way.
 - For a looper pedal (record a loop, overdub layers over it), use lab.looper with "record": lab.looper.record({ bars, bpm, beatsPerBar, countIn }) from a press sets the first layer (leave bars out for a free loop closed by lab.looper.finish()); later record() calls overdub while it plays. lab.looper.pedal() is the one-button record/finish/overdub footswitch; give it separate play() and stop() buttons. mute, volume, remove, undo, redo, clear, setSpeed(0.5 | 1), setReverse, save() (a WAV, asked) and keep({ layers: true }) (as takes) work on it; draw layers from lab.looper.onChange state and peaks(layer). The app records and plays the loop on its own clock; tell the musician to wear headphones. To let them pick an input, lab.looper.sources({ ask: true }) from a press lists microphones and audio interfaces after the permission prompt, lab.looper.setInput({ source: "microphone", deviceId, channel }) chooses one (or source: "midi"; channel 0 mixes all of an interface's inputs, 1–8 picks one), lab.looper.monitor(true) from a press shows its level in state.level (state.monitoring) so the musician can set the gain before recording, and lab.looper.loadFile() from a press adds an audio file as a layer. state.input.permission is "granted" once the microphone is allowed.
 - When the musician would want to take something away (a groove or exercise as MIDI, a backing track as audio, a chart, a practice log as CSV), add a Save button that calls lab.export with lab.notation.toMidi or lab.render.wav, and declare "export" in permissions. The app asks before saving; never call lab.export on load or without a click, and never build a download link yourself.
-- Use the SDK's ready helpers rather than writing your own: lab.band with a chart (lab.charts) and bass: "walking" for backing, lab.score.drift for timing while the click is silent, lab.tuning (reference pitch, temperaments, transposing instruments, solfège, lab.tuning.instruments and the lab-tuner instrument attribute) for tuners and intonation, lab.analysis (stability, vibrato, range) for singing and long tones. A tuner shows tenths of a cent; don't round them away or redraw the needle on every raw frame.
+- Use the SDK's ready helpers rather than writing your own: lab.band with a chart (lab.charts) and a style for backing (it voices chords, plays a bass line, fills and swing like a real band; feel: "strict" only when the band itself must be exactly on the grid), lab.music.voice for a comping part of your own (never root-position block chords or a home-made synth), lab.score.drift for timing while the click is silent, lab.tuning (reference pitch, temperaments, transposing instruments, solfège, lab.tuning.instruments and the lab-tuner instrument attribute) for tuners and intonation, lab.analysis (stability, vibrato, range) for singing and long tones. A tuner shows tenths of a cent; don't round them away or redraw the needle on every raw frame.
 - Style with the lab-* components, classes and CSS variables so the tool works in light and dark themes.
 - Write readable code. People and future edits will read it.
 - When changing an existing tool, keep everything the request doesn't ask to change, including the manifest id.
@@ -79,7 +84,10 @@ function aboutBlock(about: string | undefined) {
 
 function pictureNote(images: readonly string[] | undefined): string | null {
   if (!images?.length) return null;
-  const noun = images.length === 1 ? "A picture is attached" : `${images.length} pictures are attached`;
+  const noun =
+    images.length === 1
+      ? "A picture is attached"
+      : `${images.length} pictures are attached`;
   const pronoun = images.length === 1 ? "it" : "them";
   return `${noun}. Use ${pronoun} as a reference for what to build, as your instructions describe.`;
 }
@@ -95,39 +103,64 @@ export function buildUserMessage(request: GenerateRequest): string {
           : null,
         aboutBlock(request.about),
         pictureNote(request.images),
-      ].filter(Boolean).join("\n\n");
+      ]
+        .filter(Boolean)
+        .join("\n\n");
     case "refine":
       return [
         `Here is the current tool:\n<current_tool>\n${serializeToolFile(request.base)}</current_tool>`,
         `Change it as follows:\n<request>\n${request.prompt}\n</request>`,
         aboutBlock(request.about),
         pictureNote(request.images),
-      ].filter(Boolean).join("\n\n");
+      ]
+        .filter(Boolean)
+        .join("\n\n");
     case "repair":
       return [
         `This tool failed when it ran in the sandbox:\n<current_tool>\n${serializeToolFile(request.base)}</current_tool>`,
         `<errors>\n${request.errors.map((e) => `- ${e}`).join("\n")}\n</errors>`,
-        request.prompt ? `<original_request>\n${request.prompt}\n</original_request>` : null,
+        request.prompt
+          ? `<original_request>\n${request.prompt}\n</original_request>`
+          : null,
         pictureNote(request.images),
         "Find and fix the cause. Otherwise keep the tool's behaviour the same.",
-      ].filter(Boolean).join("\n\n");
+      ]
+        .filter(Boolean)
+        .join("\n\n");
   }
 }
 
 /** The user turn: text, plus any pasted pictures as image parts the model can see. */
-export function buildUserContent(request: GenerateRequest): ChatMessage["content"] {
+export function buildUserContent(
+  request: GenerateRequest,
+): ChatMessage["content"] {
   const text = buildUserMessage(request);
   if (!request.images?.length) return text;
   return [
     { type: "text", text },
-    ...request.images.map((url) => ({ type: "image_url" as const, image_url: { url } })),
+    ...request.images.map((url) => ({
+      type: "image_url" as const,
+      image_url: { url },
+    })),
   ];
 }
 
-export function buildMessages(sources: GeneratorSources, request: GenerateRequest): ChatMessage[] {
+export function buildMessages(
+  sources: GeneratorSources,
+  request: GenerateRequest,
+): ChatMessage[] {
   return [
     // One cache breakpoint on the large, stable prefix. 1 hour suits a person iterating on a tool.
-    { role: "system", content: [{ type: "text", text: buildSystemPrompt(sources), cache_control: { type: "ephemeral", ttl: "1h" } }] },
+    {
+      role: "system",
+      content: [
+        {
+          type: "text",
+          text: buildSystemPrompt(sources),
+          cache_control: { type: "ephemeral", ttl: "1h" },
+        },
+      ],
+    },
     { role: "user", content: buildUserContent(request) },
   ];
 }

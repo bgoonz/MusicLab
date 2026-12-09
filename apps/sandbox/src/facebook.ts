@@ -12,17 +12,33 @@ interface FacebookPlayer {
   seek(seconds: number): void;
   getCurrentPosition(): number;
   getDuration(): number;
-  subscribe(event: string, callback: () => void): { release(event?: string): void };
+  subscribe(
+    event: string,
+    callback: () => void,
+  ): { release(event?: string): void };
 }
 interface FacebookSdk {
   init(options: { xfbml: boolean; version: string }): void;
-  Event: { subscribe(event: "xfbml.ready", callback: (message: { type: string; id?: string; instance: FacebookPlayer }) => void): void };
+  Event: {
+    subscribe(
+      event: "xfbml.ready",
+      callback: (message: {
+        type: string;
+        id?: string;
+        instance: FacebookPlayer;
+      }) => void,
+    ): void;
+  };
 }
-const sdkWindow = window as Window & { FB?: FacebookSdk; fbAsyncInit?: () => void };
+const sdkWindow = window as Window & {
+  FB?: FacebookSdk;
+  fbAsyncInit?: () => void;
+};
 
 const video = readVideo("facebook");
 if (!video || video.source.provider !== "facebook") {
-  document.getElementById("status")!.textContent = "This Facebook video or passage is invalid.";
+  document.getElementById("status")!.textContent =
+    "This Facebook video or passage is invalid.";
 } else {
   const loop = createLoopPlayer("facebook", video);
   const screen = document.getElementById("screen")!;
@@ -34,12 +50,21 @@ if (!video || video.source.provider !== "facebook") {
   player.className = "fb-video";
   player.id = "practice-video";
   player.dataset.href = facebookVideoHref(video.source);
-  player.dataset.width = String(Math.max(320, Math.min(1280, Math.round(screen.clientWidth || 560))));
+  player.dataset.width = String(
+    Math.max(320, Math.min(1280, Math.round(screen.clientWidth || 560))),
+  );
   player.dataset.allowfullscreen = "true";
   player.dataset.showText = "false";
   screen.append(player);
 
-  const timer = window.setTimeout(() => loop.status("Facebook took too long to respond. Check that the video is public, then reopen the player.", true), 15_000);
+  const timer = window.setTimeout(
+    () =>
+      loop.status(
+        "Facebook took too long to respond. Check that the video is public, then reopen the player.",
+        true,
+      ),
+    15_000,
+  );
   sdkWindow.fbAsyncInit = () => {
     const FB = sdkWindow.FB;
     if (!FB) return;
@@ -61,7 +86,12 @@ if (!video || video.source.provider !== "facebook") {
       instance.subscribe("startedPlaying", () => loop.playingChanged(true));
       instance.subscribe("paused", () => loop.playingChanged(false));
       instance.subscribe("finishedPlaying", () => loop.ended());
-      instance.subscribe("error", () => loop.status("Facebook couldn't play this video here. Only public videos can be embedded.", true));
+      instance.subscribe("error", () =>
+        loop.status(
+          "Facebook couldn't play this video here. Only public videos can be embedded.",
+          true,
+        ),
+      );
     });
     FB.init({ xfbml: true, version: "v21.0" });
   };
@@ -70,7 +100,10 @@ if (!video || video.source.provider !== "facebook") {
   sdk.async = true;
   sdk.addEventListener("error", () => {
     clearTimeout(timer);
-    loop.status("Couldn't connect to Facebook. Try reopening the player.", true);
+    loop.status(
+      "Couldn't connect to Facebook. Try reopening the player.",
+      true,
+    );
   });
   document.head.append(sdk);
 }

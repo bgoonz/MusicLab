@@ -79,50 +79,50 @@ apps/web/
 
 ### `apps/web/src/services` — the data layer
 
-| File | Responsibility |
-|---|---|
-| `auth.ts` | `AppUser`, `AuthService`; `LocalAuthService` (guest) and `FirebaseAuthService` (Google) |
-| `tools.ts` | `ToolRecord`, `ToolVersionRecord`, `ToolRepository`, `IndexedDbToolRepository`, `newToolId`, `asNewTool` |
-| `firestore.ts` | Firestore versions of the tool, progress and lesson repositories |
-| `records.ts` | `OwnedRecord`, generic `RecordRepository<T>` over IndexedDB and Firestore, `moveRecords` |
-| `progress.ts` | What tools save with `lab.save` (`LocalProgressRepository`) |
-| `lessons.ts` | `LessonRecord`, `PlanItem`, `newLesson`, `applyDigest`, IndexedDB repository |
-| `routines.ts` | `RoutineRecord`, `Drill`, `SessionRecord`, `recentMissed`, `starterRoutine`, `routineFromLesson` |
-| `calendar.ts` | ISO-week maths, `CalendarWeek`, day mutations, streak counting |
-| `planner.ts` | Builds the planner's JSON context, describes proposals, applies accepted actions |
-| `excerpts.ts` | `ExcerptRecord`, size-trimming for storage, conversion to the SDK's `Excerpt` |
-| `community.ts` | `PublishedTool`, `Review`, Firestore and device implementations, rating helpers |
-| `user-settings.ts` | `SettingsRepository`, localStorage and Firestore versions, legacy migration |
-| `secrets.ts` | AES-GCM encrypted API-key storage with a non-extractable IndexedDB `CryptoKey` |
-| `generation.ts` | `ToolGenerator` interface; server and free implementations; NDJSON stream reader |
-| `browser-generation.ts` | Generation with the person's own key; its own chunk, loaded on first use |
-| `help.ts` | Page help's calls to the Worker (`/free/help`) |
-| `billing.ts` | Credits, checkout and refunds through the Worker |
-| `after-startup.ts` | Puts work the first view doesn't need after load, when the browser is idle |
-| `profiles.ts` | Tiny per-account profile for the admin dashboard |
-| `analytics.ts` | Day-bucketed counters written to Firestore; `NoAnalytics` elsewhere |
-| `firebase.ts` | Reads `VITE_FIREBASE_*`, initialises app/auth/Firestore, optional GA |
-| `latency.ts` | Device microphone-latency value in localStorage |
-| `data.ts` | Export/import everything as one JSON file; bulk deletes |
-| `move.ts` | Resumable guest → account migration for tools and lessons |
-| `recent.ts` | Which tools this person opened last, per account, on this device only |
-| `drill-timer.ts` | When a routine drill's timer runs: waits until the tool makes music, holds while it stops |
-| `shared-routines.ts` | Teacher sharing: a routine shared by link; recaps sent back |
-| `completion-codes.ts` | Worker-signed time report for a shared routine (time with it open, not proof of practice) |
-| `build-history.ts` | This device's record of AI builds, changes and fixes, per account |
-| `live.ts` | Live lessons: WebRTC handshake and transcript under `liveLessons/{roomId}` |
-| `recordings.ts` | Lesson recordings kept in the browser when a folder can't be written |
-| `takes.ts` | Your own audio (phase 16): saved sections and takes, keyed by the file's name and size |
-| `public-profiles.ts` | Public profiles, apart from the private `users/{uid}` record |
-| `moderation.ts`, `publish-check.ts` | Publisher warnings and bans, announcements; the publish-time AI check |
-| `app-check.ts` | Firebase App Check token for Worker requests that spend money; starts on demand, not at startup |
-| `paid-limit.ts` | The `paid_limit` answer and `notifyPaidLimit` for `PaidLimitNotice` |
-| `youtube-library.ts` | Saved videos and ordered playlists, and the `VideoResources` a lesson or routine links to |
-| `tool-takes.ts` | Takes recorded for tools (`lab.takes`), in their own IndexedDB database, apart from `/audio`'s |
-| `admin-chat.ts` | The admin page's calls to the Worker's staff-only `/free/admin/chat` |
-| `announcement.ts` | The one site-wide banner (`announcements/current`) |
-| `review.ts` | FSRS schedule replayed from the session history; what `lab.review` gets |
-| `gap-click-measurement.ts` | The exposure funnel's `practice_start` / `practice_activated` GA4 events |
+| File                                | Responsibility                                                                                           |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `auth.ts`                           | `AppUser`, `AuthService`; `LocalAuthService` (guest) and `FirebaseAuthService` (Google)                  |
+| `tools.ts`                          | `ToolRecord`, `ToolVersionRecord`, `ToolRepository`, `IndexedDbToolRepository`, `newToolId`, `asNewTool` |
+| `firestore.ts`                      | Firestore versions of the tool, progress and lesson repositories                                         |
+| `records.ts`                        | `OwnedRecord`, generic `RecordRepository<T>` over IndexedDB and Firestore, `moveRecords`                 |
+| `progress.ts`                       | What tools save with `lab.save` (`LocalProgressRepository`)                                              |
+| `lessons.ts`                        | `LessonRecord`, `PlanItem`, `newLesson`, `applyDigest`, IndexedDB repository                             |
+| `routines.ts`                       | `RoutineRecord`, `Drill`, `SessionRecord`, `recentMissed`, `starterRoutine`, `routineFromLesson`         |
+| `calendar.ts`                       | ISO-week maths, `CalendarWeek`, day mutations, streak counting                                           |
+| `planner.ts`                        | Builds the planner's JSON context, describes proposals, applies accepted actions                         |
+| `excerpts.ts`                       | `ExcerptRecord`, size-trimming for storage, conversion to the SDK's `Excerpt`                            |
+| `community.ts`                      | `PublishedTool`, `Review`, Firestore and device implementations, rating helpers                          |
+| `user-settings.ts`                  | `SettingsRepository`, localStorage and Firestore versions, legacy migration                              |
+| `secrets.ts`                        | AES-GCM encrypted API-key storage with a non-extractable IndexedDB `CryptoKey`                           |
+| `generation.ts`                     | `ToolGenerator` interface; server and free implementations; NDJSON stream reader                         |
+| `browser-generation.ts`             | Generation with the person's own key; its own chunk, loaded on first use                                 |
+| `help.ts`                           | Page help's calls to the Worker (`/free/help`)                                                           |
+| `billing.ts`                        | Credits, checkout and refunds through the Worker                                                         |
+| `after-startup.ts`                  | Puts work the first view doesn't need after load, when the browser is idle                               |
+| `profiles.ts`                       | Tiny per-account profile for the admin dashboard                                                         |
+| `analytics.ts`                      | Day-bucketed counters written to Firestore; `NoAnalytics` elsewhere                                      |
+| `firebase.ts`                       | Reads `VITE_FIREBASE_*`, initialises app/auth/Firestore, optional GA                                     |
+| `latency.ts`                        | Device microphone-latency value in localStorage                                                          |
+| `data.ts`                           | Export/import everything as one JSON file; bulk deletes                                                  |
+| `move.ts`                           | Resumable guest → account migration for tools and lessons                                                |
+| `recent.ts`                         | Which tools this person opened last, per account, on this device only                                    |
+| `drill-timer.ts`                    | When a routine drill's timer runs: waits until the tool makes music, holds while it stops                |
+| `shared-routines.ts`                | Teacher sharing: a routine shared by link; recaps sent back                                              |
+| `completion-codes.ts`               | Worker-signed time report for a shared routine (time with it open, not proof of practice)                |
+| `build-history.ts`                  | This device's record of AI builds, changes and fixes, per account                                        |
+| `live.ts`                           | Live lessons: WebRTC handshake and transcript under `liveLessons/{roomId}`                               |
+| `recordings.ts`                     | Lesson recordings kept in the browser when a folder can't be written                                     |
+| `takes.ts`                          | Your own audio (phase 16): saved sections and takes, keyed by the file's name and size                   |
+| `public-profiles.ts`                | Public profiles, apart from the private `users/{uid}` record                                             |
+| `moderation.ts`, `publish-check.ts` | Publisher warnings and bans, announcements; the publish-time AI check                                    |
+| `app-check.ts`                      | Firebase App Check token for Worker requests that spend money; starts on demand, not at startup          |
+| `paid-limit.ts`                     | The `paid_limit` answer and `notifyPaidLimit` for `PaidLimitNotice`                                      |
+| `youtube-library.ts`                | Saved videos and ordered playlists, and the `VideoResources` a lesson or routine links to                |
+| `tool-takes.ts`                     | Takes recorded for tools (`lab.takes`), in their own IndexedDB database, apart from `/audio`'s           |
+| `admin-chat.ts`                     | The admin page's calls to the Worker's staff-only `/free/admin/chat`                                     |
+| `announcement.ts`                   | The one site-wide banner (`announcements/current`)                                                       |
+| `review.ts`                         | FSRS schedule replayed from the session history; what `lab.review` gets                                  |
+| `gap-click-measurement.ts`          | The exposure funnel's `practice_start` / `practice_activated` GA4 events                                 |
 
 Every `services/*.ts` file is either an interface with two implementations (guest and account), a
 pure module with a Vitest suite beside it, or a thin wrapper over one Worker route. Nothing in
@@ -195,84 +195,84 @@ See [13 — Integrated services](13-integrated-services.md).
 
 Every schema both sides of a boundary agree on.
 
-| File | Contains |
-|---|---|
-| `manifest.ts` | `SDK_VERSION`, `CATEGORIES`, `PERMISSIONS`, `LIMITS`, `ToolManifestSchema`, `ToolSchema` |
-| `tool-file.ts` | `parseToolFile` / `serializeToolFile` — the single-HTML-file format |
-| `messages.ts` | Every host ↔ sandbox message, `InputEvent`, `jsonByteLength` |
-| `settings.ts` | `SettingField`, `resolveSettings`, `SessionResultSchema`, `ReviewItemsSchema` |
-| `generate.ts` | `GenerateRequest`/`Event`, `GenerateUsage`, `ModelInfo`, `FreeTier`/`Offer`/`Status` |
-| `lesson.ts` | `LessonDigest`, `DigestLessonRequest`, limits |
-| `planner.ts` | `PlannerAction` union, `PlannerReply`, `PlannerRequest`, default planner model |
-| `excerpt.ts` | `Excerpt`, `ExcerptMeasure`, `ExcerptNote`, size limits |
-| `youtube.ts` | Video ID parsing and the bounded playback options |
-| `video.ts` | `lab.video`: `readVideoLink` for YouTube/TikTok/Facebook/Instagram, `VIDEO_CAPABILITIES`, player-page messages |
-| `audio.ts`, `media.ts` | `lab.audio` and `lab.media`: the app's own player for the musician's file (speed, transpose, focus filter, loops) |
-| `help.ts` | Page help's request and events, size limits, the paths of unfinished features |
-| `guide.ts`, `glossary.ts` | Page tips, workflows and the glossary, shared by the app and page help |
-| `issues.ts` | A schema failure as readable lines |
-| `user-settings.ts` | `UserSettings` with `.catch()` defaults on every field |
-| `lint.ts` | Six static rules checked on generated tool code before it ever runs |
-| `export.ts` | `lab.export`: the 9 allowed file types (PDF checked for scripts and actions by `checkPdf`) with their extensions and media types, the 24 MB cap, `prepareExport` |
-| `takes.ts`, `looper.ts` | The `takes` and `looper` request methods, their actions and the state sent back |
-| `zod-config.ts` | `z.config({ jitless: true })` — imported first by every schema module |
+| File                      | Contains                                                                                                                                                         |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `manifest.ts`             | `SDK_VERSION`, `CATEGORIES`, `PERMISSIONS`, `LIMITS`, `ToolManifestSchema`, `ToolSchema`                                                                         |
+| `tool-file.ts`            | `parseToolFile` / `serializeToolFile` — the single-HTML-file format                                                                                              |
+| `messages.ts`             | Every host ↔ sandbox message, `InputEvent`, `jsonByteLength`                                                                                                     |
+| `settings.ts`             | `SettingField`, `resolveSettings`, `SessionResultSchema`, `ReviewItemsSchema`                                                                                    |
+| `generate.ts`             | `GenerateRequest`/`Event`, `GenerateUsage`, `ModelInfo`, `FreeTier`/`Offer`/`Status`                                                                             |
+| `lesson.ts`               | `LessonDigest`, `DigestLessonRequest`, limits                                                                                                                    |
+| `planner.ts`              | `PlannerAction` union, `PlannerReply`, `PlannerRequest`, default planner model                                                                                   |
+| `excerpt.ts`              | `Excerpt`, `ExcerptMeasure`, `ExcerptNote`, size limits                                                                                                          |
+| `youtube.ts`              | Video ID parsing and the bounded playback options                                                                                                                |
+| `video.ts`                | `lab.video`: `readVideoLink` for YouTube/TikTok/Facebook/Instagram, `VIDEO_CAPABILITIES`, player-page messages                                                   |
+| `audio.ts`, `media.ts`    | `lab.audio` and `lab.media`: the app's own player for the musician's file (speed, transpose, focus filter, loops)                                                |
+| `help.ts`                 | Page help's request and events, size limits, the paths of unfinished features                                                                                    |
+| `guide.ts`, `glossary.ts` | Page tips, workflows and the glossary, shared by the app and page help                                                                                           |
+| `issues.ts`               | A schema failure as readable lines                                                                                                                               |
+| `user-settings.ts`        | `UserSettings` with `.catch()` defaults on every field                                                                                                           |
+| `lint.ts`                 | Six static rules checked on generated tool code before it ever runs                                                                                              |
+| `export.ts`               | `lab.export`: the 9 allowed file types (PDF checked for scripts and actions by `checkPdf`) with their extensions and media types, the 24 MB cap, `prepareExport` |
+| `takes.ts`, `looper.ts`   | The `takes` and `looper` request methods, their actions and the state sent back                                                                                  |
+| `zod-config.ts`           | `z.config({ jitless: true })` — imported first by every schema module                                                                                            |
 
 Markers (`MARKERS_MAX`, `MarkerControlSchema`, `tidyMarkers`) live in `media.ts`, because they
 belong to a recording rather than to a tool.
 
 ## `packages/sdk` — the `lab` object
 
-| File | Gives tools |
-|---|---|
-| `index.ts` | `installLab()` — assembles and freezes `window.lab` |
-| `clock.ts` | `lab.clock`: Tone.Transport, meter, swing, count-in, tempo maps, ranges/loops |
-| `sound.ts` | `lab.sound`: click, note, chord, sequence, drum, drone, master volume |
-| `sound-catalog.ts` | Which instruments/drums exist and which notes are sampled |
-| `samples.ts` | Lazy MP3 sample loading, MP3 leading-silence trimming |
-| `theory.ts` | `lab.theory`, built on `tonal` |
-| `patterns.ts` | `lab.patterns`: rhythm grids, grooves, comping, melodies, transforms |
-| `voicings.ts` | `lab.voicings`: keyboard inversions, guitar shapes, voice leading |
-| `parts.ts` | `lab.parts` / `lab.band`: named layers with mute/solo on the downbeat |
-| `position.ts` | Pure bar/beat/tick maths, tempo maps, range resolution |
-| `notation.ts` | `lab.notation`, lazy-loads `abcjs` |
-| `excerpt.ts` | `lab.excerpt`: an imported MusicXML passage as timed notes + ABC |
-| `random.ts` | `lab.random`, including `seeded()` for repeatable exercises |
-| `spaced.ts` | `lab.spaced` and the app's review schedule: FSRS (`ts-fsrs`) with whole-day waits and boxes 1–5 |
-| `randomizer.ts` | `lab.randomizer`: functional progressions, one-bar rhythms and scale licks |
-| `youtube.ts`, `video.ts` | `lab.youtube` (older) and `lab.video`: offer a video through the host |
-| `audio.ts`, `media.ts` | `lab.audio` (older) and `lab.media`: the musician's own file, played by the app |
-| `charts.ts`, `bass.ts` | `lab.charts.parse` for chord charts; walking bass lines for `lab.band` |
-| `tuning.ts` | `lab.tuning`: reference pitch, temperaments, transposing instruments, solfège; `set()` makes them the tool's own |
-| `activity.ts` | Tells the host when the tool's clock or sound starts and stops (the drill timer) |
-| `input/mic.ts`, `input/midi.ts` | `lab.mic`, `lab.midi` — events forwarded by the host |
-| `input/analysis.ts` | Pitch detection, onset detection, MIDI parsing (also run in the app's worklet) |
-| `input/match.ts` | `lab.score.match`: early/late/missed/extra scoring |
-| `input/drift.ts` | `lab.score.drift`: how time moved while the click was silent |
-| `input/trace.ts` | `lab.analysis`: pitch trace, stability, vibrato, range |
-| `input/calibration.ts` | Pure microphone-latency maths |
-| `input/time.ts` | Wall clock ↔ audio clock conversion |
-| `ui/components.ts` | `defineComponents`: registers the `<lab-*>` custom elements (one per file in `ui/elements/`) |
-| `ui/elements/*.ts` | One file per element (`keyboard.ts`, `score.ts`, …); `shared.ts` holds the base class and helpers |
-| `ui/*-layout.ts`, `ui/staff-input-model.ts` | The elements' pure arithmetic (score, pitch trace and tuner strip, note highway, lanes, staff input) |
-| `ui/styles.ts` | The base stylesheet and theme variables injected into every tool |
-| `ui/announce.ts` | `lab.announce()` — a polite screen-reader status line |
-| `takes.ts`, `looper.ts` | `lab.takes` and `lab.looper`: the tool's side of recording, both behind `"record"` |
-| `markers.ts` | Shared marker handling for `lab.media` and `lab.video` (refs by object, id or name; frozen copies) |
-| `midi-file.ts` | `lab.notation.toMidi` — Standard MIDI Files from patterns, events or staff items |
-| `render.ts` | `lab.render.wav` — an offline render with the SDK's own instruments, for `lab.export` |
+| File                                        | Gives tools                                                                                                      |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `index.ts`                                  | `installLab()` — assembles and freezes `window.lab`                                                              |
+| `clock.ts`                                  | `lab.clock`: Tone.Transport, meter, swing, count-in, tempo maps, ranges/loops                                    |
+| `sound.ts`                                  | `lab.sound`: click, note, chord, sequence, drum, drone, master volume                                            |
+| `sound-catalog.ts`                          | Which instruments/drums exist and which notes are sampled                                                        |
+| `samples.ts`                                | Lazy MP3 sample loading, MP3 leading-silence trimming                                                            |
+| `theory.ts`                                 | `lab.theory`, built on `tonal`                                                                                   |
+| `patterns.ts`                               | `lab.patterns`: rhythm grids, grooves, comping, melodies, transforms                                             |
+| `voicings.ts`                               | `lab.voicings`: keyboard inversions, guitar shapes, voice leading                                                |
+| `parts.ts`                                  | `lab.parts` / `lab.band`: named layers with mute/solo on the downbeat                                            |
+| `position.ts`                               | Pure bar/beat/tick maths, tempo maps, range resolution                                                           |
+| `notation.ts`                               | `lab.notation`, lazy-loads `abcjs`                                                                               |
+| `excerpt.ts`                                | `lab.excerpt`: an imported MusicXML passage as timed notes + ABC                                                 |
+| `random.ts`                                 | `lab.random`, including `seeded()` for repeatable exercises                                                      |
+| `spaced.ts`                                 | `lab.spaced` and the app's review schedule: FSRS (`ts-fsrs`) with whole-day waits and boxes 1–5                  |
+| `randomizer.ts`                             | `lab.randomizer`: functional progressions, one-bar rhythms and scale licks                                       |
+| `youtube.ts`, `video.ts`                    | `lab.youtube` (older) and `lab.video`: offer a video through the host                                            |
+| `audio.ts`, `media.ts`                      | `lab.audio` (older) and `lab.media`: the musician's own file, played by the app                                  |
+| `charts.ts`, `bass.ts`                      | `lab.charts.parse` for chord charts; walking bass lines for `lab.band`                                           |
+| `tuning.ts`                                 | `lab.tuning`: reference pitch, temperaments, transposing instruments, solfège; `set()` makes them the tool's own |
+| `activity.ts`                               | Tells the host when the tool's clock or sound starts and stops (the drill timer)                                 |
+| `input/mic.ts`, `input/midi.ts`             | `lab.mic`, `lab.midi` — events forwarded by the host                                                             |
+| `input/analysis.ts`                         | Pitch detection, onset detection, MIDI parsing (also run in the app's worklet)                                   |
+| `input/match.ts`                            | `lab.score.match`: early/late/missed/extra scoring                                                               |
+| `input/drift.ts`                            | `lab.score.drift`: how time moved while the click was silent                                                     |
+| `input/trace.ts`                            | `lab.analysis`: pitch trace, stability, vibrato, range                                                           |
+| `input/calibration.ts`                      | Pure microphone-latency maths                                                                                    |
+| `input/time.ts`                             | Wall clock ↔ audio clock conversion                                                                              |
+| `ui/components.ts`                          | `defineComponents`: registers the `<lab-*>` custom elements (one per file in `ui/elements/`)                     |
+| `ui/elements/*.ts`                          | One file per element (`keyboard.ts`, `score.ts`, …); `shared.ts` holds the base class and helpers                |
+| `ui/*-layout.ts`, `ui/staff-input-model.ts` | The elements' pure arithmetic (score, pitch trace and tuner strip, note highway, lanes, staff input)             |
+| `ui/styles.ts`                              | The base stylesheet and theme variables injected into every tool                                                 |
+| `ui/announce.ts`                            | `lab.announce()` — a polite screen-reader status line                                                            |
+| `takes.ts`, `looper.ts`                     | `lab.takes` and `lab.looper`: the tool's side of recording, both behind `"record"`                               |
+| `markers.ts`                                | Shared marker handling for `lab.media` and `lab.video` (refs by object, id or name; frozen copies)               |
+| `midi-file.ts`                              | `lab.notation.toMidi` — Standard MIDI Files from patterns, events or staff items                                 |
+| `render.ts`                                 | `lab.render.wav` — an offline render with the SDK's own instruments, for `lab.export`                            |
 
 ## `packages/generator` — AI
 
-| File | Does |
-|---|---|
+| File            | Does                                                                                |
+| --------------- | ----------------------------------------------------------------------------------- |
 | `openrouter.ts` | Streaming chat client, model list, key check, `DEFAULT_MODEL`, `RECOMMENDED_MODELS` |
-| `prompt.ts` | `buildSystemPrompt` (cached prefix) and `buildUserMessage` per mode |
-| `extract.ts` | Pulls the ` ```html ` block out of a reply, parses and validates it |
-| `generate.ts` | The retry loop: generate → validate → feed problems back → retry |
-| `lesson.ts` | Lesson transcript → `LessonDigest` |
-| `planner.ts` | Calendar chat turn → `PlannerReply` with proposed actions |
-| `help.ts` | Page help: the instructions, the site guide, one answer |
-| `errors.ts` | What to tell the person when a model run fails |
+| `prompt.ts`     | `buildSystemPrompt` (cached prefix) and `buildUserMessage` per mode                 |
+| `extract.ts`    | Pulls the ` ```html ` block out of a reply, parses and validates it                 |
+| `generate.ts`   | The retry loop: generate → validate → feed problems back → retry                    |
+| `lesson.ts`     | Lesson transcript → `LessonDigest`                                                  |
+| `planner.ts`    | Calendar chat turn → `PlannerReply` with proposed actions                           |
+| `help.ts`       | Page help: the instructions, the site guide, one answer                             |
+| `errors.ts`     | What to tell the person when a model run fails                                      |
 
 Runs **unchanged in three environments**: the browser (user's key), Node (`apps/server`) and
 Cloudflare Workers (`apps/worker`). That is why it only uses `fetch` and takes its documents as
@@ -285,23 +285,23 @@ integration tests for the SDK. `templates.test.ts` enforces the manifest, the sa
 presettable settings, result reporting and review support. [`templates/README.md`](../../templates/README.md)
 says what each one shows, and `templates.spec.ts` loads every one in a real browser.
 
-| Category | Templates |
-|---|---|
-| Metronome | `gap-click-ramp` |
-| Play-along | `chord-play-along`, `chart-play-along`, `groove-pads`, `improv-jam-tracks`, `looper`, `video-loop-practice`, `wait-mode-play-along`, `youtube-practice` |
-| Rhythm | `rhythm-reading`, `silent-bar-drift`, `trade-fours`, `polyrhythm-trainer` |
-| Ear training | `interval-ear`, `chord-quality-ear`, `scale-ear`, `functional-ear`, `pitch-match`, `sing-back`, `transcribe-helper` |
-| Technique | `practice-timer`, `intonation-drone`, `intonation-long-tones`, `tuner-long-tones`, `chromatic-tuner`, `vibrato-range-coach`, `vocal-warm-ups`, `media-speed-trainer`, `chord-change-minute` |
-| Sight-reading | `note-reader`, `note-reading-race`, `sight-reading-placement` |
-| Theory | `fretboard-finder`, `keyboard-note-finder`, `chord-voicing-lab`, `roman-numeral-decoder`, `spaced-repetition-quiz` |
+| Category      | Templates                                                                                                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Metronome     | `gap-click-ramp`                                                                                                                                                                            |
+| Play-along    | `chord-play-along`, `chart-play-along`, `groove-pads`, `improv-jam-tracks`, `looper`, `video-loop-practice`, `wait-mode-play-along`, `youtube-practice`                                     |
+| Rhythm        | `rhythm-reading`, `silent-bar-drift`, `trade-fours`, `polyrhythm-trainer`                                                                                                                   |
+| Ear training  | `interval-ear`, `chord-quality-ear`, `scale-ear`, `functional-ear`, `pitch-match`, `sing-back`, `transcribe-helper`                                                                         |
+| Technique     | `practice-timer`, `intonation-drone`, `intonation-long-tones`, `tuner-long-tones`, `chromatic-tuner`, `vibrato-range-coach`, `vocal-warm-ups`, `media-speed-trainer`, `chord-change-minute` |
+| Sight-reading | `note-reader`, `note-reading-race`, `sight-reading-placement`                                                                                                                               |
+| Theory        | `fretboard-finder`, `keyboard-note-finder`, `chord-voicing-lab`, `roman-numeral-decoder`, `spaced-repetition-quiz`                                                                          |
 
 ## `scripts/`
 
-| Script | npm script | Purpose |
-|---|---|---|
-| `build-prod.mjs` | `build:prod` | Builds both apps with production env from `deploy.json`, writes `_headers` and `deploy-meta.json` |
-| `deploy.mjs` | `deploy:app`, `deploy:sandbox` (+ `worker`, `rules`) | Build then publish to Firebase / Cloudflare Pages / Workers |
-| `render-sounds.ts` | `sounds` | Renders MP3s from MuseScore's MS Basic SoundFont |
-| `benchmark.ts` | `bench` | Runs the same prompts through several models, writes `bench/results/*.json` |
-| `social-images.ts` | `social-images` | Draws icons and the home share image. Practice pages use painted `social/{slug}.jpg` files instead |
-| `grant-credits.mjs` | (none) | Grants credits to an account by hand, e.g. for a reported paid-AI limit |
+| Script              | npm script                                           | Purpose                                                                                            |
+| ------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `build-prod.mjs`    | `build:prod`                                         | Builds both apps with production env from `deploy.json`, writes `_headers` and `deploy-meta.json`  |
+| `deploy.mjs`        | `deploy:app`, `deploy:sandbox` (+ `worker`, `rules`) | Build then publish to Firebase / Cloudflare Pages / Workers                                        |
+| `render-sounds.ts`  | `sounds`                                             | Renders MP3s from MuseScore's MS Basic SoundFont                                                   |
+| `benchmark.ts`      | `bench`                                              | Runs the same prompts through several models, writes `bench/results/*.json`                        |
+| `social-images.ts`  | `social-images`                                      | Draws icons and the home share image. Practice pages use painted `social/{slug}.jpg` files instead |
+| `grant-credits.mjs` | (none)                                               | Grants credits to an account by hand, e.g. for a reported paid-AI limit                            |

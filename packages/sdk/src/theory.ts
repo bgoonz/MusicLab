@@ -7,8 +7,19 @@ import { voiceChord } from "./sound";
 import { toneRow } from "./tone-row";
 
 const INTERVAL_NAMES = [
-  "unison", "minor 2nd", "major 2nd", "minor 3rd", "major 3rd", "perfect 4th", "tritone",
-  "perfect 5th", "minor 6th", "major 6th", "minor 7th", "major 7th", "octave",
+  "unison",
+  "minor 2nd",
+  "major 2nd",
+  "minor 3rd",
+  "major 3rd",
+  "perfect 4th",
+  "tritone",
+  "perfect 5th",
+  "minor 6th",
+  "major 6th",
+  "minor 7th",
+  "major 7th",
+  "octave",
 ];
 
 /** tonal.js (Note, Chord, Scale, Interval, Key, Progression, …) plus a few shortcuts. */
@@ -64,9 +75,12 @@ export function createTheory() {
     intervalName(semitones: number): string {
       const octaves = Math.floor(Math.abs(semitones) / 12);
       const within = Math.abs(semitones) % 12;
-      if (within === 0 && octaves > 0) return octaves === 1 ? "octave" : `${octaves} octaves`;
+      if (within === 0 && octaves > 0)
+        return octaves === 1 ? "octave" : `${octaves} octaves`;
       const base = INTERVAL_NAMES[within] ?? `${within} semitones`;
-      return octaves > 0 ? `${base} + ${octaves} octave${octaves > 1 ? "s" : ""}` : base;
+      return octaves > 0
+        ? `${base} + ${octaves} octave${octaves > 1 ? "s" : ""}`
+        : base;
     },
 
     /**
@@ -75,10 +89,16 @@ export function createTheory() {
      * quieter than `minVelocity` are left out (overtones a recording adds). → [{ time, midi, names }],
      * `names` from tonal's Chord.detect, best first, the lowest note as the bass ([] for a single note).
      */
-    chordsIn(notes: readonly { midi: number; time: number; velocity?: number }[], options: { window?: number; minVelocity?: number } = {}) {
+    chordsIn(
+      notes: readonly { midi: number; time: number; velocity?: number }[],
+      options: { window?: number; minVelocity?: number } = {},
+    ) {
       const window = options.window ?? 0.12;
       const minVelocity = options.minVelocity ?? 0.25;
-      const heard = notes.filter((n) => (n.velocity ?? 1) >= minVelocity).slice().sort((a, b) => a.time - b.time);
+      const heard = notes
+        .filter((n) => (n.velocity ?? 1) >= minVelocity)
+        .slice()
+        .sort((a, b) => a.time - b.time);
       const groups: { time: number; midi: number[]; names: string[] }[] = [];
       for (const note of heard) {
         const last = groups[groups.length - 1];
@@ -88,17 +108,30 @@ export function createTheory() {
       }
       for (const group of groups) {
         group.midi.sort((a, b) => a - b);
-        const classes = [...new Set(group.midi.map((m) => Tonal.Note.pitchClass(Tonal.Note.fromMidiSharps(m))))];
+        const classes = [
+          ...new Set(
+            group.midi.map((m) =>
+              Tonal.Note.pitchClass(Tonal.Note.fromMidiSharps(m)),
+            ),
+          ),
+        ];
         group.names = classes.length > 1 ? Tonal.Chord.detect(classes) : [];
       }
       return groups;
     },
 
     /** Note name of a MIDI number: noteName(61) → "C#4", noteName(61, { flats: true }) → "Db4". */
-    noteName(midi: number, options: { flats?: boolean; octave?: boolean } = {}): string {
+    noteName(
+      midi: number,
+      options: { flats?: boolean; octave?: boolean } = {},
+    ): string {
       // tonal's fromMidi spells black keys with flats; fromMidiSharps with sharps.
-      const spelled = options.flats ? Tonal.Note.fromMidi(midi) : Tonal.Note.fromMidiSharps(midi);
-      return options.octave === false ? Tonal.Note.pitchClass(spelled) : spelled;
+      const spelled = options.flats
+        ? Tonal.Note.fromMidi(midi)
+        : Tonal.Note.fromMidiSharps(midi);
+      return options.octave === false
+        ? Tonal.Note.pitchClass(spelled)
+        : spelled;
     },
   };
 }

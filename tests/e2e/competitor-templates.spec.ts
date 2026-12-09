@@ -14,41 +14,62 @@ async function openTemplate(page: Page, file: string) {
   await expect(status(page)).toHaveText("running", { timeout: 20_000 });
   return toolFrame(page);
 }
-const sandboxFrame = (page: Page) => page.frames().find((f) => f.url().includes("/run"))!;
+const sandboxFrame = (page: Page) =>
+  page.frames().find((f) => f.url().includes("/run"))!;
 
-test("interval ear: accuracy per interval fills in, survives a reload, and compound intervals are offered", async ({ page }) => {
+test("interval ear: accuracy per interval fills in, survives a reload, and compound intervals are offered", async ({
+  page,
+}) => {
   const frame = await openTemplate(page, "interval-ear");
   const sandbox = sandboxFrame(page);
   await expect(frame.locator("details#progress")).not.toHaveAttribute("open");
   await frame.locator("details#progress > summary").click();
   // Before any answer, every interval in the set shows "–".
   await expect(frame.locator("#accuracy [role=listitem]")).toHaveCount(3);
-  await expect(frame.locator("#accuracy .lab-accuracy-figure").first()).toHaveText("–");
+  await expect(
+    frame.locator("#accuracy .lab-accuracy-figure").first(),
+  ).toHaveText("–");
   await frame.locator("#start").click();
   const name = (await sandbox.evaluate("current.interval.name")) as string;
-  await frame.locator(`#choices button:not([hidden])`, { hasText: new RegExp(`^${name}$`) }).click();
+  await frame
+    .locator(`#choices button:not([hidden])`, {
+      hasText: new RegExp(`^${name}$`),
+    })
+    .click();
   await expect(frame.locator("#feedback")).toHaveText("Correct!");
-  await expect(frame.locator(`#accuracy [aria-label="${name}: 1 of 1 right"]`)).toBeVisible();
-  await expect.poll(() => sandbox.evaluate("tally.toJSON()")).toEqual({ [name]: "1" });
+  await expect(
+    frame.locator(`#accuracy [aria-label="${name}: 1 of 1 right"]`),
+  ).toBeVisible();
+  await expect
+    .poll(() => sandbox.evaluate("tally.toJSON()"))
+    .toEqual({ [name]: "1" });
 
   // Saved with the tool's data: back after a reload.
   await page.waitForTimeout(600);
   await page.reload();
   await expect(status(page)).toHaveText("running", { timeout: 20_000 });
   await toolFrame(page).locator("details#progress > summary").click();
-  await expect(toolFrame(page).locator(`#accuracy [aria-label="${name}: 1 of 1 right"]`)).toBeVisible();
+  await expect(
+    toolFrame(page).locator(`#accuracy [aria-label="${name}: 1 of 1 right"]`),
+  ).toBeVisible();
 
   // Past the octave, with the names musicians use.
   const again = toolFrame(page);
   await again.locator("#focus").selectOption("compound");
   await expect(again.locator("#choices button:not([hidden])")).toHaveCount(9);
-  await expect(again.locator("#choices button:not([hidden])").first()).toHaveText("minor 9th");
+  await expect(
+    again.locator("#choices button:not([hidden])").first(),
+  ).toHaveText("minor 9th");
   await again.locator("#direction").selectOption("mixed");
   await again.locator("#start").click();
-  await expect(again.locator("#feedback")).toHaveText(/^Which interval was that \((ascending|descending)\)\?$/);
+  await expect(again.locator("#feedback")).toHaveText(
+    /^Which interval was that \((ascending|descending)\)\?$/,
+  );
 });
 
-test("chord quality ear: inversions, the extra chord colours and accuracy per chord", async ({ page }) => {
+test("chord quality ear: inversions, the extra chord colours and accuracy per chord", async ({
+  page,
+}) => {
   const frame = await openTemplate(page, "chord-quality-ear");
   const sandbox = sandboxFrame(page);
   // Let the saved settings finish loading, or they replace the set chosen here.
@@ -62,10 +83,13 @@ test("chord quality ear: inversions, the extra chord colours and accuracy per ch
   for (let i = 0; i < 12 && !inverted; i += 1) {
     await frame.locator("#start").click();
     const quality = (await sandbox.evaluate("current.quality.name")) as string;
-    inverted = (await sandbox.evaluate("current.inversion")) as number > 0;
-    await frame.locator("#choices button", { hasText: new RegExp(`^${quality}$`) }).click();
+    inverted = ((await sandbox.evaluate("current.inversion")) as number) > 0;
+    await frame
+      .locator("#choices button", { hasText: new RegExp(`^${quality}$`) })
+      .click();
     await expect(frame.locator("#feedback")).toHaveText(/^Correct: /);
-    if (inverted) await expect(frame.locator("#feedback")).toHaveText(/inversion\.$/);
+    if (inverted)
+      await expect(frame.locator("#feedback")).toHaveText(/inversion\.$/);
   }
   expect(inverted).toBe(true);
   await frame.locator("details#progress > summary").click();
@@ -73,7 +97,9 @@ test("chord quality ear: inversions, the extra chord colours and accuracy per ch
   await expect(frame.locator("#accuracy .good").first()).toBeVisible();
 });
 
-test("functional ear: two-note questions are named in order, then resolve", async ({ page }) => {
+test("functional ear: two-note questions are named in order, then resolve", async ({
+  page,
+}) => {
   const frame = await openTemplate(page, "functional-ear");
   const sandbox = sandboxFrame(page);
   // By keyboard: opening Advanced grows the frame and scrolls the page, and a click can land where Start was a moment ago.
@@ -81,11 +107,17 @@ test("functional ear: two-note questions are named in order, then resolve", asyn
   await frame.locator("#length").selectOption("2");
   await frame.locator("#start").press("Enter");
   await expect(frame.locator("#feedback")).toHaveText(/Name each in order\.$/);
-  const [first, second] = (await sandbox.evaluate("current.degrees.map((d) => d.name)")) as string[];
+  const [first, second] = (await sandbox.evaluate(
+    "current.degrees.map((d) => d.name)",
+  )) as string[];
   await frame.locator(`#choices button[data-name="${first}"]`).click();
-  await expect(frame.locator("#feedback")).toHaveText(`Yes: ${first}. Now note 2 of 2.`);
+  await expect(frame.locator("#feedback")).toHaveText(
+    `Yes: ${first}. Now note 2 of 2.`,
+  );
   await frame.locator(`#choices button[data-name="${second}"]`).click();
-  await expect(frame.locator("#feedback")).toHaveText(new RegExp(`^Correct: ${first} \\(\\w+\\), ${second} \\(\\w+\\)\\.`));
+  await expect(frame.locator("#feedback")).toHaveText(
+    new RegExp(`^Correct: ${first} \\(\\w+\\), ${second} \\(\\w+\\)\\.`),
+  );
   await expect(frame.locator("#score")).toHaveText("1 / 1");
   await frame.locator("details#progress > summary").click();
   await expect(frame.locator("#accuracy [role=listitem]")).toHaveCount(3);
@@ -96,30 +128,54 @@ test("scale ear: accuracy per scale", async ({ page }) => {
   const sandbox = sandboxFrame(page);
   await frame.locator("#start").click();
   const name = (await sandbox.evaluate("current.scale.name")) as string;
-  const wrong = frame.locator("#choices button").filter({ hasNotText: new RegExp(`^${name}$`) }).first();
+  const wrong = frame
+    .locator("#choices button")
+    .filter({ hasNotText: new RegExp(`^${name}$`) })
+    .first();
   await wrong.click();
   await frame.locator("details#progress > summary").click();
-  await expect(frame.locator(`#accuracy [aria-label="${name}: 0 of 1 right"]`)).toHaveClass(/weak/);
+  await expect(
+    frame.locator(`#accuracy [aria-label="${name}: 0 of 1 right"]`),
+  ).toHaveClass(/weak/);
 });
 
-test("fretboard finder: Find it by tapping or playing, strings to practise, bass and ukulele", async ({ page }) => {
+test("fretboard finder: Find it by tapping or playing, strings to practise, bass and ukulele", async ({
+  page,
+}) => {
   const frame = await openTemplate(page, "fretboard-finder");
   const sandbox = sandboxFrame(page);
   await expect(frame.locator("#names")).toBeVisible();
   await frame.locator("#mode-find").click();
-  await expect(frame.locator("#mode-find")).toHaveAttribute("aria-pressed", "true");
+  await expect(frame.locator("#mode-find")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(frame.locator("#names")).toBeHidden();
   await expect(frame.locator("#listen")).toBeVisible();
-  await expect(frame.locator("#feedback")).toHaveText(/^Find [A-G]#? on the .+ string\.$/);
+  await expect(frame.locator("#feedback")).toHaveText(
+    /^Find [A-G]#? on the .+ string\.$/,
+  );
 
   // A tap on another string only says which string it was.
-  const { string, fret } = (await sandbox.evaluate("({ string: current.string, fret: current.fret })")) as { string: number; fret: number };
+  const { string, fret } = (await sandbox.evaluate(
+    "({ string: current.string, fret: current.fret })",
+  )) as { string: number; fret: number };
   const other = string === 0 ? 1 : 0;
-  await sandbox.evaluate(([s]) => (document.querySelector("#neck") as HTMLElement).dispatchEvent(new CustomEvent("note", { detail: { string: s, fret: 3, midi: 0 } })), [other]);
-  await expect(frame.locator("#feedback")).toHaveText(/^That's the .+ string\. Find /);
+  await sandbox.evaluate(
+    ([s]) =>
+      (document.querySelector("#neck") as HTMLElement).dispatchEvent(
+        new CustomEvent("note", { detail: { string: s, fret: 3, midi: 0 } }),
+      ),
+    [other],
+  );
+  await expect(frame.locator("#feedback")).toHaveText(
+    /^That's the .+ string\. Find /,
+  );
   await expect(frame.locator("#next")).toBeHidden();
   // The right fret on the right string.
-  await sandbox.evaluate(`document.querySelector("#neck").dispatchEvent(new CustomEvent("note", { detail: { string: ${string}, fret: ${fret}, midi: tuning[${string}] + ${fret} } }))`);
+  await sandbox.evaluate(
+    `document.querySelector("#neck").dispatchEvent(new CustomEvent("note", { detail: { string: ${string}, fret: ${fret}, midi: tuning[${string}] + ${fret} } }))`,
+  );
   await expect(frame.locator("#feedback")).toHaveText(/^Yes, /);
   await expect(frame.locator("#next")).toBeVisible();
 
@@ -128,7 +184,10 @@ test("fretboard finder: Find it by tapping or playing, strings to practise, bass
   await sandbox.evaluate("current = { string: 5, fret: 5, midi: 69 }");
   await frame.locator("#listen").click();
   await expect(frame.locator("#listen")).toHaveText("Stop listening");
-  await expect(frame.locator("#feedback")).toHaveText(/^Yes, A: fret 5 on the high E string\./, { timeout: 10_000 });
+  await expect(frame.locator("#feedback")).toHaveText(
+    /^Yes, A: fret 5 on the high E string\./,
+    { timeout: 10_000 },
+  );
   await frame.locator("#listen").click();
 
   // Strings to practise, and the per-string accuracy.
@@ -137,11 +196,20 @@ test("fretboard finder: Find it by tapping or playing, strings to practise, bass
   await expect(frame.locator("#strings label").first()).toHaveText(/high E/);
   await frame.locator("details#progress > summary").click();
   await expect(frame.locator("#accuracy [role=listitem]")).toHaveCount(6);
-  for (const name of ["high E", "B", "G", "D", "A"]) await frame.locator("#strings label", { hasText: new RegExp(`^ ${name}$`) }).locator("input").uncheck();
+  for (const name of ["high E", "B", "G", "D", "A"])
+    await frame
+      .locator("#strings label", { hasText: new RegExp(`^ ${name}$`) })
+      .locator("input")
+      .uncheck();
   await expect(frame.locator("#accuracy [role=listitem]")).toHaveCount(1);
   // The last string can't be turned off.
-  await frame.locator("#strings label", { hasText: "low E" }).locator("input").click();
-  await expect(frame.locator("#strings label", { hasText: "low E" }).locator("input")).toBeChecked();
+  await frame
+    .locator("#strings label", { hasText: "low E" })
+    .locator("input")
+    .click();
+  await expect(
+    frame.locator("#strings label", { hasText: "low E" }).locator("input"),
+  ).toBeChecked();
   for (let i = 0; i < 5; i += 1) {
     await frame.locator("#reveal").click();
     expect(await sandbox.evaluate("current.string")).toBe(0);
@@ -159,20 +227,27 @@ test("fretboard finder: Find it by tapping or playing, strings to practise, bass
   await expect(frame.locator("#feedback")).toHaveText("What note is this?");
 });
 
-test("intonation drone: pure added notes, a reference pitch, and stepping through the keys", async ({ page }) => {
+test("intonation drone: pure added notes, a reference pitch, and stepping through the keys", async ({
+  page,
+}) => {
   const frame = await openTemplate(page, "intonation-drone");
   const sandbox = sandboxFrame(page);
   await frame.locator("#add").selectOption("major");
   await expect(frame.locator("#extra")).toHaveText("+ pure major chord");
   // Pure: the third is exactly 5/4 of the root; equal-tempered it's 14 cents wider.
-  const ratio = async () => sandbox.evaluate("parseFloat(pitches()[1]) / parseFloat(pitches()[0])") as Promise<number>;
+  const ratio = async () =>
+    sandbox.evaluate(
+      "parseFloat(pitches()[1]) / parseFloat(pitches()[0])",
+    ) as Promise<number>;
   expect(await ratio()).toBeCloseTo(1.25, 5);
   await frame.locator("details#advanced > summary").click();
   await frame.locator("#tuning").selectOption("equal");
   expect(await ratio()).toBeCloseTo(2 ** (4 / 12), 5);
   await expect(frame.locator("#extra")).toHaveText("+ major chord");
   await sandbox.evaluate(() => {
-    const reference = document.querySelector("#reference") as HTMLElement & { value: number };
+    const reference = document.querySelector("#reference") as HTMLElement & {
+      value: number;
+    };
     reference.value = 442;
     reference.dispatchEvent(new Event("change"));
   });
@@ -186,7 +261,9 @@ test("intonation drone: pure added notes, a reference pitch, and stepping throug
   await frame.getByRole("button", { name: "Stop drone" }).click();
 });
 
-test("gap click ramp: tap a beat to accent or silence it, beats in a bar and subdivisions", async ({ page }) => {
+test("gap click ramp: tap a beat to accent or silence it, beats in a bar and subdivisions", async ({
+  page,
+}) => {
   const frame = await openTemplate(page, "gap-click-ramp");
   const sandbox = sandboxFrame(page);
   const dots = frame.locator("#beats button.lab-beat");
@@ -212,11 +289,16 @@ test("gap click ramp: tap a beat to accent or silence it, beats in a bar and sub
   await expect(status(page)).toHaveText("running", { timeout: 20_000 });
   const again = toolFrame(page);
   await expect(again.locator("#beats button.lab-beat")).toHaveCount(3);
-  await expect(again.locator("#beats button.lab-beat").nth(1)).toHaveAttribute("aria-label", "Beat 2, silent");
+  await expect(again.locator("#beats button.lab-beat").nth(1)).toHaveAttribute(
+    "aria-label",
+    "Beat 2, silent",
+  );
   await expect(again.locator("#subdivide")).toHaveValue("3");
 });
 
-test("groove pads: the groove library loads onto the pads, and an older five-row pattern still opens", async ({ page }) => {
+test("groove pads: the groove library loads onto the pads, and an older five-row pattern still opens", async ({
+  page,
+}) => {
   const frame = await openTemplate(page, "groove-pads");
   const sandbox = sandboxFrame(page);
   await expect(frame.locator("#pads .lab-pads-row")).toHaveCount(7);
@@ -228,7 +310,11 @@ test("groove pads: the groove library loads onto the pads, and an older five-row
   expect(rows[0]![8]).toBeGreaterThan(0);
   expect(rows[4]!.some((v) => v > 0)).toBe(true);
   await frame.locator("#preset").selectOption("samba");
-  expect(((await sandbox.evaluate("pads.value")) as number[][])[6]!.some((v) => v > 0)).toBe(true);
+  expect(
+    ((await sandbox.evaluate("pads.value")) as number[][])[6]!.some(
+      (v) => v > 0,
+    ),
+  ).toBe(true);
   expect(await sandbox.evaluate("fill([[1, 0], [0]]).length")).toBe(7);
 });
 
@@ -236,7 +322,9 @@ for (const [file, rootOf, nameOf, fixedRoot] of [
   ["interval-ear", "current.root", "current.interval.name", 60],
   ["chord-quality-ear", "current.root", "current.quality.name", "C"],
 ] as const) {
-  test(`${file}: a fixed root, and going on by itself after a right answer only`, async ({ page }) => {
+  test(`${file}: a fixed root, and going on by itself after a right answer only`, async ({
+    page,
+  }) => {
     const frame = await openTemplate(page, file);
     const sandbox = sandboxFrame(page);
     await page.waitForTimeout(500); // the saved settings finish loading
@@ -244,24 +332,48 @@ for (const [file, rootOf, nameOf, fixedRoot] of [
     // Opening Advanced makes the tool taller and the app resizes its frame: wait until the frame
     // and the page around it stop moving, or a click lands where the checkbox was.
     const iframe = page.locator('iframe[data-testid="tool-iframe"]');
-    const where = async () => JSON.stringify([await iframe.boundingBox(), await frame.locator("#fixed").boundingBox()]);
+    const where = async () =>
+      JSON.stringify([
+        await iframe.boundingBox(),
+        await frame.locator("#fixed").boundingBox(),
+      ]);
     let last = "";
-    await expect.poll(async () => { const now = await where(); const same = now === last; last = now; return same; }, { intervals: [250] }).toBe(true);
+    await expect
+      .poll(
+        async () => {
+          const now = await where();
+          const same = now === last;
+          last = now;
+          return same;
+        },
+        { intervals: [250] },
+      )
+      .toBe(true);
     await frame.locator("#fixed").check();
     await frame.locator("#auto").check();
     await frame.locator("#start").click();
     for (let i = 0; i < 3; i += 1) {
       expect(await sandbox.evaluate(rootOf)).toBe(fixedRoot);
       const name = (await sandbox.evaluate(nameOf)) as string;
-      await frame.locator("#choices button:not([hidden])", { hasText: new RegExp(`^${name}$`) }).click();
+      await frame
+        .locator("#choices button:not([hidden])", {
+          hasText: new RegExp(`^${name}$`),
+        })
+        .click();
       await expect(frame.locator("#feedback")).toHaveText(/^Correct/);
       // The next question comes by itself.
-      await expect(frame.locator("#feedback")).not.toHaveText(/^Correct/, { timeout: 4_000 });
+      await expect(frame.locator("#feedback")).not.toHaveText(/^Correct/, {
+        timeout: 4_000,
+      });
       await expect(frame.locator("#start")).toBeDisabled();
     }
     // A wrong answer waits for Next.
     const name = (await sandbox.evaluate(nameOf)) as string;
-    await frame.locator("#choices button:not([hidden])").filter({ hasNotText: new RegExp(`^${name}$`) }).first().click();
+    await frame
+      .locator("#choices button:not([hidden])")
+      .filter({ hasNotText: new RegExp(`^${name}$`) })
+      .first()
+      .click();
     await expect(frame.locator("#feedback")).toHaveText(/^That was/);
     await page.waitForTimeout(2_500);
     await expect(frame.locator("#feedback")).toHaveText(/^That was/);

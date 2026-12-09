@@ -1,14 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { createTrace, range, stability, vibrato, type TracePoint } from "./trace";
+import {
+  createTrace,
+  range,
+  stability,
+  vibrato,
+  type TracePoint,
+} from "./trace";
 
 /** `seconds` of readings at 40 a second, pitch from `at(time)`. */
-const sample = (seconds: number, at: (t: number) => number, start = 0): TracePoint[] =>
-  Array.from({ length: Math.round(seconds * 40) }, (_, i) => ({ time: start + i / 40, pitch: at(i / 40) }));
+const sample = (
+  seconds: number,
+  at: (t: number) => number,
+  start = 0,
+): TracePoint[] =>
+  Array.from({ length: Math.round(seconds * 40) }, (_, i) => ({
+    time: start + i / 40,
+    pitch: at(i / 40),
+  }));
 
 describe("pitch trace helpers", () => {
   it("measures a steady note and its offset", () => {
     const result = stability(sample(2, () => 69.1))!;
-    expect(result).toMatchObject({ note: 69, offsetCents: 10, deviationCents: 0, spreadCents: 0 });
+    expect(result).toMatchObject({
+      note: 69,
+      offsetCents: 10,
+      deviationCents: 0,
+      spreadCents: 0,
+    });
     expect(result.seconds).toBeCloseTo(1.975);
     expect(stability(sample(0.05, () => 69))).toBeNull();
   });
@@ -20,7 +38,9 @@ describe("pitch trace helpers", () => {
   });
 
   it("finds vibrato rate and extent", () => {
-    const result = vibrato(sample(2, (t) => 67 + 0.5 * Math.sin(2 * Math.PI * 6 * t)))!;
+    const result = vibrato(
+      sample(2, (t) => 67 + 0.5 * Math.sin(2 * Math.PI * 6 * t)),
+    )!;
     expect(result.rateHz).toBeGreaterThan(5.5);
     expect(result.rateHz).toBeLessThan(6.5);
     expect(result.extentCents).toBeGreaterThan(35);
@@ -29,7 +49,9 @@ describe("pitch trace helpers", () => {
 
   it("reports no vibrato for a straight tone or a short one", () => {
     expect(vibrato(sample(2, () => 67))).toBeNull();
-    expect(vibrato(sample(0.3, (t) => 67 + 0.5 * Math.sin(2 * Math.PI * 6 * t)))).toBeNull();
+    expect(
+      vibrato(sample(0.3, (t) => 67 + 0.5 * Math.sin(2 * Math.PI * 6 * t))),
+    ).toBeNull();
   });
 
   it("finds the lowest and highest held notes, ignoring passing ones", () => {

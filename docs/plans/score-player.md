@@ -88,6 +88,7 @@ of licensed transcriptions, and stem separation (Media proposal 6 keeps that sep
    should it be a paid (Pro or Teacher) feature?
 2. **Free or paid:** phases 1–5 run on the device and cost nothing to serve. Free for everyone, or the
    recording sync behind Pro?
+
 ## Estimate
 
 Phases 1–2 are about two to three focused sessions. Phase 3 is two to three more, most of it the beat

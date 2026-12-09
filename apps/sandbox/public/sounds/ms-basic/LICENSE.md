@@ -1,9 +1,10 @@
 Samples rendered from MuseScore's "MS Basic" SoundFont.
 
 # MuseScore_General.sf2
+
 ---
 
-Current version: 0.2  13th May 2020
+Current version: 0.2 13th May 2020
 
 This is a scaled-down version of **MuseScore_General-HQ.sf2** that replaces some of the larger instruments to save memory and CPU on older PCs. This SoundFont is currently a work-in-progress. Detailed information on presets and sample sources used can be found in "MuseScore_General_Sample_Sources.csv". All instruments without attribution are still using samples from FluidR3Mono.
 
@@ -23,7 +24,6 @@ The COPYING and README files from the original FluidR3GM file are now displayed 
 
 The acknowledgements and copyright notices above must be included in any derivative work.
 
-
 README
 ---
 
@@ -33,11 +33,9 @@ Copyright (c) 2000-2002, 2008 Frank Wen <getfrank@gmail.com>
 
 I hereby release Fluid under the MIT license, as described in COPYING.
 
-
 Thanks to Toby Smithe for helping to get Fluid included in Ubuntu.
 
-This package, of course, is the original Release 3 of Fluid.  
-
+This package, of course, is the original Release 3 of Fluid.
 
 Fluid was constructed in part from samples found in the public domain that I
 edited/cleaned/remixed/programmed and largely from recordings of my own and
@@ -50,25 +48,23 @@ Chris Gillman
 Alex Taubr
 Chris Prola
 Andrew Klenk
-Winfried Hubbe 
+Winfried Hubbe
 Dylan
 Tim
 Gort
-Uros Katic 
-Ethan Winer (http://www.ethanwiner.com) 
-
+Uros Katic
+Ethan Winer (http://www.ethanwiner.com)
 
 It's obviously been a few years since the project, but its nice to see that
-people are still enjoying my work and getting good use out of it.  As always,
+people are still enjoying my work and getting good use out of it. As always,
 I'd like to hear some work done with Fluid so email me, or just email me to
 say hello and tell me what is going on in the computer musician world.
 Who knows, maybe I'll kick start this project again? ;)
 
-
 COPYING
 ---
 
-Mono version:  Copyright (c) 2014-16 Michael Cowgill 
+Mono version: Copyright (c) 2014-16 Michael Cowgill
 Copyright (c) 2000-2002, 2008 Frank Wen <getfrank@gmail.com>
 
 Permission is hereby granted, free of charge, to any person
@@ -91,4 +87,3 @@ HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
 WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
-

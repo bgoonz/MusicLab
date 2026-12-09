@@ -18,9 +18,19 @@
 export function detectPitch(
   samples: Float32Array,
   sampleRate: number,
-  options: { minHz?: number; maxHz?: number; threshold?: number; minLevel?: number } = {},
+  options: {
+    minHz?: number;
+    maxHz?: number;
+    threshold?: number;
+    minLevel?: number;
+  } = {},
 ): { hz: number; clarity: number } | null {
-  const { minHz = 27, maxHz = 4200, threshold = 0.15, minLevel = 0.01 } = options;
+  const {
+    minHz = 27,
+    maxHz = 4200,
+    threshold = 0.15,
+    minLevel = 0.01,
+  } = options;
   const length = samples.length;
   if (length < 128 || level(samples) < minLevel) return null;
   const half = Math.floor(length / 2);
@@ -67,7 +77,12 @@ function level(samples: Float32Array) {
 let scratch: { n: number; re: Float64Array; im: Float64Array } | null = null;
 
 function buffers(fftSize: number) {
-  if (!scratch || scratch.n !== fftSize) scratch = { n: fftSize, re: new Float64Array(fftSize), im: new Float64Array(fftSize) };
+  if (!scratch || scratch.n !== fftSize)
+    scratch = {
+      n: fftSize,
+      re: new Float64Array(fftSize),
+      im: new Float64Array(fftSize),
+    };
   scratch.re.fill(0);
   scratch.im.fill(0);
   return scratch;
@@ -87,7 +102,8 @@ function yinDifference(samples: Float32Array): Float64Array {
   transform(re, im, true);
 
   const prefix = new Float64Array(length + 1);
-  for (let i = 0; i < length; i++) prefix[i + 1] = prefix[i]! + samples[i]! * samples[i]!;
+  for (let i = 0; i < length; i++)
+    prefix[i + 1] = prefix[i]! + samples[i]! * samples[i]!;
   const half = Math.floor(length / 2);
   const diff = new Float64Array(half);
   for (let tau = 1; tau < half; tau++) {
@@ -112,7 +128,11 @@ function parabolicMinimum(values: ArrayLike<number>, index: number) {
  * The search sits on the window edge when there is no peak (leakage from a
  * higher harmonic), and then the YIN estimate is the better answer.
  */
-function refineFundamental(samples: Float32Array, sampleRate: number, rough: number) {
+function refineFundamental(
+  samples: Float32Array,
+  sampleRate: number,
+  rough: number,
+) {
   const windowed = hannWindow(samples);
   const hz = peakNear(windowed, sampleRate, rough, 30);
   if (hz === null) return rough;
@@ -134,7 +154,12 @@ function refineFundamental(samples: Float32Array, sampleRate: number, rough: num
 }
 
 /** The spectral peak within `cents` of `rough`, or null when the search runs into the edge. */
-function peakNear(windowed: Float64Array, sampleRate: number, rough: number, cents: number): number | null {
+function peakNear(
+  windowed: Float64Array,
+  sampleRate: number,
+  rough: number,
+  cents: number,
+): number | null {
   const ratio = 2 ** (cents / 1200);
   const lo0 = rough / ratio;
   const hi0 = rough * ratio;
@@ -171,7 +196,9 @@ function hannWindow(samples: Float32Array) {
   const n = samples.length;
   if (!hannCache || hannCache.length !== n) {
     hannCache = new Float64Array(n);
-    for (let i = 0; i < n; i++) hannCache[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / Math.max(1, n - 1)));
+    for (let i = 0; i < n; i++)
+      hannCache[i] =
+        0.5 * (1 - Math.cos((2 * Math.PI * i) / Math.max(1, n - 1)));
   }
   const out = new Float64Array(n);
   for (let i = 0; i < n; i++) out[i] = samples[i]! * hannCache[i]!;

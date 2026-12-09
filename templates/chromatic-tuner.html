@@ -1,100 +1,185 @@
 <script type="application/lab-manifest">
-{
-  "id": "chromatic-tuner",
-  "version": 3,
-  "sdkVersion": "0",
-  "title": "Chromatic Tuner",
-  "description": "Tune any instrument, from guitar to horn in F, and read each note in cents. Turn on Hold a note to time how long you keep a long tone in tune.",
-  "category": "Technique",
-  "instructions": "Press Start listening and play one note: pick your instrument so the tuner locks to the nearest string, or leave it on Chromatic. Green means in tune. Turn on Hold a note to time a long tone and beat your best hold.",
-  "permissions": ["microphone"],
-  "settings": [
-    { "key": "instrument", "label": "Instrument", "type": "select", "default": "chromatic", "options": [
-      { "value": "chromatic", "label": "Chromatic, any note" },
-      { "value": "guitar", "label": "Guitar, standard" },
-      { "value": "guitar-flat", "label": "Guitar, half step down" },
-      { "value": "guitar-down", "label": "Guitar, whole step down" },
-      { "value": "guitar-drop-d", "label": "Guitar, drop D" },
-      { "value": "guitar-drop-c", "label": "Guitar, drop C" },
-      { "value": "guitar-dadgad", "label": "Guitar, DADGAD" },
-      { "value": "guitar-open-g", "label": "Guitar, open G" },
-      { "value": "guitar-open-d", "label": "Guitar, open D" },
-      { "value": "bass", "label": "Bass, 4-string" },
-      { "value": "bass-5", "label": "Bass, 5-string" },
-      { "value": "bass-drop-d", "label": "Bass, drop D" },
-      { "value": "ukulele", "label": "Ukulele, standard" },
-      { "value": "ukulele-low-g", "label": "Ukulele, low G" },
-      { "value": "ukulele-baritone", "label": "Ukulele, baritone" },
-      { "value": "violin", "label": "Violin" },
-      { "value": "viola", "label": "Viola" },
-      { "value": "cello", "label": "Cello" },
-      { "value": "double-bass", "label": "Double bass" },
-      { "value": "mandolin", "label": "Mandolin" },
-      { "value": "banjo", "label": "Banjo, open G" },
-      { "value": "bb-wind", "label": "B♭ trumpet, clarinet, sax" },
-      { "value": "eb-wind", "label": "E♭ alto or bari sax" },
-      { "value": "f-horn", "label": "Horn in F" }
-    ] },
-    { "key": "reference", "label": "A4", "type": "number", "default": 440, "min": 415, "max": 466, "unit": "Hz" },
-    { "key": "tolerance", "label": "In tune within", "type": "number", "default": 10, "min": 1, "max": 25, "unit": "cents" },
-    { "key": "hold", "label": "Hold a note (long-tone timer)", "type": "boolean", "default": false },
-    { "key": "target", "label": "Target note", "type": "text", "default": "", "maxLength": 4, "help": "For Hold a note: a written note from E2 to C6, like A3. Leave empty for any note." },
-    { "key": "grace", "label": "Breaks the hold forgives", "type": "number", "default": 0.3, "min": 0.1, "max": 1, "step": 0.1, "unit": "s" }
-  ]
-}
+  {
+    "id": "chromatic-tuner",
+    "version": 3,
+    "sdkVersion": "0",
+    "title": "Chromatic Tuner",
+    "description": "Tune any instrument, from guitar to horn in F, and read each note in cents. Turn on Hold a note to time how long you keep a long tone in tune.",
+    "category": "Technique",
+    "instructions": "Press Start listening and play one note: pick your instrument so the tuner locks to the nearest string, or leave it on Chromatic. Green means in tune. Turn on Hold a note to time a long tone and beat your best hold.",
+    "permissions": ["microphone"],
+    "settings": [
+      { "key": "instrument", "label": "Instrument", "type": "select", "default": "chromatic", "options": [
+        { "value": "chromatic", "label": "Chromatic, any note" },
+        { "value": "guitar", "label": "Guitar, standard" },
+        { "value": "guitar-flat", "label": "Guitar, half step down" },
+        { "value": "guitar-down", "label": "Guitar, whole step down" },
+        { "value": "guitar-drop-d", "label": "Guitar, drop D" },
+        { "value": "guitar-drop-c", "label": "Guitar, drop C" },
+        { "value": "guitar-dadgad", "label": "Guitar, DADGAD" },
+        { "value": "guitar-open-g", "label": "Guitar, open G" },
+        { "value": "guitar-open-d", "label": "Guitar, open D" },
+        { "value": "bass", "label": "Bass, 4-string" },
+        { "value": "bass-5", "label": "Bass, 5-string" },
+        { "value": "bass-drop-d", "label": "Bass, drop D" },
+        { "value": "ukulele", "label": "Ukulele, standard" },
+        { "value": "ukulele-low-g", "label": "Ukulele, low G" },
+        { "value": "ukulele-baritone", "label": "Ukulele, baritone" },
+        { "value": "violin", "label": "Violin" },
+        { "value": "viola", "label": "Viola" },
+        { "value": "cello", "label": "Cello" },
+        { "value": "double-bass", "label": "Double bass" },
+        { "value": "mandolin", "label": "Mandolin" },
+        { "value": "banjo", "label": "Banjo, open G" },
+        { "value": "bb-wind", "label": "B♭ trumpet, clarinet, sax" },
+        { "value": "eb-wind", "label": "E♭ alto or bari sax" },
+        { "value": "f-horn", "label": "Horn in F" }
+      ] },
+      { "key": "reference", "label": "A4", "type": "number", "default": 440, "min": 415, "max": 466, "unit": "Hz" },
+      { "key": "tolerance", "label": "In tune within", "type": "number", "default": 10, "min": 1, "max": 25, "unit": "cents" },
+      { "key": "hold", "label": "Hold a note (long-tone timer)", "type": "boolean", "default": false },
+      { "key": "target", "label": "Target note", "type": "text", "default": "", "maxLength": 4, "help": "For Hold a note: a written note from E2 to C6, like A3. Leave empty for any note." },
+      { "key": "grace", "label": "Breaks the hold forgives", "type": "number", "default": 0.3, "min": 0.1, "max": 1, "step": 0.1, "unit": "s" }
+    ]
+  }
 </script>
 
 <style>
-  .tuner-tool { display: grid; gap: var(--lab-space-5); }
+  .tuner-tool {
+    display: grid;
+    gap: var(--lab-space-5);
+  }
   /* One Start/Stop above the meter (below), so the tuner's own Start button stays out of the way. */
-  #tuner .lab-tuner-start { display: none; }
-  .controls { display: flex; flex-wrap: wrap; gap: var(--lab-space-3) var(--lab-space-4); align-items: end; }
-  .controls label.pick { display: grid; gap: var(--lab-space-1h); flex: 1 1 200px; }
-  .controls select { width: 100%; }
-  .controls label.toggle { display: flex; gap: var(--lab-space-2); align-items: center; min-height: 40px; }
-  .status { margin: 0; text-align: center; }
-  .hold-card { display: grid; gap: var(--lab-space-3); }
-  .hold-row { display: flex; flex-wrap: wrap; gap: var(--lab-space-3) var(--lab-space-6); align-items: end; justify-content: space-between; }
-  .hold-row label { display: grid; gap: var(--lab-space-1h); flex: 1 1 140px; }
-  .hold { display: grid; justify-items: center; gap: var(--lab-space-0); flex: 1 1 140px; }
-  .hold.holding strong { color: var(--lab-good); }
-  #advanced .lab-settings { --lab-settings-min: 180px; }
+  #tuner .lab-tuner-start {
+    display: none;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lab-space-3) var(--lab-space-4);
+    align-items: end;
+  }
+  .controls label.pick {
+    display: grid;
+    gap: var(--lab-space-1h);
+    flex: 1 1 200px;
+  }
+  .controls select {
+    width: 100%;
+  }
+  .controls label.toggle {
+    display: flex;
+    gap: var(--lab-space-2);
+    align-items: center;
+    min-height: 40px;
+  }
+  .status {
+    margin: 0;
+    text-align: center;
+  }
+  .hold-card {
+    display: grid;
+    gap: var(--lab-space-3);
+  }
+  .hold-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lab-space-3) var(--lab-space-6);
+    align-items: end;
+    justify-content: space-between;
+  }
+  .hold-row label {
+    display: grid;
+    gap: var(--lab-space-1h);
+    flex: 1 1 140px;
+  }
+  .hold {
+    display: grid;
+    justify-items: center;
+    gap: var(--lab-space-0);
+    flex: 1 1 140px;
+  }
+  .hold.holding strong {
+    color: var(--lab-good);
+  }
+  #advanced .lab-settings {
+    --lab-settings-min: 180px;
+  }
   /* Phones: a shorter meter and strip and tighter spacing, so the hold timer fits on screen with them. */
   @media (max-width: 520px) {
-    .tuner-tool { gap: 8px; }
-    .controls { row-gap: 8px; }
-    #tuner { gap: 6px; }
-    #tuner .lab-tuner-note strong { font-size: 2.75rem; }
-    #held { --lab-readout-size: var(--lab-text-3xl); }
-    #tuner .lab-tuner-scale { height: 40px; }
-    #tuner .lab-tuner-history { height: 44px; }
-    .hold-card { padding-block: 8px; }
-    .hold-row { flex-wrap: nowrap; gap: 12px; align-items: center; }
-    .hold-row label { flex: 1 1 0; min-width: 0; }
-    .hold { flex: 0 0 auto; }
+    .tuner-tool {
+      gap: 8px;
+    }
+    .controls {
+      row-gap: 8px;
+    }
+    #tuner {
+      gap: 6px;
+    }
+    #tuner .lab-tuner-note strong {
+      font-size: 2.75rem;
+    }
+    #held {
+      --lab-readout-size: var(--lab-text-3xl);
+    }
+    #tuner .lab-tuner-scale {
+      height: 40px;
+    }
+    #tuner .lab-tuner-history {
+      height: 44px;
+    }
+    .hold-card {
+      padding-block: 8px;
+    }
+    .hold-row {
+      flex-wrap: nowrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .hold-row label {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    .hold {
+      flex: 0 0 auto;
+    }
   }
 </style>
 
 <div class="tuner-tool">
   <div class="lab-row">
-    <button type="button" class="lab-primary" id="listen">Start listening</button>
+    <button type="button" class="lab-primary" id="listen">
+      Start listening
+    </button>
     <button type="button" id="play">Play A4</button>
   </div>
 
   <div class="controls">
-    <label class="pick" data-lab-settings><span class="lab-label">Instrument</span>
+    <label class="pick" data-lab-settings
+      ><span class="lab-label">Instrument</span>
       <select id="instrument"></select>
     </label>
-    <label class="toggle"><input type="checkbox" id="hold" /> Hold a note</label>
+    <label class="toggle"
+      ><input type="checkbox" id="hold" /> Hold a note</label
+    >
   </div>
 
-  <lab-tuner id="tuner" tolerance="10" history="8" instrument="chromatic"></lab-tuner>
-  <p class="lab-muted status"><span id="tuning">Chromatic: the nearest note, for any instrument.</span> · <span id="session">0.0 s in tune</span></p>
+  <lab-tuner
+    id="tuner"
+    tolerance="10"
+    history="8"
+    instrument="chromatic"
+  ></lab-tuner>
+  <p class="lab-muted status">
+    <span id="tuning">Chromatic: the nearest note, for any instrument.</span> ·
+    <span id="session">0.0 s in tune</span>
+  </p>
 
   <!-- Long tones: an optional hold timer, off until the musician turns on Hold a note. -->
   <div class="lab-card hold-card" id="hold-card" hidden>
     <div class="hold-row">
-      <label><span class="lab-label">Target note</span>
+      <label
+        ><span class="lab-label">Target note</span>
         <select id="target"></select>
       </label>
       <div class="hold" id="hold-timer">
@@ -108,9 +193,31 @@
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
     <div class="lab-settings">
-      <lab-slider id="reference" label="A4" min="415" max="466" value="440" unit="Hz"></lab-slider>
-      <lab-slider id="tolerance" label="In tune within" min="1" max="25" value="10" unit="¢"></lab-slider>
-      <lab-slider id="grace" label="Hold: breaks it forgives" min="0.1" max="1" step="0.1" value="0.3" unit="s"></lab-slider>
+      <lab-slider
+        id="reference"
+        label="A4"
+        min="415"
+        max="466"
+        value="440"
+        unit="Hz"
+      ></lab-slider>
+      <lab-slider
+        id="tolerance"
+        label="In tune within"
+        min="1"
+        max="25"
+        value="10"
+        unit="¢"
+      ></lab-slider>
+      <lab-slider
+        id="grace"
+        label="Hold: breaks it forgives"
+        min="0.1"
+        max="1"
+        step="0.1"
+        value="0.3"
+        unit="s"
+      ></lab-slider>
       <button type="button" id="reset-best">Reset best hold</button>
     </div>
   </details>
@@ -158,26 +265,49 @@
 
   function options() {
     const instrument = chosen();
-    return { reference: Number($("reference").value), transpose: instrument && instrument.transpose ? instrument.transpose : "C" };
+    return {
+      reference: Number($("reference").value),
+      transpose:
+        instrument && instrument.transpose ? instrument.transpose : "C",
+    };
   }
 
   function describe(instrument) {
     if (!instrument || !instrument.courses.length) {
-      if (instrument && instrument.transpose === "Bb") return "Written pitch for B♭ trumpet, clarinet, tenor and soprano sax";
-      if (instrument && instrument.transpose === "Eb") return "Written pitch for E♭ alto and baritone sax";
-      if (instrument && instrument.transpose === "F") return "Written pitch for horn in F";
+      if (instrument && instrument.transpose === "Bb")
+        return "Written pitch for B♭ trumpet, clarinet, tenor and soprano sax";
+      if (instrument && instrument.transpose === "Eb")
+        return "Written pitch for E♭ alto and baritone sax";
+      if (instrument && instrument.transpose === "F")
+        return "Written pitch for horn in F";
       return "Chromatic: the nearest note";
     }
-    return instrument.courses.map((course) => lab.tuning.name(course.midi)).join(" · ");
+    return instrument.courses
+      .map((course) => lab.tuning.name(course.midi))
+      .join(" · ");
   }
 
   /** What Play reference plays now: { label, notes: [sounding MIDI], seconds }. Never nothing. */
   function reference() {
     const instrument = chosen();
     const shift = WRITTEN_ABOVE[options().transpose] ?? 0;
-    if (target()) return { label: "Play " + target().replace("#", "♯"), notes: [lab.theory.Note.midi(target()) - shift], long: true };
-    if (!holding() && instrument && instrument.courses.length) return { label: "Play open strings", notes: instrument.courses.map((course) => course.midi) };
-    if (holding() && heard !== null) return { label: "Play " + lab.tuning.name(heard).replace("#", "♯"), notes: [heard], long: true };
+    if (target())
+      return {
+        label: "Play " + target().replace("#", "♯"),
+        notes: [lab.theory.Note.midi(target()) - shift],
+        long: true,
+      };
+    if (!holding() && instrument && instrument.courses.length)
+      return {
+        label: "Play open strings",
+        notes: instrument.courses.map((course) => course.midi),
+      };
+    if (holding() && heard !== null)
+      return {
+        label: "Play " + lab.tuning.name(heard).replace("#", "♯"),
+        notes: [heard],
+        long: true,
+      };
     return { label: "Play A4", notes: [69], long: true };
   }
 
@@ -187,40 +317,67 @@
     tuner.setAttribute("instrument", $("instrument").value);
     tuner.setAttribute("reference", String(tuning.reference));
     tuner.setAttribute("tolerance", $("tolerance").value);
-    if (tuning.transpose !== "C") tuner.setAttribute("transpose", tuning.transpose);
+    if (tuning.transpose !== "C")
+      tuner.setAttribute("transpose", tuning.transpose);
     else tuner.removeAttribute("transpose");
     if (target()) tuner.setAttribute("target", target());
     else tuner.removeAttribute("target");
     $("hold-card").hidden = !holding();
-    $("tuning").textContent = target() ? "Hold " + target().replace("#", "♯") + " in tune" : describe(chosen());
+    $("tuning").textContent = target()
+      ? "Hold " + target().replace("#", "♯") + " in tune"
+      : describe(chosen());
     $("play").textContent = reference().label;
   }
 
   function saved() {
     return {
-      instrument: $("instrument").value, reference: Number($("reference").value), tolerance: Number($("tolerance").value),
-      hold: holding(), target: $("target").value, grace: Number($("grace").value), best,
+      instrument: $("instrument").value,
+      reference: Number($("reference").value),
+      tolerance: Number($("tolerance").value),
+      hold: holding(),
+      target: $("target").value,
+      grace: Number($("grace").value),
+      best,
     };
   }
 
   function report() {
     const seconds = Math.round(inTuneMs / 100) / 10;
     const instrument = chosen();
-    const where = instrument ? instrument.group + ", " + instrument.label : "Chromatic";
-    const measurements = { "seconds in tune": seconds, ...(closest === null ? {} : { "closest cents": Math.round(closest) }) };
-    let summary = where + " at A4 " + $("reference").value + " Hz, " + seconds.toFixed(1) + " s in tune";
+    const where = instrument
+      ? instrument.group + ", " + instrument.label
+      : "Chromatic";
+    const measurements = {
+      "seconds in tune": seconds,
+      ...(closest === null ? {} : { "closest cents": Math.round(closest) }),
+    };
+    let summary =
+      where +
+      " at A4 " +
+      $("reference").value +
+      " Hz, " +
+      seconds.toFixed(1) +
+      " s in tune";
     if (holds.length) {
       const longest = Math.max(...holds);
       measurements["longest hold seconds"] = Math.round(longest * 10) / 10;
-      measurements["average hold seconds"] = Math.round((holds.reduce((a, b) => a + b, 0) / holds.length) * 10) / 10;
+      measurements["average hold seconds"] =
+        Math.round((holds.reduce((a, b) => a + b, 0) / holds.length) * 10) / 10;
       summary += `; ${holds.length} long ${holds.length === 1 ? "tone" : "tones"}, longest ${longest.toFixed(1)} s${target() ? " on " + target() : ""}`;
     }
-    lab.result({ summary, reps: holds.length || Math.round(seconds), measurements });
+    lab.result({
+      summary,
+      reps: holds.length || Math.round(seconds),
+      measurements,
+    });
   }
 
   // ---------- Start / Stop: one button above the meter ----------
   $("listen").addEventListener("click", async () => {
-    if (lab.mic.active) { lab.mic.stop(); return; }
+    if (lab.mic.active) {
+      lab.mic.stop();
+      return;
+    }
     try {
       await lab.mic.start();
     } catch (error) {
@@ -247,7 +404,8 @@
     const cents = Math.abs(event.detail.cents);
     if (closest === null || cents < closest) closest = cents;
     $("session").textContent = (inTuneMs / 1000).toFixed(1) + " s in tune";
-    const sounding = event.detail.written - (WRITTEN_ABOVE[options().transpose] ?? 0);
+    const sounding =
+      event.detail.written - (WRITTEN_ABOVE[options().transpose] ?? 0);
     if (sounding !== heard) {
       heard = sounding;
       $("play").textContent = reference().label;
@@ -262,13 +420,17 @@
         finishHold();
       }
     }
-    if (now - lastReport > 1000) { lastReport = now; report(); }
+    if (now - lastReport > 1000) {
+      lastReport = now;
+      report();
+    }
   });
 
   const graceMs = () => Number($("grace").value) * 1000;
 
   setInterval(() => {
-    if (holdStart !== null && performance.now() - lastInTune > graceMs()) finishHold();
+    if (holdStart !== null && performance.now() - lastInTune > graceMs())
+      finishHold();
   }, 100);
 
   function showHold(seconds) {
@@ -284,7 +446,10 @@
     const held = (lastInTune - holdStart) / 1000;
     holdStart = null;
     showHold(0);
-    if (held >= 2) { holds.push(held); report(); }
+    if (held >= 2) {
+      holds.push(held);
+      report();
+    }
     if (held > best) {
       best = held;
       showBest();
@@ -300,7 +465,12 @@
     const start = lab.clock.now();
     const { notes, long } = reference();
     notes.forEach((midi, i) => {
-      lab.sound.note(lab.tuning.frequency(midi, tuning) + "Hz", long ? 1.6 : 0.4, start + i * 0.36, { instrument: "strings" });
+      lab.sound.note(
+        lab.tuning.frequency(midi, tuning) + "Hz",
+        long ? 1.6 : 0.4,
+        start + i * 0.36,
+        { instrument: "strings" },
+      );
     });
   });
 
@@ -316,24 +486,39 @@
     apply();
     lab.save(saved());
   }
-  for (const id of ["instrument", "hold", "target"]) $(id).addEventListener("change", changed);
-  for (const id of ["reference", "tolerance", "grace"]) $(id).addEventListener("input", changed);
+  for (const id of ["instrument", "hold", "target"])
+    $(id).addEventListener("change", changed);
+  for (const id of ["reference", "tolerance", "grace"])
+    $(id).addEventListener("input", changed);
 
   lab.sound.load("strings");
   // A routine opens the tuner with its own settings; otherwise use the player's last choices.
   lab.load().then((saved) => {
-    if (saved && saved.best) { best = saved.best; showBest(); }
-    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
-    if ([...$("instrument").options].some((option) => option.value === start.instrument)) $("instrument").value = start.instrument;
+    if (saved && saved.best) {
+      best = saved.best;
+      showBest();
+    }
+    const start = lab.settings.preset
+      ? lab.settings.values
+      : { ...lab.settings.values, ...saved };
+    if (
+      [...$("instrument").options].some(
+        (option) => option.value === start.instrument,
+      )
+    )
+      $("instrument").value = start.instrument;
     $("reference").value = Number(start.reference);
     $("tolerance").value = Number(start.tolerance);
     $("grace").value = Number(start.grace ?? 0.3);
     // Match the target by pitch, so a saved or typed "Db4" picks the C♯4 entry.
     const wanted = lab.theory.Note.midi(String(start.target ?? "").trim());
-    const match = [...$("target").options].find((option) => option.value && lab.theory.Note.midi(option.value) === wanted);
+    const match = [...$("target").options].find(
+      (option) => option.value && lab.theory.Note.midi(option.value) === wanted,
+    );
     $("target").value = match ? match.value : "";
     // Routines saved for Tuner & Long Tones name a target note: open them with the hold timer on.
-    $("hold").checked = Boolean(start.hold) || (lab.settings.preset && Boolean(match));
+    $("hold").checked =
+      Boolean(start.hold) || (lab.settings.preset && Boolean(match));
     apply();
   });
   apply();

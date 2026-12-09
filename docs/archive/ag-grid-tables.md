@@ -23,33 +23,33 @@ mostly on the Admin dashboard.
 
 ## Inventory
 
-| Where | File | Was | Rows × columns | Now |
-|---|---|---|---|---|
-| Admin → Usage → Page help | `admin/AdminPage.tsx` `PageHelpUsage` | `<table>` | 3 periods × 5 | **Grid** |
-| Admin → Analytics → 4 key/value blocks | `admin/AdminPage.tsx` `Analytics` | 4 small `<table>`s | ~20 measures × 2 | **Grid** (one "Last 30 days" grid: group, measure, count, share; filter by group) |
-| Admin → Analytics → by day | `admin/AdminPage.tsx` `Analytics` | `<table>`, 14 days × 7 | 30 days × 11 | **Grid**, all 30 days and every counter, Day pinned |
-| Admin → Accounts | `admin/AdminPage.tsx` `Users` | `<table>` + detail row | 20 per page × 6 | **Grid** with search; Details opens a panel under it; Load more kept |
-| Admin → Health | `admin/AdminPage.tsx` `Health` | key/value `<table>` | 4 checks × 2 | **Grid** (check, status) |
-| Admin → Feedback rewards | `admin/FeedbackRewards.tsx` | `<table>` + detail row | n × 6 | **Grid** with search; status filter buttons kept; Read opens the award panel under it |
-| Admin → Model comparison | `admin/ModelLab.tsx` `RunView` | `<table>` prompts × setups, totals in `<tfoot>` | prompts × setups | **Grid** (prompt pinned, a column per setup with Play/Code/score) and a **new totals grid** (one row per setup, sortable by score, cost, speed) |
-| Admin → Admins | `admin/AdminPage.tsx` `Admins` | list | 1–5 × 2 | **Grid** (email, role, Remove) |
-| Admin → Moderation → open reports | `admin/AdminPage.tsx` `Moderation` | list | ≤50 × 5 | **Grid** (tool link, publisher, reason, when, reporter, Dismiss/Unpublish) |
-| Admin → Moderation → published tools | `admin/AdminPage.tsx` `Moderation` | list | ≤200 × 4 | **Grid** with search (title link, publisher, version, updated, Warn/Ban/Unpublish) |
-| Admin → Moderation → warned/banned | `admin/AdminPage.tsx` `Moderation` | list | n × 5 | **Grid** (name, status, when, by, note, Lift) |
-| Admin → Services | `admin/AdminPage.tsx` `Services` | grouped list + filter box | ~30 × 5 | **Grid** (group, service, used for, links, status); its search replaces the filter box |
-| Settings → Billing → Activity | `app/Credits.tsx` | `<table>` | n × 3 | **Grid** (date, what, credits); lazy, so Settings without history never loads it |
+| Where                                  | File                                  | Was                                             | Rows × columns   | Now                                                                                                                                             |
+| -------------------------------------- | ------------------------------------- | ----------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Admin → Usage → Page help              | `admin/AdminPage.tsx` `PageHelpUsage` | `<table>`                                       | 3 periods × 5    | **Grid**                                                                                                                                        |
+| Admin → Analytics → 4 key/value blocks | `admin/AdminPage.tsx` `Analytics`     | 4 small `<table>`s                              | ~20 measures × 2 | **Grid** (one "Last 30 days" grid: group, measure, count, share; filter by group)                                                               |
+| Admin → Analytics → by day             | `admin/AdminPage.tsx` `Analytics`     | `<table>`, 14 days × 7                          | 30 days × 11     | **Grid**, all 30 days and every counter, Day pinned                                                                                             |
+| Admin → Accounts                       | `admin/AdminPage.tsx` `Users`         | `<table>` + detail row                          | 20 per page × 6  | **Grid** with search; Details opens a panel under it; Load more kept                                                                            |
+| Admin → Health                         | `admin/AdminPage.tsx` `Health`        | key/value `<table>`                             | 4 checks × 2     | **Grid** (check, status)                                                                                                                        |
+| Admin → Feedback rewards               | `admin/FeedbackRewards.tsx`           | `<table>` + detail row                          | n × 6            | **Grid** with search; status filter buttons kept; Read opens the award panel under it                                                           |
+| Admin → Model comparison               | `admin/ModelLab.tsx` `RunView`        | `<table>` prompts × setups, totals in `<tfoot>` | prompts × setups | **Grid** (prompt pinned, a column per setup with Play/Code/score) and a **new totals grid** (one row per setup, sortable by score, cost, speed) |
+| Admin → Admins                         | `admin/AdminPage.tsx` `Admins`        | list                                            | 1–5 × 2          | **Grid** (email, role, Remove)                                                                                                                  |
+| Admin → Moderation → open reports      | `admin/AdminPage.tsx` `Moderation`    | list                                            | ≤50 × 5          | **Grid** (tool link, publisher, reason, when, reporter, Dismiss/Unpublish)                                                                      |
+| Admin → Moderation → published tools   | `admin/AdminPage.tsx` `Moderation`    | list                                            | ≤200 × 4         | **Grid** with search (title link, publisher, version, updated, Warn/Ban/Unpublish)                                                              |
+| Admin → Moderation → warned/banned     | `admin/AdminPage.tsx` `Moderation`    | list                                            | n × 5            | **Grid** (name, status, when, by, note, Lift)                                                                                                   |
+| Admin → Services                       | `admin/AdminPage.tsx` `Services`      | grouped list + filter box                       | ~30 × 5          | **Grid** (group, service, used for, links, status); its search replaces the filter box                                                          |
+| Settings → Billing → Activity          | `app/Credits.tsx`                     | `<table>`                                       | n × 3            | **Grid** (date, what, credits); lazy, so Settings without history never loads it                                                                |
 
 ### Staying as they are
 
-| Where | File | Why |
-|---|---|---|
-| Admin → Usage stat tiles | `AdminPage.tsx` `Usage` | 14 headline counts, each its own Firestore count; tiles read at a glance and there's nothing to sort |
-| Admin → Change log | `admin/Changelog.tsx` | A reading feed grouped by day with expandable commit bodies and New badges; a grid would flatten it |
-| Admin → Feature flags | `AdminPage.tsx` `FlagsSection` | A form of on/off switches with long explanations, not data |
-| Admin → Announcement, Feedback banner, Ask AI, New comparison | various | Forms and chat |
-| Admin → Advertising | `admin/AdvertisingPanel.tsx` | A hand-written snapshot (three tiles and prose issues), not rows |
-| Workshop → model guide effort list | `workshop/ModelGuide.tsx` `<dl>` | Three definitions in a pop-up |
-| Intonation Long Tones note map | `templates/intonation-long-tones.html` | A 4-column live readout of a few notes inside a sandboxed single-file tool. Loading a ~300 kB library into the tool frame (the sandbox CSP and the one-file template model) for a handful of rows isn't sensible. No other template or SDK component has a data table. |
+| Where                                                         | File                                   | Why                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Admin → Usage stat tiles                                      | `AdminPage.tsx` `Usage`                | 14 headline counts, each its own Firestore count; tiles read at a glance and there's nothing to sort                                                                                                                                                                   |
+| Admin → Change log                                            | `admin/Changelog.tsx`                  | A reading feed grouped by day with expandable commit bodies and New badges; a grid would flatten it                                                                                                                                                                    |
+| Admin → Feature flags                                         | `AdminPage.tsx` `FlagsSection`         | A form of on/off switches with long explanations, not data                                                                                                                                                                                                             |
+| Admin → Announcement, Feedback banner, Ask AI, New comparison | various                                | Forms and chat                                                                                                                                                                                                                                                         |
+| Admin → Advertising                                           | `admin/AdvertisingPanel.tsx`           | A hand-written snapshot (three tiles and prose issues), not rows                                                                                                                                                                                                       |
+| Workshop → model guide effort list                            | `workshop/ModelGuide.tsx` `<dl>`       | Three definitions in a pop-up                                                                                                                                                                                                                                          |
+| Intonation Long Tones note map                                | `templates/intonation-long-tones.html` | A 4-column live readout of a few notes inside a sandboxed single-file tool. Loading a ~300 kB library into the tool frame (the sandbox CSP and the one-file template model) for a handful of rows isn't sensible. No other template or SDK component has a data table. |
 
 ## Tests
 
@@ -63,14 +63,14 @@ mostly on the Admin dashboard.
 
 ## Bundle (`vite build`, before → after)
 
-| Chunk | Before | After |
-|---|---|---|
+| Chunk                               | Before                  | After                                                              |
+| ----------------------------------- | ----------------------- | ------------------------------------------------------------------ |
 | `index` (first visit, public pages) | 657.05 kB (206.10 gzip) | 657.11 kB (206.11 gzip): only the tiny `DataGrid` loader reference |
-| `index.css` | 50.14 kB | 50.87 kB (the `.data-grid` frame) |
-| `AdminPage` | 85.99 kB | 88.09 kB |
-| `Credits` (billing panel) | 13.04 kB | 13.03 kB |
-| `DataGrid` (lazy loader) | – | 0.69 kB |
-| `DataGridImpl` (AG Grid + theme) | – | 856 kB (240 gzip), loaded only when a grid is on screen |
+| `index.css`                         | 50.14 kB                | 50.87 kB (the `.data-grid` frame)                                  |
+| `AdminPage`                         | 85.99 kB                | 88.09 kB                                                           |
+| `Credits` (billing panel)           | 13.04 kB                | 13.03 kB                                                           |
+| `DataGrid` (lazy loader)            | –                       | 0.69 kB                                                            |
+| `DataGridImpl` (AG Grid + theme)    | –                       | 856 kB (240 gzip), loaded only when a grid is on screen            |
 
 AG Grid's core is most of that chunk even with only ten modules registered; it's the price of the library,
 paid only by Admin and by Settings when there is billing history.

@@ -36,26 +36,62 @@ interface CacheLike {
   put(request: Request, response: Response): Promise<void>;
 }
 
-export async function communityImage(request: Request, options: { projectId: string; fetch?: typeof fetch; cache?: CacheLike; waitUntil?: (promise: Promise<unknown>) => void }): Promise<Response> {
-  if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
+export async function communityImage(
+  request: Request,
+  options: {
+    projectId: string;
+    fetch?: typeof fetch;
+    cache?: CacheLike;
+    waitUntil?: (promise: Promise<unknown>) => void;
+  },
+): Promise<Response> {
+  if (request.method !== "GET" && request.method !== "HEAD")
+    return new Response("Method not allowed", {
+      status: 405,
+      headers: { Allow: "GET, HEAD" },
+    });
   const id = PATH.exec(new URL(request.url).pathname)?.[1];
-  if (!id || !PUBLISHED_ID.test(id)) return new Response("Not found", { status: 404 });
+  if (!id || !PUBLISHED_ID.test(id))
+    return new Response("Not found", { status: 404 });
 
   // Keyed on the path alone, so a made-up query string can't skip the cache and cost a Firestore read.
   const address = new URL(request.url);
-  const cacheKey = new Request(address.origin + address.pathname, { method: "GET" });
+  const cacheKey = new Request(address.origin + address.pathname, {
+    method: "GET",
+  });
   const cached = await options.cache?.match(cacheKey).catch(() => undefined);
-  if (cached) return request.method === "HEAD" ? new Response(null, cached) : cached;
+  if (cached)
+    return request.method === "HEAD" ? new Response(null, cached) : cached;
 
   const send = options.fetch ?? fetch;
   const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(options.projectId)}/databases/(default)/documents/community/${id}?mask.fieldPaths=image`;
-  const answer = await send(url, { signal: AbortSignal.timeout(8_000) }).catch(() => null);
-  if (!answer) return new Response("Unavailable", { status: 503, headers: { "Retry-After": "60" } });
-  if (answer.status === 404) return new Response("Not found", { status: 404, headers: { "Cache-Control": "public, max-age=300" } });
-  if (!answer.ok) return new Response("Unavailable", { status: 503, headers: { "Retry-After": "60" } });
-  const json = (await answer.json().catch(() => null)) as { fields?: { image?: { stringValue?: string } } } | null;
+  const answer = await send(url, { signal: AbortSignal.timeout(8_000) }).catch(
+    () => null,
+  );
+  if (!answer)
+    return new Response("Unavailable", {
+      status: 503,
+      headers: { "Retry-After": "60" },
+    });
+  if (answer.status === 404)
+    return new Response("Not found", {
+      status: 404,
+      headers: { "Cache-Control": "public, max-age=300" },
+    });
+  if (!answer.ok)
+    return new Response("Unavailable", {
+      status: 503,
+      headers: { "Retry-After": "60" },
+    });
+  const json = (await answer.json().catch(() => null)) as {
+    fields?: { image?: { stringValue?: string } };
+  } | null;
   const bytes = jpegBytes(json?.fields?.image?.stringValue);
-  if (!bytes) return new Response("Not found", { status: 404, headers: { "Cache-Control": "public, max-age=300" } });
+  if (!bytes)
+    return new Response("Not found", {
+      status: 404,
+      headers: { "Cache-Control": "public, max-age=300" },
+    });
 
   const response = new Response(bytes, {
     headers: {
@@ -68,7 +104,9 @@ export async function communityImage(request: Request, options: { projectId: str
     },
   });
   if (options.cache) {
-    const stored = options.cache.put(cacheKey, response.clone()).catch(() => {});
+    const stored = options.cache
+      .put(cacheKey, response.clone())
+      .catch(() => {});
     if (options.waitUntil) options.waitUntil(stored);
   }
   return request.method === "HEAD" ? new Response(null, response) : response;

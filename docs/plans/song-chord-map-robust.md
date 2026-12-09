@@ -94,4 +94,5 @@ Planned 6 December 2026. Not started. Research notes, when added, go at the end.
   Its chords still struggle with jazz and bossa harmony. Worth copying: **chord simplification levels**
   (Easy = triads only, Medium = adds sevenths, Advanced = everything). This is easy for us, since the
   quality is already known for each chord.
+
 - **Not found:** which model Moises uses for stems (Demucs is the common open one; not confirmed).

@@ -1,96 +1,311 @@
 <script type="application/lab-manifest">
-{
-  "id": "polyrhythm-trainer",
-  "version": 3,
-  "sdkVersion": "0",
-  "title": "Polyrhythm Trainer",
-  "description": "Two voices play a polyrhythm such as 3 against 2 or 4 against 3. Mute one and play it yourself, or play both with two hands, and every note is scored early or late.",
-  "category": "Rhythm",
-  "permissions": ["microphone"],
-  "instructions": "Press play and listen to one cycle of 3 against 2, then play the low voice yourself on the pad or Space while the tool plays the high one. Switch to the high voice, or both (F with your left hand for high, J with your right for low). Score 90 or more for a few cycles, then raise the tempo.",
-  "settings": [
-    { "key": "ratio", "label": "Polyrhythm", "type": "select", "default": "3:2",
-      "options": [{ "value": "3:2", "label": "3 against 2" }, { "value": "2:3", "label": "2 against 3" }, { "value": "4:3", "label": "4 against 3" }, { "value": "3:4", "label": "3 against 4" }, { "value": "5:4", "label": "5 against 4" }, { "value": "5:3", "label": "5 against 3" }, { "value": "7:4", "label": "7 against 4" }] },
-    { "key": "bpm", "label": "Pulse tempo", "type": "number", "default": 60, "min": 30, "max": 160, "unit": "BPM", "help": "The tempo of the low voice" },
-    { "key": "play", "label": "You play", "type": "select", "default": "b",
-      "options": [{ "value": "b", "label": "The low voice" }, { "value": "a", "label": "The high voice" }, { "value": "both", "label": "Both voices (two hands)" }, { "value": "none", "label": "Nothing: just listen" }] },
-    { "key": "input", "label": "How you play", "type": "select", "default": "tap",
-      "options": [{ "value": "tap", "label": "Tap the pad or keys" }, { "value": "mic", "label": "Clap or play (microphone, one voice)" }] },
-    { "key": "guide", "label": "Play my voice quietly", "type": "boolean", "default": false, "help": "Keeps your voice faintly audible while you learn it" },
-    { "key": "listenFirst", "label": "Listen to one cycle first", "type": "boolean", "default": true, "help": "Both voices play the first cycle; you join on the second" }
-  ]
-}
+  {
+    "id": "polyrhythm-trainer",
+    "version": 3,
+    "sdkVersion": "0",
+    "title": "Polyrhythm Trainer",
+    "description": "Two voices play a polyrhythm such as 3 against 2 or 4 against 3. Mute one and play it yourself, or play both with two hands, and every note is scored early or late.",
+    "category": "Rhythm",
+    "permissions": ["microphone"],
+    "instructions": "Press play and listen to one cycle of 3 against 2, then play the low voice yourself on the pad or Space while the tool plays the high one. Switch to the high voice, or both (F with your left hand for high, J with your right for low). Score 90 or more for a few cycles, then raise the tempo.",
+    "settings": [
+      { "key": "ratio", "label": "Polyrhythm", "type": "select", "default": "3:2",
+        "options": [{ "value": "3:2", "label": "3 against 2" }, { "value": "2:3", "label": "2 against 3" }, { "value": "4:3", "label": "4 against 3" }, { "value": "3:4", "label": "3 against 4" }, { "value": "5:4", "label": "5 against 4" }, { "value": "5:3", "label": "5 against 3" }, { "value": "7:4", "label": "7 against 4" }] },
+      { "key": "bpm", "label": "Pulse tempo", "type": "number", "default": 60, "min": 30, "max": 160, "unit": "BPM", "help": "The tempo of the low voice" },
+      { "key": "play", "label": "You play", "type": "select", "default": "b",
+        "options": [{ "value": "b", "label": "The low voice" }, { "value": "a", "label": "The high voice" }, { "value": "both", "label": "Both voices (two hands)" }, { "value": "none", "label": "Nothing: just listen" }] },
+      { "key": "input", "label": "How you play", "type": "select", "default": "tap",
+        "options": [{ "value": "tap", "label": "Tap the pad or keys" }, { "value": "mic", "label": "Clap or play (microphone, one voice)" }] },
+      { "key": "guide", "label": "Play my voice quietly", "type": "boolean", "default": false, "help": "Keeps your voice faintly audible while you learn it" },
+      { "key": "listenFirst", "label": "Listen to one cycle first", "type": "boolean", "default": true, "help": "Both voices play the first cycle; you join on the second" }
+    ]
+  }
 </script>
 
 <style>
-  .poly { display: grid; gap: var(--lab-space-5); }
-  .top { display: grid; grid-template-columns: auto 1fr 1fr; gap: var(--lab-space-6); align-items: center; }
-  .choose { display: grid; gap: var(--lab-space-3); }
-  .choose > label { display: grid; gap: var(--lab-space-1h); }
-  .choose select { width: 100%; }
-  .rows { display: grid; gap: var(--lab-space-3); }
-  .row { display: grid; grid-template-columns: 7.5em 1fr; gap: var(--lab-space-2); align-items: center; }
-  .track { position: relative; height: 34px; border-radius: var(--lab-radius-pill); background: var(--lab-surface-2); }
-  .dot { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 2px solid var(--lab-accent); background: var(--lab-surface); transition: transform 0.08s; }
-  .dot.first { border-width: 4px; }
-  .dot.lit { background: var(--lab-accent); transform: scale(1.25); }
-  .row.yours .dot { border-style: dashed; }
-  .cursor { position: absolute; top: var(--lab-space-0); bottom: var(--lab-space-0); width: 2px; background: var(--lab-ink); opacity: 0.6; display: none; }
-  .running .cursor { display: block; }
-  .grid { display: grid; gap: var(--lab-space-0); }
-  .cell { height: 26px; border-radius: var(--lab-space-1); background: var(--lab-surface-2); font-size: var(--lab-text-xs); display: grid; place-items: center; font-weight: 600; }
-  .cell.a { background: color-mix(in srgb, var(--lab-accent) 45%, var(--lab-surface-2)); }
-  .cell.b { background: color-mix(in srgb, var(--lab-ink) 22%, var(--lab-surface-2)); }
-  .cell.both { background: var(--lab-accent); color: var(--lab-accent-ink); }
-  .pads { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--lab-space-3); }
-  .act { display: grid; gap: var(--lab-space-5); }
-  .feedback { display: grid; gap: var(--lab-space-1h); text-align: center; }
-  .feedback strong { font-size: var(--lab-text-2xl); }
-  .status { min-height: 1.3em; font-size: var(--lab-text-md); }
-  @media (max-width: 640px) { .top { grid-template-columns: 1fr; justify-items: center; } .row { grid-template-columns: 5.5em 1fr; } }
+  .poly {
+    display: grid;
+    gap: var(--lab-space-5);
+  }
+  .top {
+    display: grid;
+    grid-template-columns: auto 1fr 1fr;
+    gap: var(--lab-space-6);
+    align-items: center;
+  }
+  .choose {
+    display: grid;
+    gap: var(--lab-space-3);
+  }
+  .choose > label {
+    display: grid;
+    gap: var(--lab-space-1h);
+  }
+  .choose select {
+    width: 100%;
+  }
+  .rows {
+    display: grid;
+    gap: var(--lab-space-3);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 7.5em 1fr;
+    gap: var(--lab-space-2);
+    align-items: center;
+  }
+  .track {
+    position: relative;
+    height: 34px;
+    border-radius: var(--lab-radius-pill);
+    background: var(--lab-surface-2);
+  }
+  .dot {
+    position: absolute;
+    top: 50%;
+    width: 22px;
+    height: 22px;
+    margin: -11px 0 0 -11px;
+    border-radius: 50%;
+    border: 2px solid var(--lab-accent);
+    background: var(--lab-surface);
+    transition: transform 0.08s;
+  }
+  .dot.first {
+    border-width: 4px;
+  }
+  .dot.lit {
+    background: var(--lab-accent);
+    transform: scale(1.25);
+  }
+  .row.yours .dot {
+    border-style: dashed;
+  }
+  .cursor {
+    position: absolute;
+    top: var(--lab-space-0);
+    bottom: var(--lab-space-0);
+    width: 2px;
+    background: var(--lab-ink);
+    opacity: 0.6;
+    display: none;
+  }
+  .running .cursor {
+    display: block;
+  }
+  .grid {
+    display: grid;
+    gap: var(--lab-space-0);
+  }
+  .cell {
+    height: 26px;
+    border-radius: var(--lab-space-1);
+    background: var(--lab-surface-2);
+    font-size: var(--lab-text-xs);
+    display: grid;
+    place-items: center;
+    font-weight: 600;
+  }
+  .cell.a {
+    background: color-mix(in srgb, var(--lab-accent) 45%, var(--lab-surface-2));
+  }
+  .cell.b {
+    background: color-mix(in srgb, var(--lab-ink) 22%, var(--lab-surface-2));
+  }
+  .cell.both {
+    background: var(--lab-accent);
+    color: var(--lab-accent-ink);
+  }
+  .pads {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: var(--lab-space-3);
+  }
+  .act {
+    display: grid;
+    gap: var(--lab-space-5);
+  }
+  .feedback {
+    display: grid;
+    gap: var(--lab-space-1h);
+    text-align: center;
+  }
+  .feedback strong {
+    font-size: var(--lab-text-2xl);
+  }
+  .status {
+    min-height: 1.3em;
+    font-size: var(--lab-text-md);
+  }
+  @media (max-width: 640px) {
+    .top {
+      grid-template-columns: 1fr;
+      justify-items: center;
+    }
+    .row {
+      grid-template-columns: 5.5em 1fr;
+    }
+  }
   /* Phones: the whole trainer on one screen. Play beside the two pickers, the tempo in one row under
      them, a slimmer diagram and pad, and the score in a fixed space so nothing moves while it runs. */
   @media (max-width: 520px) {
-    .poly, .act { gap: 8px; }
-    .top.lab-card, .rows.lab-card, .feedback.lab-card { padding: 0; border: 0; background: none; }
+    .poly,
+    .act {
+      gap: 8px;
+    }
+    .top.lab-card,
+    .rows.lab-card,
+    .feedback.lab-card {
+      padding: 0;
+      border: 0;
+      background: none;
+    }
     /* You play waits in the Settings panel (name above, full width): Play and the polyrhythm share the top row. */
-    .top { grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; justify-items: stretch; align-items: end; }
-    label:has(> #play) { display: grid; gap: 4px; }
-    #play { width: 100%; }
-    .top > lab-play-button { grid-row: 1; grid-column: 1; }
-    .top lab-play-button .lab-play { width: 58px; height: 58px; }
-    .top > .choose { display: contents; }
-    .top > lab-tempo { grid-row: 2; grid-column: 1 / -1; }
-    .choose select { padding-left: 0.5em; padding-right: 1.7em; background-position: right 0.55em center; }
-    .choose .lab-label { letter-spacing: 0.03em; }
+    .top {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 10px 12px;
+      justify-items: stretch;
+      align-items: end;
+    }
+    label:has(> #play) {
+      display: grid;
+      gap: 4px;
+    }
+    #play {
+      width: 100%;
+    }
+    .top > lab-play-button {
+      grid-row: 1;
+      grid-column: 1;
+    }
+    .top lab-play-button .lab-play {
+      width: 58px;
+      height: 58px;
+    }
+    .top > .choose {
+      display: contents;
+    }
+    .top > lab-tempo {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+    .choose select {
+      padding-left: 0.5em;
+      padding-right: 1.7em;
+      background-position: right 0.55em center;
+    }
+    .choose .lab-label {
+      letter-spacing: 0.03em;
+    }
     /* The tempo in one row: − 60 + , its slider, Tap tempo. */
-    .top lab-tempo { max-width: none; margin: 0; display: flex; align-items: center; gap: 8px; }
-    .top lab-tempo .lab-tempo-top { gap: 6px; flex: none; }
-    .top lab-tempo .lab-tempo-step { width: 44px; height: 44px; }
-    .top lab-tempo .lab-tempo-value { display: grid; justify-items: center; line-height: 1; }
-    .top lab-tempo .lab-tempo-value .lab-label { font-size: 11px; line-height: 1; }
-    .top lab-tempo .lab-tempo-number { width: 3ch; margin: 0; font-size: 1.75rem; }
-    .top lab-tempo .lab-tempo-bottom { flex: 1; min-width: 0; margin: 0; gap: 8px; }
-    .top lab-tempo input[type="range"] { min-width: 0; }
-    .top lab-tempo .lab-tempo-tap { padding-inline: 8px; }
-    .rows { gap: 6px; }
-    .row { grid-template-columns: 4.8em 1fr; gap: 6px; }
-    .rows { gap: 4px; }
-    .row > .lab-label { letter-spacing: 0.02em; line-height: 1.2; }
-    .track { height: 24px; }
-    .dot { width: 18px; height: 18px; margin: -9px 0 0 -9px; }
-    .cell { height: 22px; overflow: hidden; }
+    .top lab-tempo {
+      max-width: none;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .top lab-tempo .lab-tempo-top {
+      gap: 6px;
+      flex: none;
+    }
+    .top lab-tempo .lab-tempo-step {
+      width: 44px;
+      height: 44px;
+    }
+    .top lab-tempo .lab-tempo-value {
+      display: grid;
+      justify-items: center;
+      line-height: 1;
+    }
+    .top lab-tempo .lab-tempo-value .lab-label {
+      font-size: 11px;
+      line-height: 1;
+    }
+    .top lab-tempo .lab-tempo-number {
+      width: 3ch;
+      margin: 0;
+      font-size: 1.75rem;
+    }
+    .top lab-tempo .lab-tempo-bottom {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+      gap: 8px;
+    }
+    .top lab-tempo input[type="range"] {
+      min-width: 0;
+    }
+    .top lab-tempo .lab-tempo-tap {
+      padding-inline: 8px;
+    }
+    .rows {
+      gap: 6px;
+    }
+    .row {
+      grid-template-columns: 4.8em 1fr;
+      gap: 6px;
+    }
+    .rows {
+      gap: 4px;
+    }
+    .row > .lab-label {
+      letter-spacing: 0.02em;
+      line-height: 1.2;
+    }
+    .track {
+      height: 24px;
+    }
+    .dot {
+      width: 18px;
+      height: 18px;
+      margin: -9px 0 0 -9px;
+    }
+    .cell {
+      height: 22px;
+      overflow: hidden;
+    }
     /* Over twelve steps the numbers don't fit a phone: the colours carry the pattern. */
-    .grid.dense .cell { font-size: 0; }
-    #counting { margin: 0; font-size: var(--lab-text-sm); }
-    .pads { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
-    .lab-pad:not(lab-pads .lab-pad).pad { min-height: 48px; padding: 8px; font-size: var(--lab-text-lg); }
+    .grid.dense .cell {
+      font-size: 0;
+    }
+    #counting {
+      margin: 0;
+      font-size: var(--lab-text-sm);
+    }
+    .pads {
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+    }
+    .lab-pad:not(lab-pads .lab-pad).pad {
+      min-height: 48px;
+      padding: 8px;
+      font-size: var(--lab-text-lg);
+    }
     /* Room for the longest messages, kept from the start. */
-    .feedback { gap: 2px; min-height: 92px; align-content: start; }
-    .feedback #state { font: 500 var(--lab-text-sm)/1.3 var(--lab-font); letter-spacing: normal; text-transform: none; }
-    .feedback strong.lab-feedback { font-size: var(--lab-text-base); line-height: 1.3; min-height: 1.3em; }
-    .feedback #cycle, .feedback #session { font-size: var(--lab-text-sm); line-height: 1.3; }
-    .status:empty { display: none; }
+    .feedback {
+      gap: 2px;
+      min-height: 92px;
+      align-content: start;
+    }
+    .feedback #state {
+      font: 500 var(--lab-text-sm)/1.3 var(--lab-font);
+      letter-spacing: normal;
+      text-transform: none;
+    }
+    .feedback strong.lab-feedback {
+      font-size: var(--lab-text-base);
+      line-height: 1.3;
+      min-height: 1.3em;
+    }
+    .feedback #cycle,
+    .feedback #session {
+      font-size: var(--lab-text-sm);
+      line-height: 1.3;
+    }
+    .status:empty {
+      display: none;
+    }
   }
 </style>
 
@@ -99,7 +314,8 @@
     <lab-play-button clock count-in="1"></lab-play-button>
     <lab-tempo clock min="30" max="160" value="60"></lab-tempo>
     <div class="choose">
-      <label><span class="lab-label">Polyrhythm</span>
+      <label
+        ><span class="lab-label">Polyrhythm</span>
         <select id="ratio">
           <option value="3:2">3 against 2</option>
           <option value="2:3">2 against 3</option>
@@ -110,7 +326,8 @@
           <option value="7:4">7 against 4</option>
         </select>
       </label>
-      <label data-lab-settings><span class="lab-label">You play</span>
+      <label data-lab-settings
+        ><span class="lab-label">You play</span>
         <select id="play">
           <option value="b">The low voice</option>
           <option value="a">The high voice</option>
@@ -122,9 +339,18 @@
   </div>
 
   <div class="lab-card rows" aria-label="Where each voice plays in one cycle">
-    <div class="row" id="row-a"><span class="lab-label" id="name-a">High: 3</span><div class="track" id="track-a"><div class="cursor"></div></div></div>
-    <div class="row" id="row-b"><span class="lab-label" id="name-b">Low: 2</span><div class="track" id="track-b"><div class="cursor"></div></div></div>
-    <div class="row"><span class="lab-label">Shared pulse</span><div class="grid" id="grid"></div></div>
+    <div class="row" id="row-a">
+      <span class="lab-label" id="name-a">High: 3</span>
+      <div class="track" id="track-a"><div class="cursor"></div></div>
+    </div>
+    <div class="row" id="row-b">
+      <span class="lab-label" id="name-b">Low: 2</span>
+      <div class="track" id="track-b"><div class="cursor"></div></div>
+    </div>
+    <div class="row">
+      <span class="lab-label">Shared pulse</span>
+      <div class="grid" id="grid"></div>
+    </div>
     <p class="lab-muted" id="counting"></p>
   </div>
 
@@ -135,7 +361,9 @@
     </div>
 
     <div class="lab-card feedback">
-      <span class="lab-label" id="state">Press play. You get one bar of count-in.</span>
+      <span class="lab-label" id="state"
+        >Press play. You get one bar of count-in.</span
+      >
       <strong class="lab-feedback lab-num" id="last" role="status"></strong>
       <span id="cycle"></span>
       <span class="lab-muted" id="session"></span>
@@ -147,13 +375,17 @@
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
     <div class="options lab-settings">
-      <label><span class="lab-label">How you play</span>
+      <label
+        ><span class="lab-label">How you play</span>
         <select id="input">
           <option value="tap">Tap the pad or keys</option>
           <option value="mic">Clap or play (microphone, one voice)</option>
         </select>
       </label>
-      <label><input type="checkbox" id="listen-first" /> Listen to one cycle first</label>
+      <label
+        ><input type="checkbox" id="listen-first" /> Listen to one cycle
+        first</label
+      >
       <label><input type="checkbox" id="guide" /> Play my voice quietly</label>
     </div>
   </details>
@@ -161,40 +393,71 @@
 
 <script>
   const $ = (id) => document.getElementById(id);
-  const ratioSelect = $("ratio"), playSelect = $("play"), inputSelect = $("input"), guide = $("guide"), listenFirst = $("listen-first");
+  const ratioSelect = $("ratio"),
+    playSelect = $("play"),
+    inputSelect = $("input"),
+    guide = $("guide"),
+    listenFirst = $("listen-first");
   const PITCH = { a: "G5", b: "C4" };
   lab.sound.load("marimba");
 
   // The voices: A (high) plays `a` evenly spaced notes in the time the low voice (B) plays `b`
   // beats. The clock's bar is one cycle: B beats at the pulse tempo.
-  let a = 3, b = 2;
-  const readRatio = () => { [a, b] = ratioSelect.value.split(":").map(Number); };
-  const yours = () => (playSelect.value === "both" ? ["a", "b"] : playSelect.value === "none" ? [] : [playSelect.value]);
+  let a = 3,
+    b = 2;
+  const readRatio = () => {
+    [a, b] = ratioSelect.value.split(":").map(Number);
+  };
+  const yours = () =>
+    playSelect.value === "both"
+      ? ["a", "b"]
+      : playSelect.value === "none"
+        ? []
+        : [playSelect.value];
   const count = (voice) => (voice === "a" ? a : b);
 
   // Expected notes and the player's taps, per voice, for the whole run (lab.score.match pairs them).
   let expected = { a: [], b: [] };
   let played = { a: [], b: [] };
   let cycle = -1;
-  let current = null, previous = null; // { start, length } of the cycle being heard and the one before
+  let current = null,
+    previous = null; // { start, length } of the cycle being heard and the one before
   let listening = false; // the first cycle of this run is for listening: both voices sound, nothing is scored
   // Session totals, across every time play is pressed: for the practice recap.
   const scores = [];
   let best = {};
 
-  const preferences = () => ({ ratio: ratioSelect.value, bpm: lab.clock.bpm, play: playSelect.value, input: inputSelect.value, guide: guide.checked, listenFirst: listenFirst.checked, best });
+  const preferences = () => ({
+    ratio: ratioSelect.value,
+    bpm: lab.clock.bpm,
+    play: playSelect.value,
+    input: inputSelect.value,
+    guide: guide.checked,
+    listenFirst: listenFirst.checked,
+    best,
+  });
   // A tempo change is saved as it happens (once the − / + hold settles), so a reload keeps it.
   let tempoSave = 0;
   document.querySelector("lab-tempo").addEventListener("change", () => {
     window.clearTimeout(tempoSave);
-    tempoSave = window.setTimeout(() => { lab.save(preferences()); }, 400);
+    tempoSave = window.setTimeout(() => {
+      lab.save(preferences());
+    }, 400);
   });
   lab.load().then((saved) => {
     best = saved?.best ?? {};
-    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    const start = lab.settings.preset
+      ? lab.settings.values
+      : { ...lab.settings.values, ...saved };
     // Version 2 started on "Nothing: listen" and saved it on every stop, so a saved "none" from
     // before there was a listening cycle was the old default, not a choice: play the default voice.
-    if (!lab.settings.preset && saved && !("listenFirst" in saved) && saved.play === "none") start.play = lab.settings.values.play;
+    if (
+      !lab.settings.preset &&
+      saved &&
+      !("listenFirst" in saved) &&
+      saved.play === "none"
+    )
+      start.play = lab.settings.values.play;
     ratioSelect.value = start.ratio;
     if (!ratioSelect.value) ratioSelect.value = "3:2";
     lab.clock.bpm = start.bpm;
@@ -226,17 +489,31 @@
     const steps = a * b;
     $("grid").style.gridTemplateColumns = `repeat(${steps}, minmax(0, 1fr))`;
     $("grid").classList.toggle("dense", steps > 12);
-    $("grid").replaceChildren(...Array.from({ length: steps }, (_, i) => {
-      const cell = document.createElement("div");
-      const inA = i % b === 0, inB = i % a === 0;
-      cell.className = `cell${inA && inB ? " both" : inA ? " a" : inB ? " b" : ""}`;
-      cell.textContent = i + 1;
-      return cell;
-    }));
-    const pattern = Array.from({ length: steps }, (_, i) => (i % a === 0 && i % b === 0 ? "both" : i % b === 0 ? "high" : i % a === 0 ? "low" : "·"));
-    $("counting").textContent = `Count ${steps} even steps: ${pattern.join(" ")}.`;
+    $("grid").replaceChildren(
+      ...Array.from({ length: steps }, (_, i) => {
+        const cell = document.createElement("div");
+        const inA = i % b === 0,
+          inB = i % a === 0;
+        cell.className = `cell${inA && inB ? " both" : inA ? " a" : inB ? " b" : ""}`;
+        cell.textContent = i + 1;
+        return cell;
+      }),
+    );
+    const pattern = Array.from({ length: steps }, (_, i) =>
+      i % a === 0 && i % b === 0
+        ? "both"
+        : i % b === 0
+          ? "high"
+          : i % a === 0
+            ? "low"
+            : "·",
+    );
+    $("counting").textContent =
+      `Count ${steps} even steps: ${pattern.join(" ")}.`;
     const record = best[ratioSelect.value];
-    $("session").textContent = record ? `Best ${ratioSelect.value} cycle: ${record.score} at ${record.bpm} BPM.` : "";
+    $("session").textContent = record
+      ? `Best ${ratioSelect.value} cycle: ${record.score} at ${record.bpm} BPM.`
+      : "";
   }
 
   function showPads() {
@@ -246,18 +523,24 @@
     $("pads").hidden = mine.length === 0 || inputSelect.value === "mic";
     $("pad-a").hidden = !mine.includes("a");
     $("pad-b").hidden = !mine.includes("b");
-    $("pad-a").textContent = mine.length === 2 ? "High voice (F)" : "High voice (Space or F)";
-    $("pad-b").textContent = mine.length === 2 ? "Low voice (J)" : "Low voice (Space or J)";
+    $("pad-a").textContent =
+      mine.length === 2 ? "High voice (F)" : "High voice (Space or F)";
+    $("pad-b").textContent =
+      mine.length === 2 ? "Low voice (J)" : "Low voice (Space or J)";
   }
 
   async function useInput() {
     $("error").textContent = "";
     if (inputSelect.value === "mic" && playSelect.value === "both") {
-      $("error").textContent = "The microphone can't tell your hands apart: tap F and J to play both voices.";
+      $("error").textContent =
+        "The microphone can't tell your hands apart: tap F and J to play both voices.";
       inputSelect.value = "tap";
     }
     showPads();
-    if (inputSelect.value !== "mic") { lab.mic.stop(); return; }
+    if (inputSelect.value !== "mic") {
+      lab.mic.stop();
+      return;
+    }
     try {
       await lab.mic.start();
     } catch (error) {
@@ -279,38 +562,62 @@
     // A native select keeps keyboard focus after a choice. Move to the playing surface so
     // Space/F/J reach the trainer, rather than being swallowed by the select below.
     const mine = yours();
-    if (inputSelect.value === "tap" && mine.length) $(`pad-${mine[0]}`).focus({ preventScroll: true });
+    if (inputSelect.value === "tap" && mine.length)
+      $(`pad-${mine[0]}`).focus({ preventScroll: true });
   }
   playSelect.addEventListener("change", changeInput);
   inputSelect.addEventListener("change", changeInput);
   guide.addEventListener("change", () => lab.save(preferences()));
   listenFirst.addEventListener("change", () => lab.save(preferences()));
 
-  const signed = (ms) => (ms > 0 ? `${ms} ms late` : ms < 0 ? `${-ms} ms early` : "dead on");
-  const missMs = () => Math.min(150, ((60 / lab.clock.bpm) * b / Math.max(a, b)) * 400);
+  const signed = (ms) =>
+    ms > 0 ? `${ms} ms late` : ms < 0 ? `${-ms} ms early` : "dead on";
+  const missMs = () =>
+    Math.min(150, (((60 / lab.clock.bpm) * b) / Math.max(a, b)) * 400);
 
   /** A tap, clap or key for one voice. Scored straight away against that voice's notes. */
   function tap(time = lab.clock.inputTime(), voice = yours()[0]) {
     if (!lab.clock.running || !voice) return;
     played[voice].push(time);
-    $(`pad-${voice}`).animate([{ transform: "scale(0.97)" }, { transform: "none" }], 120);
+    $(`pad-${voice}`).animate(
+      [{ transform: "scale(0.97)" }, { transform: "none" }],
+      120,
+    );
     if (listening && cycle <= 0) {
-      $("last").textContent = "Just listen this cycle: you play from the next one.";
+      $("last").textContent =
+        "Just listen this cycle: you play from the next one.";
       return;
     }
-    const result = lab.score.match(expected[voice], played[voice], { missMs: missMs(), now: lab.clock.inputTime() });
-    const note = result.results.find((r) => r.played?.index === played[voice].length - 1);
-    const who = yours().length === 2 ? (voice === "a" ? "High: " : "Low: ") : "";
-    $("last").textContent = note ? `${who}${signed(Math.round(note.offsetMs))}` : `${who}no note there`;
+    const result = lab.score.match(expected[voice], played[voice], {
+      missMs: missMs(),
+      now: lab.clock.inputTime(),
+    });
+    const note = result.results.find(
+      (r) => r.played?.index === played[voice].length - 1,
+    );
+    const who =
+      yours().length === 2 ? (voice === "a" ? "High: " : "Low: ") : "";
+    $("last").textContent = note
+      ? `${who}${signed(Math.round(note.offsetMs))}`
+      : `${who}no note there`;
   }
 
   for (const voice of ["a", "b"]) {
-    $(`pad-${voice}`).addEventListener("pointerdown", (event) => { event.preventDefault(); tap(undefined, voice); });
+    $(`pad-${voice}`).addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      tap(undefined, voice);
+    });
   }
   document.addEventListener("keydown", (event) => {
-    if (event.repeat || event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement) return;
+    if (
+      event.repeat ||
+      event.target instanceof HTMLSelectElement ||
+      event.target instanceof HTMLInputElement
+    )
+      return;
     const mine = yours();
-    const keyedVoice = event.code === "KeyF" ? "a" : event.code === "KeyJ" ? "b" : null;
+    const keyedVoice =
+      event.code === "KeyF" ? "a" : event.code === "KeyJ" ? "b" : null;
     if (keyedVoice && mine.includes(keyedVoice)) {
       event.preventDefault();
       tap(undefined, keyedVoice);
@@ -320,40 +627,71 @@
     }
   });
   // With the microphone, every clap or played note counts for the one voice you play.
-  lab.mic.onOnset((onset) => { if (inputSelect.value === "mic" && yours().length === 1) tap(onset.time); });
+  lab.mic.onOnset((onset) => {
+    if (inputSelect.value === "mic" && yours().length === 1) tap(onset.time);
+  });
 
   /** Score one finished cycle: each voice you play, from lab.score.match's per-pass tally. */
   function scoreCycle(pass) {
     const mine = yours();
     if (!mine.length || (listening && pass === 0)) return;
     const parts = mine.map((voice) => {
-      const result = lab.score.match(expected[voice], played[voice], { missMs: missMs(), now: lab.clock.inputTime() });
+      const result = lab.score.match(expected[voice], played[voice], {
+        missMs: missMs(),
+        now: lab.clock.inputTime(),
+      });
       const tally = result.passes.find((p) => p.pass === pass);
       const notes = result.results.filter((r) => r.pass === pass);
       const hit = notes.filter((r) => r.offsetMs !== null);
-      const mean = hit.length ? Math.round(hit.reduce((s, r) => s + r.offsetMs, 0) / hit.length) : null;
-      return { voice, score: tally?.score ?? 0, hit: hit.length, total: notes.length, mean };
+      const mean = hit.length
+        ? Math.round(hit.reduce((s, r) => s + r.offsetMs, 0) / hit.length)
+        : null;
+      return {
+        voice,
+        score: tally?.score ?? 0,
+        hit: hit.length,
+        total: notes.length,
+        mean,
+      };
     });
-    const score = Math.round(parts.reduce((s, p) => s + p.score, 0) / parts.length);
+    const score = Math.round(
+      parts.reduce((s, p) => s + p.score, 0) / parts.length,
+    );
     scores.push(score);
-    const words = parts.map((p) => `${mine.length === 2 ? (p.voice === "a" ? "high " : "low ") : ""}${p.hit} of ${p.total}${p.mean === null ? "" : `, ${signed(p.mean)} on average`}`);
-    $("cycle").textContent = `Cycle ${pass + 1}: score ${score} (${words.join("; ")})`;
+    const words = parts.map(
+      (p) =>
+        `${mine.length === 2 ? (p.voice === "a" ? "high " : "low ") : ""}${p.hit} of ${p.total}${p.mean === null ? "" : `, ${signed(p.mean)} on average`}`,
+    );
+    $("cycle").textContent =
+      `Cycle ${pass + 1}: score ${score} (${words.join("; ")})`;
     const record = best[ratioSelect.value];
-    if (!record || score > record.score || (score === record.score && lab.clock.bpm > record.bpm)) best[ratioSelect.value] = { score, bpm: lab.clock.bpm };
+    if (
+      !record ||
+      score > record.score ||
+      (score === record.score && lab.clock.bpm > record.bpm)
+    )
+      best[ratioSelect.value] = { score, bpm: lab.clock.bpm };
     summarise();
   }
 
   function summarise() {
-    const average = Math.round(scores.reduce((s, n) => s + n, 0) / scores.length);
+    const average = Math.round(
+      scores.reduce((s, n) => s + n, 0) / scores.length,
+    );
     const clean = scores.filter((s) => s >= 90).length;
     const top = Math.max(...scores);
-    $("session").textContent = `${scores.length} ${scores.length === 1 ? "cycle" : "cycles"}, average ${average}, ${clean} at 90 or more.`;
+    $("session").textContent =
+      `${scores.length} ${scores.length === 1 ? "cycle" : "cycles"}, average ${average}, ${clean} at 90 or more.`;
     lab.result({
       summary: `${ratioSelect.value} polyrhythm, ${playSelect.value === "both" ? "both voices" : playSelect.value === "a" ? "high voice" : "low voice"}: ${scores.length} cycles, average ${average} at ${lab.clock.bpm} BPM`,
       attempts: scores.length,
       correct: clean,
       reps: clean,
-      measurements: { "average score": average, "best cycle": top, "BPM": lab.clock.bpm },
+      measurements: {
+        "average score": average,
+        "best cycle": top,
+        BPM: lab.clock.bpm,
+      },
     });
   }
 
@@ -366,15 +704,25 @@
     $("last").textContent = "";
     $("cycle").textContent = "";
     $("poly").classList.add("running");
-    if (inputSelect.value === "mic" && yours().length === 1 && !lab.mic.active) {
-      lab.mic.start().catch((error) => { inputSelect.value = "tap"; showPads(); $("error").textContent = error.message; });
+    if (
+      inputSelect.value === "mic" &&
+      yours().length === 1 &&
+      !lab.mic.active
+    ) {
+      lab.mic.start().catch((error) => {
+        inputSelect.value = "tap";
+        showPads();
+        $("error").textContent = error.message;
+      });
     }
     requestAnimationFrame(draw);
   });
 
   lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, ui }) => {
     if (countingIn) {
-      ui(() => { $("state").textContent = `Count-in: ${beat + 1}`; });
+      ui(() => {
+        $("state").textContent = `Count-in: ${beat + 1}`;
+      });
       return;
     }
     if (beat === 0) {
@@ -386,7 +734,11 @@
       // The listening cycle plays both voices out loud; you join on the next one. Taps during it
       // aren't scored, so drop them (keeping an early one for this downbeat).
       const listen = listening && bar === 0;
-      if (listening && bar === 1) for (const voice of ["a", "b"]) played[voice] = played[voice].filter((t) => t >= time - missMs() / 1000);
+      if (listening && bar === 1)
+        for (const voice of ["a", "b"])
+          played[voice] = played[voice].filter(
+            (t) => t >= time - missMs() / 1000,
+          );
       const mine = listen ? [] : yours();
       for (const voice of ["a", "b"]) {
         const n = count(voice);
@@ -395,22 +747,27 @@
           const isYours = mine.includes(voice);
           if (isYours) expected[voice].push({ time: at, pass: bar, id: k });
           if (!isYours || guide.checked) {
-            lab.sound.note(PITCH[voice], "16n", at, { instrument: "marimba", velocity: (k === 0 ? 0.95 : 0.7) * (isYours ? 0.3 : 1) });
+            lab.sound.note(PITCH[voice], "16n", at, {
+              instrument: "marimba",
+              velocity: (k === 0 ? 0.95 : 0.7) * (isYours ? 0.3 : 1),
+            });
           }
         }
       }
       ui(() => {
         const next = yours();
-        $("state").textContent = listen && next.length
-          ? `Cycle 1: listen. You play the ${next.length === 2 ? "high voice (F) and the low voice (J)" : next[0] === "a" ? "high voice" : "low voice"} next.`
-          : mine.length
-          ? `Cycle ${bar + 1}: play the ${mine.length === 2 ? "high voice (F) and the low voice (J)" : mine[0] === "a" ? "high voice" : "low voice"}`
-          : `Cycle ${bar + 1}: listen to both voices`;
+        $("state").textContent =
+          listen && next.length
+            ? `Cycle 1: listen. You play the ${next.length === 2 ? "high voice (F) and the low voice (J)" : next[0] === "a" ? "high voice" : "low voice"} next.`
+            : mine.length
+              ? `Cycle ${bar + 1}: play the ${mine.length === 2 ? "high voice (F) and the low voice (J)" : mine[0] === "a" ? "high voice" : "low voice"}`
+              : `Cycle ${bar + 1}: listen to both voices`;
       });
     }
     // Score the last cycle one beat into the next, once a late tap on its last note has arrived
     // (with one pulse a cycle, at the next downbeat instead).
-    if (bar >= 1 && (beat === 1 || (b === 1 && beat === 0))) ui(() => scoreCycle(bar - 1));
+    if (bar >= 1 && (beat === 1 || (b === 1 && beat === 0)))
+      ui(() => scoreCycle(bar - 1));
   });
 
   /** Moves the cursor and lights each voice's note as it sounds. */
@@ -419,12 +776,19 @@
     const now = lab.clock.inputTime();
     const heard = current && now >= current.start ? current : previous;
     if (heard) {
-      const phase = Math.min(1, Math.max(0, (now - heard.start) / heard.length));
+      const phase = Math.min(
+        1,
+        Math.max(0, (now - heard.start) / heard.length),
+      );
       for (const voice of ["a", "b"]) {
         const track = $(`track-${voice}`);
         track.querySelector(".cursor").style.left = `${4 + phase * 92}%`;
         const n = count(voice);
-        track.querySelectorAll(".dot").forEach((dot, k) => dot.classList.toggle("lit", phase >= k / n && phase < k / n + 0.1));
+        track
+          .querySelectorAll(".dot")
+          .forEach((dot, k) =>
+            dot.classList.toggle("lit", phase >= k / n && phase < k / n + 0.1),
+          );
       }
     }
     requestAnimationFrame(draw);
@@ -432,7 +796,9 @@
 
   lab.clock.on("stop", () => {
     $("poly").classList.remove("running");
-    document.querySelectorAll(".dot.lit").forEach((dot) => dot.classList.remove("lit"));
+    document
+      .querySelectorAll(".dot.lit")
+      .forEach((dot) => dot.classList.remove("lit"));
     $("state").textContent = "Press play. You get one bar of count-in.";
     lab.save(preferences());
   });

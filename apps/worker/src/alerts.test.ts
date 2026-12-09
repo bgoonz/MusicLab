@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { AdminOverview } from "./admin-reports";
-import { alertLines, alertText, daysUntil, rawEmail, runDailyAlert } from "./alerts";
+import {
+  alertLines,
+  alertText,
+  daysUntil,
+  rawEmail,
+  runDailyAlert,
+} from "./alerts";
 
 const quiet: AdminOverview = {
   refunds: { open: 0, openMicro: 0 },
@@ -12,19 +18,37 @@ const quiet: AdminOverview = {
   relay7d: { holds: 0, chargedMicro: 0 },
   disputes: { open: 0 },
 };
-const budget = { period: "2026-12", spentMicro: 1_000_000, reservedMicro: 0, capMicro: 15_000_000 };
+const budget = {
+  period: "2026-12",
+  spentMicro: 1_000_000,
+  reservedMicro: 0,
+  capMicro: 15_000_000,
+};
 const now = Date.parse("2026-12-07T13:00:00Z");
 
 describe("daily alert", () => {
   it("says nothing on a quiet day (new feedback alone isn't worth an email)", () => {
-    expect(alertLines({ reports: quiet, budget, upstream: null, now })).toEqual([]);
+    expect(alertLines({ reports: quiet, budget, upstream: null, now })).toEqual(
+      [],
+    );
   });
 
   it("lists what's wrong, worst first", () => {
     const lines = alertLines({
-      reports: { ...quiet, refunds: { open: 1, openMicro: 5_000_000 }, disputes: { open: 2 } },
+      reports: {
+        ...quiet,
+        refunds: { open: 1, openMicro: 5_000_000 },
+        disputes: { open: 2 },
+      },
       budget: { ...budget, spentMicro: 12_500_000 },
-      upstream: { level: "low", remainingUsd: 4.5, accountUsd: 4.5, keyUsd: 270, account: "known", checkedAt: now },
+      upstream: {
+        level: "low",
+        remainingUsd: 4.5,
+        accountUsd: 4.5,
+        keyUsd: 270,
+        account: "known",
+        checkedAt: now,
+      },
       now,
     });
     expect(lines[0]).toContain("1 refund request to refund");
@@ -35,22 +59,82 @@ describe("daily alert", () => {
   });
 
   it("warns when OpenRouter credit is out, and when the account's balance can't be seen", () => {
-    const lines = (upstream: Parameters<typeof alertLines>[0]["upstream"]) => alertLines({ reports: quiet, budget, upstream, now });
-    expect(lines({ level: "out", remainingUsd: 2.82, accountUsd: 2.82, keyUsd: 270, account: "known", checkedAt: now })[0]).toContain("OpenRouter credit is out: paid AI is paused");
-    expect(lines({ level: "ok", remainingUsd: 270, accountUsd: null, keyUsd: 270, account: "unknown", accountProblem: "no_management_key", checkedAt: now })[0]).toContain(
+    const lines = (upstream: Parameters<typeof alertLines>[0]["upstream"]) =>
+      alertLines({ reports: quiet, budget, upstream, now });
+    expect(
+      lines({
+        level: "out",
+        remainingUsd: 2.82,
+        accountUsd: 2.82,
+        keyUsd: 270,
+        account: "known",
+        checkedAt: now,
+      })[0],
+    ).toContain("OpenRouter credit is out: paid AI is paused");
+    expect(
+      lines({
+        level: "ok",
+        remainingUsd: 270,
+        accountUsd: null,
+        keyUsd: 270,
+        account: "unknown",
+        accountProblem: "no_management_key",
+        checkedAt: now,
+      })[0],
+    ).toContain(
       "add OPENROUTER_MANAGEMENT_KEY (cd apps/worker && npx wrangler secret put OPENROUTER_MANAGEMENT_KEY)",
     );
-    expect(lines({ level: "ok", remainingUsd: 270, accountUsd: null, keyUsd: 270, account: "unknown", accountProblem: "read_failed", checkedAt: now })[0]).toContain("couldn't be read today");
-    expect(lines({ level: "ok", remainingUsd: 120, accountUsd: 120, keyUsd: 270, account: "known", checkedAt: now })).toEqual([]);
+    expect(
+      lines({
+        level: "ok",
+        remainingUsd: 270,
+        accountUsd: null,
+        keyUsd: 270,
+        account: "unknown",
+        accountProblem: "read_failed",
+        checkedAt: now,
+      })[0],
+    ).toContain("couldn't be read today");
+    expect(
+      lines({
+        level: "ok",
+        remainingUsd: 120,
+        accountUsd: 120,
+        keyUsd: 270,
+        account: "known",
+        checkedAt: now,
+      }),
+    ).toEqual([]);
     // The paid key's expiry reminder still goes out alongside.
-    const later = alertLines({ reports: quiet, budget, upstream: { level: "ok", remainingUsd: 270, accountUsd: null, keyUsd: 270, account: "unknown", accountProblem: "no_management_key", checkedAt: now }, now: Date.parse("2027-05-24T13:00:00Z") });
+    const later = alertLines({
+      reports: quiet,
+      budget,
+      upstream: {
+        level: "ok",
+        remainingUsd: 270,
+        accountUsd: null,
+        keyUsd: 270,
+        account: "unknown",
+        accountProblem: "no_management_key",
+        checkedAt: now,
+      },
+      now: Date.parse("2027-05-24T13:00:00Z"),
+    });
     expect(later.join("\n")).toContain("expires in 7 days");
     expect(later.join("\n")).toContain("OPENROUTER_MANAGEMENT_KEY");
   });
 
   it("reminds about the paid key only on the reminder days, then daily from the day it expires", () => {
-    const day = (iso: string) => alertLines({ reports: quiet, budget, upstream: null, now: Date.parse(`${iso}T13:00:00Z`) });
-    expect(daysUntil("2027-05-31", Date.parse("2027-04-01T13:00:00Z"))).toBe(60);
+    const day = (iso: string) =>
+      alertLines({
+        reports: quiet,
+        budget,
+        upstream: null,
+        now: Date.parse(`${iso}T13:00:00Z`),
+      });
+    expect(daysUntil("2027-05-31", Date.parse("2027-04-01T13:00:00Z"))).toBe(
+      60,
+    );
     expect(day("2027-04-01")[0]).toContain("expires in 60 days");
     expect(day("2027-04-02")).toEqual([]);
     expect(day("2027-05-24")[0]).toContain("expires in 7 days");
@@ -71,19 +155,56 @@ describe("daily alert", () => {
     };
     expect(await runDailyAlert(deps, new Date(now))).toEqual([]);
     expect(sent).toEqual([]);
-    await runDailyAlert({ ...deps, overview: async () => ({ ...quiet, rewardFeedback: { new: 0 }, shortfalls: { open: 1, openMicro: 2_000_000 } }) }, new Date(now));
-    expect(sent).toEqual(["Practice Lab: 1 credit shortfall to resolve ($2.00)."]);
+    await runDailyAlert(
+      {
+        ...deps,
+        overview: async () => ({
+          ...quiet,
+          rewardFeedback: { new: 0 },
+          shortfalls: { open: 1, openMicro: 2_000_000 },
+        }),
+      },
+      new Date(now),
+    );
+    expect(sent).toEqual([
+      "Practice Lab: 1 credit shortfall to resolve ($2.00).",
+    ]);
     const { send: _send, ...noEmail } = deps;
-    await runDailyAlert({ ...noEmail, overview: async () => ({ ...quiet, disputes: { open: 1 } }) }, new Date(now));
+    await runDailyAlert(
+      {
+        ...noEmail,
+        overview: async () => ({ ...quiet, disputes: { open: 1 } }),
+      },
+      new Date(now),
+    );
     expect(logs.at(-1)).toContain("not sent");
     // A failing upstream check doesn't stop the rest.
-    expect(await runDailyAlert({ ...deps, upstream: async () => { throw new Error("down"); } }, new Date(now))).toEqual([]);
+    expect(
+      await runDailyAlert(
+        {
+          ...deps,
+          upstream: async () => {
+            throw new Error("down");
+          },
+        },
+        new Date(now),
+      ),
+    ).toEqual([]);
   });
 
   it("builds a plain-text email", () => {
-    const { subject, text } = alertText(["One.", "Two."], "https://example.test/admin");
+    const { subject, text } = alertText(
+      ["One.", "Two."],
+      "https://example.test/admin",
+    );
     expect(subject).toBe("Practice Lab: 2 things need you");
-    const raw = rawEmail("alerts@example.test", "owner@example.test", subject, text, new Date(now));
+    const raw = rawEmail(
+      "alerts@example.test",
+      "owner@example.test",
+      subject,
+      text,
+      new Date(now),
+    );
     expect(raw).toContain("Subject: Practice Lab: 2 things need you\r\n");
     expect(raw).toContain("- One.\r\n- Two.\r\n");
   });

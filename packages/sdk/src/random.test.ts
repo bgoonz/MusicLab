@@ -8,6 +8,7 @@ describe("pickNew", () => {
 
   it("still avoids the previous item when it can", () => {
     const random = createRandom(mulberry32(7));
-    for (let i = 0; i < 50; i++) expect(random.pickNew(["a", "b", "a"], "a")).toBe("b");
+    for (let i = 0; i < 50; i++)
+      expect(random.pickNew(["a", "b", "a"], "a")).toBe("b");
   });
 });

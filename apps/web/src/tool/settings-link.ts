@@ -1,4 +1,9 @@
-import { optionValue, resolveSettings, type SettingField, type SettingValues } from "@practice-lab/protocol";
+import {
+  optionValue,
+  resolveSettings,
+  type SettingField,
+  type SettingValues,
+} from "@practice-lab/protocol";
 
 /**
  * Links that open a tool with chosen settings (like a customized exercise's permanent link): the
@@ -14,31 +19,52 @@ const MAX_PARAM = 6000;
 
 function toBase64Url(text: string): string {
   let binary = "";
-  for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  for (const byte of new TextEncoder().encode(text))
+    binary += String.fromCharCode(byte);
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
 function fromBase64Url(value: string): string {
   if (!/^[A-Za-z0-9_-]*$/.test(value)) throw new Error("not base64url");
-  const binary = atob(value.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((value.length + 3) % 4));
-  return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(binary, (ch) => ch.charCodeAt(0)));
+  const binary = atob(
+    value.replace(/-/g, "+").replace(/_/g, "/") +
+      "===".slice((value.length + 3) % 4),
+  );
+  return new TextDecoder("utf-8", { fatal: true }).decode(
+    Uint8Array.from(binary, (ch) => ch.charCodeAt(0)),
+  );
 }
 
 /** Whether `value` is a usable value for `field` (a number may still be clamped to the field's range). */
 function fits(field: SettingField, value: unknown): boolean {
   switch (field.type) {
-    case "number": return typeof value === "number" && Number.isFinite(value);
-    case "select": return typeof value === "string" && field.options.some((o) => optionValue(o) === value);
-    case "text": return typeof value === "string";
-    case "boolean": return typeof value === "boolean";
+    case "number":
+      return typeof value === "number" && Number.isFinite(value);
+    case "select":
+      return (
+        typeof value === "string" &&
+        field.options.some((o) => optionValue(o) === value)
+      );
+    case "text":
+      return typeof value === "string";
+    case "boolean":
+      return typeof value === "boolean";
   }
 }
 
 /** The `?settings=` value for these settings: only declared keys, and only those that differ from the defaults. */
-export function encodeSettings(fields: readonly SettingField[], values: SettingValues | null): string {
+export function encodeSettings(
+  fields: readonly SettingField[],
+  values: SettingValues | null,
+): string {
   const chosen = resolveSettings(fields, values);
   const defaults = resolveSettings(fields);
-  const changed = Object.fromEntries(Object.entries(chosen).filter(([key, value]) => value !== defaults[key]));
+  const changed = Object.fromEntries(
+    Object.entries(chosen).filter(([key, value]) => value !== defaults[key]),
+  );
   return toBase64Url(JSON.stringify(changed));
 }
 
@@ -47,7 +73,10 @@ export function encodeSettings(fields: readonly SettingField[], values: SettingV
  * are none to use: no declared settings, a value that isn't ours, or a link whose keys no longer fit
  * the tool (it changed since). Keys that don't fit are dropped; the rest are kept.
  */
-export function decodeSettings(fields: readonly SettingField[] | undefined, param: string | null | undefined): SettingValues | null {
+export function decodeSettings(
+  fields: readonly SettingField[] | undefined,
+  param: string | null | undefined,
+): SettingValues | null {
   if (!fields?.length || !param || param.length > MAX_PARAM) return null;
   let raw: unknown;
   try {
@@ -59,10 +88,12 @@ export function decodeSettings(fields: readonly SettingField[] | undefined, para
   const input = raw as Record<string, unknown>;
   const kept: Record<string, unknown> = {};
   for (const field of fields) {
-    if (Object.hasOwn(input, field.key) && fits(field, input[field.key])) kept[field.key] = input[field.key];
+    if (Object.hasOwn(input, field.key) && fits(field, input[field.key]))
+      kept[field.key] = input[field.key];
   }
   // Every key is stale or wrong: treat it as a plain link rather than "shared" defaults.
-  if (Object.keys(input).length > 0 && Object.keys(kept).length === 0) return null;
+  if (Object.keys(input).length > 0 && Object.keys(kept).length === 0)
+    return null;
   return resolveSettings(fields, kept);
 }
 

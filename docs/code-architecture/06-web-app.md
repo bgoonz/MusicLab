@@ -55,13 +55,13 @@ time something needs the database. Code that the entry chunk reaches imports it 
 (`services/firestore.ts` for the account repositories, `live.ts`, `shared-routines.ts`, `moderation.ts`,
 `public-profiles.ts`, the admin page) are reached only through lazy pages or dynamic imports.
 
-| Who | When Firestore loads |
-|---|---|
-| A signed-in account | Before the first render (`main.tsx` waits for `platform.account.load()`). `ServicesProvider` then builds every repository from `createAccountStorage(db).repositories(uid)`. If the account signs in later, or the load hadn't finished, it shows "Connecting to cloud storage…" (or a Reload button if it failed) until it has, so no page ever writes an account's data to the device |
-| Guests on the Community and ratings | `FirestoreCommunity(loadDb)`: each method awaits `loadDb()` and the SDK functions it uses |
-| Public pages that query directly (`/live`, `/live/:roomId`, `/shared/:shareId`, the profiles pages, `/dev/models`) | Wrapped in `<DatabaseRoute>` in `App.tsx`, which loads the database and provides it as `useServices().db` for that route |
-| Analytics, the announcement and feature-flag listeners | After the page is on screen (`afterStartup`), through `loadDb` |
-| The admin page | `useIsAdmin()` imports the SDK to read `admin/config` |
+| Who                                                                                                                | When Firestore loads                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A signed-in account                                                                                                | Before the first render (`main.tsx` waits for `platform.account.load()`). `ServicesProvider` then builds every repository from `createAccountStorage(db).repositories(uid)`. If the account signs in later, or the load hadn't finished, it shows "Connecting to cloud storage…" (or a Reload button if it failed) until it has, so no page ever writes an account's data to the device |
+| Guests on the Community and ratings                                                                                | `FirestoreCommunity(loadDb)`: each method awaits `loadDb()` and the SDK functions it uses                                                                                                                                                                                                                                                                                               |
+| Public pages that query directly (`/live`, `/live/:roomId`, `/shared/:shareId`, the profiles pages, `/dev/models`) | Wrapped in `<DatabaseRoute>` in `App.tsx`, which loads the database and provides it as `useServices().db` for that route                                                                                                                                                                                                                                                                |
+| Analytics, the announcement and feature-flag listeners                                                             | After the page is on screen (`afterStartup`), through `loadDb`                                                                                                                                                                                                                                                                                                                          |
+| The admin page                                                                                                     | `useIsAdmin()` imports the SDK to read `admin/config`                                                                                                                                                                                                                                                                                                                                   |
 
 So `useServices().db` is the database only for a signed-in account or inside a `DatabaseRoute`; elsewhere
 it's `null`, and code that may run for guests uses `useServices().loadDb` instead. **A new page that reads
@@ -99,16 +99,16 @@ blank. `main.tsx` waits for the same things before rendering, so the blank norma
 
 The [mobile performance plan](../plans/mobile-performance.md) has the measurements. What the code does:
 
-| What | How |
-|---|---|
-| Pages | Only Library, Templates and Not found are in the entry chunk. Every other page is a `lazyRoute()` (`app/lazy-route.tsx`): **add a new one to both `<Routes>` and `LAZY_PAGES`** in `App.tsx` |
-| Templates | Listed from manifests alone (`?lab-manifest`, `apps/web/template-manifests.ts`, also in `vitest.config.ts`). A page that runs one calls `loadTemplate(file)` (`library/templates.ts`) or `useTemplateTool(file)` |
-| Auth | `initializeAuth()` with no popup resolver (`services/firebase.ts`), so restoring the account reads only the device. `signIn` passes the resolver; on phones and Safari it's set up at the first tap or key press while signed out (`services/auth.ts`) |
-| App Check | Starts inside `appCheckHeaders()`, never at startup (`services/app-check.ts`). Every guarded Worker request spreads `await appCheckHeaders()` and is listed in `services/protected-requests.test.ts`; pages leading to one call `useWarmAppCheck` |
-| Loaded when used | OpenRouter model list (`useModels`), free-AI offer (`useFreeOffer`), own-key generation (`services/browser-generation.ts`, with the SDK reference and template HTML), page help, the key dialog, the sign-in card |
-| Firestore | Its own chunk, loaded by a signed-in account before the first render and by guests only when a feature needs it ([deferred Firestore](#deferred-firestore)) |
-| Homepage text | The hero description uses the system font, so the pre-rendered and live paints match ([homepage text paint](#homepage-text-paint)) |
-| After load, when idle | Google Analytics, the visit counter (which then loads Firestore), the deploy check, announcement and feature-flag listeners (`afterStartup`) |
+| What                  | How                                                                                                                                                                                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Pages                 | Only Library, Templates and Not found are in the entry chunk. Every other page is a `lazyRoute()` (`app/lazy-route.tsx`): **add a new one to both `<Routes>` and `LAZY_PAGES`** in `App.tsx`                                                           |
+| Templates             | Listed from manifests alone (`?lab-manifest`, `apps/web/template-manifests.ts`, also in `vitest.config.ts`). A page that runs one calls `loadTemplate(file)` (`library/templates.ts`) or `useTemplateTool(file)`                                       |
+| Auth                  | `initializeAuth()` with no popup resolver (`services/firebase.ts`), so restoring the account reads only the device. `signIn` passes the resolver; on phones and Safari it's set up at the first tap or key press while signed out (`services/auth.ts`) |
+| App Check             | Starts inside `appCheckHeaders()`, never at startup (`services/app-check.ts`). Every guarded Worker request spreads `await appCheckHeaders()` and is listed in `services/protected-requests.test.ts`; pages leading to one call `useWarmAppCheck`      |
+| Loaded when used      | OpenRouter model list (`useModels`), free-AI offer (`useFreeOffer`), own-key generation (`services/browser-generation.ts`, with the SDK reference and template HTML), page help, the key dialog, the sign-in card                                      |
+| Firestore             | Its own chunk, loaded by a signed-in account before the first render and by guests only when a feature needs it ([deferred Firestore](#deferred-firestore))                                                                                            |
+| Homepage text         | The hero description uses the system font, so the pre-rendered and live paints match ([homepage text paint](#homepage-text-paint))                                                                                                                     |
+| After load, when idle | Google Analytics, the visit counter (which then loads Firestore), the deploy check, announcement and feature-flag listeners (`afterStartup`)                                                                                                           |
 
 ## Providers in detail
 
@@ -117,44 +117,44 @@ and flushes on `pagehide` so a half-typed value is never lost.
 
 `AiProvider` is the most involved. It resolves, on every render:
 
-| Value | Meaning |
-|---|---|
-| `keySource` | `"browser"` (your encrypted key) · `"server"` (local `.env`) · `"none"` |
-| `toolSource` | `keySource`, or `"free"` when a signed-in user has free builds left |
-| `assistSource` | the same for lesson notes and the planner (a separate, cheaper allowance) |
-| `freeMessage` / `assistMessage` | *why* free AI is unavailable, phrased for the exact situation |
-| `toolGenerator()` / `assistGenerator()` | the `ToolGenerator` to actually call |
+| Value                                   | Meaning                                                                   |
+| --------------------------------------- | ------------------------------------------------------------------------- |
+| `keySource`                             | `"browser"` (your encrypted key) · `"server"` (local `.env`) · `"none"`   |
+| `toolSource`                            | `keySource`, or `"free"` when a signed-in user has free builds left       |
+| `assistSource`                          | the same for lesson notes and the planner (a separate, cheaper allowance) |
+| `freeMessage` / `assistMessage`         | _why_ free AI is unavailable, phrased for the exact situation             |
+| `toolGenerator()` / `assistGenerator()` | the `ToolGenerator` to actually call                                      |
 
 ## Routes
 
-| Path | Component | Indexed? | Notes |
-|---|---|---|---|
-| `/` | `LibraryPage` | yes | Prompt (with template match), a preview of your tools, three featured templates |
-| `/tools` | `YourToolsPage` | no | Every tool you've made, newest first |
-| `/templates` | `TemplatesPage` | **yes** | Every template, search and categories; pre-rendered |
-| `/new` | `WorkshopPage` | no | Accepts `{ prompt, lesson, lessonLink, images }` in router state |
-| `/t/:id` | `ToolPage` | no | Run full size, export, delete, publish, ratings |
-| `/t/:id/edit` | `WorkshopPage` | no | |
-| `/templates/:file` · `…/edit` | `ToolPage` / `WorkshopPage` | no | Editing saves your own copy |
-| `/practice/:slug` | `PracticePage` | **yes** | Public SEO page per built-in tool; pre-rendered |
-| `/calendar` | `CalendarPage` | no | Week/month, planner chat, routines below |
-| `/today` | → `/calendar` | — | Permanent redirect |
-| `/routines/:id` · `…/play` | `RoutinePage` / `PlayRoutinePage` | no | Play runs the drill timer (`services/drill-timer.ts`) |
-| `/shared/:shareId` | `SharedRoutinePage` | no | A routine a teacher shared by link |
-| `/live` · `/live/:roomId` | `LivePage` / `LiveRoomPage` | no | Live lessons (a lesson in progress stays in `LiveDockHost`, outside the routes, and floats on other pages) |
-| `/audio` | `AudioPracticePage` | no | Behind the `audio` feature flag |
-| `/lessons` · `/lessons/new` · `/lessons/:id` | lesson pages | no | |
-| `/videos` | `YouTubeLibraryPage` | no | Saved YouTube links and ordered playlists; lessons and routines attach from here |
-| `/community` · `/community/:publishedId` | community pages | **yes** | |
-| `/settings` | `SettingsPage` | no | `#billing` opens Plan & billing (`Credits.tsx`) |
-| `/guides` · `/guides/:slug` | `GuidesPage` / `GuidePage` | **yes** | `/start` redirects here |
-| `/feedback` | `FeedbackPage` | no | |
-| `/discover`, `/u/:username`, `/profile`, `/posts/…` | profile pages | no | Behind the `profiles` feature flag |
-| `/history` | → `/` | — | Redirect; builds are reported by `BuildNotice` |
-| `/admin` | `AdminPage` | no | Gated by `useIsAdmin()` |
-| `/dev/models` | `DevModelsPage` | — | **Dev builds only** — lazily imported, excluded from production |
-| `/about` · `/terms` · `/privacy` | static pages | **yes** | |
-| `*` | `NotFound` | no | |
+| Path                                                | Component                         | Indexed? | Notes                                                                                                      |
+| --------------------------------------------------- | --------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------- |
+| `/`                                                 | `LibraryPage`                     | yes      | Prompt (with template match), a preview of your tools, three featured templates                            |
+| `/tools`                                            | `YourToolsPage`                   | no       | Every tool you've made, newest first                                                                       |
+| `/templates`                                        | `TemplatesPage`                   | **yes**  | Every template, search and categories; pre-rendered                                                        |
+| `/new`                                              | `WorkshopPage`                    | no       | Accepts `{ prompt, lesson, lessonLink, images }` in router state                                           |
+| `/t/:id`                                            | `ToolPage`                        | no       | Run full size, export, delete, publish, ratings                                                            |
+| `/t/:id/edit`                                       | `WorkshopPage`                    | no       |                                                                                                            |
+| `/templates/:file` · `…/edit`                       | `ToolPage` / `WorkshopPage`       | no       | Editing saves your own copy                                                                                |
+| `/practice/:slug`                                   | `PracticePage`                    | **yes**  | Public SEO page per built-in tool; pre-rendered                                                            |
+| `/calendar`                                         | `CalendarPage`                    | no       | Week/month, planner chat, routines below                                                                   |
+| `/today`                                            | → `/calendar`                     | —        | Permanent redirect                                                                                         |
+| `/routines/:id` · `…/play`                          | `RoutinePage` / `PlayRoutinePage` | no       | Play runs the drill timer (`services/drill-timer.ts`)                                                      |
+| `/shared/:shareId`                                  | `SharedRoutinePage`               | no       | A routine a teacher shared by link                                                                         |
+| `/live` · `/live/:roomId`                           | `LivePage` / `LiveRoomPage`       | no       | Live lessons (a lesson in progress stays in `LiveDockHost`, outside the routes, and floats on other pages) |
+| `/audio`                                            | `AudioPracticePage`               | no       | Behind the `audio` feature flag                                                                            |
+| `/lessons` · `/lessons/new` · `/lessons/:id`        | lesson pages                      | no       |                                                                                                            |
+| `/videos`                                           | `YouTubeLibraryPage`              | no       | Saved YouTube links and ordered playlists; lessons and routines attach from here                           |
+| `/community` · `/community/:publishedId`            | community pages                   | **yes**  |                                                                                                            |
+| `/settings`                                         | `SettingsPage`                    | no       | `#billing` opens Plan & billing (`Credits.tsx`)                                                            |
+| `/guides` · `/guides/:slug`                         | `GuidesPage` / `GuidePage`        | **yes**  | `/start` redirects here                                                                                    |
+| `/feedback`                                         | `FeedbackPage`                    | no       |                                                                                                            |
+| `/discover`, `/u/:username`, `/profile`, `/posts/…` | profile pages                     | no       | Behind the `profiles` feature flag                                                                         |
+| `/history`                                          | → `/`                             | —        | Redirect; builds are reported by `BuildNotice`                                                             |
+| `/admin`                                            | `AdminPage`                       | no       | Gated by `useIsAdmin()`                                                                                    |
+| `/dev/models`                                       | `DevModelsPage`                   | —        | **Dev builds only** — lazily imported, excluded from production                                            |
+| `/about` · `/terms` · `/privacy`                    | static pages                      | **yes**  |                                                                                                            |
+| `*`                                                 | `NotFound`                        | no       |                                                                                                            |
 
 Public pages set their own metadata via `usePageMeta(title, description)`; private ones pass
 `{ index: false }`, which adds `<meta name="robots" content="noindex">`. On unmount the hook
@@ -264,7 +264,7 @@ lessons, ratings); Firebase's own messages are never shown.
 ### `AdminPage` / `ModelLab`
 
 Gated by `useIsAdmin()`, which simply **attempts to read `admin/config`** — only an admin can, per
-`firestore.rules`, so a successful read *is* the answer. There is no client-side list of admins.
+`firestore.rules`, so a successful read _is_ the answer. There is no client-side list of admins.
 Shows daily counters, an account browser, moderation reports, deployment health
 (`/deploy-meta.json`) and the model comparison. Its Usage section also has a **Page help** table
 (questions, answered, people and credits used over a day, 7 and 30 days) from the Worker's staff-only

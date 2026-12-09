@@ -4,12 +4,12 @@ Branch `claude/tab-import`. Nothing here has been deployed. Bryan approves befor
 
 ## What goes out
 
-| Change | Part that carries it |
-|---|---|
-| Guitar Pro (GP3/4/5, GPX, GP7/8, `.gtp`) and text tab import; Paste tab in the passage picker | app (alphaTab loads on demand as its own chunk, about 256 KB Brotli, only when a Guitar Pro file is opened) |
-| Excerpt frets carry vibrato, dead notes, palm mutes and harmonics | app (readers), sandbox (SDK) |
-| `<lab-tab>` wraps into numbered lines, `bars-per-line`, `loop()`, `cursor()`, `pick`, new letters v x m n | sandbox (SDK), Worker (REFERENCE.md) |
-| Tab Riff Trainer v3: tab editor (keys and keypad), saved riffs, bars per line, tap-to-loop bars, speed trainer, count-in and click toggles, four sounds, five new practice riffs | app (template), Worker (template as a builder example) |
+| Change                                                                                                                                                                           | Part that carries it                                                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Guitar Pro (GP3/4/5, GPX, GP7/8, `.gtp`) and text tab import; Paste tab in the passage picker                                                                                    | app (alphaTab loads on demand as its own chunk, about 256 KB Brotli, only when a Guitar Pro file is opened) |
+| Excerpt frets carry vibrato, dead notes, palm mutes and harmonics                                                                                                                | app (readers), sandbox (SDK)                                                                                |
+| `<lab-tab>` wraps into numbered lines, `bars-per-line`, `loop()`, `cursor()`, `pick`, new letters v x m n                                                                        | sandbox (SDK), Worker (REFERENCE.md)                                                                        |
+| Tab Riff Trainer v3: tab editor (keys and keypad), saved riffs, bars per line, tap-to-loop bars, speed trainer, count-in and click toggles, four sounds, five new practice riffs | app (template), Worker (template as a builder example)                                                      |
 
 ## Steps
 
@@ -35,9 +35,9 @@ Branch `claude/tab-import`. Nothing here has been deployed. Bryan approves befor
 
 ## Draft rollback row
 
-| When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
-|---|---|---|---|---|---|
-| _(date)_ | Guitar Pro and text tab import, Paste tab; `<lab-tab>` lines, loops, cursor, new techniques; Tab Riff Trainer v3 | sandbox, app, Worker | _(ids)_ | the row above it at deploy time (on 6 December: sandbox `9a47ee1a`, app `07a2013`, Worker `7c88ee0f-5860-4c2a-8bcd-287d7f9775b2`) | Sandbox first. Tab Riff Trainer v3 needs the new sandbox (`bars-per-line`, `loop`, `cursor`, `pick`): roll the sandbox back with the app. Passages imported from Guitar Pro or text tab stay in IndexedDB; an older app still opens them as passages (the schema is unchanged; the new fret fields are dropped). Saved riffs live in the tool's own data and are ignored by v2. |
+| When (UTC) | What                                                                                                             | Part                 | New live | Roll back to                                                                                                                      | Data or coupling notes                                                                                                                                                                                                                                                                                                                                                          |
+| ---------- | ---------------------------------------------------------------------------------------------------------------- | -------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| _(date)_   | Guitar Pro and text tab import, Paste tab; `<lab-tab>` lines, loops, cursor, new techniques; Tab Riff Trainer v3 | sandbox, app, Worker | _(ids)_  | the row above it at deploy time (on 6 December: sandbox `9a47ee1a`, app `07a2013`, Worker `7c88ee0f-5860-4c2a-8bcd-287d7f9775b2`) | Sandbox first. Tab Riff Trainer v3 needs the new sandbox (`bars-per-line`, `loop`, `cursor`, `pick`): roll the sandbox back with the app. Passages imported from Guitar Pro or text tab stay in IndexedDB; an older app still opens them as passages (the schema is unchanged; the new fret fields are dropped). Saved riffs live in the tool's own data and are ignored by v2. |
 
 ## Not verified before release
 

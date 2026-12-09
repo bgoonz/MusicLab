@@ -1,0 +1,350 @@
+import { describe, expect, it } from "vitest";
+import { Note } from "tonal";
+import { COMPING, GROOVES } from "../patterns";
+import { toMidi } from "../midi-file";
+import {
+  arrange,
+  arrangeBar,
+  bassLine,
+  drumBar,
+  feelFor,
+  FEELS,
+  music,
+  swingBeat,
+  toTracks,
+  voiceFor,
+  voiceProgression,
+  voicingDegrees,
+} from "./index";
+
+const pcs = (notes: number[]) =>
+  notes.map((m) => Note.pitchClass(Note.fromMidi(m)));
+const motion = (a: number[], b: number[]) =>
+  a.reduce((s, m) => s + Math.min(...b.map((x) => Math.abs(x - m))), 0);
+
+describe("lab.music voicings", () => {
+  it("voices a dominant rootless: 3rd, 13th, 7th, 9th, no root", () => {
+    expect(voicingDegrees("G7", "rootless")).toEqual([4, 9, 10, 2]);
+    const v = voiceFor("G7", { style: "rootless", range: [50, 77] });
+    expect(new Set(pcs(v))).toEqual(new Set(["B", "E", "F", "A"]));
+  });
+
+  it("keeps a written alteration instead of adding a natural tension", () => {
+    expect(new Set(pcs(voiceFor("G7b9", { style: "rootless" })))).toContain(
+      "Ab",
+    );
+    expect(pcs(voiceFor("G7b9", { style: "rootless" }))).not.toContain("A");
+  });
+
+  it("moves a ii–V–I by small steps (voice leading)", () => {
+    const [dm, g, c] = voiceProgression(["Dm7", "G7", "Cmaj7"], {
+      style: "rootless",
+      range: [50, 77],
+    });
+    expect(motion(dm!, g!)).toBeLessThanOrEqual(4);
+    expect(motion(g!, c!)).toBeLessThanOrEqual(5);
+    for (const v of [dm!, g!, c!])
+      expect(v.every((m) => m >= 50 && m <= 77)).toBe(true);
+  });
+
+  it("plays triads in inversions near the last chord, not all in root position", () => {
+    const voicings = voiceProgression(["C", "F", "G", "C"], {
+      style: "triads",
+      range: [52, 79],
+    });
+    const bottoms = voicings.map((v) => Note.pitchClass(Note.fromMidi(v[0]!)));
+    expect(bottoms).not.toEqual(["C", "F", "G", "C"]);
+  });
+
+  it("power chords are root, fifth, octave", () => {
+    const v = voiceFor("E", { style: "power", range: [40, 67] });
+    expect(v[1]! - v[0]!).toBe(7);
+    expect(v[2]! - v[0]!).toBe(12);
+  });
+
+  it("never voices a muddy cluster low down", () => {
+    for (const symbol of [
+      "Cmaj7",
+      "Dm7",
+      "G13",
+      "F#m7b5",
+      "Bbmaj7#11",
+      "Ebsus4",
+    ]) {
+      for (const style of [
+        "rootless",
+        "open",
+        "triads",
+        "shell",
+        "quartal",
+      ] as const) {
+        const v = voiceFor(symbol, { style, range: [48, 79] });
+        expect(v.length).toBeGreaterThan(0);
+        for (let i = 1; i < v.length; i++)
+          if (v[i - 1]! < 52) expect(v[i]! - v[i - 1]!).toBeGreaterThan(2);
+      }
+    }
+  });
+
+  it("returns [] for an unknown chord instead of throwing", () => {
+    expect(voiceFor("Xyz")).toEqual([]);
+  });
+});
+
+describe("lab.music bass lines", () => {
+  it("leads into the next chord with an approach note on the last eighth", () => {
+    const line = bassLine("pop", "C", "F");
+    const last = line.at(-1)!;
+    expect(last.beat).toBe(3.5);
+    const target = Note.chroma("F");
+    expect([1, 11, 7, 5]).toContain((((last.midi - target) % 12) + 12) % 12);
+  });
+
+  it("stays in the bass register", () => {
+    for (const style of [
+      "pop",
+      "rock",
+      "funk",
+      "bossa",
+      "motown",
+      "boogie",
+      "disco",
+      "reggae",
+      "walking",
+    ] as const) {
+      for (const [a, b] of [
+        ["E", "A"],
+        ["Bb7", "Eb"],
+        ["F#m7", "B7"],
+        ["G", "G"],
+      ] as const) {
+        for (const note of bassLine(style, a, b, { bar: 3 })) {
+          expect(note.midi).toBeGreaterThanOrEqual(28);
+          expect(note.midi).toBeLessThanOrEqual(60);
+        }
+      }
+    }
+  });
+
+  it("plays a boogie line R 3 5 6 b7 6 5 3", () => {
+    expect(
+      bassLine("boogie", "A7", "A7").map(
+        (n) => (((n.midi - 33) % 12) + 12) % 12,
+      ),
+    ).toEqual([0, 4, 7, 9, 10, 9, 7, 4]);
+  });
+
+  it("keeps funk dead notes muted and soft", () => {
+    const muted = bassLine("funk", "E7", "E7").filter((n) => n.muted);
+    expect(muted.length).toBeGreaterThan(0);
+    expect(muted.every((n) => n.velocity <= 0.35)).toBe(true);
+  });
+
+  it("fits a short segment (two chords in a bar)", () => {
+    const line = bassLine("pop", "C", "G", { beats: 2 });
+    expect(line.every((n) => n.beat < 2)).toBe(true);
+  });
+});
+
+describe("lab.music drums and feel", () => {
+  it("swings the off-beat eighth by up to a triplet", () => {
+    expect(swingBeat(0.5, 1, 0.5)).toBeCloseTo(2 / 3);
+    expect(swingBeat(1, 1, 0.5)).toBe(1);
+    expect(swingBeat(0.5, 0, 0.5)).toBe(0.5);
+    expect(swingBeat(1 / 3, 1, 0.5)).toBe(1 / 3);
+  });
+
+  it("fills the last bar of a four-bar phrase and keeps the others as the groove", () => {
+    const feel = FEELS.rock!;
+    const plain = drumBar(GROOVES.rock!, {
+      beats: 4,
+      bar: 0,
+      feel,
+      next: () => 0.99,
+    });
+    const fill = drumBar(GROOVES.rock!, {
+      beats: 4,
+      bar: 3,
+      feel,
+      next: () => 0.99,
+    });
+    expect(plain.filter((h) => h.drum === "snare").map((h) => h.beat)).toEqual([
+      1, 3,
+    ]);
+    expect(fill.filter((h) => h.drum === "snare" && h.beat >= 3).length).toBe(
+      4,
+    );
+    const longFill = drumBar(GROOVES.rock!, {
+      beats: 4,
+      bar: 7,
+      feel,
+      next: () => 0.99,
+    });
+    expect(longFill.some((h) => h.drum.startsWith("tom"))).toBe(true);
+  });
+
+  it("picks a feel from the groove when there is no style", () => {
+    expect(feelFor(undefined, "swing")).toBe(FEELS["medium swing"]);
+    expect(feelFor("nope", "nope")).toBe(FEELS.pop);
+  });
+});
+
+describe("lab.music arrange", () => {
+  it("is repeatable: the same seed gives the same performance", () => {
+    const a = arrange({
+      chords: ["Dm7", "G7", "Cmaj7", "Cmaj7"],
+      style: "medium swing",
+      seed: 1,
+    });
+    const b = arrange({
+      chords: ["Dm7", "G7", "Cmaj7", "Cmaj7"],
+      style: "medium swing",
+      seed: 1,
+    });
+    expect(a).toEqual(b);
+  });
+
+  it("gives every role something to play, and plays only chord tones on the downbeats of the bass", () => {
+    const events = arrange({ chords: ["C", "Am", "F", "G"], style: "pop" });
+    for (const role of ["drums", "bass", "comp"])
+      expect(events.some((e) => e.role === role)).toBe(true);
+    const roots = events
+      .filter((e) => e.role === "bass" && e.beat === 0)
+      .map((e) => Note.pitchClass(Note.fromMidi(e.notes![0]!)));
+    expect(roots).toEqual(["C", "A", "F", "G"]);
+  });
+
+  it("humanize 0 keeps everything on the grid", () => {
+    const events = arrange({ chords: ["C", "G"], style: "rock", humanize: 0 });
+    expect(events.every((e) => e.nudge === 0)).toBe(true);
+    expect(
+      events.every((e) => Math.abs(e.beat * 4 - Math.round(e.beat * 4)) < 1e-9),
+    ).toBe(true);
+  });
+
+  it("never puts a drum hit on the downbeat early", () => {
+    const events = arrange({
+      chords: ["C", "G", "Am", "F"],
+      style: "pop",
+      bars: 16,
+    });
+    expect(
+      events
+        .filter((e) => e.role === "drums" && e.beat === 0)
+        .every((e) => e.nudge >= 0),
+    ).toBe(true);
+  });
+
+  it("keeps humanised timing within a few milliseconds of the beat", () => {
+    const events = arrange({
+      chords: ["C", "G", "Am", "F"],
+      style: "pop",
+      bars: 16,
+    });
+    expect(
+      Math.max(...events.map((e) => Math.abs(e.nudge))),
+    ).toBeLessThanOrEqual(0.035);
+  });
+
+  it("anticipates the next chord on the last off-beat, and then skips the downbeat stab", () => {
+    // Find a bar whose comping pushed the next chord.
+    const events = arrange({
+      chords: ["Dm7", "G7"],
+      style: "medium swing",
+      bars: 24,
+      seed: 7,
+    });
+    const pushed = events.filter((e) => e.role === "comp" && e.beat >= 3.5);
+    for (const push of pushed) {
+      const nextBarChord = push.bar % 2 === 0 ? "G7" : "Dm7";
+      expect(push.chord).toBe(nextBarChord);
+      expect(
+        events.some(
+          (e) => e.role === "comp" && e.bar === push.bar + 1 && e.beat === 0,
+        ),
+      ).toBe(false);
+    }
+  });
+
+  it("follows a 3/4 bar", () => {
+    const events = arrange({ chords: ["C", "G7"], style: "waltz" });
+    expect(events.every((e) => e.beat < 3 + 0.34)).toBe(true);
+  });
+
+  it("uses the arrangement's comping from COMPING when it doesn't vary", () => {
+    const result = arrangeBar({
+      bar: 0,
+      beats: 4,
+      segments: [{ symbol: "C", beat: 0, beats: 4 }],
+      next: "C",
+      feel: { ...FEELS.pop!, varyComping: false },
+      groove: null,
+      comping: COMPING.pulse!,
+      bass: false,
+      humanize: 0,
+    });
+    expect(result.events.map((e) => e.beat)).toEqual([0, 1, 2, 3]);
+  });
+});
+
+describe("lab.music toTracks", () => {
+  it("exports an arrangement as a three-track MIDI file", () => {
+    const events = arrange({ chords: ["Am7", "D7"], style: "bossa", bars: 4 });
+    const tracks = toTracks(events, { bpm: 120 });
+    expect(tracks.map((t) => t.name)).toEqual(["Drums", "Bass", "Chords"]);
+    expect(tracks.every((t) => t.notes.length > 0)).toBe(true);
+    const bytes = toMidi({ bpm: 120, tracks });
+    expect(String.fromCharCode(...bytes.slice(0, 4))).toBe("MThd");
+  });
+});
+
+describe("phrase", () => {
+  const chords = ["Dm7", "G7", "Cmaj7", "Cmaj7"];
+  it("is repeatable for a seed and fills every bar", () => {
+    const a = music.phrase({ chords, seed: 3 });
+    expect(music.phrase({ chords, seed: 3 })).toEqual(a);
+    expect(a.bars).toBe(4);
+    for (let bar = 0; bar < 4; bar += 1) {
+      const inBar = a.notes.filter(
+        (n) => n.beat >= bar * 4 && n.beat < bar * 4 + 4,
+      );
+      expect(inBar.length).toBeGreaterThan(0);
+      expect(inBar.reduce((t, n) => t + n.duration, 0)).toBeCloseTo(4);
+    }
+  });
+  it("puts chord tones on downbeats, stays in range and ends on the root", () => {
+    for (let seed = 0; seed < 20; seed += 1) {
+      const p = music.phrase({
+        chords,
+        seed,
+        range: [60, 76],
+        density: seed % 2 ? "busy" : "sparse",
+      });
+      for (const n of p.notes) {
+        expect(n.midi).toBeGreaterThanOrEqual(60);
+        expect(n.midi).toBeLessThanOrEqual(76);
+        if (n.beat % 4 === 0) expect(n.chordTone).toBe(true);
+      }
+      expect(p.notes[p.notes.length - 1]!.midi % 12).toBe(0);
+    }
+  });
+  it("answers the motif with the same rhythm", () => {
+    const p = music.phrase({ chords, seed: 9 });
+    const rhythm = (from: number, to: number) =>
+      p.notes
+        .filter((n) => n.beat >= from && n.beat < to)
+        .map((n) => [n.beat - from, n.duration]);
+    expect(rhythm(8, 16)).toEqual(rhythm(0, 8));
+  });
+  it("works in 3/4 and returns nothing for unknown chords", () => {
+    const p = music.phrase({ chords: ["C", "G7"], beatsPerBar: 3, seed: 1 });
+    expect(
+      p.notes.every(
+        (n) =>
+          Math.floor(n.beat / 3) ===
+          Math.floor((n.beat + n.duration - 1e-6) / 3),
+      ),
+    ).toBe(true);
+    expect(music.phrase({ chords: ["nope"] }).notes).toEqual([]);
+  });
+});

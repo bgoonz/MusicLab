@@ -38,16 +38,23 @@ export const TakeNoteSchema = z.string().max(300);
 function jsonBytes(value: unknown): number {
   try {
     const encoded = JSON.stringify(value);
-    return encoded === undefined ? Infinity : new TextEncoder().encode(encoded).length;
+    return encoded === undefined
+      ? Infinity
+      : new TextEncoder().encode(encoded).length;
   } catch {
     return Infinity;
   }
 }
 
 /** A take's own data from the tool: anything JSON, at most TAKES_LIMITS.dataBytes. */
-export const TakeDataSchema = z.unknown().refine((value) => value === null || jsonBytes(value) <= TAKES_LIMITS.dataBytes, {
-  message: `Take data must be JSON of at most ${TAKES_LIMITS.dataBytes} bytes.`,
-});
+export const TakeDataSchema = z
+  .unknown()
+  .refine(
+    (value) => value === null || jsonBytes(value) <= TAKES_LIMITS.dataBytes,
+    {
+      message: `Take data must be JSON of at most ${TAKES_LIMITS.dataBytes} bytes.`,
+    },
+  );
 
 /** What a tool learns about a take: never the audio. */
 export const TakeSummarySchema = z.object({
@@ -106,9 +113,21 @@ export const TakesRequestSchema = z.discriminatedUnion("action", [
   /** One take with the tool's own data. */
   z.object({ action: z.literal("get"), id: TakeIdSchema }),
   z.object({ action: z.literal("peaks"), id: TakeIdSchema }),
-  z.object({ action: z.literal("rename"), id: TakeIdSchema, name: TakeNameSchema }),
-  z.object({ action: z.literal("note"), id: TakeIdSchema, note: TakeNoteSchema }),
-  z.object({ action: z.literal("data"), id: TakeIdSchema, data: TakeDataSchema }),
+  z.object({
+    action: z.literal("rename"),
+    id: TakeIdSchema,
+    name: TakeNameSchema,
+  }),
+  z.object({
+    action: z.literal("note"),
+    id: TakeIdSchema,
+    note: TakeNoteSchema,
+  }),
+  z.object({
+    action: z.literal("data"),
+    id: TakeIdSchema,
+    data: TakeDataSchema,
+  }),
   /** The app asks the musician first. */
   z.object({ action: z.literal("remove"), id: TakeIdSchema }),
   /** Save the take as a file; the app asks the musician first. */
@@ -117,9 +136,17 @@ export const TakesRequestSchema = z.discriminatedUnion("action", [
    * Listen to the microphone for `seconds` and return the notes heard (a Transcription), times from
    * the listen's start. Nothing is kept: no take, no audio. Needs a press, like record.
    */
-  z.object({ action: z.literal("listen"), seconds: z.number().min(TAKES_LIMITS.listenMin).max(TAKES_LIMITS.listenMax) }),
+  z.object({
+    action: z.literal("listen"),
+    seconds: z.number().min(TAKES_LIMITS.listenMin).max(TAKES_LIMITS.listenMax),
+  }),
   /** The notes in the take (or seconds `from`–`to` of its music), heard by the app; never the audio. */
-  z.object({ action: z.literal("transcribe"), id: TakeIdSchema, from: seconds.optional(), to: seconds.optional() }),
+  z.object({
+    action: z.literal("transcribe"),
+    id: TakeIdSchema,
+    from: seconds.optional(),
+    to: seconds.optional(),
+  }),
 ]);
 export type TakesRequest = z.infer<typeof TakesRequestSchema>;
 export type TakesAction = TakesRequest["action"];
@@ -141,7 +168,12 @@ export const TakesStateSchema = z.object({
 });
 export type TakesState = z.infer<typeof TakesStateSchema>;
 
-export const TAKES_IDLE: TakesState = { status: "idle", take: null, time: 0, count: 0 };
+export const TAKES_IDLE: TakesState = {
+  status: "idle",
+  take: null,
+  time: 0,
+  count: 0,
+};
 
 /** "Take 3": the name a new take gets when the tool doesn't give one. */
 export function nextTakeName(existing: readonly { name: string }[]): string {
@@ -157,13 +189,21 @@ export function nextTakeName(existing: readonly { name: string }[]): string {
  * Whether one more take fits on the device: count and total size. Returns the reason in plain
  * words when it doesn't.
  */
-export function takesRoom(existing: readonly { bytes: number }[]): { ok: true } | { ok: false; error: string } {
+export function takesRoom(
+  existing: readonly { bytes: number }[],
+): { ok: true } | { ok: false; error: string } {
   if (existing.length >= TAKES_LIMITS.maxCount) {
-    return { ok: false, error: `There are ${TAKES_LIMITS.maxCount} takes on this device. Delete some before recording more.` };
+    return {
+      ok: false,
+      error: `There are ${TAKES_LIMITS.maxCount} takes on this device. Delete some before recording more.`,
+    };
   }
   const total = existing.reduce((sum, take) => sum + take.bytes, 0);
   if (total + TAKES_LIMITS.maxBytes > TAKES_LIMITS.maxTotalBytes) {
-    return { ok: false, error: `Takes on this device use ${Math.round(total / 1_000_000)} MB, near the ${TAKES_LIMITS.maxTotalBytes / 1_000_000} MB limit. Delete some before recording more.` };
+    return {
+      ok: false,
+      error: `Takes on this device use ${Math.round(total / 1_000_000)} MB, near the ${TAKES_LIMITS.maxTotalBytes / 1_000_000} MB limit. Delete some before recording more.`,
+    };
   }
   return { ok: true };
 }
@@ -171,7 +211,13 @@ export function takesRoom(existing: readonly { bytes: number }[]): { ok: true } 
 /** The extension for a recorded take's media type ("audio/webm;codecs=opus" → "webm"). */
 export function takeExtension(mime: string): string {
   const type = mime.split(";")[0]?.trim().toLowerCase() ?? "";
-  if (type === "audio/mp4" || type === "video/mp4" || type === "audio/x-m4a" || type === "audio/aac") return "m4a";
+  if (
+    type === "audio/mp4" ||
+    type === "video/mp4" ||
+    type === "audio/x-m4a" ||
+    type === "audio/aac"
+  )
+    return "m4a";
   if (type === "audio/ogg") return "ogg";
   if (type === "audio/wav" || type === "audio/wave") return "wav";
   return "webm";

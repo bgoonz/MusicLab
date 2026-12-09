@@ -53,11 +53,19 @@ interface ExecutionContext {
 
 /** Cloudflare Workers entry point: the free-builds API (see app.ts) and feedback issues (feedback.ts). */
 export default {
-  async fetch(request: Request, env: Env, context: ExecutionContext): Promise<Response> {
+  async fetch(
+    request: Request,
+    env: Env,
+    context: ExecutionContext,
+  ): Promise<Response> {
     const { pathname } = new URL(request.url);
     // Public pictures of published community tools, for search results and link previews.
     if (isCommunityImagePath(pathname)) {
-      const cache = (globalThis as unknown as { caches?: { default?: Parameters<typeof communityImage>[1]["cache"] } }).caches?.default;
+      const cache = (
+        globalThis as unknown as {
+          caches?: { default?: Parameters<typeof communityImage>[1]["cache"] };
+        }
+      ).caches?.default;
       return communityImage(request, {
         projectId: String(env.FIREBASE_PROJECT_ID ?? ""),
         ...(cache ? { cache } : {}),
@@ -65,16 +73,24 @@ export default {
       });
     }
     // Which commit is live, read by scripts/deploy.mjs before the next Worker deploy.
-    if (pathname === "/deploy-meta" && request.method === "GET") return deployMeta(env);
+    if (pathname === "/deploy-meta" && request.method === "GET")
+      return deployMeta(env);
     if (pathname === "/feedback") {
       return createFeedbackApp({
-        appOrigins: String(env.APP_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean),
+        appOrigins: String(env.APP_ORIGINS ?? "")
+          .split(",")
+          .map((o) => o.trim())
+          .filter(Boolean),
         repo: String(env.FEEDBACK_REPO ?? ""),
         token: env.GITHUB_TOKEN,
         db: env.DB,
       }).fetch(request);
     }
-    if (!env.OPENROUTER_API_KEY) return Response.json({ error: "Free builds aren't set up (no OPENROUTER_API_KEY secret)." }, { status: 503 });
+    if (!env.OPENROUTER_API_KEY)
+      return Response.json(
+        { error: "Free builds aren't set up (no OPENROUTER_API_KEY secret)." },
+        { status: 503 },
+      );
     const config = readConfig(env);
     const app = createFreeApp({
       config,
@@ -82,7 +98,9 @@ export default {
       ledger: new CreditLedger(env.DB),
       rewardFeedback: new RewardFeedbackStore(env.DB),
       adminReports: new AdminReports(env.DB),
-      ...(env.INDEXNOW_KEY ? { indexNow: { key: String(env.INDEXNOW_KEY) } } : {}),
+      ...(env.INDEXNOW_KEY
+        ? { indexNow: { key: String(env.INDEXNOW_KEY) } }
+        : {}),
       // Yes/no only, for the admin page's Setup list: never a value.
       setup: {
         paidKey: Boolean(env.OPENROUTER_PAID_KEY),
@@ -95,31 +113,95 @@ export default {
         staff: Boolean(String(env.STAFF_UIDS ?? "").trim()),
         welcomeEmail: Boolean(env.RESEND_API_KEY && env.WELCOME_REPLY_TO),
       },
-      welcome: welcomeConfig(env, new WelcomeEmailStore(env.DB), config.appOrigins[0] ?? "https://practicelabmusic.com"),
+      welcome: welcomeConfig(
+        env,
+        new WelcomeEmailStore(env.DB),
+        config.appOrigins[0] ?? "https://practicelabmusic.com",
+      ),
       payments: new PaymentRecords(env.DB),
-      ...(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET ? { stripe: { secretKey: env.STRIPE_SECRET_KEY, webhookSecret: env.STRIPE_WEBHOOK_SECRET } } : {}),
-      ...(env.PRACTICE_CODE_SECRET ? { codeSecret: env.PRACTICE_CODE_SECRET } : {}),
+      ...(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET
+        ? {
+            stripe: {
+              secretKey: env.STRIPE_SECRET_KEY,
+              webhookSecret: env.STRIPE_WEBHOOK_SECRET,
+            },
+          }
+        : {}),
+      ...(env.PRACTICE_CODE_SECRET
+        ? { codeSecret: env.PRACTICE_CODE_SECRET }
+        : {}),
       verify: firebaseVerifier(config.firebaseProjectId),
-      ...(env.APP_CHECK_PROJECT_NUMBER ? { verifyAppCheck: appCheckVerifier(String(env.APP_CHECK_PROJECT_NUMBER)) } : {}),
-      staff: String(env.STAFF_UIDS ?? "").split(",").map((u) => u.trim()).filter(Boolean),
+      ...(env.APP_CHECK_PROJECT_NUMBER
+        ? {
+            verifyAppCheck: appCheckVerifier(
+              String(env.APP_CHECK_PROJECT_NUMBER),
+            ),
+          }
+        : {}),
+      staff: String(env.STAFF_UIDS ?? "")
+        .split(",")
+        .map((u) => u.trim())
+        .filter(Boolean),
       docs: docsLibrary,
       // The credit check guards paid AI, so it reads the paid key's limit (when there's no management key).
-      upstream: () => upstreamCredit({ apiKey: env.OPENROUTER_PAID_KEY ?? env.OPENROUTER_API_KEY!, ...(env.OPENROUTER_MANAGEMENT_KEY ? { managementKey: env.OPENROUTER_MANAGEMENT_KEY } : {}), lowUsd: config.billing.upstreamLowUsd, stopUsd: config.billing.upstreamStopUsd, now: Date.now() }),
-      chat: createOpenRouterModel({ apiKey: env.OPENROUTER_API_KEY, referer: config.appOrigins[0] }),
-      ...(env.OPENROUTER_PAID_KEY ? { paidChat: createOpenRouterModel({ apiKey: env.OPENROUTER_PAID_KEY, referer: config.appOrigins[0] }) } : {}),
+      upstream: () =>
+        upstreamCredit({
+          apiKey: env.OPENROUTER_PAID_KEY ?? env.OPENROUTER_API_KEY!,
+          ...(env.OPENROUTER_MANAGEMENT_KEY
+            ? { managementKey: env.OPENROUTER_MANAGEMENT_KEY }
+            : {}),
+          lowUsd: config.billing.upstreamLowUsd,
+          stopUsd: config.billing.upstreamStopUsd,
+          now: Date.now(),
+        }),
+      chat: createOpenRouterModel({
+        apiKey: env.OPENROUTER_API_KEY,
+        referer: config.appOrigins[0],
+      }),
+      ...(env.OPENROUTER_PAID_KEY
+        ? {
+            paidChat: createOpenRouterModel({
+              apiKey: env.OPENROUTER_PAID_KEY,
+              referer: config.appOrigins[0],
+            }),
+          }
+        : {}),
       // Without the templates admins hid or deleted on the live site (read from Firestore, kept a minute).
-      sources: await listedSources(sources, { projectId: config.firebaseProjectId }),
-      ...(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN ? { turn: { keyId: env.TURN_KEY_ID, apiToken: env.TURN_KEY_API_TOKEN, lessonRooms: firestoreLessonRooms(config.firebaseProjectId) } } : {}),
+      sources: await listedSources(sources, {
+        projectId: config.firebaseProjectId,
+      }),
+      ...(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN
+        ? {
+            turn: {
+              keyId: env.TURN_KEY_ID,
+              apiToken: env.TURN_KEY_API_TOKEN,
+              lessonRooms: firestoreLessonRooms(config.firebaseProjectId),
+            },
+          }
+        : {}),
       waitUntil: (promise) => context.waitUntil(promise),
       // The admin chat spends the paid key (the owner's choice, 4 December), never the free one.
       ...(env.OPENROUTER_PAID_KEY
-        ? { adminChat: { chat: createOpenRouterModel({ apiKey: env.OPENROUTER_PAID_KEY, appTitle: "Practice Lab admin chat", referer: config.appOrigins[0] }), context: (adminContext ??= buildAdminContext(adminDocs)) } }
+        ? {
+            adminChat: {
+              chat: createOpenRouterModel({
+                apiKey: env.OPENROUTER_PAID_KEY,
+                appTitle: "Practice Lab admin chat",
+                referer: config.appOrigins[0],
+              }),
+              context: (adminContext ??= buildAdminContext(adminDocs)),
+            },
+          }
         : {}),
     });
     return app.fetch(request);
   },
   /** The daily admin alert (cron in wrangler.toml): emails only when something needs Bryan. */
-  async scheduled(_controller: unknown, env: Env, context: ExecutionContext): Promise<void> {
+  async scheduled(
+    _controller: unknown,
+    env: Env,
+    context: ExecutionContext,
+  ): Promise<void> {
     const config = readConfig(env);
     const store = new FreeStore(env.DB);
     const reports = new AdminReports(env.DB);
@@ -135,13 +217,39 @@ export default {
             return { period, capMicro, ...(await store.budget(period)) };
           },
           ...(apiKey
-            ? { upstream: () => upstreamCredit({ apiKey, ...(env.OPENROUTER_MANAGEMENT_KEY ? { managementKey: env.OPENROUTER_MANAGEMENT_KEY } : {}), lowUsd: config.billing.upstreamLowUsd, stopUsd: config.billing.upstreamStopUsd, now: Date.now() }) }
+            ? {
+                upstream: () =>
+                  upstreamCredit({
+                    apiKey,
+                    ...(env.OPENROUTER_MANAGEMENT_KEY
+                      ? { managementKey: env.OPENROUTER_MANAGEMENT_KEY }
+                      : {}),
+                    lowUsd: config.billing.upstreamLowUsd,
+                    stopUsd: config.billing.upstreamStopUsd,
+                    now: Date.now(),
+                  }),
+              }
             : {}),
           adminUrl: `${config.appOrigins[0] ?? "https://practicelabmusic.com"}/admin`,
-          ...(env.ALERT_EMAIL && to && from ? { send: (subject: string, text: string) => sendAlert(env.ALERT_EMAIL!, from, to, subject, text, new Date()) } : {}),
+          ...(env.ALERT_EMAIL && to && from
+            ? {
+                send: (subject: string, text: string) =>
+                  sendAlert(
+                    env.ALERT_EMAIL!,
+                    from,
+                    to,
+                    subject,
+                    text,
+                    new Date(),
+                  ),
+              }
+            : {}),
         },
         new Date(),
-      ).then(() => undefined, (error: unknown) => console.error("daily alert failed", error)),
+      ).then(
+        () => undefined,
+        (error: unknown) => console.error("daily alert failed", error),
+      ),
     );
   },
 };

@@ -1,17 +1,30 @@
 import { describe, expect, it } from "vitest";
 import { frequencyOf } from "./tuning";
-import { TUNER_INSTRUMENTS, nearestCourse, tunerInstrument } from "./tuner-instruments";
+import {
+  TUNER_INSTRUMENTS,
+  nearestCourse,
+  tunerInstrument,
+} from "./tuner-instruments";
 
 describe("tuner instruments", () => {
   it("lists each tuning once, with the usual open strings", () => {
-    expect(new Set(TUNER_INSTRUMENTS.map((instrument) => instrument.id)).size).toBe(TUNER_INSTRUMENTS.length);
+    expect(
+      new Set(TUNER_INSTRUMENTS.map((instrument) => instrument.id)).size,
+    ).toBe(TUNER_INSTRUMENTS.length);
     for (const instrument of TUNER_INSTRUMENTS) {
       const names = instrument.courses.map((course) => course.name);
       expect(new Set(names).size, instrument.id).toBe(names.length);
     }
-    expect(tunerInstrument("guitar")!.courses.map((course) => course.midi)).toEqual([40, 45, 50, 55, 59, 64]);
-    expect(tunerInstrument("bass-5")!.courses[0]).toMatchObject({ name: "B", midi: 23 });
-    expect(tunerInstrument("ukulele")!.courses.map((course) => course.midi)).toEqual([67, 60, 64, 69]);
+    expect(
+      tunerInstrument("guitar")!.courses.map((course) => course.midi),
+    ).toEqual([40, 45, 50, 55, 59, 64]);
+    expect(tunerInstrument("bass-5")!.courses[0]).toMatchObject({
+      name: "B",
+      midi: 23,
+    });
+    expect(
+      tunerInstrument("ukulele")!.courses.map((course) => course.midi),
+    ).toEqual([67, 60, 64, 69]);
     expect(tunerInstrument("bb-wind")!.transpose).toBe("Bb");
     expect(tunerInstrument("chromatic")!.courses).toEqual([]);
     expect(tunerInstrument("nope")).toBeUndefined();
@@ -29,7 +42,10 @@ describe("tuner instruments", () => {
     const held = nearestCourse(midpoint, guitar, undefined, guitar.courses[1]);
     expect(held!.course.midi).toBe(45);
     const closerToE = frequencyOf(45) * 2 ** (-270 / 1200);
-    expect(nearestCourse(closerToE, guitar, undefined, guitar.courses[1])!.course.midi).toBe(40);
+    expect(
+      nearestCourse(closerToE, guitar, undefined, guitar.courses[1])!.course
+        .midi,
+    ).toBe(40);
     expect(nearestCourse(440, tunerInstrument("chromatic")!)).toBeNull();
   });
 });

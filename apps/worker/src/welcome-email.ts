@@ -44,7 +44,16 @@ export interface WelcomeClaims {
 export type WelcomeOutcome =
   | { status: "sent" }
   | { status: "failed"; reason: string }
-  | { status: "skipped"; reason: "not_configured" | "turned_off" | "no_verified_email" | "not_fresh" | "already" | "daily_limit" };
+  | {
+      status: "skipped";
+      reason:
+        | "not_configured"
+        | "turned_off"
+        | "no_verified_email"
+        | "not_fresh"
+        | "already"
+        | "daily_limit";
+    };
 
 export interface WelcomeStats {
   /** Whether the secrets are in place (yes/no only). */
@@ -64,13 +73,18 @@ export class WelcomeEmailStore {
   constructor(private readonly db: D1Database) {}
 
   async enabled(): Promise<boolean> {
-    const row = await this.db.prepare("SELECT value FROM worker_settings WHERE key = ?").bind(SETTING).first<{ value: string }>();
+    const row = await this.db
+      .prepare("SELECT value FROM worker_settings WHERE key = ?")
+      .bind(SETTING)
+      .first<{ value: string }>();
     return row?.value !== "off";
   }
 
   async setEnabled(on: boolean, by: string, now: number): Promise<void> {
     await this.db
-      .prepare("INSERT INTO worker_settings (key, value, updated_at, updated_by) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by")
+      .prepare(
+        "INSERT INTO worker_settings (key, value, updated_at, updated_by) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by",
+      )
       .bind(SETTING, on ? "on" : "off", now, by)
       .run();
   }
@@ -80,7 +94,11 @@ export class WelcomeEmailStore {
    * one statement so two requests at once can't both take it. "already" or "daily_limit" otherwise;
    * at the limit the account is marked skipped, so it isn't tried again later.
    */
-  async claim(uid: string, now: number, dailyMax: number): Promise<"claimed" | "already" | "daily_limit"> {
+  async claim(
+    uid: string,
+    now: number,
+    dailyMax: number,
+  ): Promise<"claimed" | "already" | "daily_limit"> {
     const { meta } = await this.db
       .prepare(
         "INSERT INTO welcome_emails (uid, status, created_at) SELECT ?, 'sending', ? WHERE (SELECT COUNT(*) FROM welcome_emails WHERE created_at >= ? AND status != 'skipped') < ? ON CONFLICT(uid) DO NOTHING",
@@ -89,30 +107,72 @@ export class WelcomeEmailStore {
       .run();
     if (meta.changes) return "claimed";
     const { meta: marked } = await this.db
-      .prepare("INSERT INTO welcome_emails (uid, status, reason, created_at, done_at) VALUES (?, 'skipped', 'daily_limit', ?, ?) ON CONFLICT(uid) DO NOTHING")
+      .prepare(
+        "INSERT INTO welcome_emails (uid, status, reason, created_at, done_at) VALUES (?, 'skipped', 'daily_limit', ?, ?) ON CONFLICT(uid) DO NOTHING",
+      )
       .bind(uid, now, now)
       .run();
     return marked.changes ? "daily_limit" : "already";
   }
 
-  async finish(uid: string, status: "sent" | "failed", reason: string | null, now: number): Promise<void> {
-    await this.db.prepare("UPDATE welcome_emails SET status = ?, reason = ?, done_at = ? WHERE uid = ? AND status = 'sending'").bind(status, reason, now, uid).run();
+  async finish(
+    uid: string,
+    status: "sent" | "failed",
+    reason: string | null,
+    now: number,
+  ): Promise<void> {
+    await this.db
+      .prepare(
+        "UPDATE welcome_emails SET status = ?, reason = ?, done_at = ? WHERE uid = ? AND status = 'sending'",
+      )
+      .bind(status, reason, now, uid)
+      .run();
   }
 
-  async stats(now: number): Promise<Omit<WelcomeStats, "configured" | "dailyMax">> {
+  async stats(
+    now: number,
+  ): Promise<Omit<WelcomeStats, "configured" | "dailyMax">> {
     const [counts, today, last, enabled] = await Promise.all([
-      this.db.prepare("SELECT status, COUNT(*) AS n FROM welcome_emails GROUP BY status").all<{ status: string; n: number }>(),
-      this.db.prepare("SELECT COUNT(*) AS n FROM welcome_emails WHERE status = 'sent' AND created_at >= ?").bind(dayStart(now)).first<{ n: number }>(),
-      this.db.prepare("SELECT MAX(done_at) AS at FROM welcome_emails WHERE status = 'sent'").first<{ at: number | null }>(),
+      this.db
+        .prepare(
+          "SELECT status, COUNT(*) AS n FROM welcome_emails GROUP BY status",
+        )
+        .all<{ status: string; n: number }>(),
+      this.db
+        .prepare(
+          "SELECT COUNT(*) AS n FROM welcome_emails WHERE status = 'sent' AND created_at >= ?",
+        )
+        .bind(dayStart(now))
+        .first<{ n: number }>(),
+      this.db
+        .prepare(
+          "SELECT MAX(done_at) AS at FROM welcome_emails WHERE status = 'sent'",
+        )
+        .first<{ at: number | null }>(),
       this.enabled(),
     ]);
-    const by = (status: string) => Number(counts.results.find((r) => r.status === status)?.n ?? 0);
+    const by = (status: string) =>
+      Number(counts.results.find((r) => r.status === status)?.n ?? 0);
     // A send still 'sending' after the Worker stopped is counted as failed: it won't be retried.
-    return { enabled, sent: by("sent"), failed: by("failed") + by("sending"), skipped: by("skipped"), sentToday: Number(today?.n ?? 0), lastSentAt: last?.at ?? null };
+    return {
+      enabled,
+      sent: by("sent"),
+      failed: by("failed") + by("sending"),
+      skipped: by("skipped"),
+      sentToday: Number(today?.n ?? 0),
+      lastSentAt: last?.at ?? null,
+    };
   }
 }
 
-const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!);
+const escapeHtml = (s: string) =>
+  s.replace(
+    /[&<>"']/g,
+    (ch) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        ch
+      ]!,
+  );
 
 /** A first name fit for "Hi …": from the Google profile name, without anything odd. */
 export function firstName(name: string | undefined): string | null {
@@ -121,14 +181,29 @@ export function firstName(name: string | undefined): string | null {
 }
 
 /** The email itself: subject, plain text and HTML. */
-export function welcomeMessage(site: string, name: string | undefined): { subject: string; text: string; html: string } {
+export function welcomeMessage(
+  site: string,
+  name: string | undefined,
+): { subject: string; text: string; html: string } {
   const hi = firstName(name);
   const link = (path: string) => `${site}${path}`;
   const items: [string, string, string][] = [
-    ["Library", "/", "tools to practice with: metronomes, ear training, fretboard and rhythm drills, ready to open."],
-    ["Templates", "/templates", "starting points you can copy and make your own."],
+    [
+      "Library",
+      "/",
+      "tools to practice with: metronomes, ear training, fretboard and rhythm drills, ready to open.",
+    ],
+    [
+      "Templates",
+      "/templates",
+      "starting points you can copy and make your own.",
+    ],
     ["Community", "/community", "tools other musicians have built and shared."],
-    ["Build a tool with AI", "/new", "describe the practice tool you want and the AI builds it. Your account comes with 2 free AI builds."],
+    [
+      "Build a tool with AI",
+      "/new",
+      "describe the practice tool you want and the AI builds it. Your account comes with 2 free AI builds.",
+    ],
   ];
   const subject = "Welcome to Practice Lab";
   const text = [
@@ -137,7 +212,9 @@ export function welcomeMessage(site: string, name: string | undefined): { subjec
     "Thanks for making a Practice Lab account. Your tools, routines and practice history now save to your account and follow you to any device.",
     "",
     "A few places to start:",
-    ...items.map(([label, path, what]) => `- ${label} (${link(path)}): ${what}`),
+    ...items.map(
+      ([label, path, what]) => `- ${label} (${link(path)}): ${what}`,
+    ),
     "",
     `Guides to how it all fits together: ${link("/guides")}`,
     "",
@@ -169,7 +246,12 @@ ${items.map(([label, path, what]) => `<li style="margin:0 0 6px"><a href="${esca
 }
 
 /** Sends one email through Resend's API. Throws with a short reason on failure (never the address). */
-export async function sendWithResend(config: WelcomeConfig, to: string, message: { subject: string; text: string; html: string }, idempotencyKey: string): Promise<void> {
+export async function sendWithResend(
+  config: WelcomeConfig,
+  to: string,
+  message: { subject: string; text: string; html: string },
+  idempotencyKey: string,
+): Promise<void> {
   const doFetch = config.fetch ?? fetch;
   let response: Response;
   try {
@@ -188,16 +270,24 @@ export async function sendWithResend(config: WelcomeConfig, to: string, message:
         subject: message.subject,
         text: message.text,
         html: message.html,
-        headers: { "List-Unsubscribe": `<mailto:${config.replyTo}?subject=unsubscribe>` },
+        headers: {
+          "List-Unsubscribe": `<mailto:${config.replyTo}?subject=unsubscribe>`,
+        },
       }),
       signal: AbortSignal.timeout(config.timeoutMs ?? 10_000),
     });
   } catch (error) {
-    throw new Error(`network: ${(error as Error).name || "error"}`.slice(0, 200));
+    throw new Error(
+      `network: ${(error as Error).name || "error"}`.slice(0, 200),
+    );
   }
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { name?: unknown } | null;
-    throw new Error(`http_${response.status}${typeof body?.name === "string" ? `: ${body.name.slice(0, 60)}` : ""}`);
+    const body = (await response.json().catch(() => null)) as {
+      name?: unknown;
+    } | null;
+    throw new Error(
+      `http_${response.status}${typeof body?.name === "string" ? `: ${body.name.slice(0, 60)}` : ""}`,
+    );
   }
 }
 
@@ -208,14 +298,28 @@ export const DEFAULT_DAILY_MAX = 90;
  * The Worker's welcome settings from its env: the secrets RESEND_API_KEY and WELCOME_REPLY_TO (both
  * needed, or nothing is sent), and the optional vars WELCOME_FROM and WELCOME_DAILY_MAX.
  */
-export function welcomeConfig(env: Record<string, unknown>, store: WelcomeEmailStore, site: string): { store: WelcomeEmailStore; config?: WelcomeConfig; dailyMax: number } {
+export function welcomeConfig(
+  env: Record<string, unknown>,
+  store: WelcomeEmailStore,
+  site: string,
+): { store: WelcomeEmailStore; config?: WelcomeConfig; dailyMax: number } {
   const max = Number(env.WELCOME_DAILY_MAX);
   const dailyMax = Number.isInteger(max) && max >= 0 ? max : DEFAULT_DAILY_MAX;
-  const apiKey = typeof env.RESEND_API_KEY === "string" ? env.RESEND_API_KEY.trim() : "";
-  const replyTo = typeof env.WELCOME_REPLY_TO === "string" ? env.WELCOME_REPLY_TO.trim() : "";
-  if (!apiKey || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(replyTo)) return { store, dailyMax };
-  const from = typeof env.WELCOME_FROM === "string" && env.WELCOME_FROM.trim() ? env.WELCOME_FROM.trim() : DEFAULT_FROM;
-  return { store, dailyMax, config: { apiKey, replyTo, from, site: site.replace(/\/$/, ""), dailyMax } };
+  const apiKey =
+    typeof env.RESEND_API_KEY === "string" ? env.RESEND_API_KEY.trim() : "";
+  const replyTo =
+    typeof env.WELCOME_REPLY_TO === "string" ? env.WELCOME_REPLY_TO.trim() : "";
+  if (!apiKey || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(replyTo))
+    return { store, dailyMax };
+  const from =
+    typeof env.WELCOME_FROM === "string" && env.WELCOME_FROM.trim()
+      ? env.WELCOME_FROM.trim()
+      : DEFAULT_FROM;
+  return {
+    store,
+    dailyMax,
+    config: { apiKey, replyTo, from, site: site.replace(/\/$/, ""), dailyMax },
+  };
 }
 
 export interface WelcomeDeps {
@@ -227,26 +331,43 @@ export interface WelcomeDeps {
 }
 
 /** Decides, claims and sends. Never throws: the account works whatever happens here. */
-export async function sendWelcome(deps: WelcomeDeps, claims: WelcomeClaims): Promise<WelcomeOutcome> {
+export async function sendWelcome(
+  deps: WelcomeDeps,
+  claims: WelcomeClaims,
+): Promise<WelcomeOutcome> {
   const log = deps.log ?? ((line: string) => console.log(line));
-  const skip = (reason: Extract<WelcomeOutcome, { status: "skipped" }>["reason"]): WelcomeOutcome => {
+  const skip = (
+    reason: Extract<WelcomeOutcome, { status: "skipped" }>["reason"],
+  ): WelcomeOutcome => {
     log(`welcome email skipped (${reason})`);
     return { status: "skipped", reason };
   };
   try {
     const config = deps.config;
     if (!config) return skip("not_configured");
-    if (!claims.email || claims.emailVerified !== true) return skip("no_verified_email");
+    if (!claims.email || claims.emailVerified !== true)
+      return skip("no_verified_email");
     const now = deps.now();
-    if (claims.authTimeMs === undefined || now - claims.authTimeMs > FRESH_SIGN_IN_MS) return skip("not_fresh");
+    if (
+      claims.authTimeMs === undefined ||
+      now - claims.authTimeMs > FRESH_SIGN_IN_MS
+    )
+      return skip("not_fresh");
     if (!(await deps.store.enabled())) return skip("turned_off");
     const claim = await deps.store.claim(claims.uid, now, config.dailyMax);
     if (claim !== "claimed") return skip(claim);
     try {
-      await sendWithResend(config, claims.email, welcomeMessage(config.site, claims.name), `welcome-${claims.uid}`);
+      await sendWithResend(
+        config,
+        claims.email,
+        welcomeMessage(config.site, claims.name),
+        `welcome-${claims.uid}`,
+      );
     } catch (error) {
       const reason = (error as Error).message.slice(0, 200) || "error";
-      await deps.store.finish(claims.uid, "failed", reason, deps.now()).catch(() => undefined);
+      await deps.store
+        .finish(claims.uid, "failed", reason, deps.now())
+        .catch(() => undefined);
       log(`welcome email failed (${reason})`);
       return { status: "failed", reason };
     }
@@ -255,7 +376,10 @@ export async function sendWelcome(deps: WelcomeDeps, claims: WelcomeClaims): Pro
     return { status: "sent" };
   } catch (error) {
     // D1 itself failed: log it and move on. A claimed row stays 'sending' and is never retried.
-    const reason = `error: ${(error as Error).message ?? "unknown"}`.slice(0, 200);
+    const reason = `error: ${(error as Error).message ?? "unknown"}`.slice(
+      0,
+      200,
+    );
     log(`welcome email failed (${reason})`);
     return { status: "failed", reason };
   }

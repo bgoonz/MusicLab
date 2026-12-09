@@ -19,14 +19,29 @@ import proposals from "../../../docs/proposals/README.md?raw";
 import readme from "../../../README.md?raw";
 import firestoreRules from "../../../firestore.rules?raw";
 
-const architecture = import.meta.glob<string>("../../../docs/code-architecture/*.md", { query: "?raw", import: "default", eager: true });
+const architecture = import.meta.glob<string>(
+  "../../../docs/code-architecture/*.md",
+  { query: "?raw", import: "default", eager: true },
+);
 
 const repoPath = (path: string) => path.replace(/^(\.\.\/)+/, "");
 
 export const adminDocs: ContextDoc[] = [
-  { path: "docs/session-handoff.md", text: handoff, mode: "sections", sections: ["Current state", "In flight", "Open tasks", "Decisions and gotchas"] },
+  {
+    path: "docs/session-handoff.md",
+    text: handoff,
+    mode: "sections",
+    sections: [
+      "Current state",
+      "In flight",
+      "Open tasks",
+      "Decisions and gotchas",
+    ],
+  },
   { path: "docs/rules.md", text: rules },
-  ...Object.entries(architecture).sort(([a], [b]) => a.localeCompare(b)).map(([path, text]): ContextDoc => ({ path: repoPath(path), text })),
+  ...Object.entries(architecture)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([path, text]): ContextDoc => ({ path: repoPath(path), text })),
   { path: "docs/features/credits.md", text: credits },
   { path: "apps/web/src/admin/services.ts", text: services },
   // Small config files before the long feature docs, so a growing doc can't push them out.

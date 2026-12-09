@@ -1,12 +1,21 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CATEGORIES, lintToolHtml, parseToolFile } from "../packages/protocol/src/index";
+import {
+  CATEGORIES,
+  lintToolHtml,
+  parseToolFile,
+} from "../packages/protocol/src/index";
 import { optionValue } from "../packages/protocol/src/settings";
 import { TUNER_INSTRUMENTS } from "../packages/sdk/src/tuner-instruments";
 
-const files = readdirSync(import.meta.dirname).filter((file) => file.endsWith(".html"));
-const templates = files.map((file) => ({ file, source: readFileSync(join(import.meta.dirname, file), "utf8") }));
+const files = readdirSync(import.meta.dirname).filter((file) =>
+  file.endsWith(".html"),
+);
+const templates = files.map((file) => ({
+  file,
+  source: readFileSync(join(import.meta.dirname, file), "utf8"),
+}));
 
 describe("templates", () => {
   it("exist", () => {
@@ -23,16 +32,26 @@ describe("templates", () => {
   });
 
   it("offers the SDK's instrument tunings on the chromatic tuner", () => {
-    const source = templates.find((template) => template.file === "chromatic-tuner.html")?.source;
-    const field = parseToolFile(source ?? "").manifest.settings?.find((setting) => setting.key === "instrument");
+    const source = templates.find(
+      (template) => template.file === "chromatic-tuner.html",
+    )?.source;
+    const field = parseToolFile(source ?? "").manifest.settings?.find(
+      (setting) => setting.key === "instrument",
+    );
     expect(field?.type).toBe("select");
     if (field?.type !== "select") return;
-    expect(field.options.map(optionValue)).toEqual(TUNER_INSTRUMENTS.map((instrument) => instrument.id));
+    expect(field.options.map(optionValue)).toEqual(
+      TUNER_INSTRUMENTS.map((instrument) => instrument.id),
+    );
   });
 
   it("cover every category", () => {
-    const used = new Set(templates.map(({ source }) => parseToolFile(source).manifest.category));
-    expect([...CATEGORIES].filter((category) => !used.has(category))).toEqual([]);
+    const used = new Set(
+      templates.map(({ source }) => parseToolFile(source).manifest.category),
+    );
+    expect([...CATEGORIES].filter((category) => !used.has(category))).toEqual(
+      [],
+    );
   });
 
   for (const { file, source } of templates) {
@@ -50,7 +69,11 @@ describe("templates", () => {
       expect(tool.html, file).toContain("lab.settings.preset");
       expect(tool.html, file).toContain("lab.result(");
       // Reports the items it missed (missed: [...]) in lab.result, so it should be able to bring them back.
-      if (/lab\.result\(\{[\s\S]{0,800}?missed: \[/.test(tool.html)) expect(tool.manifest.review, `${file} reports missed items, so it should bring them back`).toBe(true);
+      if (/lab\.result\(\{[\s\S]{0,800}?missed: \[/.test(tool.html))
+        expect(
+          tool.manifest.review,
+          `${file} reports missed items, so it should bring them back`,
+        ).toBe(true);
       if (tool.manifest.review) expect(tool.html, file).toContain("lab.review");
     });
   }

@@ -15,8 +15,16 @@ import { createInterface } from "node:readline/promises";
 
 const [uid, creditsArg, ...noteParts] = process.argv.slice(2);
 const credits = Number(creditsArg);
-if (!uid || !/^[A-Za-z0-9_-]{6,128}$/.test(uid) || !Number.isInteger(credits) || credits <= 0 || credits > 5000) {
-  console.error('Usage: node scripts/grant-credits.mjs <account-id> <credits, 1–5000> ["note"]');
+if (
+  !uid ||
+  !/^[A-Za-z0-9_-]{6,128}$/.test(uid) ||
+  !Number.isInteger(credits) ||
+  credits <= 0 ||
+  credits > 5000
+) {
+  console.error(
+    'Usage: node scripts/grant-credits.mjs <account-id> <credits, 1–5000> ["note"]',
+  );
   process.exit(1);
 }
 // Credits per dollar of AI, from the packs in wrangler.toml: 500 credits = 3,571,429 millionths of a dollar.
@@ -35,9 +43,26 @@ const sql = [
 ].join(" ");
 
 const rl = createInterface({ input: process.stdin, output: process.stdout });
-const answer = await rl.question(`Add ${credits} credits to ${uid} on the LIVE ledger ("${noteParts.join(" ") || "Grant"}")? Type yes: `);
+const answer = await rl.question(
+  `Add ${credits} credits to ${uid} on the LIVE ledger ("${noteParts.join(" ") || "Grant"}")? Type yes: `,
+);
 rl.close();
 if (answer.trim().toLowerCase() !== "yes") process.exit(0);
 
-execFileSync("npx", ["--yes", "wrangler@4", "d1", "execute", "practice-lab-free", "--remote", "--command", sql], { cwd: new URL("../apps/worker/", import.meta.url), stdio: "inherit" });
-console.log(`Done. Check: npx wrangler@4 d1 execute practice-lab-free --remote --command "SELECT kind, amount_micro, note, created_at FROM credit_entries WHERE uid = '${uid}' ORDER BY created_at DESC LIMIT 3"`);
+execFileSync(
+  "npx",
+  [
+    "--yes",
+    "wrangler@4",
+    "d1",
+    "execute",
+    "practice-lab-free",
+    "--remote",
+    "--command",
+    sql,
+  ],
+  { cwd: new URL("../apps/worker/", import.meta.url), stdio: "inherit" },
+);
+console.log(
+  `Done. Check: npx wrangler@4 d1 execute practice-lab-free --remote --command "SELECT kind, amount_micro, note, created_at FROM credit_entries WHERE uid = '${uid}' ORDER BY created_at DESC LIMIT 3"`,
+);

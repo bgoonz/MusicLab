@@ -17,7 +17,9 @@ export function createMidi(host: InputHost) {
   const held = new Set<number>();
   const listeners = new Set<(note: TimedMidiNote) => void>();
   const stateListeners = new Set<() => void>();
-  const changed = () => { for (const listener of stateListeners) listener(); };
+  const changed = () => {
+    for (const listener of stateListeners) listener();
+  };
 
   host.onInput((event) => {
     if (event.kind === "midi") {
@@ -49,7 +51,10 @@ export function createMidi(host: InputHost) {
      * it from a click. Needs "midi" in the manifest's permissions.
      */
     async start() {
-      if (!host.permissions.includes("midi")) throw new Error('This tool needs "midi" in its manifest permissions to use lab.midi.');
+      if (!host.permissions.includes("midi"))
+        throw new Error(
+          'This tool needs "midi" in its manifest permissions to use lab.midi.',
+        );
       if (active) return;
       const requested = generation;
       await host.request("input.start", { source: "midi" });
@@ -89,13 +94,17 @@ export function createMidi(host: InputHost) {
     /** Called on every key press and release. Returns an unsubscribe function. */
     onNote(listener: (note: TimedMidiNote) => void) {
       listeners.add(listener);
-      return () => { listeners.delete(listener); };
+      return () => {
+        listeners.delete(listener);
+      };
     },
 
     /** Called when MIDI starts, stops, or a device is plugged in or out. */
     onChange(listener: () => void) {
       stateListeners.add(listener);
-      return () => { stateListeners.delete(listener); };
+      return () => {
+        stateListeners.delete(listener);
+      };
     },
   };
 }

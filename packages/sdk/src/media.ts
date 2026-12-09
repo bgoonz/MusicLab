@@ -12,14 +12,35 @@ import {
   type RequestMethod,
   type Transcription,
 } from "@practice-lab/protocol";
-import { freezeMarkers, markerMethods, readMarkerList, type MarkerInput } from "./markers";
+import {
+  freezeMarkers,
+  markerMethods,
+  readMarkerList,
+  type MarkerInput,
+} from "./markers";
 
 /** Settings for lab.media.set(); markers may leave out their ids. */
-export type MediaSetSettings = Omit<MediaSettings, "markers"> & { markers?: readonly MarkerInput[] };
+export type MediaSetSettings = Omit<MediaSettings, "markers"> & {
+  markers?: readonly MarkerInput[];
+};
 
 const EMPTY: MediaState = {
-  loaded: false, duration: 0, time: 0, playing: false, rate: 1, start: 0, end: 0, loop: false,
-  kind: "none", transpose: 0, focus: "full", gap: 0, trainer: null, mirror: false, passes: 0, markers: [],
+  loaded: false,
+  duration: 0,
+  time: 0,
+  playing: false,
+  rate: 1,
+  start: 0,
+  end: 0,
+  loop: false,
+  kind: "none",
+  transpose: 0,
+  focus: "full",
+  gap: 0,
+  trainer: null,
+  mirror: false,
+  passes: 0,
+  markers: [],
 };
 
 /**
@@ -40,23 +61,36 @@ export function createMedia(
       if (event.kind !== "media") return;
       if (event.state.peaks) peaks = Object.freeze([...event.state.peaks]);
       const { peaks: _peaks, ...rest } = event.state;
-      state = Object.freeze({ ...rest, trainer: rest.trainer ? Object.freeze({ ...rest.trainer }) : null, markers: freezeMarkers(rest.markers) as MediaState["markers"] });
+      state = Object.freeze({
+        ...rest,
+        trainer: rest.trainer ? Object.freeze({ ...rest.trainer }) : null,
+        markers: freezeMarkers(rest.markers) as MediaState["markers"],
+      });
       for (const listener of listeners) listener(state);
     });
   }
 
   function check() {
-    if (!allowed) throw new Error('This tool needs "media" in its manifest permissions to use lab.media.');
+    if (!allowed)
+      throw new Error(
+        'This tool needs "media" in its manifest permissions to use lab.media.',
+      );
   }
   async function control(command: MediaControl) {
     check();
     const parsed = MediaControlSchema.safeParse(command);
     if (!parsed.success) {
-      throw new RangeError(`Times are seconds from 0 to 86400, rates 0.25 to 2, transpose -12 to 12 semitones, focus one of ${MEDIA_FOCUS.join(", ")}, and the gap 0 to 10 seconds.`);
+      throw new RangeError(
+        `Times are seconds from 0 to 86400, rates 0.25 to 2, transpose -12 to 12 semitones, focus one of ${MEDIA_FOCUS.join(", ")}, and the gap 0 to 10 seconds.`,
+      );
     }
     await request("media.control", parsed.data);
   }
-  const markers = markerMethods(check, (command) => request("media.control", command).then(() => {}), () => state);
+  const markers = markerMethods(
+    check,
+    (command) => request("media.control", command).then(() => {}),
+    () => state,
+  );
 
   return Object.freeze({
     /** Ask the musician to open an audio or video file in the app's player, with optional starting settings. */
@@ -64,7 +98,9 @@ export function createMedia(
       check();
       const parsed = MediaOfferSchema.safeParse(options);
       if (!parsed.success) {
-        throw new RangeError("Use seconds from 0 to 86400 (end after start), rates from 0.25 to 2 (trainer to ≥ from, step 0.01–0.5), transpose -12 to 12, a gap of 0–10 s and a prompt of at most 200 characters.");
+        throw new RangeError(
+          "Use seconds from 0 to 86400 (end after start), rates from 0.25 to 2 (trainer to ≥ from, step 0.01–0.5), transpose -12 to 12, a gap of 0–10 s and a prompt of at most 200 characters.",
+        );
       }
       await request("media.player", { action: "show", offer: parsed.data });
     },
@@ -77,7 +113,8 @@ export function createMedia(
     pause: () => control({ action: "pause" }),
     seek: (time: number) => control({ action: "seek", time }),
     /** Loop (or play) between two times in seconds. */
-    setRange: (start: number, end: number) => control({ action: "range", start, end }),
+    setRange: (start: number, end: number) =>
+      control({ action: "range", start, end }),
     setLoop: (loop: boolean) => control({ action: "loop", loop }),
     /** Speed, 0.25–2; the pitch stays the same. */
     setRate: (rate: number) => control({ action: "rate", rate }),
@@ -88,16 +125,24 @@ export function createMedia(
     set: async (settings: MediaSetSettings) => {
       check();
       const { markers: list, ...rest } = settings ?? {};
-      await control({ action: "set", settings: list === undefined ? rest : { ...rest, markers: readMarkerList(list) } });
+      await control({
+        action: "set",
+        settings:
+          list === undefined
+            ? rest
+            : { ...rest, markers: readMarkerList(list) },
+      });
     },
     /** Shift the pitch by whole semitones (-12 to 12) without changing the speed. */
-    setTranspose: (semitones: number) => control({ action: "transpose", semitones }),
+    setTranspose: (semitones: number) =>
+      control({ action: "transpose", semitones }),
     /** Hear one part of the sound: "full", "low" (bass), "mid" (voices, guitar, keys) or "high". */
     setFocus: (focus: MediaFocus) => control({ action: "focus", focus }),
     /** Seconds to wait before each repeat (0–10). */
     setGap: (gap: number) => control({ action: "gap", gap }),
     /** Speed up by `step` after each finished pass, from `from` to `to`; null turns it off. */
-    setTrainer: (trainer: MediaTrainer | null) => control({ action: "trainer", trainer }),
+    setTrainer: (trainer: MediaTrainer | null) =>
+      control({ action: "trainer", trainer }),
     /** Flip a video left to right, so a teacher facing you plays on the same side as you. */
     setMirror: (mirror: boolean) => control({ action: "mirror", mirror }),
     /**
@@ -105,22 +150,32 @@ export function createMedia(
      * `from`–`to` of it, or the passage the player loops when neither is given, at most 90 seconds.
      * Times are seconds in the file. The first call loads the model (a few seconds).
      */
-    async transcribe(options: { from?: number; to?: number } = {}): Promise<Transcription> {
+    async transcribe(
+      options: { from?: number; to?: number } = {},
+    ): Promise<Transcription> {
       check();
       return (await request("media.transcribe", options)) as Transcription;
     },
     /** The player's latest state. */
-    get state(): MediaState { return state; },
+    get state(): MediaState {
+      return state;
+    },
     /** Markers on the open recording ({ id, time, name }), in time order. Saved with the recording, not the tool. */
-    get markers(): MediaState["markers"] { return state.markers; },
+    get markers(): MediaState["markers"] {
+      return state.markers;
+    },
     ...markers,
     /** Loudest level (0–1) per slice of the whole file, for drawing a waveform; empty until loaded. */
-    get peaks(): readonly number[] { return peaks; },
+    get peaks(): readonly number[] {
+      return peaks;
+    },
     /** Hear every change: a file opened, play or pause, the position (about ten times a second), settings, passes. */
     onChange(listener: (state: MediaState) => void): () => void {
       check();
       listeners.add(listener);
-      return () => { listeners.delete(listener); };
+      return () => {
+        listeners.delete(listener);
+      };
     },
   });
 }

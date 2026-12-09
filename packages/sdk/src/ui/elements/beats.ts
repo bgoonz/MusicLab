@@ -11,7 +11,10 @@ export function nextBeatLevel(level: BeatLevel): BeatLevel {
 }
 
 /** `levels` stretched or cut to `count` beats: new beats are normal, and beat 1 is an accent by default. */
-export function fitBeatLevels(levels: readonly number[] | null | undefined, count: number): BeatLevel[] {
+export function fitBeatLevels(
+  levels: readonly number[] | null | undefined,
+  count: number,
+): BeatLevel[] {
   return Array.from({ length: count }, (_, i) => {
     const level = levels?.[i];
     if (level === 0 || level === 1 || level === 2) return level;
@@ -23,8 +26,17 @@ export function fitBeatLevels(levels: readonly number[] | null | undefined, coun
 export function parseBeatLevels(text: string | null): BeatLevel[] | null {
   if (!text) return null;
   const levels = [...text.replace(/\s+/g, "")].map((char): BeatLevel | null =>
-    char === "X" || char === ">" || char === "2" ? 2 : char === "x" || char === "." || char === "1" ? 1 : char === "-" || char === "0" ? 0 : null);
-  return levels.every((level) => level !== null) ? (levels as BeatLevel[]) : null;
+    char === "X" || char === ">" || char === "2"
+      ? 2
+      : char === "x" || char === "." || char === "1"
+        ? 1
+        : char === "-" || char === "0"
+          ? 0
+          : null,
+  );
+  return levels.every((level) => level !== null)
+    ? (levels as BeatLevel[])
+    : null;
 }
 
 /** The <lab-beats> element, given the SDK services it uses. */
@@ -35,7 +47,9 @@ export function beats({ clock }: Pick<Deps, "clock">) {
     protected build() {
       this.addEventListener("click", (event) => {
         if (!this.editable) return;
-        const dot = (event.target as HTMLElement).closest<HTMLElement>(".lab-beat");
+        const dot = (event.target as HTMLElement).closest<HTMLElement>(
+          ".lab-beat",
+        );
         if (!dot || !this.contains(dot)) return;
         const index = Number(dot.dataset.beat);
         const levels = this.levels;
@@ -50,14 +64,27 @@ export function beats({ clock }: Pick<Deps, "clock">) {
     protected subscribe() {
       // The number of dots follows the clock's meter (unless `beats` fixes it), lit or not.
       if (!this.hasAttribute("clock")) {
-        this.cleanups.push(clock.on("meter", () => { if (!this.hasAttribute("beats")) this.#render(); }));
+        this.cleanups.push(
+          clock.on("meter", () => {
+            if (!this.hasAttribute("beats")) this.#render();
+          }),
+        );
         return;
       }
       // During a count-in the lit dot shows its number (1 2 3 4), so the count can be seen as well as heard.
-      const onBeat = ({ beat, countingIn, ui }: { beat: number; countingIn: boolean; ui: (fn: () => void) => void }) => ui(() => {
-        this.highlight(beat);
-        this.#counting(countingIn ? beat : null);
-      });
+      const onBeat = ({
+        beat,
+        countingIn,
+        ui,
+      }: {
+        beat: number;
+        countingIn: boolean;
+        ui: (fn: () => void) => void;
+      }) =>
+        ui(() => {
+          this.highlight(beat);
+          this.#counting(countingIn ? beat : null);
+        });
       let cancelBeat = clock.onBeat(onBeat, { duringCountIn: true });
       this.cleanups.push(
         () => cancelBeat(),
@@ -70,13 +97,20 @@ export function beats({ clock }: Pick<Deps, "clock">) {
       );
     }
     get count() {
-      return this.hasAttribute("beats") ? Math.max(1, Math.floor(numberAttr(this, "beats", 4))) : clock.meter.beats;
+      return this.hasAttribute("beats")
+        ? Math.max(1, Math.floor(numberAttr(this, "beats", 4)))
+        : clock.meter.beats;
     }
     /** Whether tapping a beat changes its level. */
-    get editable() { return this.hasAttribute("editable"); }
+    get editable() {
+      return this.hasAttribute("editable");
+    }
     /** Each beat's level, 2 accent, 1 normal, 0 silent (one per beat; beat 1 accented by default). */
     get levels(): BeatLevel[] {
-      return fitBeatLevels(this.#levels ?? parseBeatLevels(this.getAttribute("levels")), this.count);
+      return fitBeatLevels(
+        this.#levels ?? parseBeatLevels(this.getAttribute("levels")),
+        this.count,
+      );
     }
     set levels(levels: readonly number[]) {
       this.#levels = fitBeatLevels(levels, Math.max(levels.length, 1));
@@ -85,24 +119,40 @@ export function beats({ clock }: Pick<Deps, "clock">) {
     /** The level of beat `index` (wraps, so a bar's beat number works whatever the meter). */
     level(index: number): BeatLevel {
       const levels = this.levels;
-      return levels[((index % levels.length) + levels.length) % levels.length] ?? 1;
+      return (
+        levels[((index % levels.length) + levels.length) % levels.length] ?? 1
+      );
     }
     #render() {
       const levels = this.levels;
       const tag = this.editable ? "button" : "span";
       if (this.editable) {
         this.setAttribute("role", "group");
-        if (!this.hasAttribute("aria-label")) this.setAttribute("aria-label", "Beats: tap one to accent or silence it");
+        if (!this.hasAttribute("aria-label"))
+          this.setAttribute(
+            "aria-label",
+            "Beats: tap one to accent or silence it",
+          );
       }
-      this.innerHTML = levels.map((_, i) => `<${tag}${this.editable ? ' type="button"' : ""} class="lab-beat" data-beat="${i}"></${tag}>`).join("");
-      this.querySelectorAll<HTMLElement>(".lab-beat").forEach((dot, i) => this.#paint(dot, i));
+      this.innerHTML = levels
+        .map(
+          (_, i) =>
+            `<${tag}${this.editable ? ' type="button"' : ""} class="lab-beat" data-beat="${i}"></${tag}>`,
+        )
+        .join("");
+      this.querySelectorAll<HTMLElement>(".lab-beat").forEach((dot, i) =>
+        this.#paint(dot, i),
+      );
     }
     #paint(dot: HTMLElement, index: number) {
       const level = this.levels[index] ?? 1;
       dot.classList.toggle("accent", level === 2);
       dot.classList.toggle("mute", level === 0);
       if (this.editable) {
-        dot.setAttribute("aria-label", `Beat ${index + 1}, ${LEVEL_NAMES[level]}`);
+        dot.setAttribute(
+          "aria-label",
+          `Beat ${index + 1}, ${LEVEL_NAMES[level]}`,
+        );
         dot.title = `Beat ${index + 1}: ${LEVEL_NAMES[level]}. Tap to change`;
       }
     }
@@ -114,13 +164,17 @@ export function beats({ clock }: Pick<Deps, "clock">) {
       });
     }
     clear() {
-      this.querySelectorAll(".lab-beat").forEach((dot) => dot.classList.remove("on", "dim"));
+      this.querySelectorAll(".lab-beat").forEach((dot) =>
+        dot.classList.remove("on", "dim"),
+      );
       this.#counting(null);
     }
     /** Number the count-in beat `index` (null: the count-in is over). */
     #counting(index: number | null) {
       this.classList.toggle("counting", index !== null);
-      this.querySelectorAll<HTMLElement>(".lab-beat").forEach((dot, i) => { dot.textContent = i === index ? String(i + 1) : ""; });
+      this.querySelectorAll<HTMLElement>(".lab-beat").forEach((dot, i) => {
+        dot.textContent = i === index ? String(i + 1) : "";
+      });
     }
   }
   return Beats;

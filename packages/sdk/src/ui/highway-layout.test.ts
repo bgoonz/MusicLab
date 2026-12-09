@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { isBlack, laneFor, noteBox, readNotes, placeOnNeck } from "./highway-layout";
+import {
+  isBlack,
+  laneFor,
+  noteBox,
+  readNotes,
+  placeOnNeck,
+} from "./highway-layout";
 
 describe("note highway layout", () => {
   it("puts lanes where <lab-keyboard> puts its keys", () => {
@@ -18,8 +24,14 @@ describe("note highway layout", () => {
 
   it("drops notes onto the bottom edge at their time", () => {
     // 200 px showing 2 seconds: 100 px a second.
-    expect(noteBox({ time: 10, duration: 0.5 }, 10, 2, 200)).toEqual({ top: 150, height: 50 });
-    expect(noteBox({ time: 11, duration: 0.5 }, 10, 2, 200)).toEqual({ top: 50, height: 50 });
+    expect(noteBox({ time: 10, duration: 0.5 }, 10, 2, 200)).toEqual({
+      top: 150,
+      height: 50,
+    });
+    expect(noteBox({ time: 11, duration: 0.5 }, 10, 2, 200)).toEqual({
+      top: 50,
+      height: 50,
+    });
     // Very short notes still show; notes too far ahead or long gone don't.
     expect(noteBox({ time: 10, duration: 0 }, 10, 2, 200)!.height).toBe(4);
     expect(noteBox({ time: 12.5, duration: 0.2 }, 10, 2, 200)).toBeNull();
@@ -27,9 +39,21 @@ describe("note highway layout", () => {
   });
 
   it("reads notes given by name or number, in time order", () => {
-    const toMidi = (p: number | string) => (typeof p === "number" ? p : p === "C4" ? 60 : null);
-    expect(readNotes([{ time: 2, pitch: "C4", duration: 1, id: "a" }, { time: 1, pitch: 64 }, { time: 3, pitch: "Q" }], toMidi))
-      .toEqual([{ time: 1, pitch: 64, duration: 0.2, id: 1 }, { time: 2, pitch: 60, duration: 1, id: "a" }]);
+    const toMidi = (p: number | string) =>
+      typeof p === "number" ? p : p === "C4" ? 60 : null;
+    expect(
+      readNotes(
+        [
+          { time: 2, pitch: "C4", duration: 1, id: "a" },
+          { time: 1, pitch: 64 },
+          { time: 3, pitch: "Q" },
+        ],
+        toMidi,
+      ),
+    ).toEqual([
+      { time: 1, pitch: 64, duration: 0.2, id: 1 },
+      { time: 2, pitch: 60, duration: 1, id: "a" },
+    ]);
   });
 });
 
@@ -47,10 +71,25 @@ describe("notes on a fretboard", () => {
 
   it("keeps a given string and fret, filling in the pitch", () => {
     const neck = { tuning: guitar, frets: 12 };
-    expect(readNotes([{ time: 1, string: 3, fret: 2 }], midi, neck)).toEqual([{ time: 1, pitch: 57, duration: 0.2, id: 0, string: 3, fret: 2 }]);
-    expect(readNotes([{ time: 1, pitch: 64 }], midi, neck)[0]).toMatchObject({ string: 5, fret: 0 });
+    expect(readNotes([{ time: 1, string: 3, fret: 2 }], midi, neck)).toEqual([
+      { time: 1, pitch: 57, duration: 0.2, id: 0, string: 3, fret: 2 },
+    ]);
+    expect(readNotes([{ time: 1, pitch: 64 }], midi, neck)[0]).toMatchObject({
+      string: 5,
+      fret: 0,
+    });
     // Off the neck, or a string it doesn't have: left out.
-    expect(readNotes([{ time: 1, string: 6, fret: 0 }, { time: 2, string: 0, fret: 13 }, { time: 3, pitch: 90 }], midi, neck)).toEqual([]);
+    expect(
+      readNotes(
+        [
+          { time: 1, string: 6, fret: 0 },
+          { time: 2, string: 0, fret: 13 },
+          { time: 3, pitch: 90 },
+        ],
+        midi,
+        neck,
+      ),
+    ).toEqual([]);
   });
 
   it("needs a pitch without a fretboard", () => {

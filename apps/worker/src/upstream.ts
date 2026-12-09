@@ -15,7 +15,8 @@ export type UpstreamLevel = "ok" | "low" | "out" | "unknown";
  * so paid AI kept running and failed upstream), or when the read failed.
  */
 export type AccountVisibility = "known" | "unknown";
-export const ACCOUNT_UNKNOWN_MESSAGE = "Account balance not visible: add OPENROUTER_MANAGEMENT_KEY.";
+export const ACCOUNT_UNKNOWN_MESSAGE =
+  "Account balance not visible: add OPENROUTER_MANAGEMENT_KEY.";
 
 export interface UpstreamCredit {
   level: UpstreamLevel;
@@ -35,16 +36,26 @@ const API = "https://openrouter.ai/api/v1";
 const CACHE_MS = 60_000;
 let cache: UpstreamCredit | null = null;
 
-export function levelFor(remainingUsd: number | null, lowUsd: number, stopUsd: number): UpstreamLevel {
+export function levelFor(
+  remainingUsd: number | null,
+  lowUsd: number,
+  stopUsd: number,
+): UpstreamLevel {
   if (remainingUsd === null) return "unknown";
   if (remainingUsd <= stopUsd) return "out";
   return remainingUsd <= lowUsd ? "low" : "ok";
 }
 
 /** One OpenRouter read; null when it fails or answers something that isn't JSON (bug-hunt N). */
-async function readJson<T>(doFetch: typeof fetch, url: string, key: string): Promise<T | null> {
+async function readJson<T>(
+  doFetch: typeof fetch,
+  url: string,
+  key: string,
+): Promise<T | null> {
   try {
-    const response = await doFetch(url, { headers: { Authorization: `Bearer ${key}` } });
+    const response = await doFetch(url, {
+      headers: { Authorization: `Bearer ${key}` },
+    });
     if (!response.ok) return null;
     return (await response.json()) as T;
   } catch {
@@ -69,12 +80,27 @@ export async function upstreamCredit(options: {
   const doFetch = options.fetch ?? fetch;
   const [credits, key] = await Promise.all([
     options.managementKey
-      ? readJson<{ data?: { total_credits?: number; total_usage?: number } }>(doFetch, `${API}/credits`, options.managementKey)
+      ? readJson<{ data?: { total_credits?: number; total_usage?: number } }>(
+          doFetch,
+          `${API}/credits`,
+          options.managementKey,
+        )
       : Promise.resolve(null),
-    readJson<{ data?: { limit_remaining?: number | null } }>(doFetch, `${API}/key`, options.apiKey),
+    readJson<{ data?: { limit_remaining?: number | null } }>(
+      doFetch,
+      `${API}/key`,
+      options.apiKey,
+    ),
   ]);
-  const accountUsd = typeof credits?.data?.total_credits === "number" && typeof credits.data.total_usage === "number" ? credits.data.total_credits - credits.data.total_usage : null;
-  const keyUsd = typeof key?.data?.limit_remaining === "number" ? key.data.limit_remaining : null;
+  const accountUsd =
+    typeof credits?.data?.total_credits === "number" &&
+    typeof credits.data.total_usage === "number"
+      ? credits.data.total_credits - credits.data.total_usage
+      : null;
+  const keyUsd =
+    typeof key?.data?.limit_remaining === "number"
+      ? key.data.limit_remaining
+      : null;
   const known = [accountUsd, keyUsd].filter((n): n is number => n !== null);
   const remainingUsd = known.length ? Math.min(...known) : null;
   cache = {
@@ -83,7 +109,13 @@ export async function upstreamCredit(options: {
     accountUsd,
     keyUsd,
     account: accountUsd === null ? "unknown" : "known",
-    ...(accountUsd === null ? { accountProblem: options.managementKey ? ("read_failed" as const) : ("no_management_key" as const) } : {}),
+    ...(accountUsd === null
+      ? {
+          accountProblem: options.managementKey
+            ? ("read_failed" as const)
+            : ("no_management_key" as const),
+        }
+      : {}),
     checkedAt: options.now,
   };
   return cache;

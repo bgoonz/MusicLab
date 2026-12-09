@@ -46,14 +46,14 @@ created while it's off never get one later.
 
 ## Why Resend (researched 9 December 2026)
 
-| Option | Free limit | Arbitrary recipients free? | Notes |
-|---|---|---|---|
-| Cloudflare Email Routing `send_email` (the admin alert's binding) | n/a | **No**: only verified destination addresses | Fine for the alert to Bryan, not for users |
-| Cloudflare Email Sending (Email Service, beta) | Free plan: verified addresses only | **No**: needs Workers Paid ($5/month minimum, 3,000/month, then $0.35 per 1,000) | Would cost money |
-| **Resend** (chosen) | 100 a day, 3,000 a month, 3 domains | Yes | Free plan stops at the limit, no overage charge. Simple HTTPS API, works from a Worker |
-| Brevo | 300 a day | Yes | Free sends carry a "Sent with Brevo" badge |
-| Mailjet | 200 a day, 6,000 a month | Yes | Free sends carry Mailjet branding |
-| Firebase "Trigger Email" extension | n/a | Yes, through your own SMTP provider | Needs the Blaze plan and still needs a provider like Resend |
+| Option                                                            | Free limit                          | Arbitrary recipients free?                                                       | Notes                                                                                  |
+| ----------------------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Cloudflare Email Routing `send_email` (the admin alert's binding) | n/a                                 | **No**: only verified destination addresses                                      | Fine for the alert to Bryan, not for users                                             |
+| Cloudflare Email Sending (Email Service, beta)                    | Free plan: verified addresses only  | **No**: needs Workers Paid ($5/month minimum, 3,000/month, then $0.35 per 1,000) | Would cost money                                                                       |
+| **Resend** (chosen)                                               | 100 a day, 3,000 a month, 3 domains | Yes                                                                              | Free plan stops at the limit, no overage charge. Simple HTTPS API, works from a Worker |
+| Brevo                                                             | 300 a day                           | Yes                                                                              | Free sends carry a "Sent with Brevo" badge                                             |
+| Mailjet                                                           | 200 a day, 6,000 a month            | Yes                                                                              | Free sends carry Mailjet branding                                                      |
+| Firebase "Trigger Email" extension                                | n/a                                 | Yes, through your own SMTP provider                                              | Needs the Blaze plan and still needs a provider like Resend                            |
 
 Sources: Cloudflare's [Email Service pricing](https://developers.cloudflare.com/email-service/platform/pricing/)
 and [limits](https://developers.cloudflare.com/email-service/platform/limits/), the
@@ -76,9 +76,9 @@ Until this is done the feature does nothing (the Worker logs `welcome email skip
    - `TXT send` → `v=spf1 include:amazonses.com ~all`;
    - `TXT resend._domainkey` → the DKIM key Resend shows;
    - `TXT _dmarc` → `v=DMARC1; p=none;`, only if there's no `_dmarc` record yet.
-   Copy the exact values from Resend. Set each record to **DNS only** (grey cloud). They sit on the `send.`
-   subdomain, so they don't clash with Email Routing's records for the alert email (A1). Wait for Resend to
-   say **Verified** (minutes to a few hours).
+     Copy the exact values from Resend. Set each record to **DNS only** (grey cloud). They sit on the `send.`
+     subdomain, so they don't clash with Email Routing's records for the alert email (A1). Wait for Resend to
+     say **Verified** (minutes to a few hours).
 3. **Make an API key:** Resend › API Keys › Create, permission **Sending access**, domain
    `practicelabmusic.com`.
 4. **Choose the reply-to address** you'll read: your own address, or an `@practicelabmusic.com` one

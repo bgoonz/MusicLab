@@ -3,6 +3,7 @@
 [Remaining work](../plans/reuse-next.md)
 
 Items 1–6 shipped in `4cd2d3f`; the `publish-check.ts` migration is still open.
+
 ## 1. One raw microphone, and one worklet loader
 
 - **Why:** the "no voice processing" constraints are written in `sandbox/input.ts`, `sandbox/looper.ts`,

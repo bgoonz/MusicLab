@@ -13,7 +13,13 @@
 
 import { Chord, Note } from "tonal";
 import { formatLength } from "./notation";
-import { createRandom, mulberry32, random, seedNumber, type Random } from "./random";
+import {
+  createRandom,
+  mulberry32,
+  random,
+  seedNumber,
+  type Random,
+} from "./random";
 import { createTheory } from "./theory";
 
 const theory = createTheory();
@@ -30,7 +36,8 @@ const MOTIONS = ["step", "mixed", "leap"] as const;
 
 export type RandomizerMode = "major" | "minor";
 export type RandomizerLevel = (typeof LEVELS)[number];
-export type ChordFunction = "tonic" | "predominant" | "dominant" | "secondary" | "borrowed";
+export type ChordFunction =
+  "tonic" | "predominant" | "dominant" | "secondary" | "borrowed";
 export type RhythmSubdivision = (typeof SUBDIVISIONS)[number];
 export type RhythmDensity = (typeof DENSITIES)[number];
 export type MelodyMotion = (typeof MOTIONS)[number];
@@ -174,27 +181,54 @@ const SEVENTHS: Record<RandomizerMode, readonly string[]> = {
   minor: ["im7", "iiø7", "IIImaj7", "iv7", "V7", "VImaj7", "vii°7"],
 };
 
-const REST_CHANCE: Record<RhythmDensity, number> = { sparse: 0.34, medium: 0.16, busy: 0.06 };
-
-const STEP_WEIGHTS: Record<MelodyMotion, { steps: number[]; weights: number[] }> = {
-  step: { steps: [1, -1, 2, -2, 0, 3, -3], weights: [5, 5, 2, 2, 1, 0.3, 0.3] },
-  mixed: { steps: [1, -1, 2, -2, 3, -3, 0, 4, -4], weights: [4, 4, 3, 3, 2, 2, 1, 1, 1] },
-  leap: { steps: [3, -3, 4, -4, 5, -5, 2, -2, 7, -7], weights: [3, 3, 3, 3, 2, 2, 1, 1, 1, 1] },
+const REST_CHANCE: Record<RhythmDensity, number> = {
+  sparse: 0.34,
+  medium: 0.16,
+  busy: 0.06,
 };
 
-function oneOf<T extends string>(value: T | undefined, allowed: readonly T[], label: string): T {
+const STEP_WEIGHTS: Record<
+  MelodyMotion,
+  { steps: number[]; weights: number[] }
+> = {
+  step: { steps: [1, -1, 2, -2, 0, 3, -3], weights: [5, 5, 2, 2, 1, 0.3, 0.3] },
+  mixed: {
+    steps: [1, -1, 2, -2, 3, -3, 0, 4, -4],
+    weights: [4, 4, 3, 3, 2, 2, 1, 1, 1],
+  },
+  leap: {
+    steps: [3, -3, 4, -4, 5, -5, 2, -2, 7, -7],
+    weights: [3, 3, 3, 3, 2, 2, 1, 1, 1, 1],
+  },
+};
+
+function oneOf<T extends string>(
+  value: T | undefined,
+  allowed: readonly T[],
+  label: string,
+): T {
   const picked = value ?? allowed[0]!;
-  if (!allowed.includes(picked)) throw new RangeError(`randomizer: ${label} must be ${allowed.join(", ")}`);
+  if (!allowed.includes(picked))
+    throw new RangeError(`randomizer: ${label} must be ${allowed.join(", ")}`);
   return picked;
 }
 
-function clampInt(value: number | undefined, fallback: number, min: number, max: number): number {
+function clampInt(
+  value: number | undefined,
+  fallback: number,
+  min: number,
+  max: number,
+): number {
   const number = value === undefined ? fallback : Math.trunc(value);
   if (!Number.isFinite(number)) return fallback;
   return Math.min(max, Math.max(min, number));
 }
 
-function weighted<T>(rng: Random, items: readonly T[], weights: readonly number[]): T {
+function weighted<T>(
+  rng: Random,
+  items: readonly T[],
+  weights: readonly number[],
+): T {
   let total = 0;
   for (const weight of weights) total += Math.max(0, weight);
   if (!(total > 0)) return rng.pick(items);
@@ -206,22 +240,34 @@ function weighted<T>(rng: Random, items: readonly T[], weights: readonly number[
   return items[items.length - 1] as T;
 }
 
-function diatonicSymbol(tonic: string, mode: RandomizerMode, degree: number, sevenths: boolean): string {
+function diatonicSymbol(
+  tonic: string,
+  mode: RandomizerMode,
+  degree: number,
+  sevenths: boolean,
+): string {
   if (mode === "major") {
     const key = theory.Key.majorKey(tonic);
     const list = sevenths ? key.chords : key.triads;
-    if (!list?.length) throw new RangeError(`randomizer: unknown key "${tonic}"`);
+    if (!list?.length)
+      throw new RangeError(`randomizer: unknown key "${tonic}"`);
     return list[degree]!;
   }
   const key = theory.Key.minorKey(tonic);
   const natural = sevenths ? key.natural.chords : key.natural.triads;
   const harmonic = sevenths ? key.harmonic.chords : key.harmonic.triads;
-  if (!natural?.length || !harmonic?.length) throw new RangeError(`randomizer: unknown key "${tonic}"`);
+  if (!natural?.length || !harmonic?.length)
+    throw new RangeError(`randomizer: unknown key "${tonic}"`);
   // The raised leading tone: minor music uses a major V and a diminished vii°.
   return degree === 4 || degree === 6 ? harmonic[degree]! : natural[degree]!;
 }
 
-function realize(tonic: string, mode: RandomizerMode, spec: DegreeSpec, sevenths: boolean): RandomChord {
+function realize(
+  tonic: string,
+  mode: RandomizerMode,
+  spec: DegreeSpec,
+  sevenths: boolean,
+): RandomChord {
   return {
     numeral: sevenths ? SEVENTHS[mode][spec.degree]! : spec.numeral,
     symbol: diatonicSymbol(tonic, mode, spec.degree, sevenths),
@@ -230,8 +276,14 @@ function realize(tonic: string, mode: RandomizerMode, spec: DegreeSpec, sevenths
   };
 }
 
-function chordFromNumeral(tonic: string, mode: RandomizerMode, numeral: string, depth = 0): RandomChord {
-  if (depth > 2) throw new RangeError(`randomizer: unknown numeral "${numeral}"`);
+function chordFromNumeral(
+  tonic: string,
+  mode: RandomizerMode,
+  numeral: string,
+  depth = 0,
+): RandomChord {
+  if (depth > 2)
+    throw new RangeError(`randomizer: unknown numeral "${numeral}"`);
   const written = numeral.trim();
   const triad = TRIADS[mode].find((spec) => spec.numeral === written);
   if (triad) return realize(tonic, mode, triad, false);
@@ -239,16 +291,36 @@ function chordFromNumeral(tonic: string, mode: RandomizerMode, numeral: string, 
   if (seventh >= 0) return realize(tonic, mode, TRIADS[mode][seventh]!, true);
 
   if (written === "iv" && mode === "major") {
-    return { numeral: "iv", symbol: `${Note.transpose(tonic, "4P")}m`, function: "borrowed", degree: 3 };
+    return {
+      numeral: "iv",
+      symbol: `${Note.transpose(tonic, "4P")}m`,
+      function: "borrowed",
+      degree: 3,
+    };
   }
   if (written === "IV" && mode === "minor") {
-    return { numeral: "IV", symbol: Note.transpose(tonic, "4P"), function: "borrowed", degree: 3 };
+    return {
+      numeral: "IV",
+      symbol: Note.transpose(tonic, "4P"),
+      function: "borrowed",
+      degree: 3,
+    };
   }
   if (written === "bVII") {
-    return { numeral: "bVII", symbol: Note.transpose(tonic, "7m"), function: "borrowed", degree: null };
+    return {
+      numeral: "bVII",
+      symbol: Note.transpose(tonic, "7m"),
+      function: "borrowed",
+      degree: null,
+    };
   }
   if (written === "bVI") {
-    return { numeral: "bVI", symbol: Note.transpose(tonic, "6m"), function: "borrowed", degree: null };
+    return {
+      numeral: "bVI",
+      symbol: Note.transpose(tonic, "6m"),
+      function: "borrowed",
+      degree: null,
+    };
   }
 
   const secondary = /^(V7|V)\/(.+)$/.exec(written);
@@ -273,7 +345,10 @@ function chordFromNumeral(tonic: string, mode: RandomizerMode, numeral: string, 
  * starts; none has the same chord twice in a row. I–V–vi–IV also covers vi–IV–I–V and IV–I–V–vi,
  * which are the same loop started elsewhere.
  */
-const PATTERNS: Record<RandomizerMode, Record<number, readonly (readonly [readonly string[], number])[]>> = {
+const PATTERNS: Record<
+  RandomizerMode,
+  Record<number, readonly (readonly [readonly string[], number])[]>
+> = {
   major: {
     4: [
       [["I", "V", "vi", "IV"], 6],
@@ -337,33 +412,49 @@ function phraseLengths(bars: number): number[] {
 }
 
 function poolFor(mode: RandomizerMode, level: RandomizerLevel): DegreeSpec[] {
-  if (level === "simple") return TRIADS[mode].filter((spec) => spec.degree === 0 || spec.degree === 3 || spec.degree === 4);
+  if (level === "simple")
+    return TRIADS[mode].filter(
+      (spec) => spec.degree === 0 || spec.degree === 3 || spec.degree === 4,
+    );
   return [...TRIADS[mode]];
 }
 
 /** Which diatonic chord pulls toward `target` when the progression loops. */
 function cadence(target: RandomChord, pool: readonly DegreeSpec[]): DegreeSpec {
-  const prefer: ChordFunction[] = target.function === "predominant" || target.numeral === "iv"
-    ? ["tonic", "dominant"]
-    : target.function === "dominant" || target.function === "secondary"
-      ? ["predominant", "tonic"]
-      : ["dominant", "predominant"];
+  const prefer: ChordFunction[] =
+    target.function === "predominant" || target.numeral === "iv"
+      ? ["tonic", "dominant"]
+      : target.function === "dominant" || target.function === "secondary"
+        ? ["predominant", "tonic"]
+        : ["dominant", "predominant"];
   for (const family of prefer) {
-    const found = pool.find((spec) => spec.function === family && spec.degree !== target.degree);
+    const found = pool.find(
+      (spec) => spec.function === family && spec.degree !== target.degree,
+    );
     if (found) return found;
   }
   return pool.find((spec) => spec.degree !== target.degree) ?? pool[0]!;
 }
 
-function motionFamily(chord: RandomChord): "tonic" | "predominant" | "dominant" {
-  if (chord.function === "secondary" || chord.numeral === "bVII") return "dominant";
+function motionFamily(
+  chord: RandomChord,
+): "tonic" | "predominant" | "dominant" {
+  if (chord.function === "secondary" || chord.numeral === "bVII")
+    return "dominant";
   if (chord.function === "borrowed") return "predominant";
-  return chord.function === "dominant" || chord.function === "predominant" ? chord.function : "tonic";
+  return chord.function === "dominant" || chord.function === "predominant"
+    ? chord.function
+    : "tonic";
 }
 
 function motionWeight(from: RandomChord, spec: DegreeSpec): number {
   const left = motionFamily(from);
-  const right = spec.function === "dominant" ? "dominant" : spec.function === "predominant" ? "predominant" : "tonic";
+  const right =
+    spec.function === "dominant"
+      ? "dominant"
+      : spec.function === "predominant"
+        ? "predominant"
+        : "tonic";
   const table: Record<string, number> = {
     "tonic|predominant": 5,
     "tonic|dominant": 3,
@@ -378,18 +469,28 @@ function motionWeight(from: RandomChord, spec: DegreeSpec): number {
   let weight = table[`${left}|${right}`] ?? 0.4;
   if (spec.degree === 6) weight *= 0.4;
   if (spec.degree === 2) weight *= 0.55;
-  if (from.degree === spec.degree && from.function === spec.function) weight *= 0.12;
+  if (from.degree === spec.degree && from.function === spec.function)
+    weight *= 0.12;
   return weight;
 }
 
-function lockedNumeral(locked: readonly (string | null)[] | undefined, index: number): string | null {
+function lockedNumeral(
+  locked: readonly (string | null)[] | undefined,
+  index: number,
+): string | null {
   const value = locked?.[index];
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   return trimmed ? trimmed : null;
 }
 
-function applyColor(chords: RandomChord[], tonic: string, mode: RandomizerMode, locked: readonly (string | null)[] | undefined, rng: Random) {
+function applyColor(
+  chords: RandomChord[],
+  tonic: string,
+  mode: RandomizerMode,
+  locked: readonly (string | null)[] | undefined,
+  rng: Random,
+) {
   const protect = new Set<number>();
   let placed = 0;
   const cap = Math.max(1, Math.floor(chords.length / 2));
@@ -397,7 +498,8 @@ function applyColor(chords: RandomChord[], tonic: string, mode: RandomizerMode, 
   for (let i = 1; i < chords.length - 1; i++) {
     if (protect.has(i) || lockedNumeral(locked, i) || placed >= cap) continue;
     const next = chords[i + 1]!;
-    if (next.degree === null || next.degree === 0 || next.degree === 6) continue;
+    if (next.degree === null || next.degree === 0 || next.degree === 6)
+      continue;
     if (!rng.chance(0.55)) continue;
     chords[i] = chordFromNumeral(tonic, mode, `V7/${next.numeral}`);
     protect.add(i + 1);
@@ -405,13 +507,23 @@ function applyColor(chords: RandomChord[], tonic: string, mode: RandomizerMode, 
   }
   if (mode === "major") {
     if (rng.chance(0.65)) {
-      const index = chords.findIndex((chord, i) => chord.numeral === "IV" && !lockedNumeral(locked, i) && !protect.has(i));
+      const index = chords.findIndex(
+        (chord, i) =>
+          chord.numeral === "IV" &&
+          !lockedNumeral(locked, i) &&
+          !protect.has(i),
+      );
       if (index >= 0) chords[index] = chordFromNumeral(tonic, mode, "iv");
     }
     if (rng.chance(0.4)) {
       for (let i = chords.length - 1; i >= 0; i--) {
         const next = chords[i + 1] ?? chords[0]!;
-        if (next.degree === 0 && !lockedNumeral(locked, i) && !protect.has(i) && chords[i]!.function === "dominant") {
+        if (
+          next.degree === 0 &&
+          !lockedNumeral(locked, i) &&
+          !protect.has(i) &&
+          chords[i]!.function === "dominant"
+        ) {
           chords[i] = chordFromNumeral(tonic, mode, "bVII");
           break;
         }
@@ -420,12 +532,18 @@ function applyColor(chords: RandomChord[], tonic: string, mode: RandomizerMode, 
     return;
   }
   if (rng.chance(0.65)) {
-    const index = chords.findIndex((chord, i) => chord.numeral === "iv" && !lockedNumeral(locked, i) && !protect.has(i));
+    const index = chords.findIndex(
+      (chord, i) =>
+        chord.numeral === "iv" && !lockedNumeral(locked, i) && !protect.has(i),
+    );
     if (index >= 0) chords[index] = chordFromNumeral(tonic, mode, "IV");
   }
 }
 
-function buildProgression(options: ProgressionOptions, rng: Random): RandomProgression {
+function buildProgression(
+  options: ProgressionOptions,
+  rng: Random,
+): RandomProgression {
   const mode = oneOf(options.mode, ["major", "minor"] as const, "mode");
   const level = oneOf(options.level, LEVELS, "level");
   const bars = clampInt(options.bars, 4, 1, 16);
@@ -446,12 +564,16 @@ function buildProgression(options: ProgressionOptions, rng: Random): RandomProgr
     chords[index] = chordFromNumeral(tonic, mode, numeral);
     return true;
   };
-  const specOf = (numeral: string) => TRIADS[mode].find((spec) => spec.numeral === numeral)!;
-  const inPool = (numeral: string) => pool.some((spec) => spec.numeral === numeral);
+  const specOf = (numeral: string) =>
+    TRIADS[mode].find((spec) => spec.numeral === numeral)!;
+  const inPool = (numeral: string) =>
+    pool.some((spec) => spec.numeral === numeral);
   // The chord a phrase leads into: the next phrase's first (home unless locked), or the first chord.
   const startOf = (index: number) => {
     const numeral = lockedNumeral(options.locked, index);
-    return numeral ? chordFromNumeral(tonic, mode, numeral) : realize(tonic, mode, home, sevenths);
+    return numeral
+      ? chordFromNumeral(tonic, mode, numeral)
+      : realize(tonic, mode, home, sevenths);
   };
 
   let start = 0;
@@ -468,13 +590,22 @@ function buildProgression(options: ProgressionOptions, rng: Random): RandomProgr
       numerals.every((numeral, offset) => {
         if (!inPool(numeral)) return false;
         const lock = lockedNumeral(options.locked, start + offset);
-        return !lock || realize(tonic, mode, specOf(numeral), sevenths).numeral === lock;
-      }));
+        return (
+          !lock ||
+          realize(tonic, mode, specOf(numeral), sevenths).numeral === lock
+        );
+      }),
+    );
     if (fits.length) {
       // A second phrase is usually a different progression, sometimes the same one again.
       let choices = fits;
-      if (previous && fits.length > 1 && rng.chance(0.7)) choices = fits.filter(([numerals]) => numerals !== previous);
-      const [numerals] = weighted(rng, choices, choices.map(([, weight]) => weight));
+      if (previous && fits.length > 1 && rng.chance(0.7))
+        choices = fits.filter(([numerals]) => numerals !== previous);
+      const [numerals] = weighted(
+        rng,
+        choices,
+        choices.map(([, weight]) => weight),
+      );
       numerals.forEach((numeral, offset) => {
         if (!held(start + offset)) place(start + offset, specOf(numeral));
       });
@@ -491,7 +622,8 @@ function buildProgression(options: ProgressionOptions, rng: Random): RandomProgr
         const following = i === end - 1 ? chords[end]! : null;
         const weights = pool.map((spec) => {
           const symbol = diatonicSymbol(tonic, mode, spec.degree, sevenths);
-          if (symbol === before.symbol || symbol === following?.symbol) return 0;
+          if (symbol === before.symbol || symbol === following?.symbol)
+            return 0;
           return motionWeight(before, spec);
         });
         place(i, weighted(rng, pool, weights));
@@ -512,7 +644,8 @@ function stepSize(subdivision: RhythmSubdivision): number {
 
 function durationWeight(steps: number, density: RhythmDensity): number {
   if (density === "busy") return steps === 1 ? 6 : steps === 2 ? 2 : 0.45;
-  if (density === "sparse") return steps >= 4 ? 4 : steps === 3 ? 3 : steps === 2 ? 2 : 1;
+  if (density === "sparse")
+    return steps >= 4 ? 4 : steps === 3 ? 3 : steps === 2 ? 2 : 1;
   return steps === 2 ? 4 : steps === 1 ? 2.2 : steps === 3 ? 1.6 : 0.8;
 }
 
@@ -533,7 +666,11 @@ function buildRhythm(options: RhythmOptions, rng: Random): RandomRhythm {
     const max = ties ? room : Math.min(room, withinBeat);
     const choices: number[] = [];
     for (let steps = 1; steps <= max; steps++) choices.push(steps);
-    const chosen = weighted(rng, choices, choices.map((steps) => durationWeight(steps, density)));
+    const chosen = weighted(
+      rng,
+      choices,
+      choices.map((steps) => durationWeight(steps, density)),
+    );
     const rest = rests && rng.chance(REST_CHANCE[density]);
     cells.push({ beat: index * step, duration: chosen * step, rest });
     index += chosen;
@@ -565,7 +702,12 @@ interface ScalePitch {
   degree: number;
 }
 
-function scalePitches(tonic: string, mode: RandomizerMode, low: number, high: number): { scale: string; pitches: ScalePitch[] } {
+function scalePitches(
+  tonic: string,
+  mode: RandomizerMode,
+  low: number,
+  high: number,
+): { scale: string; pitches: ScalePitch[] } {
   const scale = mode === "major" ? `${tonic} major` : `${tonic} minor`;
   const info = theory.Scale.get(scale);
   if (info.empty) throw new RangeError(`randomizer: unknown key "${tonic}"`);
@@ -578,7 +720,10 @@ function scalePitches(tonic: string, mode: RandomizerMode, low: number, high: nu
     if (degree < 0) continue;
     pitches.push({ note, midi, degree });
   }
-  if (pitches.length === 0) throw new RangeError(`randomizer: no notes of ${scale} between MIDI ${low} and ${high}`);
+  if (pitches.length === 0)
+    throw new RangeError(
+      `randomizer: no notes of ${scale} between MIDI ${low} and ${high}`,
+    );
   return { scale, pitches };
 }
 
@@ -604,23 +749,46 @@ function buildMelody(options: MelodyOptions, rng: Random): RandomMelody {
   const low = Math.min(rawLow, rawHigh);
   const high = Math.max(rawLow, rawHigh);
   const { scale, pitches } = scalePitches(tonic, mode, low, high);
-  const rhythm = options.rhythm ?? buildRhythm({ beats: 4, subdivision: "eighth", density: "sparse", rests: false, ties: false }, rng);
+  const rhythm =
+    options.rhythm ??
+    buildRhythm(
+      {
+        beats: 4,
+        subdivision: "eighth",
+        density: "sparse",
+        rests: false,
+        ties: false,
+      },
+      rng,
+    );
   const endOnTonic = options.endOnTonic ?? true;
   const contour = STEP_WEIGHTS[motion];
   let index = nearestTonic(pitches, Math.floor(pitches.length / 2));
   const sounding: number[] = [];
   const notes: MelodyNote[] = rhythm.cells.map((cell) => {
-    if (cell.rest) return { note: null, beat: cell.beat, duration: cell.duration, degree: null };
+    if (cell.rest)
+      return {
+        note: null,
+        beat: cell.beat,
+        duration: cell.duration,
+        degree: null,
+      };
     if (sounding.length) {
       const step = weighted(rng, contour.steps, contour.weights);
       const next = index + step;
       if (next >= 0 && next < pitches.length) index = next;
-      else if (index - step >= 0 && index - step < pitches.length) index = index - step;
+      else if (index - step >= 0 && index - step < pitches.length)
+        index = index - step;
       else index = Math.max(0, Math.min(pitches.length - 1, next));
     }
     sounding.push(index);
     const pitch = pitches[index]!;
-    return { note: pitch.note, beat: cell.beat, duration: cell.duration, degree: pitch.degree };
+    return {
+      note: pitch.note,
+      beat: cell.beat,
+      duration: cell.duration,
+      degree: pitch.degree,
+    };
   });
   if (endOnTonic && sounding.length > 1) {
     const last = sounding.length - 1;
@@ -634,7 +802,9 @@ function buildMelody(options: MelodyOptions, rng: Random): RandomMelody {
       else if (contour > 0) resolved = contour - 1;
     }
     sounding[last] = resolved;
-    const cell = notes.filter((note): note is MelodyNote & { note: string } => note.note !== null)[last]!;
+    const cell = notes.filter(
+      (note): note is MelodyNote & { note: string } => note.note !== null,
+    )[last]!;
     const pitch = pitches[resolved]!;
     cell.note = pitch.note;
     cell.degree = pitch.degree;
@@ -648,7 +818,9 @@ function buildMelody(options: MelodyOptions, rng: Random): RandomMelody {
 }
 
 function streamFor(source: Random, seed: string | number | undefined): Random {
-  return seed === undefined ? source : createRandom(mulberry32(seedNumber(seed)));
+  return seed === undefined
+    ? source
+    : createRandom(mulberry32(seedNumber(seed)));
 }
 
 export function createRandomizer(source: Random = random) {
@@ -680,14 +852,17 @@ export function createRandomizer(source: Random = random) {
       const rng = streamFor(source, options.seed);
       const progression = buildProgression(options, rng);
       const rhythm = buildRhythm(options, rng);
-      const melody = buildMelody({
-        key: progression.key,
-        mode: progression.mode,
-        motion: options.motion,
-        range: options.range,
-        endOnTonic: options.endOnTonic,
-        rhythm,
-      }, rng);
+      const melody = buildMelody(
+        {
+          key: progression.key,
+          mode: progression.mode,
+          motion: options.motion,
+          range: options.range,
+          endOnTonic: options.endOnTonic,
+          rhythm,
+        },
+        rng,
+      );
       return { progression, rhythm, melody };
     },
 

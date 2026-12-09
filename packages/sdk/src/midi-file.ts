@@ -12,7 +12,8 @@ import { parseLength } from "./notation";
 export type NotationItem = string | readonly string[] | null;
 
 /** What one track can be made from: a pattern, pattern events ({ beat, pitch | drum | chord }) or notation items. */
-export type MidiNotes = Pattern | readonly PatternEvent[] | readonly NotationItem[];
+export type MidiNotes =
+  Pattern | readonly PatternEvent[] | readonly NotationItem[];
 
 export interface MidiTrack {
   notes: MidiNotes;
@@ -42,12 +43,20 @@ export const MIDI_MAX_NOTES = 50_000;
 const DRUM_CHANNEL = 9;
 
 /** General MIDI programs for the synths (the sampled instruments carry their own). */
-const SYNTH_PROGRAMS: Record<string, number> = { keys: 4, synth: 81, bass: 38, pad: 89 };
+const SYNTH_PROGRAMS: Record<string, number> = {
+  keys: 4,
+  synth: 81,
+  bass: 38,
+  pad: 89,
+};
 
 function program(instrument: string | number | undefined): number {
   if (instrument === undefined) return 0;
   if (typeof instrument === "number") {
-    if (!Number.isInteger(instrument) || instrument < 0 || instrument > 127) throw new RangeError(`toMidi: a General MIDI program is 0–127, not ${instrument}`);
+    if (!Number.isInteger(instrument) || instrument < 0 || instrument > 127)
+      throw new RangeError(
+        `toMidi: a General MIDI program is 0–127, not ${instrument}`,
+      );
     return instrument;
   }
   const sampled = SAMPLED_INSTRUMENTS.find((entry) => entry.id === instrument);
@@ -58,21 +67,26 @@ function program(instrument: string | number | undefined): number {
 
 function midiOf(pitch: string | number): number {
   if (typeof pitch === "number") {
-    if (!Number.isFinite(pitch) || pitch < 0) throw new RangeError(`toMidi: invalid pitch ${pitch}`);
+    if (!Number.isFinite(pitch) || pitch < 0)
+      throw new RangeError(`toMidi: invalid pitch ${pitch}`);
     // Below 128 it's a MIDI number; above, a frequency in Hz.
     const midi = pitch < 128 ? pitch : 69 + 12 * Math.log2(pitch / 440);
     return Math.max(0, Math.min(127, Math.round(midi)));
   }
   const parsed = Note.get(pitch);
-  const midi = parsed.empty ? null : Note.midi(parsed.oct === undefined ? `${parsed.pc}4` : parsed.name);
-  if (midi === null || midi === undefined) throw new RangeError(`toMidi: unknown note "${pitch}"`);
+  const midi = parsed.empty
+    ? null
+    : Note.midi(parsed.oct === undefined ? `${parsed.pc}4` : parsed.name);
+  if (midi === null || midi === undefined)
+    throw new RangeError(`toMidi: unknown note "${pitch}"`);
   return midi;
 }
 
 /** A chord symbol voiced upward from the root in octave 3, as lab.sound.chord plays it. */
 function chordMidis(symbol: string): number[] {
   const chord = Chord.get(symbol);
-  if (chord.empty || chord.notes.length === 0) throw new RangeError(`toMidi: unknown chord "${symbol}"`);
+  if (chord.empty || chord.notes.length === 0)
+    throw new RangeError(`toMidi: unknown chord "${symbol}"`);
   const voiced: number[] = [];
   let previous = -Infinity;
   for (const pc of chord.notes) {
@@ -85,10 +99,17 @@ function chordMidis(symbol: string): number[] {
 }
 
 const isPattern = (notes: unknown): notes is Pattern =>
-  typeof notes === "object" && notes !== null && !Array.isArray(notes) && Array.isArray((notes as Pattern).events) && typeof (notes as Pattern).at === "function";
+  typeof notes === "object" &&
+  notes !== null &&
+  !Array.isArray(notes) &&
+  Array.isArray((notes as Pattern).events) &&
+  typeof (notes as Pattern).at === "function";
 
 /** Notation items as pattern events, one unit of `length` per item unless it says ":2" etc. */
-function itemsToEvents(items: readonly NotationItem[], length: string | undefined): PatternEvent[] {
+function itemsToEvents(
+  items: readonly NotationItem[],
+  length: string | undefined,
+): PatternEvent[] {
   const unit = (parseLength(length ?? "1/4") ?? 0.25) * 4;
   const events: PatternEvent[] = [];
   let beat = 0;
@@ -96,16 +117,21 @@ function itemsToEvents(items: readonly NotationItem[], length: string | undefine
     const at = item.indexOf(":");
     if (at < 0) return [item, 1];
     const value = parseLength(item.slice(at + 1));
-    if (value === null) throw new RangeError(`toMidi: unknown length in "${item}"`);
+    if (value === null)
+      throw new RangeError(`toMidi: unknown length in "${item}"`);
     return [item.slice(0, at), value];
   };
   for (const item of items) {
     if (item === "|") continue;
-    if (item === null) { beat += unit; continue; }
+    if (item === null) {
+      beat += unit;
+      continue;
+    }
     if (Array.isArray(item)) {
       const [last, units] = split(item.at(-1) ?? "");
       const duration = units * unit;
-      for (const note of [...item.slice(0, -1), last]) events.push({ beat, duration, pitch: note });
+      for (const note of [...item.slice(0, -1), last])
+        events.push({ beat, duration, pitch: note });
       beat += duration;
       continue;
     }
@@ -117,31 +143,56 @@ function itemsToEvents(items: readonly NotationItem[], length: string | undefine
   return events;
 }
 
-interface Hit { tick: number; on: boolean; channel: number; note: number; velocity: number }
+interface Hit {
+  tick: number;
+  on: boolean;
+  channel: number;
+  note: number;
+  velocity: number;
+}
 
-function hits(notes: MidiNotes, channel: number, length: string | undefined): Hit[] {
+function hits(
+  notes: MidiNotes,
+  channel: number,
+  length: string | undefined,
+): Hit[] {
   const source = isPattern(notes)
     ? notes
-    : notes.length && notes.every((item) => item === null || typeof item === "string" || Array.isArray(item))
+    : notes.length &&
+        notes.every(
+          (item) =>
+            item === null || typeof item === "string" || Array.isArray(item),
+        )
       ? pattern(itemsToEvents(notes as readonly NotationItem[], length))
       : pattern(notes as readonly PatternEvent[]);
   // At 60 BPM a second is a beat, so `at` gives every event its length in beats.
   const result: Hit[] = [];
   for (const event of source.at(0, 60)) {
-    const velocity = Math.max(1, Math.min(127, Math.round((event.velocity ?? 0.8) * 127)));
+    const velocity = Math.max(
+      1,
+      Math.min(127, Math.round((event.velocity ?? 0.8) * 127)),
+    );
     const start = Math.round(event.time * MIDI_PPQ);
-    const end = Math.max(start + 1, Math.round((event.time + event.duration) * MIDI_PPQ));
+    const end = Math.max(
+      start + 1,
+      Math.round((event.time + event.duration) * MIDI_PPQ),
+    );
     const add = (note: number, on: number, off: number, ch = channel) => {
-      result.push({ tick: on, on: true, channel: ch, note, velocity }, { tick: off, on: false, channel: ch, note, velocity: 0 });
+      result.push(
+        { tick: on, on: true, channel: ch, note, velocity },
+        { tick: off, on: false, channel: ch, note, velocity: 0 },
+      );
     };
     if (event.drum !== undefined) {
       const note = (DRUM_KIT as Record<string, number>)[event.drum];
-      if (note === undefined) throw new RangeError(`toMidi: unknown drum "${event.drum}"`);
+      if (note === undefined)
+        throw new RangeError(`toMidi: unknown drum "${event.drum}"`);
       // Drum hits have no length: a sixteenth is enough for any player.
       add(note, start, start + MIDI_PPQ / 4, DRUM_CHANNEL);
     }
     if (event.pitch !== undefined) add(midiOf(event.pitch), start, end);
-    if (typeof event.chord === "string") for (const note of chordMidis(event.chord)) add(note, start, end);
+    if (typeof event.chord === "string")
+      for (const note of chordMidis(event.chord)) add(note, start, end);
   }
   return result;
 }
@@ -164,7 +215,14 @@ const text = (type: number, value: string) => {
 
 function chunk(id: string, data: number[]): number[] {
   const length = data.length;
-  return [...[...id].map((c) => c.charCodeAt(0)), (length >>> 24) & 0xff, (length >>> 16) & 0xff, (length >>> 8) & 0xff, length & 0xff, ...data];
+  return [
+    ...[...id].map((c) => c.charCodeAt(0)),
+    (length >>> 24) & 0xff,
+    (length >>> 16) & 0xff,
+    (length >>> 8) & 0xff,
+    length & 0xff,
+    ...data,
+  ];
 }
 
 function trackData(events: Hit[], prefix: number[]): number[] {
@@ -173,7 +231,12 @@ function trackData(events: Hit[], prefix: number[]): number[] {
   const data = [...prefix];
   let last = 0;
   for (const event of events) {
-    data.push(...vlq(event.tick - last), (event.on ? 0x90 : 0x80) | event.channel, event.note, event.on ? event.velocity : 0x40);
+    data.push(
+      ...vlq(event.tick - last),
+      (event.on ? 0x90 : 0x80) | event.channel,
+      event.note,
+      event.on ? event.velocity : 0x40,
+    );
     last = event.tick;
   }
   data.push(0, 0xff, 0x2f, 0);
@@ -185,26 +248,61 @@ function trackData(events: Hit[], prefix: number[]): number[] {
  * toMidi({ tracks: [{ notes, instrument, name }, …], bpm, meter, title }) for several. Drum events go
  * to channel 10 with General MIDI drum notes. Returns the file's bytes for lab.export.
  */
-export function toMidi(notes: MidiNotes | (MidiOptions & { tracks: readonly MidiTrack[] }), options: MidiOptions = {}): Uint8Array {
-  const multi = typeof notes === "object" && notes !== null && !Array.isArray(notes) && !isPattern(notes) && Array.isArray((notes as { tracks?: unknown }).tracks);
+export function toMidi(
+  notes: MidiNotes | (MidiOptions & { tracks: readonly MidiTrack[] }),
+  options: MidiOptions = {},
+): Uint8Array {
+  const multi =
+    typeof notes === "object" &&
+    notes !== null &&
+    !Array.isArray(notes) &&
+    !isPattern(notes) &&
+    Array.isArray((notes as { tracks?: unknown }).tracks);
   const settings: MidiOptions = multi ? (notes as MidiOptions) : options;
   const tracks: readonly MidiTrack[] = multi
     ? (notes as { tracks: readonly MidiTrack[] }).tracks
-    : [{ notes: notes as MidiNotes, ...(options.instrument !== undefined ? { instrument: options.instrument } : {}) }];
+    : [
+        {
+          notes: notes as MidiNotes,
+          ...(options.instrument !== undefined
+            ? { instrument: options.instrument }
+            : {}),
+        },
+      ];
   if (tracks.length === 0) throw new RangeError("toMidi: no tracks");
   if (tracks.length > 15) throw new RangeError("toMidi: at most 15 tracks");
 
   const bpm = settings.bpm ?? 120;
-  if (!(bpm >= 10 && bpm <= 400)) throw new RangeError("toMidi: bpm must be 10–400");
+  if (!(bpm >= 10 && bpm <= 400))
+    throw new RangeError("toMidi: bpm must be 10–400");
   const meter = /^(\d{1,2})\/(1|2|4|8|16|32)$/.exec(settings.meter ?? "4/4");
-  if (!meter) throw new RangeError(`toMidi: unknown meter "${settings.meter}" (use e.g. "4/4" or "6/8")`);
+  if (!meter)
+    throw new RangeError(
+      `toMidi: unknown meter "${settings.meter}" (use e.g. "4/4" or "6/8")`,
+    );
 
   const tempo = Math.round(60_000_000 / bpm);
-  const conductor = trackData([], [
-    ...(settings.title ? text(0x03, settings.title) : []),
-    0, 0xff, 0x51, 3, (tempo >> 16) & 0xff, (tempo >> 8) & 0xff, tempo & 0xff,
-    0, 0xff, 0x58, 4, Number(meter[1]), Math.log2(Number(meter[2])), 24, 8,
-  ]);
+  const conductor = trackData(
+    [],
+    [
+      ...(settings.title ? text(0x03, settings.title) : []),
+      0,
+      0xff,
+      0x51,
+      3,
+      (tempo >> 16) & 0xff,
+      (tempo >> 8) & 0xff,
+      tempo & 0xff,
+      0,
+      0xff,
+      0x58,
+      4,
+      Number(meter[1]),
+      Math.log2(Number(meter[2])),
+      24,
+      8,
+    ],
+  );
 
   let total = 0;
   const chunks = tracks.map((track, index) => {
@@ -212,14 +310,29 @@ export function toMidi(notes: MidiNotes | (MidiOptions & { tracks: readonly Midi
     const channel = index >= DRUM_CHANNEL ? index + 1 : index;
     const events = hits(track.notes, channel, settings.length);
     total += events.length / 2;
-    if (total > MIDI_MAX_NOTES) throw new RangeError(`toMidi: at most ${MIDI_MAX_NOTES} notes`);
+    if (total > MIDI_MAX_NOTES)
+      throw new RangeError(`toMidi: at most ${MIDI_MAX_NOTES} notes`);
     const melodic = events.some((event) => event.channel === channel);
-    return chunk("MTrk", trackData(events, [
-      ...(track.name ? text(0x03, track.name) : []),
-      ...(melodic ? [0, 0xc0 | channel, program(track.instrument)] : []),
-    ]));
+    return chunk(
+      "MTrk",
+      trackData(events, [
+        ...(track.name ? text(0x03, track.name) : []),
+        ...(melodic ? [0, 0xc0 | channel, program(track.instrument)] : []),
+      ]),
+    );
   });
 
-  const header = chunk("MThd", [0, 1, 0, tracks.length + 1, (MIDI_PPQ >> 8) & 0xff, MIDI_PPQ & 0xff]);
-  return new Uint8Array([...header, ...chunk("MTrk", conductor), ...chunks.flat()]);
+  const header = chunk("MThd", [
+    0,
+    1,
+    0,
+    tracks.length + 1,
+    (MIDI_PPQ >> 8) & 0xff,
+    MIDI_PPQ & 0xff,
+  ]);
+  return new Uint8Array([
+    ...header,
+    ...chunk("MTrk", conductor),
+    ...chunks.flat(),
+  ]);
 }

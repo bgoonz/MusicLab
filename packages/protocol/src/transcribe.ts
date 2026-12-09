@@ -34,7 +34,12 @@ export const TranscriptionSchema = z.object({
 export type Transcription = z.infer<typeof TranscriptionSchema>;
 
 /** A part of a recording to transcribe, in seconds of its music. */
-export const TranscribeRangeSchema = z.object({
-  from: z.number().min(0).max(86_400).optional(),
-  to: z.number().min(0).max(86_400).optional(),
-}).refine(({ from, to }) => from === undefined || to === undefined || to > from, { message: "to must be after from" });
+export const TranscribeRangeSchema = z
+  .object({
+    from: z.number().min(0).max(86_400).optional(),
+    to: z.number().min(0).max(86_400).optional(),
+  })
+  .refine(
+    ({ from, to }) => from === undefined || to === undefined || to > from,
+    { message: "to must be after from" },
+  );

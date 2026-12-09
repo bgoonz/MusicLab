@@ -13,11 +13,11 @@ This document extends [phase 17 (billing groundwork)](../history/roadmap.md#phas
 
 The existing business sells one-time credit packs, with a $5 entry pack, a free practice catalog, a limited visitor build, and two hosted builds for a signed-in account subject to the shared budget. The estimates and subscription tiers below preserve the original 1 December proposal. Use the [current credit policies and caps](../features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026) to describe the product and the [sales phases](exposure-plan.md#phased-execution) to choose work. Pricing, cost assumptions and subscriptions need a separate decision after measurement.
 
-| Order | What to test | What justifies moving on |
-| --- | --- | --- |
-| 1. Keep the funnel observable | Distinguish a successfully streamed build from a playable result used by the musician. Separate checkout intent, session creation and a verified payment. Compare settled orders and refunds with Stripe and the credit ledger. | Stable counts and a known reason for gaps. Validate retries, duplicate confirmations, missing returns and cancelled payments without a live charge. |
-| 2. Sell one successful next job | Prototype direct Workshop entry from Pricing and one completed lesson-to-tool example. Check whether the user understands what a credit pack lets them do, estimated builds at their chosen effort, and no auto-renewal. Keep the buy prompt at a genuine need. | Users complete and use a build, reach checkout for the next job, and fund their accounts. Observe refunds, actual model cost and support burden. |
-| 3. Evaluate repeat jobs before packaging | Follow teacher and musician cohorts separately. Check whether teachers repeatedly assign tools or create new ones, and whether purchasers buy another pack. Interview people who abandon the offer. | Repeat behavior and willingness to pay for a clear recurring job, plus contribution after inference, Stripe fees, refunds and support. Consider a priced plan only with that evidence and owner approval. |
+| Order                                    | What to test                                                                                                                                                                                                                                                    | What justifies moving on                                                                                                                                                                                  |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Keep the funnel observable            | Distinguish a successfully streamed build from a playable result used by the musician. Separate checkout intent, session creation and a verified payment. Compare settled orders and refunds with Stripe and the credit ledger.                                 | Stable counts and a known reason for gaps. Validate retries, duplicate confirmations, missing returns and cancelled payments without a live charge.                                                       |
+| 2. Sell one successful next job          | Prototype direct Workshop entry from Pricing and one completed lesson-to-tool example. Check whether the user understands what a credit pack lets them do, estimated builds at their chosen effort, and no auto-renewal. Keep the buy prompt at a genuine need. | Users complete and use a build, reach checkout for the next job, and fund their accounts. Observe refunds, actual model cost and support burden.                                                          |
+| 3. Evaluate repeat jobs before packaging | Follow teacher and musician cohorts separately. Check whether teachers repeatedly assign tools or create new ones, and whether purchasers buy another pack. Interview people who abandon the offer.                                                             | Repeat behavior and willingness to pay for a clear recurring job, plus contribution after inference, Stripe fees, refunds and support. Consider a priced plan only with that evidence and owner approval. |
 
 The buyer hypothesis is a private teacher who wants to make or adapt a specific exercise. The student's use of a free assignment and the teacher's demand for hosted builds need different measures. See the [founder and teacher interviews](exposure-research.md#first-person-accounts) and [cohort economics](exposure-plan.md#weekly-decisions-and-economics).
 
@@ -35,13 +35,13 @@ The buyer hypothesis is a private teacher who wants to make or adapt a specific 
 
 These apps listen as you play through their own lessons and songs. They are large, polished, and expensive, but the content is the same for everyone.
 
-| Product | What it does | Price |
-|---|---|---|
+| Product   | What it does                                                               | Price                                                                          |
+| --------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | Yousician | Gamified guitar, bass, piano, and singing lessons; listens through the mic | One instrument $19.99/month or $119.99–$179.99/year; Premium Plus $29.99/month |
-| Melodics | Lessons and courses for pads, keys, and drums with MIDI scoring | €29.99/month or €159.99/year |
-| EarMaster | 2,500+ ear-training, sight-singing, and rhythm exercises | About $5.50/month or $39.60/year; schools $4.50–$19.50 per seat per year |
-| ToneGym | Daily ear-training "workouts" and games with a performance index | Free with in-app purchases |
-| Chet | Ear training and theory games, MIDI input, spaced repetition | Free with no in-app purchases |
+| Melodics  | Lessons and courses for pads, keys, and drums with MIDI scoring            | €29.99/month or €159.99/year                                                   |
+| EarMaster | 2,500+ ear-training, sight-singing, and rhythm exercises                   | About $5.50/month or $39.60/year; schools $4.50–$19.50 per seat per year       |
+| ToneGym   | Daily ear-training "workouts" and games with a performance index           | Free with in-app purchases                                                     |
+| Chet      | Ear training and theory games, MIDI input, spaced repetition               | Free with no in-app purchases                                                  |
 
 **Where we differ:** they can't produce an exercise for this week's lesson, a particular tune, or one student's weakness. We can, and our templates cover the same basics for free.
 
@@ -49,20 +49,20 @@ These apps listen as you play through their own lessons and songs. They are larg
 
 These start from a recording: separate the stems, slow it down, find the chords, loop a passage.
 
-| Product | What it does | Price |
-|---|---|---|
-| Moises | Stem separation, chords, tempo and pitch changes, AI accompaniment | US App Store: Premium $5.99/month or $39.99/year, Pro $29.99/month (reviews quote lower web prices) |
-| Practice Pro (Chaos Audio) | Stems, generated guitar tabs, lyrics | Pro $14.99/month |
+| Product                    | What it does                                                       | Price                                                                                               |
+| -------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| Moises                     | Stem separation, chords, tempo and pitch changes, AI accompaniment | US App Store: Premium $5.99/month or $39.99/year, Pro $29.99/month (reviews quote lower web prices) |
+| Practice Pro (Chaos Audio) | Stems, generated guitar tabs, lyrics                               | Pro $14.99/month                                                                                    |
 
 **Where we differ:** they're about learning existing songs; we're about drills and exercises. They're complements more than rivals. Phase 13's YouTube passage practice and phase 16's personal recordings move us closer, so a "bring your audio" tool can be a selling point without competing on stem quality.
 
 ### Practice planners and journals
 
-| Product | What it does | Price |
-|---|---|---|
-| Modacity | Practice lists, recording review, deliberate-practice mode, metronome, drone, stats | Free plan; Premium about $8.99/month or from $119/year |
-| PracticeMind | Reads sheet music and builds practice roadmaps, plans, and journals | Free with in-app purchases |
-| Practice Prescriptions | Teachers assign timed practice tasks and track progress | Subscription |
+| Product                | What it does                                                                        | Price                                                  |
+| ---------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Modacity               | Practice lists, recording review, deliberate-practice mode, metronome, drone, stats | Free plan; Premium about $8.99/month or from $119/year |
+| PracticeMind           | Reads sheet music and builds practice roadmaps, plans, and journals                 | Free with in-app purchases                             |
+| Practice Prescriptions | Teachers assign timed practice tasks and track progress                             | Subscription                                           |
 
 **Where we differ:** our routines and calendar already match their planning features, and each drill in a routine is a live, interactive tool rather than a checklist line. Modacity is the clearest price anchor for a practice-focused subscription.
 
@@ -74,13 +74,13 @@ Tonic Notes, Lami, and Notelyra record a lesson and turn it into a transcript, s
 
 ### Teacher and studio platforms
 
-| Product | Model | Price |
-|---|---|---|
-| Soundslice Teacher | Interactive notation lessons shared privately with students | $20/month for up to 100 students, then $0.20 per extra student; students free |
-| Flat for Education | Notation, worksheets, assessments, practice tools; LMS integrations | $99 per teacher per year plus $6 per student per year |
-| SmartMusic (MakeMusic) | Assessed practice with a large catalog | Teacher $39.99/year, student $13.99/year |
-| Songsterr Teacher | Tabs and playlists for a teacher and students | From $29.99/month for a teacher plus 5 students |
-| Tonara, My Music Staff, TeacherZone | Studio management: scheduling, billing, practice tracking, leaderboards | Roughly $99–$199/month per location for multi-teacher plans |
+| Product                             | Model                                                                   | Price                                                                         |
+| ----------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Soundslice Teacher                  | Interactive notation lessons shared privately with students             | $20/month for up to 100 students, then $0.20 per extra student; students free |
+| Flat for Education                  | Notation, worksheets, assessments, practice tools; LMS integrations     | $99 per teacher per year plus $6 per student per year                         |
+| SmartMusic (MakeMusic)              | Assessed practice with a large catalog                                  | Teacher $39.99/year, student $13.99/year                                      |
+| Songsterr Teacher                   | Tabs and playlists for a teacher and students                           | From $29.99/month for a teacher plus 5 students                               |
+| Tonara, My Music Staff, TeacherZone | Studio management: scheduling, billing, practice tracking, leaderboards | Roughly $99–$199/month per location for multi-teacher plans                   |
 
 **Where we differ:** none of these generate custom exercises. The common pricing pattern is a flat teacher fee with free or cheap student access, which is the model this plan copies.
 
@@ -107,14 +107,14 @@ ChatGPT, Claude, Gemini, YouWare, and similar tools let anyone describe an app a
 
 From the 30 November benchmark (4 practice-tool prompts, medium effort unless noted):
 
-| Model | Cost per tool | Time | Clean results |
-|---|---|---|---|
+| Model                                 | Cost per tool         | Time                | Clean results |
+| ------------------------------------- | --------------------- | ------------------- | ------------- |
 | Claude Opus 5.5 (low / medium / high) | $0.10 / $0.17 / $0.26 | 33 s / 67 s / 106 s | 4/4 at medium |
-| Kimi K3 | $0.13 | 40 s | 4/4 |
-| GPT-6.2 Sol | $0.05 | 26 s | 4/4 |
-| DeepSeek V4.1 Flash | $0.01 | 67 s | 3/4 |
+| Kimi K3                               | $0.13                 | 40 s                | 4/4           |
+| GPT-6.2 Sol                           | $0.05                 | 26 s                | 4/4           |
+| DeepSeek V4.1 Flash                   | $0.01                 | 67 s                | 3/4           |
 
-Each automatic repair adds a smaller follow-up request, and up to two are allowed per build. Before setting allowances, measure the average cost per *finished* build, including repairs, from the D1 request records.
+Each automatic repair adds a smaller follow-up request, and up to two are allowed per build. Before setting allowances, measure the average cost per _finished_ build, including repairs, from the D1 request records.
 
 ### Fees
 
@@ -127,12 +127,12 @@ Each automatic repair adds a smaller follow-up request, and up to two are allowe
 
 These figures assume a US card, a fully used generation allowance, and the 5.5% OpenRouter fee on that allowance. They leave out hosting and taxes. Most subscribers won't use their whole allowance, so real margins should be higher.
 
-| Plan | Price | Payment fees | Allowance at model cost | Left over | Margin |
-|---|---|---|---|---|---|
-| Pro, monthly | $6.00 | $0.52 | $1.50 → $1.58 with fee | $3.90 | 65% |
-| Pro, yearly | $48.00 | $2.03 | $18.00 → $18.99 | $26.98 | 56% |
-| Teacher, monthly | $15.00 | $0.84 | $4.00 → $4.22 | $9.94 | 66% |
-| Credit pack | $10.00 for $5 of generation | $0.59 | $5.00 → $5.28 | $4.13 | 41% |
+| Plan             | Price                       | Payment fees | Allowance at model cost | Left over | Margin |
+| ---------------- | --------------------------- | ------------ | ----------------------- | --------- | ------ |
+| Pro, monthly     | $6.00                       | $0.52        | $1.50 → $1.58 with fee  | $3.90     | 65%    |
+| Pro, yearly      | $48.00                      | $2.03        | $18.00 → $18.99         | $26.98    | 56%    |
+| Teacher, monthly | $15.00                      | $0.84        | $4.00 → $4.22           | $9.94     | 66%    |
+| Credit pack      | $10.00 for $5 of generation | $0.59        | $5.00 → $5.28           | $4.13     | 41%    |
 
 A $1.50 monthly allowance covers about 9 Opus builds at medium effort, about 30 GPT-6.2 Sol builds, or about 150 DeepSeek Flash requests, before repairs. Show the allowance to users as **builds** ("about 9 Opus builds or 30 fast builds a month"), not dollars, and charge each request what it actually cost.
 
@@ -153,19 +153,19 @@ Each new signed-in user gets 2 Opus builds at low effort, then 10 GPT-6.2 Sol bu
 
 ### Tiers
 
-| | Free | Pro | Teacher | Credits |
-|---|---|---|---|---|
-| Price | $0 | ~$6/month or ~$48/year | ~$15/month or ~$150/year | Packs from $5 (bigger packs get a bonus) |
-| Practice, routines, calendar, community, sync | ✓ | ✓ | ✓ | — |
-| Bring your own key | Unlimited | Unlimited | Unlimited | — |
-| Hosted builds | Trial allowance | ~$1.50 a month of builds | ~$4 a month of builds, plus lesson notes and planner | Pay as you go; unused credits never expire, or last at least a year |
-| Model choice | Set by the free tier | All models | All models | All models |
-| Recordings and takes (phase 16) | Local only | Synced, with more storage | Synced, with more storage | — |
-| Practice statistics and history | Recent | Full | Full, for each student | — |
-| Students | — | — | Unlimited and free; per-student fee only past ~100 (Soundslice model) | — |
-| Assign drills and routines, see recaps | — | — | ✓ | — |
-| Shared studio library of tools | — | — | ✓ | — |
-| Priority on new templates and support | — | ✓ | ✓ | — |
+|                                               | Free                 | Pro                       | Teacher                                                               | Credits                                                             |
+| --------------------------------------------- | -------------------- | ------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Price                                         | $0                   | ~$6/month or ~$48/year    | ~$15/month or ~$150/year                                              | Packs from $5 (bigger packs get a bonus)                            |
+| Practice, routines, calendar, community, sync | ✓                    | ✓                         | ✓                                                                     | —                                                                   |
+| Bring your own key                            | Unlimited            | Unlimited                 | Unlimited                                                             | —                                                                   |
+| Hosted builds                                 | Trial allowance      | ~$1.50 a month of builds  | ~$4 a month of builds, plus lesson notes and planner                  | Pay as you go; unused credits never expire, or last at least a year |
+| Model choice                                  | Set by the free tier | All models                | All models                                                            | All models                                                          |
+| Recordings and takes (phase 16)               | Local only           | Synced, with more storage | Synced, with more storage                                             | —                                                                   |
+| Practice statistics and history               | Recent               | Full                      | Full, for each student                                                | —                                                                   |
+| Students                                      | —                    | —                         | Unlimited and free; per-student fee only past ~100 (Soundslice model) | —                                                                   |
+| Assign drills and routines, see recaps        | —                    | —                         | ✓                                                                     | —                                                                   |
+| Shared studio library of tools                | —                    | —                         | ✓                                                                     | —                                                                   |
+| Priority on new templates and support         | —                    | ✓                         | ✓                                                                     | —                                                                   |
 
 **Why these prices:** Pro sits between Moises Premium (about $40 a year) and Modacity Premium (about $9 a month or $119 a year), and well below Yousician and Melodics. Teacher matches Soundslice ($20 a month) at a lower price, and is cheaper per month than Songsterr. An annual Teacher plan around $150 is close to Flat's $99 plus per-student fees for a small studio.
 

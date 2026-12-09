@@ -1,6 +1,12 @@
 import "./zod-config";
 import { z } from "zod";
-import { EFFORTS, ModelIdSchema, RunIdSchema, type GenerateUsage, type ModelPick } from "./generate";
+import {
+  EFFORTS,
+  ModelIdSchema,
+  RunIdSchema,
+  type GenerateUsage,
+  type ModelPick,
+} from "./generate";
 
 /**
  * Lessons: a transcript or notes from a music lesson, cleaned up by AI into organized notes and

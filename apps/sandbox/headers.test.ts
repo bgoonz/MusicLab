@@ -1,24 +1,42 @@
 import { describe, expect, it } from "vitest";
-import { PLAYERS, assetHeaders, cloudflareHeadersFile, documentHeaders, playerHeaders, scoreHeaders, youtubeHeaders } from "./headers.mjs";
+import {
+  PLAYERS,
+  assetHeaders,
+  cloudflareHeadersFile,
+  documentHeaders,
+  playerHeaders,
+  scoreHeaders,
+  youtubeHeaders,
+} from "./headers.mjs";
 
-const csp = documentHeaders({ sandboxOrigin: "https://sandbox.example", appOrigins: ["https://app.example"] })["Content-Security-Policy"];
-const directive = (name: string) => csp.split("; ").find((part) => part.startsWith(`${name} `));
+const csp = documentHeaders({
+  sandboxOrigin: "https://sandbox.example",
+  appOrigins: ["https://app.example"],
+})["Content-Security-Policy"];
+const directive = (name: string) =>
+  csp.split("; ").find((part) => part.startsWith(`${name} `));
 
 describe("sandbox headers", () => {
   it("blocks all network access except the sample library", () => {
-    expect(directive("connect-src")).toBe("connect-src https://sandbox.example/sounds/");
+    expect(directive("connect-src")).toBe(
+      "connect-src https://sandbox.example/sounds/",
+    );
     expect(directive("default-src")).toBe("default-src 'none'");
     expect(directive("form-action")).toBe("form-action 'none'");
     expect(directive("frame-src")).toBe("frame-src 'none'");
   });
 
   it("only loads scripts inline, from blobs or from the sandbox origin", () => {
-    expect(directive("script-src")).toBe("script-src 'unsafe-inline' blob: https://sandbox.example");
+    expect(directive("script-src")).toBe(
+      "script-src 'unsafe-inline' blob: https://sandbox.example",
+    );
     expect(csp).not.toContain("unsafe-eval");
   });
 
   it("can only be embedded by the app", () => {
-    expect(directive("frame-ancestors")).toBe("frame-ancestors https://app.example");
+    expect(directive("frame-ancestors")).toBe(
+      "frame-ancestors https://app.example",
+    );
   });
 
   it("serves assets to the opaque-origin sandbox with CORS", () => {
@@ -26,43 +44,74 @@ describe("sandbox headers", () => {
   });
 
   it("writes the same headers for Cloudflare Pages", () => {
-    const file = cloudflareHeadersFile({ sandboxOrigin: "https://sandbox.example", appOrigins: ["https://app.example"] });
-    const block = (path: string) => file.split("\n\n").find((b) => b.startsWith(`${path}\n`)) ?? "";
+    const file = cloudflareHeadersFile({
+      sandboxOrigin: "https://sandbox.example",
+      appOrigins: ["https://app.example"],
+    });
+    const block = (path: string) =>
+      file.split("\n\n").find((b) => b.startsWith(`${path}\n`)) ?? "";
     for (const path of ["/run.html", "/run"]) {
       expect(block(path)).toContain(`  Content-Security-Policy: ${csp}`);
       expect(block(path)).toContain("  Cache-Control: no-store");
     }
     expect(block("/sounds/*")).toContain("  Access-Control-Allow-Origin: *");
     expect(block("/assets/*")).toContain("immutable");
-    const player = youtubeHeaders({ sandboxOrigin: "https://sandbox.example", appOrigins: ["https://app.example"] });
-    expect(block("/youtube")).toContain(`Content-Security-Policy: ${player["Content-Security-Policy"]}`);
-    expect(block("/youtube.html")).toContain("frame-src https://www.youtube-nocookie.com");
+    const player = youtubeHeaders({
+      sandboxOrigin: "https://sandbox.example",
+      appOrigins: ["https://app.example"],
+    });
+    expect(block("/youtube")).toContain(
+      `Content-Security-Policy: ${player["Content-Security-Policy"]}`,
+    );
+    expect(block("/youtube.html")).toContain(
+      "frame-src https://www.youtube-nocookie.com",
+    );
     expect(csp).not.toContain("youtube");
-    const score = scoreHeaders({ sandboxOrigin: "https://sandbox.example", appOrigins: ["https://app.example"] });
-    for (const path of ["/score.html", "/score"]) expect(block(path)).toContain(`Content-Security-Policy: ${score["Content-Security-Policy"]}`);
+    const score = scoreHeaders({
+      sandboxOrigin: "https://sandbox.example",
+      appOrigins: ["https://app.example"],
+    });
+    for (const path of ["/score.html", "/score"])
+      expect(block(path)).toContain(
+        `Content-Security-Policy: ${score["Content-Security-Policy"]}`,
+      );
     for (const provider of PLAYERS) {
-      expect(block(`/${provider}.html`)).toContain("frame-ancestors https://app.example");
+      expect(block(`/${provider}.html`)).toContain(
+        "frame-ancestors https://app.example",
+      );
       expect(block(`/${provider}`)).toContain("Referrer-Policy: strict-origin");
     }
   });
 
   it("lets each player page reach only its own site", () => {
-    const origins = { sandboxOrigin: "https://sandbox.example", appOrigins: ["https://app.example"] };
-    const policy = (provider: (typeof PLAYERS)[number]) => playerHeaders(provider, origins)["Content-Security-Policy"];
+    const origins = {
+      sandboxOrigin: "https://sandbox.example",
+      appOrigins: ["https://app.example"],
+    };
+    const policy = (provider: (typeof PLAYERS)[number]) =>
+      playerHeaders(provider, origins)["Content-Security-Policy"];
     expect(policy("tiktok")).toContain("frame-src https://www.tiktok.com;");
     expect(policy("tiktok")).toContain("script-src 'self';");
-    expect(policy("instagram")).toContain("frame-src https://www.instagram.com;");
-    expect(policy("facebook")).toContain("script-src 'self' https://connect.facebook.net;");
+    expect(policy("instagram")).toContain(
+      "frame-src https://www.instagram.com;",
+    );
+    expect(policy("facebook")).toContain(
+      "script-src 'self' https://connect.facebook.net;",
+    );
     for (const provider of PLAYERS) {
       expect(policy(provider)).not.toContain("connect-src");
       expect(policy(provider)).not.toContain("unsafe-eval");
       const others = PLAYERS.filter((other) => other !== provider);
-      for (const other of others) expect(policy(provider)).not.toContain(`${other}.com`);
+      for (const other of others)
+        expect(policy(provider)).not.toContain(`${other}.com`);
     }
   });
 
   it("lets the score page run its own scripts and nothing else: no network, no frames", () => {
-    const policy = scoreHeaders({ sandboxOrigin: "https://sandbox.example", appOrigins: ["https://app.example"] })["Content-Security-Policy"];
+    const policy = scoreHeaders({
+      sandboxOrigin: "https://sandbox.example",
+      appOrigins: ["https://app.example"],
+    })["Content-Security-Policy"];
     expect(policy).toContain("default-src 'none'");
     expect(policy).toContain("script-src 'self';");
     expect(policy).not.toContain("connect-src");

@@ -27,11 +27,11 @@ is the musician's.
 it, or running a modified copy for visitors, is distribution or public network use. That is where
 the licence matters:
 
-| Licence | Making music with it | Putting it in a closed app or a closed site |
-|---|---|---|
-| MIT | Allowed | Allowed, if the copyright and licence notice stay with the code |
-| GPL-2.0 | Allowed | The combined work has to be released under the GPL |
-| AGPL-3.0 | Allowed | Same copyleft, and it also applies when users reach the program over a network |
+| Licence  | Making music with it | Putting it in a closed app or a closed site                                    |
+| -------- | -------------------- | ------------------------------------------------------------------------------ |
+| MIT      | Allowed              | Allowed, if the copyright and licence notice stay with the code                |
+| GPL-2.0  | Allowed              | The combined work has to be released under the GPL                             |
+| AGPL-3.0 | Allowed              | Same copyleft, and it also applies when users reach the program over a network |
 
 A permissive licence still does not cover bundled pieces that keep their own terms. AudioMass's
 MP3 encoder is LGPL. NyxMix's noise model is BSD. openDAW's Matchering-based mastering tool is

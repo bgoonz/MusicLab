@@ -8,10 +8,10 @@ Library and Today's Practice routes in their current local, signed-out state.
 
 ## Screenshots
 
-| Surface | Desktop | Mobile |
-| --- | --- | --- |
-| Library | [Open screenshot](ui-improvements/screenshots/library-desktop.png) | [Open screenshot](ui-improvements/screenshots/library-mobile.png) |
-| Today's Practice | [Open screenshot](ui-improvements/screenshots/today-desktop.png) | [Open screenshot](ui-improvements/screenshots/today-mobile.png) |
+| Surface          | Desktop                                                            | Mobile                                                            |
+| ---------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| Library          | [Open screenshot](ui-improvements/screenshots/library-desktop.png) | [Open screenshot](ui-improvements/screenshots/library-mobile.png) |
+| Today's Practice | [Open screenshot](ui-improvements/screenshots/today-desktop.png)   | [Open screenshot](ui-improvements/screenshots/today-mobile.png)   |
 
 ## Design language
 
@@ -27,11 +27,11 @@ Library and Today's Practice routes in their current local, signed-out state.
 
 ## Recommendations
 
-| # | Observed issue | Evidence | Suggested improvement | Scope | Confidence |
-| --- | --- | --- | --- | --- | --- |
-| 1 | The mobile header compresses and wraps navigation and account controls. | In the 390px screenshots, “Practice Lab,” “New tool,” “Dark theme,” and “Sign in” wrap within narrow controls. The header remains a single flex row with 24px gaps and desktop padding; it has no narrow-screen layout rule. | Add a narrow-screen header layout that keeps the brand and controls legible, and gives navigation a deliberate compact treatment such as a second row or an accessible menu. | Shared app shell | High |
-| 2 | The Library prompt textarea is too short for its wrapped mobile text. | In `library-mobile.png`, the example prompt wraps across multiple lines inside the textarea, but its lower lines are clipped. `.hero-form` stays a horizontal flex row and the textarea has no mobile-specific height or form stacking rule. | At narrow widths, stack the prompt and Build button and give the textarea enough height to show several lines of text. | Library | High |
-| 3 | The Library’s mobile section headers compete with their supporting text and actions. | In the mobile screenshot, “Your tools” and “Templates” sit in compact rows beside helper copy and the import action; the labels wrap while their adjacent content remains dense. `.shelf-head` uses a single `space-between` row at all viewport widths. | On narrow screens, let section headings, helper copy, and actions flow as separate rows with consistent alignment. | Library | Medium |
+| #   | Observed issue                                                                       | Evidence                                                                                                                                                                                                                                                 | Suggested improvement                                                                                                                                                        | Scope            | Confidence |
+| --- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | ---------- |
+| 1   | The mobile header compresses and wraps navigation and account controls.              | In the 390px screenshots, “Practice Lab,” “New tool,” “Dark theme,” and “Sign in” wrap within narrow controls. The header remains a single flex row with 24px gaps and desktop padding; it has no narrow-screen layout rule.                             | Add a narrow-screen header layout that keeps the brand and controls legible, and gives navigation a deliberate compact treatment such as a second row or an accessible menu. | Shared app shell | High       |
+| 2   | The Library prompt textarea is too short for its wrapped mobile text.                | In `library-mobile.png`, the example prompt wraps across multiple lines inside the textarea, but its lower lines are clipped. `.hero-form` stays a horizontal flex row and the textarea has no mobile-specific height or form stacking rule.             | At narrow widths, stack the prompt and Build button and give the textarea enough height to show several lines of text.                                                       | Library          | High       |
+| 3   | The Library’s mobile section headers compete with their supporting text and actions. | In the mobile screenshot, “Your tools” and “Templates” sit in compact rows beside helper copy and the import action; the labels wrap while their adjacent content remains dense. `.shelf-head` uses a single `space-between` row at all viewport widths. | On narrow screens, let section headings, helper copy, and actions flow as separate rows with consistent alignment.                                                           | Library          | Medium     |
 
 ## Improve first
 

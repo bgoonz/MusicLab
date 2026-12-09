@@ -53,7 +53,12 @@ export function noteSeconds(step: Step, note: StepNote) {
  * after the last (or steps.length), and the time span. With repeats a bar can come round more than
  * once; this takes the first pass from `from` to the first time `to` ends.
  */
-export function stepRange(steps: TimedStep[], from: number, to: number, measureLength: (measure: number) => number) {
+export function stepRange(
+  steps: TimedStep[],
+  from: number,
+  to: number,
+  measureLength: (measure: number) => number,
+) {
   const first = steps.findIndex((step) => step.measure === from);
   if (first < 0) return null;
   let end = steps.length;
@@ -61,22 +66,33 @@ export function stepRange(steps: TimedStep[], from: number, to: number, measureL
     const step = steps[i]!;
     const before = steps[i - 1]!.measure;
     // Past the last bar, or a repeat jumping back once the last bar is done or to before the first.
-    const back = step.measure < before && (before === to || step.measure < from);
-    if (step.measure > to || back) { end = i; break; }
+    const back =
+      step.measure < before && (before === to || step.measure < from);
+    if (step.measure > to || back) {
+      end = i;
+      break;
+    }
   }
   const last = steps[end - 1]!;
-  const endTime = end < steps.length
-    ? steps[end]!.time
-    : last.time + Math.max(
-      // The rest of the last bar, so a loop keeps the bar's full length.
-      measureEnd(steps, end - 1, measureLength) - last.at,
-      ...last.notes.map((note) => note.length),
-    ) * wholeSeconds(last.bpm);
+  const endTime =
+    end < steps.length
+      ? steps[end]!.time
+      : last.time +
+        Math.max(
+          // The rest of the last bar, so a loop keeps the bar's full length.
+          measureEnd(steps, end - 1, measureLength) - last.at,
+          ...last.notes.map((note) => note.length),
+        ) *
+          wholeSeconds(last.bpm);
   return { first, end, startTime: steps[first]!.time, endTime };
 }
 
 /** Where (in whole notes, unrolled) the measure of step `index` ends. */
-function measureEnd(steps: TimedStep[], index: number, measureLength: (measure: number) => number) {
+function measureEnd(
+  steps: TimedStep[],
+  index: number,
+  measureLength: (measure: number) => number,
+) {
   const measure = steps[index]!.measure;
   let start = index;
   while (start > 0 && steps[start - 1]!.measure === measure) start--;

@@ -8,14 +8,28 @@ describe("lab.openLink", () => {
       sent.push([method, params]);
       return true;
     });
-    expect(await open("https://youtube.com/results?search_query=riff")).toBe(true);
-    expect(sent).toEqual([["link.open", { url: "https://www.youtube.com/results?search_query=riff" }]]);
+    expect(await open("https://youtube.com/results?search_query=riff")).toBe(
+      true,
+    );
+    expect(sent).toEqual([
+      [
+        "link.open",
+        { url: "https://www.youtube.com/results?search_query=riff" },
+      ],
+    ]);
   });
 
   it("throws for other links and without the permission", async () => {
     const open = createOpenLink(["youtube"], async () => true);
     await expect(open("https://example.com")).rejects.toThrow(TypeError);
-    await expect(open("https://www.tiktok.com/search?q=x")).rejects.toThrow(/"video"/);
-    await expect(createOpenLink([], async () => true)("https://www.youtube.com/results?search_query=x")).rejects.toThrow(/permissions/);
+    await expect(open("https://www.tiktok.com/search?q=x")).rejects.toThrow(
+      /"video"/,
+    );
+    await expect(
+      createOpenLink(
+        [],
+        async () => true,
+      )("https://www.youtube.com/results?search_query=x"),
+    ).rejects.toThrow(/permissions/);
   });
 });

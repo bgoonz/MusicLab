@@ -20,14 +20,31 @@ describe("describeCode", () => {
     expect(result.lines).toBeUndefined();
   });
   it("adds a plain line per drill for a code with scores, and says where they came from", () => {
-    const result = describeCode({ ...good, results: [{ title: "Interval Reader", correct: 18, attempts: 20 }, { title: "Gap Click Ramp", reps: 6 }] }, "s1", "u1");
+    const result = describeCode(
+      {
+        ...good,
+        results: [
+          { title: "Interval Reader", correct: 18, attempts: 20 },
+          { title: "Gap Click Ramp", reps: 6 },
+        ],
+      },
+      "s1",
+      "u1",
+    );
     expect(result.ok).toBe(true);
-    expect(result.lines).toEqual(["Interval Reader: 18 of 20 right", "Gap Click Ramp: 6 reps"]);
-    expect(result.text).toContain("reported by each tool on the student's device");
+    expect(result.lines).toEqual([
+      "Interval Reader: 18 of 20 right",
+      "Gap Click Ramp: 6 reps",
+    ]);
+    expect(result.text).toContain(
+      "reported by each tool on the student's device",
+    );
     expect(result.text).toContain("can't be edited afterwards");
     expect(result.text).toContain("aren't proof of how anyone played");
     // A code that checks out for another routine still says so, scores or not.
-    expect(describeCode({ ...good, results: [{ title: "X", reps: 1 }] }, "s2").text).toContain("different routine");
+    expect(
+      describeCode({ ...good, results: [{ title: "X", reps: 1 }] }, "s2").text,
+    ).toContain("different routine");
   });
   it("refuses tampered codes, other routines and other students", () => {
     expect(describeCode({ valid: false }, "s1").ok).toBe(false);
@@ -39,21 +56,45 @@ describe("describeCode", () => {
 
 describe("scores in completion codes", () => {
   it("words each kind of score", () => {
-    expect(describeScore({ title: "Interval Reader", correct: 18, attempts: 20 })).toBe("Interval Reader: 18 of 20 right");
-    expect(describeScore({ title: "Gap Click Ramp", reps: 6 })).toBe("Gap Click Ramp: 6 reps");
-    expect(describeScore({ title: "Gap Click Ramp", reps: 1 })).toBe("Gap Click Ramp: 1 rep");
+    expect(
+      describeScore({ title: "Interval Reader", correct: 18, attempts: 20 }),
+    ).toBe("Interval Reader: 18 of 20 right");
+    expect(describeScore({ title: "Gap Click Ramp", reps: 6 })).toBe(
+      "Gap Click Ramp: 6 reps",
+    );
+    expect(describeScore({ title: "Gap Click Ramp", reps: 1 })).toBe(
+      "Gap Click Ramp: 1 rep",
+    );
     expect(describeScore({ title: "Quiz", correct: 4 })).toBe("Quiz: 4 right");
-    expect(describeScore({ title: "Quiz", attempts: 9 })).toBe("Quiz: 9 attempts");
-    expect(describeScore({ title: "Both", correct: 3, attempts: 4, reps: 2 })).toBe("Both: 3 of 4 right, 2 reps");
+    expect(describeScore({ title: "Quiz", attempts: 9 })).toBe(
+      "Quiz: 9 attempts",
+    );
+    expect(
+      describeScore({ title: "Both", correct: 3, attempts: 4, reps: 2 }),
+    ).toBe("Both: 3 of 4 right, 2 reps");
   });
   it("takes each drill's reported result: tool title, correct, attempts and reps, at most 12, cut and clamped", () => {
     const outcomes = [
-      { title: "Interval Reader", result: { correct: 18, attempts: 20, summary: "not sent", missed: ["m3"] } },
+      {
+        title: "Interval Reader",
+        result: {
+          correct: 18,
+          attempts: 20,
+          summary: "not sent",
+          missed: ["m3"],
+        },
+      },
       { title: "Gap Click Ramp", result: { reps: 6 } },
       { title: "No result", result: null },
       { title: "Only a summary", result: { summary: "Nice" } },
-      { title: "T".repeat(80), result: { correct: 20_000, attempts: -3, reps: 2.9 } },
-      ...Array.from({ length: 20 }, (_, i) => ({ title: `Drill ${i}`, result: { reps: i } })),
+      {
+        title: "T".repeat(80),
+        result: { correct: 20_000, attempts: -3, reps: 2.9 },
+      },
+      ...Array.from({ length: 20 }, (_, i) => ({
+        title: `Drill ${i}`,
+        result: { reps: i },
+      })),
     ];
     const scores = scoresFrom(outcomes);
     expect(scores).toHaveLength(12);

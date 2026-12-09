@@ -1,85 +1,240 @@
 <script type="application/lab-manifest">
-{
-  "id": "intonation-long-tones",
-  "version": 2,
-  "sdkVersion": "0",
-  "title": "Long Tones: Intonation Map",
-  "description": "Hold long tones over a drone in any key. Each note you hold is measured for how sharp or flat it sits and how steady it is, building a map of your tendencies.",
-  "category": "Technique",
-  "permissions": ["microphone"],
-  "instructions": "Put headphones on so the microphone hears you and not the drone, press Start, and hold each note of the B♭ scale for about four seconds. The table shows, note by note, whether you tend to sit sharp or flat and how steady you are. Transposing players: pick your instrument so notes are named as you read them.",
-  "settings": [
-    { "key": "key", "label": "Key (concert pitch)", "type": "select", "default": "Bb",
-      "options": ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"] },
-    { "key": "temperament", "label": "Tuning", "type": "select", "default": "just",
-      "options": [{ "value": "just", "label": "Pure against the drone (just)" }, { "value": "equal", "label": "Like a piano (equal temperament)" }, { "value": "pythagorean", "label": "Pure fifths (Pythagorean)" }] },
-    { "key": "reference", "label": "A4 =", "type": "number", "default": 440, "min": 415, "max": 466, "unit": "Hz" },
-    { "key": "transpose", "label": "Instrument", "type": "select", "default": "C",
-      "options": [{ "value": "C", "label": "Concert pitch (C)" }, { "value": "Bb", "label": "B♭ (trumpet, clarinet, tenor sax)" }, { "value": "Eb", "label": "E♭ (alto, baritone sax)" }, { "value": "F", "label": "F (horn)" }] },
-    { "key": "names", "label": "Note names", "type": "select", "default": "letter",
-      "options": [{ "value": "letter", "label": "Letters (D4)" }, { "value": "solfege", "label": "Fixed do: C is always Do (Re4)" }, { "value": "movable-do", "label": "Movable do: Do is the key's note" }] },
-    { "key": "hold", "label": "Hold each note for", "type": "number", "default": 4, "min": 2, "max": 15, "unit": "s" },
-    { "key": "drone", "label": "Play a drone on the key's note", "type": "boolean", "default": true }
-  ]
-}
+  {
+    "id": "intonation-long-tones",
+    "version": 2,
+    "sdkVersion": "0",
+    "title": "Long Tones: Intonation Map",
+    "description": "Hold long tones over a drone in any key. Each note you hold is measured for how sharp or flat it sits and how steady it is, building a map of your tendencies.",
+    "category": "Technique",
+    "permissions": ["microphone"],
+    "instructions": "Put headphones on so the microphone hears you and not the drone, press Start, and hold each note of the B♭ scale for about four seconds. The table shows, note by note, whether you tend to sit sharp or flat and how steady you are. Transposing players: pick your instrument so notes are named as you read them.",
+    "settings": [
+      { "key": "key", "label": "Key (concert pitch)", "type": "select", "default": "Bb",
+        "options": ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"] },
+      { "key": "temperament", "label": "Tuning", "type": "select", "default": "just",
+        "options": [{ "value": "just", "label": "Pure against the drone (just)" }, { "value": "equal", "label": "Like a piano (equal temperament)" }, { "value": "pythagorean", "label": "Pure fifths (Pythagorean)" }] },
+      { "key": "reference", "label": "A4 =", "type": "number", "default": 440, "min": 415, "max": 466, "unit": "Hz" },
+      { "key": "transpose", "label": "Instrument", "type": "select", "default": "C",
+        "options": [{ "value": "C", "label": "Concert pitch (C)" }, { "value": "Bb", "label": "B♭ (trumpet, clarinet, tenor sax)" }, { "value": "Eb", "label": "E♭ (alto, baritone sax)" }, { "value": "F", "label": "F (horn)" }] },
+      { "key": "names", "label": "Note names", "type": "select", "default": "letter",
+        "options": [{ "value": "letter", "label": "Letters (D4)" }, { "value": "solfege", "label": "Fixed do: C is always Do (Re4)" }, { "value": "movable-do", "label": "Movable do: Do is the key's note" }] },
+      { "key": "hold", "label": "Hold each note for", "type": "number", "default": 4, "min": 2, "max": 15, "unit": "s" },
+      { "key": "drone", "label": "Play a drone on the key's note", "type": "boolean", "default": true }
+    ]
+  }
 </script>
 
 <style>
-  .tones { display: grid; gap: var(--lab-space-5); }
+  .tones {
+    display: grid;
+    gap: var(--lab-space-5);
+  }
   /* One Start/Stop for the microphone and the drone, so the tuner's own Start button stays out of the way. */
-  #tuner .lab-tuner-start { display: none; }
-  .controls { display: flex; flex-wrap: wrap; gap: var(--lab-space-3) var(--lab-space-4); align-items: end; }
-  .controls label.pick { display: grid; gap: var(--lab-space-1h); flex: 1 1 140px; }
-  .controls select { width: 100%; }
-  .controls label.toggle { display: flex; gap: var(--lab-space-2); align-items: center; min-height: 40px; }
-  .top { display: grid; grid-template-columns: 1fr auto; gap: var(--lab-space-5); align-items: center; }
-  .hold { display: grid; justify-items: center; gap: var(--lab-space-1h); }
-  .ring { --progress: 0; width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center; position: relative;
-    background: conic-gradient(var(--lab-accent) calc(var(--progress) * 1turn), var(--lab-surface-2) 0); }
-  .ring::before { content: ""; position: absolute; inset: var(--lab-space-2); border-radius: 50%; background: var(--lab-surface); }
-  .ring strong { position: relative; font: 700 var(--lab-text-2xl)/1.1 var(--lab-display); }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { text-align: left; padding: var(--lab-space-1h) var(--lab-space-2); border-bottom: 1px solid var(--lab-line); }
-  td.sharp { color: var(--lab-bad); }
-  td.flat { color: var(--lab-accent); }
-  .lean { display: inline-block; width: 60px; height: 8px; background: var(--lab-surface-2); position: relative; vertical-align: middle; margin-left: var(--lab-space-1h); border-radius: var(--lab-radius-pill); }
-  .lean i { position: absolute; top: 0; bottom: 0; background: currentColor; border-radius: var(--lab-radius-pill); }
-  @media (max-width: 640px) { .top { grid-template-columns: 1fr; justify-items: center; } }
+  #tuner .lab-tuner-start {
+    display: none;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lab-space-3) var(--lab-space-4);
+    align-items: end;
+  }
+  .controls label.pick {
+    display: grid;
+    gap: var(--lab-space-1h);
+    flex: 1 1 140px;
+  }
+  .controls select {
+    width: 100%;
+  }
+  .controls label.toggle {
+    display: flex;
+    gap: var(--lab-space-2);
+    align-items: center;
+    min-height: 40px;
+  }
+  .top {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--lab-space-5);
+    align-items: center;
+  }
+  .hold {
+    display: grid;
+    justify-items: center;
+    gap: var(--lab-space-1h);
+  }
+  .ring {
+    --progress: 0;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    position: relative;
+    background: conic-gradient(
+      var(--lab-accent) calc(var(--progress) * 1turn),
+      var(--lab-surface-2) 0
+    );
+  }
+  .ring::before {
+    content: "";
+    position: absolute;
+    inset: var(--lab-space-2);
+    border-radius: 50%;
+    background: var(--lab-surface);
+  }
+  .ring strong {
+    position: relative;
+    font: 700 var(--lab-text-2xl)/1.1 var(--lab-display);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: var(--lab-space-1h) var(--lab-space-2);
+    border-bottom: 1px solid var(--lab-line);
+  }
+  td.sharp {
+    color: var(--lab-bad);
+  }
+  td.flat {
+    color: var(--lab-accent);
+  }
+  .lean {
+    display: inline-block;
+    width: 60px;
+    height: 8px;
+    background: var(--lab-surface-2);
+    position: relative;
+    vertical-align: middle;
+    margin-left: var(--lab-space-1h);
+    border-radius: var(--lab-radius-pill);
+  }
+  .lean i {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: currentColor;
+    border-radius: var(--lab-radius-pill);
+  }
+  @media (max-width: 640px) {
+    .top {
+      grid-template-columns: 1fr;
+      justify-items: center;
+    }
+  }
   /* Phones: the results table fits 375px with its lean bars. */
   @media (max-width: 520px) {
-    th, td { padding: var(--lab-space-2) var(--lab-space-1); }
-    th { font-size: var(--lab-text-md); }
-    .lean { width: 40px; margin-left: var(--lab-space-1); }
+    th,
+    td {
+      padding: var(--lab-space-2) var(--lab-space-1);
+    }
+    th {
+      font-size: var(--lab-text-md);
+    }
+    .lean {
+      width: 40px;
+      margin-left: var(--lab-space-1);
+    }
     /* One screen: Start and Drone on a row, Key and Instrument side by side, the tuner and the hold ring
        side by side, and the map a fixed box that scrolls inside as it fills. */
-    .tones { gap: 10px; }
-    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; align-items: end; }
-    .controls > #listen { grid-row: 1; grid-column: 1; }
-    .controls > label.toggle { grid-row: 1; grid-column: 2; justify-self: start; min-height: 44px; }
-    .controls label.pick { grid-row: 2; }
-    #last { font-size: 15px; line-height: 1.4; min-height: 2.8em; }
-    .top { grid-template-columns: 1fr auto; gap: 10px; justify-items: stretch; align-items: center; }
-    #tuner { gap: 6px; }
-    #tuner .lab-tuner-note strong { font-size: 2.25rem; }
-    #tuner .lab-tuner-cents { font-size: 1.1rem; }
-    #tuner .lab-tuner-scale { height: 32px; }
-    .ring { width: 92px; height: 92px; }
-    .ring strong { font-size: var(--lab-text-xl); }
-    .map-card { height: 112px; overflow-y: auto; padding-block: 0 8px; }
-    .map-card thead th { position: sticky; top: 0; z-index: 1; background: var(--lab-sunken); font-size: 13px; white-space: nowrap; }
-    .map-card td { white-space: nowrap; padding-block: 6px; }
-    #session { margin: 6px 0 0; font-size: 13px; }
+    .tones {
+      gap: 10px;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 10px;
+      align-items: end;
+    }
+    .controls > #listen {
+      grid-row: 1;
+      grid-column: 1;
+    }
+    .controls > label.toggle {
+      grid-row: 1;
+      grid-column: 2;
+      justify-self: start;
+      min-height: 44px;
+    }
+    .controls label.pick {
+      grid-row: 2;
+    }
+    #last {
+      font-size: 15px;
+      line-height: 1.4;
+      min-height: 2.8em;
+    }
+    .top {
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      justify-items: stretch;
+      align-items: center;
+    }
+    #tuner {
+      gap: 6px;
+    }
+    #tuner .lab-tuner-note strong {
+      font-size: 2.25rem;
+    }
+    #tuner .lab-tuner-cents {
+      font-size: 1.1rem;
+    }
+    #tuner .lab-tuner-scale {
+      height: 32px;
+    }
+    .ring {
+      width: 92px;
+      height: 92px;
+    }
+    .ring strong {
+      font-size: var(--lab-text-xl);
+    }
+    .map-card {
+      height: 112px;
+      overflow-y: auto;
+      padding-block: 0 8px;
+    }
+    .map-card thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: var(--lab-sunken);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .map-card td {
+      white-space: nowrap;
+      padding-block: 6px;
+    }
+    #session {
+      margin: 6px 0 0;
+      font-size: 13px;
+    }
     /* Key and Instrument wait in the Settings panel: name above, full width. */
-    label.pick { display: grid; gap: 4px; }
-    label.pick > select { width: 100%; }
+    label.pick {
+      display: grid;
+      gap: 4px;
+    }
+    label.pick > select {
+      width: 100%;
+    }
   }
 </style>
 
 <div class="tones">
   <div class="controls">
     <button type="button" class="lab-primary" id="listen">Start</button>
-    <label class="pick" data-lab-settings><span class="lab-label">Key (concert)</span><select id="key"></select></label>
-    <label class="pick" data-lab-settings><span class="lab-label">Instrument</span>
+    <label class="pick" data-lab-settings
+      ><span class="lab-label">Key (concert)</span
+      ><select id="key"></select
+    ></label>
+    <label class="pick" data-lab-settings
+      ><span class="lab-label">Instrument</span>
       <select id="transpose">
         <option value="C">Concert pitch (C)</option>
         <option value="Bb">B♭ (trumpet, clarinet, tenor sax)</option>
@@ -87,22 +242,39 @@
         <option value="F">F (horn)</option>
       </select>
     </label>
-    <label class="toggle"><input type="checkbox" id="with-drone" checked /> Drone</label>
+    <label class="toggle"
+      ><input type="checkbox" id="with-drone" checked /> Drone</label
+    >
   </div>
-  <p class="lab-feedback" id="last" role="status">Press Start, then hold a note for a few seconds to measure it.</p>
+  <p class="lab-feedback" id="last" role="status">
+    Press Start, then hold a note for a few seconds to measure it.
+  </p>
 
   <div class="top">
     <lab-tuner id="tuner" tolerance="10"></lab-tuner>
     <div class="hold">
       <span class="lab-label">Held</span>
-      <div class="ring" id="ring"><strong class="lab-num" id="held">0.0 s</strong></div>
+      <div class="ring" id="ring">
+        <strong class="lab-num" id="held">0.0 s</strong>
+      </div>
     </div>
   </div>
 
   <div class="lab-card map-card">
     <table class="lab-num">
-      <thead><tr><th>Note</th><th>Times</th><th>Sharp or flat</th><th>Steady within</th></tr></thead>
-      <tbody id="map"><tr><td colspan="4" class="lab-muted">Nothing measured yet.</td></tr></tbody>
+      <thead>
+        <tr>
+          <th>Note</th>
+          <th>Times</th>
+          <th>Sharp or flat</th>
+          <th>Steady within</th>
+        </tr>
+      </thead>
+      <tbody id="map">
+        <tr>
+          <td colspan="4" class="lab-muted">Nothing measured yet.</td>
+        </tr>
+      </tbody>
     </table>
     <p class="lab-muted" id="session"></p>
   </div>
@@ -110,33 +282,62 @@
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
     <div class="lab-settings">
-      <label><span class="lab-label">Tuning</span>
+      <label
+        ><span class="lab-label">Tuning</span>
         <select id="temperament">
           <option value="just">Pure against the drone (just)</option>
           <option value="equal">Like a piano (equal temperament)</option>
           <option value="pythagorean">Pure fifths (Pythagorean)</option>
         </select>
       </label>
-      <label><span class="lab-label">A4 = (Hz)</span><input type="number" id="reference" min="415" max="466" value="440" /></label>
-      <label><span class="lab-label">Note names</span>
+      <label
+        ><span class="lab-label">A4 = (Hz)</span
+        ><input type="number" id="reference" min="415" max="466" value="440"
+      /></label>
+      <label
+        ><span class="lab-label">Note names</span>
         <select id="names">
           <option value="letter">Letters (D4)</option>
           <option value="solfege">Fixed do: C is always Do (Re4)</option>
           <option value="movable-do">Movable do: Do is the key's note</option>
         </select>
       </label>
-      <lab-slider id="hold" label="Hold each note" min="2" max="15" value="4" unit="s"></lab-slider>
+      <lab-slider
+        id="hold"
+        label="Hold each note"
+        min="2"
+        max="15"
+        value="4"
+        unit="s"
+      ></lab-slider>
     </div>
   </details>
 </div>
 
 <script>
   const $ = (id) => document.getElementById(id);
-  const KEYS = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
-  for (const key of KEYS) $("key").add(new Option(key.replace("b", "♭").replace("#", "♯"), key));
+  const KEYS = [
+    "C",
+    "Db",
+    "D",
+    "Eb",
+    "E",
+    "F",
+    "F#",
+    "G",
+    "Ab",
+    "A",
+    "Bb",
+    "B",
+  ];
+  for (const key of KEYS)
+    $("key").add(new Option(key.replace("b", "♭").replace("#", "♯"), key));
 
   const tuning = () => ({
-    reference: Math.min(466, Math.max(415, Number($("reference").value) || 440)),
+    reference: Math.min(
+      466,
+      Math.max(415, Number($("reference").value) || 440),
+    ),
     temperament: $("temperament").value,
     key: $("key").value,
     transpose: $("transpose").value,
@@ -146,7 +347,14 @@
   // The tuner shows the same tuning, so its needle and this map agree.
   function applyTuning() {
     const t = tuning();
-    for (const name of ["reference", "temperament", "key", "transpose", "names"]) $("tuner").setAttribute(name, String(t[name]));
+    for (const name of [
+      "reference",
+      "temperament",
+      "key",
+      "transpose",
+      "names",
+    ])
+      $("tuner").setAttribute(name, String(t[name]));
     if (drone) drone.setPitch(tonicHz());
   }
 
@@ -154,19 +362,29 @@
   let drone = null;
   // Pitches under 128 would read as MIDI numbers, so a low tonic (C3 at A415) goes up an octave.
   const tonicHz = () => {
-    const hz = lab.tuning.frequency(48 + KEYS.indexOf($("key").value), tuning());
+    const hz = lab.tuning.frequency(
+      48 + KEYS.indexOf($("key").value),
+      tuning(),
+    );
     return hz < 128 ? hz * 2 : hz;
   };
   function droneOn(on) {
-    if (on && !drone) drone = lab.sound.drone(tonicHz(), { waveform: "sine", volume: 0.35 });
-    if (!on && drone) { drone.stop(); drone = null; }
+    if (on && !drone)
+      drone = lab.sound.drone(tonicHz(), { waveform: "sine", volume: 0.35 });
+    if (!on && drone) {
+      drone.stop();
+      drone = null;
+    }
   }
 
   // One Start/Stop: the microphone, and the drone unless it's turned off.
   let running = false;
   function show() {
     $("listen").textContent = running ? "Stop" : "Start";
-    if (!tones.length) $("last").textContent = running ? "Listening: hold a note for a few seconds." : "Press Start, then hold a note for a few seconds to measure it.";
+    if (!tones.length)
+      $("last").textContent = running
+        ? "Listening: hold a note for a few seconds."
+        : "Press Start, then hold a note for a few seconds to measure it.";
   }
   async function start() {
     try {
@@ -189,7 +407,9 @@
   }
   $("listen").addEventListener("click", () => (running ? stop() : start()));
   // The page's own Stop (the listening pill) stops the drone too.
-  lab.mic.onChange((active) => { if (!active && running) stop(); });
+  lab.mic.onChange((active) => {
+    if (!active && running) stop();
+  });
   $("with-drone").addEventListener("change", () => {
     if (running) droneOn($("with-drone").checked);
     persist();
@@ -202,7 +422,8 @@
 
   lab.mic.onPitch((reading) => {
     const { midi } = lab.score.pitch(reading.hz, tuning());
-    if (tone && (midi !== tone.midi || reading.time - tone.last > 0.3)) finish();
+    if (tone && (midi !== tone.midi || reading.time - tone.last > 0.3))
+      finish();
     if (!tone) tone = { midi, start: reading.time, last: reading.time };
     tone.last = reading.time;
   });
@@ -210,24 +431,38 @@
     if (tone && lab.clock.inputTime() - tone.last > 0.3) finish();
     const seconds = tone ? tone.last - tone.start : 0;
     $("held").textContent = `${seconds.toFixed(1)} s`;
-    $("ring").style.setProperty("--progress", String(Math.min(1, seconds / $("hold").value)));
+    $("ring").style.setProperty(
+      "--progress",
+      String(Math.min(1, seconds / $("hold").value)),
+    );
   }, 100);
 
   function finish() {
     const ended = tone;
     tone = null;
     if (!ended || ended.last - ended.start < $("hold").value) return;
-    const points = trace.points().filter((p) => p.time >= ended.start + 0.3 && p.time <= ended.last);
+    const points = trace
+      .points()
+      .filter((p) => p.time >= ended.start + 0.3 && p.time <= ended.last);
     const held = lab.analysis.stability(points);
     if (!held) return;
     // The trace is in A440 equal-tempered MIDI; measure the average against this tuning instead.
     const hz = 440 * 2 ** ((held.mean - 69) / 12);
     const offset = Math.round(lab.score.cents(hz, ended.midi, tuning()));
-    const entry = { midi: ended.midi, offset, wobble: held.deviationCents, seconds: ended.last - ended.start };
+    const entry = {
+      midi: ended.midi,
+      offset,
+      wobble: held.deviationCents,
+      seconds: ended.last - ended.start,
+    };
     tones.push(entry);
     const name = lab.tuning.name(ended.midi, tuning());
-    const where = Math.abs(offset) <= 5 ? "in tune" : `${Math.abs(offset)}¢ ${offset > 0 ? "sharp" : "flat"}`;
-    $("last").textContent = `${name}: ${where}, steady within ±${held.deviationCents}¢, held ${entry.seconds.toFixed(1)} s.`;
+    const where =
+      Math.abs(offset) <= 5
+        ? "in tune"
+        : `${Math.abs(offset)}¢ ${offset > 0 ? "sharp" : "flat"}`;
+    $("last").textContent =
+      `${name}: ${where}, steady within ±${held.deviationCents}¢, held ${entry.seconds.toFixed(1)} s.`;
     lab.announce($("last").textContent);
     draw();
     report();
@@ -238,7 +473,12 @@
     const rows = new Map();
     for (const t of tones) {
       const pc = ((t.midi % 12) + 12) % 12;
-      const row = rows.get(pc) ?? { midi: t.midi, count: 0, offset: 0, wobble: 0 };
+      const row = rows.get(pc) ?? {
+        midi: t.midi,
+        count: 0,
+        offset: 0,
+        wobble: 0,
+      };
       row.count += 1;
       row.offset += t.offset;
       row.wobble += t.wobble;
@@ -246,62 +486,108 @@
     }
     const tonic = KEYS.indexOf($("key").value);
     return [...rows.entries()]
-      .map(([pc, r]) => ({ pc, midi: r.midi, count: r.count, offset: Math.round(r.offset / r.count), wobble: Math.round(r.wobble / r.count) }))
+      .map(([pc, r]) => ({
+        pc,
+        midi: r.midi,
+        count: r.count,
+        offset: Math.round(r.offset / r.count),
+        wobble: Math.round(r.wobble / r.count),
+      }))
       .sort((a, b) => ((a.pc - tonic + 12) % 12) - ((b.pc - tonic + 12) % 12));
   }
 
   function draw() {
     const rows = byNote();
-    $("map").replaceChildren(...rows.map((row) => {
-      const tr = document.createElement("tr");
-      const label = lab.tuning.name(row.midi, tuning());
-      const plain = label.replace(/-?\d+$/, ""); // the note, without its octave
-      const sits = Math.abs(row.offset) <= 5 ? "in tune" : `${Math.abs(row.offset)}¢ ${row.offset > 0 ? "sharp" : "flat"}`;
-      const width = Math.min(30, Math.abs(row.offset));
-      tr.innerHTML = `<td></td><td>${row.count}×</td><td class="${Math.abs(row.offset) <= 5 ? "" : row.offset > 0 ? "sharp" : "flat"}"></td><td>±${row.wobble}¢</td>`;
-      tr.children[0].textContent = plain;
-      tr.children[2].textContent = sits;
-      const lean = document.createElement("span");
-      lean.className = "lean";
-      lean.innerHTML = `<i style="left:${row.offset >= 0 ? 50 : 50 - (width / 30) * 50}%;width:${(width / 30) * 50}%"></i>`;
-      tr.children[2].append(lean);
-      return tr;
-    }));
+    $("map").replaceChildren(
+      ...rows.map((row) => {
+        const tr = document.createElement("tr");
+        const label = lab.tuning.name(row.midi, tuning());
+        const plain = label.replace(/-?\d+$/, ""); // the note, without its octave
+        const sits =
+          Math.abs(row.offset) <= 5
+            ? "in tune"
+            : `${Math.abs(row.offset)}¢ ${row.offset > 0 ? "sharp" : "flat"}`;
+        const width = Math.min(30, Math.abs(row.offset));
+        tr.innerHTML = `<td></td><td>${row.count}×</td><td class="${Math.abs(row.offset) <= 5 ? "" : row.offset > 0 ? "sharp" : "flat"}"></td><td>±${row.wobble}¢</td>`;
+        tr.children[0].textContent = plain;
+        tr.children[2].textContent = sits;
+        const lean = document.createElement("span");
+        lean.className = "lean";
+        lean.innerHTML = `<i style="left:${row.offset >= 0 ? 50 : 50 - (width / 30) * 50}%;width:${(width / 30) * 50}%"></i>`;
+        tr.children[2].append(lean);
+        return tr;
+      }),
+    );
   }
 
   function report() {
     const rows = byNote();
-    const meanOff = Math.round(tones.reduce((s, t) => s + Math.abs(t.offset), 0) / tones.length);
-    const meanWobble = Math.round(tones.reduce((s, t) => s + t.wobble, 0) / tones.length);
-    const worst = rows.reduce((a, b) => (Math.abs(b.offset) > Math.abs(a.offset) ? b : a));
-    const worstName = lab.tuning.name(worst.midi, tuning()).replace(/-?\d+$/, "");
+    const meanOff = Math.round(
+      tones.reduce((s, t) => s + Math.abs(t.offset), 0) / tones.length,
+    );
+    const meanWobble = Math.round(
+      tones.reduce((s, t) => s + t.wobble, 0) / tones.length,
+    );
+    const worst = rows.reduce((a, b) =>
+      Math.abs(b.offset) > Math.abs(a.offset) ? b : a,
+    );
+    const worstName = lab.tuning
+      .name(worst.midi, tuning())
+      .replace(/-?\d+$/, "");
     const inTune = tones.filter((t) => Math.abs(t.offset) <= 5).length;
-    $("session").textContent = `${tones.length} long ${tones.length === 1 ? "tone" : "tones"}, ${inTune} within 5¢. On average ${meanOff}¢ off, steady within ±${meanWobble}¢.`;
+    $("session").textContent =
+      `${tones.length} long ${tones.length === 1 ? "tone" : "tones"}, ${inTune} within 5¢. On average ${meanOff}¢ off, steady within ±${meanWobble}¢.`;
     lab.result({
       summary: `${tones.length} long tones in ${$("key").value} (${$("temperament").value}), avg ${meanOff}¢ off; ${worstName} sits ${Math.abs(worst.offset)}¢ ${worst.offset > 0 ? "sharp" : "flat"}`,
       reps: inTune,
       attempts: tones.length,
       correct: inTune,
-      measurements: { "average cents off": meanOff, "average wobble cents": meanWobble, "notes measured": rows.length },
+      measurements: {
+        "average cents off": meanOff,
+        "average wobble cents": meanWobble,
+        "notes measured": rows.length,
+      },
     });
   }
 
   function persist() {
-    lab.save({ key: $("key").value, temperament: $("temperament").value, reference: Number($("reference").value), transpose: $("transpose").value, names: $("names").value, hold: $("hold").value, drone: $("with-drone").checked });
+    lab.save({
+      key: $("key").value,
+      temperament: $("temperament").value,
+      reference: Number($("reference").value),
+      transpose: $("transpose").value,
+      names: $("names").value,
+      hold: $("hold").value,
+      drone: $("with-drone").checked,
+    });
   }
   for (const id of ["key", "temperament", "reference", "transpose", "names"]) {
-    $(id).addEventListener("change", () => { applyTuning(); if (tones.length) draw(); persist(); });
+    $(id).addEventListener("change", () => {
+      applyTuning();
+      if (tones.length) draw();
+      persist();
+    });
   }
   $("hold").addEventListener("change", persist);
 
   // A routine opens with its own key and tuning; otherwise the player's last ones.
   lab.load().then((saved) => {
-    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    const start = lab.settings.preset
+      ? lab.settings.values
+      : { ...lab.settings.values, ...saved };
     $("key").value = KEYS.includes(start.key) ? start.key : "Bb";
-    $("temperament").value = ["just", "equal", "pythagorean"].includes(start.temperament) ? start.temperament : "just";
+    $("temperament").value = ["just", "equal", "pythagorean"].includes(
+      start.temperament,
+    )
+      ? start.temperament
+      : "just";
     $("reference").value = Number(start.reference) || 440;
-    $("transpose").value = ["C", "Bb", "Eb", "F"].includes(start.transpose) ? start.transpose : "C";
-    $("names").value = ["letter", "solfege", "movable-do"].includes(start.names) ? start.names : "letter";
+    $("transpose").value = ["C", "Bb", "Eb", "F"].includes(start.transpose)
+      ? start.transpose
+      : "C";
+    $("names").value = ["letter", "solfege", "movable-do"].includes(start.names)
+      ? start.names
+      : "letter";
     $("hold").value = Number(start.hold) || 4;
     $("with-drone").checked = start.drone !== false;
     applyTuning();

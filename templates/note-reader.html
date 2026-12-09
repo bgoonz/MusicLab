@@ -1,54 +1,110 @@
 <script type="application/lab-manifest">
-{
-  "id": "note-reader",
-  "version": 2,
-  "sdkVersion": "0",
-  "title": "Note Reader",
-  "description": "A note appears on the staff and you find it on the keyboard, a MIDI keyboard or your instrument. Practice at your own pace, or race the clock for stars and a best time.",
-  "category": "Sight-reading",
-  "permissions": ["midi", "microphone"],
-  "instructions": "Play the key that matches the note on the staff; any octave counts. Press Race to play 20 notes against the clock for up to three stars. Advanced has the microphone (for singers and other instruments), more clefs and ledger lines.",
-  "review": true,
-  "settings": [
-    { "key": "clef", "label": "Clef", "type": "select", "default": "treble",
-      "options": [{ "value": "treble", "label": "Treble clef" }, { "value": "bass", "label": "Bass clef" }, { "value": "alto", "label": "Alto clef" }] },
-    { "key": "accidentals", "label": "Sharps and flats", "type": "boolean", "default": false },
-    { "key": "mode", "label": "Start with", "type": "select", "default": "practice",
-      "options": [{ "value": "practice", "label": "Untimed practice" }, { "value": "race", "label": "A race (press Race)" }] },
-    { "key": "range", "label": "Notes", "type": "select", "default": "one",
-      "options": [{ "value": "staff", "label": "On the staff" }, { "value": "one", "label": "With one ledger line" }, { "value": "ledger", "label": "With two ledger lines" }] },
-    { "key": "race", "label": "Race", "type": "select", "default": "20",
-      "options": [{ "value": "20", "label": "20 notes" }, { "value": "60s", "label": "60 seconds" }] },
-    { "key": "input", "label": "Answer with", "type": "select", "default": "keys",
-      "options": [{ "value": "keys", "label": "Keys on screen or MIDI keyboard" }, { "value": "midi", "label": "MIDI keyboard" }, { "value": "mic", "label": "My instrument or voice (microphone)" }] },
-    { "key": "octave", "label": "Octave", "type": "select", "default": "any",
-      "options": [{ "value": "any", "label": "Any octave counts" }, { "value": "exact", "label": "The written octave" }], "help": "Guitar sounds an octave below where it's written: keep Any octave" }
-  ]
-}
+  {
+    "id": "note-reader",
+    "version": 2,
+    "sdkVersion": "0",
+    "title": "Note Reader",
+    "description": "A note appears on the staff and you find it on the keyboard, a MIDI keyboard or your instrument. Practice at your own pace, or race the clock for stars and a best time.",
+    "category": "Sight-reading",
+    "permissions": ["midi", "microphone"],
+    "instructions": "Play the key that matches the note on the staff; any octave counts. Press Race to play 20 notes against the clock for up to three stars. Advanced has the microphone (for singers and other instruments), more clefs and ledger lines.",
+    "review": true,
+    "settings": [
+      { "key": "clef", "label": "Clef", "type": "select", "default": "treble",
+        "options": [{ "value": "treble", "label": "Treble clef" }, { "value": "bass", "label": "Bass clef" }, { "value": "alto", "label": "Alto clef" }] },
+      { "key": "accidentals", "label": "Sharps and flats", "type": "boolean", "default": false },
+      { "key": "mode", "label": "Start with", "type": "select", "default": "practice",
+        "options": [{ "value": "practice", "label": "Untimed practice" }, { "value": "race", "label": "A race (press Race)" }] },
+      { "key": "range", "label": "Notes", "type": "select", "default": "one",
+        "options": [{ "value": "staff", "label": "On the staff" }, { "value": "one", "label": "With one ledger line" }, { "value": "ledger", "label": "With two ledger lines" }] },
+      { "key": "race", "label": "Race", "type": "select", "default": "20",
+        "options": [{ "value": "20", "label": "20 notes" }, { "value": "60s", "label": "60 seconds" }] },
+      { "key": "input", "label": "Answer with", "type": "select", "default": "keys",
+        "options": [{ "value": "keys", "label": "Keys on screen or MIDI keyboard" }, { "value": "midi", "label": "MIDI keyboard" }, { "value": "mic", "label": "My instrument or voice (microphone)" }] },
+      { "key": "octave", "label": "Octave", "type": "select", "default": "any",
+        "options": [{ "value": "any", "label": "Any octave counts" }, { "value": "exact", "label": "The written octave" }], "help": "Guitar sounds an octave below where it's written: keep Any octave" }
+    ]
+  }
 </script>
 
 <style>
-  .reader { display: grid; gap: var(--lab-space-3); }
-  .reader > * { min-width: 0; }
-  .top { display: flex; justify-content: space-between; align-items: center; gap: var(--lab-space-2) var(--lab-space-4); flex-wrap: wrap; }
-  .staff-card { display: grid; place-items: center; padding: var(--lab-space-0) var(--lab-space-3); position: relative; }
-  lab-staff { width: min(220px, 100%); }
-  .countdown { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--lab-surface) 85%, transparent); border-radius: inherit; }
-  .stars { font-size: var(--lab-text-3xl); letter-spacing: 0.15em; text-align: center; color: var(--lab-accent); }
-  .listen { justify-content: center; }
+  .reader {
+    display: grid;
+    gap: var(--lab-space-3);
+  }
+  .reader > * {
+    min-width: 0;
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--lab-space-2) var(--lab-space-4);
+    flex-wrap: wrap;
+  }
+  .staff-card {
+    display: grid;
+    place-items: center;
+    padding: var(--lab-space-0) var(--lab-space-3);
+    position: relative;
+  }
+  lab-staff {
+    width: min(220px, 100%);
+  }
+  .countdown {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--lab-surface) 85%, transparent);
+    border-radius: inherit;
+  }
+  .stars {
+    font-size: var(--lab-text-3xl);
+    letter-spacing: 0.15em;
+    text-align: center;
+    color: var(--lab-accent);
+  }
+  .listen {
+    justify-content: center;
+  }
   /* Phones: the note and the keys on one screen. Clef and Race in one row, the counts in one line under
      them (the race's too, so nothing moves when it starts), a smaller staff and keyboard; the MIDI
      button (phones seldom have one plugged in) waits under Advanced. */
   @media (max-width: 520px) {
-    .reader { gap: 8px; }
-    .top { gap: 6px; }
-    .top > .lab-row:first-child { flex-wrap: nowrap; gap: 8px; width: 100%; }
+    .reader {
+      gap: 8px;
+    }
+    .top {
+      gap: 6px;
+    }
+    .top > .lab-row:first-child {
+      flex-wrap: nowrap;
+      gap: 8px;
+      width: 100%;
+    }
     /* The clef waits in the Settings panel; Race keeps the line above the counts. */
-    .top .stats { flex-wrap: nowrap; gap: 4px 12px; width: 100%; white-space: nowrap; min-height: 1.5em; overflow: hidden; }
-    .top .stats .lab-label { letter-spacing: 0.02em; }
-    .staff-card { padding: 0 var(--lab-space-2); }
-    lab-keyboard .lab-keys { height: 128px; }
-    .phone-midi { display: block; margin-top: var(--lab-space-3); }
+    .top .stats {
+      flex-wrap: nowrap;
+      gap: 4px 12px;
+      width: 100%;
+      white-space: nowrap;
+      min-height: 1.5em;
+      overflow: hidden;
+    }
+    .top .stats .lab-label {
+      letter-spacing: 0.02em;
+    }
+    .staff-card {
+      padding: 0 var(--lab-space-2);
+    }
+    lab-keyboard .lab-keys {
+      height: 128px;
+    }
+    .phone-midi {
+      display: block;
+      margin-top: var(--lab-space-3);
+    }
   }
 </style>
 
@@ -64,50 +120,95 @@
       <button id="race-button">Race</button>
     </div>
     <div class="lab-row stats lab-num" id="practice-stats">
-      <span><span class="lab-label">Streak</span> <strong id="streak">0</strong></span>
-      <span><span class="lab-label">Avg</span> <strong id="avg">–</strong></span>
-      <span><span class="lab-label">Best streak</span> <strong id="best">0</strong></span>
+      <span
+        ><span class="lab-label">Streak</span>
+        <strong id="streak">0</strong></span
+      >
+      <span
+        ><span class="lab-label">Avg</span> <strong id="avg">–</strong></span
+      >
+      <span
+        ><span class="lab-label">Best streak</span>
+        <strong id="best">0</strong></span
+      >
     </div>
     <div class="lab-row stats lab-num" id="race-stats" hidden>
-      <span><span class="lab-label">Notes</span> <strong id="count">0</strong></span>
-      <span><span class="lab-label">Time</span> <strong id="time">0.0</strong></span>
-      <span><span class="lab-label">Mistakes</span> <strong id="mistakes">0</strong></span>
-      <span><span class="lab-label">Best race</span> <strong id="race-best">–</strong></span>
+      <span
+        ><span class="lab-label">Notes</span>
+        <strong id="count">0</strong></span
+      >
+      <span
+        ><span class="lab-label">Time</span>
+        <strong id="time">0.0</strong></span
+      >
+      <span
+        ><span class="lab-label">Mistakes</span>
+        <strong id="mistakes">0</strong></span
+      >
+      <span
+        ><span class="lab-label">Best race</span>
+        <strong id="race-best">–</strong></span
+      >
     </div>
   </div>
   <div class="lab-card staff-card">
     <lab-staff id="staff" clef="treble" scale="1.6"></lab-staff>
-    <div class="countdown lab-readout lab-readout-md" id="countdown" hidden></div>
+    <div
+      class="countdown lab-readout lab-readout-md"
+      id="countdown"
+      hidden
+    ></div>
   </div>
-  <div class="lab-feedback" id="feedback" role="status">Find this note on the keyboard.</div>
+  <div class="lab-feedback" id="feedback" role="status">
+    Find this note on the keyboard.
+  </div>
   <div class="stars" id="stars" aria-hidden="true" hidden></div>
-  <lab-keyboard id="keys" from="C3" to="B5" sound labels="c" midi></lab-keyboard>
+  <lab-keyboard
+    id="keys"
+    from="C3"
+    to="B5"
+    sound
+    labels="c"
+    midi
+  ></lab-keyboard>
   <div class="lab-row listen" id="listen-row" hidden>
     <button id="listen">Start listening</button>
   </div>
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
     <div class="lab-settings">
-      <label><span class="lab-label">Answer with</span>
+      <label
+        ><span class="lab-label">Answer with</span>
         <select id="input">
           <option value="keys">Keys on screen or MIDI</option>
           <option value="mic">Microphone (instrument or voice)</option>
         </select>
       </label>
-      <label><span class="lab-label">Notes</span>
+      <label
+        ><span class="lab-label">Notes</span>
         <select id="range">
           <option value="staff">On the staff</option>
           <option value="one">One ledger line</option>
           <option value="ledger">Two ledger lines</option>
         </select>
       </label>
-      <label><span class="lab-label">Octave</span>
-        <select id="octave"><option value="any">Any octave counts</option><option value="exact">The written octave</option></select>
+      <label
+        ><span class="lab-label">Octave</span>
+        <select id="octave">
+          <option value="any">Any octave counts</option>
+          <option value="exact">The written octave</option>
+        </select>
       </label>
-      <label><span class="lab-label">Race length</span>
-        <select id="race"><option value="20">20 notes</option><option value="60s">60 seconds</option></select>
+      <label
+        ><span class="lab-label">Race length</span>
+        <select id="race">
+          <option value="20">20 notes</option>
+          <option value="60s">60 seconds</option>
+        </select>
       </label>
-      <label class="check"><input type="checkbox" id="accidentals" /> Sharps &amp; flats</label>
+      <label class="check"
+        ><input type="checkbox" id="accidentals" /> Sharps &amp; flats</label
+      >
     </div>
   </details>
 </div>
@@ -140,89 +241,151 @@
     alto: { staff: ["F3", "G4"], one: ["D3", "B4"], ledger: ["B2", "D5"] },
   };
   const PENALTY = 1; // race: seconds added for each wrong note
-  const STARS = [[1.2, 3], [2, 2], [3.5, 1]]; // race: seconds a note (with penalties) → stars
-  const select = { clef: $("clef"), range: $("range"), race: $("race"), input: $("input"), octave: $("octave") };
+  const STARS = [
+    [1.2, 3],
+    [2, 2],
+    [3.5, 1],
+  ]; // race: seconds a note (with penalties) → stars
+  const select = {
+    clef: $("clef"),
+    range: $("range"),
+    race: $("race"),
+    input: $("input"),
+    octave: $("octave"),
+  };
   const staff = $("staff");
   let keys = $("keys");
   lab.sound.load("piano");
 
-  let pool = [], target = null, waiting = true, shownAt = 0;
+  let pool = [],
+    target = null,
+    waiting = true,
+    shownAt = 0;
   // The microphone's last readings (see lab.mic.onPitch below).
-  let acceptAfter = 0, heard = null, steady = 0, lastReading = 0, held = null;
+  let acceptAfter = 0,
+    heard = null,
+    steady = 0,
+    lastReading = 0,
+    held = null;
   // Untimed practice: streaks and response times.
-  let streak = 0, best = 0, times = [];
+  let streak = 0,
+    best = 0,
+    times = [];
   // The race: a wall-clock run of 20 notes or 60 seconds. `racing` covers the count-down too.
-  let racing = false, running = false, raceId = 0, startedAt = 0, timer = null, done = 0, mistakes = 0;
+  let racing = false,
+    running = false,
+    raceId = 0,
+    startedAt = 0,
+    timer = null,
+    done = 0,
+    mistakes = 0;
   let bests = {};
   const races = [];
   // This session, for the practice recap: first tries only, from practice and races alike.
-  let attempts = 0, firstTry = 0, sessionBest = 0, missedThis = false;
+  let attempts = 0,
+    firstTry = 0,
+    sessionBest = 0,
+    missedThis = false;
   const missed = new Map();
 
   const label = (note) => `${note} ${select.clef.value} clef`;
   const pretty = (name) => name.replace("#", "♯").replace(/^([A-G])b/, "$1♭");
-  const raceKey = () => `${select.clef.value}-${select.range.value}-${select.race.value}${$("accidentals").checked ? "-acc" : ""}`;
+  const raceKey = () =>
+    `${select.clef.value}-${select.range.value}-${select.race.value}${$("accidentals").checked ? "-acc" : ""}`;
   const usesMic = () => select.input.value === "mic";
-  const persist = () => lab.save({
-    best, bests, accidentals: $("accidentals").checked,
-    ...Object.fromEntries(Object.entries(select).map(([key, element]) => [key, element.value])),
-  });
+  const persist = () =>
+    lab.save({
+      best,
+      bests,
+      accidentals: $("accidentals").checked,
+      ...Object.fromEntries(
+        Object.entries(select).map(([key, element]) => [key, element.value]),
+      ),
+    });
 
   // A routine opens the reader with its own settings; otherwise use the player's last choices.
   // Settings from the old Note-Reading Race (range, race, input, octave) use the same keys.
   lab.load().then((saved) => {
     best = saved?.best ?? 0;
     bests = saved?.bests ?? {};
-    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    const start = lab.settings.preset
+      ? lab.settings.values
+      : { ...lab.settings.values, ...saved };
     for (const [key, element] of Object.entries(select)) {
       element.value = start[key] === "midi" ? "keys" : start[key];
-      if (!element.value) element.value = lab.settings.values[key] === "midi" ? "keys" : lab.settings.values[key];
+      if (!element.value)
+        element.value =
+          lab.settings.values[key] === "midi"
+            ? "keys"
+            : lab.settings.values[key];
     }
     $("accidentals").checked = Boolean(start.accidentals);
     $("best").textContent = best;
     applyOptions();
     if (lab.settings.values.mode === "race") {
       $("race-stats").hidden = false;
-      $("feedback").textContent = `Press Race when you're ready: ${select.race.value === "20" ? "20 notes" : "60 seconds"}.`;
+      $("feedback").textContent =
+        `Press Race when you're ready: ${select.race.value === "20" ? "20 notes" : "60 seconds"}.`;
     }
   });
   for (const element of [...Object.values(select), $("accidentals")]) {
-    element.addEventListener("change", () => { applyOptions(); persist(); });
+    element.addEventListener("change", () => {
+      applyOptions();
+      persist();
+    });
   }
 
   // Notes missed in recent sessions ("F5 treble clef") come back about half the time on their clef.
-  const reviewFor = (clef) => lab.review
-    .filter((item) => item.endsWith(` ${clef} clef`))
-    .map((item) => item.split(" ")[0])
-    .filter((note) => lab.theory.Note.midi(note) !== null)
-    .filter((note) => $("accidentals").checked || !/^[A-G][#b]/.test(note));
+  const reviewFor = (clef) =>
+    lab.review
+      .filter((item) => item.endsWith(` ${clef} clef`))
+      .map((item) => item.split(" ")[0])
+      .filter((note) => lab.theory.Note.midi(note) !== null)
+      .filter((note) => $("accidentals").checked || !/^[A-G][#b]/.test(note));
 
   function applyOptions() {
     staff.setAttribute("clef", select.clef.value);
-    const [low, high] = RANGES[select.clef.value][select.range.value].map((n) => lab.theory.Note.midi(n));
+    const [low, high] = RANGES[select.clef.value][select.range.value].map((n) =>
+      lab.theory.Note.midi(n),
+    );
     pool = [];
     for (let midi = low; midi <= high; midi++) {
       // Black keys appear as both their sharp and their flat name.
-      const sharp = lab.theory.Note.fromMidiSharps(midi), flat = lab.theory.Note.fromMidi(midi);
+      const sharp = lab.theory.Note.fromMidiSharps(midi),
+        flat = lab.theory.Note.fromMidi(midi);
       if (sharp === flat) pool.push(sharp);
       else if ($("accidentals").checked) pool.push(sharp, flat);
     }
     // Any octave: the usual three octaves. The written octave: every octave the notes reach.
     const exact = select.octave.value === "exact";
-    fitKeyboard(exact ? lab.theory.Note.fromMidi(low - (low % 12)) : "C3", exact ? lab.theory.Note.fromMidi(high - (high % 12) + 11) : "B5");
+    fitKeyboard(
+      exact ? lab.theory.Note.fromMidi(low - (low % 12)) : "C3",
+      exact ? lab.theory.Note.fromMidi(high - (high % 12) + 11) : "B5",
+    );
     keys.hidden = usesMic();
     $("listen-row").hidden = !usesMic() || racing;
     if (!usesMic() && lab.mic.active) lab.mic.stop();
     const record = bests[raceKey()];
-    $("race-best").textContent = record ? `${"★".repeat(record.stars) || "–"} ${record.perNote.toFixed(2)} s` : "–";
+    $("race-best").textContent = record
+      ? `${"★".repeat(record.stars) || "–"} ${record.perNote.toFixed(2)} s`
+      : "–";
     if (!racing) next();
   }
 
   /** A <lab-keyboard> draws its keys once, so a different range is a new keyboard. */
   function fitKeyboard(from, to) {
-    if (keys.getAttribute("from") === from && keys.getAttribute("to") === to) return;
+    if (keys.getAttribute("from") === from && keys.getAttribute("to") === to)
+      return;
     const fresh = document.createElement("lab-keyboard");
-    for (const [name, value] of [["id", "keys"], ["from", from], ["to", to], ["sound", ""], ["labels", "c"], ["midi", ""]]) fresh.setAttribute(name, value);
+    for (const [name, value] of [
+      ["id", "keys"],
+      ["from", from],
+      ["to", to],
+      ["sound", ""],
+      ["labels", "c"],
+      ["midi", ""],
+    ])
+      fresh.setAttribute(name, value);
     fresh.addEventListener("note", onKey);
     keys.replaceWith(fresh);
     keys = fresh;
@@ -230,7 +393,10 @@
 
   function next() {
     const review = reviewFor(select.clef.value);
-    target = review.length && lab.random.chance(0.5) ? lab.random.pickNew(review, target) : lab.random.pickNew(pool, target);
+    target =
+      review.length && lab.random.chance(0.5)
+        ? lab.random.pickNew(review, target)
+        : lab.random.pickNew(pool, target);
     missedThis = false;
     waiting = false;
     staff.show(target);
@@ -239,13 +405,18 @@
     acceptAfter = shownAt + 150;
   }
 
-  const sameNote = (midi) => select.octave.value === "exact"
-    ? midi === lab.theory.Note.midi(target)
-    : ((midi - lab.theory.Note.midi(target)) % 12 + 12) % 12 === 0;
+  const sameNote = (midi) =>
+    select.octave.value === "exact"
+      ? midi === lab.theory.Note.midi(target)
+      : (((midi - lab.theory.Note.midi(target)) % 12) + 12) % 12 === 0;
 
   function report() {
-    const avg = times.length ? Math.round((times.reduce((a, b) => a + b, 0) / times.length) / 100) / 10 : null;
-    const fastest = races.length ? Math.min(...races.map((r) => r.perNote)) : Infinity;
+    const avg = times.length
+      ? Math.round(times.reduce((a, b) => a + b, 0) / times.length / 100) / 10
+      : null;
+    const fastest = races.length
+      ? Math.min(...races.map((r) => r.perNote))
+      : Infinity;
     const topStars = races.length ? Math.max(...races.map((r) => r.stars)) : 0;
     const raced = races.length
       ? `; ${races.length} ${races.length === 1 ? "race" : "races"}, best ${Number.isFinite(fastest) ? fastest.toFixed(2) : "–"} s a note, ${topStars} ${topStars === 1 ? "star" : "stars"}`
@@ -257,9 +428,17 @@
       measurements: {
         "best streak": sessionBest,
         ...(avg !== null ? { "average seconds": avg } : {}),
-        ...(Number.isFinite(fastest) ? { "best seconds per note": Math.round(fastest * 100) / 100, "stars": topStars } : {}),
+        ...(Number.isFinite(fastest)
+          ? {
+              "best seconds per note": Math.round(fastest * 100) / 100,
+              stars: topStars,
+            }
+          : {}),
       },
-      missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([item]) => item),
+      missed: [...missed.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 30)
+        .map(([item]) => item),
     });
   }
 
@@ -267,13 +446,17 @@
   function answer(midi) {
     if (!target || waiting || (racing && !running)) return;
     if (sameNote(midi)) {
-      if (!missedThis) { attempts += 1; firstTry += 1; }
+      if (!missedThis) {
+        attempts += 1;
+        firstTry += 1;
+      }
       keys.highlight(midi, "good");
       if (running) {
         done += 1;
         $("feedback").textContent = "";
         $("feedback").className = "lab-feedback";
-        $("count").textContent = select.race.value === "20" ? `${done} / 20` : done;
+        $("count").textContent =
+          select.race.value === "20" ? `${done} / 20` : done;
         report();
         if (select.race.value === "20" && done >= 20) finish();
         else next();
@@ -282,12 +465,18 @@
       times = [...times.slice(-9), performance.now() - shownAt];
       streak += 1;
       sessionBest = Math.max(sessionBest, streak);
-      if (streak > best) { best = streak; persist(); }
+      if (streak > best) {
+        best = streak;
+        persist();
+      }
       report();
-      $("feedback").textContent = `Yes, ${pretty(lab.theory.Note.pitchClass(target))}.`;
+      $("feedback").textContent =
+        `Yes, ${pretty(lab.theory.Note.pitchClass(target))}.`;
       $("feedback").className = "lab-feedback lab-good";
       waiting = true;
-      setTimeout(() => { if (!racing) next(); }, 450);
+      setTimeout(() => {
+        if (!racing) next();
+      }, 450);
     } else {
       if (!missedThis) {
         missedThis = true;
@@ -302,13 +491,16 @@
         streak = 0;
       }
       const name = lab.theory.Note.fromMidiSharps(midi);
-      $("feedback").textContent = `That's ${pretty(select.octave.value === "exact" ? name : lab.theory.Note.pitchClass(name))} — try again`;
+      $("feedback").textContent =
+        `That's ${pretty(select.octave.value === "exact" ? name : lab.theory.Note.pitchClass(name))} — try again`;
       $("feedback").className = "lab-feedback lab-bad";
       keys.highlight(midi, "bad");
     }
     $("streak").textContent = streak;
     $("best").textContent = best;
-    $("avg").textContent = times.length ? `${(times.reduce((a, b) => a + b, 0) / times.length / 1000).toFixed(1)}s` : "–";
+    $("avg").textContent = times.length
+      ? `${(times.reduce((a, b) => a + b, 0) / times.length / 1000).toFixed(1)}s`
+      : "–";
   }
 
   // Notes from a MIDI keyboard arrive as the same "note" events as clicks (the midi attribute).
@@ -324,7 +516,10 @@
   lab.mic.onPitch((reading) => {
     if (!usesMic()) return;
     const now = performance.now();
-    if (now - lastReading > 150) { held = null; steady = 0; }
+    if (now - lastReading > 150) {
+      held = null;
+      steady = 0;
+    }
     lastReading = now;
     steady = reading.midi === heard ? steady + 1 : 1;
     heard = reading.midi;
@@ -333,7 +528,11 @@
       answer(reading.midi);
     }
   });
-  const showListening = () => { $("listen").textContent = lab.mic.active ? "Stop listening" : "Start listening"; };
+  const showListening = () => {
+    $("listen").textContent = lab.mic.active
+      ? "Stop listening"
+      : "Start listening";
+  };
   lab.mic.onChange(showListening);
   async function startMic() {
     try {
@@ -342,15 +541,21 @@
       showListening();
       return true;
     } catch (error) {
-      $("feedback").textContent = `${error.message} Choose Keys on screen under Advanced instead.`;
+      $("feedback").textContent =
+        `${error.message} Choose Keys on screen under Advanced instead.`;
       $("feedback").className = "lab-feedback lab-bad";
       return false;
     }
   }
   $("listen").addEventListener("click", async () => {
-    if (lab.mic.active) { lab.mic.stop(); showListening(); return; }
+    if (lab.mic.active) {
+      lab.mic.stop();
+      showListening();
+      return;
+    }
     if (await startMic()) {
-      $("feedback").textContent = "Play or sing each note, one clear note at a time.";
+      $("feedback").textContent =
+        "Play or sing each note, one clear note at a time.";
       $("feedback").className = "lab-feedback";
     }
   });
@@ -358,18 +563,28 @@
   // The race.
   function tick() {
     const seconds = (performance.now() - startedAt) / 1000;
-    if (select.race.value === "60s" && seconds >= 60) { finish(); return; }
-    $("time").textContent = select.race.value === "60s" ? (60 - seconds).toFixed(1) : seconds.toFixed(1);
+    if (select.race.value === "60s" && seconds >= 60) {
+      finish();
+      return;
+    }
+    $("time").textContent =
+      select.race.value === "60s"
+        ? (60 - seconds).toFixed(1)
+        : seconds.toFixed(1);
   }
 
-  const lockOptions = (locked) => { for (const element of [...Object.values(select), $("accidentals")]) element.disabled = locked; };
+  const lockOptions = (locked) => {
+    for (const element of [...Object.values(select), $("accidentals")])
+      element.disabled = locked;
+  };
 
   async function startRace() {
     if (usesMic() && !lab.mic.active && !(await startMic())) return;
     racing = true;
     waiting = true;
     const id = ++raceId;
-    done = 0; mistakes = 0;
+    done = 0;
+    mistakes = 0;
     $("race-button").textContent = "Stop race";
     $("race-stats").hidden = false;
     $("practice-stats").hidden = true;
@@ -392,7 +607,9 @@
     countdown.hidden = true;
     running = true;
     startedAt = performance.now();
-    $("feedback").textContent = usesMic() ? "Play each note, one clear note at a time." : "Play each note.";
+    $("feedback").textContent = usesMic()
+      ? "Play each note, one clear note at a time."
+      : "Play each note.";
     next();
     timer = setInterval(tick, 100);
   }
@@ -419,7 +636,8 @@
     const key = raceKey();
     const record = bests[key];
     const isBest = done > 0 && (!record || perNote < record.perNote);
-    if (isBest) bests[key] = { perNote: Math.round(perNote * 100) / 100, stars };
+    if (isBest)
+      bests[key] = { perNote: Math.round(perNote * 100) / 100, stars };
     persist();
     report();
     $("stars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
@@ -441,13 +659,18 @@
     try {
       await lab.midi.start();
       const names = lab.midi.inputs;
-      $("connect").textContent = names.length ? `MIDI: ${names[0]}` : "MIDI on: plug in a keyboard";
+      $("connect").textContent = names.length
+        ? `MIDI: ${names[0]}`
+        : "MIDI on: plug in a keyboard";
       $("connect").disabled = true;
     } catch (error) {
       $("feedback").textContent = error.message;
     }
   });
   lab.midi.onChange(() => {
-    if (lab.midi.active) $("connect").textContent = lab.midi.inputs.length ? `MIDI: ${lab.midi.inputs[0]}` : "MIDI on: plug in a keyboard";
+    if (lab.midi.active)
+      $("connect").textContent = lab.midi.inputs.length
+        ? `MIDI: ${lab.midi.inputs[0]}`
+        : "MIDI on: plug in a keyboard";
   });
 </script>

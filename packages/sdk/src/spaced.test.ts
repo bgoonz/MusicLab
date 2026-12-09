@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { spaced, spacedBox, spacedFromBox, spacedRecall, spacedReview, MAXIMUM_DAYS } from "./spaced";
+import {
+  spaced,
+  spacedBox,
+  spacedFromBox,
+  spacedRecall,
+  spacedReview,
+  MAXIMUM_DAYS,
+} from "./spaced";
 
 const DAY = 86_400_000;
 const start = new Date(2026, 11, 1, 9, 0).getTime();
@@ -21,12 +28,17 @@ function waits(times: number) {
 describe("spacedReview", () => {
   it("makes an item wait longer each time it comes back right", () => {
     const days = waits(5);
-    for (let i = 1; i < days.length; i++) expect(days[i]).toBeGreaterThan(days[i - 1]!);
+    for (let i = 1; i < days.length; i++)
+      expect(days[i]).toBeGreaterThan(days[i - 1]!);
     expect(days[0]).toBeGreaterThanOrEqual(1);
   });
 
   it("brings a missed item back straight away, in box 1", () => {
-    const known = spacedReview(spacedReview(null, true, start).memory, true, start + 5 * DAY);
+    const known = spacedReview(
+      spacedReview(null, true, start).memory,
+      true,
+      start + 5 * DAY,
+    );
     const miss = spacedReview(known.memory, false, start + 30 * DAY);
     expect(miss).toMatchObject({ due: start + 30 * DAY, days: 0, box: 1 });
     expect(miss.memory.s).toBeLessThan(known.memory.s);
@@ -47,7 +59,9 @@ describe("spacedReview", () => {
 
   it("treats unreadable memory as a new item", () => {
     const fresh = spacedReview(null, true, start);
-    expect(spacedReview({ s: Number.NaN, f: 1, d: 5, last: 0 }, true, start)).toEqual(fresh);
+    expect(
+      spacedReview({ s: Number.NaN, f: 1, d: 5, last: 0 }, true, start),
+    ).toEqual(fresh);
     expect(spacedReview("junk" as never, true, start)).toEqual(fresh);
   });
 
@@ -59,12 +73,18 @@ describe("spacedReview", () => {
 
 describe("boxes and recall", () => {
   it("groups waits into boxes 1 to 5", () => {
-    expect([0, 1, 2, 3, 7, 8, 30, 31, 200].map((days) => spacedBox(days))).toEqual([1, 2, 2, 3, 3, 4, 4, 5, 5]);
+    expect(
+      [0, 1, 2, 3, 7, 8, 30, 31, 200].map((days) => spacedBox(days)),
+    ).toEqual([1, 2, 2, 3, 3, 4, 4, 5, 5]);
     expect(spacedBox(10, false)).toBe(1);
   });
 
   it("carries an old Leitner box over as memory of about that many days", () => {
-    const fromBox4 = spacedReview(spacedFromBox(4, start), true, start + 7 * DAY);
+    const fromBox4 = spacedReview(
+      spacedFromBox(4, start),
+      true,
+      start + 7 * DAY,
+    );
     const fromBox2 = spacedReview(spacedFromBox(2, start), true, start + DAY);
     expect(fromBox4.days).toBeGreaterThan(fromBox2.days);
   });
@@ -80,6 +100,11 @@ describe("boxes and recall", () => {
 
   it("is what tools get as lab.spaced", () => {
     expect(Object.isFrozen(spaced)).toBe(true);
-    expect(Object.keys(spaced).sort()).toEqual(["box", "fromBox", "recall", "review"]);
+    expect(Object.keys(spaced).sort()).toEqual([
+      "box",
+      "fromBox",
+      "recall",
+      "review",
+    ]);
   });
 });

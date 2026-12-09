@@ -1,28 +1,55 @@
 import { describe, expect, it } from "vitest";
-import { LOOPER_EMPTY, type InputEvent, type LooperState } from "@practice-lab/protocol";
+import {
+  LOOPER_EMPTY,
+  type InputEvent,
+  type LooperState,
+} from "@practice-lab/protocol";
 import { createLooper } from "./looper";
 
-function setup(options: { allowed?: boolean; downbeat?: number | null; answer?: (params: { action: string }) => unknown } = {}) {
+function setup(
+  options: {
+    allowed?: boolean;
+    downbeat?: number | null;
+    answer?: (params: { action: string }) => unknown;
+  } = {},
+) {
   const requests: [string, { action: string } & Record<string, unknown>][] = [];
   const clicks: [number, boolean][] = [];
   let listener: (event: InputEvent) => void = () => {};
   let wall = 1_010_000;
-  const looper = createLooper(options.allowed ?? true, async (method, params) => {
-    requests.push([method, params as { action: string }]);
-    return options.answer?.(params as { action: string }) ?? null;
-  }, (l) => { listener = l; }, {
-    now: () => 10,
-    // Audio time t is heard at wall-clock 1_000_000 + t * 1000 ms.
-    toWall: (time) => 1_000_000 + time * 1000,
-    fromWall: (ms) => (ms - 1_000_000) / 1000,
-    wallNow: () => wall,
-    bpm: () => 120,
-    beatsPerBar: () => 4,
-    nextDownbeat: () => (options.downbeat === undefined ? 12 : options.downbeat),
-    click: (time, accent) => clicks.push([time, accent]),
-  });
-  const emit = (state: Partial<LooperState>) => listener({ kind: "looper", state: { ...LOOPER_EMPTY, ...state } });
-  return { looper, requests, clicks, emit, setWall: (ms: number) => { wall = ms; } };
+  const looper = createLooper(
+    options.allowed ?? true,
+    async (method, params) => {
+      requests.push([method, params as { action: string }]);
+      return options.answer?.(params as { action: string }) ?? null;
+    },
+    (l) => {
+      listener = l;
+    },
+    {
+      now: () => 10,
+      // Audio time t is heard at wall-clock 1_000_000 + t * 1000 ms.
+      toWall: (time) => 1_000_000 + time * 1000,
+      fromWall: (ms) => (ms - 1_000_000) / 1000,
+      wallNow: () => wall,
+      bpm: () => 120,
+      beatsPerBar: () => 4,
+      nextDownbeat: () =>
+        options.downbeat === undefined ? 12 : options.downbeat,
+      click: (time, accent) => clicks.push([time, accent]),
+    },
+  );
+  const emit = (state: Partial<LooperState>) =>
+    listener({ kind: "looper", state: { ...LOOPER_EMPTY, ...state } });
+  return {
+    looper,
+    requests,
+    clicks,
+    emit,
+    setWall: (ms: number) => {
+      wall = ms;
+    },
+  };
 }
 
 describe("lab.looper", () => {
@@ -33,38 +60,84 @@ describe("lab.looper", () => {
   });
 
   it("sets the first layer's loop in bars at the clock's tempo, starting on the next downbeat", async () => {
-    const { looper, requests } = setup({ answer: () => ({ id: "layer-abcd1234", startAt: 1_012_000 }) });
+    const { looper, requests } = setup({
+      answer: () => ({ id: "layer-abcd1234", startAt: 1_012_000 }),
+    });
     const started = await looper.record({ bars: 2, at: "bar" });
     expect(started).toEqual({ id: "layer-abcd1234", at: 12 });
     expect(requests[0]![0]).toBe("looper");
-    expect(requests[0]![1]).toMatchObject({ action: "record", bars: 2, bpm: 120, beatsPerBar: 4, startAt: 1_012_000 });
+    expect(requests[0]![1]).toMatchObject({
+      action: "record",
+      bars: 2,
+      bpm: 120,
+      beatsPerBar: 4,
+      startAt: 1_012_000,
+    });
   });
 
   it("counts in when asked, and leaves loop settings out of overdubs", async () => {
-    const { looper, requests, clicks, emit } = setup({ answer: () => ({ id: "layer-abcd1234", startAt: 1_012_100 }) });
+    const { looper, requests, clicks, emit } = setup({
+      answer: () => ({ id: "layer-abcd1234", startAt: 1_012_100 }),
+    });
     await looper.record({ countIn: 4 });
-    expect(clicks.map(([, accent]) => accent)).toEqual([true, false, false, false]);
-    expect((requests[0]![1].startAt as number)).toBeCloseTo(1_012_100);
+    expect(clicks.map(([, accent]) => accent)).toEqual([
+      true,
+      false,
+      false,
+      false,
+    ]);
+    expect(requests[0]![1].startAt as number).toBeCloseTo(1_012_100);
     expect(requests[0]![1]).toMatchObject({ bars: null });
-    emit({ status: "playing", length: 4, start: 1_008_000, layers: [{ id: "layer-abcd1234", number: 1, muted: false, volume: 1, peak: 0.5 }] });
+    emit({
+      status: "playing",
+      length: 4,
+      start: 1_008_000,
+      layers: [
+        { id: "layer-abcd1234", number: 1, muted: false, volume: 1, peak: 0.5 },
+      ],
+    });
     await looper.record({ at: "loop", passes: 2 });
     // The loop started at 1_008_000 and is 4 s long: the next start is at 1_012_000 (audio time 12).
-    expect(requests[1]![1]).toEqual({ action: "record", startAt: 1_012_000, passes: 2 });
+    expect(requests[1]![1]).toEqual({
+      action: "record",
+      startAt: 1_012_000,
+      passes: 2,
+    });
   });
 
-  it("waits for the musician to play with at \"sound\", for the first layer only, without a count-in", async () => {
-    const { looper, requests, clicks, emit } = setup({ answer: () => ({ id: "layer-abcd1234", startAt: 1_010_000 }) });
-    const started = await looper.record({ at: "sound", countIn: 4, quantize: "none" });
+  it('waits for the musician to play with at "sound", for the first layer only, without a count-in', async () => {
+    const { looper, requests, clicks, emit } = setup({
+      answer: () => ({ id: "layer-abcd1234", startAt: 1_010_000 }),
+    });
+    const started = await looper.record({
+      at: "sound",
+      countIn: 4,
+      quantize: "none",
+    });
     expect(started).toEqual({ id: "layer-abcd1234", at: 10 });
     expect(clicks).toEqual([]);
-    expect(requests[0]![1]).toMatchObject({ action: "record", startOn: "sound", bars: null, quantize: "none" });
+    expect(requests[0]![1]).toMatchObject({
+      action: "record",
+      startOn: "sound",
+      bars: null,
+      quantize: "none",
+    });
     expect(requests[0]![1].startAt).toBeUndefined();
-    emit({ status: "playing", length: 4, start: 1_008_000, layers: [{ id: "layer-abcd1234", number: 1, muted: false, volume: 1, peak: 0.5 }] });
+    emit({
+      status: "playing",
+      length: 4,
+      start: 1_008_000,
+      layers: [
+        { id: "layer-abcd1234", number: 1, muted: false, volume: 1, peak: 0.5 },
+      ],
+    });
     await expect(looper.record({ at: "sound" })).rejects.toThrow(/first layer/);
   });
 
   it("works like one footswitch with pedal(), and picks the input channel and checks it", async () => {
-    const { looper, requests, emit } = setup({ answer: () => ({ id: "layer-abcd1234", startAt: 1_012_000 }) });
+    const { looper, requests, emit } = setup({
+      answer: () => ({ id: "layer-abcd1234", startAt: 1_012_000 }),
+    });
     expect(await looper.pedal({ bars: 2 })).toBe("recorded");
     expect(requests.at(-1)![1]).toMatchObject({ action: "record", bars: 2 });
     emit({ status: "waiting" });
@@ -74,8 +147,15 @@ describe("lab.looper", () => {
     expect(await looper.pedal()).toBe("finished");
     emit({ status: "stopped", length: 4 });
     expect(await looper.pedal({ passes: 2, bars: 8 })).toBe("overdubbed");
-    expect(requests.slice(-2).map(([, p]) => p)).toEqual([{ action: "play" }, { action: "record", passes: 2 }]);
-    await looper.setInput({ source: "microphone", deviceId: "iface", channel: 2 });
+    expect(requests.slice(-2).map(([, p]) => p)).toEqual([
+      { action: "play" },
+      { action: "record", passes: 2 },
+    ]);
+    await looper.setInput({
+      source: "microphone",
+      deviceId: "iface",
+      channel: 2,
+    });
     await looper.monitor();
     await looper.monitor(false);
     expect(requests.slice(-3).map(([, p]) => p)).toEqual([
@@ -87,7 +167,9 @@ describe("lab.looper", () => {
 
   it("checks options before asking the app", async () => {
     const { looper, requests } = setup();
-    await expect(looper.volume("layer-abcd1234", 3)).rejects.toThrow(RangeError);
+    await expect(looper.volume("layer-abcd1234", 3)).rejects.toThrow(
+      RangeError,
+    );
     await expect(looper.record({ passes: 20 })).rejects.toThrow(/passes/);
     await expect(looper.mute({} as { id: string })).rejects.toThrow(TypeError);
     expect(requests).toHaveLength(0);
@@ -104,18 +186,29 @@ describe("lab.looper", () => {
     await looper.clear();
     await looper.sources();
     await looper.sources({ ask: true });
-    await looper.setInput({ source: "microphone", deviceId: "iface", label: "Guitar interface" });
+    await looper.setInput({
+      source: "microphone",
+      deviceId: "iface",
+      label: "Guitar interface",
+    });
     await looper.setInput({ source: "midi" });
     await looper.loadFile();
     expect(requests.map(([, params]) => params)).toEqual([
       { action: "layer", id: "layer-abcd1234", muted: true },
       { action: "layer", id: "layer-abcd1234", muted: false },
-      { action: "undo" }, { action: "redo" },
-      { action: "playback", speed: 0.5 }, { action: "playback", reverse: true },
+      { action: "undo" },
+      { action: "redo" },
+      { action: "playback", speed: 0.5 },
+      { action: "playback", reverse: true },
       { action: "clear" },
       { action: "sources" },
       { action: "sources", ask: true },
-      { action: "input", source: "microphone", deviceId: "iface", label: "Guitar interface" },
+      {
+        action: "input",
+        source: "microphone",
+        deviceId: "iface",
+        label: "Guitar interface",
+      },
       { action: "input", source: "midi" },
       { action: "file" },
     ]);
@@ -131,7 +224,13 @@ describe("lab.looper", () => {
     setWall(1_013_000);
     expect(looper.position()).toBeCloseTo(1);
     expect(looper.nextLoopStart()).toBeCloseTo(12);
-    emit({ status: "playing", length: 4, start: 1_008_000, speed: 0.5, reverse: true });
+    emit({
+      status: "playing",
+      length: 4,
+      start: 1_008_000,
+      speed: 0.5,
+      reverse: true,
+    });
     // Half speed: 5 s after the start is 2.5 s of loop, reversed from the end.
     expect(looper.position()).toBeCloseTo(1.5);
     emit({ status: "stopped", length: 4 });

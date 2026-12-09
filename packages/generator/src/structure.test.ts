@@ -3,18 +3,24 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { scanScript, structureProblems } from "./structure";
 
-const TEMPLATES = fileURLToPath(new URL("../../../templates/", import.meta.url));
+const TEMPLATES = fileURLToPath(
+  new URL("../../../templates/", import.meta.url),
+);
 const templates = readdirSync(TEMPLATES)
   .filter((file) => file.endsWith(".html"))
   .map((file) => ({ file, html: readFileSync(TEMPLATES + file, "utf8") }));
 
 const inlineScripts = (html: string) =>
-  [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter((m) => !/type=["']application\/lab-manifest/.test(m[1] ?? "")).map((m) => m[2] ?? "");
+  [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+    .filter((m) => !/type=["']application\/lab-manifest/.test(m[1] ?? ""))
+    .map((m) => m[2] ?? "");
 
 describe("structureProblems", () => {
   it("finds nothing wrong in any template (no false alarms)", () => {
     expect(templates.length).toBeGreaterThan(30);
-    const flagged = templates.flatMap(({ file, html }) => structureProblems(html).map((problem) => `${file}: ${problem}`));
+    const flagged = templates.flatMap(({ file, html }) =>
+      structureProblems(html).map((problem) => `${file}: ${problem}`),
+    );
     expect(flagged).toEqual([]);
   });
 
@@ -24,7 +30,9 @@ describe("structureProblems", () => {
       if (start < 0) continue;
       const cut = html.slice(0, start + Math.floor((html.length - start) / 2));
       if (/<\/script>[^]*$/.test(cut.slice(start))) continue; // the cut fell after the script closed
-      expect(structureProblems(cut), file).toEqual([expect.stringContaining("cut off before </script>")]);
+      expect(structureProblems(cut), file).toEqual([
+        expect.stringContaining("cut off before </script>"),
+      ]);
     }
   });
 
@@ -50,8 +58,8 @@ describe("structureProblems", () => {
 
   it("reads strings, templates with ${}, comments and regexes without counting their brackets", () => {
     const source = [
-      'const a = "( [ {"; const b = \'}\';',
-      "const c = `x ${[1, 2].map((n) => `${n}{`).join(\"\")} )`;",
+      "const a = \"( [ {\"; const b = '}';",
+      'const c = `x ${[1, 2].map((n) => `${n}{`).join("")} )`;',
       "// a comment with ( and {",
       "/* block { */ const d = /[)}\\]/]+/g.test(a) ? 1 / 2 : 3;",
       "function f() { return /}/.source; }",
@@ -60,7 +68,9 @@ describe("structureProblems", () => {
   });
 
   it("names a stray closing bracket and its line", () => {
-    expect(structureProblems("<script>\nif (x) {\n  go();\n}}\n</script>")).toEqual([expect.stringContaining('line 4 has a "}"')]);
+    expect(
+      structureProblems("<script>\nif (x) {\n  go();\n}}\n</script>"),
+    ).toEqual([expect.stringContaining('line 4 has a "}"')]);
   });
 
   it("reports unclosed strings, templates and comments", () => {
@@ -70,6 +80,10 @@ describe("structureProblems", () => {
   });
 
   it("skips the manifest, JSON data and external scripts", () => {
-    expect(structureProblems('<script type="application/lab-manifest">{"a":[</script><script type="application/json">{{{</script><script src="x.js"></script>')).toEqual([]);
+    expect(
+      structureProblems(
+        '<script type="application/lab-manifest">{"a":[</script><script type="application/json">{{{</script><script src="x.js"></script>',
+      ),
+    ).toEqual([]);
   });
 });

@@ -15,14 +15,24 @@ const params = new URLSearchParams(location.hash.slice(1));
 const dark = params.get("theme") === "dark";
 document.documentElement.dataset.theme = dark ? "dark" : "light";
 
-const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
+  document.getElementById(id) as T;
 const status = $("status");
 const container = $("score");
 let host: string | null = null;
 let shown = false;
 
 function send(message: Record<string, unknown>) {
-  if (host) window.parent.postMessage({ type: "lab-score-state", status: shown ? "shown" : "waiting", ...message, height: document.documentElement.scrollHeight }, host);
+  if (host)
+    window.parent.postMessage(
+      {
+        type: "lab-score-state",
+        status: shown ? "shown" : "waiting",
+        ...message,
+        height: document.documentElement.scrollHeight,
+      },
+      host,
+    );
 }
 
 function show(text: string, error = false) {
@@ -43,7 +53,13 @@ function context() {
   }
   return audio;
 }
-function tone(frequency: number, time: number, seconds: number, level: number, type: OscillatorType) {
+function tone(
+  frequency: number,
+  time: number,
+  seconds: number,
+  level: number,
+  type: OscillatorType,
+) {
   const ctx = context();
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
@@ -52,7 +68,10 @@ function tone(frequency: number, time: number, seconds: number, level: number, t
   const end = time + seconds;
   gain.gain.setValueAtTime(0, time);
   gain.gain.linearRampToValueAtTime(level, time + 0.008);
-  gain.gain.exponentialRampToValueAtTime(Math.max(0.0005, level * 0.25), time + Math.min(1.2, seconds + 0.05));
+  gain.gain.exponentialRampToValueAtTime(
+    Math.max(0.0005, level * 0.25),
+    time + Math.min(1.2, seconds + 0.05),
+  );
   gain.gain.setTargetAtTime(0, end, 0.06);
   osc.connect(gain).connect(out!);
   osc.start(time);
@@ -71,7 +90,12 @@ const voice: SheetVoice = {
     tone(accent ? 1760 : 1320, time, 0.03, accent ? 0.3 : 0.2, "square");
   },
   silence() {
-    for (const node of sounding) try { node.stop(); } catch { /* already stopped */ }
+    for (const node of sounding)
+      try {
+        node.stop();
+      } catch {
+        /* already stopped */
+      }
     sounding.clear();
   },
 };
@@ -82,10 +106,16 @@ const sheet = createSheet(container, {
   ink: dark ? "#e9eaee" : "#1b1d22",
   cursor: dark ? "#5b8cff" : "#2f6bff",
   onMove(position, box) {
-    $("where").textContent = `Bar ${position.bar}${position.pass ? ` · pass ${position.pass + 1}` : ""}${position.rate !== 1 ? ` · ${Math.round(position.rate * 100)}%` : ""}`;
+    $("where").textContent =
+      `Bar ${position.bar}${position.pass ? ` · pass ${position.pass + 1}` : ""}${position.rate !== 1 ? ` · ${Math.round(position.rate * 100)}%` : ""}`;
     document.body.dataset.bar = String(position.bar);
     const bar = $("bar").offsetHeight;
-    send({ cursor: { top: box.top + container.offsetTop - bar, bottom: box.bottom + container.offsetTop } });
+    send({
+      cursor: {
+        top: box.top + container.offsetTop - bar,
+        bottom: box.bottom + container.offsetTop,
+      },
+    });
   },
   onStop() {
     $("play").textContent = "Play";
@@ -120,13 +150,26 @@ async function start() {
   }
 }
 
-$("play").addEventListener("click", () => (sheet.playing ? sheet.stop() : void start()));
+$("play").addEventListener("click", () =>
+  sheet.playing ? sheet.stop() : void start(),
+);
 // Changing a setting while it plays starts again with it.
-for (const id of ["from", "to", "loop", "ramp", "count", "click"]) $(id).addEventListener("change", () => { if (sheet.playing) void start(); });
-speed.addEventListener("input", () => { $("speed-label").textContent = `${speed.value}%`; });
-speed.addEventListener("change", () => { if (sheet.playing) void start(); });
+for (const id of ["from", "to", "loop", "ramp", "count", "click"])
+  $(id).addEventListener("change", () => {
+    if (sheet.playing) void start();
+  });
+speed.addEventListener("input", () => {
+  $("speed-label").textContent = `${speed.value}%`;
+});
+speed.addEventListener("change", () => {
+  if (sheet.playing) void start();
+});
 document.addEventListener("keydown", (event) => {
-  if (event.key !== " " || (event.target as HTMLElement).closest("input, button, select")) return;
+  if (
+    event.key !== " " ||
+    (event.target as HTMLElement).closest("input, button, select")
+  )
+    return;
   event.preventDefault();
   if (sheet.playing) sheet.stop();
   else void start();
@@ -143,15 +186,17 @@ $("larger").addEventListener("click", () => setZoom(sheet.zoom + 0.1));
 function showParts(names: string[]) {
   const list = $("parts");
   list.hidden = names.length < 2;
-  list.replaceChildren(...names.map((name, index) => {
-    const label = document.createElement("label");
-    const box = document.createElement("input");
-    box.type = "checkbox";
-    box.checked = true;
-    box.addEventListener("change", () => sheet.mute(index, !box.checked));
-    label.append(box, ` ${name}`);
-    return label;
-  }));
+  list.replaceChildren(
+    ...names.map((name, index) => {
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = true;
+      box.addEventListener("change", () => sheet.mute(index, !box.checked));
+      label.append(box, ` ${name}`);
+      return label;
+    }),
+  );
 }
 
 async function render(xml: string) {
@@ -169,7 +214,10 @@ async function render(xml: string) {
     send({ status: "shown", title: info.title });
   } catch {
     container.replaceChildren();
-    show("This file couldn't be drawn as a score. Export it again as MusicXML (.musicxml or .mxl) and try once more.", true);
+    show(
+      "This file couldn't be drawn as a score. Export it again as MusicXML (.musicxml or .mxl) and try once more.",
+      true,
+    );
     send({ status: "error" });
   }
 }
@@ -179,7 +227,12 @@ window.addEventListener("message", (event) => {
   if (event.source !== window.parent || !allowed.has(event.origin)) return;
   if (host && event.origin !== host) return;
   const data = event.data as { type?: unknown; xml?: unknown };
-  if (data?.type !== "lab-score" || typeof data.xml !== "string" || data.xml.length > MAX_CHARS) return;
+  if (
+    data?.type !== "lab-score" ||
+    typeof data.xml !== "string" ||
+    data.xml.length > MAX_CHARS
+  )
+    return;
   host = event.origin;
   void render(data.xml);
 });
@@ -188,5 +241,9 @@ new ResizeObserver(() => send({})).observe(document.body);
 // Say we're ready to each app origin; only the real parent's origin receives it.
 // Safari throws for an origin it can't parse (the iOS app's capacitor://localhost); skip that one.
 for (const origin of allowed) {
-  try { window.parent.postMessage({ type: "lab-score-ready" }, origin); } catch { /* not a host here */ }
+  try {
+    window.parent.postMessage({ type: "lab-score-ready" }, origin);
+  } catch {
+    /* not a host here */
+  }
 }

@@ -14,18 +14,25 @@ async function saveFile(page: Page, press: () => Promise<void>) {
   await press();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("PDF");
-  const [download] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "Save", exact: true }).click()]);
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    dialog.getByRole("button", { name: "Save", exact: true }).click(),
+  ]);
   return readFileSync((await download.path())!);
 }
 
-test("staff paper previews the page and saves it as a PDF", async ({ page }) => {
+test("staff paper previews the page and saves it as a PDF", async ({
+  page,
+}) => {
   const frame = await open(page, "staff-paper", "Staff Paper");
   await expect(frame.locator("#sheet svg line").first()).toBeAttached();
   await frame.locator("#paper").selectOption("grand");
   await frame.locator("#staves").selectOption("3");
   await frame.locator("#pages").fill("2");
   await frame.locator("#pages").dispatchEvent("change");
-  await expect(frame.locator("#summary")).toHaveText(/^3 grand staves a page · 2 pages/);
+  await expect(frame.locator("#summary")).toHaveText(
+    /^3 grand staves a page · 2 pages/,
+  );
   // The grand staff has its brace, and its clefs once they're drawn.
   await expect(frame.locator("#sheet svg path[transform]")).toHaveCount(3);
   await expect(frame.locator("#save")).toHaveText("Save PDF (2 pages)");
@@ -33,7 +40,9 @@ test("staff paper previews the page and saves it as a PDF", async ({ page }) => 
   const pdf = await saveFile(page, () => frame.locator("#save").click());
   expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
   expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)).toHaveLength(2);
-  await expect(frame.locator("#status")).toHaveText(/^Saved .*\.pdf\. Print it at actual size/);
+  await expect(frame.locator("#status")).toHaveText(
+    /^Saved .*\.pdf\. Print it at actual size/,
+  );
 });
 
 test("staff paper offers tab staves with a TAB clef", async ({ page }) => {
@@ -41,5 +50,7 @@ test("staff paper offers tab staves with a TAB clef", async ({ page }) => {
   await frame.locator("#paper").selectOption("guitar");
   await expect(frame.locator("#clef-field")).toBeHidden();
   await expect(frame.locator("#summary")).toHaveText(/staves with tab a page/);
-  await expect(frame.locator("#sheet svg text", { hasText: /^T$/ }).first()).toBeAttached();
+  await expect(
+    frame.locator("#sheet svg text", { hasText: /^T$/ }).first(),
+  ).toBeAttached();
 });

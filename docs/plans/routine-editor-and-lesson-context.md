@@ -5,11 +5,13 @@ Planned 6 December 2026. Not started.
 ## 1. Clean up the routine editor (`apps/web/src/practice/RoutinePage.tsx`, `SharePanel.tsx`, `SettingsForm.tsx`)
 
 **Header**
+
 - Show the title as a heading you click to edit, not a large text box that is always open.
 - Keep **Start** as the main button. Move **Delete** into a "⋯" menu, where it asks before deleting.
 - Add "From lesson: <lesson title>" as a link under the title when the routine has a `lessonId`.
 
 **Share panel**
+
 - Cut the long paragraph to one line: "Students get a copy with each drill's settings, minutes and goal. Your
   videos stay private." Put the details about completion codes and community tools behind "How sharing works".
 - Stack the fields: **Share** (the dropdown) on its own row, then **Note for your student** as a full-width
@@ -18,6 +20,7 @@ Planned 6 December 2026. Not started.
   not the heavy blue box.
 
 **Drill cards**
+
 - Give each card a subtitle: the lesson item's title or the start of its goal. Two cards both called
   "Chord Play-Along" look identical today.
 - Make **Goal** a text box that grows with the text. Goals are cut off now.
@@ -35,6 +38,7 @@ Planned 6 December 2026. Not started.
 characters. The play page (`PlayRoutinePage.tsx`) shows only that goal.
 
 **Change**
+
 1. **Remember the source.** Add `lessonItemId?: string` to `Drill`, set from `item.id` in `routineFromLesson`.
 2. **Find the matching part of the notes.** The AI cleanup (`packages/generator/src/lesson.ts`, schema in
    `packages/protocol/src/lesson.ts`) also returns a short passage from the cleaned-up notes for each plan
@@ -49,12 +53,14 @@ characters. The play page (`PlayRoutinePage.tsx`) shows only that goal.
 
    Load the lesson by `routine.lessonId` when the page opens. In full screen, add a "Lesson" button to the
    tool bar (`sandbox/tool-bar.tsx`) that opens the panel.
+
 4. **If the lesson is gone:** keep a copy of the item's title, details and passage on the drill when the
    routine is made, and show that copy if the lesson was deleted.
 5. **Keep it private when sharing:** shared copies leave the lesson context out unless the teacher ticks
    "Include lesson notes" in the share panel.
 
 **Tests**
+
 - Unit test: `routineFromLesson` keeps `lessonItemId` and the copy.
 - Unit test: the lesson schema accepts `notesExcerpt`.
 - Browser test: play a routine made from a lesson and check that the panel shows that item's passage. Check

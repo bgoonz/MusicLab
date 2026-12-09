@@ -56,6 +56,7 @@ plan re-checks those rules as of today and grounds each technical claim in the c
 
   Firebase Auth's authorized domains already include `localhost` by default, and native credential sign-in
   doesn't use them. Without the first two lists, no tool runs and no Worker call succeeds.
+
 - **Sign-in goes native.** Google blocks its sign-in page in web views, and Firebase's popup refuses to run
   on `capacitor://`. The app's own small plugin (`NativeSignInPlugin.swift`) does **Google + Sign in with
   Apple**, then `signInWithCredential` in the web SDK, so Firestore and the rest of the app don't change. Apple's 4.8
@@ -75,6 +76,7 @@ plan re-checks those rules as of today and grounds each technical claim in the c
   - age labels with an age gate (4.7.5).
 
   Publishing to the Community stays on the website in v1, because the publish check sends the tool to AI.
+
 - **4.2 ("just a website") is now the main review risk**, since the AI builder no longer makes the app
   distinctive. The answer is native features that matter to musicians:
   - templates that work offline;
@@ -91,27 +93,27 @@ plan re-checks those rules as of today and grounds each technical claim in the c
 
 ## What the app ships (Bryan's scope, 6 December)
 
-Bryan, 6 December 2026: *"I don't want to ship the AI building features as part of the app. I only want the
+Bryan, 6 December 2026: _"I don't want to ship the AI building features as part of the app. I only want the
 library, community and templates, and we can also ship the other features but they have to be hidden behind
-beta features in settings."*
+beta features in settings."_
 
-| Area | In the app | How |
-|---|---|---|
-| **Library** (`/`, `/tools`, `/t/:id`, routines `/routines/**`, `/shared/:shareId`) | Yes, main sidebar | Unchanged pages; "Change with AI" menu items already read `useAiOff()` (`library/ToolCard.tsx:136`) |
-| **Community** (`/community`, `/community/:publishedId`) | Yes: browse, run, rate, report, add to library, **block** (new) | Publishing from the app is left out in v1 (see [tools](#user-made-tools-and-app-review)) |
-| **Templates** (`/templates`, `/templates/:file`, `/practice/:slug`) | Yes, all 49 | "Customize with AI" becomes nothing; see the Workshop row |
-| **Settings** | Yes | Without the No AI toggle, model, effort, key and AI-payer fields, and Plan & billing |
-| **Guides, About, Terms, Privacy, Feedback** | Yes | Feedback posts to Formspree / the Worker; check Formspree's allowed-domains setting |
-| **Calendar** (`/calendar`) | Beta, off by default | `betaFeatures: "calendar"`; the AI planner chat is already hidden when AI is off (`calendar/CalendarPage.tsx:300`) |
-| **Lessons** (`/lessons/**`) | Beta | `"lessons"`; lesson cleanup with AI hidden; manual lessons and the lesson score only |
-| **YouTube library** (`/videos`) | Beta | `"videos"`; players stay on the remote sandbox player pages |
-| **Live lessons** (`/live/**`) | Beta | `"live"`; direct calls only, no paid relay ([below](#live-lessons-beta)) |
-| **Workshop** (`/new`, `/t/:id/edit`, `/templates/:file/edit`) | **Left out** | Even with AI off it is a code editor that runs what's typed, which is 2.5.2 territory. Routes not registered in the native build |
-| **AI everywhere** (builder, repairs, lesson cleanup, planner, page help, free-AI offer, own OpenRouter key) | **Left out** | `useAiOff()` returns `true` on native; the settings and offer components aren't rendered |
-| **Credits, checkout, refunds UI** | **Left out** | See [payments](#payments) |
-| **Import a tool from an `.html` file** (`library/LibraryPage.tsx:233`) | **Left out** | Running a file the person picked is code from outside the app; tools arrive through the account instead |
-| **Admin, Model Lab, `/dev/models`** | **Left out** | Staff use the website |
-| **Unfinished flags** (`/audio`, profiles, help) | As on the web: off | `app/features.ts`; profiles' posts are more UGC, so keep them off in the app until they pass the same 1.2 checks |
+| Area                                                                                                        | In the app                                                      | How                                                                                                                              |
+| ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Library** (`/`, `/tools`, `/t/:id`, routines `/routines/**`, `/shared/:shareId`)                          | Yes, main sidebar                                               | Unchanged pages; "Change with AI" menu items already read `useAiOff()` (`library/ToolCard.tsx:136`)                              |
+| **Community** (`/community`, `/community/:publishedId`)                                                     | Yes: browse, run, rate, report, add to library, **block** (new) | Publishing from the app is left out in v1 (see [tools](#user-made-tools-and-app-review))                                         |
+| **Templates** (`/templates`, `/templates/:file`, `/practice/:slug`)                                         | Yes, all 49                                                     | "Customize with AI" becomes nothing; see the Workshop row                                                                        |
+| **Settings**                                                                                                | Yes                                                             | Without the No AI toggle, model, effort, key and AI-payer fields, and Plan & billing                                             |
+| **Guides, About, Terms, Privacy, Feedback**                                                                 | Yes                                                             | Feedback posts to Formspree / the Worker; check Formspree's allowed-domains setting                                              |
+| **Calendar** (`/calendar`)                                                                                  | Beta, off by default                                            | `betaFeatures: "calendar"`; the AI planner chat is already hidden when AI is off (`calendar/CalendarPage.tsx:300`)               |
+| **Lessons** (`/lessons/**`)                                                                                 | Beta                                                            | `"lessons"`; lesson cleanup with AI hidden; manual lessons and the lesson score only                                             |
+| **YouTube library** (`/videos`)                                                                             | Beta                                                            | `"videos"`; players stay on the remote sandbox player pages                                                                      |
+| **Live lessons** (`/live/**`)                                                                               | Beta                                                            | `"live"`; direct calls only, no paid relay ([below](#live-lessons-beta))                                                         |
+| **Workshop** (`/new`, `/t/:id/edit`, `/templates/:file/edit`)                                               | **Left out**                                                    | Even with AI off it is a code editor that runs what's typed, which is 2.5.2 territory. Routes not registered in the native build |
+| **AI everywhere** (builder, repairs, lesson cleanup, planner, page help, free-AI offer, own OpenRouter key) | **Left out**                                                    | `useAiOff()` returns `true` on native; the settings and offer components aren't rendered                                         |
+| **Credits, checkout, refunds UI**                                                                           | **Left out**                                                    | See [payments](#payments)                                                                                                        |
+| **Import a tool from an `.html` file** (`library/LibraryPage.tsx:233`)                                      | **Left out**                                                    | Running a file the person picked is code from outside the app; tools arrive through the account instead                          |
+| **Admin, Model Lab, `/dev/models`**                                                                         | **Left out**                                                    | Staff use the website                                                                                                            |
+| **Unfinished flags** (`/audio`, profiles, help)                                                             | As on the web: off                                              | `app/features.ts`; profiles' posts are more UGC, so keep them off in the app until they pass the same 1.2 checks                 |
 
 ### How the build leaves things out
 
@@ -136,16 +138,16 @@ beta features in settings."*
 
 ### Bundled build, not a live-URL shell
 
-| | **Bundled** (recommended) | **Live URL** (`server.url = "https://practicelabmusic.com"`) |
-|---|---|---|
-| What it is | `vite build` output copied into the app; served by Capacitor's local server at `capacitor://localhost` / `https://localhost` | The web view loads the live site |
-| Capacitor's own advice | The normal model | `server.url` is "intended for use with live-reload servers" and **"not intended for use in production"** ([config docs](https://capacitorjs.com/docs/config)) |
-| App Review 4.2 | A real app with offline content | The very definition of a repackaged website |
-| Offline | Works for the app shell, templates, library | Nothing without a network |
-| Bridge security | The bridge only talks to code we shipped | The bridge is exposed to whatever the site serves, and a bad deploy reaches native APIs |
-| Leaving out AI | Build-time (above) | Would need the live site to sniff the app, which is a "hidden feature" risk |
-| Updates | Through the stores, or later a live-update service | Every web deploy, instantly, with no review |
-| Origin | `capacitor://localhost` (iOS), `https://localhost` (Android): needs the allowlist work | `https://practicelabmusic.com`: no allowlist work |
+|                        | **Bundled** (recommended)                                                                                                    | **Live URL** (`server.url = "https://practicelabmusic.com"`)                                                                                                  |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What it is             | `vite build` output copied into the app; served by Capacitor's local server at `capacitor://localhost` / `https://localhost` | The web view loads the live site                                                                                                                              |
+| Capacitor's own advice | The normal model                                                                                                             | `server.url` is "intended for use with live-reload servers" and **"not intended for use in production"** ([config docs](https://capacitorjs.com/docs/config)) |
+| App Review 4.2         | A real app with offline content                                                                                              | The very definition of a repackaged website                                                                                                                   |
+| Offline                | Works for the app shell, templates, library                                                                                  | Nothing without a network                                                                                                                                     |
+| Bridge security        | The bridge only talks to code we shipped                                                                                     | The bridge is exposed to whatever the site serves, and a bad deploy reaches native APIs                                                                       |
+| Leaving out AI         | Build-time (above)                                                                                                           | Would need the live site to sniff the app, which is a "hidden feature" risk                                                                                   |
+| Updates                | Through the stores, or later a live-update service                                                                           | Every web deploy, instantly, with no review                                                                                                                   |
+| Origin                 | `capacitor://localhost` (iOS), `https://localhost` (Android): needs the allowlist work                                       | `https://practicelabmusic.com`: no allowlist work                                                                                                             |
 
 Live URL saves the allowlist work and nothing else. **Bundled.**
 
@@ -159,6 +161,7 @@ Live URL saves the allowlist work and nothing else. **Bundled.**
   Play requires target API 36 today, so 37 is ahead of it. Capacitor 9 is a week old, and some community
   plugins may not support it yet. If one the app needs is missing at spike time, use **Capacitor 8**: iOS 15,
   API 24, Xcode 26. Moving up later is a short job.
+
 - **Check the Mac.** Darwin 25.6 is macOS 26. Confirm Xcode 27 runs on it before the spike. Neither Xcode nor
   Android Studio is installed yet.
 - **Layout:**
@@ -182,13 +185,13 @@ Live URL saves the allowlist work and nothing else. **Bundled.**
 unchanged under Capacitor's local server, which serves the `webDir` at the root. The native build differs
 from the web build:
 
-| Step today (`build-prod.mjs`) | Native build |
-|---|---|
+| Step today (`build-prod.mjs`)                                                                                                                    | Native build                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `vite build` with `VITE_SANDBOX_ORIGIN`, `VITE_SITE_URL`, `VITE_API=off`, `VITE_FREE_API`, `VITE_APP_CHECK_SITE_KEY`, … (`build-prod.mjs:53-66`) | The same, plus `VITE_TARGET=native`; `VITE_APP_CHECK_SITE_KEY` unused (native App Check); `VITE_FIREBASE_MEASUREMENT_ID` empty unless analytics is decided |
-| Requires `VITE_FIREBASE_*` from `apps/web/.env.local` (`:35-49`) | Same requirement; same rule that sessions never open the file |
-| `prerender-snapshots.ts` writes `shell.html`, `app.html`, `404.html`, `practice/{slug}/index.html` (`:208-210`) | **Skipped.** The app needs one `index.html`. Pre-rendered `practice/{slug}/index.html` files would be served instead of the SPA for those paths |
-| Writes `dist/deploy-meta.json` (`:87`) | Writes `dist-native/app-build.json` `{ commit, builtAt, appVersion }`, read by the version check below |
-| Output `apps/web/dist` | Output `apps/web/dist-native`, so a native build never overwrites what Hosting deploys |
+| Requires `VITE_FIREBASE_*` from `apps/web/.env.local` (`:35-49`)                                                                                 | Same requirement; same rule that sessions never open the file                                                                                              |
+| `prerender-snapshots.ts` writes `shell.html`, `app.html`, `404.html`, `practice/{slug}/index.html` (`:208-210`)                                  | **Skipped.** The app needs one `index.html`. Pre-rendered `practice/{slug}/index.html` files would be served instead of the SPA for those paths            |
+| Writes `dist/deploy-meta.json` (`:87`)                                                                                                           | Writes `dist-native/app-build.json` `{ commit, builtAt, appVersion }`, read by the version check below                                                     |
+| Output `apps/web/dist`                                                                                                                           | Output `apps/web/dist-native`, so a native build never overwrites what Hosting deploys                                                                     |
 
 Then `npx cap sync` copies `dist-native` into `ios/App/App/public` and `android/app/src/main/assets/public`.
 
@@ -221,7 +224,7 @@ Then `npx cap sync` copies `dist-native` into `ios/App/App/public` and `android/
 The site has none today (no `vite-plugin-pwa`, no `sw.js`). WKWebView doesn't run service workers for a
 custom scheme. Apple's only route, App-Bound Domains, breaks Capacitor's plugin injection ([Apple
 forum 773539](https://developer.apple.com/forums/thread/773539),
-[WebKit 227531](https://bugs.webkit.org/show_bug.cgi?id=227531)). The bundle *is* the offline cache, so none
+[WebKit 227531](https://bugs.webkit.org/show_bug.cgi?id=227531)). The bundle _is_ the offline cache, so none
 is needed; see [offline](#offline-and-caching).
 
 ### The reload banner becomes a version check
@@ -236,12 +239,16 @@ which an app can't act on.
   returns to the foreground:
 
   ```json
-  { "ios": { "minimum": "1.0.0", "latest": "1.0.2" }, "android": { "minimum": "1.0.0", "latest": "1.0.2" } }
+  {
+    "ios": { "minimum": "1.0.0", "latest": "1.0.2" },
+    "android": { "minimum": "1.0.0", "latest": "1.0.2" }
+  }
   ```
 
   - **Below `minimum`:** a blocking "Update Practice Lab" screen, linking to the store listing.
   - **Below `latest`:** a dismissible note.
   - **Offline:** nothing, so practice is never blocked by a missing network.
+
 - **Why a static file:** it costs nothing, needs no Worker change, and is changed with a Hosting deploy (with
   a rollback row, as usual). Remote-config services aren't needed.
 
@@ -296,6 +303,7 @@ checked as `event.origin === "null"` (`controller.ts:402`).
    (no sharing of permissions with mini apps without consent each time). Today the app asks per tool
    (`MIC_PURPOSE`), and the app, not the tool, holds the device (flow 6 in
    [runtime](../code-architecture/03-runtime-architecture.md#flow-6-microphone-and-midi)).
+
 5. **Remote or bundled sandbox?** See [offline](#offline-and-caching). v1 loads the sandbox from the network
    and falls back to a bundled copy when offline.
 
@@ -303,14 +311,14 @@ checked as `event.origin === "null"` (`controller.ts:402`).
 
 ### Every allowlist, and what changes
 
-| # | Allowlist | Where | Guards | Change for the app |
-|---|---|---|---|---|
-| 1 | `deploy.json` `appOrigins` | `deploy.json` → `build-prod.mjs:23-26` | Sandbox `frame-ancestors` (`headers.mjs:28,76,98`); `__APP_ORIGINS__` in `run.ts`, `players/bridge.ts`, `score.ts`; `hosting-csp.test.ts` | **Add `capacitor://localhost`, `https://localhost`.** Redeploy the sandbox. The web app's own build ignores the extra origins |
-| 2 | Worker `APP_ORIGINS` | `apps/worker/wrangler.toml:17` → `config.ts:95`, `index.ts:57` | CORS on `/free/*` (`app.ts:258`), the hard 403 (`app.ts:271`), feedback CORS (`feedback.ts:74`) | **Add both origins.** Redeploy the Worker |
-| 3 | Firebase / Google Cloud | Console only | Auth authorized domains (popup/redirect only); the **browser API key's** HTTP-referrer restrictions, if any; reCAPTCHA Enterprise key domains | Authorized domains: nothing (native sign-in uses credentials, and `localhost` is listed by default). API key: if it has referrer restrictions, add the app origins or move to app restrictions (bundle ID / SHA-1) for a separate iOS/Android key. reCAPTCHA: nothing (the app uses App Attest / Play Integrity) |
-| 4 | Stripe return URLs | `app.ts:543-551` builds them from `Origin` | Where Checkout returns | **The Worker refuses `/free/checkout` from the app origins** (403, "Buying happens on the website"). This makes "no purchase in the app" a server rule, not just a hidden button |
-| 5 | Hosting CSP (report-only) | `firebase.json:175` | The website only | No change; Capacitor's server sends no CSP. Add a `<meta http-equiv="Content-Security-Policy">` to the native `index.html` with the same `connect-src`/`frame-src` |
-| 6 | Local dev | `apps/server/src/main.ts:27` (`PRACTICE_LAB_APP_ORIGINS`) | The dev API | Not used by the app (AI is left out) |
+| #   | Allowlist                  | Where                                                          | Guards                                                                                                                                        | Change for the app                                                                                                                                                                                                                                                                                               |
+| --- | -------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `deploy.json` `appOrigins` | `deploy.json` → `build-prod.mjs:23-26`                         | Sandbox `frame-ancestors` (`headers.mjs:28,76,98`); `__APP_ORIGINS__` in `run.ts`, `players/bridge.ts`, `score.ts`; `hosting-csp.test.ts`     | **Add `capacitor://localhost`, `https://localhost`.** Redeploy the sandbox. The web app's own build ignores the extra origins                                                                                                                                                                                    |
+| 2   | Worker `APP_ORIGINS`       | `apps/worker/wrangler.toml:17` → `config.ts:95`, `index.ts:57` | CORS on `/free/*` (`app.ts:258`), the hard 403 (`app.ts:271`), feedback CORS (`feedback.ts:74`)                                               | **Add both origins.** Redeploy the Worker                                                                                                                                                                                                                                                                        |
+| 3   | Firebase / Google Cloud    | Console only                                                   | Auth authorized domains (popup/redirect only); the **browser API key's** HTTP-referrer restrictions, if any; reCAPTCHA Enterprise key domains | Authorized domains: nothing (native sign-in uses credentials, and `localhost` is listed by default). API key: if it has referrer restrictions, add the app origins or move to app restrictions (bundle ID / SHA-1) for a separate iOS/Android key. reCAPTCHA: nothing (the app uses App Attest / Play Integrity) |
+| 4   | Stripe return URLs         | `app.ts:543-551` builds them from `Origin`                     | Where Checkout returns                                                                                                                        | **The Worker refuses `/free/checkout` from the app origins** (403, "Buying happens on the website"). This makes "no purchase in the app" a server rule, not just a hidden button                                                                                                                                 |
+| 5   | Hosting CSP (report-only)  | `firebase.json:175`                                            | The website only                                                                                                                              | No change; Capacitor's server sends no CSP. Add a `<meta http-equiv="Content-Security-Policy">` to the native `index.html` with the same `connect-src`/`frame-src`                                                                                                                                               |
+| 6   | Local dev                  | `apps/server/src/main.ts:27` (`PRACTICE_LAB_APP_ORIGINS`)      | The dev API                                                                                                                                   | Not used by the app (AI is left out)                                                                                                                                                                                                                                                                             |
 
 The memory note "three allowlists must include the domain" (deploy.json, wrangler.toml, Firebase Auth) is
 rows 1–3. The app needs rows 1 and 2, the API-key check in row 3, and the server-side refusal in row 4.
@@ -419,6 +427,7 @@ Sign in (native) → SignInChooser sheet: "Sign in with Apple" / "Sign in with G
 
   Bryan does this in the Apple Developer account and pastes the key into the Firebase console. Sessions
   never handle it.
+
 - **Hidden emails.** Apple's private relay address makes a second account for someone who already uses
   Google with their real address. Firebase's one-account-per-email setting can't link them. Settings needs
   "Link another sign-in" (`linkWithCredential`), and the sign-in screen should say "Use the same way you
@@ -465,13 +474,13 @@ Store purchases bring rules, refunds and costs the app gains nothing from today.
 
 ### When the app does sell something (Pro, Teacher or AI later)
 
-| Option | Apple | Google | Fees | Effort |
-|---|---|---|---|---|
-| **IAP / Play Billing** (consumable packs or subscriptions) | Required for digital goods used in the app (3.1.1); credits "may not expire"; web purchases then usable in the app (3.1.3(b)) | Required unless enrolled in an alternative program | Apple 15% under the [Small Business Program](https://developer.apple.com/app-store/small-business-program/) (apply). Google: 10% service fee on the first $1M **plus a 5% billing fee** for Play Billing in the US, UK and EEA since 30 June 2026 ([Android blog](https://android-developers.googleblog.com/2026/06/play-expanded-billing.html)) | Medium |
-| **RevenueCat** on top of the stores | One SDK (Capacitor plugin) for both stores, receipts, refunds and webhooks; the Worker credits the ledger from verified webhook events, once per transaction id, like the Stripe webhook | Same | Free under $2,500 monthly tracked revenue, then 1% ([pricing](https://www.revenuecat.com/pricing/)) | Saves most of the receipt and refund work |
-| **US link-out to Stripe** | Allowed in the US storefront with **no Apple commission today**. Apple says it charges none while *Epic v. Apple* is at the Supreme Court (cert. granted 30 June 2026, No. 25-1311; [Apple's stay application](https://www.supremecourt.gov/DocketPDF/25/25-1311/418814/20260812134307741_2026-08-12%20SCOTUS%20-%20Application%20for%20Stay%20of%20District%20Court%20Proceedings%20w%20Apps.pdf)). Expect a fee later | US external-links program since 1 October 2026: about 10–20% plus a **per-install fee** from 1 February 2027 ([Play help](https://support.google.com/googleplay/android-developer/answer/16470497); *verify* the table) | Stripe's 2.9% + 30¢ (and Apple's future fee) | Small: Stripe documents it ([digital goods in iOS apps](https://docs.stripe.com/mobile/digital-goods/checkout)): check the StoreKit storefront is US, open Checkout in Safari, return through a universal link, credit on `checkout.session.completed` (already built) |
-| **Reader / "multiplatform" without IAP** | Reader apps (3.1.3(a)) are magazines, music and video, not credits or AI. **Doesn't apply** | — | — | — |
-| **Web only, app shows nothing** | What v1 does | Same | None | None |
+| Option                                                     | Apple                                                                                                                                                                                                                                                                                                                                                                                                                   | Google                                                                                                                                                                                                                  | Fees                                                                                                                                                                                                                                                                                                                                             | Effort                                                                                                                                                                                                                                                                 |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **IAP / Play Billing** (consumable packs or subscriptions) | Required for digital goods used in the app (3.1.1); credits "may not expire"; web purchases then usable in the app (3.1.3(b))                                                                                                                                                                                                                                                                                           | Required unless enrolled in an alternative program                                                                                                                                                                      | Apple 15% under the [Small Business Program](https://developer.apple.com/app-store/small-business-program/) (apply). Google: 10% service fee on the first $1M **plus a 5% billing fee** for Play Billing in the US, UK and EEA since 30 June 2026 ([Android blog](https://android-developers.googleblog.com/2026/06/play-expanded-billing.html)) | Medium                                                                                                                                                                                                                                                                 |
+| **RevenueCat** on top of the stores                        | One SDK (Capacitor plugin) for both stores, receipts, refunds and webhooks; the Worker credits the ledger from verified webhook events, once per transaction id, like the Stripe webhook                                                                                                                                                                                                                                | Same                                                                                                                                                                                                                    | Free under $2,500 monthly tracked revenue, then 1% ([pricing](https://www.revenuecat.com/pricing/))                                                                                                                                                                                                                                              | Saves most of the receipt and refund work                                                                                                                                                                                                                              |
+| **US link-out to Stripe**                                  | Allowed in the US storefront with **no Apple commission today**. Apple says it charges none while _Epic v. Apple_ is at the Supreme Court (cert. granted 30 June 2026, No. 25-1311; [Apple's stay application](https://www.supremecourt.gov/DocketPDF/25/25-1311/418814/20260812134307741_2026-08-12%20SCOTUS%20-%20Application%20for%20Stay%20of%20District%20Court%20Proceedings%20w%20Apps.pdf)). Expect a fee later | US external-links program since 1 October 2026: about 10–20% plus a **per-install fee** from 1 February 2027 ([Play help](https://support.google.com/googleplay/android-developer/answer/16470497); _verify_ the table) | Stripe's 2.9% + 30¢ (and Apple's future fee)                                                                                                                                                                                                                                                                                                     | Small: Stripe documents it ([digital goods in iOS apps](https://docs.stripe.com/mobile/digital-goods/checkout)): check the StoreKit storefront is US, open Checkout in Safari, return through a universal link, credit on `checkout.session.completed` (already built) |
+| **Reader / "multiplatform" without IAP**                   | Reader apps (3.1.3(a)) are magazines, music and video, not credits or AI. **Doesn't apply**                                                                                                                                                                                                                                                                                                                             | —                                                                                                                                                                                                                       | —                                                                                                                                                                                                                                                                                                                                                | —                                                                                                                                                                                                                                                                      |
+| **Web only, app shows nothing**                            | What v1 does                                                                                                                                                                                                                                                                                                                                                                                                            | Same                                                                                                                                                                                                                    | None                                                                                                                                                                                                                                                                                                                                             | None                                                                                                                                                                                                                                                                   |
 
 **Recommendation for v1.1, if Pro or AI ever comes to the app:**
 
@@ -501,30 +510,30 @@ Store purchases bring rules, refunds and costs the app gains nothing from today.
 
 ### What runs where (unchanged by Capacitor)
 
-| Piece | Runs in | Code |
-|---|---|---|
-| Microphone capture, onsets, pitch | **App page** (`InputBroker`): `getUserMedia` with `RAW_AUDIO` (echo cancellation, noise suppression and AGC off), an AudioWorklet from a Blob URL | `sandbox/input.ts:142,154`, `services/raw-mic.ts:8,35-43` |
-| Tool sound and clock (Tone.js 15, `lab.clock`, `lab.sound`) | **Sandbox iframe** | `packages/sdk/src/clock.ts`, `sound.ts:243` |
-| Samples | Fetched from `{sandbox}/sounds/` | `samples.ts` |
-| Takes (`lab.takes`) | App page: `MediaRecorder`, IndexedDB `practice-lab-tool-takes` | `sandbox/takes.ts:588-590`, `services/tool-takes.ts` |
-| Looper (`lab.looper`) | App page: its own `AudioContext` + `lab-looper-input` AudioWorklet, no `MediaRecorder` | `sandbox/looper.ts:1244,1259,1279` |
-| Tuner, pitch trace | App page analysis → sandbox UI | `packages/sdk/src/input/` |
-| Basic Pitch (Song Chord Map, transcription) | App page module worker, TensorFlow.js, model `/models/basic-pitch/` (~912 KB) | `sandbox/transcribe.ts:23` |
-| `lab.media` (the musician's own file) | App page `MediaPanel` + `mediaGraph.ts` | never uploaded |
+| Piece                                                       | Runs in                                                                                                                                           | Code                                                      |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Microphone capture, onsets, pitch                           | **App page** (`InputBroker`): `getUserMedia` with `RAW_AUDIO` (echo cancellation, noise suppression and AGC off), an AudioWorklet from a Blob URL | `sandbox/input.ts:142,154`, `services/raw-mic.ts:8,35-43` |
+| Tool sound and clock (Tone.js 15, `lab.clock`, `lab.sound`) | **Sandbox iframe**                                                                                                                                | `packages/sdk/src/clock.ts`, `sound.ts:243`               |
+| Samples                                                     | Fetched from `{sandbox}/sounds/`                                                                                                                  | `samples.ts`                                              |
+| Takes (`lab.takes`)                                         | App page: `MediaRecorder`, IndexedDB `practice-lab-tool-takes`                                                                                    | `sandbox/takes.ts:588-590`, `services/tool-takes.ts`      |
+| Looper (`lab.looper`)                                       | App page: its own `AudioContext` + `lab-looper-input` AudioWorklet, no `MediaRecorder`                                                            | `sandbox/looper.ts:1244,1259,1279`                        |
+| Tuner, pitch trace                                          | App page analysis → sandbox UI                                                                                                                    | `packages/sdk/src/input/`                                 |
+| Basic Pitch (Song Chord Map, transcription)                 | App page module worker, TensorFlow.js, model `/models/basic-pitch/` (~912 KB)                                                                     | `sandbox/transcribe.ts:23`                                |
+| `lab.media` (the musician's own file)                       | App page `MediaPanel` + `mediaGraph.ts`                                                                                                           | never uploaded                                            |
 
 Everything is Web Audio inside the web view, so tools behave as they do in Safari and Chrome on the same
 phone. What Capacitor changes is the **iOS audio session**, **permissions** and **background behaviour**.
 
 ### Web feature support in the web views
 
-| Feature | iOS WKWebView | Android WebView |
-|---|---|---|
-| `getUserMedia` | iOS 14.3+ ([WWDC21](https://developer.apple.com/videos/play/wwdc2021/10032/)); the system prompt uses `NSMicrophoneUsageDescription`; Capacitor auto-grants after that | Capacitor maps the request to `RECORD_AUDIO` + `MODIFY_AUDIO_SETTINGS` at runtime (`BridgeWebChromeClient`); declare both in the manifest |
-| AudioWorklet | Safari 14.1+ ([WebKit](https://webkit.org/blog/11648/new-webkit-features-in-safari-14-1/)) | Chromium; updates through Play |
-| `MediaRecorder` | Yes; `audio/mp4` (AAC). Takes already fall back to it (`takes.ts:588-590`) | `audio/webm;codecs=opus` |
-| Autoplay / inline | Capacitor sets `allowsInlineMediaPlayback = true` and no user action needed (`CAPBridgeViewController.swift`) | Allowed by default in Capacitor |
-| Web MIDI | **None** (WebKit 107250) | Chromium has it; the spike checks WebView |
-| `navigator.audioSession` | Experimental; `playback` settable since iOS 17 ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/AudioSession)) | n/a |
+| Feature                  | iOS WKWebView                                                                                                                                                          | Android WebView                                                                                                                           |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `getUserMedia`           | iOS 14.3+ ([WWDC21](https://developer.apple.com/videos/play/wwdc2021/10032/)); the system prompt uses `NSMicrophoneUsageDescription`; Capacitor auto-grants after that | Capacitor maps the request to `RECORD_AUDIO` + `MODIFY_AUDIO_SETTINGS` at runtime (`BridgeWebChromeClient`); declare both in the manifest |
+| AudioWorklet             | Safari 14.1+ ([WebKit](https://webkit.org/blog/11648/new-webkit-features-in-safari-14-1/))                                                                             | Chromium; updates through Play                                                                                                            |
+| `MediaRecorder`          | Yes; `audio/mp4` (AAC). Takes already fall back to it (`takes.ts:588-590`)                                                                                             | `audio/webm;codecs=opus`                                                                                                                  |
+| Autoplay / inline        | Capacitor sets `allowsInlineMediaPlayback = true` and no user action needed (`CAPBridgeViewController.swift`)                                                          | Allowed by default in Capacitor                                                                                                           |
+| Web MIDI                 | **None** (WebKit 107250)                                                                                                                                               | Chromium has it; the spike checks WebView                                                                                                 |
+| `navigator.audioSession` | Experimental; `playback` settable since iOS 17 ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/AudioSession))                                                  | n/a                                                                                                                                       |
 
 ### The iOS audio session (mute switch, speaker, latency)
 
@@ -544,7 +553,7 @@ is off looks broken, so this is the top audio item. Two ways, both tried in the 
 
 **What to watch:**
 
-- **Route.** When the mic starts, iOS may switch output to the *earpiece*, which makes the click almost
+- **Route.** When the mic starts, iOS may switch output to the _earpiece_, which makes the click almost
   silent. `.defaultToSpeaker` is the fix and a pass criterion.
 - **Bluetooth.** With `.playAndRecord`, Bluetooth headphones drop to the low-quality hands-free profile
   unless `.allowBluetoothA2DP` is set and the mic is the phone's own. The latency calibration
@@ -566,6 +575,7 @@ is off looks broken, so this is the top audio item. Two ways, both tried in the 
   - Don't declare background audio.
 
   That's honest and predictable, and it's what most web-based metronomes do.
+
 - **Later, if wanted:** a native metronome and backing-track player for lock-screen play, using
   `@capgo/native-audio` or a custom AVAudioEngine plugin with the lock-screen controls of `MPNowPlayingInfoCenter`.
   It would only cover the app's own metronome and `lab.media` files, not arbitrary tools. It's a separate
@@ -611,19 +621,19 @@ nothing is needed; if not, the same plugin in Kotlin with `android.media.midi`. 
 
 Off unless the musician turns on Settings → Beta features → Live lessons.
 
-| Concern | iOS | Android |
-|---|---|---|
-| WebRTC | WKWebView since iOS 14.3 | Chromium WebView |
-| Camera and mic prompts | `NSCameraUsageDescription` + `NSMicrophoneUsageDescription` in Info.plist (the system prompt once; Capacitor then grants the page) | `CAMERA`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS` in the manifest; Capacitor asks at runtime |
-| Music mode (raw stereo 48 kHz, Opus 256 kbps) | Check stereo capture and that echo cancellation really turns off; iOS may force voice processing in `.playAndRecord` with `.voiceChat` mode, which the audio-session plugin must not set | Usually fine |
-| Speaker vs earpiece | `.defaultToSpeaker` (above); headphones recommended anyway in music mode | Use the `AudioManager` speakerphone default |
-| Full screen | iPhone has no element full screen in WKWebView. The existing CSS "fill the window" mode (`live/useFullScreen.ts`) is truly full screen in an app (no address bar); hide the status bar with `@capacitor/status-bar` while it's on. iPad: `isElementFullscreenEnabled` is set by Capacitor | `onShowCustomView` handles video; the CSS mode covers the rest |
-| Background | The call pauses when the app leaves the foreground (iOS stops camera capture for apps without the VoIP/background modes). The room's `useStaleSync` reconnect already handles return. Say so in the room | Same, less strictly |
-| Transcript | `webkitSpeechRecognition` in WKWebView is unreliable and would need `NSSpeechRecognitionUsageDescription`. **Spike;** if absent, the app hides the transcript in live lessons | Android WebView has no `SpeechRecognition`; hide it |
-| Relay | Not offered (see [payments](#v1-nothing-is-sold-in-the-app)) | Same |
-| Recording | MP4 in the app (IndexedDB as today), saved through the share sheet | WebM |
-| 1:1 rule | 3.1.3(d) lets real-time 1:1 services take outside payment, but nothing is charged anyway | Play exempts live 1:1 if not recorded for replay; irrelevant while free |
-| Age | Video calls between strangers: keep Live lessons for adults (decision 5) | Same |
+| Concern                                       | iOS                                                                                                                                                                                                                                                                                       | Android                                                                                      |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| WebRTC                                        | WKWebView since iOS 14.3                                                                                                                                                                                                                                                                  | Chromium WebView                                                                             |
+| Camera and mic prompts                        | `NSCameraUsageDescription` + `NSMicrophoneUsageDescription` in Info.plist (the system prompt once; Capacitor then grants the page)                                                                                                                                                        | `CAMERA`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS` in the manifest; Capacitor asks at runtime |
+| Music mode (raw stereo 48 kHz, Opus 256 kbps) | Check stereo capture and that echo cancellation really turns off; iOS may force voice processing in `.playAndRecord` with `.voiceChat` mode, which the audio-session plugin must not set                                                                                                  | Usually fine                                                                                 |
+| Speaker vs earpiece                           | `.defaultToSpeaker` (above); headphones recommended anyway in music mode                                                                                                                                                                                                                  | Use the `AudioManager` speakerphone default                                                  |
+| Full screen                                   | iPhone has no element full screen in WKWebView. The existing CSS "fill the window" mode (`live/useFullScreen.ts`) is truly full screen in an app (no address bar); hide the status bar with `@capacitor/status-bar` while it's on. iPad: `isElementFullscreenEnabled` is set by Capacitor | `onShowCustomView` handles video; the CSS mode covers the rest                               |
+| Background                                    | The call pauses when the app leaves the foreground (iOS stops camera capture for apps without the VoIP/background modes). The room's `useStaleSync` reconnect already handles return. Say so in the room                                                                                  | Same, less strictly                                                                          |
+| Transcript                                    | `webkitSpeechRecognition` in WKWebView is unreliable and would need `NSSpeechRecognitionUsageDescription`. **Spike;** if absent, the app hides the transcript in live lessons                                                                                                             | Android WebView has no `SpeechRecognition`; hide it                                          |
+| Relay                                         | Not offered (see [payments](#v1-nothing-is-sold-in-the-app))                                                                                                                                                                                                                              | Same                                                                                         |
+| Recording                                     | MP4 in the app (IndexedDB as today), saved through the share sheet                                                                                                                                                                                                                        | WebM                                                                                         |
+| 1:1 rule                                      | 3.1.3(d) lets real-time 1:1 services take outside payment, but nothing is charged anyway                                                                                                                                                                                                  | Play exempts live 1:1 if not recorded for replay; irrelevant while free                      |
+| Age                                           | Video calls between strangers: keep Live lessons for adults (decision 5)                                                                                                                                                                                                                  | Same                                                                                         |
 
 Purpose strings (keep them specific; Apple rejects vague ones):
 
@@ -637,11 +647,11 @@ Add a speech purpose string only if the transcript stays in the app.
 
 ### What runs and where it comes from
 
-| Source | Code arrives | In the app |
-|---|---|---|
-| Templates (49, `templates/`) | Bundled in the app's JavaScript at build time | Run offline; reviewed by us |
-| The person's own tools | Firestore `users/{uid}/tools/**`, built on the website (with AI or by hand) | Run; not editable in the app |
-| Community tools | Firestore `community/`, published on the website after the publish check | Run, rate, report, block, add to library |
+| Source                       | Code arrives                                                                | In the app                               |
+| ---------------------------- | --------------------------------------------------------------------------- | ---------------------------------------- |
+| Templates (49, `templates/`) | Bundled in the app's JavaScript at build time                               | Run offline; reviewed by us              |
+| The person's own tools       | Firestore `users/{uid}/tools/**`, built on the website (with AI or by hand) | Run; not editable in the app             |
+| Community tools              | Firestore `community/`, published on the website after the publish check    | Run, rate, report, block, add to library |
 
 ### Guideline 2.5.2 vs 4.7
 
@@ -653,15 +663,15 @@ Add a speech purpose string only if the transcript stays in the app.
 - With the builder left out, the app generates nothing. It runs single-page practice exercises inside a
   fixed SDK, which is 4.7's case. The checklist:
 
-| Rule | Requirement | Status | Work |
-|---|---|---|---|
-| 4.7.1 | Filter objectionable content; report with timely response; **block users**; privacy rules; IAP for digital goods | Publish check (AI moderation on the website) filters; **Report exists** (`CommunityToolPage.tsx:67-126`); no block; nothing sold in tools | **Block a user**: hide their published tools, ratings and posts for the blocker (a `blocked` list on the profile, applied to Community queries). Reports reach a person within 24 h: an admin queue with an email alert |
-| 4.7.2 | No native APIs exposed to mini apps without Apple's permission | Sandbox reaches only the protocol | **Prove and patch** the bridge and permission delegates ([sandbox](#the-sandbox-inside-the-app)) |
-| 4.7.3 | No data or permissions shared without consent each time | The host asks per tool for mic and MIDI | Keep it; tools never see tokens, keys or the account |
-| 4.7.4 | An index of the software, with universal links to each | Community and Templates pages exist on the web | Universal links for `/community/:publishedId`, `/practice/:slug`, `/templates/:file`, `/t/:id`, `/shared/:shareId` ([deep links](#deep-links-and-universal-links)) |
-| 4.7.5 | Identify software above the app's age rating; restrict by verified or declared age | None | An **age label** on each published tool (set at publish, default "everyone"), and a **declared age** in the app from Apple's Declared Age Range API / Play Age Signals, or the person's own declaration. Tools above it are hidden |
-| 1.2 | Filter, report, block, published contact details | As above | A contact line in the app (About, Settings) |
-| 2.3.1 | No hidden features; describe new ones specifically | — | Review notes: the sandbox, why it's 4.7, the beta switches, a demo account |
+| Rule  | Requirement                                                                                                      | Status                                                                                                                                    | Work                                                                                                                                                                                                                               |
+| ----- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4.7.1 | Filter objectionable content; report with timely response; **block users**; privacy rules; IAP for digital goods | Publish check (AI moderation on the website) filters; **Report exists** (`CommunityToolPage.tsx:67-126`); no block; nothing sold in tools | **Block a user**: hide their published tools, ratings and posts for the blocker (a `blocked` list on the profile, applied to Community queries). Reports reach a person within 24 h: an admin queue with an email alert            |
+| 4.7.2 | No native APIs exposed to mini apps without Apple's permission                                                   | Sandbox reaches only the protocol                                                                                                         | **Prove and patch** the bridge and permission delegates ([sandbox](#the-sandbox-inside-the-app))                                                                                                                                   |
+| 4.7.3 | No data or permissions shared without consent each time                                                          | The host asks per tool for mic and MIDI                                                                                                   | Keep it; tools never see tokens, keys or the account                                                                                                                                                                               |
+| 4.7.4 | An index of the software, with universal links to each                                                           | Community and Templates pages exist on the web                                                                                            | Universal links for `/community/:publishedId`, `/practice/:slug`, `/templates/:file`, `/t/:id`, `/shared/:shareId` ([deep links](#deep-links-and-universal-links))                                                                 |
+| 4.7.5 | Identify software above the app's age rating; restrict by verified or declared age                               | None                                                                                                                                      | An **age label** on each published tool (set at publish, default "everyone"), and a **declared age** in the app from Apple's Declared Age Range API / Play Age Signals, or the person's own declaration. Tools above it are hidden |
+| 1.2   | Filter, report, block, published contact details                                                                 | As above                                                                                                                                  | A contact line in the app (About, Settings)                                                                                                                                                                                        |
+| 2.3.1 | No hidden features; describe new ones specifically                                                               | —                                                                                                                                         | Review notes: the sandbox, why it's 4.7, the beta switches, a demo account                                                                                                                                                         |
 
 **Mini Apps Partner Program.** Apple's [program](https://developer.apple.com/programs/mini-apps-partner/)
 gives 15% on in-app purchases inside mini apps, and requires the Advanced Commerce and Declared Age Range
@@ -681,21 +691,21 @@ a build-time choice made before resubmitting, never a remote switch.
 
 ## Native features
 
-| Feature | Plugin / code | Notes |
-|---|---|---|
-| **Keep the screen on** while a tool, routine or media plays | `@capacitor-community/keep-awake` 8.x (*verify* Capacitor 9) or Capawesome's equivalent; or the web Screen Wake Lock API if the spike finds it works in both web views | The app already knows when music plays: `activity` messages from the sandbox (`LabHost.activity`) |
-| **Haptics** | `@capacitor/haptics` | App UI only in v1 (Record, Start, routine step done). A haptic beat for tools would mean a new protocol request mediated by the host; design it against 4.7.2 later |
-| **Share sheet** | `@capacitor/share` | `app/PageShare.tsx:15,69` already uses `navigator.share`; on native, call the plugin with the `siteUrl()` link. Share a take or recording as a file (below) |
-| **Files in and out** | `@capawesome/capacitor-file-picker`, `@capacitor/filesystem`, `@capacitor/share` | [Below](#files-in-and-out) |
-| **Open in Practice Lab** (Files, AirDrop, Mail) | iOS `CFBundleDocumentTypes` + `UTImportedTypeDeclarations`; Android intent filters for `ACTION_VIEW`/`ACTION_SEND` | MusicXML (`.musicxml`, `.mxl`), audio (`.mp3`, `.m4a`, `.wav`, `.aiff`), later Guitar Pro (`.gp`, `.gp5`, `.gpx`) |
-| **Deep and universal links** | `@capacitor/app` `appUrlOpen` | [Below](#deep-links-and-universal-links) |
-| **Practice reminder** | `@capacitor/local-notifications` | v1: one optional daily reminder at a chosen time (Settings). With Calendar on (beta): each planned session. Local, no server, works offline |
-| **Push notifications** (optional) | `@capacitor/push-notifications` + FCM/APNs | Not in v1: nothing needs a server push. Adds an APNs key, a Worker sender and a privacy-label line |
-| **Orientation** | `Info.plist` `UISupportedInterfaceOrientations`; `@capacitor/screen-orientation` | Allow all on iPad and portrait plus landscape on iPhone; tools are responsive. Lock to landscape only in full-page tool mode if the tool asks (later) |
-| **Status bar, splash, safe areas** | `@capacitor/status-bar`, `@capacitor/splash-screen`, CSS `env(safe-area-inset-*)` | `viewport-fit=cover` in `index.html`; check the sidebar and tool toolbar on notched phones |
-| **External links** | `@capacitor/browser` (SFSafariViewController / Custom Tabs) | About 16 `target="_blank"` links (`RichText.tsx:19`, `PageShare.tsx:65`, `ProfilePages.tsx:71`…). A small click handler routes off-site links to the Browser plugin, so the app's web view never navigates away |
-| **MIDI** | Custom CoreMIDI plugin | [Above](#midi-iphone-and-ipad) |
-| **Ratings prompt** | `@capacitor-community/in-app-review` or a native call | After a finished routine, never gating (3.2.2(x)) |
+| Feature                                                     | Plugin / code                                                                                                                                                          | Notes                                                                                                                                                                                                           |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Keep the screen on** while a tool, routine or media plays | `@capacitor-community/keep-awake` 8.x (_verify_ Capacitor 9) or Capawesome's equivalent; or the web Screen Wake Lock API if the spike finds it works in both web views | The app already knows when music plays: `activity` messages from the sandbox (`LabHost.activity`)                                                                                                               |
+| **Haptics**                                                 | `@capacitor/haptics`                                                                                                                                                   | App UI only in v1 (Record, Start, routine step done). A haptic beat for tools would mean a new protocol request mediated by the host; design it against 4.7.2 later                                             |
+| **Share sheet**                                             | `@capacitor/share`                                                                                                                                                     | `app/PageShare.tsx:15,69` already uses `navigator.share`; on native, call the plugin with the `siteUrl()` link. Share a take or recording as a file (below)                                                     |
+| **Files in and out**                                        | `@capawesome/capacitor-file-picker`, `@capacitor/filesystem`, `@capacitor/share`                                                                                       | [Below](#files-in-and-out)                                                                                                                                                                                      |
+| **Open in Practice Lab** (Files, AirDrop, Mail)             | iOS `CFBundleDocumentTypes` + `UTImportedTypeDeclarations`; Android intent filters for `ACTION_VIEW`/`ACTION_SEND`                                                     | MusicXML (`.musicxml`, `.mxl`), audio (`.mp3`, `.m4a`, `.wav`, `.aiff`), later Guitar Pro (`.gp`, `.gp5`, `.gpx`)                                                                                               |
+| **Deep and universal links**                                | `@capacitor/app` `appUrlOpen`                                                                                                                                          | [Below](#deep-links-and-universal-links)                                                                                                                                                                        |
+| **Practice reminder**                                       | `@capacitor/local-notifications`                                                                                                                                       | v1: one optional daily reminder at a chosen time (Settings). With Calendar on (beta): each planned session. Local, no server, works offline                                                                     |
+| **Push notifications** (optional)                           | `@capacitor/push-notifications` + FCM/APNs                                                                                                                             | Not in v1: nothing needs a server push. Adds an APNs key, a Worker sender and a privacy-label line                                                                                                              |
+| **Orientation**                                             | `Info.plist` `UISupportedInterfaceOrientations`; `@capacitor/screen-orientation`                                                                                       | Allow all on iPad and portrait plus landscape on iPhone; tools are responsive. Lock to landscape only in full-page tool mode if the tool asks (later)                                                           |
+| **Status bar, splash, safe areas**                          | `@capacitor/status-bar`, `@capacitor/splash-screen`, CSS `env(safe-area-inset-*)`                                                                                      | `viewport-fit=cover` in `index.html`; check the sidebar and tool toolbar on notched phones                                                                                                                      |
+| **External links**                                          | `@capacitor/browser` (SFSafariViewController / Custom Tabs)                                                                                                            | About 16 `target="_blank"` links (`RichText.tsx:19`, `PageShare.tsx:65`, `ProfilePages.tsx:71`…). A small click handler routes off-site links to the Browser plugin, so the app's web view never navigates away |
+| **MIDI**                                                    | Custom CoreMIDI plugin                                                                                                                                                 | [Above](#midi-iphone-and-ipad)                                                                                                                                                                                  |
+| **Ratings prompt**                                          | `@capacitor-community/in-app-review` or a native call                                                                                                                  | After a finished routine, never gating (3.2.2(x))                                                                                                                                                               |
 
 ### Files in and out
 
@@ -708,6 +718,7 @@ a build-time choice made before resubmitting, never a remote switch.
     `protocol/src/media.ts:17`).
 
   It passes the bytes to the same import functions.
+
 - **Guitar Pro:** not in the app yet. The [alphaTab spike](../history/plans/alphatab-spike.md) recommends alphaTab as a file
   reader in the host, which runs unchanged in a web view. Add `.gp*` document types when that ships.
 - **Saving files.** `services/download.ts` (`downloadBlob` via `<a download>`, 11 callers) does nothing
@@ -726,7 +737,7 @@ a build-time choice made before resubmitting, never a remote switch.
   - **Gotcha in this repo:** `firebase.json` ignores `**/.*` (line 11), so a `public/.well-known/` folder
     is **never deployed**. Use **rewrites** (not redirects: Apple doesn't follow them) from each
     `/.well-known/...` path to non-dot files such as `/app-links/apple-app-site-association.json`, with
-    `Content-Type: application/json` headers. The existing `/.well-known/security.txt` *redirect* (line 24)
+    `Content-Type: application/json` headers. The existing `/.well-known/security.txt` _redirect_ (line 24)
     shows the pattern to avoid for these two.
   - Apple's CDN caches the file for up to a week, so publish it before the first TestFlight build.
   - `www` redirects to the apex in `infra/www-redirect`, and universal links don't follow redirects, so list
@@ -738,23 +749,24 @@ a build-time choice made before resubmitting, never a remote switch.
   - beta pages, which open even when the beta is off: `/live/*`, `/lessons/*`, `/calendar`.
 
   Exclude `/admin`, `/settings`, `/new`, `/*/edit` and `/feedback`. Those open in Safari.
+
 - **In the app:** `App.addListener("appUrlOpen", ({ url }) => navigate(new URL(url).pathname + search + hash))`,
   plus `App.getLaunchUrl()` on cold start. Never load the URL into the web view
   ([routing](#routing)).
 - **Website to app:**
-  - Safari's Smart App Banner (`<meta name="apple-itunes-app">`) on public pages, *not* in the native
+  - Safari's Smart App Banner (`<meta name="apple-itunes-app">`) on public pages, _not_ in the native
     `index.html`;
   - "Get the app" on practice pages after a finished routine.
 
 ## Offline and caching
 
-| What | Offline in v1 | How |
-|---|---|---|
-| App shell, pages, styles | Yes | Bundled |
-| Templates | Yes, **if the sandbox is available** | Template HTML is in the bundle; the sandbox runner and sounds are the question |
-| The person's tools, routines, library | Yes, once loaded | Firestore `persistentLocalCache` (`services/firebase.ts:55-58`) and guest IndexedDB |
-| Takes, recordings | Yes | IndexedDB on the device |
-| Community browsing, publishing, sign-in, live lessons, YouTube | No | Each page says "Needs a connection" |
+| What                                                           | Offline in v1                        | How                                                                                 |
+| -------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------- |
+| App shell, pages, styles                                       | Yes                                  | Bundled                                                                             |
+| Templates                                                      | Yes, **if the sandbox is available** | Template HTML is in the bundle; the sandbox runner and sounds are the question      |
+| The person's tools, routines, library                          | Yes, once loaded                     | Firestore `persistentLocalCache` (`services/firebase.ts:55-58`) and guest IndexedDB |
+| Takes, recordings                                              | Yes                                  | IndexedDB on the device                                                             |
+| Community browsing, publishing, sign-in, live lessons, YouTube | No                                   | Each page says "Needs a connection"                                                 |
 
 **The sandbox offline.** The runner (`run.html`, SDK chunks, AudioWorklets) and the sample library
 (`apps/sandbox/public/sounds/`) come from `practice-lab-sandbox.pages.dev`. Options:
@@ -805,11 +817,11 @@ and a shared Worker and Firestore:
 
 ### Accounts
 
-| | Individual | Organization (LLC or other entity) |
-|---|---|---|
-| Apple ($99/yr) | Seller shown as Bryan's legal name | Entity's legal name; needs a free **D-U-N-S** number ([Apple](https://developer.apple.com/help/account/membership/D-U-N-S/)), which can take up to ~30 days |
-| Google ($25 once) | **Closed test, 12 testers for 14 days in a row** before production ([Play](https://support.google.com/googleplay/android-developer/answer/14151465)); from 1 March 2027 an individual trader's **address and phone are public** | Closed-test rule doesn't apply (it's for personal accounts); D-U-N-S needed |
-| EU | Trader details shown to EU users (Apple) | Business address instead of home |
+|                   | Individual                                                                                                                                                                                                                      | Organization (LLC or other entity)                                                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Apple ($99/yr)    | Seller shown as Bryan's legal name                                                                                                                                                                                              | Entity's legal name; needs a free **D-U-N-S** number ([Apple](https://developer.apple.com/help/account/membership/D-U-N-S/)), which can take up to ~30 days |
+| Google ($25 once) | **Closed test, 12 testers for 14 days in a row** before production ([Play](https://support.google.com/googleplay/android-developer/answer/14151465)); from 1 March 2027 an individual trader's **address and phone are public** | Closed-test rule doesn't apply (it's for personal accounts); D-U-N-S needed                                                                                 |
+| EU                | Trader details shown to EU users (Apple)                                                                                                                                                                                        | Business address instead of home                                                                                                                            |
 
 **Decided 6 December 2026: individual accounts.** Open them now and start recruiting the 12+ testers
 immediately: that clock is the longest wait in the plan. Before 1 February 2027, declare trader status in
@@ -840,14 +852,14 @@ later is possible on both stores (Apple converts through support; Google transfe
 
 There's no CI in this repo today (no `.github/`), and deploys run on the Mac (`scripts/deploy.mjs`).
 
-| Option | Cost | Fit |
-|---|---|---|
-| **Local + fastlane** (recommended start) | Free | `scripts/deploy.mjs ios` / `android` run `build-prod.mjs native` → `cap sync` → `fastlane beta` (TestFlight) / `fastlane internal` (Play internal track). Same "deploy from a clean worktree of a pushed commit" rule as the website |
-| **Xcode Cloud** (iOS) | 25 compute hours a month included with the membership ([Apple](https://developer.apple.com/xcode-cloud/)) | Easy TestFlight from `main`; Android still needs something else |
-| **GitHub Actions** | macOS $0.062/min (~10× Linux) on private repos; Linux $0.006/min ([GitHub](https://docs.github.com/en/billing/reference/actions-runner-pricing)) | A 15-minute iOS build is about $1; Android on Linux is pennies |
-| **Codemagic** | Free for individuals, 500 macOS minutes/month ([pricing](https://docs.codemagic.io/billing/pricing/)) | Both platforms; another account to manage |
-| **Ionic Appflow** | **Don't.** No new apps since 1 October 2026; ends 31 December 2027 ([Ionic](https://ionic.zendesk.com/hc/en-us/articles/29907381079831)) | — |
-| **Live updates** (Capawesome Cloud, Capgo) | From ~$9/month | Skip for v1. Updating JS outside review is allowed only if the app's purpose doesn't change, and it makes "what did review see?" harder to answer |
+| Option                                     | Cost                                                                                                                                             | Fit                                                                                                                                                                                                                                  |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Local + fastlane** (recommended start)   | Free                                                                                                                                             | `scripts/deploy.mjs ios` / `android` run `build-prod.mjs native` → `cap sync` → `fastlane beta` (TestFlight) / `fastlane internal` (Play internal track). Same "deploy from a clean worktree of a pushed commit" rule as the website |
+| **Xcode Cloud** (iOS)                      | 25 compute hours a month included with the membership ([Apple](https://developer.apple.com/xcode-cloud/))                                        | Easy TestFlight from `main`; Android still needs something else                                                                                                                                                                      |
+| **GitHub Actions**                         | macOS $0.062/min (~10× Linux) on private repos; Linux $0.006/min ([GitHub](https://docs.github.com/en/billing/reference/actions-runner-pricing)) | A 15-minute iOS build is about $1; Android on Linux is pennies                                                                                                                                                                       |
+| **Codemagic**                              | Free for individuals, 500 macOS minutes/month ([pricing](https://docs.codemagic.io/billing/pricing/))                                            | Both platforms; another account to manage                                                                                                                                                                                            |
+| **Ionic Appflow**                          | **Don't.** No new apps since 1 October 2026; ends 31 December 2027 ([Ionic](https://ionic.zendesk.com/hc/en-us/articles/29907381079831))         | —                                                                                                                                                                                                                                    |
+| **Live updates** (Capawesome Cloud, Capgo) | From ~$9/month                                                                                                                                   | Skip for v1. Updating JS outside review is allowed only if the app's purpose doesn't change, and it makes "what did review see?" harder to answer                                                                                    |
 
 ### TestFlight and Play testing
 
@@ -867,16 +879,16 @@ There's no CI in this repo today (no `.github/`), and deploys run on the Mac (`s
 **Apple App Privacy (nutrition labels).** Per [Apple](https://developer.apple.com/app-store/app-privacy-details/),
 for v1 as scoped (no AI, no ads, no tracking):
 
-| Data | Collected? | Linked to the person | Purpose |
-|---|---|---|---|
-| Name, email (Contact Info) | Yes, when signed in (Google/Apple) | Yes | App functionality (account) |
-| User ID (Identifiers) | Yes (Firebase uid) | Yes | App functionality |
-| User content: the person's tools, routines, lessons, calendar, ratings, reports, live-lesson transcripts | Yes (Firestore) | Yes | App functionality |
-| Audio data | **Not collected**: microphone audio is processed on the device; takes and recordings stay in IndexedDB; live-lesson audio and video go peer-to-peer, not to Practice Lab's servers | — | — |
-| Feedback text | Yes, if sent (Formspree/GitHub) | Yes if signed in | App functionality / support |
-| Usage data, diagnostics | **None in v1** if analytics stays off in the app (GA only loads on the live web host, `services/firebase.ts:76-100`). If added: Product interaction, Not linked | — | Analytics |
-| Purchases, financial | None (nothing sold) | — | — |
-| Tracking | **No** → no App Tracking Transparency prompt | — | — |
+| Data                                                                                                     | Collected?                                                                                                                                                                         | Linked to the person | Purpose                     |
+| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | --------------------------- |
+| Name, email (Contact Info)                                                                               | Yes, when signed in (Google/Apple)                                                                                                                                                 | Yes                  | App functionality (account) |
+| User ID (Identifiers)                                                                                    | Yes (Firebase uid)                                                                                                                                                                 | Yes                  | App functionality           |
+| User content: the person's tools, routines, lessons, calendar, ratings, reports, live-lesson transcripts | Yes (Firestore)                                                                                                                                                                    | Yes                  | App functionality           |
+| Audio data                                                                                               | **Not collected**: microphone audio is processed on the device; takes and recordings stay in IndexedDB; live-lesson audio and video go peer-to-peer, not to Practice Lab's servers | —                    | —                           |
+| Feedback text                                                                                            | Yes, if sent (Formspree/GitHub)                                                                                                                                                    | Yes if signed in     | App functionality / support |
+| Usage data, diagnostics                                                                                  | **None in v1** if analytics stays off in the app (GA only loads on the live web host, `services/firebase.ts:76-100`). If added: Product interaction, Not linked                    | —                    | Analytics                   |
+| Purchases, financial                                                                                     | None (nothing sold)                                                                                                                                                                | —                    | —                           |
+| Tracking                                                                                                 | **No** → no App Tracking Transparency prompt                                                                                                                                       | —                    | —                           |
 
 - **Privacy manifest.** A `PrivacyInfo.xcprivacy` declares the required-reason APIs used (UserDefaults,
   file timestamps; Capacitor and the plugins ship their own manifests). Check the built app's aggregated
@@ -902,6 +914,7 @@ for v1 as scoped (no AI, no ads, no tracking):
 
   Expect **13+**, with Live lessons turned on only for people whose declared age is 18+ (or 16+). Tools are
   labelled by age (4.7.5).
+
 - **State laws.** Texas SB 2420 is in force: the stores share an age range, and developers must use it.
   Apple serves it through the Declared Age Range API and Google through Play Age Signals. This is the same
   signal the 4.7.5 gate uses ([research notes](mobile-app-research.md#age-ratings-and-state-laws)).
@@ -940,18 +953,18 @@ and Android phone**, not simulators: audio and the bridge behave differently the
 
 #### The spike: what to prove first
 
-| # | Question | Pass | Fail → |
-|---|---|---|---|
-| 1 | The app (`capacitor://localhost`, `https://localhost`) frames the sandbox, and `run.ts` accepts the host | A template plays sound on both phones, with no CSP error in Safari / Chrome remote inspector | `frame-ancestors *` on a native-only sandbox deploy, keeping the `__APP_ORIGINS__` pin |
-| 2 | **A tool can't reach the native bridge** | A test tool calling `webkit.messageHandlers.bridge.postMessage` and `androidBridge.postMessage` triggers nothing; the patched iOS handler logs the drop | Must fix before going on. If the patch can't be made, the sandbox gets its own `WKWebView` with no bridge |
-| 3 | **A tool can't open the mic or camera itself** | Direct `getUserMedia` in a tool is refused after the app holds the mic | Patch the media-capture delegate to the main frame only (planned anyway) |
-| 4 | The microphone works from the app page | Tuner reads A440 within ±2 cents; the system prompt shows the purpose string once, with no second WebKit prompt | Look at Capacitor's delegate and the Info.plist key |
-| 5 | **Sound through the mute switch, on the speaker, with the mic open** | Metronome audible with the ringer off; still on the loudspeaker (not the earpiece) after the tuner opens | Native audio-session plugin; if WebKit keeps overriding it, document "turn the ringer on" for v1 (weak) |
-| 6 | Timing | Calibrated round trip within 10 ms of Safari on the same phone; the looper's overdub lines up within 5 ms; no audible clicks at 120 bpm sixteenths for 5 minutes | Raise the latency hint / buffer; profile |
-| 7 | Native Google + Apple sign-in into the web SDK | Signed in, Firestore library loads, sign-out clears both; account deletion re-auth works | Check plugin version vs Capacitor 9; fall back to Capacitor 8 |
-| 8 | App Check from App Attest / Play Integrity accepted by the Worker | `/free/practice/start` returns a token from a TestFlight / internal-track build | Check registration and SHA-256; debug provider for the spike |
-| 9 | Offline sandbox (option 2) | A template runs in Airplane Mode with sound | Fall back to bundling and running the sandbox on one platform first; decide whether v1 can ship online-only |
-| 10 | Live lesson (beta) between the app and a desktop browser | Connected, both videos, music-mode audio both ways, full screen fills the phone | Ship v1 with Live lessons hidden on that platform |
+| #   | Question                                                                                                 | Pass                                                                                                                                                             | Fail →                                                                                                      |
+| --- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| 1   | The app (`capacitor://localhost`, `https://localhost`) frames the sandbox, and `run.ts` accepts the host | A template plays sound on both phones, with no CSP error in Safari / Chrome remote inspector                                                                     | `frame-ancestors *` on a native-only sandbox deploy, keeping the `__APP_ORIGINS__` pin                      |
+| 2   | **A tool can't reach the native bridge**                                                                 | A test tool calling `webkit.messageHandlers.bridge.postMessage` and `androidBridge.postMessage` triggers nothing; the patched iOS handler logs the drop          | Must fix before going on. If the patch can't be made, the sandbox gets its own `WKWebView` with no bridge   |
+| 3   | **A tool can't open the mic or camera itself**                                                           | Direct `getUserMedia` in a tool is refused after the app holds the mic                                                                                           | Patch the media-capture delegate to the main frame only (planned anyway)                                    |
+| 4   | The microphone works from the app page                                                                   | Tuner reads A440 within ±2 cents; the system prompt shows the purpose string once, with no second WebKit prompt                                                  | Look at Capacitor's delegate and the Info.plist key                                                         |
+| 5   | **Sound through the mute switch, on the speaker, with the mic open**                                     | Metronome audible with the ringer off; still on the loudspeaker (not the earpiece) after the tuner opens                                                         | Native audio-session plugin; if WebKit keeps overriding it, document "turn the ringer on" for v1 (weak)     |
+| 6   | Timing                                                                                                   | Calibrated round trip within 10 ms of Safari on the same phone; the looper's overdub lines up within 5 ms; no audible clicks at 120 bpm sixteenths for 5 minutes | Raise the latency hint / buffer; profile                                                                    |
+| 7   | Native Google + Apple sign-in into the web SDK                                                           | Signed in, Firestore library loads, sign-out clears both; account deletion re-auth works                                                                         | Check plugin version vs Capacitor 9; fall back to Capacitor 8                                               |
+| 8   | App Check from App Attest / Play Integrity accepted by the Worker                                        | `/free/practice/start` returns a token from a TestFlight / internal-track build                                                                                  | Check registration and SHA-256; debug provider for the spike                                                |
+| 9   | Offline sandbox (option 2)                                                                               | A template runs in Airplane Mode with sound                                                                                                                      | Fall back to bundling and running the sandbox on one platform first; decide whether v1 can ship online-only |
+| 10  | Live lesson (beta) between the app and a desktop browser                                                 | Connected, both videos, music-mode audio both ways, full screen fills the phone                                                                                  | Ship v1 with Live lessons hidden on that platform                                                           |
 
 Also measure:
 
@@ -1044,60 +1057,60 @@ stores. The Play test and review rounds set the pace.
 
 ## Costs
 
-| Item | Cost | When |
-|---|---|---|
-| Capacitor, official plugins, Capawesome Firebase plugins, file picker, keep-awake | Free (MIT/open source) | — |
-| Xcode, Android Studio, fastlane, Maestro | Free | Phase 0 |
-| Apple Developer Program | **$99/year** | Phase 0 |
-| Google Play Console | **$25 once** | Phase 0 |
-| D-U-N-S number | Free (allow up to ~30 days) | Phase 0, organization only |
-| LLC / entity | State filing fees, yearly report; varies (NJ) | Optional |
-| CI | $0 locally; Xcode Cloud 25 h/month included; GitHub macOS ~$1 a build | Optional |
-| Live updates (Capawesome Cloud, Capgo) | ~$9+/month | Not planned |
-| RevenueCat | Free under $2.5K monthly revenue, then 1% | Only if purchases come |
-| Store commission | Apple 15% (Small Business Program, apply); Google 10% + 5% Play Billing fee | Only if purchases come |
-| Test devices | Use what exists, or a used iPhone and a mid-range Android (~$150–300 each) | Phase 0 |
-| AI | **$0 from the apps** (no AI in them); review and beta don't spend OpenRouter | — |
-| TURN relay | $0 from the apps (not offered) | — |
+| Item                                                                              | Cost                                                                         | When                       |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------- |
+| Capacitor, official plugins, Capawesome Firebase plugins, file picker, keep-awake | Free (MIT/open source)                                                       | —                          |
+| Xcode, Android Studio, fastlane, Maestro                                          | Free                                                                         | Phase 0                    |
+| Apple Developer Program                                                           | **$99/year**                                                                 | Phase 0                    |
+| Google Play Console                                                               | **$25 once**                                                                 | Phase 0                    |
+| D-U-N-S number                                                                    | Free (allow up to ~30 days)                                                  | Phase 0, organization only |
+| LLC / entity                                                                      | State filing fees, yearly report; varies (NJ)                                | Optional                   |
+| CI                                                                                | $0 locally; Xcode Cloud 25 h/month included; GitHub macOS ~$1 a build        | Optional                   |
+| Live updates (Capawesome Cloud, Capgo)                                            | ~$9+/month                                                                   | Not planned                |
+| RevenueCat                                                                        | Free under $2.5K monthly revenue, then 1%                                    | Only if purchases come     |
+| Store commission                                                                  | Apple 15% (Small Business Program, apply); Google 10% + 5% Play Billing fee  | Only if purchases come     |
+| Test devices                                                                      | Use what exists, or a used iPhone and a mid-range Android (~$150–300 each)   | Phase 0                    |
+| AI                                                                                | **$0 from the apps** (no AI in them); review and beta don't spend OpenRouter | —                          |
+| TURN relay                                                                        | $0 from the apps (not offered)                                               | —                          |
 
 The [adoption budget](../features/google-ads.md) (~$50 this month) isn't touched by any of this. The only
 required spend is $124 in the first year.
 
 ## Risks
 
-| Risk | Likelihood | Impact | Mitigation |
-|---|---|---|---|
-| **4.2 rejection** ("repackaged website") | Medium–high now that the AI builder is gone | Weeks | The native feature set (offline, mute switch, keep-awake, MIDI, Files/AirDrop import, reminders, haptics); review notes that list them; a strong first-run on templates |
-| 2.5.2 / 4.7 objection to Community tools | Medium–low | Days | The 4.7 checklist done before submitting; the fallback ladder |
-| Bridge reachable from a tool frame | Real today on iOS (no frame check) | Security, 4.7.2 | Patch, spike check 2, a regression test tool kept in `apps/mobile/test-tools/` |
-| iOS audio session (mute switch, earpiece routing, Bluetooth) | Medium | 1-star reviews | Spike check 5; the native plugin; calibration on first use |
-| Frozen tool freezes the app (no process isolation) | Low (reviewed and published tools only) | App restart | Accept; same as iPhone Safari; consider a per-tool CPU budget later |
-| Capacitor 9 is a week old; a plugin lags | Medium | Days | Capacitor 8 fallback |
-| Old app versions break after a web/Worker/sandbox deploy | Medium over time | Broken tools for some users | `app-versions.json` minimum; additive protocol changes; replay tests |
-| Play's 14-day test slips (testers drop out) | Medium for a personal account | Weeks | Recruit 15–20; organization account avoids it |
-| Sign in with Apple hidden emails create duplicate accounts | Medium | Confused users | "Link another sign-in"; clear sign-in copy |
-| Firebase API key has referrer restrictions | Unknown | Sign-in or Firestore fails in the app | Check in phase 1; separate iOS/Android keys with app restrictions |
-| Universal-link files not deployed (Firebase ignores dot paths) | High if missed | Links open the website | Rewrites, plus a deploy check with `curl -I` |
-| Epic v. Apple outcome changes link-out rules | Certain to change | Only matters once something is sold | v1 sells nothing |
-| Paid OpenRouter key runs out or expires (31 May 2027) | Certain by date | Paid AI stops on the **website** | Not an app risk, but renew before then |
+| Risk                                                           | Likelihood                                  | Impact                                | Mitigation                                                                                                                                                              |
+| -------------------------------------------------------------- | ------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **4.2 rejection** ("repackaged website")                       | Medium–high now that the AI builder is gone | Weeks                                 | The native feature set (offline, mute switch, keep-awake, MIDI, Files/AirDrop import, reminders, haptics); review notes that list them; a strong first-run on templates |
+| 2.5.2 / 4.7 objection to Community tools                       | Medium–low                                  | Days                                  | The 4.7 checklist done before submitting; the fallback ladder                                                                                                           |
+| Bridge reachable from a tool frame                             | Real today on iOS (no frame check)          | Security, 4.7.2                       | Patch, spike check 2, a regression test tool kept in `apps/mobile/test-tools/`                                                                                          |
+| iOS audio session (mute switch, earpiece routing, Bluetooth)   | Medium                                      | 1-star reviews                        | Spike check 5; the native plugin; calibration on first use                                                                                                              |
+| Frozen tool freezes the app (no process isolation)             | Low (reviewed and published tools only)     | App restart                           | Accept; same as iPhone Safari; consider a per-tool CPU budget later                                                                                                     |
+| Capacitor 9 is a week old; a plugin lags                       | Medium                                      | Days                                  | Capacitor 8 fallback                                                                                                                                                    |
+| Old app versions break after a web/Worker/sandbox deploy       | Medium over time                            | Broken tools for some users           | `app-versions.json` minimum; additive protocol changes; replay tests                                                                                                    |
+| Play's 14-day test slips (testers drop out)                    | Medium for a personal account               | Weeks                                 | Recruit 15–20; organization account avoids it                                                                                                                           |
+| Sign in with Apple hidden emails create duplicate accounts     | Medium                                      | Confused users                        | "Link another sign-in"; clear sign-in copy                                                                                                                              |
+| Firebase API key has referrer restrictions                     | Unknown                                     | Sign-in or Firestore fails in the app | Check in phase 1; separate iOS/Android keys with app restrictions                                                                                                       |
+| Universal-link files not deployed (Firebase ignores dot paths) | High if missed                              | Links open the website                | Rewrites, plus a deploy check with `curl -I`                                                                                                                            |
+| Epic v. Apple outcome changes link-out rules                   | Certain to change                           | Only matters once something is sold   | v1 sells nothing                                                                                                                                                        |
+| Paid OpenRouter key runs out or expires (31 May 2027)          | Certain by date                             | Paid AI stops on the **website**      | Not an app risk, but renew before then                                                                                                                                  |
 
 ## Decisions for Bryan
 
-| # | Decision | Recommendation |
-|---|---|---|
-| 1 | **Capacitor** (this plan) vs React Native | **Capacitor 9, bundled.** Settled by this plan unless you object; the old plan's other open items follow |
-| 2 | **Individual or organization** developer accounts | **Decided 6 December: individual.** Seller name is Bryan's legal name; Google shows an individual's address and phone publicly from 1 March 2027 (a P.O. box or virtual address in the Play Console avoids the home address, *verify* it's accepted); Play needs the 12-tester, 14-day closed test, so recruit testers now. Apple and Google both allow moving to an organization later |
-| 3 | **Platforms and order** | **Both together.** Google's test runs while Apple reviews. iPhone + iPad; Mac off |
-| 4 | **Which AI-adjacent features count as "AI building"** | **Leave out all AI in v1**: builder, repairs, lesson cleanup, planner, page help, own key. That's simplest for review (no 5.1.2(i) consent screen) and for cost. Revisit lesson cleanup and the planner as beta features in v1.1 if wanted |
-| 5 | **Age rating and Live lessons** | **13+ app**; Live lessons (beta) available only to people whose declared age is 18+; tools carry age labels |
-| 6 | **Community in the app** | **Browse, run, rate, report, block, add to library; publish on the website only** (the publish check uses AI) |
-| 7 | **MIDI on iPhone in v1** | **Yes, v1**, if the spike shows the rest is on track: the clearest "Safari can't" feature for 4.2. Otherwise v1.1 |
-| 8 | **Offline sandbox** | **Bundled fallback in v1** (option 2), because reviewers test offline |
-| 9 | **Lock-screen behaviour** | **Keep the screen on and pause in the background** in v1; a native metronome later if people ask |
-| 10 | **Analytics in the app** | **None in v1** (simplest privacy labels); add Firebase Analytics (not linked, no tracking) once there's a reason |
-| 11 | **App name and bundle ID** | "Practice Lab Music", `com.practicelabmusic.app` (permanent) |
-| 12 | **Purchases** | **None in v1.** If Pro or AI come to the app: RevenueCat on both stores, plus the US link-out while Apple charges nothing |
-| 13 | **Reminder** | A daily practice reminder in v1 (Settings, off by default, asked after the first finished routine) |
+| #   | Decision                                              | Recommendation                                                                                                                                                                                                                                                                                                                                                                          |
+| --- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Capacitor** (this plan) vs React Native             | **Capacitor 9, bundled.** Settled by this plan unless you object; the old plan's other open items follow                                                                                                                                                                                                                                                                                |
+| 2   | **Individual or organization** developer accounts     | **Decided 6 December: individual.** Seller name is Bryan's legal name; Google shows an individual's address and phone publicly from 1 March 2027 (a P.O. box or virtual address in the Play Console avoids the home address, _verify_ it's accepted); Play needs the 12-tester, 14-day closed test, so recruit testers now. Apple and Google both allow moving to an organization later |
+| 3   | **Platforms and order**                               | **Both together.** Google's test runs while Apple reviews. iPhone + iPad; Mac off                                                                                                                                                                                                                                                                                                       |
+| 4   | **Which AI-adjacent features count as "AI building"** | **Leave out all AI in v1**: builder, repairs, lesson cleanup, planner, page help, own key. That's simplest for review (no 5.1.2(i) consent screen) and for cost. Revisit lesson cleanup and the planner as beta features in v1.1 if wanted                                                                                                                                              |
+| 5   | **Age rating and Live lessons**                       | **13+ app**; Live lessons (beta) available only to people whose declared age is 18+; tools carry age labels                                                                                                                                                                                                                                                                             |
+| 6   | **Community in the app**                              | **Browse, run, rate, report, block, add to library; publish on the website only** (the publish check uses AI)                                                                                                                                                                                                                                                                           |
+| 7   | **MIDI on iPhone in v1**                              | **Yes, v1**, if the spike shows the rest is on track: the clearest "Safari can't" feature for 4.2. Otherwise v1.1                                                                                                                                                                                                                                                                       |
+| 8   | **Offline sandbox**                                   | **Bundled fallback in v1** (option 2), because reviewers test offline                                                                                                                                                                                                                                                                                                                   |
+| 9   | **Lock-screen behaviour**                             | **Keep the screen on and pause in the background** in v1; a native metronome later if people ask                                                                                                                                                                                                                                                                                        |
+| 10  | **Analytics in the app**                              | **None in v1** (simplest privacy labels); add Firebase Analytics (not linked, no tracking) once there's a reason                                                                                                                                                                                                                                                                        |
+| 11  | **App name and bundle ID**                            | "Practice Lab Music", `com.practicelabmusic.app` (permanent)                                                                                                                                                                                                                                                                                                                            |
+| 12  | **Purchases**                                         | **None in v1.** If Pro or AI come to the app: RevenueCat on both stores, plus the US link-out while Apple charges nothing                                                                                                                                                                                                                                                               |
+| 13  | **Reminder**                                          | A daily practice reminder in v1 (Settings, off by default, asked after the first finished routine)                                                                                                                                                                                                                                                                                      |
 
 **Do now (in Bryan's hands):**
 

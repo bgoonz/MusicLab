@@ -27,10 +27,10 @@ Settings panel with the other settings (Score Player does this). A `<lab-shelf>`
 
 ## Where things are stored
 
-| | Guest | Signed in |
-|---|---|---|
+|                | Guest                                               | Signed in                                                                |
+| -------------- | --------------------------------------------------- | ------------------------------------------------------------------------ |
 | Names and data | IndexedDB `practice-lab-memory`, owned by the guest | Firestore `users/{uid}/memory/{itemId}`, so the items reach every device |
-| Files | IndexedDB on this device | IndexedDB on the device they were added on, owned by the account |
+| Files          | IndexedDB on this device                            | IndexedDB on the device they were added on, owned by the account         |
 
 - **Files don't sync.** On another device, `item.file.here` is `false` and `file()` returns
   `null`. Syncing them would need Firebase Storage, which isn't set up (see Follow-ups).
@@ -51,16 +51,16 @@ Settings panel with the other settings (Score Player does this). A `<lab-shelf>`
 The same rules run in the app and in a downloaded tool file:
 `handleMemoryRequest` in [protocol/memory.ts](../../packages/protocol/src/memory.ts).
 
-| Limit | Value |
-|---|---|
-| Shelf name | 1–40 characters: lower-case letters, digits, dashes |
-| Item name | Up to 120 characters |
-| Data per item | 100 KB |
-| File per item | 10 MB |
-| Items per tool | 200 |
-| Data per tool | 5 MB |
-| Files per tool | 50 MB |
-| Files from all tools on the device | 500 MB |
+| Limit                              | Value                                               |
+| ---------------------------------- | --------------------------------------------------- |
+| Shelf name                         | 1–40 characters: lower-case letters, digits, dashes |
+| Item name                          | Up to 120 characters                                |
+| Data per item                      | 100 KB                                              |
+| File per item                      | 10 MB                                               |
+| Items per tool                     | 200                                                 |
+| Data per tool                      | 5 MB                                                |
+| Files per tool                     | 50 MB                                               |
+| Files from all tools on the device | 500 MB                                              |
 
 How the rules keep things safe:
 
@@ -76,7 +76,7 @@ How the rules keep things safe:
   name 1–120 characters, data at most 100,000 characters, file name 120, type 100, file size
   0–10 MB. An item can't move to another tool or shelf. The per-tool limits (200 items, 5 MB) are the
   app's; the rules only keep each write small, as for `progress`. Tested on the emulator (below).
-- **What the musician sees.** Settings → Your data → *Kept by tools* lists each tool's items and
+- **What the musician sees.** Settings → Your data → _Kept by tools_ lists each tool's items and
   files, with a Delete for each. Delete all tools and Delete account remove memory too. The
   export file includes the items' names and data but not their files; importing an export
   restores the items, without files. The tool bar's Reset leaves memory alone, and its message
@@ -84,12 +84,12 @@ How the rules keep things safe:
 
 ## Code
 
-| Area | Files |
-|---|---|
-| Protocol | `packages/protocol/src/memory.ts`: schemas, limits, the handler, and an in-page backend. `"memory"` is in `REQUEST_METHODS`. |
-| SDK | `packages/sdk/src/memory.ts` (`lab.memory`), `ui/elements/shelf.ts` (`<lab-shelf>`), and `standalone-memory.ts` (IndexedDB, for a downloaded tool file). |
-| App | `services/memory.ts`: device items, the file store, the backend, moving a guest's items, and forgetting a tool's items. `FirestoreMemoryRepository` in `services/firestore.ts`. `services.memory` and `services.memoryFiles`. `ToolFrame` passes the backend to `SandboxController`. |
-| Settings | `app/ToolMemory.tsx` |
+| Area     | Files                                                                                                                                                                                                                                                                                |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Protocol | `packages/protocol/src/memory.ts`: schemas, limits, the handler, and an in-page backend. `"memory"` is in `REQUEST_METHODS`.                                                                                                                                                         |
+| SDK      | `packages/sdk/src/memory.ts` (`lab.memory`), `ui/elements/shelf.ts` (`<lab-shelf>`), and `standalone-memory.ts` (IndexedDB, for a downloaded tool file).                                                                                                                             |
+| App      | `services/memory.ts`: device items, the file store, the backend, moving a guest's items, and forgetting a tool's items. `FirestoreMemoryRepository` in `services/firestore.ts`. `services.memory` and `services.memoryFiles`. `ToolFrame` passes the backend to `SandboxController`. |
+| Settings | `app/ToolMemory.tsx`                                                                                                                                                                                                                                                                 |
 
 Tests:
 
@@ -126,6 +126,6 @@ rules first, then sandbox → Worker → app.
 
 - **Files in the cloud.** This needs Firebase Storage, which Bryan would set up in the console.
   It would also need storage rules, a per-person size limit and a cost check.
-- **Other templates.** Tab Riff Trainer's *My riffs* (now inside `lab.save`, so 100 KB in all),
+- **Other templates.** Tab Riff Trainer's _My riffs_ (now inside `lab.save`, so 100 KB in all),
   Transcribe Helper's markers per file, Looper's saved loops, and a practice log in Practice
   Timer.

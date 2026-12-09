@@ -11,7 +11,13 @@
 // `--allow-unknown-live` lets a deploy go ahead when the live marker can't be read (the first deploy
 // of a part after the marker was added, or no network).
 import { execFileSync } from "node:child_process";
-import { closeSync, openSync, readFileSync, unlinkSync, writeSync } from "node:fs";
+import {
+  closeSync,
+  openSync,
+  readFileSync,
+  unlinkSync,
+  writeSync,
+} from "node:fs";
 import { join } from "node:path";
 
 /** Parts that deploy separately. Rules have no live commit: they only take the lock. */
@@ -24,7 +30,13 @@ const TRACKED = new Set(["app", "sandbox", "worker"]);
  */
 export function parseArgs(argv) {
   /** @type {{ part: string, check: boolean, rollback: string | null, allowUnknownLive: boolean, who: string, error?: string }} */
-  const out = { part: "", check: false, rollback: null, allowUnknownLive: false, who: "" };
+  const out = {
+    part: "",
+    check: false,
+    rollback: null,
+    allowUnknownLive: false,
+    who: "",
+  };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i] ?? "";
     const value = () => {
@@ -36,17 +48,27 @@ export function parseArgs(argv) {
     if (arg === "--check") out.check = true;
     else if (arg === "--allow-unknown-live") out.allowUnknownLive = true;
     else if (arg === "--rollback" || arg.startsWith("--rollback=")) {
-      const reason = arg.includes("=") ? arg.slice(arg.indexOf("=") + 1) : value();
-      if (!reason || !reason.trim()) return { ...out, error: '--rollback needs a reason: --rollback "app back to 98b74c7, modals broke sign-in"' };
+      const reason = arg.includes("=")
+        ? arg.slice(arg.indexOf("=") + 1)
+        : value();
+      if (!reason || !reason.trim())
+        return {
+          ...out,
+          error:
+            '--rollback needs a reason: --rollback "app back to 98b74c7, modals broke sign-in"',
+        };
       out.rollback = reason.trim();
     } else if (arg === "--who" || arg.startsWith("--who=")) {
-      out.who = (arg.includes("=") ? arg.slice(arg.indexOf("=") + 1) : value()) ?? "";
-    } else if (arg.startsWith("--")) return { ...out, error: `Unknown option ${arg}` };
+      out.who =
+        (arg.includes("=") ? arg.slice(arg.indexOf("=") + 1) : value()) ?? "";
+    } else if (arg.startsWith("--"))
+      return { ...out, error: `Unknown option ${arg}` };
     else if (!out.part) out.part = arg;
     else return { ...out, error: `Unexpected argument ${arg}` };
   }
   const allowed = out.check ? [...PARTS, "all"] : PARTS;
-  if (!allowed.includes(out.part)) return { ...out, error: `Name a part: ${allowed.join("|")}` };
+  if (!allowed.includes(out.part))
+    return { ...out, error: `Name a part: ${allowed.join("|")}` };
   return out;
 }
 
@@ -58,7 +80,9 @@ export function parseArgs(argv) {
 export function commitFromMarker(body) {
   if (!body || typeof body !== "object") return null;
   const commit = /** @type {{ commit?: unknown }} */ (body).commit;
-  return typeof commit === "string" && /^[0-9a-f]{7,40}$/.test(commit) ? commit : null;
+  return typeof commit === "string" && /^[0-9a-f]{7,40}$/.test(commit)
+    ? commit
+    : null;
 }
 
 /**
@@ -103,7 +127,10 @@ export function evaluate(f) {
     if (!live.commit) {
       const why = live.error ?? "the marker has no commit";
       if (f.rollback) notes.push(`Live ${f.part} commit unknown (${why}).`);
-      else if (f.allowUnknownLive) warnings.push(`Live ${f.part} commit unknown (${why}); going ahead because of --allow-unknown-live. Check docs/rollback.md for what was live.`);
+      else if (f.allowUnknownLive)
+        warnings.push(
+          `Live ${f.part} commit unknown (${why}); going ahead because of --allow-unknown-live. Check docs/rollback.md for what was live.`,
+        );
       else
         errors.push(
           `Can't read the live ${f.part} commit (${why}), so this can't check that nothing live is dropped. If this is the first ${f.part} deploy since the live marker was added, or you checked docs/rollback.md and the handoff, pass --allow-unknown-live.`,
@@ -153,7 +180,8 @@ export function pidAlive(pid) {
  */
 
 /** @param {string} gitCommonDir @param {string} part */
-export const lockPath = (gitCommonDir, part) => join(gitCommonDir, `deploy-${part}.lock`);
+export const lockPath = (gitCommonDir, part) =>
+  join(gitCommonDir, `deploy-${part}.lock`);
 
 /**
  * Reads a lock file and says whether it is free, held by a running deploy, or stale.
@@ -201,10 +229,12 @@ export function acquireLock(path, info, alive = pidAlive) {
       closeSync(fd);
       return tookOver === undefined ? { ok: true } : { ok: true, tookOver };
     } catch (error) {
-      if (/** @type {NodeJS.ErrnoException} */ (error).code !== "EEXIST") throw error;
+      if (/** @type {NodeJS.ErrnoException} */ (error).code !== "EEXIST")
+        throw error;
     }
     const current = readLock(path, alive);
-    if (current.state === "held") return { ok: false, holder: /** @type {LockInfo} */ (current.info) };
+    if (current.state === "held")
+      return { ok: false, holder: /** @type {LockInfo} */ (current.info) };
     if (current.state === "stale") {
       tookOver = current.info;
       try {
@@ -215,7 +245,8 @@ export function acquireLock(path, info, alive = pidAlive) {
     }
   }
   const current = readLock(path, alive);
-  if (current.state === "held") return { ok: false, holder: /** @type {LockInfo} */ (current.info) };
+  if (current.state === "held")
+    return { ok: false, holder: /** @type {LockInfo} */ (current.info) };
   throw new Error(`Couldn't take the deploy lock ${path}`);
 }
 
@@ -233,7 +264,11 @@ export function releaseLock(path, pid) {
 
 /** Runs git in `cwd` and returns trimmed stdout. @param {string} cwd @param {string[]} args */
 export function git(cwd, args) {
-  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  return execFileSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  }).trim();
 }
 
 /** @param {string} cwd @param {string[]} args */
@@ -247,7 +282,8 @@ function gitOk(cwd, args) {
 }
 
 /** @param {string} cwd @param {string} commit */
-const commitExists = (cwd, commit) => gitOk(cwd, ["cat-file", "-e", `${commit}^{commit}`]);
+const commitExists = (cwd, commit) =>
+  gitOk(cwd, ["cat-file", "-e", `${commit}^{commit}`]);
 
 /**
  * Gathers the git facts for evaluate(). `fetch` runs when the live commit isn't known locally.
@@ -258,9 +294,18 @@ const commitExists = (cwd, commit) => gitOk(cwd, ["cat-file", "-e", `${commit}^{
 export function gitFacts(cwd, liveCommit, options = {}) {
   const head = git(cwd, ["rev-parse", "HEAD"]);
   // Not git(): its trim() would eat the first line's leading status column.
-  const dirty = execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], { cwd, encoding: "utf8" }).split("\n").filter(Boolean);
-  const onBranch = (ref) => gitOk(cwd, ["rev-parse", "--verify", "--quiet", ref]) && gitOk(cwd, ["merge-base", "--is-ancestor", "HEAD", ref]);
-  const headOnMain = onBranch("refs/heads/main") || onBranch("refs/remotes/origin/main");
+  const dirty = execFileSync(
+    "git",
+    ["status", "--porcelain", "--untracked-files=no"],
+    { cwd, encoding: "utf8" },
+  )
+    .split("\n")
+    .filter(Boolean);
+  const onBranch = (ref) =>
+    gitOk(cwd, ["rev-parse", "--verify", "--quiet", ref]) &&
+    gitOk(cwd, ["merge-base", "--is-ancestor", "HEAD", ref]);
+  const headOnMain =
+    onBranch("refs/heads/main") || onBranch("refs/remotes/origin/main");
   /** @type {{ head: string, dirty: string[], headOnMain: boolean, liveKnown?: boolean, liveIsAncestor?: boolean, lost?: string[] }} */
   const facts = { head, dirty, headOnMain };
   if (liveCommit) {
@@ -271,8 +316,17 @@ export function gitFacts(cwd, liveCommit, options = {}) {
     }
     facts.liveKnown = known;
     if (known) {
-      facts.liveIsAncestor = gitOk(cwd, ["merge-base", "--is-ancestor", liveCommit, "HEAD"]);
-      facts.lost = facts.liveIsAncestor ? [] : git(cwd, ["log", "--oneline", "--no-decorate", `HEAD..${liveCommit}`]).split("\n").filter(Boolean);
+      facts.liveIsAncestor = gitOk(cwd, [
+        "merge-base",
+        "--is-ancestor",
+        liveCommit,
+        "HEAD",
+      ]);
+      facts.lost = facts.liveIsAncestor
+        ? []
+        : git(cwd, ["log", "--oneline", "--no-decorate", `HEAD..${liveCommit}`])
+            .split("\n")
+            .filter(Boolean);
     }
   }
   return facts;
@@ -284,7 +338,11 @@ export function gitFacts(cwd, liveCommit, options = {}) {
  * @param {{ siteUrl?: string, sandboxOrigin?: string, freeApi?: string }} config
  */
 export function markerUrl(part, config) {
-  const base = { app: config.siteUrl, sandbox: config.sandboxOrigin, worker: config.freeApi }[part];
+  const base = {
+    app: config.siteUrl,
+    sandbox: config.sandboxOrigin,
+    worker: config.freeApi,
+  }[part];
   if (!base) return null;
   return `${base.replace(/\/$/, "")}/${part === "worker" ? "deploy-meta" : "deploy-meta.json"}`;
 }
@@ -296,14 +354,23 @@ export function markerUrl(part, config) {
  */
 export async function fetchLive(url) {
   try {
-    const response = await fetch(`${url}?t=${Date.now()}`, { cache: "no-store", headers: { "cache-control": "no-cache" }, signal: AbortSignal.timeout(15000) });
-    if (!response.ok) return { commit: null, error: `${url} answered ${response.status}` };
+    const response = await fetch(`${url}?t=${Date.now()}`, {
+      cache: "no-store",
+      headers: { "cache-control": "no-cache" },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok)
+      return { commit: null, error: `${url} answered ${response.status}` };
     const body = await response.json().catch(() => null);
     const commit = commitFromMarker(body);
-    const deployedAt = body && typeof body.deployedAt === "string" ? body.deployedAt : undefined;
+    const deployedAt =
+      body && typeof body.deployedAt === "string" ? body.deployedAt : undefined;
     if (!commit) return { commit: null, error: `${url} has no commit` };
     return deployedAt ? { commit, deployedAt } : { commit };
   } catch (error) {
-    return { commit: null, error: `couldn't fetch ${url}: ${/** @type {Error} */ (error).message}` };
+    return {
+      commit: null,
+      error: `couldn't fetch ${url}: ${/** @type {Error} */ (error).message}`,
+    };
   }
 }

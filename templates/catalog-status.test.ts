@@ -13,7 +13,9 @@ import {
 describe("template catalog status", () => {
   it("reads the stored lists, dropping junk and keeping a file in one list only", () => {
     expect(parseTemplateStatus(undefined)).toEqual(EMPTY_TEMPLATE_STATUS);
-    expect(parseTemplateStatus({ hidden: "looper" })).toEqual(EMPTY_TEMPLATE_STATUS);
+    expect(parseTemplateStatus({ hidden: "looper" })).toEqual(
+      EMPTY_TEMPLATE_STATUS,
+    );
     expect(
       parseTemplateStatus({
         hidden: ["looper", "looper", 3, "../etc", "staff-paper"],
@@ -40,7 +42,9 @@ describe("template catalog status", () => {
     expect(hidden).toEqual({ hidden: ["looper"], deleted: [] });
     const deleted = withTemplateState(hidden, "looper", "deleted");
     expect(deleted).toEqual({ hidden: [], deleted: ["looper"] });
-    expect(withTemplateState(deleted, "looper", "listed")).toEqual(EMPTY_TEMPLATE_STATUS);
+    expect(withTemplateState(deleted, "looper", "listed")).toEqual(
+      EMPTY_TEMPLATE_STATUS,
+    );
   });
 
   it("lists hidden templates only for admins, deleted ones for nobody", () => {
@@ -55,17 +59,36 @@ describe("template catalog status", () => {
   });
 
   it("fetches the status: a missing document is nothing hidden, a failure is null", async () => {
-    const ok = vi.fn(async () => Response.json({ fields: { hidden: { arrayValue: { values: [{ stringValue: "looper" }] } } } }));
-    expect(await fetchTemplateStatus("demo", ok as unknown as typeof fetch)).toEqual({ hidden: ["looper"], deleted: [] });
-    expect(ok).toHaveBeenCalledWith(templateStatusUrl("demo"), expect.anything());
+    const ok = vi.fn(async () =>
+      Response.json({
+        fields: {
+          hidden: { arrayValue: { values: [{ stringValue: "looper" }] } },
+        },
+      }),
+    );
+    expect(
+      await fetchTemplateStatus("demo", ok as unknown as typeof fetch),
+    ).toEqual({ hidden: ["looper"], deleted: [] });
+    expect(ok).toHaveBeenCalledWith(
+      templateStatusUrl("demo"),
+      expect.anything(),
+    );
     const missing = async () => new Response("", { status: 404 });
-    expect(await fetchTemplateStatus("demo", missing as unknown as typeof fetch)).toEqual(EMPTY_TEMPLATE_STATUS);
+    expect(
+      await fetchTemplateStatus("demo", missing as unknown as typeof fetch),
+    ).toEqual(EMPTY_TEMPLATE_STATUS);
     const down = async () => new Response("", { status: 503 });
-    expect(await fetchTemplateStatus("demo", down as unknown as typeof fetch)).toBeNull();
+    expect(
+      await fetchTemplateStatus("demo", down as unknown as typeof fetch),
+    ).toBeNull();
     const offline = async () => {
       throw new Error("offline");
     };
-    expect(await fetchTemplateStatus("demo", offline as unknown as typeof fetch)).toBeNull();
-    expect(await fetchTemplateStatus("", ok as unknown as typeof fetch)).toBeNull();
+    expect(
+      await fetchTemplateStatus("demo", offline as unknown as typeof fetch),
+    ).toBeNull();
+    expect(
+      await fetchTemplateStatus("", ok as unknown as typeof fetch),
+    ).toBeNull();
   });
 });

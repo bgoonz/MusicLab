@@ -68,12 +68,23 @@ export interface FreeConfig {
    * Page help (docs/plans/page-help-chat.md): the "?" chat, paid with credits only. One fixed model
    * chosen here, a small hold per question, and a daily limit per account.
    */
-  help: { model: string; effort: FreeTier["effort"]; holdUsd: number; dailyMax: number; maxTokens: number };
+  help: {
+    model: string;
+    effort: FreeTier["effort"];
+    holdUsd: number;
+    dailyMax: number;
+    maxTokens: number;
+  };
   /**
    * The admin chat (staff only): models the picker offers (ADMIN_CHAT_MODELS, the first is the
    * default), its effort, output tokens per answer, and a monthly spending cap in US dollars.
    */
-  adminChat: { models: string[]; effort: FreeTier["effort"]; maxTokens: number; monthlyCapUsd: number };
+  adminChat: {
+    models: string[];
+    effort: FreeTier["effort"];
+    maxTokens: number;
+    monthlyCapUsd: number;
+  };
   /**
    * "Auto" model choice for free AI (FREE_AUTO_MODELS): the models a free build, lesson or planner
    * request may be given when the musician leaves the model to Auto (on since 9 December). Empty: free AI
@@ -86,17 +97,36 @@ export interface FreeConfig {
 export function readConfig(env: Record<string, unknown>): FreeConfig {
   const number = (name: string, fallback: number) => {
     const value = Number(env[name] ?? fallback);
-    if (!Number.isFinite(value) || value < 0) throw new Error(`${name} must be a number`);
+    if (!Number.isFinite(value) || value < 0)
+      throw new Error(`${name} must be a number`);
     return value;
   };
-  const tiers = parseTiers(String(env.FREE_TIERS ?? "anthropic/claude-opus-5.5:low:2,openai/gpt-6.2-sol:medium:10"));
-  const assists = parseTiers(String(env.FREE_ASSISTS ?? "deepseek/deepseek-v4.1-flash:medium:10"));
-  if (assists.length !== 1) throw new Error("FREE_ASSISTS is one model:effort:count");
+  const tiers = parseTiers(
+    String(
+      env.FREE_TIERS ??
+        "anthropic/claude-opus-5.5:low:2,openai/gpt-6.2-sol:medium:10",
+    ),
+  );
+  const assists = parseTiers(
+    String(env.FREE_ASSISTS ?? "deepseek/deepseek-v4.1-flash:medium:10"),
+  );
+  if (assists.length !== 1)
+    throw new Error("FREE_ASSISTS is one model:effort:count");
   const projectId = String(env.FIREBASE_PROJECT_ID ?? "");
   if (!projectId) throw new Error("FIREBASE_PROJECT_ID is required");
-  const packs = parsePacks(String(env.CREDIT_PACKS ?? "small:500:3571429,medium:1000:7142857,large:2500:17857143"));
+  const packs = parsePacks(
+    String(
+      env.CREDIT_PACKS ??
+        "small:500:3571429,medium:1000:7142857,large:2500:17857143",
+    ),
+  );
   return {
-    limits: { builds: tiers.reduce((sum, tier) => sum + tier.builds, 0), repairsPerBuild: number("FREE_REPAIRS_PER_BUILD", 2), assists: assists[0]!.builds, failures: number("FREE_FAILURES", 6) },
+    limits: {
+      builds: tiers.reduce((sum, tier) => sum + tier.builds, 0),
+      repairsPerBuild: number("FREE_REPAIRS_PER_BUILD", 2),
+      assists: assists[0]!.builds,
+      failures: number("FREE_FAILURES", 6),
+    },
     tiers,
     assists: assists[0]!,
     monthlyCapUsd: number("MONTHLY_CAP_USD", 100),
@@ -105,13 +135,21 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
     reserveUsd: number("RESERVE_USD", 1),
     assistReserveUsd: number("ASSIST_RESERVE_USD", 0.05),
     buildFallbackModel: buildFallback(String(env.BUILD_FALLBACK_MODEL ?? "")),
-    moderation: moderationModel(String(env.MODERATION_MODEL ?? ""), assists[0]!.model),
+    moderation: moderationModel(
+      String(env.MODERATION_MODEL ?? ""),
+      assists[0]!.model,
+    ),
     firebaseProjectId: projectId,
-    appOrigins: String(env.APP_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean),
+    appOrigins: String(env.APP_ORIGINS ?? "")
+      .split(",")
+      .map((o) => o.trim())
+      .filter(Boolean),
     billing: {
       live: String(env.BILLING_LIVE ?? "") === "true",
       packs,
-      creditsPerUsd: packs[0] ? packs[0].priceCents / (packs[0].creditMicro / 1_000_000) : 100,
+      creditsPerUsd: packs[0]
+        ? packs[0].priceCents / (packs[0].creditMicro / 1_000_000)
+        : 100,
       holdUsd: number("PAID_HOLD_USD", 1),
       buildHoldUsd: number("PAID_BUILD_HOLD_USD", 2),
       automaticTax: String(env.STRIPE_TAX ?? "") === "true",
@@ -119,21 +157,33 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       turnHourUsd: number("TURN_HOUR_USD", 1),
       turnDailyHours: number("TURN_DAILY_HOURS", 4),
       turnServiceDailyHours: number("TURN_SERVICE_DAILY_HOURS", 100),
-      paidModels: String(env.PAID_MODELS ?? "").split(",").map((m) => m.trim()).filter(Boolean).concat(tiers.map((t) => t.model)).filter((m, i, all) => all.indexOf(m) === i),
+      paidModels: String(env.PAID_MODELS ?? "")
+        .split(",")
+        .map((m) => m.trim())
+        .filter(Boolean)
+        .concat(tiers.map((t) => t.model))
+        .filter((m, i, all) => all.indexOf(m) === i),
       paidMaxTokens: number("PAID_MAX_TOKENS", 32_000),
       upstreamLowUsd: number("UPSTREAM_LOW_USD", 20),
       upstreamStopUsd: number("UPSTREAM_STOP_USD", 5),
     },
-    freeAutoModels: String(env.FREE_AUTO_MODELS ?? "").split(",").map((m) => m.trim()).filter(Boolean),
+    freeAutoModels: String(env.FREE_AUTO_MODELS ?? "")
+      .split(",")
+      .map((m) => m.trim())
+      .filter(Boolean),
     help: {
-      model: String(env.HELP_MODEL ?? "").trim() || "anthropic/claude-haiku-5.5",
+      model:
+        String(env.HELP_MODEL ?? "").trim() || "anthropic/claude-haiku-5.5",
       effort: helpEffort(String(env.HELP_EFFORT ?? "low")),
       holdUsd: number("HELP_HOLD_USD", 0.0715),
       dailyMax: number("HELP_DAILY_MAX", 60),
       maxTokens: number("HELP_MAX_TOKENS", 1500),
     },
     adminChat: {
-      models: listOr(String(env.ADMIN_CHAT_MODELS ?? ""), ADMIN_CHAT_DEFAULT_MODELS),
+      models: listOr(
+        String(env.ADMIN_CHAT_MODELS ?? ""),
+        ADMIN_CHAT_DEFAULT_MODELS,
+      ),
       effort: helpEffort(String(env.ADMIN_CHAT_EFFORT ?? "low")),
       maxTokens: number("ADMIN_CHAT_MAX_TOKENS", 4000),
       monthlyCapUsd: number("ADMIN_CHAT_MONTHLY_USD", 10),
@@ -149,43 +199,66 @@ export function buildFallback(value: string): string | undefined {
 }
 
 /** The admin chat's models when ADMIN_CHAT_MODELS is unset: a good default first, then a cheaper and a stronger one. */
-export const ADMIN_CHAT_DEFAULT_MODELS = ["anthropic/claude-sonnet-5.5", "anthropic/claude-haiku-5.5", "anthropic/claude-opus-5.5", "openai/gpt-6.2-sol", "google/gemini-4-carbon"];
+export const ADMIN_CHAT_DEFAULT_MODELS = [
+  "anthropic/claude-sonnet-5.5",
+  "anthropic/claude-haiku-5.5",
+  "anthropic/claude-opus-5.5",
+  "openai/gpt-6.2-sol",
+  "google/gemini-4-carbon",
+];
 
 /** A comma-separated list, or the fallback when it's empty. */
 function listOr(text: string, fallback: string[]): string[] {
-  const list = text.split(",").map((item) => item.trim()).filter(Boolean);
+  const list = text
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
   return list.length ? [...new Set(list)] : [...fallback];
 }
 
 function helpEffort(text: string): FreeTier["effort"] {
-  if (!(EFFORTS as readonly string[]).includes(text)) throw new Error("HELP_EFFORT must be an effort level");
+  if (!(EFFORTS as readonly string[]).includes(text))
+    throw new Error("HELP_EFFORT must be an effort level");
   return text as FreeTier["effort"];
 }
 
 /** "model:effort" (effort last, since a model id can contain a colon); the backup model, on low effort, when unset. */
-export function moderationModel(text: string, fallback: string): { model: string; effort: FreeTier["effort"] } {
+export function moderationModel(
+  text: string,
+  fallback: string,
+): { model: string; effort: FreeTier["effort"] } {
   const value = text.trim();
   if (!value) return { model: fallback, effort: "low" };
   const at = value.lastIndexOf(":");
   const effort = value.slice(at + 1);
-  if (at > 0 && (effort === "low" || effort === "medium" || effort === "high")) return { model: value.slice(0, at), effort };
+  if (at > 0 && (effort === "low" || effort === "medium" || effort === "high"))
+    return { model: value.slice(0, at), effort };
   return { model: value, effort: "low" };
 }
 
 /** "model:effort:builds,model:effort:builds", e.g. "anthropic/claude-opus-5.5:low:2,openai/gpt-6.2-sol:medium:10". */
 export function parseTiers(text: string): FreeTier[] {
-  const tiers = text.split(",").map((part) => part.trim()).filter(Boolean).map((part) => {
-    // From the right, since a model id can itself contain a colon ("…:free").
-    const pieces = part.split(":");
-    const builds = pieces.pop();
-    const effort = pieces.pop();
-    const model = pieces.join(":");
-    if (!model || !/^[\w.-]+\/[\w.:-]+$/.test(model)) throw new Error(`FREE_TIERS: "${part}" needs a model id`);
-    if (!EFFORTS.includes(effort as Effort)) throw new Error(`FREE_TIERS: "${part}" needs an effort (${EFFORTS.join(", ")})`);
-    const count = Number(builds);
-    if (!Number.isInteger(count) || count < 1) throw new Error(`FREE_TIERS: "${part}" needs a whole number of builds`);
-    return { model, effort: effort as Effort, builds: count };
-  });
+  const tiers = text
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      // From the right, since a model id can itself contain a colon ("…:free").
+      const pieces = part.split(":");
+      const builds = pieces.pop();
+      const effort = pieces.pop();
+      const model = pieces.join(":");
+      if (!model || !/^[\w.-]+\/[\w.:-]+$/.test(model))
+        throw new Error(`FREE_TIERS: "${part}" needs a model id`);
+      if (!EFFORTS.includes(effort as Effort))
+        throw new Error(
+          `FREE_TIERS: "${part}" needs an effort (${EFFORTS.join(", ")})`,
+        );
+      const count = Number(builds);
+      if (!Number.isInteger(count) || count < 1)
+        throw new Error(`FREE_TIERS: "${part}" needs a whole number of builds`);
+      return { model, effort: effort as Effort, builds: count };
+    });
   if (!tiers.length) throw new Error("FREE_TIERS is empty");
   return tiers;
 }
@@ -206,12 +279,25 @@ export const toMicro = (usd: number) => Math.round(usd * 1_000_000);
  * The budget period a moment falls in, and its cap. Everything up to the end of the launch day
  * shares one "launch" budget; after that each UTC calendar month ("2027-01") has its own.
  */
-export function budgetPeriod(config: FreeConfig, now: Date): { period: string; capMicro: number; resetsAt: string } {
+export function budgetPeriod(
+  config: FreeConfig,
+  now: Date,
+): { period: string; capMicro: number; resetsAt: string } {
   const day = now.toISOString().slice(0, 10);
-  const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString();
+  const nextMonth = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1),
+  ).toISOString();
   if (config.launchEnds && day <= config.launchEnds) {
     const [y, m, d] = config.launchEnds.split("-").map(Number);
-    return { period: "launch", capMicro: toMicro(config.launchCapUsd), resetsAt: new Date(Date.UTC(y!, m! - 1, d! + 1)).toISOString() };
+    return {
+      period: "launch",
+      capMicro: toMicro(config.launchCapUsd),
+      resetsAt: new Date(Date.UTC(y!, m! - 1, d! + 1)).toISOString(),
+    };
   }
-  return { period: day.slice(0, 7), capMicro: toMicro(config.monthlyCapUsd), resetsAt: nextMonth };
+  return {
+    period: day.slice(0, 7),
+    capMicro: toMicro(config.monthlyCapUsd),
+    resetsAt: nextMonth,
+  };
 }

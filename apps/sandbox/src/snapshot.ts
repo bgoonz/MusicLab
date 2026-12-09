@@ -10,7 +10,19 @@
 const XHTML = "http://www.w3.org/1999/xhtml";
 /** Stop copying past this many elements; what is left is rarely on screen. */
 const MAX_ELEMENTS = 4_000;
-const SKIP = new Set(["SCRIPT", "NOSCRIPT", "TEMPLATE", "IFRAME", "OBJECT", "EMBED", "LINK", "META", "STYLE", "TITLE", "HEAD"]);
+const SKIP = new Set([
+  "SCRIPT",
+  "NOSCRIPT",
+  "TEMPLATE",
+  "IFRAME",
+  "OBJECT",
+  "EMBED",
+  "LINK",
+  "META",
+  "STYLE",
+  "TITLE",
+  "HEAD",
+]);
 
 /** The element's computed style as an inline style attribute. */
 function styleText(style: CSSStyleDeclaration) {
@@ -25,12 +37,24 @@ function styleText(style: CSSStyleDeclaration) {
 }
 
 /** A canvas, picture or video frame as a data: URL, or null when the browser won't give it (a tainted canvas). */
-function pixels(source: HTMLCanvasElement | HTMLImageElement | HTMLVideoElement): string | null {
+function pixels(
+  source: HTMLCanvasElement | HTMLImageElement | HTMLVideoElement,
+): string | null {
   try {
-    if (source instanceof HTMLCanvasElement) return source.width && source.height ? source.toDataURL("image/png") : null;
-    if (source instanceof HTMLImageElement && source.src.startsWith("data:")) return source.src;
-    const width = source instanceof HTMLVideoElement ? source.videoWidth : source.naturalWidth;
-    const height = source instanceof HTMLVideoElement ? source.videoHeight : source.naturalHeight;
+    if (source instanceof HTMLCanvasElement)
+      return source.width && source.height
+        ? source.toDataURL("image/png")
+        : null;
+    if (source instanceof HTMLImageElement && source.src.startsWith("data:"))
+      return source.src;
+    const width =
+      source instanceof HTMLVideoElement
+        ? source.videoWidth
+        : source.naturalWidth;
+    const height =
+      source instanceof HTMLVideoElement
+        ? source.videoHeight
+        : source.naturalHeight;
     if (!width || !height) return null;
     const canvas = document.createElement("canvas");
     canvas.width = width;
@@ -42,7 +66,10 @@ function pixels(source: HTMLCanvasElement | HTMLImageElement | HTMLVideoElement)
   }
 }
 
-function pseudo(element: Element, which: "::before" | "::after"): HTMLElement | null {
+function pseudo(
+  element: Element,
+  which: "::before" | "::after",
+): HTMLElement | null {
   const style = getComputedStyle(element, which);
   const content = style.content;
   if (!content || content === "none" || content === "normal") return null;
@@ -62,27 +89,38 @@ interface Walk {
 }
 
 function copy(node: Node, walk: Walk): Node | null {
-  if (node.nodeType === Node.TEXT_NODE) return document.createTextNode(node.textContent ?? "");
-  if (!(node instanceof Element) || SKIP.has(node.nodeName.toUpperCase())) return null;
+  if (node.nodeType === Node.TEXT_NODE)
+    return document.createTextNode(node.textContent ?? "");
+  if (!(node instanceof Element) || SKIP.has(node.nodeName.toUpperCase()))
+    return null;
   if (++walk.count > MAX_ELEMENTS) return null;
 
   const box = node.getBoundingClientRect();
   const style = getComputedStyle(node);
   if (style.display === "none") return null;
   // Off the drawn area entirely (and not a wrapper whose children may still show).
-  const outside = box.top + scrollY > walk.bottom || box.left + scrollX > walk.right;
+  const outside =
+    box.top + scrollY > walk.bottom || box.left + scrollX > walk.right;
   if (outside && style.position !== "fixed") return null;
 
-  if (node instanceof HTMLCanvasElement || node instanceof HTMLVideoElement || (node instanceof HTMLImageElement && !node.src.startsWith("data:image/svg"))) {
+  if (
+    node instanceof HTMLCanvasElement ||
+    node instanceof HTMLVideoElement ||
+    (node instanceof HTMLImageElement && !node.src.startsWith("data:image/svg"))
+  ) {
     const image = document.createElementNS(XHTML, "img") as HTMLImageElement;
     const src = pixels(node);
     if (src) image.setAttribute("src", src);
-    image.setAttribute("style", `${styleText(style)}width:${box.width}px;height:${box.height}px;`);
+    image.setAttribute(
+      "style",
+      `${styleText(style)}width:${box.width}px;height:${box.height}px;`,
+    );
     return image;
   }
   const clone = node.cloneNode(false) as Element;
   // Ids could clash with nothing here, but names and handlers have no place in a picture.
-  for (const attribute of [...clone.attributes]) if (attribute.name.startsWith("on")) clone.removeAttribute(attribute.name);
+  for (const attribute of [...clone.attributes])
+    if (attribute.name.startsWith("on")) clone.removeAttribute(attribute.name);
   clone.setAttribute("style", styleText(style));
 
   // Form controls show their current state, not the markup's.
@@ -123,7 +161,10 @@ function load(src: string): Promise<HTMLImageElement> {
 }
 
 /** Draw the top of the page into a width × height JPEG, as a data: URL. */
-export async function snapshotPage(width: number, height: number): Promise<string> {
+export async function snapshotPage(
+  width: number,
+  height: number,
+): Promise<string> {
   const root = document.documentElement;
   const pageWidth = Math.max(1, root.clientWidth);
   const pageHeight = Math.max(1, Math.round((pageWidth * height) / width));
@@ -135,11 +176,17 @@ export async function snapshotPage(width: number, height: number): Promise<strin
   const bodyStyle = getComputedStyle(document.body);
   // JPEG has no transparency, and a page shorter than the picture leaves room below it: both get the
   // page's own background (the body's, which the browser paints across the whole frame).
-  const background = [bodyStyle.backgroundColor, rootStyle.backgroundColor].find((color) => color && color !== "rgba(0, 0, 0, 0)" && color !== "transparent")
-    ?? (root.dataset.theme === "dark" ? "#111318" : "#ffffff");
+  const background =
+    [bodyStyle.backgroundColor, rootStyle.backgroundColor].find(
+      (color) =>
+        color && color !== "rgba(0, 0, 0, 0)" && color !== "transparent",
+    ) ?? (root.dataset.theme === "dark" ? "#111318" : "#ffffff");
   // The body becomes a div, placed where the page would be at the top, scrolled to the start.
   const frame = document.createElementNS(XHTML, "div") as HTMLElement;
-  frame.setAttribute("style", `${styleText(rootStyle)}width:${pageWidth}px;height:${pageHeight}px;overflow:hidden;margin:0;background-color:${background};`);
+  frame.setAttribute(
+    "style",
+    `${styleText(rootStyle)}width:${pageWidth}px;height:${pageHeight}px;overflow:hidden;margin:0;background-color:${background};`,
+  );
   const page = document.createElementNS(XHTML, "div");
   page.setAttribute("style", body.getAttribute("style") ?? "");
   page.append(...body.childNodes);
@@ -147,7 +194,9 @@ export async function snapshotPage(width: number, height: number): Promise<strin
 
   const markup = new XMLSerializer().serializeToString(frame);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${pageWidth}" height="${pageHeight}"><foreignObject x="0" y="0" width="100%" height="100%">${markup}</foreignObject></svg>`;
-  const image = await load(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+  const image = await load(
+    `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
+  );
 
   const canvas = document.createElement("canvas");
   canvas.width = width;

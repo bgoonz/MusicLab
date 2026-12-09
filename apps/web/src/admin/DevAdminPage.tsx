@@ -286,11 +286,15 @@ const devDocsSource: DocsSource = {
 
 export default function DevAdminPage() {
   // ?docs=real opens Docs on the real docs/ folder (dev-docs.ts), for looking at real pages.
-  const realDocs = new URLSearchParams(window.location.search).get("docs") === "real";
+  const realDocs =
+    new URLSearchParams(window.location.search).get("docs") === "real";
   const [group, setGroup] = useState<GroupId>(realDocs ? "docs" : "home");
-  const [docsSource, setDocsSource] = useState<DocsSource | null>(realDocs ? null : devDocsSource);
+  const [docsSource, setDocsSource] = useState<DocsSource | null>(
+    realDocs ? null : devDocsSource,
+  );
   useEffect(() => {
-    if (realDocs) void import("./dev-docs").then((m) => setDocsSource(m.realDocsSource));
+    if (realDocs)
+      void import("./dev-docs").then((m) => setDocsSource(m.realDocsSource));
   }, [realDocs]);
   const items = attentionItems({
     overview,

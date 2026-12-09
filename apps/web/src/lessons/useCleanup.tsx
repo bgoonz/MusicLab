@@ -36,7 +36,10 @@ export function useLessonCleanup() {
   const { analytics } = useServices();
   const [state, setState] = useState<CleanupState>({ busy: false });
   const abort = useRef<AbortController | null>(null);
-  const running = useRef<{ runId: string; cancel?: (runId: string) => Promise<void> } | null>(null);
+  const running = useRef<{
+    runId: string;
+    cancel?: (runId: string) => Promise<void>;
+  } | null>(null);
   const last = useRef<string | null>(null);
 
   useEffect(() => () => abort.current?.abort(), []);
@@ -62,36 +65,48 @@ export function useLessonCleanup() {
     const controller = new AbortController();
     abort.current = controller;
     setState({ busy: true, ...startProgress(Date.now()) });
-    const runId =
-      generator.runStatus
-        ? crypto.randomUUID()
-        : undefined;
+    const runId = generator.runStatus ? crypto.randomUUID() : undefined;
     running.current = runId
-      ? { runId, ...(generator.cancelRun ? { cancel: generator.cancelRun } : {}) }
+      ? {
+          runId,
+          ...(generator.cancelRun ? { cancel: generator.cancelRun } : {}),
+        }
       : null;
     try {
-      const result = await withRecovery((signal) => generator.digestLesson(
+      const result = await withRecovery(
+        (signal) =>
+          generator.digestLesson(
+            {
+              transcript,
+              ...modelFields(ai.model, DEFAULT_MODEL),
+              effort: ai.effort,
+              ...(ai.about ? { about: ai.about } : {}),
+            },
+            (event) => setState((s) => progressAfter(s, event, Date.now())),
+            signal,
+            {
+              ...(replace ? { replace: true } : {}),
+              ...(runId ? { runId } : {}),
+            },
+          ),
         {
-          transcript,
-          ...modelFields(ai.model, DEFAULT_MODEL),
-          effort: ai.effort,
-          ...(ai.about ? { about: ai.about } : {}),
+          runId,
+          ...(generator.runStatus
+            ? { lookup: { status: generator.runStatus } }
+            : {}),
+          result: (event) => {
+            const e = event as
+              | { type?: string; digest?: LessonDigest; usage?: GenerateUsage }
+              | undefined;
+            return e?.type === "lesson" && e.digest
+              ? { digest: e.digest, ...(e.usage ? { usage: e.usage } : {}) }
+              : undefined;
+          },
+          signal: controller.signal,
+          onReconnecting: () =>
+            setState((s) => ({ ...s, message: RECONNECTING })),
         },
-        (event) => setState((s) => progressAfter(s, event, Date.now())),
-        signal,
-        { ...(replace ? { replace: true } : {}), ...(runId ? { runId } : {}) },
-      ), {
-        runId,
-        ...(generator.runStatus ? { lookup: { status: generator.runStatus } } : {}),
-        result: (event) => {
-          const e = event as { type?: string; digest?: LessonDigest; usage?: GenerateUsage } | undefined;
-          return e?.type === "lesson" && e.digest
-            ? { digest: e.digest, ...(e.usage ? { usage: e.usage } : {}) }
-            : undefined;
-        },
-        signal: controller.signal,
-        onReconnecting: () => setState((s) => ({ ...s, message: RECONNECTING })),
-      });
+      );
       setState((s) => ({ busy: false, ...(s.pick ? { pick: s.pick } : {}) }));
       analytics.count("lesson_cleaned");
       return result;

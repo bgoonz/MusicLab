@@ -32,7 +32,10 @@ export const AudioControlSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("pause") }),
   z.object({ action: z.literal("seek"), time: seconds }),
   z.object({ action: z.literal("range"), start: seconds, end: seconds }),
-  z.object({ action: z.literal("rate"), rate: z.number().min(AUDIO_RATES.min).max(AUDIO_RATES.max) }),
+  z.object({
+    action: z.literal("rate"),
+    rate: z.number().min(AUDIO_RATES.min).max(AUDIO_RATES.max),
+  }),
   z.object({ action: z.literal("loop"), loop: z.boolean() }),
 ]);
 export type AudioControl = z.infer<typeof AudioControlSchema>;

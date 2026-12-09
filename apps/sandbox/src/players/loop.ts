@@ -1,4 +1,11 @@
-import { VideoSchema, VIDEO_PROVIDER_NAMES, type Video, type VideoPlayback, type VideoPlayerControl, type VideoProvider } from "@practice-lab/protocol";
+import {
+  VideoSchema,
+  VIDEO_PROVIDER_NAMES,
+  type Video,
+  type VideoPlayback,
+  type VideoPlayerControl,
+  type VideoProvider,
+} from "@practice-lab/protocol";
 import { connectBridge } from "./bridge";
 import "../youtube.css";
 
@@ -15,15 +22,21 @@ export interface Driver {
   setRate(rate: number): void;
 }
 
-const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const get = <T extends HTMLElement>(id: string) =>
+  document.getElementById(id) as T;
 
 /** The video the app asked for, from the page's fragment (never sent to a server). */
 export function readVideo(provider: VideoProvider): Video | null {
   const params = new URLSearchParams(location.hash.slice(1));
-  document.documentElement.dataset.theme = params.get("theme") === "dark" ? "dark" : "light";
+  document.documentElement.dataset.theme =
+    params.get("theme") === "dark" ? "dark" : "light";
   try {
-    const parsed = VideoSchema.safeParse(JSON.parse(params.get("video") ?? "null"));
-    return parsed.success && parsed.data.source.provider === provider ? parsed.data : null;
+    const parsed = VideoSchema.safeParse(
+      JSON.parse(params.get("video") ?? "null"),
+    );
+    return parsed.success && parsed.data.source.provider === provider
+      ? parsed.data
+      : null;
   } catch {
     return null;
   }
@@ -31,7 +44,11 @@ export function readVideo(provider: VideoProvider): Video | null {
 
 /** The closest speed a player offers, rounding toward normal speed as YouTube does. */
 export function supportedRate(requested: number, options: number[]) {
-  const candidates = options.filter((rate) => requested >= 1 ? rate >= 1 && rate <= requested : rate <= 1 && rate >= requested);
+  const candidates = options.filter((rate) =>
+    requested >= 1
+      ? rate >= 1 && rate <= requested
+      : rate <= 1 && rate >= requested,
+  );
   return (requested >= 1 ? candidates.at(-1) : candidates[0]) ?? 1;
 }
 
@@ -56,7 +73,10 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
   end.value = video.end === undefined ? "" : String(video.end);
   repeat.checked = video.loop ?? false;
   gapInput.value = String(video.gap ?? 0);
-  let active = { start: video.start ?? 0, end: video.end as number | undefined };
+  let active = {
+    start: video.start ?? 0,
+    end: video.end as number | undefined,
+  };
   let playing = false;
   let player: Driver | undefined;
   let waitingForSeek = 0;
@@ -75,10 +95,18 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
   function state(): VideoPlayback {
     const duration = player?.duration() ?? 0;
     return {
-      provider, loaded: Boolean(player), playing,
-      time: Math.min(86_400, Math.max(0, player?.time() ?? 0)), duration: Math.min(86_400, Math.max(0, duration || 0)),
-      rate: Math.min(2, Math.max(0.25, player?.rate() ?? 1)), start: active.start, end: active.end ?? null,
-      loop: repeat.checked, gap: gapInput.valueAsNumber || 0, passes, ...(error ? { error } : {}),
+      provider,
+      loaded: Boolean(player),
+      playing,
+      time: Math.min(86_400, Math.max(0, player?.time() ?? 0)),
+      duration: Math.min(86_400, Math.max(0, duration || 0)),
+      rate: Math.min(2, Math.max(0.25, player?.rate() ?? 1)),
+      start: active.start,
+      end: active.end ?? null,
+      loop: repeat.checked,
+      gap: gapInput.valueAsNumber || 0,
+      passes,
+      ...(error ? { error } : {}),
     };
   }
   // Report changes at once, and the position at most four times a second.
@@ -96,14 +124,19 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
     const options = player.rates();
     speedLabel.hidden = options.length < 2;
     if (options.length < 2) return;
-    speed.replaceChildren(...options.map((rate) => new Option(`${rate}×`, String(rate))));
+    speed.replaceChildren(
+      ...options.map((rate) => new Option(`${rate}×`, String(rate))),
+    );
     speed.value = String(player.rate());
     if (initialRate !== undefined) {
       const requested = initialRate;
       initialRate = undefined;
       const supported = supportedRate(requested, options);
       player.setRate(supported);
-      if (supported !== requested) setStatus(`${requested}× is unavailable. ${name} supports ${supported}× at that step.`);
+      if (supported !== requested)
+        setStatus(
+          `${requested}× is unavailable. ${name} supports ${supported}× at that step.`,
+        );
     }
   }
 
@@ -125,7 +158,8 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
       // Some players say they've paused a moment later; don't finish the same pass twice meanwhile.
       waitingForSeek = Infinity;
       player.pause();
-      if (repeat.checked) gapTimer = window.setTimeout(playFromStart, gap * 1000);
+      if (repeat.checked)
+        gapTimer = window.setTimeout(playFromStart, gap * 1000);
     } else playFromStart();
     report(true);
   }
@@ -142,33 +176,49 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
     const time = player.time();
     switch (command.action) {
       case "play":
-        if (time < active.start || (active.end !== undefined && time >= active.end)) playFromStart();
+        if (
+          time < active.start ||
+          (active.end !== undefined && time >= active.end)
+        )
+          playFromStart();
         else player.play();
         break;
-      case "pause": clearTimeout(gapTimer); player.pause(); break;
-      case "seek": player.seek(command.time); break;
+      case "pause":
+        clearTimeout(gapTimer);
+        player.pause();
+        break;
+      case "seek":
+        player.seek(command.time);
+        break;
       case "range":
         if (command.end !== null && command.end <= command.start) return;
         setRange(command.start, command.end ?? undefined);
         break;
-      case "loop": repeat.checked = command.loop; break;
-      case "gap": gapInput.value = String(command.gap); break;
+      case "loop":
+        repeat.checked = command.loop;
+        break;
+      case "gap":
+        gapInput.value = String(command.gap);
+        break;
       case "rate": {
         const options = player.rates();
-        if (options.length > 1) player.setRate(supportedRate(command.rate, options));
+        if (options.length > 1)
+          player.setRate(supportedRate(command.rate, options));
         break;
       }
       case "set": {
         const { start: from, end: to, loop, rate, gap } = command.settings;
         if (from !== undefined || to !== undefined) {
           const nextStart = from ?? active.start;
-          const nextEnd = to === undefined ? active.end : to ?? undefined;
-          if (nextEnd === undefined || nextEnd > nextStart) setRange(nextStart, nextEnd);
+          const nextEnd = to === undefined ? active.end : (to ?? undefined);
+          if (nextEnd === undefined || nextEnd > nextStart)
+            setRange(nextStart, nextEnd);
         }
         if (loop !== undefined) repeat.checked = loop;
         if (gap !== undefined) gapInput.value = String(gap);
         const options = player.rates();
-        if (rate !== undefined && options.length > 1) player.setRate(supportedRate(rate, options));
+        if (rate !== undefined && options.length > 1)
+          player.setRate(supportedRate(rate, options));
         break;
       }
     }
@@ -180,11 +230,16 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
     const from = start.value === "" ? 0 : start.valueAsNumber;
     const to = end.value === "" ? undefined : end.valueAsNumber;
     const duration = player.duration();
-    const valid = start.validity.valid && end.validity.valid && Number.isFinite(from)
-      && (to === undefined || (Number.isFinite(to) && to > from))
-      && (!duration || (from < duration && (to === undefined || to <= duration)));
+    const valid =
+      start.validity.valid &&
+      end.validity.valid &&
+      Number.isFinite(from) &&
+      (to === undefined || (Number.isFinite(to) && to > from)) &&
+      (!duration || (from < duration && (to === undefined || to <= duration)));
     if (!valid) {
-      setStatus("Enter a start and end within the video. The end must be after the start.");
+      setStatus(
+        "Enter a start and end within the video. The end must be after the start.",
+      );
       return;
     }
     active = { start: from, end: to };
@@ -215,7 +270,8 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
     currentTime.textContent = `${time.toFixed(1)} s`;
     if (playing && active.end !== undefined) {
       if (time < active.end && waitingForSeek !== Infinity) waitingForSeek = 0;
-      if (time >= active.end && performance.now() >= waitingForSeek) finishPass();
+      if (time >= active.end && performance.now() >= waitingForSeek)
+        finishPass();
     }
     report();
   }, 60);
@@ -232,7 +288,8 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
     playingChanged(now: boolean) {
       playing = now;
       // Played again by hand after a pass stopped: watch the end again.
-      if (now && waitingForSeek === Infinity && !gapTimer) waitingForSeek = performance.now() + 300;
+      if (now && waitingForSeek === Infinity && !gapTimer)
+        waitingForSeek = performance.now() + 300;
       if (now) syncRates();
       report(true);
     },
@@ -241,7 +298,8 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
     /** The video reached its own end. */
     ended() {
       playing = false;
-      if (active.end === undefined || (player && player.time() < active.end)) finishPass();
+      if (active.end === undefined || (player && player.time() < active.end))
+        finishPass();
       else report(true);
     },
     rateChanged(rate: number) {
@@ -250,6 +308,8 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
     },
     /** A plain-language message under the player; `isError` also tells the tool. */
     status: setStatus,
-    get active() { return active; },
+    get active() {
+      return active;
+    },
   };
 }

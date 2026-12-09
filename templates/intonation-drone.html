@@ -1,80 +1,155 @@
 <script type="application/lab-manifest">
-{
-  "id": "intonation-drone",
-  "version": 3,
-  "sdkVersion": "0",
-  "title": "Intonation Drone",
-  "description": "A steady reference pitch, optionally with a fifth, third, octave or a whole chord tuned pure, for long tones, scales and tuning practice. Set A to 442 or any reference, and let it step through the keys.",
-  "category": "Technique",
-  "instructions": "Start the drone and play long notes against it. When you're slightly out of tune you'll hear a slow pulsing (beating); adjust until it disappears. Added notes are tuned pure, so the drone itself never beats: match your thirds to it. To pace long tones, turn on the long-tone timer: hold while the ring fills, breathe when it says so.",
-  "settings": [
-    { "key": "root", "label": "Note", "type": "select", "default": "A",
-      "options": ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"] },
-    { "key": "octave", "label": "Octave", "type": "select", "default": "3", "options": ["2", "3", "4"] },
-    { "key": "add", "label": "Add", "type": "select", "default": "none",
-      "options": [{ "value": "none", "label": "Root only" }, { "value": "fifth", "label": "Fifth" }, { "value": "third", "label": "Major third" }, { "value": "minor-third", "label": "Minor third" }, { "value": "octave", "label": "Octave" }, { "value": "major", "label": "Major chord" }, { "value": "minor", "label": "Minor chord" }] },
-    { "key": "hold", "label": "Long tone", "type": "number", "default": 8, "min": 4, "max": 30, "unit": "s" },
-    { "key": "pace", "label": "Long-tone timer (hold, then breathe)", "type": "boolean", "default": false },
-    { "key": "reference", "label": "A4 reference", "type": "number", "default": 440, "min": 415, "max": 466, "unit": "Hz" },
-    { "key": "tuning", "label": "Added notes", "type": "select", "default": "just",
-      "options": [{ "value": "just", "label": "Pure (no beating)" }, { "value": "equal", "label": "Equal-tempered (like a piano)" }] },
-    { "key": "step", "label": "Move through the keys", "type": "select", "default": "off",
-      "options": [{ "value": "off", "label": "Stay on this note" }, { "value": "fifths", "label": "Up a fifth" }, { "value": "fourths", "label": "Up a fourth" }, { "value": "half", "label": "Up a half step" }, { "value": "random", "label": "A random note" }] },
-    { "key": "stepEvery", "label": "Change note every", "type": "number", "default": 30, "min": 10, "max": 120, "unit": "s" }
-  ]
-}
+  {
+    "id": "intonation-drone",
+    "version": 3,
+    "sdkVersion": "0",
+    "title": "Intonation Drone",
+    "description": "A steady reference pitch, optionally with a fifth, third, octave or a whole chord tuned pure, for long tones, scales and tuning practice. Set A to 442 or any reference, and let it step through the keys.",
+    "category": "Technique",
+    "instructions": "Start the drone and play long notes against it. When you're slightly out of tune you'll hear a slow pulsing (beating); adjust until it disappears. Added notes are tuned pure, so the drone itself never beats: match your thirds to it. To pace long tones, turn on the long-tone timer: hold while the ring fills, breathe when it says so.",
+    "settings": [
+      { "key": "root", "label": "Note", "type": "select", "default": "A",
+        "options": ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"] },
+      { "key": "octave", "label": "Octave", "type": "select", "default": "3", "options": ["2", "3", "4"] },
+      { "key": "add", "label": "Add", "type": "select", "default": "none",
+        "options": [{ "value": "none", "label": "Root only" }, { "value": "fifth", "label": "Fifth" }, { "value": "third", "label": "Major third" }, { "value": "minor-third", "label": "Minor third" }, { "value": "octave", "label": "Octave" }, { "value": "major", "label": "Major chord" }, { "value": "minor", "label": "Minor chord" }] },
+      { "key": "hold", "label": "Long tone", "type": "number", "default": 8, "min": 4, "max": 30, "unit": "s" },
+      { "key": "pace", "label": "Long-tone timer (hold, then breathe)", "type": "boolean", "default": false },
+      { "key": "reference", "label": "A4 reference", "type": "number", "default": 440, "min": 415, "max": 466, "unit": "Hz" },
+      { "key": "tuning", "label": "Added notes", "type": "select", "default": "just",
+        "options": [{ "value": "just", "label": "Pure (no beating)" }, { "value": "equal", "label": "Equal-tempered (like a piano)" }] },
+      { "key": "step", "label": "Move through the keys", "type": "select", "default": "off",
+        "options": [{ "value": "off", "label": "Stay on this note" }, { "value": "fifths", "label": "Up a fifth" }, { "value": "fourths", "label": "Up a fourth" }, { "value": "half", "label": "Up a half step" }, { "value": "random", "label": "A random note" }] },
+      { "key": "stepEvery", "label": "Change note every", "type": "number", "default": 30, "min": 10, "max": 120, "unit": "s" }
+    ]
+  }
 </script>
 
 <style>
-  .drone { display: grid; gap: var(--lab-space-6); justify-items: center; }
-  .drone > .lab-card { width: 100%; }
+  .drone {
+    display: grid;
+    gap: var(--lab-space-6);
+    justify-items: center;
+  }
+  .drone > .lab-card {
+    width: 100%;
+  }
   .orb {
     --progress: 0;
-    position: relative; width: 200px; height: 200px; border-radius: 50%;
-    display: grid; place-items: center; text-align: center;
-    background: conic-gradient(var(--lab-accent) calc(var(--progress) * 1turn), var(--lab-surface-2) 0);
+    position: relative;
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    background: conic-gradient(
+      var(--lab-accent) calc(var(--progress) * 1turn),
+      var(--lab-surface-2) 0
+    );
     transition: transform 0.4s;
   }
-  .orb::before { content: ""; position: absolute; inset: var(--lab-space-3); border-radius: 50%; background: var(--lab-surface); }
-  .orb > div { position: relative; }
-  .orb strong { display: block; }
-  .orb .lab-label { display: block; font-variant-numeric: tabular-nums; }
-  .orb.playing { transform: scale(1.03); }
-  .transport { display: grid; gap: var(--lab-space-2); justify-items: center; text-align: center; }
-  .lab-settings { --lab-settings-min: 150px; }
+  .orb::before {
+    content: "";
+    position: absolute;
+    inset: var(--lab-space-3);
+    border-radius: 50%;
+    background: var(--lab-surface);
+  }
+  .orb > div {
+    position: relative;
+  }
+  .orb strong {
+    display: block;
+  }
+  .orb .lab-label {
+    display: block;
+    font-variant-numeric: tabular-nums;
+  }
+  .orb.playing {
+    transform: scale(1.03);
+  }
+  .transport {
+    display: grid;
+    gap: var(--lab-space-2);
+    justify-items: center;
+    text-align: center;
+  }
+  .lab-settings {
+    --lab-settings-min: 150px;
+  }
   /* Phones: Note and Octave share a row; the rest take the full width. */
   @media (max-width: 520px) {
-    .drone { gap: var(--lab-space-4); }
-    .lab-card.lab-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .lab-card.lab-settings > :nth-child(n + 3) { grid-column: 1 / -1; }
+    .drone {
+      gap: var(--lab-space-4);
+    }
+    .lab-card.lab-settings {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .lab-card.lab-settings > :nth-child(n + 3) {
+      grid-column: 1 / -1;
+    }
     /* One screen: a smaller orb, and Add beside the long-tone timer. */
-    .drone { gap: 12px; }
-    .transport { gap: 4px; }
-    .orb { width: 150px; height: 150px; }
-    .orb::before { inset: 10px; }
-    .orb .lab-readout-md { --lab-readout-size: 2.5rem; }
+    .drone {
+      gap: 12px;
+    }
+    .transport {
+      gap: 4px;
+    }
+    .orb {
+      width: 150px;
+      height: 150px;
+    }
+    .orb::before {
+      inset: 10px;
+    }
+    .orb .lab-readout-md {
+      --lab-readout-size: 2.5rem;
+    }
     /* Add beside the long-tone timer while they're in the tool (a narrow frame on a wide screen); in the
        Settings panel they take a line each. */
-    .drone .lab-card.lab-settings > :nth-child(n + 3) { grid-column: auto; }
-    .drone .lab-card.lab-settings > label:has(#pace) { align-self: end; white-space: nowrap; }
+    .drone .lab-card.lab-settings > :nth-child(n + 3) {
+      grid-column: auto;
+    }
+    .drone .lab-card.lab-settings > label:has(#pace) {
+      align-self: end;
+      white-space: nowrap;
+    }
   }
 </style>
 
 <div class="drone">
   <div class="transport">
-    <lab-play-button id="play" play-label="Start drone" stop-label="Stop drone"></lab-play-button>
+    <lab-play-button
+      id="play"
+      play-label="Start drone"
+      stop-label="Stop drone"
+    ></lab-play-button>
     <div class="lab-feedback" id="phase">Press play to start the drone.</div>
   </div>
   <div class="orb" id="orb">
-    <div><strong class="lab-readout lab-readout-md" id="name">A</strong><span class="lab-label" id="pitch">A3 · 220.0 Hz</span><span class="lab-label" id="extra">drone</span></div>
+    <div>
+      <strong class="lab-readout lab-readout-md" id="name">A</strong
+      ><span class="lab-label" id="pitch">A3 · 220.0 Hz</span
+      ><span class="lab-label" id="extra">drone</span>
+    </div>
   </div>
 
   <div class="lab-card lab-settings">
-    <label><span class="lab-label">Note</span><select id="root"></select></label>
-    <label><span class="lab-label">Octave</span>
-      <select id="octave"><option>2</option><option selected>3</option><option>4</option></select>
+    <label
+      ><span class="lab-label">Note</span
+      ><select id="root"></select
+    ></label>
+    <label
+      ><span class="lab-label">Octave</span>
+      <select id="octave">
+        <option>2</option>
+        <option selected>3</option>
+        <option>4</option>
+      </select>
     </label>
-    <label><span class="lab-label">Add</span>
+    <label
+      ><span class="lab-label">Add</span>
       <select id="add">
         <option value="none">Root only</option>
         <option value="fifth">Fifth</option>
@@ -91,23 +166,47 @@
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
     <div class="lab-settings">
-      <label><span class="lab-label">Tone</span>
+      <label
+        ><span class="lab-label">Tone</span>
         <select id="wave">
           <option value="sine">Pure (sine)</option>
           <option value="triangle" selected>Soft (triangle)</option>
           <option value="sawtooth">Bright (sawtooth)</option>
         </select>
       </label>
-      <lab-slider id="volume" label="Volume" min="5" max="100" value="50" unit="%"></lab-slider>
-      <lab-slider id="hold" label="Long-tone timer: hold for" min="4" max="30" value="8" unit="s"></lab-slider>
-      <lab-slider id="reference" label="A4 reference" min="415" max="466" value="440" unit="Hz"></lab-slider>
-      <label><span class="lab-label">Added notes</span>
+      <lab-slider
+        id="volume"
+        label="Volume"
+        min="5"
+        max="100"
+        value="50"
+        unit="%"
+      ></lab-slider>
+      <lab-slider
+        id="hold"
+        label="Long-tone timer: hold for"
+        min="4"
+        max="30"
+        value="8"
+        unit="s"
+      ></lab-slider>
+      <lab-slider
+        id="reference"
+        label="A4 reference"
+        min="415"
+        max="466"
+        value="440"
+        unit="Hz"
+      ></lab-slider>
+      <label
+        ><span class="lab-label">Added notes</span>
         <select id="tuning">
           <option value="just" selected>Pure (no beating)</option>
           <option value="equal">Equal-tempered (like a piano)</option>
         </select>
       </label>
-      <label><span class="lab-label">Move through the keys</span>
+      <label
+        ><span class="lab-label">Move through the keys</span>
         <select id="step">
           <option value="off" selected>Stay on this note</option>
           <option value="fifths">Up a fifth</option>
@@ -116,7 +215,15 @@
           <option value="random">A random note</option>
         </select>
       </label>
-      <lab-slider id="stepEvery" label="Change note every" min="10" max="120" step="5" value="30" unit="s"></lab-slider>
+      <lab-slider
+        id="stepEvery"
+        label="Change note every"
+        min="10"
+        max="120"
+        step="5"
+        value="30"
+        unit="s"
+      ></lab-slider>
     </div>
   </details>
 </div>
@@ -124,13 +231,35 @@
 <script>
   const $ = (id) => document.getElementById(id);
   // Added notes in semitones, and the pure ratio each is tuned to when Added notes is Pure.
-  const ADD = { none: [], fifth: [7], third: [4], "minor-third": [3], octave: [12], major: [4, 7], minor: [3, 7] };
+  const ADD = {
+    none: [],
+    fifth: [7],
+    third: [4],
+    "minor-third": [3],
+    octave: [12],
+    major: [4, 7],
+    minor: [3, 7],
+  };
   const PURE = { 3: 6 / 5, 4: 5 / 4, 7: 3 / 2, 12: 2 };
   const STEP = { fifths: 7, fourths: 5, half: 1 };
   const BREATHE_SECONDS = 3;
-  const NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+  const NAMES = [
+    "C",
+    "C#",
+    "D",
+    "Eb",
+    "E",
+    "F",
+    "F#",
+    "G",
+    "Ab",
+    "A",
+    "Bb",
+    "B",
+  ];
 
-  for (const name of NAMES) $("root").add(new Option(name.replace("#", "♯").replace("b", "♭"), name));
+  for (const name of NAMES)
+    $("root").add(new Option(name.replace("#", "♯").replace("b", "♭"), name));
   $("root").value = "A";
 
   let drones = [];
@@ -139,7 +268,9 @@
   let frame = 0;
   let lastStep = 0; // when the drone last moved to a new note (Move through the keys)
   // This session, for the practice recap: long tones paced and seconds with the drone on.
-  let tones = 0, droneSeconds = 0, tonesThisRun = 0;
+  let tones = 0,
+    droneSeconds = 0,
+    tonesThisRun = 0;
 
   function report() {
     lab.result({
@@ -147,7 +278,10 @@
         ? `${tones} long ${tones === 1 ? "tone" : "tones"} against ${$("name").textContent} in ${Math.round(droneSeconds / 60)} min`
         : `Drone on ${$("name").textContent} for ${Math.round(droneSeconds / 60)} min`,
       reps: tones,
-      measurements: { "drone minutes": Math.round(droneSeconds / 6) / 10, "long tone seconds": $("hold").value },
+      measurements: {
+        "drone minutes": Math.round(droneSeconds / 6) / 10,
+        "long tone seconds": $("hold").value,
+      },
     });
   }
 
@@ -157,23 +291,38 @@
     const reference = $("reference").value;
     const hz = lab.tuning.frequency(root, { reference });
     const added = ADD[$("add").value].map((semitones) =>
-      $("tuning").value === "just" ? hz * PURE[semitones] : lab.tuning.frequency(root + semitones, { reference }));
+      $("tuning").value === "just"
+        ? hz * PURE[semitones]
+        : lab.tuning.frequency(root + semitones, { reference }),
+    );
     return [hz, ...added].map((frequency) => `${frequency.toFixed(3)}Hz`);
   }
 
   function label() {
     $("name").textContent = $("root").selectedOptions[0].textContent;
     // Note, octave and frequency (A4 = 440 Hz), so the drone's exact pitch is never a guess.
-    $("pitch").textContent = `${$("name").textContent}${$("octave").value} · ${parseFloat(pitches()[0]).toFixed(1)} Hz`;
-    const pure = $("tuning").value === "just" && $("add").value !== "octave" ? "pure " : "";
-    $("extra").textContent = $("add").value === "none" ? "drone" : `+ ${pure}${$("add").selectedOptions[0].textContent.toLowerCase()}`;
+    $("pitch").textContent =
+      `${$("name").textContent}${$("octave").value} · ${parseFloat(pitches()[0]).toFixed(1)} Hz`;
+    const pure =
+      $("tuning").value === "just" && $("add").value !== "octave"
+        ? "pure "
+        : "";
+    $("extra").textContent =
+      $("add").value === "none"
+        ? "drone"
+        : `+ ${pure}${$("add").selectedOptions[0].textContent.toLowerCase()}`;
   }
 
   function start() {
     stop();
     const volume = $("volume").value / 100;
     // The root is loudest; added intervals sit underneath it.
-    drones = pitches().map((pitch, i) => lab.sound.drone(pitch, { waveform: $("wave").value, volume: i === 0 ? volume : volume * 0.6 }));
+    drones = pitches().map((pitch, i) =>
+      lab.sound.drone(pitch, {
+        waveform: $("wave").value,
+        volume: i === 0 ? volume : volume * 0.6,
+      }),
+    );
     $("orb").classList.add("playing");
     droneStart = cycleStart = lastStep = performance.now();
     frame = requestAnimationFrame(tick);
@@ -198,22 +347,35 @@
   function tick(now) {
     frame = requestAnimationFrame(tick);
     // Move through the keys: a new root every so often, sliding there so the change is easy to follow.
-    if ($("step").value !== "off" && now - lastStep >= $("stepEvery").value * 1000) {
+    if (
+      $("step").value !== "off" &&
+      now - lastStep >= $("stepEvery").value * 1000
+    ) {
       lastStep = now;
       const index = NAMES.indexOf($("root").value);
-      const next = $("step").value === "random" ? lab.random.pickNew(NAMES, $("root").value) : NAMES[(index + STEP[$("step").value]) % 12];
+      const next =
+        $("step").value === "random"
+          ? lab.random.pickNew(NAMES, $("root").value)
+          : NAMES[(index + STEP[$("step").value]) % 12];
       $("root").value = next;
       retune();
       lab.announce(`Now ${$("root").selectedOptions[0].textContent}`);
     }
-    if (!$("pace").checked) { $("phase").textContent = `Drone playing: ${$("pitch").textContent}`; return; }
+    if (!$("pace").checked) {
+      $("phase").textContent = `Drone playing: ${$("pitch").textContent}`;
+      return;
+    }
     const hold = $("hold").value;
     const total = (now - cycleStart) / 1000;
-    tonesThisRun = Math.floor((total + BREATHE_SECONDS) / (hold + BREATHE_SECONDS));
+    tonesThisRun = Math.floor(
+      (total + BREATHE_SECONDS) / (hold + BREATHE_SECONDS),
+    );
     const elapsed = total % (hold + BREATHE_SECONDS);
     const holding = elapsed < hold;
     $("orb").style.setProperty("--progress", holding ? elapsed / hold : 1);
-    $("phase").textContent = holding ? `Hold… ${Math.ceil(hold - elapsed)}` : "Breathe";
+    $("phase").textContent = holding
+      ? `Hold… ${Math.ceil(hold - elapsed)}`
+      : "Breathe";
   }
 
   function retune() {
@@ -226,21 +388,43 @@
   }
 
   function persist() {
-    lab.save({ root: $("root").value, octave: $("octave").value, add: $("add").value, wave: $("wave").value, volume: $("volume").value, hold: $("hold").value, pace: $("pace").checked, reference: $("reference").value, tuning: $("tuning").value, step: $("step").value, stepEvery: $("stepEvery").value });
+    lab.save({
+      root: $("root").value,
+      octave: $("octave").value,
+      add: $("add").value,
+      wave: $("wave").value,
+      volume: $("volume").value,
+      hold: $("hold").value,
+      pace: $("pace").checked,
+      reference: $("reference").value,
+      tuning: $("tuning").value,
+      step: $("step").value,
+      stepEvery: $("stepEvery").value,
+    });
   }
 
-  $("play").addEventListener("toggle", (event) => (event.detail.playing ? start() : stop()));
+  $("play").addEventListener("toggle", (event) =>
+    event.detail.playing ? start() : stop(),
+  );
   $("root").addEventListener("change", retune);
   $("octave").addEventListener("change", retune);
   $("add").addEventListener("change", retune);
   $("tuning").addEventListener("change", retune);
   $("reference").addEventListener("change", retune);
-  $("step").addEventListener("change", () => { lastStep = performance.now(); persist(); });
+  $("step").addEventListener("change", () => {
+    lastStep = performance.now();
+    persist();
+  });
   $("stepEvery").addEventListener("change", persist);
-  $("wave").addEventListener("change", () => { persist(); if (drones.length) start(); });
+  $("wave").addEventListener("change", () => {
+    persist();
+    if (drones.length) start();
+  });
   $("volume").addEventListener("input", () => {
     const volume = $("volume").value / 100;
-    drones.forEach((drone, i) => drone.setVolume(i === 0 ? volume : volume * 0.6));
+    drones.forEach((drone, i) =>
+      drone.setVolume(i === 0 ? volume : volume * 0.6),
+    );
   });
   $("volume").addEventListener("change", persist);
   $("hold").addEventListener("change", persist);
@@ -257,14 +441,19 @@
 
   // A routine opens the drone on its own note; otherwise use the player's last choices.
   lab.load().then((saved) => {
-    const start = lab.settings.preset ? { ...saved, ...lab.settings.values } : { ...lab.settings.values, ...saved };
-    for (const key of ["root", "octave", "add"]) $(key).value = String(start[key]);
+    const start = lab.settings.preset
+      ? { ...saved, ...lab.settings.values }
+      : { ...lab.settings.values, ...saved };
+    for (const key of ["root", "octave", "add"])
+      $(key).value = String(start[key]);
     if (saved?.wave) $("wave").value = saved.wave;
     if (saved?.volume) $("volume").value = saved.volume;
     $("hold").value = Number(start.hold);
     $("reference").value = Number(start.reference) || 440;
-    if (start.tuning === "just" || start.tuning === "equal") $("tuning").value = start.tuning;
-    if (STEP[start.step] || start.step === "random" || start.step === "off") $("step").value = start.step;
+    if (start.tuning === "just" || start.tuning === "equal")
+      $("tuning").value = start.tuning;
+    if (STEP[start.step] || start.step === "random" || start.step === "off")
+      $("step").value = start.step;
     $("stepEvery").value = Number(start.stepEvery) || 30;
     $("pace").checked = start.pace === true;
     label();

@@ -1,5 +1,8 @@
 import { dateChrono, defineScheduler, Rating } from "ts-fsrs";
-import { schedulerDesiredRetentionMiddleware, schedulerMaximumIntervalMiddleware } from "ts-fsrs/middlewares";
+import {
+  schedulerDesiredRetentionMiddleware,
+  schedulerMaximumIntervalMiddleware,
+} from "ts-fsrs/middlewares";
 import { FSRS7_DEFAULT_WEIGHTS, FSRS7Model } from "ts-fsrs/models/fsrs-7";
 
 /**
@@ -47,7 +50,12 @@ const scheduler = defineScheduler({ model: FSRS7Model, chrono: dateChrono })
   .use(schedulerDesiredRetentionMiddleware)
   .use(schedulerMaximumIntervalMiddleware)
   .create({
-    config: { weights: FSRS7_DEFAULT_WEIGHTS, fractionalDays: true, desiredRetention: DESIRED_RETENTION, maximumInterval: MAXIMUM_DAYS },
+    config: {
+      weights: FSRS7_DEFAULT_WEIGHTS,
+      fractionalDays: true,
+      desiredRetention: DESIRED_RETENTION,
+      maximumInterval: MAXIMUM_DAYS,
+    },
   });
 
 /** The start of the local day `time` falls in. */
@@ -65,7 +73,13 @@ export function spacedBox(days: number, right = true) {
 
 function isMemory(memory: unknown): memory is SpacedMemory {
   const m = memory as SpacedMemory | null;
-  return !!m && [m.s, m.f, m.d, m.last].every((n) => typeof n === "number" && Number.isFinite(n)) && m.s > 0;
+  return (
+    !!m &&
+    [m.s, m.f, m.d, m.last].every(
+      (n) => typeof n === "number" && Number.isFinite(n),
+    ) &&
+    m.s > 0
+  );
 }
 
 /** FSRS's card for a remembered item. */
@@ -86,19 +100,43 @@ function cardFor(memory: SpacedMemory) {
  * Record one answer. `memory` is what an earlier call returned (null or anything unreadable: a new
  * item). Returns the new memory to keep, when the item is due, how many days it waits and its box.
  */
-export function spacedReview(memory: SpacedMemory | null | undefined, right: boolean, now = Date.now()): SpacedStep {
+export function spacedReview(
+  memory: SpacedMemory | null | undefined,
+  right: boolean,
+  now = Date.now(),
+): SpacedStep {
   const at = new Date(now);
-  const card = isMemory(memory) && memory.last <= now ? cardFor(memory) : scheduler.newCard({ now: at });
-  const { card: next } = scheduler.review({ card, grade: right ? Rating.Good : Rating.Again, now: at });
-  const learned: SpacedMemory = { s: next.stability, f: next.stabilityFast, d: next.difficulty, last: now };
+  const card =
+    isMemory(memory) && memory.last <= now
+      ? cardFor(memory)
+      : scheduler.newCard({ now: at });
+  const { card: next } = scheduler.review({
+    card,
+    grade: right ? Rating.Good : Rating.Again,
+    now: at,
+  });
+  const learned: SpacedMemory = {
+    s: next.stability,
+    f: next.stabilityFast,
+    d: next.difficulty,
+    last: now,
+  };
   if (!right) return { memory: learned, due: now, days: 0, box: 1 };
   const interval = scheduler.model.nextInterval(next, DESIRED_RETENTION);
   const days = Math.min(MAXIMUM_DAYS, Math.max(1, Math.round(interval)));
-  return { memory: learned, due: startOfDay(now) + days * DAY, days, box: spacedBox(days) };
+  return {
+    memory: learned,
+    due: startOfDay(now) + days * DAY,
+    days,
+    box: spacedBox(days),
+  };
 }
 
 /** The chance, 0–1, that an item is still remembered at `now`. */
-export function spacedRecall(memory: SpacedMemory | null | undefined, now = Date.now()) {
+export function spacedRecall(
+  memory: SpacedMemory | null | undefined,
+  now = Date.now(),
+) {
   if (!isMemory(memory)) return 0;
   const elapsed = Math.max(0, (now - memory.last) / DAY);
   return scheduler.model.forgettingCurve(cardFor(memory), elapsed);

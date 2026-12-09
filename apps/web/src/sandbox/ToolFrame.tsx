@@ -813,7 +813,11 @@ export function ToolFrame({
         )}
         {askingMic && !failure && (
           // Beside the browser's own prompt, which only says "use your microphone": why, and what's kept.
-          <p className={c("mic-purpose")} role="status" data-testid="mic-purpose">
+          <p
+            className={c("mic-purpose")}
+            role="status"
+            data-testid="mic-purpose"
+          >
             {MIC_PURPOSE}
           </p>
         )}
@@ -824,7 +828,8 @@ export function ToolFrame({
             data-testid="looper-mic-purpose"
           >
             Allow the microphone to record this loop. The sound stays on this
-            device. Choose an audio interface if your guitar is plugged into one.
+            device. Choose an audio interface if your guitar is plugged into
+            one.
           </p>
         )}
         {!showBar && statusPills}

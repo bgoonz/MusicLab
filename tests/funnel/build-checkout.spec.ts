@@ -23,86 +23,164 @@ const funnelTest = test.extend<{
   remaining: [1, { option: true }],
   checkoutPacks: async ({}, use) => use([]),
   events: async ({ page, remaining, checkoutPacks }, use) => {
-    await page.route("**/api/status", (route) => route.fulfill({ json: { configured: false } }));
+    await page.route("**/api/status", (route) =>
+      route.fulfill({ json: { configured: false } }),
+    );
     await page.route("**/api/models", (route) => route.fulfill({ json: [] }));
     await page.route("https://openrouter.ai/**", (route) => route.abort());
     await page.route("**/__mock-worker/**", async (route) => {
-      const endpoint = new URL(route.request().url()).pathname.replace("/__mock-worker", "");
+      const endpoint = new URL(route.request().url()).pathname.replace(
+        "/__mock-worker",
+        "",
+      );
       switch (endpoint) {
         case "/free/offer":
           return route.fulfill({ json: offer });
         case "/free/status": {
           const status: FreeStatus = {
-            limit: offer.limit, used: offer.limit - remaining, remaining,
-            budgetOpen: true, paused: false, repairsPerBuild: 2, repairsRemaining: 2,
-            tiers: offer.tiers, model: buildTier.model, effort: buildTier.effort,
+            limit: offer.limit,
+            used: offer.limit - remaining,
+            remaining,
+            budgetOpen: true,
+            paused: false,
+            repairsPerBuild: 2,
+            repairsRemaining: 2,
+            tiers: offer.tiers,
+            model: buildTier.model,
+            effort: buildTier.effort,
             resetsAt: "2099-01-01T00:00:00Z",
-            assists: { limit: 10, used: 0, remaining: 10, model: assistTier.model, effort: assistTier.effort },
+            assists: {
+              limit: 10,
+              used: 0,
+              remaining: 10,
+              model: assistTier.model,
+              effort: assistTier.effort,
+            },
             credits: { ready: false },
           };
           return route.fulfill({ json: status });
         }
         case "/free/generate":
-          return route.fulfill({ status: 503, json: { code: "provider_unavailable", error: "The test provider is unavailable." } });
+          return route.fulfill({
+            status: 503,
+            json: {
+              code: "provider_unavailable",
+              error: "The test provider is unavailable.",
+            },
+          });
         case "/free/checkout":
           expect(route.request().method()).toBe("POST");
-          expect(route.request().headers().authorization).toMatch(/^Bearer \S+$/);
+          expect(route.request().headers().authorization).toMatch(
+            /^Bearer \S+$/,
+          );
           checkoutPacks.push(route.request().postDataJSON());
           return route.fulfill({ json: { url: checkoutUrl } });
         default:
           return route.fulfill({ status: 404, json: {} });
       }
     });
-    await page.route(checkoutUrl, (route) => route.fulfill({ body: "Mock checkout" }));
+    await page.route(checkoutUrl, (route) =>
+      route.fulfill({ body: "Mock checkout" }),
+    );
 
     const events: { event: string; params: FunnelParams }[] = [];
-    await page.exposeFunction("recordFunnel", (event: string, params: FunnelParams) => { events.push({ event, params }); });
+    await page.exposeFunction(
+      "recordFunnel",
+      (event: string, params: FunnelParams) => {
+        events.push({ event, params });
+      },
+    );
     // Capture the app's telemetry at its sender boundary. Google Analytics is off in local dev.
     await page.route(/\/src\/services\/funnel\.ts(?:\?.*)?$/, async (route) => {
       const response = await route.fetch();
-      await route.fulfill({ response, body: (await response.text()) + "\nconnectFunnel(window.recordFunnel);\n" });
+      await route.fulfill({
+        response,
+        body:
+          (await response.text()) + "\nconnectFunnel(window.recordFunnel);\n",
+      });
     });
     await page.goto("/new");
     await page.waitForFunction(() => "__testSignIn" in window);
-    await page.evaluate((email) => (
-      window as unknown as { __testSignIn: (address: string) => Promise<void> }
-    ).__testSignIn(email), `funnel-${crypto.randomUUID()}@example.test`);
+    await page.evaluate(
+      (email) =>
+        (
+          window as unknown as {
+            __testSignIn: (address: string) => Promise<void>;
+          }
+        ).__testSignIn(email),
+      `funnel-${crypto.randomUUID()}@example.test`,
+    );
     await use(events);
   },
 });
 
-funnelTest("a failed free build reports its failure code and keeps the remaining build available", async ({ page, events }) => {
-  await expect(page.getByText("Free build: 1 of 2 left.", { exact: false })).toBeVisible();
-  await page.getByTestId("ai-prompt").fill("Make a tapping exercise");
-  await page.getByTestId("ai-create").click();
-  await expect(page.getByText("The test provider is unavailable.", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Free build: 1 of 2 left.", { exact: false })).toBeVisible();
-  expect(events.filter(({ event }) => event.startsWith("build_"))).toEqual([
-    { event: "build_start", params: { mode: "create", source: "free" } },
-    { event: "build_failed", params: { mode: "create", source: "free", reason: "provider_unavailable" } },
-  ]);
-});
+funnelTest(
+  "a failed free build reports its failure code and keeps the remaining build available",
+  async ({ page, events }) => {
+    await expect(
+      page.getByText("Free build: 1 of 2 left.", { exact: false }),
+    ).toBeVisible();
+    await page.getByTestId("ai-prompt").fill("Make a tapping exercise");
+    await page.getByTestId("ai-create").click();
+    await expect(
+      page
+        .getByText("The test provider is unavailable.", { exact: true })
+        .first(),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Free build: 1 of 2 left.", { exact: false }),
+    ).toBeVisible();
+    expect(events.filter(({ event }) => event.startsWith("build_"))).toEqual([
+      { event: "build_start", params: { mode: "create", source: "free" } },
+      {
+        event: "build_failed",
+        params: {
+          mode: "create",
+          source: "free",
+          reason: "provider_unavailable",
+        },
+      },
+    ]);
+  },
+);
 
 funnelTest.describe("with no free builds left", () => {
   funnelTest.use({ remaining: 0 });
-  funnelTest("reports the limit once per tab and opens checkout for the smallest pack", async ({ page, events, checkoutPacks }) => {
-    const buy = page.getByRole("button", { name: "Buy 500 credits, $5.00" });
-    await expect(buy).toBeVisible();
-    await expect.poll(() => events.filter(({ event }) => event === "free_builds_used")).toEqual([
-      { event: "free_builds_used", params: {} },
-    ]);
-    await page.reload();
-    await expect(buy).toBeVisible();
-    await buy.click();
-    await expect(page).toHaveURL(checkoutUrl);
-    expect(checkoutPacks).toEqual([{ pack: "starter" }]);
-    expect(events.filter(({ event }) => event === "free_builds_used")).toHaveLength(1);
-    expect(events.filter(({ event }) => event === "begin_checkout")).toEqual([{
-      event: "begin_checkout",
-      params: {
-        currency: "USD", value: 5, placement: "free_builds_used",
-        items: [{ item_id: "starter", item_name: "Credit pack (starter)", item_category: "credits", price: 5, quantity: 1 }],
-      },
-    }]);
-  });
+  funnelTest(
+    "reports the limit once per tab and opens checkout for the smallest pack",
+    async ({ page, events, checkoutPacks }) => {
+      const buy = page.getByRole("button", { name: "Buy 500 credits, $5.00" });
+      await expect(buy).toBeVisible();
+      await expect
+        .poll(() => events.filter(({ event }) => event === "free_builds_used"))
+        .toEqual([{ event: "free_builds_used", params: {} }]);
+      await page.reload();
+      await expect(buy).toBeVisible();
+      await buy.click();
+      await expect(page).toHaveURL(checkoutUrl);
+      expect(checkoutPacks).toEqual([{ pack: "starter" }]);
+      expect(
+        events.filter(({ event }) => event === "free_builds_used"),
+      ).toHaveLength(1);
+      expect(events.filter(({ event }) => event === "begin_checkout")).toEqual([
+        {
+          event: "begin_checkout",
+          params: {
+            currency: "USD",
+            value: 5,
+            placement: "free_builds_used",
+            items: [
+              {
+                item_id: "starter",
+                item_name: "Credit pack (starter)",
+                item_category: "credits",
+                price: 5,
+                quantity: 1,
+              },
+            ],
+          },
+        },
+      ]);
+    },
+  );
 });

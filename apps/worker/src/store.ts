@@ -44,8 +44,9 @@ export interface BudgetUsage {
   reservedMicro: number;
 }
 
-export type BeginResult = { ok: true } | { ok: false; reason: "used_up" | "busy" | "budget" | "failing" };
-
+export type BeginResult =
+  | { ok: true }
+  | { ok: false; reason: "used_up" | "busy" | "budget" | "failing" };
 
 /**
  * How long a run may hold its user's slot and its budget reservation before it's presumed dead.
@@ -80,14 +81,21 @@ export class FreeStore {
    * give the free allowance back.
    */
   async usage(uid: string): Promise<UserUsage> {
-    const row = await this.db.prepare("SELECT builds, repairs, assists, failures FROM free_users WHERE uid = ?").bind(uid).first<UserUsage>();
+    const row = await this.db
+      .prepare(
+        "SELECT builds, repairs, assists, failures FROM free_users WHERE uid = ?",
+      )
+      .bind(uid)
+      .first<UserUsage>();
     return row ?? { builds: 0, repairs: 0, assists: 0, failures: 0 };
   }
 
   /** The model of this user's run that made the tool with this fingerprint, or null if none did. */
   async madeBy(uid: string, outputHash: string): Promise<string | null> {
     const row = await this.db
-      .prepare("SELECT model FROM free_runs WHERE uid = ? AND output_hash = ? AND ok = 1 ORDER BY started_at DESC LIMIT 1")
+      .prepare(
+        "SELECT model FROM free_runs WHERE uid = ? AND output_hash = ? AND ok = 1 ORDER BY started_at DESC LIMIT 1",
+      )
       .bind(uid, outputHash)
       .first<{ model: string | null }>();
     return row?.model ?? null;
@@ -95,7 +103,9 @@ export class FreeStore {
 
   async budget(period: string): Promise<BudgetUsage> {
     const row = await this.db
-      .prepare("SELECT spent_micro AS spentMicro, reserved_micro AS reservedMicro FROM free_budget WHERE period = ?")
+      .prepare(
+        "SELECT spent_micro AS spentMicro, reserved_micro AS reservedMicro FROM free_budget WHERE period = ?",
+      )
       .bind(period)
       .first<BudgetUsage>();
     return row ?? { spentMicro: 0, reservedMicro: 0 };
@@ -103,8 +113,16 @@ export class FreeStore {
 
   /** Add the cost of a small request that isn't one of the user's runs (the publish-time check) to the budget. */
   async charge(period: string, costMicro: number): Promise<void> {
-    await this.db.prepare("INSERT OR IGNORE INTO free_budget (period) VALUES (?)").bind(period).run();
-    await this.db.prepare("UPDATE free_budget SET spent_micro = spent_micro + ? WHERE period = ?").bind(Math.max(0, Math.round(costMicro)), period).run();
+    await this.db
+      .prepare("INSERT OR IGNORE INTO free_budget (period) VALUES (?)")
+      .bind(period)
+      .run();
+    await this.db
+      .prepare(
+        "UPDATE free_budget SET spent_micro = spent_micro + ? WHERE period = ?",
+      )
+      .bind(Math.max(0, Math.round(costMicro)), period)
+      .run();
   }
 
   /** Whether any budget is left this period (before a small request that's charged afterwards). */
@@ -118,18 +136,57 @@ export class FreeStore {
    * With `replace`, take the slot even when another of this user's runs still holds it. That run
    * keeps its row until it finishes; it no longer owns the slot, so its finish won't clear the new one.
    */
-  async begin(run: { id: string; uid: string; kind: RunKind; period: string; capMicro: number; reserveMicro: number; limits: Limits; now: number; replace?: boolean }): Promise<BeginResult> {
+  async begin(run: {
+    id: string;
+    uid: string;
+    kind: RunKind;
+    period: string;
+    capMicro: number;
+    reserveMicro: number;
+    limits: Limits;
+    now: number;
+    replace?: boolean;
+  }): Promise<BeginResult> {
     await this.reclaimStale(run.now);
-    await this.db.prepare("INSERT OR IGNORE INTO free_users (uid, created_at) VALUES (?, ?)").bind(run.uid, run.now).run();
-    const allowed = { build: "builds < ?", repair: "repairs < builds * ?", assist: "assists < ?" }[run.kind];
-    const limit = { build: run.limits.builds, repair: run.limits.repairsPerBuild, assist: run.limits.assists }[run.kind];
+    await this.db
+      .prepare(
+        "INSERT OR IGNORE INTO free_users (uid, created_at) VALUES (?, ?)",
+      )
+      .bind(run.uid, run.now)
+      .run();
+    const allowed = {
+      build: "builds < ?",
+      repair: "repairs < builds * ?",
+      assist: "assists < ?",
+    }[run.kind];
+    const limit = {
+      build: run.limits.builds,
+      repair: run.limits.repairsPerBuild,
+      assist: run.limits.assists,
+    }[run.kind];
     const took = await this.db
-      .prepare(`UPDATE free_users SET busy_until = ?, busy_run = ? WHERE uid = ? AND (? = 1 OR busy_until < ?) AND failures < ? AND ${allowed}`)
-      .bind(run.now + RUN_TIMEOUT_MS, run.id, run.uid, run.replace ? 1 : 0, run.now, run.limits.failures, limit)
+      .prepare(
+        `UPDATE free_users SET busy_until = ?, busy_run = ? WHERE uid = ? AND (? = 1 OR busy_until < ?) AND failures < ? AND ${allowed}`,
+      )
+      .bind(
+        run.now + RUN_TIMEOUT_MS,
+        run.id,
+        run.uid,
+        run.replace ? 1 : 0,
+        run.now,
+        run.limits.failures,
+        limit,
+      )
       .run();
     if (took.meta.changes !== 1) {
-      const row = (await this.db.prepare("SELECT builds, repairs, assists, failures FROM free_users WHERE uid = ?").bind(run.uid).first<UserUsage>())!;
-      if (row.failures >= run.limits.failures) return { ok: false, reason: "failing" };
+      const row = (await this.db
+        .prepare(
+          "SELECT builds, repairs, assists, failures FROM free_users WHERE uid = ?",
+        )
+        .bind(run.uid)
+        .first<UserUsage>())!;
+      if (row.failures >= run.limits.failures)
+        return { ok: false, reason: "failing" };
       const usedUp = {
         build: row.builds >= run.limits.builds,
         repair: row.repairs >= row.builds * run.limits.repairsPerBuild,
@@ -141,20 +198,37 @@ export class FreeStore {
     // One transaction: the run record is written only if the budget allows it, and the budget is
     // reserved only if that record was written, so neither can exist without the other.
     const [, made] = await this.db.batch([
-      this.db.prepare("INSERT OR IGNORE INTO free_budget (period) VALUES (?)").bind(run.period),
+      this.db
+        .prepare("INSERT OR IGNORE INTO free_budget (period) VALUES (?)")
+        .bind(run.period),
       this.db
         .prepare(
           `INSERT INTO free_runs (id, uid, period, kind, reserved_micro, started_at) SELECT ?1, ?2, ?3, ?4, ?5, ?6
            WHERE EXISTS (SELECT 1 FROM free_budget WHERE period = ?3 AND spent_micro + reserved_micro + ?5 <= ?7)`,
         )
-        .bind(run.id, run.uid, run.period, run.kind, run.reserveMicro, run.now, run.capMicro),
+        .bind(
+          run.id,
+          run.uid,
+          run.period,
+          run.kind,
+          run.reserveMicro,
+          run.now,
+          run.capMicro,
+        ),
       this.db
-        .prepare("UPDATE free_budget SET reserved_micro = reserved_micro + ?1 WHERE period = ?2 AND EXISTS (SELECT 1 FROM free_runs WHERE id = ?3 AND finished_at IS NULL)")
+        .prepare(
+          "UPDATE free_budget SET reserved_micro = reserved_micro + ?1 WHERE period = ?2 AND EXISTS (SELECT 1 FROM free_runs WHERE id = ?3 AND finished_at IS NULL)",
+        )
         .bind(run.reserveMicro, run.period, run.id),
     ]);
     if (made?.meta.changes !== 1) {
       // Only drop the slot if this run still holds it. A newer request may have taken it already.
-      await this.db.prepare("UPDATE free_users SET busy_until = 0, busy_run = NULL WHERE uid = ? AND busy_run = ?").bind(run.uid, run.id).run();
+      await this.db
+        .prepare(
+          "UPDATE free_users SET busy_until = 0, busy_run = NULL WHERE uid = ? AND busy_run = ?",
+        )
+        .bind(run.uid, run.id)
+        .run();
       return { ok: false, reason: "budget" };
     }
     return { ok: true };
@@ -167,33 +241,71 @@ export class FreeStore {
    */
   async startRunResult(uid: string, runId: string, paid: boolean, now: number) {
     await this.db.batch([
-      this.db.prepare("DELETE FROM run_results WHERE uid = ? AND started_at < ?").bind(uid, now - RUN_RESULT_KEEP_MS),
-      this.db.prepare("INSERT OR REPLACE INTO run_results (uid, run_id, status, started_at, paid) VALUES (?, ?, 'running', ?, ?)").bind(uid, runId, now, paid ? 1 : 0),
+      this.db
+        .prepare("DELETE FROM run_results WHERE uid = ? AND started_at < ?")
+        .bind(uid, now - RUN_RESULT_KEEP_MS),
+      this.db
+        .prepare(
+          "INSERT OR REPLACE INTO run_results (uid, run_id, status, started_at, paid) VALUES (?, ?, 'running', ?, ?)",
+        )
+        .bind(uid, runId, now, paid ? 1 : 0),
     ]);
   }
 
-  async finishRunResult(uid: string, runId: string, outcome: { ok: boolean; result?: string; error?: string; errorCode?: string; chargedMicro?: number }, now: number) {
+  async finishRunResult(
+    uid: string,
+    runId: string,
+    outcome: {
+      ok: boolean;
+      result?: string;
+      error?: string;
+      errorCode?: string;
+      chargedMicro?: number;
+    },
+    now: number,
+  ) {
     await this.db
-      .prepare("UPDATE run_results SET status = ?, finished_at = ?, result = ?, error = ?, error_code = ?, charged_micro = ? WHERE uid = ? AND run_id = ?")
-      .bind(outcome.ok ? "done" : "failed", now, outcome.result ?? null, outcome.error ?? null, outcome.errorCode ?? null, outcome.chargedMicro ?? null, uid, runId)
+      .prepare(
+        "UPDATE run_results SET status = ?, finished_at = ?, result = ?, error = ?, error_code = ?, charged_micro = ? WHERE uid = ? AND run_id = ?",
+      )
+      .bind(
+        outcome.ok ? "done" : "failed",
+        now,
+        outcome.result ?? null,
+        outcome.error ?? null,
+        outcome.errorCode ?? null,
+        outcome.chargedMicro ?? null,
+        uid,
+        runId,
+      )
       .run();
   }
 
   async runResult(uid: string, runId: string): Promise<RunResultRow | null> {
     return this.db
-      .prepare("SELECT status, started_at AS startedAt, finished_at AS finishedAt, result, error, error_code AS errorCode, paid, charged_micro AS chargedMicro, cancel FROM run_results WHERE uid = ? AND run_id = ?")
+      .prepare(
+        "SELECT status, started_at AS startedAt, finished_at AS finishedAt, result, error, error_code AS errorCode, paid, charged_micro AS chargedMicro, cancel FROM run_results WHERE uid = ? AND run_id = ?",
+      )
       .bind(uid, runId)
       .first<RunResultRow>();
   }
 
   /** Ask a running request to stop (Cancel after its stream broke). True when it was running. */
   async cancelRunResult(uid: string, runId: string): Promise<boolean> {
-    const result = await this.db.prepare("UPDATE run_results SET cancel = 1 WHERE uid = ? AND run_id = ? AND status = 'running'").bind(uid, runId).run();
+    const result = await this.db
+      .prepare(
+        "UPDATE run_results SET cancel = 1 WHERE uid = ? AND run_id = ? AND status = 'running'",
+      )
+      .bind(uid, runId)
+      .run();
     return result.meta.changes > 0;
   }
 
   async owns(uid: string, runId: string): Promise<boolean> {
-    const row = await this.db.prepare("SELECT busy_run AS busyRun FROM free_users WHERE uid = ?").bind(uid).first<{ busyRun: string | null }>();
+    const row = await this.db
+      .prepare("SELECT busy_run AS busyRun FROM free_users WHERE uid = ?")
+      .bind(uid)
+      .first<{ busyRun: string | null }>();
     return row?.busyRun === runId;
   }
 
@@ -201,18 +313,52 @@ export class FreeStore {
    * Settle a run: charge what it cost, free the reservation and the user's slot, and count it if it worked.
    * A run the reclaimer already closed while it was still running is corrected instead (finishLate).
    */
-  async finish(run: { id: string; uid: string; kind: RunKind; period: string; reserveMicro: number; costMicro: number; ok: boolean; title?: string; error?: string; model?: string; outputHash?: string; now: number; releaseUser?: boolean }, reclaiming = false) {
-    const counter = ({ build: "builds", repair: "repairs", assist: "assists" } as const)[run.kind];
+  async finish(
+    run: {
+      id: string;
+      uid: string;
+      kind: RunKind;
+      period: string;
+      reserveMicro: number;
+      costMicro: number;
+      ok: boolean;
+      title?: string;
+      error?: string;
+      model?: string;
+      outputHash?: string;
+      now: number;
+      releaseUser?: boolean;
+    },
+    reclaiming = false,
+  ) {
+    const counter = (
+      { build: "builds", repair: "repairs", assist: "assists" } as const
+    )[run.kind];
     // One transaction: claim the run (only while it's open) with a token, then charge the budget and
     // count the run only if this call made the claim. A late finish and the reclaimer can't both count it.
     const token = `${reclaiming ? RECLAIMED : ""}${crypto.randomUUID()}`;
-    const claimedHere = "EXISTS (SELECT 1 FROM free_runs WHERE id = ? AND settle_token = ?)";
+    const claimedHere =
+      "EXISTS (SELECT 1 FROM free_runs WHERE id = ? AND settle_token = ?)";
     const [claimed] = await this.db.batch([
       this.db
-        .prepare("UPDATE free_runs SET finished_at = ?, ok = ?, cost_micro = ?, title = ?, error = ?, model = COALESCE(?, model), output_hash = ?, settle_token = ? WHERE id = ? AND finished_at IS NULL")
-        .bind(run.now, run.ok ? 1 : 0, run.costMicro, run.title ?? null, run.error?.slice(0, 500) ?? null, run.model ?? null, run.outputHash ?? null, token, run.id),
+        .prepare(
+          "UPDATE free_runs SET finished_at = ?, ok = ?, cost_micro = ?, title = ?, error = ?, model = COALESCE(?, model), output_hash = ?, settle_token = ? WHERE id = ? AND finished_at IS NULL",
+        )
+        .bind(
+          run.now,
+          run.ok ? 1 : 0,
+          run.costMicro,
+          run.title ?? null,
+          run.error?.slice(0, 500) ?? null,
+          run.model ?? null,
+          run.outputHash ?? null,
+          token,
+          run.id,
+        ),
       this.db
-        .prepare(`UPDATE free_budget SET reserved_micro = MAX(0, reserved_micro - ?), spent_micro = spent_micro + ? WHERE period = ? AND ${claimedHere}`)
+        .prepare(
+          `UPDATE free_budget SET reserved_micro = MAX(0, reserved_micro - ?), spent_micro = spent_micro + ? WHERE period = ? AND ${claimedHere}`,
+        )
         .bind(run.reserveMicro, run.costMicro, run.period, run.id, token),
       this.db
         .prepare(
@@ -222,7 +368,17 @@ export class FreeStore {
              ${counter} = ${counter} + ?, failures = failures + ?
            WHERE uid = ? AND ${claimedHere}`,
         )
-        .bind(run.releaseUser === false ? 0 : 1, run.id, run.releaseUser === false ? 0 : 1, run.id, run.ok ? 1 : 0, run.ok ? 0 : 1, run.uid, run.id, token),
+        .bind(
+          run.releaseUser === false ? 0 : 1,
+          run.id,
+          run.releaseUser === false ? 0 : 1,
+          run.id,
+          run.ok ? 1 : 0,
+          run.ok ? 0 : 1,
+          run.uid,
+          run.id,
+          token,
+        ),
     ]);
     if (claimed?.meta.changes !== 1 && !reclaiming) await this.finishLate(run);
   }
@@ -234,14 +390,30 @@ export class FreeStore {
    * build and not a failure if it worked, and frees the user's slot if the run still holds it. One
    * transaction, claimed once: the reclaimer's token is replaced, so a second late finish changes nothing.
    */
-  private async finishLate(run: { id: string; uid: string; kind: RunKind; period: string; costMicro: number; ok: boolean; title?: string; error?: string; model?: string; outputHash?: string; now: number }) {
-    const counter = ({ build: "builds", repair: "repairs", assist: "assists" } as const)[run.kind];
+  private async finishLate(run: {
+    id: string;
+    uid: string;
+    kind: RunKind;
+    period: string;
+    costMicro: number;
+    ok: boolean;
+    title?: string;
+    error?: string;
+    model?: string;
+    outputHash?: string;
+    now: number;
+  }) {
+    const counter = (
+      { build: "builds", repair: "repairs", assist: "assists" } as const
+    )[run.kind];
     const token = crypto.randomUUID();
     const reclaimed = `EXISTS (SELECT 1 FROM free_runs WHERE id = ?2 AND substr(settle_token, 1, ${RECLAIMED.length}) = '${RECLAIMED}')`;
     await this.db.batch([
       // What the reclaimer charged is the run's whole reservation: swap it for the real cost.
       this.db
-        .prepare(`UPDATE free_budget SET spent_micro = MAX(0, spent_micro + ?1 - (SELECT reserved_micro FROM free_runs WHERE id = ?2)) WHERE period = ?3 AND ${reclaimed}`)
+        .prepare(
+          `UPDATE free_budget SET spent_micro = MAX(0, spent_micro + ?1 - (SELECT reserved_micro FROM free_runs WHERE id = ?2)) WHERE period = ?3 AND ${reclaimed}`,
+        )
         .bind(run.costMicro, run.id, run.period),
       this.db
         .prepare(
@@ -257,7 +429,17 @@ export class FreeStore {
           `UPDATE free_runs SET finished_at = ?3, ok = ?4, cost_micro = ?5, title = ?6, error = ?7, model = COALESCE(?8, model), output_hash = ?9, settle_token = ?1
            WHERE id = ?2 AND ${reclaimed}`,
         )
-        .bind(token, run.id, run.now, run.ok ? 1 : 0, run.costMicro, run.title ?? null, run.error?.slice(0, 500) ?? null, run.model ?? null, run.outputHash ?? null),
+        .bind(
+          token,
+          run.id,
+          run.now,
+          run.ok ? 1 : 0,
+          run.costMicro,
+          run.title ?? null,
+          run.error?.slice(0, 500) ?? null,
+          run.model ?? null,
+          run.outputHash ?? null,
+        ),
     ]);
   }
 
@@ -265,12 +447,30 @@ export class FreeStore {
   async reclaimStale(now: number) {
     for (;;) {
       const stale = await this.db
-        .prepare("SELECT id, uid, kind, period, reserved_micro AS reserveMicro FROM free_runs WHERE finished_at IS NULL AND started_at < ? LIMIT 1")
+        .prepare(
+          "SELECT id, uid, kind, period, reserved_micro AS reserveMicro FROM free_runs WHERE finished_at IS NULL AND started_at < ? LIMIT 1",
+        )
         .bind(now - RUN_TIMEOUT_MS)
-        .first<{ id: string; uid: string; kind: RunKind; period: string; reserveMicro: number }>();
+        .first<{
+          id: string;
+          uid: string;
+          kind: RunKind;
+          period: string;
+          reserveMicro: number;
+        }>();
       if (!stale) return;
       // The user's slot expired on its own and may belong to a newer run by now, so leave it.
-      await this.finish({ ...stale, costMicro: stale.reserveMicro, ok: false, error: "Timed out", now, releaseUser: false }, true);
+      await this.finish(
+        {
+          ...stale,
+          costMicro: stale.reserveMicro,
+          ok: false,
+          error: "Timed out",
+          now,
+          releaseUser: false,
+        },
+        true,
+      );
     }
   }
 }

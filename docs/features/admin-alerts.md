@@ -6,15 +6,15 @@ Bryan's decision of 7 December 2026: **one email a day, only when something need
 
 ## What it checks
 
-| Check | When it's in the email |
-|---|---|
-| Refund requests | Any open (an automatic refund failed; refund in Stripe, then **Mark refunded** under Admin › Money) |
-| Credit shortfalls | Any open |
-| Card disputes | Any open (answer in Stripe before its deadline) |
-| Free AI budget | 80 % used or more ($15 a month) |
-| OpenRouter | Credit low or out (the smaller of the account balance and what's left of the paid key's $300) |
-| Paid key expiry | Exactly 60, 30, 14 and 7 days before 31 May 2027, then every day from that day |
-| Reward feedback | Added as an "Also" line when the email goes out anyway; never sends one on its own |
+| Check             | When it's in the email                                                                              |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| Refund requests   | Any open (an automatic refund failed; refund in Stripe, then **Mark refunded** under Admin › Money) |
+| Credit shortfalls | Any open                                                                                            |
+| Card disputes     | Any open (answer in Stripe before its deadline)                                                     |
+| Free AI budget    | 80 % used or more ($15 a month)                                                                     |
+| OpenRouter        | Credit low or out (the smaller of the account balance and what's left of the paid key's $300)       |
+| Paid key expiry   | Exactly 60, 30, 14 and 7 days before 31 May 2027, then every day from that day                      |
+| Reward feedback   | Added as an "Also" line when the email goes out anyway; never sends one on its own                  |
 
 The same checks are on the admin Home's "Needs attention", which also has the sandbox and community reports.
 

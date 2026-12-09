@@ -5,9 +5,11 @@ Research date: 3 December 2026. Method note: volume and authority figures come f
 ## Search volume and difficulty by cluster (what data exists)
 
 ### Takeaway
+
 Head terms are huge and owned by strong domains: "metronome" ~1.22M/month US, "tuner" ~135K, "music theory" ~1M. Mid-size terms with clear tool intent include "online metronome" (~60.5K), "perfect pitch test" (3.6K), "ear training" (2.9K), "sight reading practice" (2.9K) and "polyrhythm" (33K, older figure). Sites with Authority Score in the mid-30s (tonedear.com, stonekick.com) hold #1 for several of these, so the bar is not out of reach for the mid-size and long-tail terms.
 
 ### Cited Findings
+
 - "metronome": 1,220,000 US searches/month; musicca.com ranks #3 for it, and it brings 19% of musicca's traffic. musicca also ranks #1 for "tuner" (135,000), #1 for "drums" (49,500), #1 for "bpm" (40,500) and #4 for "piano" (368,000). musicca.com: Authority Score 62, 852K backlinks, 6.71K referring domains, 4.07M organic visits (Oct 2026) — [Semrush: musicca.com](https://www.semrush.com/website/musicca.com/overview/)
 - stonekick.com (a small metronome site): #9 for "metronome online" (60,500), #9 for "metronome google" (33,100), #1 for the typo "metronone" (5,400), #34 for "metronome" (1.22M), #6 for "metronomo" (22,200). Authority Score 35, 4.64K referring domains, 25K organic visits — [Semrush: stonekick.com](https://www.semrush.com/website/stonekick.com/overview)
 - tonedear.com (a single-purpose ear-training site): #1 for "ear training" (2,900/mo, KD not shown), #1 "perfect pitch test" (3,600), #2 "perfect pitch" (9,900), #1 "absolute hearing test" (1,600), #1 "tonedear" (880). Authority Score 36, 2.85K referring domains, 26K organic visits/month — [Semrush: tonedear.com](https://www.semrush.com/website/tonedear.com/overview/)
@@ -16,11 +18,13 @@ Head terms are huge and owned by strong domains: "metronome" ~1.22M/month US, "t
 - CPCs from Semrush: "metronome" $5.62, "perfect pitch test" $2.64, "sight reading practice" $1.54, "ear training" $1.17, "tuner" $0.39 — sources above. Higher CPCs suggest commercial competition (apps buying ads).
 
 ### Inferences
+
 - "ear training" at 2,900/mo with a #1 site at Authority Score 36 is the clearest sign that a focused ear-training site can win a mid-size head term. Practice Lab would need hundreds of referring domains, not tens, to compete with tonedear (2.85K referring domains).
 - stonekick shows a small metronome site can hold page 1 (#9) for "metronome online" but not for "metronome". Practice Lab should not target "metronome" or "tuner" directly. Use them as secondary terms on the metronome and tuner pages, and aim at modifiers.
 - "metronome google" at 33,100/mo shows many people look for Google's own metronome. From general knowledge (not verified in this session), Google shows built-in metronome and tuner widgets above the organic results for "metronome" and "tuner", which pushes down every organic result for those head terms.
 
 ### Gaps
+
 - No public volume found for: "metronome with silent bars", "gap click", "metronome that drops out", "rhythm trainer", "timing test", "polyrhythm metronome", "interval ear training", "chord ear training", "functional ear training", "scale ear training", "note reading game", "piano note finder", "fretboard trainer", "long tones", "drone for intonation", "vocal range test", "pitch matching test", "vibrato test", "slow down youtube", "loop youtube", "chord progression backing track", "roman numeral analysis practice", "practice timer", "drum machine online". The Semrush pages for musictheory.net, singingcarrots.com, metronomeonline.com and tonegym.co returned 404. Ahrefs' free keyword generator needs JavaScript and Keyword Planner needs sign-in. Next step: run these terms through Google Keyword Planner (free with a Google Ads account) or Ahrefs' free Keyword Generator by hand.
 - No keyword-difficulty (KD) numbers could be read for any term.
 - No Google Trends comparisons could be fetched.
@@ -28,9 +32,11 @@ Head terms are huge and owned by strong domains: "metronome" ~1.22M/month US, "t
 ## Who appears for each cluster, and what kind of page
 
 ### Takeaway
+
 Small single-purpose tool sites and indie browser tools appear for nearly every niche query (silent-bar metronome, polyrhythm metronome, vocal range test, functional ear training). Two areas are dominated by app-store listings rather than web tools: sight reading and YouTube looping. In those, a good free browser tool has less web competition.
 
 ### Cited Findings
+
 - **Metronome with silent bars / gap click:** The paid iOS app "Gap Click" by Benny Greb ($2.99) owns the term "gap click". Free browser tools offering silent or "ghost" bars include unchainedmusic.io, jasperbernaers.com (gap trainer, "4 bars on, 1 off"), music-theory-practice.com ("Ghost bars"), musiccreator.ai, inettools.net and wavespeed.ai. Soundbrenner has a public feature-request page for a "gap metronome / quiet count" — [App Store: Gap Click](https://apps.apple.com/app/id1443682940); [Soundbrenner suggestions](https://suggestions.soundbrenner.com/gap-metronome-quiet-count); [jasperbernaers.com](https://jasperbernaers.com/free-online-metronome-and-bpm-counter/); [music-theory-practice.com](https://music-theory-practice.com/metronome); [unchainedmusic.io](https://www.unchainedmusic.io/tools/online-metronome/)
   - Page type: small tool pages and generic "free tools" sites (some AI-tool aggregators). Winnable, but the feature is no longer unique.
 - **Rushing / dragging / internal time:** Results are articles: Soundbrenner blog ("5 tips for drummers to avoid rushing or dragging", "5 metronome exercises to build internal clock"), TrueFire blog, Berklee, Drumeo, Modern Drummer and Sonicbids. These all recommend the silent-bar test in prose. Only one tool page appeared (music-theory-practice.com "Pulse Meter") — [Soundbrenner](https://www.soundbrenner.com/blogs/articles/5-tips-for-drummers-to-avoid-rushing-or-dragging); [Soundbrenner internal clock](https://www.soundbrenner.com/blogs/articles/5-metronome-exercises-build-internal-clock); [TrueFire](https://blog.truefire.com/guitar-lessons/why-intermediate-guitarists-rush-and-how-to-fix-it/); [Pulse Meter](https://music-theory-practice.com/pulse-meter); [Sonicbids](https://blog.sonicbids.com/rushing-the-tempo-7-tips-tricks-to-fix-it)
@@ -49,20 +55,24 @@ Small single-purpose tool sites and indie browser tools appear for nearly every 
   - Page type: browser extension listing. No web tool page appeared in this sample, which suggests room. Gap: Moises, Transcribe!, Anytune and YouTube's own speed control were not checked.
 
 ### Inferences
+
 - The SERPs that look most winnable, because small or hobby tool pages appear in them: polyrhythm metronome, metronome with silent/gap bars, functional/progression ear training, vocal range test (long-tail), loop/slow-down YouTube for practice, note reading in a browser.
 - The SERPs dominated by big domains or Google widgets: "metronome", "tuner", "music theory", "piano", "drums". Musicca (AS 62, 6.7K referring domains) and Google's own widget hold these.
 - Article-dominated SERPs (rushing/dragging, internal time): Practice Lab should rank there with a short explainer plus the embedded drift test. The tool alone is unlikely to rank.
 
 ### Gaps
+
 - No search results were gathered for: online tuner competitors (Fender, tunerbro), long tones, intonation drone, pitch matching, vibrato test, keyboard note finder, fretboard trainer, chord play-along or backing track generator, chord voicings, trade fours, transcribe by ear, practice timer, groove pads/drum machine. The tool-call budget ran out. Next step: do manual Google searches in an incognito window and record the top 10 for each.
 - No "People also ask" or autocomplete data could be collected. Reddit threads did not appear in searches.
 
 ## Best practices for ranking free web tool pages
 
 ### Takeaway
+
 Ahrefs' "free tools SEO" playbook fits Practice Lab's pre-rendered /practice/ pages: one job and one page per specific query, the tool at the top, and short context below. Pick terms with low difficulty, where page 1 already shows thin tool pages and low-authority domains. Skip head terms.
 
 ### Cited Findings
+
 - Ahrefs' free-tools strategy:
   - Build one lean tool per page for one specific query.
   - Filter keywords to KD ≤ 30, paired with the lowest Domain Rating in the SERP.
@@ -71,6 +81,7 @@ Ahrefs' "free tools SEO" playbook fits Practice Lab's pre-rendered /practice/ pa
   - Make separate pages for adjacent queries.
 
   — [Ahrefs: The Free Tools SEO Strategy](https://ahrefs.com/blog/the-free-tools-seo-strategy/)
+
 - Example tool-page traffic from Ahrefs' own estimates:
   - Omni Calculator: ~2.3M US visits/month
   - Gusto hourly paycheck calculator: ~17.8K
@@ -79,10 +90,12 @@ Ahrefs' "free tools SEO" playbook fits Practice Lab's pre-rendered /practice/ pa
   - Shopify profit margin calculator: down to ~4.5K from 20K+
 
   Single-purpose tool pages can draw steady traffic, but they can also decline. — [Ahrefs](https://ahrefs.com/blog/the-free-tools-seo-strategy/)
+
 - Search-result signals of a winnable query: existing calculators, embedded widgets, and words like "online", "free", "generator" in top results. The common page layout is the tool above the fold, then explanation, examples, FAQ and method below. One developer reports page-1 rankings within weeks without link building (anecdotal) — [seo-day.de summary](https://www.seo-day.de/news/article/the-free-tools-seo-strategy-how-to-rank-with-calculators?lang=en); [DEV Community post](https://dev.to/impeccify/building-free-online-tools-taught-me-more-about-seo-than-any-course-1jpa)
 - Evidence quality: most of the material is vendor content (Ahrefs) or single-author anecdotes. No controlled study was found — same sources.
 
 ### Inferences
+
 - Practice Lab's existing /practice/ pages ("playable tool + what it trains + try this") already match the recommended layout. The main levers left are:
   1. Title and H1 wording that matches the query exactly, e.g. "Metronome with silent bars (gap click) – free online" rather than a brand-style tool name.
   2. A separate page per adjacent query (e.g. polyrhythm metronome, interval ear training, chord quality ear training, bass clef note reading).
@@ -100,5 +113,6 @@ Ahrefs' "free tools SEO" playbook fits Practice Lab's pre-rendered /practice/ pa
   Not worth targeting head-on: "metronome", "tuner", "online tuner", "ear training" (until there are links), "music theory", "drum machine".
 
 ### Gaps
+
 - No public source was found on SoftwareApplication/WebApplication structured data affecting rankings for tool pages. Google's own documentation was not fetched in this session.
 - No case study specific to music tools (metronome, tuner, ear trainer) was found.

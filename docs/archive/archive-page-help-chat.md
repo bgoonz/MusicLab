@@ -7,7 +7,7 @@
 - **Deployed, switched off:** steps 1–4 went out in `4a45e06`, the counter and markers in `a2f6250`
   ([handoff log](../session-handoff.md#log)). The feature is behind the `help` feature flag, off by
   default.
-The 10-credit hold is `HELP_HOLD_USD = "0.0715"` because credits are 140 per dollar of model cost.
+  The 10-credit hold is `HELP_HOLD_USD = "0.0715"` because credits are 140 per dollar of model cost.
 
 Every page's **?** in the top-right corner gets a chat. A musician types a question ("how do I put this
 routine on Thursday?", "why is the tuner not hearing me?") and gets an answer about **this page, as it looks
@@ -33,20 +33,20 @@ manual.
 5. **Without credits, nothing is hidden.** The box is still there. Asking shows a card instead of an answer:
    - signed out: "Page help uses credits. Sign in, then add credits in Settings." (Sign in button)
    - signed in with no credits: "Page help uses credits. You have none left." (Add credits → `/settings#billing`)
-   The written tip above it is always free.
+     The written tip above it is always free.
 6. **No AI mode** (`settings.aiOff`) removes the box. The written tip stays.
 7. The conversation lives in this browser tab only (sessionStorage), with a **Clear** button. Nothing is
    saved to the account.
 
 ## Decisions (accepted by the person, 3 December 2026)
 
-| # | Question | Decision |
-|---|---|---|
-| 1 | Allow people who use their own OpenRouter key? | **Not at launch.** You asked for credits only; it also keeps the site guide prompt on the server. Easy to add later. |
-| 2 | Which model? | **One fixed, cheap, fast model chosen by the server** (`HELP_MODEL`, e.g. `anthropic/claude-haiku-5.5`, already in `PAID_MODELS`), low effort. No model picker: it's help, not building. |
-| 3 | Hold per question | **10 credits** (`HELP_HOLD_USD = "0.10"`) instead of the usual $1 hold, so people with small balances can still ask. The actual cost is charged, as with all paid AI. |
-| 4 | Daily limit | **60 questions per account per day**, to protect the paid OpenRouter key from scripts. |
-| 5 | Can it change things for you ("schedule it for me")? | **No.** It explains and points. Actions stay with the planner and builder; it can link to them. |
+| #   | Question                                             | Decision                                                                                                                                                                                 |
+| --- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Allow people who use their own OpenRouter key?       | **Not at launch.** You asked for credits only; it also keeps the site guide prompt on the server. Easy to add later.                                                                     |
+| 2   | Which model?                                         | **One fixed, cheap, fast model chosen by the server** (`HELP_MODEL`, e.g. `anthropic/claude-haiku-5.5`, already in `PAID_MODELS`), low effort. No model picker: it's help, not building. |
+| 3   | Hold per question                                    | **10 credits** (`HELP_HOLD_USD = "0.10"`) instead of the usual $1 hold, so people with small balances can still ask. The actual cost is charged, as with all paid AI.                    |
+| 4   | Daily limit                                          | **60 questions per account per day**, to protect the paid OpenRouter key from scripts.                                                                                                   |
+| 5   | Can it change things for you ("schedule it for me")? | **No.** It explains and points. Actions stay with the planner and builder; it can link to them.                                                                                          |
 
 ⚠️ **Paid key reminder:** page help spends from `OPENROUTER_PAID_KEY`, which has a **$300 total** limit and
 **expires 31 May 2027**. One question should cost well under a cent once the site guide is cached (see
@@ -67,11 +67,11 @@ manual.
 
 Three pieces of knowledge, each owned by the right side:
 
-| Knowledge | Where it comes from | Who sends it | Trusted? |
-|---|---|---|---|
-| **The whole site**: every page, workflows, settings, credits rules, templates | A shared **site guide** built from the same data as the page tips | Worker (system prompt) | Yes |
-| **Which page**: its tip, its place in the workflows | Route pattern → the tip, looked up by the Worker | Client sends the pattern only | Checked against the list |
-| **What's on screen now**: headings, buttons, fields, messages, the tool's settings | The **page reader** in the browser | Client | **No**: it's data and may contain other people's text |
+| Knowledge                                                                          | Where it comes from                                               | Who sends it                  | Trusted?                                              |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------- |
+| **The whole site**: every page, workflows, settings, credits rules, templates      | A shared **site guide** built from the same data as the page tips | Worker (system prompt)        | Yes                                                   |
+| **Which page**: its tip, its place in the workflows                                | Route pattern → the tip, looked up by the Worker                  | Client sends the pattern only | Checked against the list                              |
+| **What's on screen now**: headings, buttons, fields, messages, the tool's settings | The **page reader** in the browser                                | Client                        | **No**: it's data and may contain other people's text |
 
 ## Part A — The site guide (one source for tips and help)
 
@@ -95,6 +95,7 @@ behind after the redesign).
    - the guide stays under a size budget (about 12k tokens), so caching stays cheap.
 
 **The system prompt (outline):**
+
 - You are Practice Lab's page help. Answer questions about using Practice Lab and about the page the
   musician is on. Be brief: 1–4 short sentences or a short numbered list.
 - Name controls exactly as they appear in `<page>`. If something isn't on the page, say where it is instead.
@@ -110,6 +111,7 @@ behind after the redesign).
 `apps/web/src/help/snapshot.ts`, called when a question is sent, so it always reflects the page right now.
 
 **What it collects, in reading order and capped at about 12,000 characters:**
+
 - Page title, route, signed in or not, AI on or off, credit balance.
 - The sidebar's current item, and the `<main>` content:
   - headings, as an outline;
@@ -128,6 +130,7 @@ behind after the redesign).
   These are used for **Show me** in phase 2.
 
 **What it never sends:**
+
 - password fields, the OpenRouter key field, anything that looks like a key (`sk-…`), email addresses;
 - anything inside an element marked `data-help-private` (add it to Settings › AI, account details,
   Plan & billing payment rows, live lesson transcripts);
