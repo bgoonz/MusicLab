@@ -109,6 +109,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Claude / Mac (music engine, branch `claude/music-engine-34b074`, worktree `.claude/worktrees/music-engine-34b074`): research + revised `docs/proposals/music-intelligence-plan.md`; SDK sound/voicing/comping/humanize (`packages/sdk/src/sound.ts`, `samples.ts`, `sound-catalog.ts`, `band.ts`, `bass.ts`, `patterns.ts`, `voicings.ts`, new `packages/sdk/src/music/*`), `packages/sdk/REFERENCE.md` music section, a few backing-track templates. Localhost demo only: NOT to be merged or deployed (Bryan's exception).
+- Claude / Mac (mobile offline, branch `claude/mobile-offline-499544`, worktree `.claude/worktrees/small-fixes-f69db1`): `docs/plans/mobile-offline.md` (new), offline sandbox bundle (`scripts/build-prod.mjs` native, `apps/sandbox/headers.mjs`), iOS `PracticeLabViewController` + new scheme handler, Android `MainActivity` + new web view client, `apps/web/src/sandbox/ToolFrame.tsx`, `apps/web/src/config.ts`, new `apps/web/src/app/offline*`, `apps/web/src/services/offline-progress.ts`, `apps/web/src/app/services.tsx`, App.tsx routes for Community/Live, a new e2e spec.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
