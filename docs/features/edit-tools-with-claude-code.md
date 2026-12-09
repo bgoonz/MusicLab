@@ -40,6 +40,7 @@ npm run tool -- diff "open string ear"
 
 ```bash
 npm run tool -- push "open string ear" -m "Fix the low E string's pitch"
+npm run tool -- publish "open string ear"   # Community copy to the current version, no new edit
 ```
 
 A tool can be named by its id or any unique part of its id or title.

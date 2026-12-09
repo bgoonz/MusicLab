@@ -523,6 +523,59 @@ export class ToolStore {
       publishedMoved: movePublished,
     };
   }
+
+  /**
+   * Move the Community copy to the tool's current version, as the app's "Publish version N instead"
+   * does, without a new edit. Only for a tool that is already published, by its staff owner.
+   */
+  async publish(query: string) {
+    const pulled = this.local(query);
+    if (!(await this.staffUids()).includes(pulled.uid))
+      throw new ToolEditError("That tool isn't owned by a staff account.");
+    const uid = pulled.uid;
+    const toolPath = `users/${uid}/tools/${pulled.toolId}`;
+    const record = await this.#get<ToolRecord>(toolPath);
+    if (!record || record.data.ownerId !== uid) throw new ToolEditError(`Tool ${pulled.toolId} isn't there any more.`);
+    if (record.data.deletedAt !== undefined)
+      throw new ToolEditError(`${record.data.title} is in Recently deleted; restore it in the app first.`);
+    const versions = (await this.#list<ToolVersionRecord>(`${toolPath}/versions`)).map((d) => d.data);
+    const current = versions.find((v) => v.id === record.data.currentVersionId);
+    if (!current) throw new ToolEditError(`${record.data.title} has no current version.`);
+    const entry = await this.#get<{ ownerId: string; version: number }>(`community/${publishedId(uid, pulled.toolId)}`);
+    if (!entry || entry.data.ownerId !== uid)
+      throw new ToolEditError(`${record.data.title} isn't published; publish it from the app first.`);
+    if (entry.data.version === current.number)
+      return { number: current.number, moved: false };
+
+    const now = Date.now();
+    const tool = current.tool;
+    const update = {
+      version: current.number,
+      title: tool.manifest.title,
+      description: tool.manifest.description,
+      tool,
+      updatedAt: now,
+    };
+    const docName = (path: string) => `projects/${this.project}/databases/(default)/documents/${path}`;
+    const log = {
+      action: "Published a tool version with Claude Code",
+      target: tool.manifest.title.slice(0, 200),
+      detail: `Community copy moved from version ${entry.data.version} to ${current.number}`,
+      by: this.t.who,
+      at: now,
+    };
+    const writes: unknown[] = [
+      {
+        update: { name: entry.name, fields: toFields(update) },
+        updateMask: { fieldPaths: Object.keys(update) },
+        currentDocument: { updateTime: entry.updateTime },
+      },
+      { update: { name: docName(`adminLog/${autoId()}`), fields: toFields(log) }, currentDocument: { exists: false } },
+    ];
+    const res = await this.t.firestore("POST", `${this.base}:commit`, { writes });
+    if (res.status >= 400) throw new ToolEditError(`Publishing: ${message(res)}`);
+    return { number: current.number, moved: true, from: entry.data.version };
+  }
 }
 
 function message(res: Response) {
@@ -549,6 +602,7 @@ const USAGE = `Usage:
   npm run tool -- pull <tool> [--force]
   npm run tool -- diff <tool>
   npm run tool -- push <tool> -m "what changed" [--publish | --no-publish]
+  npm run tool -- publish <tool>   (Community copy to the current version)
 <tool> is a tool id, or a unique part of its id or title.`;
 
 async function main(argv: string[]) {
@@ -563,7 +617,7 @@ async function main(argv: string[]) {
     else words.push(arg);
   }
   const query = words.join(" ");
-  if (!command || !["list", "pull", "diff", "push"].includes(command)) {
+  if (!command || !["list", "pull", "diff", "push", "publish"].includes(command)) {
     console.log(USAGE);
     process.exit(command ? 1 : 0);
   }
@@ -602,6 +656,16 @@ async function main(argv: string[]) {
     } catch {
       // git diff exits 1 when the files differ; it has printed the diff.
     }
+    return;
+  }
+  if (command === "publish") {
+    const pulled = store.local(query);
+    const r = await store.publish(query);
+    console.log(
+      r.moved
+        ? `Community copy of "${pulled.title}" moved from version ${r.from} to ${r.number} (${transport.where}).`
+        : `Community copy of "${pulled.title}" already shows version ${r.number}.`,
+    );
     return;
   }
   if (command === "push") {
