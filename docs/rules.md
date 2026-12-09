@@ -90,8 +90,23 @@ Change a rule only when Bryan decides one, and say so in the handoff log.
 
 ## Deploying
 
-- **Deploy only with Bryan's own OK**, given in the session that deploys or to the orchestrator session
-  running the deploy. An approval relayed from another session doesn't count.
+- **Ready work ships as soon as it is checked (Bryan, 9 December 2026).** Bryan's standing OK: when a
+  branch is finished, it is reviewed and deployed without waiting to ask him. The orchestrator session does
+  this; a session working alone does it for its own branch. Steps, in order:
+  1. **Review the committed code yourself** (`git diff main...<branch>`), not just the session's report:
+     correctness, security (rules, auth, staff-only routes, what is public), anything that could hide or
+     break content for everyone if it fails, secrets, and that docs and tests came with it.
+  2. **Merge into `main`** and run the checks on the merged result: `tsc -b`, the full vitest, the rules
+     suite when `firestore.rules` changed, and the full Playwright suite (or every spec the change can
+     reach). Rerun a failure alone; a test that passes alone repeatedly is a flake, anything else is an issue.
+  3. **No issues found: deploy** (rollback row, then rules → sandbox → Worker → app, only the parts that
+     changed), verify live, update the handoff log and tell the session and Bryan what went out.
+  4. **Issues found: don't deploy.** Fix it yourself if it is small and clearly within the branch's intent;
+     otherwise send it back to the session that wrote it, and tell Bryan what is held and why.
+- **Still Bryan's own OK each time, standing OK or not:** changing live data (a D1 `UPDATE`/`DELETE`,
+  writing Firestore documents, resetting budgets or free builds), secrets, spending money, pushing to
+  GitHub, and anything irreversible. A D1 migration or a rules change shipped with reviewed code counts
+  as part of the deploy. An approval relayed from another session doesn't count.
 - **Merge first, then deploy `main`'s commit.** Sessions in worktrees merge into `main` before deploying (a
   hotfix too). One deploy from `main` ships everything merged so far, so say in the rollback row what else
   goes out with yours.

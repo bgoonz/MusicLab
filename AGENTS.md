@@ -2,6 +2,8 @@
 
 Several sessions, on different accounts and computers, work on this project. Read `docs/session-handoff.md` first, add yourself to its **In flight** list before editing, and update it before you finish.
 
+Follow `docs/rules.md`. **Finished work ships as soon as it is checked:** review the committed code (`git diff main...<branch>`), merge into `main`, run the checks, and deploy with `node scripts/deploy.mjs` after a `docs/rollback.md` row if no issues are found (Bryan's standing OK, 9 December 2026). If issues are found, don't deploy: fix or send back, and say what is held. Live data changes, secrets, spending and pushing to GitHub still need Bryan's OK each time.
+
 # Sunburst UI test
 
 When the user asks for a Sunburst UI test, a Sunburst pass, or a before-and-after AI mockup of an app page, read `.claude/skills/sunburst-ui-test/SKILL.md` and follow it. Use the script there from the project root.

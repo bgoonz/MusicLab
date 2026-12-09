@@ -6,8 +6,10 @@ Before doing anything:
 1. Read [docs/session-handoff.md](docs/session-handoff.md): what's live, who is changing what, open tasks.
 2. Follow [docs/rules.md](docs/rules.md), the working rules. The short version: add an **In flight** line
    before editing; never switch the main checkout's branch; stage and commit only your own files, by name;
-   don't push unless Bryan asks; deploy only `main`'s commit with `node scripts/deploy.mjs`, only with
-   Bryan's own OK, after adding a row to [docs/rollback.md](docs/rollback.md).
+   don't push unless Bryan asks; deploy only `main`'s commit with `node scripts/deploy.mjs`, after adding a row to
+   [docs/rollback.md](docs/rollback.md). **Finished work ships as soon as it is checked:** review the committed
+   code, merge, run the tests, and deploy if no issues are found (Bryan's standing OK, 9 December; steps in
+   [rules.md](docs/rules.md#deploying)). Live data changes, secrets, spending and pushing still need his OK each time.
 
 Bryan's own to-do list (only he can do these, ranked): [docs/human-tasks.md](docs/human-tasks.md). When he finishes one, tick it; add new human-only items there.
 
