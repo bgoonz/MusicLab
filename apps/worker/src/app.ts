@@ -1,3 +1,4 @@
+import { reportAlert, type ReportAlertDeps } from "./report-alert";
 import type { DocsLibrary } from "./docs-library";
 import { submitIndexNow } from "./indexnow";
 import { PAID_KEY, type AdminReports } from "./admin-reports";
@@ -161,6 +162,8 @@ export interface FreeAppDeps {
     config?: WelcomeConfig | undefined;
     dailyMax: number;
   };
+  /** The email to Bryan when a Community tool is reported (report-alert.ts). Without it: skipped. */
+  reportAlert?: ReportAlertDeps;
 }
 
 type Env = { Variables: { uid: string; user: VerifiedUser } };
@@ -533,6 +536,21 @@ export function createFreeApp(deps: FreeAppDeps) {
       c.get("user"),
     );
     return c.json(outcome.status === "failed" ? { status: "failed" } : outcome);
+  });
+
+  // A Community tool was just reported (the app filed it in Firestore): email Bryan now, within limits.
+  app.post("/free/report-alert", async (c) => {
+    if (!deps.reportAlert) return c.json({ status: "skipped" });
+    const body: unknown = await c.req.json().catch(() => null);
+    const status = await reportAlert(
+      deps.reportAlert,
+      c.get("uid"),
+      body,
+      now(),
+    );
+    if (status === "invalid") return c.json({ status }, 400);
+    if (status === "limited") return c.json({ status }, 429);
+    return c.json({ status });
   });
 
   app.get("/free/status", async (c) => {

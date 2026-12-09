@@ -269,6 +269,11 @@ export function CommunityToolPage() {
       reporterId: user.id,
       reason,
     });
+    // Email the people who run Practice Lab now, so the report is seen within a day.
+    if (!user.isGuest)
+      void import("../services/report-alert").then(({ requestReportAlert }) =>
+        requestReportAlert(() => auth.idToken(), entry.id, reason),
+      );
     setReviewing(true);
     setReporting(false);
     setMessage(
