@@ -31,7 +31,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 | **20 Jan 2027** | First NJ ST-50 sales tax return (Q4 2026), even if $0 | [B1](#b1) |
 | **1 Feb 2027** | Google Play trader status (only if you go ahead with Android) | [F6](#f6) |
 | **1 Mar 2027** | Play shows an individual's address and phone, so get a non-home address first (Android only) | [F6](#f6) |
-| **~1 Apr 2027** | Paid OpenRouter key expiry alerts start (once alert email is set up) | [A2](#a2) |
+| **~1 Apr 2027** | Paid OpenRouter key expiry alerts start (by email) | [A2](#a2) |
 | **31 May 2027** | Paid OpenRouter key expires, or sooner if the $300 runs out | [A2](#a2) |
 
 ---
@@ -39,11 +39,11 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 ## A. Quick and high impact (15 minutes or less each): do these first
 
 <a id="a1"></a>
-- [ ] **A1. Turn on the alert email** (~20 min). You asked to be reminded about this first.
+- [x] **A1. Turn on the alert email** (done 9 December: Email Routing on, address verified, ALERT_TO and ALERT_FROM set, Worker `05cd0619` has the binding).
   - Steps:
     1. Cloudflare › practicelabmusic.com › Email › Email Routing: enable it.
     2. Add your address and click the link in Cloudflare's verification email.
-    3. Run `wrangler secret put ALERT_TO` and `ALERT_FROM` (neither is set today).
+    3. Run `wrangler secret put ALERT_TO` and `ALERT_FROM`.
     4. Tell a session. It adds the `[[send_email]]` binding and redeploys the Worker.
   - Why: until then, refund requests, card disputes, low OpenRouter credit and key-expiry warnings reach no one. The check only writes to the logs.
   - Source: [admin-alerts.md](features/admin-alerts.md).
