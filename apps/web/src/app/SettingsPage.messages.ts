@@ -38,6 +38,13 @@ export const SETTINGS = {
     billing: "Plan & billing",
   },
 
+  blocked: {
+    title: "Blocked in the Community",
+    intro:
+      "You don't see their tools, posts, ratings, reviews or comments. They aren't told.",
+    unblock: "Unblock",
+  },
+
   beta: {
     title: "Beta features",
     intro:

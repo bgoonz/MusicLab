@@ -255,3 +255,17 @@
 .sign-in-button {
   align-self: flex-start;
 }
+/* People blocked in the Community, each with Unblock. */
+.blocked-list {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.blocked-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}

@@ -130,3 +130,10 @@
     gap: var(--space-1h);
   }
 }
+/* "Block" after a review's date: as quiet as the date, a link until hovered. */
+.block-link {
+  font-size: inherit;
+  color: var(--muted);
+  padding: 0;
+  min-height: 0;
+}

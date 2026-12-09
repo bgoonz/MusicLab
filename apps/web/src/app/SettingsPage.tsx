@@ -353,6 +353,31 @@ export function SettingsPage() {
                     </div>
                   </>
                 )}
+                {settings.blockedPeople.length > 0 && (
+                  <div data-testid="blocked-people">
+                    <strong>{T.blocked.title}</strong>
+                    <p className={c("muted small")}>{T.blocked.intro}</p>
+                    <ul className={c("blocked-list")}>
+                      {settings.blockedPeople.map((person) => (
+                        <li key={person.uid}>
+                          <span>{person.name || "Someone"}</span>
+                          <Button
+                            variant="link"
+                            onClick={() =>
+                              update({
+                                blockedPeople: settings.blockedPeople.filter(
+                                  (p) => p.uid !== person.uid,
+                                ),
+                              })
+                            }
+                          >
+                            {T.blocked.unblock}
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </Card>
 
               <Card

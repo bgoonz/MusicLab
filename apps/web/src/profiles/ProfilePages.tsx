@@ -23,6 +23,7 @@ import {
 } from "../services/public-profiles";
 import { classes } from "../app/classes";
 import { CommunityToolCards } from "./CommunityToolCards";
+import { canBlock, useBlockPerson, useBlocking } from "../community/blocking";
 import { Button, ButtonLink, Field, PageHeader } from "../ui";
 import { SIGN_IN_LABEL } from "../services/sign-in-method";
 import styles from "./Profiles.module.css";
@@ -45,6 +46,9 @@ export function ProfilePage() {
   );
   const [shelf, setShelf] = useState<PublishedTool[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
+  // A person you blocked: their profile shows only that, with Unblock (blocking.tsx).
+  const { isBlocked, unblock } = useBlocking();
+  const { dialog: blockDialog, askToBlock } = useBlockPerson();
   usePageMeta(
     profile
       ? `${profile.displayName} (@${profile.username}) | Practice Lab`
@@ -93,8 +97,30 @@ export function ProfilePage() {
     );
   }
 
+  if (profile.uid !== user.id && isBlocked(profile.uid)) {
+    return (
+      <main className={c("page narrow")} data-testid="profile-blocked">
+        <PageHeader
+          title="You blocked this person"
+          lede={
+            <>
+              Their posts, tools and comments are hidden from you.{" "}
+              <Link to="/community">Back to the community</Link>.
+            </>
+          }
+        />
+        <p>
+          <Button data-testid="unblock" onClick={() => unblock(profile.uid)}>
+            Unblock {profile.displayName}
+          </Button>
+        </p>
+      </main>
+    );
+  }
+
   return (
     <main className={c("page narrow")} data-testid="profile">
+      {blockDialog}
       <PageHeader
         crumbs={[{ label: "Discover", to: "/discover" }]}
         title={profile.displayName}
@@ -126,6 +152,17 @@ export function ProfilePage() {
             );
           })}
         </ul>
+      )}
+      {canBlock(profile.uid, user.id) && (
+        <p className={c("row")}>
+          <Button
+            variant="ghost"
+            data-testid="block-profile"
+            onClick={() => void askToBlock(profile.uid, profile.displayName)}
+          >
+            Block {profile.displayName}
+          </Button>
+        </p>
       )}
       {profile.uid === user.id && (
         <p className={c("row")}>
@@ -403,7 +440,10 @@ export function DiscoverPage() {
   const [profiles, setProfiles] = useState<PublicProfile[] | null>(null);
   const [search, setSearch] = useState("");
   const [instrument, setInstrument] = useState("");
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [allPosts, setPosts] = useState<Post[]>([]);
+  // People you blocked aren't listed, nor their posts (blocking.tsx).
+  const { isBlocked } = useBlocking();
+  const posts = allPosts.filter((post) => !isBlocked(post.uid));
 
   useEffect(() => {
     if (!db) {
@@ -422,8 +462,8 @@ export function DiscoverPage() {
     () => [...new Set((profiles ?? []).flatMap((p) => p.instruments))].sort(),
     [profiles],
   );
-  const shown = (profiles ?? []).filter((p) =>
-    matchesProfile(p, search, instrument),
+  const shown = (profiles ?? []).filter(
+    (p) => !isBlocked(p.uid) && matchesProfile(p, search, instrument),
   );
 
   return (

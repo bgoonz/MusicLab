@@ -12,6 +12,7 @@ import {
 import { classes } from "../app/classes";
 import styles from "./Ratings.module.css";
 import { explainSignInError } from "../app/sign-in-error";
+import { canBlock, useBlockPerson, useBlocking } from "./blocking";
 
 // The badge has its own file so cards (on the home page) don't bring the whole ratings form with them.
 export { RatingBadge } from "./RatingBadge";
@@ -93,6 +94,10 @@ export function Ratings({
   const mine = reviews.find((r) => r.uid === user.id);
   const canWrite = community.canWrite(user);
   const isOwner = ownerId !== undefined && ownerId === user.id;
+  // Reviews by people you blocked are hidden from you (blocking.tsx); the average still counts them.
+  const { isBlocked } = useBlocking();
+  const { dialog: blockDialog, askToBlock } = useBlockPerson();
+  const written = reviews.filter((r) => r.text && !isBlocked(r.uid));
 
   async function refresh() {
     const [nextSummary, list] = await Promise.all([
@@ -260,29 +265,41 @@ export function Ratings({
         </Card>
       )}
 
-      {reviews.filter((r) => r.text).length > 0 && (
+      {blockDialog}
+      {written.length > 0 && (
         <ul className={c("review-list")} data-testid="reviews">
-          {reviews
-            .filter((r) => r.text)
-            .map((review) => (
-              <li key={review.id}>
-                <span
-                  className={c("review-score")}
-                  aria-label={`${review.rating} out of ${RATING_MAX}`}
-                >
-                  {review.rating}
-                </span>
-                <div className={c("review-body")}>
-                  <span className={c("review-head")}>
-                    <strong>{review.name}</strong>{" "}
-                    <span>
-                      · {new Date(review.updatedAt).toLocaleDateString()}
-                    </span>
+          {written.map((review) => (
+            <li key={review.id}>
+              <span
+                className={c("review-score")}
+                aria-label={`${review.rating} out of ${RATING_MAX}`}
+              >
+                {review.rating}
+              </span>
+              <div className={c("review-body")}>
+                <span className={c("review-head")}>
+                  <strong>{review.name}</strong>{" "}
+                  <span>
+                    · {new Date(review.updatedAt).toLocaleDateString()}
                   </span>
-                  <p>{review.text}</p>
-                </div>
-              </li>
-            ))}
+                  {canBlock(review.uid, user.id) && (
+                    <>
+                      {" · "}
+                      <Button
+                        variant="link"
+                        className={c("block-link")}
+                        data-testid="block-reviewer"
+                        onClick={() => void askToBlock(review.uid, review.name)}
+                      >
+                        Block
+                      </Button>
+                    </>
+                  )}
+                </span>
+                <p>{review.text}</p>
+              </div>
+            </li>
+          ))}
         </ul>
       )}
     </Card>
