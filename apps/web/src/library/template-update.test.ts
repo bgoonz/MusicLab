@@ -45,7 +45,11 @@ describe("updateOffer", () => {
     ).toBeNull();
   });
   it("offers an update to copies saved before versions were recorded", () => {
-    expect(updateOffer({ basedOn: "metronome" }, catalog)?.latest).toBe(1);
+    expect(
+      updateOffer({ basedOn: "polyrhythm-trainer" }, catalog)?.latest
+    ).toBe(3);
+    // Metronome is still at version 1: it never changed, so nothing to offer.
+    expect(updateOffer({ basedOn: "metronome" }, catalog)).toBeNull();
   });
   it("offers nothing for your own tools or community copies", () => {
     expect(updateOffer({}, catalog)).toBeNull();
