@@ -109,6 +109,8 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Claude / Mac (admin template hide/delete): branch `claude/admin-template-hide-b28871` (worktree `.claude/worktrees/admin-template-hide-b28871`): new `apps/web/src/library/template-status*`, `TemplatesPage.tsx`, `PracticePage.tsx`, `App.tsx` routes, an admin Templates panel, `firestore.rules` (`templateCatalog`), `apps/worker/src/template-status.ts` + `index.ts`, prerender sitemap filter, docs.
+
 
 
 
