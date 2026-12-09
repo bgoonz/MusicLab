@@ -49,7 +49,12 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
   - Source: [admin-alerts.md](features/admin-alerts.md).
 
 <a id="a16"></a>
-- [ ] **A16. Turn on the welcome email** (~20 min, free). Code built 9 December; it sends nothing until this is done.
+- [ ] **A17. Register the Sign in with Apple key** (~10 min, free). Needed before Sign in with Apple works (App Store rule 4.8, and on the website).
+  1. On developer.apple.com › Keys, the form is already filled in ("Practice Lab Sign in with Apple", primary App ID `com.practicelabmusic.app`): click **Continue**, **Register**, then **Download**. The `.p8` file downloads only once, so keep an offline copy.
+  2. Firebase console › Authentication › Sign-in method › Apple › OAuth code flow configuration: enter team ID `9DN5X6UGGU`, the **Key ID** and the `.p8` contents, then **Save**.
+  - Details: [capacitor-app.md](plans/capacitor-app.md#sign-in-with-apple-required-and-on-the-website-too).
+
+- [x] **A16. Turn on the welcome email** (~20 min, free). Done 9 December: Resend set up, domain verified, both secrets on the Worker, and Bryan's test sign-up got the email.
   - Steps (details in [welcome-email.md](features/welcome-email.md#bryans-setup-once-20-minutes)):
     1. Make a free Resend account (resend.com). Don't add a card: the free plan stops at 100 a day instead of charging.
     2. Resend › Domains › add `practicelabmusic.com`, and add the DNS records it shows in Cloudflare DNS (or use its Cloudflare auto-configure). Wait for **Verified**.

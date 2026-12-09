@@ -564,12 +564,25 @@ service cloud.firestore {
     // Every entry is shown to everyone, so the rules check its whole shape (bug hunt AG): one bad
     // entry used to be able to blank /community, or a far-future updatedAt to push every real tool
     // off the list.
+    // Deleting an account leaves its entries up (Bryan, 9 December): the publisher hands each one to
+    // 'former-member' / 'Former member' (FORMER_OWNER_ID and FORMER_OWNER_NAME in community.ts),
+    // changing nothing else. After that nobody owns it: only an admin can take it down.
     match /community/{publishedId} {
       allow read: if true;
       allow create, update: if request.auth != null && notBanned()
-        && (resource == null || resource.data.ownerId == request.auth.uid)
+        && (resource == null || ownsEntry(resource.data))
         && validPublished(request.resource.data, publishedId, request.auth.uid);
-      allow delete: if request.auth != null && (resource.data.ownerId == request.auth.uid || isAdmin());
+      // Banned or not: anyone may delete their account.
+      allow update: if request.auth != null && ownsEntry(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerId', 'ownerName'])
+        && request.resource.data.ownerId == 'former-member'
+        && request.resource.data.ownerName == 'Former member';
+      allow delete: if request.auth != null && (ownsEntry(resource.data) || isAdmin());
+    }
+
+    // A former member's entry is nobody's, even an account whose uid happens to be 'former-member'.
+    function ownsEntry(data) {
+      return data.ownerId == request.auth.uid && data.ownerId != 'former-member';
     }
 
     // Matches publishVersion and PublishedTool in apps/web/src/services/community.ts. The lists are
@@ -583,7 +596,7 @@ service cloud.firestore {
       return data.keys().hasAll(['id', 'ownerId', 'ownerName', 'toolId', 'version', 'title', 'description', 'category', 'tool', 'publishedAt', 'updatedAt'])
         && data.keys().hasOnly(['id', 'ownerId', 'ownerName', 'toolId', 'version', 'title', 'description', 'category', 'instrument', 'level', 'image', 'tool', 'publishedAt', 'updatedAt'])
         && data.id == publishedId
-        && data.ownerId == uid
+        && data.ownerId == uid && uid != 'former-member'
         && data.toolId is string && data.toolId.matches('^[a-z0-9][a-z0-9-]{1,79}$')
         && head.matches('^[a-z0-9]{0,10}$')
         && ((prefix.size() >= 10 && head.size() == 10) || (prefix.size() < 10 && head.size() == prefix.size()))

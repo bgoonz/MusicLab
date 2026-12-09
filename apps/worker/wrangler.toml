@@ -115,6 +115,11 @@ INDEXNOW_KEY = "fa1fd02abd93888cd65b992868737663"
 [triggers]
 crons = ["0 13 * * *"]
 
+# Sends the daily alert through Cloudflare Email Routing (on since 9 December 2026). The addresses are the
+# ALERT_TO (a verified destination) and ALERT_FROM secrets, so none is in the repo (docs/features/admin-alerts.md).
+[[send_email]]
+name = "ALERT_EMAIL"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "practice-lab-free"

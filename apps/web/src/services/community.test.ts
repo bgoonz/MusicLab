@@ -6,6 +6,8 @@ import type { AppUser } from "./auth";
 import type { ToolRecord } from "./tools";
 import {
   DeviceCommunity,
+  FORMER_OWNER_ID,
+  FORMER_OWNER_NAME,
   communityKey,
   forModeration,
   orphanedEntries,
@@ -216,6 +218,70 @@ describe("community", () => {
     ).rejects.toThrow(/whole numbers/);
     await community.removeAllBy("a");
     expect(await community.summary(key)).toEqual({ average: 6, count: 1 });
+  });
+
+  it("keeps what a deleted account published, anonymized, and deletes the reviews it wrote", async () => {
+    const community = new DeviceCommunity(`community-${++n}`);
+    const mineId = publishedId("Uid_123ABC456xyz", "drill-abc");
+    const theirsId = publishedId("other", "drill-abc");
+    const mine = await community.publish({
+      id: mineId,
+      ownerId: "Uid_123ABC456xyz",
+      ownerName: "Sam",
+      toolId: "drill-abc",
+      version: 2,
+      title: "Drill",
+      description: "A drill.",
+      category: "Rhythm",
+      instrument: "guitar",
+      level: "beginner",
+      image: "data:image/jpeg;base64,AAAA",
+      tool,
+    });
+    await community.publish({
+      ...mine,
+      id: theirsId,
+      ownerId: "other",
+      ownerName: "Alex",
+    });
+    // A rating on their own tool by someone else stays; the one they gave Alex goes.
+    await community.saveReview({
+      toolKey: communityKey(mineId),
+      uid: "other",
+      name: "Alex",
+      rating: 8,
+      text: "nice",
+    });
+    await community.saveReview({
+      toolKey: communityKey(theirsId),
+      uid: "Uid_123ABC456xyz",
+      name: "Sam",
+      rating: 3,
+      text: "meh",
+    });
+    await community.removeAllBy("Uid_123ABC456xyz");
+
+    const kept = await community.get(mineId);
+    expect(kept).toEqual({
+      ...mine,
+      ownerId: FORMER_OWNER_ID,
+      ownerName: FORMER_OWNER_NAME,
+    });
+    expect(JSON.stringify(kept)).not.toMatch(/Uid_123ABC456xyz|Sam/);
+    expect(await community.summary(communityKey(mineId))).toEqual({
+      average: 8,
+      count: 1,
+    });
+    expect(await community.summary(communityKey(theirsId))).toEqual({
+      average: null,
+      count: 0,
+    });
+    expect((await community.get(theirsId))?.ownerName).toBe("Alex");
+    // Nobody can take it down as its owner any more (admins still can).
+    expect(
+      await unpublishTool(community, "Uid_123ABC456xyz", "drill-abc"),
+    ).toBe(false);
+    expect(await community.listBy("Uid_123ABC456xyz")).toEqual([]);
   });
 
   describe("checking entries from other accounts (bug hunt AG)", () => {
