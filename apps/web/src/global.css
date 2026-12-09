@@ -1580,8 +1580,9 @@ dialog:modal::backdrop {
   align-items: flex-start;
   gap: 6px;
   position: absolute;
-  top: 12px;
-  right: var(--gutter);
+  /* Below the status bar in the iPad app, whose web view runs under it (0 on the website). */
+  top: calc(12px + env(safe-area-inset-top));
+  right: calc(var(--gutter) + env(safe-area-inset-right));
   z-index: 15;
   font-size: 14px;
 }
