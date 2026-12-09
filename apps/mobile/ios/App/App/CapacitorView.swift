@@ -18,6 +18,8 @@ class PracticeLabViewController: CAPBridgeViewController {
     override func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
         let configuration = super.webViewConfiguration(for: instanceConfiguration)
         configuration.preferences.isElementFullscreenEnabled = false
+        // The copy of the sandbox inside the app, for running tools offline (OfflineSandboxSchemeHandler below).
+        configuration.setURLSchemeHandler(OfflineSandboxSchemeHandler(), forURLScheme: OfflineSandboxSchemeHandler.scheme)
         return configuration
     }
 
@@ -109,5 +111,69 @@ final class MainFrameGuard: NSObject, WKScriptMessageHandler, WKUIDelegate {
     override func forwardingTarget(for aSelector: Selector!) -> Any? {
         if super.responds(to: aSelector) { return nil }
         return capacitorDelegate
+    }
+}
+
+/// Serves the copy of the sandbox that ships in the app (public/offline-sandbox, built by
+/// scripts/build-prod.mjs native) at plsandbox://sandbox, so templates and saved tools run with no network
+/// (docs/plans/mobile-offline.md). It is an origin of its own, never the app's, and sends the live
+/// sandbox's own headers (headers-ios.json, from apps/sandbox/headers.mjs): the tool frame's CSP and the
+/// CORS headers its opaque origin needs. The scheme and host must match deploy.json offlineSandboxOrigins.
+final class OfflineSandboxSchemeHandler: NSObject, WKURLSchemeHandler {
+    static let scheme = "plsandbox"
+    static let host = "sandbox"
+
+    private let root: URL? = Bundle.main.url(forResource: "public/offline-sandbox", withExtension: nil)
+    /// Path ("/run.html") or folder ("/sounds/") → headers.
+    private lazy var headerRules: [String: [String: String]] = {
+        guard let root, let data = try? Data(contentsOf: root.appendingPathComponent("headers-ios.json")),
+              let rules = try? JSONSerialization.jsonObject(with: data) as? [String: [String: String]] else { return [:] }
+        return rules
+    }()
+
+    func headers(for path: String) -> [String: String]? {
+        if let exact = headerRules[path] { return exact }
+        return headerRules.first { $0.key.hasSuffix("/") && path.hasPrefix($0.key) }?.value
+    }
+
+    func webView(_ webView: WKWebView, start urlSchemeTask: WKURLSchemeTask) {
+        guard let url = urlSchemeTask.request.url else { return }
+        let path = url.path
+        guard url.host == Self.host, let root, !path.contains(".."), var headers = headers(for: path),
+              let data = try? Data(contentsOf: root.appendingPathComponent(String(path.dropFirst()))) else {
+            respond(urlSchemeTask, url: url, status: 404, headers: ["Access-Control-Allow-Origin": "*"], data: Data())
+            return
+        }
+        headers["Content-Type"] = Self.contentType(path)
+        headers["Content-Length"] = String(data.count)
+        respond(urlSchemeTask, url: url, status: 200, headers: headers, data: data)
+    }
+
+    func webView(_ webView: WKWebView, stop urlSchemeTask: WKURLSchemeTask) {}
+
+    private func respond(_ task: WKURLSchemeTask, url: URL, status: Int, headers: [String: String], data: Data) {
+        guard let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers) else { return }
+        task.didReceive(response)
+        task.didReceive(data)
+        task.didFinish()
+    }
+
+    static func contentType(_ path: String) -> String {
+        switch (path as NSString).pathExtension.lowercased() {
+        case "html": return "text/html; charset=utf-8"
+        case "js", "mjs": return "text/javascript; charset=utf-8"
+        case "css": return "text/css; charset=utf-8"
+        case "json": return "application/json"
+        case "mp3": return "audio/mpeg"
+        case "ogg": return "audio/ogg"
+        case "wav": return "audio/wav"
+        case "m4a": return "audio/mp4"
+        case "woff2": return "font/woff2"
+        case "woff": return "font/woff"
+        case "svg": return "image/svg+xml"
+        case "png": return "image/png"
+        case "wasm": return "application/wasm"
+        default: return "application/octet-stream"
+        }
     }
 }

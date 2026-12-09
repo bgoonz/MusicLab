@@ -8,6 +8,7 @@ import {
   type SignInMethod,
 } from "../services/sign-in-method";
 import styles from "./SignInChooser.module.css";
+import { SIGN_IN_OFFLINE, useOnline } from "./offline";
 
 const c = classes(styles);
 
@@ -24,6 +25,7 @@ export function SignInChooser() {
   const { auth } = useServices();
   const [open, setOpen] = useState(false);
   const answer = useRef<((method: SignInMethod | null) => void) | null>(null);
+  const online = useOnline();
 
   useEffect(() => {
     setSignInChooser(
@@ -44,7 +46,8 @@ export function SignInChooser() {
 
   // The first launch signed out: offer sign-in once. Waits until a restored sign-in is known.
   useEffect(() => {
-    if (!auth.canSignIn || !shouldOfferOnLaunch()) return;
+    // Offline at the first launch: offer it at a later launch instead, when it can work.
+    if (!auth.canSignIn || !shouldOfferOnLaunch() || !navigator.onLine) return;
     let cancelled = false;
     void auth.ready.then(() => {
       if (cancelled || !auth.currentUser().isGuest || !shouldOfferOnLaunch())
@@ -85,6 +88,11 @@ export function SignInChooser() {
           ×
         </IconButton>
       </div>
+      {!online && (
+        <p className={c("chooser-note")} data-testid="sign-in-offline">
+          {SIGN_IN_OFFLINE}
+        </p>
+      )}
       <p className={c("chooser-note")}>
         Your tools, lessons and routines follow you to your other devices.
         Already use Practice Lab on the website? Sign in the same way you did

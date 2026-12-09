@@ -9,6 +9,7 @@ import { execSync } from "node:child_process";
 import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cloudflareHeadersFile } from "../apps/sandbox/headers.mjs";
+import { copyOfflineSandbox } from "./offline-sandbox.mjs";
 
 const root = join(import.meta.dirname, "..");
 // DEPLOY_CONFIG points at another settings file, e.g. to try a production build locally.
@@ -168,6 +169,8 @@ if (which === "native") {
     VITE_FIREBASE_MEASUREMENT_ID: "",
     // Google sign-in in the app: the project's iOS OAuth client (public; services/native-sign-in.ts).
     VITE_GOOGLE_IOS_CLIENT_ID: config.googleIosClientId ?? "",
+    // The sandbox inside the app, used when offline (apps/web/src/sandbox/offline-sandbox.ts).
+    VITE_OFFLINE_SANDBOX_ORIGINS: JSON.stringify(config.offlineSandboxOrigins),
     // Shown in the app's Settings → About, so anyone can tell which build is installed.
     VITE_APP_BUILD: gitCommit(),
     VITE_APP_BUILT_AT: new Date().toISOString(),
@@ -181,6 +184,31 @@ if (which === "native") {
   writeFileSync(
     join(out, "app-build.json"),
     JSON.stringify({ builtAt: new Date().toISOString(), commit: gitCommit() }),
+  );
+  // The sandbox inside the app, for templates and saved tools with no network (docs/plans/mobile-offline.md).
+  // Its code doesn't depend on its own origin, so one build serves both platforms' origins.
+  const appOrigins = config.appOrigins.filter(
+    (/** @type {string} */ origin) =>
+      origin === "capacitor://localhost" || origin === "https://localhost",
+  );
+  run("npm run build -w @practice-lab/sandbox -- --bypass-lock", {
+    SANDBOX_ORIGIN: config.offlineSandboxOrigins.ios,
+    APP_ORIGINS: appOrigins.join(","),
+    SANDBOX_OUT_DIR: "dist-offline",
+  });
+  const offline = copyOfflineSandbox({
+    from: join(root, "apps/sandbox/dist-offline"),
+    to: join(out, "offline-sandbox"),
+    origins: config.offlineSandboxOrigins,
+    appOrigins,
+  });
+  // Bryan's limit is 100 MB; stop well before it (docs/plans/mobile-offline.md).
+  if (offline.bytes > 60e6)
+    throw new Error(
+      `The offline sandbox is ${(offline.bytes / 1e6).toFixed(1)} MB: more than the 60 MB this app allows.`,
+    );
+  console.log(
+    `Offline sandbox: ${offline.files} files, ${(offline.bytes / 1e6).toFixed(1)} MB (keep it well under 100 MB)`,
   );
   console.log(`App bundle built in apps/web/dist-native for ${config.siteUrl}`);
 }

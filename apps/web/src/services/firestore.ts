@@ -1,4 +1,5 @@
 import { parseUserSettings, type UserSettings } from "@practice-lab/protocol";
+import { offlineFirstProgress } from "./offline-progress";
 import {
   collection,
   deleteDoc,
@@ -504,7 +505,11 @@ export function createAccountStorage(db: Firestore) {
     repositories(uid: string) {
       return {
         tools: new FirestoreToolRepository(db, uid),
-        progress: new FirestoreProgressRepository(db, uid),
+        // Saved on the device first, so practice progress keeps working offline (offline-progress.ts).
+        progress: offlineFirstProgress(
+          new FirestoreProgressRepository(db, uid),
+          uid,
+        ),
         memory: new FirestoreMemoryRepository(db, uid) as MemoryRepository,
         lessons: new FirestoreLessonRepository(db, uid),
         routines: new FirestoreRecords<RoutineRecord>(db, uid, "routines"),

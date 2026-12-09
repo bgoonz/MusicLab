@@ -1,0 +1,43 @@
+import type { ReactNode } from "react";
+import { useLocation } from "react-router";
+import { classes } from "./classes";
+import { Icon } from "./icons";
+import {
+  OFFLINE_NOTE,
+  needsConnection,
+  onlineOnlyFeature,
+  useOnline,
+} from "./offline";
+import styles from "./OfflineNote.module.css";
+
+const c = classes(styles);
+
+/** A calm line under the banners while there's no network (docs/plans/mobile-offline.md). */
+export function OfflineNote() {
+  const online = useOnline();
+  if (online) return null;
+  return (
+    <div className={c("offline-note")} role="status" data-testid="offline-note">
+      <span className={c("dot")} aria-hidden="true" />
+      {OFFLINE_NOTE}
+    </div>
+  );
+}
+
+/** Offline, a page that needs the internet says so instead of failing; back online, it comes back. */
+export function OnlineOnlyGate({ children }: { children: ReactNode }) {
+  const online = useOnline();
+  const { pathname } = useLocation();
+  const what = onlineOnlyFeature(pathname);
+  if (online || !what) return children;
+  return (
+    <main className="page narrow">
+      <div className={c("needs-connection")} data-testid="needs-connection">
+        <span className={c("icon")} aria-hidden="true">
+          <Icon name="info" />
+        </span>
+        <p>{needsConnection(what)}</p>
+      </div>
+    </main>
+  );
+}

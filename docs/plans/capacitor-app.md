@@ -765,6 +765,8 @@ Android's `assetlinks.json` waits for the Play signing key.
 
 ## Offline and caching
 
+**Built (9 December 2026, option 2):** see [mobile offline](mobile-offline.md) for what is cached, where, how big and how it updates.
+
 | What                                                           | Offline in v1                        | How                                                                                 |
 | -------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------- |
 | App shell, pages, styles                                       | Yes                                  | Bundled                                                                             |

@@ -46,6 +46,11 @@ website:
 It needs the Firebase web config, like the website build (`apps/web/.env.local`; sessions never open it).
 Then `npx cap sync` copies the bundle into the native projects.
 
+The bundle includes `offline-sandbox/`, a copy of the sandbox and its samples (about 21 MB) that the native
+code serves when there's no network: `plsandbox://sandbox` on iOS (`CapacitorView.swift`), and
+`https://offline-sandbox.practicelabmusic.com` on Android (`OfflineSandboxWebViewClient.java`). See
+[the offline plan](../../docs/plans/mobile-offline.md).
+
 ## Not working yet
 
 The plan's spike comes before any of this works on a phone:

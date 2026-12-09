@@ -29,6 +29,11 @@ import {
   type CSSProperties,
 } from "react";
 import { SANDBOX_ORIGIN } from "../config";
+import {
+  LIVE_SANDBOX_TIMEOUT_MS,
+  OFFLINE_SANDBOX_ORIGIN,
+  chooseSandboxOrigin,
+} from "./offline-sandbox";
 import type { ProgressRepository } from "../services/progress";
 import { memoryBackend } from "../services/memory";
 import { useOptionalServices } from "../app/services";
@@ -247,6 +252,8 @@ export function ToolFrame({
     if (before) latest.current.onActivity?.("stop");
   }, []);
   const [generation, setGeneration] = useState(0);
+  // The apps only: the live sandbox didn't start, so tools run on the app's own copy (offline-sandbox.ts).
+  const [liveSandboxFailed, setLiveSandboxFailed] = useState(false);
   const [tunerOpen, setTunerOpen] = useState(false);
   const [failure, setFailure] = useState<{
     status: SandboxStatus;
@@ -423,9 +430,20 @@ export function ToolFrame({
       : null;
     // Unhandled only if nothing asks; the request that does gets the error.
     recorders?.catch(() => {});
+    const sandboxOrigin = chooseSandboxOrigin({
+      live: SANDBOX_ORIGIN,
+      offline: OFFLINE_SANDBOX_ORIGIN,
+      online: navigator.onLine,
+      liveFailed: liveSandboxFailed,
+    });
+    // With a copy to fall back on, the live sandbox gets less time to start before the tool moves to it.
+    const canFallBack =
+      OFFLINE_SANDBOX_ORIGIN !== null &&
+      sandboxOrigin !== OFFLINE_SANDBOX_ORIGIN;
     const instance = new SandboxController({
       container: container.current,
-      sandboxOrigin: SANDBOX_ORIGIN,
+      sandboxOrigin,
+      ...(canFallBack ? { bootTimeoutMs: LIVE_SANDBOX_TIMEOUT_MS } : {}),
       tool,
       theme: latest.current.theme,
       progress,
@@ -480,6 +498,15 @@ export function ToolFrame({
             (event.kind === "console" && event.level === "error"))
         )
           noteToolError(helpId.current, event.message);
+        if (
+          canFallBack &&
+          event.kind === "status" &&
+          event.status === "unavailable"
+        ) {
+          // No failure shown: the tool starts again on the app's own copy.
+          setLiveSandboxFailed(true);
+          return;
+        }
         if (event.kind === "status" && FAILURE_TITLES[event.status])
           setFailure({ status: event.status, reason: event.reason });
         if (
@@ -583,6 +610,7 @@ export function ToolFrame({
     progress,
     storageKey,
     generation,
+    liveSandboxFailed,
     settingsKey,
     reviewKey,
     defaultsKey,
