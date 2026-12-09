@@ -114,6 +114,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 - Claude / Mac (mobile app, tools fit the phone): branch `claude/mobile-app-store-submission-dc6bcb` (worktree `.claude/worktrees/ux-decisions-893fcf`): fullscreen crash in the iOS app (`sandbox/full-page.tsx`, `live/useFullScreen.ts`, `apps/mobile/ios`), tools fit one phone screen (tool page header and frame on phones: `tool/ToolPage.tsx` header only, `sandbox/ToolFrame*`, `tool-bar.tsx`, `global.css` tool-page rules, SDK component CSS for short screens), and a "build your own on the website" link in the app. Now (8 Dec, Bryan via orchestrator: "fixed for ALL tools"): every tool fits one phone screen. Community/`/t/` host pages put the tool first on phones (`community/CommunityToolPage*`, `ToolFrame.module.css`), SDK phone block (`packages/sdk/src/ui/styles.ts`), AI conventions (`templates/README.md` Conventions, `packages/sdk/REFERENCE.md` phone note, `packages/generator/src/prompt.ts` one line), a 390×844 fit test (`tests/e2e/phone-fit.spec.ts`), and the voice/ear templates.
+- Claude / Mac (edit Bryan's tools from Claude Code, no AI credits): branch `claude/claude-tool-edit-6be938` (worktree `.claude/worktrees/claude-tool-edit-6be938`): `scripts/tool.ts` (new), `scripts/tool.test.ts` (new), `docs/features/edit-tools-with-claude-code.md` (new), a line in `docs/README.md`, `.gitignore` (`.tool-edits/`), `package.json` scripts.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
