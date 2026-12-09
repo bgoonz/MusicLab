@@ -14,6 +14,7 @@ import { useSettingsLink } from "../tool/SettingsLink";
 import {
   communityImageUrl,
   communityKey,
+  isFormerMember,
   searchIndexable,
   unpublishOrphans,
   type PublishedTool,
@@ -280,7 +281,11 @@ export function CommunityToolPage() {
         data-updated={isoDay(entry.updatedAt)}
         data-rating-average={rating?.average ?? ""}
         data-rating-count={rating?.count ?? ""}
-        data-owner={entry.ownerName === "(unknown)" ? "" : entry.ownerName}
+        data-owner={
+          entry.ownerName === "(unknown)" || isFormerMember(entry)
+            ? ""
+            : entry.ownerName
+        }
       >
         <div className={c("pills")}>
           <Badge>{entry.category}</Badge>

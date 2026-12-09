@@ -148,6 +148,18 @@ Rules both implementations enforce identically:
   `og:image` and the pre-rendered page also puts in its structured data. The rules cap both fields at
   400,000 characters.
 
+### Deleting an account keeps its Community tools
+
+Bryan, 9 December: a person's published tools outlive their account. Account deletion
+(`deleteEverything` → `CommunityRepository.removeAllBy`) changes each of their `community/{id}` entries'
+`ownerId` to `former-member` and `ownerName` to `Former member` (`FORMER_OWNER_ID` / `FORMER_OWNER_NAME`
+in `services/community.ts`) and changes nothing else: title, tags, picture, `updatedAt` and the ratings
+others gave it stay. The reviews the person wrote are deleted (a review's id holds the writer's uid, so it
+can't be kept anonymously). The rules allow exactly that one update by the owner, banned or not; after it
+nobody owns the entry, so only an admin can delete it (Admin › Published, which hides Warn and Ban for
+it). The entry's id keeps its first-10-characters-of-the-uid prefix, so its `/community/{id}` link keeps
+working. Community's same-owner, same-title de-duplication skips former members.
+
 ### Routines and sessions
 
 ```ts
@@ -226,7 +238,7 @@ walks through it in full, including live lessons, shared routines and usernames.
 |---|---|---|
 | `users/{uid}/**` | owner, or admin (collection-group reads for the dashboard) | owner only |
 | `users/{uid}` (profile) | owner or admin | owner, **and** only the 5 allowed keys with type checks |
-| `community/{id}` | anyone | the publisher |
+| `community/{id}` | anyone | the publisher; a former member's entry: admin delete only |
 | `reviews/{toolKey__uid}` | anyone | that reviewer |
 | `reports/{id}` | admin | anyone may create |
 | `underReview/{publishedId}` | anyone | a signed-in, unbanned account may create (first report); admin deletes ([search-and-indexing](../features/search-and-indexing.md)) |

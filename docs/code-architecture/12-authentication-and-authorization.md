@@ -158,7 +158,7 @@ admin can, so a successful read *is* the answer. There is no client-side list of
 | `users/{uid}/videos/{id}` · `playlists/{id}` | owner | owner | `videoResourcesOk`: titles, categories, list sizes |
 | `users/{uid}/settings/{docId}` | owner | owner, `docId == 'prefs'` | ≤ 20 keys, `generationInstructions` ≤ 500 chars |
 | `{path=**}/tools｜versions｜lessons｜routines｜sessions｜calendar` | **admin** (collection group) | — | read-only cross-account reads for the dashboard |
-| `community/{publishedId}` | anyone | publisher, and `notBanned()` | `validPublished`: title ≤ 80, HTML ≤ 256 KB |
+| `community/{publishedId}` | anyone | publisher, and `notBanned()`; the publisher (banned or not) may hand it to `former-member` / `Former member` when deleting the account, then only an admin may delete it | `validPublished`: title ≤ 80, HTML ≤ 256 KB; `ownsEntry` never matches `former-member` |
 | `reviews/{toolKey__uid}` | anyone | that reviewer, and `notBanned()` | doc id **must** be `toolKey + '__' + uid`; rating 1–10 |
 | `reports/{id}` | admin | anyone may create; admin may change only `status`/`resolvedAt` | reason ≤ 500 chars |
 | `underReview/{publishedId}` | anyone | signed in and not banned may create, for a tool that exists; admin may delete | only `publishedId` (= the id) and `since` (int) |

@@ -1,6 +1,10 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import type { PublishedTool } from "../services/community";
+import {
+  FORMER_OWNER_ID,
+  FORMER_OWNER_NAME,
+  type PublishedTool,
+} from "../services/community";
 import type { ModerationRecord } from "../services/moderation";
 import type { Profile } from "../services/profiles";
 import type { AdminRewardFeedback } from "../services/reward-feedback";
@@ -84,6 +88,11 @@ const published = [
   tool("t1", "Swing Metronome", "Ada Player", 3, NOW - 4 * H),
   tool("t2", "Interval Ear", "Ben Drums", 1, NOW - 3 * D),
   tool("t3", "Odd Meter Coach", "Cleo Strings", 7, NOW - 20 * D),
+  // Its publisher deleted their account: nobody to warn or ban, only Unpublish.
+  {
+    ...tool("t4", "Chord Flash", FORMER_OWNER_NAME, 2, NOW - 40 * D),
+    ownerId: FORMER_OWNER_ID,
+  },
 ];
 
 const reports: ReportRow[] = [

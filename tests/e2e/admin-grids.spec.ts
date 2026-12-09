@@ -50,6 +50,13 @@ test("admin grids sort, link, and their buttons act on the right row", async ({ 
   await expect(rowsOf(page, "published-grid")).toHaveCount(1);
   await publishedGrid.getByRole("button", { name: "Ban…" }).click();
   await expect(page.getByTestId("grid-log")).toHaveText("ban Cleo Strings");
+  // A former member's tool (account deleted) can only be unpublished.
+  await publishedGrid.getByRole("searchbox").fill("chord flash");
+  await expect(rowsOf(page, "published-grid")).toHaveCount(1);
+  await expect(publishedGrid).toContainText("Former member");
+  await expect(publishedGrid.getByRole("button", { name: /Warn|Ban/ })).toHaveCount(0);
+  await publishedGrid.getByRole("button", { name: "Unpublish" }).click();
+  await expect(page.getByTestId("grid-log")).toHaveText("unpublish t4");
   await page.getByTestId("moderation-records").getByRole("button", { name: "Lift" }).click();
   await expect(page.getByTestId("grid-log")).toHaveText("lift Cleo Strings");
 

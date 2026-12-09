@@ -148,7 +148,7 @@ export const GUIDES: readonly Guide[] = [
       { h2: "Inside tools" },
       "Tools run in a locked-down sandbox on a separate site. They can't reach the network, your account, your key or your other tools. A tool that listens gets pitch, timing and level from the app, never raw audio; MIDI notes stay on this device.",
       { h2: "Removing it" },
-      "[Settings → Your data](/settings) exports everything, deletes tools, lessons or routines in bulk, clears what this browser kept from before you signed in, and deletes your account with everything in it, including what you published. The [privacy policy](/privacy) has the details.",
+      "[Settings → Your data](/settings) exports everything, deletes tools, lessons or routines in bulk, clears what this browser kept from before you signed in, and deletes your account with everything in it; tools you published to the Community stay up, without your name. The [privacy policy](/privacy) has the details.",
     ],
   },
   {

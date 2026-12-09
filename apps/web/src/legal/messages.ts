@@ -51,13 +51,13 @@ export const TERMS: LegalDocument = {
     {
       heading: "Accounts",
       body: [
-        "You can use Practice Lab without an account; your data then stays in your browser. Signing in with Google saves your data to your account so it follows you across devices. You are responsible for keeping your Google account secure. You can delete your account and all its data at any time in Settings.",
+        "You can use Practice Lab without an account; your data then stays in your browser. Signing in with Google saves your data to your account so it follows you across devices. You are responsible for keeping your Google account secure. You can delete your account and all its data at any time in Settings; tools you published to the Community stay up without your name (see The Community).",
       ],
     },
     {
       heading: "Your content",
       body: [
-        "The tools, lessons, notes, routines and other content you create belong to you. We need permission to store and show it to you, so you give us a licence to host, process and display it for the purpose of running the service. If you publish a tool to the Community, you also allow other people to open, use, copy and review it.",
+        "The tools, lessons, notes, routines and other content you create belong to you. We need permission to store and show it to you, so you give us a licence to host, process and display it for the purpose of running the service. If you publish a tool to the Community, you also allow other people to open, use, copy and review it, and you allow us to keep showing it in the Community after you delete your account, credited to a “Former member” instead of your name. To take a tool down, unpublish it before deleting your account; after that, only we can remove it.",
         "Only add content you have the right to use. Lesson transcripts and notes may be private to you and your teacher; check before you share them.",
       ],
     },
@@ -88,7 +88,7 @@ export const TERMS: LegalDocument = {
             "ratings and reviews are honest, and you don't rate your own tools.",
           ],
         },
-        "We may remove content or restrict accounts that break these rules. Anyone can report a published tool, and we look at reports. Published tools and reviews are public; your first name is shown beside them.",
+        "We may remove content or restrict accounts that break these rules. Anyone can report a published tool, and we look at reports. Published tools and reviews are public; your first name is shown beside them. A tool you published stays in the Community if you delete your account, without your name; your ratings and reviews are deleted with the account.",
       ],
     },
     {
@@ -151,7 +151,7 @@ export const PRIVACY: LegalDocument = {
             `**With a Google account:** your data is saved to our cloud database (Google Firestore), under your account. That includes your tools and their versions, lessons and their transcripts or notes, routines, practice sessions and results, your calendar and planner conversations, and your settings (instrument, the "about me" note, and your chosen AI model).`,
             "**Your profile:** Google gives us your name and photo. The app keeps a small profile record (your account id, your name and a few timestamps: when you first joined, were last active, and last practiced). It doesn't keep a separate copy of your email address; Google Firebase Authentication holds the sign-in details it needs.",
             "**Welcome email:** when you create an account, we send one welcome email to your Google account's address, through our email service (Resend). We record that it was sent, not your address. We don't send newsletters or marketing email.",
-            "**Community:** if you publish a tool, its code, title and description, and your first name are public. Ratings and reviews are public too.",
+            "**Community:** if you publish a tool, its code, title and description, and your first name are public. Ratings and reviews are public too. If you delete your account, tools you published stay public, but your name and account ID are removed from them.",
             "**Feedback:** if you use the feedback form, your message and any email address you type are sent to our form service (Formspree) so we can reply. Messages from the Send feedback page (not your email) are also posted as public issues on Practice Lab's GitHub repository so requests can be tracked. A message that looks like a key or token is not posted there. Security reports belong on the [About page form](/about#contact), which is emailed and is not posted on GitHub.",
             "**Usage counts:** the live site records anonymous daily totals, such as how many visits came from search, how many tools were opened, and how many practice sessions were finished. These counts have no account ids, email addresses or text.",
             "**Google Analytics:** the live web app uses Google Analytics for site measurement. It collects usage data such as pages viewed, referral information, and browser and device information. For the public silent-bar metronome, we also measure whether the drill starts and whether it completes a cycle with an audible and a silent part. When you buy a credit pack, we record that a pack was bought and its price, without your name, email or payment details. Google Analytics is linked to our Google Ads account so we can see which of our ads lead to practice or a purchase; we don't use it for personalized advertising.",
@@ -199,7 +199,7 @@ export const PRIVACY: LegalDocument = {
     {
       heading: "How long we keep it",
       body: [
-        "We keep your account data while your account exists. Deleting your account in Settings deletes your account and everything in it, including anything you published or reviewed. Copies may remain for a short time in provider backups, and anonymous usage counts are kept.",
+        "We keep your account data while your account exists. Deleting your account in Settings deletes your account and everything in it, including your ratings and reviews. Tools you published to the Community stay published, shown as by a “Former member”, with your name and account ID removed (their web address keeps the short code it was published under, made from part of your old account ID); unpublish them first if you want them gone. Copies may remain for a short time in provider backups, and anonymous usage counts are kept.",
         "Live lessons and their transcripts are deleted after 30 days. Save a transcript to Lessons to keep it. Recordings you make are saved only on your own device.",
       ],
     },

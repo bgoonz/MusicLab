@@ -2,7 +2,7 @@ import type { ICellRendererParams } from "ag-grid-community";
 import { useMemo, type ReactNode } from "react";
 import { Link } from "react-router";
 import { timeAgo } from "../library/files";
-import type { PublishedTool } from "../services/community";
+import { isFormerMember, type PublishedTool } from "../services/community";
 import type { ModerationRecord } from "../services/moderation";
 import type { Profile } from "../services/profiles";
 import type { AdminRewardFeedback } from "../services/reward-feedback";
@@ -513,20 +513,25 @@ export function PublishedGrid({
         phoneWidth: 170,
         cellRenderer: (p: Cell<PublishedTool>) => (
           <div className="grid-actions">
-            <button
-              type="button"
-              className="danger"
-              onClick={() => onWarn(p.data!)}
-            >
-              Warn…
-            </button>
-            <button
-              type="button"
-              className="danger"
-              onClick={() => onBan(p.data!)}
-            >
-              Ban…
-            </button>
+            {/* A former member's account is gone: there is nobody to warn or ban. */}
+            {!isFormerMember(p.data!) && (
+              <>
+                <button
+                  type="button"
+                  className="danger"
+                  onClick={() => onWarn(p.data!)}
+                >
+                  Warn…
+                </button>
+                <button
+                  type="button"
+                  className="danger"
+                  onClick={() => onBan(p.data!)}
+                >
+                  Ban…
+                </button>
+              </>
+            )}
             <button
               type="button"
               className="danger"

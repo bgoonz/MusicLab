@@ -243,7 +243,8 @@ Four sections — Practice, AI, Appearance, Your data — plus `KeySettings` (th
 dialog, reused from the AI bar). Microphone calibration isn't here: it's the `MicTiming` bar above every
 tool that listens (`sandbox/MicTiming.tsx`). "Your data" wires
 up `services/data.ts`: export everything as one JSON file, import an export, bulk-delete an area,
-and delete the account including anything published or reviewed.
+and delete the account with everything in it; its Community tools stay up as a "Former member"'s
+([data model](07-data-model.md#deleting-an-account-keeps-its-community-tools)).
 
 ### Page help
 
