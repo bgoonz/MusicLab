@@ -15,6 +15,8 @@ export interface DocsSource {
   list(): Promise<DocEntry[]>;
   text(path: string): Promise<string>;
   file(path: string): Promise<Blob>;
+  /** The names of the files git tracks in the repository (a Worker deployed since 9 December). */
+  repoFiles?(): Promise<string[]>;
 }
 
 /** Thrown by a source when the person isn't on the Worker's staff list, or the Worker has no docs. */
@@ -264,7 +266,16 @@ function join(folder: string, relative: string): string {
   return parts.join("/");
 }
 
-export const folderOf = (path: string) => path.slice(0, path.lastIndexOf("/"));
+/** A path's folder: "docs/plans" for "docs/plans/a.md", "" for a top-level file. */
+export const folderOf = (path: string) =>
+  path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+
+/** The contents folder that holds the repository's own Markdown (README, REFERENCE.md…). */
+export const REPO_GROUP = "repository";
+const inDocs = (path: string) => path.startsWith("docs/");
+/** The contents folder a file is listed in. */
+const groupOf = (path: string) => (inDocs(path) ? folderOf(path) : REPO_GROUP);
+
 
 /** decodeURIComponent that leaves a malformed "%" alone instead of throwing. */
 export function safeDecode(text: string): string {
@@ -275,8 +286,18 @@ export function safeDecode(text: string): string {
   }
 }
 
+/** Where a code file a doc mentions opens: GitHub, in a new tab (the Worker doesn't hold code). */
+export const GITHUB_REPO = "https://github.com/bgoonz/MusicLab";
+export const githubUrl = (path: string, folder = false, line = "") =>
+  `${GITHUB_REPO}/${folder ? "tree" : "blob"}/main/${path
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/")}${line ? `#L${line.replace("-", "-L")}` : ""}`;
+
 export type DocLink =
   | { kind: "doc"; path: string; hash: string }
+  /** A file elsewhere in the repository that exists: it opens on GitHub. */
+  | { kind: "repo"; path: string; url: string }
   | { kind: "anchor"; hash: string }
   | { kind: "external"; href: string }
   /** A file elsewhere in the repository (code, config): not served here. */
@@ -294,6 +315,7 @@ export function resolveLink(
   from: string,
   href: string,
   known: (path: string) => boolean,
+  repo: (path: string) => boolean = () => false,
 ): DocLink {
   if (/^[a-z][a-z0-9+.-]*:/i.test(href)) return { kind: "external", href };
   if (href.startsWith("#"))
@@ -311,9 +333,100 @@ export function resolveLink(
       : null;
   if (target) return { kind: "doc", path: target, hash: safeDecode(hash) };
   if (known(`${path}/`)) return { kind: "folder", path };
-  return path === "docs" || path.startsWith("docs/")
-    ? { kind: "broken", path, hash: safeDecode(hash) }
-    : { kind: "outside", path };
+  if (path === "docs" || path.startsWith("docs/"))
+    return { kind: "broken", path, hash: safeDecode(hash) };
+  if (path && repo(path))
+    return { kind: "repo", path, url: githubUrl(path, false, lineOf(hash)) };
+  if (path && repo(`${path}/`))
+    return { kind: "repo", path, url: githubUrl(path, true) };
+  return { kind: "outside", path };
+}
+
+/** "L12" or "L12-L20" in a GitHub-style link's hash, as "12" / "12-20". */
+const lineOf = (hash: string) =>
+  /^L(\d+)(?:-L(\d+))?$/.exec(hash)?.slice(1).filter(Boolean).join("-") ?? "";
+
+/** A `known` for repository files: the paths git tracks, and (with a trailing slash) their folders. */
+export function repoPaths(files: readonly string[]): (path: string) => boolean {
+  const paths = new Set(files);
+  for (const file of files)
+    for (const folder of realFoldersAbove(file)) paths.add(`${folder}/`);
+  return (path) => paths.has(path);
+}
+
+const realFoldersAbove = (path: string) => {
+  const parts = folderOf(path).split("/").filter(Boolean);
+  return parts.map((_, i) => parts.slice(0, i + 1).join("/"));
+};
+
+/** What a backticked or plain mention of a file looks like: a path with a file extension (or a folder with "/"). */
+const MENTION =
+  /^(\.{1,2}\/)*[\w@][\w.+-]*(\/[\w.+-]+)*(\.[A-Za-z][\w]{0,7}(:\d+(-\d+)?|#[\w-]+)?|\/)$/;
+
+/**
+ * Resolves what a doc writes as text, not as a link: `docs/features/credits.md`, `../rules.md#deploying`,
+ * `apps/worker/src/app.ts:120`, `firestore.rules`, `07-data-model.md`. Tried against the doc's own folder,
+ * then the repository root, then a file name that only one file in the repository has. Only files that
+ * exist resolve (null otherwise): docs open here, code opens on GitHub.
+ */
+export function mentionResolver(
+  docs: readonly DocEntry[],
+  repoFiles: readonly string[],
+): (from: string, text: string) => DocLink | null {
+  const known = knownPaths(docs);
+  const repo = repoPaths(repoFiles);
+  const byName = new Map<string, string | null>();
+  for (const path of new Set([...docs.map((d) => d.path), ...repoFiles])) {
+    const name = fileOf(path);
+    byName.set(name, byName.has(name) ? null : path);
+  }
+  return (from, raw) => {
+    const text = raw.trim();
+    if (text.length > 200 || !MENTION.test(text)) return null;
+    const line = /:(\d+(?:-\d+)?)$/.exec(text)?.[1] ?? "";
+    const [path, hash = ""] = text.replace(/:\d+(-\d+)?$/, "").split("#") as [
+      string,
+      string?,
+    ];
+    const isFolder = path.endsWith("/");
+    const bare = path.replace(/\/$/, "");
+    const candidates = /^\.{1,2}\//.test(path)
+      ? [join(folderOf(from), bare)]
+      : [join(folderOf(from), bare), bare];
+    if (!isFolder && !bare.includes("/")) {
+      const only = byName.get(bare);
+      if (only) candidates.push(only);
+    }
+    for (const candidate of candidates) {
+      if (!candidate) continue;
+      if (isFolder) {
+        if (known(join(candidate, "README.md")))
+          return { kind: "doc", path: join(candidate, "README.md"), hash: "" };
+        if (known(`${candidate}/`)) return { kind: "folder", path: candidate };
+        if (repo(`${candidate}/`))
+          return { kind: "repo", path: candidate, url: githubUrl(candidate, true) };
+      } else if (known(candidate)) return { kind: "doc", path: candidate, hash };
+      else if (repo(candidate))
+        return { kind: "repo", path: candidate, url: githubUrl(candidate, false, line) };
+    }
+    return null;
+  };
+}
+
+/** Plain-text spots that may name a file ("see firestore.rules."), for mentionResolver to check. */
+export function findMentions(
+  text: string,
+): { start: number; end: number; text: string }[] {
+  const out: { start: number; end: number; text: string }[] = [];
+  for (const match of text.matchAll(
+    /(?<![\w/.@:-])(?:\.{1,2}\/)*[\w@][\w.+-]*(?:\/[\w.+-]+)*\.[A-Za-z]\w{0,7}(?:#[\w-]+)?(?![\w/@-])/g,
+  ))
+    out.push({
+      start: match.index,
+      end: match.index + match[0].length,
+      text: match[0],
+    });
+  return out;
 }
 
 /** A `known` for resolveLink: the files in a list, and (with a trailing slash) their folders. */
@@ -358,7 +471,7 @@ const FOLDER_ORDER = [
   "proposals",
   "plans",
 ];
-const FOLDERS_LAST = ["archive", "history"];
+const FOLDERS_LAST = ["archive", "history", REPO_GROUP];
 function folderRank(name: string): number {
   const first = FOLDER_ORDER.indexOf(name);
   if (first >= 0) return first;
@@ -406,8 +519,9 @@ export function contentsTree(docs: readonly DocEntry[]): DocFolder {
     count: 0,
   };
   const find = (folder: string): DocFolder => {
-    if (folder === "docs" || !folder.startsWith("docs/")) return root;
-    const parent = find(folderOf(folder));
+    if (folder === "docs" || (!inDocs(folder) && folder !== REPO_GROUP))
+      return root;
+    const parent = folder === REPO_GROUP ? root : find(folderOf(folder));
     let node = parent.folders.find((f) => f.folder === folder);
     if (!node) {
       node = {
@@ -421,7 +535,7 @@ export function contentsTree(docs: readonly DocEntry[]): DocFolder {
     }
     return node;
   };
-  for (const doc of docs) find(folderOf(doc.path)).docs.push(doc);
+  for (const doc of docs) find(groupOf(doc.path)).docs.push(doc);
   const finish = (node: DocFolder, depth: number): number => {
     node.docs.sort(compareDocs);
     node.folders.sort((a, b) => {
@@ -448,6 +562,7 @@ export function readingOrder(tree: DocFolder): DocEntry[] {
 
 /** The folders from the root down to a path's folder ("docs", "docs/history", …). */
 export function foldersAbove(path: string): string[] {
+  if (!inDocs(path)) return ["docs", REPO_GROUP];
   const parts = folderOf(path).split("/");
   return parts.map((_, i) => parts.slice(0, i + 1).join("/"));
 }

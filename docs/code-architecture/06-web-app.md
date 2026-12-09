@@ -288,7 +288,11 @@ Two more sections, at the top:
   text, pictures and PDFs as files), both `no-store` and `X-Robots-Tag: noindex` (every
   `/free/admin/*` answer is). `apps/worker/src/docs-library.ts` bundles every `.md`, picture and PDF
   in `docs/` at build time, so the docs are as of the last **Worker** deploy, and they are never in the
-  public site's files (anyone can download those).
+  public site's files (anyone can download those). It also holds the repository's own tracked Markdown
+  (root `README.md`, `CLAUDE.md`, `packages/sdk/REFERENCE.md`, `templates/README.md`…; a **Repository**
+  folder last in the contents), scrubs every text with `scrubSecrets` when serving it, and sends the
+  names (never contents) of the files git tracks as `repo` (`apps/worker/repo-files-plugin.ts`,
+  `git ls-files` minus env, `.dev.vars` and key files).
   - **Contents:** nested folders with readable names ("Code architecture"), the current ones first and
     Archive and History last, README and numbered files first in a folder (`contentsTree`), with a
     search over titles and folder names. On a phone (≤960px) the contents and the doc are two screens,
@@ -302,7 +306,13 @@ Two more sections, at the top:
     links.
   - **Links:** between docs they stay in Docs (`?doc=docs/…#section`, so they can be shared); a folder
     with no README opens in the contents; a missing doc or section is struck through as broken; links
-    to code are marked and not followed; web links open in a new tab. Pictures load through the same
+    to code open the file on GitHub (`github.com/bgoonz/MusicLab/blob/main/…`) in a new tab, and stay
+    marked text if the file isn't tracked; web links open in a new tab. **Files named in text**,
+    backticked or plain (`` `features/credits.md#refunds` ``, `apps/worker/src/app.ts:120`,
+    `firestore.rules`, a file name only one file has), become the same links when the file exists
+    (`mentionResolver`, `findMentions`): tried against the doc's folder, then the root. Code blocks,
+    existing links and missing files stay text. Opening a doc pushes `?doc=`, so Back and Forward work.
+    Code is linked, not bundled: the ~220 code files the docs name are 2.7 MB. Pictures load through the same
     staff-only route as in-memory `blob:` addresses, never a public URL.
   - `/dev/admin` shows it with made-up docs, `/dev/admin?docs=real` with the real folder (development
     only, `admin/dev-docs.ts`; `tests/e2e/admin-docs.spec.ts`). Admins not on `STAFF_UIDS` see a note;

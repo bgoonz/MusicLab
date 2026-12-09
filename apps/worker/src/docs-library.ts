@@ -1,13 +1,30 @@
 // The whole docs/ folder, bundled into the Worker by Vite at build time (like admin-docs.ts), for
 // Admin → Docs. Staff only (GET /free/admin/docs): the docs are internal, so they are never part of
-// the public site's files. Refreshed on every Worker deploy. Markdown as text; pictures and PDFs as
-// data: URLs, served back as files.
+// the public site's files. Refreshed on every Worker deploy. Markdown as text (through scrubSecrets);
+// pictures and PDFs as data: URLs, served back as files. Also the repository's top-level Markdown
+// (README, REFERENCE.md…), and the names (never contents) of the files git tracks, so the viewer links
+// a doc's mention of a code file to GitHub only when that file exists.
+
+import tracked from "virtual:practice-lab-repo-files";
+import { scrubSecrets } from "./admin-context";
 
 const texts = import.meta.glob<string>("../../../docs/**/*.md", {
   query: "?raw",
   import: "default",
   eager: true,
 });
+// The repository's other Markdown that docs point to (README, CLAUDE.md, the SDK's REFERENCE.md, which
+// the Worker already bundles for the AI builder, templates/README.md…). Only files git tracks are kept.
+const repoTexts = import.meta.glob<string>(
+  [
+    "../../../*.md",
+    "../../../apps/*/*.md",
+    "../../../packages/*/*.md",
+    "../../../templates/*.md",
+    "../../../infra/*/*.md",
+  ],
+  { query: "?raw", import: "default", eager: true },
+);
 const binaries = import.meta.glob<string>(
   "../../../docs/**/*.{png,jpg,jpeg,gif,webp,svg,pdf}",
   { query: "?inline", import: "default", eager: true },
@@ -29,6 +46,8 @@ export interface DocEntry {
 
 export interface DocsLibrary {
   list(): DocEntry[];
+  /** Every file git tracks in the repository (paths only), minus env and key files. */
+  repoFiles(): readonly string[];
   /** A Markdown file's text, or null. */
   text(path: string): string | null;
   /** A picture or PDF: its bytes and type, or null. */
@@ -91,6 +110,7 @@ export function linkTargets(text: string): string[] {
 export function createDocsLibrary(
   markdown: Record<string, string>,
   files: Record<string, string>,
+  repo: readonly string[] = [],
 ): DocsLibrary {
   const md = new Map(
     Object.entries(markdown).map(([p, t]) => [repoPath(p), t]),
@@ -116,7 +136,12 @@ export function createDocsLibrary(
     ].sort((a, b) => a.path.localeCompare(b.path)));
   return {
     list,
-    text: (path) => md.get(path) ?? null,
+    repoFiles: () => repo,
+    // Scrubbed when served (not at Worker start: most requests never open Docs).
+    text: (path) => {
+      const text = md.get(path);
+      return text === undefined ? null : scrubSecrets(text);
+    },
     file: (path) => {
       const url = bin.get(path);
       return url ? decodeDataUrl(url) : null;
@@ -124,4 +149,19 @@ export function createDocsLibrary(
   };
 }
 
-export const docsLibrary = createDocsLibrary(texts, binaries);
+/** Repository Markdown outside docs/ that git tracks (never an ignored or untracked file). */
+export function trackedOnly(
+  markdown: Record<string, string>,
+  repo: readonly string[],
+): Record<string, string> {
+  const keep = new Set(repo);
+  return Object.fromEntries(
+    Object.entries(markdown).filter(([path]) => keep.has(repoPath(path))),
+  );
+}
+
+export const docsLibrary = createDocsLibrary(
+  { ...texts, ...trackedOnly(repoTexts, tracked) },
+  binaries,
+  tracked,
+);

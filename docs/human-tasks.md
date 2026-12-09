@@ -134,8 +134,8 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 - [ ] **A11. Say when and where the build-reliability check may read D1** (~2 min). It's a read-only look at failed builds since the 7 December deploys.
   - Source: [session-handoff.md](session-handoff.md), Open tasks.
 
-- [ ] **A12. Answer the question waiting in "Make the UI impeccable on mobile and desktop"** (~5 min). That session has been waiting on you.
-  - Then, after the combined deploy (UI polish, `ceb1f337`), sign in as yourself and open the four tools that still have no picture: the "From Community" Fretboard Intervals copies `04b3fa` and `3f1a62`, `chord-play-along-0ee3f3`, and `unkink-log-a18947`. Opening them gives them a picture.
+- [ ] **A12. Give four tools their picture** (~5 min). (Its first part, a question in "Make the UI impeccable", went away with that chat; the UI polish is live.)
+  - Sign in as yourself and open the four tools that still have no picture: the "From Community" Fretboard Intervals copies `04b3fa` and `3f1a62`, `chord-play-along-0ee3f3`, and `unkink-log-a18947`. Opening them gives them a picture.
 
 - [ ] **A13. Narrow the GitHub feedback token** (~10 min).
   - Make it issue-creation only, on this one repository.
@@ -144,7 +144,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 - [ ] **A14. Close GitHub issue #12** (~5 min). The "$5 pack charged $5.33" report is the tax-inclusive price, which is now live. Reply and close.
 
-- [ ] **A15. Approve worktree and branch housekeeping** (~2 min). These merged worktrees can be removed: `admin-panel`, `deploy-precall`, `brave-feistel-9b2bd8`, `ag-grid-tables-fe8e7a`, `paid-hold`, `template-competitors` (after its fix is deployed) and the rest of today's merged ones.
+- [ ] **A15. Approve worktree and branch housekeeping** (~2 min). These worktrees hold only work that is merged into `main` and live, and no open chat uses them (checked 9 December ~21:00): `ai-auto-model-progress-a899f9`, `app-review-ugc`, `e2e-three`, `fretboard-two-octaves`, `music-gen-34b074`, `paid-hold`, `randomizer-musical`, `template-competitors`, `tool-memory`, `tools-page-polish`. Say "OK to clean up" and a session removes them with their branches.
   - A session backs them up to a bundle first, as on 6 and 7 December.
 
 ## B. Money and legal with fixed dates (short, but can't slip)

@@ -157,8 +157,11 @@ function setup(
             {
               "../../../docs/rules.md":
                 "# Working rules\n\nSee [setup](setup.md).",
+              "../../../packages/sdk/REFERENCE.md":
+                "# SDK reference\n\nOPENROUTER_API_KEY=sk-or-v1-abcdefghijklmnop\n",
             },
             { "../../../docs/a/pic.png": "data:image/png;base64,iVBORw==" },
+            ["apps/worker/src/app.ts", "docs/rules.md"],
           ),
         }
       : {}),
@@ -3198,7 +3201,8 @@ describe("admin docs (staff only)", () => {
     const list = await t.request("/free/admin/docs", { user: "bryan" });
     expect(list.headers.get("Cache-Control")).toBe("no-store");
     expect(list.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
-    expect(((await list.json()) as { docs: unknown[] }).docs).toEqual([
+    const listed = (await list.json()) as { docs: unknown[]; repo: string[] };
+    expect(listed.docs).toEqual([
       { path: "docs/a/pic.png", title: "pic.png", kind: "image", bytes: 4 },
       {
         path: "docs/rules.md",
@@ -3207,7 +3211,32 @@ describe("admin docs (staff only)", () => {
         bytes: 39,
         links: ["setup.md"],
       },
+      {
+        path: "packages/sdk/REFERENCE.md",
+        title: "SDK reference",
+        kind: "markdown",
+        bytes: 62,
+        links: [],
+      },
     ]);
+    // The tracked files' names, so code mentions can link to them (never their contents).
+    expect(listed.repo).toEqual(["apps/worker/src/app.ts", "docs/rules.md"]);
+    // Repository Markdown outside docs/ is served too, with secrets scrubbed.
+    const reference = (await (
+      await t.request("/free/admin/docs/file?path=packages/sdk/REFERENCE.md", {
+        user: "bryan",
+      })
+    ).json()) as { text: string };
+    expect(reference.text).toContain("# SDK reference");
+    expect(reference.text).not.toContain("sk-or-v1-abcdefghijklmnop");
+    // A tracked code file is listed by name only: it can't be read here.
+    expect(
+      (
+        await t.request("/free/admin/docs/file?path=apps/worker/src/app.ts", {
+          user: "bryan",
+        })
+      ).status,
+    ).toBe(400);
     expect(
       await (
         await t.request("/free/admin/docs/file?path=docs/rules.md", {

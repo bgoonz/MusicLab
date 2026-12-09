@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   contentsTree,
   filterDocs,
+  findMentions,
   folderName,
+  foldersAbove,
+  githubUrl,
+  mentionResolver,
   knownPaths,
   linkTargets,
   outline,
@@ -10,6 +14,7 @@ import {
   readingOrder,
   relatedDocs,
   renderMarkdown,
+  repoPaths,
   resolveLink,
   safeHref,
   sanitizeHtml,
@@ -266,5 +271,136 @@ describe("admin docs", () => {
       "Setup",
     ]);
     expect(related.broken).toEqual(["docs/old.md"]);
+  });
+});
+
+describe("files a doc names", () => {
+  const docs = [
+    doc("docs/README.md"),
+    doc("docs/rules.md"),
+    doc("docs/features/credits.md"),
+    doc("docs/code-architecture/07-data-model.md"),
+    doc("docs/plans/a.md"),
+    doc("packages/sdk/REFERENCE.md"),
+  ];
+  const files = [
+    ...docs.map((d) => d.path),
+    "apps/worker/src/app.ts",
+    "apps/web/src/admin/AdminHome.tsx",
+    "apps/web/README.md",
+    "README.md",
+    "firestore.rules",
+    "apps/worker/src/index.ts",
+    "packages/sdk/src/index.ts",
+  ];
+  const mention = mentionResolver(docs, files);
+  const blob = "https://github.com/bgoonz/MusicLab/blob/main/";
+
+  it("opens docs here: relative to the doc, from the root, ../, with a section", () => {
+    expect(mention("docs/features/credits.md", "../rules.md#deploying")).toEqual({
+      kind: "doc",
+      path: "docs/rules.md",
+      hash: "deploying",
+    });
+    expect(mention("docs/README.md", "features/credits.md")).toEqual({
+      kind: "doc",
+      path: "docs/features/credits.md",
+      hash: "",
+    });
+    expect(mention("docs/plans/a.md", "docs/features/credits.md#refunds")).toEqual({
+      kind: "doc",
+      path: "docs/features/credits.md",
+      hash: "refunds",
+    });
+    expect(mention("docs/README.md", "packages/sdk/REFERENCE.md")?.kind).toBe("doc");
+    // A file name only one file has.
+    expect(mention("docs/README.md", "07-data-model.md")).toEqual({
+      kind: "doc",
+      path: "docs/code-architecture/07-data-model.md",
+      hash: "",
+    });
+    // A folder with a README opens it.
+    expect(mention("docs/README.md", "docs/features/")).toEqual({
+      kind: "folder",
+      path: "docs/features",
+    });
+  });
+
+  it("opens code on GitHub, with a line when given", () => {
+    expect(mention("docs/rules.md", "apps/worker/src/app.ts")).toEqual({
+      kind: "repo",
+      path: "apps/worker/src/app.ts",
+      url: `${blob}apps/worker/src/app.ts`,
+    });
+    expect(mention("docs/rules.md", "apps/worker/src/app.ts:120")).toMatchObject({
+      url: `${blob}apps/worker/src/app.ts#L120`,
+    });
+    expect(mention("docs/rules.md", "firestore.rules")).toMatchObject({
+      kind: "repo",
+      path: "firestore.rules",
+    });
+    expect(mention("docs/rules.md", "AdminHome.tsx")).toMatchObject({
+      path: "apps/web/src/admin/AdminHome.tsx",
+    });
+    expect(mention("docs/rules.md", "apps/worker/src/")).toEqual({
+      kind: "repo",
+      path: "apps/worker/src",
+      url: "https://github.com/bgoonz/MusicLab/tree/main/apps/worker/src",
+    });
+  });
+
+  it("leaves missing files, shared names, commands and routes as text", () => {
+    for (const text of [
+      "apps/old/gone.ts",
+      "../gone.md",
+      "README.md#x/y",
+      "npm run build",
+      "/settings",
+      "practicelabmusic.com",
+      "1.2.3",
+      "*.md",
+    ])
+      expect(mention("docs/rules.md", text), text).toBeNull();
+    // A name several files share: only relative to the doc, or at the root.
+    expect(mention("docs/rules.md", "README.md")?.kind).toBe("doc");
+    expect(mention("docs/plans/a.md", "README.md")).toMatchObject({
+      kind: "repo",
+      path: "README.md",
+    });
+    expect(mention("docs/rules.md", "index.ts")).toBeNull();
+  });
+
+  it("finds file-like words in plain text, not mid-URL or in an address", () => {
+    expect(
+      findMentions(
+        "See firestore.rules, apps/worker/src/app.ts. Mail a@b.com or https://x.com/a.md e.g. v1.2",
+      ).map((m) => m.text),
+    ).toEqual(["firestore.rules", "apps/worker/src/app.ts", "e.g"]);
+  });
+
+  it("resolves Markdown links outside docs/ to GitHub when the file exists", () => {
+    const known = knownPaths(docs);
+    const repo = repoPaths(files);
+    expect(resolveLink("docs/README.md", "../apps/worker/src/app.ts", known, repo)).toEqual({
+      kind: "repo",
+      path: "apps/worker/src/app.ts",
+      url: `${blob}apps/worker/src/app.ts`,
+    });
+    expect(resolveLink("docs/README.md", "../apps/gone.ts", known, repo)).toEqual({
+      kind: "outside",
+      path: "apps/gone.ts",
+    });
+    // From a top-level file, relative links resolve from the root.
+    expect(resolveLink("README.md", "docs/rules.md", known, repo).kind).toBe("doc");
+    expect(githubUrl("a b/c.ts", false, "3-5")).toBe(`${blob}a%20b/c.ts#L3-L5`);
+  });
+
+  it("lists repository Markdown in its own folder of the contents", () => {
+    const tree = contentsTree(docs);
+    expect(tree.folders.map((f) => f.folder)).toContain("repository");
+    expect(
+      tree.folders.find((f) => f.folder === "repository")!.docs.map((d) => d.path),
+    ).toEqual(["packages/sdk/REFERENCE.md"]);
+    expect(foldersAbove("packages/sdk/REFERENCE.md")).toEqual(["docs", "repository"]);
   });
 });

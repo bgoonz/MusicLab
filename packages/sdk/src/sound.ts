@@ -358,8 +358,7 @@ export function createSound() {
     if (sampler)
       return (
         (busVoice(bus, name, (input) => library.copy(name, input)) as
-          | Tone.Sampler
-          | undefined) ?? sampler
+          Tone.Sampler | undefined) ?? sampler
       );
     void library.load(name);
     return synthVoice(STAND_IN[name], bus);
@@ -368,8 +367,7 @@ export function createSound() {
   function synthVoice(name: SynthInstrument, bus?: string): Tone.PolySynth {
     return (
       (busVoice(bus, name, (input) => makeSynth(name).connect(input)) as
-        | Tone.PolySynth
-        | undefined) ?? synthInstrument(name)
+        Tone.PolySynth | undefined) ?? synthInstrument(name)
     );
   }
 
@@ -381,8 +379,8 @@ export function createSound() {
     gain = 1,
     bus?: string,
   ) {
-    const buffer = library.drum(name);
-    if (!buffer) return false;
+    const hit = library.drumHit(name, velocity);
+    if (!hit) return false;
     // A closed or pedal hi-hat cuts off a ringing open hi-hat, as on a real kit.
     if (name === "hat" || name === "pedal-hat") {
       for (const source of openHats) source.stop(at);
@@ -392,14 +390,14 @@ export function createSound() {
       busVoice(bus, "drums", (input) => new Tone.Volume(-3).connect(input)) ??
       drumBus();
     const source = new Tone.ToneBufferSource({
-      url: buffer,
+      url: hit.buffer,
       onended: () => {
         openHats.delete(source);
         source.dispose();
       },
     }).connect(into);
     if (name === "openhat") openHats.add(source);
-    source.start(at, 0, undefined, Math.min(4, velocity * gain));
+    source.start(at, 0, undefined, Math.min(4, hit.gain * gain));
     return true;
   }
 

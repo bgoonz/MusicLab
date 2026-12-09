@@ -5,6 +5,7 @@ import { defineConfig, type Plugin } from "vite";
 import { publicPages } from "./prerender.ts";
 import { templateManifests } from "./template-manifests.ts";
 import { changelog } from "./changelog-plugin.ts";
+import { repoFiles } from "../worker/repo-files-plugin.ts";
 import { templateAdded } from "./template-added-plugin.ts";
 
 const TEMPLATES = fileURLToPath(new URL("../../templates", import.meta.url));
@@ -128,6 +129,8 @@ export default defineConfig({
     templateManifests(),
     // The admin page's change log: this checkout's recent commits.
     changelog(),
+    // /dev/admin?docs=real only (dev-docs.ts): which repository files a doc may link to.
+    repoFiles(),
     templateAdded(),
     watchTemplates(),
     benchFiles(),

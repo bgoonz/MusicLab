@@ -157,7 +157,8 @@ test("Video Loop Practice: a pasted YouTube link shows the video, and the passag
   // The player's own passage controls are the ones to use; the tool keeps what they set.
   await player.getByLabel("Start (s)").fill("4");
   await player.getByLabel("End (s)").fill("11");
-  await player.getByRole("button", { name: "Play passage" }).click();
+  // By keyboard: a mouse click aimed while the player panel is still settling can land beside it.
+  await player.getByRole("button", { name: "Play passage" }).press("Enter");
   await expect
     .poll(() =>
       toolRealm(page).evaluate("[lab.video.state.start, lab.video.state.end]"),
@@ -325,7 +326,8 @@ test("a Facebook video plays through Facebook's SDK and starts at the passage", 
   await expect
     .poll(() => facebook.evaluate("window.fbCalls"))
     .toEqual([["seek", 12]]);
-  await player.getByRole("button", { name: "Play passage" }).click();
+  // By keyboard, as above.
+  await player.getByRole("button", { name: "Play passage" }).press("Enter");
   await expect
     .poll(() => facebook.evaluate("window.fbCalls.map(([name]) => name)"))
     .toContain("play");
@@ -371,6 +373,167 @@ test("an Instagram reel is only shown, and the tool says so", async ({
   await expect(
     frame.getByRole("button", { name: "Clean rep (+1)" }),
   ).toBeEnabled();
+});
+
+// The YouTube Riff & Solo Looper's features (9 December): Find a video, the speed ladder, Space and
+// Undo, and saved passages.
+
+/**
+ * Wait until the tool's frame stops moving. It grows as cards open or the speed ladder appears, and
+ * Playwright only checks that a button is still inside its own frame, so a click made while the frame
+ * moves on the page can land beside it.
+ */
+async function steady(page: Page) {
+  let last = "";
+  await expect
+    .poll(
+      async () => {
+        const box = JSON.stringify(
+          await page.locator('iframe[data-testid="tool-iframe"]').boundingBox(),
+        );
+        const same = box === last;
+        last = box;
+        return same;
+      },
+      { intervals: [150] },
+    )
+    .toBe(true);
+}
+test("Video Loop Practice: Find a video makes a TikTok or YouTube search and opens it in a new tab", async ({
+  page,
+  context,
+}) => {
+  await context.route("https://www.tiktok.com/search**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<p>Results</p>" }),
+  );
+  const frame = await openTemplate(page, "video-loop-practice");
+  await frame.locator("#find summary").press("Enter");
+  await frame.getByLabel("Song, artist or technique").fill("Superstition riff");
+  await frame.getByLabel("Search on").selectOption("tiktok");
+  await frame.getByLabel("Looking for").selectOption("slow");
+  await steady(page);
+  await frame.getByRole("button", { name: "Make search link" }).click();
+  const url = "https://www.tiktok.com/search?q=Superstition+riff+slow+tutorial";
+  await expect(frame.getByLabel("Search link")).toHaveValue(url);
+  await steady(page);
+  const opened = context.waitForEvent("page");
+  await frame.getByRole("button", { name: "Open in new tab" }).click();
+  await expect(await opened).toHaveURL(url);
+  await expect(frame.locator("#search-status")).toContainText("new tab");
+
+  // A search pasted as the video link says what it is instead of failing.
+  await frame
+    .getByLabel("Video link")
+    .fill("https://www.youtube.com/results?search_query=blues+riff");
+  await expect(frame.locator("#message")).toContainText(
+    "That's a YouTube search, not a video",
+  );
+});
+
+test("Video Loop Practice: on YouTube the speed ladder climbs after clean reps; Space counts and Undo takes one back", async ({
+  page,
+}) => {
+  await mockYouTubePlayer(page);
+  const frame = await openTemplate(page, "video-loop-practice");
+  await frame.locator("#advanced summary").press("Enter");
+  await frame.getByLabel("Starting speed (YouTube)").selectOption("0.75");
+  await frame.getByLabel("Clean reps per speed step").fill("2");
+  await frame.getByLabel("Clean reps per speed step").press("Tab");
+  await frame.getByLabel("Video link").fill("https://youtu.be/M7lc1UVf-VE");
+  await page.getByRole("button", { name: "Load YouTube video" }).click();
+  await expect(frame.locator("#ladder")).toHaveText("0.75×0.85×1×");
+  await expect
+    .poll(() => toolRealm(page).evaluate("lab.video.state.rate"))
+    .toBe(0.75);
+
+  const clean = frame.getByRole("button", { name: "Clean rep (+1)" });
+  await steady(page);
+  await clean.click();
+  await expect(frame.locator("#reps")).toHaveText("1 / 10");
+  // Space counts a clean rep when nothing is being typed.
+  await frame.locator("#reps").click();
+  await page.keyboard.press("Space");
+  await expect(frame.locator("#reps")).toHaveText("2 / 10");
+  await expect(frame.locator("#speed-line")).toContainText("at 0.85×");
+  await expect
+    .poll(() => toolRealm(page).evaluate("lab.video.state.rate"))
+    .not.toBe(0.75);
+
+  await steady(page);
+  await clean.click();
+  await expect(frame.locator("#reps")).toHaveText("3 / 10");
+  await frame.getByRole("button", { name: "Undo" }).click();
+  await expect(frame.locator("#reps")).toHaveText("2 / 10");
+  await expect(frame.getByRole("button", { name: "Undo" })).toBeDisabled();
+});
+
+test("Video Loop Practice: a saved passage comes back next time and opens in one click", async ({
+  page,
+}) => {
+  await mockYouTubePlayer(page);
+  let frame = await openTemplate(page, "video-loop-practice");
+  await frame.locator("#advanced summary").press("Enter");
+  await frame.getByLabel("Start (s)").fill("65");
+  await frame.getByLabel("End (s)").fill("72.5");
+  await frame.getByLabel("Video link").fill("https://youtu.be/M7lc1UVf-VE");
+  await frame.locator("#saved-card summary").press("Enter");
+  await frame.getByLabel("Passage name").fill("Solo, bars 9–12");
+  await steady(page);
+  await frame.getByRole("button", { name: "Save passage" }).click();
+  await expect(frame.locator("#saved")).toContainText(
+    "Solo, bars 9–12 · 1:05.0–1:12.5",
+  );
+  await expect
+    .poll(() =>
+      toolRealm(page).evaluate("lab.load().then((s) => s?.passages?.length)"),
+    )
+    .toBe(1);
+
+  // Next time, on another video: the saved one is a click away.
+  frame = await openTemplate(page, "video-loop-practice");
+  await frame
+    .getByLabel("Video link")
+    .fill("https://www.tiktok.com/@scout2015/video/6718335390845095173");
+  await expect(
+    page.getByRole("button", { name: "Load TikTok video" }),
+  ).toBeVisible();
+  await frame.locator("#saved-card summary").press("Enter");
+  await expect(frame.locator("#saved-card summary")).toHaveText(
+    "Saved passages (1)",
+  );
+  await steady(page);
+  await frame.getByRole("button", { name: "Open Solo, bars 9–12" }).click();
+  await expect(frame.getByLabel("Video link")).toHaveValue(
+    "https://youtu.be/M7lc1UVf-VE",
+  );
+  await expect(frame.getByLabel("Start (s)")).toHaveValue("65");
+  await expect(
+    page.getByRole("button", { name: "Load YouTube video" }),
+  ).toBeVisible();
+});
+
+test("Video Loop Practice fits a phone: Find a video and the count card don't scroll sideways", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/templates/video-loop-practice/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  await frame.locator("#find summary").press("Enter");
+  await frame
+    .getByLabel("Song, artist or technique")
+    .fill("Hotel California solo");
+  await frame.getByRole("button", { name: "Make search link" }).click();
+  await frame.locator("#saved-card summary").press("Enter");
+  await expect(
+    frame.getByRole("button", { name: "Save passage" }),
+  ).toBeVisible();
+  await expect(frame.getByRole("button", { name: "Copy" })).toBeVisible();
+  expect(
+    await frame
+      .locator("html")
+      .evaluate((html) => html.scrollWidth <= html.clientWidth),
+  ).toBe(true);
 });
 
 // ---------- Song Chord Map ----------

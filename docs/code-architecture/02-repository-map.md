@@ -182,7 +182,7 @@ apps/worker/
 ├── src/admin-chat.ts    staff-only GET/POST /free/admin/chat: its schema, messages and budget period
 ├── src/admin-context.ts assembles the docs bundle within a character budget and scrubs secrets
 ├── src/admin-docs.ts    which docs go in, in priority order (`?raw` imports, so they refresh per deploy)
-├── src/docs-library.ts  the whole docs/ folder for Admin → Docs (staff-only GET /free/admin/docs)
+├── src/docs-library.ts  the whole docs/ folder for Admin → Docs (staff-only GET /free/admin/docs) + repo Markdown, tracked file names
 ├── migrations/      eleven D1 migrations (0001–0011)
 └── wrangler.toml    vars, D1 binding, build command
 ```
@@ -302,6 +302,7 @@ says what each one shows, and `templates.spec.ts` loads every one in a real brow
 | `build-prod.mjs` | `build:prod` | Builds both apps with production env from `deploy.json`, writes `_headers` and `deploy-meta.json` |
 | `deploy.mjs` | `deploy:app`, `deploy:sandbox` (+ `worker`, `rules`) | Build then publish to Firebase / Cloudflare Pages / Workers |
 | `render-sounds.ts` | `sounds` | Renders MP3s from MuseScore's MS Basic SoundFont |
+| `render-piano.ts`, `render-drums.ts` | `sounds:acoustic` | Salamander grand piano and MuldjordKit drums (velocity layers) over the MS Basic set |
 | `benchmark.ts` | `bench` | Runs the same prompts through several models, writes `bench/results/*.json` |
 | `social-images.ts` | `social-images` | Draws icons and the home share image. Practice pages use painted `social/{slug}.jpg` files instead |
 | `grant-credits.mjs` | (none) | Grants credits to an account by hand, e.g. for a reported paid-AI limit |

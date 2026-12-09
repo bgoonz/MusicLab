@@ -248,11 +248,13 @@ const PIXEL =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const devDocs: Record<string, string> = {
   "docs/README.md":
-    "# Docs index\n\nStart with the [working rules](rules.md), then [credits](features/credits.md#refunds).\n\nCode lives in [the Worker](../apps/worker/src/app.ts). See [Google](https://example.com). The [setup guide](setup.md) moved. Screens are in [pictures](pictures/).\n\n| Doc | For |\n|---|---|\n| rules.md | how to work |\n| setup.md | a new computer |\n\n<!-- a note for editors -->\n<script>window.injected = true</script>\n\n" +
+    "# Docs index\n\nStart with the [working rules](rules.md), then [credits](features/credits.md#refunds).\n\nCode lives in [the Worker](../apps/worker/src/app.ts), not [an old file](../apps/old/gone.ts). See [Google](https://example.com). The [setup guide](setup.md) moved. Screens are in [pictures](pictures/).\n\n| Doc | For |\n|---|---|\n| rules.md | how to work |\n| setup.md | a new computer |\n\n<!-- a note for editors -->\n<script>window.injected = true</script>\n\n" +
     "<details>\n<summary>Keyboard shortcuts</summary>\n\nPress <kbd>Cmd</kbd>+<kbd>K</kbd> to search.<br>Footnote<sup>1</sup>.\n\n</details>\n\n" +
     '<a id="a1"></a>\n\nFill in <lesson title> later. <img src="x" onerror="window.injected = true"> [Bad](javascript:window.injected=true)\n\n![The library](pictures/library.png)\n',
   "docs/rules.md":
-    "# Working rules\n\n## In flight\n\nAdd a line before editing. Back to the [index](README.md).\n\n## Committing\n\nStage your own files by name.\n\n" +
+    "# Working rules\n\n## In flight\n\nAdd a line before editing. Back to the [index](README.md).\n\n" +
+    "Files named in text: `features/credits.md#refunds`, `../packages/sdk/REFERENCE.md`, `firestore.rules`, plain apps/worker/src/app.ts, and `apps/old/gone.ts` (removed).\n\n" +
+    "```\ndocs/features/credits.md\n```\n\n## Committing\n\nStage your own files by name.\n\n" +
     "Keep each commit to one change.\n\n".repeat(30) +
     "## Deploying\n\nOnly main's commit, after a rollback row.\n\n## Branches\n\nNever delete one without Bryan's OK.\n",
   "docs/features/credits.md":
@@ -260,6 +262,8 @@ const devDocs: Record<string, string> = {
     "Credits are shown as credits.\n\n".repeat(40) +
     "## Refunds\n\nUnused purchased credit goes back to the card.\n",
   "docs/history/old-plan.md": "# An old plan\n\nFinished.\n",
+  "packages/sdk/REFERENCE.md":
+    "# SDK reference\n\nThe tool API. Working rules: `docs/rules.md`.\n",
 };
 const devDocsSource: DocsSource = {
   list: async () => [
@@ -278,6 +282,13 @@ const devDocsSource: DocsSource = {
     },
   ],
   text: async (path) => devDocs[path] ?? "",
+  repoFiles: async () => [
+    "apps/worker/src/app.ts",
+    "docs/README.md",
+    "docs/rules.md",
+    "firestore.rules",
+    "packages/sdk/REFERENCE.md",
+  ],
   file: async () =>
     new Blob([Uint8Array.from(atob(PIXEL), (ch) => ch.charCodeAt(0))], {
       type: "image/png",
