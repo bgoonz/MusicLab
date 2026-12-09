@@ -115,6 +115,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
+- Bryan / Mac, desktop app (Claude, App Store prep), branch `claude/app-store-prep`: `apps/mobile/ios/App` (Info.plist, PrivacyInfo.xcprivacy, project file), the app-only account-deletion wording in `SettingsPage`, `docs/plans/app-store-listing.md` (new), `docs/plans/app-store-legal-draft.md` (new), `docs/app-store/screenshots/` (new).
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
