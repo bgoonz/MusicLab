@@ -1,8 +1,15 @@
 import * as Tone from "tone";
-import { SOUND_LIBRARY_PATH, type SampledDrum, type SampledInstrumentId } from "./sound-catalog";
+import {
+  SOUND_LIBRARY_PATH,
+  type SampledDrum,
+  type SampledInstrumentId,
+} from "./sound-catalog";
 
 interface Manifest {
-  instruments: Record<string, { name: string; release: number; notes: number[] }>;
+  instruments: Record<
+    string,
+    { name: string; release: number; notes: number[] }
+  >;
   drums: Record<string, string>;
 }
 
@@ -15,7 +22,9 @@ function trimLeadingSilence(buffer: Tone.ToneAudioBuffer) {
   let first = 0;
   while (first < data.length && Math.abs(data[first]!) < 1e-4) first++;
   first = Math.max(0, first - 8);
-  return first > 0 && first < data.length ? buffer.slice(first / buffer.sampleRate) : buffer;
+  return first > 0 && first < data.length
+    ? buffer.slice(first / buffer.sampleRate)
+    : buffer;
 }
 
 /**
@@ -29,10 +38,16 @@ function trimLeadingSilence(buffer: Tone.ToneAudioBuffer) {
 const manifests = new Map<string, Promise<Manifest | null>>();
 const buffers = new Map<string, Promise<Tone.ToneAudioBuffer>>();
 
-export function createSampleLibrary(output: () => Tone.ToneAudioNode, base = new URL(SOUND_LIBRARY_PATH, import.meta.url)) {
+export function createSampleLibrary(
+  output: () => Tone.ToneAudioNode,
+  base = new URL(SOUND_LIBRARY_PATH, import.meta.url),
+) {
   const samplers = new Map<string, Tone.Sampler>();
   // What each loaded sampler was built from, so an effects bus can have its own copy.
-  const made = new Map<string, { urls: Record<number, Tone.ToneAudioBuffer>; release: number }>();
+  const made = new Map<
+    string,
+    { urls: Record<number, Tone.ToneAudioBuffer>; release: number }
+  >();
   const drums = new Map<string, Tone.ToneAudioBuffer>();
   const loading = new Map<string, Promise<boolean>>();
 
@@ -41,11 +56,15 @@ export function createSampleLibrary(output: () => Tone.ToneAudioNode, base = new
     let manifest = manifests.get(url);
     if (!manifest) {
       manifest = fetch(url)
-        .then((response) => (response.ok ? (response.json() as Promise<Manifest>) : null))
+        .then((response) =>
+          response.ok ? (response.json() as Promise<Manifest>) : null,
+        )
         .catch(() => null);
       manifests.set(url, manifest);
       // A failed fetch can be tried again next time.
-      void manifest.then((found) => { if (!found) manifests.delete(url); });
+      void manifest.then((found) => {
+        if (!found) manifests.delete(url);
+      });
     }
     return manifest;
   };
@@ -65,20 +84,29 @@ export function createSampleLibrary(output: () => Tone.ToneAudioNode, base = new
     const entry = (await getManifest())?.instruments[id];
     if (!entry) return false;
     const urls: Record<number, Tone.ToneAudioBuffer> = {};
-    await Promise.all(entry.notes.map(async (note) => {
-      urls[note] = await fetchBuffer(`${id}/${note}.mp3`);
-    }));
+    await Promise.all(
+      entry.notes.map(async (note) => {
+        urls[note] = await fetchBuffer(`${id}/${note}.mp3`);
+      }),
+    );
     made.set(id, { urls, release: entry.release });
-    samplers.set(id, new Tone.Sampler({ urls, release: entry.release, volume: -6 }).connect(output()));
+    samplers.set(
+      id,
+      new Tone.Sampler({ urls, release: entry.release, volume: -6 }).connect(
+        output(),
+      ),
+    );
     return true;
   }
 
   async function loadDrums() {
     const entries = Object.entries((await getManifest())?.drums ?? {});
     if (!entries.length) return false;
-    await Promise.all(entries.map(async ([name, path]) => {
-      drums.set(name, await fetchBuffer(path));
-    }));
+    await Promise.all(
+      entries.map(async ([name, path]) => {
+        drums.set(name, await fetchBuffer(path));
+      }),
+    );
     return true;
   }
 
@@ -87,11 +115,16 @@ export function createSampleLibrary(output: () => Tone.ToneAudioNode, base = new
     load(name: SampledInstrumentId | "drums"): Promise<boolean> {
       let pending = loading.get(name);
       if (!pending) {
-        pending = (name === "drums" ? loadDrums() : loadInstrument(name)).catch((error: unknown) => {
-          console.warn(`Couldn't load the ${name} samples; using a synth instead.`, error);
-          loading.delete(name);
-          return false;
-        });
+        pending = (name === "drums" ? loadDrums() : loadInstrument(name)).catch(
+          (error: unknown) => {
+            console.warn(
+              `Couldn't load the ${name} samples; using a synth instead.`,
+              error,
+            );
+            loading.delete(name);
+            return false;
+          },
+        );
         loading.set(name, pending);
       }
       return pending;
@@ -102,7 +135,13 @@ export function createSampleLibrary(output: () => Tone.ToneAudioNode, base = new
     /** A new sampler for a loaded instrument (sharing its decoded samples), or undefined if not loaded. */
     copy(id: SampledInstrumentId, destination: Tone.InputNode) {
       const source = made.get(id);
-      return source ? new Tone.Sampler({ urls: source.urls, release: source.release, volume: -6 }).connect(destination) : undefined;
+      return source
+        ? new Tone.Sampler({
+            urls: source.urls,
+            release: source.release,
+            volume: -6,
+          }).connect(destination)
+        : undefined;
     },
     drum(name: SampledDrum) {
       return drums.get(name);

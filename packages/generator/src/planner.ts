@@ -59,17 +59,33 @@ export interface PlanOptions {
 }
 
 /** One turn of the planner chat: an answer and proposed changes. Invalid replies are sent back once. */
-export async function planPractice(request: PlannerRequest, options: PlanOptions): Promise<{ plan: PlannerReply; usage?: GenerateUsage }> {
+export async function planPractice(
+  request: PlannerRequest,
+  options: PlanOptions,
+): Promise<{ plan: PlannerReply; usage?: GenerateUsage }> {
   const emit = options.onEvent ?? (() => {});
   const maxAttempts = options.maxAttempts ?? 2;
   const history = request.messages.slice(0, -1);
   const latest = request.messages.at(-1)!;
   const messages: ChatMessage[] = [
-    { role: "system", content: [{ type: "text", text: PLANNER_SYSTEM_PROMPT, cache_control: { type: "ephemeral", ttl: "1h" } }] },
+    {
+      role: "system",
+      content: [
+        {
+          type: "text",
+          text: PLANNER_SYSTEM_PROMPT,
+          cache_control: { type: "ephemeral", ttl: "1h" },
+        },
+      ],
+    },
     ...history.map((m): ChatMessage => ({ role: m.role, content: m.text })),
-    { role: "user", content: `<practice_data>\n${request.context}\n</practice_data>\n\n${latest.text}` },
+    {
+      role: "user",
+      content: `<practice_data>\n${request.context}\n</practice_data>\n\n${latest.text}`,
+    },
   ];
-  if (request.autoModel && options.auto !== false) emit({ type: "status", message: "Choosing a model…" });
+  if (request.autoModel && options.auto !== false)
+    emit({ type: "status", message: "Choosing a model…" });
   const chosen = await chooseModel({
     autoModel: request.autoModel,
     model: request.model,
@@ -77,14 +93,24 @@ export async function planPractice(request: PlannerRequest, options: PlanOptions
     auto: options.auto,
     chat: options.chat,
     signal: options.signal,
-    task: () => ({ kind: "plan", text: latest.text, facts: [`${history.length} earlier message(s) in the chat`] }),
+    task: () => ({
+      kind: "plan",
+      text: latest.text,
+      facts: [`${history.length} earlier message(s) in the chat`],
+    }),
     onPick: (pick) => emit({ type: "model", pick }),
   });
   let usage: GenerateUsage | undefined = chosen.usage;
   let problems: string[] = [];
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    emit({ type: "status", message: attempt === 1 ? "Thinking about your practice…" : "Tidying up the plan…" });
+    emit({
+      type: "status",
+      message:
+        attempt === 1
+          ? "Thinking about your practice…"
+          : "Tidying up the plan…",
+    });
     const result = await options.chat.complete({
       model: chosen.model,
       effort: request.effort ?? options.defaultEffort ?? DEFAULT_PLANNER_EFFORT,
@@ -96,11 +122,18 @@ export async function planPractice(request: PlannerRequest, options: PlanOptions
     usage = addUsage(usage, result.usage);
     const parsed = PlannerReplySchema.safeParse(extractJson(result.text));
     if (parsed.success) return { plan: parsed.data, usage };
-    problems = parsed.error.issues.slice(0, 8).map((i) => `${i.path.join(".") || "reply"}: ${i.message}`);
+    problems = parsed.error.issues
+      .slice(0, 8)
+      .map((i) => `${i.path.join(".") || "reply"}: ${i.message}`);
     messages.push(
       { role: "assistant", content: result.text || "(empty reply)" },
-      { role: "user", content: `That reply can't be used:\n${problems.map((p) => `- ${p}`).join("\n")}\n\nReply with the complete corrected JSON object in one \`\`\`json block.` },
+      {
+        role: "user",
+        content: `That reply can't be used:\n${problems.map((p) => `- ${p}`).join("\n")}\n\nReply with the complete corrected JSON object in one \`\`\`json block.`,
+      },
     );
   }
-  throw new GenerationError(`The planner's reply still had problems: ${problems.join("; ")}`);
+  throw new GenerationError(
+    `The planner's reply still had problems: ${problems.join("; ")}`,
+  );
 }

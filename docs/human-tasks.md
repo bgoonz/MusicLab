@@ -22,23 +22,24 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 ## Dates to know
 
-| By | What | Item |
-|---|---|---|
-| **now, campaign ends 30 Dec** | Google Ads: check settings, approval and payments while the $50 is still spending | [A5](#a5) |
-| **before 21 Dec** | Search Console: which page brand searches land on (two weeks after the domain move) | [D3](#d3) |
-| **31 Dec 2026** | Free AI launch period ends; the cap becomes $15/month automatically (no action expected, just glance) | [G9](#g9) |
-| **1 Jan 2027** | Download the NJ Business Registration and Sales Tax Certificate (not mailed) | [A3](#a3) |
-| **20 Jan 2027** | First NJ ST-50 sales tax return (Q4 2026), even if $0 | [B1](#b1) |
-| **1 Feb 2027** | Google Play trader status (only if you go ahead with Android) | [F6](#f6) |
-| **1 Mar 2027** | Play shows an individual's address and phone, so get a non-home address first (Android only) | [F6](#f6) |
-| **~1 Apr 2027** | Paid OpenRouter key expiry alerts start (by email) | [A2](#a2) |
-| **31 May 2027** | Paid OpenRouter key expires, or sooner if the $300 runs out | [A2](#a2) |
+| By                            | What                                                                                                  | Item      |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------- | --------- |
+| **now, campaign ends 30 Dec** | Google Ads: check settings, approval and payments while the $50 is still spending                     | [A5](#a5) |
+| **before 21 Dec**             | Search Console: which page brand searches land on (two weeks after the domain move)                   | [D3](#d3) |
+| **31 Dec 2026**               | Free AI launch period ends; the cap becomes $15/month automatically (no action expected, just glance) | [G9](#g9) |
+| **1 Jan 2027**                | Download the NJ Business Registration and Sales Tax Certificate (not mailed)                          | [A3](#a3) |
+| **20 Jan 2027**               | First NJ ST-50 sales tax return (Q4 2026), even if $0                                                 | [B1](#b1) |
+| **1 Feb 2027**                | Google Play trader status (only if you go ahead with Android)                                         | [F6](#f6) |
+| **1 Mar 2027**                | Play shows an individual's address and phone, so get a non-home address first (Android only)          | [F6](#f6) |
+| **~1 Apr 2027**               | Paid OpenRouter key expiry alerts start (by email)                                                    | [A2](#a2) |
+| **31 May 2027**               | Paid OpenRouter key expires, or sooner if the $300 runs out                                           | [A2](#a2) |
 
 ---
 
 ## A. Quick and high impact (15 minutes or less each): do these first
 
 <a id="a1"></a>
+
 - [x] **A1. Turn on the alert email** (done 9 December: Email Routing on, address verified, ALERT_TO and ALERT_FROM set, Worker `05cd0619` has the binding).
   - Steps:
     1. Cloudflare › practicelabmusic.com › Email › Email Routing: enable it.
@@ -49,9 +50,11 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
   - Source: [admin-alerts.md](features/admin-alerts.md).
 
 <a id="a18"></a>
+
 - [ ] **A18. Name the app on Google's sign-in page** (~5 min, free). Google's sign-in screen in the app says "to continue to project-138237056136" because the OAuth consent screen has no app name. Google Cloud console (project practice-lab-dev-9d0aa3, your second Google account) › APIs & Services › OAuth consent screen › Branding: set the app name to **Practice Lab** (and optionally the logo and practicelabmusic.com links), then Save. Or tell the mobile app session it may do it.
 
 <a id="a16"></a>
+
 - [ ] **A17. Register the Sign in with Apple key** (~10 min, free). Apple sign-in in the iPhone app already works without it (Bryan tested it, 9 December). The key is what lets Practice Lab cancel someone's Apple sign-in when they delete their account (App Review 5.1.1); without it that step quietly fails. Needed before App Store submission, and for Apple sign-in on the website later.
   1. On developer.apple.com › Keys, the form is already filled in ("Practice Lab Sign in with Apple", primary App ID `com.practicelabmusic.app`): click **Continue**, **Register**, then **Download**. The `.p8` file downloads only once, so keep an offline copy.
   2. Firebase console › Authentication › Sign-in method › Apple › OAuth code flow configuration: enter team ID `9DN5X6UGGU`, the **Key ID** and the `.p8` contents, then **Save**.
@@ -67,6 +70,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
   - Why: new accounts get a short welcome with the Library, Templates, Community and their 2 free AI builds.
 
 <a id="a2"></a>
+
 - [ ] **A2. Check the paid OpenRouter key's headroom, and replace the key** (~15 min).
   - Check usage: OpenRouter › Keys › "MusicLabPaidAutoTopUp". The docs disagree on whether $276 is used or left.
   - Replace the key: it was pasted into a chat on 2 December. Make a new key with a higher limit, then run `wrangler secret put OPENROUTER_PAID_KEY`.
@@ -75,6 +79,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
   - Sources: [credits.md](features/credits.md), [build-reliability.md](plans/build-reliability.md), notes/maintenance.md.
 
 <a id="a3"></a>
+
 - [ ] **A3. Download the two NJ documents** (Business Registration, Sales Tax Certificate of Authority) from the NJ portal (~10 min).
   - Deadline: before **1 January 2027**. They aren't mailed, and may not be retrievable later.
   - Source: notes/maintenance.md.
@@ -89,6 +94,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
   - Sources: [search-and-indexing.md](features/search-and-indexing.md); memory note on the domain switch.
 
 <a id="a5"></a>
+
 - [ ] **A5. Google Ads: check before the campaign ends 30 Dec** (~20 min). Account 541-016-8637, "Practice Lab Campaign", $50 for 5–30 Dec.
   - Is the ad approved and serving?
   - What networks, AI Max, bidding and conversion goals are actually serving? Compare them with the narrower proposal before deciding whether to change the running campaign. The $1.25 CPC in the pilot is an illustration, based on a $5 learning target and assumed 25% activation.
@@ -139,6 +145,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 ## B. Money and legal with fixed dates (short, but can't slip)
 
 <a id="b1"></a>
+
 - [ ] **B1. File the NJ ST-50 every quarter, including $0 quarters** (~30–60 min each). The totals are in Stripe Tax › Reports.
   - The first one is Q4 2026, due **20 January 2027**.
   - Add the liabilities to Gov2Go reminders.
@@ -211,7 +218,7 @@ pay for or land on.
   - Reconcile the `exposure_preflight` QA sessions, and start the 7-day organic baseline report.
   - Remove the unrelated 2023 `lambda-prep` link.
   - Source: [exposure-plan.md](plans/exposure-plan.md).
-<a id="d3"></a>
+    <a id="d3"></a>
 - [ ] **D3. Search Console recheck, around 21 December** (~15 min).
   - Which page do brand searches land on now?
   - Check the Page indexing report.
@@ -320,7 +327,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - CAN-SPAM (a postal address and opt-out) before any marketing email;
   - FTC disclosure of any paid creator endorsements.
   - Sources: [billing-and-plans.md](proposals/billing-and-plans.md), [exposure-research.md](plans/exposure-research.md).
-<a id="f6"></a>
+    <a id="f6"></a>
 - [ ] **F6. Mobile app track**, only if you're going ahead. Decided so far: Capacitor, Library/Community/Templates only, no AI builder, individual developer accounts.
   - Accounts and tools:
     - ~~Sign in to Xcode with your Apple ID.~~ Done 8 December: Xcode sees the paid individual team.
@@ -391,7 +398,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - feedback rewards: Award or Not used;
   - community reports: Admin › Moderation, within 24 hours (also an App Store rule if the app ships).
 - [ ] **G8. Daily while posts are live, about 15 min:** reply to comments on Reddit and forums, and update the posting log.
-<a id="g9"></a>
+      <a id="g9"></a>
 - [ ] **G9. 31 Dec, 2 min:** glance that the free AI cap moved from the launch counter to $15/month.
 - [ ] **G10. As sales grow:** register with Stripe Tax in new jurisdictions when you cross their thresholds.
 

@@ -25,16 +25,16 @@ tested through Playwright instead.
 the handoff also runs on their own with `cd apps/worker && npx vitest run`. Grouped by what
 they protect:
 
-| Area | Files | What they pin down |
-|---|---|---|
-| Protocol | `protocol.test.ts`, `settings.test.ts`, `user-settings.test.ts` | Tool file round-trips, manifest validation, setting resolution, settings defaulting |
-| SDK (pure) | `position`, `patterns`, `voicings`, `excerpt`, `charts`, `bass`, `tuning`, `activity`, `input/*`, `ui/*-layout`, `ui/staff-input-model` | Bar/beat maths, patterns, voice leading, MusicXML→ABC, pitch and scoring, tuning, activity reports, element layout |
-| Generator | `generator`, `lesson`, `planner`, `help` | The retry loop, extraction, digest and planner parsing — all with a **fake `ChatModel`**, never a network call |
+| Area         | Files                                                                                                                                                   | What they pin down                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Protocol     | `protocol.test.ts`, `settings.test.ts`, `user-settings.test.ts`                                                                                         | Tool file round-trips, manifest validation, setting resolution, settings defaulting                                       |
+| SDK (pure)   | `position`, `patterns`, `voicings`, `excerpt`, `charts`, `bass`, `tuning`, `activity`, `input/*`, `ui/*-layout`, `ui/staff-input-model`                 | Bar/beat maths, patterns, voice leading, MusicXML→ABC, pitch and scoring, tuning, activity reports, element layout        |
+| Generator    | `generator`, `lesson`, `planner`, `help`                                                                                                                | The retry loop, extraction, digest and planner parsing — all with a **fake `ChatModel`**, never a network call            |
 | Web services | `tools`, `data`, `move`, `lessons`, `routines`, `drill-timer`, `calendar`, `community`, `analytics`, `auth`, `app-check`, `protected-requests` and more | Versioning, export/import, migration, review selection, the drill timer, App Check on demand and on every guarded request |
-| Web features | `excerpts/musicxml`, `lessons/transcript`, `library/seo`, `library/templates`, `help/snapshot`, `app/sign-in-error`, `app/tour`, `hosting-csp` | Parsing, SEO copy, manifests-first templates, the page outline, sign-in wording, tips, the CSP |
-| Sandbox | `apps/sandbox/headers.test.ts` | The CSP and the generated Cloudflare `_headers` file |
-| Worker | `app`, `store`, `ledger`, `stripe`, `upstream`, `moderation`, `codes`, `feedback` | Free and paid accounting (on `node:sqlite` standing in for D1), payments, issue formatting, rate limits |
-| Templates | `templates/templates.test.ts` | The template contract (below) |
+| Web features | `excerpts/musicxml`, `lessons/transcript`, `library/seo`, `library/templates`, `help/snapshot`, `app/sign-in-error`, `app/tour`, `hosting-csp`          | Parsing, SEO copy, manifests-first templates, the page outline, sign-in wording, tips, the CSP                            |
+| Sandbox      | `apps/sandbox/headers.test.ts`                                                                                                                          | The CSP and the generated Cloudflare `_headers` file                                                                      |
+| Worker       | `app`, `store`, `ledger`, `stripe`, `upstream`, `moderation`, `codes`, `feedback`                                                                       | Free and paid accounting (on `node:sqlite` standing in for D1), payments, issue formatting, rate limits                   |
+| Templates    | `templates/templates.test.ts`                                                                                                                           | The template contract (below)                                                                                             |
 
 Two patterns worth copying:
 
@@ -45,7 +45,7 @@ Two patterns worth copying:
 
 ## The template contract (`templates/templates.test.ts`)
 
-A unit suite plus `templates.spec.ts`, because templates are *three* things at once: the starter
+A unit suite plus `templates.spec.ts`, because templates are _three_ things at once: the starter
 tools users see, the AI's examples, and the SDK's integration tests. The suite asserts for each of
 the 34 files:
 
@@ -76,19 +76,19 @@ every half second — which makes the tuner, pitch-match and rhythm-timing tests
 Two `webServer` entries start the sandbox (built, then served with real headers) and the web app,
 reusing already-running dev servers outside CI.
 
-| Spec | Covers |
-|---|---|
-| `sandbox.spec.ts` | **The security boundary.** Hostile tools attempt fetch (app, external, the sandbox outside `/sounds/`, and a `/sounds/../` escape), XHR, WebSocket, remote images, cookies, localStorage, IndexedDB, reading the parent DOM or URL, top-level navigation, popups, WebRTC and oversized saves. Also checks samples load, self-navigation is caught, infinite loops are killed, errors are reported and storage works. |
-| `templates.spec.ts` | Every template loads with no errors or warnings, plus interaction tests for the interesting ones |
-| `generate.spec.ts` | The Workshop's generation and repair flows |
-| `library.spec.ts`, `today.spec.ts`, `calendar.spec.ts` | Library, routines, calendar and drag-and-drop |
-| `lessons.spec.ts`, `excerpts.spec.ts` | Lesson cleanup and MusicXML import |
-| `media.spec.ts`, `notation.spec.ts` | Video and media players; staff input, tab, note highway, lanes |
-| `guidance.spec.ts`, `help.spec.ts`, `resume.spec.ts` | Page tips and Guides, page help, finding your way back |
-| `input.spec.ts`, `timing.spec.ts` | Microphone/MIDI permission handling and timing accuracy |
-| `community.spec.ts`, `settings.spec.ts`, `feedback.spec.ts`, `models.spec.ts` | Those features |
-| `public.spec.ts`, `about.spec.ts` | Public pages and metadata |
-| `mobile.spec.ts` | 390 px layout, including landscape |
+| Spec                                                                          | Covers                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sandbox.spec.ts`                                                             | **The security boundary.** Hostile tools attempt fetch (app, external, the sandbox outside `/sounds/`, and a `/sounds/../` escape), XHR, WebSocket, remote images, cookies, localStorage, IndexedDB, reading the parent DOM or URL, top-level navigation, popups, WebRTC and oversized saves. Also checks samples load, self-navigation is caught, infinite loops are killed, errors are reported and storage works. |
+| `templates.spec.ts`                                                           | Every template loads with no errors or warnings, plus interaction tests for the interesting ones                                                                                                                                                                                                                                                                                                                     |
+| `generate.spec.ts`                                                            | The Workshop's generation and repair flows                                                                                                                                                                                                                                                                                                                                                                           |
+| `library.spec.ts`, `today.spec.ts`, `calendar.spec.ts`                        | Library, routines, calendar and drag-and-drop                                                                                                                                                                                                                                                                                                                                                                        |
+| `lessons.spec.ts`, `excerpts.spec.ts`                                         | Lesson cleanup and MusicXML import                                                                                                                                                                                                                                                                                                                                                                                   |
+| `media.spec.ts`, `notation.spec.ts`                                           | Video and media players; staff input, tab, note highway, lanes                                                                                                                                                                                                                                                                                                                                                       |
+| `guidance.spec.ts`, `help.spec.ts`, `resume.spec.ts`                          | Page tips and Guides, page help, finding your way back                                                                                                                                                                                                                                                                                                                                                               |
+| `input.spec.ts`, `timing.spec.ts`                                             | Microphone/MIDI permission handling and timing accuracy                                                                                                                                                                                                                                                                                                                                                              |
+| `community.spec.ts`, `settings.spec.ts`, `feedback.spec.ts`, `models.spec.ts` | Those features                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `public.spec.ts`, `about.spec.ts`                                             | Public pages and metadata                                                                                                                                                                                                                                                                                                                                                                                            |
+| `mobile.spec.ts`                                                              | 390 px layout, including landscape                                                                                                                                                                                                                                                                                                                                                                                   |
 
 `tests/e2e/helpers.ts` provides `toolFile(id, html, extra)` to build a tool file inline,
 `runTool(page, source)` to paste and run it in a fresh Workshop, and locators for the status,

@@ -15,13 +15,23 @@ export interface LaneWord {
   text: string;
 }
 
-type ItemInput = Partial<Omit<LaneItem, "words">> & { words?: readonly Partial<LaneWord>[] };
+type ItemInput = Partial<Omit<LaneItem, "words">> & {
+  words?: readonly Partial<LaneWord>[];
+};
 
 /** Clean per-word times: words with a time and some text, in time order; none if there are none. */
 function readWords(words: unknown): LaneWord[] | undefined {
   if (!Array.isArray(words)) return undefined;
   const clean = (words as Partial<LaneWord>[])
-    .filter((word): word is LaneWord => !!word && typeof word.time === "number" && Number.isFinite(word.time) && word.time >= 0 && typeof word.text === "string" && word.text.trim() !== "")
+    .filter(
+      (word): word is LaneWord =>
+        !!word &&
+        typeof word.time === "number" &&
+        Number.isFinite(word.time) &&
+        word.time >= 0 &&
+        typeof word.text === "string" &&
+        word.text.trim() !== "",
+    )
     .slice(0, 200)
     .map((word) => ({ time: word.time, text: word.text.trim().slice(0, 50) }))
     .sort((a, b) => a.time - b.time);
@@ -34,22 +44,36 @@ export interface Lane {
 }
 
 /** Clean lanes given by a tool: items with a time and some text, in time order. */
-export function readLanes(lanes: readonly { name?: string; items?: readonly ItemInput[] }[]): Lane[] {
+export function readLanes(
+  lanes: readonly { name?: string; items?: readonly ItemInput[] }[],
+): Lane[] {
   return lanes.map((lane, i) => ({
     name: String(lane.name ?? `Lane ${i + 1}`).slice(0, 40),
     items: (lane.items ?? [])
       .flatMap((item): LaneItem[] => {
-        if (typeof item.time !== "number" || !Number.isFinite(item.time) || item.time < 0) return [];
+        if (
+          typeof item.time !== "number" ||
+          !Number.isFinite(item.time) ||
+          item.time < 0
+        )
+          return [];
         const words = readWords(item.words);
         // A lyric line given only as timed words reads as those words.
-        const text = typeof item.text === "string" ? item.text : words?.map((word) => word.text).join(" ");
+        const text =
+          typeof item.text === "string"
+            ? item.text
+            : words?.map((word) => word.text).join(" ");
         if (text === undefined) return [];
-        return [{
-          time: item.time,
-          ...(typeof item.end === "number" && item.end > item.time ? { end: item.end } : {}),
-          text: text.slice(0, 200),
-          ...(words ? { words } : {}),
-        }];
+        return [
+          {
+            time: item.time,
+            ...(typeof item.end === "number" && item.end > item.time
+              ? { end: item.end }
+              : {}),
+            text: text.slice(0, 200),
+            ...(words ? { words } : {}),
+          },
+        ];
       })
       .sort((a, b) => a.time - b.time),
   }));
@@ -57,25 +81,38 @@ export function readLanes(lanes: readonly { name?: string; items?: readonly Item
 
 /** A copy of an item that shares nothing with it (its words included). */
 export function copyItem(item: LaneItem): LaneItem {
-  return { ...item, ...(item.words ? { words: item.words.map((word) => ({ ...word })) } : {}) };
+  return {
+    ...item,
+    ...(item.words ? { words: item.words.map((word) => ({ ...word })) } : {}),
+  };
 }
 
 /** Move an item, its words with it, to a new start time. */
 export function moveItem(item: LaneItem, time: number) {
   const shift = time - item.time;
   item.time = time;
-  if (item.words) for (const word of item.words) word.time = Math.max(0, Math.round((word.time + shift) * 100) / 100);
+  if (item.words)
+    for (const word of item.words)
+      word.time = Math.max(0, Math.round((word.time + shift) * 100) / 100);
 }
 
 /** The word being sung at `time` within a line: the last one to have started, or -1 before the first. */
-export function currentWord(words: readonly LaneWord[] | undefined, time: number) {
+export function currentWord(
+  words: readonly LaneWord[] | undefined,
+  time: number,
+) {
   if (!words) return -1;
-  for (let i = words.length - 1; i >= 0; i--) if (words[i]!.time <= time) return i;
+  for (let i = words.length - 1; i >= 0; i--)
+    if (words[i]!.time <= time) return i;
   return -1;
 }
 
 /** When an item stops: its own end, the next item's time, or `fallback` seconds after it. */
-export function itemEnd(items: readonly LaneItem[], index: number, fallback = 4) {
+export function itemEnd(
+  items: readonly LaneItem[],
+  index: number,
+  fallback = 4,
+) {
   const item = items[index]!;
   return item.end ?? items[index + 1]?.time ?? item.time + fallback;
 }
@@ -92,7 +129,11 @@ export function currentIndex(items: readonly LaneItem[], time: number) {
  * The player's time now, between its updates (a few a second): its last reported time, moved on by
  * the time since at its speed while it plays.
  */
-export function timeNow(state: { time: number; playing: boolean; rate?: number }, reportedAt: number, now: number) {
+export function timeNow(
+  state: { time: number; playing: boolean; rate?: number },
+  reportedAt: number,
+  now: number,
+) {
   if (!state.playing) return state.time;
   return state.time + ((now - reportedAt) / 1000) * (state.rate ?? 1);
 }
@@ -102,6 +143,8 @@ export function formatTime(seconds: number, tenths = false) {
   const whole = Math.max(0, seconds);
   const minutes = Math.floor(whole / 60);
   const rest = whole - minutes * 60;
-  const secs = tenths ? rest.toFixed(1).padStart(4, "0") : String(Math.floor(rest)).padStart(2, "0");
+  const secs = tenths
+    ? rest.toFixed(1).padStart(4, "0")
+    : String(Math.floor(rest)).padStart(2, "0");
   return `${minutes}:${secs}`;
 }

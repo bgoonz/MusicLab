@@ -1,82 +1,183 @@
 <script type="application/lab-manifest">
-{
-  "id": "keyboard-note-finder",
-  "version": 2,
-  "sdkVersion": "0",
-  "title": "Keyboard Note Finder",
-  "description": "Find a named note on the piano, or name the key that lights up. Untimed, or as a 60-second sprint.",
-  "category": "Theory",
-  "instructions": "Find the note: press any key with that name; any octave counts. Name the key: a key lights up and you pick its name. Practice untimed until it feels easy, then try a sprint and beat your best score.",
-  "review": true,
-  "settings": [
-    { "key": "direction", "label": "Ask", "type": "select", "default": "find", "options": [{ "value": "find", "label": "Find the named note" }, { "value": "name", "label": "Name the lit key" }] },
-    { "key": "accidentals", "label": "Sharps and flats", "type": "boolean", "default": false },
-    { "key": "labels", "label": "Show C labels", "type": "boolean", "default": false }
-  ]
-}
+  {
+    "id": "keyboard-note-finder",
+    "version": 2,
+    "sdkVersion": "0",
+    "title": "Keyboard Note Finder",
+    "description": "Find a named note on the piano, or name the key that lights up. Untimed, or as a 60-second sprint.",
+    "category": "Theory",
+    "instructions": "Find the note: press any key with that name; any octave counts. Name the key: a key lights up and you pick its name. Practice untimed until it feels easy, then try a sprint and beat your best score.",
+    "review": true,
+    "settings": [
+      { "key": "direction", "label": "Ask", "type": "select", "default": "find", "options": [{ "value": "find", "label": "Find the named note" }, { "value": "name", "label": "Name the lit key" }] },
+      { "key": "accidentals", "label": "Sharps and flats", "type": "boolean", "default": false },
+      { "key": "labels", "label": "Show C labels", "type": "boolean", "default": false }
+    ]
+  }
 </script>
 
 <style>
-  .finder { display: grid; gap: var(--lab-space-3); }
-  .target { display: grid; justify-items: center; gap: var(--lab-space-0); }
-  .top { display: flex; justify-content: space-between; align-items: center; gap: var(--lab-space-3); flex-wrap: wrap; }
-  .sprint { font-weight: 700; }
-  .lab-choices { --lab-choice-min: 72px; --lab-choice-min-phone: 72px; }
-  .lab-choices > button { font-size: var(--lab-text-xl); }
+  .finder {
+    display: grid;
+    gap: var(--lab-space-3);
+  }
+  .target {
+    display: grid;
+    justify-items: center;
+    gap: var(--lab-space-0);
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--lab-space-3);
+    flex-wrap: wrap;
+  }
+  .sprint {
+    font-weight: 700;
+  }
+  .lab-choices {
+    --lab-choice-min: 72px;
+    --lab-choice-min-phone: 72px;
+  }
+  .lab-choices > button {
+    font-size: var(--lab-text-xl);
+  }
   /* Phones: the settings, the note, the names and the keys on one screen, in one grid. The streak and best
      flank the note; Next shares the feedback's row (kept tall enough for it, so nothing moves); the names sit
      in one row (two with sharps and flats). One octave of keys shows (any octave counts, and a lit key brings
      its octave into view), so the keyboard's octave buttons are left out here. */
   @media (max-width: 520px) {
-    .finder { gap: 8px; grid-template-columns: repeat(6, minmax(0, 1fr));
-      grid-template-areas: "ask ask ask sprint sprint sprint" "acc acc acc lab lab lab" "streak streak target target best best" "fb fb fb fb next next" "names names names names names names" "keys keys keys keys keys keys"; }
-    .top, .top > .lab-row { display: contents; }
-    .top label:has(#direction) { grid-area: ask; }
-    .top label:has(#accidentals) { grid-area: acc; }
-    .top label:has(#labels) { grid-area: lab; }
-    .top > .lab-row:last-child > span { display: grid; justify-items: center; align-content: center; text-align: center; gap: 2px; }
-    .top > .lab-row:last-child > span:first-child { grid-area: streak; }
-    .top > .lab-row:last-child > span:nth-child(2) { grid-area: best; }
-    .top > .lab-row:last-child > span strong { font: 700 var(--lab-text-2xl)/1 var(--lab-display); }
-    #sprint { grid-area: sprint; align-self: end; padding-inline: 8px; }
-    .target { grid-area: target; }
-    .target .lab-readout { --lab-readout-size: 3.5rem; }
-    #clock { min-height: 1.3em; }
-    #feedback { grid-area: fb; min-height: 48px; display: grid; align-items: center; }
-    .finder:has(#next[hidden]) #feedback { grid-column: 1 / -1; }
-    .lab-center { grid-area: next; }
-    #names { grid-area: names; grid-template-columns: repeat(auto-fit, minmax(40px, 1fr)); gap: 4px; }
-    #names:has(> :nth-child(8)) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-    #names > button { min-height: 44px; padding: 0; }
-    #keys-host { grid-area: keys; }
-    #keys-host .lab-keys-nav { display: none; }
+    .finder {
+      gap: 8px;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-areas: "ask ask ask sprint sprint sprint" "acc acc acc lab lab lab" "streak streak target target best best" "fb fb fb fb next next" "names names names names names names" "keys keys keys keys keys keys";
+    }
+    .top,
+    .top > .lab-row {
+      display: contents;
+    }
+    .top label:has(#direction) {
+      grid-area: ask;
+    }
+    .top label:has(#accidentals) {
+      grid-area: acc;
+    }
+    .top label:has(#labels) {
+      grid-area: lab;
+    }
+    .top > .lab-row:last-child > span {
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      text-align: center;
+      gap: 2px;
+    }
+    .top > .lab-row:last-child > span:first-child {
+      grid-area: streak;
+    }
+    .top > .lab-row:last-child > span:nth-child(2) {
+      grid-area: best;
+    }
+    .top > .lab-row:last-child > span strong {
+      font: 700 var(--lab-text-2xl)/1 var(--lab-display);
+    }
+    #sprint {
+      grid-area: sprint;
+      align-self: end;
+      padding-inline: 8px;
+    }
+    .target {
+      grid-area: target;
+    }
+    .target .lab-readout {
+      --lab-readout-size: 3.5rem;
+    }
+    #clock {
+      min-height: 1.3em;
+    }
+    #feedback {
+      grid-area: fb;
+      min-height: 48px;
+      display: grid;
+      align-items: center;
+    }
+    .finder:has(#next[hidden]) #feedback {
+      grid-column: 1 / -1;
+    }
+    .lab-center {
+      grid-area: next;
+    }
+    #names {
+      grid-area: names;
+      grid-template-columns: repeat(auto-fit, minmax(40px, 1fr));
+      gap: 4px;
+    }
+    #names:has(> :nth-child(8)) {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    #names > button {
+      min-height: 44px;
+      padding: 0;
+    }
+    #keys-host {
+      grid-area: keys;
+    }
+    #keys-host .lab-keys-nav {
+      display: none;
+    }
     /* Naming, the keys only show the lit one: shorter, to leave room for the names. */
-    .finder:has(#names:not([hidden])) { row-gap: 6px; }
-    .finder:has(#names:not([hidden])) #keys-host .lab-keys { height: 84px; }
+    .finder:has(#names:not([hidden])) {
+      row-gap: 6px;
+    }
+    .finder:has(#names:not([hidden])) #keys-host .lab-keys {
+      height: 84px;
+    }
     /* Ask, Sharps & flats and Show C labels wait in the Settings panel (Ask's name above its menu); the
        sprint takes their line, centred. */
-    .finder:not(:has(#direction)) { grid-template-areas: "sprint sprint sprint sprint sprint sprint" "streak streak target target best best" "fb fb fb fb next next" "names names names names names names" "keys keys keys keys keys keys"; }
-    .finder:not(:has(#direction)) #sprint { justify-self: center; padding-inline: 16px; }
-    label:has(> #direction) { display: grid; gap: 4px; }
-    label > #direction { width: 100%; }
+    .finder:not(:has(#direction)) {
+      grid-template-areas: "sprint sprint sprint sprint sprint sprint" "streak streak target target best best" "fb fb fb fb next next" "names names names names names names" "keys keys keys keys keys keys";
+    }
+    .finder:not(:has(#direction)) #sprint {
+      justify-self: center;
+      padding-inline: 16px;
+    }
+    label:has(> #direction) {
+      display: grid;
+      gap: 4px;
+    }
+    label > #direction {
+      width: 100%;
+    }
   }
 </style>
 
 <div class="finder">
   <div class="top">
     <div class="lab-row">
-      <label class="lab-row" style="gap: 6px" data-lab-settings>Ask
+      <label class="lab-row" style="gap: 6px" data-lab-settings
+        >Ask
         <select id="direction">
           <option value="find">Find the note</option>
           <option value="name">Name the key</option>
         </select>
       </label>
-      <label class="lab-row" style="gap: 6px" data-lab-settings><input type="checkbox" id="accidentals" /> Sharps &amp; flats</label>
-      <label class="lab-row" style="gap: 6px" data-lab-settings><input type="checkbox" id="labels" /> Show C labels</label>
+      <label class="lab-row" style="gap: 6px" data-lab-settings
+        ><input type="checkbox" id="accidentals" /> Sharps &amp; flats</label
+      >
+      <label class="lab-row" style="gap: 6px" data-lab-settings
+        ><input type="checkbox" id="labels" /> Show C labels</label
+      >
     </div>
     <div class="lab-row">
-      <span><span class="lab-label">Streak</span> <strong id="streak">0</strong></span>
-      <span><span class="lab-label">Best sprint</span> <strong id="best">0</strong></span>
+      <span
+        ><span class="lab-label">Streak</span>
+        <strong id="streak">0</strong></span
+      >
+      <span
+        ><span class="lab-label">Best sprint</span>
+        <strong id="best">0</strong></span
+      >
       <button id="sprint" aria-pressed="false">60-second sprint</button>
     </div>
   </div>
@@ -85,34 +186,68 @@
     <strong class="lab-readout" id="note">C</strong>
     <span class="sprint lab-num" id="clock"></span>
   </div>
-  <div class="lab-feedback" id="feedback" role="status">Press any matching key.</div>
+  <div class="lab-feedback" id="feedback" role="status">
+    Press any matching key.
+  </div>
   <div class="lab-choices" id="names" hidden></div>
-  <div class="lab-center"><button class="lab-primary" id="next" hidden>Next</button></div>
+  <div class="lab-center">
+    <button class="lab-primary" id="next" hidden>Next</button>
+  </div>
   <div id="keys-host"></div>
 </div>
 
 <script>
   const NATURALS = ["C", "D", "E", "F", "G", "A", "B"];
-  const ACCIDENTALS = ["C#", "Db", "D#", "Eb", "F#", "Gb", "G#", "Ab", "A#", "Bb"];
+  const ACCIDENTALS = [
+    "C#",
+    "Db",
+    "D#",
+    "Eb",
+    "F#",
+    "Gb",
+    "G#",
+    "Ab",
+    "A#",
+    "Bb",
+  ];
   const WHITE = [0, 2, 4, 5, 7, 9, 11];
   // One button per pitch class. Sharps name the black keys; either spelling is the same key.
   const NAME_BUTTONS = [
-    { chroma: 0, label: "C" }, { chroma: 1, label: "C♯" }, { chroma: 2, label: "D" },
-    { chroma: 3, label: "D♯" }, { chroma: 4, label: "E" }, { chroma: 5, label: "F" },
-    { chroma: 6, label: "F♯" }, { chroma: 7, label: "G" }, { chroma: 8, label: "G♯" },
-    { chroma: 9, label: "A" }, { chroma: 10, label: "A♯" }, { chroma: 11, label: "B" },
+    { chroma: 0, label: "C" },
+    { chroma: 1, label: "C♯" },
+    { chroma: 2, label: "D" },
+    { chroma: 3, label: "D♯" },
+    { chroma: 4, label: "E" },
+    { chroma: 5, label: "F" },
+    { chroma: 6, label: "F♯" },
+    { chroma: 7, label: "G" },
+    { chroma: 8, label: "G♯" },
+    { chroma: 9, label: "A" },
+    { chroma: 10, label: "A♯" },
+    { chroma: 11, label: "B" },
   ];
   const $ = (id) => document.getElementById(id);
   lab.sound.load("piano");
   const naming = () => $("direction").value === "name";
-  let target = null, targetMidi = null, streak = 0, best = 0, locked = false, configured = false, graded = false;
+  let target = null,
+    targetMidi = null,
+    streak = 0,
+    best = 0,
+    locked = false,
+    configured = false,
+    graded = false;
   let sprint = null; // { endsAt, score, timer }
   let keys;
   // This session, for the practice recap: first tries only.
-  let attempts = 0, firstTry = 0, missedThis = false, topSprint = 0;
+  let attempts = 0,
+    firstTry = 0,
+    missedThis = false,
+    topSprint = 0;
   const missed = new Map();
   // Note names missed in recent sessions come back about half the time.
-  const REVIEW = lab.review.filter((name) => [...NATURALS, ...ACCIDENTALS].includes(name));
+  const REVIEW = lab.review.filter((name) =>
+    [...NATURALS, ...ACCIDENTALS].includes(name),
+  );
 
   function report() {
     const verb = naming() ? "named" : "found";
@@ -121,15 +256,18 @@
       attempts,
       correct: firstTry,
       measurements: topSprint ? { "sprint score": topSprint } : {},
-      missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name),
+      missed: [...missed.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([name]) => name),
     });
   }
-  const persist = () => lab.save({
-    best,
-    direction: $("direction").value,
-    accidentals: $("accidentals").checked,
-    labels: $("labels").checked,
-  });
+  const persist = () =>
+    lab.save({
+      best,
+      direction: $("direction").value,
+      accidentals: $("accidentals").checked,
+      labels: $("labels").checked,
+    });
 
   const pretty = (name) => name.replace("#", "♯").replace(/(?<=[A-G])b/, "♭");
   const chromaOf = (name) => (lab.theory.Note.chroma(name) + 12) % 12;
@@ -151,21 +289,26 @@
   }
 
   function buildNames() {
-    const buttons = NAME_BUTTONS.filter((item) => $("accidentals").checked || WHITE.includes(item.chroma));
-    $("names").replaceChildren(...buttons.map((item) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = item.label;
-      button.dataset.chroma = String(item.chroma);
-      button.addEventListener("click", () => onName(button, item.chroma));
-      return button;
-    }));
+    const buttons = NAME_BUTTONS.filter(
+      (item) => $("accidentals").checked || WHITE.includes(item.chroma),
+    );
+    $("names").replaceChildren(
+      ...buttons.map((item) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = item.label;
+        button.dataset.chroma = String(item.chroma);
+        button.addEventListener("click", () => onName(button, item.chroma));
+        return button;
+      }),
+    );
   }
 
   function keyChoices() {
     const midis = [];
     for (let midi = 48; midi <= 71; midi++) {
-      if ($("accidentals").checked || WHITE.includes(midi % 12)) midis.push(midi);
+      if ($("accidentals").checked || WHITE.includes(midi % 12))
+        midis.push(midi);
     }
     return midis;
   }
@@ -174,7 +317,9 @@
     $("names").hidden = true;
     $("note").textContent = pretty(name);
     $("mode").textContent = sprint ? "Sprint: find" : "Find";
-    $("feedback").textContent = sprint ? `${sprint.score} found` : "Press any matching key.";
+    $("feedback").textContent = sprint
+      ? `${sprint.score} found`
+      : "Press any matching key.";
     $("feedback").className = "lab-feedback";
   }
 
@@ -185,7 +330,9 @@
     keys.highlight(midi, "active");
     $("note").textContent = "?";
     $("mode").textContent = sprint ? "Sprint: name" : "Name";
-    $("feedback").textContent = sprint ? `${sprint.score} named` : "Name the lit key.";
+    $("feedback").textContent = sprint
+      ? `${sprint.score} named`
+      : "Name the lit key.";
     $("feedback").className = "lab-feedback";
   }
 
@@ -194,19 +341,25 @@
     $("next").hidden = true;
     missedThis = false;
     if (naming()) {
-      const reviewMidi = REVIEW
-        .map((name) => keyChoices().find((midi) => midi % 12 === chromaOf(name)))
-        .filter((midi) => midi !== undefined);
+      const reviewMidi = REVIEW.map((name) =>
+        keyChoices().find((midi) => midi % 12 === chromaOf(name)),
+      ).filter((midi) => midi !== undefined);
       const pool = keyChoices();
-      targetMidi = !sprint && reviewMidi.length && lab.random.chance(0.5)
-        ? lab.random.pick(reviewMidi)
-        : lab.random.pickNew(pool, targetMidi);
+      targetMidi =
+        !sprint && reviewMidi.length && lab.random.chance(0.5)
+          ? lab.random.pick(reviewMidi)
+          : lab.random.pickNew(pool, targetMidi);
       target = nameOf(targetMidi);
       showName(targetMidi);
       return;
     }
-    const pool = $("accidentals").checked ? [...NATURALS, ...ACCIDENTALS] : NATURALS;
-    target = REVIEW.length && !sprint && lab.random.chance(0.5) ? lab.random.pick(REVIEW) : lab.random.pickNew(pool, target);
+    const pool = $("accidentals").checked
+      ? [...NATURALS, ...ACCIDENTALS]
+      : NATURALS;
+    target =
+      REVIEW.length && !sprint && lab.random.chance(0.5)
+        ? lab.random.pick(REVIEW)
+        : lab.random.pickNew(pool, target);
     targetMidi = null;
     if (keys) keys.clear();
     showFind(target);
@@ -214,7 +367,10 @@
 
   function rightAnswer() {
     graded = true;
-    if (!missedThis) { attempts += 1; firstTry += 1; }
+    if (!missedThis) {
+      attempts += 1;
+      firstTry += 1;
+    }
     streak += 1;
     if (sprint) sprint.score += 1;
     $("streak").textContent = streak;
@@ -268,12 +424,17 @@
     }
     button.classList.add("lab-wrong");
     button.setAttribute("aria-label", `${button.textContent}: Wrong`);
-    const answer = [...$("names").children].find((item) => Number(item.dataset.chroma) === targetMidi % 12);
+    const answer = [...$("names").children].find(
+      (item) => Number(item.dataset.chroma) === targetMidi % 12,
+    );
     if (answer) answer.classList.add("lab-correct");
     wrongAnswer(`It's ${pretty(target)}.`);
     locked = true;
     // In a sprint the clock is running, so move on; untimed, the answer stays until Next.
-    if (sprint) setTimeout(() => { if (sprint) next(); }, 900);
+    if (sprint)
+      setTimeout(() => {
+        if (sprint) next();
+      }, 900);
     else {
       $("next").hidden = false;
       $("next").focus();
@@ -289,7 +450,10 @@
     $("feedback").className = "lab-feedback";
     next();
     sprint.timer = setInterval(() => {
-      const left = Math.max(0, Math.ceil((sprint.endsAt - performance.now()) / 1000));
+      const left = Math.max(
+        0,
+        Math.ceil((sprint.endsAt - performance.now()) / 1000),
+      );
       $("clock").textContent = `${left}s`;
       if (left === 0) endSprint();
     }, 200);
@@ -307,7 +471,8 @@
     // Ended just after a wrong name: keep the result on screen and let Next go on.
     if (locked) $("next").hidden = false;
     if (stopped) {
-      $("feedback").textContent = `Sprint stopped: ${score} ${score === 1 ? "note" : "notes"}.`;
+      $("feedback").textContent =
+        `Sprint stopped: ${score} ${score === 1 ? "note" : "notes"}.`;
       $("feedback").className = "lab-feedback";
       return;
     }
@@ -317,12 +482,19 @@
     persist();
     report();
     $("best").textContent = best;
-    $("feedback").textContent = record ? `New best: ${score} notes in 60 seconds!` : `${score} notes. Best: ${best}.`;
+    $("feedback").textContent = record
+      ? `New best: ${score} notes in 60 seconds!`
+      : `${score} notes. Best: ${best}.`;
     $("feedback").className = `lab-feedback ${record ? "lab-good" : ""}`;
-    lab.sound.sequence(record ? ["C5", "E5", "G5", "C6"] : ["G4", "C5"], { gap: 0.12, duration: 0.4 });
+    lab.sound.sequence(record ? ["C5", "E5", "G5", "C6"] : ["G4", "C5"], {
+      gap: 0.12,
+      duration: 0.4,
+    });
   }
 
-  $("sprint").addEventListener("click", () => (sprint ? endSprint(true) : startSprint()));
+  $("sprint").addEventListener("click", () =>
+    sprint ? endSprint(true) : startSprint(),
+  );
   $("next").addEventListener("click", next);
   $("direction").addEventListener("change", () => {
     configured = true;
@@ -330,15 +502,25 @@
     persist();
     next();
   });
-  $("accidentals").addEventListener("change", () => { persist(); buildNames(); next(); });
-  $("labels").addEventListener("change", () => { persist(); buildKeyboard(); if (naming() && targetMidi != null) keys.highlight(targetMidi, "active"); });
+  $("accidentals").addEventListener("change", () => {
+    persist();
+    buildNames();
+    next();
+  });
+  $("labels").addEventListener("change", () => {
+    persist();
+    buildKeyboard();
+    if (naming() && targetMidi != null) keys.highlight(targetMidi, "active");
+  });
 
   // A routine opens the finder with its own options; otherwise use the player's last ones.
   lab.load().then((saved) => {
     if (configured || graded) return;
     best = saved?.best ?? 0;
     $("best").textContent = best;
-    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    const start = lab.settings.preset
+      ? lab.settings.values
+      : { ...lab.settings.values, ...saved };
     $("direction").value = start.direction === "name" ? "name" : "find";
     $("accidentals").checked = Boolean(start.accidentals);
     $("labels").checked = Boolean(start.labels);

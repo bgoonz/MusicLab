@@ -8,7 +8,9 @@ import { consolePanel, openCode, status, toolFrame } from "./helpers";
 // picker and the meter up front; the long-tone hold timer behind "Hold a note"; the rest under Advanced.
 
 const TEMPLATE_DIR = join(import.meta.dirname, "..", "..", "templates");
-const TITLE = parseToolFile(readFileSync(join(TEMPLATE_DIR, "chromatic-tuner.html"), "utf8")).manifest.title;
+const TITLE = parseToolFile(
+  readFileSync(join(TEMPLATE_DIR, "chromatic-tuner.html"), "utf8"),
+).manifest.title;
 
 async function openTuner(page: Page) {
   await page.goto("/templates/chromatic-tuner/edit");
@@ -17,7 +19,9 @@ async function openTuner(page: Page) {
   return toolFrame(page);
 }
 
-test("the tuner's first screen is Start listening, the instrument and the meter, with Advanced closed", async ({ page }) => {
+test("the tuner's first screen is Start listening, the instrument and the meter, with Advanced closed", async ({
+  page,
+}) => {
   const frame = await openTuner(page);
   const listen = frame.getByRole("button", { name: "Start listening" });
   await expect(listen).toBeVisible();
@@ -37,7 +41,9 @@ test("the tuner's first screen is Start listening, the instrument and the meter,
   await expect(frame.locator("#play")).toHaveText("Play A4");
   await frame.getByLabel("Instrument").selectOption("guitar");
   await expect(frame.locator("#play")).toHaveText("Play open strings");
-  await expect(frame.locator("#tuning")).toHaveText("E2 · A2 · D3 · G3 · B3 · E4");
+  await expect(frame.locator("#tuning")).toHaveText(
+    "E2 · A2 · D3 · G3 · B3 · E4",
+  );
   await frame.locator("#play").click();
   await frame.locator("#advanced summary").press("Enter");
   await expect(frame.locator("#advanced lab-slider#reference")).toBeVisible();
@@ -45,21 +51,38 @@ test("the tuner's first screen is Start listening, the instrument and the meter,
   await expect(consolePanel(page).locator("li.error, li.warn")).toHaveCount(0);
 });
 
-test("the tuner hears the fake microphone's A4, counts time in tune, and Stop listening stops it", async ({ page }) => {
+test("the tuner hears the fake microphone's A4, counts time in tune, and Stop listening stops it", async ({
+  page,
+}) => {
   const frame = await openTuner(page);
-  await expect(page.getByTestId("permissions")).toHaveText("Uses the microphone");
+  await expect(page.getByTestId("permissions")).toHaveText(
+    "Uses the microphone",
+  );
   await frame.getByRole("button", { name: "Start listening" }).click();
   await expect(page.getByTestId("listening")).toBeVisible();
   const stop = frame.getByRole("button", { name: "Stop listening" });
   await expect(stop).toBeVisible();
-  await expect(frame.locator("lab-tuner .lab-tuner-note strong")).toHaveText("A4", { timeout: 8_000 });
-  await expect.poll(async () => parseFloat((await frame.locator("#session").textContent()) ?? "0"), { timeout: 8_000 }).toBeGreaterThan(0.5);
+  await expect(frame.locator("lab-tuner .lab-tuner-note strong")).toHaveText(
+    "A4",
+    { timeout: 8_000 },
+  );
+  await expect
+    .poll(
+      async () =>
+        parseFloat((await frame.locator("#session").textContent()) ?? "0"),
+      { timeout: 8_000 },
+    )
+    .toBeGreaterThan(0.5);
   await stop.click();
   await expect(page.getByTestId("listening")).toBeHidden();
-  await expect(frame.getByRole("button", { name: "Start listening" })).toBeVisible();
+  await expect(
+    frame.getByRole("button", { name: "Start listening" }),
+  ).toBeVisible();
 });
 
-test("Hold a note times the long tone on a target, with the history strip (from Tuner & Long Tones)", async ({ page }) => {
+test("Hold a note times the long tone on a target, with the history strip (from Tuner & Long Tones)", async ({
+  page,
+}) => {
   const frame = await openTuner(page);
   await frame.getByLabel("Hold a note").check();
   await expect(frame.locator("#hold-card")).toBeVisible();
@@ -73,15 +96,29 @@ test("Hold a note times the long tone on a target, with the history strip (from 
   await frame.getByLabel("Target note").selectOption("A4");
   await frame.getByRole("button", { name: "Start listening" }).click();
   await expect(page.getByTestId("listening")).toBeVisible();
-  await expect(frame.locator("lab-tuner .lab-tuner-note strong")).toHaveText("A4");
-  await expect(frame.locator("lab-tuner .lab-tuner-status")).toHaveText("In tune", { timeout: 8_000 });
+  await expect(frame.locator("lab-tuner .lab-tuner-note strong")).toHaveText(
+    "A4",
+  );
+  await expect(frame.locator("lab-tuner .lab-tuner-status")).toHaveText(
+    "In tune",
+    { timeout: 8_000 },
+  );
   // The bursts' 0.2 s gaps are shorter than the hold timer's grace period, so the hold keeps growing.
-  await expect.poll(async () => parseFloat((await frame.locator("#held").textContent()) ?? "0"), { timeout: 8_000 }).toBeGreaterThan(1);
+  await expect
+    .poll(
+      async () =>
+        parseFloat((await frame.locator("#held").textContent()) ?? "0"),
+      { timeout: 8_000 },
+    )
+    .toBeGreaterThan(1);
   // The pitch-history strip draws the last seconds and sums them up for screen readers.
   const strip = frame.locator("lab-tuner .lab-tuner-history");
   await expect(strip).toBeVisible();
   await expect(strip.locator("polyline").first()).toBeAttached();
-  await expect(strip).toHaveAttribute("aria-label", /^Pitch history, last 8 seconds: in tune \d+% of the time/);
+  await expect(strip).toHaveAttribute(
+    "aria-label",
+    /^Pitch history, last 8 seconds: in tune \d+% of the time/,
+  );
   // Stopping ends the hold and keeps the best.
   await frame.getByRole("button", { name: "Stop listening" }).click();
   await expect(frame.locator("#held")).toHaveText("0.0 s");

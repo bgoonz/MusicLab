@@ -1,7 +1,22 @@
-import type { Effort, GenerateEvent, GenerateRequest, GenerateUsage, Tool } from "@practice-lab/protocol";
+import type {
+  Effort,
+  GenerateEvent,
+  GenerateRequest,
+  GenerateUsage,
+  Tool,
+} from "@practice-lab/protocol";
 import { extractToolFile, finalizeTool } from "./extract";
-import type { ChatMessage, ChatModel, CompletionRequest, CompletionResult } from "./openrouter";
-import { DEFAULT_MODEL, OpenRouterError, progressCallbacks } from "./openrouter";
+import type {
+  ChatMessage,
+  ChatModel,
+  CompletionRequest,
+  CompletionResult,
+} from "./openrouter";
+import {
+  DEFAULT_MODEL,
+  OpenRouterError,
+  progressCallbacks,
+} from "./openrouter";
 import { chooseModel, toolTask, type AutoOptions } from "./pick-model";
 import { buildMessages, type GeneratorSources } from "./prompt";
 
@@ -36,9 +51,17 @@ export const RETRY_DELAYS_MS = [1_500, 4_000, 8_000];
 
 function defaultSleep(ms: number, signal?: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
-    if (signal?.aborted) return reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
+    if (signal?.aborted)
+      return reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
     const timer = setTimeout(resolve, ms);
-    signal?.addEventListener("abort", () => { clearTimeout(timer); reject(signal.reason ?? new DOMException("Aborted", "AbortError")); }, { once: true });
+    signal?.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timer);
+        reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
+      },
+      { once: true },
+    );
   });
 }
 
@@ -54,18 +77,31 @@ export function isTransient(error: unknown) {
 export async function completeWithRetry(
   chat: ChatModel,
   request: CompletionRequest,
-  options: { retries?: number; fallbackModel?: string; sleep?: GenerateOptions["sleep"]; onRetry?: (message: string) => void },
+  options: {
+    retries?: number;
+    fallbackModel?: string;
+    sleep?: GenerateOptions["sleep"];
+    onRetry?: (message: string) => void;
+  },
 ): Promise<CompletionResult & { model: string }> {
   const retries = options.retries ?? 2;
   const sleep = options.sleep ?? defaultSleep;
-  const models = [...Array(retries + 1).fill(request.model) as string[]];
-  if (options.fallbackModel && options.fallbackModel !== request.model) models.push(options.fallbackModel);
+  const models = [...(Array(retries + 1).fill(request.model) as string[])];
+  if (options.fallbackModel && options.fallbackModel !== request.model)
+    models.push(options.fallbackModel);
   let lastError: unknown;
   for (let i = 0; i < models.length; i++) {
     const model = models[i]!;
     if (i > 0) {
-      options.onRetry?.(model !== request.model ? "The model service is having trouble; trying a backup model…" : "The model service hiccuped; trying again…");
-      await sleep(RETRY_DELAYS_MS[Math.min(i - 1, RETRY_DELAYS_MS.length - 1)]!, request.signal);
+      options.onRetry?.(
+        model !== request.model
+          ? "The model service is having trouble; trying a backup model…"
+          : "The model service hiccuped; trying again…",
+      );
+      await sleep(
+        RETRY_DELAYS_MS[Math.min(i - 1, RETRY_DELAYS_MS.length - 1)]!,
+        request.signal,
+      );
     }
     try {
       return { ...(await chat.complete({ ...request, model })), model };
@@ -85,7 +121,10 @@ export interface GenerateResult {
   model?: string;
 }
 
-export function addUsage(total: GenerateUsage | undefined, next: GenerateUsage | undefined): GenerateUsage | undefined {
+export function addUsage(
+  total: GenerateUsage | undefined,
+  next: GenerateUsage | undefined,
+): GenerateUsage | undefined {
   if (!next) return total;
   if (!total) return next;
   return {
@@ -93,7 +132,10 @@ export function addUsage(total: GenerateUsage | undefined, next: GenerateUsage |
     promptTokens: total.promptTokens + next.promptTokens,
     completionTokens: total.completionTokens + next.completionTokens,
     cachedTokens: total.cachedTokens + next.cachedTokens,
-    cost: total.cost !== undefined || next.cost !== undefined ? (total.cost ?? 0) + (next.cost ?? 0) : undefined,
+    cost:
+      total.cost !== undefined || next.cost !== undefined
+        ? (total.cost ?? 0) + (next.cost ?? 0)
+        : undefined,
   };
 }
 
@@ -107,13 +149,17 @@ const STATUS: Record<GenerateRequest["mode"], string> = {
  * Ask the model for a tool and check what comes back. A file that can't be used is sent back
  * with the exact problems, up to `maxAttempts` model calls in total.
  */
-export async function generateTool(request: GenerateRequest, options: GenerateOptions): Promise<GenerateResult> {
+export async function generateTool(
+  request: GenerateRequest,
+  options: GenerateOptions,
+): Promise<GenerateResult> {
   const emit = options.onEvent ?? (() => {});
   const effort = request.effort ?? options.defaultEffort ?? "medium";
   const maxAttempts = options.maxAttempts ?? 2;
   const base = request.mode === "create" ? undefined : request.base;
   const messages: ChatMessage[] = buildMessages(options.sources, request);
-  if (request.autoModel && options.auto !== false) emit({ type: "status", message: "Choosing a model…" });
+  if (request.autoModel && options.auto !== false)
+    emit({ type: "status", message: "Choosing a model…" });
   const chosen = await chooseModel({
     autoModel: request.autoModel,
     model: request.model,
@@ -129,33 +175,52 @@ export async function generateTool(request: GenerateRequest, options: GenerateOp
   let lastProblems: string[] = [];
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    emit({ type: "status", message: attempt === 1 ? STATUS[request.mode] : "Fixing problems in the generated file…" });
-    const result = await completeWithRetry(options.chat, {
-      model,
-      effort,
-      messages,
-      signal: options.signal,
-      ...progressCallbacks((chars) => emit({ type: "progress", chars })),
-    }, {
-      retries: options.transientRetries,
-      fallbackModel: options.fallbackModel,
-      sleep: options.sleep,
-      onRetry: (message) => emit({ type: "status", message }),
+    emit({
+      type: "status",
+      message:
+        attempt === 1
+          ? STATUS[request.mode]
+          : "Fixing problems in the generated file…",
     });
+    const result = await completeWithRetry(
+      options.chat,
+      {
+        model,
+        effort,
+        messages,
+        signal: options.signal,
+        ...progressCallbacks((chars) => emit({ type: "progress", chars })),
+      },
+      {
+        retries: options.transientRetries,
+        fallbackModel: options.fallbackModel,
+        sleep: options.sleep,
+        onRetry: (message) => emit({ type: "status", message }),
+      },
+    );
     usage = addUsage(usage, result.usage);
 
     if (result.finishReason === "length") {
       // Cut off at the output limit: ask once more for a tighter file, without sending the long
       // reply back (that would only cost more and leave less room).
       if (attempt === maxAttempts) {
-        throw new GenerationError("The model ran out of output space before finishing the tool. Try a lower effort or a simpler request.");
+        throw new GenerationError(
+          "The model ran out of output space before finishing the tool. Try a lower effort or a simpler request.",
+        );
       }
-      lastProblems = ["The reply was cut off at the output limit before the file was finished."];
+      lastProblems = [
+        "The reply was cut off at the output limit before the file was finished.",
+      ];
       messages.push(
-        { role: "assistant", content: "(The reply was cut off at the output limit and is not repeated here.)" },
+        {
+          role: "assistant",
+          content:
+            "(The reply was cut off at the output limit and is not repeated here.)",
+        },
         {
           role: "user",
-          content: "Your reply was too long and was cut off before the file was complete. Return the complete tool again in one ```html block, written more compactly: one short sentence before it, no comments, shorter CSS, and markup built in loops rather than repeated.",
+          content:
+            "Your reply was too long and was cut off before the file was complete. Return the complete tool again in one ```html block, written more compactly: one short sentence before it, no comments, shorter CSS, and markup built in loops rather than repeated.",
         },
       );
       continue;
@@ -163,9 +228,20 @@ export async function generateTool(request: GenerateRequest, options: GenerateOp
     const extracted = extractToolFile(result.text);
     const finalized = extracted
       ? finalizeTool(extracted.file, base)
-      : { ok: false as const, problems: ["The reply did not contain a tool file. Reply with the complete file in one ```html block."] };
+      : {
+          ok: false as const,
+          problems: [
+            "The reply did not contain a tool file. Reply with the complete file in one ```html block.",
+          ],
+        };
 
-    if (finalized.ok) return { tool: finalized.tool, summary: extracted?.summary ?? "", usage, model };
+    if (finalized.ok)
+      return {
+        tool: finalized.tool,
+        summary: extracted?.summary ?? "",
+        usage,
+        model,
+      };
 
     lastProblems = finalized.problems;
     messages.push(
@@ -176,5 +252,7 @@ export async function generateTool(request: GenerateRequest, options: GenerateOp
       },
     );
   }
-  throw new GenerationError(`The model's tool still had problems after ${maxAttempts} attempts: ${lastProblems.join(" ")}`);
+  throw new GenerationError(
+    `The model's tool still had problems after ${maxAttempts} attempts: ${lastProblems.join(" ")}`,
+  );
 }

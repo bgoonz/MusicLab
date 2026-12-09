@@ -5,17 +5,45 @@ import { createBand, type Parts } from "./parts";
 import { COMPING, GROOVES, type Pattern } from "./patterns";
 import type { Sound } from "./sound";
 
-type Played = { part: string; kind: string; pattern?: Pattern; time: number; chord?: string; note?: number | string; drum?: string };
+type Played = {
+  part: string;
+  kind: string;
+  pattern?: Pattern;
+  time: number;
+  chord?: string;
+  note?: number | string;
+  drum?: string;
+};
 
 /** A band on a fake clock: drive it beat by beat and see what each part was asked to play. */
 function rig() {
   let handle: ((info: BeatInfo) => void) | null = null;
   const played: Played[] = [];
-  const clock = { meter: { beats: 4, unit: 4 }, onBeat: (fn: (info: BeatInfo) => void) => ((handle = fn), () => (handle = null)) } as unknown as Clock;
+  const clock = {
+    meter: { beats: 4, unit: 4 },
+    onBeat: (fn: (info: BeatInfo) => void) => (
+      (handle = fn),
+      () => (handle = null)
+    ),
+  } as unknown as Clock;
   const part = (name: string) => ({
-    play: (pattern: Pattern, time: number, _bpm: number, opts: { chord?: string } = {}) => played.push({ part: name, kind: "play", pattern, time, chord: opts.chord }),
-    note: (note: number | string, _duration: unknown, time: number) => played.push({ part: name, kind: "note", note, time }),
-    drum: (drum: string, time: number) => played.push({ part: name, kind: "drum", drum, time }),
+    play: (
+      pattern: Pattern,
+      time: number,
+      _bpm: number,
+      opts: { chord?: string } = {},
+    ) =>
+      played.push({
+        part: name,
+        kind: "play",
+        pattern,
+        time,
+        chord: opts.chord,
+      }),
+    note: (note: number | string, _duration: unknown, time: number) =>
+      played.push({ part: name, kind: "note", note, time }),
+    drum: (drum: string, time: number) =>
+      played.push({ part: name, kind: "drum", drum, time }),
     click: (time: number) => played.push({ part: name, kind: "click", time }),
   });
   const parts = { create: part } as unknown as Parts;
@@ -25,22 +53,50 @@ function rig() {
   const play = (bars: number) => {
     for (let bar = 0, time = 0; bar < bars; bar++) {
       for (let beat = 0; beat < 4; beat++, time++) {
-        handle!({ time, bar, beat, step: beat, tick: 0, bpm: 60, writtenBpm: 60, countingIn: false, isDownbeat: beat === 0, pass: 0, passStart: false, done: false, meter: { beats: 4, unit: 4 }, onBeat: true, ui: () => {} } as BeatInfo);
+        handle!({
+          time,
+          bar,
+          beat,
+          step: beat,
+          tick: 0,
+          bpm: 60,
+          writtenBpm: 60,
+          countingIn: false,
+          isDownbeat: beat === 0,
+          pass: 0,
+          passStart: false,
+          done: false,
+          meter: { beats: 4, unit: 4 },
+          onBeat: true,
+          ui: () => {},
+        } as BeatInfo);
       }
     }
   };
   return { band, played, play };
 }
 
-const beatsOf = (pattern: Pattern | undefined) => pattern!.events.map((e) => e.beat);
-const pitchClass = (note: number | string | undefined) => Note.pitchClass(Note.fromMidi(note as number));
+const beatsOf = (pattern: Pattern | undefined) =>
+  pattern!.events.map((e) => e.beat);
+const pitchClass = (note: number | string | undefined) =>
+  Note.pitchClass(Note.fromMidi(note as number));
 
 describe("lab.band: styles written in the chart", () => {
   it("plays each section in the style its chart mark names", () => {
     const { band, played, play } = rig();
-    const handle = band({ chart: "[A: bossa] | C | C | [B: medium swing] | Dm7 | G7 |" });
-    expect(handle.styleAt(0)).toMatchObject({ groove: "bossa", comping: "bossa", bass: "two-beat" });
-    expect(handle.styleAt(2)).toMatchObject({ groove: "swing", comping: "charleston", bass: "walking" });
+    const handle = band({
+      chart: "[A: bossa] | C | C | [B: medium swing] | Dm7 | G7 |",
+    });
+    expect(handle.styleAt(0)).toMatchObject({
+      groove: "bossa",
+      comping: "bossa",
+      bass: "two-beat",
+    });
+    expect(handle.styleAt(2)).toMatchObject({
+      groove: "swing",
+      comping: "charleston",
+      bass: "walking",
+    });
     play(4);
     const drums = played.filter((p) => p.part === "drums" && p.kind === "play");
     expect(beatsOf(drums[0]!.pattern)).toEqual(beatsOf(GROOVES.bossa!));
@@ -49,31 +105,62 @@ describe("lab.band: styles written in the chart", () => {
     expect(beatsOf(chords[0]!.pattern)).toEqual(beatsOf(COMPING.bossa!));
     // Bossa: root and the fifth below (two-beat); swing: a walking line, a note a beat.
     const bass = played.filter((p) => p.part === "bass");
-    expect(bass.filter((b) => b.time < 8).map((b) => pitchClass(b.note))).toEqual(["C", "G", "C", "G"]);
+    expect(
+      bass.filter((b) => b.time < 8).map((b) => pitchClass(b.note)),
+    ).toEqual(["C", "G", "C", "G"]);
     expect(bass.filter((b) => b.time >= 8)).toHaveLength(8);
     expect(played.some((p) => p.drum === "crash" && p.time === 8)).toBe(true);
   });
 
   it("lets the tool's sections win over the chart's, a section at a time", () => {
     const { band } = rig();
-    const handle = band({ chart: "[A: bossa] | C | [B: medium swing] | F |", sections: { B: { comping: "pulse" } } });
-    expect(handle.styleAt(1)).toMatchObject({ groove: "swing", comping: "pulse", bass: "walking" });
+    const handle = band({
+      chart: "[A: bossa] | C | [B: medium swing] | F |",
+      sections: { B: { comping: "pulse" } },
+    });
+    expect(handle.styleAt(1)).toMatchObject({
+      groove: "swing",
+      comping: "pulse",
+      bass: "walking",
+    });
     handle.set({ sections: { B: { style: "gospel" } } });
-    expect(handle.styleAt(1)).toMatchObject({ groove: "gospel", comping: "gospel", bass: "roots" });
+    expect(handle.styleAt(1)).toMatchObject({
+      groove: "gospel",
+      comping: "gospel",
+      bass: "roots",
+    });
   });
 
   it("keeps a part the player took over off in every section", () => {
     const { band, played, play } = rig();
-    band({ chart: "[A: bossa] | C | [B: medium swing] | F |", bass: false, comping: "off" });
+    band({
+      chart: "[A: bossa] | C | [B: medium swing] | F |",
+      bass: false,
+      comping: "off",
+    });
     play(2);
-    expect(played.filter((p) => p.part === "bass" || p.part === "chords")).toEqual([]);
-    expect(played.filter((p) => p.part === "drums" && p.kind === "play")).toHaveLength(2);
+    expect(
+      played.filter((p) => p.part === "bass" || p.part === "chords"),
+    ).toEqual([]);
+    expect(
+      played.filter((p) => p.part === "drums" && p.kind === "play"),
+    ).toHaveLength(2);
   });
 
   it("plays two-beat bass on its own: the root, then the fifth below", () => {
     const { band, played, play } = rig();
-    band({ chords: ["F", "C"], bass: "two-beat", groove: "off", comping: "off" });
+    band({
+      chords: ["F", "C"],
+      bass: "two-beat",
+      groove: "off",
+      comping: "off",
+    });
     play(2);
-    expect(played.map((p) => Note.fromMidi(p.note as number))).toEqual(["F2", "C2", "C2", "G1"]);
+    expect(played.map((p) => Note.fromMidi(p.note as number))).toEqual([
+      "F2",
+      "C2",
+      "C2",
+      "G1",
+    ]);
   });
 });

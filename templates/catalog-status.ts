@@ -26,13 +26,22 @@ export interface TemplateStatus {
 
 export type TemplateState = "listed" | "hidden" | "deleted";
 
-export const EMPTY_TEMPLATE_STATUS: TemplateStatus = { hidden: [], deleted: [] };
+export const EMPTY_TEMPLATE_STATUS: TemplateStatus = {
+  hidden: [],
+  deleted: [],
+};
 
 const FILE = /^[a-z0-9][a-z0-9-]{0,79}$/;
 
 const fileList = (value: unknown): string[] =>
   Array.isArray(value)
-    ? [...new Set(value.filter((v): v is string => typeof v === "string" && FILE.test(v)))].slice(0, TEMPLATE_STATUS_LIMIT)
+    ? [
+        ...new Set(
+          value.filter(
+            (v): v is string => typeof v === "string" && FILE.test(v),
+          ),
+        ),
+      ].slice(0, TEMPLATE_STATUS_LIMIT)
     : [];
 
 /** The status from the stored document's data (anything unexpected reads as nothing hidden). */
@@ -41,26 +50,46 @@ export function parseTemplateStatus(data: unknown): TemplateStatus {
   const record = data as Record<string, unknown>;
   const deleted = fileList(record.deleted);
   // A deleted file is only deleted, never both.
-  const hidden = fileList(record.hidden).filter((file) => !deleted.includes(file));
+  const hidden = fileList(record.hidden).filter(
+    (file) => !deleted.includes(file),
+  );
   return { hidden, deleted };
 }
 
 /** The status from a Firestore REST answer (GET .../documents/templateCatalog/status). */
 export function parseTemplateStatusRest(json: unknown): TemplateStatus {
-  const fields = (json as { fields?: Record<string, { arrayValue?: { values?: { stringValue?: unknown }[] } }> } | null)?.fields;
+  const fields = (
+    json as {
+      fields?: Record<
+        string,
+        { arrayValue?: { values?: { stringValue?: unknown }[] } }
+      >;
+    } | null
+  )?.fields;
   if (!fields) return EMPTY_TEMPLATE_STATUS;
-  const strings = (name: string) => (fields[name]?.arrayValue?.values ?? []).map((v) => v?.stringValue);
-  return parseTemplateStatus({ hidden: strings("hidden"), deleted: strings("deleted") });
+  const strings = (name: string) =>
+    (fields[name]?.arrayValue?.values ?? []).map((v) => v?.stringValue);
+  return parseTemplateStatus({
+    hidden: strings("hidden"),
+    deleted: strings("deleted"),
+  });
 }
 
-export function templateState(status: TemplateStatus, file: string): TemplateState {
+export function templateState(
+  status: TemplateStatus,
+  file: string,
+): TemplateState {
   if (status.deleted.includes(file)) return "deleted";
   if (status.hidden.includes(file)) return "hidden";
   return "listed";
 }
 
 /** The status with one template moved to `state` (listed restores it). */
-export function withTemplateState(status: TemplateStatus, file: string, state: TemplateState): TemplateStatus {
+export function withTemplateState(
+  status: TemplateStatus,
+  file: string,
+  state: TemplateState,
+): TemplateStatus {
   const hidden = status.hidden.filter((f) => f !== file);
   const deleted = status.deleted.filter((f) => f !== file);
   if (state === "hidden") hidden.push(file);
@@ -72,7 +101,11 @@ export function withTemplateState(status: TemplateStatus, file: string, state: T
  * Whether a template shows in lists, search and suggestions: admins see hidden ones (marked), nobody
  * sees deleted ones.
  */
-export const templateListed = (status: TemplateStatus, file: string, isAdmin = false): boolean => {
+export const templateListed = (
+  status: TemplateStatus,
+  file: string,
+  isAdmin = false,
+): boolean => {
   const state = templateState(status, file);
   return state === "listed" || (state === "hidden" && isAdmin);
 };
@@ -92,7 +125,9 @@ export async function fetchTemplateStatus(
 ): Promise<TemplateStatus | null> {
   if (!projectId) return null;
   try {
-    const answer = await send(templateStatusUrl(projectId), { signal: AbortSignal.timeout(timeoutMs) });
+    const answer = await send(templateStatusUrl(projectId), {
+      signal: AbortSignal.timeout(timeoutMs),
+    });
     if (answer.status === 404) return EMPTY_TEMPLATE_STATUS;
     if (!answer.ok) return null;
     return parseTemplateStatusRest(await answer.json());

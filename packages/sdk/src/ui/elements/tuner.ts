@@ -1,20 +1,51 @@
 import { Note } from "tonal";
 import { NAMING_SYSTEMS, type NamingSystem } from "../../note-names";
 import { announce } from "../announce";
-import { createPitchFollower, formatCents, holdNote } from "../../input/tuner-follow";
-import { nearestCourse, tunerInstrument, type TunerCourse } from "../../tuner-instruments";
-import { centsFromNote, noteName, transposition, tune, type TuningOptions } from "../../tuning";
-import { historyStrokes, historySummary, type CentsPoint } from "../trace-layout";
+import {
+  createPitchFollower,
+  formatCents,
+  holdNote,
+} from "../../input/tuner-follow";
+import {
+  nearestCourse,
+  tunerInstrument,
+  type TunerCourse,
+} from "../../tuner-instruments";
+import {
+  centsFromNote,
+  noteName,
+  transposition,
+  tune,
+  type TuningOptions,
+} from "../../tuning";
+import {
+  historyStrokes,
+  historySummary,
+  type CentsPoint,
+} from "../trace-layout";
 import { LabElement, numberAttr, emit, type Deps } from "./shared";
 
 const STRIP_WIDTH = 300;
 const STRIP_HEIGHT = 60;
 
 /** The <lab-tuner> element, given the SDK services it uses. */
-export function tuner({ mic, tuning: toolTuning }: Pick<Deps, "mic" | "tuning">) {
+export function tuner({
+  mic,
+  tuning: toolTuning,
+}: Pick<Deps, "mic" | "tuning">) {
   // ---------- <lab-tuner target="A4" tolerance="10" reference="442" temperament="just" key="D" transpose="Bb" names="solfege" history="4" instrument="guitar"> ----------
   class Tuner extends LabElement {
-    static observedAttributes = ["target", "tolerance", "reference", "temperament", "key", "transpose", "names", "history", "instrument"];
+    static observedAttributes = [
+      "target",
+      "tolerance",
+      "reference",
+      "temperament",
+      "key",
+      "transpose",
+      "names",
+      "history",
+      "instrument",
+    ];
     #follower = createPitchFollower();
     /** Sounding MIDI of the note on screen, or null while idle. */
     #held: number | null = null;
@@ -40,7 +71,10 @@ export function tuner({ mic, tuning: toolTuning }: Pick<Deps, "mic" | "tuning">)
         </div>
         <button type="button" class="lab-primary lab-tuner-start">Start listening</button>`;
       this.querySelector(".lab-tuner-start")!.addEventListener("click", () => {
-        mic.start().catch((error: Error) => { this.querySelector(".lab-tuner-status")!.textContent = error.message; announce(error.message); });
+        mic.start().catch((error: Error) => {
+          this.querySelector(".lab-tuner-status")!.textContent = error.message;
+          announce(error.message);
+        });
       });
       this.#showActive(mic.active);
       this.#idle();
@@ -56,21 +90,37 @@ export function tuner({ mic, tuning: toolTuning }: Pick<Deps, "mic" | "tuning">)
           const target = this.getAttribute("target");
           // The target is written pitch: for a B♭ instrument, target="D4" is the C it sounds.
           const writtenTarget = target ? Note.midi(target) : null;
-          const targetMidi = writtenTarget !== null && writtenTarget !== undefined ? writtenTarget - transposition(tuning) : null;
+          const targetMidi =
+            writtenTarget !== null && writtenTarget !== undefined
+              ? writtenTarget - transposition(tuning)
+              : null;
           const instrument = this.instrument;
           let midi: number;
           let stringName: string | null = null;
           if (targetMidi !== null) {
             midi = targetMidi;
           } else if (instrument && instrument.courses.length) {
-            const found = nearestCourse(followed.fresh, instrument, tuning, this.#course);
+            const found = nearestCourse(
+              followed.fresh,
+              instrument,
+              tuning,
+              this.#course,
+            );
             if (!found) return;
             stringName = found.course.name;
             midi = found.course.midi;
-            if (!this.#course || this.#course.midi !== found.course.midi || this.#course.name !== found.course.name) this.#course = found.course;
+            if (
+              !this.#course ||
+              this.#course.midi !== found.course.midi ||
+              this.#course.name !== found.course.name
+            )
+              this.#course = found.course;
           } else {
             const nearest = tune(followed.fresh, reading.clarity, tuning).midi;
-            const fromHeld = this.#held === null ? Number.POSITIVE_INFINITY : centsFromNote(followed.fresh, this.#held, tuning);
+            const fromHeld =
+              this.#held === null
+                ? Number.POSITIVE_INFINITY
+                : centsFromNote(followed.fresh, this.#held, tuning);
             midi = holdNote(fromHeld, this.#held, nearest);
           }
           // A new note jumps the needle onto it. Drift on the note you are holding eases in.
@@ -82,21 +132,35 @@ export function tuner({ mic, tuning: toolTuning }: Pick<Deps, "mic" | "tuning">)
           const shown = noteName(midi, tuning);
           this.#show(shown, cents, stringName);
           if (this.historySeconds) {
-            this.#history.push({ time: performance.now() / 1000, cents, note: shown });
+            this.#history.push({
+              time: performance.now() / 1000,
+              cents,
+              note: shown,
+            });
             this.#scheduleHistory();
           }
           const rounded = Math.round(cents) || 0;
           emit(this, "pitch", {
-            ...reading, hz: this.#follower.hz, name: shown, written: midi + transposition(tuning),
-            cents: rounded, inTune: Math.abs(cents) <= this.tolerance, string: stringName,
+            ...reading,
+            hz: this.#follower.hz,
+            name: shown,
+            written: midi + transposition(tuning),
+            cents: rounded,
+            inTune: Math.abs(cents) <= this.tolerance,
+            string: stringName,
           });
         }),
       );
       // Fade back to idle when the sound stops.
       // The history strip keeps scrolling through silence, so a gap shows as a gap.
       this.#timer = window.setInterval(() => {
-        if (this.#held !== null && performance.now() - this.#follower.heardAt > 400) this.#idle();
-        if (this.historySeconds && this.#history.length) this.#scheduleHistory();
+        if (
+          this.#held !== null &&
+          performance.now() - this.#follower.heardAt > 400
+        )
+          this.#idle();
+        if (this.historySeconds && this.#history.length)
+          this.#scheduleHistory();
       }, 200);
       this.cleanups.push(() => {
         window.clearInterval(this.#timer);
@@ -108,7 +172,8 @@ export function tuner({ mic, tuning: toolTuning }: Pick<Deps, "mic" | "tuning">)
       if (!this.built) return;
       // Tolerance and history only change the zone and the strip. Reference retunes the
       // same pitch on the next reading, so a slider doesn't blank the note on every step.
-      if (name !== "tolerance" && name !== "history" && name !== "reference") this.#idle();
+      if (name !== "tolerance" && name !== "history" && name !== "reference")
+        this.#idle();
       this.#showHistory();
     }
     /**
@@ -120,22 +185,45 @@ export function tuner({ mic, tuning: toolTuning }: Pick<Deps, "mic" | "tuning">)
       const reference = Number(this.getAttribute("reference"));
       if (reference >= 400 && reference <= 499) options.reference = reference;
       const temperament = this.getAttribute("temperament");
-      if (temperament === "just" || temperament === "pythagorean" || temperament === "equal") options.temperament = temperament;
+      if (
+        temperament === "just" ||
+        temperament === "pythagorean" ||
+        temperament === "equal"
+      )
+        options.temperament = temperament;
       const key = this.getAttribute("key");
-      if (key && Note.chroma(key) !== undefined && !Number.isNaN(Note.chroma(key))) options.key = key;
+      if (
+        key &&
+        Note.chroma(key) !== undefined &&
+        !Number.isNaN(Note.chroma(key))
+      )
+        options.key = key;
       const transpose = this.getAttribute("transpose");
-      if (transpose === "Bb" || transpose === "Eb" || transpose === "F" || transpose === "C") options.transpose = transpose;
-      else if (transpose && Number.isInteger(Number(transpose)) && Math.abs(Number(transpose)) <= 24) options.transpose = Number(transpose);
+      if (
+        transpose === "Bb" ||
+        transpose === "Eb" ||
+        transpose === "F" ||
+        transpose === "C"
+      )
+        options.transpose = transpose;
+      else if (
+        transpose &&
+        Number.isInteger(Number(transpose)) &&
+        Math.abs(Number(transpose)) <= 24
+      )
+        options.transpose = Number(transpose);
       const names = this.getAttribute("names");
-      if (names && NAMING_SYSTEMS.some((system) => system.id === names)) options.names = names as NamingSystem;
+      if (names && NAMING_SYSTEMS.some((system) => system.id === names))
+        options.names = names as NamingSystem;
       // An instrument attribute names the wind's written pitch, unless transpose is set too.
-      if (!this.hasAttribute("transpose") && this.instrument) options.transpose = this.instrument.transpose ?? 0;
+      if (!this.hasAttribute("transpose") && this.instrument)
+        options.transpose = this.instrument.transpose ?? 0;
       return options;
     }
     /** A built-in tuning (guitar, bass, …), or null for chromatic / unknown. */
     get instrument() {
       const id = this.getAttribute("instrument");
-      return id ? tunerInstrument(id) ?? null : null;
+      return id ? (tunerInstrument(id) ?? null) : null;
     }
     get tolerance() {
       return Math.max(1, numberAttr(this, "tolerance", 10));
@@ -144,7 +232,9 @@ export function tuner({ mic, tuning: toolTuning }: Pick<Deps, "mic" | "tuning">)
     get historySeconds() {
       if (!this.hasAttribute("history")) return 0;
       const value = this.getAttribute("history");
-      return value === "" || value === null || !Number.isFinite(Number(value)) ? 4 : Math.min(30, Math.max(2, Number(value)));
+      return value === "" || value === null || !Number.isFinite(Number(value))
+        ? 4
+        : Math.min(30, Math.max(2, Number(value)));
     }
     /** Forget the history strip's readings. */
     clearHistory() {
@@ -175,13 +265,24 @@ export function tuner({ mic, tuning: toolTuning }: Pick<Deps, "mic" | "tuning">)
       const rect = strip.querySelector("rect")!;
       rect.setAttribute("y", String(STRIP_HEIGHT / 2 - zone));
       rect.setAttribute("height", String(zone * 2));
-      strip.querySelector(".lab-tuner-history-line")!.innerHTML = historyStrokes(this.#history, now, seconds, STRIP_WIDTH, STRIP_HEIGHT)
-        .map((points) => `<polyline points="${points}" vector-effect="non-scaling-stroke" />`)
-        .join("");
+      strip.querySelector(".lab-tuner-history-line")!.innerHTML =
+        historyStrokes(this.#history, now, seconds, STRIP_WIDTH, STRIP_HEIGHT)
+          .map(
+            (points) =>
+              `<polyline points="${points}" vector-effect="non-scaling-stroke" />`,
+          )
+          .join("");
       // The accessible summary changes at most once a second, so a screen reader isn't flooded.
-      if (now - this.#lastSummary >= 1 || !strip.hasAttribute("aria-label") || !this.#history.length) {
+      if (
+        now - this.#lastSummary >= 1 ||
+        !strip.hasAttribute("aria-label") ||
+        !this.#history.length
+      ) {
         this.#lastSummary = now;
-        strip.setAttribute("aria-label", historySummary(this.#history, now, seconds, this.tolerance));
+        strip.setAttribute(
+          "aria-label",
+          historySummary(this.#history, now, seconds, this.tolerance),
+        );
       }
     }
     #showActive(active: boolean) {
@@ -193,11 +294,17 @@ export function tuner({ mic, tuning: toolTuning }: Pick<Deps, "mic" | "tuning">)
       this.#follower.reset();
       this.#held = null;
       this.#course = null;
-      this.querySelector(".lab-tuner-note strong")!.textContent = this.getAttribute("target") ?? "–";
+      this.querySelector(".lab-tuner-note strong")!.textContent =
+        this.getAttribute("target") ?? "–";
       this.querySelector(".lab-tuner-cents")!.textContent = "";
       const stringName = this.querySelector<HTMLElement>(".lab-tuner-string");
-      if (stringName) { stringName.hidden = true; stringName.textContent = ""; }
-      this.querySelector(".lab-tuner-status")!.textContent = mic.active ? "Play or sing a note" : "";
+      if (stringName) {
+        stringName.hidden = true;
+        stringName.textContent = "";
+      }
+      this.querySelector(".lab-tuner-status")!.textContent = mic.active
+        ? "Play or sing a note"
+        : "";
       this.style.setProperty("--cents", "0");
       this.classList.remove("in-tune", "heard");
     }
@@ -210,8 +317,15 @@ export function tuner({ mic, tuning: toolTuning }: Pick<Deps, "mic" | "tuning">)
       }
       this.querySelector(".lab-tuner-note strong")!.textContent = note;
       this.querySelector(".lab-tuner-cents")!.textContent = formatCents(cents);
-      this.querySelector(".lab-tuner-status")!.textContent = inTune ? "In tune" : cents > 0 ? "Sharp: bring it down" : "Flat: bring it up";
-      this.style.setProperty("--cents", String(Math.max(-50, Math.min(50, cents))));
+      this.querySelector(".lab-tuner-status")!.textContent = inTune
+        ? "In tune"
+        : cents > 0
+          ? "Sharp: bring it down"
+          : "Flat: bring it up";
+      this.style.setProperty(
+        "--cents",
+        String(Math.max(-50, Math.min(50, cents))),
+      );
       this.style.setProperty("--zone", String(this.tolerance));
       this.classList.add("heard");
       this.classList.toggle("in-tune", inTune);

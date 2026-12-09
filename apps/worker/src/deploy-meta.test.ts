@@ -10,6 +10,8 @@ describe("GET /deploy-meta", () => {
 
   it("answers null when the Worker was deployed without one", async () => {
     expect(await deployMeta({}).json()).toEqual({ commit: null });
-    expect(await deployMeta({ DEPLOY_COMMIT: "not a sha; rm" }).json()).toEqual({ commit: null });
+    expect(await deployMeta({ DEPLOY_COMMIT: "not a sha; rm" }).json()).toEqual(
+      { commit: null },
+    );
   });
 });

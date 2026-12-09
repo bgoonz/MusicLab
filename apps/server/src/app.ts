@@ -15,7 +15,15 @@ import {
   describeIssues,
 } from "@practice-lab/protocol";
 import type { z } from "zod";
-import { digestLesson, failureMessage, generateTool, planPractice, summarizeTemplates, type ChatModel, type GeneratorSources } from "@practice-lab/generator";
+import {
+  digestLesson,
+  failureMessage,
+  generateTool,
+  planPractice,
+  summarizeTemplates,
+  type ChatModel,
+  type GeneratorSources,
+} from "@practice-lab/generator";
 
 export interface AppDeps {
   /** Null when the server has no OpenRouter key; users can still bring their own in the browser. */
@@ -44,10 +52,25 @@ export function createApp(deps: AppDeps) {
   app.use("/api/*", async (c, next) => {
     if (c.req.method !== "POST") return next();
     const origin = c.req.header("origin");
-    if (origin && !allowed.has(origin)) return c.json({ error: "Requests from other sites aren't allowed." }, 403);
-    if (c.req.header("sec-fetch-site") === "cross-site") return c.json({ error: "Requests from other sites aren't allowed." }, 403);
-    if (!(c.req.header("content-type") ?? "").toLowerCase().startsWith("application/json")) {
-      return c.json({ error: "Send JSON (Content-Type: application/json)." }, 415);
+    if (origin && !allowed.has(origin))
+      return c.json(
+        { error: "Requests from other sites aren't allowed." },
+        403,
+      );
+    if (c.req.header("sec-fetch-site") === "cross-site")
+      return c.json(
+        { error: "Requests from other sites aren't allowed." },
+        403,
+      );
+    if (
+      !(c.req.header("content-type") ?? "")
+        .toLowerCase()
+        .startsWith("application/json")
+    ) {
+      return c.json(
+        { error: "Send JSON (Content-Type: application/json)." },
+        415,
+      );
     }
     return next();
   });
@@ -57,17 +80,26 @@ export function createApp(deps: AppDeps) {
       configured: deps.chat !== null,
       defaultModel: deps.defaultModel,
       defaultEffort: deps.defaultEffort,
-      message: deps.chat ? undefined : "The server has no OPENROUTER_API_KEY. Add your own key in the app, or set it in .env.",
+      message: deps.chat
+        ? undefined
+        : "The server has no OPENROUTER_API_KEY. Add your own key in the app, or set it in .env.",
     };
     return c.json(status);
   });
 
   app.get("/api/models", async (c) => {
     try {
-      if (!models || Date.now() - models.at > 3_600_000) models = { at: Date.now(), list: await deps.listModels() };
+      if (!models || Date.now() - models.at > 3_600_000)
+        models = { at: Date.now(), list: await deps.listModels() };
       return c.json(models.list);
     } catch (error) {
-      return c.json({ error: error instanceof Error ? error.message : "Couldn't load models." }, 502);
+      return c.json(
+        {
+          error:
+            error instanceof Error ? error.message : "Couldn't load models.",
+        },
+        502,
+      );
     }
   });
 
@@ -82,13 +114,26 @@ export function createApp(deps: AppDeps) {
   function streamRun<S extends z.ZodType, E extends { type: string }>(
     schema: S,
     failure: string,
-    work: (request: z.infer<S>, chat: ChatModel, signal: AbortSignal, send: (event: E) => Promise<unknown>) => Promise<void>,
+    work: (
+      request: z.infer<S>,
+      chat: ChatModel,
+      signal: AbortSignal,
+      send: (event: E) => Promise<unknown>,
+    ) => Promise<void>,
   ) {
     return async (c: Context) => {
       const chat = deps.chat;
-      if (!chat) return c.json({ error: "The server has no OpenRouter key. Add your own key in the app." }, 503);
+      if (!chat)
+        return c.json(
+          {
+            error:
+              "The server has no OpenRouter key. Add your own key in the app.",
+          },
+          503,
+        );
       const parsed = schema.safeParse(await c.req.json().catch(() => null));
-      if (!parsed.success) return c.json({ error: describeIssues(parsed.error) }, 400);
+      if (!parsed.success)
+        return c.json({ error: describeIssues(parsed.error) }, 400);
 
       c.header("Content-Type", "application/x-ndjson; charset=utf-8");
       c.header("Cache-Control", "no-store");
@@ -104,18 +149,32 @@ export function createApp(deps: AppDeps) {
         });
         if (id) runs.set(id, { status: "running", controller });
         const send = async (event: E) => {
-          if (id && !["status", "progress", "model", "error"].includes(event.type)) runs.set(id, { status: "done", event, controller });
+          if (
+            id &&
+            !["status", "progress", "model", "error"].includes(event.type)
+          )
+            runs.set(id, { status: "done", event, controller });
           if (detached) return;
-          await out.write(`${JSON.stringify(event)}\n`).catch((error: unknown) => {
-            if (!id) throw error;
-            detached = true;
-          });
+          await out
+            .write(`${JSON.stringify(event)}\n`)
+            .catch((error: unknown) => {
+              if (!id) throw error;
+              detached = true;
+            });
         };
         try {
           await work(parsed.data, chat, controller.signal, send);
         } catch (error) {
-          const message = controller.signal.aborted ? "Cancelled" : failureMessage(error, failure);
-          if (id) runs.set(id, { status: "failed", error: message, ...(controller.signal.aborted ? { code: "cancelled" } : {}), controller });
+          const message = controller.signal.aborted
+            ? "Cancelled"
+            : failureMessage(error, failure);
+          if (id)
+            runs.set(id, {
+              status: "failed",
+              error: message,
+              ...(controller.signal.aborted ? { code: "cancelled" } : {}),
+              controller,
+            });
           if (controller.signal.aborted) return;
           await send({ type: "error", message } as unknown as E);
         } finally {
@@ -140,50 +199,78 @@ export function createApp(deps: AppDeps) {
   });
 
   // A build can include the current tool plus up to three shrunk pictures (see PROMPT_IMAGE_LIMITS).
-  app.post("/api/generate", bodyLimit({ maxSize: 2 * 1024 * 1024 }), streamRun<typeof GenerateRequestSchema, GenerateEvent>(
-    GenerateRequestSchema,
-    "Generation failed",
-    async (request, chat, signal, send) => {
-      const started = Date.now();
-      const result = await generateTool(request, {
-        chat,
-        sources: await deps.loadSources(),
-        defaultModel: deps.defaultModel,
-        defaultEffort: deps.defaultEffort,
-        signal,
-        onEvent: (event) => void send(event),
-      });
-      const u = result.usage;
-      console.log(`[generate] ${request.mode} "${result.tool.manifest.title}" in ${((Date.now() - started) / 1000).toFixed(1)}s · ${
-        u ? `${u.model} · ${u.promptTokens} in (${u.cachedTokens} cached) · ${u.completionTokens} out · ${u.cost !== undefined ? `$${u.cost.toFixed(4)}` : "cost n/a"}` : "no usage reported"}`);
-      await send({ type: "tool", tool: result.tool, summary: result.summary, usage: result.usage });
-    },
-  ));
+  app.post(
+    "/api/generate",
+    bodyLimit({ maxSize: 2 * 1024 * 1024 }),
+    streamRun<typeof GenerateRequestSchema, GenerateEvent>(
+      GenerateRequestSchema,
+      "Generation failed",
+      async (request, chat, signal, send) => {
+        const started = Date.now();
+        const result = await generateTool(request, {
+          chat,
+          sources: await deps.loadSources(),
+          defaultModel: deps.defaultModel,
+          defaultEffort: deps.defaultEffort,
+          signal,
+          onEvent: (event) => void send(event),
+        });
+        const u = result.usage;
+        console.log(
+          `[generate] ${request.mode} "${result.tool.manifest.title}" in ${((Date.now() - started) / 1000).toFixed(1)}s · ${
+            u
+              ? `${u.model} · ${u.promptTokens} in (${u.cachedTokens} cached) · ${u.completionTokens} out · ${u.cost !== undefined ? `$${u.cost.toFixed(4)}` : "cost n/a"}`
+              : "no usage reported"
+          }`,
+        );
+        await send({
+          type: "tool",
+          tool: result.tool,
+          summary: result.summary,
+          usage: result.usage,
+        });
+      },
+    ),
+  );
 
-  app.post("/api/plan", bodyLimit({ maxSize: 512 * 1024 }), streamRun<typeof PlannerRequestSchema, PlannerEvent>(
-    PlannerRequestSchema,
-    "Planning failed",
-    async (request, chat, signal, send) => {
-      const { plan, usage } = await planPractice(request, { chat, signal, onEvent: (event) => void send(event) });
-      await send({ type: "plan", plan, usage });
-    },
-  ));
+  app.post(
+    "/api/plan",
+    bodyLimit({ maxSize: 512 * 1024 }),
+    streamRun<typeof PlannerRequestSchema, PlannerEvent>(
+      PlannerRequestSchema,
+      "Planning failed",
+      async (request, chat, signal, send) => {
+        const { plan, usage } = await planPractice(request, {
+          chat,
+          signal,
+          onEvent: (event) => void send(event),
+        });
+        await send({ type: "plan", plan, usage });
+      },
+    ),
+  );
 
-  app.post("/api/lesson", bodyLimit({ maxSize: 512 * 1024 }), streamRun<typeof DigestLessonRequestSchema, DigestLessonEvent>(
-    DigestLessonRequestSchema,
-    "Cleanup failed",
-    async (request, chat, signal, send) => {
-      const { digest, usage } = await digestLesson(request, {
-        chat,
-        templates: summarizeTemplates((await deps.loadSources()).templates),
-        defaultModel: deps.defaultModel,
-        signal,
-        onEvent: (event) => void send(event),
-      });
-      console.log(`[lesson] "${digest.title}" · ${usage ? `${usage.model} · ${usage.promptTokens} in · ${usage.completionTokens} out` : "no usage reported"}`);
-      await send({ type: "lesson", digest, usage });
-    },
-  ));
+  app.post(
+    "/api/lesson",
+    bodyLimit({ maxSize: 512 * 1024 }),
+    streamRun<typeof DigestLessonRequestSchema, DigestLessonEvent>(
+      DigestLessonRequestSchema,
+      "Cleanup failed",
+      async (request, chat, signal, send) => {
+        const { digest, usage } = await digestLesson(request, {
+          chat,
+          templates: summarizeTemplates((await deps.loadSources()).templates),
+          defaultModel: deps.defaultModel,
+          signal,
+          onEvent: (event) => void send(event),
+        });
+        console.log(
+          `[lesson] "${digest.title}" · ${usage ? `${usage.model} · ${usage.promptTokens} in · ${usage.completionTokens} out` : "no usage reported"}`,
+        );
+        await send({ type: "lesson", digest, usage });
+      },
+    ),
+  );
 
   return app;
 }

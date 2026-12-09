@@ -132,7 +132,10 @@ export function startBuild(
 export const liveRuns = new Set<string>();
 
 /** Builds still marked running that the Worker may have finished (they have a run id), newest first. */
-export function collectableBuilds(owner: string, now = Date.now()): BuildEntry[] {
+export function collectableBuilds(
+  owner: string,
+  now = Date.now(),
+): BuildEntry[] {
   return normalize(read(owner), now).filter(
     (entry) =>
       entry.status === "running" && entry.run && !liveRuns.has(entry.run.id),

@@ -2,7 +2,19 @@
 // The site's sandbox does this job inside the app. Here there is no host window, so storage
 // stays in this browser and saving a file downloads it. Microphone, video and recording still
 // need the app.
-import { LIMITS, LinkOpenRequestSchema, MemoryRequestSchema, mayOpenLink, openableLink, handleMemoryRequest, jsonByteLength, parseToolFile, prepareExport, type RequestMethod, type Tool } from "@practice-lab/protocol";
+import {
+  LIMITS,
+  LinkOpenRequestSchema,
+  MemoryRequestSchema,
+  mayOpenLink,
+  openableLink,
+  handleMemoryRequest,
+  jsonByteLength,
+  parseToolFile,
+  prepareExport,
+  type RequestMethod,
+  type Tool,
+} from "@practice-lab/protocol";
 import { createStandaloneMemory } from "./standalone-memory";
 import { installLab } from "./index";
 
@@ -19,10 +31,16 @@ function downloadBytes(name: string, bytes: Uint8Array, mime: string) {
 
 /** Scripts parsed by DOMParser are inert; recreate them so they execute, in document order. */
 function activateScripts(root: Node) {
-  const scripts = root instanceof HTMLScriptElement ? [root] : root instanceof Element ? [...root.querySelectorAll("script")] : [];
+  const scripts =
+    root instanceof HTMLScriptElement
+      ? [root]
+      : root instanceof Element
+        ? [...root.querySelectorAll("script")]
+        : [];
   for (const inert of scripts) {
     const live = document.createElement("script");
-    for (const attribute of inert.attributes) live.setAttribute(attribute.name, attribute.value);
+    for (const attribute of inert.attributes)
+      live.setAttribute(attribute.name, attribute.value);
     live.textContent = inert.textContent;
     inert.replaceWith(live);
   }
@@ -35,7 +53,8 @@ function applyTheme() {
 }
 
 function fail(error: unknown) {
-  const message = error instanceof Error ? error.message : "This tool didn't start.";
+  const message =
+    error instanceof Error ? error.message : "This tool didn't start.";
   const note = document.createElement("p");
   note.textContent = message;
   document.body.prepend(note);
@@ -47,7 +66,10 @@ export function bootDownloadedTool() {
   if (!holder?.textContent) return;
   let tool: Tool;
   try {
-    const source = (holder.textContent ?? "").replace(/<\\\/script/gi, "</script");
+    const source = (holder.textContent ?? "").replace(
+      /<\\\/script/gi,
+      "</script",
+    );
     tool = parseToolFile(source);
   } catch (error) {
     fail(error);
@@ -55,7 +77,9 @@ export function bootDownloadedTool() {
   }
 
   applyTheme();
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
+  window
+    .matchMedia("(prefers-color-scheme: dark)")
+    .addEventListener("change", applyTheme);
   document.title = tool.manifest.title;
   const storageKey = STORAGE_PREFIX + tool.manifest.id;
   const memory = createStandaloneMemory();
@@ -76,23 +100,34 @@ export function bootDownloadedTool() {
       if (method === "storage.save") {
         const value = params ?? null;
         if (jsonByteLength(value) > LIMITS.stateBytes) {
-          throw new Error(`Saved data must be at most ${LIMITS.stateBytes} bytes.`);
+          throw new Error(
+            `Saved data must be at most ${LIMITS.stateBytes} bytes.`,
+          );
         }
         localStorage.setItem(storageKey, JSON.stringify(value));
         return null;
       }
       if (method === "file.export") {
         if (!tool.manifest.permissions.includes("export")) {
-          throw new Error('This tool needs "export" in its manifest permissions to save files.');
+          throw new Error(
+            'This tool needs "export" in its manifest permissions to save files.',
+          );
         }
         const prepared = prepareExport(params);
         if (!prepared.ok) throw new Error(prepared.error);
-        downloadBytes(prepared.file.name, prepared.file.bytes, prepared.file.mime);
+        downloadBytes(
+          prepared.file.name,
+          prepared.file.bytes,
+          prepared.file.mime,
+        );
         return { saved: true, name: prepared.file.name };
       }
       if (method === "memory") {
         const parsed = MemoryRequestSchema.safeParse(params);
-        if (!parsed.success) throw new Error(`Invalid lab.memory request: ${parsed.error.issues[0]?.message ?? "unknown"}`);
+        if (!parsed.success)
+          throw new Error(
+            `Invalid lab.memory request: ${parsed.error.issues[0]?.message ?? "unknown"}`,
+          );
         return handleMemoryRequest(memory, tool.manifest.id, parsed.data);
       }
       // A saved tool file is already the whole page; there is no app around it to cover.
@@ -100,7 +135,8 @@ export function bootDownloadedTool() {
       // A saved tool file runs as its own page: it opens the (already checked) link itself.
       if (method === "link.open") {
         const link = openableLink(LinkOpenRequestSchema.parse(params).url);
-        if (!link || !mayOpenLink(tool.manifest.permissions, link.provider)) return false;
+        if (!link || !mayOpenLink(tool.manifest.permissions, link.provider))
+          return false;
         window.open(link.url, "_blank", "noopener,noreferrer");
         return true;
       }

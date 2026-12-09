@@ -6,15 +6,15 @@
 
 `concurrently` starts three processes:
 
-| Name | Command | Address | What |
-|---|---|---|---|
-| `web` | `vite` in `apps/web` | `http://localhost:5173` | The app. Proxies `/api` → `127.0.0.1:8787` |
+| Name      | Command                                  | Address                 | What                                                                   |
+| --------- | ---------------------------------------- | ----------------------- | ---------------------------------------------------------------------- |
+| `web`     | `vite` in `apps/web`                     | `http://localhost:5173` | The app. Proxies `/api` → `127.0.0.1:8787`                             |
 | `sandbox` | `vite build --watch` + `node server.mjs` | `http://127.0.0.1:5174` | Rebuilds `dist/` on change, serves it with production security headers |
-| `api` | `tsx watch src/main.ts` | `http://127.0.0.1:8787` | Generation with the server's OpenRouter key |
+| `api`     | `tsx watch src/main.ts`                  | `http://127.0.0.1:8787` | Generation with the server's OpenRouter key                            |
 
-**`localhost` and `127.0.0.1` are deliberately different hosts.** They are different *sites* to the
+**`localhost` and `127.0.0.1` are deliberately different hosts.** They are different _sites_ to the
 browser, so site isolation puts the sandbox in its own process: a tool stuck in an infinite loop
-cannot freeze the app. The sandbox is *built*, not dev-served, because Vite's dev server cannot
+cannot freeze the app. The sandbox is _built_, not dev-served, because Vite's dev server cannot
 send the headers an opaque-origin document needs.
 
 ### Production
@@ -61,14 +61,14 @@ ToolPage / WorkshopPage / PracticePage / PlayRoutinePage
 
 Handshake:
 
-| # | Direction | Message | Effect |
-|---|---|---|---|
-| 1 | sandbox → host | `{ type: "ready", sdkVersion }` | Host knows the bootstrap is alive |
-| 2 | host → sandbox | `{ type: "init", tool, theme, settings?, defaults?, review?, inputLatencyMs?, excerpt? }` | The one and only tool delivery |
-| 3 | sandbox | `installLab(...)`, then `DOMParser` → import nodes → re-create `<script>` elements so they execute | Tool runs |
-| 4 | sandbox → host | `{ type: "loaded" }`, `{ type: "size", height }` | Status becomes `running`; a tool stage grows to the tool's height |
-| 5 | host → sandbox | `{ type: "ping", id }` every 1 s | Watchdog |
-| 6 | sandbox → host | `{ type: "pong", id }` | 4 s of silence → iframe removed, status `unresponsive` |
+| #   | Direction      | Message                                                                                            | Effect                                                            |
+| --- | -------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 1   | sandbox → host | `{ type: "ready", sdkVersion }`                                                                    | Host knows the bootstrap is alive                                 |
+| 2   | host → sandbox | `{ type: "init", tool, theme, settings?, defaults?, review?, inputLatencyMs?, excerpt? }`          | The one and only tool delivery                                    |
+| 3   | sandbox        | `installLab(...)`, then `DOMParser` → import nodes → re-create `<script>` elements so they execute | Tool runs                                                         |
+| 4   | sandbox → host | `{ type: "loaded" }`, `{ type: "size", height }`                                                   | Status becomes `running`; a tool stage grows to the tool's height |
+| 5   | host → sandbox | `{ type: "ping", id }` every 1 s                                                                   | Watchdog                                                          |
+| 6   | sandbox → host | `{ type: "pong", id }`                                                                             | 4 s of silence → iframe removed, status `unresponsive`            |
 
 While running: `console` and `error` messages flow up (rate-limited to 60/s in the sandbox, capped
 at 1,000 events in the host); `request` messages ask for storage, input, latency calibration or a
@@ -88,7 +88,7 @@ by value, not identity.
 
 ## Flow 2: building a tool with AI
 
-```
+````
 Library prompt ──navigate("/new", { state:{ prompt } })──► WorkshopPage
                                                                │
 WorkshopPage.generate(request)                                 │
@@ -109,7 +109,7 @@ WorkshopPage.generate(request)                                 │
   ├─ startRun(tool)                                   → ToolFrame mounts
   └─ 2 s later: were there errors?
         └─ yes → generate({ mode:"repair", base, errors })   up to 2 automatic attempts
-```
+````
 
 Every result — created, changed, repaired, edited by hand, imported, copied — becomes a numbered
 version. The manifest's `version` field is always rewritten to match the stored version number.

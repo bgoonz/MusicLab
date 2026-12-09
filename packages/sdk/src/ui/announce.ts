@@ -13,11 +13,14 @@ export function announce(text: string) {
     region.setAttribute("role", "status");
     region.setAttribute("aria-live", "polite");
     // Inline, so it stays hidden even before the SDK styles are installed.
-    region.style.cssText = "position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0";
+    region.style.cssText =
+      "position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0";
     document.body.append(region);
   }
   const target = region;
   target.textContent = "";
   // A fresh text node on the next frame, so repeating the same words is still announced.
-  requestAnimationFrame(() => { target.textContent = String(text); });
+  requestAnimationFrame(() => {
+    target.textContent = String(text);
+  });
 }

@@ -27,7 +27,20 @@ export interface ChordTimelineItem {
 }
 
 /** Pitch-class names for chord symbols (sharps only where a flat would read oddly). */
-export const CHORD_ROOT_NAMES = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"] as const;
+export const CHORD_ROOT_NAMES = [
+  "C",
+  "Db",
+  "D",
+  "Eb",
+  "E",
+  "F",
+  "F#",
+  "G",
+  "Ab",
+  "A",
+  "Bb",
+  "B",
+] as const;
 
 /** Chord shapes: intervals above the root, the fifth's weight, and how much less likely it is than a triad. */
 const QUALITIES: { suffix: string; tones: number[]; prior: number }[] = [
@@ -48,17 +61,28 @@ const QUALITIES: { suffix: string; tones: number[]; prior: number }[] = [
   { suffix: "add9", tones: [0, 2, 4, 7], prior: 0.05 },
 ];
 
-interface Template { root: number; quality: number; vector: Float32Array; tones: Set<number> }
+interface Template {
+  root: number;
+  quality: number;
+  vector: Float32Array;
+  tones: Set<number>;
+}
 
 const TEMPLATES: Template[] = [];
 for (let root = 0; root < 12; root++) {
   QUALITIES.forEach(({ tones }, quality) => {
     const vector = new Float32Array(12);
     // A fifth is often quiet or left out of a voicing; the other tones define the chord.
-    for (const interval of tones) vector[(root + interval) % 12] = interval === 7 ? 0.7 : 1;
+    for (const interval of tones)
+      vector[(root + interval) % 12] = interval === 7 ? 0.7 : 1;
     const norm = Math.hypot(...vector);
     for (let i = 0; i < 12; i++) vector[i]! /= norm;
-    TEMPLATES.push({ root, quality, vector, tones: new Set(tones.map((interval) => (root + interval) % 12)) });
+    TEMPLATES.push({
+      root,
+      quality,
+      vector,
+      tones: new Set(tones.map((interval) => (root + interval) % 12)),
+    });
   });
 }
 
@@ -70,19 +94,38 @@ const CHANGE = 0.35;
 /** A bass on the root makes that reading likelier (Am rather than C6, Dm7 rather than F6). */
 const ROOT_IN_BASS = 0.06;
 
-interface Frame { profile: Float32Array; upper: Float32Array; bass: number | null; voices: number }
+interface Frame {
+  profile: Float32Array;
+  upper: Float32Array;
+  bass: number | null;
+  voices: number;
+}
 
 function frames(notes: readonly TranscribedNote[]): Frame[] {
-  const kept = notes.filter((note) => note.duration >= 0.09 && note.velocity >= 0.12);
+  const kept = notes.filter(
+    (note) => note.duration >= 0.09 && note.velocity >= 0.12,
+  );
   if (!kept.length) return [];
   const last = Math.max(...kept.map((note) => note.time + note.duration));
   const count = Math.ceil(last / STEP);
-  const out: Frame[] = Array.from({ length: count }, () => ({ profile: new Float32Array(12), upper: new Float32Array(12), bass: null, voices: 0 }));
+  const out: Frame[] = Array.from({ length: count }, () => ({
+    profile: new Float32Array(12),
+    upper: new Float32Array(12),
+    bass: null,
+    voices: 0,
+  }));
   const lows: number[] = new Array(count).fill(Infinity);
-  const sounding: { midi: number; weight: number }[][] = Array.from({ length: count }, () => []);
+  const sounding: { midi: number; weight: number }[][] = Array.from(
+    { length: count },
+    () => [],
+  );
   for (const { midi, time, duration, velocity } of kept) {
     const end = time + duration;
-    for (let i = Math.max(0, Math.floor(time / STEP)); i < Math.min(count, Math.ceil(end / STEP)); i++) {
+    for (
+      let i = Math.max(0, Math.floor(time / STEP));
+      i < Math.min(count, Math.ceil(end / STEP));
+      i++
+    ) {
       const overlap = Math.min(end, (i + 1) * STEP) - Math.max(time, i * STEP);
       // A note decays: weigh it less the longer it has rung, so the next strum takes over.
       const age = Math.max(0, i * STEP - time);
@@ -95,11 +138,15 @@ function frames(notes: readonly TranscribedNote[]): Frame[] {
   }
   out.forEach((frame, i) => {
     const peak = Math.max(...frame.profile);
-    frame.voices = frame.profile.filter((w) => w >= Math.max(0.08, peak * 0.2)).length;
+    frame.voices = frame.profile.filter(
+      (w) => w >= Math.max(0.08, peak * 0.2),
+    ).length;
     if (!Number.isFinite(lows[i]!)) return;
     frame.bass = lows[i]! % 12;
     // What rings above the bass note itself (a B an octave up still counts; the bass B doesn't).
-    for (const { midi, weight } of sounding[i]!) if (midi !== lows[i]) frame.upper[midi % 12] = Math.max(frame.upper[midi % 12]!, weight);
+    for (const { midi, weight } of sounding[i]!)
+      if (midi !== lows[i])
+        frame.upper[midi % 12] = Math.max(frame.upper[midi % 12]!, weight);
   });
   return out;
 }
@@ -140,8 +187,13 @@ function viterbi(frames: Frame[]): number[] {
     for (let s = 0; s < states; s++) {
       const stay = score[s]!;
       const move = score[best]! - CHANGE;
-      if (stay >= move) { next[s] = stay + emit[s]!; from[s] = s; }
-      else { next[s] = move + emit[s]!; from[s] = best; }
+      if (stay >= move) {
+        next[s] = stay + emit[s]!;
+        from[s] = s;
+      } else {
+        next[s] = move + emit[s]!;
+        from[s] = best;
+      }
     }
     back.push(from);
     score = next;
@@ -149,12 +201,15 @@ function viterbi(frames: Frame[]): number[] {
   let state = 0;
   for (let s = 1; s < states; s++) if (score[s]! > score[state]!) state = s;
   const path = [state];
-  for (let i = back.length - 1; i >= 0; i--) path.push(state = back[i]![state]!);
+  for (let i = back.length - 1; i >= 0; i--)
+    path.push((state = back[i]![state]!));
   return path.reverse();
 }
 
 /** Chords over time in Basic Pitch notes: `[{ time, end, text, root, quality, bass }]`. */
-export function chordTimeline(notes: readonly TranscribedNote[]): ChordTimelineItem[] {
+export function chordTimeline(
+  notes: readonly TranscribedNote[],
+): ChordTimelineItem[] {
   const all = frames(notes);
   if (!all.length) return [];
   const path = viterbi(all);
@@ -163,25 +218,39 @@ export function chordTimeline(notes: readonly TranscribedNote[]): ChordTimelineI
   for (let i = 1; i <= path.length; i++) {
     if (i < path.length && path[i] === path[start]) continue;
     const state = path[start]!;
-    if (state < TEMPLATES.length && (i - start) * STEP > 0.3) chart.push(named(TEMPLATES[state]!, all.slice(start, i), start * STEP, i * STEP));
+    if (state < TEMPLATES.length && (i - start) * STEP > 0.3)
+      chart.push(
+        named(TEMPLATES[state]!, all.slice(start, i), start * STEP, i * STEP),
+      );
     start = i;
   }
   // A bass walk under one chord (C, C/B) splits it; neighbours that read the same join up.
   const joined: ChordTimelineItem[] = [];
   for (const item of chart) {
     const last = joined.at(-1);
-    if (last && last.text === item.text && Math.abs(last.end - item.time) < 1e-6) last.end = item.end;
+    if (
+      last &&
+      last.text === item.text &&
+      Math.abs(last.end - item.time) < 1e-6
+    )
+      last.end = item.end;
     else joined.push(item);
   }
   return joined;
 }
 
 /** Name a chord, reading its bass from the frames it covers. */
-function named(template: Template, span: Frame[], time: number, end: number): ChordTimelineItem {
+function named(
+  template: Template,
+  span: Frame[],
+  time: number,
+  end: number,
+): ChordTimelineItem {
   const parts = splitByBass(span);
   const bass = parts.bass;
   let quality = QUALITIES[template.quality]!.suffix;
-  let slash: number | null = bass !== null && bass !== template.root ? bass : null;
+  let slash: number | null =
+    bass !== null && bass !== template.root ? bass : null;
   if (slash !== null && !template.tones.has(slash)) {
     // A bass outside the chord only counts when it's held (a walk or pedal), not a stray low note.
     if (parts.share < 0.6) slash = null;
@@ -189,22 +258,51 @@ function named(template: Template, span: Frame[], time: number, end: number): Ch
   if (slash !== null) {
     // A seventh or sixth heard only in the bass is the bass walking, not part of the chord: C/B, not Cmaj7/B.
     const interval = (slash - template.root + 12) % 12;
-    if (interval === 11 && quality === "maj7" && parts.above[slash]! < 0.15) quality = "";
-    else if (interval === 10 && (quality === "7" || quality === "m7") && parts.above[slash]! < 0.15) quality = quality === "7" ? "" : "m";
-    else if (interval === 9 && (quality === "6" || quality === "m6") && parts.above[slash]! < 0.15) quality = quality === "6" ? "" : "m";
+    if (interval === 11 && quality === "maj7" && parts.above[slash]! < 0.15)
+      quality = "";
+    else if (
+      interval === 10 &&
+      (quality === "7" || quality === "m7") &&
+      parts.above[slash]! < 0.15
+    )
+      quality = quality === "7" ? "" : "m";
+    else if (
+      interval === 9 &&
+      (quality === "6" || quality === "m6") &&
+      parts.above[slash]! < 0.15
+    )
+      quality = quality === "6" ? "" : "m";
   }
-  const text = CHORD_ROOT_NAMES[template.root] + quality + (slash === null ? "" : "/" + CHORD_ROOT_NAMES[slash]);
-  return { time: Math.round(time * 10) / 10, end: Math.round(end * 10) / 10, text, root: template.root, quality, bass: slash };
+  const text =
+    CHORD_ROOT_NAMES[template.root] +
+    quality +
+    (slash === null ? "" : "/" + CHORD_ROOT_NAMES[slash]);
+  return {
+    time: Math.round(time * 10) / 10,
+    end: Math.round(end * 10) / 10,
+    text,
+    root: template.root,
+    quality,
+    bass: slash,
+  };
 }
 
 /** The bass most of the span sits on, its share of the span, and how strongly each pitch class rings above it. */
 function splitByBass(span: Frame[]) {
   const counts = new Map<number, number>();
-  for (const frame of span) if (frame.bass !== null) counts.set(frame.bass, (counts.get(frame.bass) ?? 0) + 1);
+  for (const frame of span)
+    if (frame.bass !== null)
+      counts.set(frame.bass, (counts.get(frame.bass) ?? 0) + 1);
   let bass: number | null = null;
   let most = 0;
-  for (const [pc, count] of counts) if (count > most) { bass = pc; most = count; }
+  for (const [pc, count] of counts)
+    if (count > most) {
+      bass = pc;
+      most = count;
+    }
   const above = new Float32Array(12);
-  for (const frame of span) for (let pc = 0; pc < 12; pc++) above[pc] = Math.max(above[pc]!, frame.upper[pc]!);
+  for (const frame of span)
+    for (let pc = 0; pc < 12; pc++)
+      above[pc] = Math.max(above[pc]!, frame.upper[pc]!);
   return { bass, share: span.length ? most / span.length : 0, above };
 }

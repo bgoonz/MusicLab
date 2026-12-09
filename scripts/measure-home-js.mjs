@@ -8,13 +8,26 @@ const dist = resolve("apps/web/dist");
 const origin = "https://test.invalid";
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    serviceWorkers: "block",
+  });
   const scripts = new Set();
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
-    const file = resolve(dist, "." + (url.pathname === "/" ? "/index.html" : decodeURIComponent(url.pathname)));
-    if (!file.startsWith(dist + sep) || !(await stat(file).catch(() => null))?.isFile()) return route.abort();
+    const file = resolve(
+      dist,
+      "." +
+        (url.pathname === "/"
+          ? "/index.html"
+          : decodeURIComponent(url.pathname)),
+    );
+    if (
+      !file.startsWith(dist + sep) ||
+      !(await stat(file).catch(() => null))?.isFile()
+    )
+      return route.abort();
     if (file.endsWith(".js")) scripts.add(file);
     await route.fulfill({ path: file });
   });

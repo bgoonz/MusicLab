@@ -93,7 +93,9 @@ export function AdminHome({ db }: { db: Firestore }) {
       if (!response.ok) throw new Error();
       setWelcomeEnabled(enabled);
       void logAdminAction(db, user.email, {
-        action: enabled ? "Turned the welcome email on" : "Turned the welcome email off",
+        action: enabled
+          ? "Turned the welcome email on"
+          : "Turned the welcome email off",
         target: "welcome email",
       });
     } catch {
@@ -393,7 +395,11 @@ export function WelcomeEmailCard({
             : "Off. New accounts get no welcome email."}
       </p>
       <div className={c("stats")}>
-        <Tile label="Sent" value={stats.sent} note={`${stats.sentToday} today`} />
+        <Tile
+          label="Sent"
+          value={stats.sent}
+          note={`${stats.sentToday} today`}
+        />
         <Tile label="Failed" value={stats.failed} />
         <Tile
           label="Skipped"

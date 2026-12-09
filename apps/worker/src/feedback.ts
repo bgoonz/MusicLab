@@ -16,7 +16,11 @@ export interface FeedbackDeps {
 }
 
 /** How many messages one sender, and everyone together, can turn into issues. */
-export const FEEDBACK_LIMITS = { perSenderPerHour: 5, perSenderPerDay: 20, allPerDay: 100 };
+export const FEEDBACK_LIMITS = {
+  perSenderPerHour: 5,
+  perSenderPerDay: 20,
+  allPerDay: 100,
+};
 
 const MAX_MESSAGE = 5000;
 
@@ -30,7 +34,8 @@ export { messageHasSecret };
  * A page path safe to print on a public issue. `null` means the path is private (a room, a tool
  * record, a lesson) and must not be printed. `""` means there is no usable path.
  */
-const PRIVATE_PAGE = /^\/(?:live\/.+|t\/.+|routines\/.+|shared\/.+|lessons\/(?!new$).+|settings(?:\/.*)?|admin(?:\/.*)?|calendar(?:\/.*)?|profile(?:\/.*)?|posts\/.+|dev\/.+|audio(?:\/.*)?)$/;
+const PRIVATE_PAGE =
+  /^\/(?:live\/.+|t\/.+|routines\/.+|shared\/.+|lessons\/(?!new$).+|settings(?:\/.*)?|admin(?:\/.*)?|calendar(?:\/.*)?|profile(?:\/.*)?|posts\/.+|dev\/.+|audio(?:\/.*)?)$/;
 
 export function publicIssuePage(page: string): string | null {
   if (!page) return "";
@@ -50,14 +55,30 @@ export function issueTitle(message: string) {
  * can't notify GitHub users) and nothing about the sender is included: no email, no account.
  */
 export function issueBody(message: string, page: string | null, date: Date) {
-  const quoted = message.trim().replace(/@(?=\w)/g, "@​").split(/\r?\n/).map((line) => `> ${line}`).join("\n");
-  const where = page === null ? "Sent from a private page" : page ? `Sent from \`${page.replace(/`/g, "")}\`` : "Sent from the feedback form";
+  const quoted = message
+    .trim()
+    .replace(/@(?=\w)/g, "@​")
+    .split(/\r?\n/)
+    .map((line) => `> ${line}`)
+    .join("\n");
+  const where =
+    page === null
+      ? "Sent from a private page"
+      : page
+        ? `Sent from \`${page.replace(/`/g, "")}\``
+        : "Sent from the feedback form";
   return `${quoted}\n\n---\n${where} on ${date.toISOString().slice(0, 10)}. Filed automatically from Practice Lab's feedback form.`;
 }
 
 async function senderKey(ip: string) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`practice-lab-feedback:${ip}`));
-  return [...new Uint8Array(digest)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(`practice-lab-feedback:${ip}`),
+  );
+  return [...new Uint8Array(digest)]
+    .slice(0, 12)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 /**
@@ -71,22 +92,49 @@ export function createFeedbackApp(deps: FeedbackDeps) {
   const now = deps.now ?? (() => new Date());
   const send = deps.fetch ?? fetch;
   const app = new Hono();
-  app.use("/feedback", cors({ origin: deps.appOrigins, allowMethods: ["POST", "OPTIONS"], allowHeaders: ["Content-Type"], maxAge: 86_400 }));
+  app.use(
+    "/feedback",
+    cors({
+      origin: deps.appOrigins,
+      allowMethods: ["POST", "OPTIONS"],
+      allowHeaders: ["Content-Type"],
+      maxAge: 86_400,
+    }),
+  );
 
   app.post("/feedback", bodyLimit({ maxSize: 32 * 1024 }), async (c) => {
-    if (!deps.token) return c.json({ error: "Feedback issues aren't set up (no GITHUB_TOKEN secret)." }, 503);
-    const body = (await c.req.json().catch(() => null)) as { message?: unknown; page?: unknown } | null;
-    const message = typeof body?.message === "string" ? body.message.trim() : "";
-    const page = publicIssuePage(typeof body?.page === "string" ? body.page : "");
+    if (!deps.token)
+      return c.json(
+        { error: "Feedback issues aren't set up (no GITHUB_TOKEN secret)." },
+        503,
+      );
+    const body = (await c.req.json().catch(() => null)) as {
+      message?: unknown;
+      page?: unknown;
+    } | null;
+    const message =
+      typeof body?.message === "string" ? body.message.trim() : "";
+    const page = publicIssuePage(
+      typeof body?.page === "string" ? body.page : "",
+    );
     if (!message) return c.json({ error: "Write a message first." }, 400);
-    if (message.length > MAX_MESSAGE) return c.json({ error: `Keep it under ${MAX_MESSAGE} characters.` }, 400);
+    if (message.length > MAX_MESSAGE)
+      return c.json({ error: `Keep it under ${MAX_MESSAGE} characters.` }, 400);
     // Before the rate-limit write, so a refused key doesn't use up the sender's issue quota.
     if (messageHasSecret(message)) {
-      return c.json({ error: "That message looks like it includes a key or token. Remove it and send again. Nothing was posted. To report a security problem, use the contact form on the About page, which is not published." }, 400);
+      return c.json(
+        {
+          error:
+            "That message looks like it includes a key or token. Remove it and send again. Nothing was posted. To report a security problem, use the contact form on the About page, which is not published.",
+        },
+        400,
+      );
     }
 
     const at = now();
-    const sender = await senderKey(c.req.header("CF-Connecting-IP") ?? "unknown");
+    const sender = await senderKey(
+      c.req.header("CF-Connecting-IP") ?? "unknown",
+    );
     const since = (ms: number) => new Date(at.getTime() - ms).toISOString();
     // One statement checks every limit and records the send, so messages sent at the same moment
     // can't all pass a count taken before any of them was recorded (security audit, task 32).
@@ -97,27 +145,55 @@ export function createFeedbackApp(deps: FeedbackDeps) {
            AND (SELECT COUNT(*) FROM feedback_sends WHERE sender = ?1 AND sent_at > ?5) < ?6
            AND (SELECT COUNT(*) FROM feedback_sends WHERE sent_at > ?5) < ?7`,
       )
-      .bind(sender, at.toISOString(), since(3_600_000), FEEDBACK_LIMITS.perSenderPerHour, since(86_400_000), FEEDBACK_LIMITS.perSenderPerDay, FEEDBACK_LIMITS.allPerDay)
+      .bind(
+        sender,
+        at.toISOString(),
+        since(3_600_000),
+        FEEDBACK_LIMITS.perSenderPerHour,
+        since(86_400_000),
+        FEEDBACK_LIMITS.perSenderPerDay,
+        FEEDBACK_LIMITS.allPerDay,
+      )
       .run();
     if (recorded.meta.changes !== 1) {
-      return c.json({ error: "Lots of feedback has come in just now. Your message was still emailed; it'll be filed later." }, 429);
+      return c.json(
+        {
+          error:
+            "Lots of feedback has come in just now. Your message was still emailed; it'll be filed later.",
+        },
+        429,
+      );
     }
     // Old rows are only needed for a day.
-    await deps.db.prepare("DELETE FROM feedback_sends WHERE sent_at < ?").bind(since(2 * 86_400_000)).run();
+    await deps.db
+      .prepare("DELETE FROM feedback_sends WHERE sent_at < ?")
+      .bind(since(2 * 86_400_000))
+      .run();
 
-    const response = await send(`https://api.github.com/repos/${deps.repo}/issues`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${deps.token}`,
-        Accept: "application/vnd.github+json",
-        "Content-Type": "application/json",
-        "User-Agent": "practice-lab-feedback",
-        "X-GitHub-Api-Version": "2022-11-28",
+    const response = await send(
+      `https://api.github.com/repos/${deps.repo}/issues`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${deps.token}`,
+          Accept: "application/vnd.github+json",
+          "Content-Type": "application/json",
+          "User-Agent": "practice-lab-feedback",
+          "X-GitHub-Api-Version": "2022-11-28",
+        },
+        body: JSON.stringify({
+          title: issueTitle(message),
+          body: issueBody(message, page, at),
+          labels: ["feedback"],
+        }),
       },
-      body: JSON.stringify({ title: issueTitle(message), body: issueBody(message, page, at), labels: ["feedback"] }),
-    });
+    );
     if (!response.ok) {
-      console.error("GitHub refused the feedback issue", response.status, await response.text().catch(() => ""));
+      console.error(
+        "GitHub refused the feedback issue",
+        response.status,
+        await response.text().catch(() => ""),
+      );
       return c.json({ error: "Couldn't file the issue." }, 502);
     }
     const issue = (await response.json()) as { number: number };

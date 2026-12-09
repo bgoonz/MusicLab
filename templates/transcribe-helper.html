@@ -1,101 +1,244 @@
 <script type="application/lab-manifest">
-{
-  "id": "transcribe-helper",
-  "version": 4,
-  "sdkVersion": "0",
-  "title": "Transcribe by Ear",
-  "description": "Work on a passage of your own recording: loop it slowed down, let it speed up a little each pass until you're at full speed, mark the phrases, and find the notes on a keyboard.",
-  "category": "Ear training",
-  "instructions": "Open a recording, drag across the passage you want (or add a marker at each phrase and pick one), and press Play to loop it slowed down. Turn on Speed up each pass to get a little faster every time round. Find the notes on the keyboard, or let Guess the notes have a go and check it by ear.",
-  "permissions": ["media"],
-  "settings": [
-    { "key": "speed", "label": "Loop speed", "type": "number", "default": 75, "min": 25, "max": 100, "step": 5, "unit": "%" },
-    { "key": "trainer", "label": "Speed up each pass", "type": "boolean", "default": false },
-    { "key": "from", "label": "Speed up from", "type": "number", "default": 0, "min": 0, "max": 200, "step": 5, "unit": "%", "help": "0 = start at the loop speed" },
-    { "key": "to", "label": "Speed up to", "type": "number", "default": 100, "min": 25, "max": 200, "step": 5, "unit": "%" },
-    { "key": "step", "label": "Speed-up per pass", "type": "number", "default": 5, "min": 1, "max": 50, "unit": "%" },
-    { "key": "gap", "label": "Pause before each repeat", "type": "number", "default": 1, "min": 0, "max": 10, "step": 0.5, "unit": "s" },
-    { "key": "focus", "label": "Hear", "type": "select", "default": "full", "options": [
-      { "value": "full", "label": "Full mix" }, { "value": "low", "label": "Bass" }, { "value": "mid", "label": "Middle" }, { "value": "high", "label": "Treble" }
-    ] },
-    { "key": "transpose", "label": "Transpose", "type": "number", "default": 0, "min": -12, "max": 12, "unit": "semitones" }
-  ]
-}
+  {
+    "id": "transcribe-helper",
+    "version": 4,
+    "sdkVersion": "0",
+    "title": "Transcribe by Ear",
+    "description": "Work on a passage of your own recording: loop it slowed down, let it speed up a little each pass until you're at full speed, mark the phrases, and find the notes on a keyboard.",
+    "category": "Ear training",
+    "instructions": "Open a recording, drag across the passage you want (or add a marker at each phrase and pick one), and press Play to loop it slowed down. Turn on Speed up each pass to get a little faster every time round. Find the notes on the keyboard, or let Guess the notes have a go and check it by ear.",
+    "permissions": ["media"],
+    "settings": [
+      { "key": "speed", "label": "Loop speed", "type": "number", "default": 75, "min": 25, "max": 100, "step": 5, "unit": "%" },
+      { "key": "trainer", "label": "Speed up each pass", "type": "boolean", "default": false },
+      { "key": "from", "label": "Speed up from", "type": "number", "default": 0, "min": 0, "max": 200, "step": 5, "unit": "%", "help": "0 = start at the loop speed" },
+      { "key": "to", "label": "Speed up to", "type": "number", "default": 100, "min": 25, "max": 200, "step": 5, "unit": "%" },
+      { "key": "step", "label": "Speed-up per pass", "type": "number", "default": 5, "min": 1, "max": 50, "unit": "%" },
+      { "key": "gap", "label": "Pause before each repeat", "type": "number", "default": 1, "min": 0, "max": 10, "step": 0.5, "unit": "s" },
+      { "key": "focus", "label": "Hear", "type": "select", "default": "full", "options": [
+        { "value": "full", "label": "Full mix" }, { "value": "low", "label": "Bass" }, { "value": "mid", "label": "Middle" }, { "value": "high", "label": "Treble" }
+      ] },
+      { "key": "transpose", "label": "Transpose", "type": "number", "default": 0, "min": -12, "max": 12, "unit": "semitones" }
+    ]
+  }
 </script>
 
 <style>
-  .layout { display: grid; gap: var(--lab-space-4); }
-  .wave { position: relative; height: 64px; border-radius: var(--lab-radius); background: var(--lab-surface-2); cursor: crosshair; touch-action: none; }
-  .wave canvas { width: 100%; height: 100%; display: block; }
-  .file { display: flex; gap: var(--lab-space-2); align-items: baseline; flex-wrap: wrap; }
-  .file #file { font-weight: 600; overflow-wrap: anywhere; }
-  .markers { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--lab-space-1h); }
-  .markers button.phrase { font-variant-numeric: tabular-nums; }
-  .markers button.phrase[aria-pressed="true"] { border-color: var(--lab-accent); background: var(--lab-accent-soft); }
-  textarea { width: 100%; min-height: 90px; }
-  #status:empty { display: none; }
-  .guess p { margin: 0; }
-  .options { --lab-settings-min: 150px; }
+  .layout {
+    display: grid;
+    gap: var(--lab-space-4);
+  }
+  .wave {
+    position: relative;
+    height: 64px;
+    border-radius: var(--lab-radius);
+    background: var(--lab-surface-2);
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .wave canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .file {
+    display: flex;
+    gap: var(--lab-space-2);
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+  .file #file {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .markers {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lab-space-1h);
+  }
+  .markers button.phrase {
+    font-variant-numeric: tabular-nums;
+  }
+  .markers button.phrase[aria-pressed="true"] {
+    border-color: var(--lab-accent);
+    background: var(--lab-accent-soft);
+  }
+  textarea {
+    width: 100%;
+    min-height: 90px;
+  }
+  #status:empty {
+    display: none;
+  }
+  .guess p {
+    margin: 0;
+  }
+  .options {
+    --lab-settings-min: 150px;
+  }
   /* Phones: before a recording is open, its one action is a full-width button. */
   @media (max-width: 520px) {
-    #open { width: 100%; }
+    #open {
+      width: 100%;
+    }
   }
   /* Phones, once a recording is open: the passage, Play, the markers and the keyboard on one screen under the
      player. Play, Add marker and Speed up share a row, the speed and passes are one line, "Find the notes"
      sits beside Guess, and the notes box moves below Advanced (it's for writing down, not for the loop). */
   @media (max-width: 520px) {
-    .layout { gap: 8px; grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-areas: "work work" "flabel guess" "keys keys" "guessed guessed" "adv adv" "notes notes"; }
-    #start, #work { grid-area: work; }
-    #work { gap: 8px; }
-    .file { flex-wrap: nowrap; align-items: center; }
-    .file #file { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
-    .file button { flex: none; }
-    .wave { height: 48px; }
-    #work > .lab-row { flex-wrap: nowrap; gap: 8px; }
-    #work > .lab-row > button { flex: none; padding-inline: 12px; }
-    #work > .lab-row > label { flex: 1 1 0; min-width: 0; line-height: 1.25; font-size: var(--lab-text-md); }
-    #work .now { justify-content: flex-start; gap: 4px 16px; }
-    #work .now > div { display: flex; align-items: baseline; gap: 6px; }
-    #work .now strong { font-size: var(--lab-text-lg); }
-    .markers:empty { display: none; }
-    #find { display: contents; }
-    #find > .lab-label { grid-area: flabel; align-self: center; }
-    #find > .lab-row { grid-area: guess; flex-wrap: nowrap; justify-content: flex-end; gap: 8px; }
-    #find > .lab-row > button { padding-inline: 12px; }
-    #keys { grid-area: keys; }
-    #keys .lab-keys { height: 84px; }
-    #keys .lab-keys-nav { margin-top: 6px; }
-    #guessed { grid-area: guessed; }
+    .layout {
+      gap: 8px;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "work work" "flabel guess" "keys keys" "guessed guessed" "adv adv" "notes notes";
+    }
+    #start,
+    #work {
+      grid-area: work;
+    }
+    #work {
+      gap: 8px;
+    }
+    .file {
+      flex-wrap: nowrap;
+      align-items: center;
+    }
+    .file #file {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      overflow-wrap: normal;
+    }
+    .file button {
+      flex: none;
+    }
+    .wave {
+      height: 48px;
+    }
+    #work > .lab-row {
+      flex-wrap: nowrap;
+      gap: 8px;
+    }
+    #work > .lab-row > button {
+      flex: none;
+      padding-inline: 12px;
+    }
+    #work > .lab-row > label {
+      flex: 1 1 0;
+      min-width: 0;
+      line-height: 1.25;
+      font-size: var(--lab-text-md);
+    }
+    #work .now {
+      justify-content: flex-start;
+      gap: 4px 16px;
+    }
+    #work .now > div {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    #work .now strong {
+      font-size: var(--lab-text-lg);
+    }
+    .markers:empty {
+      display: none;
+    }
+    #find {
+      display: contents;
+    }
+    #find > .lab-label {
+      grid-area: flabel;
+      align-self: center;
+    }
+    #find > .lab-row {
+      grid-area: guess;
+      flex-wrap: nowrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    #find > .lab-row > button {
+      padding-inline: 12px;
+    }
+    #keys {
+      grid-area: keys;
+    }
+    #keys .lab-keys {
+      height: 84px;
+    }
+    #keys .lab-keys-nav {
+      margin-top: 6px;
+    }
+    #guessed {
+      grid-area: guessed;
+    }
     /* Only while it's in the tool: in the Settings panel it takes the panel's single column. */
-    .layout > #advanced { grid-area: adv; }
-    #find > label { grid-area: notes; }
-    textarea { min-height: 72px; }
+    .layout > #advanced {
+      grid-area: adv;
+    }
+    #find > label {
+      grid-area: notes;
+    }
+    textarea {
+      min-height: 72px;
+    }
   }
 </style>
 
 <div class="layout">
   <!-- Before a file is open: one action. -->
   <div class="lab-card lab-stack" id="start">
-    <div><button id="open" class="lab-primary" type="button">Open a recording</button></div>
-    <p class="lab-muted">A song, solo or lesson from your device, audio or video. It stays on this device.</p>
+    <div>
+      <button id="open" class="lab-primary" type="button">
+        Open a recording
+      </button>
+    </div>
+    <p class="lab-muted">
+      A song, solo or lesson from your device, audio or video. It stays on this
+      device.
+    </p>
   </div>
 
   <!-- Once a file is open. Speed, transpose, Hear, gap and mirror are in the app's player above. -->
   <div class="lab-card lab-stack" id="work" hidden>
-    <div class="file"><span id="file"></span><button id="open-again" type="button">Open another</button></div>
-    <div class="wave" id="wave" aria-label="Passage: drag across the waveform to choose it" role="img"><canvas id="canvas"></canvas></div>
+    <div class="file">
+      <span id="file"></span
+      ><button id="open-again" type="button">Open another</button>
+    </div>
+    <div
+      class="wave"
+      id="wave"
+      aria-label="Passage: drag across the waveform to choose it"
+      role="img"
+    >
+      <canvas id="canvas"></canvas>
+    </div>
     <div class="lab-row">
       <button id="play" class="lab-primary" type="button">Play</button>
       <label><input id="trainer" type="checkbox" /> Speed up each pass</label>
       <button id="mark" type="button">Add marker</button>
     </div>
     <div class="now lab-stats">
-      <div><span class="lab-label">Speed</span><strong id="speed">–</strong></div>
-      <div><span class="lab-label">Passes</span><strong id="passes">0</strong></div>
-      <div id="best-box" hidden><span class="lab-label">Best full pass</span><strong id="best">–</strong></div>
+      <div>
+        <span class="lab-label">Speed</span><strong id="speed">–</strong>
+      </div>
+      <div>
+        <span class="lab-label">Passes</span><strong id="passes">0</strong>
+      </div>
+      <div id="best-box" hidden>
+        <span class="lab-label">Best full pass</span
+        ><strong id="best">–</strong>
+      </div>
     </div>
-    <ul class="markers" id="markers" aria-label="Phrases: pick one to loop it"></ul>
+    <ul
+      class="markers"
+      id="markers"
+      aria-label="Phrases: pick one to loop it"
+    ></ul>
     <p id="status" role="status"></p>
   </div>
 
@@ -110,7 +253,8 @@
       <p id="guess-main"></p>
       <p class="lab-muted" id="guess-detail"></p>
     </div>
-    <label class="lab-stack">Notes on this recording
+    <label class="lab-stack"
+      >Notes on this recording
       <textarea id="notes" placeholder="Phrase 1: E G A B D…"></textarea>
     </label>
   </div>
@@ -118,10 +262,19 @@
   <details class="lab-card" id="advanced" hidden>
     <summary>Advanced</summary>
     <div class="options lab-settings">
-      <label>Speed up to (%) <input id="to" type="number" min="25" max="200" step="5" value="100" /></label>
-      <label>Speed-up per pass (%) <input id="step" type="number" min="1" max="50" value="5" /></label>
+      <label
+        >Speed up to (%)
+        <input id="to" type="number" min="25" max="200" step="5" value="100"
+      /></label>
+      <label
+        >Speed-up per pass (%)
+        <input id="step" type="number" min="1" max="50" value="5"
+      /></label>
     </div>
-    <p class="lab-muted">Speed, Transpose, Hear, the pause between passes and Mirror are in the player above.</p>
+    <p class="lab-muted">
+      Speed, Transpose, Hear, the pause between passes and Mirror are in the
+      player above.
+    </p>
   </details>
 </div>
 
@@ -129,36 +282,56 @@
   const $ = (id) => document.getElementById(id);
   const canvas = $("canvas");
   let state = lab.media.state;
-  let current = null;              // the file open now (its name), for its notes
-  let files = {};                  // saved per file name: { notes, looped, best } (markers live with the recording)
-  let active = null;               // the id of the marker being looped
-  let passesSeen = 0;              // the player's pass count already added to `looped`
-  let startRate = 0.75;            // where Play starts, and where speeding up starts from
-  let running = false;             // Play pressed and not stopped (the player pauses during the gap)
+  let current = null; // the file open now (its name), for its notes
+  let files = {}; // saved per file name: { notes, looped, best } (markers live with the recording)
+  let active = null; // the id of the marker being looped
+  let passesSeen = 0; // the player's pass count already added to `looped`
+  let startRate = 0.75; // where Play starts, and where speeding up starts from
+  let running = false; // Play pressed and not stopped (the player pauses during the gap)
   let idleTimer = 0;
-  let best = 0;                    // highest speed (%) of a finished pass while speeding up, this recording
-  let selection = null;            // { start, end } being dragged on the waveform
+  let best = 0; // highest speed (%) of a finished pass while speeding up, this recording
+  let selection = null; // { start, end } being dragged on the waveform
   let guessing = false;
-  let guessText = "";              // the last guess, for Add to my notes
+  let guessText = ""; // the last guess, for Add to my notes
 
-  const time = (seconds) => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, "0")}`;
+  const time = (seconds) =>
+    `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, "0")}`;
   const pct = (rate) => `${Math.round(rate * 100)}%`;
-  const entry = () => (current ? (files[current] ??= { notes: "", looped: 0 }) : null);
-  const showError = (error) => { $("status").textContent = error.message; };
+  const entry = () =>
+    current ? (files[current] ??= { notes: "", looped: 0 }) : null;
+  const showError = (error) => {
+    $("status").textContent = error.message;
+  };
 
   function trainer() {
     const to = Math.min(2, Math.max(0.25, Number($("to").value) / 100 || 1));
-    const step = Math.min(0.5, Math.max(0.01, Number($("step").value) / 100 || 0.05));
+    const step = Math.min(
+      0.5,
+      Math.max(0.01, Number($("step").value) / 100 || 0.05),
+    );
     return { from: Math.min(startRate, to), to, step };
   }
 
   function save() {
     // Saved data is capped at 100 KB: keep the 25 most recent recordings.
     const names = Object.keys(files);
-    if (names.length > 25) for (const name of names.slice(0, names.length - 25)) delete files[name];
-    if (current && files[current]) { const mine = files[current]; delete files[current]; files[current] = mine; }
-    return lab.save({ files, speed: Math.round(startRate * 100), gap: state.gap, focus: state.focus, transpose: state.transpose,
-      trainer: $("trainer").checked, to: Number($("to").value), step: Number($("step").value) });
+    if (names.length > 25)
+      for (const name of names.slice(0, names.length - 25)) delete files[name];
+    if (current && files[current]) {
+      const mine = files[current];
+      delete files[current];
+      files[current] = mine;
+    }
+    return lab.save({
+      files,
+      speed: Math.round(startRate * 100),
+      gap: state.gap,
+      focus: state.focus,
+      transpose: state.transpose,
+      trainer: $("trainer").checked,
+      to: Number($("to").value),
+      step: Number($("step").value),
+    });
   }
 
   // ---------- the passage: the file's waveform, the loop, the markers and the playhead ----------
@@ -167,12 +340,18 @@
     const width = canvas.clientWidth * ratio;
     const height = canvas.clientHeight * ratio;
     if (!width) return;
-    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
     const ctx = canvas.getContext("2d");
     const css = getComputedStyle(document.body);
     ctx.clearRect(0, 0, width, height);
-    const x = (seconds) => (state.duration ? (seconds / state.duration) * width : 0);
-    const range = selection ?? (state.loaded ? { start: state.start, end: state.end } : null);
+    const x = (seconds) =>
+      state.duration ? (seconds / state.duration) * width : 0;
+    const range =
+      selection ??
+      (state.loaded ? { start: state.start, end: state.end } : null);
     if (range && state.duration) {
       ctx.fillStyle = css.getPropertyValue("--lab-accent").trim();
       ctx.globalAlpha = 0.18;
@@ -187,7 +366,8 @@
       ctx.fillRect(i * bar, (height - h) / 2, Math.max(1, bar * 0.7), h);
     });
     ctx.fillStyle = css.getPropertyValue("--lab-accent").trim();
-    for (const marker of state.markers) ctx.fillRect(x(marker.time), 0, ratio, height);
+    for (const marker of state.markers)
+      ctx.fillRect(x(marker.time), 0, ratio, height);
     if (state.loaded) {
       ctx.fillStyle = css.getPropertyValue("--lab-ink").trim();
       ctx.fillRect(x(state.time) - ratio, 0, 2 * ratio, height);
@@ -198,7 +378,10 @@
   let dragFrom = null;
   const secondsAt = (event) => {
     const box = canvas.getBoundingClientRect();
-    return Math.max(0, Math.min(1, (event.clientX - box.left) / box.width)) * state.duration;
+    return (
+      Math.max(0, Math.min(1, (event.clientX - box.left) / box.width)) *
+      state.duration
+    );
   };
   $("wave").addEventListener("pointerdown", (event) => {
     if (!state.loaded) return;
@@ -219,29 +402,36 @@
     selection = null;
     if (chosen && chosen.end - chosen.start >= 0.5) {
       active = null;
-      await lab.media.set({ start: chosen.start, end: chosen.end, loop: true }).catch(showError);
-      $("status").textContent = `Passage ${time(chosen.start)} – ${time(chosen.end)}. Press Play.`;
+      await lab.media
+        .set({ start: chosen.start, end: chosen.end, loop: true })
+        .catch(showError);
+      $("status").textContent =
+        `Passage ${time(chosen.start)} – ${time(chosen.end)}. Press Play.`;
       renderMarkers();
     } else await lab.media.seek(at).catch(showError);
   });
 
   // ---------- phrases (markers saved with the recording) ----------
-  let shown = "";                  // the markers last drawn, so the list isn't rebuilt ten times a second
+  let shown = ""; // the markers last drawn, so the list isn't rebuilt ten times a second
   function renderMarkers() {
     const markers = state.markers;
     shown = JSON.stringify([markers, active]);
-    $("markers").replaceChildren(...markers.map((marker, i) => {
-      const end = markers[i + 1]?.time ?? state.duration;
-      const li = document.createElement("li");
-      const phrase = document.createElement("button");
-      phrase.type = "button";
-      phrase.className = "phrase";
-      phrase.textContent = `${marker.name} · ${time(marker.time)} – ${time(end)}`;
-      phrase.setAttribute("aria-pressed", String(marker.id === active));
-      phrase.addEventListener("click", () => loopPhrase(marker).catch(showError));
-      li.append(phrase);
-      return li;
-    }));
+    $("markers").replaceChildren(
+      ...markers.map((marker, i) => {
+        const end = markers[i + 1]?.time ?? state.duration;
+        const li = document.createElement("li");
+        const phrase = document.createElement("button");
+        phrase.type = "button";
+        phrase.className = "phrase";
+        phrase.textContent = `${marker.name} · ${time(marker.time)} – ${time(end)}`;
+        phrase.setAttribute("aria-pressed", String(marker.id === active));
+        phrase.addEventListener("click", () =>
+          loopPhrase(marker).catch(showError),
+        );
+        li.append(phrase);
+        return li;
+      }),
+    );
   }
 
   async function loopPhrase(marker) {
@@ -249,7 +439,8 @@
     // One request loops up to the next marker (or the end) and jumps to the start.
     await lab.media.loopBetween(marker);
     await play();
-    $("status").textContent = `Looping ${marker.name} at ${pct(state.rate)}${$("trainer").checked ? `, speeding up to ${pct(trainer().to)}` : ""}.`;
+    $("status").textContent =
+      `Looping ${marker.name} at ${pct(state.rate)}${$("trainer").checked ? `, speeding up to ${pct(trainer().to)}` : ""}.`;
     renderMarkers();
   }
 
@@ -260,9 +451,10 @@
       // One request for the loop and the trainer: tools may make about ten requests a second.
       const ladder = trainer();
       await lab.media.set({ loop: true, trainer: ladder });
-      $("status").textContent = ladder.from >= ladder.to
-        ? `Already at ${pct(ladder.to)}: slow down in the player above, or raise Speed up to in Advanced.`
-        : `Speeding up from ${pct(ladder.from)} to ${pct(ladder.to)}, ${pct(ladder.step)} a pass.`;
+      $("status").textContent =
+        ladder.from >= ladder.to
+          ? `Already at ${pct(ladder.to)}: slow down in the player above, or raise Speed up to in Advanced.`
+          : `Speeding up from ${pct(ladder.from)} to ${pct(ladder.to)}, ${pct(ladder.step)} a pass.`;
     } else {
       await lab.media.setLoop(true);
       $("status").textContent = `Looping at ${pct(state.rate)}.`;
@@ -286,13 +478,20 @@
   }
 
   function report() {
-    const looped = Object.values(files).reduce((sum, file) => sum + (file.looped ?? 0), 0);
+    const looped = Object.values(files).reduce(
+      (sum, file) => sum + (file.looped ?? 0),
+      0,
+    );
     const here = entry()?.looped ?? 0;
     const markers = state.markers.length;
     lab.result({
       summary: `${here} passes on this recording${best ? `, up to ${best}%` : ""}, ${markers} phrases marked`,
       attempts: here,
-      measurements: { phrases: markers, "loops all files": looped, ...(best ? { "best speed %": best } : {}) },
+      measurements: {
+        phrases: markers,
+        "loops all files": looped,
+        ...(best ? { "best speed %": best } : {}),
+      },
     });
   }
 
@@ -304,7 +503,16 @@
     void save();
     if (!old.length || state.markers.length) return;
     // One request for all of them.
-    lab.media.set({ markers: old.slice(0, 100).map((m, i) => ({ time: m.at, name: (m.label || `Phrase ${i + 1}`).slice(0, 60) })) }).catch(() => {});
+    lab.media
+      .set({
+        markers: old
+          .slice(0, 100)
+          .map((m, i) => ({
+            time: m.at,
+            name: (m.label || `Phrase ${i + 1}`).slice(0, 60),
+          })),
+      })
+      .catch(() => {});
   }
 
   lab.media.onChange((next) => {
@@ -325,12 +533,33 @@
       moveOldMarkers();
     }
     // The speed set in the player (not by speeding up) is where the next Play starts.
-    if (!next.trainer && next.rate !== before.rate) { startRate = next.rate; void save(); }
-    if (next.focus !== before.focus || next.gap !== before.gap || next.transpose !== before.transpose) void save();
+    if (!next.trainer && next.rate !== before.rate) {
+      startRate = next.rate;
+      void save();
+    }
+    if (
+      next.focus !== before.focus ||
+      next.gap !== before.gap ||
+      next.transpose !== before.transpose
+    )
+      void save();
 
     // The player pauses between passes, so Stop stays until it has been still for longer than the gap.
-    if (next.playing) { running = true; clearTimeout(idleTimer); idleTimer = 0; }
-    else if (running && !idleTimer) idleTimer = setTimeout(() => { idleTimer = 0; if (!state.playing) { running = false; showPlaying(); } }, next.gap * 1000 + 800);
+    if (next.playing) {
+      running = true;
+      clearTimeout(idleTimer);
+      idleTimer = 0;
+    } else if (running && !idleTimer)
+      idleTimer = setTimeout(
+        () => {
+          idleTimer = 0;
+          if (!state.playing) {
+            running = false;
+            showPlaying();
+          }
+        },
+        next.gap * 1000 + 800,
+      );
     showPlaying();
 
     if (next.passes < passesSeen) passesSeen = next.passes;
@@ -339,10 +568,14 @@
       passesSeen = next.passes;
       if (next.trainer) {
         // The pass that just finished was played at the speed before this step.
-        const played = Math.round(Math.max(next.trainer.from, next.rate - next.trainer.step) * 100);
+        const played = Math.round(
+          Math.max(next.trainer.from, next.rate - next.trainer.step) * 100,
+        );
         best = Math.max(best, played);
         entry().best = best;
-        if (next.rate >= next.trainer.to) $("status").textContent = "Target speed reached. Keep going, or raise Speed up to in Advanced.";
+        if (next.rate >= next.trainer.to)
+          $("status").textContent =
+            "Target speed reached. Keep going, or raise Speed up to in Advanced.";
       }
       report();
       void save();
@@ -360,24 +593,37 @@
 
   function offer() {
     lab.media.offer({
-      prompt: "Open the recording you're working on", kind: "any", loop: true,
-      rate: startRate, focus: start.focus, gap: start.gap, transpose: start.transpose,
+      prompt: "Open the recording you're working on",
+      kind: "any",
+      loop: true,
+      rate: startRate,
+      focus: start.focus,
+      gap: start.gap,
+      transpose: start.transpose,
     });
   }
   $("open").addEventListener("click", offer);
   $("open-again").addEventListener("click", offer);
-  $("play").addEventListener("click", () => (running ? stop() : play()).catch(showError));
+  $("play").addEventListener("click", () =>
+    (running ? stop() : play()).catch(showError),
+  );
   $("trainer").addEventListener("change", async () => {
     void save();
     if (!running) return;
     // Turned on while playing: speed up from here. Turned off: stay at this speed.
-    if ($("trainer").checked) { startRate = state.rate; await lab.media.setTrainer(trainer()).catch(showError); }
-    else await lab.media.setTrainer(null).catch(showError);
+    if ($("trainer").checked) {
+      startRate = state.rate;
+      await lab.media.setTrainer(trainer()).catch(showError);
+    } else await lab.media.setTrainer(null).catch(showError);
   });
-  for (const id of ["to", "step"]) $(id).addEventListener("change", () => {
-    void save();
-    if (state.trainer) lab.media.setTrainer({ ...trainer(), from: state.trainer.from }).catch(showError);
-  });
+  for (const id of ["to", "step"])
+    $(id).addEventListener("change", () => {
+      void save();
+      if (state.trainer)
+        lab.media
+          .setTrainer({ ...trainer(), from: state.trainer.from })
+          .catch(showError);
+    });
   $("mark").addEventListener("click", async () => {
     if (state.markers.some((m) => Math.abs(m.time - state.time) < 0.3)) return;
     const at = Math.round(state.time * 10) / 10;
@@ -392,7 +638,8 @@
     $("guess").disabled = true;
     $("keep").hidden = true;
     $("guessed").hidden = false;
-    $("guess-main").textContent = "Listening to the loop… the first time takes a few seconds.";
+    $("guess-main").textContent =
+      "Listening to the loop… the first time takes a few seconds.";
     $("guess-detail").textContent = "";
     $("keys").clear();
     try {
@@ -400,22 +647,32 @@
       const clear = notes.filter((n) => n.velocity >= 0.25);
       if (!clear.length) {
         guessText = "";
-        $("guess-main").textContent = "No clear notes in this passage. Try Hear: Bass or Treble in the player, or a shorter loop.";
+        $("guess-main").textContent =
+          "No clear notes in this passage. Try Hear: Bass or Treble in the player, or a shorter loop.";
       } else {
         const groups = lab.theory.chordsIn(clear);
         const chords = groups.filter((g) => g.midi.length >= 3);
         const name = (midi) => lab.theory.noteName(midi);
         // Mostly single notes: a melody, so list them in order. Mostly chords: name them.
         if (chords.length * 2 >= groups.length) {
-          guessText = groups.map((g) => g.names[0] ?? g.midi.map(name).join("+")).join(" ");
+          guessText = groups
+            .map((g) => g.names[0] ?? g.midi.map(name).join("+"))
+            .join(" ");
         } else {
-          guessText = clear.slice(0, 64).map((n) => name(n.midi)).join(" ");
+          guessText = clear
+            .slice(0, 64)
+            .map((n) => name(n.midi))
+            .join(" ");
         }
         $("guess-main").textContent = guessText;
         const low = Math.min(...clear.map((n) => n.midi));
         const high = Math.max(...clear.map((n) => n.midi));
-        $("guess-detail").textContent = `${clear.length} notes from ${name(low)} to ${name(high)}, lit on the keyboard. A guess from the recording: check each one by ear.`;
-        $("keys").highlight([...new Set(clear.map((n) => name(n.midi)))], "hint");
+        $("guess-detail").textContent =
+          `${clear.length} notes from ${name(low)} to ${name(high)}, lit on the keyboard. A guess from the recording: check each one by ear.`;
+        $("keys").highlight(
+          [...new Set(clear.map((n) => name(n.midi)))],
+          "hint",
+        );
         $("keep").hidden = false;
         lab.announce(`Heard ${clear.length} notes.`);
       }
@@ -435,7 +692,12 @@
     void save();
     $("keep").hidden = true;
   });
-  $("notes").addEventListener("change", () => { if (entry()) { entry().notes = $("notes").value.slice(0, 4000); void save(); } });
+  $("notes").addEventListener("change", () => {
+    if (entry()) {
+      entry().notes = $("notes").value.slice(0, 4000);
+      void save();
+    }
+  });
   new ResizeObserver(draw).observe(canvas);
 
   // Starting settings: a routine's, else what was saved, else the defaults. The player gets them when it opens.
@@ -443,7 +705,9 @@
   (async () => {
     const saved = await lab.load();
     files = saved?.files ?? {};
-    start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    start = lab.settings.preset
+      ? lab.settings.values
+      : { ...lab.settings.values, ...saved };
     // Routines saved for the old Speed Trainer give a start speed ("from"), which also means speed up.
     const from = Number(start.from) || 0;
     startRate = (from > 0 ? from : Number(start.speed) || 75) / 100;

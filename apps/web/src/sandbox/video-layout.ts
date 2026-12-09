@@ -67,11 +67,15 @@ export function videoLayout({
     : Math.min(
         room,
         PLAYER_MIN_WIDTH +
-          (Math.max(0, room - PLAYER_MIN_WIDTH) * Math.min(100, Math.max(0, size))) / 100,
+          (Math.max(0, room - PLAYER_MIN_WIDTH) *
+            Math.min(100, Math.max(0, size))) /
+            100,
       );
   // Short windows: keep the video and its controls on screen. Full page also keeps its bar above and
   // the markers row (Add marker, about 40px) below in view, with the gaps between them.
-  const reserved = fullPage ? FULL_PAGE_BAR + 3 * PANEL_PADDING + MARKERS_ROW : 120;
+  const reserved = fullPage
+    ? FULL_PAGE_BAR + 3 * PANEL_PADDING + MARKERS_ROW
+    : 120;
   const tallest = Math.max(
     VIDEO_MIN_HEIGHT,
     viewport - reserved - controlsHeight(wanted),
@@ -84,9 +88,13 @@ export function videoLayout({
   );
   // A portrait video's player is no wider than the video, unless the controls need more room.
   const playerWidth = Math.round(
-    portrait ? Math.min(wanted, Math.max(videoWidth, PLAYER_MIN_WIDTH)) : videoWidth,
+    portrait
+      ? Math.min(wanted, Math.max(videoWidth, PLAYER_MIN_WIDTH))
+      : videoWidth,
   );
-  const playerHeight = Math.round(videoWidth * shape + controlsHeight(playerWidth));
+  const playerHeight = Math.round(
+    videoWidth * shape + controlsHeight(playerWidth),
+  );
   const panelWidth = playerWidth + 2 * PANEL_PADDING;
   return {
     side: !fullPage && frame - panelWidth >= TOOL_MIN_WIDTH,

@@ -1,4 +1,9 @@
-import type { Excerpt, ExcerptFret, ExcerptMeasure, ExcerptNote } from "@practice-lab/protocol";
+import type {
+  Excerpt,
+  ExcerptFret,
+  ExcerptMeasure,
+  ExcerptNote,
+} from "@practice-lab/protocol";
 import { Note } from "tonal";
 import { formatLength } from "./notation";
 import { positionText } from "./ui/tab-model";
@@ -12,9 +17,51 @@ import type { TempoMark } from "./position";
 
 const SHARP_ORDER = ["F", "C", "G", "D", "A", "E", "B"];
 const FLAT_ORDER = ["B", "E", "A", "D", "G", "C", "F"];
-const MAJOR_FIFTHS: Record<string, number> = { Cb: -7, Gb: -6, Db: -5, Ab: -4, Eb: -3, Bb: -2, F: -1, C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, "F#": 6, "C#": 7 };
-const SHARP_NAMES = ["C", "^C", "D", "^D", "E", "F", "^F", "G", "^G", "A", "^A", "B"];
-const FLAT_NAMES = ["C", "_D", "D", "_E", "E", "F", "_G", "G", "_A", "A", "_B", "B"];
+const MAJOR_FIFTHS: Record<string, number> = {
+  Cb: -7,
+  Gb: -6,
+  Db: -5,
+  Ab: -4,
+  Eb: -3,
+  Bb: -2,
+  F: -1,
+  C: 0,
+  G: 1,
+  D: 2,
+  A: 3,
+  E: 4,
+  B: 5,
+  "F#": 6,
+  "C#": 7,
+};
+const SHARP_NAMES = [
+  "C",
+  "^C",
+  "D",
+  "^D",
+  "E",
+  "F",
+  "^F",
+  "G",
+  "^G",
+  "A",
+  "^A",
+  "B",
+];
+const FLAT_NAMES = [
+  "C",
+  "_D",
+  "D",
+  "_E",
+  "E",
+  "F",
+  "_G",
+  "G",
+  "_A",
+  "A",
+  "_B",
+  "B",
+];
 
 /** Fifths of a key name like "G", "Bb", "F#m". */
 export function keyFifths(key: string | null): number {
@@ -22,16 +69,30 @@ export function keyFifths(key: string | null): number {
   const minor = key.endsWith("m");
   const tonic = minor ? key.slice(0, -1) : key;
   // G#m, D#m and A#m have no major key of the same name in the table (5, 6 and 7 sharps).
-  const fifths = MAJOR_FIFTHS[tonic] ?? (minor ? ({ "G#": 8, "D#": 9, "A#": 10 } as Record<string, number>)[tonic] : undefined);
+  const fifths =
+    MAJOR_FIFTHS[tonic] ??
+    (minor
+      ? ({ "G#": 8, "D#": 9, "A#": 10 } as Record<string, number>)[tonic]
+      : undefined);
   if (fifths === undefined) return 0;
   return minor ? fifths - 3 : fifths;
 }
 
 /** The accidental the key signature gives each letter: "^", "_" or "". */
 function signature(fifths: number): Record<string, string> {
-  const result: Record<string, string> = { A: "", B: "", C: "", D: "", E: "", F: "", G: "" };
-  if (fifths > 0) for (const letter of SHARP_ORDER.slice(0, fifths)) result[letter] = "^";
-  if (fifths < 0) for (const letter of FLAT_ORDER.slice(0, -fifths)) result[letter] = "_";
+  const result: Record<string, string> = {
+    A: "",
+    B: "",
+    C: "",
+    D: "",
+    E: "",
+    F: "",
+    G: "",
+  };
+  if (fifths > 0)
+    for (const letter of SHARP_ORDER.slice(0, fifths)) result[letter] = "^";
+  if (fifths < 0)
+    for (const letter of FLAT_ORDER.slice(0, -fifths)) result[letter] = "_";
   return result;
 }
 
@@ -73,25 +134,47 @@ export interface AbcOptions {
  * ABC notation for the excerpt (or some of its measures): one ABC note or chord per excerpt note,
  * so <lab-score>'s note indexes match `notes` indexes (notes crossing a bar line are tied).
  */
-export function excerptToAbc(excerpt: Excerpt, options: AbcOptions = {}): string {
+export function excerptToAbc(
+  excerpt: Excerpt,
+  options: AbcOptions = {},
+): string {
   const from = Math.max(0, options.from ?? 0);
-  const to = Math.min(excerpt.measures.length - 1, options.to ?? excerpt.measures.length - 1);
+  const to = Math.min(
+    excerpt.measures.length - 1,
+    options.to ?? excerpt.measures.length - 1,
+  );
   const measures = excerpt.measures.slice(from, to + 1);
   const first = measures[0]!;
-  const clef = options.clef ?? (excerpt.clef === "percussion" ? "perc" : excerpt.clef);
-  const fifthsOf = (m: ExcerptMeasure) => (options.rhythmOnly ? 0 : keyFifths(m.key));
-  const keyText = (m: ExcerptMeasure) => (options.rhythmOnly || !m.key ? "C" : m.key);
-  const lines = ["X:1", `M:${first.meter.beats}/${first.meter.unit}`, "L:1/16", `K:${keyText(first)} clef=${options.rhythmOnly ? "treble" : clef}`];
+  const clef =
+    options.clef ?? (excerpt.clef === "percussion" ? "perc" : excerpt.clef);
+  const fifthsOf = (m: ExcerptMeasure) =>
+    options.rhythmOnly ? 0 : keyFifths(m.key);
+  const keyText = (m: ExcerptMeasure) =>
+    options.rhythmOnly || !m.key ? "C" : m.key;
+  const lines = [
+    "X:1",
+    `M:${first.meter.beats}/${first.meter.unit}`,
+    "L:1/16",
+    `K:${keyText(first)} clef=${options.rhythmOnly ? "treble" : clef}`,
+  ];
 
-  const notes = excerpt.notes.filter((n) => n.measure >= from && n.measure <= to);
+  const notes = excerpt.notes.filter(
+    (n) => n.measure >= from && n.measure <= to,
+  );
   const bars: string[] = [];
   let carry: { pitches: number[]; length: number } | null = null;
   measures.forEach((measure, i) => {
     const index = from + i;
     const tokens: string[] = [];
     const previous = measures[i - 1];
-    if (previous && (previous.meter.beats !== measure.meter.beats || previous.meter.unit !== measure.meter.unit)) tokens.push(`[M:${measure.meter.beats}/${measure.meter.unit}]`);
-    if (previous && previous.key !== measure.key && !options.rhythmOnly) tokens.push(`[K:${keyText(measure)}]`);
+    if (
+      previous &&
+      (previous.meter.beats !== measure.meter.beats ||
+        previous.meter.unit !== measure.meter.unit)
+    )
+      tokens.push(`[M:${measure.meter.beats}/${measure.meter.unit}]`);
+    if (previous && previous.key !== measure.key && !options.rhythmOnly)
+      tokens.push(`[K:${keyText(measure)}]`);
     const keySig = signature(fifthsOf(measure));
     const inBar: Record<string, string> = {};
     const flats = fifthsOf(measure) < 0;
@@ -108,15 +191,25 @@ export function excerptToAbc(excerpt: Excerpt, options: AbcOptions = {}): string
       inBar[where] = accidental;
       return mark + abcOctave(letter, octave);
     };
-    const write = (pitches: number[], sixteenths: number, tieAfter: boolean, isRest: boolean) => {
+    const write = (
+      pitches: number[],
+      sixteenths: number,
+      tieAfter: boolean,
+      isRest: boolean,
+    ) => {
       const pieces = splitLength(sixteenths);
       pieces.forEach((piece, k) => {
         const last = k === pieces.length - 1;
         if (isRest) tokens.push(`z${lengthText(piece)}`);
         else {
           const unique = options.rhythmOnly ? [pitches[0]!] : pitches;
-          const body = unique.length > 1 ? `[${unique.map(spell).join("")}]` : spell(unique[0]!);
-          tokens.push(`${body}${lengthText(piece)}${!last || tieAfter ? "-" : ""}`);
+          const body =
+            unique.length > 1
+              ? `[${unique.map(spell).join("")}]`
+              : spell(unique[0]!);
+          tokens.push(
+            `${body}${lengthText(piece)}${!last || tieAfter ? "-" : ""}`,
+          );
         }
       });
     };
@@ -126,15 +219,25 @@ export function excerptToAbc(excerpt: Excerpt, options: AbcOptions = {}): string
       const length = Math.min(carry.length, measure.length);
       write(carry.pitches, length * 4, carry.length > length + 1e-6, false);
       cursor += length;
-      carry = carry.length > length + 1e-6 ? { pitches: carry.pitches, length: carry.length - length } : null;
+      carry =
+        carry.length > length + 1e-6
+          ? { pitches: carry.pitches, length: carry.length - length }
+          : null;
     }
     const inMeasure = notes.filter((n) => n.measure === index);
     inMeasure.forEach((note, k) => {
-      if (note.start > cursor + 1e-6) write([], (note.start - cursor) * 4, false, true);
+      if (note.start > cursor + 1e-6)
+        write([], (note.start - cursor) * 4, false, true);
       const next = inMeasure[k + 1];
-      const until = Math.min(note.start + note.length, next ? next.start : Infinity);
+      const until = Math.min(
+        note.start + note.length,
+        next ? next.start : Infinity,
+      );
       const inside = Math.min(until, end) - note.start;
-      const beyond = !next && note.start + note.length > end + 1e-6 ? note.start + note.length - end : 0;
+      const beyond =
+        !next && note.start + note.length > end + 1e-6
+          ? note.start + note.length - end
+          : 0;
       write(note.pitches, inside * 4, beyond > 0, false);
       carry = beyond > 0 ? { pitches: note.pitches, length: beyond } : null;
       cursor = Math.max(cursor, note.start + inside);
@@ -146,18 +249,33 @@ export function excerptToAbc(excerpt: Excerpt, options: AbcOptions = {}): string
 }
 
 /** Expected notes for lab.score.match: { time, pitch, bar, id } with `id` = index in `notes`. */
-export function excerptExpected(excerpt: Excerpt, options: { start: number; bpm: number; from?: number; to?: number; pass?: number }) {
+export function excerptExpected(
+  excerpt: Excerpt,
+  options: {
+    start: number;
+    bpm: number;
+    from?: number;
+    to?: number;
+    pass?: number;
+  },
+) {
   const from = options.from ?? 0;
   const to = options.to ?? excerpt.measures.length - 1;
   const base = excerpt.measures[from]?.start ?? 0;
   const perQuarter = 60 / options.bpm;
-  return excerpt.notes.flatMap((note: ExcerptNote, id) => note.measure < from || note.measure > to ? [] : [{
-    time: options.start + (note.start - base) * perQuarter,
-    pitch: note.pitches[note.pitches.length - 1]!,
-    bar: note.measure - from,
-    id,
-    ...(options.pass !== undefined ? { pass: options.pass } : {}),
-  }]);
+  return excerpt.notes.flatMap((note: ExcerptNote, id) =>
+    note.measure < from || note.measure > to
+      ? []
+      : [
+          {
+            time: options.start + (note.start - base) * perQuarter,
+            pitch: note.pitches[note.pitches.length - 1]!,
+            bar: note.measure - from,
+            id,
+            ...(options.pass !== undefined ? { pass: options.pass } : {}),
+          },
+        ],
+  );
 }
 
 /**
@@ -166,19 +284,38 @@ export function excerptExpected(excerpt: Excerpt, options: { start: number; bpm:
  * the clock counts each bar in its own meter.
  */
 export function excerptTempoMap(excerpt: Excerpt): TempoMark[] {
-  const marks: TempoMark[] = excerpt.tempo ? [{ bar: 0, beat: 0, bpm: excerpt.tempo }] : [];
+  const marks: TempoMark[] = excerpt.tempo
+    ? [{ bar: 0, beat: 0, bpm: excerpt.tempo }]
+    : [];
   for (const mark of excerpt.tempoMarks) {
-    const bar = excerpt.measures.findLastIndex((m) => m.start <= mark.start + 1e-6);
+    const bar = excerpt.measures.findLastIndex(
+      (m) => m.start <= mark.start + 1e-6,
+    );
     const measure = excerpt.measures[Math.max(0, bar)]!;
-    const beat = Math.floor(((mark.start - measure.start) * measure.meter.unit) / 4 + 1e-6);
-    marks.push({ bar: Math.max(0, bar), beat, bpm: Math.max(20, Math.min(400, mark.bpm)) });
+    const beat = Math.floor(
+      ((mark.start - measure.start) * measure.meter.unit) / 4 + 1e-6,
+    );
+    marks.push({
+      bar: Math.max(0, bar),
+      beat,
+      bpm: Math.max(20, Math.min(400, mark.bpm)),
+    });
   }
-  const same = (a: { beats: number; unit: number }, b: { beats: number; unit: number }) => a.beats === b.beats && a.unit === b.unit;
-  const changes = excerpt.measures.flatMap((measure, bar) => (bar === 0 || !same(measure.meter, excerpt.measures[bar - 1]!.meter) ? [bar] : []));
+  const same = (
+    a: { beats: number; unit: number },
+    b: { beats: number; unit: number },
+  ) => a.beats === b.beats && a.unit === b.unit;
+  const changes = excerpt.measures.flatMap((measure, bar) =>
+    bar === 0 || !same(measure.meter, excerpt.measures[bar - 1]!.meter)
+      ? [bar]
+      : [],
+  );
   if (changes.length > 1) {
     for (const bar of changes) {
       const { beats, unit } = excerpt.measures[bar]!.meter;
-      const onBar = marks.find((mark) => mark.bar === bar && (mark.beat ?? 0) === 0);
+      const onBar = marks.find(
+        (mark) => mark.bar === bar && (mark.beat ?? 0) === 0,
+      );
       if (onBar) onBar.meter = { beats, unit };
       else marks.push({ bar, beat: 0, meter: { beats, unit } });
     }
@@ -206,15 +343,24 @@ export interface ExcerptTab {
  * The excerpt as <lab-tab> text, using the strings and frets the file gives (a note the file gives
  * none for is written by pitch, and <lab-tab> places it). Null when the excerpt has no tab data.
  */
-export function excerptToTab(excerpt: Excerpt, options: { from?: number; to?: number } = {}): ExcerptTab | null {
+export function excerptToTab(
+  excerpt: Excerpt,
+  options: { from?: number; to?: number } = {},
+): ExcerptTab | null {
   if (!excerpt.notes.some((n) => n.frets?.some(Boolean))) return null;
   const from = Math.max(0, options.from ?? 0);
-  const to = Math.min(excerpt.measures.length - 1, options.to ?? excerpt.measures.length - 1);
+  const to = Math.min(
+    excerpt.measures.length - 1,
+    options.to ?? excerpt.measures.length - 1,
+  );
   const words: string[] = [];
   const indexes: number[] = excerpt.notes.map(() => -1);
   let index = 0;
   const length = (quarters: number) => {
-    const value = Math.min(16, Math.max(0.0625, Math.round(quarters * 16) / 16));
+    const value = Math.min(
+      16,
+      Math.max(0.0625, Math.round(quarters * 16) / 16),
+    );
     return value === 1 ? "" : `:${formatLength(value)}`;
   };
   for (let m = from; m <= to; m++) {
@@ -222,22 +368,38 @@ export function excerptToTab(excerpt: Excerpt, options: { from?: number; to?: nu
     const end = measure.start + measure.length;
     let cursor = measure.start;
     if (m > from) words.push("|");
-    const inMeasure = excerpt.notes.map((note, i) => ({ note, i })).filter(({ note }) => note.measure === m);
+    const inMeasure = excerpt.notes
+      .map((note, i) => ({ note, i }))
+      .filter(({ note }) => note.measure === m);
     inMeasure.forEach(({ note, i }, k) => {
-      if (note.start > cursor + 1e-6) { words.push(`z${length(note.start - cursor)}`); index++; }
+      if (note.start > cursor + 1e-6) {
+        words.push(`z${length(note.start - cursor)}`);
+        index++;
+      }
       const next = inMeasure[k + 1]?.note;
-      const until = Math.min(note.start + note.length, next ? next.start : Infinity, end);
+      const until = Math.min(
+        note.start + note.length,
+        next ? next.start : Infinity,
+        end,
+      );
       const positions = note.pitches.map((midi, p) => {
         const fret = note.frets?.[p];
         return fret ? fretText(fret) : Note.fromMidiSharps(midi);
       });
-      words.push(positions.join("+") + length(Math.max(until - note.start, 0.0625)));
+      words.push(
+        positions.join("+") + length(Math.max(until - note.start, 0.0625)),
+      );
       indexes[i] = index++;
       cursor = Math.max(cursor, until);
     });
-    if (cursor < end - 1e-6) { words.push(`z${length(end - cursor)}`); index++; }
+    if (cursor < end - 1e-6) {
+      words.push(`z${length(end - cursor)}`);
+      index++;
+    }
   }
-  const tuning = excerpt.tuning?.map((midi) => Note.fromMidiSharps(midi)).join(" ") ?? "guitar";
+  const tuning =
+    excerpt.tuning?.map((midi) => Note.fromMidiSharps(midi)).join(" ") ??
+    "guitar";
   return { notes: words.join(" "), tuning, capo: excerpt.capo ?? 0, indexes };
 }
 
@@ -255,11 +417,18 @@ export function createExcerpt(data: Excerpt | null | undefined) {
     /** Length in quarter notes. */
     length: excerpt.measures.at(-1)!.start + excerpt.measures.at(-1)!.length,
     toAbc: (options?: AbcOptions) => excerptToAbc(excerpt, options),
-    expected: (options: { start: number; bpm: number; from?: number; to?: number; pass?: number }) => excerptExpected(excerpt, options),
+    expected: (options: {
+      start: number;
+      bpm: number;
+      from?: number;
+      to?: number;
+      pass?: number;
+    }) => excerptExpected(excerpt, options),
     tempoMap: () => excerptTempoMap(excerpt),
     /** True when the file says which string and fret to play (MusicXML tab, `notes[i].frets`). */
     hasTab: excerpt.notes.some((n) => n.frets?.some(Boolean)),
-    toTab: (options?: { from?: number; to?: number }) => excerptToTab(excerpt, options),
+    toTab: (options?: { from?: number; to?: number }) =>
+      excerptToTab(excerpt, options),
   });
 }
 

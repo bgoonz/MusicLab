@@ -49,13 +49,13 @@ it behind the pages that show it is a smaller, safer step than zod.
 
 **Sandbox runtime.** `run-*.js` is **542.8 KB raw / 136.5 KB Brotli**:
 
-| Part | Raw | Share |
-| --- | ---: | ---: |
-| Tone | 137.4 KB | 25.3% |
+| Part                                                      |      Raw | Share |
+| --------------------------------------------------------- | -------: | ----: |
+| Tone                                                      | 137.4 KB | 25.3% |
 | standardized-audio-context (Tone's) and automation-events | 102.3 KB | 18.8% |
-| `@tonaljs/*` (voicing, chord, key, chart, scale…) | 73.4 KB | 13.5% |
-| `packages/sdk` own code | 121.2 KB | 22.3% |
-| of which `ui/elements` (`lab-*`) | 49.5 KB | 9.1% |
+| `@tonaljs/*` (voicing, chord, key, chart, scale…)         |  73.4 KB | 13.5% |
+| `packages/sdk` own code                                   | 121.2 KB | 22.3% |
+| of which `ui/elements` (`lab-*`)                          |  49.5 KB |  9.1% |
 
 Largest elements: `staff-input` 8.5 KB, `score` 6.6, `lanes` 5.3, `tuner` 4.1, `keyboard` 4.0,
 `note-highway` 3.8. Reading: Tone and its audio-context shim are nearly half the runtime, but `lab.sound` and

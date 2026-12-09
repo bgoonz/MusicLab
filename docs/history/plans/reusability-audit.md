@@ -93,11 +93,11 @@ tools have versions, and community is public. Those are different shapes.
 
 Three parsers each split paragraphs, lists, `**bold**`, and `[label](url)`:
 
-| Caller | File | Extra rules |
-|---|---|---|
-| Page copy (`messages.ts`) | `apps/web/src/app/rich-text.ts` | Emphasis, `` `code` ``, in-app paths and `http`/`https`. `javascript:` stays text. |
-| Page help | `apps/web/src/help/Answer.tsx` | `[[show:N]]` buttons. Only a path on this site becomes a link, because a community tool can plant the text. |
-| Admin chat | `apps/web/src/admin/answer-blocks.ts` | Headings and fenced code. Inline bold, code, and links already go through `Text` in `RichText.tsx`. |
+| Caller                    | File                                  | Extra rules                                                                                                 |
+| ------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Page copy (`messages.ts`) | `apps/web/src/app/rich-text.ts`       | Emphasis, `` `code` ``, in-app paths and `http`/`https`. `javascript:` stays text.                          |
+| Page help                 | `apps/web/src/help/Answer.tsx`        | `[[show:N]]` buttons. Only a path on this site becomes a link, because a community tool can plant the text. |
+| Admin chat                | `apps/web/src/admin/answer-blocks.ts` | Headings and fenced code. Inline bold, code, and links already go through `Text` in `RichText.tsx`.         |
 
 The admin splitter is the closest to a shared block parser. Page help should keep refusing
 off-site links, and page copy should keep allowing `http`/`https`. Pass that choice in. Keep

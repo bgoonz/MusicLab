@@ -72,59 +72,125 @@ const text = new TextEncoder();
 function b64url(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
 function fromB64url(value: string): Uint8Array<ArrayBuffer> {
-  const binary = atob(value.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((value.length + 3) % 4));
+  const binary = atob(
+    value.replace(/-/g, "+").replace(/_/g, "/") +
+      "===".slice((value.length + 3) % 4),
+  );
   return Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
 }
 
 async function key(secret: string) {
-  return crypto.subtle.importKey("raw", text.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+  return crypto.subtle.importKey(
+    "raw",
+    text.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"],
+  );
 }
 
-export async function sign(secret: string, payload: StartToken | CompletionCode | CompactCode): Promise<string> {
+export async function sign(
+  secret: string,
+  payload: StartToken | CompletionCode | CompactCode,
+): Promise<string> {
   const body = b64url(text.encode(JSON.stringify(payload)));
-  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", await key(secret), text.encode(body)));
+  const mac = new Uint8Array(
+    await crypto.subtle.sign("HMAC", await key(secret), text.encode(body)),
+  );
   return `${body}.${b64url(mac)}`;
 }
 
 /** The signed JSON in a token or code, or null if it's malformed or tampered with. */
-async function verified(secret: string, token: string): Promise<Record<string, unknown> | null> {
+async function verified(
+  secret: string,
+  token: string,
+): Promise<Record<string, unknown> | null> {
   const [body, mac, extra] = token.trim().split(".");
   if (!body || !mac || extra !== undefined || token.length > 4000) return null;
   try {
-    const ok = await crypto.subtle.verify("HMAC", await key(secret), fromB64url(mac), text.encode(body));
+    const ok = await crypto.subtle.verify(
+      "HMAC",
+      await key(secret),
+      fromB64url(mac),
+      text.encode(body),
+    );
     if (!ok) return null;
-    const payload = JSON.parse(new TextDecoder().decode(fromB64url(body))) as unknown;
-    return payload && typeof payload === "object" ? payload as Record<string, unknown> : null;
+    const payload = JSON.parse(
+      new TextDecoder().decode(fromB64url(body)),
+    ) as unknown;
+    return payload && typeof payload === "object"
+      ? (payload as Record<string, unknown>)
+      : null;
   } catch {
     return null;
   }
 }
 
 /** The payload of a version 1 token or code signed with `secret`, or null if it's malformed or tampered with. */
-export async function open<T extends StartToken | CompletionCode>(secret: string, token: string, kind: T["kind"]): Promise<T | null> {
+export async function open<T extends StartToken | CompletionCode>(
+  secret: string,
+  token: string,
+  kind: T["kind"],
+): Promise<T | null> {
   const payload = await verified(secret, token);
-  return payload && payload.v === 1 && payload.kind === kind ? payload as unknown as T : null;
+  return payload && payload.v === 1 && payload.kind === kind
+    ? (payload as unknown as T)
+    : null;
 }
 
 /** Signs a completion code in the compact form (version 2). */
-export async function signCode(secret: string, code: Omit<CompletionCode, "v" | "kind">): Promise<string> {
-  const compact: CompactCode = { v: 2, k: "d", u: code.uid, s: code.shareId, t: code.title, n: code.seconds, a: code.at };
-  if (code.results?.length) compact.r = code.results.map((r) => [r.title, r.correct ?? null, r.attempts ?? null, r.reps ?? null]);
+export async function signCode(
+  secret: string,
+  code: Omit<CompletionCode, "v" | "kind">,
+): Promise<string> {
+  const compact: CompactCode = {
+    v: 2,
+    k: "d",
+    u: code.uid,
+    s: code.shareId,
+    t: code.title,
+    n: code.seconds,
+    a: code.at,
+  };
+  if (code.results?.length)
+    compact.r = code.results.map((r) => [
+      r.title,
+      r.correct ?? null,
+      r.attempts ?? null,
+      r.reps ?? null,
+    ]);
   return sign(secret, compact);
 }
 
 /** A completion code signed with `secret`, either version, or null if it's malformed or tampered with. */
-export async function openCode(secret: string, token: string): Promise<CompletionCode | null> {
+export async function openCode(
+  secret: string,
+  token: string,
+): Promise<CompletionCode | null> {
   const payload = await verified(secret, token);
   if (!payload) return null;
-  if (payload.v === 1) return payload.kind === "done" ? payload as unknown as CompletionCode : null;
+  if (payload.v === 1)
+    return payload.kind === "done"
+      ? (payload as unknown as CompletionCode)
+      : null;
   if (payload.v !== 2 || payload.k !== "d") return null;
   const c = payload as unknown as CompactCode;
-  const code: CompletionCode = { v: 1, kind: "done", uid: c.u, shareId: c.s, title: c.t, seconds: c.n, at: c.a };
+  const code: CompletionCode = {
+    v: 1,
+    kind: "done",
+    uid: c.u,
+    shareId: c.s,
+    title: c.t,
+    seconds: c.n,
+    at: c.a,
+  };
   if (Array.isArray(c.r) && c.r.length) {
     code.results = c.r.map(([title, correct, attempts, reps]) => ({
       title,
@@ -138,7 +204,9 @@ export async function openCode(secret: string, token: string): Promise<Completio
 
 /** A whole number from 0 to 10,000, or undefined when `value` isn't a number. */
 function count(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isFinite(value) ? Math.min(SCORE_MAX, Math.max(0, Math.floor(value))) : undefined;
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.min(SCORE_MAX, Math.max(0, Math.floor(value)))
+    : undefined;
 }
 
 /**
@@ -152,11 +220,18 @@ export function cleanScores(input: unknown): DrillScore[] {
   for (const item of input.slice(0, MAX_SCORES)) {
     if (!item || typeof item !== "object") continue;
     const raw = item as Record<string, unknown>;
-    const title = typeof raw.title === "string" ? raw.title.trim().slice(0, SCORE_TITLE) : "";
+    const title =
+      typeof raw.title === "string"
+        ? raw.title.trim().slice(0, SCORE_TITLE)
+        : "";
     const correct = count(raw.correct);
     const attempts = count(raw.attempts);
     const reps = count(raw.reps);
-    if (!title || (correct === undefined && attempts === undefined && reps === undefined)) continue;
+    if (
+      !title ||
+      (correct === undefined && attempts === undefined && reps === undefined)
+    )
+      continue;
     scores.push({
       title,
       ...(correct !== undefined ? { correct } : {}),
@@ -168,7 +243,11 @@ export function cleanScores(input: unknown): DrillScore[] {
 }
 
 /** The seconds to certify: what was reported, never more than the time since the start token. */
-export function creditedSeconds(reported: number, startedAt: number, now: number): number {
+export function creditedSeconds(
+  reported: number,
+  startedAt: number,
+  now: number,
+): number {
   const elapsed = Math.max(0, Math.floor((now - startedAt) / 1000));
   return Math.max(0, Math.min(Math.floor(reported), elapsed));
 }

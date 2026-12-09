@@ -1,10 +1,20 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { ChatModel, CompletionRequest } from "@practice-lab/generator";
-import type { FreeStatus, GenerateEvent, RunStatus } from "@practice-lab/protocol";
+import type {
+  FreeStatus,
+  GenerateEvent,
+  RunStatus,
+} from "@practice-lab/protocol";
 import { OpenRouterError } from "@practice-lab/generator";
 import { RUN_DEADLINE_MS, createFreeApp, validIceServers } from "./app";
-import { budgetPeriod, parseTiers, readConfig, tierFor, type FreeConfig } from "./config";
+import {
+  budgetPeriod,
+  parseTiers,
+  readConfig,
+  tierFor,
+  type FreeConfig,
+} from "./config";
 import { FreeStore, RUN_TIMEOUT_MS } from "./store";
 import { CreditLedger, HOLD_TIMEOUT_MS } from "./ledger";
 import type { LessonRoom, ReadLessonRoom } from "./lesson-room";
@@ -14,35 +24,108 @@ import { d1 } from "./test-d1";
 import type { UpstreamCredit } from "./upstream";
 import { AdminReports } from "./admin-reports";
 import { sign, type CompletionCode } from "./codes";
-import { createDocsLibrary, docsLibrary, linkTargets, titleOf } from "./docs-library";
+import {
+  createDocsLibrary,
+  docsLibrary,
+  linkTargets,
+  titleOf,
+} from "./docs-library";
 
 const TOOL_REPLY = `Done.\n\`\`\`html\n<script type="application/lab-manifest">{"id":"x","version":1,"sdkVersion":"0","title":"Drone Lab","category":"Technique","description":"A drone.","instructions":"Play long tones against it."}</script>\n<script>lab.sound.drone("A3")</script>\n\`\`\``;
 const APP = "https://practice-lab.example";
-const BASE_TOOL = { manifest: { id: "drone-lab", version: 1, sdkVersion: "0", title: "Drone Lab", category: "Technique", description: "A drone.", permissions: [] }, html: "<p>x</p>" };
+const BASE_TOOL = {
+  manifest: {
+    id: "drone-lab",
+    version: 1,
+    sdkVersion: "0",
+    title: "Drone Lab",
+    category: "Technique",
+    description: "A drone.",
+    permissions: [],
+  },
+  html: "<p>x</p>",
+};
 
 /** A different tool each time (the service tells tools apart by their HTML). */
 function numberedTools() {
   let n = 0;
-  return () => TOOL_REPLY.replace('lab.sound.drone("A3")', `lab.sound.drone("A3"); // ${++n}`);
+  return () =>
+    TOOL_REPLY.replace(
+      'lab.sound.drone("A3")',
+      `lab.sound.drone("A3"); // ${++n}`,
+    );
 }
 type ToolEvent = Extract<GenerateEvent, { type: "tool" }>;
-const toolOf = (result: { events?: GenerateEvent[] }) => (result.events!.at(-1) as ToolEvent).tool;
+const toolOf = (result: { events?: GenerateEvent[] }) =>
+  (result.events!.at(-1) as ToolEvent).tool;
 const fix = (base: unknown) => ({ mode: "repair", base, errors: ["Oops"] });
 
-const LESSON_REPLY = "```json\n" + JSON.stringify({ title: "Ear training", summary: "We worked on fifths.", topics: ["intervals"], notes: "## Fifths", plan: [] }) + "\n```";
+const LESSON_REPLY =
+  "```json\n" +
+  JSON.stringify({
+    title: "Ear training",
+    summary: "We worked on fifths.",
+    topics: ["intervals"],
+    notes: "## Fifths",
+    plan: [],
+  }) +
+  "\n```";
 const PLAN_REPLY = '```json\n{"reply":"Rest tomorrow.","actions":[]}\n```';
 
-function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; staff?: string[]; docs?: boolean; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch; lessonRooms?: ReadLessonRoom }; paidChat?: ChatModel; chat?: ChatModel; adminReports?: boolean; runDeadlineMs?: number; indexNow?: { key: string; fetch?: typeof fetch }; waitUntil?: (promise: Promise<unknown>) => void; upstream?: () => Promise<UpstreamCredit> } = {}) {
+function setup(
+  options: {
+    config?: Partial<FreeConfig>;
+    reply?: string | ((request: CompletionRequest) => string);
+    cost?: number;
+    now?: Date;
+    ledger?: CreditLedger;
+    payments?: PaymentRecords;
+    stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch };
+    codeSecret?: string;
+    staff?: string[];
+    docs?: boolean;
+    turn?: {
+      keyId: string;
+      apiToken: string;
+      fetch?: typeof fetch;
+      lessonRooms?: ReadLessonRoom;
+    };
+    paidChat?: ChatModel;
+    chat?: ChatModel;
+    adminReports?: boolean;
+    runDeadlineMs?: number;
+    indexNow?: { key: string; fetch?: typeof fetch };
+    waitUntil?: (promise: Promise<unknown>) => void;
+    upstream?: () => Promise<UpstreamCredit>;
+  } = {},
+) {
   const config: FreeConfig = {
-    ...readConfig({ FIREBASE_PROJECT_ID: "p", APP_ORIGINS: APP, LAUNCH_ENDS: "2026-12-31" }),
+    ...readConfig({
+      FIREBASE_PROJECT_ID: "p",
+      APP_ORIGINS: APP,
+      LAUNCH_ENDS: "2026-12-31",
+    }),
     ...options.config,
   };
   const calls: CompletionRequest[] = [];
   const chat: ChatModel = options.chat ?? {
     complete: async (request) => {
       calls.push(request);
-      const text = typeof options.reply === "function" ? options.reply(request) : options.reply ?? TOOL_REPLY;
-      return { text, finishReason: "stop", usage: { model: request.model, promptTokens: 10, completionTokens: 20, cachedTokens: 0, cost: options.cost ?? 0.1 } };
+      const text =
+        typeof options.reply === "function"
+          ? options.reply(request)
+          : (options.reply ?? TOOL_REPLY);
+      return {
+        text,
+        finishReason: "stop",
+        usage: {
+          model: request.model,
+          promptTokens: 10,
+          completionTokens: 20,
+          cachedTokens: 0,
+          cost: options.cost ?? 0.1,
+        },
+      };
     },
   };
   const db = d1();
@@ -51,7 +134,8 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
   const app = createFreeApp({
     config,
     store,
-    verify: async (token) => (token.startsWith("good-") ? { uid: token.slice(5) } : null),
+    verify: async (token) =>
+      token.startsWith("good-") ? { uid: token.slice(5) } : null,
     verifyAppCheck: async (token) => token === "visitor-check",
     chat,
     sources: { reference: "ref", conventions: "conv", templates: [] },
@@ -61,9 +145,24 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
     ...(options.codeSecret ? { codeSecret: options.codeSecret } : {}),
     ...(options.turn ? { turn: options.turn } : {}),
     ...(options.staff ? { staff: options.staff } : {}),
-    ...(options.docs ? { docs: createDocsLibrary({ "../../../docs/rules.md": "# Working rules\n\nSee [setup](setup.md)." }, { "../../../docs/a/pic.png": "data:image/png;base64,iVBORw==" }) } : {}),
+    ...(options.docs
+      ? {
+          docs: createDocsLibrary(
+            {
+              "../../../docs/rules.md":
+                "# Working rules\n\nSee [setup](setup.md).",
+            },
+            { "../../../docs/a/pic.png": "data:image/png;base64,iVBORw==" },
+          ),
+        }
+      : {}),
     ...(options.paidChat ? { paidChat: options.paidChat } : {}),
-    ...(options.adminReports ? { adminReports: new AdminReports(db), setup: { paidKey: true, relay: false } } : {}),
+    ...(options.adminReports
+      ? {
+          adminReports: new AdminReports(db),
+          setup: { paidKey: true, relay: false },
+        }
+      : {}),
     ...(options.runDeadlineMs ? { runDeadlineMs: options.runDeadlineMs } : {}),
     ...(options.indexNow ? { indexNow: options.indexNow } : {}),
     ...(options.waitUntil ? { waitUntil: options.waitUntil } : {}),
@@ -71,7 +170,15 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
     retrySleep: async () => {},
     now: () => clock,
   });
-  const request = (path: string, init: { user?: string; body?: unknown; origin?: string; replace?: boolean } = {}) =>
+  const request = (
+    path: string,
+    init: {
+      user?: string;
+      body?: unknown;
+      origin?: string;
+      replace?: boolean;
+    } = {},
+  ) =>
     app.request(path, {
       method: init.body ? "POST" : "GET",
       headers: {
@@ -82,29 +189,82 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
       },
       body: init.body ? JSON.stringify(init.body) : undefined,
     });
-  const status = async (user: string) => (await (await request("/free/status", { user })).json()) as FreeStatus;
-  const build = async (user: string, body: unknown = { mode: "create", prompt: "a drone", model: "openai/gpt-6.2-sol", effort: "high" }, replace = false) => {
+  const status = async (user: string) =>
+    (await (await request("/free/status", { user })).json()) as FreeStatus;
+  const build = async (
+    user: string,
+    body: unknown = {
+      mode: "create",
+      prompt: "a drone",
+      model: "openai/gpt-6.2-sol",
+      effort: "high",
+    },
+    replace = false,
+  ) => {
     const response = await request("/free/generate", { user, body, replace });
-    if (!response.headers.get("content-type")?.includes("ndjson")) return { status: response.status, json: (await response.json()) as { error: string; code: string } };
-    const events = (await response.text()).trim().split("\n").map((line) => JSON.parse(line) as GenerateEvent);
+    if (!response.headers.get("content-type")?.includes("ndjson"))
+      return {
+        status: response.status,
+        json: (await response.json()) as { error: string; code: string },
+      };
+    const events = (await response.text())
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as GenerateEvent);
     return { status: response.status, events };
   };
   const assist = async (user: string, path: "/free/lesson" | "/free/plan") => {
-    const body = path === "/free/lesson"
-      ? { transcript: "We worked on fifths.", model: "anthropic/claude-opus-5.5" }
-      : { messages: [{ role: "user", text: "Plan my week" }], context: "{}", model: "anthropic/claude-opus-5.5", effort: "high" };
+    const body =
+      path === "/free/lesson"
+        ? {
+            transcript: "We worked on fifths.",
+            model: "anthropic/claude-opus-5.5",
+          }
+        : {
+            messages: [{ role: "user", text: "Plan my week" }],
+            context: "{}",
+            model: "anthropic/claude-opus-5.5",
+            effort: "high",
+          };
     const response = await request(path, { user, body });
-    if (!response.headers.get("content-type")?.includes("ndjson")) return { status: response.status, json: (await response.json()) as { error: string; code: string } };
-    return { status: response.status, events: (await response.text()).trim().split("\n").map((line) => JSON.parse(line) as { type: string }) };
+    if (!response.headers.get("content-type")?.includes("ndjson"))
+      return {
+        status: response.status,
+        json: (await response.json()) as { error: string; code: string },
+      };
+    return {
+      status: response.status,
+      events: (await response.text())
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line) as { type: string }),
+    };
   };
-  return { request, status, build, assist, calls, store, db, app, setClock: (next: Date) => { clock = next; } };
+  return {
+    request,
+    status,
+    build,
+    assist,
+    calls,
+    store,
+    db,
+    app,
+    setClock: (next: Date) => {
+      clock = next;
+    },
+  };
 }
 
 /** A signed-out visitor's build from `ip`, read to the end. */
 async function visitFrom(app: ReturnType<typeof createFreeApp>, ip: string) {
   const response = await app.request("/free/generate", {
     method: "POST",
-    headers: { Origin: APP, "Content-Type": "application/json", "CF-Connecting-IP": ip, "X-Firebase-AppCheck": "visitor-check" },
+    headers: {
+      Origin: APP,
+      "Content-Type": "application/json",
+      "CF-Connecting-IP": ip,
+      "X-Firebase-AppCheck": "visitor-check",
+    },
     body: JSON.stringify({ mode: "create", prompt: "a drone" }),
   });
   return { status: response.status, body: await response.text() };
@@ -112,26 +272,61 @@ async function visitFrom(app: ReturnType<typeof createFreeApp>, ip: string) {
 
 describe("free builds", () => {
   it("tells a free user their request was refused by the provider's content check, and records why", async () => {
-    const flagged: ChatModel = { complete: async () => { throw new OpenRouterError("OpenRouter error 403: flagged", 403, undefined, { code: 403, message: "Your input was flagged for \"harassment\".", reasons: ["harassment"] }); } };
+    const flagged: ChatModel = {
+      complete: async () => {
+        throw new OpenRouterError(
+          "OpenRouter error 403: flagged",
+          403,
+          undefined,
+          {
+            code: 403,
+            message: 'Your input was flagged for "harassment".',
+            reasons: ["harassment"],
+          },
+        );
+      },
+    };
     const t = setup({ chat: flagged });
     const logged: string[] = [];
-    const spy = vi.spyOn(console, "error").mockImplementation((line: unknown) => void logged.push(String(line)));
+    const spy = vi
+      .spyOn(console, "error")
+      .mockImplementation((line: unknown) => void logged.push(String(line)));
     const result = await t.build("ann");
     spy.mockRestore();
-    expect(result.events?.at(-1)).toMatchObject({ type: "error", code: "content_refused" });
+    expect(result.events?.at(-1)).toMatchObject({
+      type: "error",
+      code: "content_refused",
+    });
     expect(JSON.stringify(result.events)).toContain("content check refused");
-    const row = await t.db.prepare("SELECT error FROM free_runs WHERE uid = ?").bind("ann").first<{ error: string }>();
-    expect(row?.error).toContain("[content_refused: status 403; code 403; reasons harassment");
-    expect(logged.find((l) => l.includes("free_failed"))).toContain('"refusal":"content_refused"');
+    const row = await t.db
+      .prepare("SELECT error FROM free_runs WHERE uid = ?")
+      .bind("ann")
+      .first<{ error: string }>();
+    expect(row?.error).toContain(
+      "[content_refused: status 403; code 403; reasons harassment",
+    );
+    expect(logged.find((l) => l.includes("free_failed"))).toContain(
+      '"refusal":"content_refused"',
+    );
   });
 
   it("keeps a free 402's own message (no paid_limit offer for free AI)", async () => {
-    const broke: ChatModel = { complete: async () => { throw new OpenRouterError("Your OpenRouter account is out of credits.", 402, undefined, { code: 402, message: "Insufficient credits" }); } };
+    const broke: ChatModel = {
+      complete: async () => {
+        throw new OpenRouterError(
+          "Your OpenRouter account is out of credits.",
+          402,
+          undefined,
+          { code: 402, message: "Insufficient credits" },
+        );
+      },
+    };
     const t = setup({ chat: broke });
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     const result = await t.build("ann");
     spy.mockRestore();
-    const last = result.events?.at(-1) as { code?: string; message?: string } | undefined;
+    const last = result.events?.at(-1) as
+      { code?: string; message?: string } | undefined;
     expect(last?.code).toBeUndefined();
     expect(last?.message).toContain("out of credits");
   });
@@ -142,37 +337,82 @@ describe("free builds", () => {
     for (const ip of ["192.0.2.1", "2001:db8:a:b::1"]) {
       const refused = await visitFrom(t.app, ip);
       expect(refused.status).toBe(401);
-      expect(JSON.parse(refused.body)).toMatchObject({ code: "signed_out", error: expect.stringMatching(/Free AI needs an account.*own OpenRouter key/) });
+      expect(JSON.parse(refused.body)).toMatchObject({
+        code: "signed_out",
+        error: expect.stringMatching(
+          /Free AI needs an account.*own OpenRouter key/,
+        ),
+      });
     }
     expect(t.calls).toHaveLength(0);
     // Signed in, the account's free builds work as before.
-    expect((await t.build("ann")).events?.at(-1)).toMatchObject({ type: "tool" });
+    expect((await t.build("ann")).events?.at(-1)).toMatchObject({
+      type: "tool",
+    });
   });
 
   it("gives a signed-in user 2 builds on Opus, then 10 on GPT, whatever model they asked for", async () => {
     const t = setup();
     expect(await t.status("ann")).toMatchObject({
-      limit: 12, used: 0, remaining: 12, budgetOpen: true,
-      tiers: [{ model: "anthropic/claude-opus-5.5", effort: "low", builds: 2 }, { model: "openai/gpt-6.2-sol", effort: "medium", builds: 10 }],
-      model: "anthropic/claude-opus-5.5", effort: "low",
+      limit: 12,
+      used: 0,
+      remaining: 12,
+      budgetOpen: true,
+      tiers: [
+        { model: "anthropic/claude-opus-5.5", effort: "low", builds: 2 },
+        { model: "openai/gpt-6.2-sol", effort: "medium", builds: 10 },
+      ],
+      model: "anthropic/claude-opus-5.5",
+      effort: "low",
     });
 
     const first = await t.build("ann");
-    expect(first.events?.at(-1)).toMatchObject({ type: "tool", tool: { manifest: { title: "Drone Lab" } } });
+    expect(first.events?.at(-1)).toMatchObject({
+      type: "tool",
+      tool: { manifest: { title: "Drone Lab" } },
+    });
     await t.build("ann");
-    expect(t.calls.map((c) => [c.model, c.effort])).toEqual([["anthropic/claude-opus-5.5", "low"], ["anthropic/claude-opus-5.5", "low"]]);
-    expect(await t.status("ann")).toMatchObject({ used: 2, remaining: 10, model: "openai/gpt-6.2-sol", effort: "medium" });
+    expect(t.calls.map((c) => [c.model, c.effort])).toEqual([
+      ["anthropic/claude-opus-5.5", "low"],
+      ["anthropic/claude-opus-5.5", "low"],
+    ]);
+    expect(await t.status("ann")).toMatchObject({
+      used: 2,
+      remaining: 10,
+      model: "openai/gpt-6.2-sol",
+      effort: "medium",
+    });
 
-    for (let i = 0; i < 10; i++) expect((await t.build("ann")).events?.at(-1)).toMatchObject({ type: "tool" });
-    expect(t.calls.slice(2).every((c) => c.model === "openai/gpt-6.2-sol" && c.effort === "medium")).toBe(true);
-    expect(await t.status("ann")).toMatchObject({ used: 12, remaining: 0, model: "openai/gpt-6.2-sol" });
+    for (let i = 0; i < 10; i++)
+      expect((await t.build("ann")).events?.at(-1)).toMatchObject({
+        type: "tool",
+      });
+    expect(
+      t.calls
+        .slice(2)
+        .every(
+          (c) => c.model === "openai/gpt-6.2-sol" && c.effort === "medium",
+        ),
+    ).toBe(true);
+    expect(await t.status("ann")).toMatchObject({
+      used: 12,
+      remaining: 0,
+      model: "openai/gpt-6.2-sol",
+    });
 
     // Then building stops: the DeepSeek requests are for lesson notes and the planner only (7 December).
     const last = await t.build("ann");
     expect(last.status).toBe(403);
-    expect(last.json).toMatchObject({ code: "used_up", error: expect.stringContaining("Buy credits") });
+    expect(last.json).toMatchObject({
+      code: "used_up",
+      error: expect.stringContaining("Buy credits"),
+    });
     expect(t.calls).toHaveLength(12);
-    expect(await t.status("ann")).toMatchObject({ used: 12, remaining: 0, assists: { used: 0, remaining: 10 } });
+    expect(await t.status("ann")).toMatchObject({
+      used: 12,
+      remaining: 0,
+      assists: { used: 0, remaining: 10 },
+    });
     // Each account has its own.
     expect(await t.status("bob")).toMatchObject({ remaining: 12 });
   });
@@ -185,7 +425,9 @@ describe("free builds", () => {
     const later = await t.status("ann");
     expect(later).toMatchObject({ used: 1, remaining: 11 });
     expect(later.resetsAt.startsWith("2027-04")).toBe(true);
-    expect((await t.build("ann")).events?.at(-1)).toMatchObject({ type: "tool" });
+    expect((await t.build("ann")).events?.at(-1)).toMatchObject({
+      type: "tool",
+    });
     expect(await t.status("ann")).toMatchObject({ used: 2, remaining: 10 });
   });
 
@@ -195,10 +437,19 @@ describe("free builds", () => {
     await t.build("ann");
     const third = toolOf(await t.build("ann"));
     await t.build("ann", fix(first));
-    expect(t.calls.at(-1)).toMatchObject({ model: "anthropic/claude-opus-5.5", effort: "low" });
+    expect(t.calls.at(-1)).toMatchObject({
+      model: "anthropic/claude-opus-5.5",
+      effort: "low",
+    });
     await t.build("ann", fix(third));
-    expect(t.calls.at(-1)).toMatchObject({ model: "openai/gpt-6.2-sol", effort: "medium" });
-    expect(await t.status("ann")).toMatchObject({ used: 3, assists: { used: 0 } });
+    expect(t.calls.at(-1)).toMatchObject({
+      model: "openai/gpt-6.2-sol",
+      effort: "medium",
+    });
+    expect(await t.status("ann")).toMatchObject({
+      used: 3,
+      assists: { used: 0 },
+    });
   });
 
   it("allows 2 fixes per build, then refuses without using a DeepSeek request", async () => {
@@ -206,13 +457,19 @@ describe("free builds", () => {
     let tool = toolOf(await t.build("ann"));
     expect(await t.status("ann")).toMatchObject({ repairsRemaining: 2 });
     for (let i = 0; i < 2; i++) tool = toolOf(await t.build("ann", fix(tool)));
-    expect(t.calls.map((c) => c.model)).toEqual(Array(3).fill("anthropic/claude-opus-5.5"));
+    expect(t.calls.map((c) => c.model)).toEqual(
+      Array(3).fill("anthropic/claude-opus-5.5"),
+    );
     expect(await t.status("ann")).toMatchObject({ repairsRemaining: 0 });
     const refused = await t.build("ann", fix(tool));
     expect(refused.status).toBe(403);
     expect(refused.json).toMatchObject({ code: "used_up" });
     expect(t.calls).toHaveLength(3);
-    expect(await t.status("ann")).toMatchObject({ used: 1, remaining: 11, assists: { used: 0, remaining: 10 } });
+    expect(await t.status("ann")).toMatchObject({
+      used: 1,
+      remaining: 11,
+      assists: { used: 0, remaining: 10 },
+    });
   });
 
   it("counts fixing a tool the free AI didn't make (a template, your edits) as a build", async () => {
@@ -228,45 +485,107 @@ describe("free builds", () => {
 
   it("pauses free AI for an account after several runs end without a result", async () => {
     const t = setup({ reply: "No tool here, sorry.", cost: 0.01 });
-    for (let i = 0; i < 6; i++) expect((await t.build("ann")).events?.at(-1)).toMatchObject({ type: "error" });
+    for (let i = 0; i < 6; i++)
+      expect((await t.build("ann")).events?.at(-1)).toMatchObject({
+        type: "error",
+      });
     const refused = await t.build("ann");
     expect(refused.status).toBe(403);
-    expect(refused.json).toMatchObject({ code: "failing", error: expect.stringContaining("paused") });
-    expect((await t.assist("ann", "/free/plan")).json).toMatchObject({ code: "failing" });
-    expect(await t.status("ann")).toMatchObject({ used: 0, remaining: 12, paused: true });
+    expect(refused.json).toMatchObject({
+      code: "failing",
+      error: expect.stringContaining("paused"),
+    });
+    expect((await t.assist("ann", "/free/plan")).json).toMatchObject({
+      code: "failing",
+    });
+    expect(await t.status("ann")).toMatchObject({
+      used: 0,
+      remaining: 12,
+      paused: true,
+    });
     expect(await t.status("bob")).toMatchObject({ paused: false });
     // Others are unaffected.
-    expect((await t.build("bob")).events?.at(-1)).toMatchObject({ type: "error" });
+    expect((await t.build("bob")).events?.at(-1)).toMatchObject({
+      type: "error",
+    });
   });
 
   it("gives 10 requests on DeepSeek for lesson notes and the planner, apart from tool builds", async () => {
-    const t = setup({ reply: (request) => (JSON.stringify(request.messages[0]).includes("practice planner") ? PLAN_REPLY : LESSON_REPLY), cost: 0.01 });
-    expect((await t.status("ann")).assists).toEqual({ limit: 10, used: 0, remaining: 10, model: "deepseek/deepseek-v4.1-flash", effort: "medium" });
-    expect((await t.assist("ann", "/free/lesson")).events?.at(-1)).toMatchObject({ type: "lesson" });
-    expect((await t.assist("ann", "/free/plan")).events?.at(-1)).toMatchObject({ type: "plan" });
-    expect(t.calls.every((c) => c.model === "deepseek/deepseek-v4.1-flash" && c.effort === "medium")).toBe(true);
-    for (let i = 0; i < 8; i++) await t.assist("ann", i % 2 ? "/free/plan" : "/free/lesson");
+    const t = setup({
+      reply: (request) =>
+        JSON.stringify(request.messages[0]).includes("practice planner")
+          ? PLAN_REPLY
+          : LESSON_REPLY,
+      cost: 0.01,
+    });
+    expect((await t.status("ann")).assists).toEqual({
+      limit: 10,
+      used: 0,
+      remaining: 10,
+      model: "deepseek/deepseek-v4.1-flash",
+      effort: "medium",
+    });
+    expect(
+      (await t.assist("ann", "/free/lesson")).events?.at(-1),
+    ).toMatchObject({ type: "lesson" });
+    expect((await t.assist("ann", "/free/plan")).events?.at(-1)).toMatchObject({
+      type: "plan",
+    });
+    expect(
+      t.calls.every(
+        (c) =>
+          c.model === "deepseek/deepseek-v4.1-flash" && c.effort === "medium",
+      ),
+    ).toBe(true);
+    for (let i = 0; i < 8; i++)
+      await t.assist("ann", i % 2 ? "/free/plan" : "/free/lesson");
     const eleventh = await t.assist("ann", "/free/plan");
     expect(eleventh.status).toBe(403);
-    expect(eleventh.json).toMatchObject({ code: "used_up", error: expect.stringContaining("10 free AI requests for lesson notes and the planner") });
+    expect(eleventh.json).toMatchObject({
+      code: "used_up",
+      error: expect.stringContaining(
+        "10 free AI requests for lesson notes and the planner",
+      ),
+    });
     // Tool builds are untouched.
-    expect(await t.status("ann")).toMatchObject({ used: 0, remaining: 12, assists: { used: 10, remaining: 0 } });
-    expect(await t.store.budget("launch")).toEqual({ spentMicro: 100_000, reservedMicro: 0 });
+    expect(await t.status("ann")).toMatchObject({
+      used: 0,
+      remaining: 12,
+      assists: { used: 10, remaining: 0 },
+    });
+    expect(await t.store.budget("launch")).toEqual({
+      spentMicro: 100_000,
+      reservedMicro: 0,
+    });
   });
 
   it("tells anyone what an account gets, without signing in", async () => {
     const t = setup();
     const offer = await t.request("/free/offer");
     expect(offer.status).toBe(200);
-    expect(await offer.json()).toMatchObject({ limit: 12, tiers: [{ builds: 2 }, { builds: 10 }], assists: { model: "deepseek/deepseek-v4.1-flash", builds: 10 } });
+    expect(await offer.json()).toMatchObject({
+      limit: 12,
+      tiers: [{ builds: 2 }, { builds: 10 }],
+      assists: { model: "deepseek/deepseek-v4.1-flash", builds: 10 },
+    });
     // No Stripe here, so nothing is on sale.
-    expect(((await (await t.request("/free/offer")).json()) as { packs: unknown[] }).packs).toEqual([]);
+    expect(
+      ((await (await t.request("/free/offer")).json()) as { packs: unknown[] })
+        .packs,
+    ).toEqual([]);
   });
 
   it("refuses requests that aren't signed in or don't come from the app", async () => {
     const t = setup();
     expect((await t.request("/free/status")).status).toBe(401);
-    expect((await t.request("/free/status", { user: "ann", origin: "https://evil.example" })).status).toBe(403);
+    expect(
+      (
+        await t.request("/free/status", {
+          user: "ann",
+          origin: "https://evil.example",
+        })
+      ).status,
+    ).toBe(403);
     const preflight = await t.request("/free/status", { origin: APP });
     expect(preflight.status).toBe(401);
   });
@@ -278,16 +597,29 @@ describe("free builds", () => {
     const custom = new Set<string>();
     for (const file of readdirSync(web, { recursive: true }) as string[]) {
       if (!/\.tsx?$/.test(file) || /\.test\.tsx?$/.test(file)) continue;
-      for (const match of readFileSync(new URL(file, web), "utf8").matchAll(/["'](X-[A-Za-z-]+)["']\s*:/g)) custom.add(match[1]!);
+      for (const match of readFileSync(new URL(file, web), "utf8").matchAll(
+        /["'](X-[A-Za-z-]+)["']\s*:/g,
+      ))
+        custom.add(match[1]!);
     }
-    expect([...custom]).toEqual(expect.arrayContaining(["X-Firebase-AppCheck", "X-Replace-Running"]));
+    expect([...custom]).toEqual(
+      expect.arrayContaining(["X-Firebase-AppCheck", "X-Replace-Running"]),
+    );
     const sent = ["Authorization", "Content-Type", ...custom];
     const preflight = await t.app.request("/free/generate", {
       method: "OPTIONS",
-      headers: { Origin: APP, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": sent.join(", ").toLowerCase() },
+      headers: {
+        Origin: APP,
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": sent.join(", ").toLowerCase(),
+      },
     });
     expect(preflight.headers.get("access-control-allow-origin")).toBe(APP);
-    const allowed = (preflight.headers.get("access-control-allow-headers") ?? "").toLowerCase().split(/\s*,\s*/);
+    const allowed = (
+      preflight.headers.get("access-control-allow-headers") ?? ""
+    )
+      .toLowerCase()
+      .split(/\s*,\s*/);
     for (const header of sent) expect(allowed).toContain(header.toLowerCase());
   });
 
@@ -297,18 +629,29 @@ describe("free builds", () => {
     expect(failed.events?.at(-1)).toMatchObject({ type: "error" });
     expect(await t.status("ann")).toMatchObject({ used: 0, remaining: 12 });
     // Two attempts at $0.20 each.
-    expect(await t.store.budget("launch")).toEqual({ spentMicro: 400_000, reservedMicro: 0 });
+    expect(await t.store.budget("launch")).toEqual({
+      spentMicro: 400_000,
+      reservedMicro: 0,
+    });
   });
 
   it("stops when everyone's builds have spent the budget, and says why", async () => {
     // $1 cap, $0.50 held per build, each build really costing $0.40.
-    const t = setup({ config: { launchCapUsd: 1, reserveUsd: 0.5 }, cost: 0.4 });
+    const t = setup({
+      config: { launchCapUsd: 1, reserveUsd: 0.5 },
+      cost: 0.4,
+    });
     await t.build("a");
     await t.build("b");
     expect(await t.status("c")).toMatchObject({ budgetOpen: false });
     const refused = await t.build("c");
     expect(refused.status).toBe(503);
-    expect(refused.json).toMatchObject({ code: "budget", error: expect.stringContaining("Other new users have used up this month's free AI budget") });
+    expect(refused.json).toMatchObject({
+      code: "budget",
+      error: expect.stringContaining(
+        "Other new users have used up this month's free AI budget",
+      ),
+    });
     expect(refused.json?.error).toContain("January 1");
     // A refused build doesn't use one of theirs.
     expect(await t.status("c")).toMatchObject({ remaining: 12 });
@@ -317,14 +660,44 @@ describe("free builds", () => {
   it("runs one free build at a time per user", async () => {
     const t = setup();
     const store = t.store;
-    await store.begin({ id: "r1", uid: "ann", kind: "build", period: "launch", capMicro: 50_000_000, reserveMicro: 500_000, limits: { builds: 12, repairsPerBuild: 2, assists: 10, failures: 6 }, now: Date.parse("2026-12-05T12:00:00Z") });
-    expect((await t.build("ann")).json).toMatchObject({ code: "busy", replaceable: true });
+    await store.begin({
+      id: "r1",
+      uid: "ann",
+      kind: "build",
+      period: "launch",
+      capMicro: 50_000_000,
+      reserveMicro: 500_000,
+      limits: { builds: 12, repairsPerBuild: 2, assists: 10, failures: 6 },
+      now: Date.parse("2026-12-05T12:00:00Z"),
+    });
+    expect((await t.build("ann")).json).toMatchObject({
+      code: "busy",
+      replaceable: true,
+    });
   });
 
   it("starts this build in place of the one already running when asked", async () => {
     const t = setup();
-    await t.store.begin({ id: "r1", uid: "ann", kind: "build", period: "launch", capMicro: 50_000_000, reserveMicro: 500_000, limits: { builds: 12, repairsPerBuild: 2, assists: 10, failures: 6 }, now: Date.parse("2026-12-05T12:00:00Z") });
-    const replaced = await t.build("ann", { mode: "create", prompt: "a drone", model: "openai/gpt-6.2-sol", effort: "high" }, true);
+    await t.store.begin({
+      id: "r1",
+      uid: "ann",
+      kind: "build",
+      period: "launch",
+      capMicro: 50_000_000,
+      reserveMicro: 500_000,
+      limits: { builds: 12, repairsPerBuild: 2, assists: 10, failures: 6 },
+      now: Date.parse("2026-12-05T12:00:00Z"),
+    });
+    const replaced = await t.build(
+      "ann",
+      {
+        mode: "create",
+        prompt: "a drone",
+        model: "openai/gpt-6.2-sol",
+        effort: "high",
+      },
+      true,
+    );
     expect(replaced.events?.at(-1)).toMatchObject({ type: "tool" });
     expect(await t.status("ann")).toMatchObject({ used: 1 });
   });
@@ -338,31 +711,75 @@ describe("free builds", () => {
           return new Promise((_resolve, reject) => {
             const fail = () => reject(new Error("aborted"));
             if (request.signal?.aborted) fail();
-            else request.signal?.addEventListener("abort", fail, { once: true });
+            else
+              request.signal?.addEventListener("abort", fail, { once: true });
           });
         }
-        return { text: TOOL_REPLY, finishReason: "stop", usage: { model: request.model, promptTokens: 10, completionTokens: 20, cachedTokens: 0, cost: 0.1 } };
+        return {
+          text: TOOL_REPLY,
+          finishReason: "stop",
+          usage: {
+            model: request.model,
+            promptTokens: 10,
+            completionTokens: 20,
+            cachedTokens: 0,
+            cost: 0.1,
+          },
+        };
       },
     };
     const t = setup({ chat });
     let firstSettled = false;
-    const first = t.build("ann").finally(() => { firstSettled = true; });
-    for (let i = 0; i < 50 && calls === 0; i++) await new Promise((resolve) => setTimeout(resolve, 20));
+    const first = t.build("ann").finally(() => {
+      firstSettled = true;
+    });
+    for (let i = 0; i < 50 && calls === 0; i++)
+      await new Promise((resolve) => setTimeout(resolve, 20));
     expect(calls).toBe(1);
     expect(firstSettled).toBe(false);
-    const second = await t.build("ann", { mode: "create", prompt: "a drone", model: "openai/gpt-6.2-sol", effort: "high" }, true);
+    const second = await t.build(
+      "ann",
+      {
+        mode: "create",
+        prompt: "a drone",
+        model: "openai/gpt-6.2-sol",
+        effort: "high",
+      },
+      true,
+    );
     expect(second.events?.at(-1)).toMatchObject({ type: "tool" });
     const stopped = await first;
-    expect(stopped.events).toEqual(expect.arrayContaining([expect.objectContaining({ type: "error", message: "Stopped because a newer request started." })]));
-    expect(await t.store.usage("ann")).toMatchObject({ builds: 1, failures: 1 });
+    expect(stopped.events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: "error",
+          message: "Stopped because a newer request started.",
+        }),
+      ]),
+    );
+    expect(await t.store.usage("ann")).toMatchObject({
+      builds: 1,
+      failures: 1,
+    });
   });
 
   it("releases a run that never finished after the timeout, charging its reservation", async () => {
     const t = setup();
     const start = Date.parse("2026-12-05T12:00:00Z");
-    await t.store.begin({ id: "r1", uid: "ann", kind: "build", period: "launch", capMicro: 50_000_000, reserveMicro: 500_000, limits: { builds: 12, repairsPerBuild: 2, assists: 10, failures: 6 }, now: start });
+    await t.store.begin({
+      id: "r1",
+      uid: "ann",
+      kind: "build",
+      period: "launch",
+      capMicro: 50_000_000,
+      reserveMicro: 500_000,
+      limits: { builds: 12, repairsPerBuild: 2, assists: 10, failures: 6 },
+      now: start,
+    });
     t.setClock(new Date(start + RUN_TIMEOUT_MS + 1000));
-    expect((await t.build("ann")).events?.at(-1)).toMatchObject({ type: "tool" });
+    expect((await t.build("ann")).events?.at(-1)).toMatchObject({
+      type: "tool",
+    });
     const budget = await t.store.budget("launch");
     expect(budget.reservedMicro).toBe(0);
     expect(budget.spentMicro).toBe(500_000 + 100_000);
@@ -372,9 +789,23 @@ describe("free builds", () => {
 
 describe("long requests (bug hunt AE)", () => {
   const START = Date.parse("2026-12-05T12:00:00Z");
-  const done = (request: CompletionRequest) => ({ text: TOOL_REPLY, finishReason: "stop" as const, usage: { model: request.model, promptTokens: 10, completionTokens: 20, cachedTokens: 0, cost: 0.1 } });
+  const done = (request: CompletionRequest) => ({
+    text: TOOL_REPLY,
+    finishReason: "stop" as const,
+    usage: {
+      model: request.model,
+      promptTokens: 10,
+      completionTokens: 20,
+      cachedTokens: 0,
+      cost: 0.1,
+    },
+  });
   /** A model whose first call waits until it's let go (or aborted); later calls answer at once. */
-  function slowFirstCall(): { chat: ChatModel; started: () => boolean; release: () => void } {
+  function slowFirstCall(): {
+    chat: ChatModel;
+    started: () => boolean;
+    release: () => void;
+  } {
     let calls = 0;
     let release = () => {};
     const chat: ChatModel = {
@@ -382,59 +813,124 @@ describe("long requests (bug hunt AE)", () => {
         if (++calls > 1) return done(request);
         return new Promise((resolve, reject) => {
           release = () => resolve(done(request));
-          request.signal?.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
+          request.signal?.addEventListener(
+            "abort",
+            () => reject(new Error("aborted")),
+            { once: true },
+          );
         });
       },
     };
     return { chat, started: () => calls > 0, release: () => release() };
   }
   const waitFor = async (condition: () => boolean) => {
-    for (let i = 0; i < 100 && !condition(); i++) await new Promise((resolve) => setTimeout(resolve, 10));
+    for (let i = 0; i < 100 && !condition(); i++)
+      await new Promise((resolve) => setTimeout(resolve, 10));
     expect(condition()).toBe(true);
   };
-  const paidConfig = { billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, live: true, holdUsd: 1, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000 } };
+  const paidConfig = {
+    billing: {
+      ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing,
+      live: true,
+      holdUsd: 1,
+      paidModels: ["openai/gpt-6.2-sol"],
+      paidMaxTokens: 32_000,
+    },
+  };
   const credits = { mode: "create", prompt: "a drone", payWith: "credits" };
 
   it("stops every request comfortably before its hold or run could be reclaimed", () => {
-    expect(RUN_DEADLINE_MS).toBeLessThanOrEqual(Math.min(HOLD_TIMEOUT_MS, RUN_TIMEOUT_MS) - 2 * 60_000);
+    expect(RUN_DEADLINE_MS).toBeLessThanOrEqual(
+      Math.min(HOLD_TIMEOUT_MS, RUN_TIMEOUT_MS) - 2 * 60_000,
+    );
   });
 
   it("stops a free build at the deadline, says so, and frees the slot and the reservation", async () => {
     const slow = slowFirstCall();
     const t = setup({ chat: slow.chat, runDeadlineMs: 50 });
     const result = await t.build("ann");
-    expect(result.events?.at(-1)).toMatchObject({ type: "error", message: expect.stringContaining("took too long") });
+    expect(result.events?.at(-1)).toMatchObject({
+      type: "error",
+      message: expect.stringContaining("took too long"),
+    });
     expect(await t.store.budget("launch")).toMatchObject({ reservedMicro: 0 });
-    expect(await t.store.usage("ann")).toMatchObject({ builds: 0, failures: 1 });
-    expect((await t.build("ann")).events?.at(-1)).toMatchObject({ type: "tool" });
+    expect(await t.store.usage("ann")).toMatchObject({
+      builds: 0,
+      failures: 1,
+    });
+    expect((await t.build("ann")).events?.at(-1)).toMatchObject({
+      type: "tool",
+    });
   });
 
   it("stops a paid build at the deadline and charges nothing", async () => {
     const slow = slowFirstCall();
     const ledger = new CreditLedger(d1());
-    await ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
-    const t = setup({ chat: slow.chat, ledger, config: paidConfig, runDeadlineMs: 50 });
+    await ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
+    const t = setup({
+      chat: slow.chat,
+      ledger,
+      config: paidConfig,
+      runDeadlineMs: 50,
+    });
     const result = await t.build("a", credits);
-    expect(result.events?.at(-1)).toMatchObject({ type: "error", message: expect.stringContaining("took too long") });
-    expect(await ledger.balance("a")).toEqual({ balanceMicro: 5_000_000, reservedMicro: 0, availableMicro: 5_000_000 });
+    expect(result.events?.at(-1)).toMatchObject({
+      type: "error",
+      message: expect.stringContaining("took too long"),
+    });
+    expect(await ledger.balance("a")).toEqual({
+      balanceMicro: 5_000_000,
+      reservedMicro: 0,
+      availableMicro: 5_000_000,
+    });
   });
 
   it("still charges a paid build whose hold expired while it ran", async () => {
     const slow = slowFirstCall();
     const ledger = new CreditLedger(d1());
-    await ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
-    await ledger.credit({ uid: "b", kind: "grant", amountMicro: 5_000_000, now: 1 });
-    const t = setup({ chat: slow.chat, ledger, config: paidConfig, now: new Date(START) });
+    await ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
+    await ledger.credit({
+      uid: "b",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
+    const t = setup({
+      chat: slow.chat,
+      ledger,
+      config: paidConfig,
+      now: new Date(START),
+    });
     const first = t.build("a", credits);
     await waitFor(slow.started);
     // Someone else's request after the hold timeout expires a's hold while a's build is running.
     t.setClock(new Date(START + HOLD_TIMEOUT_MS + 60_000));
-    expect((await t.build("b", credits)).events?.at(-1)).toMatchObject({ type: "tool" });
+    expect((await t.build("b", credits)).events?.at(-1)).toMatchObject({
+      type: "tool",
+    });
     expect(await ledger.balance("a")).toMatchObject({ reservedMicro: 0 });
     slow.release();
     expect((await first).events?.at(-1)).toMatchObject({ type: "tool" });
-    expect(await ledger.balance("a")).toEqual({ balanceMicro: 4_900_000, reservedMicro: 0, availableMicro: 4_900_000 });
-    expect((await ledger.history("a")).filter((e) => e.kind === "usage").map((e) => e.amountMicro)).toEqual([-100_000]);
+    expect(await ledger.balance("a")).toEqual({
+      balanceMicro: 4_900_000,
+      reservedMicro: 0,
+      availableMicro: 4_900_000,
+    });
+    expect(
+      (await ledger.history("a"))
+        .filter((e) => e.kind === "usage")
+        .map((e) => e.amountMicro),
+    ).toEqual([-100_000]);
   });
 
   it("counts a free build that worked after the reclaimer closed it as timed out", async () => {
@@ -443,48 +939,100 @@ describe("long requests (bug hunt AE)", () => {
     const first = t.build("ann");
     await waitFor(slow.started);
     t.setClock(new Date(START + RUN_TIMEOUT_MS + 60_000));
-    expect((await t.build("bob")).events?.at(-1)).toMatchObject({ type: "tool" });
-    expect(await t.store.usage("ann")).toMatchObject({ builds: 0, failures: 1 });
+    expect((await t.build("bob")).events?.at(-1)).toMatchObject({
+      type: "tool",
+    });
+    expect(await t.store.usage("ann")).toMatchObject({
+      builds: 0,
+      failures: 1,
+    });
     slow.release();
     const tool = toolOf(await first);
-    expect(await t.store.usage("ann")).toMatchObject({ builds: 1, failures: 0 });
+    expect(await t.store.usage("ann")).toMatchObject({
+      builds: 1,
+      failures: 0,
+    });
     // Charged what it cost, not its whole reservation; and fixing the tool is a fix, not a build.
-    expect(await t.store.budget("launch")).toEqual({ spentMicro: 200_000, reservedMicro: 0 });
-    expect((await t.build("ann", fix(tool))).events?.at(-1)).toMatchObject({ type: "tool" });
+    expect(await t.store.budget("launch")).toEqual({
+      spentMicro: 200_000,
+      reservedMicro: 0,
+    });
+    expect((await t.build("ann", fix(tool))).events?.at(-1)).toMatchObject({
+      type: "tool",
+    });
     expect(await t.store.usage("ann")).toMatchObject({ builds: 1, repairs: 1 });
   });
 });
 
 describe("budget periods", () => {
-  const config = readConfig({ FIREBASE_PROJECT_ID: "p", LAUNCH_ENDS: "2026-12-31", LAUNCH_CAP_USD: "50", MONTHLY_CAP_USD: "10" });
+  const config = readConfig({
+    FIREBASE_PROJECT_ID: "p",
+    LAUNCH_ENDS: "2026-12-31",
+    LAUNCH_CAP_USD: "50",
+    MONTHLY_CAP_USD: "10",
+  });
   it("uses the launch cap until the end of the launch day, then one budget per calendar month", () => {
-    expect(budgetPeriod(config, new Date("2026-11-30T09:00:00Z"))).toEqual({ period: "launch", capMicro: 50_000_000, resetsAt: "2027-01-01T00:00:00.000Z" });
-    expect(budgetPeriod(config, new Date("2026-12-31T23:59:00Z"))).toMatchObject({ period: "launch" });
-    expect(budgetPeriod(config, new Date("2027-01-01T00:00:00Z"))).toEqual({ period: "2027-01", capMicro: 10_000_000, resetsAt: "2027-02-01T00:00:00.000Z" });
+    expect(budgetPeriod(config, new Date("2026-11-30T09:00:00Z"))).toEqual({
+      period: "launch",
+      capMicro: 50_000_000,
+      resetsAt: "2027-01-01T00:00:00.000Z",
+    });
+    expect(
+      budgetPeriod(config, new Date("2026-12-31T23:59:00Z")),
+    ).toMatchObject({ period: "launch" });
+    expect(budgetPeriod(config, new Date("2027-01-01T00:00:00Z"))).toEqual({
+      period: "2027-01",
+      capMicro: 10_000_000,
+      resetsAt: "2027-02-01T00:00:00.000Z",
+    });
   });
 });
 
 describe("tiers", () => {
   it("reads model:effort:count lists, including model ids with a colon", () => {
-    expect(parseTiers("anthropic/claude-opus-5.5:low:2, some/model:free:high:3")).toEqual([
+    expect(
+      parseTiers("anthropic/claude-opus-5.5:low:2, some/model:free:high:3"),
+    ).toEqual([
       { model: "anthropic/claude-opus-5.5", effort: "low", builds: 2 },
       { model: "some/model:free", effort: "high", builds: 3 },
     ]);
-    expect(() => parseTiers("anthropic/claude-opus-5.5:max:2")).toThrow(/effort/);
-    expect(() => parseTiers("anthropic/claude-opus-5.5:low:0")).toThrow(/whole number/);
+    expect(() => parseTiers("anthropic/claude-opus-5.5:max:2")).toThrow(
+      /effort/,
+    );
+    expect(() => parseTiers("anthropic/claude-opus-5.5:low:0")).toThrow(
+      /whole number/,
+    );
   });
   it("picks the tier for each build number", () => {
     const tiers = parseTiers("a/opus:low:2,b/gpt:medium:10");
-    expect([0, 1, 2, 11, 12].map((i) => tierFor(tiers, i).model)).toEqual(["a/opus", "a/opus", "b/gpt", "b/gpt", "b/gpt"]);
+    expect([0, 1, 2, 11, 12].map((i) => tierFor(tiers, i).model)).toEqual([
+      "a/opus",
+      "a/opus",
+      "b/gpt",
+      "b/gpt",
+      "b/gpt",
+    ]);
   });
 });
 
 describe("credits endpoint", () => {
   it("answers with the signed-in user's balance and ledger", async () => {
     const ledger = new CreditLedger(d1());
-    await ledger.credit({ uid: "user-1", kind: "grant", amountMicro: 2_000_000, note: "Welcome", now: 1 });
-    const response = await setup({ ledger }).request("/free/credits", { user: "user-1" });
-    const body = (await response.json()) as { enabled: boolean; availableMicro: number; history: { kind: string; note: string }[] };
+    await ledger.credit({
+      uid: "user-1",
+      kind: "grant",
+      amountMicro: 2_000_000,
+      note: "Welcome",
+      now: 1,
+    });
+    const response = await setup({ ledger }).request("/free/credits", {
+      user: "user-1",
+    });
+    const body = (await response.json()) as {
+      enabled: boolean;
+      availableMicro: number;
+      history: { kind: string; note: string }[];
+    };
     expect(body.enabled).toBe(true);
     expect(body.availableMicro).toBe(2_000_000);
     expect(body.history[0]).toMatchObject({ kind: "grant", note: "Welcome" });
@@ -496,25 +1044,50 @@ describe("the paid TURN relay", () => {
     const calls: string[] = [];
     const fetcher = (async (_url: string, init: RequestInit) => {
       calls.push(String(init.body));
-      return ok ? Response.json({ iceServers: { urls: ["turn:turn.example"], username: "u", credential: "c" } }) : new Response("no", { status: 500 });
+      return ok
+        ? Response.json({
+            iceServers: {
+              urls: ["turn:turn.example"],
+              username: "u",
+              credential: "c",
+            },
+          })
+        : new Response("no", { status: 500 });
     }) as unknown as typeof fetch;
     return { calls, config: { keyId: "k", apiToken: "t", fetch: fetcher } };
   };
 
   it("says what an hour costs before anyone pays", async () => {
-    const response = await setup({ ledger: new CreditLedger(d1()), turn: turn().config }).request("/free/turn", { user: "a" });
+    const response = await setup({
+      ledger: new CreditLedger(d1()),
+      turn: turn().config,
+    }).request("/free/turn", { user: "a" });
     // creditsPerUsd: 1 credit per cent of the first pack's price ($5 for $3.57 of AI → 140 a dollar).
-    expect(await response.json()).toEqual({ available: true, hourMicro: 1_000_000, creditsPerUsd: expect.closeTo(140, 3), dailyHours: 4 });
+    expect(await response.json()).toEqual({
+      available: true,
+      hourMicro: 1_000_000,
+      creditsPerUsd: expect.closeTo(140, 3),
+      dailyHours: 4,
+    });
   });
 
   it("charges an hour of credit up front for a one-hour credential", async () => {
     const ledger = new CreditLedger(d1());
-    await ledger.credit({ uid: "a", kind: "purchase", amountMicro: 1_500_000, ref: "p1", now: 1 });
+    await ledger.credit({
+      uid: "a",
+      kind: "purchase",
+      amountMicro: 1_500_000,
+      ref: "p1",
+      now: 1,
+    });
     const relay = turn();
     const app = setup({ ledger, turn: relay.config });
     const response = await app.request("/free/turn", { user: "a", body: {} });
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ iceServers: { urls: ["turn:turn.example"] }, chargedMicro: 1_000_000 });
+    expect(await response.json()).toMatchObject({
+      iceServers: { urls: ["turn:turn.example"] },
+      chargedMicro: 1_000_000,
+    });
     expect(JSON.parse(relay.calls[0]!)).toEqual({ ttl: 3_600 });
     expect((await ledger.balance("a")).availableMicro).toBe(500_000);
     // Not enough left for another hour: refused, and no credential is made.
@@ -525,41 +1098,82 @@ describe("the paid TURN relay", () => {
 
   it("charges nothing when the relay service fails", async () => {
     const ledger = new CreditLedger(d1());
-    await ledger.credit({ uid: "a", kind: "purchase", amountMicro: 2_000_000, ref: "p1", now: 1 });
-    const response = await setup({ ledger, turn: turn(false).config }).request("/free/turn", { user: "a", body: {} });
+    await ledger.credit({
+      uid: "a",
+      kind: "purchase",
+      amountMicro: 2_000_000,
+      ref: "p1",
+      now: 1,
+    });
+    const response = await setup({ ledger, turn: turn(false).config }).request(
+      "/free/turn",
+      { user: "a", body: {} },
+    );
     expect(response.status).toBe(502);
     expect((await ledger.balance("a")).availableMicro).toBe(2_000_000);
   });
 
   it("limits each account to a few relay hours a day", async () => {
     const ledger = new CreditLedger(d1());
-    await ledger.credit({ uid: "a", kind: "purchase", amountMicro: 10_000_000, ref: "p1", now: 1 });
-    const app = setup({ ledger, turn: turn().config, config: { billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, turnDailyHours: 2 } } });
-    expect((await app.request("/free/turn", { user: "a", body: {} })).status).toBe(200);
-    expect((await app.request("/free/turn", { user: "a", body: {} })).status).toBe(200);
+    await ledger.credit({
+      uid: "a",
+      kind: "purchase",
+      amountMicro: 10_000_000,
+      ref: "p1",
+      now: 1,
+    });
+    const app = setup({
+      ledger,
+      turn: turn().config,
+      config: {
+        billing: {
+          ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing,
+          turnDailyHours: 2,
+        },
+      },
+    });
+    expect(
+      (await app.request("/free/turn", { user: "a", body: {} })).status,
+    ).toBe(200);
+    expect(
+      (await app.request("/free/turn", { user: "a", body: {} })).status,
+    ).toBe(200);
     const third = await app.request("/free/turn", { user: "a", body: {} });
     expect(third.status).toBe(429);
     expect((await ledger.balance("a")).availableMicro).toBe(8_000_000);
   });
 
   it("needs a signed-in user", async () => {
-    const response = await setup({ ledger: new CreditLedger(d1()), turn: turn().config }).request("/free/turn", { body: {} });
+    const response = await setup({
+      ledger: new CreditLedger(d1()),
+      turn: turn().config,
+    }).request("/free/turn", { body: {} });
     expect(response.status).toBe(401);
   });
 
   // Security audit, task 32.
   const funded = async (micro = 10_000_000) => {
     const ledger = new CreditLedger(d1());
-    await ledger.credit({ uid: "a", kind: "purchase", amountMicro: micro, ref: "p1", now: 1 });
+    await ledger.credit({
+      uid: "a",
+      kind: "purchase",
+      amountMicro: micro,
+      ref: "p1",
+      now: 1,
+    });
     return ledger;
   };
-  const billing = (extra: Partial<FreeConfig["billing"]>) => ({ billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, ...extra } });
+  const billing = (extra: Partial<FreeConfig["billing"]>) => ({
+    billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, ...extra },
+  });
   /** A relay service that answers with `body` (JSON) and counts calls. */
   const answering = (body: unknown) => {
     const calls: string[] = [];
     const fetcher = (async (_url: string, init: RequestInit) => {
       calls.push(String(init.body));
-      return typeof body === "string" ? new Response(body, { status: 200 }) : Response.json(body);
+      return typeof body === "string"
+        ? new Response(body, { status: 200 })
+        : Response.json(body);
     }) as unknown as typeof fetch;
     return { calls, config: { keyId: "k", apiToken: "t", fetch: fetcher } };
   };
@@ -567,8 +1181,15 @@ describe("the paid TURN relay", () => {
   it("sells the account's last hour only once when two requests arrive together", async () => {
     const ledger = await funded();
     const relay = turn();
-    const app = setup({ ledger, turn: relay.config, config: billing({ turnDailyHours: 1 }) });
-    const [a, b] = await Promise.all([app.request("/free/turn", { user: "a", body: {} }), app.request("/free/turn", { user: "a", body: {} })]);
+    const app = setup({
+      ledger,
+      turn: relay.config,
+      config: billing({ turnDailyHours: 1 }),
+    });
+    const [a, b] = await Promise.all([
+      app.request("/free/turn", { user: "a", body: {} }),
+      app.request("/free/turn", { user: "a", body: {} }),
+    ]);
     expect([a.status, b.status].sort()).toEqual([200, 429]);
     expect(relay.calls).toHaveLength(1);
     expect((await ledger.balance("a")).balanceMicro).toBe(9_000_000);
@@ -576,20 +1197,45 @@ describe("the paid TURN relay", () => {
 
   it("doesn't count a failed attempt toward the daily hours", async () => {
     const ledger = await funded();
-    const app = setup({ ledger, turn: turn(false).config, config: billing({ turnDailyHours: 1 }) });
-    expect((await app.request("/free/turn", { user: "a", body: {} })).status).toBe(502);
-    const working = setup({ ledger, turn: turn().config, config: billing({ turnDailyHours: 1 }) });
-    expect((await working.request("/free/turn", { user: "a", body: {} })).status).toBe(200);
+    const app = setup({
+      ledger,
+      turn: turn(false).config,
+      config: billing({ turnDailyHours: 1 }),
+    });
+    expect(
+      (await app.request("/free/turn", { user: "a", body: {} })).status,
+    ).toBe(502);
+    const working = setup({
+      ledger,
+      turn: turn().config,
+      config: billing({ turnDailyHours: 1 }),
+    });
+    expect(
+      (await working.request("/free/turn", { user: "a", body: {} })).status,
+    ).toBe(200);
   });
 
   it("charges nothing for an answer that isn't a usable credential", async () => {
-    for (const body of ["not json", { iceServers: [] }, { iceServers: { urls: ["turn:x.example"] } }, { iceServers: { urls: "stun:x.example" } }, {}]) {
+    for (const body of [
+      "not json",
+      { iceServers: [] },
+      { iceServers: { urls: ["turn:x.example"] } },
+      { iceServers: { urls: "stun:x.example" } },
+      {},
+    ]) {
       const ledger = await funded();
       const relay = answering(body);
-      const response = await setup({ ledger, turn: relay.config }).request("/free/turn", { user: "a", body: {} });
+      const response = await setup({ ledger, turn: relay.config }).request(
+        "/free/turn",
+        { user: "a", body: {} },
+      );
       expect(response.status).toBe(502);
       expect(await response.json()).not.toHaveProperty("iceServers");
-      expect(await ledger.balance("a")).toEqual({ balanceMicro: 10_000_000, reservedMicro: 0, availableMicro: 10_000_000 });
+      expect(await ledger.balance("a")).toEqual({
+        balanceMicro: 10_000_000,
+        reservedMicro: 0,
+        availableMicro: 10_000_000,
+      });
     }
   });
 
@@ -597,21 +1243,45 @@ describe("the paid TURN relay", () => {
     const ledger = await funded();
     const relay = turn();
     const app = setup({ ledger, turn: relay.config });
-    const first = await app.request("/free/turn", { user: "a", body: { requestId: "room-1-abcdef" } });
-    const firstBody = (await first.json()) as { expiresAt: number; chargedMicro: number };
+    const first = await app.request("/free/turn", {
+      user: "a",
+      body: { requestId: "room-1-abcdef" },
+    });
+    const firstBody = (await first.json()) as {
+      expiresAt: number;
+      chargedMicro: number;
+    };
     app.setClock(new Date("2026-12-05T12:20:00Z"));
-    const retry = await app.request("/free/turn", { user: "a", body: { requestId: "room-1-abcdef" } });
+    const retry = await app.request("/free/turn", {
+      user: "a",
+      body: { requestId: "room-1-abcdef" },
+    });
     expect(retry.status).toBe(200);
-    expect(await retry.json()).toMatchObject({ expiresAt: firstBody.expiresAt, chargedMicro: 1_000_000, replayed: true, iceServers: { urls: ["turn:turn.example"] } });
+    expect(await retry.json()).toMatchObject({
+      expiresAt: firstBody.expiresAt,
+      chargedMicro: 1_000_000,
+      replayed: true,
+      iceServers: { urls: ["turn:turn.example"] },
+    });
     // Charged once; the replayed credential ends when the paid hour does.
     expect((await ledger.balance("a")).balanceMicro).toBe(9_000_000);
     expect(JSON.parse(relay.calls[1]!)).toEqual({ ttl: 40 * 60 });
     // Another requestId is another hour.
-    expect((await app.request("/free/turn", { user: "a", body: { requestId: "room-1-ghijkl" } })).status).toBe(200);
+    expect(
+      (
+        await app.request("/free/turn", {
+          user: "a",
+          body: { requestId: "room-1-ghijkl" },
+        })
+      ).status,
+    ).toBe(200);
     expect((await ledger.balance("a")).balanceMicro).toBe(8_000_000);
     // After the hour, the old id doesn't buy or replay anything.
     app.setClock(new Date("2026-12-05T13:00:00Z"));
-    const late = await app.request("/free/turn", { user: "a", body: { requestId: "room-1-abcdef" } });
+    const late = await app.request("/free/turn", {
+      user: "a",
+      body: { requestId: "room-1-abcdef" },
+    });
     expect(late.status).toBe(409);
     expect(await late.json()).toMatchObject({ code: "turn_ended" });
   });
@@ -620,8 +1290,14 @@ describe("the paid TURN relay", () => {
     const ledger = await funded();
     const relay = turn();
     const app = setup({ ledger, turn: relay.config });
-    const send = () => app.request("/free/turn", { user: "a", body: { requestId: "same-request-1" } });
-    const statuses = (await Promise.all([send(), send()])).map((r) => r.status).sort();
+    const send = () =>
+      app.request("/free/turn", {
+        user: "a",
+        body: { requestId: "same-request-1" },
+      });
+    const statuses = (await Promise.all([send(), send()]))
+      .map((r) => r.status)
+      .sort();
     expect(statuses).toEqual([200, 409]);
     expect((await ledger.balance("a")).balanceMicro).toBe(9_000_000);
   });
@@ -629,9 +1305,23 @@ describe("the paid TURN relay", () => {
   it("lets a requestId try again after its attempt failed", async () => {
     const ledger = await funded();
     const failing = setup({ ledger, turn: turn(false).config });
-    expect((await failing.request("/free/turn", { user: "a", body: { requestId: "retry-me-123" } })).status).toBe(502);
+    expect(
+      (
+        await failing.request("/free/turn", {
+          user: "a",
+          body: { requestId: "retry-me-123" },
+        })
+      ).status,
+    ).toBe(502);
     const working = setup({ ledger, turn: turn().config });
-    expect((await working.request("/free/turn", { user: "a", body: { requestId: "retry-me-123" } })).status).toBe(200);
+    expect(
+      (
+        await working.request("/free/turn", {
+          user: "a",
+          body: { requestId: "retry-me-123" },
+        })
+      ).status,
+    ).toBe(200);
     expect((await ledger.balance("a")).balanceMicro).toBe(9_000_000);
   });
 
@@ -640,21 +1330,40 @@ describe("the paid TURN relay", () => {
     const rooms: Record<string, LessonRoom> = {
       lesson: { hostId: "a", guestId: "b", status: "open", expiresAt: open },
       ended: { hostId: "a", guestId: "b", status: "ended", expiresAt: open },
-      expired: { hostId: "a", guestId: null, status: "open", expiresAt: Date.parse("2026-12-05T11:00:00Z") },
+      expired: {
+        hostId: "a",
+        guestId: null,
+        status: "open",
+        expiresAt: Date.parse("2026-12-05T11:00:00Z"),
+      },
     };
     const tokens: string[] = [];
     const lessonRooms: ReadLessonRoom = async (roomId, token) => {
       tokens.push(token);
-      return roomId === "down" ? "unreachable" : rooms[roomId] ?? null;
+      return roomId === "down" ? "unreachable" : (rooms[roomId] ?? null);
     };
     const ledger = await funded();
-    await ledger.credit({ uid: "b", kind: "purchase", amountMicro: 10_000_000, ref: "p2", now: 1 });
+    await ledger.credit({
+      uid: "b",
+      kind: "purchase",
+      amountMicro: 10_000_000,
+      ref: "p2",
+      now: 1,
+    });
     const app = setup({ ledger, turn: { ...turn().config, lessonRooms } });
-    const send = (user: string, body: object) => app.request("/free/turn", { user, body });
+    const send = (user: string, body: object) =>
+      app.request("/free/turn", { user, body });
 
     expect((await send("a", {})).status).toBe(400);
-    expect(await (await send("a", { roomId: "../x" })).json()).toMatchObject({ code: "not_in_lesson" });
-    for (const [user, roomId] of [["c", "lesson"], ["a", "ended"], ["a", "expired"], ["a", "missing"]]) {
+    expect(await (await send("a", { roomId: "../x" })).json()).toMatchObject({
+      code: "not_in_lesson",
+    });
+    for (const [user, roomId] of [
+      ["c", "lesson"],
+      ["a", "ended"],
+      ["a", "expired"],
+      ["a", "missing"],
+    ]) {
       const refused = await send(user!, { roomId });
       expect(refused.status).toBe(403);
       expect(await refused.json()).toMatchObject({ code: "not_in_lesson" });
@@ -665,20 +1374,37 @@ describe("the paid TURN relay", () => {
 
     // The host and the guest can.
     expect((await send("a", { roomId: "lesson" })).status).toBe(200);
-    expect((await send("b", { roomId: "lesson", requestId: "guest-hour-1" })).status).toBe(200);
+    expect(
+      (await send("b", { roomId: "lesson", requestId: "guest-hour-1" })).status,
+    ).toBe(200);
     expect(tokens.at(-1)).toBe("good-b");
   });
 
   it("refuses a malformed requestId", async () => {
-    const response = await setup({ ledger: await funded(), turn: turn().config }).request("/free/turn", { user: "a", body: { requestId: "short" } });
+    const response = await setup({
+      ledger: await funded(),
+      turn: turn().config,
+    }).request("/free/turn", { user: "a", body: { requestId: "short" } });
     expect(response.status).toBe(400);
   });
 
   it("stops selling for everyone at the service-wide daily hours", async () => {
     const ledger = await funded();
-    await ledger.credit({ uid: "b", kind: "purchase", amountMicro: 10_000_000, ref: "p2", now: 1 });
-    const app = setup({ ledger, turn: turn().config, config: billing({ turnServiceDailyHours: 1 }) });
-    expect((await app.request("/free/turn", { user: "a", body: {} })).status).toBe(200);
+    await ledger.credit({
+      uid: "b",
+      kind: "purchase",
+      amountMicro: 10_000_000,
+      ref: "p2",
+      now: 1,
+    });
+    const app = setup({
+      ledger,
+      turn: turn().config,
+      config: billing({ turnServiceDailyHours: 1 }),
+    });
+    expect(
+      (await app.request("/free/turn", { user: "a", body: {} })).status,
+    ).toBe(200);
     const other = await app.request("/free/turn", { user: "b", body: {} });
     expect(other.status).toBe(503);
     expect(await other.json()).toMatchObject({ code: "turn_service_limit" });
@@ -686,26 +1412,62 @@ describe("the paid TURN relay", () => {
   });
 
   it("checks ICE servers", () => {
-    const relay = { urls: ["turn:a.example:3478?transport=udp", "turns:a.example:5349"], username: "u", credential: "c" };
+    const relay = {
+      urls: ["turn:a.example:3478?transport=udp", "turns:a.example:5349"],
+      username: "u",
+      credential: "c",
+    };
     expect(validIceServers(relay)).toBe(relay);
-    expect(validIceServers([{ urls: "stun:a.example" }, relay])).toEqual([{ urls: "stun:a.example" }, relay]);
+    expect(validIceServers([{ urls: "stun:a.example" }, relay])).toEqual([
+      { urls: "stun:a.example" },
+      relay,
+    ]);
     expect(validIceServers([{ urls: "stun:a.example" }])).toBeNull();
-    expect(validIceServers({ ...relay, urls: ["https://evil.example"] })).toBeNull();
+    expect(
+      validIceServers({ ...relay, urls: ["https://evil.example"] }),
+    ).toBeNull();
     expect(validIceServers({ ...relay, credential: "" })).toBeNull();
     expect(validIceServers(null)).toBeNull();
   });
 });
 
 describe("buying and spending credits", () => {
-  const live = (ledger: CreditLedger, fetcher?: typeof fetch, payments?: PaymentRecords) =>
+  const live = (
+    ledger: CreditLedger,
+    fetcher?: typeof fetch,
+    payments?: PaymentRecords,
+  ) =>
     setup({
       ledger,
       payments: payments ?? new PaymentRecords(d1()),
       config: { billing: BILLING },
-      stripe: { secretKey: "sk_test", webhookSecret: "whsec_test", ...(fetcher ? { fetch: fetcher } : {}) },
+      stripe: {
+        secretKey: "sk_test",
+        webhookSecret: "whsec_test",
+        ...(fetcher ? { fetch: fetcher } : {}),
+      },
     });
-  const BILLING: FreeConfig["billing"] = { live: true, holdUsd: 1, buildHoldUsd: 2, automaticTax: false, appCheck: false, turnHourUsd: 1, turnDailyHours: 4, turnServiceDailyHours: 100, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000, upstreamLowUsd: 20, upstreamStopUsd: 5, packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }], creditsPerUsd: 200 };
-  const checkoutFetch = (async () => Response.json({ id: "cs_1", url: "https://checkout.stripe.com/pay" })) as unknown as typeof fetch;
+  const BILLING: FreeConfig["billing"] = {
+    live: true,
+    holdUsd: 1,
+    buildHoldUsd: 2,
+    automaticTax: false,
+    appCheck: false,
+    turnHourUsd: 1,
+    turnDailyHours: 4,
+    turnServiceDailyHours: 100,
+    paidModels: ["openai/gpt-6.2-sol"],
+    paidMaxTokens: 32_000,
+    upstreamLowUsd: 20,
+    upstreamStopUsd: 5,
+    packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }],
+    creditsPerUsd: 200,
+  };
+  const checkoutFetch = (async () =>
+    Response.json({
+      id: "cs_1",
+      url: "https://checkout.stripe.com/pay",
+    })) as unknown as typeof fetch;
   /** A ledger and payment records on one database, like the Worker's D1. */
   const books = () => {
     const db = d1();
@@ -714,49 +1476,119 @@ describe("buying and spending credits", () => {
 
   it("lists the packs on sale in the public offer, for the pricing page", async () => {
     const t = live(books().ledger);
-    const offer = (await (await t.request("/free/offer")).json()) as { packs: unknown[] };
-    expect(offer.packs).toEqual([{ id: "small", priceCents: 500, creditMicro: 2_500_000 }]);
+    const offer = (await (await t.request("/free/offer")).json()) as {
+      packs: unknown[];
+    };
+    expect(offer.packs).toEqual([
+      { id: "small", priceCents: 500, creditMicro: 2_500_000 },
+    ]);
   });
   const signed = async (event: unknown) => {
     const payload = JSON.stringify(event);
     const t = Math.floor(new Date("2026-12-05T12:00:00Z").getTime() / 1000);
-    return { payload, signature: `t=${t},v1=${await stripeSignature(payload, "whsec_test", t)}` };
+    return {
+      payload,
+      signature: `t=${t},v1=${await stripeSignature(payload, "whsec_test", t)}`,
+    };
   };
-  const webhook = async (app: { request: (path: string, init: RequestInit) => Response | Promise<Response> }, event: unknown, sig?: string) => {
+  const webhook = async (
+    app: {
+      request: (
+        path: string,
+        init: RequestInit,
+      ) => Response | Promise<Response>;
+    },
+    event: unknown,
+    sig?: string,
+  ) => {
     const { payload, signature } = await signed(event);
-    return app.request("/stripe/webhook", { method: "POST", headers: { "stripe-signature": sig ?? signature, "content-type": "application/json" }, body: payload });
+    return app.request("/stripe/webhook", {
+      method: "POST",
+      headers: {
+        "stripe-signature": sig ?? signature,
+        "content-type": "application/json",
+      },
+      body: payload,
+    });
   };
-  const paid = (id = "evt_1", { subtotal = 500, total = subtotal, legacy = false }: { subtotal?: number; total?: number; legacy?: boolean } = {}) => ({
-    id, type: "checkout.session.completed",
-    data: { object: { id: "cs_1", payment_status: "paid", payment_intent: "pi_1", amount_subtotal: subtotal, amount_total: total, currency: "usd", metadata: legacy ? {} : { pack_price_is_total: "true" } } },
+  const paid = (
+    id = "evt_1",
+    {
+      subtotal = 500,
+      total = subtotal,
+      legacy = false,
+    }: { subtotal?: number; total?: number; legacy?: boolean } = {},
+  ) => ({
+    id,
+    type: "checkout.session.completed",
+    data: {
+      object: {
+        id: "cs_1",
+        payment_status: "paid",
+        payment_intent: "pi_1",
+        amount_subtotal: subtotal,
+        amount_total: total,
+        currency: "usd",
+        metadata: legacy ? {} : { pack_price_is_total: "true" },
+      },
+    },
   });
 
   it("won't sell credits while billing is off", async () => {
-    const response = await setup({ ledger: new CreditLedger(d1()) }).request("/free/checkout", { user: "a", body: { pack: "small" } });
+    const response = await setup({ ledger: new CreditLedger(d1()) }).request(
+      "/free/checkout",
+      { user: "a", body: { pack: "small" } },
+    );
     expect(response.status).toBe(503);
   });
 
-  it.each(["capacitor://localhost", "https://localhost"])("won't start a checkout from the iOS or Android app (%s)", async (app) => {
-    const ledger = new CreditLedger(d1());
-    const t = setup({
-      ledger,
-      payments: new PaymentRecords(d1()),
-      config: { appOrigins: [APP, app], billing: BILLING },
-      stripe: { secretKey: "sk_test", webhookSecret: "whsec_test", fetch: checkoutFetch },
-    });
-    const response = await t.request("/free/checkout", { user: "a", body: { pack: "small" }, origin: app });
-    expect(response.status).toBe(403);
-    expect(await response.json()).toMatchObject({ code: "app_purchase" });
-    // The same request from the website still works.
-    expect(await (await t.request("/free/checkout", { user: "a", body: { pack: "small" } })).json()).toEqual({ url: "https://checkout.stripe.com/pay" });
-  });
+  it.each(["capacitor://localhost", "https://localhost"])(
+    "won't start a checkout from the iOS or Android app (%s)",
+    async (app) => {
+      const ledger = new CreditLedger(d1());
+      const t = setup({
+        ledger,
+        payments: new PaymentRecords(d1()),
+        config: { appOrigins: [APP, app], billing: BILLING },
+        stripe: {
+          secretKey: "sk_test",
+          webhookSecret: "whsec_test",
+          fetch: checkoutFetch,
+        },
+      });
+      const response = await t.request("/free/checkout", {
+        user: "a",
+        body: { pack: "small" },
+        origin: app,
+      });
+      expect(response.status).toBe(403);
+      expect(await response.json()).toMatchObject({ code: "app_purchase" });
+      // The same request from the website still works.
+      expect(
+        await (
+          await t.request("/free/checkout", {
+            user: "a",
+            body: { pack: "small" },
+          })
+        ).json(),
+      ).toEqual({ url: "https://checkout.stripe.com/pay" });
+    },
+  );
 
   it("starts a Stripe Checkout for a known pack", async () => {
     const t = live(new CreditLedger(d1()), checkoutFetch);
     const credits = await t.request("/free/credits", { user: "a" });
-    expect(await credits.json()).toMatchObject({ packPricesIncludeTax: true, packs: [{ id: "small", priceCents: 500 }] });
-    const response = await t.request("/free/checkout", { user: "a", body: { pack: "small" } });
-    expect(await response.json()).toEqual({ url: "https://checkout.stripe.com/pay" });
+    expect(await credits.json()).toMatchObject({
+      packPricesIncludeTax: true,
+      packs: [{ id: "small", priceCents: 500 }],
+    });
+    const response = await t.request("/free/checkout", {
+      user: "a",
+      body: { pack: "small" },
+    });
+    expect(await response.json()).toEqual({
+      url: "https://checkout.stripe.com/pay",
+    });
   });
 
   it("adds credit for a recorded checkout exactly once, and ignores bad signatures", async () => {
@@ -776,14 +1608,23 @@ describe("buying and spending credits", () => {
     expect((await webhook(t.app, paid())).status).toBe(200);
     expect((await ledger.balance("a")).balanceMicro).toBe(0);
     await t.request("/free/checkout", { user: "a", body: { pack: "small" } });
-    expect((await webhook(t.app, paid("evt_2", { subtotal: 500, total: 533 }))).status).toBe(200);
+    expect(
+      (await webhook(t.app, paid("evt_2", { subtotal: 500, total: 533 })))
+        .status,
+    ).toBe(200);
     expect((await ledger.balance("a")).balanceMicro).toBe(0);
   });
 
   it("asks Stripe to retry a refund that arrives before its purchase", async () => {
     const { ledger, payments } = books();
     const t = live(ledger, checkoutFetch, payments);
-    const refund = { id: "evt_r", type: "charge.refunded", data: { object: { payment_intent: "pi_1", amount: 500, amount_refunded: 500 } } };
+    const refund = {
+      id: "evt_r",
+      type: "charge.refunded",
+      data: {
+        object: { payment_intent: "pi_1", amount: 500, amount_refunded: 500 },
+      },
+    };
     expect((await webhook(t.app, refund)).status).toBe(503);
     await t.request("/free/checkout", { user: "a", body: { pack: "small" } });
     await webhook(t.app, paid());
@@ -795,13 +1636,40 @@ describe("buying and spending credits", () => {
   const stripeWithRefunds = (refuse = false, charge = 500) => {
     const refunded: { amount: number; key: string | null }[] = [];
     const fetcher = (async (url: string, init?: RequestInit) => {
-      if (url.includes("/checkout/sessions")) return Response.json({ id: "cs_1", url: "https://checkout.stripe.com/pay" });
-      if (url.includes("/v1/charges?payment_intent=pi_1")) return Response.json({ data: [{ amount: charge, amount_refunded: refunded.reduce((s, r) => s + r.amount, 0), currency: "usd", paid: true, status: "succeeded" }] });
+      if (url.includes("/checkout/sessions"))
+        return Response.json({
+          id: "cs_1",
+          url: "https://checkout.stripe.com/pay",
+        });
+      if (url.includes("/v1/charges?payment_intent=pi_1"))
+        return Response.json({
+          data: [
+            {
+              amount: charge,
+              amount_refunded: refunded.reduce((s, r) => s + r.amount, 0),
+              currency: "usd",
+              paid: true,
+              status: "succeeded",
+            },
+          ],
+        });
       if (url.endsWith("/v1/refunds")) {
-        if (refuse) return Response.json({ error: { message: "Charge is too old to refund" } }, { status: 400 });
-        const amount = Number(new URLSearchParams(String(init?.body)).get("amount"));
-        refunded.push({ amount, key: new Headers(init?.headers).get("Idempotency-Key") });
-        return Response.json({ id: `re_${refunded.length}`, status: "succeeded" });
+        if (refuse)
+          return Response.json(
+            { error: { message: "Charge is too old to refund" } },
+            { status: 400 },
+          );
+        const amount = Number(
+          new URLSearchParams(String(init?.body)).get("amount"),
+        );
+        refunded.push({
+          amount,
+          key: new Headers(init?.headers).get("Idempotency-Key"),
+        });
+        return Response.json({
+          id: `re_${refunded.length}`,
+          status: "succeeded",
+        });
       }
       return new Response("not found", { status: 404 });
     }) as unknown as typeof fetch;
@@ -811,35 +1679,75 @@ describe("buying and spending credits", () => {
   it.each([
     { subtotal: 469, total: 500, legacy: false, refundCents: 300 },
     { subtotal: 500, total: 530, legacy: true, refundCents: 318 },
-  ])("refunds against the original $total-cent charge (legacy: $legacy)", async ({ subtotal, total, legacy, refundCents }) => {
-    const { ledger, payments } = books();
-    const stripe = stripeWithRefunds(false, total);
-    const t = live(ledger, stripe.fetcher, payments);
-    await t.request("/free/checkout", { user: "a", body: { pack: "small" } });
-    await webhook(t.app, paid("evt_1", { subtotal, total, legacy }));
-    // 1,000,000 of 2,500,000 spent, so 60% of the charge comes back.
-    await ledger.hold({ id: "h", uid: "a", amountMicro: 1_000_000, now: 1 });
-    await ledger.settle({ id: "h", costMicro: 1_000_000, ok: true, now: 2 });
-    const response = await t.request("/free/credits/refund", { user: "a", body: { reason: "requested" } });
-    expect(await response.json()).toMatchObject({ refundedCents: refundCents, refundedMicro: 1_500_000, pendingMicro: 0 });
-    expect(stripe.refunded).toEqual([{ amount: refundCents, key: expect.stringMatching(`^credit-refund:pi_1:${refundCents}:auto-`) }]);
-    expect((await ledger.balance("a")).availableMicro).toBe(0);
-    // Stripe's charge.refunded notification for that refund changes nothing.
-    const notice = { id: "evt_r", type: "charge.refunded", data: { object: { payment_intent: "pi_1", amount: total, amount_refunded: refundCents } } };
-    expect((await webhook(t.app, notice)).status).toBe(200);
-    expect((await ledger.balance("a")).balanceMicro).toBe(0);
-    expect(await payments.openShortfalls()).toEqual([]);
-    // Nothing left to refund.
-    expect((await t.request("/free/credits/refund", { user: "a", body: { reason: "requested" } })).status).toBe(400);
-  });
+  ])(
+    "refunds against the original $total-cent charge (legacy: $legacy)",
+    async ({ subtotal, total, legacy, refundCents }) => {
+      const { ledger, payments } = books();
+      const stripe = stripeWithRefunds(false, total);
+      const t = live(ledger, stripe.fetcher, payments);
+      await t.request("/free/checkout", { user: "a", body: { pack: "small" } });
+      await webhook(t.app, paid("evt_1", { subtotal, total, legacy }));
+      // 1,000,000 of 2,500,000 spent, so 60% of the charge comes back.
+      await ledger.hold({ id: "h", uid: "a", amountMicro: 1_000_000, now: 1 });
+      await ledger.settle({ id: "h", costMicro: 1_000_000, ok: true, now: 2 });
+      const response = await t.request("/free/credits/refund", {
+        user: "a",
+        body: { reason: "requested" },
+      });
+      expect(await response.json()).toMatchObject({
+        refundedCents: refundCents,
+        refundedMicro: 1_500_000,
+        pendingMicro: 0,
+      });
+      expect(stripe.refunded).toEqual([
+        {
+          amount: refundCents,
+          key: expect.stringMatching(
+            `^credit-refund:pi_1:${refundCents}:auto-`,
+          ),
+        },
+      ]);
+      expect((await ledger.balance("a")).availableMicro).toBe(0);
+      // Stripe's charge.refunded notification for that refund changes nothing.
+      const notice = {
+        id: "evt_r",
+        type: "charge.refunded",
+        data: {
+          object: {
+            payment_intent: "pi_1",
+            amount: total,
+            amount_refunded: refundCents,
+          },
+        },
+      };
+      expect((await webhook(t.app, notice)).status).toBe(200);
+      expect((await ledger.balance("a")).balanceMicro).toBe(0);
+      expect(await payments.openShortfalls()).toEqual([]);
+      // Nothing left to refund.
+      expect(
+        (
+          await t.request("/free/credits/refund", {
+            user: "a",
+            body: { reason: "requested" },
+          })
+        ).status,
+      ).toBe(400);
+    },
+  );
 
   it("puts the credit back and sets it aside to refund by hand when Stripe refuses", async () => {
     const { ledger, payments } = books();
     const t = live(ledger, stripeWithRefunds(true).fetcher, payments);
     await t.request("/free/checkout", { user: "a", body: { pack: "small" } });
     await webhook(t.app, paid());
-    const response = await t.request("/free/credits/refund", { user: "a", body: { reason: "requested" } });
-    expect(await response.json()).toMatchObject({ refundedCents: 0, pendingMicro: 2_500_000 });
+    const response = await t.request("/free/credits/refund", {
+      user: "a",
+      body: { reason: "requested" },
+    });
+    expect(await response.json()).toMatchObject({
+      refundedCents: 0,
+      pendingMicro: 2_500_000,
+    });
     expect(await ledger.refundedFor("pi_1")).toBe(0);
     expect((await ledger.balance("a")).balanceMicro).toBe(0);
   });
@@ -851,11 +1759,25 @@ describe("buying and spending credits", () => {
     await webhook(t.app, paid());
     await ledger.hold({ id: "h", uid: "a", amountMicro: 1_000_000, now: 1 });
     await ledger.settle({ id: "h", costMicro: 1_000_000, ok: true, now: 2 });
-    const dispute = { id: "evt_d", type: "charge.dispute.created", data: { object: { payment_intent: "pi_1", amount: 500 } } };
+    const dispute = {
+      id: "evt_d",
+      type: "charge.dispute.created",
+      data: { object: { payment_intent: "pi_1", amount: 500 } },
+    };
     expect((await webhook(t.app, dispute)).status).toBe(200);
     expect((await ledger.balance("a")).balanceMicro).toBe(0);
-    expect(await payments.openShortfalls()).toEqual([expect.objectContaining({ uid: "a", paymentIntent: "pi_1", amountMicro: 1_000_000 })]);
-    const won = { id: "evt_w", type: "charge.dispute.closed", data: { object: { payment_intent: "pi_1", status: "won" } } };
+    expect(await payments.openShortfalls()).toEqual([
+      expect.objectContaining({
+        uid: "a",
+        paymentIntent: "pi_1",
+        amountMicro: 1_000_000,
+      }),
+    ]);
+    const won = {
+      id: "evt_w",
+      type: "charge.dispute.closed",
+      data: { object: { payment_intent: "pi_1", status: "won" } },
+    };
     expect((await webhook(t.app, won)).status).toBe(200);
     expect((await ledger.balance("a")).balanceMicro).toBe(1_500_000);
   });
@@ -865,16 +1787,42 @@ describe("buying and spending credits", () => {
     const stripe = (refuse = false) => {
       let sessions = 0;
       const refunds: { pi: string; cents: number }[] = [];
-      const refundedOf = (pi: string) => refunds.filter((r) => r.pi === pi).reduce((s, r) => s + r.cents, 0);
+      const refundedOf = (pi: string) =>
+        refunds.filter((r) => r.pi === pi).reduce((s, r) => s + r.cents, 0);
       const fetcher = (async (url: string, init?: RequestInit) => {
-        if (url.includes("/checkout/sessions")) return Response.json({ id: `cs_${++sessions}`, url: "https://checkout.stripe.com/pay" });
+        if (url.includes("/checkout/sessions"))
+          return Response.json({
+            id: `cs_${++sessions}`,
+            url: "https://checkout.stripe.com/pay",
+          });
         const charge = /\/v1\/charges\?payment_intent=([^&]+)/.exec(url);
-        if (charge) return Response.json({ data: [{ amount: 500, amount_refunded: refundedOf(charge[1]!), currency: "usd", paid: true, status: "succeeded" }] });
+        if (charge)
+          return Response.json({
+            data: [
+              {
+                amount: 500,
+                amount_refunded: refundedOf(charge[1]!),
+                currency: "usd",
+                paid: true,
+                status: "succeeded",
+              },
+            ],
+          });
         if (url.endsWith("/v1/refunds")) {
-          if (refuse) return Response.json({ error: { message: "Charge is too old to refund" } }, { status: 400 });
+          if (refuse)
+            return Response.json(
+              { error: { message: "Charge is too old to refund" } },
+              { status: 400 },
+            );
           const body = new URLSearchParams(String(init?.body));
-          refunds.push({ pi: body.get("payment_intent")!, cents: Number(body.get("amount")) });
-          return Response.json({ id: `re_${refunds.length}`, status: "succeeded" });
+          refunds.push({
+            pi: body.get("payment_intent")!,
+            cents: Number(body.get("amount")),
+          });
+          return Response.json({
+            id: `re_${refunds.length}`,
+            status: "succeeded",
+          });
         }
         return new Response("not found", { status: 404 });
       }) as unknown as typeof fetch;
@@ -888,29 +1836,75 @@ describe("buying and spending credits", () => {
       let at = 1_000;
       const buy = async () => {
         n += 1;
-        await t.request("/free/checkout", { user: "a", body: { pack: "small" } });
-        const event = { id: `evt_p${n}`, type: "checkout.session.completed", data: { object: { id: `cs_${n}`, payment_status: "paid", payment_intent: `pi_${n}`, amount_subtotal: 500, amount_total: 500, currency: "usd", metadata: { pack_price_is_total: "true" } } } };
+        await t.request("/free/checkout", {
+          user: "a",
+          body: { pack: "small" },
+        });
+        const event = {
+          id: `evt_p${n}`,
+          type: "checkout.session.completed",
+          data: {
+            object: {
+              id: `cs_${n}`,
+              payment_status: "paid",
+              payment_intent: `pi_${n}`,
+              amount_subtotal: 500,
+              amount_total: 500,
+              currency: "usd",
+              metadata: { pack_price_is_total: "true" },
+            },
+          },
+        };
         expect((await webhook(t.app, event)).status).toBe(200);
       };
-      const grant = async (amountMicro: number) => { await ledger.credit({ uid: "a", kind: "grant", amountMicro, ref: `feedback:${++at}`, now: at }); };
+      const grant = async (amountMicro: number) => {
+        await ledger.credit({
+          uid: "a",
+          kind: "grant",
+          amountMicro,
+          ref: `feedback:${++at}`,
+          now: at,
+        });
+      };
       const spend = async (amountMicro: number) => {
         const id = `h${++at}`;
-        expect(await ledger.hold({ id, uid: "a", amountMicro, now: at })).toEqual({ ok: true });
+        expect(
+          await ledger.hold({ id, uid: "a", amountMicro, now: at }),
+        ).toEqual({ ok: true });
         await ledger.settle({ id, costMicro: amountMicro, ok: true, now: at });
       };
       const refund = async () => {
-        const response = await t.request("/free/credits/refund", { user: "a", body: { reason: "requested" } });
-        return { status: response.status, body: (await response.json()) as Record<string, unknown> };
+        const response = await t.request("/free/credits/refund", {
+          user: "a",
+          body: { reason: "requested" },
+        });
+        return {
+          status: response.status,
+          body: (await response.json()) as Record<string, unknown>,
+        };
       };
       const balance = async () => (await ledger.balance("a")).balanceMicro;
-      return { t, ledger, payments, stripe: s, buy, grant, spend, refund, balance };
+      return {
+        t,
+        ledger,
+        payments,
+        stripe: s,
+        buy,
+        grant,
+        spend,
+        refund,
+        balance,
+      };
     };
 
     it("after partial spending, refunds the unspent purchased credit", async () => {
       const w = world();
       await w.buy();
       await w.spend(1_000_000);
-      expect((await w.refund()).body).toMatchObject({ refundedMicro: 1_500_000, refundedCents: 300 });
+      expect((await w.refund()).body).toMatchObject({
+        refundedMicro: 1_500_000,
+        refundedCents: 300,
+      });
       expect(await w.balance()).toBe(0);
     });
 
@@ -930,7 +1924,11 @@ describe("buying and spending credits", () => {
       await w.grant(2_500_000);
       await w.buy();
       await w.spend(1_000_000);
-      expect((await w.refund()).body).toMatchObject({ refundedMicro: 1_500_000, refundedCents: 300, pendingMicro: 0 });
+      expect((await w.refund()).body).toMatchObject({
+        refundedMicro: 1_500_000,
+        refundedCents: 300,
+        pendingMicro: 0,
+      });
       expect(await w.balance()).toBe(2_500_000);
       // Asking again finds no paid credit.
       expect((await w.refund()).status).toBe(400);
@@ -941,7 +1939,10 @@ describe("buying and spending credits", () => {
       await w.grant(1_000_000);
       await w.spend(1_000_000);
       await w.buy();
-      expect((await w.refund()).body).toMatchObject({ refundedMicro: 2_500_000, refundedCents: 500 });
+      expect((await w.refund()).body).toMatchObject({
+        refundedMicro: 2_500_000,
+        refundedCents: 500,
+      });
     });
 
     it("two purchases: spending uses paid credit first, the refund comes from the newest payment", async () => {
@@ -950,7 +1951,10 @@ describe("buying and spending credits", () => {
       await w.grant(1_000_000);
       await w.buy();
       await w.spend(3_000_000);
-      expect((await w.refund()).body).toMatchObject({ refundedMicro: 2_000_000, refundedCents: 400 });
+      expect((await w.refund()).body).toMatchObject({
+        refundedMicro: 2_000_000,
+        refundedCents: 400,
+      });
       expect(w.stripe.refunds).toEqual([{ pi: "pi_2", cents: 400 }]);
       expect(await w.balance()).toBe(1_000_000);
     });
@@ -960,14 +1964,25 @@ describe("buying and spending credits", () => {
       await w.buy();
       await w.grant(2_500_000);
       await w.spend(1_000_000);
-      expect((await w.refund()).body).toMatchObject({ refundedCents: 0, pendingMicro: 1_500_000 });
+      expect((await w.refund()).body).toMatchObject({
+        refundedCents: 0,
+        pendingMicro: 1_500_000,
+      });
       expect(await w.balance()).toBe(2_500_000);
     });
 
     const disputeWon = async (w: ReturnType<typeof world>) => {
-      await webhook(w.t.app, { id: "evt_d", type: "charge.dispute.created", data: { object: { payment_intent: "pi_1", amount: 500 } } });
+      await webhook(w.t.app, {
+        id: "evt_d",
+        type: "charge.dispute.created",
+        data: { object: { payment_intent: "pi_1", amount: 500 } },
+      });
       expect(await w.balance()).toBe(0);
-      await webhook(w.t.app, { id: "evt_w", type: "charge.dispute.closed", data: { object: { payment_intent: "pi_1", status: "won" } } });
+      await webhook(w.t.app, {
+        id: "evt_w",
+        type: "charge.dispute.closed",
+        data: { object: { payment_intent: "pi_1", status: "won" } },
+      });
       expect(await w.balance()).toBe(2_500_000);
       expect(await w.ledger.refundedFor("pi_1")).toBe(0);
     };
@@ -976,7 +1991,13 @@ describe("buying and spending credits", () => {
       const w = world();
       await w.buy();
       await disputeWon(w);
-      await webhook(w.t.app, { id: "evt_r", type: "charge.refunded", data: { object: { payment_intent: "pi_1", amount: 500, amount_refunded: 500 } } });
+      await webhook(w.t.app, {
+        id: "evt_r",
+        type: "charge.refunded",
+        data: {
+          object: { payment_intent: "pi_1", amount: 500, amount_refunded: 500 },
+        },
+      });
       expect(await w.balance()).toBe(0);
       expect(await w.payments.openShortfalls()).toEqual([]);
     });
@@ -985,7 +2006,10 @@ describe("buying and spending credits", () => {
       const w = world();
       await w.buy();
       await disputeWon(w);
-      expect((await w.refund()).body).toMatchObject({ refundedMicro: 2_500_000, refundedCents: 500 });
+      expect((await w.refund()).body).toMatchObject({
+        refundedMicro: 2_500_000,
+        refundedCents: 500,
+      });
       expect(w.stripe.refunds).toEqual([{ pi: "pi_1", cents: 500 }]);
       expect(await w.balance()).toBe(0);
     });
@@ -994,11 +2018,19 @@ describe("buying and spending credits", () => {
   it("runs on credit once the free allowance is used up, and refuses without enough", async () => {
     const ledger = new CreditLedger(d1());
     const s = live(ledger);
-    const noFree = { ...s.store, begin: async () => ({ ok: false as const, reason: "used_up" as const }) };
+    const noFree = {
+      ...s.store,
+      begin: async () => ({ ok: false as const, reason: "used_up" as const }),
+    };
     Object.assign(s.store, noFree);
     const refused = await s.build("a");
     expect(refused.status).toBe(402);
-    await ledger.credit({ uid: "a", kind: "grant", amountMicro: 2_000_000, now: 1 });
+    await ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 2_000_000,
+      now: 1,
+    });
     const paid = await s.build("a");
     expect(paid.status).toBe(200);
     expect((await ledger.balance("a")).balanceMicro).toBe(2_000_000 - 100_000);
@@ -1006,24 +2038,68 @@ describe("buying and spending credits", () => {
 
   it("charges credits when asked, and leaves the free allowance unused", async () => {
     const ledger = new CreditLedger(d1());
-    await ledger.credit({ uid: "ann", kind: "grant", amountMicro: 2_000_000, now: 1 });
+    await ledger.credit({
+      uid: "ann",
+      kind: "grant",
+      amountMicro: 2_000_000,
+      now: 1,
+    });
     const t = setup({
       ledger,
-      config: { billing: { live: true, holdUsd: 1, buildHoldUsd: 2, automaticTax: false, appCheck: false, turnHourUsd: 1, turnDailyHours: 4, turnServiceDailyHours: 100, paidModels: ["anthropic/claude-opus-5.5", "openai/gpt-6.2-sol"], paidMaxTokens: 32_000, upstreamLowUsd: 20, upstreamStopUsd: 5, packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }], creditsPerUsd: 200 } },
+      config: {
+        billing: {
+          live: true,
+          holdUsd: 1,
+          buildHoldUsd: 2,
+          automaticTax: false,
+          appCheck: false,
+          turnHourUsd: 1,
+          turnDailyHours: 4,
+          turnServiceDailyHours: 100,
+          paidModels: ["anthropic/claude-opus-5.5", "openai/gpt-6.2-sol"],
+          paidMaxTokens: 32_000,
+          upstreamLowUsd: 20,
+          upstreamStopUsd: 5,
+          packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }],
+          creditsPerUsd: 200,
+        },
+      },
     });
-    const paid = await t.build("ann", { mode: "create", prompt: "a drone", model: "anthropic/claude-opus-5.5", effort: "high", payWith: "credits" });
+    const paid = await t.build("ann", {
+      mode: "create",
+      prompt: "a drone",
+      model: "anthropic/claude-opus-5.5",
+      effort: "high",
+      payWith: "credits",
+    });
     expect(paid.status).toBe(200);
-    expect(t.calls.at(-1)).toMatchObject({ model: "anthropic/claude-opus-5.5", effort: "high" });
+    expect(t.calls.at(-1)).toMatchObject({
+      model: "anthropic/claude-opus-5.5",
+      effort: "high",
+    });
     expect(await t.status("ann")).toMatchObject({ used: 0, remaining: 12 });
-    expect((await ledger.balance("ann")).balanceMicro).toBe(2_000_000 - 100_000);
+    expect((await ledger.balance("ann")).balanceMicro).toBe(
+      2_000_000 - 100_000,
+    );
   });
 
   it("does not spend credits when the musician asked to use free AI and it is used up", async () => {
     const ledger = new CreditLedger(d1());
-    await ledger.credit({ uid: "a", kind: "grant", amountMicro: 2_000_000, now: 1 });
+    await ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 2_000_000,
+      now: 1,
+    });
     const t = live(ledger);
-    Object.assign(t.store, { begin: async () => ({ ok: false as const, reason: "used_up" as const }) });
-    const refused = await t.build("a", { mode: "create", prompt: "a drone", payWith: "free" });
+    Object.assign(t.store, {
+      begin: async () => ({ ok: false as const, reason: "used_up" as const }),
+    });
+    const refused = await t.build("a", {
+      mode: "create",
+      prompt: "a drone",
+      payWith: "free",
+    });
     expect(refused.status).toBe(403);
     expect(refused.json).toMatchObject({ code: "used_up" });
     expect((await ledger.balance("a")).balanceMicro).toBe(2_000_000);
@@ -1033,21 +2109,57 @@ describe("buying and spending credits", () => {
 describe("testing payments on the live site", () => {
   it("lets only staff buy credit while billing is off", async () => {
     const db = d1();
-    const fetcher = (async () => Response.json({ id: "cs_1", url: "https://checkout.stripe.com/pay" })) as unknown as typeof fetch;
+    const fetcher = (async () =>
+      Response.json({
+        id: "cs_1",
+        url: "https://checkout.stripe.com/pay",
+      })) as unknown as typeof fetch;
     const t = setup({
       ledger: new CreditLedger(db),
       payments: new PaymentRecords(db),
       staff: ["bryan"],
-      stripe: { secretKey: "sk_test", webhookSecret: "whsec_test", fetch: fetcher },
+      stripe: {
+        secretKey: "sk_test",
+        webhookSecret: "whsec_test",
+        fetch: fetcher,
+      },
     });
-    expect((await t.request("/free/checkout", { user: "someone", body: { pack: "small" } })).status).toBe(503);
-    expect((await t.request("/free/checkout", { user: "bryan", body: { pack: "small" } })).status).toBe(200);
-    expect(((await (await t.request("/free/credits", { user: "someone" })).json()) as { purchasesOpen: boolean }).purchasesOpen).toBe(false);
+    expect(
+      (
+        await t.request("/free/checkout", {
+          user: "someone",
+          body: { pack: "small" },
+        })
+      ).status,
+    ).toBe(503);
+    expect(
+      (
+        await t.request("/free/checkout", {
+          user: "bryan",
+          body: { pack: "small" },
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        (await (
+          await t.request("/free/credits", { user: "someone" })
+        ).json()) as { purchasesOpen: boolean }
+      ).purchasesOpen,
+    ).toBe(false);
   });
 });
 
 describe("paid requests stay within bounds", () => {
-  const paidSetup = (cost: number, reply?: string | ((request: CompletionRequest) => string), paidChat?: ChatModel, extra: { upstream?: () => Promise<UpstreamCredit>; billing?: Partial<FreeConfig["billing"]> } = {}) => {
+  const paidSetup = (
+    cost: number,
+    reply?: string | ((request: CompletionRequest) => string),
+    paidChat?: ChatModel,
+    extra: {
+      upstream?: () => Promise<UpstreamCredit>;
+      billing?: Partial<FreeConfig["billing"]>;
+    } = {},
+  ) => {
     const ledgerDb = d1();
     const ledger = new CreditLedger(ledgerDb);
     const t = setup({
@@ -1056,23 +2168,73 @@ describe("paid requests stay within bounds", () => {
       ...(reply ? { reply } : {}),
       ...(paidChat ? { paidChat } : {}),
       ...(extra.upstream ? { upstream: extra.upstream } : {}),
-      config: { billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, live: true, holdUsd: 1, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000, ...extra.billing } },
+      config: {
+        billing: {
+          ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing,
+          live: true,
+          holdUsd: 1,
+          paidModels: ["openai/gpt-6.2-sol"],
+          paidMaxTokens: 32_000,
+          ...extra.billing,
+        },
+      },
     });
-    Object.assign(t.store, { begin: async () => ({ ok: false as const, reason: "used_up" as const }) });
-    const failureReasons = async () => ((await ledgerDb.prepare("SELECT failure_reason AS reason FROM credit_holds ORDER BY created_at").all()).results as { reason: string | null }[]).map((r) => r.reason);
+    Object.assign(t.store, {
+      begin: async () => ({ ok: false as const, reason: "used_up" as const }),
+    });
+    const failureReasons = async () =>
+      (
+        (
+          await ledgerDb
+            .prepare(
+              "SELECT failure_reason AS reason FROM credit_holds ORDER BY created_at",
+            )
+            .all()
+        ).results as { reason: string | null }[]
+      ).map((r) => r.reason);
     return { ...t, ledger, failureReasons };
   };
-  const credit = (remainingUsd: number | null, extra: Partial<UpstreamCredit> = {}): UpstreamCredit => ({ level: remainingUsd === null ? "unknown" : remainingUsd <= 0.5 ? "out" : remainingUsd <= 20 ? "low" : "ok", remainingUsd, accountUsd: remainingUsd, keyUsd: 270, account: "known", checkedAt: 0, ...extra });
+  const credit = (
+    remainingUsd: number | null,
+    extra: Partial<UpstreamCredit> = {},
+  ): UpstreamCredit => ({
+    level:
+      remainingUsd === null
+        ? "unknown"
+        : remainingUsd <= 0.5
+          ? "out"
+          : remainingUsd <= 20
+            ? "low"
+            : "ok",
+    remainingUsd,
+    accountUsd: remainingUsd,
+    keyUsd: 270,
+    account: "known",
+    checkedAt: 0,
+    ...extra,
+  });
   const quietErrors = () => {
     const logged: string[] = [];
-    const spy = vi.spyOn(console, "error").mockImplementation((line: unknown) => void logged.push(String(line)));
+    const spy = vi
+      .spyOn(console, "error")
+      .mockImplementation((line: unknown) => void logged.push(String(line)));
     return { logged, restore: () => spy.mockRestore() };
   };
 
   it("uses only the server's paid models and caps each call's output", async () => {
     const t = paidSetup(0.1);
-    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
-    await t.build("a", { mode: "create", prompt: "a drone", model: "some/expensive-model", effort: "high" });
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
+    await t.build("a", {
+      mode: "create",
+      prompt: "a drone",
+      model: "some/expensive-model",
+      effort: "high",
+    });
     expect(t.calls.at(-1)?.model).toBe("openai/gpt-6.2-sol");
     expect(t.calls.at(-1)?.maxTokens).toBeLessThanOrEqual(32_000);
   });
@@ -1081,8 +2243,18 @@ describe("paid requests stay within bounds", () => {
     // A reply that isn't a working tool makes the generator try again. A build holds $2 here, so
     // after one $0.60 call there's room for a second; after two ($1.20) there isn't.
     const t = paidSetup(0.6, "this is not a tool");
-    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
-    const result = await t.build("a", { mode: "create", prompt: "a drone", model: "openai/gpt-6.2-sol", effort: "high" });
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
+    const result = await t.build("a", {
+      mode: "create",
+      prompt: "a drone",
+      model: "openai/gpt-6.2-sol",
+      effort: "high",
+    });
     expect(t.calls.length).toBe(2);
     expect(JSON.stringify(result)).toContain("still had problems");
     // A failed request is charged nothing.
@@ -1091,9 +2263,23 @@ describe("paid requests stay within bounds", () => {
 
   it("says the connection dropped, not that a cost limit was reached, when paid calls keep failing part-way", async () => {
     let calls = 0;
-    const dropping: ChatModel = { complete: async () => { calls++; throw new OpenRouterError("The connection to the model dropped before the reply finished.", undefined, true); } };
+    const dropping: ChatModel = {
+      complete: async () => {
+        calls++;
+        throw new OpenRouterError(
+          "The connection to the model dropped before the reply finished.",
+          undefined,
+          true,
+        );
+      },
+    };
     const t = paidSetup(0.1, undefined, dropping);
-    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
     const result = await t.build("a");
     // Each dropped call counts as a quarter of the $2 hold, so one retry runs, then it stops at half.
     expect(calls).toBe(2);
@@ -1108,11 +2294,26 @@ describe("paid requests stay within bounds", () => {
     const paidChat: ChatModel = {
       complete: async (request) => {
         paidCalls.push(request);
-        return { text: TOOL_REPLY, finishReason: "stop", usage: { model: request.model, promptTokens: 10, completionTokens: 20, cachedTokens: 0, cost: 0.1 } };
+        return {
+          text: TOOL_REPLY,
+          finishReason: "stop",
+          usage: {
+            model: request.model,
+            promptTokens: 10,
+            completionTokens: 20,
+            cachedTokens: 0,
+            cost: 0.1,
+          },
+        };
       },
     };
     const t = paidSetup(0.1, undefined, paidChat);
-    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
     const result = await t.build("a");
     expect(result.status).toBe(200);
     expect(paidCalls).toHaveLength(1);
@@ -1126,64 +2327,180 @@ describe("paid requests stay within bounds", () => {
   });
 
   // Auto (9 December): a short Opus 5.5 low-effort pick first, then the real request on that model.
-  const isPick = (request: CompletionRequest) => request.model === "anthropic/claude-opus-5.5" && request.effort === "low" && String(request.messages[0]?.content).startsWith("You choose which AI model");
-  const autoReply = (pick: string) => (request: CompletionRequest) => (isPick(request) ? pick : TOOL_REPLY);
-  const autoModels = { paidModels: ["anthropic/claude-opus-5.5", "openai/gpt-6.2-sol", "anthropic/claude-haiku-5.5"] };
+  const isPick = (request: CompletionRequest) =>
+    request.model === "anthropic/claude-opus-5.5" &&
+    request.effort === "low" &&
+    String(request.messages[0]?.content).startsWith(
+      "You choose which AI model",
+    );
+  const autoReply = (pick: string) => (request: CompletionRequest) =>
+    isPick(request) ? pick : TOOL_REPLY;
+  const autoModels = {
+    paidModels: [
+      "anthropic/claude-opus-5.5",
+      "openai/gpt-6.2-sol",
+      "anthropic/claude-haiku-5.5",
+    ],
+  };
 
   it("Auto on credits picks among the paid models, says which and why, and charges the pick with the build", async () => {
     const calls: CompletionRequest[] = [];
-    const reply = autoReply('{"model":"openai/gpt-6.2-sol","reason":"A simple drone; the fast model will do."}');
+    const reply = autoReply(
+      '{"model":"openai/gpt-6.2-sol","reason":"A simple drone; the fast model will do."}',
+    );
     const chat: ChatModel = {
       complete: async (request) => {
         calls.push(request);
-        return { text: reply(request), finishReason: "stop", usage: { model: request.model, promptTokens: 10, completionTokens: 20, cachedTokens: 0, cost: isPick(request) ? 0.01 : 0.1 } };
+        return {
+          text: reply(request),
+          finishReason: "stop",
+          usage: {
+            model: request.model,
+            promptTokens: 10,
+            completionTokens: 20,
+            cachedTokens: 0,
+            cost: isPick(request) ? 0.01 : 0.1,
+          },
+        };
       },
     };
     const t = paidSetup(0.1, undefined, chat, { billing: autoModels });
-    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
-    const result = await t.build("a", { mode: "create", prompt: "a drone", model: "anthropic/claude-opus-5.5", autoModel: true, payWith: "credits" });
-    expect(calls.map((c) => c.model)).toEqual(["anthropic/claude-opus-5.5", "openai/gpt-6.2-sol"]);
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
+    const result = await t.build("a", {
+      mode: "create",
+      prompt: "a drone",
+      model: "anthropic/claude-opus-5.5",
+      autoModel: true,
+      payWith: "credits",
+    });
+    expect(calls.map((c) => c.model)).toEqual([
+      "anthropic/claude-opus-5.5",
+      "openai/gpt-6.2-sol",
+    ]);
     expect(calls[0]!.maxTokens).toBeLessThanOrEqual(1_200);
     // Only the paid models are offered.
     expect(String(calls[0]!.messages[0]!.content)).not.toContain("deepseek");
-    expect(result.events).toContainEqual({ type: "model", pick: { model: "openai/gpt-6.2-sol", reason: "A simple drone; the fast model will do.", auto: true } });
+    expect(result.events).toContainEqual({
+      type: "model",
+      pick: {
+        model: "openai/gpt-6.2-sol",
+        reason: "A simple drone; the fast model will do.",
+        auto: true,
+      },
+    });
     // The pick ($0.01) is charged with the build ($0.10), from the same hold.
-    expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000 - 110_000);
+    expect((await t.ledger.balance("a")).balanceMicro).toBe(
+      5_000_000 - 110_000,
+    );
   });
 
   it("Auto on credits falls back to the request's model when the pick isn't usable, and a chosen model is never re-picked", async () => {
-    const t = paidSetup(0.1, autoReply('{"model":"some/unlisted-model","reason":"x"}'), undefined, { billing: autoModels });
-    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
-    const result = await t.build("a", { mode: "create", prompt: "a drone", model: "anthropic/claude-haiku-5.5", autoModel: true });
-    expect(t.calls.map((c) => c.model)).toEqual(["anthropic/claude-opus-5.5", "anthropic/claude-haiku-5.5"]);
+    const t = paidSetup(
+      0.1,
+      autoReply('{"model":"some/unlisted-model","reason":"x"}'),
+      undefined,
+      { billing: autoModels },
+    );
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
+    const result = await t.build("a", {
+      mode: "create",
+      prompt: "a drone",
+      model: "anthropic/claude-haiku-5.5",
+      autoModel: true,
+    });
+    expect(t.calls.map((c) => c.model)).toEqual([
+      "anthropic/claude-opus-5.5",
+      "anthropic/claude-haiku-5.5",
+    ]);
     expect(JSON.stringify(result.events)).toContain('"fellBack":true');
 
-    const chosen = paidSetup(0.1, undefined, undefined, { billing: autoModels });
-    await chosen.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
-    await chosen.build("a", { mode: "create", prompt: "a drone", model: "openai/gpt-6.2-sol" });
+    const chosen = paidSetup(0.1, undefined, undefined, {
+      billing: autoModels,
+    });
+    await chosen.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
+    await chosen.build("a", {
+      mode: "create",
+      prompt: "a drone",
+      model: "openai/gpt-6.2-sol",
+    });
     expect(chosen.calls.map((c) => c.model)).toEqual(["openai/gpt-6.2-sol"]);
   });
 
   it("tells a paying customer when an OpenRouter spending limit blocks the request, and charges nothing", async () => {
-    const limited: ChatModel = { complete: async () => { throw new OpenRouterError("Key limit exceeded", 403); } };
+    const limited: ChatModel = {
+      complete: async () => {
+        throw new OpenRouterError("Key limit exceeded", 403);
+      },
+    };
     const t = paidSetup(0.1, undefined, limited);
-    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
     const result = await t.build("a");
-    expect(result.events?.at(-1)).toMatchObject({ type: "error", code: "paid_limit" });
+    expect(result.events?.at(-1)).toMatchObject({
+      type: "error",
+      code: "paid_limit",
+    });
     expect(JSON.stringify(result.events)).toContain("still in testing");
     expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
   });
 
   it("answers paid_limit to a 402 (out of credit) and records why on the hold", async () => {
-    const broke: ChatModel = { complete: async () => { throw new OpenRouterError("Your OpenRouter account is out of credits.", 402, undefined, { code: 402, message: "Insufficient credits. Add more using https://openrouter.ai/credits" }); } };
+    const broke: ChatModel = {
+      complete: async () => {
+        throw new OpenRouterError(
+          "Your OpenRouter account is out of credits.",
+          402,
+          undefined,
+          {
+            code: 402,
+            message:
+              "Insufficient credits. Add more using https://openrouter.ai/credits",
+          },
+        );
+      },
+    };
     const t = paidSetup(0.1, undefined, broke);
-    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
     const errors = quietErrors();
-    const result = await t.build("a", { mode: "create", prompt: "a secret drone idea", model: "openai/gpt-6.2-sol", effort: "high" });
+    const result = await t.build("a", {
+      mode: "create",
+      prompt: "a secret drone idea",
+      model: "openai/gpt-6.2-sol",
+      effort: "high",
+    });
     errors.restore();
-    expect(result.events?.at(-1)).toMatchObject({ type: "error", code: "paid_limit" });
+    expect(result.events?.at(-1)).toMatchObject({
+      type: "error",
+      code: "paid_limit",
+    });
     expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
-    expect((await t.failureReasons())[0]).toMatch(/^spending_limit: status 402; code 402; Insufficient credits/);
+    expect((await t.failureReasons())[0]).toMatch(
+      /^spending_limit: status 402; code 402; Insufficient credits/,
+    );
     const line = errors.logged.find((l) => l.includes("paid_failed"));
     expect(line).toContain('"uid":"a"');
     expect(line).toContain("status 402");
@@ -1193,64 +2510,145 @@ describe("paid requests stay within bounds", () => {
   it("tells a moderation refusal (403, flagged) apart from a spending limit: no refund or reward offer", async () => {
     const flagged: ChatModel = {
       complete: async () => {
-        throw new OpenRouterError("OpenRouter error 403: flagged", 403, undefined, { code: 403, message: 'openai/gpt-6.2-sol requires moderation on OpenAI. Your input was flagged for "violence". No credits were charged.', reasons: ["violence"], provider: "OpenAI" });
+        throw new OpenRouterError(
+          "OpenRouter error 403: flagged",
+          403,
+          undefined,
+          {
+            code: 403,
+            message:
+              'openai/gpt-6.2-sol requires moderation on OpenAI. Your input was flagged for "violence". No credits were charged.',
+            reasons: ["violence"],
+            provider: "OpenAI",
+          },
+        );
       },
     };
     const t = paidSetup(0.1, undefined, flagged);
-    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
     const errors = quietErrors();
     const result = await t.build("a");
     errors.restore();
-    expect(result.events?.at(-1)).toMatchObject({ type: "error", code: "content_refused" });
+    expect(result.events?.at(-1)).toMatchObject({
+      type: "error",
+      code: "content_refused",
+    });
     const text = JSON.stringify(result.events);
     expect(text).toContain("content check refused");
     expect(text).toContain("No credits were used");
     expect(text).not.toContain("still in testing");
     expect(text).not.toContain("refund");
     expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
-    expect((await t.failureReasons())[0]).toMatch(/^content_refused: status 403; code 403; reasons violence; provider OpenAI/);
+    expect((await t.failureReasons())[0]).toMatch(
+      /^content_refused: status 403; code 403; reasons violence; provider OpenAI/,
+    );
     expect(errors.logged.some((l) => l.includes("content_refused"))).toBe(true);
   });
 
   it("pauses paid AI before it fails when the known balance is below what a build can cost", async () => {
     // Stop line $0.50, a build holds up to $2: $1.50 left is above the stop line but below the hold.
     const billing = { upstreamStopUsd: 0.5, buildHoldUsd: 2 };
-    const low = paidSetup(0.1, undefined, undefined, { billing, upstream: async () => credit(1.5) });
-    await low.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const low = paidSetup(0.1, undefined, undefined, {
+      billing,
+      upstream: async () => credit(1.5),
+    });
+    await low.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
     const errors = quietErrors();
-    expect(await low.build("a")).toMatchObject({ status: 503, json: { code: "paid_limit" } });
+    expect(await low.build("a")).toMatchObject({
+      status: 503,
+      json: { code: "paid_limit" },
+    });
     errors.restore();
     expect(low.calls).toHaveLength(0);
     expect(errors.logged.some((l) => l.includes("paid_paused"))).toBe(true);
     // At or under the stop line too.
-    const out = paidSetup(0.1, undefined, undefined, { billing, upstream: async () => credit(0.4) });
-    await out.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const out = paidSetup(0.1, undefined, undefined, {
+      billing,
+      upstream: async () => credit(0.4),
+    });
+    await out.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
     const quiet = quietErrors();
-    expect(await out.build("a")).toMatchObject({ status: 503, json: { code: "paid_limit" } });
+    expect(await out.build("a")).toMatchObject({
+      status: 503,
+      json: { code: "paid_limit" },
+    });
     quiet.restore();
     // Enough for the hold: runs.
-    const fine = paidSetup(0.1, undefined, undefined, { billing, upstream: async () => credit(3) });
-    await fine.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const fine = paidSetup(0.1, undefined, undefined, {
+      billing,
+      upstream: async () => credit(3),
+    });
+    await fine.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
     expect((await fine.build("a")).status).toBe(200);
   });
 
   it("doesn't block paid AI when the account's balance is unknown (no management key), and staff see why", async () => {
-    const unknown = credit(270, { level: "ok", accountUsd: null, account: "unknown", accountProblem: "no_management_key" });
-    const t = paidSetup(0.1, undefined, undefined, { upstream: async () => unknown });
-    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const unknown = credit(270, {
+      level: "ok",
+      accountUsd: null,
+      account: "unknown",
+      accountProblem: "no_management_key",
+    });
+    const t = paidSetup(0.1, undefined, undefined, {
+      upstream: async () => unknown,
+    });
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
     expect((await t.build("a")).status).toBe(200);
     const staff = setup({ staff: ["boss"], upstream: async () => unknown });
-    const seen = (await (await staff.request("/free/upstream", { user: "boss" })).json()) as Record<string, unknown>;
-    expect(seen).toMatchObject({ account: "unknown", accountNote: "Account balance not visible: add OPENROUTER_MANAGEMENT_KEY." });
-    const other = (await (await staff.request("/free/upstream", { user: "ann" })).json()) as Record<string, unknown>;
+    const seen = (await (
+      await staff.request("/free/upstream", { user: "boss" })
+    ).json()) as Record<string, unknown>;
+    expect(seen).toMatchObject({
+      account: "unknown",
+      accountNote:
+        "Account balance not visible: add OPENROUTER_MANAGEMENT_KEY.",
+    });
+    const other = (await (
+      await staff.request("/free/upstream", { user: "ann" })
+    ).json()) as Record<string, unknown>;
     expect(other.account).toBeUndefined();
     expect(other.remainingUsd).toBeNull();
   });
 
   it("runs one paid request at a time per account", async () => {
     const t = paidSetup(0.1);
-    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
-    await t.ledger.hold({ id: "running", uid: "a", amountMicro: 1_000_000, now: Date.parse("2026-12-05T12:00:00Z") });
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
+    await t.ledger.hold({
+      id: "running",
+      uid: "a",
+      amountMicro: 1_000_000,
+      now: Date.parse("2026-12-05T12:00:00Z"),
+    });
     const refused = await t.build("a");
     expect(refused.status).toBe(429);
   });
@@ -1258,7 +2656,14 @@ describe("paid requests stay within bounds", () => {
 
 describe("page help (credits only)", () => {
   const HELP_ANSWER = "Press **Start the 10-minute warm-up**.";
-  const helpSetup = (options: { live?: boolean; paidChat?: ChatModel; dailyMax?: number; staff?: string[] } = {}) => {
+  const helpSetup = (
+    options: {
+      live?: boolean;
+      paidChat?: ChatModel;
+      dailyMax?: number;
+      staff?: string[];
+    } = {},
+  ) => {
     const ledger = new CreditLedger(d1());
     const base = readConfig({ FIREBASE_PROJECT_ID: "p" });
     const t = setup({
@@ -1268,31 +2673,72 @@ describe("page help (credits only)", () => {
       reply: HELP_ANSWER,
       ...(options.paidChat ? { paidChat: options.paidChat } : {}),
       config: {
-        billing: { ...base.billing, live: options.live ?? true, holdUsd: 1, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000 },
-        help: { ...base.help, model: "anthropic/claude-haiku-5.5", holdUsd: 0.07, dailyMax: options.dailyMax ?? 60, maxTokens: 1500 },
+        billing: {
+          ...base.billing,
+          live: options.live ?? true,
+          holdUsd: 1,
+          paidModels: ["openai/gpt-6.2-sol"],
+          paidMaxTokens: 32_000,
+        },
+        help: {
+          ...base.help,
+          model: "anthropic/claude-haiku-5.5",
+          holdUsd: 0.07,
+          dailyMax: options.dailyMax ?? 60,
+          maxTokens: 1500,
+        },
       },
     });
     const ask = async (user: string, question = "How do I start?") => {
-      const response = await t.request("/free/help", { user, body: { messages: [{ role: "user", text: question }], path: "/calendar", page: "[1] button \"Start the 10-minute warm-up\"" } });
-      if (!response.headers.get("content-type")?.includes("ndjson")) return { status: response.status, json: (await response.json()) as { error: string; code: string } };
-      return { status: response.status, events: (await response.text()).trim().split("\n").map((line) => JSON.parse(line) as { type: string; text?: string }) };
+      const response = await t.request("/free/help", {
+        user,
+        body: {
+          messages: [{ role: "user", text: question }],
+          path: "/calendar",
+          page: '[1] button "Start the 10-minute warm-up"',
+        },
+      });
+      if (!response.headers.get("content-type")?.includes("ndjson"))
+        return {
+          status: response.status,
+          json: (await response.json()) as { error: string; code: string },
+        };
+      return {
+        status: response.status,
+        events: (await response.text())
+          .trim()
+          .split("\n")
+          .map((line) => JSON.parse(line) as { type: string; text?: string }),
+      };
     };
     return { ...t, ledger, ask };
   };
 
   it("answers on the server's help model and charges credits, never the free allowance", async () => {
     const t = helpSetup();
-    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 1_000_000, now: 1 });
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 1_000_000,
+      now: 1,
+    });
     const before = await t.status("a");
     const result = await t.ask("a");
     expect(result.status).toBe(200);
-    expect(result.events?.at(-1)).toMatchObject({ type: "answer", text: HELP_ANSWER });
+    expect(result.events?.at(-1)).toMatchObject({
+      type: "answer",
+      text: HELP_ANSWER,
+    });
     expect(t.calls.at(-1)?.model).toBe("anthropic/claude-haiku-5.5");
     expect(t.calls.at(-1)?.effort).toBe("low");
     expect(t.calls.at(-1)?.maxTokens).toBeLessThanOrEqual(1500);
     // The server's instructions and site guide, cached; the page goes with the question.
-    expect(JSON.stringify(t.calls.at(-1)?.messages[0])).toContain("page help in Practice Lab");
-    expect(t.calls.at(-1)?.messages.at(-1)?.content).toContain('<page path="/calendar">');
+    expect(JSON.stringify(t.calls.at(-1)?.messages[0])).toContain(
+      "page help in Practice Lab",
+    );
+    expect(t.calls.at(-1)?.messages.at(-1)?.content).toContain(
+      '<page path="/calendar">',
+    );
     expect((await t.ledger.balance("a")).balanceMicro).toBe(990_000);
     const after = await t.status("a");
     expect(after.used).toBe(before.used);
@@ -1311,34 +2757,88 @@ describe("page help (credits only)", () => {
 
   it("needs sign-in", async () => {
     const t = helpSetup();
-    const response = await t.request("/free/help", { body: { messages: [{ role: "user", text: "Hi" }], path: "/", page: "" } });
+    const response = await t.request("/free/help", {
+      body: { messages: [{ role: "user", text: "Hi" }], path: "/", page: "" },
+    });
     expect(response.status).toBe(401);
   });
 
   it("refuses a request that tries to pick the model or sends no question", async () => {
     const t = helpSetup();
-    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 1_000_000, now: 1 });
-    const bad = await t.request("/free/help", { user: "a", body: { messages: [{ role: "assistant", text: "Hi" }], path: "/", page: "" } });
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 1_000_000,
+      now: 1,
+    });
+    const bad = await t.request("/free/help", {
+      user: "a",
+      body: {
+        messages: [{ role: "assistant", text: "Hi" }],
+        path: "/",
+        page: "",
+      },
+    });
     expect(bad.status).toBe(400);
-    await t.request("/free/help", { user: "a", body: { messages: [{ role: "user", text: "Hi" }], path: "/", page: "", model: "some/expensive-model" } });
+    await t.request("/free/help", {
+      user: "a",
+      body: {
+        messages: [{ role: "user", text: "Hi" }],
+        path: "/",
+        page: "",
+        model: "some/expensive-model",
+      },
+    });
     expect(t.calls.at(-1)?.model).toBe("anthropic/claude-haiku-5.5");
   });
 
   it("works while a build is running, and doesn't block one", async () => {
     const t = helpSetup();
-    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
-    await t.ledger.hold({ id: "running-build", uid: "a", amountMicro: 1_000_000, now: Date.parse("2026-12-05T12:00:00Z"), exclusive: true });
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
+    await t.ledger.hold({
+      id: "running-build",
+      uid: "a",
+      amountMicro: 1_000_000,
+      now: Date.parse("2026-12-05T12:00:00Z"),
+      exclusive: true,
+    });
     expect((await t.ask("a")).status).toBe(200);
     // An open help hold doesn't stop a build from starting.
-    await t.ledger.settle({ id: "running-build", costMicro: 0, ok: false, now: 2 });
-    await t.ledger.hold({ id: "help:open", uid: "a", amountMicro: 70_000, now: Date.parse("2026-12-05T12:00:00Z") });
-    const build = await t.ledger.hold({ id: "next-build", uid: "a", amountMicro: 1_000_000, now: Date.parse("2026-12-05T12:00:00Z"), exclusive: true });
+    await t.ledger.settle({
+      id: "running-build",
+      costMicro: 0,
+      ok: false,
+      now: 2,
+    });
+    await t.ledger.hold({
+      id: "help:open",
+      uid: "a",
+      amountMicro: 70_000,
+      now: Date.parse("2026-12-05T12:00:00Z"),
+    });
+    const build = await t.ledger.hold({
+      id: "next-build",
+      uid: "a",
+      amountMicro: 1_000_000,
+      now: Date.parse("2026-12-05T12:00:00Z"),
+      exclusive: true,
+    });
     expect(build.ok).toBe(true);
   });
 
   it("has a daily limit per account", async () => {
     const t = helpSetup({ dailyMax: 2 });
-    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 1_000_000, now: 1 });
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 1_000_000,
+      now: 1,
+    });
     expect((await t.ask("a")).status).toBe(200);
     expect((await t.ask("a")).status).toBe(200);
     const third = await t.ask("a");
@@ -1350,52 +2850,113 @@ describe("page help (credits only)", () => {
 
   it("counts questions and credits used for staff, with no accounts in it", async () => {
     const t = helpSetup({ staff: ["bryan"] });
-    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 1_000_000, now: 1 });
-    await t.ledger.credit({ uid: "b", kind: "grant", amountMicro: 1_000_000, now: 1 });
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 1_000_000,
+      now: 1,
+    });
+    await t.ledger.credit({
+      uid: "b",
+      kind: "grant",
+      amountMicro: 1_000_000,
+      now: 1,
+    });
     await t.ask("a");
     await t.ask("a");
     await t.ask("b");
     // A build's hold isn't page help.
-    await t.ledger.hold({ id: "build-1", uid: "a", amountMicro: 100_000, now: Date.parse("2026-12-05T12:00:00Z") });
+    await t.ledger.hold({
+      id: "build-1",
+      uid: "a",
+      amountMicro: 100_000,
+      now: Date.parse("2026-12-05T12:00:00Z"),
+    });
 
-    expect((await t.request("/free/help/stats", { user: "a" })).status).toBe(403);
+    expect((await t.request("/free/help/stats", { user: "a" })).status).toBe(
+      403,
+    );
     expect((await t.request("/free/help/stats")).status).toBe(401);
     const response = await t.request("/free/help/stats", { user: "bryan" });
     expect(response.status).toBe(200);
-    const stats = (await response.json()) as { enabled: boolean; periods: { period: string; questions: number; answered: number; people: number; credits: number }[] };
+    const stats = (await response.json()) as {
+      enabled: boolean;
+      periods: {
+        period: string;
+        questions: number;
+        answered: number;
+        people: number;
+        credits: number;
+      }[];
+    };
     // $0.01 a question, at the config's credits per dollar.
-    const credits = Math.round(0.03 * readConfig({ FIREBASE_PROJECT_ID: "p" }).billing.creditsPerUsd);
-    expect(stats.periods.find((p) => p.period === "day")).toEqual({ period: "day", days: 1, questions: 3, answered: 3, people: 2, credits });
+    const credits = Math.round(
+      0.03 * readConfig({ FIREBASE_PROJECT_ID: "p" }).billing.creditsPerUsd,
+    );
+    expect(stats.periods.find((p) => p.period === "day")).toEqual({
+      period: "day",
+      days: 1,
+      questions: 3,
+      answered: 3,
+      people: 2,
+      credits,
+    });
     expect(JSON.stringify(stats)).not.toMatch(/"a"|"b"|uid/);
 
     // A week later they're out of the day's count, still in the month's.
     t.setClock(new Date("2026-12-13T12:00:00Z"));
-    const later = (await (await t.request("/free/help/stats", { user: "bryan" })).json()) as typeof stats;
+    const later = (await (
+      await t.request("/free/help/stats", { user: "bryan" })
+    ).json()) as typeof stats;
     expect(later.periods.map((p) => p.questions)).toEqual([0, 0, 3]);
   });
 
   it("charges nothing when the paid key hits its limit", async () => {
-    const limited: ChatModel = { complete: async () => { throw new OpenRouterError("Key limit exceeded", 403); } };
+    const limited: ChatModel = {
+      complete: async () => {
+        throw new OpenRouterError("Key limit exceeded", 403);
+      },
+    };
     const t = helpSetup({ paidChat: limited });
-    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 1_000_000, now: 1 });
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 1_000_000,
+      now: 1,
+    });
     const result = await t.ask("a");
-    expect(result.events?.at(-1)).toMatchObject({ type: "error", code: "paid_limit" });
+    expect(result.events?.at(-1)).toMatchObject({
+      type: "error",
+      code: "paid_limit",
+    });
     expect((await t.ledger.balance("a")).balanceMicro).toBe(1_000_000);
   });
 });
 
 describe("publish-time check (decision 7)", () => {
   it("asks the low-cost model, charges the budget, and reads its verdict", async () => {
-    const t = setup({ reply: '{"verdict":"block","reason":"Spam link."}', cost: 0.0004 });
-    const response = await t.request("/free/moderate", { user: "ann", body: { title: "Scales", description: "", text: "buy now" } });
-    expect(await response.json()).toMatchObject({ verdict: "block", reason: "Spam link." });
+    const t = setup({
+      reply: '{"verdict":"block","reason":"Spam link."}',
+      cost: 0.0004,
+    });
+    const response = await t.request("/free/moderate", {
+      user: "ann",
+      body: { title: "Scales", description: "", text: "buy now" },
+    });
+    expect(await response.json()).toMatchObject({
+      verdict: "block",
+      reason: "Spam link.",
+    });
     expect(t.calls.at(-1)?.effort).toBe("low");
     expect((await t.store.budget("launch")).spentMicro).toBe(400);
     expect(await t.status("ann")).toMatchObject({ used: 0 });
   });
   it("says unchecked when the budget is spent", async () => {
     const t = setup({ config: { launchCapUsd: 0 } });
-    const response = await t.request("/free/moderate", { user: "ann", body: { title: "Scales" } });
+    const response = await t.request("/free/moderate", {
+      user: "ann",
+      body: { title: "Scales" },
+    });
     expect(await response.json()).toMatchObject({ verdict: "unchecked" });
     expect(t.calls.length).toBe(0);
   });
@@ -1404,14 +2965,51 @@ describe("publish-time check (decision 7)", () => {
 describe("completion codes (decision 8)", () => {
   it("certifies no more time than passed, and only for the student who started", async () => {
     const t = setup({ codeSecret: "s3cret" });
-    const { token } = (await (await t.request("/free/practice/start", { user: "stu", body: { shareId: "share1" } })).json()) as { token: string };
-    t.setClock(new Date(new Date("2026-12-05T12:00:00Z").getTime() + 10 * 60 * 1000));
-    expect((await t.request("/free/practice/finish", { user: "other", body: { token, seconds: 600, title: "Scales" } })).status).toBe(400);
-    const done = (await (await t.request("/free/practice/finish", { user: "stu", body: { token, seconds: 3600, title: "Scales" } })).json()) as { code: string; seconds: number };
+    const { token } = (await (
+      await t.request("/free/practice/start", {
+        user: "stu",
+        body: { shareId: "share1" },
+      })
+    ).json()) as { token: string };
+    t.setClock(
+      new Date(new Date("2026-12-05T12:00:00Z").getTime() + 10 * 60 * 1000),
+    );
+    expect(
+      (
+        await t.request("/free/practice/finish", {
+          user: "other",
+          body: { token, seconds: 600, title: "Scales" },
+        })
+      ).status,
+    ).toBe(400);
+    const done = (await (
+      await t.request("/free/practice/finish", {
+        user: "stu",
+        body: { token, seconds: 3600, title: "Scales" },
+      })
+    ).json()) as { code: string; seconds: number };
     expect(done.seconds).toBe(600);
-    const checked = await (await t.request("/free/practice/verify", { user: "teacher", body: { code: done.code } })).json();
-    expect(checked).toMatchObject({ valid: true, shareId: "share1", uid: "stu", seconds: 600, title: "Scales" });
-    expect(await (await t.request("/free/practice/verify", { user: "teacher", body: { code: done.code.slice(0, -2) + "xx" } })).json()).toEqual({ valid: false });
+    const checked = await (
+      await t.request("/free/practice/verify", {
+        user: "teacher",
+        body: { code: done.code },
+      })
+    ).json();
+    expect(checked).toMatchObject({
+      valid: true,
+      shareId: "share1",
+      uid: "stu",
+      seconds: 600,
+      title: "Scales",
+    });
+    expect(
+      await (
+        await t.request("/free/practice/verify", {
+          user: "teacher",
+          body: { code: done.code.slice(0, -2) + "xx" },
+        })
+      ).json(),
+    ).toEqual({ valid: false });
   });
   it("signs each drill's reported score into the code, and verify returns them", async () => {
     const t = setup({ codeSecret: "s3cret" });
@@ -1489,7 +3087,14 @@ describe("completion codes (decision 8)", () => {
   });
   it("says not set up without a secret", async () => {
     const t = setup();
-    expect((await t.request("/free/practice/start", { user: "stu", body: { shareId: "s" } })).status).toBe(503);
+    expect(
+      (
+        await t.request("/free/practice/start", {
+          user: "stu",
+          body: { shareId: "s" },
+        })
+      ).status,
+    ).toBe(503);
   });
 });
 
@@ -1497,62 +3102,137 @@ describe("admin docs (staff only)", () => {
   it("lists and serves the docs folder to staff only, and nothing outside it", async () => {
     const t = setup({ staff: ["bryan"], docs: true });
     expect((await t.request("/free/admin/docs")).status).toBe(401);
-    expect((await t.request("/free/admin/docs", { user: "a" })).status).toBe(403);
-    expect((await t.request("/free/admin/docs/file?path=docs/rules.md", { user: "a" })).status).toBe(403);
+    expect((await t.request("/free/admin/docs", { user: "a" })).status).toBe(
+      403,
+    );
+    expect(
+      (
+        await t.request("/free/admin/docs/file?path=docs/rules.md", {
+          user: "a",
+        })
+      ).status,
+    ).toBe(403);
     // Signed in but not staff: refused on both routes, with nothing cached or indexed.
-    for (const path of ["/free/admin/docs", "/free/admin/docs/file?path=docs/rules.md", "/free/admin/docs/file?path=../.env"]) {
+    for (const path of [
+      "/free/admin/docs",
+      "/free/admin/docs/file?path=docs/rules.md",
+      "/free/admin/docs/file?path=../.env",
+    ]) {
       const refused = await t.request(path, { user: "a" });
       expect(refused.status, path).toBe(403);
       expect(refused.headers.get("Cache-Control"), path).toBe("no-store");
-      expect(refused.headers.get("X-Robots-Tag"), path).toBe("noindex, nofollow");
+      expect(refused.headers.get("X-Robots-Tag"), path).toBe(
+        "noindex, nofollow",
+      );
       expect(await refused.text(), path).not.toContain("Working rules");
     }
-    expect((await t.request("/free/admin/docs")).headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+    expect(
+      (await t.request("/free/admin/docs")).headers.get("X-Robots-Tag"),
+    ).toBe("noindex, nofollow");
     const list = await t.request("/free/admin/docs", { user: "bryan" });
     expect(list.headers.get("Cache-Control")).toBe("no-store");
     expect(list.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
     expect(((await list.json()) as { docs: unknown[] }).docs).toEqual([
       { path: "docs/a/pic.png", title: "pic.png", kind: "image", bytes: 4 },
-      { path: "docs/rules.md", title: "Working rules", kind: "markdown", bytes: 39, links: ["setup.md"] },
+      {
+        path: "docs/rules.md",
+        title: "Working rules",
+        kind: "markdown",
+        bytes: 39,
+        links: ["setup.md"],
+      },
     ]);
-    expect(await (await t.request("/free/admin/docs/file?path=docs/rules.md", { user: "bryan" })).json()).toEqual({ path: "docs/rules.md", text: "# Working rules\n\nSee [setup](setup.md)." });
-    const picture = await t.request("/free/admin/docs/file?path=docs/a/pic.png", { user: "bryan" });
+    expect(
+      await (
+        await t.request("/free/admin/docs/file?path=docs/rules.md", {
+          user: "bryan",
+        })
+      ).json(),
+    ).toEqual({
+      path: "docs/rules.md",
+      text: "# Working rules\n\nSee [setup](setup.md).",
+    });
+    const picture = await t.request(
+      "/free/admin/docs/file?path=docs/a/pic.png",
+      { user: "bryan" },
+    );
     expect(picture.headers.get("Content-Type")).toBe("image/png");
     expect(picture.headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(picture.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
-    expect([...new Uint8Array(await picture.arrayBuffer())]).toEqual([0x89, 0x50, 0x4e, 0x47]);
-    expect((await t.request("/free/admin/docs/file?path=docs/nope.md", { user: "bryan" })).status).toBe(404);
-    expect((await t.request("/free/admin/docs/file?path=apps/worker/.dev.vars", { user: "bryan" })).status).toBe(400);
-    expect((await t.request("/free/admin/docs/file?path=docs/../README.md", { user: "bryan" })).status).toBe(400);
+    expect([...new Uint8Array(await picture.arrayBuffer())]).toEqual([
+      0x89, 0x50, 0x4e, 0x47,
+    ]);
+    expect(
+      (
+        await t.request("/free/admin/docs/file?path=docs/nope.md", {
+          user: "bryan",
+        })
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await t.request("/free/admin/docs/file?path=apps/worker/.dev.vars", {
+          user: "bryan",
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await t.request("/free/admin/docs/file?path=docs/../README.md", {
+          user: "bryan",
+        })
+      ).status,
+    ).toBe(400);
   });
 
   it("marks every admin answer noindex", async () => {
     const t = setup({ staff: ["bryan"] });
-    for (const path of ["/free/admin/overview", "/free/admin/money", "/free/admin/account"])
-      expect((await t.request(path, { user: "a" })).headers.get("X-Robots-Tag"), path).toBe("noindex, nofollow");
-    expect((await t.request("/free/offer")).headers.get("X-Robots-Tag")).toBeNull();
+    for (const path of [
+      "/free/admin/overview",
+      "/free/admin/money",
+      "/free/admin/account",
+    ])
+      expect(
+        (await t.request(path, { user: "a" })).headers.get("X-Robots-Tag"),
+        path,
+      ).toBe("noindex, nofollow");
+    expect(
+      (await t.request("/free/offer")).headers.get("X-Robots-Tag"),
+    ).toBeNull();
   });
 
   it("lists a doc's links to other files, not web addresses, sections or code", () => {
     const text = [
       "See [setup](setup.md), [rules](../rules.md#deploying) and [the web](https://example.com).",
       "[Up](#top) ![shot](pics/a.png) `[not](code.md)`",
-      "```", "[also not](fence.md)", "```",
+      "```",
+      "[also not](fence.md)",
+      "```",
       "[ref]: features/credits.md",
     ].join("\n");
-    expect(linkTargets(text)).toEqual(["setup.md", "../rules.md#deploying", "pics/a.png", "features/credits.md"]);
+    expect(linkTargets(text)).toEqual([
+      "setup.md",
+      "../rules.md#deploying",
+      "pics/a.png",
+      "features/credits.md",
+    ]);
   });
 
   it("says so when the Worker has no docs", async () => {
     const t = setup({ staff: ["bryan"] });
-    expect((await t.request("/free/admin/docs", { user: "bryan" })).status).toBe(503);
+    expect(
+      (await t.request("/free/admin/docs", { user: "bryan" })).status,
+    ).toBe(503);
   });
 
   it("bundles every Markdown file, picture and PDF in docs/, titled by its first heading", () => {
     const list = docsLibrary.list();
     const paths = new Set(list.map((d) => d.path));
-    for (const file of readdirSync(new URL("../../../docs", import.meta.url), { recursive: true }) as string[]) {
-      if (/\.(md|png|jpe?g|gif|webp|svg|pdf)$/.test(file)) expect(paths, file).toContain(`docs/${file}`);
+    for (const file of readdirSync(new URL("../../../docs", import.meta.url), {
+      recursive: true,
+    }) as string[]) {
+      if (/\.(md|png|jpe?g|gif|webp|svg|pdf)$/.test(file))
+        expect(paths, file).toContain(`docs/${file}`);
     }
     expect(list.find((d) => d.path === "docs/rules.md")?.kind).toBe("markdown");
     expect(docsLibrary.text("docs/rules.md")).toContain("In flight");
@@ -1566,49 +3246,127 @@ describe("admin overview and money (staff only, read only)", () => {
   it("refuses anyone not on the staff list", async () => {
     const t = setup({ staff: ["bryan"], adminReports: true });
     expect((await t.request("/free/admin/overview")).status).toBe(401);
-    expect((await t.request("/free/admin/overview", { user: "a" })).status).toBe(403);
-    expect((await t.request("/free/admin/money", { user: "a" })).status).toBe(403);
+    expect(
+      (await t.request("/free/admin/overview", { user: "a" })).status,
+    ).toBe(403);
+    expect((await t.request("/free/admin/money", { user: "a" })).status).toBe(
+      403,
+    );
   });
 
   it("gives staff the budget, the paid key's limits, setup flags and the D1 counts", async () => {
     const t = setup({ staff: ["bryan"], adminReports: true });
-    const body = (await (await t.request("/free/admin/overview", { user: "bryan" })).json()) as {
-      freeBudget: { capMicro: number }; paidKey: { limitUsd: number; expiresOn: string }; setup: Record<string, boolean>; reports: { refunds: { open: number } };
+    const body = (await (
+      await t.request("/free/admin/overview", { user: "bryan" })
+    ).json()) as {
+      freeBudget: { capMicro: number };
+      paidKey: { limitUsd: number; expiresOn: string };
+      setup: Record<string, boolean>;
+      reports: { refunds: { open: number } };
     };
     expect(body.paidKey).toEqual({ limitUsd: 300, expiresOn: "2027-05-31" });
     expect(body.setup).toEqual({ paidKey: true, relay: false });
     expect(body.reports.refunds.open).toBe(0);
     expect(body.freeBudget.capMicro).toBeGreaterThan(0);
-    const money = (await (await t.request("/free/admin/money", { user: "bryan" })).json()) as { enabled: boolean; purchases: unknown[] };
+    const money = (await (
+      await t.request("/free/admin/money", { user: "bryan" })
+    ).json()) as { enabled: boolean; purchases: unknown[] };
     expect(money).toMatchObject({ enabled: true, purchases: [] });
   });
 
   it("lets staff mark a refund done once, read one account, and tell search engines", async () => {
     const t = setup({ staff: ["bryan"], adminReports: true });
-    await t.db.prepare("INSERT INTO refund_requests (id, uid, amount_micro, reason, status, created_at) VALUES ('r1', 'u1', 2000000, 'requested', 'open', 1)").run();
-    expect((await t.request("/free/admin/refunds/done", { user: "a", body: { id: "r1" } })).status).toBe(403);
-    expect((await t.request("/free/admin/refunds/done", { user: "bryan", body: { nope: 1 } })).status).toBe(400);
-    expect((await t.request("/free/admin/refunds/done", { user: "bryan", body: { id: "r1" } })).status).toBe(200);
-    expect((await t.request("/free/admin/refunds/done", { user: "bryan", body: { id: "r1" } })).status).toBe(409);
+    await t.db
+      .prepare(
+        "INSERT INTO refund_requests (id, uid, amount_micro, reason, status, created_at) VALUES ('r1', 'u1', 2000000, 'requested', 'open', 1)",
+      )
+      .run();
+    expect(
+      (
+        await t.request("/free/admin/refunds/done", {
+          user: "a",
+          body: { id: "r1" },
+        })
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await t.request("/free/admin/refunds/done", {
+          user: "bryan",
+          body: { nope: 1 },
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await t.request("/free/admin/refunds/done", {
+          user: "bryan",
+          body: { id: "r1" },
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await t.request("/free/admin/refunds/done", {
+          user: "bryan",
+          body: { id: "r1" },
+        })
+      ).status,
+    ).toBe(409);
 
-    expect((await t.request("/free/admin/account?uid=u1", { user: "a" })).status).toBe(403);
-    expect((await t.request("/free/admin/account?uid=bad%20id", { user: "bryan" })).status).toBe(400);
-    const account = (await (await t.request("/free/admin/account?uid=u1", { user: "bryan" })).json()) as { enabled: boolean; refunds: { status: string }[] };
-    expect(account).toMatchObject({ enabled: true, refunds: [{ status: "done" }] });
+    expect(
+      (await t.request("/free/admin/account?uid=u1", { user: "a" })).status,
+    ).toBe(403);
+    expect(
+      (await t.request("/free/admin/account?uid=bad%20id", { user: "bryan" }))
+        .status,
+    ).toBe(400);
+    const account = (await (
+      await t.request("/free/admin/account?uid=u1", { user: "bryan" })
+    ).json()) as { enabled: boolean; refunds: { status: string }[] };
+    expect(account).toMatchObject({
+      enabled: true,
+      refunds: [{ status: "done" }],
+    });
 
-    expect((await t.request("/free/admin/indexnow", { user: "bryan", body: {} })).status).toBe(503);
+    expect(
+      (await t.request("/free/admin/indexnow", { user: "bryan", body: {} }))
+        .status,
+    ).toBe(503);
     const sent: string[] = [];
     const fake = (async (url: string | URL | Request, init?: RequestInit) => {
       sent.push(String(url));
-      if (String(url).endsWith("/sitemap.xml")) return new Response(`<urlset><url><loc>${APP}/</loc></url><url><loc>${APP}/library</loc></url></urlset>`);
-      return new Response(null, { status: init?.method === "POST" ? 202 : 404 });
+      if (String(url).endsWith("/sitemap.xml"))
+        return new Response(
+          `<urlset><url><loc>${APP}/</loc></url><url><loc>${APP}/library</loc></url></urlset>`,
+        );
+      return new Response(null, {
+        status: init?.method === "POST" ? 202 : 404,
+      });
     }) as typeof fetch;
-    const withKey = setup({ staff: ["bryan"], adminReports: true, indexNow: { key: "k123", fetch: fake } });
-    expect((await withKey.request("/free/admin/indexnow", { user: "a", body: {} })).status).toBe(403);
-    const response = await withKey.request("/free/admin/indexnow", { user: "bryan", body: {} });
+    const withKey = setup({
+      staff: ["bryan"],
+      adminReports: true,
+      indexNow: { key: "k123", fetch: fake },
+    });
+    expect(
+      (await withKey.request("/free/admin/indexnow", { user: "a", body: {} }))
+        .status,
+    ).toBe(403);
+    const response = await withKey.request("/free/admin/indexnow", {
+      user: "bryan",
+      body: {},
+    });
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ ok: true, status: 202, urls: 2 });
-    expect(sent).toEqual([`${APP}/sitemap.xml`, "https://api.indexnow.org/indexnow"]);
+    expect(await response.json()).toMatchObject({
+      ok: true,
+      status: 202,
+      urls: 2,
+    });
+    expect(sent).toEqual([
+      `${APP}/sitemap.xml`,
+      "https://api.indexnow.org/indexnow",
+    ]);
   });
 });
 
@@ -1637,10 +3395,15 @@ describe("build reliability guards (docs/plans/build-reliability.md)", () => {
     const response = await t.app.request("/free/generate", {
       method: "POST",
       signal: controller.signal,
-      headers: { Origin: APP, Authorization: "Bearer good-ann", "Content-Type": "application/json" },
+      headers: {
+        Origin: APP,
+        Authorization: "Bearer good-ann",
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify({ mode: "create", prompt: "a drone" }),
     });
-    for (let i = 0; i < 50 && chat.started === 0; i++) await new Promise((resolve) => setTimeout(resolve, 10));
+    for (let i = 0; i < 50 && chat.started === 0; i++)
+      await new Promise((resolve) => setTimeout(resolve, 10));
     // The model call is still running, and the run is already in waitUntil's hands.
     expect(chat.started).toBe(1);
     expect(kept.length).toBeGreaterThan(0);
@@ -1649,12 +3412,29 @@ describe("build reliability guards (docs/plans/build-reliability.md)", () => {
     await response.body?.cancel().catch(() => {});
     await Promise.allSettled(kept);
     for (let i = 0; i < 20; i++) await Promise.allSettled(kept);
-    const [row] = await t.db.prepare("SELECT finished_at, ok FROM free_runs WHERE uid = 'ann'").all().then((r) => r.results as { finished_at: number | null; ok: number }[]);
+    const [row] = await t.db
+      .prepare("SELECT finished_at, ok FROM free_runs WHERE uid = 'ann'")
+      .all()
+      .then((r) => r.results as { finished_at: number | null; ok: number }[]);
     expect(row?.finished_at).not.toBeNull();
     expect(row?.ok).toBe(0);
     // The next build isn't refused as busy.
-    Object.assign(chat, { complete: async (request: CompletionRequest) => ({ text: TOOL_REPLY, finishReason: "stop", usage: { model: request.model, promptTokens: 1, completionTokens: 1, cachedTokens: 0, cost: 0.1 } }) });
-    expect((await t.build("ann")).events?.at(-1)).toMatchObject({ type: "tool" });
+    Object.assign(chat, {
+      complete: async (request: CompletionRequest) => ({
+        text: TOOL_REPLY,
+        finishReason: "stop",
+        usage: {
+          model: request.model,
+          promptTokens: 1,
+          completionTokens: 1,
+          cachedTokens: 0,
+          cost: 0.1,
+        },
+      }),
+    });
+    expect((await t.build("ann")).events?.at(-1)).toMatchObject({
+      type: "tool",
+    });
   });
 
   it("retries a provider error, then builds on the backup model, recording the run as a success", async () => {
@@ -1662,20 +3442,51 @@ describe("build reliability guards (docs/plans/build-reliability.md)", () => {
     const chat: ChatModel = {
       async complete(request) {
         models.push(request.model);
-        if (request.model !== "anthropic/claude-sonnet-5.5") throw new OpenRouterError("OpenRouter error 503: overloaded", 503);
-        return { text: TOOL_REPLY, finishReason: "stop", usage: { model: request.model, promptTokens: 1, completionTokens: 1, cachedTokens: 0, cost: 0.1 } };
+        if (request.model !== "anthropic/claude-sonnet-5.5")
+          throw new OpenRouterError("OpenRouter error 503: overloaded", 503);
+        return {
+          text: TOOL_REPLY,
+          finishReason: "stop",
+          usage: {
+            model: request.model,
+            promptTokens: 1,
+            completionTokens: 1,
+            cachedTokens: 0,
+            cost: 0.1,
+          },
+        };
       },
     };
-    const t = setup({ chat, config: { tiers: [{ model: "anthropic/claude-opus-5.5", effort: "high", builds: 2 }] } });
+    const t = setup({
+      chat,
+      config: {
+        tiers: [
+          { model: "anthropic/claude-opus-5.5", effort: "high", builds: 2 },
+        ],
+      },
+    });
     const result = await t.build("ann");
     expect(result.events?.at(-1)).toMatchObject({ type: "tool" });
-    expect(models).toEqual(["anthropic/claude-opus-5.5", "anthropic/claude-opus-5.5", "anthropic/claude-opus-5.5", "anthropic/claude-sonnet-5.5"]);
-    expect(await t.store.usage("ann")).toMatchObject({ builds: 1, failures: 0 });
+    expect(models).toEqual([
+      "anthropic/claude-opus-5.5",
+      "anthropic/claude-opus-5.5",
+      "anthropic/claude-opus-5.5",
+      "anthropic/claude-sonnet-5.5",
+    ]);
+    expect(await t.store.usage("ann")).toMatchObject({
+      builds: 1,
+      failures: 0,
+    });
   });
 
   it("uses no backup model when BUILD_FALLBACK_MODEL is none", async () => {
-    expect(readConfig({ FIREBASE_PROJECT_ID: "p", BUILD_FALLBACK_MODEL: "none" }).buildFallbackModel).toBeUndefined();
-    expect(readConfig({ FIREBASE_PROJECT_ID: "p" }).buildFallbackModel).toBe("anthropic/claude-sonnet-5.5");
+    expect(
+      readConfig({ FIREBASE_PROJECT_ID: "p", BUILD_FALLBACK_MODEL: "none" })
+        .buildFallbackModel,
+    ).toBeUndefined();
+    expect(readConfig({ FIREBASE_PROJECT_ID: "p" }).buildFallbackModel).toBe(
+      "anthropic/claude-sonnet-5.5",
+    );
   });
 
   it("lets a paid build retry a provider refusal that cost nothing", async () => {
@@ -1684,14 +3495,49 @@ describe("build reliability guards (docs/plans/build-reliability.md)", () => {
     const paidChat: ChatModel = {
       async complete(request) {
         n += 1;
-        if (n === 1) throw new OpenRouterError("OpenRouter error 429: rate limited", 429);
-        return { text: TOOL_REPLY, finishReason: "stop", usage: { model: request.model, promptTokens: 1, completionTokens: 1, cachedTokens: 0, cost: 0.2 } };
+        if (n === 1)
+          throw new OpenRouterError("OpenRouter error 429: rate limited", 429);
+        return {
+          text: TOOL_REPLY,
+          finishReason: "stop",
+          usage: {
+            model: request.model,
+            promptTokens: 1,
+            completionTokens: 1,
+            cachedTokens: 0,
+            cost: 0.2,
+          },
+        };
       },
     };
-    const t = setup({ ledger, paidChat, config: { billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, live: true, holdUsd: 1, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000 } } });
-    Object.assign(t.store, { begin: async () => ({ ok: false as const, reason: "used_up" as const }) });
-    await ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
-    const result = await t.build("a", { mode: "create", prompt: "a drone", model: "openai/gpt-6.2-sol", effort: "high" });
+    const t = setup({
+      ledger,
+      paidChat,
+      config: {
+        billing: {
+          ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing,
+          live: true,
+          holdUsd: 1,
+          paidModels: ["openai/gpt-6.2-sol"],
+          paidMaxTokens: 32_000,
+        },
+      },
+    });
+    Object.assign(t.store, {
+      begin: async () => ({ ok: false as const, reason: "used_up" as const }),
+    });
+    await ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
+    const result = await t.build("a", {
+      mode: "create",
+      prompt: "a drone",
+      model: "openai/gpt-6.2-sol",
+      effort: "high",
+    });
     expect(result.events?.at(-1)).toMatchObject({ type: "tool" });
     expect(n).toBe(2);
     expect((await ledger.balance("a")).balanceMicro).toBe(5_000_000 - 200_000);
@@ -1699,25 +3545,69 @@ describe("build reliability guards (docs/plans/build-reliability.md)", () => {
 });
 
 describe("paid hold decisions (Bryan, 7 December; docs/features/credits.md)", () => {
-  const paid = (paidChat: ChatModel, billing: Partial<FreeConfig["billing"]> = {}) => {
+  const paid = (
+    paidChat: ChatModel,
+    billing: Partial<FreeConfig["billing"]> = {},
+  ) => {
     const ledgerDb = d1();
     const ledger = new CreditLedger(ledgerDb);
     const t = setup({
       ledger,
       paidChat,
-      config: { billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, live: true, holdUsd: 1, buildHoldUsd: 2, paidModels: ["anthropic/claude-opus-5.5"], paidMaxTokens: 32_000, ...billing } },
+      config: {
+        billing: {
+          ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing,
+          live: true,
+          holdUsd: 1,
+          buildHoldUsd: 2,
+          paidModels: ["anthropic/claude-opus-5.5"],
+          paidMaxTokens: 32_000,
+          ...billing,
+        },
+      },
     });
-    Object.assign(t.store, { begin: async () => ({ ok: false as const, reason: "used_up" as const }) });
-    const holds = async () => (await ledgerDb.prepare("SELECT amount_micro AS amount, charged_micro AS charged, upstream_micro AS upstream, outcome FROM credit_holds ORDER BY created_at").all()).results as { amount: number; charged: number; upstream: number | null; outcome: string }[];
+    Object.assign(t.store, {
+      begin: async () => ({ ok: false as const, reason: "used_up" as const }),
+    });
+    const holds = async () =>
+      (
+        await ledgerDb
+          .prepare(
+            "SELECT amount_micro AS amount, charged_micro AS charged, upstream_micro AS upstream, outcome FROM credit_holds ORDER BY created_at",
+          )
+          .all()
+      ).results as {
+        amount: number;
+        charged: number;
+        upstream: number | null;
+        outcome: string;
+      }[];
     return { ...t, ledger, holds };
   };
-  const answering = (...costs: (number | undefined | "drop")[]): ChatModel & { calls: number } => {
+  const answering = (
+    ...costs: (number | undefined | "drop")[]
+  ): ChatModel & { calls: number } => {
     const model = {
       calls: 0,
       async complete(request: CompletionRequest) {
         const cost = costs[model.calls++];
-        if (cost === "drop") throw new OpenRouterError("The connection to the model dropped before the reply finished.", undefined, true);
-        return { text: TOOL_REPLY, finishReason: "stop", usage: { model: request.model, promptTokens: 1, completionTokens: 1, cachedTokens: 0, ...(cost === undefined ? {} : { cost }) } };
+        if (cost === "drop")
+          throw new OpenRouterError(
+            "The connection to the model dropped before the reply finished.",
+            undefined,
+            true,
+          );
+        return {
+          text: TOOL_REPLY,
+          finishReason: "stop",
+          usage: {
+            model: request.model,
+            promptTokens: 1,
+            completionTokens: 1,
+            cachedTokens: 0,
+            ...(cost === undefined ? {} : { cost }),
+          },
+        };
       },
     };
     return model;
@@ -1725,25 +3615,77 @@ describe("paid hold decisions (Bryan, 7 December; docs/features/credits.md)", ()
 
   it("holds $2 for a paid build, or what the buyer has between $1 and $2, and $1 for lesson notes", async () => {
     const rich = paid(answering(0.7));
-    await rich.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
-    expect((await rich.build("a")).events?.at(-1)).toMatchObject({ type: "tool" });
-    expect(await rich.holds()).toEqual([expect.objectContaining({ amount: 2_000_000, charged: 700_000, outcome: "ok" })]);
+    await rich.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
+    expect((await rich.build("a")).events?.at(-1)).toMatchObject({
+      type: "tool",
+    });
+    expect(await rich.holds()).toEqual([
+      expect.objectContaining({
+        amount: 2_000_000,
+        charged: 700_000,
+        outcome: "ok",
+      }),
+    ]);
     // Unused hold goes back: only the cost is taken.
-    expect(await rich.ledger.balance("a")).toMatchObject({ balanceMicro: 4_300_000, availableMicro: 4_300_000 });
+    expect(await rich.ledger.balance("a")).toMatchObject({
+      balanceMicro: 4_300_000,
+      availableMicro: 4_300_000,
+    });
 
     const some = paid(answering(0.7));
-    await some.ledger.credit({ uid: "b", kind: "grant", amountMicro: 1_500_000, now: 1 });
-    expect((await some.build("b")).events?.at(-1)).toMatchObject({ type: "tool" });
-    expect(await some.holds()).toEqual([expect.objectContaining({ amount: 1_500_000, charged: 700_000 })]);
+    await some.ledger.credit({
+      uid: "b",
+      kind: "grant",
+      amountMicro: 1_500_000,
+      now: 1,
+    });
+    expect((await some.build("b")).events?.at(-1)).toMatchObject({
+      type: "tool",
+    });
+    expect(await some.holds()).toEqual([
+      expect.objectContaining({ amount: 1_500_000, charged: 700_000 }),
+    ]);
 
     const short = paid(answering(0.7));
-    await short.ledger.credit({ uid: "c", kind: "grant", amountMicro: 800_000, now: 1 });
-    expect(await short.build("c")).toMatchObject({ status: 402, json: { code: "no_credits" } });
+    await short.ledger.credit({
+      uid: "c",
+      kind: "grant",
+      amountMicro: 800_000,
+      now: 1,
+    });
+    expect(await short.build("c")).toMatchObject({
+      status: 402,
+      json: { code: "no_credits" },
+    });
 
-    const notes = paid({ complete: async (request) => ({ text: LESSON_REPLY, finishReason: "stop", usage: { model: request.model, promptTokens: 1, completionTokens: 1, cachedTokens: 0, cost: 0.01 } }) });
-    await notes.ledger.credit({ uid: "d", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const notes = paid({
+      complete: async (request) => ({
+        text: LESSON_REPLY,
+        finishReason: "stop",
+        usage: {
+          model: request.model,
+          promptTokens: 1,
+          completionTokens: 1,
+          cachedTokens: 0,
+          cost: 0.01,
+        },
+      }),
+    });
+    await notes.ledger.credit({
+      uid: "d",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
     await notes.assist("d", "/free/lesson");
-    expect(await notes.holds()).toEqual([expect.objectContaining({ amount: 1_000_000 })]);
+    expect(await notes.holds()).toEqual([
+      expect.objectContaining({ amount: 1_000_000 }),
+    ]);
   });
 
   it("lets a paid Opus build retry a file that failed the checks (it couldn't with a $1 hold)", async () => {
@@ -1751,20 +3693,42 @@ describe("paid hold decisions (Bryan, 7 December; docs/features/credits.md)", ()
     const chat: ChatModel = {
       async complete(request) {
         n += 1;
-        return { text: n === 1 ? "this is not a tool" : TOOL_REPLY, finishReason: "stop", usage: { model: request.model, promptTokens: 1, completionTokens: 1, cachedTokens: 0, cost: 0.7 } };
+        return {
+          text: n === 1 ? "this is not a tool" : TOOL_REPLY,
+          finishReason: "stop",
+          usage: {
+            model: request.model,
+            promptTokens: 1,
+            completionTokens: 1,
+            cachedTokens: 0,
+            cost: 0.7,
+          },
+        };
       },
     };
     const t = paid(chat);
-    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
     expect((await t.build("a")).events?.at(-1)).toMatchObject({ type: "tool" });
     expect(n).toBe(2);
-    expect(await t.holds()).toEqual([expect.objectContaining({ amount: 2_000_000, charged: 1_400_000 })]);
+    expect(await t.holds()).toEqual([
+      expect.objectContaining({ amount: 2_000_000, charged: 1_400_000 }),
+    ]);
   });
 
   it("retries a paid build after a dropped connection, and charges only the call that answered", async () => {
     const chat = answering("drop", 0.6);
     const t = paid(chat);
-    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
     expect((await t.build("a")).events?.at(-1)).toMatchObject({ type: "tool" });
     expect(chat.calls).toBe(2);
     const [hold] = await t.holds();
@@ -1775,9 +3739,16 @@ describe("paid hold decisions (Bryan, 7 December; docs/features/credits.md)", ()
 
   it("charges only the known cost when a call doesn't report one, not the whole hold", async () => {
     const t = paid(answering(undefined));
-    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
     expect((await t.build("a")).events?.at(-1)).toMatchObject({ type: "tool" });
-    expect(await t.holds()).toEqual([expect.objectContaining({ charged: 0, outcome: "ok" })]);
+    expect(await t.holds()).toEqual([
+      expect.objectContaining({ charged: 0, outcome: "ok" }),
+    ]);
     expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
   });
 
@@ -1787,68 +3758,138 @@ describe("paid hold decisions (Bryan, 7 December; docs/features/credits.md)", ()
     const budget = await t.store.budget("launch");
     expect(budget.spentMicro).toBe(1_000_000);
   });
-
 });
 
 describe("Auto and free AI", () => {
   it("keeps free AI on its fixed models and ignores Auto while FREE_AUTO_MODELS is empty", async () => {
-    const t = setup({ config: { tiers: parseTiers("anthropic/claude-opus-5.5:high:2") } });
-    const result = await t.build("ann", { mode: "create", prompt: "a drone", autoModel: true, payWith: "free" });
+    const t = setup({
+      config: { tiers: parseTiers("anthropic/claude-opus-5.5:high:2") },
+    });
+    const result = await t.build("ann", {
+      mode: "create",
+      prompt: "a drone",
+      autoModel: true,
+      payWith: "free",
+    });
     expect(result.status).toBe(200);
-    expect(t.calls.map((c) => [c.model, c.effort])).toEqual([["anthropic/claude-opus-5.5", "high"]]);
+    expect(t.calls.map((c) => [c.model, c.effort])).toEqual([
+      ["anthropic/claude-opus-5.5", "high"],
+    ]);
     expect(JSON.stringify(result.events)).not.toContain('"type":"model"');
   });
 
   it("with FREE_AUTO_MODELS set, picks among them, counts the pick in the free budget, and records the model that made the tool", async () => {
-    const isPick = (request: CompletionRequest) => request.effort === "low" && String(request.messages[0]?.content).startsWith("You choose which AI model");
+    const isPick = (request: CompletionRequest) =>
+      request.effort === "low" &&
+      String(request.messages[0]?.content).startsWith(
+        "You choose which AI model",
+      );
     const t = setup({
-      config: { tiers: parseTiers("anthropic/claude-opus-5.5:high:2"), freeAutoModels: ["anthropic/claude-opus-5.5", "openai/gpt-6.2-sol"] },
-      reply: (request) => (isPick(request) ? '{"model":"openai/gpt-6.2-sol","reason":"Quick and simple."}' : TOOL_REPLY),
+      config: {
+        tiers: parseTiers("anthropic/claude-opus-5.5:high:2"),
+        freeAutoModels: ["anthropic/claude-opus-5.5", "openai/gpt-6.2-sol"],
+      },
+      reply: (request) =>
+        isPick(request)
+          ? '{"model":"openai/gpt-6.2-sol","reason":"Quick and simple."}'
+          : TOOL_REPLY,
       cost: 0.05,
     });
-    const result = await t.build("ann", { mode: "create", prompt: "a drone", autoModel: true, payWith: "free" });
+    const result = await t.build("ann", {
+      mode: "create",
+      prompt: "a drone",
+      autoModel: true,
+      payWith: "free",
+    });
     expect(result.status).toBe(200);
-    expect(t.calls.map((c) => c.model)).toEqual(["anthropic/claude-opus-5.5", "openai/gpt-6.2-sol"]);
-    const run = await t.db.prepare("SELECT model, cost_micro FROM free_runs WHERE uid = 'ann'").first<{ model: string; cost_micro: number }>();
+    expect(t.calls.map((c) => c.model)).toEqual([
+      "anthropic/claude-opus-5.5",
+      "openai/gpt-6.2-sol",
+    ]);
+    const run = await t.db
+      .prepare("SELECT model, cost_micro FROM free_runs WHERE uid = 'ann'")
+      .first<{ model: string; cost_micro: number }>();
     expect(run).toEqual({ model: "openai/gpt-6.2-sol", cost_micro: 100_000 });
   });
 });
 
-describe("a request survives its stream breaking (9 December: \"Load failed\" on iPhone)", () => {
+describe('a request survives its stream breaking (9 December: "Load failed" on iPhone)', () => {
   /** A model that answers after `ms`, or stops when its request is aborted. */
-  const slowChat = (ms: number, calls: CompletionRequest[] = []): ChatModel => ({
-    complete: (request) => new Promise((resolve, reject) => {
-      calls.push(request);
-      const timer = setTimeout(() => resolve({ text: TOOL_REPLY, finishReason: "stop", usage: { model: request.model, promptTokens: 10, completionTokens: 20, cachedTokens: 0, cost: 0.1 } }), ms);
-      request.signal?.addEventListener("abort", () => { clearTimeout(timer); reject(new DOMException("Aborted", "AbortError")); });
-    }),
+  const slowChat = (
+    ms: number,
+    calls: CompletionRequest[] = [],
+  ): ChatModel => ({
+    complete: (request) =>
+      new Promise((resolve, reject) => {
+        calls.push(request);
+        const timer = setTimeout(
+          () =>
+            resolve({
+              text: TOOL_REPLY,
+              finishReason: "stop",
+              usage: {
+                model: request.model,
+                promptTokens: 10,
+                completionTokens: 20,
+                cachedTokens: 0,
+                cost: 0.1,
+              },
+            }),
+          ms,
+        );
+        request.signal?.addEventListener("abort", () => {
+          clearTimeout(timer);
+          reject(new DOMException("Aborted", "AbortError"));
+        });
+      }),
   });
   const runId = "run-0123456789abcdef";
 
   it("keeps building after the browser goes away, then hands over the tool", async () => {
     const pending: Promise<unknown>[] = [];
-    const t = setup({ chat: slowChat(30), waitUntil: (p) => void pending.push(p) });
-    const response = await t.request("/free/generate", { user: "ann", body: { mode: "create", prompt: "a drone", runId } });
+    const t = setup({
+      chat: slowChat(30),
+      waitUntil: (p) => void pending.push(p),
+    });
+    const response = await t.request("/free/generate", {
+      user: "ann",
+      body: { mode: "create", prompt: "a drone", runId },
+    });
     expect(response.status).toBe(200);
     // The phone drops the stream (Safari went to the background).
     await response.body!.cancel();
-    expect(await (await t.request(`/free/run/${runId}`, { user: "ann" })).json()).toMatchObject({ status: "running" });
+    expect(
+      await (await t.request(`/free/run/${runId}`, { user: "ann" })).json(),
+    ).toMatchObject({ status: "running" });
     await Promise.all(pending);
-    const done = (await (await t.request(`/free/run/${runId}`, { user: "ann" })).json()) as RunStatus;
+    const done = (await (
+      await t.request(`/free/run/${runId}`, { user: "ann" })
+    ).json()) as RunStatus;
     expect(done).toMatchObject({ status: "done", paid: false, charged: false });
-    expect((done.event as { type: string; tool: { manifest: { title: string } } }).tool.manifest.title).toBe("Drone Lab");
+    expect(
+      (done.event as { type: string; tool: { manifest: { title: string } } })
+        .tool.manifest.title,
+    ).toBe("Drone Lab");
     // It counted as the free build it was.
     expect((await t.status("ann")).used).toBe(1);
     // Only your own runs, and a run nobody started is unknown.
-    expect(await (await t.request(`/free/run/${runId}`, { user: "bob" })).json()).toEqual({ status: "unknown" });
+    expect(
+      await (await t.request(`/free/run/${runId}`, { user: "bob" })).json(),
+    ).toEqual({ status: "unknown" });
     expect((await t.request("/free/run/x", { user: "ann" })).status).toBe(400);
   });
 
   it("still stops at once when a request without a run id loses its browser", async () => {
     const calls: CompletionRequest[] = [];
     const pending: Promise<unknown>[] = [];
-    const t = setup({ chat: slowChat(5_000, calls), waitUntil: (p) => void pending.push(p) });
-    const response = await t.request("/free/generate", { user: "ann", body: { mode: "create", prompt: "a drone" } });
+    const t = setup({
+      chat: slowChat(5_000, calls),
+      waitUntil: (p) => void pending.push(p),
+    });
+    const response = await t.request("/free/generate", {
+      user: "ann",
+      body: { mode: "create", prompt: "a drone" },
+    });
     await new Promise((resolve) => setTimeout(resolve, 20));
     await response.body!.cancel();
     await Promise.all(pending);
@@ -1858,25 +3899,75 @@ describe("a request survives its stream breaking (9 December: \"Load failed\" on
   it("charges a paid request that finished after its stream broke, and says so", async () => {
     const ledger = new CreditLedger(d1());
     const pending: Promise<unknown>[] = [];
-    const t = setup({ ledger, paidChat: slowChat(30), waitUntil: (p) => void pending.push(p), config: { billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, live: true, holdUsd: 1, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000 } } });
-    await ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
-    const response = await t.request("/free/generate", { user: "a", body: { mode: "create", prompt: "a drone", payWith: "credits", runId } });
+    const t = setup({
+      ledger,
+      paidChat: slowChat(30),
+      waitUntil: (p) => void pending.push(p),
+      config: {
+        billing: {
+          ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing,
+          live: true,
+          holdUsd: 1,
+          paidModels: ["openai/gpt-6.2-sol"],
+          paidMaxTokens: 32_000,
+        },
+      },
+    });
+    await ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
+    const response = await t.request("/free/generate", {
+      user: "a",
+      body: { mode: "create", prompt: "a drone", payWith: "credits", runId },
+    });
     await response.body!.cancel();
     await Promise.all(pending);
-    expect(await (await t.request(`/free/run/${runId}`, { user: "a" })).json()).toMatchObject({ status: "done", paid: true, charged: true });
+    expect(
+      await (await t.request(`/free/run/${runId}`, { user: "a" })).json(),
+    ).toMatchObject({ status: "done", paid: true, charged: true });
     expect((await ledger.balance("a")).balanceMicro).toBe(4_900_000);
   });
 
   it("cancels a run whose stream broke, and charges nothing", async () => {
     const ledger = new CreditLedger(d1());
     const pending: Promise<unknown>[] = [];
-    const t = setup({ ledger, paidChat: slowChat(60_000), waitUntil: (p) => void pending.push(p), config: { billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, live: true, holdUsd: 1, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000 } } });
-    await ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
-    const response = await t.request("/free/generate", { user: "a", body: { mode: "create", prompt: "a drone", payWith: "credits", runId } });
+    const t = setup({
+      ledger,
+      paidChat: slowChat(60_000),
+      waitUntil: (p) => void pending.push(p),
+      config: {
+        billing: {
+          ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing,
+          live: true,
+          holdUsd: 1,
+          paidModels: ["openai/gpt-6.2-sol"],
+          paidMaxTokens: 32_000,
+        },
+      },
+    });
+    await ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
+    const response = await t.request("/free/generate", {
+      user: "a",
+      body: { mode: "create", prompt: "a drone", payWith: "credits", runId },
+    });
     await response.body!.cancel();
-    expect(await (await t.request(`/free/run/${runId}/cancel`, { user: "a", body: {} })).json()).toEqual({ cancelled: true });
+    expect(
+      await (
+        await t.request(`/free/run/${runId}/cancel`, { user: "a", body: {} })
+      ).json(),
+    ).toEqual({ cancelled: true });
     await Promise.all(pending);
-    expect(await (await t.request(`/free/run/${runId}`, { user: "a" })).json()).toMatchObject({ status: "failed", code: "cancelled", charged: false });
+    expect(
+      await (await t.request(`/free/run/${runId}`, { user: "a" })).json(),
+    ).toMatchObject({ status: "failed", code: "cancelled", charged: false });
     expect((await ledger.balance("a")).balanceMicro).toBe(5_000_000);
   });
 });

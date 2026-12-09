@@ -12,21 +12,39 @@ import { cloudflareHeadersFile } from "../apps/sandbox/headers.mjs";
 
 const root = join(import.meta.dirname, "..");
 // DEPLOY_CONFIG points at another settings file, e.g. to try a production build locally.
-const config = JSON.parse(readFileSync(process.env.DEPLOY_CONFIG ?? join(root, "deploy.json"), "utf8"));
+const config = JSON.parse(
+  readFileSync(process.env.DEPLOY_CONFIG ?? join(root, "deploy.json"), "utf8"),
+);
 const which = process.argv[2] ?? "all";
 
 /** @param {string} command @param {Record<string, string>} env */
 function run(command, env) {
   console.log(`\n> ${command}`);
-  execSync(command, { cwd: root, stdio: "inherit", env: { ...process.env, ...env } });
+  execSync(command, {
+    cwd: root,
+    stdio: "inherit",
+    env: { ...process.env, ...env },
+  });
 }
 
 if (which === "all" || which === "sandbox") {
-  const origins = { sandboxOrigin: config.sandboxOrigin, appOrigins: config.appOrigins };
+  const origins = {
+    sandboxOrigin: config.sandboxOrigin,
+    appOrigins: config.appOrigins,
+  };
   // --bypass-lock: the dev watcher (npm run dev) may be building dist/ at the same time; this writes dist-prod/.
-  run("npm run build -w @practice-lab/sandbox -- --bypass-lock", { SANDBOX_ORIGIN: origins.sandboxOrigin, APP_ORIGINS: origins.appOrigins.join(","), SANDBOX_OUT_DIR: "dist-prod" });
-  writeFileSync(join(root, "apps/sandbox/dist-prod/_headers"), cloudflareHeadersFile(origins));
-  console.log(`Sandbox built for ${origins.sandboxOrigin}, embeddable by ${origins.appOrigins.join(", ")}`);
+  run("npm run build -w @practice-lab/sandbox -- --bypass-lock", {
+    SANDBOX_ORIGIN: origins.sandboxOrigin,
+    APP_ORIGINS: origins.appOrigins.join(","),
+    SANDBOX_OUT_DIR: "dist-prod",
+  });
+  writeFileSync(
+    join(root, "apps/sandbox/dist-prod/_headers"),
+    cloudflareHeadersFile(origins),
+  );
+  console.log(
+    `Sandbox built for ${origins.sandboxOrigin}, embeddable by ${origins.appOrigins.join(", ")}`,
+  );
 }
 
 /**
@@ -35,17 +53,25 @@ if (which === "all" || which === "sandbox") {
  * a folder without the file). Only the names are checked; the values are never printed.
  */
 function requireFirebaseConfig() {
-  const names = ["VITE_FIREBASE_API_KEY", "VITE_FIREBASE_PROJECT_ID", "VITE_FIREBASE_APP_ID"];
+  const names = [
+    "VITE_FIREBASE_API_KEY",
+    "VITE_FIREBASE_PROJECT_ID",
+    "VITE_FIREBASE_APP_ID",
+  ];
   let file = "";
   try {
     file = readFileSync(join(root, "apps/web/.env.local"), "utf8");
   } catch {
     // no file: the environment may still carry them
   }
-  const defined = (name) => Boolean(process.env[name]) || new RegExp(`^\\s*${name}\\s*=\\s*\\S`, "m").test(file);
+  const defined = (name) =>
+    Boolean(process.env[name]) ||
+    new RegExp(`^\\s*${name}\\s*=\\s*\\S`, "m").test(file);
   const missing = names.filter((name) => !defined(name));
   if (missing.length) {
-    console.error(`\nRefusing to build the live site: ${missing.join(", ")} not set. Copy apps/web/.env.local into this folder (a worktree has none), then build again.`);
+    console.error(
+      `\nRefusing to build the live site: ${missing.join(", ")} not set. Copy apps/web/.env.local into this folder (a worktree has none), then build again.`,
+    );
     process.exit(1);
   }
 }
@@ -61,16 +87,22 @@ function webEnv() {
     // The free-builds Worker (apps/worker); empty means no free builds on this deployment.
     VITE_FREE_API: config.freeApi ?? "",
     VITE_CF_ANALYTICS_TOKEN: config.cloudflareAnalyticsToken ?? "",
-    ...(config.firebaseMeasurementId ? { VITE_FIREBASE_MEASUREMENT_ID: config.firebaseMeasurementId } : {}),
+    ...(config.firebaseMeasurementId
+      ? { VITE_FIREBASE_MEASUREMENT_ID: config.firebaseMeasurementId }
+      : {}),
     // Firebase App Check's reCAPTCHA Enterprise site key (public). The Worker needs its tokens on
     // checkout and paid requests once APP_CHECK is "true" in apps/worker/wrangler.toml.
-    ...(config.appCheckSiteKey ? { VITE_APP_CHECK_SITE_KEY: config.appCheckSiteKey } : {}),
+    ...(config.appCheckSiteKey
+      ? { VITE_APP_CHECK_SITE_KEY: config.appCheckSiteKey }
+      : {}),
   };
 }
 
 function gitCommit() {
   try {
-    return execSync("git rev-parse --short HEAD", { cwd: root }).toString().trim();
+    return execSync("git rev-parse --short HEAD", { cwd: root })
+      .toString()
+      .trim();
   } catch {
     return ""; // not a git checkout
   }
@@ -81,7 +113,10 @@ if (which === "all" || which === "app") {
   run("npm run build -w @practice-lab/web", webEnv());
   // Render the public pages in headless Chromium so search engines get their text without
   // JavaScript, and write the shells firebase.json serves (shell.html, app.html, 404.html).
-  run(`npx tsx apps/web/prerender-snapshots.ts apps/web/dist ${JSON.stringify(config.siteUrl)}`, {});
+  run(
+    `npx tsx apps/web/prerender-snapshots.ts apps/web/dist ${JSON.stringify(config.siteUrl)}`,
+    {},
+  );
   // Read by the admin dashboard and by the reload banner. `change` is the newest commit the
   // admin change log would show (handoff notes skipped), written by the changelog Vite plugin.
   const commit = gitCommit();
@@ -89,13 +124,25 @@ if (which === "all" || which === "app") {
   const changeFile = join(root, "apps/web/dist/latest-change.json");
   try {
     const latest = JSON.parse(readFileSync(changeFile, "utf8"));
-    if (latest && typeof latest.subject === "string") change = latest.subject.slice(0, 180);
+    if (latest && typeof latest.subject === "string")
+      change = latest.subject.slice(0, 180);
     unlinkSync(changeFile);
   } catch {
     // The build had no git history.
   }
-  writeFileSync(join(root, "apps/web/dist/deploy-meta.json"), JSON.stringify({ deployedAt: new Date().toISOString(), commit, ...(change ? { change } : {}) }));
-  console.log(change ? `Latest change: ${change}` : "No latest change recorded for the reload banner.");
+  writeFileSync(
+    join(root, "apps/web/dist/deploy-meta.json"),
+    JSON.stringify({
+      deployedAt: new Date().toISOString(),
+      commit,
+      ...(change ? { change } : {}),
+    }),
+  );
+  console.log(
+    change
+      ? `Latest change: ${change}`
+      : "No latest change recorded for the reload banner.",
+  );
   console.log(`App built for ${config.siteUrl}`);
 }
 
@@ -108,7 +155,11 @@ if (which === "all" || which === "app") {
  */
 if (which === "native") {
   requireFirebaseConfig();
-  const { VITE_FIREBASE_MEASUREMENT_ID: _analytics, VITE_APP_CHECK_SITE_KEY: _recaptcha, ...env } = webEnv();
+  const {
+    VITE_FIREBASE_MEASUREMENT_ID: _analytics,
+    VITE_APP_CHECK_SITE_KEY: _recaptcha,
+    ...env
+  } = webEnv();
   // A Firebase measurement ID from the environment or .env.local would still switch analytics on.
   run("npm run build -w @practice-lab/web", {
     ...env,
@@ -127,6 +178,9 @@ if (which === "native") {
   } catch {
     // The build had no git history.
   }
-  writeFileSync(join(out, "app-build.json"), JSON.stringify({ builtAt: new Date().toISOString(), commit: gitCommit() }));
+  writeFileSync(
+    join(out, "app-build.json"),
+    JSON.stringify({ builtAt: new Date().toISOString(), commit: gitCommit() }),
+  );
   console.log(`App bundle built in apps/web/dist-native for ${config.siteUrl}`);
 }

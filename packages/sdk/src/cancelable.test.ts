@@ -51,7 +51,8 @@ describe("cancelable sounds", () => {
     const sounds = createCancelable(timers);
     const played: number[] = [];
     // A bar of a band at 60 bpm, queued on its downbeat.
-    for (const beat of [0.1, 1, 2, 3, 3.5]) sounds.run(beat, () => played.push(beat));
+    for (const beat of [0.1, 1, 2, 3, 3.5])
+      sounds.run(beat, () => played.push(beat));
     timers.advance(0.5);
     sounds.cancel();
     timers.advance(5);

@@ -91,11 +91,11 @@ The admin page checks `isAdmin()` on the client side too (compare `user.id` agai
 
 ### Data model additions
 
-| Collection | Document | Purpose |
-|---|---|---|
-| `admin/stats` | Single doc | Rolled-up counts updated by a Cloud Function or manually from the admin page |
-| `admin/flags/{flagId}` | One per report | `{ toolId, reporterId, ownerId, reason, createdAt, status }` |
-| `admin/config` | Single doc | Feature flags, announcement banner text, maintenance mode |
+| Collection             | Document       | Purpose                                                                      |
+| ---------------------- | -------------- | ---------------------------------------------------------------------------- |
+| `admin/stats`          | Single doc     | Rolled-up counts updated by a Cloud Function or manually from the admin page |
+| `admin/flags/{flagId}` | One per report | `{ toolId, reporterId, ownerId, reason, createdAt, status }`                 |
+| `admin/config`         | Single doc     | Feature flags, announcement banner text, maintenance mode                    |
 
 ---
 
@@ -115,14 +115,14 @@ A page every signed-in user can reach from their account menu. Guests see a prom
 
 Settings that affect how the app behaves day-to-day. Stored in `users/{uid}/settings` (a single Firestore doc) with sensible defaults when absent.
 
-| Setting | Type | Default | Notes |
-|---|---|---|---|
-| Default tempo | number (40–300) | 120 | Pre-fills tempo in tools and routines |
-| Clef preference | select: treble / bass / both | treble | Tools that show notation use this unless overridden |
-| Preferred instrument | text (max 40) | _(empty)_ | Shown in AI prompts so generated tools match |
-| Count-in bars | select: 0 / 1 / 2 / 4 | 1 | Before a timed exercise starts |
-| Session timer behavior | select: count-up / count-down | count-down | For routine drills |
-| Sound set | select from available sets | "piano" | Default instrument sound for tools |
+| Setting                | Type                          | Default    | Notes                                               |
+| ---------------------- | ----------------------------- | ---------- | --------------------------------------------------- |
+| Default tempo          | number (40–300)               | 120        | Pre-fills tempo in tools and routines               |
+| Clef preference        | select: treble / bass / both  | treble     | Tools that show notation use this unless overridden |
+| Preferred instrument   | text (max 40)                 | _(empty)_  | Shown in AI prompts so generated tools match        |
+| Count-in bars          | select: 0 / 1 / 2 / 4         | 1          | Before a timed exercise starts                      |
+| Session timer behavior | select: count-up / count-down | count-down | For routine drills                                  |
+| Sound set              | select from available sets    | "piano"    | Default instrument sound for tools                  |
 
 #### 3. AI and generation
 
@@ -156,15 +156,15 @@ Placeholder section, hidden until there's something to notify about.
 
 interface UserSettings {
   // Practice
-  defaultTempo: number;         // 40–300, default 120
+  defaultTempo: number; // 40–300, default 120
   clef: "treble" | "bass" | "both";
-  instrument: string;           // max 40 chars
+  instrument: string; // max 40 chars
   countIn: 0 | 1 | 2 | 4;
   timerMode: "count-up" | "count-down";
   soundSet: string;
 
   // AI
-  preferredModel: string;       // OpenRouter model ID
+  preferredModel: string; // OpenRouter model ID
   generationInstructions: string; // max 500 chars
 
   // Appearance

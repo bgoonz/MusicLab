@@ -1,6 +1,19 @@
 import { Note } from "tonal";
 import type { Instrument, Pitch } from "../../sound";
-import { LabElement, numberAttr, toMidi, pitchClassOnly, emit, arrowKeys, scrollCue, onTap, MARKS, nameLabel, type Deps, type Mark } from "./shared";
+import {
+  LabElement,
+  numberAttr,
+  toMidi,
+  pitchClassOnly,
+  emit,
+  arrowKeys,
+  scrollCue,
+  onTap,
+  MARKS,
+  nameLabel,
+  type Deps,
+  type Mark,
+} from "./shared";
 
 /** The <lab-fretboard> element, given the SDK services it uses. */
 export function fretboard({ sound }: Pick<Deps, "sound">) {
@@ -14,12 +27,25 @@ export function fretboard({ sound }: Pick<Deps, "sound">) {
       const start = this.#starts[string] ?? 0;
       return fret < start ? null : this.#tuning[string]! + fret - start;
     }
-    protected subscribe() { this.cleanups.push(scrollCue(this)); }
+    protected subscribe() {
+      this.cleanups.push(scrollCue(this));
+    }
     protected build() {
-      this.#tuning = (this.getAttribute("tuning") ?? "E2 A2 D3 G3 B3 E4").split(/\s+/).map((n) => toMidi(n)).filter((m): m is number => m !== null);
-      const frets = Math.max(1, Math.min(24, Math.floor(numberAttr(this, "frets", 12))));
-      const starts = (this.getAttribute("starts") ?? "").split(/\s+/).filter(Boolean).map(Number);
-      this.#starts = this.#tuning.map((_, s) => Math.max(0, Math.min(frets - 1, Math.floor(starts[s] ?? 0) || 0)));
+      this.#tuning = (this.getAttribute("tuning") ?? "E2 A2 D3 G3 B3 E4")
+        .split(/\s+/)
+        .map((n) => toMidi(n))
+        .filter((m): m is number => m !== null);
+      const frets = Math.max(
+        1,
+        Math.min(24, Math.floor(numberAttr(this, "frets", 12))),
+      );
+      const starts = (this.getAttribute("starts") ?? "")
+        .split(/\s+/)
+        .filter(Boolean)
+        .map(Number);
+      this.#starts = this.#tuning.map((_, s) =>
+        Math.max(0, Math.min(frets - 1, Math.floor(starts[s] ?? 0) || 0)),
+      );
       const columns = `48px repeat(${frets}, 1fr)`;
       // Wide enough for a finger per fret; narrower screens scroll the neck sideways.
       this.style.setProperty("--neck-width", `${48 + frets * 40}px`);
@@ -32,8 +58,12 @@ export function fretboard({ sound }: Pick<Deps, "sound">) {
       let html = `<div class="lab-frets" style="grid-template-columns:${columns}">`;
       for (const f of INLAYS.filter((f) => f <= frets)) {
         const left = `calc(48px + (100% - 48px) * ${((f - 0.5) / frets).toFixed(4)})`;
-        const rows = f % 12 === 0 ? [Math.round(strings / 3), strings - Math.round(strings / 3)] : [strings / 2];
-        for (const row of rows) html += `<i class="lab-inlay" aria-hidden="true" style="left:${left};top:${Number.isInteger(row) ? between(row) : "50%"}"></i>`;
+        const rows =
+          f % 12 === 0
+            ? [Math.round(strings / 3), strings - Math.round(strings / 3)]
+            : [strings / 2];
+        for (const row of rows)
+          html += `<i class="lab-inlay" aria-hidden="true" style="left:${left};top:${Number.isInteger(row) ? between(row) : "50%"}"></i>`;
       }
       // Highest string on top, the way players see the neck.
       for (let s = this.#tuning.length - 1; s >= 0; s--) {
@@ -43,7 +73,8 @@ export function fretboard({ sound }: Pick<Deps, "sound">) {
         for (let f = 0; f <= frets; f++) {
           // A string that starts up the neck (a banjo's fifth string) has nothing below its start.
           if (f < start) {
-            html += '<span class="lab-fret lab-fret-none" aria-hidden="true"></span>';
+            html +=
+              '<span class="lab-fret lab-fret-none" aria-hidden="true"></span>';
             continue;
           }
           const name = Note.fromMidi(open + f - start);
@@ -55,36 +86,64 @@ export function fretboard({ sound }: Pick<Deps, "sound">) {
       }
       html += `</div><div class="lab-inlays" aria-hidden="true" style="grid-template-columns:${columns}">`;
       // Fret numbers under the inlayed frets, so positions are easy to name.
-      for (let f = 0; f <= frets; f++) html += `<i>${INLAYS.includes(f) ? f : ""}</i>`;
+      for (let f = 0; f <= frets; f++)
+        html += `<i>${INLAYS.includes(f) ? f : ""}</i>`;
       this.innerHTML = `${html}</div>`;
       const play = (cell: HTMLElement) => {
         const string = Number(cell.dataset.string);
         const fret = Number(cell.dataset.fret);
         const midi = this.#midiAt(string, fret)!;
-        if (this.hasAttribute("sound")) sound.note(midi, "4n", undefined, { instrument: (this.getAttribute("instrument") ?? "nylon-guitar") as Instrument });
-        emit(this, "note", { string, fret, midi, note: Note.fromMidi(midi), pitchClass: Note.pitchClass(Note.fromMidi(midi)) });
+        if (this.hasAttribute("sound"))
+          sound.note(midi, "4n", undefined, {
+            instrument: (this.getAttribute("instrument") ??
+              "nylon-guitar") as Instrument,
+          });
+        emit(this, "note", {
+          string,
+          fret,
+          midi,
+          note: Note.fromMidi(midi),
+          pitchClass: Note.pitchClass(Note.fromMidi(midi)),
+        });
       };
       onTap(this, (event) => {
-        const cell = (event.target as HTMLElement).closest<HTMLElement>(".lab-fret");
+        const cell = (event.target as HTMLElement).closest<HTMLElement>(
+          ".lab-fret",
+        );
         if (!cell || !this.contains(cell)) return;
         cell.classList.add("pressed");
-        if (event.type === "pointerup") window.setTimeout(() => cell.classList.remove("pressed"), 120);
-        else window.addEventListener("pointerup", () => cell.classList.remove("pressed"), { once: true });
+        if (event.type === "pointerup")
+          window.setTimeout(() => cell.classList.remove("pressed"), 120);
+        else
+          window.addEventListener(
+            "pointerup",
+            () => cell.classList.remove("pressed"),
+            { once: true },
+          );
         play(cell);
       });
       // Left/Right along the string, Up/Down to the next higher or lower string (as drawn).
       const grid = this.querySelector<HTMLElement>(".lab-frets")!;
       grid.setAttribute("role", "group");
-      grid.setAttribute("aria-label", "Fretboard. Arrow keys move along a string and across strings, Enter or Space plays.");
-      const cellAt = (string: number, fret: number) => this.querySelector<HTMLElement>(`.lab-fret[data-string="${string}"][data-fret="${fret}"]`);
+      grid.setAttribute(
+        "aria-label",
+        "Fretboard. Arrow keys move along a string and across strings, Enter or Space plays.",
+      );
+      const cellAt = (string: number, fret: number) =>
+        this.querySelector<HTMLElement>(
+          `.lab-fret[data-string="${string}"][data-fret="${fret}"]`,
+        );
       arrowKeys(grid, ".lab-fret", {
         play,
         move: (cell, pressed) => {
           const s = Number(cell.dataset.string);
           const f = Number(cell.dataset.fret);
-          if (pressed === "ArrowRight") return cellAt(s, Math.min(frets, f + 1));
-          if (pressed === "ArrowLeft") return cellAt(s, Math.max(this.#starts[s] ?? 0, f - 1));
-          if (pressed === "ArrowUp") return cellAt(Math.min(this.#tuning.length - 1, s + 1), f);
+          if (pressed === "ArrowRight")
+            return cellAt(s, Math.min(frets, f + 1));
+          if (pressed === "ArrowLeft")
+            return cellAt(s, Math.max(this.#starts[s] ?? 0, f - 1));
+          if (pressed === "ArrowUp")
+            return cellAt(Math.min(this.#tuning.length - 1, s + 1), f);
           if (pressed === "ArrowDown") return cellAt(Math.max(0, s - 1), f);
           if (pressed === "Home") return cellAt(s, this.#starts[s] ?? 0);
           if (pressed === "End") return cellAt(s, frets);
@@ -96,15 +155,27 @@ export function fretboard({ sound }: Pick<Deps, "sound">) {
      * Mark positions: { string, fret } (string 0 = lowest), a note with octave ("A3": exact
      * pitch), a pitch class ("A": every A) or a list of these.
      */
-    mark(target: { string: number; fret: number } | Pitch | ({ string: number; fret: number } | Pitch)[], mark: Mark = "active") {
+    mark(
+      target:
+        | { string: number; fret: number }
+        | Pitch
+        | ({ string: number; fret: number } | Pitch)[],
+      mark: Mark = "active",
+    ) {
       for (const item of Array.isArray(target) ? target : [target]) {
         const chroma = typeof item === "object" ? null : pitchClassOnly(item);
-        const midi = typeof item === "object" || chroma !== null ? null : toMidi(item);
+        const midi =
+          typeof item === "object" || chroma !== null ? null : toMidi(item);
         this.querySelectorAll<HTMLElement>(".lab-fret").forEach((cell) => {
           const s = Number(cell.dataset.string);
           const f = Number(cell.dataset.fret);
           const m = this.#midiAt(s, f) ?? -1;
-          const hit = typeof item === "object" ? item.string === s && item.fret === f : chroma !== null ? m % 12 === chroma : m === midi;
+          const hit =
+            typeof item === "object"
+              ? item.string === s && item.fret === f
+              : chroma !== null
+                ? m % 12 === chroma
+                : m === midi;
           if (hit) cell.classList.add(mark);
         });
       }
@@ -113,8 +184,12 @@ export function fretboard({ sound }: Pick<Deps, "sound">) {
       // never settles. A chord counts as one position (its frets' middle).
       // Only for one position or a chord's positions: every A on the neck, or a scale, isn't one place.
       const items = Array.isArray(target) ? target : [target];
-      const marked = [...this.querySelectorAll<HTMLElement>(`.lab-fret.${mark}`)];
-      const onePlace = marked.length === 1 || (items.length <= 6 && items.every((item) => typeof item === "object"));
+      const marked = [
+        ...this.querySelectorAll<HTMLElement>(`.lab-fret.${mark}`),
+      ];
+      const onePlace =
+        marked.length === 1 ||
+        (items.length <= 6 && items.every((item) => typeof item === "object"));
       if (marked.length && onePlace && this.scrollWidth > this.clientWidth) {
         const host = this.getBoundingClientRect();
         const boxes = marked.map((cell) => cell.getBoundingClientRect());
@@ -123,13 +198,20 @@ export function fretboard({ sound }: Pick<Deps, "sound">) {
         const margin = 24;
         if (lo < 48 + margin || hi > this.clientWidth - margin) {
           const left = this.scrollLeft + (lo + hi) / 2 - this.clientWidth / 2;
-          const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-          this.scrollTo({ left: Math.max(0, left), behavior: still ? "auto" : "smooth" });
+          const still = window.matchMedia?.(
+            "(prefers-reduced-motion: reduce)",
+          ).matches;
+          this.scrollTo({
+            left: Math.max(0, left),
+            behavior: still ? "auto" : "smooth",
+          });
         }
       }
     }
     clear(mark?: Mark) {
-      this.querySelectorAll(".lab-fret").forEach((cell) => cell.classList.remove(...(mark ? [mark] : MARKS)));
+      this.querySelectorAll(".lab-fret").forEach((cell) =>
+        cell.classList.remove(...(mark ? [mark] : MARKS)),
+      );
     }
   }
   return Fretboard;

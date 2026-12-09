@@ -20,7 +20,10 @@ export interface PitchFollow {
   fresh: number;
 }
 
-export function createPitchFollower(options?: { tauMs?: number; silenceMs?: number }) {
+export function createPitchFollower(options?: {
+  tauMs?: number;
+  silenceMs?: number;
+}) {
   const tau = options?.tauMs ?? TAU_MS;
   const silence = options?.silenceMs ?? SILENCE_MS;
   const recent: number[] = [];
@@ -47,7 +50,8 @@ export function createPitchFollower(options?: { tauMs?: number; silenceMs?: numb
       if (ready) smoothed = fresh;
     },
     push(hz: number, nowMs: number): PitchFollow | null {
-      if (!(hz > 0) || !Number.isFinite(hz) || !Number.isFinite(nowMs)) return null;
+      if (!(hz > 0) || !Number.isFinite(hz) || !Number.isFinite(nowMs))
+        return null;
       const gap = nowMs - heardAt;
       heardAt = nowMs;
       const log = Math.log(hz);
@@ -62,7 +66,10 @@ export function createPitchFollower(options?: { tauMs?: number; silenceMs?: numb
       if (recent.length > MEDIAN) recent.shift();
       const sorted = [...recent].sort((a, b) => a - b);
       const mid = sorted.length >> 1;
-      fresh = sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+      fresh =
+        sorted.length % 2 === 1
+          ? sorted[mid]!
+          : (sorted[mid - 1]! + sorted[mid]!) / 2;
       const alpha = 1 - Math.exp(-Math.min(gap, silence) / tau);
       smoothed += (fresh - smoothed) * alpha;
       return { hz: Math.exp(smoothed), fresh: Math.exp(fresh) };
@@ -74,7 +81,12 @@ export function createPitchFollower(options?: { tauMs?: number; silenceMs?: numb
  * Stay on `held` until `hz` is more than half a semitone, plus `margin` cents, away
  * from it. That stops the note name flickering when a tone sits on the boundary.
  */
-export function holdNote(centsFromHeld: number, held: number | null, nearest: number, margin = 8) {
+export function holdNote(
+  centsFromHeld: number,
+  held: number | null,
+  nearest: number,
+  margin = 8,
+) {
   if (held === null || !Number.isFinite(centsFromHeld)) return nearest;
   return Math.abs(centsFromHeld) <= 50 + margin ? held : nearest;
 }

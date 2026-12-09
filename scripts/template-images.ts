@@ -10,7 +10,9 @@ import { songChordDemo } from "./song-chord-demo";
 import { PRACTICE_PAGES } from "../apps/web/src/library/seo.ts";
 
 const origin = process.env.TEMPLATE_ART_ORIGIN ?? "http://localhost:5173";
-const output = process.env.TEMPLATE_ART_DIR ?? join(import.meta.dirname, "../apps/web/public/social");
+const output =
+  process.env.TEMPLATE_ART_DIR ??
+  join(import.meta.dirname, "../apps/web/public/social");
 const width = 1200;
 const height = 630;
 
@@ -18,52 +20,133 @@ const height = 630;
 const previews: Record<string, [headline: string, crop: string]> = {
   "video-loop-practice": ["Loop a short video passage", ".setup"],
   "song-chord-map": ["Follow the changes in your recording", ".song-map"],
-  "transcribe-helper": ["Mark phrases and play them by ear", "#markers, lab-keyboard"],
-  "gap-click-ramp": ["Keep the beat when the click drops out", ".ramp > .lab-center, #pad"],
+  "transcribe-helper": [
+    "Mark phrases and play them by ear",
+    "#markers, lab-keyboard",
+  ],
+  "gap-click-ramp": [
+    "Keep the beat when the click drops out",
+    ".ramp > .lab-center, #pad",
+  ],
   "offbeat-click-ladder": ["Hold the beat against an offbeat click", ".stage"],
-  "metric-modulation-metronome": ["Hear the next tempo before it starts", ".stage"],
+  "metric-modulation-metronome": [
+    "Hear the next tempo before it starts",
+    ".stage",
+  ],
   "tempo-switch-practice": ["Find your cleanest tempo", ".stage, #summary"],
   "chord-play-along": ["Play along with a chord progression", ".now, #grid"],
   "groove-pads": ["Build a beat on a 16-step grid", ".controls, #pads"],
   "rhythm-reading": ["Read a rhythm, then tap it", ".score-card, #pad"],
-  "interval-ear": ["Hear two notes and name the interval", "#feedback, #choices"],
-  "chord-quality-ear": ["Hear a chord and name its quality", "#feedback, #choices"],
-  "roman-numeral-decoder": ["Turn Roman numerals into chords", ".question, .answers"],
+  "interval-ear": [
+    "Hear two notes and name the interval",
+    "#feedback, #choices",
+  ],
+  "chord-quality-ear": [
+    "Hear a chord and name its quality",
+    "#feedback, #choices",
+  ],
+  "roman-numeral-decoder": [
+    "Turn Roman numerals into chords",
+    ".question, .answers",
+  ],
   "scale-ear": ["Tell a scale or mode by ear", "#feedback, #notes, #choices"],
-  "vibrato-range-coach": ["Hear a note, hold it, see your vibrato", "#round, .meters"],
+  "vibrato-range-coach": [
+    "Hear a note, hold it, see your vibrato",
+    "#round, .meters",
+  ],
   "vocal-warm-ups": ["Warm up in your own range", ".now"],
   "chromatic-tuner": ["Tune any instrument", "#tuner, .controls"],
   "intonation-drone": ["Tune against a steady drone", "#orb, #phase, #play"],
-  "intonation-long-tones": ["Track tuning across the notes you hold", ".top, #map"],
-  "note-reader": ["Find the written note on the keys", ".staff-card, lab-keyboard"],
-  "keyboard-note-finder": ["Find a named note on the keyboard", ".target, lab-keyboard"],
-  "fretboard-finder": ["Name the marked note on the fretboard", "#neck, #names"],
+  "intonation-long-tones": [
+    "Track tuning across the notes you hold",
+    ".top, #map",
+  ],
+  "note-reader": [
+    "Find the written note on the keys",
+    ".staff-card, lab-keyboard",
+  ],
+  "keyboard-note-finder": [
+    "Find a named note on the keyboard",
+    ".target, lab-keyboard",
+  ],
+  "fretboard-finder": [
+    "Name the marked note on the fretboard",
+    "#neck, #names",
+  ],
   "tab-riff-trainer": ["Read a riff in guitar tab", "#tab, #neck"],
   "trade-fours": ["Hear a rhythm and play your answer", "#turn, #pad"],
   "chord-voicing-lab": ["Try different fingerings for a chord", ".detail"],
   "practice-timer": ["Time a practice goal and count reps", ".clock, .reps"],
-  "polyrhythm-trainer": ["Play two rhythms over the same pulse", ".rows, #pads"],
-  "functional-ear": ["Hear where a note fits in the key", "#key-name, #choices"],
-  "chord-change-minute": ["Switch between two chord shapes", ".shapes, .status"],
-  "improv-jam-tracks": ["Improvise as the backing changes key", ".now, #view, #order-row"],
-  "sight-reading-placement": ["Test your sight-reading level", ".head, #score, #phase"],
-  "spaced-repetition-quiz": ["Review the music theory cards due today", "#boxes, .card"],
-  "key-signature-writer": ["Put sharps or flats on the staff", "#prompt, #entry, #feedback"],
-  "wait-mode-play-along": ["Play the next note when you’re ready", ".head, #rh, #lh, #phase"],
-  "sing-back": ["Sing back an interval and check each note", "#notes, #staff, #verdict"],
-  "looper": ["Stack layers on a looping phrase", "section[aria-labelledby=layers-heading]"],
-  "accidental-helper": ["Choose the accidental a note needs", ".question, #answers, .staff-card"],
+  "polyrhythm-trainer": [
+    "Play two rhythms over the same pulse",
+    ".rows, #pads",
+  ],
+  "functional-ear": [
+    "Hear where a note fits in the key",
+    "#key-name, #choices",
+  ],
+  "chord-change-minute": [
+    "Switch between two chord shapes",
+    ".shapes, .status",
+  ],
+  "improv-jam-tracks": [
+    "Improvise as the backing changes key",
+    ".now, #view, #order-row",
+  ],
+  "sight-reading-placement": [
+    "Test your sight-reading level",
+    ".head, #score, #phase",
+  ],
+  "spaced-repetition-quiz": [
+    "Review the music theory cards due today",
+    "#boxes, .card",
+  ],
+  "key-signature-writer": [
+    "Put sharps or flats on the staff",
+    "#prompt, #entry, #feedback",
+  ],
+  "wait-mode-play-along": [
+    "Play the next note when you’re ready",
+    ".head, #rh, #lh, #phase",
+  ],
+  "sing-back": [
+    "Sing back an interval and check each note",
+    "#notes, #staff, #verdict",
+  ],
+  looper: [
+    "Stack layers on a looping phrase",
+    "section[aria-labelledby=layers-heading]",
+  ],
+  "accidental-helper": [
+    "Choose the accidental a note needs",
+    ".question, #answers, .staff-card",
+  ],
   "echo-phrase": ["Listen, then echo the phrase", "#phase, #keys"],
   "practice-randomizer": ["Roll a progression and play it", ".shot"],
   "score-player": ["Play your own score, bar by bar", "lab-sheet"],
   "pop-schema-ear": ["Name the chord progression by ear", "#bars, #choices"],
-  "interval-reader": ["Name the interval on the staff", ".staff-card, .answers"],
+  "interval-reader": [
+    "Name the interval on the staff",
+    ".staff-card, .answers",
+  ],
   "chord-reader": ["Name the chord on the staff", ".staff-card, .answers"],
   "scale-reader": ["Name the scale on the staff", ".staff-card, .answers"],
-  "key-signature-reader": ["Name the key from its signature", ".staff-card, .answers"],
-  "keyboard-shapes": ["Name the shape on the keys", "#kind, #keys-host, #roots, #qualities"],
-  "fretboard-shapes": ["Name the shape on the neck", "#kind, #neck-host, #roots, #qualities"],
-  "note-ear": ["Hear a note and name it", ".ear > .top, .ask, #choices, .ear > .actions"],
+  "key-signature-reader": [
+    "Name the key from its signature",
+    ".staff-card, .answers",
+  ],
+  "keyboard-shapes": [
+    "Name the shape on the keys",
+    "#kind, #keys-host, #roots, #qualities",
+  ],
+  "fretboard-shapes": [
+    "Name the shape on the neck",
+    "#kind, #neck-host, #roots, #qualities",
+  ],
+  "note-ear": [
+    "Hear a note and name it",
+    ".ear > .top, .ask, #choices, .ear > .actions",
+  ],
   "staff-paper": ["Print blank staff paper", ".paper"],
   "staff-writer": ["Write it on the staff", "#modes, #prompt, #work"],
   "theory-calculator": ["Name any set of notes", "#typed, #headline, #facts"],
@@ -86,15 +169,29 @@ function demoWave(kind: "phrase" | "vibrato", transpose = 0) {
   wav.writeUInt16LE(16, 34);
   wav.write("data", 36);
   wav.writeUInt32LE(samples * 2, 40);
-  const pitches = [220, 330, 261.63, 392, 349.23, 329.63, 261.63, 220].map((pitch) => pitch * 2 ** (transpose / 12));
+  const pitches = [220, 330, 261.63, 392, 349.23, 329.63, 261.63, 220].map(
+    (pitch) => pitch * 2 ** (transpose / 12),
+  );
   for (let i = 0; i < samples; i++) {
     const t = i / rate;
     const beat = t % 0.25;
-    const phase = kind === "vibrato"
-      ? 2 * Math.PI * 440 * t + (t < 3.7 ? 1.65 * Math.sin(2 * Math.PI * 5.5 * t) : 0)
-      : 2 * Math.PI * pitches[Math.floor(t / 0.5) % pitches.length]! * t;
-    const gain = kind === "vibrato" ? 0.45 : Math.min(1, beat * 170) * Math.exp(-beat * (5 + (Math.floor(t / 0.25) % 3))) * 0.6;
-    wav.writeInt16LE(Math.round(32767 * gain * (Math.sin(phase) * 0.85 + Math.sin(2 * phase) * 0.15)), 44 + i * 2);
+    const phase =
+      kind === "vibrato"
+        ? 2 * Math.PI * 440 * t +
+          (t < 3.7 ? 1.65 * Math.sin(2 * Math.PI * 5.5 * t) : 0)
+        : 2 * Math.PI * pitches[Math.floor(t / 0.5) % pitches.length]! * t;
+    const gain =
+      kind === "vibrato"
+        ? 0.45
+        : Math.min(1, beat * 170) *
+          Math.exp(-beat * (5 + (Math.floor(t / 0.25) % 3))) *
+          0.6;
+    wav.writeInt16LE(
+      Math.round(
+        32767 * gain * (Math.sin(phase) * 0.85 + Math.sin(2 * phase) * 0.15),
+      ),
+      44 + i * 2,
+    );
   }
   return wav;
 }
@@ -102,19 +199,26 @@ function demoWave(kind: "phrase" | "vibrato", transpose = 0) {
 const phrase = demoWave("phrase");
 async function loadRecording(page: Page, frame: Frame, filename: string) {
   await frame.locator("#open").press("Enter");
-  await page.getByTestId("media-panel-file").setInputFiles({ name: filename, mimeType: "audio/wav", buffer: phrase });
+  await page
+    .getByTestId("media-panel-file")
+    .setInputFiles({ name: filename, mimeType: "audio/wav", buffer: phrase });
   await expect(frame.locator("#file")).toContainText(filename);
 }
 
-const click = (selector: string) => async (_: Page, frame: Frame) => frame.locator(selector).press("Enter");
+const click = (selector: string) => async (_: Page, frame: Frame) =>
+  frame.locator(selector).press("Enter");
 const startBacking = (chord: string) => async (_: Page, frame: Frame) => {
   await frame.locator("lab-play-button button").press("Enter");
   await expect(frame.locator(chord)).toHaveText(/^[A-G]/, { timeout: 9000 });
 };
-const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void>>> = {
+const prepare: Partial<
+  Record<string, (page: Page, frame: Frame) => Promise<void>>
+> = {
   "offbeat-click-ladder": async (_, frame) => {
     await frame.locator("lab-play-button button").press("Enter");
-    await expect(frame.locator("#phase")).toHaveText("Click on &", { timeout: 9_000 });
+    await expect(frame.locator("#phase")).toHaveText("Click on &", {
+      timeout: 9_000,
+    });
   },
   "tempo-switch-practice": async (_, frame) => {
     await frame.locator("#bars").fill("1");
@@ -130,7 +234,13 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
   },
   "song-chord-map": async (page, frame) => {
     await frame.locator("#open").press("Enter");
-    await page.getByTestId("media-panel-file").setInputFiles({ name: "Chorus.wav", mimeType: "audio/wav", buffer: songChordDemo() });
+    await page
+      .getByTestId("media-panel-file")
+      .setInputFiles({
+        name: "Chorus.wav",
+        mimeType: "audio/wav",
+        buffer: songChordDemo(),
+      });
     await expect(frame.locator("#find")).toBeEnabled();
     await frame.locator("#find").press("Enter");
     await expect(frame.locator("#find")).toBeEnabled({ timeout: 120_000 });
@@ -139,13 +249,18 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
   },
   "transcribe-helper": async (page, frame) => {
     await loadRecording(page, frame, "Melody sketch.wav");
-    await frame.evaluate('lab.media.set({ markers: [{ time: 0.5, name: "Opening phrase" }, { time: 3.2, name: "Answer" }] })');
+    await frame.evaluate(
+      'lab.media.set({ markers: [{ time: 0.5, name: "Opening phrase" }, { time: 3.2, name: "Answer" }] })',
+    );
     await expect(frame.locator("#markers li")).toHaveCount(2);
   },
   "gap-click-ramp": async (_, frame) => {
     await frame.evaluate("lab.clock.bpm = 180");
     await frame.locator("lab-play-button button").press("Enter");
-    await expect(frame.locator("#state")).toHaveText("Silent: keep the pulse going", { timeout: 8000 });
+    await expect(frame.locator("#state")).toHaveText(
+      "Silent: keep the pulse going",
+      { timeout: 8000 },
+    );
   },
   "chord-play-along": startBacking("#current"),
   "improv-jam-tracks": startBacking("#chord"),
@@ -176,11 +291,15 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
   "trade-fours": async (_, frame) => {
     await frame.locator("#bars").selectOption("1");
     await frame.locator("#play button").press("Enter");
-    await expect(frame.locator("#turn")).toHaveAttribute("data-phase", "you", { timeout: 9000 });
+    await expect(frame.locator("#turn")).toHaveAttribute("data-phase", "you", {
+      timeout: 9000,
+    });
   },
   "tab-riff-trainer": async (_, frame) => {
     await frame.locator("#start").press("Enter");
-    await expect(frame.locator("#status")).toHaveText(/^Loop 1 at/, { timeout: 8000 });
+    await expect(frame.locator("#status")).toHaveText(/^Loop 1 at/, {
+      timeout: 8000,
+    });
   },
   "practice-timer": async (_, frame) => {
     await frame.locator("#goal").fill("Bars 12–16, steady at 80 BPM");
@@ -189,11 +308,23 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
   },
   "echo-phrase": async (_, frame) => {
     await frame.locator("#start").press("Enter");
-    await expect(frame.locator("#phase")).toHaveText("Your turn: tap the rhythm", { timeout: 9000 });
+    await expect(frame.locator("#phase")).toHaveText(
+      "Your turn: tap the rhythm",
+      { timeout: 9000 },
+    );
   },
   "score-player": async (_, frame) => {
-    await frame.locator('lab-sheet input[type="file"]').setInputFiles(join(import.meta.dirname, "../apps/web/src/excerpts/fixtures/melody.mxl"));
-    await expect(frame.locator("lab-sheet svg").first()).toBeVisible({ timeout: 20_000 });
+    await frame
+      .locator('lab-sheet input[type="file"]')
+      .setInputFiles(
+        join(
+          import.meta.dirname,
+          "../apps/web/src/excerpts/fixtures/melody.mxl",
+        ),
+      );
+    await expect(frame.locator("lab-sheet svg").first()).toBeVisible({
+      timeout: 20_000,
+    });
   },
   "pop-schema-ear": async (_, frame) => {
     await frame.locator("#next").press("Enter");
@@ -205,20 +336,28 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
   },
   "vibrato-range-coach": async (_, frame) => {
     await frame.locator("#go").press("Enter");
-    await expect(frame.locator("#prompt")).toHaveText(/^Now sing/, { timeout: 10000 });
+    await expect(frame.locator("#prompt")).toHaveText(/^Now sing/, {
+      timeout: 10000,
+    });
   },
   "vocal-warm-ups": async (_, frame) => {
     await frame.locator("#voice").selectOption("alto");
     await frame.locator("#start").press("Enter");
-    await expect(frame.locator("#phase")).toHaveText("Your turn: sing it.", { timeout: 9000 });
+    await expect(frame.locator("#phase")).toHaveText("Your turn: sing it.", {
+      timeout: 9000,
+    });
   },
   "intonation-long-tones": async (_, frame) => {
     await frame.locator("#listen").press("Enter");
-    await expect(frame.locator(".lab-tuner-status")).toHaveText("In tune", { timeout: 9000 });
+    await expect(frame.locator(".lab-tuner-status")).toHaveText("In tune", {
+      timeout: 9000,
+    });
   },
   "chromatic-tuner": async (_, frame) => {
     await frame.locator("#listen").click();
-    await expect(frame.locator(".lab-tuner-note strong")).toHaveText(/^A4$/, { timeout: 9000 });
+    await expect(frame.locator(".lab-tuner-note strong")).toHaveText(/^A4$/, {
+      timeout: 9000,
+    });
     await expect(frame.locator(".lab-tuner-cents")).toHaveText(/¢$/);
   },
   "sing-back": async (_, frame) => {
@@ -233,26 +372,43 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
     }`);
     await expect(frame.locator("#notes li.good")).toHaveCount(1);
   },
-  "looper": async (page, frame) => {
+  looper: async (page, frame) => {
     await frame.locator("#input-details summary").press("Enter");
     await frame.locator("#src-file").press("Enter");
-    for (const [index, name] of ["Guitar phrase.wav", "Harmony.wav"].entries()) {
+    for (const [index, name] of [
+      "Guitar phrase.wav",
+      "Harmony.wav",
+    ].entries()) {
       const picker = page.waitForEvent("filechooser");
       await frame.locator("#pick-file").press("Enter");
-      await (await picker).setFiles({ name, mimeType: "audio/wav", buffer: index === 0 ? phrase : demoWave("phrase", 7) });
+      await (
+        await picker
+      ).setFiles({
+        name,
+        mimeType: "audio/wav",
+        buffer: index === 0 ? phrase : demoWave("phrase", 7),
+      });
       await expect(frame.locator("#layers li")).toHaveCount(index + 1);
     }
   },
   "key-signature-writer": click("#show"),
   "accidental-helper": async (_, frame) => {
-    const label = await frame.evaluate<string>("CHOICES.find(([value]) => value === current.answer)[1]");
-    await frame.locator("#answers").getByRole("button", { name: label, exact: true }).press("Enter");
+    const label = await frame.evaluate<string>(
+      "CHOICES.find(([value]) => value === current.answer)[1]",
+    );
+    await frame
+      .locator("#answers")
+      .getByRole("button", { name: label, exact: true })
+      .press("Enter");
     await expect(frame.locator("#staff")).toBeVisible();
   },
 };
 
 function escapeHtml(text: string) {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
 
 async function capture(page: Page, file: string, crop: string) {
@@ -263,20 +419,32 @@ async function capture(page: Page, file: string, crop: string) {
   if (!frame) throw new Error(`Sandbox iframe missing for ${file}`);
   await frame.waitForFunction(() => document.body.children.length > 0);
   // Compose the screenshot from the tool iframe, excluding app badges overlaid on its edge.
-  await page.addStyleTag({ content: '[data-testid="listening"] { visibility: hidden }' });
+  await page.addStyleTag({
+    content: '[data-testid="listening"] { visibility: hidden }',
+  });
   await prepare[file]?.(page, frame);
   await page.evaluate(() => window.scrollTo(0, 0));
   await frame.evaluate(() => document.fonts.ready.then(() => undefined));
 
-  const areas = (await Promise.all((await frame.locator(crop).all()).map((part) => part.boundingBox())))
+  const areas = (
+    await Promise.all(
+      (await frame.locator(crop).all()).map((part) => part.boundingBox()),
+    )
+  )
     .filter((box) => box !== null)
     .filter(({ height }) => height > 0);
-  if (areas.length === 0) throw new Error(`No visible crop for ${file}: ${crop}`);
+  if (areas.length === 0)
+    throw new Error(`No visible crop for ${file}: ${crop}`);
   const x = Math.floor(Math.min(...areas.map((box) => box.x))) - 10;
   const y = Math.floor(Math.min(...areas.map((box) => box.y))) - 10;
-  const right = Math.ceil(Math.max(...areas.map((box) => box.x + box.width))) + 10;
-  const bottom = Math.ceil(Math.max(...areas.map((box) => box.y + box.height))) + 10;
-  return page.screenshot({ clip: { x, y, width: right - x, height: bottom - y }, animations: "disabled" });
+  const right =
+    Math.ceil(Math.max(...areas.map((box) => box.x + box.width))) + 10;
+  const bottom =
+    Math.ceil(Math.max(...areas.map((box) => box.y + box.height))) + 10;
+  return page.screenshot({
+    clip: { x, y, width: right - x, height: bottom - y },
+    animations: "disabled",
+  });
 }
 
 function artwork(headline: string, image: Buffer) {
@@ -295,16 +463,35 @@ function artwork(headline: string, image: Buffer) {
 }
 
 const requested = new Set(process.argv.slice(2));
-const pages = PRACTICE_PAGES.filter(({ file }) => requested.size === 0 || requested.has(file));
-if (requested.size && pages.length !== requested.size) throw new Error("Pass template filenames without .html.");
+const pages = PRACTICE_PAGES.filter(
+  ({ file }) => requested.size === 0 || requested.has(file),
+);
+if (requested.size && pages.length !== requested.size)
+  throw new Error("Pass template filenames without .html.");
 mkdirSync(output, { recursive: true });
 const temp = mkdtempSync(join(tmpdir(), "practice-lab-template-art-"));
 const mic = join(temp, "vibrato.wav");
 writeFileSync(mic, demoWave("vibrato"));
-const browser = await chromium.launch({ args: ["--mute-audio", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${mic}`, "--autoplay-policy=no-user-gesture-required"] });
+const browser = await chromium.launch({
+  args: [
+    "--mute-audio",
+    "--use-fake-ui-for-media-stream",
+    "--use-fake-device-for-media-stream",
+    `--use-file-for-fake-audio-capture=${mic}`,
+    "--autoplay-policy=no-user-gesture-required",
+  ],
+});
 try {
-  const context = await browser.newContext({ viewport: { width: 1480, height: 2000 }, deviceScaleFactor: 2, colorScheme: "dark", permissions: ["microphone"] });
-  await context.route(/^https?:\/\/(?!127\.0\.0\.1[:/]|localhost[:/])/, (route) => route.abort());
+  const context = await browser.newContext({
+    viewport: { width: 1480, height: 2000 },
+    deviceScaleFactor: 2,
+    colorScheme: "dark",
+    permissions: ["microphone"],
+  });
+  await context.route(
+    /^https?:\/\/(?!127\.0\.0\.1[:/]|localhost[:/])/,
+    (route) => route.abort(),
+  );
   const render = await browser.newPage({ viewport: { width, height } });
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
@@ -315,8 +502,14 @@ try {
     try {
       const image = await capture(page, file, preview[1]);
       await render.setContent(artwork(preview[0], image));
-      await render.locator("img").evaluate((img: HTMLImageElement) => img.decode());
-      await render.screenshot({ path: join(output, `${slug}.jpg`), type: "jpeg", quality: 86 });
+      await render
+        .locator("img")
+        .evaluate((img: HTMLImageElement) => img.decode());
+      await render.screenshot({
+        path: join(output, `${slug}.jpg`),
+        type: "jpeg",
+        quality: 86,
+      });
       console.log(`${slug}.jpg`);
     } catch (error) {
       console.error(`${file}: ${String(error)}`);

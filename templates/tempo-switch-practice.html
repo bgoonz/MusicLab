@@ -1,53 +1,109 @@
 <script type="application/lab-manifest">
-{
-  "id": "tempo-switch-practice",
-  "version": 2,
-  "sdkVersion": "0",
-  "title": "Tempo Switch Practice",
-  "description": "Play the same phrase at three shuffled tempos. Rate each take to find the speed that needs the most work.",
-  "category": "Metronome",
-  "instructions": "Pick a short phrase and set its target tempo. Each attempt picks one of three tempos and counts you in for one bar: play the phrase, then mark it Clean or Needs work. Repeat a tempo or go to the next one until all three feel the same.",
-  "settings": [
-    { "key": "target", "label": "Target tempo", "type": "number", "default": 90, "min": 55, "max": 185, "unit": "BPM" },
-    { "key": "spread", "label": "How far apart", "type": "number", "default": 12, "min": 5, "max": 20, "unit": "BPM" },
-    { "key": "bars", "label": "Phrase length", "type": "number", "default": 2, "min": 1, "max": 8, "unit": "bars" },
-    { "key": "click", "label": "Clicks", "type": "select", "default": "throughout", "options": [
-      { "value": "throughout", "label": "Count-in and phrase" }, { "value": "count-in", "label": "Count-in only" }
-    ] }
-  ]
-}
+  {
+    "id": "tempo-switch-practice",
+    "version": 2,
+    "sdkVersion": "0",
+    "title": "Tempo Switch Practice",
+    "description": "Play the same phrase at three shuffled tempos. Rate each take to find the speed that needs the most work.",
+    "category": "Metronome",
+    "instructions": "Pick a short phrase and set its target tempo. Each attempt picks one of three tempos and counts you in for one bar: play the phrase, then mark it Clean or Needs work. Repeat a tempo or go to the next one until all three feel the same.",
+    "settings": [
+      { "key": "target", "label": "Target tempo", "type": "number", "default": 90, "min": 55, "max": 185, "unit": "BPM" },
+      { "key": "spread", "label": "How far apart", "type": "number", "default": 12, "min": 5, "max": 20, "unit": "BPM" },
+      { "key": "bars", "label": "Phrase length", "type": "number", "default": 2, "min": 1, "max": 8, "unit": "bars" },
+      { "key": "click", "label": "Clicks", "type": "select", "default": "throughout", "options": [
+        { "value": "throughout", "label": "Count-in and phrase" }, { "value": "count-in", "label": "Count-in only" }
+      ] }
+    ]
+  }
 </script>
 
 <style>
-  .practice { display: grid; gap: var(--lab-space-4); }
-  .stage { text-align: center; gap: var(--lab-space-3); }
-  .stage p, .stage h2 { margin: 0; }
-  .actions { display: flex; justify-content: center; gap: var(--lab-space-2); flex-wrap: wrap; }
+  .practice {
+    display: grid;
+    gap: var(--lab-space-4);
+  }
+  .stage {
+    text-align: center;
+    gap: var(--lab-space-3);
+  }
+  .stage p,
+  .stage h2 {
+    margin: 0;
+  }
+  .actions {
+    display: flex;
+    justify-content: center;
+    gap: var(--lab-space-2);
+    flex-wrap: wrap;
+  }
   /* The three tempos (lab-tiles), each with its clean takes / attempts. */
-  .tempos { grid-template-columns: repeat(3, 1fr); margin: 0; }
-  .tempos dd { margin: 0; font-size: var(--lab-text-sm); color: var(--lab-muted); }
-  .settings { --lab-settings-min: 150px; min-width: 0; margin: 0; }
+  .tempos {
+    grid-template-columns: repeat(3, 1fr);
+    margin: 0;
+  }
+  .tempos dd {
+    margin: 0;
+    font-size: var(--lab-text-sm);
+    color: var(--lab-muted);
+  }
+  .settings {
+    --lab-settings-min: 150px;
+    min-width: 0;
+    margin: 0;
+  }
   /* Phones: the attempt and rating buttons are wide enough to hit without looking. */
   @media (max-width: 520px) {
-    .actions > button { flex: 1 1 0; max-width: 320px; }
+    .actions > button {
+      flex: 1 1 0;
+      max-width: 320px;
+    }
     /* On one screen: no frames around the stage and settings, one-line field names. */
-    .practice { gap: 12px; }
-    .stage.lab-card, .settings.lab-card { padding: 0; border: 0; background: none; }
-    .stage { gap: 8px; }
-    .stage .phase { font-size: var(--lab-text-xl); }
-    #cue { font-size: var(--lab-text-sm); line-height: 1.35; min-height: 2.7em; }
-    #summary { gap: 8px; }
-    #summary > .lab-label, .settings .lab-label { letter-spacing: 0.02em; font-size: var(--lab-text-xs); }
-    .settings { gap: 8px 10px; }
+    .practice {
+      gap: 12px;
+    }
+    .stage.lab-card,
+    .settings.lab-card {
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .stage {
+      gap: 8px;
+    }
+    .stage .phase {
+      font-size: var(--lab-text-xl);
+    }
+    #cue {
+      font-size: var(--lab-text-sm);
+      line-height: 1.35;
+      min-height: 2.7em;
+    }
+    #summary {
+      gap: 8px;
+    }
+    #summary > .lab-label,
+    .settings .lab-label {
+      letter-spacing: 0.02em;
+      font-size: var(--lab-text-xs);
+    }
+    .settings {
+      gap: 8px 10px;
+    }
   }
 </style>
 
 <div class="practice">
   <div class="lab-card lab-stack stage">
     <h2 class="phase" id="phase" role="status">Ready to start</h2>
-    <p class="lab-muted" id="cue">Each attempt picks one of the three tempos below, with one bar of count-in.</p>
+    <p class="lab-muted" id="cue">
+      Each attempt picks one of the three tempos below, with one bar of
+      count-in.
+    </p>
     <div class="actions" id="transport">
-      <button type="button" class="lab-primary" id="next" disabled>Start attempt</button>
+      <button type="button" class="lab-primary" id="next" disabled>
+        Start attempt
+      </button>
       <button type="button" id="retry" hidden>Repeat tempo</button>
     </div>
     <div class="actions" id="rating" hidden>
@@ -59,32 +115,78 @@
     <span class="lab-label">Clean takes / attempts this session</span>
     <dl class="tempos lab-tiles lab-num" id="tempos"></dl>
   </div>
-  <fieldset class="lab-card settings lab-settings" id="settings" aria-label="Metronome settings" disabled>
-    <label><span class="lab-label">Target tempo (BPM)</span><input id="target" type="number" min="55" max="185" value="90"></label>
-    <label><span class="lab-label">How far apart (± BPM)</span><input id="spread" type="number" min="5" max="20" value="12"></label>
-    <label><span class="lab-label">Phrase length (bars)</span><input id="bars" type="number" min="1" max="8" value="2"></label>
-    <label><span class="lab-label">Clicks</span><select id="click">
-      <option value="throughout">Count-in and phrase</option><option value="count-in">Count-in only</option>
-    </select></label>
+  <fieldset
+    class="lab-card settings lab-settings"
+    id="settings"
+    aria-label="Metronome settings"
+    disabled
+  >
+    <label
+      ><span class="lab-label">Target tempo (BPM)</span
+      ><input id="target" type="number" min="55" max="185" value="90"
+    /></label>
+    <label
+      ><span class="lab-label">How far apart (± BPM)</span
+      ><input id="spread" type="number" min="5" max="20" value="12"
+    /></label>
+    <label
+      ><span class="lab-label">Phrase length (bars)</span
+      ><input id="bars" type="number" min="1" max="8" value="2"
+    /></label>
+    <label
+      ><span class="lab-label">Clicks</span
+      ><select id="click">
+        <option value="throughout">Count-in and phrase</option>
+        <option value="count-in">Count-in only</option>
+      </select></label
+    >
   </fieldset>
 </div>
 
 <script>
   const $ = (id) => document.getElementById(id);
-  const target = $("target"), spread = $("spread"), bars = $("bars"), click = $("click"), settings = $("settings");
-  const phase = $("phase"), cue = $("cue"), next = $("next"), retry = $("retry");
+  const target = $("target"),
+    spread = $("spread"),
+    bars = $("bars"),
+    click = $("click"),
+    settings = $("settings");
+  const phase = $("phase"),
+    cue = $("cue"),
+    next = $("next"),
+    retry = $("retry");
   const totals = new Map();
-  let config, tempos, queue = [], lastBpm = null, take = null, awaitingRating = false, starting = false;
+  let config,
+    tempos,
+    queue = [],
+    lastBpm = null,
+    take = null,
+    awaitingRating = false,
+    starting = false;
 
   function readNumber(input, fallback) {
-    const value = Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : fallback;
+    const value = Number.isFinite(input.valueAsNumber)
+      ? input.valueAsNumber
+      : fallback;
     return Math.min(+input.max, Math.max(+input.min, Math.round(value)));
   }
 
   function apply() {
-    const start = { target: readNumber(target, 90), spread: readNumber(spread, 12), bars: readNumber(bars, 2), click: click.value };
-    if (!config || start.target !== config.target || start.spread !== config.spread) {
-      tempos = [start.target - start.spread, start.target, start.target + start.spread];
+    const start = {
+      target: readNumber(target, 90),
+      spread: readNumber(spread, 12),
+      bars: readNumber(bars, 2),
+      click: click.value,
+    };
+    if (
+      !config ||
+      start.target !== config.target ||
+      start.spread !== config.spread
+    ) {
+      tempos = [
+        start.target - start.spread,
+        start.target,
+        start.target + start.spread,
+      ];
       queue = [];
       lastBpm = null;
     }
@@ -98,29 +200,41 @@
     $("transport").hidden = awaitingRating;
     $("rating").hidden = !awaitingRating;
     next.disabled = starting;
-    next.textContent = take ? "Stop attempt" : lastBpm === null ? "Start attempt" : "Next tempo";
+    next.textContent = take
+      ? "Stop attempt"
+      : lastBpm === null
+        ? "Start attempt"
+        : "Next tempo";
     retry.hidden = take !== null || lastBpm === null;
     if (!retry.hidden) retry.textContent = `Repeat ${lastBpm} BPM`;
-    $("tempos").replaceChildren(...tempos.map((bpm) => {
-      const total = totals.get(bpm) ?? { clean: 0, attempts: 0 };
-      const cell = document.createElement("div");
-      const name = document.createElement("dt");
-      const bpmValue = document.createElement("strong");
-      bpmValue.textContent = `${bpm} BPM`;
-      name.append(bpmValue);
-      const result = document.createElement("dd");
-      result.textContent = `${total.clean} / ${total.attempts}`;
-      cell.append(name, result);
-      return cell;
-    }));
+    $("tempos").replaceChildren(
+      ...tempos.map((bpm) => {
+        const total = totals.get(bpm) ?? { clean: 0, attempts: 0 };
+        const cell = document.createElement("div");
+        const name = document.createElement("dt");
+        const bpmValue = document.createElement("strong");
+        bpmValue.textContent = `${bpm} BPM`;
+        name.append(bpmValue);
+        const result = document.createElement("dd");
+        result.textContent = `${total.clean} / ${total.attempts}`;
+        cell.append(name, result);
+        return cell;
+      }),
+    );
   }
 
   lab.load().then((saved) => {
-    const values = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
-    for (const input of [target, spread, bars, click]) input.value = values[input.id];
+    const values = lab.settings.preset
+      ? lab.settings.values
+      : { ...lab.settings.values, ...saved };
+    for (const input of [target, spread, bars, click])
+      input.value = values[input.id];
     apply();
   });
-  settings.addEventListener("change", () => { apply(); lab.save(config); });
+  settings.addEventListener("change", () => {
+    apply();
+    lab.save(config);
+  });
 
   function drawTempo() {
     if (queue.length) return queue[0];
@@ -153,29 +267,46 @@
     }
   }
 
-  next.addEventListener("click", () => { if (take) lab.clock.stop(); else void start(false); });
-  retry.addEventListener("click", () => { void start(true); });
+  next.addEventListener("click", () => {
+    if (take) lab.clock.stop();
+    else void start(false);
+  });
+  retry.addEventListener("click", () => {
+    void start(true);
+  });
 
-  lab.clock.onBeat(({ time, bar, beat, countingIn, ui }) => {
-    if (take && countingIn) return ui(() => { phase.textContent = `Count-in: ${beat + 1} · ${take.bpm} BPM`; });
-    if (!take || countingIn || bar > config.bars) return;
-    if (bar === config.bars) {
-      if (beat === 0) ui(() => {
-        awaitingRating = true;
-        lab.clock.stop();
-        phase.textContent = `How was ${take.bpm} BPM?`;
-        cue.textContent = "Rate the take for timing and accuracy.";
-        render();
-        if (document.hasFocus()) $("clean").focus();
-      });
-      return;
-    }
-    if (config.click === "throughout") lab.sound.click(time, { accent: beat === 0 });
-    if (bar === 0 && beat === 0) ui(() => {
-      phase.textContent = `Play · ${take.bpm} BPM`;
-      cue.textContent = config.click === "count-in" ? "Keep the pulse going on your own." : "Play your phrase with the click.";
-    });
-  }, { duringCountIn: true });
+  lab.clock.onBeat(
+    ({ time, bar, beat, countingIn, ui }) => {
+      if (take && countingIn)
+        return ui(() => {
+          phase.textContent = `Count-in: ${beat + 1} · ${take.bpm} BPM`;
+        });
+      if (!take || countingIn || bar > config.bars) return;
+      if (bar === config.bars) {
+        if (beat === 0)
+          ui(() => {
+            awaitingRating = true;
+            lab.clock.stop();
+            phase.textContent = `How was ${take.bpm} BPM?`;
+            cue.textContent = "Rate the take for timing and accuracy.";
+            render();
+            if (document.hasFocus()) $("clean").focus();
+          });
+        return;
+      }
+      if (config.click === "throughout")
+        lab.sound.click(time, { accent: beat === 0 });
+      if (bar === 0 && beat === 0)
+        ui(() => {
+          phase.textContent = `Play · ${take.bpm} BPM`;
+          cue.textContent =
+            config.click === "count-in"
+              ? "Keep the pulse going on your own."
+              : "Play your phrase with the click.";
+        });
+    },
+    { duringCountIn: true },
+  );
 
   lab.clock.on("stop", () => {
     if (awaitingRating) return;
@@ -191,17 +322,28 @@
     lastBpm = bpm;
     if (!repeating) queue.shift();
     const previous = totals.get(bpm) ?? { clean: 0, attempts: 0 };
-    totals.set(bpm, { clean: previous.clean + Number(clean), attempts: previous.attempts + 1 });
+    totals.set(bpm, {
+      clean: previous.clean + Number(clean),
+      attempts: previous.attempts + 1,
+    });
     take = null;
     awaitingRating = false;
-    phase.textContent = clean ? `Clean at ${bpm} BPM` : `Needs work at ${bpm} BPM`;
+    phase.textContent = clean
+      ? `Clean at ${bpm} BPM`
+      : `Needs work at ${bpm} BPM`;
     cue.textContent = "Repeat this tempo or draw the next one.";
     render();
     next.focus();
     const results = [...totals.values()];
     const reps = results.reduce((sum, total) => sum + total.clean, 0);
     const attempts = results.reduce((sum, total) => sum + total.attempts, 0);
-    lab.result({ summary: `${reps} clean out of ${attempts} takes`, reps, attempts, correct: reps, measurements: { "last BPM": bpm } });
+    lab.result({
+      summary: `${reps} clean out of ${attempts} takes`,
+      reps,
+      attempts,
+      correct: reps,
+      measurements: { "last BPM": bpm },
+    });
   }
 
   $("clean").addEventListener("click", () => rate(true));

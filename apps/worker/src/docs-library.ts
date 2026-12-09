@@ -3,8 +3,15 @@
 // the public site's files. Refreshed on every Worker deploy. Markdown as text; pictures and PDFs as
 // data: URLs, served back as files.
 
-const texts = import.meta.glob<string>("../../../docs/**/*.md", { query: "?raw", import: "default", eager: true });
-const binaries = import.meta.glob<string>("../../../docs/**/*.{png,jpg,jpeg,gif,webp,svg,pdf}", { query: "?inline", import: "default", eager: true });
+const texts = import.meta.glob<string>("../../../docs/**/*.md", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+const binaries = import.meta.glob<string>(
+  "../../../docs/**/*.{png,jpg,jpeg,gif,webp,svg,pdf}",
+  { query: "?inline", import: "default", eager: true },
+);
 
 export type DocKind = "markdown" | "image" | "pdf";
 
@@ -36,7 +43,9 @@ export function titleOf(path: string, text: string): string {
   return heading ? heading[1]!.trim() : fileName(path);
 }
 
-function decodeDataUrl(url: string): { type: string; body: Uint8Array<ArrayBuffer> } | null {
+function decodeDataUrl(
+  url: string,
+): { type: string; body: Uint8Array<ArrayBuffer> } | null {
   const match = /^data:([^;,]+)(;base64)?,(.*)$/s.exec(url);
   if (!match) return null;
   const [, type, base64, data] = match;
@@ -46,39 +55,65 @@ function decodeDataUrl(url: string): { type: string; body: Uint8Array<ArrayBuffe
     for (let i = 0; i < raw.length; i++) body[i] = raw.charCodeAt(i);
     return { type: type!, body };
   }
-  return { type: type!, body: new TextEncoder().encode(decodeURIComponent(data!)) };
+  return {
+    type: type!,
+    body: new TextEncoder().encode(decodeURIComponent(data!)),
+  };
 }
 
 /** How many bytes a data: URL holds, without decoding it. */
 function decodedBytes(url: string): number {
   const comma = url.indexOf(",");
   const data = url.slice(comma + 1);
-  if (!url.slice(0, comma).endsWith(";base64")) return decodeURIComponent(data).length;
+  if (!url.slice(0, comma).endsWith(";base64"))
+    return decodeURIComponent(data).length;
   const padding = data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0;
   return (data.length * 3) / 4 - padding;
 }
 
 /** The relative link targets in a Markdown text, outside code: inline links, pictures and reference definitions. */
 export function linkTargets(text: string): string[] {
-  const prose = text.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "").replace(/`[^`\n]*`/g, "");
+  const prose = text
+    .replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "")
+    .replace(/`[^`\n]*`/g, "");
   const found = new Set<string>();
-  for (const match of prose.matchAll(/\]\(\s*<?([^)\s>]+)|^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)/gm)) {
+  for (const match of prose.matchAll(
+    /\]\(\s*<?([^)\s>]+)|^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)/gm,
+  )) {
     const href = (match[1] ?? match[2])!;
-    if (!href.startsWith("#") && !/^[a-z][a-z0-9+.-]*:/i.test(href)) found.add(href);
+    if (!href.startsWith("#") && !/^[a-z][a-z0-9+.-]*:/i.test(href))
+      found.add(href);
   }
   return [...found];
 }
 
 /** A library from repository-path → content maps (the real one below; tests pass their own). */
-export function createDocsLibrary(markdown: Record<string, string>, files: Record<string, string>): DocsLibrary {
-  const md = new Map(Object.entries(markdown).map(([p, t]) => [repoPath(p), t]));
+export function createDocsLibrary(
+  markdown: Record<string, string>,
+  files: Record<string, string>,
+): DocsLibrary {
+  const md = new Map(
+    Object.entries(markdown).map(([p, t]) => [repoPath(p), t]),
+  );
   const bin = new Map(Object.entries(files).map(([p, u]) => [repoPath(p), u]));
   // Worked out on first use, not at every Worker start (most requests never open Docs).
   let entries: DocEntry[] | null = null;
-  const list = () => (entries ??= [
-    ...[...md].map(([path, text]): DocEntry => ({ path, title: titleOf(path, text), kind: "markdown", bytes: new TextEncoder().encode(text).length, links: linkTargets(text) })),
-    ...[...bin].map(([path, url]): DocEntry => ({ path, title: fileName(path), kind: path.endsWith(".pdf") ? "pdf" : "image", bytes: decodedBytes(url) })),
-  ].sort((a, b) => a.path.localeCompare(b.path)));
+  const list = () =>
+    (entries ??= [
+      ...[...md].map(([path, text]): DocEntry => ({
+        path,
+        title: titleOf(path, text),
+        kind: "markdown",
+        bytes: new TextEncoder().encode(text).length,
+        links: linkTargets(text),
+      })),
+      ...[...bin].map(([path, url]): DocEntry => ({
+        path,
+        title: fileName(path),
+        kind: path.endsWith(".pdf") ? "pdf" : "image",
+        bytes: decodedBytes(url),
+      })),
+    ].sort((a, b) => a.path.localeCompare(b.path)));
   return {
     list,
     text: (path) => md.get(path) ?? null,

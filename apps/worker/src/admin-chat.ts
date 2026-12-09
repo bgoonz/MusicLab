@@ -6,21 +6,43 @@ import { z } from "zod";
  * integrations, and a model answers with the docs bundle (admin-context.ts) as its system prompt.
  */
 
-export const ADMIN_CHAT_LIMITS = { messages: 40, messageChars: 12_000 } as const;
+export const ADMIN_CHAT_LIMITS = {
+  messages: 40,
+  messageChars: 12_000,
+} as const;
 
 export const AdminChatRequestSchema = z.object({
   messages: z
-    .array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().min(1).max(ADMIN_CHAT_LIMITS.messageChars) }))
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        text: z.string().min(1).max(ADMIN_CHAT_LIMITS.messageChars),
+      }),
+    )
     .min(1)
     .max(ADMIN_CHAT_LIMITS.messages)
-    .refine((messages) => messages.at(-1)?.role === "user", "The last message must be the question."),
+    .refine(
+      (messages) => messages.at(-1)?.role === "user",
+      "The last message must be the question.",
+    ),
   model: z.string().max(120).optional(),
 });
 export type AdminChatRequest = z.infer<typeof AdminChatRequestSchema>;
 
 export type AdminChatEvent =
   | { type: "progress"; chars: number }
-  | { type: "answer"; text: string; model: string; usage?: { promptTokens: number; completionTokens: number; cachedTokens: number; cost?: number }; monthSpentUsd: number }
+  | {
+      type: "answer";
+      text: string;
+      model: string;
+      usage?: {
+        promptTokens: number;
+        completionTokens: number;
+        cachedTokens: number;
+        cost?: number;
+      };
+      monthSpentUsd: number;
+    }
   | { type: "error"; message: string; code?: string };
 
 export const ADMIN_CHAT_SYSTEM_PROMPT = `You are the admin assistant for Practice Lab (https://practicelabmusic.com), a website where musicians practice with small interactive tools that AI can build. You are talking to the site's owner or another admin, on the admin page.
@@ -35,12 +57,28 @@ How to answer:
 - Be direct and concise. Use Markdown: short paragraphs, lists, and code blocks for commands and code.`;
 
 /** The model call's messages: the cached system prompt with the docs, then the conversation. */
-export function adminChatMessages(context: string, request: AdminChatRequest): ChatMessage[] {
+export function adminChatMessages(
+  context: string,
+  request: AdminChatRequest,
+): ChatMessage[] {
   return [
-    { role: "system", content: [{ type: "text", text: `${ADMIN_CHAT_SYSTEM_PROMPT}\n\n# The docs\n\n${context}`, cache_control: { type: "ephemeral", ttl: "1h" } }] },
-    ...request.messages.map((m): ChatMessage => ({ role: m.role, content: m.text })),
+    {
+      role: "system",
+      content: [
+        {
+          type: "text",
+          text: `${ADMIN_CHAT_SYSTEM_PROMPT}\n\n# The docs\n\n${context}`,
+          cache_control: { type: "ephemeral", ttl: "1h" },
+        },
+      ],
+    },
+    ...request.messages.map((m): ChatMessage => ({
+      role: m.role,
+      content: m.text,
+    })),
   ];
 }
 
 /** The budget row for a month's admin chat spending (free_budget, apart from the free AI's). */
-export const adminChatPeriod = (now: Date) => `admin-chat:${now.toISOString().slice(0, 7)}`;
+export const adminChatPeriod = (now: Date) =>
+  `admin-chat:${now.toISOString().slice(0, 7)}`;

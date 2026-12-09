@@ -1,62 +1,128 @@
 <script type="application/lab-manifest">
-{
-  "id": "functional-ear",
-  "version": 3,
-  "sdkVersion": "0",
-  "title": "Functional Ear Trainer",
-  "description": "A cadence sets the key, then one note plays. Name its scale degree, then hear it resolve to the tonic, the way you'd hear a note's pull inside a song. Move on to two- and three-note melodies; it keeps your accuracy per degree and asks the weak ones more often.",
-  "category": "Ear training",
-  "instructions": "Press Start, listen to the chords that set the key, then name the single note's scale degree. After you answer it walks home to the tonic: sing along. Start with 1, 3 and 5, then the whole scale, then every note. When single notes are easy, set Notes per question (under Advanced) to 2 or 3 and name each note in order.",
-  "review": true,
-  "settings": [
-    { "key": "key", "label": "Key", "type": "select", "default": "random",
-      "options": [{ "value": "random", "label": "A new key every 10 questions" }, "C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"] },
-    { "key": "mode", "label": "Mode", "type": "select", "default": "major", "options": [{ "value": "major", "label": "Major" }, { "value": "minor", "label": "Minor" }] },
-    { "key": "degrees", "label": "Notes", "type": "select", "default": "triad",
-      "options": [{ "value": "triad", "label": "1, 3 and 5" }, { "value": "lower", "label": "1 to 5" }, { "value": "diatonic", "label": "The whole scale" }, { "value": "chromatic", "label": "Every note (chromatic)" }] },
-    { "key": "cadence", "label": "Play the cadence", "type": "select", "default": "every",
-      "options": [{ "value": "every", "label": "Before every note" }, { "value": "key", "label": "Only when the key changes" }] },
-    { "key": "sound", "label": "Instrument", "type": "select", "default": "piano",
-      "options": [{ "value": "piano", "label": "Piano" }, { "value": "electric-piano", "label": "Electric piano" }, { "value": "nylon-guitar", "label": "Guitar" }, { "value": "strings", "label": "Strings" }] },
-    { "key": "length", "label": "Notes per question", "type": "select", "default": "1",
-      "options": [{ "value": "1", "label": "One note" }, { "value": "2", "label": "Two notes" }, { "value": "3", "label": "Three notes" }] }
-  ]
-}
+  {
+    "id": "functional-ear",
+    "version": 3,
+    "sdkVersion": "0",
+    "title": "Functional Ear Trainer",
+    "description": "A cadence sets the key, then one note plays. Name its scale degree, then hear it resolve to the tonic, the way you'd hear a note's pull inside a song. Move on to two- and three-note melodies; it keeps your accuracy per degree and asks the weak ones more often.",
+    "category": "Ear training",
+    "instructions": "Press Start, listen to the chords that set the key, then name the single note's scale degree. After you answer it walks home to the tonic: sing along. Start with 1, 3 and 5, then the whole scale, then every note. When single notes are easy, set Notes per question (under Advanced) to 2 or 3 and name each note in order.",
+    "review": true,
+    "settings": [
+      { "key": "key", "label": "Key", "type": "select", "default": "random",
+        "options": [{ "value": "random", "label": "A new key every 10 questions" }, "C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"] },
+      { "key": "mode", "label": "Mode", "type": "select", "default": "major", "options": [{ "value": "major", "label": "Major" }, { "value": "minor", "label": "Minor" }] },
+      { "key": "degrees", "label": "Notes", "type": "select", "default": "triad",
+        "options": [{ "value": "triad", "label": "1, 3 and 5" }, { "value": "lower", "label": "1 to 5" }, { "value": "diatonic", "label": "The whole scale" }, { "value": "chromatic", "label": "Every note (chromatic)" }] },
+      { "key": "cadence", "label": "Play the cadence", "type": "select", "default": "every",
+        "options": [{ "value": "every", "label": "Before every note" }, { "value": "key", "label": "Only when the key changes" }] },
+      { "key": "sound", "label": "Instrument", "type": "select", "default": "piano",
+        "options": [{ "value": "piano", "label": "Piano" }, { "value": "electric-piano", "label": "Electric piano" }, { "value": "nylon-guitar", "label": "Guitar" }, { "value": "strings", "label": "Strings" }] },
+      { "key": "length", "label": "Notes per question", "type": "select", "default": "1",
+        "options": [{ "value": "1", "label": "One note" }, { "value": "2", "label": "Two notes" }, { "value": "3", "label": "Three notes" }] }
+    ]
+  }
 </script>
 
 <style>
-  .fet { display: grid; gap: var(--lab-space-5); max-width: 680px; margin: 0 auto; }
-  .key { text-align: center; font-weight: 600; }
+  .fet {
+    display: grid;
+    gap: var(--lab-space-5);
+    max-width: 680px;
+    margin: 0 auto;
+  }
+  .key {
+    text-align: center;
+    font-weight: 600;
+  }
   /* Each degree a small pad, the scale degree's name under its number. */
-  .lab-choices { --lab-choice-repeat: auto-fit; --lab-choice-min: 78px; --lab-choice-min-phone: 72px; }
-  .lab-choices > button { padding: var(--lab-space-2) var(--lab-space-1h); display: grid; gap: var(--lab-space-0); }
-  #feedback { min-height: 3em; }
-  .field { display: flex; gap: var(--lab-space-1h); align-items: center; }
-  .lab-settings { --lab-settings-min: 200px; }
-  #progress summary .lab-muted { font-weight: 400; }
-  #progress lab-accuracy { margin-top: var(--lab-space-3); }
-  .weighting { display: flex; gap: var(--lab-space-1h); align-items: center; margin-top: var(--lab-space-3); font-size: var(--lab-text-sm); }
+  .lab-choices {
+    --lab-choice-repeat: auto-fit;
+    --lab-choice-min: 78px;
+    --lab-choice-min-phone: 72px;
+  }
+  .lab-choices > button {
+    padding: var(--lab-space-2) var(--lab-space-1h);
+    display: grid;
+    gap: var(--lab-space-0);
+  }
+  #feedback {
+    min-height: 3em;
+  }
+  .field {
+    display: flex;
+    gap: var(--lab-space-1h);
+    align-items: center;
+  }
+  .lab-settings {
+    --lab-settings-min: 200px;
+  }
+  #progress summary .lab-muted {
+    font-weight: 400;
+  }
+  #progress lab-accuracy {
+    margin-top: var(--lab-space-3);
+  }
+  .weighting {
+    display: flex;
+    gap: var(--lab-space-1h);
+    align-items: center;
+    margin-top: var(--lab-space-3);
+    font-size: var(--lab-text-sm);
+  }
   /* Phones: a tighter rhythm, and each degree a thumb-sized pad (four to a row with the whole scale). */
   @media (max-width: 520px) {
-    .fet { gap: 10px; }
-    .lab-choices > button { min-height: 56px; }
-    .lab-stats strong { font-size: var(--lab-text-2xl); }
-    #feedback { min-height: 2.9em; line-height: 1.45; }
+    .fet {
+      gap: 10px;
+    }
+    .lab-choices > button {
+      min-height: 56px;
+    }
+    .lab-stats strong {
+      font-size: var(--lab-text-2xl);
+    }
+    #feedback {
+      min-height: 2.9em;
+      line-height: 1.45;
+    }
     /* Notes and Key wait in the Settings panel (name above, full width); their empty row goes. */
-    .selects:not(:has(> *)) { display: none; }
-    .field { display: grid; gap: 4px; }
-    .field > select { width: 100%; }
+    .selects:not(:has(> *)) {
+      display: none;
+    }
+    .field {
+      display: grid;
+      gap: 4px;
+    }
+    .field > select {
+      width: 100%;
+    }
     /* Start and the two replays on one row: each replay's name takes two short lines. */
-    .lab-row:has(> #start) { display: grid; grid-template-columns: auto 1fr 1fr; gap: 8px; }
-    .lab-row:has(> #start) > button { min-height: 52px; padding: 4px 10px; font-size: 14px; line-height: 1.2; white-space: normal; }
+    .lab-row:has(> #start) {
+      display: grid;
+      grid-template-columns: auto 1fr 1fr;
+      gap: 8px;
+    }
+    .lab-row:has(> #start) > button {
+      min-height: 52px;
+      padding: 4px 10px;
+      font-size: 14px;
+      line-height: 1.2;
+      white-space: normal;
+    }
   }
 </style>
 
 <div class="fet">
   <div class="lab-stats">
-    <div><span class="lab-label">Score</span><strong id="score">0 / 0</strong></div>
-    <div><span class="lab-label">Streak</span><strong id="streak">0</strong></div>
-    <div><span class="lab-label">Best streak</span><strong id="best">0</strong></div>
+    <div>
+      <span class="lab-label">Score</span><strong id="score">0 / 0</strong>
+    </div>
+    <div>
+      <span class="lab-label">Streak</span><strong id="streak">0</strong>
+    </div>
+    <div>
+      <span class="lab-label">Best streak</span><strong id="best">0</strong>
+    </div>
   </div>
   <div class="key" id="key-name">Key: –</div>
   <div class="lab-row" style="justify-content: center">
@@ -65,7 +131,8 @@
     <button id="cadence-again" disabled>Hear the key again</button>
   </div>
   <div class="lab-row selects" style="justify-content: center">
-    <label class="field" data-lab-settings><span class="lab-label">Notes</span>
+    <label class="field" data-lab-settings
+      ><span class="lab-label">Notes</span>
       <select id="degrees">
         <option value="triad">1, 3 and 5</option>
         <option value="lower">1 to 5</option>
@@ -73,34 +140,64 @@
         <option value="chromatic">Every note</option>
       </select>
     </label>
-    <label class="field" data-lab-settings><span class="lab-label">Key</span>
+    <label class="field" data-lab-settings
+      ><span class="lab-label">Key</span>
       <select id="key">
         <option value="random">New every 10</option>
-        <option>C</option><option>Db</option><option>D</option><option>Eb</option><option>E</option><option>F</option>
-        <option>F#</option><option>G</option><option>Ab</option><option>A</option><option>Bb</option><option>B</option>
+        <option>C</option>
+        <option>Db</option>
+        <option>D</option>
+        <option>Eb</option>
+        <option>E</option>
+        <option>F</option>
+        <option>F#</option>
+        <option>G</option>
+        <option>Ab</option>
+        <option>A</option>
+        <option>Bb</option>
+        <option>B</option>
       </select>
     </label>
   </div>
-  <div class="lab-feedback" id="feedback" role="status">A few chords set the key, then one note plays. Which degree is it?</div>
+  <div class="lab-feedback" id="feedback" role="status">
+    A few chords set the key, then one note plays. Which degree is it?
+  </div>
   <div class="lab-choices" id="choices"></div>
   <details class="lab-card" id="progress" data-lab-settings>
     <summary>Your degrees <span class="lab-muted" id="weak"></span></summary>
     <lab-accuracy id="accuracy"></lab-accuracy>
-    <label class="weighting"><input type="checkbox" id="weighted" checked /> Ask the ones I miss more often</label>
+    <label class="weighting"
+      ><input type="checkbox" id="weighted" checked /> Ask the ones I miss more
+      often</label
+    >
   </details>
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
     <div class="lab-settings">
-      <label><span class="lab-label">Mode</span>
-        <select id="mode"><option value="major">Major</option><option value="minor">Minor</option></select>
+      <label
+        ><span class="lab-label">Mode</span>
+        <select id="mode">
+          <option value="major">Major</option>
+          <option value="minor">Minor</option>
+        </select>
       </label>
-      <label><span class="lab-label">Play the key chords</span>
-        <select id="cadence"><option value="every">Before every note</option><option value="key">When the key changes</option></select>
+      <label
+        ><span class="lab-label">Play the key chords</span>
+        <select id="cadence">
+          <option value="every">Before every note</option>
+          <option value="key">When the key changes</option>
+        </select>
       </label>
-      <label><span class="lab-label">Notes per question</span>
-        <select id="length"><option value="1">One note</option><option value="2">Two notes</option><option value="3">Three notes</option></select>
+      <label
+        ><span class="lab-label">Notes per question</span>
+        <select id="length">
+          <option value="1">One note</option>
+          <option value="2">Two notes</option>
+          <option value="3">Three notes</option>
+        </select>
       </label>
-      <label><span class="lab-label">Instrument</span>
+      <label
+        ><span class="lab-label">Instrument</span>
         <select id="sound">
           <option value="piano">Piano</option>
           <option value="electric-piano">Electric piano</option>
@@ -116,28 +213,68 @@
   const $ = (id) => document.getElementById(id);
   // Degrees by semitones above the tonic, named against the major scale (minor's third is ♭3).
   const DEGREES = [
-    { semitones: 0, name: "1", syllable: "do" }, { semitones: 1, name: "♭2", syllable: "ra" },
-    { semitones: 2, name: "2", syllable: "re" }, { semitones: 3, name: "♭3", syllable: "me" },
-    { semitones: 4, name: "3", syllable: "mi" }, { semitones: 5, name: "4", syllable: "fa" },
-    { semitones: 6, name: "♯4", syllable: "fi" }, { semitones: 7, name: "5", syllable: "sol" },
-    { semitones: 8, name: "♭6", syllable: "le" }, { semitones: 9, name: "6", syllable: "la" },
-    { semitones: 10, name: "♭7", syllable: "te" }, { semitones: 11, name: "7", syllable: "ti" },
+    { semitones: 0, name: "1", syllable: "do" },
+    { semitones: 1, name: "♭2", syllable: "ra" },
+    { semitones: 2, name: "2", syllable: "re" },
+    { semitones: 3, name: "♭3", syllable: "me" },
+    { semitones: 4, name: "3", syllable: "mi" },
+    { semitones: 5, name: "4", syllable: "fa" },
+    { semitones: 6, name: "♯4", syllable: "fi" },
+    { semitones: 7, name: "5", syllable: "sol" },
+    { semitones: 8, name: "♭6", syllable: "le" },
+    { semitones: 9, name: "6", syllable: "la" },
+    { semitones: 10, name: "♭7", syllable: "te" },
+    { semitones: 11, name: "7", syllable: "ti" },
   ];
-  const SCALE = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] };
+  const SCALE = {
+    major: [0, 2, 4, 5, 7, 9, 11],
+    minor: [0, 2, 3, 5, 7, 8, 10],
+  };
   const SETS = {
     triad: { major: [0, 4, 7], minor: [0, 3, 7] },
     lower: { major: [0, 2, 4, 5, 7], minor: [0, 2, 3, 5, 7] },
     diatonic: SCALE,
-    chromatic: { major: DEGREES.map((d) => d.semitones), minor: DEGREES.map((d) => d.semitones) },
+    chromatic: {
+      major: DEGREES.map((d) => d.semitones),
+      minor: DEGREES.map((d) => d.semitones),
+    },
   };
-  const KEYS = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+  const KEYS = [
+    "C",
+    "Db",
+    "D",
+    "Eb",
+    "E",
+    "F",
+    "F#",
+    "G",
+    "Ab",
+    "A",
+    "Bb",
+    "B",
+  ];
   const SHOW = (name) => name.replace("b", "♭").replace("#", "♯");
-  const select = { key: $("key"), mode: $("mode"), degrees: $("degrees"), cadence: $("cadence"), sound: $("sound"), length: $("length") };
+  const select = {
+    key: $("key"),
+    mode: $("mode"),
+    degrees: $("degrees"),
+    cadence: $("cadence"),
+    sound: $("sound"),
+    length: $("length"),
+  };
 
   // With a new key every 10, the first key is picked now so the key shown is the key you hear.
-  let tonic = lab.random.pick(KEYS), tonicMidi = 60, asked = 0, keyChanged = true;
-  let current = null, answered = true;
-  let correct = 0, total = 0, streak = 0, best = 0, sessionBest = 0;
+  let tonic = lab.random.pick(KEYS),
+    tonicMidi = 60,
+    asked = 0,
+    keyChanged = true;
+  let current = null,
+    answered = true;
+  let correct = 0,
+    total = 0,
+    streak = 0,
+    best = 0,
+    sessionBest = 0;
   const missed = new Map();
   // How each degree has gone in each mode ("♭3 in minor"), kept across sessions (the last 20 answers each).
   let tally = lab.tally();
@@ -145,17 +282,30 @@
   const mode = () => select.mode.value;
   const label = (degree) => `${degree.name} in ${mode()}`;
   const allowed = () => SETS[select.degrees.value][mode()];
-  const preferences = () => ({ best, key: select.key.value, mode: mode(), degrees: select.degrees.value, cadence: select.cadence.value, sound: select.sound.value, length: select.length.value, weighted: $("weighted").checked, tally: tally.toJSON() });
+  const preferences = () => ({
+    best,
+    key: select.key.value,
+    mode: mode(),
+    degrees: select.degrees.value,
+    cadence: select.cadence.value,
+    sound: select.sound.value,
+    length: select.length.value,
+    weighted: $("weighted").checked,
+    tally: tally.toJSON(),
+  });
   const noteCount = () => Number(select.length.value) || 1;
 
   lab.load().then((saved) => {
     best = saved?.best ?? 0;
     tally = lab.tally(saved?.tally);
     if (saved?.weighted === false) $("weighted").checked = false;
-    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    const start = lab.settings.preset
+      ? lab.settings.values
+      : { ...lab.settings.values, ...saved };
     for (const [key, element] of Object.entries(select)) {
       element.value = start[key];
-      if (!element.value) element.value = lab.settings.values[key] ?? element.options[0].value;
+      if (!element.value)
+        element.value = lab.settings.values[key] ?? element.options[0].value;
     }
     chooseTonic();
     lab.sound.load(select.sound.value);
@@ -190,15 +340,22 @@
 
   function buildChoices() {
     const pool = allowed();
-    $("choices").replaceChildren(...DEGREES.filter((d) => pool.includes(d.semitones) || current?.degrees.includes(d)).map((degree) => {
-      const button = document.createElement("button");
-      button.dataset.name = degree.name;
-      button.innerHTML = `<strong>${degree.name}</strong><small>${degree.syllable}</small>`;
-      button.setAttribute("aria-label", `${degree.name} (${degree.syllable})`);
-      button.disabled = answered;
-      button.addEventListener("click", () => answer(degree, button));
-      return button;
-    }));
+    $("choices").replaceChildren(
+      ...DEGREES.filter(
+        (d) => pool.includes(d.semitones) || current?.degrees.includes(d),
+      ).map((degree) => {
+        const button = document.createElement("button");
+        button.dataset.name = degree.name;
+        button.innerHTML = `<strong>${degree.name}</strong><small>${degree.syllable}</small>`;
+        button.setAttribute(
+          "aria-label",
+          `${degree.name} (${degree.syllable})`,
+        );
+        button.disabled = answered;
+        button.addEventListener("click", () => answer(degree, button));
+        return button;
+      }),
+    );
   }
 
   function render() {
@@ -208,9 +365,18 @@
     $("key-name").textContent = `Key: ${SHOW(tonic)} ${mode()}`;
     // Accuracy for the degrees being practised, in this mode.
     const pool = DEGREES.filter((d) => allowed().includes(d.semitones));
-    $("accuracy").show(pool.map((d) => ({ ...tally.stats(label(d)), label: `${d.name} (${d.syllable})` })));
-    const weak = tally.weakest(2, pool.map(label)).map((item) => item.split(" ")[0]);
-    $("weak").textContent = weak.length ? `· work on ${weak.join(" and ")}` : "";
+    $("accuracy").show(
+      pool.map((d) => ({
+        ...tally.stats(label(d)),
+        label: `${d.name} (${d.syllable})`,
+      })),
+    );
+    const weak = tally
+      .weakest(2, pool.map(label))
+      .map((item) => item.split(" ")[0]);
+    $("weak").textContent = weak.length
+      ? `· work on ${weak.join(" and ")}`
+      : "";
   }
 
   function report() {
@@ -219,7 +385,10 @@
       attempts: total,
       correct,
       measurements: { "best streak": sessionBest },
-      missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([name]) => name),
+      missed: [...missed.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 30)
+        .map(([name]) => name),
     });
   }
 
@@ -229,10 +398,17 @@
     const fourth = lab.theory.Note.transpose(tonic, "4P");
     const fifth = lab.theory.Note.transpose(tonic, "5P");
     const chords = [`${tonic}${m}`, `${fourth}${m}`, fifth, `${tonic}${m}`];
-    const voiced = lab.voicings.voiceLead(chords, { range: [tonicMidi - 5, tonicMidi + 9] });
+    const voiced = lab.voicings.voiceLead(chords, {
+      range: [tonicMidi - 5, tonicMidi + 9],
+    });
     // A bass note under each chord makes the key unmistakable.
-    const bass = [tonic, fourth, fifth, tonic].map((n) => lab.theory.Note.midi(`${n}2`) ?? 36);
-    return voiced.map((notes, i) => [bass[i] + (bass[i] < 40 ? 12 : 0), ...notes]);
+    const bass = [tonic, fourth, fifth, tonic].map(
+      (n) => lab.theory.Note.midi(`${n}2`) ?? 36,
+    );
+    return voiced.map((notes, i) => [
+      bass[i] + (bass[i] < 40 ? 12 : 0),
+      ...notes,
+    ]);
   }
 
   /** Play the cadence (if wanted) then the note or melody. */
@@ -240,17 +416,32 @@
     const instrument = select.sound.value;
     let at = lab.clock.now() + 0.05;
     if (withCadence) {
-      at = lab.sound.sequence([...cadenceVoicings(), null], { gap: 0.75, duration: 0.7, instrument, time: at });
+      at = lab.sound.sequence([...cadenceVoicings(), null], {
+        gap: 0.75,
+        duration: 0.7,
+        instrument,
+        time: at,
+      });
     }
-    if (current.midis.length === 1) lab.sound.note(current.midis[0], 1.2, at, { instrument });
-    else lab.sound.sequence(current.midis, { gap: 0.7, duration: 0.65, instrument, time: at });
+    if (current.midis.length === 1)
+      lab.sound.note(current.midis[0], 1.2, at, { instrument });
+    else
+      lab.sound.sequence(current.midis, {
+        gap: 0.7,
+        duration: 0.65,
+        instrument,
+        time: at,
+      });
   }
 
   /** The note walking stepwise through the scale to the nearest tonic: down from 1–4, up from 5–7. */
   function resolution() {
     const scale = SCALE[mode()];
     const s = current.degrees[current.degrees.length - 1].semitones;
-    const steps = s < 7 ? [...scale, 12].filter((t) => t < s).reverse() : [...scale, 12].filter((t) => t > s);
+    const steps =
+      s < 7
+        ? [...scale, 12].filter((t) => t < s).reverse()
+        : [...scale, 12].filter((t) => t > s);
     return [s, ...(s === 0 ? [] : steps)];
   }
 
@@ -263,20 +454,35 @@
     const chroma = lab.theory.Note.chroma(tonic);
     tonicMidi = 60 + chroma - (chroma > 6 ? 12 : 0);
     const reviewable = REVIEW.filter((r) => r.mode === mode());
-    const review = reviewable.length && lab.random.chance(0.5) ? lab.random.pick(reviewable) : null;
+    const review =
+      reviewable.length && lab.random.chance(0.5)
+        ? lab.random.pick(reviewable)
+        : null;
     const pool = DEGREES.filter((d) => allowed().includes(d.semitones));
     // One note, or a short melody of different notes; the weak degrees come up more often.
-    const choose = (previous) => ($("weighted").checked ? tally.pick(pool, label, previous) : lab.random.pickNew(pool, previous));
+    const choose = (previous) =>
+      $("weighted").checked
+        ? tally.pick(pool, label, previous)
+        : lab.random.pickNew(pool, previous);
     const degrees = [review ? review.degree : choose(current?.degrees.at(-1))];
     while (degrees.length < noteCount()) degrees.push(choose(degrees.at(-1)));
     const withCadence = keyChanged || select.cadence.value === "every";
     keyChanged = false;
     asked += 1;
-    current = { degrees, midis: degrees.map((d) => tonicMidi + d.semitones), step: 0, misses: 0 };
+    current = {
+      degrees,
+      midis: degrees.map((d) => tonicMidi + d.semitones),
+      step: 0,
+      misses: 0,
+    };
     answered = false;
     buildChoices();
     const what = degrees.length === 1 ? "the note" : `${degrees.length} notes`;
-    $("feedback").textContent = withCadence ? `Listen to the key, then ${what}. ${degrees.length === 1 ? "Which degree?" : "Name each in order."}` : degrees.length === 1 ? "Which degree is this note?" : `Name the ${degrees.length} notes in order.`;
+    $("feedback").textContent = withCadence
+      ? `Listen to the key, then ${what}. ${degrees.length === 1 ? "Which degree?" : "Name each in order."}`
+      : degrees.length === 1
+        ? "Which degree is this note?"
+        : `Name the ${degrees.length} notes in order.`;
     $("feedback").className = "lab-feedback";
     $("start").textContent = "Next";
     $("start").disabled = true;
@@ -299,8 +505,12 @@
     current.step += 1;
     // In a melody, a right note moves on to the next one; a wrong one ends the question.
     if (right && current.step < current.degrees.length) {
-      const named = current.degrees.slice(0, current.step).map((d) => d.name).join(" ");
-      $("feedback").textContent = `Yes: ${named}. Now note ${current.step + 1} of ${current.degrees.length}.`;
+      const named = current.degrees
+        .slice(0, current.step)
+        .map((d) => d.name)
+        .join(" ");
+      $("feedback").textContent =
+        `Yes: ${named}. Now note ${current.step + 1} of ${current.degrees.length}.`;
       $("feedback").className = "lab-feedback lab-good";
       render();
       return;
@@ -324,25 +534,49 @@
     lab.save(preferences());
     const last = current.degrees[current.degrees.length - 1];
     if (current.degrees.length === 1 || !right) {
-      const shown = current.degrees[Math.min(current.step - 1, current.degrees.length - 1)];
-      $("choices").querySelector(`[data-name="${CSS.escape(shown.name)}"]`)?.classList.add("lab-correct");
+      const shown =
+        current.degrees[Math.min(current.step - 1, current.degrees.length - 1)];
+      $("choices")
+        .querySelector(`[data-name="${CSS.escape(shown.name)}"]`)
+        ?.classList.add("lab-correct");
     }
     for (const choice of $("choices").children) choice.disabled = true;
     // Hear where it wants to go: the last note, then each step to the tonic.
     const path = resolution();
-    const names = path.map((s) => DEGREES.find((d) => d.semitones === s % 12).name);
-    lab.sound.sequence(path.map((s) => tonicMidi + s), { gap: 0.45, duration: 0.5, instrument: select.sound.value, time: lab.clock.now() + 0.05 });
-    const walk = path.length > 1 ? ` It resolves ${names.join(" → ")}.` : " It's home already.";
-    const answerText = current.degrees.length === 1
-      ? `${last.name} (${last.syllable})`
-      : current.degrees.map((d) => `${d.name} (${d.syllable})`).join(", ");
-    $("feedback").textContent = (right ? `Correct: ${answerText}.` : `That was ${answerText}.`) + walk;
+    const names = path.map(
+      (s) => DEGREES.find((d) => d.semitones === s % 12).name,
+    );
+    lab.sound.sequence(
+      path.map((s) => tonicMidi + s),
+      {
+        gap: 0.45,
+        duration: 0.5,
+        instrument: select.sound.value,
+        time: lab.clock.now() + 0.05,
+      },
+    );
+    const walk =
+      path.length > 1
+        ? ` It resolves ${names.join(" → ")}.`
+        : " It's home already.";
+    const answerText =
+      current.degrees.length === 1
+        ? `${last.name} (${last.syllable})`
+        : current.degrees.map((d) => `${d.name} (${d.syllable})`).join(", ");
+    $("feedback").textContent =
+      (right ? `Correct: ${answerText}.` : `That was ${answerText}.`) + walk;
     $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
     $("start").disabled = false;
     render();
   }
 
   $("start").addEventListener("click", next);
-  $("replay").addEventListener("click", () => current && play({ withCadence: false }));
-  $("cadence-again").addEventListener("click", () => current && play({ withCadence: true }));
+  $("replay").addEventListener(
+    "click",
+    () => current && play({ withCadence: false }),
+  );
+  $("cadence-again").addEventListener(
+    "click",
+    () => current && play({ withCadence: true }),
+  );
 </script>

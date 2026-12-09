@@ -4,7 +4,20 @@
  * an AudioWorklet.
  */
 
-const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const NOTE_NAMES = [
+  "C",
+  "C#",
+  "D",
+  "D#",
+  "E",
+  "F",
+  "F#",
+  "G",
+  "G#",
+  "A",
+  "A#",
+  "B",
+];
 
 export interface PitchReading {
   /** Detected frequency in Hz. */
@@ -34,7 +47,9 @@ export function describePitch(hz: number, clarity = 1): PitchReading {
 
 /** Cents between a frequency and a target MIDI note (positive = sharp). */
 export function centsFrom(hz: number, targetMidi: number) {
-  return Math.round(1200 * Math.log2(hz / (440 * 2 ** ((targetMidi - 69) / 12))));
+  return Math.round(
+    1200 * Math.log2(hz / (440 * 2 ** ((targetMidi - 69) / 12))),
+  );
 }
 
 export function rms(samples: Float32Array) {
@@ -65,7 +80,12 @@ export class OnsetDetector {
   slow = 0;
   lastOnset = -Infinity;
 
-  constructor(options: { sampleRate: number; ratio?: number; minLevel?: number; refractory?: number }) {
+  constructor(options: {
+    sampleRate: number;
+    ratio?: number;
+    minLevel?: number;
+    refractory?: number;
+  }) {
     this.sampleRate = options.sampleRate;
     this.ratio = options.ratio ?? 2.5;
     this.minLevel = options.minLevel ?? 0.02;
@@ -82,7 +102,11 @@ export class OnsetDetector {
       for (let i = offset; i < end; i++) sum += block[i]! * block[i]!;
       const level = Math.sqrt(sum / (end - offset));
       const time = startTime + offset / this.sampleRate;
-      if (level > this.minLevel && level > this.slow * this.ratio && time - this.lastOnset > this.refractory) {
+      if (
+        level > this.minLevel &&
+        level > this.slow * this.ratio &&
+        time - this.lastOnset > this.refractory
+      ) {
         onsets.push({ time, level });
         this.lastOnset = time;
       }
@@ -105,7 +129,9 @@ export interface MidiNoteEvent {
 }
 
 /** Parse a raw MIDI message; returns null for anything other than note on/off. */
-export function parseMidiMessage(data: ArrayLike<number>): MidiNoteEvent | null {
+export function parseMidiMessage(
+  data: ArrayLike<number>,
+): MidiNoteEvent | null {
   if (data.length < 3) return null;
   const status = data[0]! & 0xf0;
   const channel = (data[0]! & 0x0f) + 1;
@@ -113,7 +139,13 @@ export function parseMidiMessage(data: ArrayLike<number>): MidiNoteEvent | null 
   const velocity = data[2]! & 0x7f;
   if (status !== 0x90 && status !== 0x80) return null;
   const on = status === 0x90 && velocity > 0;
-  return { type: on ? "note-on" : "note-off", midi, note: describePitch(440 * 2 ** ((midi - 69) / 12)).note, velocity: velocity / 127, channel };
+  return {
+    type: on ? "note-on" : "note-off",
+    midi,
+    note: describePitch(440 * 2 ** ((midi - 69) / 12)).note,
+    velocity: velocity / 127,
+    channel,
+  };
 }
 
 export interface TimingResult {
@@ -130,12 +162,18 @@ export interface TimingResult {
 }
 
 /** Match played times to expected ones (closest first, each used once) within `window` seconds. */
-export function scoreTiming(expected: number[], played: number[], window = 0.1): TimingResult {
+export function scoreTiming(
+  expected: number[],
+  played: number[],
+  window = 0.1,
+): TimingResult {
   const pairs: { e: number; p: number; distance: number }[] = [];
-  expected.forEach((e, ei) => played.forEach((p, pi) => {
-    const distance = Math.abs(p - e);
-    if (distance <= window) pairs.push({ e: ei, p: pi, distance });
-  }));
+  expected.forEach((e, ei) =>
+    played.forEach((p, pi) => {
+      const distance = Math.abs(p - e);
+      if (distance <= window) pairs.push({ e: ei, p: pi, distance });
+    }),
+  );
   pairs.sort((a, b) => a.distance - b.distance);
   const usedE = new Set<number>();
   const usedP = new Set<number>();
@@ -144,10 +182,15 @@ export function scoreTiming(expected: number[], played: number[], window = 0.1):
     if (usedE.has(pair.e) || usedP.has(pair.p)) continue;
     usedE.add(pair.e);
     usedP.add(pair.p);
-    hits.push({ expected: expected[pair.e]!, played: played[pair.p]!, error: played[pair.p]! - expected[pair.e]! });
+    hits.push({
+      expected: expected[pair.e]!,
+      played: played[pair.p]!,
+      error: played[pair.p]! - expected[pair.e]!,
+    });
   }
   hits.sort((a, b) => a.expected - b.expected);
-  const mean = (values: number[]) => (values.length ? values.reduce((s, v) => s + v, 0) / values.length : null);
+  const mean = (values: number[]) =>
+    values.length ? values.reduce((s, v) => s + v, 0) / values.length : null;
   return {
     hits,
     missed: expected.filter((_, i) => !usedE.has(i)),

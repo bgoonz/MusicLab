@@ -4,13 +4,15 @@ import { status, toolFrame } from "./helpers";
 
 type Frame = ReturnType<typeof toolFrame>;
 
-const sandboxFrame = (page: Page) => page.frames().find((f) => f.url().includes("/run"))!;
+const sandboxFrame = (page: Page) =>
+  page.frames().find((f) => f.url().includes("/run"))!;
 
 /** Open the Advanced section (retrying, in case the tool was still starting when first clicked). */
 async function openAdvanced(frame: Frame) {
   const details = frame.locator("#advanced");
   await expect(async () => {
-    if ((await details.getAttribute("open")) === null) await details.locator("summary").click();
+    if ((await details.getAttribute("open")) === null)
+      await details.locator("summary").click();
     await expect(details).toHaveAttribute("open", "", { timeout: 1_000 });
   }).toPass();
 }
@@ -22,8 +24,11 @@ async function openAdvanced(frame: Frame) {
 async function start(page: Page, frame: Frame) {
   const play = frame.locator("lab-play-button button");
   await expect(async () => {
-    if (!(await sandboxFrame(page).evaluate("lab.clock.running"))) await play.click();
-    await expect(play).toHaveAttribute("data-playing", "true", { timeout: 1_500 });
+    if (!(await sandboxFrame(page).evaluate("lab.clock.running")))
+      await play.click();
+    await expect(play).toHaveAttribute("data-playing", "true", {
+      timeout: 1_500,
+    });
   }).toPass();
 }
 
@@ -32,18 +37,24 @@ async function collectResults(page: Page) {
   await page.addInitScript(() => {
     const results: unknown[] = [];
     (window as unknown as { results: unknown[] }).results = results;
-    window.addEventListener("message", ({ data }) => { if (data?.type === "result") results.push(data.result); });
+    window.addEventListener("message", ({ data }) => {
+      if (data?.type === "result") results.push(data.result);
+    });
   });
 }
 
 async function openGapClick(page: Page) {
   await page.goto("/templates/gap-click-ramp/edit");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gap Click Ramp");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Gap Click Ramp",
+  );
   await expect(status(page)).toHaveText("running");
   return toolFrame(page);
 }
 
-test("the silent-bar metronome opens on Play, tempo and a Tap the beat pad, with the rest under Advanced", async ({ page }) => {
+test("the silent-bar metronome opens on Play, tempo and a Tap the beat pad, with the rest under Advanced", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/practice/metronome-with-silent-bars");
   const frame = toolFrame(page);
@@ -73,7 +84,9 @@ test("the metronome clock runs and counts in", async ({ page }) => {
   await start(page, frame);
   await expect(play).toHaveAttribute("data-playing", "true");
   await expect(frame.locator("#state")).toHaveText(/Count-in|Bar \d/);
-  await expect(frame.locator("#state")).toHaveText(/Bar \d of 2/, { timeout: 6_000 });
+  await expect(frame.locator("#state")).toHaveText(/Bar \d of 2/, {
+    timeout: 6_000,
+  });
   await expect(frame.locator("lab-beats .lab-beat.on")).toHaveCount(1);
   await play.click();
   await expect(play).toHaveAttribute("data-playing", "false");
@@ -91,18 +104,31 @@ test("the count-in can be turned off under Advanced", async ({ page }) => {
 });
 
 // Adapted from exposure.spec.ts: the settings now sit under Advanced.
-test("the public gap click reports practice only after playback and a complete silent-bar cycle", async ({ page }) => {
+test("the public gap click reports practice only after playback and a complete silent-bar cycle", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     window.addEventListener("message", ({ source, data }) => {
-      const frame = document.querySelector<HTMLIFrameElement>('iframe[data-testid="tool-iframe"]');
+      const frame = document.querySelector<HTMLIFrameElement>(
+        'iframe[data-testid="tool-iframe"]',
+      );
       if (source !== frame?.contentWindow || data?.type !== "result") return;
       const mark = data.result.measurements?.["silent-bar cycle"];
-      if (mark === 0 || mark === 1) document.documentElement.setAttribute(`data-gap-milestone-${mark}`, "seen");
+      if (mark === 0 || mark === 1)
+        document.documentElement.setAttribute(
+          `data-gap-milestone-${mark}`,
+          "seen",
+        );
     });
   });
-  await page.goto("/practice/metronome-with-silent-bars?utm_source=qa&utm_medium=owned&utm_campaign=exposure_preflight");
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/practice\/metronome-with-silent-bars$/);
+  await page.goto(
+    "/practice/metronome-with-silent-bars?utm_source=qa&utm_medium=owned&utm_campaign=exposure_preflight",
+  );
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /\/practice\/metronome-with-silent-bars$/,
+  );
   const root = page.locator("html");
   const frame = toolFrame(page);
   const state = frame.locator("#state");
@@ -160,33 +186,53 @@ test("the public gap click reports practice only after playback and a complete s
   await play.click();
   // Nobody tapped, so it worked as a plain gap metronome: no landing chart.
   await expect(frame.locator("#results")).toBeHidden();
-  await expect(frame.locator("#summary")).toContainText("Try again with a short phrase");
+  await expect(frame.locator("#summary")).toContainText(
+    "Try again with a short phrase",
+  );
 });
 
 // Adapted from the retired Silent-Bar Drift Trainer's test in templates.spec.ts.
-test("tapping the beat through the silence says which way you drifted and where you were when the click came back", async ({ page }) => {
+test("tapping the beat through the silence says which way you drifted and where you were when the click came back", async ({
+  page,
+}) => {
   await collectResults(page);
   const frame = await openGapClick(page);
   const sandbox = sandboxFrame(page);
-  await sandbox.evaluate("document.getElementById('on').value = 1; document.getElementById('off').value = 1");
+  await sandbox.evaluate(
+    "document.getElementById('on').value = 1; document.getElementById('off').value = 1",
+  );
   await frame.locator("lab-tempo input[type=range]").fill("180");
   await start(page, frame);
   // One clicked bar, one silent bar, then the return beat. Taps land on the clicked beats, then 15 ms
   // earlier each silent beat, and stay 60 ms early on the return.
-  await expect.poll(() => sandbox.evaluate("cycleBeats.length"), { timeout: 10_000, intervals: [20] }).toBeGreaterThanOrEqual(1);
+  await expect
+    .poll(() => sandbox.evaluate("cycleBeats.length"), {
+      timeout: 10_000,
+      intervals: [20],
+    })
+    .toBeGreaterThanOrEqual(1);
   await sandbox.evaluate(`(() => {
     const t0 = cycleBeats[0].time, beat = 60 / lab.clock.bpm;
     const offsets = [0, 0, 0, 0, -15, -30, -45, -60, -60];
     offsets.forEach((ms, k) => tap(t0 + k * beat + ms / 1000));
   })()`);
-  await expect(frame.locator("#state")).toHaveText("Silent: keep the pulse going", { timeout: 6_000 });
-  await expect(frame.locator("#verdict")).toHaveText("You were rushing by about 15 ms a beat, and were 60 ms early when the click came back.", { timeout: 6_000 });
+  await expect(frame.locator("#state")).toHaveText(
+    "Silent: keep the pulse going",
+    { timeout: 6_000 },
+  );
+  await expect(frame.locator("#verdict")).toHaveText(
+    "You were rushing by about 15 ms a beat, and were 60 ms early when the click came back.",
+    { timeout: 6_000 },
+  );
   await expect(frame.locator("#results")).toBeVisible();
   await expect(frame.locator("#chart .col")).toHaveCount(9);
   await expect(frame.locator("#chart .col.silent")).toHaveCount(4);
   await expect(frame.locator("#summary")).toContainText("1 cycle, 0 steady");
   // The pilot milestone is still reported alongside the drift measurements.
-  const last = await page.evaluate("results.at(-1)") as { measurements: Record<string, number>; attempts: number };
+  const last = (await page.evaluate("results.at(-1)")) as {
+    measurements: Record<string, number>;
+    attempts: number;
+  };
   expect(last.measurements["silent-bar cycle"]).toBe(1);
   expect(last.measurements["ms off on return"]).toBe(60);
   expect(last.attempts).toBe(1);
@@ -196,13 +242,23 @@ test("Space taps the beat while playing", async ({ page }) => {
   const frame = await openGapClick(page);
   const sandbox = sandboxFrame(page);
   await start(page, frame);
-  await expect.poll(() => sandbox.evaluate("cycleBeats.length"), { timeout: 10_000, intervals: [20] }).toBeGreaterThanOrEqual(1);
+  await expect
+    .poll(() => sandbox.evaluate("cycleBeats.length"), {
+      timeout: 10_000,
+      intervals: [20],
+    })
+    .toBeGreaterThanOrEqual(1);
   await frame.locator("#pad").press("Space");
   await expect.poll(() => sandbox.evaluate("played.length")).toBe(1);
-  await expect(frame.locator("lab-play-button button")).toHaveAttribute("data-playing", "true");
+  await expect(frame.locator("lab-play-button button")).toHaveAttribute(
+    "data-playing",
+    "true",
+  );
 });
 
-test("the microphone listens only when chosen, and its onsets count as beats played", async ({ page }) => {
+test("the microphone listens only when chosen, and its onsets count as beats played", async ({
+  page,
+}) => {
   const frame = await openGapClick(page);
   const sandbox = sandboxFrame(page);
   expect(await sandbox.evaluate("lab.mic.active")).toBe(false);
@@ -210,12 +266,18 @@ test("the microphone listens only when chosen, and its onsets count as beats pla
   await frame.locator("#input").selectOption("mic");
   await expect.poll(() => sandbox.evaluate("lab.mic.active")).toBe(true);
   await expect(frame.locator("#micHint")).toBeVisible();
-  await sandbox.evaluate("document.getElementById('on').value = 1; document.getElementById('off').value = 1");
+  await sandbox.evaluate(
+    "document.getElementById('on').value = 1; document.getElementById('off').value = 1",
+  );
   await frame.locator("lab-tempo input[type=range]").fill("120");
   await start(page, frame);
-  await expect(frame.locator("#pad")).toHaveText("Listening: clap or play on every beat");
+  await expect(frame.locator("#pad")).toHaveText(
+    "Listening: clap or play on every beat",
+  );
   // The fake microphone plays an attack every half second; each one is taken as a beat played.
-  await expect.poll(() => sandbox.evaluate("played.length"), { timeout: 6_000 }).toBeGreaterThan(0);
+  await expect
+    .poll(() => sandbox.evaluate("played.length"), { timeout: 6_000 })
+    .toBeGreaterThan(0);
   await frame.locator("#input").selectOption("tap");
   await expect.poll(() => sandbox.evaluate("lab.mic.active")).toBe(false);
 });

@@ -19,31 +19,31 @@ This roadmap covers the original rewrite and the work that followed. Phase numbe
 
 ## Phases
 
-| # | Phase | Status | Main outcome |
-|---|---|---|---|
-| 1 | [Sandbox and protocol](#phase-1--sandbox-and-protocol) | Shipped | Run generated tools behind a separate-site boundary. |
-| 2 | [Practice SDK](#phase-2--practice-sdk) | Shipped | Give tool authors shared music, UI, and persistence APIs. |
-| 3 | [Starter templates](#phase-3--starter-templates) | Shipped | Provide ready-to-play exercises and examples for generation. |
-| 4 | [AI generation and revision](#phase-4--ai-generation-and-revision) | Shipped | Build, refine, validate, and repair tools in the Workshop. |
-| 5 | [Library and Workshop](#phase-5--library-and-workshop) | Shipped | Open, edit, version, import, and export tools locally. |
-| 6 | [Microphone and MIDI](#phase-6--microphone-and-midi) | Shipped | Give tools pitch, attack, and MIDI events for interactive practice. |
-| 7 | [Accounts and sync](#phase-7--accounts-and-sync) | Shipped | Keep guest practice local and sync account data through Firebase. |
-| 8 | [Launch, search, and lessons](#phase-8--launch-search-and-lessons) | Shipped | Put playable tools on the web and turn lesson notes into practice plans. |
-| 9 | [Routines and practice recaps](#phase-9--routines-and-practice-recaps) | Shipped | Practice a timed sequence of drills, review misses, and pick up where you left off. |
-| 10 | [Settings and feedback](#phase-10--settings-and-feedback) | Shipped | Manage practice defaults, AI, appearance, and data in one place. |
-| 11 | [Admin dashboard](#phase-11--admin-dashboard) | Shipped | See usage, inspect accounts, moderate reports, and check deployments. |
-| 12 | [Practice calendar and planner](#phase-12--practice-calendar-and-planner) | Shipped | Schedule routines and review sessions in week and month views. |
-| 13 | [Deeper drills and practice media](#phase-13--deeper-drills-and-practice-media) | Shipped | Add precise musical practice tools, score excerpts, and YouTube passage practice. |
-| 14 | [Community and teachers](#phase-14--community-and-teachers) | Partially shipped | Build on publishing and remixing with deeper discovery and teacher sharing. |
-| 15 | [Musician profiles and Discover](#phase-15--musician-profiles-and-discover) | Built, hidden (`profiles` flag); part of the posts audit item is open, and it hasn't been tried end to end | Give musicians public profiles, posts, and a way to discover each other. |
-| 16 | [Personal recordings and takes](#phase-16--personal-recordings-and-takes) | First slice built, hidden (`audio` flag) until the saved audio library exists | Practice with a local recording and compare aligned takes. |
-| 17 | [Billing groundwork](#phase-17--billing-groundwork) | Shipped | Extend the quota-backed generation service with a paid usage ledger. |
-| 18 | [About and guides](#phase-18--about-and-guides) | Shipped | Expand the public About page into a demo and a guide for users and developers. |
-| 19 | [Generation credits and payments](#phase-19--generation-credits-and-payments) | Live 2 December; memberships open | Build on sponsored usage with purchasable OpenRouter generation credits. |
-| 20 | [Practice-first polish and accessibility](#phase-20--practice-first-polish-and-accessibility) | Done | Fix what the 30 November hands-on audit found: resume practice fast, and make every tool work by keyboard, screen reader, and phone. |
-| 21 | [Security audit fixes](#phase-21--security-audit-fixes) | Blocker and high-priority done; medium partly done | Fix what the 1 December security audit found. What's left is [security work still open](../security/remaining.md). |
-| 22 | [Search discoverability](#phase-22--search-discoverability) | Code deployed; indexing and outreach pending | Make the site findable by its name and by what its tools do, now that Google has indexed it. |
-| 23 | [Mobile apps](#phase-23--mobile-apps) | Planned (3 December); nothing built | iOS and Android apps from the same code, built to pass App Review's rules for AI-made mini apps. |
+| #   | Phase                                                                                         | Status                                                                                                     | Main outcome                                                                                                                         |
+| --- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | [Sandbox and protocol](#phase-1--sandbox-and-protocol)                                        | Shipped                                                                                                    | Run generated tools behind a separate-site boundary.                                                                                 |
+| 2   | [Practice SDK](#phase-2--practice-sdk)                                                        | Shipped                                                                                                    | Give tool authors shared music, UI, and persistence APIs.                                                                            |
+| 3   | [Starter templates](#phase-3--starter-templates)                                              | Shipped                                                                                                    | Provide ready-to-play exercises and examples for generation.                                                                         |
+| 4   | [AI generation and revision](#phase-4--ai-generation-and-revision)                            | Shipped                                                                                                    | Build, refine, validate, and repair tools in the Workshop.                                                                           |
+| 5   | [Library and Workshop](#phase-5--library-and-workshop)                                        | Shipped                                                                                                    | Open, edit, version, import, and export tools locally.                                                                               |
+| 6   | [Microphone and MIDI](#phase-6--microphone-and-midi)                                          | Shipped                                                                                                    | Give tools pitch, attack, and MIDI events for interactive practice.                                                                  |
+| 7   | [Accounts and sync](#phase-7--accounts-and-sync)                                              | Shipped                                                                                                    | Keep guest practice local and sync account data through Firebase.                                                                    |
+| 8   | [Launch, search, and lessons](#phase-8--launch-search-and-lessons)                            | Shipped                                                                                                    | Put playable tools on the web and turn lesson notes into practice plans.                                                             |
+| 9   | [Routines and practice recaps](#phase-9--routines-and-practice-recaps)                        | Shipped                                                                                                    | Practice a timed sequence of drills, review misses, and pick up where you left off.                                                  |
+| 10  | [Settings and feedback](#phase-10--settings-and-feedback)                                     | Shipped                                                                                                    | Manage practice defaults, AI, appearance, and data in one place.                                                                     |
+| 11  | [Admin dashboard](#phase-11--admin-dashboard)                                                 | Shipped                                                                                                    | See usage, inspect accounts, moderate reports, and check deployments.                                                                |
+| 12  | [Practice calendar and planner](#phase-12--practice-calendar-and-planner)                     | Shipped                                                                                                    | Schedule routines and review sessions in week and month views.                                                                       |
+| 13  | [Deeper drills and practice media](#phase-13--deeper-drills-and-practice-media)               | Shipped                                                                                                    | Add precise musical practice tools, score excerpts, and YouTube passage practice.                                                    |
+| 14  | [Community and teachers](#phase-14--community-and-teachers)                                   | Partially shipped                                                                                          | Build on publishing and remixing with deeper discovery and teacher sharing.                                                          |
+| 15  | [Musician profiles and Discover](#phase-15--musician-profiles-and-discover)                   | Built, hidden (`profiles` flag); part of the posts audit item is open, and it hasn't been tried end to end | Give musicians public profiles, posts, and a way to discover each other.                                                             |
+| 16  | [Personal recordings and takes](#phase-16--personal-recordings-and-takes)                     | First slice built, hidden (`audio` flag) until the saved audio library exists                              | Practice with a local recording and compare aligned takes.                                                                           |
+| 17  | [Billing groundwork](#phase-17--billing-groundwork)                                           | Shipped                                                                                                    | Extend the quota-backed generation service with a paid usage ledger.                                                                 |
+| 18  | [About and guides](#phase-18--about-and-guides)                                               | Shipped                                                                                                    | Expand the public About page into a demo and a guide for users and developers.                                                       |
+| 19  | [Generation credits and payments](#phase-19--generation-credits-and-payments)                 | Live 2 December; memberships open                                                                          | Build on sponsored usage with purchasable OpenRouter generation credits.                                                             |
+| 20  | [Practice-first polish and accessibility](#phase-20--practice-first-polish-and-accessibility) | Done                                                                                                       | Fix what the 30 November hands-on audit found: resume practice fast, and make every tool work by keyboard, screen reader, and phone. |
+| 21  | [Security audit fixes](#phase-21--security-audit-fixes)                                       | Blocker and high-priority done; medium partly done                                                         | Fix what the 1 December security audit found. What's left is [security work still open](../security/remaining.md).                   |
+| 22  | [Search discoverability](#phase-22--search-discoverability)                                   | Code deployed; indexing and outreach pending                                                               | Make the site findable by its name and by what its tools do, now that Google has indexed it.                                         |
+| 23  | [Mobile apps](#phase-23--mobile-apps)                                                         | Planned (3 December); nothing built                                                                        | iOS and Android apps from the same code, built to pass App Review's rules for AI-made mini apps.                                     |
 
 ## Phase details
 
@@ -150,7 +150,7 @@ Ship public discovery alongside public profiles and posts. Extend the existing p
 
 ### Phase 16 — Personal recordings and takes
 
-**Merged 1 December (`phase-16-recordings-takes`, first slice, host-side):** `/audio` ("Your audio") opens a local file that never leaves the device, draws its waveform, loops an A–B section, slows it with pitch preserved, and saves named sections with notes. *Record, listen, retry* counts in, plays the reference from the loop start while recording the microphone, saves each take with where it started and at what speed (and the device's measured mic latency), and switches between the reference and takes at the same musical point, optionally with the reference underneath. Follow-up: `lab.audio` gives sandboxed tools a scoped handle to a recording the musician opens in the app's own player panel (offer, play, pause, seek, range, loop, pitch-preserving speed, state, waveform peaks), behind a new `"audio"` permission; the file never reaches the tool. Documented in the SDK reference. Since then `lab.media` has taken over from `lab.audio` (2 December), and markers and named loops saved on the device were added (3 December, deployed in `a2f6250`).
+**Merged 1 December (`phase-16-recordings-takes`, first slice, host-side):** `/audio` ("Your audio") opens a local file that never leaves the device, draws its waveform, loops an A–B section, slows it with pitch preserved, and saves named sections with notes. _Record, listen, retry_ counts in, plays the reference from the loop start while recording the microphone, saves each take with where it started and at what speed (and the device's measured mic latency), and switches between the reference and takes at the same musical point, optionally with the reference underneath. Follow-up: `lab.audio` gives sandboxed tools a scoped handle to a recording the musician opens in the app's own player panel (offer, play, pause, seek, range, loop, pitch-preserving speed, state, waveform peaks), behind a new `"audio"` permission; the file never reaches the tool. Documented in the SDK reference. Since then `lab.media` has taken over from `lab.audio` (2 December), and markers and named loops saved on the device were added (3 December, deployed in `a2f6250`).
 
 Let the host open a musician-selected local audio file and give the tool a scoped playback handle with seeking, repeat, waveform peaks, and pitch-preserving slowdown. Save loop points and notes without embedding audio in the tool’s JSON state.
 
@@ -216,11 +216,13 @@ An AI-driven hands-on audit (30 November 2026) checked all 17 templates, the cus
 The [1 December security audit](../security/audit-2026-12-01.md) reviewed the repository at `30bb90e` (source and configuration, not the deployed services). Work through it in this order; each item links to the audit's finding, which names the files and how to verify the fix. What is still open, including the 4 December public review (GitHub issue 18) and the source pass that day, is [security work still open](../security/remaining.md).
 
 **1. Release blocker (before any deploy)**
+
 - [x] **Firestore rules don't compile.** Fixed and compiled with `firebase deploy --only firestore:rules --dry-run`.
 - [x] **Rules compile check on deploy:** `scripts/deploy.mjs app` and `rules` compile the rules first and stop if they fail.
 - [ ] **Rules authorization tests** (who can read and write what) need the Firestore emulator, which needs Java.
 
 **2. High priority**
+
 - [x] **Community tools share progress storage with your own tools.** Key a tool's saved progress by where it came from (the library record, or the publication for community previews), not by the manifest id a publisher chooses.
 - [x] **Live lesson links.** Anyone signed in can read a room by id, and an extra guest can take an empty seat in an ended room. Use expiring invitations, participant-only reads of signaling and history, and an atomic claim of an open room.
 - [x] **Live transcription and AI cleanup need their own opt-in**, explained before they start; recording needs a notice each participant acknowledges.
@@ -229,6 +231,7 @@ The [1 December security audit](../security/audit-2026-12-01.md) reviewed the re
 - [x] **Paid AI upstream cost**: server-side model and effort limits, a per-request cost cap across repair calls, per-account and service-wide concurrency, and an OpenRouter key spending limit.
 
 **3. Medium priority**
+
 - [ ] Publishing check is advisory only; make publication go through a trusted path if moderation is mandatory, with atomic rate and cost reservations.
 - [x] Free AI reservations can double count; make the run record the single source of truth.
 - [x] TURN relay: reserve the daily slot and the credit in one step (failed attempts don't count), validate the credential before charging, an idempotency key, and a service-wide daily cap (`TURN_SERVICE_DAILY_HOURS`). Task 32 (`1de93f1`), deployed 3 December in `a2f6250` after migration `0011`; not checked with a real relay call.
@@ -245,6 +248,7 @@ The [1 December security audit](../security/audit-2026-12-01.md) reviewed the re
 - [x] Imports: size, entry and depth limits for MusicXML and ZIP; validate a whole account restore before writing anything.
 
 **4. Hardening**
+
 - [x] A report-only CSP for the app in `firebase.json`, checked by `apps/web/hosting-csp.test.ts`; `wrangler` pinned at 4.170.0 in `apps/worker`. Deployed with the site on 3 December (`46fd41e`); the header was on the live site on 4 December. Enforce the CSP once the live console shows no reports.
 - [x] HSTS (180 days, no preload) and the camera allowed only on `/live`, in `firebase.json` as of 4 December.
 - [x] Completion codes are described as a signed time report (the practice page, the share panel, Guides, and the code map), not as proof someone practiced.
@@ -262,6 +266,7 @@ See the [exposure plan](../plans/exposure-plan.md) for paid ads, outreach and ho
 **Why it's hard to find.** The site went live around 29–30 November and new sites take weeks to rank. At least six other music products are called "Practice Lab" (an iPhone app, a YouTube looper, practicelab.pro and others), so searches for "practicelabmusic" or even "practicelabmusic.com" show them first, and the site only calls itself "Practice Lab". Nothing links to it yet. For a topic search such as "metronome with silent bars online" it isn't on the first page, behind long-established metronome sites.
 
 **1. A distinct name (code)**
+
 - [x] Use **Practice Lab Music** in the home page title, `og:site_name`, and `WebSite` and `Organization` structured data. Set "Practice Lab" and "practicelabmusic.com" as alternate names.
 - [x] End each practice page's title with "· Practice Lab Music". Keep branded titles concise without changing the headings on the exercise pages.
 - [x] Pre-render `/templates`, include it in the sitemap, and use the configured canonical host when JavaScript runs.
@@ -269,20 +274,23 @@ See the [exposure plan](../plans/exposure-plan.md) for paid ads, outreach and ho
 - [ ] Run a `site:` search a week or two after deployment.
 
 **2. Search Console (in the browser; ask before submitting)**
+
 - [ ] Resubmit `/sitemap.xml` so Google reads the current URLs.
 - [ ] URL Inspection → Request indexing for the home page and the most useful practice pages (metronome with silent bars, rhythm reading, ear training, tuning drone).
 - [ ] Once processing finishes, read Page indexing and fix whatever it reports as "Crawled – currently not indexed" or "Discovered – not indexed". Check Performance for the queries people already find the site with.
 
 **3. The `www` address (done 3 December)**
+
 - [x] `www.practicelabmusic.com` had no DNS record at all (Cloudflare answered NXDOMAIN). It now answers with a
-  301 to the same path and query on `https://practicelabmusic.com`, from a separate Cloudflare Worker,
-  `practice-lab-www-redirect` ([infra/www-redirect](../../infra/www-redirect/README.md)), attached as a custom
-  domain, which made Cloudflare create the `www` record and certificate. (Firebase Hosting's domain redirect
-  would also work, but the Wrangler login can't edit DNS and the Worker route needed no console steps.) As a
-  redirect, `www` needs no allowlist entries (`deploy.json`, the Worker's `APP_ORIGINS`, CSP, Firebase Auth,
-  reCAPTCHA).
+      301 to the same path and query on `https://practicelabmusic.com`, from a separate Cloudflare Worker,
+      `practice-lab-www-redirect` ([infra/www-redirect](../../infra/www-redirect/README.md)), attached as a custom
+      domain, which made Cloudflare create the `www` record and certificate. (Firebase Hosting's domain redirect
+      would also work, but the Wrangler login can't edit DNS and the Worker route needed no console steps.) As a
+      redirect, `www` needs no allowlist entries (`deploy.json`, the Worker's `APP_ORIGINS`, CSP, Firebase Auth,
+      reCAPTCHA).
 
 **4. Links and mentions**
+
 - [x] Link to the free practice tools from the repository README.
 - [ ] Link the site from the GitHub repository description and any YouTube or social profiles.
 - [ ] Share specific tools where musicians ask for them (Reddit communities for an instrument or music theory, practice forums), and consider a Product Hunt launch. One useful tool per post, not the whole site.
@@ -291,6 +299,7 @@ See the [exposure plan](../plans/exposure-plan.md) for paid ads, outreach and ho
 **5. Showing up in AI answers (code and the person; added 3 December)**
 
 A Google AI answer for "practice lab music" (checked by the person, 2 December) listed three other "Practice Lab" products and an iPhone app, but not this site, even though the regular results showed it. Possible contributors include the name clash and limited coverage outside the site. Beyond items 1–4:
+
 - [x] Lead the home title and meta description with AI-built music practice tools and the Practice Lab Music name.
 - [x] Expand the home `WebApplication` data with the core features. Describe the free tools, limited free AI and optional paid credits.
 - [x] Add `FAQPage` data to About and Guides using the same questions and answers as the visible pages.

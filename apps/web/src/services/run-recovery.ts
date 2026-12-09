@@ -99,9 +99,14 @@ export async function waitForRun<T>(options: {
     }
     if (status?.status === "failed") {
       if (status.code === "cancelled") throw new Error("Cancelled.");
-      throw new Error(`${friendlyError(status.error ?? "The request failed.")}${chargeNote(status)}`);
+      throw new Error(
+        `${friendlyError(status.error ?? "The request failed.")}${chargeNote(status)}`,
+      );
     }
-    if (status?.status === "unknown" && ++unknown >= (options.unknownTries ?? 3)) {
+    if (
+      status?.status === "unknown" &&
+      ++unknown >= (options.unknownTries ?? 3)
+    ) {
       throw new Error(
         "The request didn't reach Practice Lab, so nothing was used. Check your connection and try again.",
       );

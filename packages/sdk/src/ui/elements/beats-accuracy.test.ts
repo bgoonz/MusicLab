@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 // The element modules extend HTMLElement; these tests only use their pure helpers.
 vi.stubGlobal("HTMLElement", class {});
-const { fitBeatLevels, nextBeatLevel, parseBeatLevels } = await import("./beats");
+const { fitBeatLevels, nextBeatLevel, parseBeatLevels } =
+  await import("./beats");
 const { accuracyBand, accuracyText } = await import("./accuracy");
 
 describe("<lab-beats editable> levels", () => {
@@ -40,7 +41,12 @@ describe("<lab-accuracy> rows", () => {
   });
 
   it("says each row in words", () => {
-    expect(accuracyText({ item: "m3", label: "minor 3rd", right: 7, total: 10 })).toEqual({ figure: "70%", spoken: "minor 3rd: 7 of 10 right" });
-    expect(accuracyText({ item: "P5", right: 0, total: 0 })).toEqual({ figure: "–", spoken: "P5: not asked yet" });
+    expect(
+      accuracyText({ item: "m3", label: "minor 3rd", right: 7, total: 10 }),
+    ).toEqual({ figure: "70%", spoken: "minor 3rd: 7 of 10 right" });
+    expect(accuracyText({ item: "P5", right: 0, total: 0 })).toEqual({
+      figure: "–",
+      spoken: "P5: not asked yet",
+    });
   });
 });

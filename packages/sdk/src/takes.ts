@@ -86,12 +86,18 @@ export function createTakes(
   }
 
   function check() {
-    if (!allowed) throw new Error('This tool needs "record" in its manifest permissions to use lab.takes.');
+    if (!allowed)
+      throw new Error(
+        'This tool needs "record" in its manifest permissions to use lab.takes.',
+      );
   }
   async function send(params: TakesRequest): Promise<unknown> {
     check();
     const parsed = TakesRequestSchema.safeParse(params);
-    if (!parsed.success) throw new RangeError(`lab.takes.${params.action}: ${parsed.error.issues[0]?.message ?? "invalid options"}`);
+    if (!parsed.success)
+      throw new RangeError(
+        `lab.takes.${params.action}: ${parsed.error.issues[0]?.message ?? "invalid options"}`,
+      );
     return request("takes", parsed.data);
   }
 
@@ -101,22 +107,33 @@ export function createTakes(
      * hears clicks first; with `at` the take begins at that clock time (a downbeat). Resolves to
      * { id, at }: the new take's id and the audio-clock time its music begins.
      */
-    async record(options: RecordOptions = {}): Promise<{ id: string; at: number }> {
+    async record(
+      options: RecordOptions = {},
+    ): Promise<{ id: string; at: number }> {
       check();
       const bpm = options.bpm ?? deps.bpm();
       let at = options.at;
       const beats = countInBeats(options.countIn);
       // Like lab.looper: clicks follow what's played (speed, x/8 meters); the take keeps the written tempo.
       const clickBpm = options.bpm ?? deps.countInBpm?.() ?? bpm;
-      if (at === undefined && beats > 0) at = clickCountIn(deps, beats, clickBpm);
-      if (options.name !== undefined && !TakeNameSchema.safeParse(options.name).success) throw new RangeError("A take's name is 1 to 60 characters.");
+      if (at === undefined && beats > 0)
+        at = clickCountIn(deps, beats, clickBpm);
+      if (
+        options.name !== undefined &&
+        !TakeNameSchema.safeParse(options.name).success
+      )
+        throw new RangeError("A take's name is 1 to 60 characters.");
       const result = (await send({
         action: "record",
         ...(at === undefined ? {} : { startAt: deps.toWall(at) }),
         ...(options.name === undefined ? {} : { name: options.name }),
-        ...(options.startBar === undefined ? {} : { startBar: options.startBar }),
+        ...(options.startBar === undefined
+          ? {}
+          : { startBar: options.startBar }),
         ...(options.bpm === undefined && beats === 0 ? {} : { bpm }),
-        ...(options.maxSeconds === undefined ? {} : { maxSeconds: options.maxSeconds }),
+        ...(options.maxSeconds === undefined
+          ? {}
+          : { maxSeconds: options.maxSeconds }),
         ...(options.withReference ? { withReference: true } : {}),
       })) as { id: string; startAt: number };
       return { id: result.id, at: at ?? deps.fromWall(result.startAt) };
@@ -130,36 +147,48 @@ export function createTakes(
       await send({
         action: "play",
         id: idOf(take),
-        ...(options.from === undefined ? {} : { from: Math.max(0, options.from) }),
-        ...(options.at === undefined ? {} : { startAt: deps.toWall(options.at) }),
+        ...(options.from === undefined
+          ? {}
+          : { from: Math.max(0, options.from) }),
+        ...(options.at === undefined
+          ? {}
+          : { startAt: deps.toWall(options.at) }),
         ...(options.withReference ? { withReference: true } : {}),
         ...(options.volume === undefined ? {} : { volume: options.volume }),
       });
     },
     /** This tool's takes, oldest first; { all: true } for every take on the device (not in community tools). */
     async list(options: { all?: boolean } = {}): Promise<TakeSummary[]> {
-      return (await send({ action: "list", ...(options.all ? { all: true } : {}) })) as TakeSummary[];
+      return (await send({
+        action: "list",
+        ...(options.all ? { all: true } : {}),
+      })) as TakeSummary[];
     },
     /** One take, with the data the tool kept with it (setData). */
     async get(take: TakeRef): Promise<TakeSummary & { data: unknown }> {
-      return (await send({ action: "get", id: idOf(take) })) as TakeSummary & { data: unknown };
+      return (await send({ action: "get", id: idOf(take) })) as TakeSummary & {
+        data: unknown;
+      };
     },
     /** The take's loudness (0–1) in 200 slices, for drawing it. */
     async peaks(take: TakeRef): Promise<number[]> {
       return (await send({ action: "peaks", id: idOf(take) })) as number[];
     },
     async rename(take: TakeRef, name: string): Promise<void> {
-      if (!TakeNameSchema.safeParse(name).success) throw new RangeError("A take's name is 1 to 60 characters.");
+      if (!TakeNameSchema.safeParse(name).success)
+        throw new RangeError("A take's name is 1 to 60 characters.");
       await send({ action: "rename", id: idOf(take), name });
     },
     /** A note on the take ("rushed bar 3"), at most 300 characters. */
     async note(take: TakeRef, text: string): Promise<void> {
-      if (!TakeNoteSchema.safeParse(text).success) throw new RangeError("A note is at most 300 characters.");
+      if (!TakeNoteSchema.safeParse(text).success)
+        throw new RangeError("A note is at most 300 characters.");
       await send({ action: "note", id: idOf(take), note: text });
     },
     /** Keep the tool's own data with a take (a pitch trace, a score): JSON, at most 50 KB. */
     async setData(take: TakeRef, data: unknown): Promise<void> {
-      if (!TakeDataSchema.safeParse(data).success) throw new RangeError("Take data must be JSON of at most 50 KB.");
+      if (!TakeDataSchema.safeParse(data).success)
+        throw new RangeError("Take data must be JSON of at most 50 KB.");
       await send({ action: "data", id: idOf(take), data: data ?? null });
     },
     /** Delete a take; the app asks the musician first. Resolves to whether it was deleted. */
@@ -168,15 +197,25 @@ export function createTakes(
     },
     /** Save a take as an audio file; the app asks the musician first. Resolves to { saved, name }. */
     async save(take: TakeRef): Promise<{ saved: boolean; name: string }> {
-      return (await send({ action: "save", id: idOf(take) })) as { saved: boolean; name: string };
+      return (await send({ action: "save", id: idOf(take) })) as {
+        saved: boolean;
+        name: string;
+      };
     },
     /**
      * The notes in a take, heard by the app (several at once, so chords too): { notes: [{ midi, time,
      * duration, velocity }], seconds, truncated }. Times are seconds of the take's music, as in play().
      * `from`/`to` pick a part; at most 90 s at a time. The first call loads the model (a few seconds).
      */
-    async transcribe(take: TakeRef, options: { from?: number; to?: number } = {}): Promise<Transcription> {
-      return (await send({ action: "transcribe", id: idOf(take), ...options })) as Transcription;
+    async transcribe(
+      take: TakeRef,
+      options: { from?: number; to?: number } = {},
+    ): Promise<Transcription> {
+      return (await send({
+        action: "transcribe",
+        id: idOf(take),
+        ...options,
+      })) as Transcription;
     },
     /**
      * Listen to the musician for `seconds` (0.5–10) and get back the notes heard, as transcribe()
@@ -186,16 +225,21 @@ export function createTakes(
      */
     async listen(options: { seconds: number }): Promise<Transcription> {
       const seconds = options?.seconds;
-      if (typeof seconds !== "number" || !(seconds >= 0.5 && seconds <= 10)) throw new RangeError("lab.takes.listen: seconds is 0.5 to 10.");
+      if (typeof seconds !== "number" || !(seconds >= 0.5 && seconds <= 10))
+        throw new RangeError("lab.takes.listen: seconds is 0.5 to 10.");
       return (await send({ action: "listen", seconds })) as Transcription;
     },
     /** The recorder and player: { status: "idle" | "waiting" | "recording" | "playing", take, time, count }. */
-    get state(): TakesState { return state; },
+    get state(): TakesState {
+      return state;
+    },
     /** Hear every change: recording started or finished (`finished` has the new take), playing, position. */
     onChange(listener: (state: TakesState) => void): () => void {
       check();
       listeners.add(listener);
-      return () => { listeners.delete(listener); };
+      return () => {
+        listeners.delete(listener);
+      };
     },
   });
 }

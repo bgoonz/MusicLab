@@ -3,7 +3,9 @@ import { toolFrame } from "./helpers";
 
 // Bryan's UX decisions of 7 December 2026 (docs/plans/ux-decisions-2026-12-07.md).
 
-test("on a phone, the listening sign floats over the tool: pressing Start moves nothing", async ({ page }) => {
+test("on a phone, the listening sign floats over the tool: pressing Start moves nothing", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/practice/long-tones-intonation-tendencies");
   const frame = toolFrame(page);
@@ -11,16 +13,30 @@ test("on a phone, the listening sign floats over the tool: pressing Start moves 
   await expect(start).toBeVisible({ timeout: 15_000 });
   const iframe = page.locator('iframe[data-testid="tool-iframe"]');
   const bar = page.getByTestId("tool-bar");
-  const before = { iframe: (await iframe.boundingBox())!.y, bar: (await bar.boundingBox())!.height, start: (await start.boundingBox())!.y };
+  const before = {
+    iframe: (await iframe.boundingBox())!.y,
+    bar: (await bar.boundingBox())!.height,
+    start: (await start.boundingBox())!.y,
+  };
 
   await start.click();
   const sign = page.getByTestId("listening");
   await expect(sign).toBeVisible();
   await expect(sign.getByRole("button", { name: "Stop mic" })).toBeVisible();
   // The bar keeps its one row and the tool doesn't move down.
-  expect(Math.abs((await bar.boundingBox())!.height - before.bar)).toBeLessThanOrEqual(1);
-  expect(Math.abs((await iframe.boundingBox())!.y - before.iframe)).toBeLessThanOrEqual(1);
-  expect(Math.abs((await frame.getByRole("button", { name: "Stop", exact: true }).boundingBox())!.y - before.start)).toBeLessThanOrEqual(3);
+  expect(
+    Math.abs((await bar.boundingBox())!.height - before.bar),
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs((await iframe.boundingBox())!.y - before.iframe),
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(
+      (await frame
+        .getByRole("button", { name: "Stop", exact: true })
+        .boundingBox())!.y - before.start,
+    ),
+  ).toBeLessThanOrEqual(3);
   // Over the tool, under the bar: never over Reset or Full screen, and inside the screen.
   const box = (await sign.boundingBox())!;
   const barBox = (await bar.boundingBox())!;
@@ -32,14 +48,23 @@ test("on a phone, the listening sign floats over the tool: pressing Start moves 
   await expect(sign).toBeHidden();
 });
 
-test("a practice page names the tool by its short name; the search title stays in <title>", async ({ page }) => {
+test("a practice page names the tool by its short name; the search title stays in <title>", async ({
+  page,
+}) => {
   await page.goto("/practice/long-tones-intonation-tendencies");
-  await expect(page.getByTestId("practice-title")).toHaveText("Long Tones: Intonation Map");
+  await expect(page.getByTestId("practice-title")).toHaveText(
+    "Long Tones: Intonation Map",
+  );
   await expect(page).toHaveTitle(/^Long Tones Intonation Map · /);
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /.+/);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    /.+/,
+  );
 });
 
-test("signed out, a scored run on a public page asks to sign in to keep the score, and Not now puts it away", async ({ page }) => {
+test("signed out, a scored run on a public page asks to sign in to keep the score, and Not now puts it away", async ({
+  page,
+}) => {
   await page.goto("/practice/interval-ear-training");
   const frame = toolFrame(page);
   await expect(frame.locator("#start")).toBeVisible({ timeout: 15_000 });
@@ -56,9 +81,13 @@ test("signed out, a scored run on a public page asks to sign in to keep the scor
     await expect(ask).toHaveCount(0);
     return;
   }
-  await expect(ask).toContainText("Sign in to keep your score.", { timeout: 6_000 });
+  await expect(ask).toContainText("Sign in to keep your score.", {
+    timeout: 6_000,
+  });
   // It floats: the tool hasn't moved, and it's still playable.
-  expect(Math.abs((await iframe.boundingBox())!.y - top)).toBeLessThanOrEqual(1);
+  expect(Math.abs((await iframe.boundingBox())!.y - top)).toBeLessThanOrEqual(
+    1,
+  );
   await ask.getByRole("button", { name: "Not now" }).click();
   await expect(ask).toBeHidden();
   // Not asked again on this visit.

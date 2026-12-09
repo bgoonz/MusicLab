@@ -1,21 +1,37 @@
 import { expect, test } from "@playwright/test";
 import { hasAccounts, toolFrame } from "./helpers";
 
-test("each built-in tool has a public practice page that plays without an account", async ({ page }) => {
+test("each built-in tool has a public practice page that plays without an account", async ({
+  page,
+}) => {
   await page.goto("/templates");
-  await expect(page).toHaveTitle("Free Music Practice Templates · Practice Lab Music");
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/templates$/);
+  await expect(page).toHaveTitle(
+    "Free Music Practice Templates · Practice Lab Music",
+  );
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /\/templates$/,
+  );
   await page.getByRole("link", { name: /Interval Ear Trainer/ }).click();
   await expect(page).toHaveURL(/\/practice\/interval-ear-training$/);
   await expect(page).toHaveTitle("Interval Ear Training · Practice Lab Music");
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /name the interval/);
-  await expect(toolFrame(page).getByRole("button", { name: "perfect 5th" })).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole("heading", { name: "What it trains" })).toBeVisible();
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    /name the interval/,
+  );
+  await expect(
+    toolFrame(page).getByRole("button", { name: "perfect 5th" }),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(
+    page.getByRole("heading", { name: "What it trains" }),
+  ).toBeVisible();
 
   // A related page (sharing the most skills) is one click away.
   await page.getByRole("link", { name: /Sing-Back Ear Training/ }).click();
   // One short tool name on the page; the longer search phrase stays in the page title.
-  await expect(page.getByTestId("practice-title")).toHaveText("Sing-Back Intervals and Melodies");
+  await expect(page.getByTestId("practice-title")).toHaveText(
+    "Sing-Back Intervals and Melodies",
+  );
   await page.getByRole("link", { name: "Customize with AI" }).click();
   await expect(page).toHaveURL(/\/templates\/sing-back\/edit$/);
   await expect(page).toHaveTitle("Build a tool | Practice Lab"); // the next page sets its own title
@@ -24,13 +40,22 @@ test("each built-in tool has a public practice page that plays without an accoun
 test("the polyrhythm card shows its own preview", async ({ page }) => {
   await page.goto("/templates?q=polyrhythm");
   const preview = page.getByRole("link", { name: /Polyrhythm Trainer/ });
-  await expect(preview.locator("img")).toHaveAttribute("src", /^\/social\/thumbs\/polyrhythm-trainer\.webp\?v=\d+$/);
+  await expect(preview.locator("img")).toHaveAttribute(
+    "src",
+    /^\/social\/thumbs\/polyrhythm-trainer\.webp\?v=\d+$/,
+  );
 
   await preview.click();
   await expect(page).toHaveURL(/\/practice\/polyrhythm-trainer$/);
-  await expect(page.getByTestId("practice-title")).toHaveText(/Polyrhythm Trainer/);
-  await expect(page.getByRole("main").locator('img[src^="/social/"]')).toHaveCount(0);
-  await expect(toolFrame(page).locator("lab-play-button button")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId("practice-title")).toHaveText(
+    /Polyrhythm Trainer/,
+  );
+  await expect(
+    page.getByRole("main").locator('img[src^="/social/"]'),
+  ).toHaveCount(0);
+  await expect(
+    toolFrame(page).locator("lab-play-button button"),
+  ).toBeInViewport({ ratio: 1 });
 });
 
 test("an unknown practice page says so", async ({ page }) => {
@@ -38,7 +63,9 @@ test("an unknown practice page says so", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
 });
 
-test("signed out, you can still pick a rating out of 10, and posting asks you to sign in", async ({ page }) => {
+test("signed out, you can still pick a rating out of 10, and posting asks you to sign in", async ({
+  page,
+}) => {
   await page.goto("/practice/interval-ear-training");
   const eight = page.getByRole("radio", { name: "8 out of 10" });
   await expect(eight).toBeVisible();
@@ -49,33 +76,74 @@ test("signed out, you can still pick a rating out of 10, and posting asks you to
   await expect(eight).toHaveAttribute("aria-checked", "true");
   // Without Firebase (a worktree with no apps/web/.env.local) there are no accounts: reviews stay on
   // this device and anyone can post them.
-  await expect(page.getByTestId("save-review")).toHaveText((await hasAccounts(page)) ? "Sign in to post" : "Post review");
+  await expect(page.getByTestId("save-review")).toHaveText(
+    (await hasAccounts(page)) ? "Sign in to post" : "Post review",
+  );
 });
 
-test("moving between pages in the app updates the canonical link and share tags", async ({ page }) => {
+test("moving between pages in the app updates the canonical link and share tags", async ({
+  page,
+}) => {
   await page.goto("/practice/interval-ear-training");
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/practice\/interval-ear-training$/);
-  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /Interval Ear Training/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /\/practice\/interval-ear-training$/,
+  );
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+    "content",
+    /Interval Ear Training/,
+  );
   // Public pages let search show a large thumbnail of the page's picture.
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "max-image-preview:large");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    "max-image-preview:large",
+  );
   await page.getByRole("link", { name: /Sing-Back Ear Training/ }).click();
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/practice\/sing-back-intervals-melodies$/);
-  await page.getByRole("link", { name: "Practice Lab", exact: true }).first().click();
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/$/);
-  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Practice Lab Music · AI Builds Your Practice Tool");
-  await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "Practice Lab Music");
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "max-image-preview:large");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /\/practice\/sing-back-intervals-melodies$/,
+  );
+  await page
+    .getByRole("link", { name: "Practice Lab", exact: true })
+    .first()
+    .click();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /\/$/,
+  );
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+    "content",
+    "Practice Lab Music · AI Builds Your Practice Tool",
+  );
+  await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute(
+    "content",
+    "Practice Lab Music",
+  );
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    "max-image-preview:large",
+  );
 });
 
-test("a personal page says noindex, and leaving it puts the large-preview rule back", async ({ page }) => {
+test("a personal page says noindex, and leaving it puts the large-preview rule back", async ({
+  page,
+}) => {
   await page.goto("/settings");
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    "noindex",
+  );
   await page.goto("/about");
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "max-image-preview:large");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    "max-image-preview:large",
+  );
   await expect(page.locator('meta[name="robots"]')).toHaveCount(1);
 });
 
 test("the admin page is only for admins", async ({ page }) => {
   await page.goto("/admin");
-  await expect(page.getByRole("heading", { name: "Admins only" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Admins only" }),
+  ).toBeVisible();
 });

@@ -10,7 +10,15 @@ export default defineConfig({
   workers: 6,
   reporter: [["line"]],
   projects: [
-    { name: "desk", grep: /-desk/, use: { ...base.use, browserName: "chromium" } },
-    { name: "phone", grep: /-phone/, use: { ...base.use, browserName: "webkit", launchOptions: {} } },
+    {
+      name: "desk",
+      grep: /-desk/,
+      use: { ...base.use, browserName: "chromium" },
+    },
+    {
+      name: "phone",
+      grep: /-phone/,
+      use: { ...base.use, browserName: "webkit", launchOptions: {} },
+    },
   ],
 });

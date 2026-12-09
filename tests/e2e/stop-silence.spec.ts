@@ -4,10 +4,16 @@ import { status, toolFrame } from "./helpers";
 // Listen to what reaches the speakers: every connection to an AudioContext's destination is also fed
 // to an analyser, in every frame (the tool runs in the sandbox frame).
 const tapScript = () => {
-  const connect = AudioNode.prototype.connect as (this: AudioNode, ...args: unknown[]) => unknown;
+  const connect = AudioNode.prototype.connect as (
+    this: AudioNode,
+    ...args: unknown[]
+  ) => unknown;
   const taps: AnalyserNode[] = [];
   const tapped = new WeakMap<BaseAudioContext, AnalyserNode>();
-  (AudioNode.prototype as unknown as { connect: unknown }).connect = function (this: AudioNode, ...args: unknown[]) {
+  (AudioNode.prototype as unknown as { connect: unknown }).connect = function (
+    this: AudioNode,
+    ...args: unknown[]
+  ) {
     const result = connect.apply(this, args);
     if (args[0] instanceof AudioDestinationNode) {
       let tap = tapped.get(this.context);
@@ -46,9 +52,12 @@ async function peakOver(frame: Frame, ms: number) {
   }, ms);
 }
 
-const sandboxFrame = (page: Page) => page.frames().find((f) => f.url().includes("/run"))!;
+const sandboxFrame = (page: Page) =>
+  page.frames().find((f) => f.url().includes("/run"))!;
 
-test("Stop silences the band at once, even the bar it had already queued", async ({ page }) => {
+test("Stop silences the band at once, even the bar it had already queued", async ({
+  page,
+}) => {
   await page.addInitScript(tapScript);
   await page.goto("/templates/chord-play-along/edit");
   await expect(status(page)).toHaveText("running");
@@ -57,10 +66,14 @@ test("Stop silences the band at once, even the bar it had already queued", async
   await frame.locator("lab-tempo input[type=range]").fill("60");
   const play = frame.locator("lab-play-button button");
   // A click into the tool right after it redraws can be lost; press until it's playing.
-  const press = (pressed: "true" | "false") => expect(async () => {
-    if ((await play.getAttribute("data-playing")) !== pressed) await play.click();
-    await expect(play).toHaveAttribute("data-playing", pressed, { timeout: 1_000 });
-  }).toPass({ timeout: 10_000 });
+  const press = (pressed: "true" | "false") =>
+    expect(async () => {
+      if ((await play.getAttribute("data-playing")) !== pressed)
+        await play.click();
+      await expect(play).toHaveAttribute("data-playing", pressed, {
+        timeout: 1_000,
+      });
+    }).toPass({ timeout: 10_000 });
   await press("true");
   await expect(frame.locator("#current")).toHaveText("C", { timeout: 10_000 });
   const sandbox = sandboxFrame(page);

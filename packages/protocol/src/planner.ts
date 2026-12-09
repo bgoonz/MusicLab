@@ -1,6 +1,12 @@
 import "./zod-config";
 import { z } from "zod";
-import { EFFORTS, ModelIdSchema, RunIdSchema, type GenerateUsage, type ModelPick } from "./generate";
+import {
+  EFFORTS,
+  ModelIdSchema,
+  RunIdSchema,
+  type GenerateUsage,
+  type ModelPick,
+} from "./generate";
 import { SettingValuesSchema } from "./settings";
 
 /**
@@ -25,7 +31,11 @@ export const PlannerActionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("schedule"), date: DATE, routineId: ID }),
   z.object({ type: z.literal("unschedule"), date: DATE, routineId: ID }),
   z.object({ type: z.literal("move"), from: DATE, to: DATE, routineId: ID }),
-  z.object({ type: z.literal("rest"), date: DATE, rest: z.boolean().default(true) }),
+  z.object({
+    type: z.literal("rest"),
+    date: DATE,
+    rest: z.boolean().default(true),
+  }),
   z.object({ type: z.literal("note"), date: DATE, text: z.string().max(500) }),
   z.object({
     type: z.literal("create_routine"),
@@ -42,7 +52,10 @@ export const PlannerActionSchema = z.discriminatedUnion("type", [
     goal: z.string().max(300).optional(),
     settings: SettingValuesSchema.optional(),
   }),
-  z.object({ type: z.literal("build_tool"), prompt: z.string().trim().min(1).max(1000) }),
+  z.object({
+    type: z.literal("build_tool"),
+    prompt: z.string().trim().min(1).max(1000),
+  }),
 ]);
 export type PlannerAction = z.infer<typeof PlannerActionSchema>;
 
@@ -56,7 +69,15 @@ export type PlannerReply = z.infer<typeof PlannerReplySchema>;
 
 export const PlannerRequestSchema = z.object({
   /** The conversation so far, oldest first; the last message is the musician's new one. */
-  messages: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(4000) })).min(1).max(50),
+  messages: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        text: z.string().max(4000),
+      }),
+    )
+    .min(1)
+    .max(50),
   /** A JSON summary of the musician's practice data, built by the app. */
   context: z.string().max(80_000),
   model: ModelIdSchema.optional(),

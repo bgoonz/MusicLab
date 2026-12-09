@@ -5,7 +5,7 @@ will accept it, how the app and the website share accounts, tools, AI and credit
 install and keep it. Written 3 December 2026, research and planning only: nothing here is built yet.
 
 Store rules, quotes and sources are in [the research notes](mobile-app-research.md). Rules change often;
-re-check anything marked *verify* before acting on it.
+re-check anything marked _verify_ before acting on it.
 
 > **6 December 2026: the build plan is [Capacitor app](capacitor-app.md).** It settles decision 1 (Capacitor,
 > bundled) and follows Bryan's scope of the same day: **no AI in the app**; Library, Community and Templates,
@@ -60,16 +60,16 @@ re-check anything marked *verify* before acting on it.
 Practice Lab already works in a phone browser. A store app is worth doing only for what the browser can't do
 well. That list is also the case for App Review (4.2 minimum functionality):
 
-| Feature | Why musicians care | Why the browser can't |
-|---|---|---|
-| **Practice reminders** at the times planned in the Calendar | The Calendar plans practice; nothing nudges you to do it | Web push on iPhone needs the site added to the Home Screen first; almost nobody does |
-| **Works offline**: templates, sounds, your tools and routines | Practice rooms, basements and flights have no signal | The site has no service worker; the sandbox loads from the network |
-| **MIDI keyboards on iPhone and iPad** | Note-reading race, chord tools and the note highway take MIDI | Safari has no Web MIDI (WebKit bug 107250, still open); a native CoreMIDI bridge can feed `lab.midi` |
-| **Sound with the mute switch on** | A metronome that's silent because the ringer is off looks broken | Safari's Web Audio follows the mute switch by default |
-| **Screen stays on** during a routine, and **haptic beats** | Hands are on the instrument | Wake Lock works in browsers now; haptics on iPhone don't |
-| **Home-screen widget**: today's routine, streak, one tap to start | Starting is the hardest part of practice | Native only |
-| **Share sheet and "Open in" files** | Send a routine to a student; open an MP3 or MusicXML from Files or AirDrop | Limited in the browser |
-| **Lock-screen play controls** for the media player (later) | Looping a passage with the phone on the music stand | Needs native audio session work |
+| Feature                                                           | Why musicians care                                                         | Why the browser can't                                                                                |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| **Practice reminders** at the times planned in the Calendar       | The Calendar plans practice; nothing nudges you to do it                   | Web push on iPhone needs the site added to the Home Screen first; almost nobody does                 |
+| **Works offline**: templates, sounds, your tools and routines     | Practice rooms, basements and flights have no signal                       | The site has no service worker; the sandbox loads from the network                                   |
+| **MIDI keyboards on iPhone and iPad**                             | Note-reading race, chord tools and the note highway take MIDI              | Safari has no Web MIDI (WebKit bug 107250, still open); a native CoreMIDI bridge can feed `lab.midi` |
+| **Sound with the mute switch on**                                 | A metronome that's silent because the ringer is off looks broken           | Safari's Web Audio follows the mute switch by default                                                |
+| **Screen stays on** during a routine, and **haptic beats**        | Hands are on the instrument                                                | Wake Lock works in browsers now; haptics on iPhone don't                                             |
+| **Home-screen widget**: today's routine, streak, one tap to start | Starting is the hardest part of practice                                   | Native only                                                                                          |
+| **Share sheet and "Open in" files**                               | Send a routine to a student; open an MP3 or MusicXML from Files or AirDrop | Limited in the browser                                                                               |
+| **Lock-screen play controls** for the media player (later)        | Looping a passage with the phone on the music stand                        | Needs native audio session work                                                                      |
 
 The first five are the v1 set. The widget and lock-screen controls come after launch.
 
@@ -84,17 +84,17 @@ notation, WebRTC live lessons, and above all **tools: untrusted HTML files that 
 from a separate site ([04 — Sandbox and protocol](../code-architecture/04-sandbox-and-protocol.md)).
 Every tool, template and AI build is HTML, so every approach needs a web view for tools.
 
-| | **Capacitor** (recommended) | **React Native / Expo** |
-|---|---|---|
-| iOS and Android | Yes, one project | Yes, one project |
-| Reuse of today's app | Nearly all of it; native code only for plugins | Logic, types and the protocol only. Every page rewritten in RN components; IndexedDB, Router, CSS Modules, Firebase web SDK, Tone.js in the host and WebRTC all replaced |
-| Tools and templates | Same iframe sandbox, unchanged | A `react-native-webview` per tool, and the sandbox protocol re-bridged through native messaging |
-| Effort to a first store build | Weeks | Many months, and two apps to keep in step with the website afterward |
-| App Review 4.2 ("just a website") | Real risk; answered by the native features above | Lower risk |
-| App Review 2.5.2 / 4.7 (AI-made code) | Same risk | **Same risk**: the tools are still web code in a web view |
-| Audio timing | Web Audio in WKWebView / Android WebView; same as Safari and Chrome today | Better for app sounds with `react-native-audio-api`, but tools still use Web Audio in the web view |
-| New features | Ship to web, iOS and Android at once | Built twice: web and native |
-| Native extras (widget, MIDI, reminders) | Capacitor plugins, plus small Swift and Kotlin pieces | The same Swift and Kotlin pieces |
+|                                         | **Capacitor** (recommended)                                               | **React Native / Expo**                                                                                                                                                  |
+| --------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| iOS and Android                         | Yes, one project                                                          | Yes, one project                                                                                                                                                         |
+| Reuse of today's app                    | Nearly all of it; native code only for plugins                            | Logic, types and the protocol only. Every page rewritten in RN components; IndexedDB, Router, CSS Modules, Firebase web SDK, Tone.js in the host and WebRTC all replaced |
+| Tools and templates                     | Same iframe sandbox, unchanged                                            | A `react-native-webview` per tool, and the sandbox protocol re-bridged through native messaging                                                                          |
+| Effort to a first store build           | Weeks                                                                     | Many months, and two apps to keep in step with the website afterward                                                                                                     |
+| App Review 4.2 ("just a website")       | Real risk; answered by the native features above                          | Lower risk                                                                                                                                                               |
+| App Review 2.5.2 / 4.7 (AI-made code)   | Same risk                                                                 | **Same risk**: the tools are still web code in a web view                                                                                                                |
+| Audio timing                            | Web Audio in WKWebView / Android WebView; same as Safari and Chrome today | Better for app sounds with `react-native-audio-api`, but tools still use Web Audio in the web view                                                                       |
+| New features                            | Ship to web, iOS and Android at once                                      | Built twice: web and native                                                                                                                                              |
+| Native extras (widget, MIDI, reminders) | Capacitor plugins, plus small Swift and Kotlin pieces                     | The same Swift and Kotlin pieces                                                                                                                                         |
 
 **Recommendation: Capacitor.** React Native would cost months to rebuild screens that already work, would
 not remove the main store risk (AI-made code in a web view), and would split every future feature into two
@@ -116,25 +116,25 @@ are in [the research notes](mobile-app-research.md#apple-app-review-guidelines).
 
 ### Apple: the guidelines that matter
 
-| Guideline | What it says (paraphrased) | Practice Lab today | What the app needs |
-|---|---|---|---|
-| **2.5.2** Self-contained | No downloading or running code that adds or changes the app's features | Tools are HTML/JS downloaded and run | Rely on 4.7; never let a tool change the app itself |
-| **4.7** Mini apps | Apps may offer HTML5/JavaScript mini apps not built into the binary, if they follow 4.7.1–4.7.5 | Tools are exactly this | All five below |
-| 4.7.1 | Mini apps follow privacy rules, **filter** objectionable content, offer **report** and **block** | Publish runs an automatic check; tools can be reported | **Block a user**; filter AI builds too, not just published tools |
-| 4.7.2 | Mini apps get **no native APIs** without Apple's permission | The sandbox can't reach anything but the protocol | Prove the Capacitor bridge is not injected into the tool iframe |
-| 4.7.3 | No sharing of data or permissions with a mini app **without consent each time** | The host asks for mic/MIDI per tool | Keep the per-tool prompt; tools never see keys or tokens |
-| 4.7.4 | An **index** of the mini apps in the app, with **universal links** to each | Templates and Community pages exist on the web | Universal links for `/practice/:slug`, `/community/:publishedId`, `/t/:id` and `/shared/:id` |
-| 4.7.5 | A way to spot mini apps above the app's **age rating**, with an age-based restriction | None | Age-rate published tools; age gate the Community |
-| **4.2** Minimum functionality | More than a repackaged website | — | The [native features](#what-a-store-app-must-add-to-the-website) |
-| **1.2** User content | Filter, report, block, published contact details; applies to "AI content creation apps" | Report + check exist | Block; contact line in the app |
-| **3.1.1 / 3.1.3(b)** Purchases | Credits used in the app need in-app purchase; web-bought credits are allowed only if the same is sold in the app | Stripe on the website | See [buying credits](#buying-credits-inside-the-apps) |
-| **3.1.1(a)** US link-out | On the US storefront, buttons and links to the website's checkout are allowed | — | Optional US-only "Buy on the website" |
-| **3.1.3(d)** Person-to-person | One-to-one real-time services (tutoring) may take outside payment; group sessions may not | Live lessons are 1:1 | Fine as long as lessons stay 1:1 |
-| **4.8** Login | An app offering Google sign-in must also offer a private, email-limited option | Google only | **Sign in with Apple** |
-| **5.1.1(v)** Deletion | Delete the account in the app | Settings › Delete account | Already done |
-| **5.1.2(i)** Third-party AI | Say clearly where personal data goes, **including third-party AI**, and get permission | Privacy policy names OpenRouter | **An in-app consent screen before the first AI request** |
-| **3.2.2(x)** | Never require a rating to use a feature | — | Ratings prompt only after a good session, never gating |
-| **1.3 / 5.1.4** Kids | Kids Category bans outside links and purchases | — | Don't choose the Kids Category |
+| Guideline                      | What it says (paraphrased)                                                                                       | Practice Lab today                                     | What the app needs                                                                           |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| **2.5.2** Self-contained       | No downloading or running code that adds or changes the app's features                                           | Tools are HTML/JS downloaded and run                   | Rely on 4.7; never let a tool change the app itself                                          |
+| **4.7** Mini apps              | Apps may offer HTML5/JavaScript mini apps not built into the binary, if they follow 4.7.1–4.7.5                  | Tools are exactly this                                 | All five below                                                                               |
+| 4.7.1                          | Mini apps follow privacy rules, **filter** objectionable content, offer **report** and **block**                 | Publish runs an automatic check; tools can be reported | **Block a user**; filter AI builds too, not just published tools                             |
+| 4.7.2                          | Mini apps get **no native APIs** without Apple's permission                                                      | The sandbox can't reach anything but the protocol      | Prove the Capacitor bridge is not injected into the tool iframe                              |
+| 4.7.3                          | No sharing of data or permissions with a mini app **without consent each time**                                  | The host asks for mic/MIDI per tool                    | Keep the per-tool prompt; tools never see keys or tokens                                     |
+| 4.7.4                          | An **index** of the mini apps in the app, with **universal links** to each                                       | Templates and Community pages exist on the web         | Universal links for `/practice/:slug`, `/community/:publishedId`, `/t/:id` and `/shared/:id` |
+| 4.7.5                          | A way to spot mini apps above the app's **age rating**, with an age-based restriction                            | None                                                   | Age-rate published tools; age gate the Community                                             |
+| **4.2** Minimum functionality  | More than a repackaged website                                                                                   | —                                                      | The [native features](#what-a-store-app-must-add-to-the-website)                             |
+| **1.2** User content           | Filter, report, block, published contact details; applies to "AI content creation apps"                          | Report + check exist                                   | Block; contact line in the app                                                               |
+| **3.1.1 / 3.1.3(b)** Purchases | Credits used in the app need in-app purchase; web-bought credits are allowed only if the same is sold in the app | Stripe on the website                                  | See [buying credits](#buying-credits-inside-the-apps)                                        |
+| **3.1.1(a)** US link-out       | On the US storefront, buttons and links to the website's checkout are allowed                                    | —                                                      | Optional US-only "Buy on the website"                                                        |
+| **3.1.3(d)** Person-to-person  | One-to-one real-time services (tutoring) may take outside payment; group sessions may not                        | Live lessons are 1:1                                   | Fine as long as lessons stay 1:1                                                             |
+| **4.8** Login                  | An app offering Google sign-in must also offer a private, email-limited option                                   | Google only                                            | **Sign in with Apple**                                                                       |
+| **5.1.1(v)** Deletion          | Delete the account in the app                                                                                    | Settings › Delete account                              | Already done                                                                                 |
+| **5.1.2(i)** Third-party AI    | Say clearly where personal data goes, **including third-party AI**, and get permission                           | Privacy policy names OpenRouter                        | **An in-app consent screen before the first AI request**                                     |
+| **3.2.2(x)**                   | Never require a rating to use a feature                                                                          | —                                                      | Ratings prompt only after a good session, never gating                                       |
+| **1.3 / 5.1.4** Kids           | Kids Category bans outside links and purchases                                                                   | —                                                      | Don't choose the Kids Category                                                               |
 
 **About the Replit freeze.** Apple's fix for Replit was to open generated apps in Safari instead of an
 in-app web view. Those were general web apps that could do anything, which is the case 2.5.2 is written
@@ -157,17 +157,17 @@ after approval are a common rejection ("hidden features", 2.3.1).
 
 ### Google Play
 
-| Policy | What it says | What the app needs |
-|---|---|---|
-| Device and network abuse | No downloaded executable code, except **JavaScript in a web view** | Allowed. But a web view with a JavaScript interface loading untrusted content is a listed violation: keep the native bridge out of the tool iframe |
-| AI-generated content | AI apps need **in-app reporting** of offensive output, used for moderation | Report on every tool, including your own AI builds |
-| User generated content | Terms accepted before posting, report, **block**, moderation | Block; publish terms |
-| Payments | Play Billing for digital goods such as credits; outside links only through Google's US or EEA programs (with fees) | See [buying credits](#buying-credits-inside-the-apps) |
-| Testing for new personal accounts | **Closed test with at least 12 testers opted in for 14 days in a row** before production | Recruit testers at the start |
-| Account deletion | In the app **and** on a web page | Add a public "delete my account" page |
-| Data safety, privacy policy | Must match what the app does, including third-party AI | Fill in with the policy |
-| Prominent disclosure | Explain the mic before the permission prompt | The host's mic purpose line (`MIC_PURPOSE`) already does this |
-| Developer verification and address | From March 2027 an individual "trader" has their **address and phone shown publicly** | See [things easy to miss](#things-that-are-easy-to-miss) |
+| Policy                             | What it says                                                                                                       | What the app needs                                                                                                                                 |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Device and network abuse           | No downloaded executable code, except **JavaScript in a web view**                                                 | Allowed. But a web view with a JavaScript interface loading untrusted content is a listed violation: keep the native bridge out of the tool iframe |
+| AI-generated content               | AI apps need **in-app reporting** of offensive output, used for moderation                                         | Report on every tool, including your own AI builds                                                                                                 |
+| User generated content             | Terms accepted before posting, report, **block**, moderation                                                       | Block; publish terms                                                                                                                               |
+| Payments                           | Play Billing for digital goods such as credits; outside links only through Google's US or EEA programs (with fees) | See [buying credits](#buying-credits-inside-the-apps)                                                                                              |
+| Testing for new personal accounts  | **Closed test with at least 12 testers opted in for 14 days in a row** before production                           | Recruit testers at the start                                                                                                                       |
+| Account deletion                   | In the app **and** on a web page                                                                                   | Add a public "delete my account" page                                                                                                              |
+| Data safety, privacy policy        | Must match what the app does, including third-party AI                                                             | Fill in with the policy                                                                                                                            |
+| Prominent disclosure               | Explain the mic before the permission prompt                                                                       | The host's mic purpose line (`MIC_PURPOSE`) already does this                                                                                      |
+| Developer verification and address | From March 2027 an individual "trader" has their **address and phone shown publicly**                              | See [things easy to miss](#things-that-are-easy-to-miss)                                                                                           |
 
 ## Buying credits inside the apps
 
@@ -175,12 +175,12 @@ Today credits are bought on the website through Stripe and used by the Worker fo
 launch builds and the monthly allowance), your own OpenRouter key and all practice features need no
 purchase. The stores' rules give four options:
 
-| Option | Apple | Google | Effort | Trade-off |
-|---|---|---|---|---|
-| **A. Nothing to buy in the app** | Credits from the website **can't be spent in the app** outside the US (3.1.3(b) needs in-app parity); free AI and own keys work | Same idea: no purchase flow, no "buy elsewhere" | Least | Paying customers can't use their credits on the phone |
-| **B. US link-out** | US storefront: "Buy credits on practicelabmusic.com" button allowed (3.1.1(a)); Apple has asked the court for a 15% fee on those sales (*verify*) | US external-links program, with Google's fees (*verify*) | Small | US only; other countries still need option C |
-| **C. Store purchases** | Credit packs as consumable in-app purchases; web credits then usable everywhere | Play Billing consumables | Medium: purchase plugin, Worker endpoint, refunds | 15% to the store (both have a 15% rate below $1M a year); store-run refunds |
-| **D. Own key only** | Paid AI only with your own OpenRouter key | Same | None | Few musicians have a key |
+| Option                           | Apple                                                                                                                                             | Google                                                   | Effort                                            | Trade-off                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------- |
+| **A. Nothing to buy in the app** | Credits from the website **can't be spent in the app** outside the US (3.1.3(b) needs in-app parity); free AI and own keys work                   | Same idea: no purchase flow, no "buy elsewhere"          | Least                                             | Paying customers can't use their credits on the phone                       |
+| **B. US link-out**               | US storefront: "Buy credits on practicelabmusic.com" button allowed (3.1.1(a)); Apple has asked the court for a 15% fee on those sales (_verify_) | US external-links program, with Google's fees (_verify_) | Small                                             | US only; other countries still need option C                                |
+| **C. Store purchases**           | Credit packs as consumable in-app purchases; web credits then usable everywhere                                                                   | Play Billing consumables                                 | Medium: purchase plugin, Worker endpoint, refunds | 15% to the store (both have a 15% rate below $1M a year); store-run refunds |
+| **D. Own key only**              | Paid AI only with your own OpenRouter key                                                                                                         | Same                                                     | None                                              | Few musicians have a key                                                    |
 
 **Recommended path:**
 
@@ -188,7 +188,7 @@ purchase. The stores' rules give four options:
    paid AI runs on the website, with no prices, buttons or "cheaper on the web" text (all are refused outside
    the US). Practice features are all free, so the app is complete without purchases.
 2. **v1.1: C on both stores, plus B on the US App Store.** Same three packs. Use **RevenueCat** (handles
-   both stores; free at small revenue, *verify*) or the stores' own server APIs. The Worker adds credit from
+   both stores; free at small revenue, _verify_) or the stores' own server APIs. The Worker adds credit from
    a verified purchase event, exactly once by transaction id, like the Stripe webhook.
 
 What option C changes in the money rules ([credits.md](../features/credits.md)):
@@ -210,21 +210,21 @@ What option C changes in the money rules ([credits.md](../features/credits.md)):
 
 ## How the app and the website connect
 
-| Thing | How it works across both |
-|---|---|
-| **Account** | The same Firebase account. Google sign-in on the site and natively in the app; **Sign in with Apple** in the app *and* on the website (so an iPhone sign-up can use the site). Firebase's one-account-per-email setting links a Google and an Apple sign-in with the same address; a hidden Apple relay address makes a second account, so Settings needs a "link another sign-in" button |
-| **Guest work** | Signed out, work lives on the device (IndexedDB inside the app). It doesn't move between app and site, and deleting the app deletes it: the app should nudge sign-in after the first saved tool, as the site does |
-| **Tools, routines, lessons, Calendar** | Synced through Firestore, as today. A tool built on the laptop appears on the phone |
-| **Free AI allowance** | Per account, checked by the Worker. Unchanged |
-| **Credits** | One balance per account in the Worker. v1: spent on the website only (see option A). v1.1: bought and spent anywhere |
-| **Own OpenRouter key** | Stored encrypted on each device, never synced. Must be entered again in the app (say so in Settings) |
-| **Links** | `practicelabmusic.com` links open in the app when it's installed (iOS universal links, Android App Links): practice pages (`/practice/:slug`), Community tools (`/community/:publishedId`), your tools (`/t/:id`),
-  shared routines (`/shared/:id`), live lesson invites (`/live/:roomId`). 4.7.4 requires these for every tool |
-| **Website → app** | Safari's Smart App Banner on the site; "Get the app" on practice pages and after a finished routine; QR code on printed teacher handouts |
-| **App → website** | Things the app doesn't have open the site in the system browser: Admin, Plan & billing (outside the US, without any purchase wording), the public Terms and Privacy pages |
-| **Checkout return** | Stripe checkout never runs inside the app. If the US link-out is added, it opens in Safari and a universal link brings the person back |
-| **Notifications** | Planned practice in the Calendar becomes local notifications on the phone. They need no server and work offline |
-| **Updates** | The site deploys whenever; the apps update through store review. The Worker and sandbox must keep working with the **oldest app version still in use** (see [easy to miss](#things-that-are-easy-to-miss)) |
+| Thing                                                                                                       | How it works across both                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Account**                                                                                                 | The same Firebase account. Google sign-in on the site and natively in the app; **Sign in with Apple** in the app _and_ on the website (so an iPhone sign-up can use the site). Firebase's one-account-per-email setting links a Google and an Apple sign-in with the same address; a hidden Apple relay address makes a second account, so Settings needs a "link another sign-in" button |
+| **Guest work**                                                                                              | Signed out, work lives on the device (IndexedDB inside the app). It doesn't move between app and site, and deleting the app deletes it: the app should nudge sign-in after the first saved tool, as the site does                                                                                                                                                                         |
+| **Tools, routines, lessons, Calendar**                                                                      | Synced through Firestore, as today. A tool built on the laptop appears on the phone                                                                                                                                                                                                                                                                                                       |
+| **Free AI allowance**                                                                                       | Per account, checked by the Worker. Unchanged                                                                                                                                                                                                                                                                                                                                             |
+| **Credits**                                                                                                 | One balance per account in the Worker. v1: spent on the website only (see option A). v1.1: bought and spent anywhere                                                                                                                                                                                                                                                                      |
+| **Own OpenRouter key**                                                                                      | Stored encrypted on each device, never synced. Must be entered again in the app (say so in Settings)                                                                                                                                                                                                                                                                                      |
+| **Links**                                                                                                   | `practicelabmusic.com` links open in the app when it's installed (iOS universal links, Android App Links): practice pages (`/practice/:slug`), Community tools (`/community/:publishedId`), your tools (`/t/:id`),                                                                                                                                                                        |
+| shared routines (`/shared/:id`), live lesson invites (`/live/:roomId`). 4.7.4 requires these for every tool |
+| **Website → app**                                                                                           | Safari's Smart App Banner on the site; "Get the app" on practice pages and after a finished routine; QR code on printed teacher handouts                                                                                                                                                                                                                                                  |
+| **App → website**                                                                                           | Things the app doesn't have open the site in the system browser: Admin, Plan & billing (outside the US, without any purchase wording), the public Terms and Privacy pages                                                                                                                                                                                                                 |
+| **Checkout return**                                                                                         | Stripe checkout never runs inside the app. If the US link-out is added, it opens in Safari and a universal link brings the person back                                                                                                                                                                                                                                                    |
+| **Notifications**                                                                                           | Planned practice in the Calendar becomes local notifications on the phone. They need no server and work offline                                                                                                                                                                                                                                                                           |
+| **Updates**                                                                                                 | The site deploys whenever; the apps update through store review. The Worker and sandbox must keep working with the **oldest app version still in use** (see [easy to miss](#things-that-are-easy-to-miss))                                                                                                                                                                                |
 
 ## Technical design
 
@@ -275,16 +275,16 @@ practicelabmusic.com. Every allowlist that names the app's origin needs the app'
 
 ### Native pieces
 
-| Need | Plugin or code |
-|---|---|
-| Google + Apple sign-in, native | `@capacitor-firebase/authentication`, passing the credential to the Firebase web SDK. `initializeAuth()` without a popup resolver, as today, avoids the known hang |
-| App Check | `@capacitor-firebase/app-check` with **App Attest** (iOS) and **Play Integrity** (Android). The Worker checks the same Firebase token, so `appCheckHeaders()` only changes where the token comes from |
-| Reminders | `@capacitor/local-notifications`, scheduled from the Calendar |
-| MIDI on iOS | A small CoreMIDI plugin that feeds the host's MIDI input (the host already forwards MIDI to tools); Android's web view may have Web MIDI (*verify*), otherwise the same plugin in Kotlin |
-| Screen on, haptics, share, files | `@capacitor-community/keep-awake`, `@capacitor/haptics`, `@capacitor/share`, file-open intents |
-| Store purchases (v1.1) | RevenueCat's Capacitor SDK, or `cordova-plugin-purchase` |
-| Widget (later) | SwiftUI WidgetKit and an Android Glance widget, reading today's routine from shared storage |
-| Live updates | Skip for v1. Apple's licence allows downloaded web code only if the app's purpose doesn't change; ship through the stores |
+| Need                             | Plugin or code                                                                                                                                                                                        |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Google + Apple sign-in, native   | `@capacitor-firebase/authentication`, passing the credential to the Firebase web SDK. `initializeAuth()` without a popup resolver, as today, avoids the known hang                                    |
+| App Check                        | `@capacitor-firebase/app-check` with **App Attest** (iOS) and **Play Integrity** (Android). The Worker checks the same Firebase token, so `appCheckHeaders()` only changes where the token comes from |
+| Reminders                        | `@capacitor/local-notifications`, scheduled from the Calendar                                                                                                                                         |
+| MIDI on iOS                      | A small CoreMIDI plugin that feeds the host's MIDI input (the host already forwards MIDI to tools); Android's web view may have Web MIDI (_verify_), otherwise the same plugin in Kotlin              |
+| Screen on, haptics, share, files | `@capacitor-community/keep-awake`, `@capacitor/haptics`, `@capacitor/share`, file-open intents                                                                                                        |
+| Store purchases (v1.1)           | RevenueCat's Capacitor SDK, or `cordova-plugin-purchase`                                                                                                                                              |
+| Widget (later)                   | SwiftUI WidgetKit and an Android Glance widget, reading today's routine from shared storage                                                                                                           |
+| Live updates                     | Skip for v1. Apple's licence allows downloaded web code only if the app's purpose doesn't change; ship through the stores                                                                             |
 
 ### Testing and release
 
@@ -315,8 +315,7 @@ practicelabmusic.com. Every allowlist that names the app's origin needs the app'
    App Attest / Play Integrity limit requests to real devices; consider free builds per device as well as per
    account, and watch the $10 monthly cap.
 6. **AI consent and age.** 5.1.2(i) needs an in-app consent before data goes to third-party AI (prompts and
-   lesson transcripts go to OpenRouter and the model's company). Apple's age ratings (13+, 16+, 18+ since
-   2025) and the Texas law (in force; developers assign ratings, stores share an age range through Apple's
+   lesson transcripts go to OpenRouter and the model's company). Apple's age ratings (13+, 16+, 18+ since 2025) and the Texas law (in force; developers assign ratings, stores share an age range through Apple's
    Declared Age Range and Google's Play Age Signals) apply. Expect **13+** for an app with community content
    and AI chat; the Community and live lessons may need 16+ or an age gate.
 7. **Live lessons and minors.** A video call between strangers in an app rated 13+ draws attention.
@@ -350,6 +349,7 @@ practicelabmusic.com. Every allowlist that names the app's origin needs the app'
 The [exposure plan](exposure-plan.md) already chooses who to reach and how. The app adds these:
 
 **Turn web visitors into installs.**
+
 - Smart App Banner on every page (one `<meta>` tag), plus "Practice offline and get reminders: get the
   app" after a finished routine or a third visit, never on the first.
 - Practice pages (`/practice/:slug`) link to a matching **App Store custom product page** (screenshots for
@@ -357,6 +357,7 @@ The [exposure plan](exposure-plan.md) already chooses who to reach and how. The 
   the store page instead of the web page as a test.
 
 **Store listing (ASO).**
+
 - Name "Practice Lab Music", subtitle on the job ("Metronome, ear training, practice plans"). Keywords
   from the exposure research's user language: metronome, silent bars, ear training, intervals, sight
   reading, jam tracks, practice planner.
@@ -385,16 +386,16 @@ weekly practicing accounts than the website alone, and a 4.5+ rating.
 
 Each phase ends with something checked. The person's tasks are in the [next section](#what-the-person-has-to-do).
 
-| Phase | Work | Done when |
-|---|---|---|
-| **0. Decide and register** | Decisions below; developer accounts; entity question; recruit 12+ Android testers (14-day clock) | Accounts open, testers listed |
-| **1. Spike** | Bare Capacitor app around the current build; answer spike questions 1–6 on a real iPhone and Android phone | All six answered, or the design adjusted |
-| **2. Website groundwork** (benefits the site too) | Sign in with Apple on the site; block a user; AI consent screen; age declaration and tool age labels; public account-deletion page; universal-link files; origins added to allowlists; Worker minimum-version endpoint | Deployed to the website, Playwright passing |
-| **3. App v1** | `apps/mobile`, native sign-in, App Check providers, reminders, offline templates, iOS MIDI, keep-awake, haptics, share, mute-switch audio, credits hidden per option A, store assets | Simulator smoke tests pass; checked on devices |
-| **4. Beta** | TestFlight (external testers need a short Beta App Review) and Play closed test with 12+ testers for 14 days; fix what they find | 14 days done, crash-free, no silent-audio reports |
-| **5. Submit** | Review notes for 4.7 and 2.5.2, demo account, privacy labels, Data safety, age ratings, screenshots | Approved on both stores |
-| **6. Launch** | Smart banner live, practice pages link to the store, featuring nomination, announcement | First week's numbers reviewed |
-| **7. v1.1** | Store purchases (option C) and US link-out (B); widget | Purchase, refund and credit checked on both stores |
+| Phase                                             | Work                                                                                                                                                                                                                   | Done when                                          |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| **0. Decide and register**                        | Decisions below; developer accounts; entity question; recruit 12+ Android testers (14-day clock)                                                                                                                       | Accounts open, testers listed                      |
+| **1. Spike**                                      | Bare Capacitor app around the current build; answer spike questions 1–6 on a real iPhone and Android phone                                                                                                             | All six answered, or the design adjusted           |
+| **2. Website groundwork** (benefits the site too) | Sign in with Apple on the site; block a user; AI consent screen; age declaration and tool age labels; public account-deletion page; universal-link files; origins added to allowlists; Worker minimum-version endpoint | Deployed to the website, Playwright passing        |
+| **3. App v1**                                     | `apps/mobile`, native sign-in, App Check providers, reminders, offline templates, iOS MIDI, keep-awake, haptics, share, mute-switch audio, credits hidden per option A, store assets                                   | Simulator smoke tests pass; checked on devices     |
+| **4. Beta**                                       | TestFlight (external testers need a short Beta App Review) and Play closed test with 12+ testers for 14 days; fix what they find                                                                                       | 14 days done, crash-free, no silent-audio reports  |
+| **5. Submit**                                     | Review notes for 4.7 and 2.5.2, demo account, privacy labels, Data safety, age ratings, screenshots                                                                                                                    | Approved on both stores                            |
+| **6. Launch**                                     | Smart banner live, practice pages link to the store, featuring nomination, announcement                                                                                                                                | First week's numbers reviewed                      |
+| **7. v1.1**                                       | Store purchases (option C) and US link-out (B); widget                                                                                                                                                                 | Purchase, refund and credit checked on both stores |
 
 ## What the person has to do
 
@@ -421,20 +422,20 @@ Capgo sell optional add-ons (cloud builds, live updates), and a few plugin autho
 this plan needs none of them. The only required costs are the two store accounts, and they're the same
 with React Native.
 
-| Item | Cost |
-|---|---|
-| Capacitor, its official plugins, the community plugins used here | Free |
-| Xcode, Android Studio | Free |
-| Cloud builds or live updates (Ionic, Capgo) | Optional monthly fee; not needed (builds on the Mac, updates through the stores) |
-| Apple Developer Program | $99 a year |
-| Google Play Console | $25 once |
-| LLC and registered agent, if chosen | Varies by state; NJ filing plus a yearly report |
-| D-U-N-S number | Free |
-| RevenueCat | Free at small revenue (*verify* current threshold) |
-| Store commission on credit packs | 15% under $1M a year on both stores (Apple's Small Business Program must be applied for) |
-| CI on macOS (optional) | Xcode Cloud includes some free hours a month; GitHub macOS minutes cost more than Linux |
-| Test devices | Whatever is already owned, or a used phone of each kind |
-| AI | Review and beta builds spend real OpenRouter money; free AI is capped at $10 a month |
+| Item                                                             | Cost                                                                                     |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Capacitor, its official plugins, the community plugins used here | Free                                                                                     |
+| Xcode, Android Studio                                            | Free                                                                                     |
+| Cloud builds or live updates (Ionic, Capgo)                      | Optional monthly fee; not needed (builds on the Mac, updates through the stores)         |
+| Apple Developer Program                                          | $99 a year                                                                               |
+| Google Play Console                                              | $25 once                                                                                 |
+| LLC and registered agent, if chosen                              | Varies by state; NJ filing plus a yearly report                                          |
+| D-U-N-S number                                                   | Free                                                                                     |
+| RevenueCat                                                       | Free at small revenue (_verify_ current threshold)                                       |
+| Store commission on credit packs                                 | 15% under $1M a year on both stores (Apple's Small Business Program must be applied for) |
+| CI on macOS (optional)                                           | Xcode Cloud includes some free hours a month; GitHub macOS minutes cost more than Linux  |
+| Test devices                                                     | Whatever is already owned, or a used phone of each kind                                  |
+| AI                                                               | Review and beta builds spend real OpenRouter money; free AI is capped at $10 a month     |
 
 ## Decisions to make
 

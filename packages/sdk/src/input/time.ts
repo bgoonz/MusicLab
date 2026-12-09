@@ -9,11 +9,19 @@ export function wallClockToAudioTime(at: number): number {
   const context = Tone.getContext().rawContext as unknown as AudioContext;
   const performanceTime = at - performance.timeOrigin;
   const stamp = context.getOutputTimestamp?.();
-  if (stamp?.contextTime !== undefined && stamp.performanceTime !== undefined && stamp.performanceTime > 0) {
+  if (
+    stamp?.contextTime !== undefined &&
+    stamp.performanceTime !== undefined &&
+    stamp.performanceTime > 0
+  ) {
     // contextTime is the audio being output at performanceTime.
     return stamp.contextTime + (performanceTime - stamp.performanceTime) / 1000;
   }
-  return context.currentTime - (context.outputLatency || 0) - (performance.now() - performanceTime) / 1000;
+  return (
+    context.currentTime -
+    (context.outputLatency || 0) -
+    (performance.now() - performanceTime) / 1000
+  );
 }
 
 /**
@@ -23,8 +31,20 @@ export function wallClockToAudioTime(at: number): number {
 export function audioTimeToWallClock(time: number): number {
   const context = Tone.getContext().rawContext as unknown as AudioContext;
   const stamp = context.getOutputTimestamp?.();
-  if (stamp?.contextTime !== undefined && stamp.performanceTime !== undefined && stamp.performanceTime > 0) {
-    return performance.timeOrigin + stamp.performanceTime + (time - stamp.contextTime) * 1000;
+  if (
+    stamp?.contextTime !== undefined &&
+    stamp.performanceTime !== undefined &&
+    stamp.performanceTime > 0
+  ) {
+    return (
+      performance.timeOrigin +
+      stamp.performanceTime +
+      (time - stamp.contextTime) * 1000
+    );
   }
-  return performance.timeOrigin + performance.now() + (time - context.currentTime + (context.outputLatency || 0)) * 1000;
+  return (
+    performance.timeOrigin +
+    performance.now() +
+    (time - context.currentTime + (context.outputLatency || 0)) * 1000
+  );
 }

@@ -23,11 +23,19 @@ function svg(size, fraction, bg) {
 
 const out = new URL("../assets/", import.meta.url);
 await mkdir(out, { recursive: true });
-const write = (name, buffer) => sharp(buffer).png().toFile(fileURLToPath(new URL(name, out)));
+const write = (name, buffer) =>
+  sharp(buffer)
+    .png()
+    .toFile(fileURLToPath(new URL(name, out)));
 await write("icon-only.png", svg(1024, 0.62, BG));
 // Android's adaptive icon: the launcher crops to a circle or squircle inside the middle 66%.
 await write("icon-foreground.png", svg(1024, 0.42, null));
-await write("icon-background.png", Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"><rect width="1024" height="1024" fill="${BG}"/></svg>`));
+await write(
+  "icon-background.png",
+  Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"><rect width="1024" height="1024" fill="${BG}"/></svg>`,
+  ),
+);
 await write("splash.png", svg(2732, 0.16, BG));
 await write("splash-dark.png", svg(2732, 0.16, BG));
 console.log("wrote apps/mobile/assets");

@@ -88,7 +88,10 @@ export function PlannerChat({
   const [replaceable, setReplaceable] = useState(false);
   const abort = useRef<AbortController | null>(null);
   // The Worker request that's running, so Stop also stops it there after its stream broke.
-  const running = useRef<{ runId: string; cancel?: (runId: string) => Promise<void> } | null>(null);
+  const running = useRef<{
+    runId: string;
+    cancel?: (runId: string) => Promise<void>;
+  } | null>(null);
   const lastHistory = useRef<PlannerChatMessage[] | null>(null);
   const list = useRef<HTMLOListElement>(null);
   const chat = week?.chat ?? [];
@@ -154,12 +157,12 @@ export function PlannerChat({
         tools,
         weeks: weeks.filter((w): w is CalendarWeek => w !== null),
       });
-      const runId =
-        generator.runStatus
-          ? crypto.randomUUID()
-          : undefined;
+      const runId = generator.runStatus ? crypto.randomUUID() : undefined;
       running.current = runId
-        ? { runId, ...(generator.cancelRun ? { cancel: generator.cancelRun } : {}) }
+        ? {
+            runId,
+            ...(generator.cancelRun ? { cancel: generator.cancelRun } : {}),
+          }
         : null;
       const { plan } = await withRecovery(
         (signal) =>
@@ -177,13 +180,19 @@ export function PlannerChat({
               setProgress((p) => progressAfter(p, event, Date.now()));
             },
             signal,
-            { ...(replace ? { replace: true } : {}), ...(runId ? { runId } : {}) },
+            {
+              ...(replace ? { replace: true } : {}),
+              ...(runId ? { runId } : {}),
+            },
           ),
         {
           runId,
-          ...(generator.runStatus ? { lookup: { status: generator.runStatus } } : {}),
+          ...(generator.runStatus
+            ? { lookup: { status: generator.runStatus } }
+            : {}),
           result: (event) => {
-            const e = event as { type?: string; plan?: PlannerReply } | undefined;
+            const e = event as
+              { type?: string; plan?: PlannerReply } | undefined;
             return e?.type === "plan" && e.plan ? { plan: e.plan } : undefined;
           },
           signal: controller.signal,

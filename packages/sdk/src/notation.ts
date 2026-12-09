@@ -5,7 +5,9 @@ let abcjs: Promise<Abcjs> | null = null;
 
 /** abcjs is large, so it loads on first use. */
 function load(): Promise<Abcjs> {
-  abcjs ??= import("abcjs").then((module) => ((module as { default?: Abcjs }).default ?? module) as Abcjs);
+  abcjs ??= import("abcjs").then(
+    (module) => ((module as { default?: Abcjs }).default ?? module) as Abcjs,
+  );
   return abcjs;
 }
 
@@ -16,8 +18,19 @@ function load(): Promise<Abcjs> {
  * on line 1. "grand" is the piano's grand staff: treble over bass, joined by a brace.
  */
 export const CLEFS = [
-  "treble", "bass", "alto", "tenor", "treble-8", "percussion",
-  "soprano", "mezzo-soprano", "baritone", "baritone-c", "sub-bass", "french-violin", "grand",
+  "treble",
+  "bass",
+  "alto",
+  "tenor",
+  "treble-8",
+  "percussion",
+  "soprano",
+  "mezzo-soprano",
+  "baritone",
+  "baritone-c",
+  "sub-bass",
+  "french-violin",
+  "grand",
 ] as const;
 export type Clef = (typeof CLEFS)[number];
 /** Clefs drawn on one staff: every clef but "grand". */
@@ -37,28 +50,47 @@ const ABC_CLEFS: Partial<Record<Clef, string>> = {
 /** The ABC name for a clef on one staff (abcjs calls the percussion clef "perc", the soprano clef "alto1"…). */
 export function abcClef(clef: string | null | undefined = "treble"): string {
   const name = (clef || "treble") as Clef;
-  if (!(CLEFS as readonly string[]).includes(name)) throw new RangeError(`Unknown clef "${name}". Use one of: ${CLEFS.join(", ")}`);
-  if (name === "grand") throw new RangeError('The grand staff is two staves: pass clef "grand" to lab.notation.staff, notesToAbc or <lab-staff>, which split the notes between them.');
+  if (!(CLEFS as readonly string[]).includes(name))
+    throw new RangeError(
+      `Unknown clef "${name}". Use one of: ${CLEFS.join(", ")}`,
+    );
+  if (name === "grand")
+    throw new RangeError(
+      'The grand staff is two staves: pass clef "grand" to lab.notation.staff, notesToAbc or <lab-staff>, which split the notes between them.',
+    );
   return ABC_CLEFS[name] ?? name;
 }
 
 /** The written note on each clef's top line (used to place taps and letter keys on a staff). */
 export function clefTopLine(clef: string | null | undefined): string {
   switch (clef) {
-    case "bass": return "A3";
-    case "alto": return "G4";
-    case "tenor": return "E4";
-    case "soprano": return "D5";
-    case "mezzo-soprano": return "B4";
-    case "baritone": case "baritone-c": return "C4";
-    case "sub-bass": return "F3";
-    case "french-violin": return "A5";
-    default: return "F5"; // treble, treble-8 (drawn where treble is) and percussion
+    case "bass":
+      return "A3";
+    case "alto":
+      return "G4";
+    case "tenor":
+      return "E4";
+    case "soprano":
+      return "D5";
+    case "mezzo-soprano":
+      return "B4";
+    case "baritone":
+    case "baritone-c":
+      return "C4";
+    case "sub-bass":
+      return "F3";
+    case "french-violin":
+      return "A5";
+    default:
+      return "F5"; // treble, treble-8 (drawn where treble is) and percussion
   }
 }
 
 /** Open strings, low to high, in sounding pitch (as <lab-fretboard tuning> takes them). */
-export const TAB_TUNINGS = { guitar: ["E2", "A2", "D3", "G3", "B3", "E4"], bass: ["E1", "A1", "D2", "G2"] } as const;
+export const TAB_TUNINGS = {
+  guitar: ["E2", "A2", "D3", "G3", "B3", "E4"],
+  bass: ["E1", "A1", "D2", "G2"],
+} as const;
 export type Tab = keyof typeof TAB_TUNINGS;
 
 /**
@@ -70,23 +102,37 @@ export type Tab = keyof typeof TAB_TUNINGS;
 /** abcjs counts a tab staff's height short and would cut off its lowest string: pad below it. */
 export const TAB_PADDING = 36;
 
-export function tablature(tab: string, options: { tuning?: string | readonly string[] | null; capo?: number } = {}) {
-  if (!(tab in TAB_TUNINGS)) throw new RangeError(`Unknown tab "${tab}". Use one of: ${Object.keys(TAB_TUNINGS).join(", ")}`);
-  const given = typeof options.tuning === "string" ? options.tuning.split(/\s+/).filter(Boolean) : options.tuning;
+export function tablature(
+  tab: string,
+  options: { tuning?: string | readonly string[] | null; capo?: number } = {},
+) {
+  if (!(tab in TAB_TUNINGS))
+    throw new RangeError(
+      `Unknown tab "${tab}". Use one of: ${Object.keys(TAB_TUNINGS).join(", ")}`,
+    );
+  const given =
+    typeof options.tuning === "string"
+      ? options.tuning.split(/\s+/).filter(Boolean)
+      : options.tuning;
   const tuning = given?.length ? given : TAB_TUNINGS[tab as Tab];
   const written = tuning.map((note) => {
     const midi = Note.midi(note);
-    if (midi === null) throw new RangeError(`Unknown note "${note}" in the tuning`);
+    if (midi === null)
+      throw new RangeError(`Unknown note "${note}" in the tuning`);
     return midi + 12;
   });
-  return [{
-    // No label: the TAB sign says what it is, and abcjs lets a label spill below a short staff.
-    instrument: "guitar",
-    tuning: written.map((midi) => noteToAbc(Note.fromMidiSharps(midi))),
-    // Room for 19 frets above the top string (abcjs's own default stops at A5).
-    highestNote: noteToAbc(Note.fromMidiSharps(Math.max(...written) + 19 + (options.capo ?? 0))),
-    capo: options.capo ?? 0,
-  }];
+  return [
+    {
+      // No label: the TAB sign says what it is, and abcjs lets a label spill below a short staff.
+      instrument: "guitar",
+      tuning: written.map((midi) => noteToAbc(Note.fromMidiSharps(midi))),
+      // Room for 19 frets above the top string (abcjs's own default stops at A5).
+      highestNote: noteToAbc(
+        Note.fromMidiSharps(Math.max(...written) + 19 + (options.capo ?? 0)),
+      ),
+      capo: options.capo ?? 0,
+    },
+  ];
 }
 
 export interface StaffOptions {
@@ -112,14 +158,31 @@ export interface StaffOptions {
 export function noteToAbc(note: string): string {
   const parsed = Note.get(note);
   if (parsed.empty) throw new RangeError(`Unknown note "${note}"`);
-  return AbcNotation.scientificToAbcNotation(parsed.oct === undefined ? `${parsed.pc}4` : parsed.name);
+  return AbcNotation.scientificToAbcNotation(
+    parsed.oct === undefined ? `${parsed.pc}4` : parsed.name,
+  );
 }
 
 const MODES: Record<string, string> = {
-  m: "aeolian", min: "aeolian", minor: "aeolian", aeo: "aeolian", aeolian: "aeolian",
-  maj: "ionian", major: "ionian", ion: "ionian", ionian: "ionian",
-  dor: "dorian", dorian: "dorian", phr: "phrygian", phrygian: "phrygian", lyd: "lydian", lydian: "lydian",
-  mix: "mixolydian", mixolydian: "mixolydian", loc: "locrian", locrian: "locrian",
+  m: "aeolian",
+  min: "aeolian",
+  minor: "aeolian",
+  aeo: "aeolian",
+  aeolian: "aeolian",
+  maj: "ionian",
+  major: "ionian",
+  ion: "ionian",
+  ionian: "ionian",
+  dor: "dorian",
+  dorian: "dorian",
+  phr: "phrygian",
+  phrygian: "phrygian",
+  lyd: "lydian",
+  lydian: "lydian",
+  mix: "mixolydian",
+  mixolydian: "mixolydian",
+  loc: "locrian",
+  locrian: "locrian",
 };
 
 /**
@@ -127,7 +190,9 @@ const MODES: Record<string, string> = {
  * Bb. Takes what ABC's K: field takes: "G", "Bb", "Em", "F#m", "D dor", "Amix". A key it can't
  * read ("none", "HP") gives no accidentals.
  */
-export function keySignature(key: string | null | undefined): Record<string, string> {
+export function keySignature(
+  key: string | null | undefined,
+): Record<string, string> {
   const match = /^([A-G][#b]?)\s*([a-z]*)/i.exec((key ?? "C").trim());
   const signature: Record<string, string> = {};
   if (!match || !/^[A-G]/.test(match[1]!)) return signature;
@@ -135,14 +200,22 @@ export function keySignature(key: string | null | undefined): Record<string, str
   const mode = MODES[match[2]!.toLowerCase() || "maj"];
   if (!mode) return signature;
   const scale: readonly string[] =
-    mode === "ionian" ? Key.majorKey(tonic).scale
-    : mode === "aeolian" ? Key.minorKey(tonic).natural.scale
-    : Mode.notes(mode, tonic);
+    mode === "ionian"
+      ? Key.majorKey(tonic).scale
+      : mode === "aeolian"
+        ? Key.minorKey(tonic).natural.scale
+        : Mode.notes(mode, tonic);
   for (const name of scale) signature[name[0]!] = name.slice(1);
   return signature;
 }
 
-const ABC_ACCIDENTAL: Record<string, string> = { "": "=", "#": "^", "##": "^^", b: "_", bb: "__" };
+const ABC_ACCIDENTAL: Record<string, string> = {
+  "": "=",
+  "#": "^",
+  "##": "^^",
+  b: "_",
+  bb: "__",
+};
 
 /**
  * Spells notes in ABC against a key signature the way a person writes music, so each sounds as
@@ -162,7 +235,10 @@ export function keySpeller(key: string | null | undefined) {
       const sign = ABC_ACCIDENTAL[note.acc];
       if (sign === undefined) return noteToAbc(pitch);
       inBar.set(place, note.acc);
-      return (note.acc === current ? "" : sign) + AbcNotation.scientificToAbcNotation(place);
+      return (
+        (note.acc === current ? "" : sign) +
+        AbcNotation.scientificToAbcNotation(place)
+      );
     },
     bar() {
       inBar = new Map();
@@ -173,7 +249,9 @@ export function keySpeller(key: string | null | undefined) {
 /** A length from "2", "1/2", "3/2" or "0.5" (in beats, or units of `length`); null if it isn't one. */
 export function parseLength(text: string): number | null {
   const fraction = /^(\d+)\/(\d+)$/.exec(text);
-  const value = fraction ? Number(fraction[1]) / Number(fraction[2]) : Number(text);
+  const value = fraction
+    ? Number(fraction[1]) / Number(fraction[2])
+    : Number(text);
   return Number.isFinite(value) && value > 0 && value <= 16 ? value : null;
 }
 
@@ -182,7 +260,8 @@ export function formatLength(value: number) {
   if (Number.isInteger(value)) return String(value);
   for (const denominator of [2, 4, 8, 16]) {
     const numerator = value * denominator;
-    if (Math.abs(numerator - Math.round(numerator)) < 1e-9) return `${Math.round(numerator)}/${denominator}`;
+    if (Math.abs(numerator - Math.round(numerator)) < 1e-9)
+      return `${Math.round(numerator)}/${denominator}`;
   }
   return String(value);
 }
@@ -199,14 +278,19 @@ function withLength(item: string): [string, number] {
   const at = item.indexOf(":");
   if (at < 0) return [item, 1];
   const value = parseLength(item.slice(at + 1));
-  if (value === null) throw new RangeError(`Unknown length in "${item}": use a number of beats like 2 or 1/2`);
+  if (value === null)
+    throw new RangeError(
+      `Unknown length in "${item}": use a number of beats like 2 or 1/2`,
+    );
   return [item.slice(0, at), value];
 }
 
 /** True for a length ABC writes as a plain note: a whole number of 1/16s (abcjs draws nothing shorter). */
-const plainLength = (value: number) => Math.abs(value * 16 - Math.round(value * 16)) < 1e-9;
+const plainLength = (value: number) =>
+  Math.abs(value * 16 - Math.round(value * 16)) < 1e-9;
 /** True for a triplet length (1/3, 2/3, 1/6…): one that is plain once written at 3/2 inside a "(3" group. */
-const tripletLength = (value: number) => !plainLength(value) && plainLength((value * 3) / 2);
+const tripletLength = (value: number) =>
+  !plainLength(value) && plainLength((value * 3) / 2);
 
 /**
  * Build an ABC tune from notes. Each item is a note ("E4"), a chord (["C4","E4","G4"]),
@@ -214,12 +298,22 @@ const tripletLength = (value: number) => !plainLength(value) && plainLength((val
  * (quarter notes by default): "E4:2" is a half note, "z:1/2" an eighth rest, ["C4","E4:2"] a
  * half-note chord.
  */
-export function notesToAbc(items: (string | string[] | null)[], options: StaffOptions = {}): string {
+export function notesToAbc(
+  items: (string | string[] | null)[],
+  options: StaffOptions = {},
+): string {
   const grand = options.clef === "grand";
   const split = grand ? Note.midi(options.split ?? "C4") : null;
-  if (grand && split === null) throw new RangeError(`Unknown split note "${options.split}": use a note like "C4"`);
+  if (grand && split === null)
+    throw new RangeError(
+      `Unknown split note "${options.split}": use a note like "C4"`,
+    );
   // Each event: the pitches (null for a rest), its length and its label; bar lines as null.
-  const events: ({ pitches: string[] | null; length: number; label: string } | null)[] = [];
+  const events: ({
+    pitches: string[] | null;
+    length: number;
+    label: string;
+  } | null)[] = [];
   let labelIndex = 0;
   for (const item of items) {
     if (item === "|") {
@@ -237,15 +331,17 @@ export function notesToAbc(items: (string | string[] | null)[], options: StaffOp
       events.push({ pitches: note === "z" ? null : [note], length, label });
     }
   }
-  const header = (clef: string) => [
-    "X:1",
-    options.title ? `T:${options.title}` : null,
-    `M:${options.meter ?? "none"}`,
-    `L:${options.length ?? "1/4"}`,
-    ...(clef === "grand" ? ["%%staves {RH LH}"] : []),
-    `K:${options.key ?? "C"}${clef === "grand" ? "" : ` clef=${abcClef(clef)}`}`,
-  ].filter(Boolean);
-  if (!grand) return `${header(options.clef ?? "treble").join("\n")}\n${voiceAbc(events, options.key, () => true, "")}`;
+  const header = (clef: string) =>
+    [
+      "X:1",
+      options.title ? `T:${options.title}` : null,
+      `M:${options.meter ?? "none"}`,
+      `L:${options.length ?? "1/4"}`,
+      ...(clef === "grand" ? ["%%staves {RH LH}"] : []),
+      `K:${options.key ?? "C"}${clef === "grand" ? "" : ` clef=${abcClef(clef)}`}`,
+    ].filter(Boolean);
+  if (!grand)
+    return `${header(options.clef ?? "treble").join("\n")}\n${voiceAbc(events, options.key, () => true, "")}`;
   // The grand staff: each staff gets the notes on its side of the split, spelled against the key on
   // its own (a sign lasts to the bar line on its own staff), and an invisible rest where the other
   // hand has the only notes. Labels go under the bass staff, or above the treble one with "^".
@@ -259,7 +355,9 @@ export function notesToAbc(items: (string | string[] | null)[], options: StaffOp
 function abcLabel(label: string | null | undefined): string {
   const text = (label ?? "").replace(/["\\]/g, "").trim();
   if (!text || text === "-" || text === "^" || text === "_") return "";
-  return text.startsWith("^") ? `"^${text.slice(1)}"` : `"_${text.startsWith("_") ? text.slice(1) : text}"`;
+  return text.startsWith("^")
+    ? `"^${text.slice(1)}"`
+    : `"_${text.startsWith("_") ? text.slice(1) : text}"`;
 }
 
 /**
@@ -268,7 +366,11 @@ function abcLabel(label: string | null | undefined): string {
  * this side are written.
  */
 function voiceAbc(
-  events: readonly ({ pitches: string[] | null; length: number; label: string } | null)[],
+  events: readonly ({
+    pitches: string[] | null;
+    length: number;
+    label: string;
+  } | null)[],
   key: string | undefined,
   keep: (pitch: string) => boolean,
   side: "" | "^" | "_",
@@ -280,19 +382,24 @@ function voiceAbc(
       spell.bar();
       return null;
     }
-    const label = !side || event.label.startsWith(`"${side}`) ? event.label : "";
+    const label =
+      !side || event.label.startsWith(`"${side}`) ? event.label : "";
     if (event.pitches === null) return [`${label}z`, event.length];
     const here = event.pitches.filter(keep);
     if (!here.length) return [`${label}${side ? "x" : "z"}`, event.length];
     const notes = here.map((note) => spell.note(note));
-    return [label + (notes.length === 1 ? notes[0] : `[${notes.join("")}]`), event.length];
+    return [
+      label + (notes.length === 1 ? notes[0] : `[${notes.join("")}]`),
+      event.length,
+    ];
   });
   // Notes in thirds of a beat are written in a tuplet: "(3:2:n" plays the next n notes at 2/3 of
   // their written length, so a 1/3-beat note is written as 1/2 inside it.
   const tokens: string[] = [];
   let triplet: string[] = [];
   const endTriplet = () => {
-    if (triplet.length) tokens.push(`(3:2:${triplet.length} ${triplet.join(" ")}`);
+    if (triplet.length)
+      tokens.push(`(3:2:${triplet.length} ${triplet.join(" ")}`);
     triplet = [];
   };
   for (const entry of written) {
@@ -318,9 +425,17 @@ export const notation = {
   keySignature,
 
   /** Render ABC notation into an element (or CSS selector). Resolves when drawn. */
-  async render(target: HTMLElement | string, abc: string, options: Record<string, unknown> = {}) {
-    const element = typeof target === "string" ? document.querySelector<HTMLElement>(target) : target;
-    if (!element) throw new Error(`notation.render: no element matches ${String(target)}`);
+  async render(
+    target: HTMLElement | string,
+    abc: string,
+    options: Record<string, unknown> = {},
+  ) {
+    const element =
+      typeof target === "string"
+        ? document.querySelector<HTMLElement>(target)
+        : target;
+    if (!element)
+      throw new Error(`notation.render: no element matches ${String(target)}`);
     const library = await load();
     return library.renderAbc(element, abc, {
       responsive: "resize",
@@ -340,12 +455,25 @@ export const notation = {
   async staff(
     target: HTMLElement | string,
     items: (string | string[] | null)[],
-    options: StaffOptions & { scale?: number; tab?: Tab; tuning?: string | readonly string[]; capo?: number } = {},
+    options: StaffOptions & {
+      scale?: number;
+      tab?: Tab;
+      tuning?: string | readonly string[];
+      capo?: number;
+    } = {},
   ) {
-    if (options.clef === "grand" && options.tab) throw new RangeError("Tab goes under a single staff, not the grand staff.");
+    if (options.clef === "grand" && options.tab)
+      throw new RangeError(
+        "Tab goes under a single staff, not the grand staff.",
+      );
     return notation.render(target, notesToAbc(items, options), {
       ...(options.scale ? { scale: options.scale } : {}),
-      ...(options.tab ? { tablature: tablature(options.tab, options), paddingbottom: TAB_PADDING } : {}),
+      ...(options.tab
+        ? {
+            tablature: tablature(options.tab, options),
+            paddingbottom: TAB_PADDING,
+          }
+        : {}),
     });
   },
 };

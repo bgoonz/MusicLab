@@ -29,13 +29,13 @@ Still open, all the person's:
 Principles: practising stays free, your own key stays free and unlimited, every plan caps its AI cost
 with an allowance, and prices are shown in credits, never dollars of AI (H).
 
-| | Free | Pro | Teacher |
-|---|---|---|---|
-| Price | $0 | ~$6/month or ~$48/year | ~$15/month or ~$150/year |
-| Hosted builds | Trial allowance | A monthly allowance | A larger allowance, lesson notes and planner |
-| Recordings and takes | On the device | Synced, more storage | Synced, more storage |
-| Practice history | Recent | Full | Full, for each student |
-| Students, assignments, recaps, studio library | — | — | ✓ |
+|                                               | Free            | Pro                    | Teacher                                      |
+| --------------------------------------------- | --------------- | ---------------------- | -------------------------------------------- |
+| Price                                         | $0              | ~$6/month or ~$48/year | ~$15/month or ~$150/year                     |
+| Hosted builds                                 | Trial allowance | A monthly allowance    | A larger allowance, lesson notes and planner |
+| Recordings and takes                          | On the device   | Synced, more storage   | Synced, more storage                         |
+| Practice history                              | Recent          | Full                   | Full, for each student                       |
+| Students, assignments, recaps, studio library | —               | —                      | ✓                                            |
 
 - **Pro subscription** (M rollout step 3; decision 12: after credit packs): Stripe Billing on the same
   ledger, a monthly credit grant, renewals, a customer portal, cancellation. Ship it with something

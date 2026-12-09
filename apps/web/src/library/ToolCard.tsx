@@ -197,11 +197,18 @@ export function ToolCard({
   if (variant === "card") {
     const made = `Made ${day(tool.createdAt)}${tool.versionCount > 1 ? ` · changed ${timeAgo(tool.updatedAt)}` : ""}`;
     return (
-      <article className={c("tile", picture && "with-picture")} data-testid="tool-card">
+      <article
+        className={c("tile", picture && "with-picture")}
+        data-testid="tool-card"
+      >
         {dialog}
         {deleteDialog}
         {/* The link covers the card (::after); the badges' link and the menu sit above it. */}
-        <Link to={`/t/${tool.id}`} className={c("tile-link")} title={tool.title}>
+        <Link
+          to={`/t/${tool.id}`}
+          className={c("tile-link")}
+          title={tool.title}
+        >
           {picture ? (
             <img
               className={c("tile-art")}
@@ -214,16 +221,25 @@ export function ToolCard({
               data-testid="card-picture"
             />
           ) : (
-            <span className={c("tile-art", "tile-placeholder")} aria-hidden="true">
+            <span
+              className={c("tile-art", "tile-placeholder")}
+              aria-hidden="true"
+            >
               <span className={c("tile-tag")}>{tagFor(tool.category)}</span>
             </span>
           )}
           <strong className={c("tile-title")}>{tool.title}</strong>
         </Link>
         <div className={c("tile-tags")}>
-          {tool.category && <span className={c("tile-category")}>{tool.category}</span>}
+          {tool.category && (
+            <span className={c("tile-category")}>{tool.category}</span>
+          )}
           {label && (
-            <Badge tone="accent" className={c("tile-badge")} data-testid="card-source">
+            <Badge
+              tone="accent"
+              className={c("tile-badge")}
+              data-testid="card-source"
+            >
               {label}
             </Badge>
           )}

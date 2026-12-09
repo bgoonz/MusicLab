@@ -3,8 +3,16 @@ import { runTool, toolFile, toolFrame } from "./helpers";
 
 // Small usability fixes from the UX research of 7 December 2026 (ux-research/RANKED.md, section E).
 
-test("<lab-tempo>: type a tempo, hold + to repeat, and tap tempo counts on press", async ({ page }) => {
-  await runTool(page, toolFile("tempo-quick", `<lab-tempo id="t" value="100" min="40" max="240"></lab-tempo>`));
+test("<lab-tempo>: type a tempo, hold + to repeat, and tap tempo counts on press", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "tempo-quick",
+      `<lab-tempo id="t" value="100" min="40" max="240"></lab-tempo>`,
+    ),
+  );
   const frame = toolFrame(page);
   const number = frame.locator("#t .lab-tempo-number");
   await expect(number).toHaveValue("100");
@@ -39,11 +47,21 @@ test("<lab-tempo>: type a tempo, hold + to repeat, and tap tempo counts on press
     await page.mouse.up();
     if (i < 3) await page.waitForTimeout(500);
   }
-  expect(Math.abs(Number(await number.inputValue()) - 120)).toBeLessThanOrEqual(10);
+  expect(Math.abs(Number(await number.inputValue()) - 120)).toBeLessThanOrEqual(
+    10,
+  );
 });
 
-test("<lab-play-button> says Play or Stop without a pressed state; pads keep focus and name accents", async ({ page }) => {
-  await runTool(page, toolFile("play-pads", `<lab-play-button id="p"></lab-play-button><lab-pads id="pads" rows="Snare" steps="4"></lab-pads>`));
+test("<lab-play-button> says Play or Stop without a pressed state; pads keep focus and name accents", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "play-pads",
+      `<lab-play-button id="p"></lab-play-button><lab-pads id="pads" rows="Snare" steps="4"></lab-pads>`,
+    ),
+  );
   const frame = toolFrame(page);
   const play = frame.locator("#p button");
   await expect(play).toHaveAttribute("aria-label", "Play");
@@ -57,7 +75,9 @@ test("<lab-play-button> says Play or Stop without a pressed state; pads keep foc
   await expect(accent).toHaveAttribute("aria-pressed", "true");
 });
 
-test("a skip link takes the keyboard straight to the tool, and full screen exits as Exit full screen", async ({ page }) => {
+test("a skip link takes the keyboard straight to the tool, and full screen exits as Exit full screen", async ({
+  page,
+}) => {
   await page.goto("/practice/interval-ear-training");
   await expect(toolFrame(page).locator("body")).not.toBeEmpty();
   await page.keyboard.press("Tab");
@@ -67,11 +87,19 @@ test("a skip link takes the keyboard straight to the tool, and full screen exits
   await page.keyboard.press("Enter");
   await expect(page.locator('iframe[data-testid="tool-iframe"]')).toBeFocused();
   await page.getByTestId("tool-full-screen").click();
-  await expect(page.getByTestId("full-page-exit")).toHaveText("Exit full screen");
+  await expect(page.getByTestId("full-page-exit")).toHaveText(
+    "Exit full screen",
+  );
 });
 
-test("<lab-tab> and <lab-fretboard> act on a finger's tap, not on a swipe across them", async ({ page }) => {
-  await runTool(page, toolFile("tap-not-swipe", `
+test("<lab-tab> and <lab-fretboard> act on a finger's tap, not on a swipe across them", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "tap-not-swipe",
+      `
     <lab-tab id="t" notes="0@6 3@6 5@6 3@6 | 0@5 2@5 3@5 2@5"></lab-tab>
     <lab-fretboard id="f" frets="5"></lab-fretboard>
     <output id="log"></output>
@@ -79,18 +107,36 @@ test("<lab-tab> and <lab-fretboard> act on a finger's tap, not on a swipe across
       const log = [];
       document.getElementById("t").addEventListener("pick", (e) => { log.push("pick " + e.detail.bar); document.getElementById("log").textContent = log.join(","); });
       document.getElementById("f").addEventListener("note", (e) => { log.push("note"); document.getElementById("log").textContent = log.join(","); });
-    </script>`));
+    </script>`,
+    ),
+  );
   const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
   await expect(toolFrame(page).locator("#t svg")).toBeVisible();
   // A finger that moves 40 px is a scroll; one that lifts where it landed is a tap.
-  const touch = (selector: string, dx: number) => sandbox.evaluate(([selector, dx]) => {
-    const el = document.querySelector(selector as string)!;
-    const target = (el.querySelector(".lab-fret") ?? el.querySelector("svg")) as Element;
-    const box = target.getBoundingClientRect();
-    const at = (x: number) => ({ pointerId: 7, pointerType: "touch", isPrimary: true, bubbles: true, clientX: x, clientY: box.top + box.height / 2 });
-    target.dispatchEvent(new PointerEvent("pointerdown", at(box.left + 10)));
-    target.dispatchEvent(new PointerEvent("pointerup", at(box.left + 10 + (dx as number))));
-  }, [selector, dx] as const);
+  const touch = (selector: string, dx: number) =>
+    sandbox.evaluate(
+      ([selector, dx]) => {
+        const el = document.querySelector(selector as string)!;
+        const target = (el.querySelector(".lab-fret") ??
+          el.querySelector("svg")) as Element;
+        const box = target.getBoundingClientRect();
+        const at = (x: number) => ({
+          pointerId: 7,
+          pointerType: "touch",
+          isPrimary: true,
+          bubbles: true,
+          clientX: x,
+          clientY: box.top + box.height / 2,
+        });
+        target.dispatchEvent(
+          new PointerEvent("pointerdown", at(box.left + 10)),
+        );
+        target.dispatchEvent(
+          new PointerEvent("pointerup", at(box.left + 10 + (dx as number))),
+        );
+      },
+      [selector, dx] as const,
+    );
   await touch("#t", 40);
   await touch("#f", 40);
   await expect(toolFrame(page).locator("#log")).toHaveText("");
@@ -99,15 +145,32 @@ test("<lab-tab> and <lab-fretboard> act on a finger's tap, not on a swipe across
   await expect(toolFrame(page).locator("#log")).toHaveText("pick 0,note");
 });
 
-test("the import form starts at the first bars with notes and says when the chosen bars are empty", async ({ page }) => {
+test("the import form starts at the first bars with notes and says when the chosen bars are empty", async ({
+  page,
+}) => {
   await page.goto("/templates/tab-riff-trainer");
   await page.getByTestId("excerpt-paste").click();
-  await page.getByTestId("excerpt-paste-text").fill(["e|-------|-------|--3----|", "B|-------|-------|-------|", "G|-------|-------|-------|", "D|-------|-------|-------|", "A|-------|-------|-------|", "E|-------|-------|-------|"].join("\n"));
+  await page
+    .getByTestId("excerpt-paste-text")
+    .fill(
+      [
+        "e|-------|-------|--3----|",
+        "B|-------|-------|-------|",
+        "G|-------|-------|-------|",
+        "D|-------|-------|-------|",
+        "A|-------|-------|-------|",
+        "E|-------|-------|-------|",
+      ].join("\n"),
+    );
   await page.getByTestId("excerpt-paste-read").click();
   // Bars 1 and 2 are empty: it starts at bar 3.
-  await expect(page.getByTestId("excerpt-from").locator("option:checked")).toHaveText("3");
+  await expect(
+    page.getByTestId("excerpt-from").locator("option:checked"),
+  ).toHaveText("3");
   await expect(page.getByTestId("excerpt-empty")).toHaveCount(0);
   await page.getByTestId("excerpt-to").selectOption({ label: "1" });
   await expect(page.getByTestId("excerpt-save")).toBeDisabled();
-  await expect(page.getByTestId("excerpt-empty")).toHaveText("Bars 1–1 have no notes in this part: choose other bars.");
+  await expect(page.getByTestId("excerpt-empty")).toHaveText(
+    "Bars 1–1 have no notes in this part: choose other bars.",
+  );
 });

@@ -17,14 +17,14 @@ already applies the same rule to DAWs.
 
 ## How this compares with what we already have
 
-| Area | Practice Lab today | Where it lives |
-|---|---|---|
-| Pitch from the microphone | YIN, one note at a time | `packages/sdk/src/input/pitch.ts` |
-| Notation | abcjs, plus our own staff input and tab | `packages/sdk/src/notation.ts`, `ui/` |
-| Music theory and sound | Tonal and Tone.js | `packages/sdk/src/theory.ts`, `voicings.ts`, `samples.ts` |
-| Sampled instruments | SoundFont through spessasynth | `packages/sdk/src/samples.ts` |
-| Spaced repetition | Leitner boxes (same day, 1, 3, 7, 16 days) worked out from session history; FSRS since 5 December | `apps/web/src/services/review.ts`, `lab.review` |
-| Untrusted tools | Opaque-origin iframe on its own site, CSP, validated messages, watchdogs | [04 — Sandbox and protocol](../code-architecture/04-sandbox-and-protocol.md) |
+| Area                      | Practice Lab today                                                                                | Where it lives                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Pitch from the microphone | YIN, one note at a time                                                                           | `packages/sdk/src/input/pitch.ts`                                            |
+| Notation                  | abcjs, plus our own staff input and tab                                                           | `packages/sdk/src/notation.ts`, `ui/`                                        |
+| Music theory and sound    | Tonal and Tone.js                                                                                 | `packages/sdk/src/theory.ts`, `voicings.ts`, `samples.ts`                    |
+| Sampled instruments       | SoundFont through spessasynth                                                                     | `packages/sdk/src/samples.ts`                                                |
+| Spaced repetition         | Leitner boxes (same day, 1, 3, 7, 16 days) worked out from session history; FSRS since 5 December | `apps/web/src/services/review.ts`, `lab.review`                              |
+| Untrusted tools           | Opaque-origin iframe on its own site, CSP, validated messages, watchdogs                          | [04 — Sandbox and protocol](../code-architecture/04-sandbox-and-protocol.md) |
 
 ## Code we could use
 

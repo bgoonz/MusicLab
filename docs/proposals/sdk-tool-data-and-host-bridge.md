@@ -21,7 +21,7 @@ musician.
 
 - **Proposal:** `await lab.export({ name, type, data })` for a small set of types (MIDI, MusicXML,
   ABC, SVG or PNG of the score, CSV, and audio rendered by the SDK's own sounds). The host shows
-  "Save *Groove 3.mid*?" and the musician confirms, so a tool can't push files unasked. Add
+  "Save _Groove 3.mid_?" and the musician confirms, so a tool can't push files unasked. Add
   `lab.notation.toMidi(...)` and an offline render of a clock passage to WAV so tools have
   something to export. Printing (worksheets, staff paper) goes through the same path as PDF.
 - **Layer:** host plus SDK.

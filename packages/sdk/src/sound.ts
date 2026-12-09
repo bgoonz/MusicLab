@@ -2,9 +2,19 @@ import * as Tone from "tone";
 import { Chord, Note } from "tonal";
 import { createCancelable } from "./cancelable";
 import { spellMidi } from "./spelling";
-import { createEffects, type Effects, type EffectsInput, type FxFactory } from "./effects";
+import {
+  createEffects,
+  type Effects,
+  type EffectsInput,
+  type FxFactory,
+} from "./effects";
 import { createSampleLibrary } from "./samples";
-import { DRUM_KIT, SAMPLED_INSTRUMENTS, type SampledDrum, type SampledInstrumentId } from "./sound-catalog";
+import {
+  DRUM_KIT,
+  SAMPLED_INSTRUMENTS,
+  type SampledDrum,
+  type SampledInstrumentId,
+} from "./sound-catalog";
 
 /** A pitch: a note name ("C4", "F#3", "Bb"), a MIDI number (0–127) or a frequency in Hz (≥ 128). */
 export type Pitch = string | number;
@@ -14,7 +24,10 @@ export const SYNTH_INSTRUMENTS = ["keys", "synth", "bass", "pad"] as const;
 export type SynthInstrument = (typeof SYNTH_INSTRUMENTS)[number];
 
 /** Every instrument name: sampled ones first (the default is "piano"), then the synths. */
-export const INSTRUMENTS = [...SAMPLED_INSTRUMENTS.map((instrument) => instrument.id), ...SYNTH_INSTRUMENTS] as const;
+export const INSTRUMENTS = [
+  ...SAMPLED_INSTRUMENTS.map((instrument) => instrument.id),
+  ...SYNTH_INSTRUMENTS,
+] as const;
 export type Instrument = SampledInstrumentId | SynthInstrument;
 
 export const DRUMS = Object.keys(DRUM_KIT) as SampledDrum[];
@@ -22,26 +35,66 @@ export type Drum = SampledDrum;
 
 /** What plays a sampled instrument until its samples have loaded. */
 const STAND_IN: Record<SampledInstrumentId, SynthInstrument> = {
-  piano: "keys", "electric-piano": "keys", vibraphone: "keys", marimba: "keys",
-  "nylon-guitar": "synth", "steel-guitar": "synth", "electric-guitar": "synth",
-  "acoustic-bass": "bass", "electric-bass": "bass",
-  organ: "pad", violin: "pad", cello: "pad", strings: "pad", choir: "pad",
-  trumpet: "pad", trombone: "pad", "alto-sax": "pad", clarinet: "pad", flute: "pad",
-  piccolo: "pad", oboe: "pad", bassoon: "pad", "soprano-sax": "pad", "tenor-sax": "pad", "baritone-sax": "pad",
-  "french-horn": "pad", tuba: "pad", viola: "pad", contrabass: "pad", banjo: "synth",
+  piano: "keys",
+  "electric-piano": "keys",
+  vibraphone: "keys",
+  marimba: "keys",
+  "nylon-guitar": "synth",
+  "steel-guitar": "synth",
+  "electric-guitar": "synth",
+  "acoustic-bass": "bass",
+  "electric-bass": "bass",
+  organ: "pad",
+  violin: "pad",
+  cello: "pad",
+  strings: "pad",
+  choir: "pad",
+  trumpet: "pad",
+  trombone: "pad",
+  "alto-sax": "pad",
+  clarinet: "pad",
+  flute: "pad",
+  piccolo: "pad",
+  oboe: "pad",
+  bassoon: "pad",
+  "soprano-sax": "pad",
+  "tenor-sax": "pad",
+  "baritone-sax": "pad",
+  "french-horn": "pad",
+  tuba: "pad",
+  viola: "pad",
+  contrabass: "pad",
+  banjo: "synth",
 };
 
 type SynthDrum = "kick" | "snare" | "hat" | "openhat" | "rim" | "clap";
 /** What plays a drum until the sampled kit has loaded. */
 const DRUM_STAND_IN: Record<SampledDrum, SynthDrum> = {
-  kick: "kick", snare: "snare", hat: "hat", openhat: "openhat", rim: "rim", clap: "clap",
-  "pedal-hat": "hat", "tom-low": "kick", "tom-mid": "kick", "tom-high": "rim",
-  crash: "openhat", ride: "hat", "ride-bell": "rim", tambourine: "hat", cowbell: "rim",
-  shaker: "hat", claves: "rim", "woodblock-high": "rim", "woodblock-low": "rim",
+  kick: "kick",
+  snare: "snare",
+  hat: "hat",
+  openhat: "openhat",
+  rim: "rim",
+  clap: "clap",
+  "pedal-hat": "hat",
+  "tom-low": "kick",
+  "tom-mid": "kick",
+  "tom-high": "rim",
+  crash: "openhat",
+  ride: "hat",
+  "ride-bell": "rim",
+  tambourine: "hat",
+  cowbell: "rim",
+  shaker: "hat",
+  claves: "rim",
+  "woodblock-high": "rim",
+  "woodblock-low": "rim",
 };
 
-const isSynthInstrument = (name: string): name is SynthInstrument => (SYNTH_INSTRUMENTS as readonly string[]).includes(name);
-const isSampledInstrument = (name: string): name is SampledInstrumentId => SAMPLED_INSTRUMENTS.some((i) => i.id === name);
+const isSynthInstrument = (name: string): name is SynthInstrument =>
+  (SYNTH_INSTRUMENTS as readonly string[]).includes(name);
+const isSampledInstrument = (name: string): name is SampledInstrumentId =>
+  SAMPLED_INSTRUMENTS.some((i) => i.id === name);
 
 export interface NoteOptions {
   instrument?: Instrument;
@@ -102,7 +155,8 @@ function withOctave(name: string, octave = 4) {
 
 export function toFrequency(pitch: Pitch): number {
   if (typeof pitch === "number") {
-    if (!Number.isFinite(pitch) || pitch < 0) throw new RangeError(`Invalid pitch ${pitch}`);
+    if (!Number.isFinite(pitch) || pitch < 0)
+      throw new RangeError(`Invalid pitch ${pitch}`);
     return pitch < 128 ? Tone.Frequency(pitch, "midi").toFrequency() : pitch;
   }
   // "41.2Hz" is a frequency. Numbers below 128 are MIDI notes, so bass pitches need this.
@@ -113,14 +167,16 @@ export function toFrequency(pitch: Pitch): number {
   }
   const named = withOctave(pitch);
   const frequency = named ? Note.freq(named) : null;
-  if (frequency === null || frequency === undefined) throw new RangeError(`Unknown note "${pitch}"`);
+  if (frequency === null || frequency === undefined)
+    throw new RangeError(`Unknown note "${pitch}"`);
   return frequency;
 }
 
 /** Notes of a chord symbol, voiced upward from the root, e.g. ("Cmaj7", 3) → ["C3","E3","G3","B3"]. */
 export function voiceChord(symbol: string, octave = 3): string[] {
   const chord = Chord.get(symbol);
-  if (chord.empty || chord.notes.length === 0) throw new RangeError(`Unknown chord "${symbol}"`);
+  if (chord.empty || chord.notes.length === 0)
+    throw new RangeError(`Unknown chord "${symbol}"`);
   const voiced: string[] = [];
   let previous = -Infinity;
   for (const pc of chord.notes) {
@@ -133,7 +189,9 @@ export function voiceChord(symbol: string, octave = 3): string[] {
 }
 
 const clamp01 = (value: number | undefined, fallback: number) =>
-  value === undefined || !Number.isFinite(value) ? fallback : Math.min(1, Math.max(0, value));
+  value === undefined || !Number.isFinite(value)
+    ? fallback
+    : Math.min(1, Math.max(0, value));
 
 /**
  * Round-robin voices: Tone rejects two notes on one monophonic voice at the same instant,
@@ -190,7 +248,8 @@ export function createSound() {
     queued.cancel();
     for (const synth of instruments.values()) synth.releaseAll();
     for (const voices of busVoices.values()) {
-      for (const voice of voices.values()) if (!(voice instanceof Tone.Volume)) voice.releaseAll();
+      for (const voice of voices.values())
+        if (!(voice instanceof Tone.Volume)) voice.releaseAll();
     }
     library.releaseAll();
     for (const source of openHats) source.stop();
@@ -234,9 +293,18 @@ export function createSound() {
       eq.high.value = high;
     },
     // No oversampling: the cheap waveshaper is plenty for a backing part, and easy on phones.
-    drive: (amount) => new Tone.Distortion({ distortion: amount * 0.8, oversample: "none" }),
-    setDrive: (node, amount) => { (node as Tone.Distortion).distortion = amount * 0.8; },
-    delay: (seconds, feedback) => new Tone.FeedbackDelay({ delayTime: seconds, feedback, maxDelay: 1.5, wet: 1 }),
+    drive: (amount) =>
+      new Tone.Distortion({ distortion: amount * 0.8, oversample: "none" }),
+    setDrive: (node, amount) => {
+      (node as Tone.Distortion).distortion = amount * 0.8;
+    },
+    delay: (seconds, feedback) =>
+      new Tone.FeedbackDelay({
+        delayTime: seconds,
+        feedback,
+        maxDelay: 1.5,
+        wet: 1,
+      }),
     setDelay: (node, seconds, feedback) => {
       const delay = node as Tone.FeedbackDelay;
       delay.delayTime.value = seconds;
@@ -251,10 +319,19 @@ export function createSound() {
   };
   const effects = createEffects(toneFx);
   /** Each bus's own instruments and drum gain (a shared voice can only feed one place). */
-  const busVoices = new Map<string, Map<string, Tone.PolySynth | Tone.Sampler | Tone.Volume>>();
+  const busVoices = new Map<
+    string,
+    Map<string, Tone.PolySynth | Tone.Sampler | Tone.Volume>
+  >();
 
   /** A voice of its own for `bus`, or undefined when the bus has never had an effect (play the shared one). */
-  function busVoice(bus: string | undefined, key: string, make: (input: Tone.ToneAudioNode) => Tone.PolySynth | Tone.Sampler | Tone.Volume | undefined) {
+  function busVoice(
+    bus: string | undefined,
+    key: string,
+    make: (
+      input: Tone.ToneAudioNode,
+    ) => Tone.PolySynth | Tone.Sampler | Tone.Volume | undefined,
+  ) {
     const input = bus === undefined ? undefined : effects.input(bus);
     if (bus === undefined || !input) return undefined;
     let voices = busVoices.get(bus);
@@ -268,21 +345,40 @@ export function createSound() {
   }
 
   /** Whatever can play `name` right now: its samples once loaded, a synth stand-in until then. */
-  function voice(name: string = "piano", bus?: string): Tone.PolySynth | Tone.Sampler {
+  function voice(
+    name: string = "piano",
+    bus?: string,
+  ): Tone.PolySynth | Tone.Sampler {
     if (isSynthInstrument(name)) return synthVoice(name, bus);
-    if (!isSampledInstrument(name)) throw new RangeError(`Unknown instrument "${name}". Use one of: ${INSTRUMENTS.join(", ")}`);
+    if (!isSampledInstrument(name))
+      throw new RangeError(
+        `Unknown instrument "${name}". Use one of: ${INSTRUMENTS.join(", ")}`,
+      );
     const sampler = library.sampler(name);
-    if (sampler) return (busVoice(bus, name, (input) => library.copy(name, input)) as Tone.Sampler | undefined) ?? sampler;
+    if (sampler)
+      return (
+        (busVoice(bus, name, (input) => library.copy(name, input)) as
+          Tone.Sampler | undefined) ?? sampler
+      );
     void library.load(name);
     return synthVoice(STAND_IN[name], bus);
   }
 
   function synthVoice(name: SynthInstrument, bus?: string): Tone.PolySynth {
-    return (busVoice(bus, name, (input) => makeSynth(name).connect(input)) as Tone.PolySynth | undefined) ?? synthInstrument(name);
+    return (
+      (busVoice(bus, name, (input) => makeSynth(name).connect(input)) as
+        Tone.PolySynth | undefined) ?? synthInstrument(name)
+    );
   }
 
   /** Play a one-shot from the sampled kit. Returns false when the kit isn't loaded yet. */
-  function playSample(name: SampledDrum, at: number, velocity: number, gain = 1, bus?: string) {
+  function playSample(
+    name: SampledDrum,
+    at: number,
+    velocity: number,
+    gain = 1,
+    bus?: string,
+  ) {
     const buffer = library.drum(name);
     if (!buffer) return false;
     // A closed or pedal hi-hat cuts off a ringing open hi-hat, as on a real kit.
@@ -290,8 +386,16 @@ export function createSound() {
       for (const source of openHats) source.stop(at);
       openHats.clear();
     }
-    const into = busVoice(bus, "drums", (input) => new Tone.Volume(-3).connect(input)) ?? drumBus();
-    const source = new Tone.ToneBufferSource({ url: buffer, onended: () => { openHats.delete(source); source.dispose(); } }).connect(into);
+    const into =
+      busVoice(bus, "drums", (input) => new Tone.Volume(-3).connect(input)) ??
+      drumBus();
+    const source = new Tone.ToneBufferSource({
+      url: buffer,
+      onended: () => {
+        openHats.delete(source);
+        source.dispose();
+      },
+    }).connect(into);
     if (name === "openhat") openHats.add(source);
     source.start(at, 0, undefined, Math.min(4, velocity * gain));
     return true;
@@ -301,36 +405,75 @@ export function createSound() {
    * One note whose pitch slides. A sampler or PolySynth shares its voices between notes, so the
    * gliding note gets its own: a buffer source whose playback rate ramps, or a one-off synth voice.
    */
-  function playGlide(instrument: Tone.PolySynth | Tone.Sampler, frequency: number, glide: Glide, duration: string | number, at: number, velocity: number) {
+  function playGlide(
+    instrument: Tone.PolySynth | Tone.Sampler,
+    frequency: number,
+    glide: Glide,
+    duration: string | number,
+    at: number,
+    velocity: number,
+  ) {
     const seconds = Tone.Time(duration).toSeconds();
     const target = toFrequency(glide.to);
     const from = at + Math.max(0, glide.after ?? 0);
     const until = from + Math.max(0.005, glide.over ?? 0.08);
     // Tone keeps its output node protected; both instruments end in one, carrying their volume.
-    const output = (instrument as unknown as { output: Tone.ToneAudioNode }).output;
+    const output = (instrument as unknown as { output: Tone.ToneAudioNode })
+      .output;
     if (instrument instanceof Tone.Sampler) {
-      const sampler = instrument as unknown as { _buffers: Tone.ToneAudioBuffers; _findClosest(midi: number): number; attack: number; release: number; curve: "linear" | "exponential" };
+      const sampler = instrument as unknown as {
+        _buffers: Tone.ToneAudioBuffers;
+        _findClosest(midi: number): number;
+        attack: number;
+        release: number;
+        curve: "linear" | "exponential";
+      };
       const midi = Math.round(Tone.Frequency(frequency).toMidi());
       const closest = midi - sampler._findClosest(midi);
       const buffer = sampler._buffers.get(closest);
       const base = Tone.Frequency(closest, "midi").toFrequency();
-      const source = new Tone.ToneBufferSource({ url: buffer, curve: sampler.curve, fadeIn: sampler.attack, fadeOut: sampler.release, playbackRate: frequency / base }).connect(output);
+      const source = new Tone.ToneBufferSource({
+        url: buffer,
+        curve: sampler.curve,
+        fadeIn: sampler.attack,
+        fadeOut: sampler.release,
+        playbackRate: frequency / base,
+      }).connect(output);
       source.playbackRate.setValueAtTime(frequency / base, from);
       source.playbackRate.exponentialRampToValueAtTime(target / base, until);
-      source.onended = () => { gliding.delete(source); source.dispose(); };
+      source.onended = () => {
+        gliding.delete(source);
+        source.dispose();
+      };
       gliding.add(source);
-      source.start(at, 0, Math.min(seconds + sampler.release, buffer.duration), velocity);
+      source.start(
+        at,
+        0,
+        Math.min(seconds + sampler.release, buffer.duration),
+        velocity,
+      );
       return;
     }
-    const Voice = (instrument as unknown as { voice: new (options: object) => Tone.Synth }).voice;
+    const Voice = (
+      instrument as unknown as { voice: new (options: object) => Tone.Synth }
+    ).voice;
     const voice = new Voice(instrument.get()).connect(output);
     voice.triggerAttackRelease(frequency, seconds, at, velocity);
     voice.frequency.setValueAtTime(frequency, from);
     voice.frequency.exponentialRampToValueAtTime(target, until);
     const note = { stop: (time?: number) => voice.triggerRelease(time) };
     gliding.add(note);
-    const release = Tone.Time((instrument.get() as { envelope?: { release?: Tone.Unit.Time } }).envelope?.release ?? 1).toSeconds();
-    Tone.getContext().setTimeout(() => { gliding.delete(note); voice.dispose(); }, Math.max(0, at - Tone.immediate()) + seconds + release + 0.2);
+    const release = Tone.Time(
+      (instrument.get() as { envelope?: { release?: Tone.Unit.Time } }).envelope
+        ?.release ?? 1,
+    ).toSeconds();
+    Tone.getContext().setTimeout(
+      () => {
+        gliding.delete(note);
+        voice.dispose();
+      },
+      Math.max(0, at - Tone.immediate()) + seconds + release + 0.2,
+    );
   }
 
   /** A dead note's scratch: a short burst of band-passed noise. */
@@ -338,11 +481,21 @@ export function createSound() {
     if (!scratchBuffer) {
       const rate = Tone.getContext().sampleRate;
       const samples = new Float32Array(Math.round(rate * 0.06));
-      for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * Math.exp(-i / (rate * 0.012));
+      for (let i = 0; i < samples.length; i++)
+        samples[i] = (Math.random() * 2 - 1) * Math.exp(-i / (rate * 0.012));
       scratchBuffer = Tone.ToneAudioBuffer.fromArray(samples);
     }
-    const into = busVoice(bus, "scratch", (input) => new Tone.Volume(-4).connect(input)) ?? (scratchFilter ??= new Tone.Filter({ frequency: 2200, type: "bandpass", Q: 0.9 }).connect(out()));
-    const source = new Tone.ToneBufferSource({ url: scratchBuffer, onended: () => source.dispose() }).connect(into);
+    const into =
+      busVoice(bus, "scratch", (input) => new Tone.Volume(-4).connect(input)) ??
+      (scratchFilter ??= new Tone.Filter({
+        frequency: 2200,
+        type: "bandpass",
+        Q: 0.9,
+      }).connect(out()));
+    const source = new Tone.ToneBufferSource({
+      url: scratchBuffer,
+      onended: () => source.dispose(),
+    }).connect(into);
     source.start(at, 0, undefined, Math.min(2, velocity * 1.6));
   }
 
@@ -365,7 +518,12 @@ export function createSound() {
           oscillator: { type: "sine" },
           modulation: { type: "sine" },
           envelope: { attack: 0.004, decay: 0.9, sustain: 0.15, release: 1.1 },
-          modulationEnvelope: { attack: 0.004, decay: 0.4, sustain: 0.1, release: 0.6 },
+          modulationEnvelope: {
+            attack: 0.004,
+            decay: 0.4,
+            sustain: 0.1,
+            release: 0.6,
+          },
           volume: -10,
         });
         break;
@@ -381,7 +539,14 @@ export function createSound() {
           oscillator: { type: "sawtooth" },
           filter: { type: "lowpass", Q: 2 },
           envelope: { attack: 0.005, decay: 0.3, sustain: 0.5, release: 0.4 },
-          filterEnvelope: { attack: 0.005, decay: 0.25, sustain: 0.3, release: 0.4, baseFrequency: 120, octaves: 2.6 },
+          filterEnvelope: {
+            attack: 0.005,
+            decay: 0.25,
+            sustain: 0.3,
+            release: 0.4,
+            baseFrequency: 120,
+            octaves: 2.6,
+          },
           volume: -12,
         });
         break;
@@ -397,25 +562,86 @@ export function createSound() {
     return synth;
   }
 
-  const beep = pool(() => new Tone.Synth({
-    oscillator: { type: "sine" },
-    envelope: { attack: 0.001, decay: 0.04, sustain: 0, release: 0.02 },
-    volume: -4,
-  }).connect(out()), 4);
-  const wood = pool(() => new Tone.Synth({
-    oscillator: { type: "triangle" },
-    envelope: { attack: 0.001, decay: 0.025, sustain: 0, release: 0.01 },
-    volume: 0,
-  }).connect(out()), 4);
+  const beep = pool(
+    () =>
+      new Tone.Synth({
+        oscillator: { type: "sine" },
+        envelope: { attack: 0.001, decay: 0.04, sustain: 0, release: 0.02 },
+        volume: -4,
+      }).connect(out()),
+    4,
+  );
+  const wood = pool(
+    () =>
+      new Tone.Synth({
+        oscillator: { type: "triangle" },
+        envelope: { attack: 0.001, decay: 0.025, sustain: 0, release: 0.01 },
+        volume: 0,
+      }).connect(out()),
+    4,
+  );
 
   const hatFilter = () => new Tone.Filter(7000, "highpass").connect(out());
-  const clapFilter = () => new Tone.Filter({ frequency: 1400, type: "bandpass", Q: 0.8 }).connect(out());
-  const kick = pool(() => new Tone.MembraneSynth({ pitchDecay: 0.04, octaves: 6, envelope: { attack: 0.001, decay: 0.35, sustain: 0, release: 0.1 }, volume: -2 }).connect(out()), 2);
-  const snare = pool(() => new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.16, sustain: 0, release: 0.05 }, volume: -8 }).connect(out()), 2);
-  const hat = pool(() => new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.045, sustain: 0, release: 0.01 }, volume: -12 }).connect(hatFilter()), 3);
-  const openhat = pool(() => new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.35, sustain: 0, release: 0.1 }, volume: -14 }).connect(hatFilter()), 2);
-  const clap = pool(() => new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.002, decay: 0.12, sustain: 0, release: 0.05 }, volume: -6 }).connect(clapFilter()), 2);
-  const rim = pool(() => new Tone.MembraneSynth({ pitchDecay: 0.005, octaves: 1.5, envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.01 }, volume: -6 }).connect(out()), 2);
+  const clapFilter = () =>
+    new Tone.Filter({ frequency: 1400, type: "bandpass", Q: 0.8 }).connect(
+      out(),
+    );
+  const kick = pool(
+    () =>
+      new Tone.MembraneSynth({
+        pitchDecay: 0.04,
+        octaves: 6,
+        envelope: { attack: 0.001, decay: 0.35, sustain: 0, release: 0.1 },
+        volume: -2,
+      }).connect(out()),
+    2,
+  );
+  const snare = pool(
+    () =>
+      new Tone.NoiseSynth({
+        noise: { type: "white" },
+        envelope: { attack: 0.001, decay: 0.16, sustain: 0, release: 0.05 },
+        volume: -8,
+      }).connect(out()),
+    2,
+  );
+  const hat = pool(
+    () =>
+      new Tone.NoiseSynth({
+        noise: { type: "white" },
+        envelope: { attack: 0.001, decay: 0.045, sustain: 0, release: 0.01 },
+        volume: -12,
+      }).connect(hatFilter()),
+    3,
+  );
+  const openhat = pool(
+    () =>
+      new Tone.NoiseSynth({
+        noise: { type: "white" },
+        envelope: { attack: 0.001, decay: 0.35, sustain: 0, release: 0.1 },
+        volume: -14,
+      }).connect(hatFilter()),
+    2,
+  );
+  const clap = pool(
+    () =>
+      new Tone.NoiseSynth({
+        noise: { type: "pink" },
+        envelope: { attack: 0.002, decay: 0.12, sustain: 0, release: 0.05 },
+        volume: -6,
+      }).connect(clapFilter()),
+    2,
+  );
+  const rim = pool(
+    () =>
+      new Tone.MembraneSynth({
+        pitchDecay: 0.005,
+        octaves: 1.5,
+        envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.01 },
+        volume: -6,
+      }).connect(out()),
+    2,
+  );
 
   const sound = {
     /**
@@ -439,21 +665,47 @@ export function createSound() {
      * A metronome click. "beep" (default) and "wood" are synthesized; "woodblock", "claves" and
      * "rim" are sampled (the synth wood click stands in while the kit loads).
      */
-    click(time?: number, options: { accent?: boolean; volume?: number; sound?: "beep" | "wood" | "woodblock" | "claves" | "rim" } = {}) {
+    click(
+      time?: number,
+      options: {
+        accent?: boolean;
+        volume?: number;
+        sound?: "beep" | "wood" | "woodblock" | "claves" | "rim";
+      } = {},
+    ) {
       const at = time ?? Tone.now();
       const velocity = clamp01(options.volume, 1) * (options.accent ? 1 : 0.6);
-      const sampled = { woodblock: options.accent ? "woodblock-high" : "woodblock-low", claves: "claves", rim: "rim" } as const;
+      const sampled = {
+        woodblock: options.accent ? "woodblock-high" : "woodblock-low",
+        claves: "claves",
+        rim: "rim",
+      } as const;
       const kind = options.sound ?? "beep";
       play(at, () => {
         if (kind === "woodblock" || kind === "claves" || kind === "rim") {
           // These are quiet in a drum mix; lift them so they work as a click.
           if (playSample(sampled[kind], at, velocity, 3)) return;
           void library.load("drums");
-          wood().triggerAttackRelease(options.accent ? 1250 : 900, 0.03, at, velocity);
+          wood().triggerAttackRelease(
+            options.accent ? 1250 : 900,
+            0.03,
+            at,
+            velocity,
+          );
         } else if (kind === "wood") {
-          wood().triggerAttackRelease(options.accent ? 1250 : 900, 0.03, at, velocity);
+          wood().triggerAttackRelease(
+            options.accent ? 1250 : 900,
+            0.03,
+            at,
+            velocity,
+          );
         } else {
-          beep().triggerAttackRelease(options.accent ? 1760 : 1175, 0.03, at, velocity);
+          beep().triggerAttackRelease(
+            options.accent ? 1760 : 1175,
+            0.03,
+            at,
+            velocity,
+          );
         }
       });
     },
@@ -462,7 +714,12 @@ export function createSound() {
      * Play one note. Duration is a Tone time ("8n", "2n") or seconds. The default instrument is
      * the sampled "piano"; see `lab.sound.instruments` for all of them.
      */
-    note(pitch: Pitch, duration: string | number = "8n", time?: number, options: NoteOptions = {}) {
+    note(
+      pitch: Pitch,
+      duration: string | number = "8n",
+      time?: number,
+      options: NoteOptions = {},
+    ) {
       const instrument = voice(options.instrument, options.bus);
       const frequency = toFrequency(pitch);
       const at = time ?? Tone.now();
@@ -477,14 +734,23 @@ export function createSound() {
       if (options.glide) {
         const glide = options.glide;
         toFrequency(glide.to); // an unknown note throws now, not inside the queue
-        play(at, () => playGlide(instrument, frequency, glide, duration, at, velocity));
+        play(at, () =>
+          playGlide(instrument, frequency, glide, duration, at, velocity),
+        );
         return;
       }
-      play(at, () => instrument.triggerAttackRelease(frequency, duration, at, velocity));
+      play(at, () =>
+        instrument.triggerAttackRelease(frequency, duration, at, velocity),
+      );
     },
 
     /** Play several notes together. */
-    notes(pitches: Pitch[], duration: string | number = "2n", time?: number, options: NoteOptions = {}) {
+    notes(
+      pitches: Pitch[],
+      duration: string | number = "2n",
+      time?: number,
+      options: NoteOptions = {},
+    ) {
       if (pitches.length === 0) return;
       const instrument = voice(options.instrument, options.bus);
       const frequencies = pitches.map(toFrequency);
@@ -493,18 +759,28 @@ export function createSound() {
       if (options.muted) {
         play(at, () => {
           playScratch(at, velocity, options.bus);
-          instrument.triggerAttackRelease(frequencies, 0.03, at, velocity * 0.3);
+          instrument.triggerAttackRelease(
+            frequencies,
+            0.03,
+            at,
+            velocity * 0.3,
+          );
         });
         return;
       }
-      play(at, () => instrument.triggerAttackRelease(frequencies, duration, at, velocity));
+      play(at, () =>
+        instrument.triggerAttackRelease(frequencies, duration, at, velocity),
+      );
     },
 
     /**
      * Start a note that sounds until you release it, like a key held down. Returns the release
      * function (calling it again does nothing). Stop releases held notes too.
      */
-    hold(pitch: Pitch, options: Omit<NoteOptions, "glide" | "muted"> = {}): () => void {
+    hold(
+      pitch: Pitch,
+      options: Omit<NoteOptions, "glide" | "muted"> = {},
+    ): () => void {
       const instrument = voice(options.instrument, options.bus);
       const frequency = toFrequency(pitch);
       const velocity = clamp01(options.velocity, 0.8);
@@ -533,7 +809,11 @@ export function createSound() {
      * first notes don't use the synth stand-in. Resolves when they're ready.
      */
     async load(...names: (Instrument | "drums")[]) {
-      await Promise.all(names.filter((name) => name === "drums" || isSampledInstrument(name)).map((name) => library.load(name as SampledInstrumentId | "drums")));
+      await Promise.all(
+        names
+          .filter((name) => name === "drums" || isSampledInstrument(name))
+          .map((name) => library.load(name as SampledInstrumentId | "drums")),
+      );
     },
 
     /** Whether a sampled instrument (or "drums") has finished loading. Synths are always ready. */
@@ -543,8 +823,16 @@ export function createSound() {
     },
 
     /** Play a chord from a symbol ("Cmaj7", "F#m7b5") or from a list of notes. */
-    chord(chord: string | Pitch[], duration: string | number = "2n", time?: number, options: ChordOptions = {}) {
-      const pitches = typeof chord === "string" ? voiceChord(chord, options.octave ?? 3) : chord;
+    chord(
+      chord: string | Pitch[],
+      duration: string | number = "2n",
+      time?: number,
+      options: ChordOptions = {},
+    ) {
+      const pitches =
+        typeof chord === "string"
+          ? voiceChord(chord, options.octave ?? 3)
+          : chord;
       sound.notes(pitches, duration, time, options);
     },
 
@@ -557,7 +845,8 @@ export function createSound() {
       let at = options.time ?? Tone.now();
       for (const item of items) {
         if (item !== null) {
-          if (Array.isArray(item)) sound.notes(item, options.duration ?? "8n", at, options);
+          if (Array.isArray(item))
+            sound.notes(item, options.duration ?? "8n", at, options);
           else sound.note(item, options.duration ?? "8n", at, options);
         }
         at += gap;
@@ -569,8 +858,15 @@ export function createSound() {
      * A drum hit from the sampled kit (see `lab.sound.drums`). Until the kit has loaded, a
      * synthesized drum stands in.
      */
-    drum(name: Drum, time?: number, options: { velocity?: number; bus?: string } = {}) {
-      if (!(name in DRUM_KIT)) throw new RangeError(`Unknown drum "${String(name)}". Use one of: ${DRUMS.join(", ")}`);
+    drum(
+      name: Drum,
+      time?: number,
+      options: { velocity?: number; bus?: string } = {},
+    ) {
+      if (!(name in DRUM_KIT))
+        throw new RangeError(
+          `Unknown drum "${String(name)}". Use one of: ${DRUMS.join(", ")}`,
+        );
       const at = time ?? Tone.now();
       const velocity = clamp01(options.velocity, 0.9);
       play(at, () => {
@@ -578,12 +874,24 @@ export function createSound() {
         void library.load("drums");
         // The synth stand-ins play dry until the kit arrives.
         switch (DRUM_STAND_IN[name]) {
-          case "kick": kick().triggerAttackRelease("C1", "8n", at, velocity); break;
-          case "snare": snare().triggerAttackRelease("16n", at, velocity); break;
-          case "hat": hat().triggerAttackRelease("32n", at, velocity); break;
-          case "openhat": openhat().triggerAttackRelease("8n", at, velocity); break;
-          case "clap": clap().triggerAttackRelease("16n", at, velocity); break;
-          case "rim": rim().triggerAttackRelease("E5", "32n", at, velocity); break;
+          case "kick":
+            kick().triggerAttackRelease("C1", "8n", at, velocity);
+            break;
+          case "snare":
+            snare().triggerAttackRelease("16n", at, velocity);
+            break;
+          case "hat":
+            hat().triggerAttackRelease("32n", at, velocity);
+            break;
+          case "openhat":
+            openhat().triggerAttackRelease("8n", at, velocity);
+            break;
+          case "clap":
+            clap().triggerAttackRelease("16n", at, velocity);
+            break;
+          case "rim":
+            rim().triggerAttackRelease("E5", "32n", at, velocity);
+            break;
         }
       });
     },
@@ -592,7 +900,12 @@ export function createSound() {
     drone(pitch: Pitch, options: DroneOptions = {}): Drone {
       const fade = options.fade ?? 0.15;
       const gain = new Tone.Gain(0).connect(master());
-      const oscillator = new Tone.Oscillator(toFrequency(pitch), options.waveform ?? "sine").connect(gain).start();
+      const oscillator = new Tone.Oscillator(
+        toFrequency(pitch),
+        options.waveform ?? "sine",
+      )
+        .connect(gain)
+        .start();
       const level = (volume: number | undefined) => clamp01(volume, 0.4) * 0.6;
       gain.gain.rampTo(level(options.volume), fade);
       let stopped = false;
@@ -609,10 +922,13 @@ export function createSound() {
           drones.delete(handle);
           gain.gain.rampTo(0, fadeOut);
           oscillator.stop(`+${fadeOut + 0.05}`);
-          window.setTimeout(() => {
-            oscillator.dispose();
-            gain.dispose();
-          }, (fadeOut + 0.2) * 1000);
+          window.setTimeout(
+            () => {
+              oscillator.dispose();
+              gain.dispose();
+            },
+            (fadeOut + 0.2) * 1000,
+          );
         },
       };
       drones.add(handle);
@@ -624,7 +940,9 @@ export function createSound() {
      * Returns the bus's effects now; with no settings, just reads them.
      */
     effects(bus: string, settings?: EffectsInput): Effects {
-      return settings === undefined ? effects.get(bus) : effects.set(bus, settings);
+      return settings === undefined
+        ? effects.get(bus)
+        : effects.set(bus, settings);
     },
 
     /** Resolves once the shared reverb's impulse is built (reverb sends are dry until then). */

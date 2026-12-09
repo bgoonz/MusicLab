@@ -82,7 +82,7 @@ Guitar Pro files; MuseScore and Hookpad play every part.
   Fingerings from MusicXML into `lab.excerpt.notes[].finger`; per-hand parts from proposal 4.
   **Data shipped 6 December** (SDK wave 1, `d036e8d`, not deployed): `lab.excerpt.notes[].fingers`
   (one per pitch, any instrument) and, for tab, `frets` (`{ string, fret, bend?, hammer?, pull?,
-  slide? }` per pitch) with `tuning`, `capo`, `hasTab` and `toTab()`; Tab Riff Trainer v2 plays a
+slide? }` per pitch) with `tuning`, `capo`, `hasTab` and `toTab()`; Tab Riff Trainer v2 plays a
   score's own frets. **Still open:** drawing finger numbers on `<lab-score>`/`<lab-sheet>`.
 - **One-line view:** MuseScore's horizontal scroll for small screens. `<lab-score layout="line">`.
   **Shipped 3 December** (`1df7710`, deployed in `81e8de8`; scrolls with the playhead; scores with several voices keep

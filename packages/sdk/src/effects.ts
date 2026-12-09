@@ -45,33 +45,55 @@ export interface Effects {
   drive: number;
 }
 
-export const NO_EFFECTS: Effects = Object.freeze({ eq: null, reverb: 0, delay: null, drive: 0 });
+export const NO_EFFECTS: Effects = Object.freeze({
+  eq: null,
+  reverb: 0,
+  delay: null,
+  drive: 0,
+});
 
 const clamp = (value: unknown, min: number, max: number, fallback: number) =>
-  typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+  typeof value === "number" && Number.isFinite(value)
+    ? Math.min(max, Math.max(min, value))
+    : fallback;
 
 /** Apply a change to a bus's effects, clamping every value to a safe range. Pure. */
-export function mergeEffects(current: Effects, input: EffectsInput = {}): Effects {
+export function mergeEffects(
+  current: Effects,
+  input: EffectsInput = {},
+): Effects {
   const next: Effects = { ...current };
   if (input.eq !== undefined) {
     if (input.eq === null) next.eq = null;
     else {
       const base = current.eq ?? { low: 0, mid: 0, high: 0 };
-      const band = (key: keyof EqSettings) => clamp(input.eq![key], -24, 12, base[key]);
+      const band = (key: keyof EqSettings) =>
+        clamp(input.eq![key], -24, 12, base[key]);
       const eq = { low: band("low"), mid: band("mid"), high: band("high") };
       next.eq = eq.low === 0 && eq.mid === 0 && eq.high === 0 ? null : eq;
     }
   }
-  if (input.reverb !== undefined) next.reverb = clamp(input.reverb ?? 0, 0, 1, current.reverb);
-  if (input.drive !== undefined) next.drive = clamp(input.drive ?? 0, 0, 1, current.drive);
+  if (input.reverb !== undefined)
+    next.reverb = clamp(input.reverb ?? 0, 0, 1, current.reverb);
+  if (input.drive !== undefined)
+    next.drive = clamp(input.drive ?? 0, 0, 1, current.drive);
   if (input.delay !== undefined) {
-    const given = typeof input.delay === "number" ? { wet: input.delay } : input.delay;
+    const given =
+      typeof input.delay === "number" ? { wet: input.delay } : input.delay;
     if (given === null) next.delay = null;
     else {
       const base = current.delay ?? { time: "8n", feedback: 0.3, wet: 0.3 };
-      const time = typeof given.time === "string" && given.time.trim() ? given.time.trim()
-        : typeof given.time === "number" && Number.isFinite(given.time) ? Math.min(1.5, Math.max(0.01, given.time)) : base.time;
-      const delay = { time, feedback: clamp(given.feedback, 0, 0.9, base.feedback), wet: clamp(given.wet, 0, 1, base.wet) };
+      const time =
+        typeof given.time === "string" && given.time.trim()
+          ? given.time.trim()
+          : typeof given.time === "number" && Number.isFinite(given.time)
+            ? Math.min(1.5, Math.max(0.01, given.time))
+            : base.time;
+      const delay = {
+        time,
+        feedback: clamp(given.feedback, 0, 0.9, base.feedback),
+        wet: clamp(given.wet, 0, 1, base.wet),
+      };
       next.delay = delay.wet > 0 ? delay : null;
     }
   }
@@ -79,7 +101,10 @@ export function mergeEffects(current: Effects, input: EffectsInput = {}): Effect
 }
 
 /** Whether any effect is on. */
-export const anyEffect = (effects: Effects) => Boolean(effects.eq || effects.reverb > 0 || effects.delay || effects.drive > 0);
+export const anyEffect = (effects: Effects) =>
+  Boolean(
+    effects.eq || effects.reverb > 0 || effects.delay || effects.drive > 0,
+  );
 
 /** The audio node calls the bus uses (Tone's nodes have them all). */
 export interface FxNode {
@@ -120,12 +145,19 @@ interface Bus<N> {
 
 export function createEffects<N extends FxNode>(factory: FxFactory<N>) {
   const buses = new Map<string, Bus<N>>();
-  let reverb: { node: N; ready: Promise<unknown>; isReady: boolean } | null = null;
+  let reverb: { node: N; ready: Promise<unknown>; isReady: boolean } | null =
+    null;
   const link = (from: N, to: N) => from.connect(to as never);
   const delaySeconds = (time: string | number) => {
     let seconds = Number.NaN;
-    try { seconds = factory.seconds(time); } catch { /* an unreadable time: the default below */ }
-    return Number.isFinite(seconds) ? Math.min(1.5, Math.max(0.01, seconds)) : 0.25;
+    try {
+      seconds = factory.seconds(time);
+    } catch {
+      /* an unreadable time: the default below */
+    }
+    return Number.isFinite(seconds)
+      ? Math.min(1.5, Math.max(0.01, seconds))
+      : 0.25;
   };
 
   function sharedReverb() {
@@ -134,11 +166,16 @@ export function createEffects<N extends FxNode>(factory: FxFactory<N>) {
       const shared = { ...made, isReady: false };
       reverb = shared;
       link(made.node, factory.master());
-      void made.ready.then(() => {
-        if (reverb !== shared) return;
-        shared.isReady = true;
-        for (const bus of buses.values()) joinReverb(bus);
-      }, () => { /* no impulse: reverb sends stay unconnected (dry) */ });
+      void made.ready.then(
+        () => {
+          if (reverb !== shared) return;
+          shared.isReady = true;
+          for (const bus of buses.values()) joinReverb(bus);
+        },
+        () => {
+          /* no impulse: reverb sends stay unconnected (dry) */
+        },
+      );
     }
     return reverb;
   }
@@ -170,22 +207,42 @@ export function createEffects<N extends FxNode>(factory: FxFactory<N>) {
   function apply(bus: Bus<N>, next: Effects) {
     let rewire = false;
     // EQ and drive: inserts, built when turned on and removed when off.
-    if (next.eq && !bus.eq) { bus.eq = factory.eq(next.eq); rewire = true; }
-    else if (next.eq && bus.eq) factory.setEq(bus.eq, next.eq);
-    else if (!next.eq && bus.eq) { bus.eq.dispose(); bus.eq = null; rewire = true; }
-    if (next.drive > 0 && !bus.drive) { bus.drive = factory.drive(next.drive); rewire = true; }
-    else if (next.drive > 0 && bus.drive) factory.setDrive(bus.drive, next.drive);
-    else if (next.drive <= 0 && bus.drive) { bus.drive.dispose(); bus.drive = null; rewire = true; }
+    if (next.eq && !bus.eq) {
+      bus.eq = factory.eq(next.eq);
+      rewire = true;
+    } else if (next.eq && bus.eq) factory.setEq(bus.eq, next.eq);
+    else if (!next.eq && bus.eq) {
+      bus.eq.dispose();
+      bus.eq = null;
+      rewire = true;
+    }
+    if (next.drive > 0 && !bus.drive) {
+      bus.drive = factory.drive(next.drive);
+      rewire = true;
+    } else if (next.drive > 0 && bus.drive)
+      factory.setDrive(bus.drive, next.drive);
+    else if (next.drive <= 0 && bus.drive) {
+      bus.drive.dispose();
+      bus.drive = null;
+      rewire = true;
+    }
     // Delay: the bus's own send and delay line.
     if (next.delay && !bus.delay) {
       bus.delaySend = factory.gain(next.delay.wet);
-      bus.delay = factory.delay(delaySeconds(next.delay.time), next.delay.feedback);
+      bus.delay = factory.delay(
+        delaySeconds(next.delay.time),
+        next.delay.feedback,
+      );
       link(bus.delaySend, bus.delay);
       link(bus.delay, factory.master());
       rewire = true;
     } else if (next.delay && bus.delay) {
       factory.setGain(bus.delaySend!, next.delay.wet);
-      factory.setDelay(bus.delay, delaySeconds(next.delay.time), next.delay.feedback);
+      factory.setDelay(
+        bus.delay,
+        delaySeconds(next.delay.time),
+        next.delay.feedback,
+      );
     } else if (!next.delay && bus.delay) {
       bus.delaySend!.dispose();
       bus.delay.dispose();
@@ -199,7 +256,8 @@ export function createEffects<N extends FxNode>(factory: FxFactory<N>) {
       sharedReverb();
       joinReverb(bus);
       rewire = true;
-    } else if (next.reverb > 0 && bus.reverbSend) factory.setGain(bus.reverbSend, next.reverb);
+    } else if (next.reverb > 0 && bus.reverbSend)
+      factory.setGain(bus.reverbSend, next.reverb);
     else if (next.reverb <= 0 && bus.reverbSend) {
       bus.reverbSend.dispose();
       bus.reverbSend = null;
@@ -222,7 +280,16 @@ export function createEffects<N extends FxNode>(factory: FxFactory<N>) {
       const next = mergeEffects(bus?.effects ?? NO_EFFECTS, input);
       if (!bus) {
         if (!anyEffect(next)) return next; // nothing on: build nothing
-        const made: Bus<N> = { effects: NO_EFFECTS, input: factory.gain(1), eq: null, drive: null, delaySend: null, delay: null, reverbSend: null, reverbJoined: false };
+        const made: Bus<N> = {
+          effects: NO_EFFECTS,
+          input: factory.gain(1),
+          eq: null,
+          drive: null,
+          delaySend: null,
+          delay: null,
+          reverbSend: null,
+          reverbJoined: false,
+        };
         buses.set(name, made);
         apply(made, next);
         return next;

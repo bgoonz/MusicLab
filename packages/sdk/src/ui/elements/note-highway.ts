@@ -1,6 +1,12 @@
 import { Note } from "tonal";
 import type { MatchResult } from "../../input/match";
-import { laneFor, noteBox, readNotes, type HighwayNote, type ShowNote } from "../highway-layout";
+import {
+  laneFor,
+  noteBox,
+  readNotes,
+  type HighwayNote,
+  type ShowNote,
+} from "../highway-layout";
 import { LabElement, numberAttr, toMidi, type Deps } from "./shared";
 
 type Rating = "good" | "ok" | "bad";
@@ -20,7 +26,8 @@ export function noteHighway({ clock }: Pick<Deps, "clock">) {
 
     protected build() {
       this.setAttribute("role", "img");
-      this.innerHTML = '<div class="lab-highway-lanes" aria-hidden="true"></div><div class="lab-highway-line" aria-hidden="true"></div>';
+      this.innerHTML =
+        '<div class="lab-highway-lanes" aria-hidden="true"></div><div class="lab-highway-line" aria-hidden="true"></div>';
       this.#describe();
     }
     protected subscribe() {
@@ -56,12 +63,17 @@ export function noteHighway({ clock }: Pick<Deps, "clock">) {
       const source: HTMLElement = this.#keyboard() ?? this;
       const from = toMidi(source.getAttribute("from") ?? "C4") ?? 60;
       const octaves = Math.max(1, numberAttr(source, "octaves", 1));
-      const to = Math.max(from, toMidi(source.getAttribute("to") ?? "") ?? from + 12 * octaves - 1);
+      const to = Math.max(
+        from,
+        toMidi(source.getAttribute("to") ?? "") ?? from + 12 * octaves - 1,
+      );
       return { from, to };
     }
     #keyboard(): HTMLElement | null {
       const id = this.getAttribute("for");
-      return id ? (this.ownerDocument.getElementById(id) as HTMLElement | null) : null;
+      return id
+        ? (this.ownerDocument.getElementById(id) as HTMLElement | null)
+        : null;
     }
     /** The <lab-fretboard> it's lined up with, or null. */
     #fretboard(): HTMLElement | null {
@@ -72,8 +84,17 @@ export function noteHighway({ clock }: Pick<Deps, "clock">) {
     #neck() {
       const board = this.#fretboard();
       if (!board) return undefined;
-      const tuning = (board.getAttribute("tuning") ?? "E2 A2 D3 G3 B3 E4").split(/\s+/).map((n) => toMidi(n)).filter((m): m is number => m !== null);
-      return { tuning, frets: Math.max(1, Math.min(24, Math.floor(numberAttr(board, "frets", 12)))) };
+      const tuning = (board.getAttribute("tuning") ?? "E2 A2 D3 G3 B3 E4")
+        .split(/\s+/)
+        .map((n) => toMidi(n))
+        .filter((m): m is number => m !== null);
+      return {
+        tuning,
+        frets: Math.max(
+          1,
+          Math.min(24, Math.floor(numberAttr(board, "frets", 12))),
+        ),
+      };
     }
 
     /**
@@ -91,7 +112,14 @@ export function noteHighway({ clock }: Pick<Deps, "clock">) {
     mark(result: Pick<MatchResult, "results">) {
       for (const note of result.results) {
         if (note.id === undefined || note.rating === "pending") continue;
-        const rating: Rating = note.pitchOk === false ? "bad" : note.rating === "good" ? "good" : note.rating === "ok" ? "ok" : "bad";
+        const rating: Rating =
+          note.pitchOk === false
+            ? "bad"
+            : note.rating === "good"
+              ? "good"
+              : note.rating === "ok"
+                ? "ok"
+                : "bad";
         this.#ratings.set(note.id as string | number, rating);
       }
       this.#draw();
@@ -111,7 +139,8 @@ export function noteHighway({ clock }: Pick<Deps, "clock">) {
       const tick = () => {
         this.#frame = 0;
         this.#draw();
-        if (this.#running && this.isConnected) this.#frame = requestAnimationFrame(tick);
+        if (this.#running && this.isConnected)
+          this.#frame = requestAnimationFrame(tick);
       };
       this.#frame = requestAnimationFrame(tick);
     }
@@ -121,12 +150,15 @@ export function noteHighway({ clock }: Pick<Deps, "clock">) {
       const midi = note.pitch;
       const board = this.#fretboard();
       if (board) {
-        const cell = board.querySelector(`.lab-fret[data-string="${note.string}"][data-fret="${note.fret}"]`);
+        const cell = board.querySelector(
+          `.lab-fret[data-string="${note.string}"][data-fret="${note.fret}"]`,
+        );
         if (!cell) return null;
         const box = cell.getBoundingClientRect();
         // A fret scrolled out of the neck's view has no lane.
         const view = board.getBoundingClientRect();
-        if (box.right <= view.left + 1 || box.left >= view.right - 1) return null;
+        if (box.right <= view.left + 1 || box.left >= view.right - 1)
+          return null;
         return { left: box.left - host.left, width: box.width, black: false };
       }
       const keyboard = this.#keyboard();
@@ -135,19 +167,35 @@ export function noteHighway({ clock }: Pick<Deps, "clock">) {
         if (!key) return null;
         const box = key.getBoundingClientRect();
         // A key scrolled out of the keyboard's octave window has no lane.
-        const view = keyboard.querySelector(".lab-keys-view")?.getBoundingClientRect();
-        if (view && (box.right <= view.left + 1 || box.left >= view.right - 1)) return null;
-        return { left: box.left - host.left, width: box.width, black: key.classList.contains("black") };
+        const view = keyboard
+          .querySelector(".lab-keys-view")
+          ?.getBoundingClientRect();
+        if (view && (box.right <= view.left + 1 || box.left >= view.right - 1))
+          return null;
+        return {
+          left: box.left - host.left,
+          width: box.width,
+          black: key.classList.contains("black"),
+        };
       }
       const { from, to } = this.#range;
       const lane = laneFor(midi, from, to);
-      return lane && { left: (lane.left / 100) * width, width: (lane.width / 100) * width, black: lane.black };
+      return (
+        lane && {
+          left: (lane.left / 100) * width,
+          width: (lane.width / 100) * width,
+          black: lane.black,
+        }
+      );
     }
 
     #draw() {
       if (!this.built) return;
       const host = this.getBoundingClientRect();
-      const { width, height } = { width: this.clientWidth, height: this.clientHeight };
+      const { width, height } = {
+        width: this.clientWidth,
+        height: this.clientHeight,
+      };
       const now = clock.inputTime();
       const lanes = this.querySelector<HTMLElement>(".lab-highway-lanes")!;
       const seen = new Set<string | number>();
@@ -155,7 +203,10 @@ export function noteHighway({ clock }: Pick<Deps, "clock">) {
       for (const note of this.#notes) {
         if (!next && note.time + note.duration >= now) next = note;
         const onNeck = note.string !== undefined;
-        const box = width && height ? noteBox(note, now, this.lead, height, onNeck ? 18 : 4) : null;
+        const box =
+          width && height
+            ? noteBox(note, now, this.lead, height, onNeck ? 18 : 4)
+            : null;
         const lane = box && this.#lane(note, width, host);
         if (!box || !lane) continue;
         seen.add(note.id);
@@ -175,8 +226,15 @@ export function noteHighway({ clock }: Pick<Deps, "clock">) {
           lanes.append(element);
         }
         element.classList.toggle("black", lane.black);
-        element.classList.toggle("now", note.time <= now && now < note.time + Math.max(note.duration, 0.05));
-        for (const rating of ["good", "ok", "bad"] as const) element.classList.toggle(rating, this.#ratings.get(note.id) === rating);
+        element.classList.toggle(
+          "now",
+          note.time <= now && now < note.time + Math.max(note.duration, 0.05),
+        );
+        for (const rating of ["good", "ok", "bad"] as const)
+          element.classList.toggle(
+            rating,
+            this.#ratings.get(note.id) === rating,
+          );
         element.style.cssText = `left:${lane.left + 1}px;width:${Math.max(2, lane.width - 2)}px;top:0;height:${box.height}px;transform:translateY(${box.top}px)`;
       }
       for (const [id, element] of this.#drawn) {
@@ -191,8 +249,16 @@ export function noteHighway({ clock }: Pick<Deps, "clock">) {
     }
     /** The accessible name: what's coming next (changes once per note, not per frame). */
     #describe(next: HighwayNote | null = null) {
-      const where = next?.string !== undefined ? `, string ${this.#neck()!.tuning.length - next.string} ${next.fret ? `fret ${next.fret}` : "open"}` : "";
-      this.setAttribute("aria-label", next ? `Falling notes. Next: ${Note.fromMidiSharps(next.pitch)}${where}` : "Falling notes: none coming");
+      const where =
+        next?.string !== undefined
+          ? `, string ${this.#neck()!.tuning.length - next.string} ${next.fret ? `fret ${next.fret}` : "open"}`
+          : "";
+      this.setAttribute(
+        "aria-label",
+        next
+          ? `Falling notes. Next: ${Note.fromMidiSharps(next.pitch)}${where}`
+          : "Falling notes: none coming",
+      );
     }
   }
   return NoteHighway;

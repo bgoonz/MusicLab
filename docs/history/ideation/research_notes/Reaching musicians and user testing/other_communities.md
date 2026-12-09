@@ -7,6 +7,7 @@ rules come from search snippets. Those are marked "snippet". Member counts are s
 ## Discord: large music-learning servers, how they're found, and promotion rules
 
 ### Takeaway
+
 Discord has a handful of large instrument servers, all found through Discord's own Server Discovery
 (discord.com/servers, "music" and "education" categories) and Disboard/discord.me tag pages. Guitar (~55K) and the
 singing servers (~11K to 42K) are the biggest. Bachstreet (~10.6K) already runs volunteer teachers and an "automated
@@ -14,6 +15,7 @@ practice system", so it is the closest fit for practice tools. I couldn't read a
 from outside: on Discord those are only visible after joining (#rules / #self-promo channels).
 
 ### Cited Findings
+
 - **Guitar** server: calls itself the first and biggest worldwide guitar server (gear, playing, theory) since 2016.
   ~55.8K members on Disboard, 54,966 on Discord's Discovery page — [Discord Discovery](https://discord.com/servers/guitar-178184607169118208); [Disboard](https://disboard.org/server/178184607169118208) (snippet)
 - **Guitar Central**: help with technique and theory, jam sessions — [Discord Discovery](https://discord.com/servers/guitar-central-306964121239420930)
@@ -26,6 +28,7 @@ from outside: on Discord those are only visible after joining (#rules / #self-pr
 - Discovery tools: Discord's own directory is searchable by keyword within categories (e.g. `discord.com/servers/music?query=bass`); Disboard and discord.me have tag pages (`disboard.org/servers/tag/guitar`, `discord.me/servers/tag/piano`) — [Disboard guitar tag](https://disboard.org/servers/tag/guitar); [discord.me piano tag](https://discord.me/servers/tag/piano); [discord.com music query](https://discord.com/servers/music?query=bass)
 
 ### Inferences
+
 - Bachstreet's existing "automated practice system" and volunteer teachers suggest its staff may welcome a free
   tool if asked first. Messaging a moderator before posting is the usual way to avoid a ban on Discord.
 - Large Discord servers almost always have a dedicated self-promo channel, often gated by level or role. Posting a
@@ -35,6 +38,7 @@ from outside: on Discord those are only visible after joining (#rules / #self-pr
   bars), and disclose that you made it.
 
 ### Gaps
+
 - No server's actual #rules text could be read without joining. Disboard pages returned 403.
 - I found no named servers tied to YouTube teachers (for example JustinGuitar or music-production creators). These usually exist as
   Patreon or members-only servers and were not surfaced.
@@ -43,6 +47,7 @@ from outside: on Discord those are only visible after joining (#rules / #self-pr
 ## Forums: sizes and rules on linking your own tool or site
 
 ### Takeaway
+
 Old-style forums nearly all ban commercial advertising, and most restrict links to your own site to people with
 a post history (often 50 to 100 posts) or to a dedicated area. JustinGuitar explicitly bans links to
 "outside commercial initiatives". Piano World (100K+ members) is the biggest piano forum, but its rules page
@@ -50,6 +55,7 @@ was not found. The safe pattern everywhere is: be a participating member first, 
 answers the question.
 
 ### Cited Findings
+
 - **Piano World** (forum.pianoworld.com): "over 3 million posts… Over 100,000 members". Adults there do discuss
   learning apps (one credits an app with keeping them motivated in year one, alongside scales) — [Piano World thread](https://forum.pianoworld.com/ubbthreads.php/topics/3104114/bennevis.html)
 - **Piano Street**: "Any kind of commercial advertising or spamming is prohibited"; signatures may not contain
@@ -74,6 +80,7 @@ answers the question.
   disclosure "if you're posting to a product that you're related to" — [Blender Artists](https://blenderartists.org/t/our-new-policy-on-commercial-posts/1131607); [Backpacking Light](https://backpackinglight.com/forums/topic/ok-to-include-links-to-products-in-posts/)
 
 ### Inferences
+
 - JustinGuitar is effectively closed to linking an outside guitar tool. Piano World, Piano Street and UG need
   real participation before any link. A free, ad-free single tool given as an answer (not a homepage link) is the
   least risky form everywhere.
@@ -81,6 +88,7 @@ answers the question.
   and the answer must stand on its own without the link. This is from my own knowledge; I could not fetch it.
 
 ### Gaps
+
 - Could not fetch rules for: Piano World, The Gear Page, Drummerworld, Sax on the Web, Trumpet Herald,
   Violinist.com, The Session (403), Fretboard Journal, Delcamp, Music Stack Exchange (blocked).
 - No member counts found for these forums except Piano World.
@@ -91,12 +99,14 @@ answers the question.
 ## Facebook groups (learners, teachers, ukulele, singing)
 
 ### Takeaway
+
 Size data for Facebook groups is thin and mostly from old blog posts. The biggest teacher groups found are
 general "Music teachers" (37.1K) and "Free digital resources for teachers" (16.1K). Piano-teacher groups are in
 the low thousands. The best-known adult-learner group is Melanie Spanswick's "Adult Piano Returners". Most groups' promotion
 rules are only visible to members.
 
 ### Cited Findings
+
 - "Music teachers" 37.1K (private, public and studio teachers over 18 plus trainees); "International Music Teachers
   EXchange" 10.4K; "Free digital resources for teachers" 16.1K; "Digital Music Masters" 8.4K (production/theory);
   "Primary Music Teachers Sharing Ideas" 4.8K; "MUSIC TEACHER ONLINE FORMAT HELP" 2.2K; "Music teachers help music
@@ -109,22 +119,26 @@ rules are only visible to members.
 - Adult Piano Returners (Facebook) was started Sept 2021 by Melanie Spanswick. Members post videos of their playing and get feedback from peers and teachers — [Melanie Spanswick](https://melaniespanswick.com/2023/08/21/adult-piano-returners-a-group-celebration/)
 
 ### Inferences
+
 - Teacher groups that ask for "free digital resources" are a natural fit for one free tool (e.g. note reading or
   rhythm reading with mic scoring) that a teacher can assign. Piano Teacher Central historically allowed
   product self-promotion.
 
 ### Gaps
+
 - No reliable current counts for adult-piano, beginner-guitar, ukulele or singing groups. Facebook group pages
   need login and weren't accessed. Band and choir director groups (e.g. "Band Directors Talk Shop") were not verified.
 
 ## Music-teacher communities and how edtech tools get featured
 
 ### Takeaway
+
 I found no submission process for Colorinme Piano, Teach Piano Today or The Music Teacher's Resource. Teacher-facing edtech
 visibility comes from teacher reviews (Common Sense Education), app-review directories (Educational App Store),
 and teacher bloggers writing about how they use an app with students. Piano Maestro is the standard example.
 
 ### Cited Findings
+
 - Common Sense Education publishes educator-written reviews of music apps (Piano Maestro, Yousician) — [Common Sense: Piano Maestro](https://www.commonsense.org/education/reviews/piano-maestro-by-joytunes); [Yousician teacher review](https://www.commonsense.org/education/reviews/yousician/teacher-reviews/5099554)
 - Educational App Store reviews web tools (e.g. Virtual Piano) on learning value, usability, safety and classroom
   usefulness — [Educational App Store](https://www.educationalappstore.com/website/virtual-piano)
@@ -133,22 +147,26 @@ and teacher bloggers writing about how they use an app with students. Piano Maes
 - Faber runs its own teacher community — [Faber](https://www.fabermusic.com/ed/teachers-community)
 
 ### Inferences
+
 - What gets edtech noticed by teachers is a teacher-assign-and-check workflow, not features. A shareable link to one
   tool with preset settings (e.g. a fixed rhythm-reading exercise) is the right unit to pitch.
 
 ### Gaps
+
 - No info on MTNA's exhibitor or newsletter channels, or on how Colorinme, Teach Piano Today or The Music Teacher's Resource
   choose tools.
 
 ## Other channels: Show HN, Product Hunt, directories, YouTube
 
 ### Takeaway
+
 Show HN works well for music practice tools when the tool is free, polished and solves the maker's own problem.
 Hits range from 170 to 313 points. Most posts get only 1 to 5 points, so the outcome is lottery-like. Product Hunt
 has many music-practice launches but little evidence that they bring users. One indie dev found niche music forums
 far better.
 
 ### Cited Findings
+
 - Show HN hits for music practice (points / comments / date):
   - "My iOS app to practice sight reading (10 years in the App Store)" 313/131, Mar 2025 — [HN 43456030](https://news.ycombinator.com/item?id=43456030)
   - Tonedear "Ear training using midi.js" 230/34, Aug 2015; Perfect Pitch Puzzle (musical Wordle) 225/115, Nov 2023;
@@ -173,6 +191,7 @@ far better.
   composition — [TAAFT music composition](https://theresanaiforthat.com/s/music+composition/)
 
 ### Inferences
+
 - Lessons for Practice Lab: (1) a narrow, free, no-signup single tool is what HN rewards, so post one tool (e.g. the
   silent-bars metronome or rhythm reading with mic scoring), not the whole suite; (2) reposting once is acceptable
   if the first gets no traction; (3) the "AI builds a tool from a sentence" angle fits TAAFT and HN, where
@@ -181,6 +200,7 @@ far better.
   instruments) match Practice Lab's existing tools closely.
 
 ### Gaps
+
 - No YouTube creators reviewing free practice apps were identified (search returned only App Store pages).
 - No submission rules or costs confirmed for AlternativeTo or TAAFT. No music-tech newsletters identified.
 - No verified case study of a free web practice tool growing mainly via Discord or Facebook.

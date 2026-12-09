@@ -2,38 +2,40 @@
 
 ## npm scripts (workspace root)
 
-| Script | What it does |
-|---|---|
-| `dev` | `concurrently` starts the sandbox (build+watch+serve), the API server and the web app |
-| `build` | Local build of the sandbox and the app, with local origins |
-| `build:prod` | `scripts/build-prod.mjs` — the real build, driven by `deploy.json` |
-| `deploy:app` / `deploy:sandbox` | Build then publish (`scripts/deploy.mjs worker` also exists) |
-| `typecheck` | `tsc -p tsconfig.json --noEmit` over the whole monorepo |
-| `test` | Vitest, node environment |
-| `test:e2e` | Playwright (reuses running dev servers outside CI) |
-| `check` | typecheck + test + test:e2e |
-| `sounds` | Re-render the MP3 sample library from the SoundFont |
-| `bench` | Model comparison |
-| `social-images` | Redraw icons and share images |
+| Script                          | What it does                                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------------- |
+| `dev`                           | `concurrently` starts the sandbox (build+watch+serve), the API server and the web app |
+| `build`                         | Local build of the sandbox and the app, with local origins                            |
+| `build:prod`                    | `scripts/build-prod.mjs` — the real build, driven by `deploy.json`                    |
+| `deploy:app` / `deploy:sandbox` | Build then publish (`scripts/deploy.mjs worker` also exists)                          |
+| `typecheck`                     | `tsc -p tsconfig.json --noEmit` over the whole monorepo                               |
+| `test`                          | Vitest, node environment                                                              |
+| `test:e2e`                      | Playwright (reuses running dev servers outside CI)                                    |
+| `check`                         | typecheck + test + test:e2e                                                           |
+| `sounds`                        | Re-render the MP3 sample library from the SoundFont                                   |
+| `bench`                         | Model comparison                                                                      |
+| `social-images`                 | Redraw icons and share images                                                         |
 
 ## `deploy.json`
 
-Everything about *where* the live site is. Nothing in it is secret — it all ends up in the public
+Everything about _where_ the live site is. Nothing in it is secret — it all ends up in the public
 bundle.
 
 ```json
 {
   "firebaseProject": "practice-lab-dev-9d0aa3",
   "siteUrl": "https://practicelabmusic.com",
-  "appOrigins": ["https://practicelabmusic.com",
-                 "https://practice-lab-dev-9d0aa3.web.app",
-                 "https://practice-lab-dev-9d0aa3.firebaseapp.com"],
+  "appOrigins": [
+    "https://practicelabmusic.com",
+    "https://practice-lab-dev-9d0aa3.web.app",
+    "https://practice-lab-dev-9d0aa3.firebaseapp.com"
+  ],
   "sandboxOrigin": "https://practice-lab-sandbox.pages.dev",
   "pagesProject": "practice-lab-sandbox",
   "formspreeForm": "mwkydnkp",
   "cloudflareAnalyticsToken": "",
   "firebaseMeasurementId": "G-E9RXM1DZGH",
-  "appCheckSiteKey": "…",          // public reCAPTCHA Enterprise site key
+  "appCheckSiteKey": "…", // public reCAPTCHA Enterprise site key
   "freeApi": "https://practice-lab-free.bryan-guner5677.workers.dev"
 }
 ```
@@ -62,33 +64,33 @@ trying a production build locally.
 
 ### Build-time (`VITE_*`, baked into the bundle)
 
-| Variable | Source | Effect |
-|---|---|---|
-| `VITE_SANDBOX_ORIGIN` | `deploy.json.sandboxOrigin` | Where `ToolFrame` loads `run.html` from |
-| `VITE_SITE_URL` | `deploy.json.siteUrl` | Canonical links, sitemap, share image URLs |
-| `VITE_API` | `"off"` in production | Turns off every `/api` call |
-| `VITE_FREE_API` | `deploy.json.freeApi` | The free-AI Worker; empty disables free AI |
-| `VITE_FORMSPREE_FORM` | `deploy.json.formspreeForm` | Enables the feedback form |
-| `VITE_CF_ANALYTICS_TOKEN` | `deploy.json` | Adds the cookie-free Cloudflare beacon |
-| `VITE_FIREBASE_MEASUREMENT_ID` | `deploy.json` | Google Analytics, live production only |
-| `VITE_APP_CHECK_SITE_KEY` | `deploy.json.appCheckSiteKey` | Turns on App Check; absent ⇒ no tokens |
-| `VITE_FIREBASE_*` | `apps/web/.env.local` (**never committed**) | Enables accounts; absent ⇒ fully local |
+| Variable                       | Source                                      | Effect                                     |
+| ------------------------------ | ------------------------------------------- | ------------------------------------------ |
+| `VITE_SANDBOX_ORIGIN`          | `deploy.json.sandboxOrigin`                 | Where `ToolFrame` loads `run.html` from    |
+| `VITE_SITE_URL`                | `deploy.json.siteUrl`                       | Canonical links, sitemap, share image URLs |
+| `VITE_API`                     | `"off"` in production                       | Turns off every `/api` call                |
+| `VITE_FREE_API`                | `deploy.json.freeApi`                       | The free-AI Worker; empty disables free AI |
+| `VITE_FORMSPREE_FORM`          | `deploy.json.formspreeForm`                 | Enables the feedback form                  |
+| `VITE_CF_ANALYTICS_TOKEN`      | `deploy.json`                               | Adds the cookie-free Cloudflare beacon     |
+| `VITE_FIREBASE_MEASUREMENT_ID` | `deploy.json`                               | Google Analytics, live production only     |
+| `VITE_APP_CHECK_SITE_KEY`      | `deploy.json.appCheckSiteKey`               | Turns on App Check; absent ⇒ no tokens     |
+| `VITE_FIREBASE_*`              | `apps/web/.env.local` (**never committed**) | Enables accounts; absent ⇒ fully local     |
 
 ### Server-side
 
-| Variable | Where | Purpose |
-|---|---|---|
-| `OPENROUTER_API_KEY` | `.env` (dev) / Wrangler secret (Worker) | Generation locally; free AI and the publish check on the Worker |
-| `OPENROUTER_MODEL`, `PRACTICE_LAB_EFFORT` | `.env` | Defaults for requests that name neither |
-| `PRACTICE_LAB_APP_ORIGINS` | `.env` | Extra origins allowed to POST to the dev API |
-| `SANDBOX_ORIGIN`, `APP_ORIGINS`, `SANDBOX_OUT_DIR` | build env | Sandbox build and local server |
-| `GITHUB_TOKEN` | Wrangler secret | Files feedback issues (fine-grained, Issues RW, one repo) |
-| `OPENROUTER_PAID_KEY` | Wrangler secret | Paid AI's own OpenRouter key (a total limit and an expiry; see [credits.md](../features/credits.md)) |
-| `OPENROUTER_MANAGEMENT_KEY` | Wrangler secret (optional) | Lets the Worker read the account's OpenRouter credit (`/free/upstream`) |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Wrangler secrets | Checkout and webhook signatures |
-| `PRACTICE_CODE_SECRET` | Wrangler secret | Signs completion codes for shared routines |
-| `TURN_KEY_ID`, `TURN_KEY_API_TOKEN` | Wrangler secrets (not set yet) | The paid relay for live lessons |
-| `STAFF_UIDS` | Wrangler secret | Accounts treated as staff (e.g. test purchases) |
+| Variable                                           | Where                                   | Purpose                                                                                              |
+| -------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `OPENROUTER_API_KEY`                               | `.env` (dev) / Wrangler secret (Worker) | Generation locally; free AI and the publish check on the Worker                                      |
+| `OPENROUTER_MODEL`, `PRACTICE_LAB_EFFORT`          | `.env`                                  | Defaults for requests that name neither                                                              |
+| `PRACTICE_LAB_APP_ORIGINS`                         | `.env`                                  | Extra origins allowed to POST to the dev API                                                         |
+| `SANDBOX_ORIGIN`, `APP_ORIGINS`, `SANDBOX_OUT_DIR` | build env                               | Sandbox build and local server                                                                       |
+| `GITHUB_TOKEN`                                     | Wrangler secret                         | Files feedback issues (fine-grained, Issues RW, one repo)                                            |
+| `OPENROUTER_PAID_KEY`                              | Wrangler secret                         | Paid AI's own OpenRouter key (a total limit and an expiry; see [credits.md](../features/credits.md)) |
+| `OPENROUTER_MANAGEMENT_KEY`                        | Wrangler secret (optional)              | Lets the Worker read the account's OpenRouter credit (`/free/upstream`)                              |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`       | Wrangler secrets                        | Checkout and webhook signatures                                                                      |
+| `PRACTICE_CODE_SECRET`                             | Wrangler secret                         | Signs completion codes for shared routines                                                           |
+| `TURN_KEY_ID`, `TURN_KEY_API_TOKEN`                | Wrangler secrets (not set yet)          | The paid relay for live lessons                                                                      |
+| `STAFF_UIDS`                                       | Wrangler secret                         | Accounts treated as staff (e.g. test purchases)                                                      |
 
 The Worker's other settings (`BILLING_LIVE`, `APP_CHECK`, `CREDIT_PACKS`, `PAID_MODELS`, the free
 caps and so on) are plain `[vars]` in `apps/worker/wrangler.toml`, each with a comment.
@@ -100,11 +102,11 @@ Secrets are **never** committed: `.gitignore` covers `.env`, `.env.*` (except `.
 
 Rewrites decide which pre-built shell serves each path:
 
-| Pattern | Serves | Why |
-|---|---|---|
-| `/community/**` | `shell.html` | Public, indexable; covers tools published since the last build |
-| `/new`, `/calendar`, `/today`, `/routines/**`, `/lessons`, `/lessons/**`, `/t/**`, `/templates/**`, `/feedback`, `/settings`, `/admin` | `app.html` | Private app pages — `app.html` says `noindex` |
-| anything else unmatched | `404.html` with a real 404 | Honest to search engines, while the app still boots |
+| Pattern                                                                                                                                | Serves                     | Why                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | -------------------------------------------------------------- |
+| `/community/**`                                                                                                                        | `shell.html`               | Public, indexable; covers tools published since the last build |
+| `/new`, `/calendar`, `/today`, `/routines/**`, `/lessons`, `/lessons/**`, `/t/**`, `/templates/**`, `/feedback`, `/settings`, `/admin` | `app.html`                 | Private app pages — `app.html` says `noindex`                  |
+| anything else unmatched                                                                                                                | `404.html` with a real 404 | Honest to search engines, while the app still boots            |
 
 There is deliberately **no catch-all rewrite**, and `cleanUrls` is deliberately **off** (it would
 redirect the Search Console verification file). Pre-rendered practice pages are therefore written
@@ -126,7 +128,7 @@ Two steps, deliberately separated:
 1. **`prerender.ts`** — a Vite plugin. Injects the home page's head tags into the shell, and after
    the bundle is written emits `sitemap.xml` (with `<lastmod>` from the last git commit that
    touched each page's sources) and `robots.txt`.
-2. **`prerender-snapshots.ts`** — runs *after* the build, in headless Chromium, and saves the real
+2. **`prerender-snapshots.ts`** — runs _after_ the build, in headless Chromium, and saves the real
    rendered HTML for `/`, `/about`, `/terms`, `/privacy`, `/community`, every `/practice/{slug}`,
    and every published community tool (read from Firestore at build time).
 
@@ -190,7 +192,7 @@ git worktree add --detach <a folder outside the repo> <commit>
 
 Then, in that folder:
 
-1. `npm ci`. Without its own install, a worktree *inside* the repository (`.claude/worktrees/…`)
+1. `npm ci`. Without its own install, a worktree _inside_ the repository (`.claude/worktrees/…`)
    resolves `@practice-lab/*` to the main checkout's `packages/`, uncommitted edits included.
 2. Provide the Firebase web config (`apps/web/.env.local` or `VITE_FIREBASE_*`; never committed, and
    sessions don't open it). Without it the built app has no accounts.

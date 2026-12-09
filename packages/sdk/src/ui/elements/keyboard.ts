@@ -1,7 +1,24 @@
 import { Note } from "tonal";
 import type { Instrument, Pitch } from "../../sound";
-import { computerKeys, codesFor, startingC, OCTAVE_DOWN, OCTAVE_UP } from "../computer-keys";
-import { LabElement, numberAttr, toMidi, pitchClassOnly, emit, arrowKeys, MARKS, nameLabel, type Deps, type Mark } from "./shared";
+import {
+  computerKeys,
+  codesFor,
+  startingC,
+  OCTAVE_DOWN,
+  OCTAVE_UP,
+} from "../computer-keys";
+import {
+  LabElement,
+  numberAttr,
+  toMidi,
+  pitchClassOnly,
+  emit,
+  arrowKeys,
+  MARKS,
+  nameLabel,
+  type Deps,
+  type Mark,
+} from "./shared";
 
 /** The <lab-keyboard> element, given the SDK services it uses. */
 export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
@@ -36,7 +53,9 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
     }
     #press(midi: number) {
       this.#holds.set(midi, (this.#holds.get(midi) ?? 0) + 1);
-      this.querySelector(`.lab-key[data-midi="${midi}"]`)?.classList.add("pressed");
+      this.querySelector(`.lab-key[data-midi="${midi}"]`)?.classList.add(
+        "pressed",
+      );
     }
     #lift(midi: number) {
       const count = (this.#holds.get(midi) ?? 0) - 1;
@@ -45,7 +64,9 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
         return;
       }
       this.#holds.delete(midi);
-      this.querySelector(`.lab-key[data-midi="${midi}"]`)?.classList.remove("pressed");
+      this.querySelector(`.lab-key[data-midi="${midi}"]`)?.classList.remove(
+        "pressed",
+      );
     }
     #detail(midi: number, source: "pointer" | "midi" | "keys") {
       const note = Note.fromMidi(midi);
@@ -60,7 +81,11 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
         this.#press(midi);
         this.#reveal(midi);
         this.#releases.get(midi)?.();
-        if (this.hasAttribute("sound")) this.#releases.set(midi, sound.hold(midi, { instrument: this.#instrument() }));
+        if (this.hasAttribute("sound"))
+          this.#releases.set(
+            midi,
+            sound.hold(midi, { instrument: this.#instrument() }),
+          );
         emit(this, "note", { ...this.#detail(midi, "keys"), velocity: 0.8 });
       } else {
         this.#lift(midi);
@@ -71,14 +96,22 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
     }
     /** Draw the computer-key letters and the octave line when this is the keyboard the keys play. */
     computerKeysChanged() {
-      for (const letter of this.querySelectorAll(".lab-key-letter")) letter.remove();
-      for (const key of this.querySelectorAll(".lab-key[aria-keyshortcuts]")) key.removeAttribute("aria-keyshortcuts");
+      for (const letter of this.querySelectorAll(".lab-key-letter"))
+        letter.remove();
+      for (const key of this.querySelectorAll(".lab-key[aria-keyshortcuts]"))
+        key.removeAttribute("aria-keyshortcuts");
       const row = this.querySelector<HTMLElement>(".lab-keys-typing");
       const playing = computerKeys.isActive(this);
       if (row) row.hidden = !playing || !computerKeys.hasKeyboard;
       if (!playing) return;
-      for (const [midi, code] of codesFor(this.computerBase, this.#from, this.#to)) {
-        const key = this.querySelector<HTMLElement>(`.lab-key[data-midi="${midi}"]`);
+      for (const [midi, code] of codesFor(
+        this.computerBase,
+        this.#from,
+        this.#to,
+      )) {
+        const key = this.querySelector<HTMLElement>(
+          `.lab-key[data-midi="${midi}"]`,
+        );
         if (!key) continue;
         const letter = computerKeys.letter(code);
         key.setAttribute("aria-keyshortcuts", letter);
@@ -90,11 +123,17 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
         key.prepend(mark);
       }
       if (!row) return;
-      const [octave, toggle] = [row.querySelector("output")!, row.querySelector("button")!];
+      const [octave, toggle] = [
+        row.querySelector("output")!,
+        row.querySelector("button")!,
+      ];
       const top = Math.min(this.#to, this.computerBase + 17);
       octave.textContent = `${Note.fromMidi(Math.max(this.#from, this.computerBase))}–${Note.fromMidi(top)}`;
-      row.querySelector(".lab-keys-octave")!.textContent = `${computerKeys.letter(OCTAVE_DOWN)} / ${computerKeys.letter(OCTAVE_UP)}`;
-      toggle.textContent = computerKeys.letters ? "Hide letters" : "Show letters";
+      row.querySelector(".lab-keys-octave")!.textContent =
+        `${computerKeys.letter(OCTAVE_DOWN)} / ${computerKeys.letter(OCTAVE_UP)}`;
+      toggle.textContent = computerKeys.letters
+        ? "Hide letters"
+        : "Show letters";
     }
     /** With the midi attribute, keys played on a MIDI keyboard light up and fire "note" events too. */
     protected subscribe() {
@@ -108,32 +147,61 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
         this.#holds.clear();
       });
       if (!this.hasAttribute("midi")) return;
-      this.cleanups.push(midi.onNote((played) => {
-        if (played.type === "note-off") {
-          if (!this.#holds.has(played.midi)) return;
-          this.#lift(played.midi);
-          emit(this, "note-off", { midi: played.midi, note: played.note, pitchClass: Note.pitchClass(played.note), source: "midi", time: played.time });
-          return;
-        }
-        this.#press(played.midi);
-        if (this.hasAttribute("sound")) sound.note(played.midi, "4n", undefined, { instrument: this.#instrument(), velocity: played.velocity });
-        emit(this, "note", { midi: played.midi, note: played.note, pitchClass: Note.pitchClass(played.note), source: "midi", time: played.time, velocity: played.velocity });
-      }));
+      this.cleanups.push(
+        midi.onNote((played) => {
+          if (played.type === "note-off") {
+            if (!this.#holds.has(played.midi)) return;
+            this.#lift(played.midi);
+            emit(this, "note-off", {
+              midi: played.midi,
+              note: played.note,
+              pitchClass: Note.pitchClass(played.note),
+              source: "midi",
+              time: played.time,
+            });
+            return;
+          }
+          this.#press(played.midi);
+          if (this.hasAttribute("sound"))
+            sound.note(played.midi, "4n", undefined, {
+              instrument: this.#instrument(),
+              velocity: played.velocity,
+            });
+          emit(this, "note", {
+            midi: played.midi,
+            note: played.note,
+            pitchClass: Note.pitchClass(played.note),
+            source: "midi",
+            time: played.time,
+            velocity: played.velocity,
+          });
+        }),
+      );
     }
     protected build() {
       const from = toMidi(this.getAttribute("from") ?? "C4") ?? 60;
-      const to = Math.max(from, toMidi(this.getAttribute("to") ?? "") ?? from + 12 * Math.max(1, numberAttr(this, "octaves", 1)) - 1);
+      const to = Math.max(
+        from,
+        toMidi(this.getAttribute("to") ?? "") ??
+          from + 12 * Math.max(1, numberAttr(this, "octaves", 1)) - 1,
+      );
       const labels = this.getAttribute("labels") ?? "c";
       this.#from = from;
       this.#to = to;
       this.#base = startingC(from, to);
       const whites: number[] = [];
-      for (let m = from; m <= to; m++) if (![1, 3, 6, 8, 10].includes(m % 12)) whites.push(m);
+      for (let m = from; m <= to; m++)
+        if (![1, 3, 6, 8, 10].includes(m % 12)) whites.push(m);
       const width = 100 / whites.length;
       let html = '<div class="lab-keys">';
       for (const m of whites) {
         const name = Note.fromMidi(m);
-        const label = labels === "all" ? nameLabel(this, name, false) : labels === "c" && m % 12 === 0 ? nameLabel(this, name, true) : "";
+        const label =
+          labels === "all"
+            ? nameLabel(this, name, false)
+            : labels === "c" && m % 12 === 0
+              ? nameLabel(this, name, true)
+              : "";
         html += `<button type="button" class="lab-key white" data-midi="${m}" aria-label="${name}">${label}</button>`;
       }
       for (let m = from; m <= to; m++) {
@@ -155,18 +223,26 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
           <span>Computer keys play <output aria-live="polite"></output> · <span class="lab-keys-octave"></span> octave down / up</span>
           <button type="button" class="lab-keys-letters">Hide letters</button>
         </div>`;
-      this.querySelector(".lab-keys-letters")!.addEventListener("click", () => { computerKeys.letters = !computerKeys.letters; });
+      this.querySelector(".lab-keys-letters")!.addEventListener("click", () => {
+        computerKeys.letters = !computerKeys.letters;
+      });
       this.addEventListener("click", (event) => {
-        const shift = (event.target as HTMLElement).closest<HTMLElement>("[data-shift]");
-        if (shift && this.contains(shift)) this.#show(this.#start + Number(shift.dataset.shift));
+        const shift = (event.target as HTMLElement).closest<HTMLElement>(
+          "[data-shift]",
+        );
+        if (shift && this.contains(shift))
+          this.#show(this.#start + Number(shift.dataset.shift));
       });
       const play = (key: HTMLElement) => {
         const midi = Number(key.dataset.midi);
-        if (this.hasAttribute("sound")) sound.note(midi, "4n", undefined, { instrument: this.#instrument() });
+        if (this.hasAttribute("sound"))
+          sound.note(midi, "4n", undefined, { instrument: this.#instrument() });
         emit(this, "note", this.#detail(midi, "pointer"));
       };
       this.addEventListener("pointerdown", (event) => {
-        const key = (event.target as HTMLElement).closest<HTMLElement>(".lab-key");
+        const key = (event.target as HTMLElement).closest<HTMLElement>(
+          ".lab-key",
+        );
         if (!key || !this.contains(key)) return;
         const midi = Number(key.dataset.midi);
         this.#press(midi);
@@ -178,15 +254,24 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
         play(key);
       });
       // Arrow keys step a semitone (Up/Down an octave), bringing the octave window along.
-      const keyAt = (midi: number) => this.querySelector<HTMLElement>(`.lab-key[data-midi="${midi}"]`);
+      const keyAt = (midi: number) =>
+        this.querySelector<HTMLElement>(`.lab-key[data-midi="${midi}"]`);
       const keysView = this.querySelector<HTMLElement>(".lab-keys-view")!;
       keysView.setAttribute("role", "group");
-      keysView.setAttribute("aria-label", "Piano keys. Arrow keys move between notes, Enter or Space plays. The letter keys A to ' and W E T Y U O P play notes too; Z and X change octave.");
+      keysView.setAttribute(
+        "aria-label",
+        "Piano keys. Arrow keys move between notes, Enter or Space plays. The letter keys A to ' and W E T Y U O P play notes too; Z and X change octave.",
+      );
       arrowKeys(keysView, ".lab-key", {
         play,
         move: (key, pressed) => {
           const midi = Number(key.dataset.midi);
-          const step = { ArrowRight: 1, ArrowLeft: -1, ArrowUp: 12, ArrowDown: -12 }[pressed];
+          const step = {
+            ArrowRight: 1,
+            ArrowLeft: -1,
+            ArrowUp: 12,
+            ArrowDown: -12,
+          }[pressed];
           if (pressed === "Home") return keyAt(from);
           if (pressed === "End") return keyAt(to);
           return step ? keyAt(Math.max(from, Math.min(to, midi + step))) : null;
@@ -195,7 +280,9 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
       });
       // Start keyboard focus on middle C (or the lowest key) rather than wherever the DOM begins.
       const first = keyAt(60) ?? keyAt(from);
-      if (first) for (const key of this.querySelectorAll<HTMLElement>(".lab-key")) key.tabIndex = key === first ? 0 : -1;
+      if (first)
+        for (const key of this.querySelectorAll<HTMLElement>(".lab-key"))
+          key.tabIndex = key === first ? 0 : -1;
       this.#fit();
       this.computerKeysChanged();
     }
@@ -204,7 +291,8 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
       if (this.#shown >= this.#whites.length) return;
       const white = this.#whites.findIndex((w) => w >= midi);
       const index = white < 0 ? this.#whites.length - 1 : white;
-      if (index < this.#start || index >= this.#start + this.#shown) this.#show(index - (index % 7));
+      if (index < this.#start || index >= this.#start + this.#shown)
+        this.#show(index - (index % 7));
     }
     /** Fit the keys to the width: all of them when they fit, else a window of whole octaves. */
     #fit() {
@@ -215,27 +303,35 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
       if (!view || !width || !this.#whites.length) return;
       const total = this.#whites.length;
       const fits = Math.floor(width / Keyboard.MIN_KEY);
-      const shown = fits >= total ? total : Math.min(total, Math.max(7, Math.floor(fits / 7) * 7));
+      const shown =
+        fits >= total
+          ? total
+          : Math.min(total, Math.max(7, Math.floor(fits / 7) * 7));
       if (shown === this.#shown) return;
       const first = this.#shown ? this.#start : null;
       this.#shown = shown;
       const keys = this.querySelector<HTMLElement>(".lab-keys")!;
       keys.style.width = `${(total / shown) * 100}%`;
-      this.querySelector<HTMLElement>(".lab-keys-nav")!.hidden = shown === total;
+      this.querySelector<HTMLElement>(".lab-keys-nav")!.hidden =
+        shown === total;
       // Start on the octave around middle C when it is in range, else the middle of the range.
       const middleC = this.#whites.indexOf(60);
-      this.#show(first ?? (middleC >= 0 ? middleC : Math.floor((total - shown) / 2)));
+      this.#show(
+        first ?? (middleC >= 0 ? middleC : Math.floor((total - shown) / 2)),
+      );
     }
     #show(start: number) {
       const total = this.#whites.length;
       this.#start = Math.max(0, Math.min(total - this.#shown, start));
       const keys = this.querySelector<HTMLElement>(".lab-keys");
-      if (keys) keys.style.transform = `translateX(${(-this.#start / total) * 100}%)`;
+      if (keys)
+        keys.style.transform = `translateX(${(-this.#start / total) * 100}%)`;
       const nav = this.querySelector<HTMLElement>(".lab-keys-nav");
       if (!nav) return;
       const [lower, label, higher] = [...nav.children] as HTMLElement[];
       (lower as HTMLButtonElement).disabled = this.#start === 0;
-      (higher as HTMLButtonElement).disabled = this.#start + this.#shown >= total;
+      (higher as HTMLButtonElement).disabled =
+        this.#start + this.#shown >= total;
       label!.textContent = `${Note.fromMidi(this.#whites[this.#start]!)}–${Note.fromMidi(this.#whites[this.#start + this.#shown - 1]!)}`;
     }
     /** Mark keys: notes with octave ("E4"), pitch classes ("E" = every E) or MIDI numbers. */
@@ -245,14 +341,17 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
         const midi = chroma === null ? toMidi(pitch) : null;
         this.querySelectorAll<HTMLElement>(".lab-key").forEach((key) => {
           const m = Number(key.dataset.midi);
-          if ((chroma !== null && m % 12 === chroma) || m === midi) key.classList.add(mark);
+          if ((chroma !== null && m % 12 === chroma) || m === midi)
+            key.classList.add(mark);
         });
         // A specific key outside the window: move the window to it.
         if (midi !== null) this.#reveal(midi);
       }
     }
     clear(mark?: Mark) {
-      this.querySelectorAll(".lab-key").forEach((key) => key.classList.remove(...(mark ? [mark] : MARKS)));
+      this.querySelectorAll(".lab-key").forEach((key) =>
+        key.classList.remove(...(mark ? [mark] : MARKS)),
+      );
     }
   }
   return Keyboard;

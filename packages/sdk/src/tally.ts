@@ -46,7 +46,8 @@ export interface Tally {
   toJSON(): Record<string, string>;
 }
 
-const clampKeep = (keep: number | undefined) => Math.min(100, Math.max(5, Math.round(keep ?? 20)));
+const clampKeep = (keep: number | undefined) =>
+  Math.min(100, Math.max(5, Math.round(keep ?? 20)));
 
 /** The pick weight for `right` of `total`: 1 + up to 4 for an item always missed, 3 for one never asked. */
 export function tallyWeight(right: number, total: number): number {
@@ -55,13 +56,19 @@ export function tallyWeight(right: number, total: number): number {
   return 1 + 4 * (1 - accuracy);
 }
 
-export function createTally(saved?: unknown, options: TallyOptions = {}): Tally {
+export function createTally(
+  saved?: unknown,
+  options: TallyOptions = {},
+): Tally {
   const keep = clampKeep(options.keep);
   const random = options.random ?? Math.random;
   const answers = new Map<string, string>();
   if (saved && typeof saved === "object" && !Array.isArray(saved)) {
-    for (const [item, value] of Object.entries(saved as Record<string, unknown>)) {
-      if (typeof value === "string" && /^[01]*$/.test(value) && value.length) answers.set(item, value.slice(-keep));
+    for (const [item, value] of Object.entries(
+      saved as Record<string, unknown>,
+    )) {
+      if (typeof value === "string" && /^[01]*$/.test(value) && value.length)
+        answers.set(item, value.slice(-keep));
     }
   }
 
@@ -69,20 +76,32 @@ export function createTally(saved?: unknown, options: TallyOptions = {}): Tally 
     const record = answers.get(item) ?? "";
     let right = 0;
     for (const char of record) if (char === "1") right += 1;
-    return { item, right, total: record.length, accuracy: record.length ? right / record.length : null };
+    return {
+      item,
+      right,
+      total: record.length,
+      accuracy: record.length ? right / record.length : null,
+    };
   };
 
   const tally: Tally = {
     add(item, right) {
-      answers.set(item, `${answers.get(item) ?? ""}${right ? "1" : "0"}`.slice(-keep));
+      answers.set(
+        item,
+        `${answers.get(item) ?? ""}${right ? "1" : "0"}`.slice(-keep),
+      );
     },
     stats,
     entries(items) {
       return (items ?? [...answers.keys()]).map(stats);
     },
     weakest(n = 3, items, min = 3) {
-      return tally.entries(items)
-        .filter((entry) => entry.total >= min && entry.accuracy !== null && entry.accuracy < 1)
+      return tally
+        .entries(items)
+        .filter(
+          (entry) =>
+            entry.total >= min && entry.accuracy !== null && entry.accuracy < 1,
+        )
         .sort((a, b) => a.accuracy! - b.accuracy! || b.total - a.total)
         .slice(0, n)
         .map((entry) => entry.item);
@@ -92,7 +111,8 @@ export function createTally(saved?: unknown, options: TallyOptions = {}): Tally 
       return tallyWeight(right, total) / tallyWeight(keep, keep);
     },
     pick(items, key = String, previous) {
-      if (!items.length) throw new RangeError("tally.pick needs a non-empty list");
+      if (!items.length)
+        throw new RangeError("tally.pick needs a non-empty list");
       const previousKey = previous === undefined ? undefined : key(previous);
       let pool = items.filter((item) => key(item) !== previousKey);
       if (!pool.length) pool = [...items];

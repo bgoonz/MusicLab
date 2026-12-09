@@ -66,7 +66,10 @@ export function useGeneration(deps: GenerationDeps) {
   const [state, setState] = useState<GenerationState>({ busy: false });
   const abort = useRef<AbortController | null>(null);
   // The Worker request that's running, so Cancel also stops it there after its stream broke.
-  const running = useRef<{ runId: string; cancel?: (runId: string) => Promise<void> } | null>(null);
+  const running = useRef<{
+    runId: string;
+    cancel?: (runId: string) => Promise<void>;
+  } | null>(null);
   const last = useRef<{
     request: GenerateRequest;
     label: string;
@@ -119,10 +122,7 @@ export function useGeneration(deps: GenerationDeps) {
     // Recorded on this device, so a build that finishes after you've left the Workshop can be found.
     const owner = user.id;
     // A Worker request gets a run id: if its stream breaks, the result is collected from the Worker.
-    const runId =
-      generator.runStatus
-        ? crypto.randomUUID()
-        : undefined;
+    const runId = generator.runStatus ? crypto.randomUUID() : undefined;
     const history = startBuild(owner, {
       mode: request.mode,
       prompt: "prompt" in request ? request.prompt : undefined,
@@ -132,7 +132,10 @@ export function useGeneration(deps: GenerationDeps) {
     });
     if (runId) liveRuns.add(runId);
     running.current = runId
-      ? { runId, ...(generator.cancelRun ? { cancel: generator.cancelRun } : {}) }
+      ? {
+          runId,
+          ...(generator.cancelRun ? { cancel: generator.cancelRun } : {}),
+        }
       : null;
     analytics.count("gen_started");
     // Who pays: the free allowance, credits, or the musician's own key (free AI is accounts only).
@@ -156,11 +159,16 @@ export function useGeneration(deps: GenerationDeps) {
               setState((s) => progressAfter(s, event, Date.now()));
             },
             signal,
-            { ...(replace ? { replace: true } : {}), ...(runId ? { runId } : {}) },
+            {
+              ...(replace ? { replace: true } : {}),
+              ...(runId ? { runId } : {}),
+            },
           ),
         {
           runId,
-          ...(generator.runStatus ? { lookup: { status: generator.runStatus } } : {}),
+          ...(generator.runStatus
+            ? { lookup: { status: generator.runStatus } }
+            : {}),
           result: toolResult,
           signal: controller.signal,
           onReconnecting: () =>
@@ -258,7 +266,13 @@ export function useGeneration(deps: GenerationDeps) {
     });
     deps.show(saved);
     deps.watch((errors) =>
-      latest.current.autoFix(errors, run.prompt, run.images, run.attempt, saved),
+      latest.current.autoFix(
+        errors,
+        run.prompt,
+        run.images,
+        run.attempt,
+        saved,
+      ),
     );
   }
 
@@ -267,7 +281,9 @@ export function useGeneration(deps: GenerationDeps) {
    * background): when the Workshop opens, collect it from the Worker if it finished, wait for it if
    * it's still running, or say plainly that it failed.
    */
-  async function collect(entry: BuildEntry & { run: NonNullable<BuildEntry["run"]> }) {
+  async function collect(
+    entry: BuildEntry & { run: NonNullable<BuildEntry["run"]> },
+  ) {
     const generator = ai.toolGenerator();
     if (!generator?.runStatus || abort.current) return;
     const controller = new AbortController();
@@ -320,7 +336,8 @@ export function useGeneration(deps: GenerationDeps) {
     if (collected.current || !ai.ready || ai.toolSource === "none") return;
     collected.current = true;
     const [newest] = collectableBuilds(user.id);
-    if (newest?.run) void latest.current.collect({ ...newest, run: newest.run });
+    if (newest?.run)
+      void latest.current.collect({ ...newest, run: newest.run });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ai.ready, ai.toolSource, user.id]);
 
@@ -428,8 +445,12 @@ export function useGeneration(deps: GenerationDeps) {
 
 /** The tool in a finished run's final event (GET /free/run/:id). */
 function toolResult(event: unknown): GenerateResult | undefined {
-  const e = event as { type?: string } & Partial<GenerateResult> | undefined;
+  const e = event as ({ type?: string } & Partial<GenerateResult>) | undefined;
   return e?.type === "tool" && e.tool
-    ? { tool: e.tool, summary: e.summary ?? "", ...(e.usage ? { usage: e.usage } : {}) }
+    ? {
+        tool: e.tool,
+        summary: e.summary ?? "",
+        ...(e.usage ? { usage: e.usage } : {}),
+      }
     : undefined;
 }

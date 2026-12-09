@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { runTool, toolFile } from "./helpers";
 
-test("practice preferences become tools' starting values, but a tool's own settings win", async ({ page }) => {
+test("practice preferences become tools' starting values, but a tool's own settings win", async ({
+  page,
+}) => {
   await page.goto("/settings");
   await page.getByTestId("pref-tempo-mode").selectOption("custom");
   await page.getByTestId("pref-tempo").fill("104");
@@ -11,38 +13,78 @@ test("practice preferences become tools' starting values, but a tool's own setti
 
   await page.goto("/templates/gap-click-ramp");
   const sandbox = () => page.frames().find((f) => f.url().includes("/run"))!;
-  await expect.poll(async () => sandbox()?.evaluate(() => (window as unknown as { lab: { clock: { bpm: number } } }).lab.clock.bpm)).toBe(104);
+  await expect
+    .poll(async () =>
+      sandbox()?.evaluate(
+        () =>
+          (window as unknown as { lab: { clock: { bpm: number } } }).lab.clock
+            .bpm,
+      ),
+    )
+    .toBe(104);
 
   await page.goto("/templates/note-reader");
-  await expect(page.frameLocator('iframe[data-testid="tool-iframe"]').locator("#clef")).toHaveValue("bass", { timeout: 15_000 });
+  await expect(
+    page.frameLocator('iframe[data-testid="tool-iframe"]').locator("#clef"),
+  ).toHaveValue("bass", { timeout: 15_000 });
 
   // Settings survive a reload.
   await page.goto("/settings");
   await expect(page.getByTestId("pref-tempo")).toHaveValue("104");
 });
 
-test("what you tell the AI about yourself goes with every generation", async ({ page }) => {
-  await page.route("**/api/status", (route) => route.fulfill({ json: { configured: true, defaultModel: "anthropic/claude-opus-5.5", defaultEffort: "medium" } }));
+test("what you tell the AI about yourself goes with every generation", async ({
+  page,
+}) => {
+  await page.route("**/api/status", (route) =>
+    route.fulfill({
+      json: {
+        configured: true,
+        defaultModel: "anthropic/claude-opus-5.5",
+        defaultEffort: "medium",
+      },
+    }),
+  );
   await page.route("**/api/models", (route) => route.fulfill({ json: [] }));
   const bodies: Record<string, unknown>[] = [];
   await page.route("**/api/generate", async (route) => {
     bodies.push(route.request().postDataJSON() as Record<string, unknown>);
-    const tool = { manifest: { id: "cello-drill-abc123", version: 1, sdkVersion: "0", title: "Cello Drill", description: "x", category: "Technique", permissions: [] }, html: "<p>ok</p>" };
-    await route.fulfill({ contentType: "application/x-ndjson", body: `${JSON.stringify({ type: "tool", tool, summary: "Done." })}\n` });
+    const tool = {
+      manifest: {
+        id: "cello-drill-abc123",
+        version: 1,
+        sdkVersion: "0",
+        title: "Cello Drill",
+        description: "x",
+        category: "Technique",
+        permissions: [],
+      },
+      html: "<p>ok</p>",
+    };
+    await route.fulfill({
+      contentType: "application/x-ndjson",
+      body: `${JSON.stringify({ type: "tool", tool, summary: "Done." })}\n`,
+    });
   });
 
   await page.goto("/settings");
   await page.getByTestId("pref-instrument").fill("cello");
-  await page.getByTestId("pref-instructions").fill("Intermediate; I read bass and tenor clef.");
+  await page
+    .getByTestId("pref-instructions")
+    .fill("Intermediate; I read bass and tenor clef.");
   await page.waitForTimeout(500);
   await page.goto("/new");
   await page.getByTestId("ai-prompt").fill("shifting drill");
   await page.getByTestId("ai-create").click();
   await expect.poll(() => bodies.length).toBe(1);
-  expect(bodies[0]!.about).toBe("Instrument: cello.\nIntermediate; I read bass and tenor clef.");
+  expect(bodies[0]!.about).toBe(
+    "Instrument: cello.\nIntermediate; I read bass and tenor clef.",
+  );
 });
 
-test("theme follows your choice, and the templates list can be compact", async ({ page }) => {
+test("theme follows your choice, and the templates list can be compact", async ({
+  page,
+}) => {
   await page.goto("/settings");
   await page.getByLabel("Dark").check();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -54,16 +96,24 @@ test("theme follows your choice, and the templates list can be compact", async (
   await expect(page.locator(".cards.compact").first()).toBeVisible();
   // The header shortcut cycles light → dark → system.
   await page.getByRole("button", { name: /theme/i }).click();
-  await expect(page.getByRole("button", { name: /theme/i })).toHaveText("Theme: Auto");
+  await expect(page.getByRole("button", { name: /theme/i })).toHaveText(
+    "Theme: Auto",
+  );
 });
 
 test("export everything, delete it, and import it back", async ({ page }) => {
-  await runTool(page, toolFile("export-me-abc123", `<p>keep me</p>`, { title: "Export Me" }));
+  await runTool(
+    page,
+    toolFile("export-me-abc123", `<p>keep me</p>`, { title: "Export Me" }),
+  );
   await page.goto("/settings");
   const download = page.waitForEvent("download");
   await page.getByTestId("export-all").click();
   const file = await (await download).path();
-  const data = JSON.parse(readFileSync(file, "utf8")) as { format: string; tools: { record: { title: string } }[] };
+  const data = JSON.parse(readFileSync(file, "utf8")) as {
+    format: string;
+    tools: { record: { title: string } }[];
+  };
   expect(data.format).toBe("practice-lab-export");
   expect(data.tools.map((t) => t.record.title)).toContain("Export Me");
 
@@ -71,18 +121,24 @@ test("export everything, delete it, and import it back", async ({ page }) => {
   await expect(page.getByTestId("confirm-dialog")).toBeVisible();
   await expect(page.getByTestId("confirm-cancel")).toBeFocused();
   await page.getByTestId("confirm-ok").click();
-  await expect(page.getByTestId("settings-status")).toContainText("Deleted all your tools");
+  await expect(page.getByTestId("settings-status")).toContainText(
+    "Deleted all your tools",
+  );
   await page.goto("/");
   await expect(page.getByTestId("my-tools")).toHaveCount(0);
 
   await page.goto("/settings");
   await page.getByTestId("import-all").setInputFiles(file);
-  await expect(page.getByTestId("settings-status")).toContainText("Imported 1 tools");
+  await expect(page.getByTestId("settings-status")).toContainText(
+    "Imported 1 tools",
+  );
   await page.goto("/");
   await expect(page.getByTestId("my-tools")).toContainText("Export Me");
 });
 
-test("bulk delete asks in a dialog, and Cancel keeps everything", async ({ page }) => {
+test("bulk delete asks in a dialog, and Cancel keeps everything", async ({
+  page,
+}) => {
   await page.goto("/settings");
   await page.getByTestId("delete-tools").click();
   await page.getByTestId("confirm-cancel").click();
@@ -91,7 +147,9 @@ test("bulk delete asks in a dialog, and Cancel keeps everything", async ({ page 
   await expect(page.locator("#danger")).toContainText("can't be undone");
 });
 
-test("No AI hides every AI feature and keeps practice working", async ({ page }) => {
+test("No AI hides every AI feature and keeps practice working", async ({
+  page,
+}) => {
   await page.goto("/settings");
   await page.getByTestId("pref-ai-off").check();
   await expect(page.getByTestId("pref-model")).toHaveCount(0);

@@ -1,4 +1,9 @@
-import type { Effort, GenerateRequest, GenerateUsage, ModelPick } from "@practice-lab/protocol";
+import type {
+  Effort,
+  GenerateRequest,
+  GenerateUsage,
+  ModelPick,
+} from "@practice-lab/protocol";
 import type { ChatModel } from "./openrouter";
 
 /**
@@ -35,12 +40,50 @@ export interface AutoCandidate {
  * apps/web/src/workshop/model-guide.ts.
  */
 export const AUTO_CANDIDATES: AutoCandidate[] = [
-  { id: "anthropic/claude-opus-5.5", name: "Claude Opus 5.5", cost: "about $0.17 a tool", speed: "about 67 s", strengths: "best quality; complex or polished tools, audio/timing logic, big changes" },
-  { id: "anthropic/claude-sonnet-5.5", name: "Claude Sonnet 5.5", cost: "est. $0.09 a tool (half Opus's price)", speed: "est. faster than Opus", strengths: "near-Opus quality at half the price; good everyday choice" },
-  { id: "openai/gpt-6.2-sol", name: "GPT-6.2 Sol", cost: "about $0.05 a tool", speed: "about 26 s", strengths: "fastest; small changes, quick drafts, short text tasks" },
-  { id: "moonshotai/kimi-k3", name: "Kimi K3", cost: "about $0.13 a tool", speed: "about 40 s", strengths: "good-looking interfaces" },
-  { id: "anthropic/claude-haiku-5.5", name: "Claude Haiku 5.5", cost: "est. $0.03 a tool", speed: "est. fast", strengths: "simple tools, quick fixes, planning and summarising" },
-  { id: "deepseek/deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", cost: "about $0.01 a tool", speed: "about 67 s", strengths: "cheapest; fine for notes and plans, less reliable for working code" },
+  {
+    id: "anthropic/claude-opus-5.5",
+    name: "Claude Opus 5.5",
+    cost: "about $0.17 a tool",
+    speed: "about 67 s",
+    strengths:
+      "best quality; complex or polished tools, audio/timing logic, big changes",
+  },
+  {
+    id: "anthropic/claude-sonnet-5.5",
+    name: "Claude Sonnet 5.5",
+    cost: "est. $0.09 a tool (half Opus's price)",
+    speed: "est. faster than Opus",
+    strengths: "near-Opus quality at half the price; good everyday choice",
+  },
+  {
+    id: "openai/gpt-6.2-sol",
+    name: "GPT-6.2 Sol",
+    cost: "about $0.05 a tool",
+    speed: "about 26 s",
+    strengths: "fastest; small changes, quick drafts, short text tasks",
+  },
+  {
+    id: "moonshotai/kimi-k3",
+    name: "Kimi K3",
+    cost: "about $0.13 a tool",
+    speed: "about 40 s",
+    strengths: "good-looking interfaces",
+  },
+  {
+    id: "anthropic/claude-haiku-5.5",
+    name: "Claude Haiku 5.5",
+    cost: "est. $0.03 a tool",
+    speed: "est. fast",
+    strengths: "simple tools, quick fixes, planning and summarising",
+  },
+  {
+    id: "deepseek/deepseek-v4.1-flash",
+    name: "DeepSeek V4.1 Flash",
+    cost: "about $0.01 a tool",
+    speed: "about 67 s",
+    strengths:
+      "cheapest; fine for notes and plans, less reliable for working code",
+  },
 ];
 
 /** The candidates Auto may use, limited to `allowed` (for example the Worker's PAID_MODELS) when given. */
@@ -60,15 +103,23 @@ export interface AutoTask {
 }
 
 const KIND_LABEL: Record<AutoTask["kind"], string> = {
-  build: "Build a new music-practice tool (one HTML file with JavaScript) from this request",
-  change: "Change an existing music-practice tool (the whole HTML file is rewritten) as asked",
+  build:
+    "Build a new music-practice tool (one HTML file with JavaScript) from this request",
+  change:
+    "Change an existing music-practice tool (the whole HTML file is rewritten) as asked",
   fix: "Fix errors in an existing music-practice tool",
-  lesson: "Clean up a lesson transcript into notes and a practice plan (JSON, no code)",
+  lesson:
+    "Clean up a lesson transcript into notes and a practice plan (JSON, no code)",
   plan: "Answer a question in a practice-planner chat and propose calendar changes (JSON, no code)",
 };
 
-export function buildPickerMessages(task: AutoTask, candidates: AutoCandidate[]) {
-  const list = candidates.map((c) => `- ${c.id} (${c.name}): ${c.cost}, ${c.speed}; ${c.strengths}`).join("\n");
+export function buildPickerMessages(
+  task: AutoTask,
+  candidates: AutoCandidate[],
+) {
+  const list = candidates
+    .map((c) => `- ${c.id} (${c.name}): ${c.cost}, ${c.speed}; ${c.strengths}`)
+    .join("\n");
   const text = task.text.trim().slice(0, REQUEST_CHARS);
   return [
     {
@@ -86,13 +137,18 @@ export function buildPickerMessages(task: AutoTask, candidates: AutoCandidate[])
         `Task: ${KIND_LABEL[task.kind]}.`,
         task.facts?.length ? `Facts: ${task.facts.join("; ")}.` : "",
         `<request>\n${text || "(no text)"}\n</request>`,
-      ].filter(Boolean).join("\n"),
+      ]
+        .filter(Boolean)
+        .join("\n"),
     },
   ];
 }
 
 /** The pick in a reply, or null when it isn't one valid JSON answer naming an offered model. */
-export function parsePick(reply: string, candidates: AutoCandidate[]): { model: string; reason: string } | null {
+export function parsePick(
+  reply: string,
+  candidates: AutoCandidate[],
+): { model: string; reason: string } | null {
   const start = reply.indexOf("{");
   const end = reply.lastIndexOf("}");
   if (start < 0 || end <= start) return null;
@@ -104,7 +160,8 @@ export function parsePick(reply: string, candidates: AutoCandidate[]): { model: 
   }
   if (!raw || typeof raw !== "object") return null;
   const { model, reason } = raw as { model?: unknown; reason?: unknown };
-  if (typeof model !== "string" || typeof reason !== "string" || !reason.trim()) return null;
+  if (typeof model !== "string" || typeof reason !== "string" || !reason.trim())
+    return null;
   if (!candidates.some((c) => c.id === model)) return null;
   return { model, reason: reason.trim().replace(/\s+/g, " ").slice(0, 160) };
 }
@@ -124,13 +181,30 @@ export interface PickOptions {
  * cost; on the Worker the call goes through the same metered chat, so it is charged with the
  * request either way.
  */
-export async function pickModel(task: AutoTask, options: PickOptions): Promise<ModelPick & { usage?: GenerateUsage }> {
+export async function pickModel(
+  task: AutoTask,
+  options: PickOptions,
+): Promise<ModelPick & { usage?: GenerateUsage }> {
   const { candidates, fallback } = options;
-  const fallbackPick = (why: string): ModelPick => ({ model: fallback, reason: why, auto: true, fellBack: true });
-  if (candidates.length === 0) return fallbackPick("No models to choose from, so the default is used.");
-  if (candidates.length === 1) return { model: candidates[0]!.id, reason: "The only model available here.", auto: true };
+  const fallbackPick = (why: string): ModelPick => ({
+    model: fallback,
+    reason: why,
+    auto: true,
+    fellBack: true,
+  });
+  if (candidates.length === 0)
+    return fallbackPick("No models to choose from, so the default is used.");
+  if (candidates.length === 1)
+    return {
+      model: candidates[0]!.id,
+      reason: "The only model available here.",
+      auto: true,
+    };
   const timeout = new AbortController();
-  const timer = setTimeout(() => timeout.abort(), options.timeoutMs ?? PICKER_TIMEOUT_MS);
+  const timer = setTimeout(
+    () => timeout.abort(),
+    options.timeoutMs ?? PICKER_TIMEOUT_MS,
+  );
   const onAbort = () => timeout.abort();
   options.signal?.addEventListener("abort", onAbort, { once: true });
   try {
@@ -142,8 +216,16 @@ export async function pickModel(task: AutoTask, options: PickOptions): Promise<M
       signal: timeout.signal,
     });
     const pick = parsePick(result.text, candidates);
-    if (!pick) return { ...fallbackPick("Auto couldn't decide, so the default is used."), ...(result.usage ? { usage: result.usage } : {}) };
-    return { ...pick, auto: true, ...(result.usage ? { usage: result.usage } : {}) };
+    if (!pick)
+      return {
+        ...fallbackPick("Auto couldn't decide, so the default is used."),
+        ...(result.usage ? { usage: result.usage } : {}),
+      };
+    return {
+      ...pick,
+      auto: true,
+      ...(result.usage ? { usage: result.usage } : {}),
+    };
   } catch (error) {
     if (options.signal?.aborted) throw error;
     return fallbackPick("Auto couldn't decide, so the default is used.");
@@ -154,7 +236,8 @@ export async function pickModel(task: AutoTask, options: PickOptions): Promise<M
 }
 
 /** How a host lets Auto run: which models it may pick and the default if the pick fails. `false`: never (the model is fixed). */
-export type AutoOptions = { candidates?: AutoCandidate[]; fallback?: string } | false;
+export type AutoOptions =
+  { candidates?: AutoCandidate[]; fallback?: string } | false;
 
 /**
  * The model for a request: the one asked for, or, when the request leaves it to Auto, the picker's
@@ -170,7 +253,8 @@ export async function chooseModel(args: {
   task: () => AutoTask;
   onPick: (pick: ModelPick) => void;
 }): Promise<{ model: string; usage?: GenerateUsage }> {
-  if (!args.autoModel || args.auto === false) return { model: args.model ?? args.defaultModel };
+  if (!args.autoModel || args.auto === false)
+    return { model: args.model ?? args.defaultModel };
   const { usage, ...pick } = await pickModel(args.task(), {
     chat: args.chat,
     candidates: args.auto?.candidates ?? AUTO_CANDIDATES,
@@ -185,15 +269,32 @@ const k = (n: number) => `${Math.round(n / 100) / 10}k`;
 
 /** The picker's view of a tool request: the words, and a few facts about size, never the code. */
 export function toolTask(request: GenerateRequest): AutoTask {
-  const pictures = request.images?.length ? [`${request.images.length} picture(s) attached`] : [];
+  const pictures = request.images?.length
+    ? [`${request.images.length} picture(s) attached`]
+    : [];
   if (request.mode === "create") {
-    return { kind: "build", text: request.prompt, facts: [...pictures, ...(request.lesson ? [`lesson notes ${k(request.lesson.length)} characters`] : [])] };
+    return {
+      kind: "build",
+      text: request.prompt,
+      facts: [
+        ...pictures,
+        ...(request.lesson
+          ? [`lesson notes ${k(request.lesson.length)} characters`]
+          : []),
+      ],
+    };
   }
   const size = `current tool ${k(request.base.html.length)} characters`;
-  if (request.mode === "refine") return { kind: "change", text: request.prompt, facts: [size, ...pictures] };
+  if (request.mode === "refine")
+    return { kind: "change", text: request.prompt, facts: [size, ...pictures] };
   return {
     kind: "fix",
-    text: [request.prompt ? `Original request: ${request.prompt}` : "", `Errors: ${request.errors.slice(0, 3).join(" | ").slice(0, 600)}`].filter(Boolean).join("\n"),
+    text: [
+      request.prompt ? `Original request: ${request.prompt}` : "",
+      `Errors: ${request.errors.slice(0, 3).join(" | ").slice(0, 600)}`,
+    ]
+      .filter(Boolean)
+      .join("\n"),
     facts: [size, `${request.errors.length} error(s)`],
   };
 }

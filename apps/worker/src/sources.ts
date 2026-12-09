@@ -4,7 +4,11 @@ import reference from "../../../packages/sdk/REFERENCE.md?raw";
 import conventions from "../../../templates/README.md?raw";
 
 // Bundled into the Worker by Vite, the same way the web app bundles them.
-const files = import.meta.glob<string>("../../../templates/*.html", { query: "?raw", import: "default", eager: true });
+const files = import.meta.glob<string>("../../../templates/*.html", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
 
 /** The SDK reference and templates the model learns the tool format from. */
 export const sources: GeneratorSources = {

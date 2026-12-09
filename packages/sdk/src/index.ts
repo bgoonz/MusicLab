@@ -22,8 +22,21 @@ import { parseChart } from "./charts";
 import { createClock } from "./clock";
 import { drift } from "./input/drift";
 import { createTrace, range, stability, vibrato } from "./input/trace";
-import { nearestCourse, TUNER_INSTRUMENTS, tunerInstrument } from "./tuner-instruments";
-import { TEMPERAMENTS, centsFromNote, createToolTuning, exactPitch, frequencyOf, noteName, tune, type TuningOptions } from "./tuning";
+import {
+  nearestCourse,
+  TUNER_INSTRUMENTS,
+  tunerInstrument,
+} from "./tuner-instruments";
+import {
+  TEMPERAMENTS,
+  centsFromNote,
+  createToolTuning,
+  exactPitch,
+  frequencyOf,
+  noteName,
+  tune,
+  type TuningOptions,
+} from "./tuning";
 import { createExcerpt } from "./excerpt";
 import { centsFrom, describePitch, scoreTiming } from "./input/analysis";
 import { matchPerformance, DEFAULT_WINDOWS } from "./input/match";
@@ -34,12 +47,32 @@ import { toMidi } from "./midi-file";
 import { createRender } from "./render";
 import { createPdf } from "./pdf";
 import { createBand, createParts } from "./parts";
-import { COMPING, GROOVES, RHYTHMS, STYLES, drums, melody, pattern, readStyle, rhythm, transposeChord } from "./patterns";
+import {
+  COMPING,
+  GROOVES,
+  RHYTHMS,
+  STYLES,
+  drums,
+  melody,
+  pattern,
+  readStyle,
+  rhythm,
+  transposeChord,
+} from "./patterns";
 import { random } from "./random";
 import { spaced } from "./spaced";
 import { createTally, type TallyOptions } from "./tally";
 import { randomizer } from "./randomizer";
-import { STANDARD_TUNING, chordParts, guitar, keyboard, keyboardVoicings, movement, nearest, voiceLead } from "./voicings";
+import {
+  STANDARD_TUNING,
+  chordParts,
+  guitar,
+  keyboard,
+  keyboardVoicings,
+  movement,
+  nearest,
+  voiceLead,
+} from "./voicings";
 import { createSound } from "./sound";
 import { createTheory } from "./theory";
 import { createYouTube } from "./youtube";
@@ -66,8 +99,23 @@ export { installPanel, PANEL_SELECTOR, type PanelState } from "./ui/panel";
 export type { Mic, TimedPitch } from "./input/mic";
 export type { Band, BandOptions, Part, Parts } from "./parts";
 export type { Effects, EffectsInput } from "./effects";
-export type { Pattern, PatternEvent, SectionStyle, Style, TimedEvent } from "./patterns";
-export type { ChordFunction, MelodyNote, RandomChord, RandomMelody, RandomProgression, RandomPrompt, RandomRhythm, RhythmCell } from "./randomizer";
+export type {
+  Pattern,
+  PatternEvent,
+  SectionStyle,
+  Style,
+  TimedEvent,
+} from "./patterns";
+export type {
+  ChordFunction,
+  MelodyNote,
+  RandomChord,
+  RandomMelody,
+  RandomProgression,
+  RandomPrompt,
+  RandomRhythm,
+  RhythmCell,
+} from "./randomizer";
 export type { GuitarOptions, GuitarShape, KeyboardOptions } from "./voicings";
 export type { Midi, TimedMidiNote } from "./input/midi";
 export type { Onset, PitchReading, TimingResult } from "./input/analysis";
@@ -80,18 +128,57 @@ export type { Tally, TallyOptions, TallyStats } from "./tally";
 export type { AccuracyEntry } from "./ui/elements/accuracy";
 export type { BeatLevel } from "./ui/elements/beats";
 export type { Stability, TracePoint, Vibrato } from "./input/trace";
-export type { NoteNames, TemperamentName, TunedReading, TuningOptions } from "./tuning";
+export type {
+  NoteNames,
+  TemperamentName,
+  TunedReading,
+  TuningOptions,
+} from "./tuning";
 export type { NamingSystem, NoteLabelOptions } from "./note-names";
 export type { Numeral, NumeralKind } from "./numerals";
 export type { ToneRow } from "./tone-row";
 export type { TunerCourse, TunerInstrument } from "./tuner-instruments";
 export type { VideoLinkInfo, VideoOptions } from "./video";
-export type { MidiNotes, MidiOptions, MidiTrack, NotationItem } from "./midi-file";
+export type {
+  MidiNotes,
+  MidiOptions,
+  MidiTrack,
+  NotationItem,
+} from "./midi-file";
 export type { Passage, Render, RenderOptions } from "./render";
-export type { PlayOptions, RecordOptions, TakeSummary, TakesState } from "./takes";
-export type { Memory, MemoryAdd, MemoryChange, MemoryFile, MemoryItem, MemoryItemWithData, MemoryUsage, Shelf } from "./memory";
-export type { LooperLayer, LooperRecordOptions, LooperSources, LooperState } from "./looper";
-export type { BarSummary, ExpectedNote, ExtraNote, MatchOptions, MatchResult, NoteRating, NoteResult, PassSummary, PlayedInput } from "./input/match";
+export type {
+  PlayOptions,
+  RecordOptions,
+  TakeSummary,
+  TakesState,
+} from "./takes";
+export type {
+  Memory,
+  MemoryAdd,
+  MemoryChange,
+  MemoryFile,
+  MemoryItem,
+  MemoryItemWithData,
+  MemoryUsage,
+  Shelf,
+} from "./memory";
+export type {
+  LooperLayer,
+  LooperRecordOptions,
+  LooperSources,
+  LooperState,
+} from "./looper";
+export type {
+  BarSummary,
+  ExpectedNote,
+  ExtraNote,
+  MatchOptions,
+  MatchResult,
+  NoteRating,
+  NoteResult,
+  PassSummary,
+  PlayedInput,
+} from "./input/match";
 export { matchPerformance } from "./input/match";
 
 /** What the SDK needs from whoever embeds it (the sandbox bootstrap). */
@@ -119,24 +206,47 @@ export interface LabHost {
 }
 
 /** What lab.review is: the words to bring back, with their boxes as `items` (box 1 when the host didn't say). */
-function reviewList(words: readonly string[], scheduled: readonly ReviewItem[]) {
+function reviewList(
+  words: readonly string[],
+  scheduled: readonly ReviewItem[],
+) {
   const byItem = new Map(scheduled.map((entry) => [entry.item, entry]));
-  const items = Object.freeze(words.map((item) => Object.freeze({ ...(byItem.get(item) ?? { item, box: 1 }) })));
+  const items = Object.freeze(
+    words.map((item) =>
+      Object.freeze({ ...(byItem.get(item) ?? { item, box: 1 }) }),
+    ),
+  );
   return Object.freeze(Object.assign([...words], { items }));
 }
 
 /** lab.sound methods that make a sound; each one tells the host the tool is playing. */
-const SOUNDING = ["note", "notes", "chord", "sequence", "drum", "drone", "click"] as const;
+const SOUNDING = [
+  "note",
+  "notes",
+  "chord",
+  "sequence",
+  "drum",
+  "drone",
+  "click",
+] as const;
 
 function createLab(host: LabHost) {
   const sound = createSound();
-  const input = { permissions: host.manifest.permissions, request: host.request, onInput: host.onInput, inputLatencyMs: host.inputLatencyMs };
+  const input = {
+    permissions: host.manifest.permissions,
+    request: host.request,
+    onInput: host.onInput,
+    inputLatencyMs: host.inputLatencyMs,
+  };
   const clock = createClock(sound);
   if (host.activity) {
     const activity = createActivityReporter(host.activity);
     clock.on("start", () => activity.clock(true));
     clock.on("stop", () => activity.clock(false));
-    const methods = sound as unknown as Record<string, (...args: unknown[]) => unknown>;
+    const methods = sound as unknown as Record<
+      string,
+      (...args: unknown[]) => unknown
+    >;
     for (const name of SOUNDING) {
       const play = methods[name];
       if (typeof play !== "function") continue;
@@ -148,7 +258,9 @@ function createLab(host: LabHost) {
   }
   const parts = createParts(sound, clock);
   const fields = host.manifest.settings ?? [];
-  const values = Object.freeze(resolveSettings(fields, host.settings ?? host.defaults));
+  const values = Object.freeze(
+    resolveSettings(fields, host.settings ?? host.defaults),
+  );
   const toolTuning = createToolTuning();
   const mic = createMic(input, () => toolTuning.current);
   return {
@@ -180,7 +292,9 @@ function createLab(host: LabHost) {
         const instrument = tunerInstrument(instrumentId);
         if (!instrument) return null;
         const options = toolTuning.current ?? undefined;
-        const current = held ? instrument.courses.find((course) => course.name === held) ?? null : null;
+        const current = held
+          ? (instrument.courses.find((course) => course.name === held) ?? null)
+          : null;
         const found = nearestCourse(hz, instrument, options, current);
         if (!found) return null;
         return {
@@ -190,8 +304,10 @@ function createLab(host: LabHost) {
           cents: Math.round(found.cents) || 0,
         };
       },
-      frequency: (midi: number, options?: TuningOptions) => frequencyOf(midi, options ?? toolTuning.current ?? undefined),
-      name: (midi: number, options?: TuningOptions) => noteName(midi, options ?? toolTuning.current ?? undefined),
+      frequency: (midi: number, options?: TuningOptions) =>
+        frequencyOf(midi, options ?? toolTuning.current ?? undefined),
+      name: (midi: number, options?: TuningOptions) =>
+        noteName(midi, options ?? toolTuning.current ?? undefined),
       set: toolTuning.set,
       /** The tool's tuning from set(), or null (A4 = 440, equal, letters). */
       get current() {
@@ -209,7 +325,8 @@ function createLab(host: LabHost) {
      * entries(items), weakest(n), pick(items, key?, previous?) leaning toward weak items, toJSON() for
      * lab.save. Show it with <lab-accuracy>. See REFERENCE.md.
      */
-    tally: (saved?: unknown, options?: TallyOptions) => createTally(saved, options),
+    tally: (saved?: unknown, options?: TallyOptions) =>
+      createTally(saved, options),
     /**
      * Roll a progression, a one-bar rhythm or a scale lick. lab.randomizer.seeded(seed) repeats a
      * roll; prompt() builds all three from one seed. See REFERENCE.md.
@@ -230,11 +347,28 @@ function createLab(host: LabHost) {
      * stretch, join, play and score. See REFERENCE.md.
      */
     patterns: Object.freeze({
-      pattern, rhythm, drums, melody, transposeChord,
-      grooves: GROOVES, comping: COMPING, rhythms: RHYTHMS, styles: STYLES, readStyle,
+      pattern,
+      rhythm,
+      drums,
+      melody,
+      transposeChord,
+      grooves: GROOVES,
+      comping: COMPING,
+      rhythms: RHYTHMS,
+      styles: STYLES,
+      readStyle,
     }),
     /** Instrument voicings: keyboard inversions, guitar shapes, smooth voice leading. See REFERENCE.md. */
-    voicings: Object.freeze({ keyboard, keyboardVoicings, guitar, voiceLead, nearest, movement, chordParts, STANDARD_TUNING }),
+    voicings: Object.freeze({
+      keyboard,
+      keyboardVoicings,
+      guitar,
+      voiceLead,
+      nearest,
+      movement,
+      chordParts,
+      STANDARD_TUNING,
+    }),
     /** Backing parts with mute, solo and volume; mute/solo changes land on the next downbeat. */
     parts,
     /** A backing band (chords, bass, drums, click) on the clock, built from parts. */
@@ -244,47 +378,72 @@ function createLab(host: LabHost) {
     /** MIDI keyboard input. Needs "midi" in the manifest permissions. */
     midi: createMidi(input),
     /** An optional YouTube player shown by the app, with the musician's consent. */
-    youtube: createYouTube(host.manifest.permissions.includes("youtube"), host.request),
+    youtube: createYouTube(
+      host.manifest.permissions.includes("youtube"),
+      host.request,
+    ),
     /** A recording the musician opens in the app (phase 16). Needs "audio" in the manifest permissions. */
-    audio: createAudio(host.manifest.permissions.includes("audio"), host.request, host.onInput),
+    audio: createAudio(
+      host.manifest.permissions.includes("audio"),
+      host.request,
+      host.onInput,
+    ),
     /** A YouTube, TikTok, Facebook or Instagram video in the site's own player. Needs "video" in the manifest permissions. */
-    video: createVideo(host.manifest.permissions.includes("video"), host.request, host.onInput),
+    video: createVideo(
+      host.manifest.permissions.includes("video"),
+      host.request,
+      host.onInput,
+    ),
     /**
      * Open a YouTube or TikTok search, or one video, in a new tab, from a click handler (the app opens
      * it; tools can't open windows). Needs "video" (or "youtube", for YouTube) in the manifest permissions.
      */
     openLink: createOpenLink(host.manifest.permissions, host.request),
     /** An audio or video file the musician opens in the app. Needs "media" in the manifest permissions. */
-    media: createMedia(host.manifest.permissions.includes("media"), host.request, host.onInput),
+    media: createMedia(
+      host.manifest.permissions.includes("media"),
+      host.request,
+      host.onInput,
+    ),
     /**
      * Takes: the app records the musician and plays takes back, lined up with the clock or the
      * reference recording; the tool never gets the audio. Needs "record" in the manifest permissions.
      */
-    takes: createTakes(host.manifest.permissions.includes("record"), host.request, host.onInput, {
-      now: () => clock.now(),
-      toWall: audioTimeToWallClock,
-      fromWall: wallClockToAudioTime,
-      bpm: () => clock.bpm,
-      // Count-in clicks in the meter's own beats, as played (same as lab.looper below).
-      countInBpm: () => clock.bpm * clock.speed * (clock.meter.unit / 4),
-      click: (time, accent) => sound.click(time, { accent }),
-    }),
+    takes: createTakes(
+      host.manifest.permissions.includes("record"),
+      host.request,
+      host.onInput,
+      {
+        now: () => clock.now(),
+        toWall: audioTimeToWallClock,
+        fromWall: wallClockToAudioTime,
+        bpm: () => clock.bpm,
+        // Count-in clicks in the meter's own beats, as played (same as lab.looper below).
+        countInBpm: () => clock.bpm * clock.speed * (clock.meter.unit / 4),
+        click: (time, accent) => sound.click(time, { accent }),
+      },
+    ),
     /**
      * A looper pedal in the app: record a first layer (in bars at the clock's tempo, or free), overdub,
      * mute, undo/redo, half speed, reverse, save as WAV. The app records and plays; the tool never gets
      * the audio. Needs "record" in the manifest permissions.
      */
-    looper: createLooper(host.manifest.permissions.includes("record"), host.request, host.onInput, {
-      now: () => clock.now(),
-      toWall: audioTimeToWallClock,
-      fromWall: wallClockToAudioTime,
-      wallNow: () => performance.timeOrigin + performance.now(),
-      // Tempo in the meter's own beats (a 6/8 bar is six eighths), as played.
-      bpm: () => clock.bpm * clock.speed * (clock.meter.unit / 4),
-      beatsPerBar: () => Math.min(16, Math.max(1, clock.meter.beats)),
-      nextDownbeat: () => clock.nextDownbeat(),
-      click: (time, accent) => sound.click(time, { accent }),
-    }),
+    looper: createLooper(
+      host.manifest.permissions.includes("record"),
+      host.request,
+      host.onInput,
+      {
+        now: () => clock.now(),
+        toWall: audioTimeToWallClock,
+        fromWall: wallClockToAudioTime,
+        wallNow: () => performance.timeOrigin + performance.now(),
+        // Tempo in the meter's own beats (a 6/8 bar is six eighths), as played.
+        bpm: () => clock.bpm * clock.speed * (clock.meter.unit / 4),
+        beatsPerBar: () => Math.min(16, Math.max(1, clock.meter.beats)),
+        nextDownbeat: () => clock.nextDownbeat(),
+        click: (time, accent) => sound.click(time, { accent }),
+      },
+    ),
     /**
      * Full page: lab.view.setFullPage(true) after a press asks the app to show the tool over the whole
      * window (the app keeps an Exit button on top); lab.view.onChange(fn) hears when it ends.
@@ -304,7 +463,13 @@ function createLab(host: LabHost) {
       /** Keep the last `seconds` (default 10) of mic pitch readings. Call stop() when done. */
       pitchTrace(options: { seconds?: number } = {}) {
         const trace = createTrace(options.seconds ?? 10);
-        const stop = mic.onPitch((reading) => trace.add({ time: reading.time, pitch: exactPitch(reading.hz, toolTuning.current ?? undefined), clarity: reading.clarity }));
+        const stop = mic.onPitch((reading) =>
+          trace.add({
+            time: reading.time,
+            pitch: exactPitch(reading.hz, toolTuning.current ?? undefined),
+            clarity: reading.clarity,
+          }),
+        );
         return { points: trace.points, clear: trace.clear, stop };
       },
       stability,
@@ -328,14 +493,18 @@ function createLab(host: LabHost) {
        * ({ reference, temperament, key }) the target follows them.
        */
       cents(hz: number, targetMidi: number, tuning?: TuningOptions) {
-        return tuning ? Math.round(centsFromNote(hz, targetMidi, tuning)) : centsFrom(hz, targetMidi);
+        return tuning
+          ? Math.round(centsFromNote(hz, targetMidi, tuning))
+          : centsFrom(hz, targetMidi);
       },
       /**
        * Note name, MIDI number and cents for a frequency. With tuning options ({ reference, temperament,
        * key, transpose, names }) it also gives `name` (written pitch, as letters or solfège) and `written`.
        */
       pitch(hz: number, tuning?: TuningOptions | number) {
-        return typeof tuning === "object" ? tune(hz, 1, tuning) : describePitch(hz, tuning);
+        return typeof tuning === "object"
+          ? tune(hz, 1, tuning)
+          : describePitch(hz, tuning);
       },
       /**
        * How the player's time moved while the click was silent: per-beat offsets, the average and the
@@ -364,7 +533,10 @@ function createLab(host: LabHost) {
      * there's nothing to review. Tools that support it set "review": true in the manifest and ask
      * these items more often. `lab.review.items` has each one's box (1–5, by how long it waits) and due date.
      */
-    review: reviewList(host.manifest.review ? host.review ?? [] : [], host.reviewItems ?? []),
+    review: reviewList(
+      host.manifest.review ? (host.review ?? []) : [],
+      host.reviewItems ?? [],
+    ),
 
     /**
      * A passage of real music the musician imported (MusicXML) and chose for this tool, or null.
@@ -381,7 +553,9 @@ function createLab(host: LabHost) {
     result(result: SessionResult): void {
       const parsed = SessionResultSchema.safeParse(result);
       if (!parsed.success) {
-        throw new TypeError(`lab.result: ${describeIssues(parsed.error, "result")}`);
+        throw new TypeError(
+          `lab.result: ${describeIssues(parsed.error, "result")}`,
+        );
       }
       host.report?.(parsed.data);
     },
@@ -395,8 +569,12 @@ function createLab(host: LabHost) {
     /** Save JSON-serializable progress or settings for this tool (≤ 100 KB). Replaces what was saved. */
     async save(data: unknown): Promise<void> {
       const size = jsonByteLength(data);
-      if (size === Infinity) throw new TypeError("lab.save: data must be JSON-serializable");
-      if (size > LIMITS.stateBytes) throw new RangeError(`lab.save: data is ${size} bytes; the limit is ${LIMITS.stateBytes}`);
+      if (size === Infinity)
+        throw new TypeError("lab.save: data must be JSON-serializable");
+      if (size > LIMITS.stateBytes)
+        throw new RangeError(
+          `lab.save: data is ${size} bytes; the limit is ${LIMITS.stateBytes}`,
+        );
       await host.request("storage.save", data);
     },
 
@@ -409,14 +587,24 @@ function createLab(host: LabHost) {
     pdf: createPdf,
 
     async export(file: ExportRequest): Promise<ExportResult> {
-      if (!host.manifest.permissions.includes("export")) throw new Error('This tool needs "export" in its manifest permissions to use lab.export.');
-      const data = (file?.data as unknown) instanceof ArrayBuffer ? new Uint8Array(file.data as unknown as ArrayBuffer) : file?.data;
+      if (!host.manifest.permissions.includes("export"))
+        throw new Error(
+          'This tool needs "export" in its manifest permissions to use lab.export.',
+        );
+      const data =
+        (file?.data as unknown) instanceof ArrayBuffer
+          ? new Uint8Array(file.data as unknown as ArrayBuffer)
+          : file?.data;
       // Checked here too, so a mistake shows up in the tool with the same words the app would use.
       const checked = prepareExport({ ...file, data });
       if (!checked.ok) throw new TypeError(`lab.export: ${checked.error}`);
       // A copy of just these bytes (a view may sit on a much larger buffer).
       const sent = data instanceof Uint8Array ? data.slice() : data;
-      return (await host.request("file.export", { name: file.name, type: file.type, data: sent })) as ExportResult;
+      return (await host.request("file.export", {
+        name: file.name,
+        type: file.type,
+        data: sent,
+      })) as ExportResult;
     },
 
     /**
@@ -445,7 +633,11 @@ declare global {
 /** Create `window.lab`, the base styles and the lab-* components. Call once, before tool code runs. */
 export function installLab(host: LabHost): Lab {
   const lab = createLab(host);
-  Object.defineProperty(window, "lab", { value: Object.freeze(lab), writable: false, configurable: false });
+  Object.defineProperty(window, "lab", {
+    value: Object.freeze(lab),
+    writable: false,
+    configurable: false,
+  });
   installStyles();
   defineComponents(lab);
   installShortcuts();
@@ -454,8 +646,16 @@ export function installLab(host: LabHost): Lab {
   // going down doesn't count as one (Safari waits for it to lift), so the lift and the click also
   // resume it, and an iPhone whose audio was interrupted (a call, the lock screen, another app) gets
   // it back on the next tap.
-  const unlock = () => { void lab.sound.unlock().catch(() => undefined); };
-  for (const type of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) {
+  const unlock = () => {
+    void lab.sound.unlock().catch(() => undefined);
+  };
+  for (const type of [
+    "pointerdown",
+    "pointerup",
+    "touchend",
+    "click",
+    "keydown",
+  ]) {
     document.addEventListener(type, unlock, { capture: true });
   }
   return lab;

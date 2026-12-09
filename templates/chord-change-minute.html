@@ -1,91 +1,256 @@
 <script type="application/lab-manifest">
-{
-  "id": "chord-change-minute",
-  "version": 5,
-  "sdkVersion": "0",
-  "title": "Chord-Change Minute",
-  "permissions": ["microphone"],
-  "description": "Count how many times you can switch cleanly between two chords in one minute. The shapes are shown on the neck or keyboard, and your best for each pair is kept so you can watch it climb.",
-  "category": "Technique",
-  "instructions": "Start with C and G: press Start, hold C through the count-in, then change to the chord shown and tap the pad (or Space) each time it rings cleanly. Only clean changes count, so don't rush; do one minute a day on each hard pair and beat yesterday's number. Not sure a shape is right? Press Check my chord under it and strum.",
-  "settings": [
-    { "key": "chordA", "label": "First chord", "type": "text", "default": "C", "maxLength": 12 },
-    { "key": "chordB", "label": "Second chord", "type": "text", "default": "G", "maxLength": 12 },
-    { "key": "seconds", "label": "Time", "type": "select", "default": "60",
-      "options": [{ "value": "30", "label": "30 seconds" }, { "value": "60", "label": "1 minute" }, { "value": "120", "label": "2 minutes" }] },
-    { "key": "instrument", "label": "Instrument", "type": "select", "default": "guitar",
-      "options": [{ "value": "guitar", "label": "Guitar" }, { "value": "ukulele", "label": "Ukulele" }, { "value": "keyboard", "label": "Keyboard" }] },
-    { "key": "click", "label": "Pace click", "type": "boolean", "default": false, "help": "A quiet metronome while the minute runs" },
-    { "key": "bpm", "label": "Click tempo", "type": "number", "default": 60, "min": 30, "max": 200, "unit": "BPM" }
-  ]
-}
+  {
+    "id": "chord-change-minute",
+    "version": 5,
+    "sdkVersion": "0",
+    "title": "Chord-Change Minute",
+    "permissions": ["microphone"],
+    "description": "Count how many times you can switch cleanly between two chords in one minute. The shapes are shown on the neck or keyboard, and your best for each pair is kept so you can watch it climb.",
+    "category": "Technique",
+    "instructions": "Start with C and G: press Start, hold C through the count-in, then change to the chord shown and tap the pad (or Space) each time it rings cleanly. Only clean changes count, so don't rush; do one minute a day on each hard pair and beat yesterday's number. Not sure a shape is right? Press Check my chord under it and strum.",
+    "settings": [
+      { "key": "chordA", "label": "First chord", "type": "text", "default": "C", "maxLength": 12 },
+      { "key": "chordB", "label": "Second chord", "type": "text", "default": "G", "maxLength": 12 },
+      { "key": "seconds", "label": "Time", "type": "select", "default": "60",
+        "options": [{ "value": "30", "label": "30 seconds" }, { "value": "60", "label": "1 minute" }, { "value": "120", "label": "2 minutes" }] },
+      { "key": "instrument", "label": "Instrument", "type": "select", "default": "guitar",
+        "options": [{ "value": "guitar", "label": "Guitar" }, { "value": "ukulele", "label": "Ukulele" }, { "value": "keyboard", "label": "Keyboard" }] },
+      { "key": "click", "label": "Pace click", "type": "boolean", "default": false, "help": "A quiet metronome while the minute runs" },
+      { "key": "bpm", "label": "Click tempo", "type": "number", "default": 60, "min": 30, "max": 200, "unit": "BPM" }
+    ]
+  }
 </script>
 
 <style>
-  .minute { display: grid; gap: var(--lab-space-4); }
-  .minute > *, .run > * { min-width: 0; }
-  .run { display: grid; gap: var(--lab-space-4); }
-  .run-head { display: flex; gap: var(--lab-space-4); align-items: center; }
-  .now { display: grid; gap: var(--lab-space-0); min-width: 0; flex: 1; }
-  .swap { flex: none; }
-  /* The pad (lab-pad): long text wraps rather than overflowing. */
-  .pad { white-space: normal; overflow-wrap: anywhere; }
-  @media (pointer: coarse) { .key-hint { display: none; } }
-  .verdict:empty { display: none; }
-  /* Each chord's card: its name (typed), its shape, and a check. */
-  .shapes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: var(--lab-space-3); }
-  .shape {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name frets" "view view" "check check";
-    gap: var(--lab-space-1h) var(--lab-space-3); align-items: end;
-    padding: var(--lab-space-3); border-radius: var(--lab-radius); background: var(--lab-surface-2); border: 2px solid transparent; min-width: 0;
+  .minute {
+    display: grid;
+    gap: var(--lab-space-4);
   }
-  .shape > * { min-width: 0; }
-  .shape.next { border-color: var(--lab-accent); }
-  .shape .name { grid-area: name; display: grid; gap: var(--lab-space-1); }
-  .shape .name input { width: 100%; min-width: 0; font-size: var(--lab-text-xl); font-weight: 600; }
-  .shape > small { grid-area: frets; font: 600 var(--lab-text-md) var(--lab-mono); color: var(--lab-muted); padding-bottom: var(--lab-space-1h); }
-  .shape > [id^="view-"] { grid-area: view; }
-  .check { grid-area: check; justify-self: start; }
-  .history { display: flex; gap: var(--lab-space-1); align-items: end; height: 60px; }
-  .history span { flex: 1; max-width: 28px; background: var(--lab-accent); border-radius: var(--lab-space-1) var(--lab-space-1) 0 0; min-height: 2px; }
-  .history-card:has(.history:empty) { display: none; }
-  .heard { min-height: 1.3em; margin: 0; }
-  .heard:empty, .listen:has(> [hidden]) { display: none; }
-  .status { font-size: var(--lab-text-md); }
-  .status:empty { display: none; }
-  #advanced .lab-settings { --lab-settings-min: 180px; }
-  .choices { --lab-settings-min: 140px; }
+  .minute > *,
+  .run > * {
+    min-width: 0;
+  }
+  .run {
+    display: grid;
+    gap: var(--lab-space-4);
+  }
+  .run-head {
+    display: flex;
+    gap: var(--lab-space-4);
+    align-items: center;
+  }
+  .now {
+    display: grid;
+    gap: var(--lab-space-0);
+    min-width: 0;
+    flex: 1;
+  }
+  .swap {
+    flex: none;
+  }
+  /* The pad (lab-pad): long text wraps rather than overflowing. */
+  .pad {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  @media (pointer: coarse) {
+    .key-hint {
+      display: none;
+    }
+  }
+  .verdict:empty {
+    display: none;
+  }
+  /* Each chord's card: its name (typed), its shape, and a check. */
+  .shapes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+    gap: var(--lab-space-3);
+  }
+  .shape {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "name frets" "view view" "check check";
+    gap: var(--lab-space-1h) var(--lab-space-3);
+    align-items: end;
+    padding: var(--lab-space-3);
+    border-radius: var(--lab-radius);
+    background: var(--lab-surface-2);
+    border: 2px solid transparent;
+    min-width: 0;
+  }
+  .shape > * {
+    min-width: 0;
+  }
+  .shape.next {
+    border-color: var(--lab-accent);
+  }
+  .shape .name {
+    grid-area: name;
+    display: grid;
+    gap: var(--lab-space-1);
+  }
+  .shape .name input {
+    width: 100%;
+    min-width: 0;
+    font-size: var(--lab-text-xl);
+    font-weight: 600;
+  }
+  .shape > small {
+    grid-area: frets;
+    font: 600 var(--lab-text-md) var(--lab-mono);
+    color: var(--lab-muted);
+    padding-bottom: var(--lab-space-1h);
+  }
+  .shape > [id^="view-"] {
+    grid-area: view;
+  }
+  .check {
+    grid-area: check;
+    justify-self: start;
+  }
+  .history {
+    display: flex;
+    gap: var(--lab-space-1);
+    align-items: end;
+    height: 60px;
+  }
+  .history span {
+    flex: 1;
+    max-width: 28px;
+    background: var(--lab-accent);
+    border-radius: var(--lab-space-1) var(--lab-space-1) 0 0;
+    min-height: 2px;
+  }
+  .history-card:has(.history:empty) {
+    display: none;
+  }
+  .heard {
+    min-height: 1.3em;
+    margin: 0;
+  }
+  .heard:empty,
+  .listen:has(> [hidden]) {
+    display: none;
+  }
+  .status {
+    font-size: var(--lab-text-md);
+  }
+  .status:empty {
+    display: none;
+  }
+  #advanced .lab-settings {
+    --lab-settings-min: 180px;
+  }
+  .choices {
+    --lab-settings-min: 140px;
+  }
   /* Touch screens: the one-symbol button is a circle, not a wide pill. */
-  @media (pointer: coarse) { .swap { padding: 0; } }
+  @media (pointer: coarse) {
+    .swap {
+      padding: 0;
+    }
+  }
   /* Phones and touch screens: the chord names are thumb-sized fields, like the selects. */
-  @media (max-width: 520px), (pointer: coarse) { .shape .name input { min-height: 44px; -webkit-appearance: none; appearance: none; } }
+  @media (max-width: 520px), (pointer: coarse) {
+    .shape .name input {
+      min-height: 44px;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+  }
   /* Phones: the whole minute on one screen. The two shapes sit side by side as small diagrams, each with its
      chord's name to type and a Check button on top; the stats share one row and the pad is shorter. */
   @media (max-width: 520px) {
-    .minute, .run { gap: 10px; }
-    .run-head { gap: 10px; }
-    .now .lab-label { letter-spacing: 0.03em; line-height: 1.3; }
-    .lab-stats { flex-wrap: nowrap; column-gap: 12px; }
-    .lab-stats .lab-label { letter-spacing: 0.02em; white-space: nowrap; }
-    .run .pad.lab-pad { min-height: 60px; padding: 8px; }
+    .minute,
+    .run {
+      gap: 10px;
+    }
+    .run-head {
+      gap: 10px;
+    }
+    .now .lab-label {
+      letter-spacing: 0.03em;
+      line-height: 1.3;
+    }
+    .lab-stats {
+      flex-wrap: nowrap;
+      column-gap: 12px;
+    }
+    .lab-stats .lab-label {
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .run .pad.lab-pad {
+      min-height: 60px;
+      padding: 8px;
+    }
     /* After a minute the verdict takes the idle pad's place, so nothing below moves. */
-    .run:has(.verdict:not(:empty)) .pad:disabled { display: none; }
-    .verdict { min-height: 60px; display: grid; place-items: center; }
+    .run:has(.verdict:not(:empty)) .pad:disabled {
+      display: none;
+    }
+    .verdict {
+      min-height: 60px;
+      display: grid;
+      place-items: center;
+    }
     /* Your last minutes: under Advanced on a phone, not between the shapes and it. */
-    .history-card { order: 1; }
-    .shapes { grid-template-columns: 1fr 1fr; gap: 8px; }
-    .shape { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name check" "view view"; gap: 6px; padding: 6px; align-items: center; }
-    .shape .name .lab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    .shape > small { display: none; }
-    .check { padding-inline: 10px; }
-    .check .long { display: none; }
+    .history-card {
+      order: 1;
+    }
+    .shapes {
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .shape {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "name check" "view view";
+      gap: 6px;
+      padding: 6px;
+      align-items: center;
+    }
+    .shape .name .lab-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+    .shape > small {
+      display: none;
+    }
+    .check {
+      padding-inline: 10px;
+    }
+    .check .long {
+      display: none;
+    }
     /* A small diagram: every fret in the card's width, rows a dot apart. Display only, nothing to tap. */
-    .shape lab-fretboard .lab-frets, .shape lab-fretboard .lab-inlays { min-width: 0; }
-    .shape lab-fretboard .lab-fret { height: 13px; font-size: 0; }
-    .shape lab-fretboard .lab-fret span { min-width: 12px; height: 12px; }
-    .shape lab-fretboard .lab-inlay { width: 6px; height: 6px; margin: -3px 0 0 -3px; top: 50% !important; }
-    .shape lab-fretboard .lab-inlays { height: 13px; }
-    .shape lab-keyboard .lab-keys { height: 84px; }
+    .shape lab-fretboard .lab-frets,
+    .shape lab-fretboard .lab-inlays {
+      min-width: 0;
+    }
+    .shape lab-fretboard .lab-fret {
+      height: 13px;
+      font-size: 0;
+    }
+    .shape lab-fretboard .lab-fret span {
+      min-width: 12px;
+      height: 12px;
+    }
+    .shape lab-fretboard .lab-inlay {
+      width: 6px;
+      height: 6px;
+      margin: -3px 0 0 -3px;
+      top: 50% !important;
+    }
+    .shape lab-fretboard .lab-inlays {
+      height: 13px;
+    }
+    .shape lab-keyboard .lab-keys {
+      height: 84px;
+    }
   }
 </style>
 
@@ -94,57 +259,116 @@
     <div class="run-head">
       <button class="lab-primary" id="start" aria-pressed="false">Start</button>
       <div class="now">
-        <span class="lab-label" id="prompt">Press Start, then change and tap</span>
+        <span class="lab-label" id="prompt"
+          >Press Start, then change and tap</span
+        >
         <strong class="lab-readout lab-readout-sm" id="now">–</strong>
       </div>
-      <button class="swap" id="swap" aria-label="Swap the chords" title="Swap the chords">⇄</button>
+      <button
+        class="swap"
+        id="swap"
+        aria-label="Swap the chords"
+        title="Swap the chords"
+      >
+        ⇄
+      </button>
     </div>
     <div class="lab-stats">
-      <div><span class="lab-label">Changes</span><strong id="count">0</strong></div>
-      <div><span class="lab-label">Time left</span><strong id="left">1:00</strong></div>
-      <div><span class="lab-label">Best for this pair</span><strong id="best">–</strong></div>
+      <div>
+        <span class="lab-label">Changes</span><strong id="count">0</strong>
+      </div>
+      <div>
+        <span class="lab-label">Time left</span><strong id="left">1:00</strong>
+      </div>
+      <div>
+        <span class="lab-label">Best for this pair</span
+        ><strong id="best">–</strong>
+      </div>
     </div>
-    <button class="pad lab-pad" id="pad" disabled><span>Tap after each clean change<span class="key-hint"> (Space)</span></span></button>
+    <button class="pad lab-pad" id="pad" disabled>
+      <span
+        >Tap after each clean change<span class="key-hint"> (Space)</span></span
+      >
+    </button>
     <p class="verdict lab-feedback" id="verdict" role="status"></p>
   </div>
 
   <div class="lab-card lab-settings choices" id="choices">
-      <label class="choice"><span class="lab-label">Instrument</span>
-        <select id="instrument"><option value="guitar">Guitar</option><option value="ukulele">Ukulele</option><option value="keyboard">Keyboard</option></select>
-      </label>
-      <label class="choice"><span class="lab-label">Time</span>
-        <select id="seconds"><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option></select>
-      </label>
+    <label class="choice"
+      ><span class="lab-label">Instrument</span>
+      <select id="instrument">
+        <option value="guitar">Guitar</option>
+        <option value="ukulele">Ukulele</option>
+        <option value="keyboard">Keyboard</option>
+      </select>
+    </label>
+    <label class="choice"
+      ><span class="lab-label">Time</span>
+      <select id="seconds">
+        <option value="30">30 seconds</option>
+        <option value="60">1 minute</option>
+        <option value="120">2 minutes</option>
+      </select>
+    </label>
   </div>
 
   <div class="shapes">
     <div class="shape" id="shape-a">
-      <label class="name"><span class="lab-label">First chord</span><input type="text" id="chordA" value="C" maxlength="12" autocomplete="off" spellcheck="false" /></label>
+      <label class="name"
+        ><span class="lab-label">First chord</span
+        ><input
+          type="text"
+          id="chordA"
+          value="C"
+          maxlength="12"
+          autocomplete="off"
+          spellcheck="false"
+      /></label>
       <small id="frets-a"></small><span id="name-a" hidden>C</span>
       <div id="view-a"></div>
-      <button class="check" data-which="a" aria-label="Check my C chord">Check<span class="long"> my chord</span></button>
+      <button class="check" data-which="a" aria-label="Check my C chord">
+        Check<span class="long"> my chord</span>
+      </button>
     </div>
     <div class="shape" id="shape-b">
-      <label class="name"><span class="lab-label">Second chord</span><input type="text" id="chordB" value="G" maxlength="12" autocomplete="off" spellcheck="false" /></label>
+      <label class="name"
+        ><span class="lab-label">Second chord</span
+        ><input
+          type="text"
+          id="chordB"
+          value="G"
+          maxlength="12"
+          autocomplete="off"
+          spellcheck="false"
+      /></label>
       <small id="frets-b"></small><span id="name-b" hidden>G</span>
       <div id="view-b"></div>
-      <button class="check" data-which="b" aria-label="Check my G chord">Check<span class="long"> my chord</span></button>
+      <button class="check" data-which="b" aria-label="Check my G chord">
+        Check<span class="long"> my chord</span>
+      </button>
     </div>
   </div>
   <div class="status lab-bad" id="error" role="status"></div>
 
-  <div class="listen"><button id="stop-listening" hidden>Stop listening</button></div>
+  <div class="listen">
+    <button id="stop-listening" hidden>Stop listening</button>
+  </div>
   <p class="heard" id="heard" role="status"></p>
 
   <div class="lab-card lab-stack history-card">
     <span class="lab-label">Your last minutes on this pair</span>
-    <div class="history" id="history" aria-label="Changes in your recent minutes on this pair"></div>
+    <div
+      class="history"
+      id="history"
+      aria-label="Changes in your recent minutes on this pair"
+    ></div>
   </div>
 
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
     <div class="lab-settings">
-      <label><span class="lab-label">Common pairs</span>
+      <label
+        ><span class="lab-label">Common pairs</span>
         <select id="pairs">
           <option value="">Choose…</option>
           <option value="C G">C ↔ G</option>
@@ -159,7 +383,9 @@
           <option value="F Bb">F ↔ B♭</option>
         </select>
       </label>
-      <label id="click-field"><input type="checkbox" id="click" /> Pace click</label>
+      <label id="click-field"
+        ><input type="checkbox" id="click" /> Pace click</label
+      >
       <lab-tempo clock min="30" max="200" value="60"></lab-tempo>
     </div>
   </details>
@@ -186,16 +412,34 @@
   let records = {}; // pair → { best, last: [counts] }
   let shapes = { a: null, b: null };
   // busy from Start to the end (count-in included); running once the timed minute has begun.
-  let busy = false, running = false, count = 0, endsAt = 0, timer = null, next = "b", run = 0;
+  let busy = false,
+    running = false,
+    count = 0,
+    endsAt = 0,
+    timer = null,
+    next = "b",
+    run = 0;
   const results = []; // this session: { pair, count, seconds }
 
   const symbol = (input) => input.value.trim();
-  const pairKey = () => [symbol(inputs.chordA), symbol(inputs.chordB)].sort().join(" ↔ ") + ` · ${select.seconds.value} s`;
-  const preferences = () => ({ chordA: symbol(inputs.chordA), chordB: symbol(inputs.chordB), seconds: select.seconds.value, instrument: select.instrument.value, click: $("click").checked, bpm: lab.clock.bpm, records });
+  const pairKey = () =>
+    [symbol(inputs.chordA), symbol(inputs.chordB)].sort().join(" ↔ ") +
+    ` · ${select.seconds.value} s`;
+  const preferences = () => ({
+    chordA: symbol(inputs.chordA),
+    chordB: symbol(inputs.chordB),
+    seconds: select.seconds.value,
+    instrument: select.instrument.value,
+    click: $("click").checked,
+    bpm: lab.clock.bpm,
+    records,
+  });
 
   lab.load().then((saved) => {
     records = saved?.records ?? {};
-    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    const start = lab.settings.preset
+      ? lab.settings.values
+      : { ...lab.settings.values, ...saved };
     inputs.chordA.value = start.chordA;
     inputs.chordB.value = start.chordB;
     for (const [key, element] of Object.entries(select)) {
@@ -213,21 +457,33 @@
     $(`name-${which}`).textContent = text || "–";
     $(`frets-${which}`).textContent = "";
     const chord = lab.theory.Chord.get(text);
-    if (!text || chord.empty) { view.replaceChildren(); shapes[which] = null; return false; }
+    if (!text || chord.empty) {
+      view.replaceChildren();
+      shapes[which] = null;
+      return false;
+    }
     const instrument = select.instrument.value;
     if (instrument === "keyboard") {
       const notes = lab.voicings.keyboard(text, { range: ["C3", "C6"] });
       const keyboard = document.createElement("lab-keyboard");
       // Phones: only the keys the chord spans, so the small diagram shows it whole (no octave buttons).
-      const span = narrow.matches ? notes.map((n) => lab.theory.Note.midi(n)).filter((m) => m != null) : [];
+      const span = narrow.matches
+        ? notes.map((n) => lab.theory.Note.midi(n)).filter((m) => m != null)
+        : [];
       if (span.length) {
         const black = (m) => [1, 3, 6, 8, 10].includes(m % 12);
-        let low = Math.min(...span), high = Math.max(...span);
+        let low = Math.min(...span),
+          high = Math.max(...span);
         if (black(low)) low -= 1;
         if (black(high)) high += 1;
         // A white key either side for context, while it all still fits without octave buttons (7 white keys).
-        const whites = (a, b) => { let n = 0; for (let m = a; m <= b; m++) if (!black(m)) n++; return n; };
-        const down = (m) => (black(m - 1) ? m - 2 : m - 1), up = (m) => (black(m + 1) ? m + 2 : m + 1);
+        const whites = (a, b) => {
+          let n = 0;
+          for (let m = a; m <= b; m++) if (!black(m)) n++;
+          return n;
+        };
+        const down = (m) => (black(m - 1) ? m - 2 : m - 1),
+          up = (m) => (black(m + 1) ? m + 2 : m + 1);
         if (whites(down(low), high) <= 7) low = down(low);
         if (whites(low, up(high)) <= 7) high = up(high);
         keyboard.setAttribute("from", lab.theory.Note.fromMidi(low));
@@ -246,16 +502,31 @@
       return true;
     }
     const tuning = instrument === "ukulele" ? UKULELE : undefined;
-    const found = lab.voicings.guitar(text, { tuning, rootInBass: instrument !== "ukulele", limit: 1 })[0];
-    if (!found) { view.replaceChildren(); shapes[which] = null; return false; }
+    const found = lab.voicings.guitar(text, {
+      tuning,
+      rootInBass: instrument !== "ukulele",
+      limit: 1,
+    })[0];
+    if (!found) {
+      view.replaceChildren();
+      shapes[which] = null;
+      return false;
+    }
     const board = document.createElement("lab-fretboard");
     if (tuning) board.setAttribute("tuning", tuning.join(" "));
-    board.setAttribute("frets", String(Math.max(5, found.position + found.span + 1)));
+    board.setAttribute(
+      "frets",
+      String(Math.max(5, found.position + found.span + 1)),
+    );
     view.replaceChildren(board);
     requestAnimationFrame(() => {
-      found.frets.forEach((fret, string) => { if (fret !== null) board.mark({ string, fret }, "active"); });
+      found.frets.forEach((fret, string) => {
+        if (fret !== null) board.mark({ string, fret }, "active");
+      });
     });
-    $(`frets-${which}`).textContent = found.frets.map((f) => (f === null ? "x" : f > 9 ? `(${f})` : f)).join("");
+    $(`frets-${which}`).textContent = found.frets
+      .map((f) => (f === null ? "x" : f > 9 ? `(${f})` : f))
+      .join("");
     shapes[which] = found.notes;
     return true;
   }
@@ -264,30 +535,47 @@
     for (const button of document.querySelectorAll(".check")) {
       const name = chordName(button.dataset.which);
       button.setAttribute("aria-label", `Check my ${name || "chord"} chord`);
-      button.disabled = inputs.chordA.disabled || checking === button.dataset.which || !shapes[button.dataset.which];
+      button.disabled =
+        inputs.chordA.disabled ||
+        checking === button.dataset.which ||
+        !shapes[button.dataset.which];
     }
   }
 
   function showShapes() {
     const bad = [];
-    if (!drawShape("a", symbol(inputs.chordA))) bad.push(symbol(inputs.chordA) || "the first chord");
-    if (!drawShape("b", symbol(inputs.chordB))) bad.push(symbol(inputs.chordB) || "the second chord");
-    $("error").textContent = bad.length ? `No ${select.instrument.value} shape for ${bad.map((b) => `"${b}"`).join(" or ")}: write a chord symbol like C, Am, G7 or Dm7.` : "";
+    if (!drawShape("a", symbol(inputs.chordA)))
+      bad.push(symbol(inputs.chordA) || "the first chord");
+    if (!drawShape("b", symbol(inputs.chordB)))
+      bad.push(symbol(inputs.chordB) || "the second chord");
+    $("error").textContent = bad.length
+      ? `No ${select.instrument.value} shape for ${bad.map((b) => `"${b}"`).join(" or ")}: write a chord symbol like C, Am, G7 or Dm7.`
+      : "";
     $("start").disabled = bad.length > 0 && !busy;
     showCheckButtons();
     const record = records[pairKey()];
     $("best").textContent = record ? record.best : "–";
     $("left").textContent = format(Number(select.seconds.value));
-    $("history").replaceChildren(...(record?.last ?? []).map((n) => {
-      const bar = document.createElement("span");
-      bar.style.height = `${Math.max(4, (n / Math.max(...record.last, 1)) * 100)}%`;
-      bar.title = `${n} changes`;
-      return bar;
-    }));
+    $("history").replaceChildren(
+      ...(record?.last ?? []).map((n) => {
+        const bar = document.createElement("span");
+        bar.style.height = `${Math.max(4, (n / Math.max(...record.last, 1)) * 100)}%`;
+        bar.title = `${n} changes`;
+        return bar;
+      }),
+    );
   }
 
-  for (const input of Object.values(inputs)) input.addEventListener("input", () => { showShapes(); lab.save(preferences()); });
-  for (const element of [...Object.values(select), $("click")]) element.addEventListener("change", () => { showShapes(); lab.save(preferences()); });
+  for (const input of Object.values(inputs))
+    input.addEventListener("input", () => {
+      showShapes();
+      lab.save(preferences());
+    });
+  for (const element of [...Object.values(select), $("click")])
+    element.addEventListener("change", () => {
+      showShapes();
+      lab.save(preferences());
+    });
   $("pairs").addEventListener("change", () => {
     if (!$("pairs").value) return;
     [inputs.chordA.value, inputs.chordB.value] = $("pairs").value.split(" ");
@@ -296,23 +584,36 @@
     lab.save(preferences());
   });
   $("swap").addEventListener("click", () => {
-    [inputs.chordA.value, inputs.chordB.value] = [inputs.chordB.value, inputs.chordA.value];
+    [inputs.chordA.value, inputs.chordB.value] = [
+      inputs.chordB.value,
+      inputs.chordA.value,
+    ];
     showShapes();
     lab.save(preferences());
   });
 
-  const format = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
-  const chordName = (which) => symbol(which === "a" ? inputs.chordA : inputs.chordB);
+  const format = (seconds) =>
+    `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+  const chordName = (which) =>
+    symbol(which === "a" ? inputs.chordA : inputs.chordB);
 
   function cue() {
-    if (checking) { checking = next; recent = []; }
+    if (checking) {
+      checking = next;
+      recent = [];
+    }
     showCheckButtons();
     $("now").textContent = chordName(next);
     $("shape-a").classList.toggle("next", next === "a");
     $("shape-b").classList.toggle("next", next === "b");
   }
 
-  const settingControls = () => [...Object.values(inputs), ...Object.values(select), $("swap"), $("pairs")];
+  const settingControls = () => [
+    ...Object.values(inputs),
+    ...Object.values(select),
+    $("swap"),
+    $("pairs"),
+  ];
 
   /** Start ↔ Stop: the one button names what it will do next. */
   function showBusy(on) {
@@ -359,16 +660,30 @@
     $("count").textContent = count;
     next = next === "a" ? "b" : "a";
     cue();
-    $("pad").animate([{ transform: "scale(0.97)" }, { transform: "none" }], 120);
+    $("pad").animate(
+      [{ transform: "scale(0.97)" }, { transform: "none" }],
+      120,
+    );
   }
-  $("pad").addEventListener("pointerdown", (event) => { event.preventDefault(); change(); });
+  $("pad").addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    change();
+  });
   document.addEventListener("keydown", (event) => {
-    if (event.code !== "Space" || event.repeat || event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;
+    if (
+      event.code !== "Space" ||
+      event.repeat ||
+      event.target instanceof HTMLInputElement ||
+      event.target instanceof HTMLSelectElement
+    )
+      return;
     event.preventDefault();
     change();
   });
 
-  lab.clock.onBeat(({ time, beat }) => lab.sound.click(time, { accent: beat === 0, volume: 0.4, sound: "wood" }));
+  lab.clock.onBeat(({ time, beat }) =>
+    lab.sound.click(time, { accent: beat === 0, volume: 0.4, sound: "wood" }),
+  );
 
   function finish() {
     if (!running) return;
@@ -399,10 +714,19 @@
     $("verdict").textContent = verdict;
     lab.announce(verdict);
     lab.result({
-      summary: results.map((r) => `${r.pair.replace(/ · .*/, "")}: ${r.count} in ${format(r.seconds)}`).join("; ").slice(0, 200),
+      summary: results
+        .map(
+          (r) =>
+            `${r.pair.replace(/ · .*/, "")}: ${r.count} in ${format(r.seconds)}`,
+        )
+        .join("; ")
+        .slice(0, 200),
       reps: results.reduce((s, r) => s + r.count, 0),
       attempts: results.length,
-      measurements: { "changes per minute": perMinute, "best for this pair": record.best },
+      measurements: {
+        "changes per minute": perMinute,
+        "best for this pair": record.best,
+      },
     });
     showBusy(false);
     showShapes();
@@ -420,7 +744,9 @@
     $("shape-b").classList.remove("next");
     $("prompt").textContent = "Press Start, then change and tap";
     $("now").textContent = "–";
-    $("verdict").textContent = wasRunning ? `Stopped at ${count} change${count === 1 ? "" : "s"}. Not saved: let the time run out to count it.` : "";
+    $("verdict").textContent = wasRunning
+      ? `Stopped at ${count} change${count === 1 ? "" : "s"}. Not saved: let the time run out to count it.`
+      : "";
     showBusy(false);
     showShapes();
   }
@@ -445,24 +771,37 @@
     if (recent.length < 2) return;
     const counts = new Map();
     for (const frame of recent) {
-      for (const pc of new Set(frame.map((n) => n % 12))) counts.set(pc, (counts.get(pc) ?? 0) + 1);
+      for (const pc of new Set(frame.map((n) => n % 12)))
+        counts.set(pc, (counts.get(pc) ?? 0) + 1);
     }
     const present = [...counts.keys()].filter((pc) => counts.get(pc) >= 2);
     const target = chordName(checking);
     const chord = lab.theory.Chord.get(target);
     if (chord.empty) return feedback("Choose a chord to check.");
-    if (!present.length) return feedback(`Listening… play ${target} and let it ring.`);
+    if (!present.length)
+      return feedback(`Listening… play ${target} and let it ring.`);
     // Some guitar and ukulele shapes omit a fifth to fit the available strings.
-    const spelling = new Map(chord.notes.map((n) => [lab.theory.Note.chroma(n), n]));
-    const voiced = new Set((shapes[checking] ?? []).map((n) => lab.theory.Note.chroma(n)));
+    const spelling = new Map(
+      chord.notes.map((n) => [lab.theory.Note.chroma(n), n]),
+    );
+    const voiced = new Set(
+      (shapes[checking] ?? []).map((n) => lab.theory.Note.chroma(n)),
+    );
     const want = new Map([...spelling].filter(([pc]) => voiced.has(pc)));
-    const spell = (pc) => want.get(pc) ?? lab.theory.noteName(60 + pc, { octave: false });
-    const missing = [...want.keys()].filter((pc) => !present.includes(pc)).map(spell);
-    const extra = present.filter((pc) => !want.has(pc) && !spelling.has(pc)).map(spell);
+    const spell = (pc) =>
+      want.get(pc) ?? lab.theory.noteName(60 + pc, { octave: false });
+    const missing = [...want.keys()]
+      .filter((pc) => !present.includes(pc))
+      .map(spell);
+    const extra = present
+      .filter((pc) => !want.has(pc) && !spelling.has(pc))
+      .map(spell);
     const bass = target.split("/")[1];
-    const wrongBass = bass && midi.length && lab.theory.Note.chroma(bass) !== midi[0] % 12;
+    const wrongBass =
+      bass && midi.length && lab.theory.Note.chroma(bass) !== midi[0] % 12;
     const sounded = present.map(spell).join(" ");
-    if (!missing.length && !extra.length && !wrongBass) return feedback(`That's ${target}. Heard ${sounded}.`, true);
+    if (!missing.length && !extra.length && !wrongBass)
+      return feedback(`That's ${target}. Heard ${sounded}.`, true);
     const hints = [];
     if (missing.length) hints.push(`Listen for ${missing.join(" ")}.`);
     if (extra.length) hints.push(`Also hearing ${extra.join(" ")}.`);
@@ -478,22 +817,25 @@
     feedback(message);
     showCheckButtons();
   }
-  lab.mic.onChange((active) => { if (!active && checking) endCheck("Listening stopped."); });
+  lab.mic.onChange((active) => {
+    if (!active && checking) endCheck("Listening stopped.");
+  });
   $("stop-listening").addEventListener("click", async () => {
     endCheck("Listening stopped.");
     await lab.mic.stop();
   });
-  for (const button of document.querySelectorAll(".check")) button.addEventListener("click", async () => {
-    checking = button.dataset.which;
-    recent = [];
-    const request = ++session;
-    $("stop-listening").hidden = false;
-    feedback(`Listening… play ${chordName(checking)} and let it ring.`);
-    showCheckButtons();
-    try {
-      await lab.mic.start({ chords: true });
-    } catch (error) {
-      if (request === session) endCheck(error.message);
-    }
-  });
+  for (const button of document.querySelectorAll(".check"))
+    button.addEventListener("click", async () => {
+      checking = button.dataset.which;
+      recent = [];
+      const request = ++session;
+      $("stop-listening").hidden = false;
+      feedback(`Listening… play ${chordName(checking)} and let it ring.`);
+      showCheckButtons();
+      try {
+        await lab.mic.start({ chords: true });
+      } catch (error) {
+        if (request === session) endCheck(error.message);
+      }
+    });
 </script>

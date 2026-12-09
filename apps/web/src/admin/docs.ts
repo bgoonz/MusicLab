@@ -85,7 +85,8 @@ const OTHER_HTML = new Set(
 );
 const TAG =
   /<!--[\s\S]*?(?:-->|$)|<![\s\S]*?>|<\?[\s\S]*?>|<(\/?)([a-zA-Z][\w:-]*)((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*(\/?)>/g;
-const ATTRIBUTE = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+const ATTRIBUTE =
+  /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
 
 const NAMED_ENTITIES: Record<string, string> = {
   amp: "&",
@@ -101,14 +102,19 @@ const NAMED_ENTITIES: Record<string, string> = {
 
 /** An attribute value as the browser reads it: character references decoded. */
 function decodeEntities(value: string): string {
-  return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);?/gi, (whole, ref: string) => {
-    if (ref[0] === "#") {
-      const hex = ref[1] === "x" || ref[1] === "X";
-      const code = hex ? parseInt(ref.slice(2), 16) : parseInt(ref.slice(1), 10);
-      return code > 0 && code < 0x110000 ? String.fromCodePoint(code) : "";
-    }
-    return NAMED_ENTITIES[ref.toLowerCase()] ?? whole;
-  });
+  return value.replace(
+    /&(#x[0-9a-f]+|#\d+|[a-z]+);?/gi,
+    (whole, ref: string) => {
+      if (ref[0] === "#") {
+        const hex = ref[1] === "x" || ref[1] === "X";
+        const code = hex
+          ? parseInt(ref.slice(2), 16)
+          : parseInt(ref.slice(1), 10);
+        return code > 0 && code < 0x110000 ? String.fromCodePoint(code) : "";
+      }
+      return NAMED_ENTITIES[ref.toLowerCase()] ?? whole;
+    },
+  );
 }
 
 /**
@@ -123,7 +129,8 @@ export function safeHref(href: string): boolean {
 
 /** A relative picture path (one of the docs' own files): the only pictures a doc shows. */
 const localSrc = (src: string) =>
-  safeHref(src) && !/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(decodeEntities(src).trim());
+  safeHref(src) &&
+  !/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(decodeEntities(src).trim());
 
 function cleanAttributes(tag: string, raw: string): string {
   const allowed = ALLOWED[tag]!;
@@ -141,10 +148,13 @@ function cleanAttributes(tag: string, raw: string): string {
     else if (name === "id" || name === "name") {
       const id = value.replace(/[^\w:.-]/g, "");
       if (id) out += ` ${name}="${id}"`;
-    } else if (["width", "height", "colspan", "rowspan", "start"].includes(name)) {
+    } else if (
+      ["width", "height", "colspan", "rowspan", "start"].includes(name)
+    ) {
       if (/^\d{1,4}$/.test(value)) out += ` ${name}="${value}"`;
     } else if (name === "align") {
-      if (/^(left|center|right)$/i.test(value)) out += ` align="${value.toLowerCase()}"`;
+      if (/^(left|center|right)$/i.test(value))
+        out += ` align="${value.toLowerCase()}"`;
     } else out += ` ${name}="${escapeHtml(value)}"`;
   }
   return out;
@@ -202,7 +212,9 @@ const marked = new Marked({
     },
     image({ href, title, text }: Tokens.Image) {
       if (!localSrc(href))
-        return safeHref(href) ? `<a href="${escapeHtml(href)}">${escapeHtml(text || href)}</a>` : escapeHtml(text);
+        return safeHref(href)
+          ? `<a href="${escapeHtml(href)}">${escapeHtml(text || href)}</a>`
+          : escapeHtml(text);
       return `<img data-doc-src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${title ? ` title="${escapeHtml(title)}"` : ""}>`;
     },
   },
@@ -219,14 +231,26 @@ export interface DocSection {
 
 /** A doc's "## " sections, for its "On this page" list (ids match the rendered headings). */
 export function outline(text: string): DocSection[] {
-  return marked.lexer(text)
-    .filter((token): token is Tokens.Heading => token.type === "heading" && token.depth === 2)
-    .map((token) => ({ id: slug(token.text), text: token.text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[`*_]/g, "") }));
+  return marked
+    .lexer(text)
+    .filter(
+      (token): token is Tokens.Heading =>
+        token.type === "heading" && token.depth === 2,
+    )
+    .map((token) => ({
+      id: slug(token.text),
+      text: token.text
+        .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+        .replace(/[`*_]/g, ""),
+    }));
 }
 
 /** Minutes to read, at about 230 words a minute (code and tables count as words too). */
 export function readingMinutes(text: string): number {
-  return Math.max(1, Math.round(text.split(/\s+/).filter(Boolean).length / 230));
+  return Math.max(
+    1,
+    Math.round(text.split(/\s+/).filter(Boolean).length / 230),
+  );
 }
 
 /** Joins a relative path onto a folder, resolving "." and "..". */
@@ -293,25 +317,47 @@ export function resolveLink(
 }
 
 /** A `known` for resolveLink: the files in a list, and (with a trailing slash) their folders. */
-export function knownPaths(docs: readonly DocEntry[]): (path: string) => boolean {
+export function knownPaths(
+  docs: readonly DocEntry[],
+): (path: string) => boolean {
   const paths = new Set(docs.map((d) => d.path));
-  for (const doc of docs) for (const folder of foldersAbove(doc.path)) paths.add(`${folder}/`);
+  for (const doc of docs)
+    for (const folder of foldersAbove(doc.path)) paths.add(`${folder}/`);
   return (path) => paths.has(path);
 }
 
-const WORDS: Record<string, string> = { ui: "UI", ux: "UX", ai: "AI", api: "API", ios: "iOS", pdf: "PDF", sdk: "SDK", faq: "FAQ" };
+const WORDS: Record<string, string> = {
+  ui: "UI",
+  ux: "UX",
+  ai: "AI",
+  api: "API",
+  ios: "iOS",
+  pdf: "PDF",
+  sdk: "SDK",
+  faq: "FAQ",
+};
 
 /** A folder's name for people: "code-architecture" → "Code architecture", "ui-polish" → "UI polish". */
 export function folderName(folder: string): string {
   const name = folder.slice(folder.lastIndexOf("/") + 1);
   if (name === "docs" && !folder.includes("/")) return "Docs";
-  const words = name.split(/[-_\s]+/).filter(Boolean).map((w) => WORDS[w.toLowerCase()] ?? w);
+  const words = name
+    .split(/[-_\s]+/)
+    .filter(Boolean)
+    .map((w) => WORDS[w.toLowerCase()] ?? w);
   const text = words.join(" ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** Top-level folders in reading order: what's current first, old material last. Others go between. */
-const FOLDER_ORDER = ["features", "code-architecture", "security", "reference", "proposals", "plans"];
+const FOLDER_ORDER = [
+  "features",
+  "code-architecture",
+  "security",
+  "reference",
+  "proposals",
+  "plans",
+];
 const FOLDERS_LAST = ["archive", "history"];
 function folderRank(name: string): number {
   const first = FOLDER_ORDER.indexOf(name);
@@ -324,11 +370,16 @@ const fileOf = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
 /** In a folder: README first; numbered files ("07-data-model.md") by number; the rest by title. */
 function compareDocs(a: DocEntry, b: DocEntry): number {
-  const readme = Number(fileOf(b.path) === "README.md") - Number(fileOf(a.path) === "README.md");
+  const readme =
+    Number(fileOf(b.path) === "README.md") -
+    Number(fileOf(a.path) === "README.md");
   if (readme) return readme;
   const na = /^\d+/.exec(fileOf(a.path))?.[0];
   const nb = /^\d+/.exec(fileOf(b.path))?.[0];
-  if (na && nb) return Number(na) - Number(nb) || fileOf(a.path).localeCompare(fileOf(b.path));
+  if (na && nb)
+    return (
+      Number(na) - Number(nb) || fileOf(a.path).localeCompare(fileOf(b.path))
+    );
   if (na || nb) return na ? -1 : 1;
   return a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
 }
@@ -347,13 +398,25 @@ export interface DocFolder {
 
 /** The docs as nested folders, in reading order (docs/ itself is the root). */
 export function contentsTree(docs: readonly DocEntry[]): DocFolder {
-  const root: DocFolder = { folder: "docs", name: "Docs", docs: [], folders: [], count: 0 };
+  const root: DocFolder = {
+    folder: "docs",
+    name: "Docs",
+    docs: [],
+    folders: [],
+    count: 0,
+  };
   const find = (folder: string): DocFolder => {
     if (folder === "docs" || !folder.startsWith("docs/")) return root;
     const parent = find(folderOf(folder));
     let node = parent.folders.find((f) => f.folder === folder);
     if (!node) {
-      node = { folder, name: folderName(folder), docs: [], folders: [], count: 0 };
+      node = {
+        folder,
+        name: folderName(folder),
+        docs: [],
+        folders: [],
+        count: 0,
+      };
       parent.folders.push(node);
     }
     return node;
@@ -364,9 +427,14 @@ export function contentsTree(docs: readonly DocEntry[]): DocFolder {
     node.folders.sort((a, b) => {
       const an = fileOf(a.folder);
       const bn = fileOf(b.folder);
-      return (depth === 0 ? folderRank(an) - folderRank(bn) : 0) || a.name.localeCompare(b.name);
+      return (
+        (depth === 0 ? folderRank(an) - folderRank(bn) : 0) ||
+        a.name.localeCompare(b.name)
+      );
     });
-    node.count = node.docs.length + node.folders.reduce((sum, f) => sum + finish(f, depth + 1), 0);
+    node.count =
+      node.docs.length +
+      node.folders.reduce((sum, f) => sum + finish(f, depth + 1), 0);
     return node.count;
   };
   finish(root, 0);
@@ -386,11 +454,16 @@ export function foldersAbove(path: string): string[] {
 
 /** The relative link targets in a Markdown text, outside code: inline links, pictures and reference definitions. */
 export function linkTargets(text: string): string[] {
-  const prose = text.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "").replace(/`[^`\n]*`/g, "");
+  const prose = text
+    .replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "")
+    .replace(/`[^`\n]*`/g, "");
   const found = new Set<string>();
-  for (const match of prose.matchAll(/\]\(\s*<?([^)\s>]+)|^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)/gm)) {
+  for (const match of prose.matchAll(
+    /\]\(\s*<?([^)\s>]+)|^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)/gm,
+  )) {
     const href = (match[1] ?? match[2])!;
-    if (!href.startsWith("#") && !/^[a-z][a-z0-9+.-]*:/i.test(href)) found.add(href);
+    if (!href.startsWith("#") && !/^[a-z][a-z0-9+.-]*:/i.test(href))
+      found.add(href);
   }
   return [...found];
 }
@@ -407,21 +480,38 @@ export interface Related {
 }
 
 /** What a doc is connected to: links both ways, its folder, and its broken links. */
-export function relatedDocs(entry: DocEntry, text: string, docs: readonly DocEntry[]): Related {
+export function relatedDocs(
+  entry: DocEntry,
+  text: string,
+  docs: readonly DocEntry[],
+): Related {
   const byPath = new Map(docs.map((d) => [d.path, d]));
   const known = knownPaths(docs);
   const targets = (from: string, links: readonly string[]) =>
     links.map((href) => resolveLink(from, href, known));
   const out = targets(entry.path, linkTargets(text));
-  const unique = (list: DocEntry[]) => [...new Set(list)].filter((d) => d.path !== entry.path);
+  const unique = (list: DocEntry[]) =>
+    [...new Set(list)].filter((d) => d.path !== entry.path);
   const order = readingOrder(contentsTree(docs));
   return {
     linksHere: unique(
-      docs.filter((d) => d.links && targets(d.path, d.links).some((t) => t.kind === "doc" && t.path === entry.path)),
+      docs.filter(
+        (d) =>
+          d.links &&
+          targets(d.path, d.links).some(
+            (t) => t.kind === "doc" && t.path === entry.path,
+          ),
+      ),
     ).sort(compareDocs),
-    linkedFromHere: unique(out.flatMap((t) => (t.kind === "doc" ? [byPath.get(t.path)!] : []))),
-    sameFolder: order.filter((d) => folderOf(d.path) === folderOf(entry.path) && d.path !== entry.path),
-    broken: [...new Set(out.flatMap((t) => (t.kind === "broken" ? [t.path] : [])))],
+    linkedFromHere: unique(
+      out.flatMap((t) => (t.kind === "doc" ? [byPath.get(t.path)!] : [])),
+    ),
+    sameFolder: order.filter(
+      (d) => folderOf(d.path) === folderOf(entry.path) && d.path !== entry.path,
+    ),
+    broken: [
+      ...new Set(out.flatMap((t) => (t.kind === "broken" ? [t.path] : []))),
+    ],
   };
 }
 
@@ -433,7 +523,8 @@ export function filterDocs(
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [...docs];
   return docs.filter((doc) => {
-    const hay = `${doc.title} ${doc.path} ${doc.path.replace(/[-_/]/g, " ")}`.toLowerCase();
+    const hay =
+      `${doc.title} ${doc.path} ${doc.path.replace(/[-_/]/g, " ")}`.toLowerCase();
     return words.every((w) => hay.includes(w));
   });
 }

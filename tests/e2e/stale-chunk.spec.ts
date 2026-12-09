@@ -9,15 +9,35 @@ const PROMPT = "a backing band that keeps changing";
 
 async function mockGeneration(page: Page) {
   const prompts: string[] = [];
-  await page.route("**/api/status", (route) => route.fulfill({ json: { configured: true, defaultModel: "anthropic/claude-opus-5.5", defaultEffort: "high" } }));
+  await page.route("**/api/status", (route) =>
+    route.fulfill({
+      json: {
+        configured: true,
+        defaultModel: "anthropic/claude-opus-5.5",
+        defaultEffort: "high",
+      },
+    }),
+  );
   await page.route("**/api/models", (route) => route.fulfill({ json: [] }));
   await page.route("**/api/generate", async (route) => {
     prompts.push((route.request().postDataJSON() as { prompt: string }).prompt);
     const tool = {
-      manifest: { id: "backing-band-1a2b3c", version: 1, sdkVersion: "0", title: "Backing Band", description: "Changes.", category: "Metronome", instructions: "Play along.", permissions: [] },
+      manifest: {
+        id: "backing-band-1a2b3c",
+        version: 1,
+        sdkVersion: "0",
+        title: "Backing Band",
+        description: "Changes.",
+        category: "Metronome",
+        instructions: "Play along.",
+        permissions: [],
+      },
       html: `<p id="ok">Backing Band</p>`,
     };
-    await route.fulfill({ contentType: "application/x-ndjson", body: `${JSON.stringify({ type: "tool", tool, summary: "Done." })}\n` });
+    await route.fulfill({
+      contentType: "application/x-ndjson",
+      body: `${JSON.stringify({ type: "tool", tool, summary: "Done." })}\n`,
+    });
   });
   return prompts;
 }
@@ -28,7 +48,11 @@ async function removeWorkshopChunk(page: Page, times: number) {
   await page.route(/\/src\/workshop\/WorkshopPage\.tsx(\?.*)?$/, (route) => {
     if (failed >= times) return route.continue();
     failed += 1;
-    return route.fulfill({ status: 404, contentType: "text/html", body: "<h1>Not found</h1>" });
+    return route.fulfill({
+      status: 404,
+      contentType: "text/html",
+      body: "<h1>Not found</h1>",
+    });
   });
   return () => failed;
 }
@@ -39,7 +63,9 @@ function countLoads(page: Page) {
   return () => loads;
 }
 
-test("a missing page chunk after a deploy reloads /new and the build carries on with the prompt", async ({ page }) => {
+test("a missing page chunk after a deploy reloads /new and the build carries on with the prompt", async ({
+  page,
+}) => {
   const prompts = await mockGeneration(page);
   const failures = await removeWorkshopChunk(page, 1);
   const loads = countLoads(page);
@@ -55,7 +81,9 @@ test("a missing page chunk after a deploy reloads /new and the build carries on 
   await expect(page.getByTestId("page-error")).toHaveCount(0);
 });
 
-test("when the reload doesn't bring the chunk back, it says the app was updated, without looping", async ({ page }) => {
+test("when the reload doesn't bring the chunk back, it says the app was updated, without looping", async ({
+  page,
+}) => {
   await mockGeneration(page);
   await removeWorkshopChunk(page, Number.POSITIVE_INFINITY);
   const loads = countLoads(page);
@@ -64,12 +92,19 @@ test("when the reload doesn't bring the chunk back, it says the app was updated,
   await page.getByTestId("hero-build").click();
 
   await expect(page.getByTestId("page-updated")).toBeVisible();
-  await expect(page.getByTestId("page-updated")).toContainText("Practice Lab was just updated");
+  await expect(page.getByTestId("page-updated")).toContainText(
+    "Practice Lab was just updated",
+  );
   await expect(page.getByTestId("page-updated-reload")).toBeVisible();
   await expect(page.getByTestId("page-error")).toHaveCount(0);
   await expect(page).toHaveURL(/\/new$/);
   // The reload kept the prompt in history.state for when the page does load.
-  expect(await page.evaluate(() => (history.state as { usr?: { prompt?: string } } | null)?.usr?.prompt)).toBe(PROMPT);
+  expect(
+    await page.evaluate(
+      () =>
+        (history.state as { usr?: { prompt?: string } } | null)?.usr?.prompt,
+    ),
+  ).toBe(PROMPT);
   // Only the one automatic reload: a real outage can't loop.
   await page.waitForTimeout(1500);
   expect(loads()).toBe(2);

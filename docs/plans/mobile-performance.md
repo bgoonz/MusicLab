@@ -10,10 +10,10 @@ repositories, guest catalog and ratings requests load Firestore as needed, and t
 feature flag and analytics work waits until the page is on screen. A normal idle visit can still download
 the Firestore chunk after the first render.
 
-| Local production build | Before follow-up | After follow-up |
-|---|---:|---:|
-| Homepage entry JavaScript, Brotli | 308.8 KiB | 174.8 KiB |
-| Homepage LCP, one cold throttled comparison | 2.61 s | 0.52 s |
+| Local production build                      | Before follow-up | After follow-up |
+| ------------------------------------------- | ---------------: | --------------: |
+| Homepage entry JavaScript, Brotli           |        308.8 KiB |       174.8 KiB |
+| Homepage LCP, one cold throttled comparison |           2.61 s |          0.52 s |
 
 The comparison used a pre-rendered homepage on localhost, synthetic Firebase config, an emulated
 Moto G4, 150 ms RTT, 1.6 Mbps down and 4× CPU throttling. The original run recorded a second, larger

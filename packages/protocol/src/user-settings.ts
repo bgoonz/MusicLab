@@ -12,7 +12,16 @@ export const THEME_MODES = ["light", "dark", "system"] as const;
 export type ThemeMode = (typeof THEME_MODES)[number];
 
 /** Sounds a musician can prefer; a tool uses it only where it offers that sound. */
-export const PREFERRED_SOUNDS = ["piano", "electric-piano", "organ", "nylon-guitar", "strings", "violin", "flute", "alto-sax"] as const;
+export const PREFERRED_SOUNDS = [
+  "piano",
+  "electric-piano",
+  "organ",
+  "nylon-guitar",
+  "strings",
+  "violin",
+  "flute",
+  "alto-sax",
+] as const;
 
 /**
  * Pages that are switched off until the musician turns them on under Settings → Beta features.
@@ -24,7 +33,10 @@ export type BetaFeature = (typeof BETA_FEATURES)[number];
 export const UserSettingsSchema = z.object({
   // Beta features
   /** Beta pages the musician has turned on; unknown names are dropped. */
-  betaFeatures: z.array(z.string()).max(20).catch([])
+  betaFeatures: z
+    .array(z.string())
+    .max(20)
+    .catch([])
     .transform((names) => BETA_FEATURES.filter((name) => names.includes(name))),
 
   // Practice
@@ -74,16 +86,22 @@ export function parseUserSettings(raw: unknown): UserSettings {
 }
 
 /** "About me" text for AI requests, from the instrument and generation instructions. */
-export function aboutTheMusician(settings: Pick<UserSettings, "instrument" | "generationInstructions">): string | undefined {
+export function aboutTheMusician(
+  settings: Pick<UserSettings, "instrument" | "generationInstructions">,
+): string | undefined {
   const parts = [
-    settings.instrument.trim() ? `Instrument: ${settings.instrument.trim()}.` : "",
+    settings.instrument.trim()
+      ? `Instrument: ${settings.instrument.trim()}.`
+      : "",
     settings.generationInstructions.trim(),
   ].filter(Boolean);
   return parts.length ? parts.join("\n").slice(0, 600) : undefined;
 }
 
 /** Defaults for a tool's declared settings that come from the musician's preferences. */
-export function settingDefaultsFromPreferences(settings: Pick<UserSettings, "defaultTempo" | "clef" | "sound">): Record<string, string | number> {
+export function settingDefaultsFromPreferences(
+  settings: Pick<UserSettings, "defaultTempo" | "clef" | "sound">,
+): Record<string, string | number> {
   return {
     ...(settings.defaultTempo !== null ? { bpm: settings.defaultTempo } : {}),
     ...(settings.clef !== null ? { clef: settings.clef } : {}),

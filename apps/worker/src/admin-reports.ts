@@ -24,15 +24,53 @@ export interface AdminOverview {
   disputes: { open: number };
 }
 
-export interface AdminDispute { paymentIntent: string; openedAt: number; closedAt: number | null; uid: string | null; priceCents: number | null }
+export interface AdminDispute {
+  paymentIntent: string;
+  openedAt: number;
+  closedAt: number | null;
+  uid: string | null;
+  priceCents: number | null;
+}
 
 export interface AdminMoney {
   disputes: AdminDispute[];
-  purchases: { id: string; uid: string; pack: string; priceCents: number; currency: string; paymentIntent: string | null; createdAt: number; paidAt: number | null }[];
+  purchases: {
+    id: string;
+    uid: string;
+    pack: string;
+    priceCents: number;
+    currency: string;
+    paymentIntent: string | null;
+    createdAt: number;
+    paidAt: number | null;
+  }[];
   /** paymentIntents: the account's card payments, newest first, so the admin can refund in Stripe. */
-  refunds: { id: string; uid: string; amountMicro: number; reason: string; status: string; createdAt: number; doneAt: number | null; paymentIntents: string[] }[];
-  shortfalls: { id: string; uid: string; paymentIntent: string; amountMicro: number; reason: string; createdAt: number; resolvedAt: number | null }[];
-  grants: { id: string; uid: string; amountMicro: number; note: string | null; createdAt: number }[];
+  refunds: {
+    id: string;
+    uid: string;
+    amountMicro: number;
+    reason: string;
+    status: string;
+    createdAt: number;
+    doneAt: number | null;
+    paymentIntents: string[];
+  }[];
+  shortfalls: {
+    id: string;
+    uid: string;
+    paymentIntent: string;
+    amountMicro: number;
+    reason: string;
+    createdAt: number;
+    resolvedAt: number | null;
+  }[];
+  grants: {
+    id: string;
+    uid: string;
+    amountMicro: number;
+    note: string | null;
+    createdAt: number;
+  }[];
 }
 
 const DAY = 86_400_000;
@@ -41,14 +79,40 @@ export class AdminReports {
   constructor(private readonly db: D1Database) {}
 
   async overview(now: number): Promise<AdminOverview> {
-    const one = <T>(sql: string, ...values: unknown[]) => this.db.prepare(sql).bind(...values).first<T>();
-    const [refunds, shortfalls, feedback, purchases, outstanding, stripe, relay, disputes] = await Promise.all([
-      one<{ n: number; micro: number | null }>("SELECT COUNT(*) AS n, SUM(amount_micro) AS micro FROM refund_requests WHERE status = 'open'"),
-      one<{ n: number; micro: number | null }>("SELECT COUNT(*) AS n, SUM(amount_micro) AS micro FROM credit_shortfalls WHERE resolved_at IS NULL"),
-      one<{ n: number }>("SELECT COUNT(*) AS n FROM reward_feedback WHERE status = 'new'"),
-      one<{ n: number; cents: number | null }>("SELECT COUNT(*) AS n, SUM(price_cents) AS cents FROM stripe_checkouts WHERE paid_at IS NOT NULL AND paid_at >= ?", now - 30 * DAY),
-      one<{ micro: number | null }>("SELECT SUM(balance_micro) AS micro FROM credit_accounts"),
-      one<{ at: number | null }>("SELECT MAX(processed_at) AS at FROM stripe_events"),
+    const one = <T>(sql: string, ...values: unknown[]) =>
+      this.db
+        .prepare(sql)
+        .bind(...values)
+        .first<T>();
+    const [
+      refunds,
+      shortfalls,
+      feedback,
+      purchases,
+      outstanding,
+      stripe,
+      relay,
+      disputes,
+    ] = await Promise.all([
+      one<{ n: number; micro: number | null }>(
+        "SELECT COUNT(*) AS n, SUM(amount_micro) AS micro FROM refund_requests WHERE status = 'open'",
+      ),
+      one<{ n: number; micro: number | null }>(
+        "SELECT COUNT(*) AS n, SUM(amount_micro) AS micro FROM credit_shortfalls WHERE resolved_at IS NULL",
+      ),
+      one<{ n: number }>(
+        "SELECT COUNT(*) AS n FROM reward_feedback WHERE status = 'new'",
+      ),
+      one<{ n: number; cents: number | null }>(
+        "SELECT COUNT(*) AS n, SUM(price_cents) AS cents FROM stripe_checkouts WHERE paid_at IS NOT NULL AND paid_at >= ?",
+        now - 30 * DAY,
+      ),
+      one<{ micro: number | null }>(
+        "SELECT SUM(balance_micro) AS micro FROM credit_accounts",
+      ),
+      one<{ at: number | null }>(
+        "SELECT MAX(processed_at) AS at FROM stripe_events",
+      ),
       // Relay hours are credit holds named by turn_requests.
       one<{ n: number; micro: number | null }>(
         "SELECT COUNT(*) AS n, SUM(h.charged_micro) AS micro FROM turn_requests t JOIN credit_holds h ON h.id = t.hold_id WHERE t.created_at >= ?",
@@ -58,7 +122,10 @@ export class AdminReports {
     ]);
     return {
       refunds: { open: refunds?.n ?? 0, openMicro: refunds?.micro ?? 0 },
-      shortfalls: { open: shortfalls?.n ?? 0, openMicro: shortfalls?.micro ?? 0 },
+      shortfalls: {
+        open: shortfalls?.n ?? 0,
+        openMicro: shortfalls?.micro ?? 0,
+      },
       rewardFeedback: { new: feedback?.n ?? 0 },
       purchases30d: { count: purchases?.n ?? 0, cents: purchases?.cents ?? 0 },
       outstandingMicro: outstanding?.micro ?? 0,
@@ -70,57 +137,102 @@ export class AdminReports {
 
   /** The newest 50 of each, open refunds and shortfalls first. Account ids only; no emails exist here. */
   async money(): Promise<AdminMoney> {
-    const all = <T>(sql: string) => this.db.prepare(sql).all<T>().then((r) => r.results);
-    const [purchases, refunds, shortfalls, grants, disputes] = await Promise.all([
-      all<AdminMoney["purchases"][number]>(
-        "SELECT id, uid, pack, price_cents AS priceCents, currency, payment_intent AS paymentIntent, created_at AS createdAt, paid_at AS paidAt FROM stripe_checkouts ORDER BY created_at DESC LIMIT 50",
-      ),
-      all<AdminMoney["refunds"][number]>(
-        "SELECT id, uid, amount_micro AS amountMicro, reason, status, created_at AS createdAt, done_at AS doneAt, '' AS paymentIntents FROM refund_requests ORDER BY status = 'open' DESC, created_at DESC LIMIT 50",
-      ),
-      all<AdminMoney["shortfalls"][number]>(
-        "SELECT id, uid, payment_intent AS paymentIntent, amount_micro AS amountMicro, reason, created_at AS createdAt, resolved_at AS resolvedAt FROM credit_shortfalls ORDER BY resolved_at IS NULL DESC, created_at DESC LIMIT 50",
-      ),
-      all<AdminMoney["grants"][number]>(
-        "SELECT id, uid, amount_micro AS amountMicro, note, created_at AS createdAt FROM credit_entries WHERE kind = 'grant' ORDER BY created_at DESC LIMIT 50",
-      ),
-      all<AdminDispute>(DISPUTES),
-    ]);
+    const all = <T>(sql: string) =>
+      this.db
+        .prepare(sql)
+        .all<T>()
+        .then((r) => r.results);
+    const [purchases, refunds, shortfalls, grants, disputes] =
+      await Promise.all([
+        all<AdminMoney["purchases"][number]>(
+          "SELECT id, uid, pack, price_cents AS priceCents, currency, payment_intent AS paymentIntent, created_at AS createdAt, paid_at AS paidAt FROM stripe_checkouts ORDER BY created_at DESC LIMIT 50",
+        ),
+        all<AdminMoney["refunds"][number]>(
+          "SELECT id, uid, amount_micro AS amountMicro, reason, status, created_at AS createdAt, done_at AS doneAt, '' AS paymentIntents FROM refund_requests ORDER BY status = 'open' DESC, created_at DESC LIMIT 50",
+        ),
+        all<AdminMoney["shortfalls"][number]>(
+          "SELECT id, uid, payment_intent AS paymentIntent, amount_micro AS amountMicro, reason, created_at AS createdAt, resolved_at AS resolvedAt FROM credit_shortfalls ORDER BY resolved_at IS NULL DESC, created_at DESC LIMIT 50",
+        ),
+        all<AdminMoney["grants"][number]>(
+          "SELECT id, uid, amount_micro AS amountMicro, note, created_at AS createdAt FROM credit_entries WHERE kind = 'grant' ORDER BY created_at DESC LIMIT 50",
+        ),
+        all<AdminDispute>(DISPUTES),
+      ]);
     // Each open request's card payments (purchase entries carry the payment intent as their ref).
-    const withPayments = await Promise.all(refunds.map(async (r) => ({ ...r, paymentIntents: r.status === "open" ? await this.paymentIntents(r.uid) : [] })));
+    const withPayments = await Promise.all(
+      refunds.map(async (r) => ({
+        ...r,
+        paymentIntents:
+          r.status === "open" ? await this.paymentIntents(r.uid) : [],
+      })),
+    );
     return { purchases, refunds: withPayments, shortfalls, grants, disputes };
   }
 
   private async paymentIntents(uid: string): Promise<string[]> {
-    const rows = await this.db.prepare("SELECT ref FROM credit_entries WHERE uid = ? AND kind = 'purchase' AND ref LIKE 'pi\\_%' ESCAPE '\\' ORDER BY created_at DESC LIMIT 10").bind(uid).all<{ ref: string }>();
+    const rows = await this.db
+      .prepare(
+        "SELECT ref FROM credit_entries WHERE uid = ? AND kind = 'purchase' AND ref LIKE 'pi\\_%' ESCAPE '\\' ORDER BY created_at DESC LIMIT 10",
+      )
+      .bind(uid)
+      .all<{ ref: string }>();
     return rows.results.map((r) => r.ref);
   }
 
   /** Close an open refund request after the admin refunded it in Stripe. False if it wasn't open. */
   async markRefundDone(id: string, now: number): Promise<boolean> {
-    const result = await this.db.prepare("UPDATE refund_requests SET status = 'done', done_at = ? WHERE id = ? AND status = 'open'").bind(now, id).run();
+    const result = await this.db
+      .prepare(
+        "UPDATE refund_requests SET status = 'done', done_at = ? WHERE id = ? AND status = 'open'",
+      )
+      .bind(now, id)
+      .run();
     return result.meta.changes > 0;
   }
 
   /** One account's credit, free use, payments and feedback, for the admin account page. No message text beyond feedback. */
   async account(uid: string): Promise<AdminAccount> {
     const one = <T>(sql: string) => this.db.prepare(sql).bind(uid).first<T>();
-    const all = <T>(sql: string) => this.db.prepare(sql).bind(uid).all<T>().then((r) => r.results);
-    const [balance, free, entries, runs, purchases, feedback, refunds] = await Promise.all([
-      one<{ balanceMicro: number; reservedMicro: number }>("SELECT balance_micro AS balanceMicro, reserved_micro AS reservedMicro FROM credit_accounts WHERE uid = ?"),
-      one<{ builds: number; repairs: number; createdAt: number }>("SELECT builds, repairs, created_at AS createdAt FROM free_users WHERE uid = ?"),
-      all<AdminAccount["entries"][number]>("SELECT kind, amount_micro AS amountMicro, balance_after_micro AS balanceAfterMicro, note, created_at AS createdAt FROM credit_entries WHERE uid = ? ORDER BY created_at DESC LIMIT 50"),
-      all<AdminAccount["runs"][number]>("SELECT kind, title, ok, cost_micro AS costMicro, started_at AS startedAt FROM free_runs WHERE uid = ? ORDER BY started_at DESC LIMIT 20"),
-      all<AdminAccount["purchases"][number]>("SELECT pack, price_cents AS priceCents, payment_intent AS paymentIntent, created_at AS createdAt, paid_at AS paidAt FROM stripe_checkouts WHERE uid = ? ORDER BY created_at DESC LIMIT 20"),
-      all<AdminAccount["feedback"][number]>("SELECT topic, status, awarded_micro AS awardedMicro, created_at AS createdAt FROM reward_feedback WHERE uid = ? ORDER BY created_at DESC LIMIT 20"),
-      all<AdminAccount["refunds"][number]>("SELECT amount_micro AS amountMicro, status, created_at AS createdAt FROM refund_requests WHERE uid = ? ORDER BY created_at DESC LIMIT 20"),
-    ]);
+    const all = <T>(sql: string) =>
+      this.db
+        .prepare(sql)
+        .bind(uid)
+        .all<T>()
+        .then((r) => r.results);
+    const [balance, free, entries, runs, purchases, feedback, refunds] =
+      await Promise.all([
+        one<{ balanceMicro: number; reservedMicro: number }>(
+          "SELECT balance_micro AS balanceMicro, reserved_micro AS reservedMicro FROM credit_accounts WHERE uid = ?",
+        ),
+        one<{ builds: number; repairs: number; createdAt: number }>(
+          "SELECT builds, repairs, created_at AS createdAt FROM free_users WHERE uid = ?",
+        ),
+        all<AdminAccount["entries"][number]>(
+          "SELECT kind, amount_micro AS amountMicro, balance_after_micro AS balanceAfterMicro, note, created_at AS createdAt FROM credit_entries WHERE uid = ? ORDER BY created_at DESC LIMIT 50",
+        ),
+        all<AdminAccount["runs"][number]>(
+          "SELECT kind, title, ok, cost_micro AS costMicro, started_at AS startedAt FROM free_runs WHERE uid = ? ORDER BY started_at DESC LIMIT 20",
+        ),
+        all<AdminAccount["purchases"][number]>(
+          "SELECT pack, price_cents AS priceCents, payment_intent AS paymentIntent, created_at AS createdAt, paid_at AS paidAt FROM stripe_checkouts WHERE uid = ? ORDER BY created_at DESC LIMIT 20",
+        ),
+        all<AdminAccount["feedback"][number]>(
+          "SELECT topic, status, awarded_micro AS awardedMicro, created_at AS createdAt FROM reward_feedback WHERE uid = ? ORDER BY created_at DESC LIMIT 20",
+        ),
+        all<AdminAccount["refunds"][number]>(
+          "SELECT amount_micro AS amountMicro, status, created_at AS createdAt FROM refund_requests WHERE uid = ? ORDER BY created_at DESC LIMIT 20",
+        ),
+      ]);
     return {
       uid,
       balanceMicro: balance?.balanceMicro ?? 0,
       reservedMicro: balance?.reservedMicro ?? 0,
       free: free ?? null,
-      entries, runs, purchases, feedback, refunds,
+      entries,
+      runs,
+      purchases,
+      feedback,
+      refunds,
     };
   }
 }
@@ -130,10 +242,33 @@ export interface AdminAccount {
   balanceMicro: number;
   reservedMicro: number;
   free: { builds: number; repairs: number; createdAt: number } | null;
-  entries: { kind: string; amountMicro: number; balanceAfterMicro: number; note: string | null; createdAt: number }[];
-  runs: { kind: string; title: string | null; ok: number | null; costMicro: number | null; startedAt: number }[];
-  purchases: { pack: string; priceCents: number; paymentIntent: string | null; createdAt: number; paidAt: number | null }[];
-  feedback: { topic: string; status: string; awardedMicro: number | null; createdAt: number }[];
+  entries: {
+    kind: string;
+    amountMicro: number;
+    balanceAfterMicro: number;
+    note: string | null;
+    createdAt: number;
+  }[];
+  runs: {
+    kind: string;
+    title: string | null;
+    ok: number | null;
+    costMicro: number | null;
+    startedAt: number;
+  }[];
+  purchases: {
+    pack: string;
+    priceCents: number;
+    paymentIntent: string | null;
+    createdAt: number;
+    paidAt: number | null;
+  }[];
+  feedback: {
+    topic: string;
+    status: string;
+    awardedMicro: number | null;
+    createdAt: number;
+  }[];
   refunds: { amountMicro: number; status: string; createdAt: number }[];
 }
 

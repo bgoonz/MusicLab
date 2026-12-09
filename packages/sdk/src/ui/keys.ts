@@ -12,25 +12,38 @@
 
 import { computerKeys } from "./computer-keys";
 
-const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
+const EDITABLE =
+  "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
 /** Elements where Space already means something (press, toggle, open). */
 const INTERACTIVE = `${EDITABLE}, button, a[href], summary, [role='button'], [role='checkbox'], [role='radio'], [role='slider'], [role='tab'], [tabindex]:not([tabindex='-1'])`;
 
-const shown = (element: Element) => element.getClientRects().length > 0 && !element.closest("[hidden], [inert]");
+const shown = (element: Element) =>
+  element.getClientRects().length > 0 && !element.closest("[hidden], [inert]");
 
 /** The control Start/Stop presses: the first visible play button, else the first visible main button. */
-export function startStopTarget(root: ParentNode = document): HTMLButtonElement | null {
-  for (const button of root.querySelectorAll<HTMLButtonElement>("lab-play-button button, button.lab-primary")) {
+export function startStopTarget(
+  root: ParentNode = document,
+): HTMLButtonElement | null {
+  for (const button of root.querySelectorAll<HTMLButtonElement>(
+    "lab-play-button button, button.lab-primary",
+  )) {
     if (shown(button) && !button.disabled) return button;
   }
   return null;
 }
 
 /** The n-th (1-based) answer in the first visible `.lab-choices` that has any. */
-export function choiceTarget(n: number, root: ParentNode = document): HTMLButtonElement | null {
+export function choiceTarget(
+  n: number,
+  root: ParentNode = document,
+): HTMLButtonElement | null {
   for (const group of root.querySelectorAll(".lab-choices")) {
     if (!shown(group)) continue;
-    const choices = [...group.querySelectorAll<HTMLButtonElement>(":scope > button:not(.placeholder)")].filter(shown);
+    const choices = [
+      ...group.querySelectorAll<HTMLButtonElement>(
+        ":scope > button:not(.placeholder)",
+      ),
+    ].filter(shown);
     if (!choices.length) continue;
     const choice = choices[n - 1];
     return choice && !choice.disabled ? choice : null;
@@ -44,14 +57,24 @@ export function installShortcuts() {
   if (installed || typeof window === "undefined") return;
   installed = true;
   window.addEventListener("keydown", (event) => {
-    if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (
+      event.defaultPrevented ||
+      event.repeat ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey
+    )
+      return;
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest(EDITABLE)) return;
     if (document.querySelector("dialog[open]")) return;
     let button: HTMLButtonElement | null = null;
-    if (event.key === "k" || event.key === "K") button = computerKeys.claims(event) ? null : startStopTarget();
-    else if (event.key === " ") button = target?.closest(INTERACTIVE) ? null : startStopTarget();
-    else if (/^[1-9]$/.test(event.key)) button = choiceTarget(Number(event.key));
+    if (event.key === "k" || event.key === "K")
+      button = computerKeys.claims(event) ? null : startStopTarget();
+    else if (event.key === " ")
+      button = target?.closest(INTERACTIVE) ? null : startStopTarget();
+    else if (/^[1-9]$/.test(event.key))
+      button = choiceTarget(Number(event.key));
     if (!button) return;
     event.preventDefault();
     button.click();

@@ -15,7 +15,12 @@ export type UpstreamRefusal = "spending_limit" | "content_refused";
 function statusOf(error: OpenRouterError): number | undefined {
   if (error.status !== undefined) return error.status;
   const code = error.upstream?.code;
-  const n = typeof code === "number" ? code : typeof code === "string" && /^\d{3}$/.test(code) ? Number(code) : undefined;
+  const n =
+    typeof code === "number"
+      ? code
+      : typeof code === "string" && /^\d{3}$/.test(code)
+        ? Number(code)
+        : undefined;
   return n === 402 || n === 403 ? n : undefined;
 }
 
@@ -27,7 +32,8 @@ export function classifyRefusal(error: unknown): UpstreamRefusal | null {
   if (status === 402) return "spending_limit";
   if (status !== 403) return null;
   const said = `${error.upstream?.message ?? ""} ${error.upstream?.code ?? ""}`;
-  if (error.upstream?.reasons?.length || MODERATION.test(said)) return "content_refused";
+  if (error.upstream?.reasons?.length || MODERATION.test(said))
+    return "content_refused";
   return "spending_limit";
 }
 
@@ -44,12 +50,17 @@ export function upstreamReason(error: unknown): string {
     const parts = [
       error.status !== undefined ? `status ${error.status}` : "no status",
       error.upstream?.code !== undefined ? `code ${error.upstream.code}` : "",
-      error.upstream?.reasons?.length ? `reasons ${error.upstream.reasons.join(",")}` : "",
+      error.upstream?.reasons?.length
+        ? `reasons ${error.upstream.reasons.join(",")}`
+        : "",
       error.upstream?.provider ? `provider ${error.upstream.provider}` : "",
       error.upstream?.message ?? error.message,
     ].filter(Boolean);
     const refusal = classifyRefusal(error);
     return `${refusal ? `${refusal}: ` : ""}${parts.join("; ")}`.slice(0, 300);
   }
-  return `${error instanceof Error ? error.name : "error"}: ${error instanceof Error ? error.message : String(error)}`.slice(0, 300);
+  return `${error instanceof Error ? error.name : "error"}: ${error instanceof Error ? error.message : String(error)}`.slice(
+    0,
+    300,
+  );
 }

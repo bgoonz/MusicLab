@@ -1,84 +1,244 @@
 <script type="application/lab-manifest">
-{
-  "id": "groove-pads",
-  "version": 3,
-  "sdkVersion": "0",
-  "title": "Groove Pads",
-  "description": "A 16-step drum machine to practice along with. Start from one of 14 grooves (rock, funk, disco, reggae, samba, Motown and more), edit it, add swing, and let the band drop out for a few bars to check your inner time.",
-  "category": "Play-along",
-  "permissions": ["export"],
-  "instructions": "Press play and play along; click a step to cycle it off, on or accent (your pattern saves itself). Choose a drop-out to have the band go silent for a few bars: keep tapping the beat (Space or Tap the beat) and when it comes back you'll see how far you drifted. Advanced saves four bars as MIDI or audio.",
-  "settings": [
-    { "key": "groove", "label": "Groove", "type": "select", "default": "saved",
-      "options": [{ "value": "saved", "label": "My saved pattern" }, { "value": "rock", "label": "Rock" }, { "value": "funk", "label": "Funk" }, { "value": "halftime", "label": "Half-time" }, { "value": "bossa", "label": "Bossa nova" }, { "value": "pop", "label": "Pop" }, { "value": "disco", "label": "Disco" }, { "value": "motown", "label": "Motown" }, { "value": "hip-hop", "label": "Hip-hop" }, { "value": "reggae", "label": "Reggae one-drop" }, { "value": "samba", "label": "Samba" }, { "value": "cha-cha", "label": "Cha-cha" }, { "value": "country", "label": "Country" }, { "value": "train", "label": "Train beat" }, { "value": "ballad", "label": "Ballad" }] },
-    { "key": "bpm", "label": "Tempo", "type": "number", "default": 92, "min": 50, "max": 180, "unit": "BPM" },
-    { "key": "swing", "label": "Swing", "type": "number", "default": 0, "min": 0, "max": 80, "unit": "%" },
-    { "key": "dropout", "label": "The band drops out", "type": "select", "default": "off",
-      "options": [{ "value": "off", "label": "Never" }, { "value": "3-1", "label": "1 bar in 4" }, { "value": "2-2", "label": "2 bars in 4" }, { "value": "4-4", "label": "4 bars in 8" }] }
-  ]
-}
+  {
+    "id": "groove-pads",
+    "version": 3,
+    "sdkVersion": "0",
+    "title": "Groove Pads",
+    "description": "A 16-step drum machine to practice along with. Start from one of 14 grooves (rock, funk, disco, reggae, samba, Motown and more), edit it, add swing, and let the band drop out for a few bars to check your inner time.",
+    "category": "Play-along",
+    "permissions": ["export"],
+    "instructions": "Press play and play along; click a step to cycle it off, on or accent (your pattern saves itself). Choose a drop-out to have the band go silent for a few bars: keep tapping the beat (Space or Tap the beat) and when it comes back you'll see how far you drifted. Advanced saves four bars as MIDI or audio.",
+    "settings": [
+      { "key": "groove", "label": "Groove", "type": "select", "default": "saved",
+        "options": [{ "value": "saved", "label": "My saved pattern" }, { "value": "rock", "label": "Rock" }, { "value": "funk", "label": "Funk" }, { "value": "halftime", "label": "Half-time" }, { "value": "bossa", "label": "Bossa nova" }, { "value": "pop", "label": "Pop" }, { "value": "disco", "label": "Disco" }, { "value": "motown", "label": "Motown" }, { "value": "hip-hop", "label": "Hip-hop" }, { "value": "reggae", "label": "Reggae one-drop" }, { "value": "samba", "label": "Samba" }, { "value": "cha-cha", "label": "Cha-cha" }, { "value": "country", "label": "Country" }, { "value": "train", "label": "Train beat" }, { "value": "ballad", "label": "Ballad" }] },
+      { "key": "bpm", "label": "Tempo", "type": "number", "default": 92, "min": 50, "max": 180, "unit": "BPM" },
+      { "key": "swing", "label": "Swing", "type": "number", "default": 0, "min": 0, "max": 80, "unit": "%" },
+      { "key": "dropout", "label": "The band drops out", "type": "select", "default": "off",
+        "options": [{ "value": "off", "label": "Never" }, { "value": "3-1", "label": "1 bar in 4" }, { "value": "2-2", "label": "2 bars in 4" }, { "value": "4-4", "label": "4 bars in 8" }] }
+    ]
+  }
 </script>
 
 <style>
-  .groove { display: grid; gap: var(--lab-space-5); }
-  .controls { display: grid; grid-template-columns: auto 1fr 1fr; gap: var(--lab-space-6); align-items: center; }
-  @media (max-width: 640px) { .controls { grid-template-columns: 1fr; justify-items: center; } }
-  .field { display: grid; gap: var(--lab-space-1h); }
-  .dropout { display: grid; grid-template-columns: auto 1fr auto; gap: var(--lab-space-4); align-items: center; }
-  .dropout .live { gap: var(--lab-space-1); }
-  .dropout .state { font-weight: 700; font-size: var(--lab-text-xl); }
-  .dropout .state.out { color: var(--lab-accent); }
-  #tap { min-width: 120px; min-height: 52px; }
-  #tap.hit { background: var(--lab-good-soft); }
-  .drift { font-family: var(--lab-mono); min-height: 1.4em; }
-  .save { display: flex; flex-wrap: wrap; gap: var(--lab-space-2); align-items: center; }
-  @media (max-width: 640px) { .dropout { grid-template-columns: 1fr; } }
+  .groove {
+    display: grid;
+    gap: var(--lab-space-5);
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: auto 1fr 1fr;
+    gap: var(--lab-space-6);
+    align-items: center;
+  }
+  @media (max-width: 640px) {
+    .controls {
+      grid-template-columns: 1fr;
+      justify-items: center;
+    }
+  }
+  .field {
+    display: grid;
+    gap: var(--lab-space-1h);
+  }
+  .dropout {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: var(--lab-space-4);
+    align-items: center;
+  }
+  .dropout .live {
+    gap: var(--lab-space-1);
+  }
+  .dropout .state {
+    font-weight: 700;
+    font-size: var(--lab-text-xl);
+  }
+  .dropout .state.out {
+    color: var(--lab-accent);
+  }
+  #tap {
+    min-width: 120px;
+    min-height: 52px;
+  }
+  #tap.hit {
+    background: var(--lab-good-soft);
+  }
+  .drift {
+    font-family: var(--lab-mono);
+    min-height: 1.4em;
+  }
+  .save {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lab-space-2);
+    align-items: center;
+  }
+  @media (max-width: 640px) {
+    .dropout {
+      grid-template-columns: 1fr;
+    }
+  }
   /* The drum to edit: phones only, where one drum's sixteen steps show at a time. */
-  .drum-pick { display: none; }
+  .drum-pick {
+    display: none;
+  }
   /* Phones: the whole tool on one screen. Play and the tempo side by side, the two pickers in a row,
      and one drum's steps at a time (picked above them; a dot marks a drum that has notes). */
   @media (max-width: 520px) {
-    .groove { gap: 10px; }
-    .controls.lab-card { padding: 0; border: 0; background: none; }
-    .controls { grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; justify-items: stretch; }
-    .controls > lab-play-button { justify-self: center; }
-    .controls > .picks { grid-column: 1 / -1; }
-    .controls lab-tempo { max-width: none; margin: 0; display: grid; gap: 4px 8px; align-items: center;
-      grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "minus value plus" "bottom bottom bottom"; }
-    .controls lab-tempo .lab-tempo-top { display: contents; }
-    .controls lab-tempo .lab-tempo-step:first-child { grid-area: minus; }
-    .controls lab-tempo .lab-tempo-step:last-child { grid-area: plus; }
-    .controls lab-tempo .lab-tempo-step { width: 44px; height: 44px; }
-    .controls lab-tempo .lab-tempo-value { grid-area: value; display: flex; align-items: baseline; justify-content: center; gap: 4px; }
-    .controls lab-tempo .lab-tempo-number { width: 3ch; margin: 0; font-size: 2rem; }
-    .controls lab-tempo .lab-tempo-bottom { grid-area: bottom; margin: 0; }
-    .controls lab-tempo input[type="range"] { min-width: 0; }
-    .controls lab-tempo .lab-tempo-tap { padding-inline: 10px; }
-    .picks { gap: 10px; }
-    .picks .lab-label { letter-spacing: 0.02em; }
-    .drum-pick { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-    .drum-pick > button { min-width: 0; padding: 2px; font-size: var(--lab-text-sm); line-height: 1.1; }
-    .drum-pick > button.has::after { content: ""; display: block; width: 5px; height: 5px; margin: 3px auto 0; border-radius: 50%; background: currentColor; }
-    #pads .lab-pads-row { display: none; margin-bottom: 0; }
-    #pads .lab-pads-name { display: none; }
-    #pads[data-show="0"] .lab-pads-row:nth-child(1), #pads[data-show="1"] .lab-pads-row:nth-child(2),
-    #pads[data-show="2"] .lab-pads-row:nth-child(3), #pads[data-show="3"] .lab-pads-row:nth-child(4),
-    #pads[data-show="4"] .lab-pads-row:nth-child(5), #pads[data-show="5"] .lab-pads-row:nth-child(6),
-    #pads[data-show="6"] .lab-pads-row:nth-child(7) { display: grid; }
-    .dropout.lab-card { padding: 0; border: 0; background: none; gap: 10px; grid-template-columns: 1fr auto; }
+    .groove {
+      gap: 10px;
+    }
+    .controls.lab-card {
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .controls {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 10px 12px;
+      justify-items: stretch;
+    }
+    .controls > lab-play-button {
+      justify-self: center;
+    }
+    .controls > .picks {
+      grid-column: 1 / -1;
+    }
+    .controls lab-tempo {
+      max-width: none;
+      margin: 0;
+      display: grid;
+      gap: 4px 8px;
+      align-items: center;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: "minus value plus" "bottom bottom bottom";
+    }
+    .controls lab-tempo .lab-tempo-top {
+      display: contents;
+    }
+    .controls lab-tempo .lab-tempo-step:first-child {
+      grid-area: minus;
+    }
+    .controls lab-tempo .lab-tempo-step:last-child {
+      grid-area: plus;
+    }
+    .controls lab-tempo .lab-tempo-step {
+      width: 44px;
+      height: 44px;
+    }
+    .controls lab-tempo .lab-tempo-value {
+      grid-area: value;
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 4px;
+    }
+    .controls lab-tempo .lab-tempo-number {
+      width: 3ch;
+      margin: 0;
+      font-size: 2rem;
+    }
+    .controls lab-tempo .lab-tempo-bottom {
+      grid-area: bottom;
+      margin: 0;
+    }
+    .controls lab-tempo input[type="range"] {
+      min-width: 0;
+    }
+    .controls lab-tempo .lab-tempo-tap {
+      padding-inline: 10px;
+    }
+    .picks {
+      gap: 10px;
+    }
+    .picks .lab-label {
+      letter-spacing: 0.02em;
+    }
+    .drum-pick {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+    .drum-pick > button {
+      min-width: 0;
+      padding: 2px;
+      font-size: var(--lab-text-sm);
+      line-height: 1.1;
+    }
+    .drum-pick > button.has::after {
+      content: "";
+      display: block;
+      width: 5px;
+      height: 5px;
+      margin: 3px auto 0;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    #pads .lab-pads-row {
+      display: none;
+      margin-bottom: 0;
+    }
+    #pads .lab-pads-name {
+      display: none;
+    }
+    #pads[data-show="0"] .lab-pads-row:nth-child(1),
+    #pads[data-show="1"] .lab-pads-row:nth-child(2),
+    #pads[data-show="2"] .lab-pads-row:nth-child(3),
+    #pads[data-show="3"] .lab-pads-row:nth-child(4),
+    #pads[data-show="4"] .lab-pads-row:nth-child(5),
+    #pads[data-show="5"] .lab-pads-row:nth-child(6),
+    #pads[data-show="6"] .lab-pads-row:nth-child(7) {
+      display: grid;
+    }
+    .dropout.lab-card {
+      padding: 0;
+      border: 0;
+      background: none;
+      gap: 10px;
+      grid-template-columns: 1fr auto;
+    }
     /* The band's state and the drift read as one short paragraph, its four lines kept so nothing jumps. */
-    .dropout .live { display: block; min-height: 5.2em; font-size: var(--lab-text-sm); line-height: 1.3; align-self: center; }
-    .dropout .live[hidden] { display: none; }
-    .dropout .state { font-size: inherit; }
-    .dropout .state::after { content: " "; }
-    .drift { font-family: inherit; }
-    #tap { min-width: 0; max-width: 132px; line-height: 1.25; }
-    #advanced > #swing { display: block; margin-top: var(--lab-space-4); }
+    .dropout .live {
+      display: block;
+      min-height: 5.2em;
+      font-size: var(--lab-text-sm);
+      line-height: 1.3;
+      align-self: center;
+    }
+    .dropout .live[hidden] {
+      display: none;
+    }
+    .dropout .state {
+      font-size: inherit;
+    }
+    .dropout .state::after {
+      content: " ";
+    }
+    .drift {
+      font-family: inherit;
+    }
+    #tap {
+      min-width: 0;
+      max-width: 132px;
+      line-height: 1.25;
+    }
+    #advanced > #swing {
+      display: block;
+      margin-top: var(--lab-space-4);
+    }
     /* Each drum's name on one line, the longer names a little wider. */
-    .drum-pick { display: flex; }
-    .drum-pick > button { flex: 1 1 auto; white-space: nowrap; padding-inline: 3px; font-size: 13px; }
+    .drum-pick {
+      display: flex;
+    }
+    .drum-pick > button {
+      flex: 1 1 auto;
+      white-space: nowrap;
+      padding-inline: 3px;
+      font-size: 13px;
+    }
     /* Export four bars: its name above, the two Save buttons side by side. */
-    .save > .lab-label { flex-basis: 100%; }
+    .save > .lab-label {
+      flex-basis: 100%;
+    }
   }
 </style>
 
@@ -87,8 +247,16 @@
     <lab-play-button clock></lab-play-button>
     <lab-tempo clock min="50" max="180" value="92"></lab-tempo>
     <div class="picks lab-stack">
-      <lab-slider id="swing" label="Swing" min="0" max="80" value="0" unit="%"></lab-slider>
-      <label class="field"><span class="lab-label">Load a groove</span>
+      <lab-slider
+        id="swing"
+        label="Swing"
+        min="0"
+        max="80"
+        value="0"
+        unit="%"
+      ></lab-slider>
+      <label class="field"
+        ><span class="lab-label">Load a groove</span>
         <select id="preset">
           <option value="">Choose…</option>
           <optgroup label="Rock and pop">
@@ -115,10 +283,21 @@
       </label>
     </div>
   </div>
-  <div class="drum-pick lab-segmented" id="drum-pick" role="group" aria-label="Drum to edit"></div>
-  <lab-pads id="pads" rows="Kick,Snare,Hat,Open hat,Rim,Ride,Shaker" steps="16" data-show="0"></lab-pads>
+  <div
+    class="drum-pick lab-segmented"
+    id="drum-pick"
+    role="group"
+    aria-label="Drum to edit"
+  ></div>
+  <lab-pads
+    id="pads"
+    rows="Kick,Snare,Hat,Open hat,Rim,Ride,Shaker"
+    steps="16"
+    data-show="0"
+  ></lab-pads>
   <div class="lab-card dropout" id="dropout-card">
-    <label class="field"><span class="lab-label">The band drops out</span>
+    <label class="field"
+      ><span class="lab-label">The band drops out</span>
       <select id="dropout">
         <option value="off">Never</option>
         <option value="3-1">1 bar in 4</option>
@@ -128,7 +307,9 @@
     </label>
     <div class="lab-stack live" id="dropout-live" hidden>
       <span class="state" id="state">Band playing</span>
-      <span class="drift lab-muted" id="drift" role="status">Keep tapping the beat while it's silent.</span>
+      <span class="drift lab-muted" id="drift" role="status"
+        >Keep tapping the beat while it's silent.</span
+      >
     </div>
     <button id="tap" hidden>Tap the beat (Space)</button>
   </div>
@@ -146,14 +327,51 @@
 <script>
   const DRUMS = ["kick", "snare", "hat", "openhat", "rim", "ride", "shaker"];
   const PRESETS = {
-    rock:     ["X.......X.x.....", "....X.......X...", "x.x.x.x.x.x.x.x.", "................", "................"],
-    funk:     ["X..x..x...X..x..", "....X..x.x..X...", "xxxxxxxxxxxxxxx.", "...............x", "................"],
-    halftime: ["X.........x.....", "........X.......", "x.x.x.x.x.x.x.x.", "................", "................"],
-    bossa:    ["X..x....X..x....", "................", "x.x.x.x.x.x.x.x.", "................", "x..x..x...x..x.."],
+    rock: [
+      "X.......X.x.....",
+      "....X.......X...",
+      "x.x.x.x.x.x.x.x.",
+      "................",
+      "................",
+    ],
+    funk: [
+      "X..x..x...X..x..",
+      "....X..x.x..X...",
+      "xxxxxxxxxxxxxxx.",
+      "...............x",
+      "................",
+    ],
+    halftime: [
+      "X.........x.....",
+      "........X.......",
+      "x.x.x.x.x.x.x.x.",
+      "................",
+      "................",
+    ],
+    bossa: [
+      "X..x....X..x....",
+      "................",
+      "x.x.x.x.x.x.x.x.",
+      "................",
+      "x..x..x...x..x..",
+    ],
   };
   // The rest of the library comes from the SDK's grooves (one bar of 4/4 on a sixteenth grid), each
   // drum on the row closest to it: a clap on the snare, the hi-hat pedal on the hat, percussion on the shaker.
-  const ROW_FOR = { kick: 0, snare: 1, clap: 1, hat: 2, "pedal-hat": 2, openhat: 3, rim: 4, ride: 5, "ride-bell": 5, shaker: 6, tambourine: 6, cowbell: 6 };
+  const ROW_FOR = {
+    kick: 0,
+    snare: 1,
+    clap: 1,
+    hat: 2,
+    "pedal-hat": 2,
+    openhat: 3,
+    rim: 4,
+    ride: 5,
+    "ride-bell": 5,
+    shaker: 6,
+    tambourine: 6,
+    cowbell: 6,
+  };
   function libraryRows(name) {
     const groove = lab.patterns.grooves[name];
     if (!groove || groove.beats !== 4) return null;
@@ -161,39 +379,68 @@
     for (const event of groove.events) {
       const step = Math.round(event.beat * 4);
       const row = ROW_FOR[event.drum];
-      if (row === undefined || Math.abs(event.beat * 4 - step) > 1e-6 || step < 0 || step > 15) continue;
-      rows[row][step] = Math.max(rows[row][step], (event.velocity ?? 0.7) >= 0.9 ? 2 : 1);
+      if (
+        row === undefined ||
+        Math.abs(event.beat * 4 - step) > 1e-6 ||
+        step < 0 ||
+        step > 15
+      )
+        continue;
+      rows[row][step] = Math.max(
+        rows[row][step],
+        (event.velocity ?? 0.7) >= 0.9 ? 2 : 1,
+      );
     }
     return rows;
   }
   /** A groove by name: ours first, then the SDK's library. */
-  const grooveRows = (name) => (PRESETS[name] ? toRows(PRESETS[name]) : libraryRows(name));
+  const grooveRows = (name) =>
+    PRESETS[name] ? toRows(PRESETS[name]) : libraryRows(name);
   // The tempo control's tap sets the tempo; the drop-out's button is for tapping the beat.
   customElements.whenDefined("lab-tempo").then(() => {
     const tapTempo = document.querySelector("lab-tempo .lab-tempo-tap");
     if (tapTempo) tapTempo.textContent = "Tap tempo";
   });
   // Every pattern has a row per drum: older saved patterns (five rows) get empty Ride and Shaker rows.
-  const fill = (rows) => DRUMS.map((_, r) => (Array.isArray(rows[r]) && rows[r].length === 16 ? rows[r] : Array(16).fill(0)));
-  const toRows = (strings) => fill(strings.map((row) => [...row].map((c) => (c === "X" ? 2 : c === "x" ? 1 : 0))));
+  const fill = (rows) =>
+    DRUMS.map((_, r) =>
+      Array.isArray(rows[r]) && rows[r].length === 16
+        ? rows[r]
+        : Array(16).fill(0),
+    );
+  const toRows = (strings) =>
+    fill(
+      strings.map((row) =>
+        [...row].map((c) => (c === "X" ? 2 : c === "x" ? 1 : 0)),
+      ),
+    );
 
   const pads = document.getElementById("pads");
   // Phones show one drum's steps at a time: these buttons pick it, and a dot marks the drums that have notes.
   const drumPick = document.getElementById("drum-pick");
-  pads.getAttribute("rows").split(",").forEach((name, r) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = name;
-    button.setAttribute("aria-pressed", String(r === 0));
-    button.addEventListener("click", () => {
-      pads.dataset.show = String(r);
-      drumPick.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", String(i === r)));
+  pads
+    .getAttribute("rows")
+    .split(",")
+    .forEach((name, r) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = name;
+      button.setAttribute("aria-pressed", String(r === 0));
+      button.addEventListener("click", () => {
+        pads.dataset.show = String(r);
+        drumPick
+          .querySelectorAll("button")
+          .forEach((b, i) => b.setAttribute("aria-pressed", String(i === r)));
+      });
+      drumPick.append(button);
     });
-    drumPick.append(button);
-  });
   const markDrums = () => {
     const rows = pads.value;
-    drumPick.querySelectorAll("button").forEach((b, r) => b.classList.toggle("has", (rows[r] ?? []).some(Boolean)));
+    drumPick
+      .querySelectorAll("button")
+      .forEach((b, r) =>
+        b.classList.toggle("has", (rows[r] ?? []).some(Boolean)),
+      );
   };
   // The groove plays through a part, so it can drop out (and come back) exactly on a downbeat.
   const band = lab.parts.create("groove");
@@ -216,22 +463,37 @@
       picks.prepend(swing);
       document.getElementById("dropout-card").prepend(dropoutField);
     }
-    document.getElementById("dropout-card").hidden = phone.matches && $dropout.value === "off";
+    document.getElementById("dropout-card").hidden =
+      phone.matches && $dropout.value === "off";
   };
   if (phone.matches) placeControls();
-  phone.addEventListener("change", () => { placeControls(); showDropout(); });
+  phone.addEventListener("change", () => {
+    placeControls();
+    showDropout();
+  });
   let saveTimer;
   const persist = () => {
     markDrums();
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => lab.save({ pattern: pads.value, swing: swing.value, bpm: Math.round(lab.clock.bpm), dropout: $dropout.value }), 400);
+    saveTimer = setTimeout(
+      () =>
+        lab.save({
+          pattern: pads.value,
+          swing: swing.value,
+          bpm: Math.round(lab.clock.bpm),
+          dropout: $dropout.value,
+        }),
+      400,
+    );
   };
 
   pads.value = toRows(PRESETS.rock);
   markDrums();
   // A routine can open a preset groove at its own tempo; "My saved pattern" keeps the player's own.
   lab.load().then((saved) => {
-    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    const start = lab.settings.preset
+      ? lab.settings.values
+      : { ...lab.settings.values, ...saved };
     const preset = lab.settings.preset ? grooveRows(start.groove) : null;
     if (preset) pads.value = preset;
     else if (Array.isArray(saved?.pattern)) pads.value = fill(saved.pattern);
@@ -244,11 +506,12 @@
   });
 
   // ---- The band drops out: play `on` bars, silent for `off` bars, then score the taps. ----
-  let taps = [];          // audio times of taps
-  let silent = [];        // expected beats while the band was out: { time, bar, pass }
+  let taps = []; // audio times of taps
+  let silent = []; // expected beats while the band was out: { time, bar, pass }
   let dropouts = 0;
-  const drifts = [];      // mean offset (ms) of each drop-out, for the recap
-  const cycle = () => $dropout.value === "off" ? null : $dropout.value.split("-").map(Number);
+  const drifts = []; // mean offset (ms) of each drop-out, for the recap
+  const cycle = () =>
+    $dropout.value === "off" ? null : $dropout.value.split("-").map(Number);
 
   lab.clock.onBeat(({ time, bar, beat, ui }) => {
     const plan = cycle();
@@ -261,14 +524,27 @@
     // Mute or unmute during the bar before; it lands on the next downbeat.
     if (beat === 1 && inCycle === on - 1) band.mute();
     if (beat === 1 && inCycle === length - 1) band.unmute();
-    if (beat === 0 && inCycle === on) ui(() => { $("state").textContent = "Band out: keep the beat"; $("state").classList.add("out"); });
+    if (beat === 0 && inCycle === on)
+      ui(() => {
+        $("state").textContent = "Band out: keep the beat";
+        $("state").classList.add("out");
+      });
     if (beat === 0 && inCycle === 0 && bar > 0) {
       // The band is back: how did the silent bars go? Includes this downbeat, where it lands.
-      const expected = [...silent.filter((b) => b.pass === pass - 1), { time, bar, pass: pass - 1 }];
+      const expected = [
+        ...silent.filter((b) => b.pass === pass - 1),
+        { time, bar, pass: pass - 1 },
+      ];
       ui(() => {
         $("state").textContent = "Band playing";
         $("state").classList.remove("out");
-        showDrift(lab.score.match(expected, taps.filter((t) => t > expected[0].time - 0.3), { missMs: Math.min(180, 60000 / lab.clock.bpm * 0.4) }));
+        showDrift(
+          lab.score.match(
+            expected,
+            taps.filter((t) => t > expected[0].time - 0.3),
+            { missMs: Math.min(180, (60000 / lab.clock.bpm) * 0.4) },
+          ),
+        );
       });
     }
   });
@@ -281,8 +557,12 @@
     dropouts += 1;
     drifts.push(result.meanOffsetMs);
     const last = result.results.filter((r) => r.offsetMs !== null).at(-1);
-    const where = (ms) => Math.abs(ms) < 10 ? "right on it" : `${Math.abs(ms)} ms ${ms < 0 ? "early" : "late"}`;
-    $("drift").textContent = `While it was out: ${result.matched} of ${result.notes} beats, average ${where(result.meanOffsetMs)}; when it came back you were ${where(Math.round(last.offsetMs))}.`;
+    const where = (ms) =>
+      Math.abs(ms) < 10
+        ? "right on it"
+        : `${Math.abs(ms)} ms ${ms < 0 ? "early" : "late"}`;
+    $("drift").textContent =
+      `While it was out: ${result.matched} of ${result.notes} beats, average ${where(result.meanOffsetMs)}; when it came back you were ${where(Math.round(last.offsetMs))}.`;
   }
 
   function tap(time = lab.clock.inputTime()) {
@@ -295,9 +575,17 @@
     button.classList.add("hit");
   }
   const $ = (id) => document.getElementById(id);
-  $("tap").addEventListener("pointerdown", (event) => { event.preventDefault(); tap(); });
+  $("tap").addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    tap();
+  });
   document.addEventListener("keydown", (event) => {
-    if (event.code !== "Space" || event.repeat || event.target instanceof HTMLSelectElement) return;
+    if (
+      event.code !== "Space" ||
+      event.repeat ||
+      event.target instanceof HTMLSelectElement
+    )
+      return;
     event.preventDefault();
     tap();
   });
@@ -308,8 +596,16 @@
     $("dropout-live").hidden = off;
     $("tap").hidden = off;
   }
-  $dropout.addEventListener("change", () => { band.unmute({ now: true }); showDropout(); persist(); });
-  lab.clock.on("start", () => { taps = []; silent = []; band.unmute({ now: true }); });
+  $dropout.addEventListener("change", () => {
+    band.unmute({ now: true });
+    showDropout();
+    persist();
+  });
+  lab.clock.on("start", () => {
+    taps = [];
+    silent = [];
+    band.unmute({ now: true });
+  });
   lab.clock.on("stop", () => {
     band.unmute({ now: true });
     $("state").textContent = "Band playing";
@@ -317,16 +613,27 @@
   });
 
   // This session, for the practice recap.
-  let barsPlayed = 0, topBpm = 0;
-  lab.clock.on("start", () => { topBpm = Math.max(topBpm, Math.round(lab.clock.bpm)); });
-  lab.clock.every("1m", () => { barsPlayed += 1; });
+  let barsPlayed = 0,
+    topBpm = 0;
+  lab.clock.on("start", () => {
+    topBpm = Math.max(topBpm, Math.round(lab.clock.bpm));
+  });
+  lab.clock.every("1m", () => {
+    barsPlayed += 1;
+  });
   lab.clock.on("stop", () => {
     if (!barsPlayed) return;
-    const drift = drifts.length ? Math.round(drifts.reduce((a, b) => a + Math.abs(b), 0) / drifts.length) : null;
+    const drift = drifts.length
+      ? Math.round(drifts.reduce((a, b) => a + Math.abs(b), 0) / drifts.length)
+      : null;
     lab.result({
       summary: `${barsPlayed} bars of groove up to ${topBpm} BPM${swing.value > 0 ? ` with ${swing.value}% swing` : ""}${dropouts ? `, ${dropouts} drop-outs, ${drift} ms average drift` : ""}`,
       reps: barsPlayed,
-      measurements: { "top BPM": topBpm, "bars played": barsPlayed, ...(drift !== null ? { "drop-out drift ms": drift } : {}) },
+      measurements: {
+        "top BPM": topBpm,
+        "bars played": barsPlayed,
+        ...(drift !== null ? { "drop-out drift ms": drift } : {}),
+      },
     });
   });
 
@@ -334,7 +641,8 @@
     const rows = pads.value;
     rows.forEach((row, r) => {
       const value = row[step % row.length];
-      if (value) band.drum(DRUMS[r], time, { velocity: value === 2 ? 1 : 0.55 });
+      if (value)
+        band.drum(DRUMS[r], time, { velocity: value === 2 ? 1 : 0.55 });
     });
     ui(() => pads.highlight(step % 16));
   });
@@ -343,12 +651,19 @@
   // ---- Save four bars of the groove as a MIDI file or as audio (the app asks before saving). ----
   function groove(bars = 4) {
     // The clock's 16th swing pushes every other sixteenth up to a third of a sixteenth later.
-    const late = (swing.value / 100) * 0.25 / 3;
+    const late = ((swing.value / 100) * 0.25) / 3;
     const events = [];
     for (let bar = 0; bar < bars; bar++) {
-      pads.value.forEach((row, r) => row.forEach((value, step) => {
-        if (value) events.push({ beat: bar * 4 + step * 0.25 + (step % 2 ? late : 0), drum: DRUMS[r], velocity: value === 2 ? 1 : 0.55 });
-      }));
+      pads.value.forEach((row, r) =>
+        row.forEach((value, step) => {
+          if (value)
+            events.push({
+              beat: bar * 4 + step * 0.25 + (step % 2 ? late : 0),
+              drum: DRUMS[r],
+              velocity: value === 2 ? 1 : 0.55,
+            });
+        }),
+      );
     }
     return lab.patterns.pattern(events, { beats: bars * 4 });
   }
@@ -357,12 +672,25 @@
     const bpm = Math.round(lab.clock.bpm);
     const pattern = groove();
     button.disabled = true;
-    $("save-status").textContent = type === "wav" ? "Recording the groove…" : "";
+    $("save-status").textContent =
+      type === "wav" ? "Recording the groove…" : "";
     try {
-      const data = type === "midi"
-        ? lab.notation.toMidi(pattern, { bpm, title: "Groove Pads" })
-        : await lab.render.wav({ seconds: pattern.beats * 60 / bpm + 1, bpm, instruments: ["drums"] }, (sound, passage) => passage.play(pattern));
-      const { saved, name } = await lab.export({ name: `Groove at ${bpm} BPM`, type, data });
+      const data =
+        type === "midi"
+          ? lab.notation.toMidi(pattern, { bpm, title: "Groove Pads" })
+          : await lab.render.wav(
+              {
+                seconds: (pattern.beats * 60) / bpm + 1,
+                bpm,
+                instruments: ["drums"],
+              },
+              (sound, passage) => passage.play(pattern),
+            );
+      const { saved, name } = await lab.export({
+        name: `Groove at ${bpm} BPM`,
+        type,
+        data,
+      });
       $("save-status").textContent = saved ? `Saved ${name}.` : "Not saved.";
     } catch (error) {
       $("save-status").textContent = `Couldn't save: ${error.message}`;
@@ -370,15 +698,25 @@
       button.disabled = false;
     }
   }
-  $("save-midi").addEventListener("click", (event) => saveGroove("midi", event.currentTarget));
-  $("save-wav").addEventListener("click", (event) => saveGroove("wav", event.currentTarget));
+  $("save-midi").addEventListener("click", (event) =>
+    saveGroove("midi", event.currentTarget),
+  );
+  $("save-wav").addEventListener("click", (event) =>
+    saveGroove("wav", event.currentTarget),
+  );
 
   pads.addEventListener("change", persist);
-  swing.addEventListener("input", () => { lab.clock.setSwing(swing.value / 100, "16n"); persist(); });
+  swing.addEventListener("input", () => {
+    lab.clock.setSwing(swing.value / 100, "16n");
+    persist();
+  });
   document.querySelector("lab-tempo").addEventListener("change", persist);
   document.getElementById("preset").addEventListener("change", (event) => {
     const preset = grooveRows(event.target.value);
-    if (preset) { pads.value = preset; persist(); }
+    if (preset) {
+      pads.value = preset;
+      persist();
+    }
     event.target.value = "";
   });
 </script>

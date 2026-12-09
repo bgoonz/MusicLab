@@ -51,7 +51,7 @@ others' conversations. This file is how they know where things stand.
 - **SDK wave 1** (live 6 December ~19:30 UTC, from `07a2013` = merge `e32d887` + rollback row): app `07a2013`, sandbox `9a47ee1a`, Worker `7c88ee0f-5860-4c2a-8bcd-287d7f9775b2` (no migrations; the Worker now has the current `REFERENCE.md`, which closes open task 23's builder gap). `<lab-tab>` bends, slides, hammer-ons and pull-offs; `lab.excerpt` frets, fingers, tuning, capo and `toTab()`, Tab Riff Trainer v2; effects (EQ, reverb, delay, drive) on parts and the band; Vocal Warm-Ups in Your Range (`/practice/vocal-warm-ups-in-your-range`). The app build is current `main`, so it also carries the back arrow, the modals release and the announcement button. Live checks: both practice pages load with no console errors; importing `tab.musicxml` bars 1–2 on `/templates/tab-riff-trainer` gives "From your score" with the file's frets, H, P, "full" and a slide. Not checked by ear or on a phone. Not pushed.
 - **Modals and pop-ups close on a click outside** (`e92390f`, **live 6 December 19:17 UTC in app `ce9288b`**; Worker and sandbox unchanged; rollback: app `a8be41b`): `app/Modal.tsx` (native `<dialog>` opened with `showModal()` while mounted; a press that starts and ends on the backdrop, or Escape, calls `onClose`) and `app/Popover.tsx` (`<Popover open onDismiss>` and `useDismiss`: a press outside, focus moving into a tool's iframe, or Escape). Every dialog uses Modal (confirm, paid limit, OpenRouter key, sign-in card, add to calendar, tuner, YouTube player); every pop-up uses Popover (account menu, which never closed on an outside click before, AI Options, model guide, page tip, Share, calendar menus). `app/dialog-backdrop.ts` is gone. The key dialog and sign-in card are native dialogs now (`.modal::backdrop` in `KeySettings.module.css`). New pop-ups and dialogs should use these two. e2e: everything touched passes; failures seen are the known calendar ones, `templates.spec.ts:32`, and flaky `settings.spec.ts:5` (fails about one run in two, page closed mid-evaluate).
 - **Site banners (app `a8be41b`, live 6 December 19:03 UTC):** both banners use `app/SiteBanner.tsx` (icon, text clamped to one line, two on phones, More only when it overflows, an action button, a close ×). They start from the copy the browser saw last (`practice-lab:banner:*`), ignore Firestore's cache-only "missing" answer and read errors, and `prerender-snapshots.ts` leaves `[data-site-banner]` out of the HTML, so a reload no longer flashes them away. That release also carried what was on `main`: `7e5241c`, `572c927`, `7850e8c` and the back arrow `85fbfed`. The promotion is still off: `announcements/promotion` doesn't exist until an admin presses Show banner.
-- **Community intro picture removed** (`f89368f`, live 6 December 20:54 UTC in app `9a9b9d2`; rollback: app `0b1de22`): the heading with the lede under it on the left, Publish one of your tools on the right (stacked on phones). `/social/community.jpg` stays as the page's share image. 
+- **Community intro picture removed** (`f89368f`, live 6 December 20:54 UTC in app `9a9b9d2`; rollback: app `0b1de22`): the heading with the lede under it on the left, Publish one of your tools on the right (stacked on phones). `/social/community.jpg` stays as the page's share image.
 - **Feedback rewards (live 6 December ~18:55 UTC: app `6f327cf`, Worker `afcf5f0b-4423-4118-b439-2725a3b0b78c`, D1 `0013` applied, Firestore rules released):** promotion banner (Firestore `announcements/promotion`) linking to `/feedback?reward`; signed-in feedback kept in D1 `reward_feedback` (migration `0013`); Admin → Feedback rewards lists it, opens each message, and awards credits (a ledger `grant`, ref `feedback:<id>`, once per message) spent on paid AI (`OPENROUTER_PAID_KEY`). The paid-limit report now uses the same form. See [credits.md](features/credits.md#feedback-rewards-6-december-2026).
 - **Shorter sidebar, beta features, no AI ribbon** (app `8cce5f9`, live 6 December 18:34 UTC; code `9d305b1` + `8cce5f9`): the sidebar is Library, Community, Templates. Lessons, Live lessons, YouTube library and Calendar are off by default and appear under More only when turned on in Settings → Beta features (new setting `betaFeatures`; More is hidden while none is on). The pages still open from a direct link. The bottom-right "I hate AI" ribbon is gone; No AI stays in Settings → AI. Worker and sandbox unchanged (the Worker's page-help copy of the sidebar in `guide.ts` updates on its next deploy). e2e `openFromSidebar` turns a beta page on before clicking it. Pre-existing e2e failures on `main` (not from this change): the four calendar tests on a Saturday, `media.spec.ts:150/339`, `takes.spec.ts:118`, `templates.spec.ts:32`.
 - **Chord Progression Ear Trainer v4** (`387c793`, live 6 December 16:36 UTC): Stop pauses the loop and becomes Resume, which carries on from the same bar. App `387c793`, Worker `1f8ec017-7917-45d4-baee-31c4d09dfcb5`; sandbox unchanged (`66bbd26d`). Browser test covers it; not tried by ear on the live site.
@@ -105,15 +105,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 ## In flight
 
-
-
 _Who is changing what right now. One line per session; remove yours when you've committed._
-
-
-
-
-
-
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
@@ -133,7 +125,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - **Merged and deployed 7 Dec:** `claude/search-images-ff66df` (`ea645dfe`, app `e177d6b5`), `claude/paid-hold` (Worker `d2f90a16`), `claude/reported-out-of-search` (rules + app `17133f4e`), `claude/ux-decisions-893fcf` and `claude/live-float` (`46cf27fb`). Branches kept.
 - **UI polish (live since app `ef6c90ac`; card-picture fix for copies `7c0b9c49` live since `ba05f2d5`):** `claude/ui-polish-ac8530` (worktree `.claude/worktrees/ui-polish-ac8530`) is fully merged into `main`; nothing left on it. Remove the worktree and branch only with Bryan's OK. All 17 of Bryan's tools show a picture on /tools (checked 8 December). Proposal: [proposals/ui-polish.md](proposals/ui-polish.md).
 - **Merged, worktree kept while its session is open:** `claude/live-precall` (worktree `.claude/worktrees/ag-grid-tables-fe8e7a`, Live lessons session) and `claude/community-seo` (worktree `.claude/worktrees/brave-feistel-9b2bd8`, Exposure session). Both are live. Remove each when its session is archived.
-
 
 _Every unfinished piece of work that isn't merged into `main`: branches, worktrees with changes, stashes. A
 session that stops with unfinished work lists it here with its branch and next step. Never delete a branch,
@@ -195,13 +186,14 @@ In rough order. Mark one as yours in **In flight** before starting it. The earli
 could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 - **Google Ads follow-up:** confirm final backup assignment if desired (billing blocker cleared after owner update), check ad approval, review expanded networks/AI Max and Page views/ROAS measurement before spending. Enabled campaign can spend when blockers clear. Confirm Cloud payments-profile association separately. Deploy the Admin Advertising section only when requested; no Ads API connection exists. See [runbook](features/google-ads.md).
+
 0. ⚠️ **Paid OpenRouter key: renew before 31 May 2027** (the person asked for reminders): the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. Raise
    or renew it before then, and keep OpenRouter auto top-up on.
 1. **Test live lessons** on the live site: two browsers signed in with two Google accounts at `/live`;
    check camera, microphone, the transcript opt-in and the recording notice. See [live-lessons.md](features/live-lessons.md).
-1a. **Live lessons on a real iPhone and in desktop Safari:** the automated suite now runs in Chromium, Firefox and
-    WebKit plus mixed pairs and passes (`fd67c83`), so what's left is a person: an iPhone or iPad call (camera, mic,
-    full screen fill) and desktop Safari with a real camera, ideally across two networks.
+   1a. **Live lessons on a real iPhone and in desktop Safari:** the automated suite now runs in Chromium, Firefox and
+   WebKit plus mixed pairs and passes (`fd67c83`), so what's left is a person: an iPhone or iPad call (camera, mic,
+   full screen fill) and desktop Safari with a real camera, ideally across two networks.
 2. **Turn on 30-day deletion** (Firestore TTL); the person runs this in Google Cloud Shell:
    `for g in liveLessons transcript signals; do gcloud firestore fields ttls update expiresAt --collection-group=$g --enable-ttl --async --project=practice-lab-dev-9d0aa3; done`
 3. **OpenRouter safeguards:** auto top-up on, a spending limit on the API key, and an
@@ -220,11 +212,11 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
    posts and use the [outreach checklist](plans/tester-outreach.md) for permission-first follow-up.
 8. **Media SDK on phones** (deployed 2 December): try a TikTok, a Facebook video and an Instagram reel on a
    phone, and listen to transpose and the focus filters.
-10. **Drill timer and the group D templates on a real phone:** checked live at 375 px in the browser pane (read
-    fine, no sideways scroll); not yet on a device, and nobody has played into the group D templates.
-11. **Apple report fixes:** all eight are live (3 December), and fix 8's mic purpose line (`5b5d7e7`) went
-   live with `f63e6ab`. Still open from the report: the six larger bets (see [proposals](proposals/README.md)).
-12. **Mobile performance:** the [plan](plans/mobile-performance.md)'s code is live (`46fd41e`). Checked live:
+9. **Drill timer and the group D templates on a real phone:** checked live at 375 px in the browser pane (read
+   fine, no sideways scroll); not yet on a device, and nobody has played into the group D templates.
+10. **Apple report fixes:** all eight are live (3 December), and fix 8's mic purpose line (`5b5d7e7`) went
+    live with `f63e6ab`. Still open from the report: the six larger bets (see [proposals](proposals/README.md)).
+11. **Mobile performance:** the [plan](plans/mobile-performance.md)'s code is live (`46fd41e`). Checked live:
     cold `/` makes 9 requests (no reCAPTCHA, App Check or Auth iframe); signed in, checkout opened a live
     Stripe session (App Check accepted; nothing bought), a free AI build ran in the sandbox, page help tips
     open. Still to check: Google sign-in completing on a real iPhone (Safari) and Android phone (the browser
@@ -232,7 +224,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
     (PageSpeed's shared API quota was used up). The popup-blocked message uses plain words
     (`app/sign-in-error.ts`). The homepage font and deferred Firestore follow-up (`a38dfcc`) shipped in `a2f6250`.
     Local follow-up `516e431` is deployed in `ea98730`. Cold homepage JS was 321.3 KiB Brotli locally, including idle downloads (21.3 KiB over the 300 KiB budget; Firestore is still 142.5 KiB). Recheck live PageSpeed, hosted transfer size, real-device audio, live sign-in and first-practice attribution. A real-phone Share sheet was not checked.
-13. **Mobile apps (paused, all on `main`; the `capacitor-app` branch and worktree were removed 6 December):** plan [capacitor-app.md](plans/capacitor-app.md)
+12. **Mobile apps (paused, all on `main`; the `capacitor-app` branch and worktree were removed 6 December):** plan [capacitor-app.md](plans/capacitor-app.md)
     **Sign in with Apple (9 December):** App ID `com.practicelabmusic.app` and Services ID `com.practicelabmusic.signin` registered (team `9DN5X6UGGU`); Firebase Apple provider enabled. Still Bryan's: register and download the Sign in with Apple key (`.p8`, once only) and enter team ID, Key ID and key in Firebase. Not done: Firebase iOS app registration and native sign-in code (waits on his go-ahead). Details: [capacitor-app.md](plans/capacitor-app.md#sign-in-with-apple-required-and-on-the-website-too).
     (bundled Capacitor 9; no AI in the app; Library, Community, Templates, the rest behind Beta features).
     Accounts: **individual** (Bryan, 6 December). Built so far: the native web build, `apps/mobile` with
@@ -248,38 +240,38 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
     isn't registered as its own App ID yet (it will be once a capability such as Sign in with Apple is added,
     or from App Store Connect). How: build the native bundle in the main folder (it has `.env.local`; Vite
     refuses a second build there while a deploy runs), `npx cap sync ios`, then `xcodebuild -destination
-    id=<udid> DEVELOPMENT_TEAM=<team> -allowProvisioningUpdates -allowProvisioningDeviceRegistration build`
+id=<udid> DEVELOPMENT_TEAM=<team> -allowProvisioningUpdates -allowProvisioningDeviceRegistration build`
     and `xcrun devicectl device install app`. The team isn't set in the project file yet. Still to do: create the App Store Connect record, and send a TestFlight build first. Open the Google Play account and recruit
     12+ Android testers. **Before store review:** native sign-in (Google sign-in doesn't work in the app),
     app wording for the "This website…" and "$5 of credits" banners, then the plan's
     [spike](plans/capacitor-app.md#the-spike-what-to-prove-first) on real phones.
-14. **GitHub feedback:** [issue #15](https://github.com/bgoonz/MusicLab/issues/15) and the playlist follow-up are
+13. **GitHub feedback:** [issue #15](https://github.com/bgoonz/MusicLab/issues/15) and the playlist follow-up are
     in the live release `b0f26df` and on `main`. Issue #12 (the $5 pack charging $5.33) is the tax-inclusive price
     already live since `f82dc53`; the GitHub issue is still open.
-15. **Backing styles extras** are on `main` and in the sandbox deploy `b75907e`. Still to do: listen (country groove
+14. **Backing styles extras** are on `main` and in the sandbox deploy `b75907e`. Still to do: listen (country groove
     and comping, funk comping, two-beat bass, Jam Tracks' Feel menu, Chart Play-Along's new examples). The duplicate
     branch `claude/backing-styles-c44f29` is deleted.
-16. **Admin chat and change log** are on `main` and were deployed with `b0f26df` (Worker `6d333b70`). Ask a real
+15. **Admin chat and change log** are on `main` and were deployed with `b0f26df` (Worker `6d333b70`). Ask a real
     question on the live admin page with a staff account. Only stubbed answers have been checked. It spends
     `OPENROUTER_PAID_KEY` up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month.
-17. **Takes and the looper** are in the site deploy `8959ba7` and the sandbox redeploy from that commit. A person
+16. **Takes and the looper** are in the site deploy `8959ba7` and the sandbox redeploy from that commit. A person
     still needs to listen with headphones: takes (Sing-Back) and loops (Looper Pedal) against the click, mic
     latency from Settings, and on iPhone Safari the record gate plus `audio/mp4` playback.
-18. **Live-lesson follow-ups** (same-account prompt and full screen) are in the site deploy `8959ba7`. Full screen
+17. **Live-lesson follow-ups** (same-account prompt and full screen) are in the site deploy `8959ba7`. Full screen
     was not tried on a real iPhone or iPad. The two-account live test is task 1.
-19. **Reddit draft** is [reddit-post.md](plans/reddit-post.md). Not posted. Check the target subreddit's rules first.
-20. **Reusability follow-ups** are written in [plans/reusability-audit.md](history/plans/reusability-audit.md).
+18. **Reddit draft** is [reddit-post.md](plans/reddit-post.md). Not posted. Check the target subreddit's rules first.
+19. **Reusability follow-ups** are written in [plans/reusability-audit.md](history/plans/reusability-audit.md).
     Branch `claude/keen-wilbur-ba956d` (not merged) does the WAV writer, local day, marker id and count-in items,
     removes unused code, and plans the rest in [plans/codebase-survey.md](history/plans/codebase-survey.md).
     Do not start them while the looper, takes, fretboard, Worker, workshop, or practice page are in flight.
     Recheck the microphone section now that the interface-input work has landed (`65f3a8c`): `services/record-input.ts`
     and the looper's `openMic` share `inputConstraints`, but each opens and mixes channels its own way.
-21. **Easy leftovers from ideation** are complete. The generator prompt and calendar download shipped in
+20. **Easy leftovers from ideation** are complete. The generator prompt and calendar download shipped in
     `4cd2d3f`. The new Keyboard Note Finder mode, Accidental Helper and Echo a Phrase shipped in `641e2c0`.
     See [plans/easy-wins.md](history/plans/easy-wins.md).
-22. **Guitar Pro import (alphaTab):** spike done, see [plans/alphatab-spike.md](history/plans/alphatab-spike.md). Use alphaTab as a lazy-loaded file reader in the host (~242 KiB Brotli, parsing only), not its player. Next: try real `.gp5`/`.gpx`/`.gp` files, then the build (optional `frets` on `ExcerptNote`, `excerpts/guitar-pro.ts`, Tab Riff Trainer and Chart Play-Along).
-23. **Score Player on phones, Pages and full page:** live in app `f164dba` and sandbox `d787201a` (6 December). Checked live in WebKit at iPhone 13 size: full page with the Exit bar, playing with the cursor, Exit. The Worker still has the old `REFERENCE.md` (AI builder won't know `lab.view` until a Worker deploy). Checked in Playwright (WebKit iPhone 13 and Chromium) and `score-player.spec.ts`. A person should try it on a real iPhone: Full page, scrolling with the cursor, pinch zoom on Pages.
-24. **Friction review** ([plans/friction-review.md](plans/friction-review.md)): ranked suggestions for Library, Community, Templates and all 46 tools. Page-shell fixes are live in app `a8be41b` (`7e5241c`, `572c927`). Still to do: Templates/Community first screens, shared "More options" and Start→Stop in the SDK, per-tool items. Section 8 lists overlapping templates for Bryan to decide on.
+21. **Guitar Pro import (alphaTab):** spike done, see [plans/alphatab-spike.md](history/plans/alphatab-spike.md). Use alphaTab as a lazy-loaded file reader in the host (~242 KiB Brotli, parsing only), not its player. Next: try real `.gp5`/`.gpx`/`.gp` files, then the build (optional `frets` on `ExcerptNote`, `excerpts/guitar-pro.ts`, Tab Riff Trainer and Chart Play-Along).
+22. **Score Player on phones, Pages and full page:** live in app `f164dba` and sandbox `d787201a` (6 December). Checked live in WebKit at iPhone 13 size: full page with the Exit bar, playing with the cursor, Exit. The Worker still has the old `REFERENCE.md` (AI builder won't know `lab.view` until a Worker deploy). Checked in Playwright (WebKit iPhone 13 and Chromium) and `score-player.spec.ts`. A person should try it on a real iPhone: Full page, scrolling with the cursor, pinch zoom on Pages.
+23. **Friction review** ([plans/friction-review.md](plans/friction-review.md)): ranked suggestions for Library, Community, Templates and all 46 tools. Page-shell fixes are live in app `a8be41b` (`7e5241c`, `572c927`). Still to do: Templates/Community first screens, shared "More options" and Start→Stop in the SDK, per-tool items. Section 8 lists overlapping templates for Bryan to decide on.
 
 ## Decisions and gotchas
 
@@ -298,7 +290,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - **Code-split with `lazyChunk`, not bare `lazy()` (7 Dec):** `lazyChunk(() => import("./X"), (m) => m.X)` and `lazyRoute(load, pick)` (`app/chunk-recovery.ts`) turn a chunk missing after a deploy into a reload of the same address, or a "just updated" message; a bare `lazy()` shows "Something went wrong". Don't `preventDefault` `vite:preloadError`: the importer then gets an empty module.
 - **Long Worker streams must be in `waitUntil` from the start (7 Dec):** Cloudflare cancels a request's unfinished promises when the browser disconnects. Settling only in `finally` stranded runs (slot or hold kept for 15 minutes, then a "busy" refusal). See [build-reliability.md](plans/build-reliability.md).
 
-- **Screenshots of tools on phones (7 Dec):** Chromium's emulated `deviceScaleFactor: 2` doesn't reach the cross-site tool iframe, so the tool renders at half width (178px in a 356px frame). It's not a real bug; shoot phones in WebKit (`scripts/shots/`). And port 5283 is often another session's dev server: `reuseExistingServer` silently screenshots *their* code, so pick unusual spare ports (5391/5392).
+- **Screenshots of tools on phones (7 Dec):** Chromium's emulated `deviceScaleFactor: 2` doesn't reach the cross-site tool iframe, so the tool renders at half width (178px in a 356px frame). It's not a real bug; shoot phones in WebKit (`scripts/shots/`). And port 5283 is often another session's dev server: `reuseExistingServer` silently screenshots _their_ code, so pick unusual spare ports (5391/5392).
 - **Motion (7 Dec, UI polish branch):** dialogs animate in (`dialog-in`, phone `sheet-in`), so specs that measure a dialog's box must `expect.poll` it (see `iphone.spec.ts` sheets). Buttons press with `translate`, not `transform`, so a module's own `transform` survives `:active`.
 - **Rollback commits (7 Dec):** start the subject with `Rollback row` (or `Handoff`): the admin change log hides those as notes (`isHandoffNote` in `apps/web/src/admin/change-log.ts`), as Bryan asked.
 - **Tables use `DataGrid`** (`apps/web/src/ui/DataGrid.tsx`; import from `ui/DataGrid`, not `ui/index`, so the grid stays lazy). Build columns in `useMemo` and use `initialSort`, not `sort`, or a re-render resets the user's sort; keep callbacks stable. AG Grid v36 DOM has no `.ag-center-cols-container`: in e2e use `.ag-row` for data rows and `.ag-cell-last-left-pinned` for the pinned column. Community has no master/detail, so row details go in a panel under the grid.
@@ -322,7 +314,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
   Reset, Exit full page). The website has no `viewport-fit=cover`, so `env(safe-area-inset-*)` is 0: fixed
   things at the bottom need a real gap (24px) or the iPhone's corners and home bar cut them.
 - **e2e ports collide between sessions:** another session's dev server on your `E2E_APP_PORT` makes Playwright
-  reuse it and test *their* code. Check `lsof -nP -iTCP:<port> -sTCP:LISTEN` first, or pick an unusual port.
+  reuse it and test _their_ code. Check `lsof -nP -iTCP:<port> -sTCP:LISTEN` first, or pick an unusual port.
 
 - **Touch-size minimums make round buttons ovals.** `global.css` and the SDK give every button `min-height: 44px` under `pointer: coarse`. A small round icon button needs `min-height: 0` (plus `aspect-ratio: 1; flex: none`) and an invisible `::after` ring for its target, as `.page-tip-mark` has. Fields under 16px zoom Safari; `global.css` forces 16px on touch screens (with `!important`).
 - **Safari throws on `postMessage` to an origin it can't parse** (`capacitor://localhost`): broadcast to each allowed origin in its own `try` (`apps/sandbox/src/run.ts` `postTo`). In the iOS app the frame's first "ready" can't reach the capacitor origin this way; the app should speak first.
@@ -388,7 +380,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
   as "[Report Only]"; a new outside origin (script, frame, fetch) needs adding there and in
   `apps/web/hosting-csp.test.ts` before the CSP is enforced.
 
-- **Lazy pages and templates** (mobile branch): a new page goes in `<Routes>` *and* `LAZY_PAGES` in
+- **Lazy pages and templates** (mobile branch): a new page goes in `<Routes>` _and_ `LAZY_PAGES` in
   `App.tsx` (preloaded on landing, so the pre-rendered page isn't blanked). Template lists use
   manifests only (`?lab-manifest`, `apps/web/template-manifests.ts`, also in `vitest.config.ts`); a page
   that runs a template calls `loadTemplate(file)` or `useTemplateTool(file)`.
@@ -462,6 +454,7 @@ They are in [rules.md](rules.md).
 - **8 December, search thumbnails round 2 live (app `61ed8590`).** Bryan still saw no image in Google results. The search-images session checked the live site as Googlebot: favicon (48×48 .ico plus PNG/SVG), og:image, max-image-preview, image sitemap and robots are all correct. The gap is that home, About, practice and community pages have no `<img>` in the first HTML (removed on purpose 4–7 Dec). The fix adds no visual change: JSON-LD `primaryImageOfPage` on every page with a picture (`407c294d`, merged `9cdc0d29`). Vitest 1247 pass. Rollback: app `d48fd6dc`. Bryan's part is A4 in human-tasks (request indexing, resubmit the sitemap); the visible-picture decision is noted there.
 - **8 December, every tool card has a picture.** The Community copy of Fretboard Intervals (version kind `copied`) was the last tool without one; `wantsThumbnail` now pictures any tool with none, copies included (`7c0b9c49`, already live via `ba05f2d5`/`d48fd6dc`). Opened it on the live site: /tools now shows 17 of 17 with pictures. No deploy needed.
 - **7 December, invite link share menu live (app `d48fd6dc`).** On a live lesson, Share now sits beside Copy for the invite link. It opens a menu with Text message (`sms:`), Email (`mailto:`), WhatsApp, Telegram and Copy link, plus the phone's own share sheet where there is one. Nothing leaves the page. The page header Share now uses the same `ShareMenu` (`apps/web/src/app/PageShare.tsx`) and flips left near the screen edge. Checks: typecheck, vitest 1243, Playwright 490 (3 timing tests passed when rerun alone), live suite 47 (new invite test in all 3 browsers). Rollback: app `ba05f2d5`.
+
 ### 7 December ~23:15 UTC, Claude (three failing e2e tests)
 
 - Branch `claude/e2e-three` (`bd2c640e`), merged into `main` 8 December with Bryan's OK as `08d8d3e8`; not deployed (nothing live changes). On merged main, with Firebase configured: typecheck and the three tests twice each pass. All three failed only in worktrees or under load; all three pass on the main checkout.
@@ -541,6 +534,7 @@ They are in [rules.md](rules.md).
 - Bryan answered the pending decisions form: build hold about $2, a paid retry after a drop within the hold, only the known cost charged, visitor fixes outside the daily limit, server rendering not now, reported tools out of search, public page scores ask to sign in, a short name in the tool with search titles kept, no separate mic screen, the mic sign over the frame on phones, other YouTube link forms accepted, and "-" after a rest extends it (after a template check).
 - `claude/paid-hold` (`d69f5f9`, from "Find why AI builds fail") merged into `main`. Typecheck, 1,215 unit tests and 198 Worker tests pass. **Worker deployed** from `9a2b436`: live version `d2f90a16-d12e-43ad-b684-a0ce571f259c` (roll back to `8f92cbbf-3644-4c0a-b4c7-92233b77788f`); `/free/offer` answers. Branch kept, not deleted.
 - Exposure: `claude/reported-out-of-search` (`6f934c1`) is ready for review; it needs rules, then app. UX decisions 7 to 12 are with the new session "UX decisions" (`ux-decisions` worktree).
+
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, UX decisions)
 
 - Built Bryan's six UX decisions on `claude/ux-decisions-893fcf` (not merged, pushed or deployed): sign-in-to-keep-your-score card on `/practice` and `/community` pages, the practice page H1 is the tool's short name (search titles unchanged), clearer mic note and no separate mic screen, the Listening sign floats over the tool on phones, more YouTube link forms (`youtubeVideoId`), and `-` after a rest extends the rest. Template audit: nothing used `.-`. Typecheck, unit tests and the related browser specs pass on spare ports, (476 passed in the wide run; `library.spec.ts:50` passed on rerun) except the known `.env.local` ones (`public.spec.ts` rating sign-in, `models.spec.ts`) and `media.spec.ts:41` (Song Chord Map, "media.transcribe timed out"), which fails the same way on the base commit `ef110d7`, so it isn't this branch. Not checked: the keep-score card itself in a browser (needs Firebase sign-in), and a real phone. Details: [ux-decisions-2026-12-07.md](archive/ux-decisions-2026-12-07.md).
@@ -565,6 +559,7 @@ They are in [rules.md](rules.md).
 - **7 December 2026 · Mac, Claude (orchestrator): stale-chunk fix live (app `93439c4`).** Bryan pressed Create on the Library and got a broken page; cause: a deploy replaced the chunks under his open tab and the 60 s reload guard showed "Something went wrong". Merged `claude/stale-chunk-fix-621297` (`090abc5`). Typecheck, 1208 unit tests and 475 browser tests passed (no failures). The first deploy with the new step kept 71 files of the live deploy; checked live: the previous deploy's chunk is still served (200), the one from two deploys ago is gone (404), as designed. Not yet seen: `ReloadOnNavigate` on a real tab across two deploys. Rollback row (roll back to `f301528`). Not pushed.
 
 - **7 December 2026 · Mac, Claude (orchestrator): bug hunt 5, community search, UX batch 2 live.** Bug hunt 5 (merge `9b30a7a`): sandbox `b7116ca7`, Worker `201ac440`, app `d828e27`. Then Live lessons deployed its follow-on itself (app `62a34e2`). Then community search (`claude/community-seo`), UX batch 2 (`725e04a`) and an admin chat docs order fix (`f301528`: `wrangler.toml`, `firebase.json` and `firestore.rules` had been squeezed out of the bundle by the longer live-lessons doc; `admin-chat.test.ts` passes again): sandbox `e65bd1a2`, Worker `dbb46f09-942b-48f0-a992-51be24280dd7`, app `f301528`; the deploy sent IndexNow 23 changed pages; `/llms.txt` and sitemap `lastmod` are live. Tests on merged main: typecheck, 1189 unit, 190 Worker, browser 471 passed (2 flaky, passed on rerun), live suite 38 passed. Waiting on Bryan: the community search decisions (AI crawlers in robots.txt, author name, rating minimum, reported tools, server rendering) in [search-and-indexing.md](features/search-and-indexing.md); Search Console resubmit and the Rich Results Test; the bug hunt 5 decisions (paid retries, visitor fixes count). The branches `claude/build-reliability`, `claude/live-precall`, `claude/community-seo` and `claude/ux-batch-2` are merged; their worktrees go only with Bryan's OK. Not pushed.
+
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude) (stale chunks after a deploy, branch only)
 
 - Cause of Bryan's "failed to load" on Create (~18:25 UTC, after app deploys at 18:16 and 18:22): the tab asked for the Workshop's old hashed chunk, which the deploy removed. `main.tsx` reloaded on `vite:preloadError` only once a minute (a timestamp in sessionStorage); inside that window, or when the failure didn't come through Vite's helper, `PageErrorBoundary` showed "Something went wrong". Reproduced with a local production build (rename the chunk, then navigate to `/new`): outside the window it reloads and keeps the prompt; inside it, the broken page.
@@ -615,6 +610,7 @@ They are in [rules.md](rules.md).
 - **7 December 2026 · Mac, Claude (orchestrator): SDK tab fixes live.** Merged `claude/sdk-tab-fixes` (`8459738`; Bryan: check and deploy each session's work as it completes): bends and slides glide in pitch (`glide`), dead notes are a scratch (`muted`), `<lab-tab>` caches `notes`, imports list what they skipped, Tab Riff Trainer uses them. Typecheck, 1133 unit, 185 Worker and 39 related browser tests passed on merged main. Sandbox `7c2d5366`, app `465a93d`, Worker `d72d73c3-465b-4aae-b32f-19a50da01349` (rollback row). Not heard on a real phone yet. Not pushed.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, funnel and checkout)
+
 - Bryan: "Yes, build 1–3" and "When you're done just deploy them." Built on `claude/funnel-checkout` (`510399a`), merged (`ba41da9`); typecheck, 1,131 app and 185 Worker unit tests, and the settings, library and pricing e2e pass. Deployed Worker, then the app after the black-accent deploy released the lock. Ids in Current state.
 
 - **7 December 2026 · Mac, Claude (orchestrator): refund fix live.** Merged `claude/refund-fix-3050b4` (`d9059db`, Bryan: "Merge and deploy"): paid credit is spent first, so refunds pay back only unused purchased credit (bug hunt A); a won dispute's restored credit counts in refund accounting (bug hunt B). Worker `b225e87d-3afb-45eb-8e3e-ff26ea403b0c` (rollback row; roll back to `b03f7772`). Typecheck and Worker tests (184) passed on merged main. Not pushed.
@@ -637,27 +633,34 @@ They are in [rules.md](rules.md).
 - A local dev server for Bryan may still run on ports 5203/5204 from `.claude/worktrees/mobile-performance-12aa5f` (untracked `.claude/launch.json` entry `riff-local`).
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, misc tasks: build reliability merge)
+
 - Bryan, in this session: "Merge and deploy" for `claude/build-reliability`. Merged into `main` as `5489268` (clean); typecheck and 1,157 unit tests (Worker and generator included) pass. **Not deployed:** main is held by the orchestrator until quick-wins' e2e failures are fixed; handed to the orchestrator for its combined deploy (Worker, then app; no D1 migration or `wrangler.toml` change). Bryan's paid-hold questions (`PAID_HOLD_USD`, full-hold charges) still open; see [build-reliability.md](plans/build-reliability.md).
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, misc tasks: easy win)
+
 - Orchestrator's easy-wins round: `/dev/admin` System group now shows the change log, and `tests/e2e/admin-panel.spec.ts` checks it (pages of 25, Next Page, search by hash, Details opens/closes). admin-panel and admin-grids e2e pass (11). These two files landed inside another session's merge commit `73ee4f5` (I had staged them while its merge was in progress in the main checkout); the content is as tested. App deploy only for `/dev/admin`, which is dev-only, so nothing user-visible: no deploy needed.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, misc tasks: black accent)
+
 - Bryan: "I don't like this blue color in our design system. Can you make it black. Also I think the size of the button is slightly too big." Committed (not deployed): `--accent` black `#16181d` (dark: `#f1f1ec`) in `global.css`, the SDK `--lab-*` mirror (tools; needs a sandbox deploy too), `youtube.css`, the looper fallback; admin tabs 36px, small text. Typecheck and 1,124 unit tests pass; checked home and dev admin (light, dark) and three tools by screenshot. Deployed on Bryan's "Yes, deploy" (~15:52 UTC): sandbox `264a1548` then app `269a59f`; live CSS and the sandbox SDK carry `--accent:#16181d`/`#f1f1ec`. Rollback row in [rollback.md](rollback.md). Not checked on a real phone or signed in.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, misc tasks: change log table)
+
 - Bryan: "Changelog in admin should be a paginated table. Fix and deploy." `3c6b853`: the admin Change log (System) is now one `ui/DataGrid` row per commit (When, Change with New badge and page link, Commit, Details opening the message under the table), 25 a page, with a search box; new and last-7-day rows highlighted; handoff/rollback notes still behind the checkbox. Typecheck and 1,101 unit tests pass; checked in a dev server (paging, Details, no console errors). App `3c6b853` deploy-meta did not carry it (the commit landed mid-build); it went live in the Tab Riff release, app `b123dee` (~06:33 UTC); the live `AdminPage` chunk has `changelog-table`. No own deploy or rollback row. Not checked signed in as staff on the live site.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, monetization release)
+
 - Bryan: "Do whatever you think is best for all of these. Then deploy." Builds and fixes stop falling back onto the DeepSeek requests (`4ba5ac2`); the banner also shows for day-old accounts. Merged `claude/monetization-fixes` (`3d5cf81`) and `claude/purchase-conversion` (`ba605e3`) into `main`; typecheck, 1,101 app and 161 Worker unit tests, and the pricing, feedback, settings and library e2e pass. Deployed Worker then app (ids in Current state). Another session's `3c6b853` (admin change-log table) landed during the app build and went out with it; its unit tests pass.
 - Worktrees `.claude/worktrees/monetization-fixes` and `.claude/worktrees/purchase-conversion` and branches `claude/monetization-fixes` and `claude/purchase-conversion` removed with Bryan's OK (both clean and fully merged); the `monetization-fixes` entry is gone from `.claude/launch.json`.
 - Seen in e2e logs: Firestore answers `resource-exhausted` for review aggregation queries (the free-tier quota), the same thing behind Admin's "Quota exceeded" cards.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, monetization fixes)
+
 - Research: since launch, 5 signed-in accounts (2 staff), 0 outside purchases, about 760 visits in 8 days with 525 tools opened but 7 routines. Visitors play a free drill and leave; nobody outside reached the paid moment.
 - Bryan's decisions, built on `claude/monetization-fixes` (`5717f9b`, see Work in progress): pricing page, loop-first homepage headline, banner for returning sign-ins, 2 free Opus-high builds. Typecheck, 1,095 app and 161 Worker unit tests, and the pricing, feedback and library e2e specs pass. Nothing merged, pushed or deployed. A `monetization-fixes` preview entry was added to the untracked `.claude/launch.json` (ports 5193/5194).
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, orchestrator: Tab Riff Trainer public)
+
 - Bryan: "Unhide it." `ENABLE_TAB_RIFF_TRAINER` is on (`8c27163`); `templates/README.md` row back; the plan note says it's public. Live: app `298b5b7` (05:56 UTC) and Worker `7f65fee2-8cb5-41ad-aa6a-c96227069c1e`, so the builder's examples include it. Rollback: app `aa49638`, Worker `3b4499a4`.
 - Checked: typecheck, all unit tests (1094) and Worker tests (160), the 18 trainer browser tests twice; live `/practice/guitar-tab-riff-trainer` and `/templates/tab-riff-trainer` answer 200, and Start becomes Stop on the live page. The Start/Stop test now presses Space and Enter (a click missed once while the frame grew). Not checked: a real phone, or guitarists trying it (see [tab-riff-trainer.md](plans/tab-riff-trainer.md)).
 
@@ -817,6 +820,7 @@ Bryan asked to hide rollback rows from the change log (`e74298b`) and to build t
 - `<lab-tempo>`'s button now says "Tap tempo" and stays on one line (`836aefe`, merged into `main` as `1f2f183`; sandbox only). Bryan approved it; the orchestrator session deploys it with the next sandbox deploy from `main`. Gap Click Ramp, Groove Pads and Rhythm Reading still relabel it themselves, which is harmless. Follow-up: Looper keeps its Input section as a separate disclosure next to Advanced.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude) (Capacitor app, branch `capacitor-app`)
+
 - The iOS and Android apps build and run in the simulator and emulator. Commits on `capacitor-app`: native-only
   wording and home title (`c3328b6`), generated native projects (`7704868`), app feel: tab bar, safe areas,
   splash, icon, back button and gestures, links out in a browser sheet (`5399de1`), then `main` merged in
@@ -1367,4 +1371,3 @@ Read a Guitar Pro 7 file with alphaTab 1.9.0 into the `Excerpt` shape plus strin
   Not checked: sign-in, looper recording and WAV download, live-lesson downloads, real devices.
 - Other sessions' uncommitted files in the main folder were left as they were and are **not** in this deploy. In
   `docs/README.md` the uncommitted docs reorganisation now also carries the new Codebase survey row.
-

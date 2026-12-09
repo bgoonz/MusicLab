@@ -1,15 +1,21 @@
 import { expect, test } from "@playwright/test";
 import { practiceOverASecond, toolFrame, openFromSidebar } from "./helpers";
 
-test("a routine opens each drill with its settings, collects results and ends with a saved recap", async ({ page }) => {
+test("a routine opens each drill with its settings, collects results and ends with a saved recap", async ({
+  page,
+}) => {
   await page.goto("/");
   await openFromSidebar(page, "Calendar");
   await page.getByTestId("starter-routine").click();
 
   // Drill 1: the interval trainer, opened with the routine's settings.
-  await expect(page.getByTestId("drill-title")).toHaveText("Interval Ear Trainer");
+  await expect(page.getByTestId("drill-title")).toHaveText(
+    "Interval Ear Trainer",
+  );
   const frame = toolFrame(page);
-  await expect(frame.locator("#direction")).toHaveValue("up", { timeout: 15_000 });
+  await expect(frame.locator("#direction")).toHaveValue("up", {
+    timeout: 15_000,
+  });
   await expect(page.getByTestId("drill-timer")).toHaveText(/^[12]:\d\d$/);
 
   // Answer one question so the tool reports a result.
@@ -24,7 +30,9 @@ test("a routine opens each drill with its settings, collects results and ends wi
   await expect(frame.locator("#level")).toHaveValue("1", { timeout: 15_000 });
   await page.getByTestId("next-drill").click();
   await expect(page.getByTestId("drill-title")).toHaveText("Chord Play-Along");
-  await expect(frame.locator("#progression")).toHaveValue("C G Am F", { timeout: 15_000 });
+  await expect(frame.locator("#progression")).toHaveValue("C G Am F", {
+    timeout: 15_000,
+  });
   await page.getByTestId("next-drill").click();
 
   const recap = page.getByTestId("recap");
@@ -33,32 +41,40 @@ test("a routine opens each drill with its settings, collects results and ends wi
   await page.getByTestId("save-session").click();
 
   await expect(page).toHaveURL(/\/calendar$/);
-  await expect(page.getByTestId("pick-up")).toContainText("Try descending next time");
+  await expect(page.getByTestId("pick-up")).toContainText(
+    "Try descending next time",
+  );
   await expect(page.getByTestId("pick-up")).toContainText("10-minute warm-up");
   await expect(page.getByTestId("routines")).toContainText("Practiced");
 });
 
-test("routine settings reach the tool, and edits are saved", async ({ page }) => {
+test("routine settings reach the tool, and edits are saved", async ({
+  page,
+}) => {
   await page.goto("/calendar");
   await page.getByTestId("new-routine").click();
   await expect(page.getByTestId("create-routine")).toBeDisabled();
   await page.getByTestId("new-routine-name").fill("Fifths only");
   await page.getByTestId("create-routine").click();
   await expect(page.getByTestId("routine-title")).toHaveValue("Fifths only");
-  await page.getByTestId("add-drill").selectOption({ label: "Interval Ear Trainer" });
+  await page
+    .getByTestId("add-drill")
+    .selectOption({ label: "Interval Ear Trainer" });
   await page.getByLabel("Open with these settings").check();
-  await page.locator("select[id$=\"-focus\"]").selectOption("perfect");
+  await page.locator('select[id$="-focus"]').selectOption("perfect");
   await page.getByLabel("Direction").selectOption("down");
   await page.getByLabel("Minutes for Interval Ear Trainer").fill("3");
   await expect(page.getByTestId("save-state")).toHaveText("Saved");
 
   await page.reload();
   await expect(page.getByTestId("routine-title")).toHaveValue("Fifths only");
-  await expect(page.locator("select[id$=\"-focus\"]")).toHaveValue("perfect");
+  await expect(page.locator('select[id$="-focus"]')).toHaveValue("perfect");
 
   await page.getByTestId("play-routine").click();
   const frame = toolFrame(page);
-  await expect(frame.locator("#focus")).toHaveValue("perfect", { timeout: 15_000 });
+  await expect(frame.locator("#focus")).toHaveValue("perfect", {
+    timeout: 15_000,
+  });
   await expect(frame.locator("#direction")).toHaveValue("down");
   // Only the fourth, fifth and octave are offered.
   await expect(frame.locator("#choices button:not([hidden])")).toHaveCount(3);
@@ -66,30 +82,64 @@ test("routine settings reach the tool, and edits are saved", async ({ page }) =>
 });
 
 test("a lesson's practice plan becomes a routine", async ({ page }) => {
-  await page.route("**/api/status", (route) => route.fulfill({ json: { configured: true, defaultModel: "anthropic/claude-opus-5.5", defaultEffort: "high" } }));
+  await page.route("**/api/status", (route) =>
+    route.fulfill({
+      json: {
+        configured: true,
+        defaultModel: "anthropic/claude-opus-5.5",
+        defaultEffort: "high",
+      },
+    }),
+  );
   await page.route("**/api/models", (route) => route.fulfill({ json: [] }));
-  await page.route("**/api/lesson", (route) => route.fulfill({
-    contentType: "application/x-ndjson",
-    body: `${JSON.stringify({ type: "lesson", digest: {
-      title: "Ear lesson", summary: "", topics: [], notes: "## Fifths",
-      plan: [
-        { title: "Fifths by ear", details: "Ten a day.", minutes: 4, toolIdea: "", template: "interval-ear" },
-        { title: "Listen to Coltrane", details: "", minutes: null, toolIdea: "", template: null },
-      ],
-    } })}\n`,
-  }));
+  await page.route("**/api/lesson", (route) =>
+    route.fulfill({
+      contentType: "application/x-ndjson",
+      body: `${JSON.stringify({
+        type: "lesson",
+        digest: {
+          title: "Ear lesson",
+          summary: "",
+          topics: [],
+          notes: "## Fifths",
+          plan: [
+            {
+              title: "Fifths by ear",
+              details: "Ten a day.",
+              minutes: 4,
+              toolIdea: "",
+              template: "interval-ear",
+            },
+            {
+              title: "Listen to Coltrane",
+              details: "",
+              minutes: null,
+              toolIdea: "",
+              template: null,
+            },
+          ],
+        },
+      })}\n`,
+    }),
+  );
   await page.goto("/lessons/new");
   await page.getByTestId("lesson-transcript").fill("fifths by ear");
   await page.getByTestId("lesson-cleanup").click();
   await page.getByTestId("make-routine").click();
 
-  await expect(page.getByTestId("routine-title")).toHaveValue("Practice: Ear lesson");
-  await expect(page.getByTestId("drills")).toContainText("Interval Ear Trainer");
+  await expect(page.getByTestId("routine-title")).toHaveValue(
+    "Practice: Ear lesson",
+  );
+  await expect(page.getByTestId("drills")).toContainText(
+    "Interval Ear Trainer",
+  );
   await expect(page.getByLabel("Minutes for Fifths by ear")).toHaveValue("4");
   await expect(page.getByTestId("drills").getByTestId("drill")).toHaveCount(1);
 });
 
-test("what a drill missed comes back the next time the routine runs", async ({ page }) => {
+test("what a drill missed comes back the next time the routine runs", async ({
+  page,
+}) => {
   await page.goto("/calendar");
   await page.getByTestId("starter-routine").click();
   const frame = toolFrame(page);
@@ -99,10 +149,15 @@ test("what a drill missed comes back the next time the routine runs", async ({ p
   for (let i = 0; i < 12; i++) {
     const buttons = frame.locator("#choices button:not([hidden])");
     await buttons.first().click();
-    if ((await frame.locator("#feedback").textContent())?.startsWith("That was")) break;
+    if (
+      (await frame.locator("#feedback").textContent())?.startsWith("That was")
+    )
+      break;
     await frame.getByRole("button", { name: "Next" }).click();
   }
-  const missed = (await frame.locator("#feedback").textContent())!.match(/That was an? (.+?)\./)![1]!;
+  const missed = (await frame.locator("#feedback").textContent())!.match(
+    /That was an? (.+?)\./,
+  )![1]!;
   await practiceOverASecond(page);
   await page.getByText("End the session now").click();
   await expect(page.getByTestId("recap")).toContainText(`${missed} ascending`);
@@ -110,13 +165,28 @@ test("what a drill missed comes back the next time the routine runs", async ({ p
 
   // Next run: the player says what it brings back, and the tool receives it.
   await page.getByRole("link", { name: "Start", exact: true }).first().click();
-  await expect(page.getByTestId("review-note")).toContainText(`${missed} ascending`);
-  await expect(frame.locator("#direction")).toHaveValue("up", { timeout: 15_000 });
+  await expect(page.getByTestId("review-note")).toContainText(
+    `${missed} ascending`,
+  );
+  await expect(frame.locator("#direction")).toHaveValue("up", {
+    timeout: 15_000,
+  });
   const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
-  expect(await sandbox.evaluate(() => (window as unknown as { lab: { review: string[] } }).lab.review)).toEqual([`${missed} ascending`]);
+  expect(
+    await sandbox.evaluate(
+      () => (window as unknown as { lab: { review: string[] } }).lab.review,
+    ),
+  ).toEqual([`${missed} ascending`]);
   // With its review box: a miss starts in box 1, due straight away.
-  expect(await sandbox.evaluate(() => (window as unknown as { lab: { review: { items: unknown[] } } }).lab.review.items))
-    .toEqual([expect.objectContaining({ item: `${missed} ascending`, box: 1, misses: 1 })]);
+  expect(
+    await sandbox.evaluate(
+      () =>
+        (window as unknown as { lab: { review: { items: unknown[] } } }).lab
+          .review.items,
+    ),
+  ).toEqual([
+    expect.objectContaining({ item: `${missed} ascending`, box: 1, misses: 1 }),
+  ]);
 
   // Practice it this time (a drill left within a second counts as skipped).
   await frame.getByRole("button", { name: "Start" }).click();
@@ -125,11 +195,14 @@ test("what a drill missed comes back the next time the routine runs", async ({ p
   await page.getByTestId("next-drill").click();
   await page.getByTestId("next-drill").click();
   await page.getByTestId("next-drill").click();
-  await expect(page.getByTestId("reviewed")).toContainText(`Brought back: ${missed} ascending`);
+  await expect(page.getByTestId("reviewed")).toContainText(
+    `Brought back: ${missed} ascending`,
+  );
 });
 
-
-test("a drill's timer waits for the tool to play, and holds while the tool is stopped", async ({ page }) => {
+test("a drill's timer waits for the tool to play, and holds while the tool is stopped", async ({
+  page,
+}) => {
   await page.goto("/calendar");
   await page.getByTestId("starter-routine").click();
   const frame = toolFrame(page);
@@ -137,7 +210,9 @@ test("a drill's timer waits for the tool to play, and holds while the tool is st
   const status = page.getByTestId("drill-timer-status");
 
   // Drill 1 (2 minutes): nothing counts until the ear trainer plays its first interval.
-  await expect(frame.locator("#direction")).toHaveValue("up", { timeout: 15_000 });
+  await expect(frame.locator("#direction")).toHaveValue("up", {
+    timeout: 15_000,
+  });
   await expect(status).toHaveText(/^Ready/);
   await page.waitForTimeout(1_500);
   await expect(timer).toHaveText("2:00");
@@ -157,7 +232,9 @@ test("a drill's timer waits for the tool to play, and holds while the tool is st
   // Drill 3: the play-along's clock starts the timer; stopping it holds the timer until it plays again.
   await page.getByTestId("next-drill").click();
   await expect(page.getByTestId("drill-title")).toHaveText("Chord Play-Along");
-  await expect(frame.locator("#progression")).toHaveValue("C G Am F", { timeout: 15_000 });
+  await expect(frame.locator("#progression")).toHaveValue("C G Am F", {
+    timeout: 15_000,
+  });
   await expect(status).toHaveText(/^Ready/);
   const play = frame.locator("lab-play-button button");
   await play.click();
@@ -174,26 +251,39 @@ test("a drill's timer waits for the tool to play, and holds while the tool is st
   await practiceOverASecond(page);
 });
 
-test("skipping the last drill after practicing it names it in the pick-up note", async ({ page }) => {
+test("skipping the last drill after practicing it names it in the pick-up note", async ({
+  page,
+}) => {
   await page.goto("/calendar");
   await page.getByTestId("starter-routine").click();
   const frame = toolFrame(page);
-  await expect(frame.locator("#direction")).toHaveValue("up", { timeout: 15_000 });
+  await expect(frame.locator("#direction")).toHaveValue("up", {
+    timeout: 15_000,
+  });
   await page.getByTestId("next-drill").click();
   await page.getByTestId("next-drill").click();
   await expect(page.getByTestId("drill-title")).toHaveText("Chord Play-Along");
-  await expect(frame.locator("#progression")).toHaveValue("C G Am F", { timeout: 15_000 });
+  await expect(frame.locator("#progression")).toHaveValue("C G Am F", {
+    timeout: 15_000,
+  });
   await frame.getByRole("button", { name: "Play", exact: true }).click();
   await practiceOverASecond(page);
   await page.getByRole("button", { name: "Skip", exact: true }).click();
   await expect(page.getByTestId("recap")).toBeVisible();
-  await expect(page.getByTestId("pick-up-note")).toHaveValue(/Skipped: .*Chord Play-Along/);
+  await expect(page.getByTestId("pick-up-note")).toHaveValue(
+    /Skipped: .*Chord Play-Along/,
+  );
 });
 
-test("saving a session still finishes when the routine was deleted while it played", async ({ page, context }) => {
+test("saving a session still finishes when the routine was deleted while it played", async ({
+  page,
+  context,
+}) => {
   await page.goto("/calendar");
   await page.getByTestId("starter-routine").click();
-  await expect(toolFrame(page).locator("#direction")).toHaveValue("up", { timeout: 15_000 });
+  await expect(toolFrame(page).locator("#direction")).toHaveValue("up", {
+    timeout: 15_000,
+  });
 
   // Delete every routine from another tab.
   const other = await context.newPage();

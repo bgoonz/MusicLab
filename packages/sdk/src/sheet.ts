@@ -1,5 +1,12 @@
 import type { OpenSheetMusicDisplay } from "opensheetmusicdisplay";
-import { noteSeconds, stepAt, stepRange, timeSteps, type Step, type TimedStep } from "./sheet-timing";
+import {
+  noteSeconds,
+  stepAt,
+  stepRange,
+  timeSteps,
+  type Step,
+  type TimedStep,
+} from "./sheet-timing";
 
 /**
  * A whole MusicXML score that draws and plays: OpenSheetMusicDisplay (BSD-3) draws it, a cursor
@@ -67,7 +74,10 @@ export interface SheetOptions {
   /** Colour of the paper in the "pages" layout. Default white. */
   paper?: string;
   /** Each time the cursor moves: its box relative to the container, and the bar. */
-  onMove?(position: SheetPosition, box: { top: number; bottom: number; left: number; right: number }): void;
+  onMove?(
+    position: SheetPosition,
+    box: { top: number; bottom: number; left: number; right: number },
+  ): void;
   onStop?(): void;
 }
 
@@ -81,9 +91,16 @@ function loadOsmd() {
 }
 
 /** Text of a MusicXML file: plain .musicxml/.xml, or .mxl unzipped. */
-export async function sheetText(input: string | Blob | ArrayBuffer | Uint8Array): Promise<string> {
+export async function sheetText(
+  input: string | Blob | ArrayBuffer | Uint8Array,
+): Promise<string> {
   if (typeof input === "string") return input;
-  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input instanceof Blob ? await input.arrayBuffer() : input);
+  const bytes =
+    input instanceof Uint8Array
+      ? input
+      : new Uint8Array(
+          input instanceof Blob ? await input.arrayBuffer() : input,
+        );
   if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
     const { musicXmlFromMxl } = await import("./zip");
     return musicXmlFromMxl(bytes);
@@ -105,7 +122,12 @@ export interface Sheet {
    * Wait mode: the cursor stops on each note until it's played (`played(midi)`), with no clock.
    * It waits for the parts in `parts` (indexes), or every part. Returns false without a score.
    */
-  wait(options?: { from?: number; to?: number; parts?: number[]; loop?: boolean }): boolean;
+  wait(options?: {
+    from?: number;
+    to?: number;
+    parts?: number[];
+    loop?: boolean;
+  }): boolean;
   readonly waiting: boolean;
   /** In wait mode, the MIDI notes still to play at the cursor. */
   expected(): number[];
@@ -136,7 +158,10 @@ export function sheetScale(layout: SheetLayout, width: number) {
   return Math.min(1, Math.max(0.6, width / 760));
 }
 
-export function createSheet(container: HTMLElement, options: SheetOptions): Sheet {
+export function createSheet(
+  container: HTMLElement,
+  options: SheetOptions,
+): Sheet {
   const { voice } = options;
   let osmd: OpenSheetMusicDisplay | null = null;
   let info: SheetInfo | null = null;
@@ -156,7 +181,15 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
   let next = 0;
   let pass = 0;
   // Wait mode.
-  let waitState: { first: number; end: number; index: number; parts: Set<number> | null; loop: boolean; pass: number; got: Set<number> } | null = null;
+  let waitState: {
+    first: number;
+    end: number;
+    index: number;
+    parts: Set<number> | null;
+    loop: boolean;
+    pass: number;
+    got: Set<number>;
+  } | null = null;
   /** Where piece time `p` meets audio time `ctx`; one per pass, oldest first. */
   let segments: { ctx: number; p: number; pass: number; rate: number }[] = [];
 
@@ -177,7 +210,14 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
       defaultColorNotehead: ink,
       defaultColorStem: ink,
       followCursor: false,
-      cursorsOptions: [{ type: 0, color: options.cursor ?? "#2f6bff", alpha: 0.35, follow: false }],
+      cursorsOptions: [
+        {
+          type: 0,
+          color: options.cursor ?? "#2f6bff",
+          alpha: 0.35,
+          follow: false,
+        },
+      ],
     });
     applyLayout(osmd);
     watchWidth();
@@ -185,9 +225,14 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
   }
 
   function applyLayout(view: OpenSheetMusicDisplay) {
-    view.setOptions(layout === "pages"
-      ? { pageFormat: "A4_P", pageBackgroundColor: options.paper ?? "#FFFFFF" }
-      : { pageFormat: "Endless", pageBackgroundColor: undefined });
+    view.setOptions(
+      layout === "pages"
+        ? {
+            pageFormat: "A4_P",
+            pageBackgroundColor: options.paper ?? "#FFFFFF",
+          }
+        : { pageFormat: "Endless", pageBackgroundColor: undefined },
+    );
   }
 
   /** Draw at the current width, layout and zoom, keeping the cursor where it was. */
@@ -197,7 +242,11 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
     osmd.zoom = zoom * sheetScale(layout, drawnWidth);
     osmd.render();
     if (playing || waitState) {
-      try { osmd.cursor.update(); } catch { /* the cursor redraws on its next move */ }
+      try {
+        osmd.cursor.update();
+      } catch {
+        /* the cursor redraws on its next move */
+      }
     }
   }
 
@@ -217,7 +266,8 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
   function collect(view: OpenSheetMusicDisplay): Step[] {
     const sheet = view.Sheet;
     const instruments = sheet.Instruments;
-    const fallback = sheet.DefaultStartTempoInBpm > 0 ? sheet.DefaultStartTempoInBpm : 100;
+    const fallback =
+      sheet.DefaultStartTempoInBpm > 0 ? sheet.DefaultStartTempoInBpm : 100;
     const cursor = view.cursor;
     const list: Step[] = [];
     cursor.reset();
@@ -231,7 +281,10 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
           const tie = note.NoteTie;
           if (tie && tie.StartNote !== note) continue;
           const length = (tie ? tie.Duration : note.Length)?.RealValue ?? 0;
-          const part = Math.max(0, instruments.indexOf(note.ParentStaff.ParentInstrument));
+          const part = Math.max(
+            0,
+            instruments.indexOf(note.ParentStaff.ParentInstrument),
+          );
           // OpenSheetMusicDisplay counts half tones from C0 = 0 an octave low: middle C is 48.
           notes.push({ midi: note.halfTone + 12, length, part });
         }
@@ -257,13 +310,20 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
   function waitNotes(index: number) {
     const step = steps[index];
     if (!step || !waitState) return [];
-    return [...new Set(step.notes.filter((n) => !waitState!.parts || waitState!.parts.has(n.part)).map((n) => n.midi))];
+    return [
+      ...new Set(
+        step.notes
+          .filter((n) => !waitState!.parts || waitState!.parts.has(n.part))
+          .map((n) => n.midi),
+      ),
+    ];
   }
 
   /** The next step from `index` (inclusive) that has notes to wait for, or -1 past the range. */
   function nextWaitStep(index: number) {
     if (!waitState) return -1;
-    for (let i = index; i < waitState.end; i++) if (waitNotes(i).length) return i;
+    for (let i = index; i < waitState.end; i++)
+      if (waitNotes(i).length) return i;
     return -1;
   }
 
@@ -293,10 +353,15 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
         {
           bar: (step?.measure ?? 0) + 1,
           pass: waitState?.pass ?? segments[0]?.pass ?? 0,
-          rate: waitState ? 0 : segments[0]?.rate ?? 1,
+          rate: waitState ? 0 : (segments[0]?.rate ?? 1),
           notes: step?.notes.map((n) => n.midi) ?? [],
         },
-        { top: box.top - outer.top, bottom: box.bottom - outer.top, left: box.left - outer.left, right: box.right - outer.left },
+        {
+          top: box.top - outer.top,
+          bottom: box.bottom - outer.top,
+          left: box.left - outer.left,
+          right: box.right - outer.left,
+        },
       );
     }
   }
@@ -308,7 +373,9 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
   }
 
   function beatsIn(measure: number) {
-    return osmd?.Sheet.SourceMeasures[measure]?.ActiveTimeSignature?.Numerator || 4;
+    return (
+      osmd?.Sheet.SourceMeasures[measure]?.ActiveTimeSignature?.Numerator || 4
+    );
   }
 
   function schedule() {
@@ -326,22 +393,38 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
         }
         if (endsAt > horizon) return;
         pass++;
-        const faster = current.ramp > 0 ? Math.min(Math.max(rate, current.rampTo), rate + current.ramp) : rate;
-        segments.push({ ctx: endsAt, p: range.startTime, pass, rate: Math.round(faster * 100) / 100 });
+        const faster =
+          current.ramp > 0
+            ? Math.min(Math.max(rate, current.rampTo), rate + current.ramp)
+            : rate;
+        segments.push({
+          ctx: endsAt,
+          p: range.startTime,
+          pass,
+          rate: Math.round(faster * 100) / 100,
+        });
         next = range.first;
         continue;
       }
       const step = steps[next]!;
       const at = segment.ctx + (step.time - segment.p) / rate;
       if (at > horizon) return;
-      if (current.click && (next === range.first || step.measure !== steps[next - 1]!.measure)) {
+      if (
+        current.click &&
+        (next === range.first || step.measure !== steps[next - 1]!.measure)
+      ) {
         const beat = secondsPerBeat(step.measure, step.bpm) / rate;
         const beats = beatsIn(step.measure);
         for (let b = 0; b < beats; b++) voice.click(at + b * beat, b === 0);
       }
       for (const note of step.notes) {
         if (muted.has(note.part)) continue;
-        voice.note(note.midi, at, Math.max(0.05, noteSeconds(step, note) / rate), note.part);
+        voice.note(
+          note.midi,
+          at,
+          Math.max(0.05, noteSeconds(step, note) / rate),
+          note.part,
+        );
       }
       next++;
     }
@@ -352,8 +435,14 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
     const now = voice.now();
     while (segments.length > 1 && segments[1]!.ctx <= now) segments.shift();
     const segment = segments[0]!;
-    const p = now < segment.ctx ? segment.p : segment.p + (now - segment.ctx) * segment.rate;
-    const index = Math.min(range.end - 1, Math.max(range.first, stepAt(steps, p, cursorIndex)));
+    const p =
+      now < segment.ctx
+        ? segment.p
+        : segment.p + (now - segment.ctx) * segment.rate;
+    const index = Math.min(
+      range.end - 1,
+      Math.max(range.first, stepAt(steps, p, cursorIndex)),
+    );
     if (index !== cursorIndex) moveCursor(index);
     frame = requestAnimationFrame(follow);
   }
@@ -366,7 +455,8 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
     const from = clampInt(request.from ?? 1, 1, bars);
     const to = clampInt(request.to ?? bars, from, bars);
     current = {
-      from, to,
+      from,
+      to,
       loop: request.loop ?? false,
       countIn: clampInt(request.countIn ?? 1, 0, 4),
       click: request.click ?? false,
@@ -382,9 +472,17 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
     const beat = secondsPerBeat(first.measure, first.bpm) / current.rate;
     const countBeats = current.countIn * beatsIn(first.measure);
     const start = voice.now() + 0.1;
-    for (let b = 0; b < countBeats; b++) voice.click(start + b * beat, b % beatsIn(first.measure) === 0);
+    for (let b = 0; b < countBeats; b++)
+      voice.click(start + b * beat, b % beatsIn(first.measure) === 0);
     pass = 0;
-    segments = [{ ctx: start + countBeats * beat, p: range.startTime, pass, rate: current.rate }];
+    segments = [
+      {
+        ctx: start + countBeats * beat,
+        p: range.startTime,
+        pass,
+        rate: current.rate,
+      },
+    ];
     next = range.first;
     osmd.cursor.show();
     moveCursor(range.first);
@@ -421,18 +519,26 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
       info = {
         title: sheet.TitleString ?? "",
         bars: sheet.SourceMeasures.length,
-        parts: sheet.Instruments.map((instrument, i) => instrument.Name || `Part ${i + 1}`),
+        parts: sheet.Instruments.map(
+          (instrument, i) => instrument.Name || `Part ${i + 1}`,
+        ),
         bpm: Math.round(firstBpm),
       };
       return info;
     },
-    get info() { return info; },
-    get zoom() { return zoom; },
+    get info() {
+      return info;
+    },
+    get zoom() {
+      return zoom;
+    },
     set zoom(value: number) {
       zoom = Math.min(2, Math.max(0.5, Math.round(value * 10) / 10));
       draw();
     },
-    get layout() { return layout; },
+    get layout() {
+      return layout;
+    },
     set layout(value: SheetLayout) {
       if (value !== "scroll" && value !== "pages") return;
       if (value === layout) return;
@@ -440,7 +546,9 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
       if (osmd) applyLayout(osmd);
       draw();
     },
-    get playing() { return playing; },
+    get playing() {
+      return playing;
+    },
     play,
     stop() {
       stop();
@@ -463,17 +571,32 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
       const found = stepRange(steps, from - 1, to - 1, measureLength);
       if (!found) return false;
       const parts = request.parts?.length ? new Set(request.parts) : null;
-      waitState = { first: found.first, end: found.end, index: found.first, parts, loop: request.loop ?? false, pass: 0, got: new Set() };
+      waitState = {
+        first: found.first,
+        end: found.end,
+        index: found.first,
+        parts,
+        loop: request.loop ?? false,
+        pass: 0,
+        got: new Set(),
+      };
       const first = nextWaitStep(found.first);
-      if (first < 0) { waitState = null; return false; }
+      if (first < 0) {
+        waitState = null;
+        return false;
+      }
       osmd.cursor.show();
       waitAt(first);
       return true;
     },
-    get waiting() { return waitState !== null; },
+    get waiting() {
+      return waitState !== null;
+    },
     expected() {
       if (!waitState) return [];
-      return waitNotes(waitState.index).filter((midi) => !waitState!.got.has(midi));
+      return waitNotes(waitState.index).filter(
+        (midi) => !waitState!.got.has(midi),
+      );
     },
     played(midi) {
       if (!waitState) return "wrong";
@@ -509,5 +632,8 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
 }
 
 function clampInt(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, Math.round(Number.isFinite(value) ? value : min)));
+  return Math.min(
+    max,
+    Math.max(min, Math.round(Number.isFinite(value) ? value : min)),
+  );
 }

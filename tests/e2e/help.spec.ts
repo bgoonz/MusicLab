@@ -2,7 +2,9 @@ import { expect, test } from "@playwright/test";
 
 // Page help (docs/plans/page-help-chat.md) is behind the "help" feature flag; preview it here.
 const previewHelp = (page: import("@playwright/test").Page) =>
-  page.addInitScript(() => localStorage.setItem("practice-lab:features", "help"));
+  page.addInitScript(() =>
+    localStorage.setItem("practice-lab:features", "help"),
+  );
 
 test("the ? offers page help only when the feature is on", async ({ page }) => {
   await page.goto("/calendar");
@@ -15,7 +17,9 @@ test("the ? offers page help only when the feature is on", async ({ page }) => {
   await expect(page.getByTestId("page-tip-ask")).toBeVisible();
 });
 
-test("asking from the ? opens the panel; signed out, it says how to get page help", async ({ page }) => {
+test("asking from the ? opens the panel; signed out, it says how to get page help", async ({
+  page,
+}) => {
   await previewHelp(page);
   await page.goto("/calendar");
   await page.getByTestId("page-tip-toggle").click();
@@ -24,7 +28,9 @@ test("asking from the ? opens the panel; signed out, it says how to get page hel
 
   const panel = page.getByTestId("help-panel");
   await expect(panel).toBeVisible();
-  await expect(panel.getByTestId("help-question")).toHaveText("How do I plan Thursday?");
+  await expect(panel.getByTestId("help-question")).toHaveText(
+    "How do I plan Thursday?",
+  );
   // Locally there's no Worker, and signed out there are no credits: either way, a card, never an answer.
   await expect(panel.locator("[data-testid^='help-card-']")).toBeVisible();
   await expect(panel.getByTestId("help-answer")).toHaveCount(0);
@@ -45,10 +51,14 @@ test("asking from the ? opens the panel; signed out, it says how to get page hel
   await expect(page.getByTestId("help-panel")).toHaveCount(0);
 });
 
-test("What's shared shows the page outline: controls yes, typed text no", async ({ page }) => {
+test("What's shared shows the page outline: controls yes, typed text no", async ({
+  page,
+}) => {
   await previewHelp(page);
   await page.goto("/");
-  await page.getByRole("textbox", { name: "What do you want to practice?" }).fill("my secret practice idea sk-or-v1-abcdef123456");
+  await page
+    .getByRole("textbox", { name: "What do you want to practice?" })
+    .fill("my secret practice idea sk-or-v1-abcdef123456");
   await page.getByTestId("page-tip-toggle").click();
   await page.getByTestId("page-tip-ask-send").click();
   await page.getByTestId("help-what").click();
@@ -84,11 +94,15 @@ test("the panel is a bottom sheet on phones", async ({ page }) => {
   expect(box!.y).toBeGreaterThan(200);
 });
 
-test("What's shared leaves out lesson notes and transcripts, and the key field", async ({ page }) => {
+test("What's shared leaves out lesson notes and transcripts, and the key field", async ({
+  page,
+}) => {
   await previewHelp(page);
   await page.goto("/lessons/new");
   await page.getByTestId("lesson-title").fill("Lesson with Ms Rivera");
-  await page.getByTestId("lesson-transcript").fill("Paradiddles at 60, then the Rivera warm-up.");
+  await page
+    .getByTestId("lesson-transcript")
+    .fill("Paradiddles at 60, then the Rivera warm-up.");
   await page.getByTestId("lesson-save-raw").click();
   await expect(page.getByTestId("lesson-heading")).toBeVisible();
 
@@ -106,6 +120,10 @@ test("What's shared leaves out lesson notes and transcripts, and the key field",
   await page.getByTestId("page-tip-toggle").click();
   await page.getByTestId("page-tip-ask-send").click();
   await page.getByTestId("help-what").click();
-  await expect(page.getByTestId("help-shared")).toContainText("How to get a key");
-  await expect(page.getByTestId("help-shared")).not.toContainText("password field");
+  await expect(page.getByTestId("help-shared")).toContainText(
+    "How to get a key",
+  );
+  await expect(page.getByTestId("help-shared")).not.toContainText(
+    "password field",
+  );
 });

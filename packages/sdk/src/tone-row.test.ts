@@ -9,7 +9,9 @@ describe("toneRow", () => {
     const { matrix, row } = toneRow(BERG);
     expect(row).toEqual([7, 10, 2, 6, 9, 0, 4, 8, 11, 1, 3, 5]);
     expect(matrix[0]).toEqual(row);
-    expect(matrix.map((r) => r[0])).toEqual([7, 4, 0, 8, 5, 2, 10, 6, 3, 1, 11, 9]);
+    expect(matrix.map((r) => r[0])).toEqual([
+      7, 4, 0, 8, 5, 2, 10, 6, 3, 1, 11, 9,
+    ]);
     for (let i = 0; i < 12; i++) {
       expect(new Set(matrix[i]).size).toBe(12);
       expect(new Set(matrix.map((r) => r[i])).size).toBe(12);
@@ -43,19 +45,29 @@ describe("toneRow", () => {
 
   it("spells names with sharps, or flats", () => {
     expect(toneRow(BERG).names[0]!.slice(0, 4)).toEqual(["G", "A#", "D", "F#"]);
-    expect(toneRow(BERG, { flats: true }).names[0]!.slice(0, 4)).toEqual(["G", "Bb", "D", "Gb"]);
+    expect(toneRow(BERG, { flats: true }).names[0]!.slice(0, 4)).toEqual([
+      "G",
+      "Bb",
+      "D",
+      "Gb",
+    ]);
   });
 
   it("takes integers with t and e, or a string", () => {
     const ints = toneRow([7, 10, 2, 6, 9, 0, 4, 8, 11, 1, 3, 5]);
-    expect(toneRow(["7", "t", "2", "6", "9", "0", "4", "8", "e", "1", "3", "5"]).matrix).toEqual(ints.matrix);
+    expect(
+      toneRow(["7", "t", "2", "6", "9", "0", "4", "8", "e", "1", "3", "5"])
+        .matrix,
+    ).toEqual(ints.matrix);
     expect(toneRow("7 t 2 6 9 0 4 8 e 1 3 5").matrix).toEqual(ints.matrix);
     expect(toneRow("G B♭ D F♯ A C E G♯ B C♯ E♭ F").row).toEqual(ints.row);
   });
 
   it("refuses anything but 12 different pitch classes", () => {
     expect(() => toneRow(BERG.slice(0, 11))).toThrow(RangeError);
-    expect(() => toneRow([...BERG.slice(0, 11), "G"])).toThrow(/12 pitch classes/);
+    expect(() => toneRow([...BERG.slice(0, 11), "G"])).toThrow(
+      /12 pitch classes/,
+    );
     expect(() => toneRow([...BERG.slice(0, 11), 12])).toThrow(RangeError);
     expect(() => toneRow([...BERG.slice(0, 11), "Q"])).toThrow(RangeError);
   });

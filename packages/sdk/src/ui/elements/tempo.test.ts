@@ -5,19 +5,49 @@ const doc = { activeElement: null as unknown };
 class FakeEl extends EventTarget {
   attrs = new Map<string, string>();
   className: string;
-  constructor(className = "") { super(); this.className = className; }
-  setAttribute(k: string, v: string) { this.attrs.set(k, v); }
-  getAttribute(k: string) { return this.attrs.get(k) ?? null; }
-  hasAttribute(k: string) { return this.attrs.has(k); }
+  constructor(className = "") {
+    super();
+    this.className = className;
+  }
+  setAttribute(k: string, v: string) {
+    this.attrs.set(k, v);
+  }
+  getAttribute(k: string) {
+    return this.attrs.get(k) ?? null;
+  }
+  hasAttribute(k: string) {
+    return this.attrs.has(k);
+  }
   select() {}
-  focus() { if (doc.activeElement !== this) { (doc.activeElement as FakeEl | null)?.blur(); doc.activeElement = this; this.dispatchEvent(new Event("focus")); } }
-  blur() { if (doc.activeElement === this) { doc.activeElement = null; this.dispatchEvent(new Event("blur")); } }
+  focus() {
+    if (doc.activeElement !== this) {
+      (doc.activeElement as FakeEl | null)?.blur();
+      doc.activeElement = this;
+      this.dispatchEvent(new Event("focus"));
+    }
+  }
+  blur() {
+    if (doc.activeElement === this) {
+      doc.activeElement = null;
+      this.dispatchEvent(new Event("blur"));
+    }
+  }
 }
-class FakeInput extends FakeEl { value = ""; min = ""; max = ""; }
+class FakeInput extends FakeEl {
+  value = "";
+  min = "";
+  max = "";
+}
 class FakeHost extends FakeEl {
   kids: Record<string, FakeInput> = {};
   set innerHTML(_: string) {
-    this.kids = { slower: new FakeInput("step"), faster: new FakeInput("step"), number: new FakeInput("number"), range: new FakeInput("range"), tap: new FakeInput("tap") };
+    this.kids = {
+      slower: new FakeInput("step"),
+      faster: new FakeInput("step"),
+      number: new FakeInput("number"),
+      range: new FakeInput("range"),
+      tap: new FakeInput("tap"),
+    };
   }
   querySelector(sel: string) {
     if (sel.includes("range")) return this.kids.range;
@@ -25,12 +55,20 @@ class FakeHost extends FakeEl {
     if (sel.includes("tap")) return this.kids.tap;
     return null;
   }
-  querySelectorAll() { return [this.kids.slower, this.kids.faster]; }
+  querySelectorAll() {
+    return [this.kids.slower, this.kids.faster];
+  }
 }
 
 /** A click: from the keyboard (Enter, Space) detail is 0; after a pointer press it counts the clicks. */
 const click = (detail: number) => Object.assign(new Event("click"), { detail });
-const pointer = (type: string, extra: Record<string, unknown> = {}) => Object.assign(new Event(type), { button: 0, pointerId: 1, pointerType: "mouse", ...extra });
+const pointer = (type: string, extra: Record<string, unknown> = {}) =>
+  Object.assign(new Event(type), {
+    button: 0,
+    pointerId: 1,
+    pointerType: "mouse",
+    ...extra,
+  });
 
 let Tempo: new () => FakeHost & { value: number; connectedCallback(): void };
 beforeAll(async () => {
@@ -38,7 +76,9 @@ beforeAll(async () => {
   vi.stubGlobal("document", doc);
   vi.stubGlobal("window", globalThis);
   const { tempo } = await import("./tempo");
-  Tempo = tempo({ clock: { bpm: 100, running: false, on: () => () => {} } as never }) as never;
+  Tempo = tempo({
+    clock: { bpm: 100, running: false, on: () => () => {} } as never,
+  }) as never;
 });
 
 function make() {
@@ -72,7 +112,10 @@ describe("<lab-tempo> presses (bug hunt 5)", () => {
     tap.dispatchEvent(pointer("pointercancel", { pointerType: "touch" }));
     const now = vi.spyOn(performance, "now");
     // Three keyboard taps 500 ms apart: 120 BPM.
-    for (const t of [10_000, 10_500, 11_000]) { now.mockReturnValue(t); tap.dispatchEvent(click(0)); }
+    for (const t of [10_000, 10_500, 11_000]) {
+      now.mockReturnValue(t);
+      tap.dispatchEvent(click(0));
+    }
     now.mockRestore();
     expect(el.value).toBe(120);
   });

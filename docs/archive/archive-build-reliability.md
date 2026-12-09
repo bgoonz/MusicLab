@@ -8,12 +8,12 @@ All numbers below are read-only reads of live data, taken on 7 December.
 
 **Admin → Growth analytics, last 30 days** (Firestore `analytics/{day}` counters, written by the browser):
 
-| | Count | Share |
-|---|---|---|
-| Builds started (`gen_started`, auto-fixes included) | 48 | |
-| Finished (`gen_completed`) | 26 | 54% |
-| Failed (`gen_failed`) | 14 | **29%** |
-| Neither (cancelled, or the tab closed first) | 8 | 17% |
+|                                                     | Count | Share   |
+| --------------------------------------------------- | ----- | ------- |
+| Builds started (`gen_started`, auto-fixes included) | 48    |         |
+| Finished (`gen_completed`)                          | 26    | 54%     |
+| Failed (`gen_failed`)                               | 14    | **29%** |
+| Neither (cancelled, or the tab closed first)        | 8     | 17%     |
 
 By day, 4 December stands out: 18 started, 7 built, **10 failed**. 6 December: 4 started, 0 built, 2 failed.
 
@@ -37,7 +37,7 @@ probably testing.
 In order of how much they explain:
 
 1. **Runs stranded when the browser goes away (most of it).** `respond()` in `apps/worker/src/app.ts` ran the
-   whole model call inside Hono's `stream()` and only handed the *settling* to `waitUntil`, at the very end.
+   whole model call inside Hono's `stream()` and only handed the _settling_ to `waitUntil`, at the very end.
    When the browser disconnects (a closed tab, a reload, a phone locking, navigating away), Cloudflare cancels
    the request's unfinished promises. The `finally` that settles never runs. Then:
    - a free run keeps the user's slot (`busy_until`) for 15 minutes, so **every build they try next is refused
@@ -47,7 +47,7 @@ In order of how much they explain:
      still running");
    - when the reclaimer closes a stranded run, it counts as a **failure**. Visitors get `failures: 1`, so one
      stranded trial ends that network's trial with "This network's visitor trial has been used".
-   A Worker deploy during a run strands it the same way. There were several deploys on 4–6 December.
+     A Worker deploy during a run strands it the same way. There were several deploys on 4–6 December.
 2. **No retry on provider errors.** An OpenRouter 429/5xx, an `error` chunk mid-stream, a network failure or a
    garbled chunk failed the build at once. A stream that dropped part-way was reported as "The model ran out of
    output space", which was wrong and told the user to lower the effort.
@@ -82,17 +82,17 @@ Details: [credits.md](../features/credits.md#paid-hold-decisions-7-december-2026
 
 ## The guards (branch `claude/build-reliability`)
 
-| Failure class | Guard | Where | Tests |
-|---|---|---|---|
-| Stranded runs (browser gone, deploy) | The whole run is handed to `waitUntil` from its start. A disconnect aborts the model call, and the run settles at once as failed, freeing the slot or hold. | `apps/worker/src/app.ts` `respond()` | `app.test.ts` "keeps the whole run alive with waitUntil…" (the next build isn't refused as busy) |
-| Provider errors: 408/425/429/5xx, error chunk, network, garbled chunk, dropped stream | `OpenRouterError.transient`. `completeWithRetry` retries twice (1.5 s, 4 s), then tries the fallback model once. Bad keys, no credit, 4xx and cancelling are not retried. | `packages/generator/src/openrouter.ts`, `generate.ts` | `generator.test.ts` "build guards" ×4, "marks network failures…"; `app.test.ts` "retries a provider error, then builds on the backup model…" |
-| Fallback model | `BUILD_FALLBACK_MODEL` (default `anthropic/claude-sonnet-5.5`, `none` turns it off). It is only used after three failures in a row of the chosen model. | `apps/worker/src/config.ts` | `app.test.ts` "uses no backup model when…" |
-| Paid retry after a refusal that cost nothing | `metered()` no longer counts an HTTP refusal (nothing streamed) as unknown cost, so the retry may run. | `app.ts` `metered()` | `app.test.ts` "lets a paid build retry a provider refusal that cost nothing" |
-| Visitor's broken trial | A visitor may ask for a fix of a tool the free AI built for that visitor (output hash matches). Changing a tool, or fixing anything else, still needs an account. | `app.ts` `/free/generate` | `app.test.ts` "lets a visitor's trial tool be fixed automatically, but nothing else" |
-| Cut off at the output limit | It asks again for a compact file, without sending the cut-off reply back. It gives up only on the last attempt. | `generate.ts` | `generator.test.ts` "asks again, more compactly…", "still gives up…" |
-| Truncated or unbalanced script | `structureProblems()`: an unclosed `<script>`, brackets that don't match, and unterminated strings, template literals, comments or regexes. The exact problem goes back to the model in the existing validation loop. No dependency, and it runs in the Worker. | `packages/generator/src/structure.ts`, `extract.ts` | `structure.test.ts`: no false alarm on any of the 43 templates; catches templates cut at 30/50/70% |
-| Broken after two auto-fixes | Counted as `gen_failed` and GA4 `build_failed` (`reason: runtime_errors`). | `apps/web/src/workshop/useGeneration.ts` | (counter only) |
-| End to end | Own-key build: a 503, then a cut-off script, then a whole file. The working tool is shown. | | `tests/e2e/generate.spec.ts` "a build survives a provider error and a cut-off script…" |
+| Failure class                                                                         | Guard                                                                                                                                                                                                                                                           | Where                                                 | Tests                                                                                                                                        |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stranded runs (browser gone, deploy)                                                  | The whole run is handed to `waitUntil` from its start. A disconnect aborts the model call, and the run settles at once as failed, freeing the slot or hold.                                                                                                     | `apps/worker/src/app.ts` `respond()`                  | `app.test.ts` "keeps the whole run alive with waitUntil…" (the next build isn't refused as busy)                                             |
+| Provider errors: 408/425/429/5xx, error chunk, network, garbled chunk, dropped stream | `OpenRouterError.transient`. `completeWithRetry` retries twice (1.5 s, 4 s), then tries the fallback model once. Bad keys, no credit, 4xx and cancelling are not retried.                                                                                       | `packages/generator/src/openrouter.ts`, `generate.ts` | `generator.test.ts` "build guards" ×4, "marks network failures…"; `app.test.ts` "retries a provider error, then builds on the backup model…" |
+| Fallback model                                                                        | `BUILD_FALLBACK_MODEL` (default `anthropic/claude-sonnet-5.5`, `none` turns it off). It is only used after three failures in a row of the chosen model.                                                                                                         | `apps/worker/src/config.ts`                           | `app.test.ts` "uses no backup model when…"                                                                                                   |
+| Paid retry after a refusal that cost nothing                                          | `metered()` no longer counts an HTTP refusal (nothing streamed) as unknown cost, so the retry may run.                                                                                                                                                          | `app.ts` `metered()`                                  | `app.test.ts` "lets a paid build retry a provider refusal that cost nothing"                                                                 |
+| Visitor's broken trial                                                                | A visitor may ask for a fix of a tool the free AI built for that visitor (output hash matches). Changing a tool, or fixing anything else, still needs an account.                                                                                               | `app.ts` `/free/generate`                             | `app.test.ts` "lets a visitor's trial tool be fixed automatically, but nothing else"                                                         |
+| Cut off at the output limit                                                           | It asks again for a compact file, without sending the cut-off reply back. It gives up only on the last attempt.                                                                                                                                                 | `generate.ts`                                         | `generator.test.ts` "asks again, more compactly…", "still gives up…"                                                                         |
+| Truncated or unbalanced script                                                        | `structureProblems()`: an unclosed `<script>`, brackets that don't match, and unterminated strings, template literals, comments or regexes. The exact problem goes back to the model in the existing validation loop. No dependency, and it runs in the Worker. | `packages/generator/src/structure.ts`, `extract.ts`   | `structure.test.ts`: no false alarm on any of the 43 templates; catches templates cut at 30/50/70%                                           |
+| Broken after two auto-fixes                                                           | Counted as `gen_failed` and GA4 `build_failed` (`reason: runtime_errors`).                                                                                                                                                                                      | `apps/web/src/workshop/useGeneration.ts`              | (counter only)                                                                                                                               |
+| End to end                                                                            | Own-key build: a 503, then a cut-off script, then a whole file. The working tool is shown.                                                                                                                                                                      |                                                       | `tests/e2e/generate.spec.ts` "a build survives a provider error and a cut-off script…"                                                       |
 
 Already in place before this branch and kept: the manifest/lint validation loop (two attempts with the exact
 problems), the 12-minute deadline, and the Workshop's two automatic runtime fixes.

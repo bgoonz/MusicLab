@@ -13,7 +13,9 @@ export function encodeWav(audio: PcmSource): Uint8Array<ArrayBuffer> {
   const dataBytes = frames * channels * 2;
   const bytes = new Uint8Array(44 + dataBytes);
   const view = new DataView(bytes.buffer);
-  const ascii = (at: number, text: string) => { for (let i = 0; i < text.length; i++) bytes[at + i] = text.charCodeAt(i); };
+  const ascii = (at: number, text: string) => {
+    for (let i = 0; i < text.length; i++) bytes[at + i] = text.charCodeAt(i);
+  };
   ascii(0, "RIFF");
   view.setUint32(4, 36 + dataBytes, true);
   ascii(8, "WAVE");
@@ -27,12 +29,18 @@ export function encodeWav(audio: PcmSource): Uint8Array<ArrayBuffer> {
   view.setUint16(34, 16, true);
   ascii(36, "data");
   view.setUint32(40, dataBytes, true);
-  const data = Array.from({ length: channels }, (_, channel) => audio.getChannelData(channel));
+  const data = Array.from({ length: channels }, (_, channel) =>
+    audio.getChannelData(channel),
+  );
   let at = 44;
   for (let frame = 0; frame < frames; frame++) {
     for (let channel = 0; channel < channels; channel++) {
       const sample = Math.max(-1, Math.min(1, data[channel]![frame] ?? 0));
-      view.setInt16(at, sample < 0 ? Math.round(sample * 0x8000) : Math.round(sample * 0x7fff), true);
+      view.setInt16(
+        at,
+        sample < 0 ? Math.round(sample * 0x8000) : Math.round(sample * 0x7fff),
+        true,
+      );
       at += 2;
     }
   }

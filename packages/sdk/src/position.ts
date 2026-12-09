@@ -62,41 +62,71 @@ export interface RangeOptions {
   tempo?: TempoPlan;
 }
 
-export type TempoPlan = { start?: number; step: number; to?: number } | { passes: number[] };
+export type TempoPlan =
+  { start?: number; step: number; to?: number } | { passes: number[] };
 
 /** Turn range options into ticks, validating them. `spans` (from meterSpans) follows meter changes. Pure. */
-export function resolveRange(options: RangeOptions, ppq: number, baseMeter: Meter, spans?: readonly MeterSpan[] | null): TickRange {
-  const from = typeof options.from === "object" && options.from !== null ? options.from : { bar: options.from ?? 0, beat: 0 };
+export function resolveRange(
+  options: RangeOptions,
+  ppq: number,
+  baseMeter: Meter,
+  spans?: readonly MeterSpan[] | null,
+): TickRange {
+  const from =
+    typeof options.from === "object" && options.from !== null
+      ? options.from
+      : { bar: options.from ?? 0, beat: 0 };
   const bar = Number(from.bar);
   const beat = Number(from.beat ?? 0);
-  if (!Number.isInteger(bar) || bar < 0) throw new RangeError("setRange: from must be a bar number from 0");
+  if (!Number.isInteger(bar) || bar < 0)
+    throw new RangeError("setRange: from must be a bar number from 0");
   const meter = spans?.length ? meterAt(spans, bar) : baseMeter;
   const perBeat = ticksPerBeat(ppq, meter);
   const perBar = perBeat * meter.beats;
-  const barTick = (n: number) => (spans?.length ? tickOfBar(spans, n, ppq) : n * perBar);
-  if (!Number.isInteger(beat) || beat < 0 || beat >= meter.beats) throw new RangeError(`setRange: from.beat must be 0 to ${meter.beats - 1}`);
+  const barTick = (n: number) =>
+    spans?.length ? tickOfBar(spans, n, ppq) : n * perBar;
+  if (!Number.isInteger(beat) || beat < 0 || beat >= meter.beats)
+    throw new RangeError(`setRange: from.beat must be 0 to ${meter.beats - 1}`);
   let length: number | null = null;
   if (options.bars !== undefined || options.beats !== undefined) {
     if (options.beats !== undefined) {
       const beats = Number(options.beats);
-      if (!Number.isInteger(beats) || beats < 1) throw new RangeError("setRange: bars or beats must be a whole number of at least 1");
+      if (!Number.isInteger(beats) || beats < 1)
+        throw new RangeError(
+          "setRange: bars or beats must be a whole number of at least 1",
+        );
       length = beats * perBeat;
     } else {
       const bars = Number(options.bars);
-      if (!Number.isInteger(bars) || bars < 1) throw new RangeError("setRange: bars or beats must be a whole number of at least 1");
+      if (!Number.isInteger(bars) || bars < 1)
+        throw new RangeError(
+          "setRange: bars or beats must be a whole number of at least 1",
+        );
       length = barTick(bar + bars) - barTick(bar);
     }
   }
-  const repeat = options.repeat === undefined || options.repeat === Infinity ? Infinity : Math.floor(Number(options.repeat));
-  if (!(repeat >= 1)) throw new RangeError("setRange: repeat must be at least 1");
-  if (length === null && repeat !== Infinity) throw new RangeError("setRange: repeat needs a length (bars or beats)");
+  const repeat =
+    options.repeat === undefined || options.repeat === Infinity
+      ? Infinity
+      : Math.floor(Number(options.repeat));
+  if (!(repeat >= 1))
+    throw new RangeError("setRange: repeat must be at least 1");
+  if (length === null && repeat !== Infinity)
+    throw new RangeError("setRange: repeat needs a length (bars or beats)");
   return { start: barTick(bar) + beat * perBeat, length, repeat };
 }
 
 /** The tempo for a pass under a tempo plan, starting from `startBpm`. Pure. */
-export function passTempo(pass: number, plan: TempoPlan | undefined, startBpm: number): number {
+export function passTempo(
+  pass: number,
+  plan: TempoPlan | undefined,
+  startBpm: number,
+): number {
   if (!plan) return startBpm;
-  if ("passes" in plan) return plan.passes.length ? plan.passes[Math.min(pass, plan.passes.length - 1)]! : startBpm;
+  if ("passes" in plan)
+    return plan.passes.length
+      ? plan.passes[Math.min(pass, plan.passes.length - 1)]!
+      : startBpm;
   const start = plan.start ?? startBpm;
   const bpm = start + plan.step * pass;
   if (plan.to === undefined) return bpm;
@@ -120,12 +150,21 @@ export function ticksPerBar(ppq: number, meter: Meter) {
  */
 export function positionAt(
   rawTicks: number,
-  options: { ppq: number; meter: Meter; countInBars?: number; stepTicks?: number; range?: TickRange | null; spans?: readonly MeterSpan[] | null },
+  options: {
+    ppq: number;
+    meter: Meter;
+    countInBars?: number;
+    stepTicks?: number;
+    range?: TickRange | null;
+    spans?: readonly MeterSpan[] | null;
+  },
 ): Position {
   const spans = options.spans?.length ? options.spans : null;
   // The count-in is in the first bar's meter.
   const first = spans ? spans[0]!.meter : options.meter;
-  const elapsed = Math.round(rawTicks) - (options.countInBars ?? 0) * ticksPerBar(options.ppq, first);
+  const elapsed =
+    Math.round(rawTicks) -
+    (options.countInBars ?? 0) * ticksPerBar(options.ppq, first);
   const range = options.range;
   let tick = elapsed;
   let pass = 0;
@@ -151,14 +190,33 @@ export function positionAt(
   const inBar = tick - span.tick - (bar - span.bar) * perBar;
   const beat = Math.floor(inBar / perBeat);
   const step = Math.floor(inBar / (options.stepTicks ?? perBeat));
-  return { bar, beat, step, tick, countingIn: elapsed < 0, isDownbeat: inBar === 0, pass, passStart, done, meter: { ...meter }, onBeat: inBar % perBeat === 0 };
+  return {
+    bar,
+    beat,
+    step,
+    tick,
+    countingIn: elapsed < 0,
+    isDownbeat: inBar === 0,
+    pass,
+    passStart,
+    done,
+    meter: { ...meter },
+    onBeat: inBar % perBeat === 0,
+  };
 }
 
 /** A meter as { beats, unit } from { beats, unit } or [beats, unit], checked. */
-export function readMeter(value: Meter | readonly [number, number], label = "meter"): Meter {
-  const [beats, unit] = Array.isArray(value) ? value : [(value as Meter).beats, (value as Meter).unit ?? 4];
-  if (!Number.isInteger(beats) || beats < 1 || beats > 32) throw new RangeError(`${label}: beats must be an integer from 1 to 32`);
-  if (![1, 2, 4, 8, 16].includes(unit as number)) throw new RangeError(`${label}: unit must be 1, 2, 4, 8 or 16`);
+export function readMeter(
+  value: Meter | readonly [number, number],
+  label = "meter",
+): Meter {
+  const [beats, unit] = Array.isArray(value)
+    ? value
+    : [(value as Meter).beats, (value as Meter).unit ?? 4];
+  if (!Number.isInteger(beats) || beats < 1 || beats > 32)
+    throw new RangeError(`${label}: beats must be an integer from 1 to 32`);
+  if (![1, 2, 4, 8, 16].includes(unit as number))
+    throw new RangeError(`${label}: unit must be 1, 2, 4, 8 or 16`);
   return { beats: beats as number, unit: unit as number };
 }
 
@@ -166,7 +224,11 @@ export function readMeter(value: Meter | readonly [number, number], label = "met
  * Where each meter starts under a sorted tempo map: `base` from bar 0, then each mark with a
  * `meter`. Bars count in the meter they're in, so a 3/4 bar is shorter than a 4/4 one. Pure.
  */
-export function meterSpans(map: readonly TempoMark[] | null | undefined, base: Meter, ppq: number): MeterSpan[] {
+export function meterSpans(
+  map: readonly TempoMark[] | null | undefined,
+  base: Meter,
+  ppq: number,
+): MeterSpan[] {
   const spans: MeterSpan[] = [{ bar: 0, tick: 0, meter: { ...base } }];
   for (const mark of map ?? []) {
     if (!mark.meter) continue;
@@ -176,11 +238,17 @@ export function meterSpans(map: readonly TempoMark[] | null | undefined, base: M
       last.meter = meter;
       continue;
     }
-    if (last.meter.beats === meter.beats && last.meter.unit === meter.unit) continue;
+    if (last.meter.beats === meter.beats && last.meter.unit === meter.unit)
+      continue;
     spans.push({ bar: mark.bar, tick: tickOfBar(spans, mark.bar, ppq), meter });
   }
   // Drop a span that repeats the one before (a bar-0 mark can make the base match the next one).
-  return spans.filter((span, i) => i === 0 || span.meter.beats !== spans[i - 1]!.meter.beats || span.meter.unit !== spans[i - 1]!.meter.unit);
+  return spans.filter(
+    (span, i) =>
+      i === 0 ||
+      span.meter.beats !== spans[i - 1]!.meter.beats ||
+      span.meter.unit !== spans[i - 1]!.meter.unit,
+  );
 }
 
 /** The meter at a bar under meter spans. Pure. */
@@ -191,7 +259,11 @@ export function meterAt(spans: readonly MeterSpan[], bar: number): Meter {
 }
 
 /** The musical tick where a bar starts under meter spans. Pure. */
-export function tickOfBar(spans: readonly MeterSpan[], bar: number, ppq: number): number {
+export function tickOfBar(
+  spans: readonly MeterSpan[],
+  bar: number,
+  ppq: number,
+): number {
   let span = spans[0]!;
   for (const s of spans) if (s.bar <= bar) span = s;
   return span.tick + (bar - span.bar) * ticksPerBar(ppq, span.meter);
@@ -210,25 +282,55 @@ export interface TempoMark {
 
 /** Tempo marks checked and sorted. Pure. */
 export function normalizeTempoMap(marks: readonly TempoMark[]): TempoMark[] {
-  return marks.map((mark, index) => {
-    if (!Number.isInteger(mark.bar) || mark.bar < 0) throw new RangeError(`setTempoMap: mark ${index} needs a bar number from 0`);
-    if (mark.beat !== undefined && (!Number.isInteger(mark.beat) || mark.beat < 0)) throw new RangeError(`setTempoMap: mark ${index} has a bad beat`);
-    if (mark.bpm === undefined && mark.meter === undefined) throw new RangeError(`setTempoMap: mark ${index} needs a bpm or a meter`);
-    if (mark.bpm !== undefined && (!Number.isFinite(mark.bpm) || mark.bpm < 20 || mark.bpm > 400)) throw new RangeError(`setTempoMap: mark ${index} needs a bpm from 20 to 400`);
-    if (mark.meter !== undefined && (mark.beat ?? 0) !== 0) throw new RangeError(`setTempoMap: mark ${index} changes the meter mid-bar (meter changes start a bar)`);
-    return {
-      bar: mark.bar, beat: mark.beat ?? 0,
-      ...(mark.bpm !== undefined ? { bpm: mark.bpm } : {}),
-      ...(mark.meter !== undefined ? { meter: readMeter(mark.meter, `setTempoMap: mark ${index}`) } : {}),
-    };
-  }).sort((a, b) => a.bar - b.bar || a.beat! - b.beat!);
+  return marks
+    .map((mark, index) => {
+      if (!Number.isInteger(mark.bar) || mark.bar < 0)
+        throw new RangeError(
+          `setTempoMap: mark ${index} needs a bar number from 0`,
+        );
+      if (
+        mark.beat !== undefined &&
+        (!Number.isInteger(mark.beat) || mark.beat < 0)
+      )
+        throw new RangeError(`setTempoMap: mark ${index} has a bad beat`);
+      if (mark.bpm === undefined && mark.meter === undefined)
+        throw new RangeError(
+          `setTempoMap: mark ${index} needs a bpm or a meter`,
+        );
+      if (
+        mark.bpm !== undefined &&
+        (!Number.isFinite(mark.bpm) || mark.bpm < 20 || mark.bpm > 400)
+      )
+        throw new RangeError(
+          `setTempoMap: mark ${index} needs a bpm from 20 to 400`,
+        );
+      if (mark.meter !== undefined && (mark.beat ?? 0) !== 0)
+        throw new RangeError(
+          `setTempoMap: mark ${index} changes the meter mid-bar (meter changes start a bar)`,
+        );
+      return {
+        bar: mark.bar,
+        beat: mark.beat ?? 0,
+        ...(mark.bpm !== undefined ? { bpm: mark.bpm } : {}),
+        ...(mark.meter !== undefined
+          ? { meter: readMeter(mark.meter, `setTempoMap: mark ${index}`) }
+          : {}),
+      };
+    })
+    .sort((a, b) => a.bar - b.bar || a.beat! - b.beat!);
 }
 
 /** The written tempo at a musical bar and beat under a sorted tempo map, or `fallback` before the first mark. Pure. */
-export function tempoAt(map: readonly TempoMark[], bar: number, beat = 0, fallback: number): number {
+export function tempoAt(
+  map: readonly TempoMark[],
+  bar: number,
+  beat = 0,
+  fallback: number,
+): number {
   let bpm = fallback;
   for (const mark of map) {
-    if (mark.bar < bar || (mark.bar === bar && (mark.beat ?? 0) <= beat)) bpm = mark.bpm ?? bpm;
+    if (mark.bar < bar || (mark.bar === bar && (mark.beat ?? 0) <= beat))
+      bpm = mark.bpm ?? bpm;
     else break;
   }
   return bpm;
@@ -238,7 +340,23 @@ export function tempoAt(map: readonly TempoMark[], bar: number, beat = 0, fallba
  * The written tempo for a musical position: a range's tempo plan for that pass wins, then the
  * tempo map, then `base`. The clock plays it times the practice speed. Pure.
  */
-export function writtenTempo(position: Pick<Position, "bar" | "beat" | "pass">, options: { plan?: TempoPlan; map?: readonly TempoMark[] | null; base: number }): number {
-  const fromMap = options.map?.length ? tempoAt(options.map, Math.max(0, position.bar), position.beat, options.base) : options.base;
-  return options.plan ? passTempo(position.pass, options.plan, fromMap) : fromMap;
+export function writtenTempo(
+  position: Pick<Position, "bar" | "beat" | "pass">,
+  options: {
+    plan?: TempoPlan;
+    map?: readonly TempoMark[] | null;
+    base: number;
+  },
+): number {
+  const fromMap = options.map?.length
+    ? tempoAt(
+        options.map,
+        Math.max(0, position.bar),
+        position.beat,
+        options.base,
+      )
+    : options.base;
+  return options.plan
+    ? passTempo(position.pass, options.plan, fromMap)
+    : fromMap;
 }

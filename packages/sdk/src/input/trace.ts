@@ -32,11 +32,19 @@ export interface Vibrato {
   extentCents: number;
 }
 
-const percentile = (sorted: number[], p: number) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.round(p * (sorted.length - 1))))]!;
+const percentile = (sorted: number[], p: number) =>
+  sorted[
+    Math.min(
+      sorted.length - 1,
+      Math.max(0, Math.round(p * (sorted.length - 1))),
+    )
+  ]!;
 
 /** Readings in time order with a usable pitch. */
 function clean(points: readonly TracePoint[], minClarity = 0) {
-  return points.filter((p) => Number.isFinite(p.pitch) && (p.clarity ?? 1) >= minClarity).sort((a, b) => a.time - b.time);
+  return points
+    .filter((p) => Number.isFinite(p.pitch) && (p.clarity ?? 1) >= minClarity)
+    .sort((a, b) => a.time - b.time);
 }
 
 /** How steady a held note is. Null with fewer than three readings. */
@@ -45,7 +53,10 @@ export function stability(points: readonly TracePoint[]): Stability | null {
   if (usable.length < 3) return null;
   const pitches = usable.map((p) => p.pitch);
   const mean = pitches.reduce((a, b) => a + b, 0) / pitches.length;
-  const deviation = Math.sqrt(pitches.reduce((sum, p) => sum + (p - mean) ** 2, 0) / pitches.length) * 100;
+  const deviation =
+    Math.sqrt(
+      pitches.reduce((sum, p) => sum + (p - mean) ** 2, 0) / pitches.length,
+    ) * 100;
   const sorted = [...pitches].sort((a, b) => a - b);
   const note = Math.round(mean);
   return {
@@ -53,7 +64,9 @@ export function stability(points: readonly TracePoint[]): Stability | null {
     note,
     offsetCents: Math.round((mean - note) * 100),
     deviationCents: Math.round(deviation * 10) / 10,
-    spreadCents: Math.round((percentile(sorted, 0.9) - percentile(sorted, 0.1)) * 100),
+    spreadCents: Math.round(
+      (percentile(sorted, 0.9) - percentile(sorted, 0.1)) * 100,
+    ),
     seconds: usable.at(-1)!.time - usable[0]!.time,
   };
 }
@@ -62,7 +75,10 @@ export function stability(points: readonly TracePoint[]): Stability | null {
  * Vibrato rate and extent from a held note: crossings of the note's centre (with a little
  * hysteresis so jitter doesn't count). Null when there's under half a second, or no clear wobble.
  */
-export function vibrato(points: readonly TracePoint[], options: { minExtentCents?: number } = {}): Vibrato | null {
+export function vibrato(
+  points: readonly TracePoint[],
+  options: { minExtentCents?: number } = {},
+): Vibrato | null {
   const usable = clean(points);
   if (usable.length < 6) return null;
   const seconds = usable.at(-1)!.time - usable[0]!.time;
@@ -77,32 +93,48 @@ export function vibrato(points: readonly TracePoint[], options: { minExtentCents
   const crossings: number[] = [];
   cents.forEach((c, i) => {
     const now = c > band ? 1 : c < -band ? -1 : 0;
-    if (now !== 0 && side !== 0 && now !== side) crossings.push(usable[i]!.time);
+    if (now !== 0 && side !== 0 && now !== side)
+      crossings.push(usable[i]!.time);
     if (now !== 0) side = now;
   });
   if (crossings.length < 2) return null;
   // Two crossings per cycle.
   const span = crossings.at(-1)! - crossings[0]!;
   const rateHz = (crossings.length - 1) / 2 / span;
-  return { rateHz: Math.round(rateHz * 10) / 10, extentCents: Math.round(extent) };
+  return {
+    rateHz: Math.round(rateHz * 10) / 10,
+    extentCents: Math.round(extent),
+  };
 }
 
 /**
  * The lowest and highest notes held steadily (within half a semitone) for at least `minSeconds`
  * (default 0.3), as MIDI numbers. Null when nothing was held that long.
  */
-export function range(points: readonly TracePoint[], options: { minSeconds?: number } = {}): { low: number; high: number } | null {
+export function range(
+  points: readonly TracePoint[],
+  options: { minSeconds?: number } = {},
+): { low: number; high: number } | null {
   const minSeconds = options.minSeconds ?? 0.3;
   const usable = clean(points);
   const held: number[] = [];
   let start = 0;
   for (let i = 1; i <= usable.length; i++) {
-    const same = i < usable.length && Math.round(usable[i]!.pitch) === Math.round(usable[start]!.pitch) && usable[i]!.time - usable[i - 1]!.time < 0.25;
+    const same =
+      i < usable.length &&
+      Math.round(usable[i]!.pitch) === Math.round(usable[start]!.pitch) &&
+      usable[i]!.time - usable[i - 1]!.time < 0.25;
     if (same) continue;
-    if (usable[i - 1] && usable[i - 1]!.time - usable[start]!.time >= minSeconds) held.push(Math.round(usable[start]!.pitch));
+    if (
+      usable[i - 1] &&
+      usable[i - 1]!.time - usable[start]!.time >= minSeconds
+    )
+      held.push(Math.round(usable[start]!.pitch));
     start = i;
   }
-  return held.length ? { low: Math.min(...held), high: Math.max(...held) } : null;
+  return held.length
+    ? { low: Math.min(...held), high: Math.max(...held) }
+    : null;
 }
 
 /** A rolling buffer of the last `seconds` of pitch readings. */

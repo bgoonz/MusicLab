@@ -10,9 +10,15 @@ import { join } from "node:path";
 /** A sitemap's pages: address → lastmod ("" when it has none). */
 export function sitemapPages(xml) {
   const pages = new Map();
-  for (const [, body] of String(xml ?? "").matchAll(/<url>([\s\S]*?)<\/url>/g)) {
+  for (const [, body] of String(xml ?? "").matchAll(
+    /<url>([\s\S]*?)<\/url>/g,
+  )) {
     const loc = /<loc>\s*([^<\s]+)\s*<\/loc>/.exec(body)?.[1];
-    if (loc) pages.set(loc, /<lastmod>\s*([^<\s]+)\s*<\/lastmod>/.exec(body)?.[1] ?? "");
+    if (loc)
+      pages.set(
+        loc,
+        /<lastmod>\s*([^<\s]+)\s*<\/lastmod>/.exec(body)?.[1] ?? "",
+      );
   }
   return pages;
 }
@@ -27,9 +33,12 @@ export function changedUrls(beforeXml, afterXml, origin) {
   const before = sitemapPages(beforeXml);
   const after = sitemapPages(afterXml);
   const changed = [];
-  for (const [url, lastmod] of after) if (!before.has(url) || before.get(url) !== lastmod) changed.push(url);
+  for (const [url, lastmod] of after)
+    if (!before.has(url) || before.get(url) !== lastmod) changed.push(url);
   for (const url of before.keys()) if (!after.has(url)) changed.push(url);
-  return changed.filter((url) => url.startsWith(`${origin}/`) || url === origin);
+  return changed.filter(
+    (url) => url.startsWith(`${origin}/`) || url === origin,
+  );
 }
 
 /** The public IndexNow key, from the Worker's wrangler.toml. */
@@ -57,7 +66,12 @@ export async function notifyIndexNow({ site, key, urls, send = fetch }) {
     const response = await send("https://api.indexnow.org/indexnow", {
       method: "POST",
       headers: { "Content-Type": "application/json; charset=utf-8" },
-      body: JSON.stringify({ host, key, keyLocation: `${site}/${key}.txt`, urlList: urls.slice(0, 10_000) }),
+      body: JSON.stringify({
+        host,
+        key,
+        keyLocation: `${site}/${key}.txt`,
+        urlList: urls.slice(0, 10_000),
+      }),
     });
     // 200 and 202 both mean accepted.
     return response.status === 200 || response.status === 202

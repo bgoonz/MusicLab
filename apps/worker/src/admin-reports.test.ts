@@ -8,23 +8,79 @@ const DAY = 86_400_000;
 describe("AdminReports", () => {
   it("counts what needs attention and lists money, open items first", async () => {
     const db = d1();
-    const run = (sql: string, ...values: unknown[]) => db.prepare(sql).bind(...values).run();
-    await run("INSERT INTO refund_requests (id, uid, amount_micro, reason, status, created_at) VALUES ('r1', 'u1', 2000000, 'requested', 'open', ?)", NOW - DAY);
-    await run("INSERT INTO refund_requests (id, uid, amount_micro, reason, status, created_at, done_at) VALUES ('r2', 'u2', 1000000, 'requested', 'done', ?, ?)", NOW, NOW);
-    await run("INSERT INTO credit_shortfalls (id, uid, payment_intent, amount_micro, reason, created_at) VALUES ('s1', 'u1', 'pi_1', 500000, 'spent', ?)", NOW);
-    await run("INSERT INTO reward_feedback (id, uid, topic, message, created_at) VALUES ('f1', 'u3', 'promotion', 'hi', ?)", NOW);
-    await run("INSERT INTO stripe_checkouts (id, uid, pack, credit_micro, price_cents, currency, payment_intent, created_at, paid_at) VALUES ('c1', 'u1', 'p5', 5000000, 500, 'usd', 'pi_1', ?, ?)", NOW - 2 * DAY, NOW - 2 * DAY);
-    await run("INSERT INTO stripe_checkouts (id, uid, pack, credit_micro, price_cents, currency, created_at) VALUES ('c2', 'u2', 'p5', 5000000, 500, 'usd', ?)", NOW);
-    await run("INSERT INTO stripe_checkouts (id, uid, pack, credit_micro, price_cents, currency, payment_intent, created_at, paid_at) VALUES ('c3', 'u1', 'p5', 5000000, 500, 'usd', 'pi_0', ?, ?)", NOW - 40 * DAY, NOW - 40 * DAY);
-    await run("INSERT INTO credit_accounts (uid, balance_micro, reserved_micro, updated_at) VALUES ('u1', 3000000, 0, ?)", NOW);
-    await run("INSERT INTO credit_entries (id, uid, kind, amount_micro, balance_after_micro, note, created_at) VALUES ('e1', 'u3', 'grant', 5000000, 5000000, 'feedback', ?)", NOW);
-    await run("INSERT INTO credit_holds (id, uid, amount_micro, created_at, settled_at, charged_micro, outcome) VALUES ('h1', 'u1', 100000, ?, ?, 80000, 'ok')", NOW - DAY, NOW - DAY);
-    await run("INSERT INTO turn_requests (uid, request_key, hold_id, created_at) VALUES ('u1', 'k', 'h1', ?)", NOW - DAY);
-    await run("INSERT INTO stripe_events (id, type, processed_at) VALUES ('ev', 'checkout.session.completed', ?)", NOW - 3 * DAY);
-    await run("INSERT INTO stripe_events (id, type, payment_intent, processed_at) VALUES ('d1', 'charge.dispute.created', 'pi_1', ?)", NOW - 5 * DAY);
-    await run("INSERT INTO stripe_events (id, type, payment_intent, processed_at) VALUES ('d2', 'charge.dispute.created', 'pi_0', ?)", NOW - 30 * DAY);
-    await run("INSERT INTO stripe_events (id, type, payment_intent, processed_at) VALUES ('d3', 'charge.dispute.closed', 'pi_0', ?)", NOW - 20 * DAY);
-    await run("INSERT INTO credit_entries (id, uid, kind, amount_micro, balance_after_micro, ref, created_at) VALUES ('e2', 'u1', 'purchase', 5000000, 5000000, 'pi_1', ?)", NOW - 2 * DAY);
+    const run = (sql: string, ...values: unknown[]) =>
+      db
+        .prepare(sql)
+        .bind(...values)
+        .run();
+    await run(
+      "INSERT INTO refund_requests (id, uid, amount_micro, reason, status, created_at) VALUES ('r1', 'u1', 2000000, 'requested', 'open', ?)",
+      NOW - DAY,
+    );
+    await run(
+      "INSERT INTO refund_requests (id, uid, amount_micro, reason, status, created_at, done_at) VALUES ('r2', 'u2', 1000000, 'requested', 'done', ?, ?)",
+      NOW,
+      NOW,
+    );
+    await run(
+      "INSERT INTO credit_shortfalls (id, uid, payment_intent, amount_micro, reason, created_at) VALUES ('s1', 'u1', 'pi_1', 500000, 'spent', ?)",
+      NOW,
+    );
+    await run(
+      "INSERT INTO reward_feedback (id, uid, topic, message, created_at) VALUES ('f1', 'u3', 'promotion', 'hi', ?)",
+      NOW,
+    );
+    await run(
+      "INSERT INTO stripe_checkouts (id, uid, pack, credit_micro, price_cents, currency, payment_intent, created_at, paid_at) VALUES ('c1', 'u1', 'p5', 5000000, 500, 'usd', 'pi_1', ?, ?)",
+      NOW - 2 * DAY,
+      NOW - 2 * DAY,
+    );
+    await run(
+      "INSERT INTO stripe_checkouts (id, uid, pack, credit_micro, price_cents, currency, created_at) VALUES ('c2', 'u2', 'p5', 5000000, 500, 'usd', ?)",
+      NOW,
+    );
+    await run(
+      "INSERT INTO stripe_checkouts (id, uid, pack, credit_micro, price_cents, currency, payment_intent, created_at, paid_at) VALUES ('c3', 'u1', 'p5', 5000000, 500, 'usd', 'pi_0', ?, ?)",
+      NOW - 40 * DAY,
+      NOW - 40 * DAY,
+    );
+    await run(
+      "INSERT INTO credit_accounts (uid, balance_micro, reserved_micro, updated_at) VALUES ('u1', 3000000, 0, ?)",
+      NOW,
+    );
+    await run(
+      "INSERT INTO credit_entries (id, uid, kind, amount_micro, balance_after_micro, note, created_at) VALUES ('e1', 'u3', 'grant', 5000000, 5000000, 'feedback', ?)",
+      NOW,
+    );
+    await run(
+      "INSERT INTO credit_holds (id, uid, amount_micro, created_at, settled_at, charged_micro, outcome) VALUES ('h1', 'u1', 100000, ?, ?, 80000, 'ok')",
+      NOW - DAY,
+      NOW - DAY,
+    );
+    await run(
+      "INSERT INTO turn_requests (uid, request_key, hold_id, created_at) VALUES ('u1', 'k', 'h1', ?)",
+      NOW - DAY,
+    );
+    await run(
+      "INSERT INTO stripe_events (id, type, processed_at) VALUES ('ev', 'checkout.session.completed', ?)",
+      NOW - 3 * DAY,
+    );
+    await run(
+      "INSERT INTO stripe_events (id, type, payment_intent, processed_at) VALUES ('d1', 'charge.dispute.created', 'pi_1', ?)",
+      NOW - 5 * DAY,
+    );
+    await run(
+      "INSERT INTO stripe_events (id, type, payment_intent, processed_at) VALUES ('d2', 'charge.dispute.created', 'pi_0', ?)",
+      NOW - 30 * DAY,
+    );
+    await run(
+      "INSERT INTO stripe_events (id, type, payment_intent, processed_at) VALUES ('d3', 'charge.dispute.closed', 'pi_0', ?)",
+      NOW - 20 * DAY,
+    );
+    await run(
+      "INSERT INTO credit_entries (id, uid, kind, amount_micro, balance_after_micro, ref, created_at) VALUES ('e2', 'u1', 'purchase', 5000000, 5000000, 'pi_1', ?)",
+      NOW - 2 * DAY,
+    );
 
     const reports = new AdminReports(db);
     expect(await reports.overview(NOW)).toEqual({
@@ -42,32 +98,98 @@ describe("AdminReports", () => {
     // The open request carries the account's card payments, for the "Open in Stripe" button.
     expect(money.refunds.map((r) => r.paymentIntents)).toEqual([["pi_1"], []]);
     expect(money.disputes).toEqual([
-      { paymentIntent: "pi_1", openedAt: NOW - 5 * DAY, closedAt: null, uid: "u1", priceCents: 500 },
-      { paymentIntent: "pi_0", openedAt: NOW - 30 * DAY, closedAt: NOW - 20 * DAY, uid: "u1", priceCents: 500 },
+      {
+        paymentIntent: "pi_1",
+        openedAt: NOW - 5 * DAY,
+        closedAt: null,
+        uid: "u1",
+        priceCents: 500,
+      },
+      {
+        paymentIntent: "pi_0",
+        openedAt: NOW - 30 * DAY,
+        closedAt: NOW - 20 * DAY,
+        uid: "u1",
+        priceCents: 500,
+      },
     ]);
     expect(money.purchases.map((p) => p.id)).toEqual(["c2", "c1", "c3"]);
-    expect(money.grants).toEqual([{ id: "e1", uid: "u3", amountMicro: 5000000, note: "feedback", createdAt: NOW }]);
-    expect(money.shortfalls[0]).toMatchObject({ id: "s1", paymentIntent: "pi_1", resolvedAt: null });
+    expect(money.grants).toEqual([
+      {
+        id: "e1",
+        uid: "u3",
+        amountMicro: 5000000,
+        note: "feedback",
+        createdAt: NOW,
+      },
+    ]);
+    expect(money.shortfalls[0]).toMatchObject({
+      id: "s1",
+      paymentIntent: "pi_1",
+      resolvedAt: null,
+    });
   });
 
   it("marks a refund done once, and reads one account", async () => {
     const db = d1();
-    const run = (sql: string, ...values: unknown[]) => db.prepare(sql).bind(...values).run();
-    await run("INSERT INTO refund_requests (id, uid, amount_micro, reason, status, created_at) VALUES ('r1', 'u1', 2000000, 'requested', 'open', ?)", NOW - DAY);
-    await run("INSERT INTO credit_accounts (uid, balance_micro, reserved_micro, updated_at) VALUES ('u1', 3000000, 100000, ?)", NOW);
-    await run("INSERT INTO credit_entries (id, uid, kind, amount_micro, balance_after_micro, ref, created_at) VALUES ('e1', 'u1', 'purchase', 5000000, 5000000, 'pi_1', ?)", NOW - 2 * DAY);
-    await run("INSERT INTO free_users (uid, builds, repairs, created_at) VALUES ('u1', 2, 1, ?)", NOW - 9 * DAY);
-    await run("INSERT INTO stripe_checkouts (id, uid, pack, credit_micro, price_cents, currency, payment_intent, created_at, paid_at) VALUES ('c1', 'u1', 'p5', 5000000, 500, 'usd', 'pi_1', ?, ?)", NOW - 2 * DAY, NOW - 2 * DAY);
+    const run = (sql: string, ...values: unknown[]) =>
+      db
+        .prepare(sql)
+        .bind(...values)
+        .run();
+    await run(
+      "INSERT INTO refund_requests (id, uid, amount_micro, reason, status, created_at) VALUES ('r1', 'u1', 2000000, 'requested', 'open', ?)",
+      NOW - DAY,
+    );
+    await run(
+      "INSERT INTO credit_accounts (uid, balance_micro, reserved_micro, updated_at) VALUES ('u1', 3000000, 100000, ?)",
+      NOW,
+    );
+    await run(
+      "INSERT INTO credit_entries (id, uid, kind, amount_micro, balance_after_micro, ref, created_at) VALUES ('e1', 'u1', 'purchase', 5000000, 5000000, 'pi_1', ?)",
+      NOW - 2 * DAY,
+    );
+    await run(
+      "INSERT INTO free_users (uid, builds, repairs, created_at) VALUES ('u1', 2, 1, ?)",
+      NOW - 9 * DAY,
+    );
+    await run(
+      "INSERT INTO stripe_checkouts (id, uid, pack, credit_micro, price_cents, currency, payment_intent, created_at, paid_at) VALUES ('c1', 'u1', 'p5', 5000000, 500, 'usd', 'pi_1', ?, ?)",
+      NOW - 2 * DAY,
+      NOW - 2 * DAY,
+    );
     const reports = new AdminReports(db);
     expect(await reports.markRefundDone("r1", NOW)).toBe(true);
     expect(await reports.markRefundDone("r1", NOW)).toBe(false);
     expect(await reports.markRefundDone("nope", NOW)).toBe(false);
     const account = await reports.account("u1");
-    expect(account).toMatchObject({ uid: "u1", balanceMicro: 3000000, reservedMicro: 100000, free: { builds: 2, repairs: 1, createdAt: NOW - 9 * DAY } });
-    expect(account.entries).toEqual([{ kind: "purchase", amountMicro: 5000000, balanceAfterMicro: 5000000, note: null, createdAt: NOW - 2 * DAY }]);
-    expect(account.purchases[0]).toMatchObject({ pack: "p5", paymentIntent: "pi_1" });
-    expect(account.refunds).toEqual([{ amountMicro: 2000000, status: "done", createdAt: NOW - DAY }]);
-    expect(await reports.account("nobody")).toMatchObject({ balanceMicro: 0, free: null, entries: [] });
+    expect(account).toMatchObject({
+      uid: "u1",
+      balanceMicro: 3000000,
+      reservedMicro: 100000,
+      free: { builds: 2, repairs: 1, createdAt: NOW - 9 * DAY },
+    });
+    expect(account.entries).toEqual([
+      {
+        kind: "purchase",
+        amountMicro: 5000000,
+        balanceAfterMicro: 5000000,
+        note: null,
+        createdAt: NOW - 2 * DAY,
+      },
+    ]);
+    expect(account.purchases[0]).toMatchObject({
+      pack: "p5",
+      paymentIntent: "pi_1",
+    });
+    expect(account.refunds).toEqual([
+      { amountMicro: 2000000, status: "done", createdAt: NOW - DAY },
+    ]);
+    expect(await reports.account("nobody")).toMatchObject({
+      balanceMicro: 0,
+      free: null,
+      entries: [],
+    });
   });
 
   it("reads zeros from an empty database", async () => {

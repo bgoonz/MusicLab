@@ -144,7 +144,11 @@ export function YourToolsPage() {
             placeholder="Search your tools"
           />
           {count && (
-            <span className={c("count")} aria-live="polite" data-testid="tools-count">
+            <span
+              className={c("count")}
+              aria-live="polite"
+              data-testid="tools-count"
+            >
               {count}
             </span>
           )}
@@ -221,7 +225,11 @@ export function YourToolsPage() {
       ) : shown.length === 0 ? (
         <EmptyState title="No matches">
           None of your tools match “{query}”.{" "}
-          <button type="button" className={c("link-button")} onClick={() => setQuery("")}>
+          <button
+            type="button"
+            className={c("link-button")}
+            onClick={() => setQuery("")}
+          >
             Clear the search
           </button>
         </EmptyState>

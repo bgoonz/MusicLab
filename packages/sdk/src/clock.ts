@@ -1,7 +1,20 @@
 import * as Tone from "tone";
 import {
-  meterAt, meterSpans, normalizeTempoMap, positionAt, resolveRange, tempoAt, ticksPerBar, ticksPerBeat, writtenTempo,
-  type Meter, type MeterSpan, type Position, type RangeOptions, type TempoMark, type TickRange,
+  meterAt,
+  meterSpans,
+  normalizeTempoMap,
+  positionAt,
+  resolveRange,
+  tempoAt,
+  ticksPerBar,
+  ticksPerBeat,
+  writtenTempo,
+  type Meter,
+  type MeterSpan,
+  type Position,
+  type RangeOptions,
+  type TempoMark,
+  type TickRange,
 } from "./position";
 import type { Sound } from "./sound";
 
@@ -62,7 +75,11 @@ export function createClock(sound: Sound) {
   // Where each meter starts (the base meter, then the tempo map's meter marks).
   let spans: MeterSpan[] = [{ bar: 0, tick: 0, meter }];
   // Beat callbacks run on the finest beat any meter here has, and call back only on beats.
-  const beatSubscriptions = new Set<{ id: number | null; step: number; run: (time: number) => void }>();
+  const beatSubscriptions = new Set<{
+    id: number | null;
+    step: number;
+    run: (time: number) => void;
+  }>();
   // Our own flag: the transport only reports "started" once its scheduled start time arrives,
   // a few milliseconds after start() returns.
   let running = false;
@@ -84,27 +101,45 @@ export function createClock(sound: Sound) {
 
   /** Ticks between beat callbacks: the shortest beat of any meter in play. */
   function beatStep() {
-    return Math.min(...spans.map((span) => ticksPerBeat(transport.PPQ, span.meter)));
+    return Math.min(
+      ...spans.map((span) => ticksPerBeat(transport.PPQ, span.meter)),
+    );
   }
 
-  function scheduleBeats(subscription: { id: number | null; step: number; run: (time: number) => void }) {
+  function scheduleBeats(subscription: {
+    id: number | null;
+    step: number;
+    run: (time: number) => void;
+  }) {
     if (subscription.id !== null) transport.clear(subscription.id);
     subscription.step = beatStep();
-    subscription.id = transport.scheduleRepeat(subscription.run, `${subscription.step}i`, 0);
+    subscription.id = transport.scheduleRepeat(
+      subscription.run,
+      `${subscription.step}i`,
+      0,
+    );
   }
 
   /** Work out the meter spans again; beat callbacks follow a change in the finest beat. */
   function updateSpans() {
     spans = meterSpans(tempoMap, meter, transport.PPQ);
     const step = beatStep();
-    for (const subscription of beatSubscriptions) if (subscription.step !== step) scheduleBeats(subscription);
+    for (const subscription of beatSubscriptions)
+      if (subscription.step !== step) scheduleBeats(subscription);
   }
 
   /** How late (in ticks) Tone plays a tick with swing on: the off-beat of each pair of subdivisions (Transport.js). */
   function swingDelay(tick: number) {
-    if (!(transport.swing > 0) || tick % transport.PPQ === 0 || tick % (swingTicks * 2) === 0) return 0;
+    if (
+      !(transport.swing > 0) ||
+      tick % transport.PPQ === 0 ||
+      tick % (swingTicks * 2) === 0
+    )
+      return 0;
     const progress = (tick % (swingTicks * 2)) / (swingTicks * 2);
-    return ((swingTicks * 2) / 3) * Math.sin(progress * Math.PI) * transport.swing;
+    return (
+      ((swingTicks * 2) / 3) * Math.sin(progress * Math.PI) * transport.swing
+    );
   }
 
   /**
@@ -115,11 +150,16 @@ export function createClock(sound: Sound) {
     const heard = transport.getTicksAtTime(time);
     if (!(transport.swing > 0)) return heard;
     let tick = Math.floor((heard + 0.5) / step) * step;
-    for (let i = 0; i < 4 && tick >= 0; i++, tick -= step) if (Math.abs(tick + swingDelay(tick) - heard) < 2) return tick;
+    for (let i = 0; i < 4 && tick >= 0; i++, tick -= step)
+      if (Math.abs(tick + swingDelay(tick) - heard) < 2) return tick;
     return heard;
   }
 
-  function infoAt(time: number, stepTicks?: number, ticks = transport.getTicksAtTime(time)): BeatInfo {
+  function infoAt(
+    time: number,
+    stepTicks?: number,
+    ticks = transport.getTicksAtTime(time),
+  ): BeatInfo {
     const position = positionAt(ticks, {
       ppq: transport.PPQ,
       meter,
@@ -144,12 +184,26 @@ export function createClock(sound: Sound) {
    * applies the range's tempo plan and the tempo map exactly on beat boundaries) and the range's end.
    */
   function scheduleRange() {
-    range = rangeOptions ? resolveRange(rangeOptions, transport.PPQ, meter, spans) : null;
+    range = rangeOptions
+      ? resolveRange(rangeOptions, transport.PPQ, meter, spans)
+      : null;
     tempoBeforeRange = null;
     const offset = countInBars * ticksPerBar(transport.PPQ, spans[0]!.meter);
     const base = transport.bpm.value / speed;
-    const tempoFor = (position: Position) => writtenTempo(position, { plan: range?.length ? rangeOptions?.tempo : undefined, map: tempoMap, base });
-    const at = (ticks: number) => positionAt(ticks, { ppq: transport.PPQ, meter, countInBars, range, spans });
+    const tempoFor = (position: Position) =>
+      writtenTempo(position, {
+        plan: range?.length ? rangeOptions?.tempo : undefined,
+        map: tempoMap,
+        base,
+      });
+    const at = (ticks: number) =>
+      positionAt(ticks, {
+        ppq: transport.PPQ,
+        meter,
+        countInBars,
+        range,
+        spans,
+      });
     if (tempoMap?.length || (range?.length && rangeOptions?.tempo)) {
       tempoBeforeRange = base;
       transport.bpm.value = clampBpm(tempoFor(at(offset))) * speed; // the count-in is at the first beat's tempo
@@ -158,26 +212,46 @@ export function createClock(sound: Sound) {
     // One tick before each beat, so the change is in place when callbacks on that beat ask for the
     // tempo. Only where the written tempo changes, so tempo changes the player makes stick.
     const perBeat = beatStep();
-    followerId = transport.scheduleRepeat((time) => {
-      if (!tempoMap?.length && !(range?.length && rangeOptions?.tempo)) return;
-      const ticks = Math.round(transport.getTicksAtTime(time)) + 1;
-      if (ticks <= offset) return;
-      const next = at(ticks);
-      const previous = at(ticks - perBeat);
-      if (next.done) return;
-      if (next.isDownbeat && (next.meter.beats !== previous.meter.beats || next.meter.unit !== previous.meter.unit)) {
-        draw.schedule(() => emit("meter"), time + 60 / transport.bpm.getValueAtTime(time) / transport.PPQ);
-      }
-      const written = tempoFor(next);
-      if (ticks - perBeat >= offset && written === tempoFor(previous)) return;
-      const boundary = time + 60 / transport.bpm.getValueAtTime(time) / transport.PPQ - 1e-6;
-      transport.bpm.setValueAtTime(clampBpm(written) * speed, boundary);
-      draw.schedule(() => emit("tempo"), boundary);
-    }, `${perBeat}i`, `${perBeat - 1}i`);
+    followerId = transport.scheduleRepeat(
+      (time) => {
+        if (!tempoMap?.length && !(range?.length && rangeOptions?.tempo))
+          return;
+        const ticks = Math.round(transport.getTicksAtTime(time)) + 1;
+        if (ticks <= offset) return;
+        const next = at(ticks);
+        const previous = at(ticks - perBeat);
+        if (next.done) return;
+        if (
+          next.isDownbeat &&
+          (next.meter.beats !== previous.meter.beats ||
+            next.meter.unit !== previous.meter.unit)
+        ) {
+          draw.schedule(
+            () => emit("meter"),
+            time + 60 / transport.bpm.getValueAtTime(time) / transport.PPQ,
+          );
+        }
+        const written = tempoFor(next);
+        if (ticks - perBeat >= offset && written === tempoFor(previous)) return;
+        const boundary =
+          time + 60 / transport.bpm.getValueAtTime(time) / transport.PPQ - 1e-6;
+        transport.bpm.setValueAtTime(clampBpm(written) * speed, boundary);
+        draw.schedule(() => emit("tempo"), boundary);
+      },
+      `${perBeat}i`,
+      `${perBeat - 1}i`,
+    );
     if (range && range.length !== null && range.repeat !== Infinity) {
-      rangeIds.push(transport.scheduleOnce((time) => {
-        draw.schedule(() => { if (running) clock.stop(); }, time);
-      }, `${offset + range.repeat * range.length}i`));
+      rangeIds.push(
+        transport.scheduleOnce(
+          (time) => {
+            draw.schedule(() => {
+              if (running) clock.stop();
+            }, time);
+          },
+          `${offset + range.repeat * range.length}i`,
+        ),
+      );
     }
   }
 
@@ -252,8 +326,10 @@ export function createClock(sound: Sound) {
     },
     /** Set the time signature, e.g. setMeter(3) for 3/4 or setMeter(6, 8). Best changed while stopped. */
     setMeter(beats: number, unit = 4) {
-      if (!Number.isInteger(beats) || beats < 1 || beats > 32) throw new RangeError("beats must be an integer from 1 to 32");
-      if (![1, 2, 4, 8, 16].includes(unit)) throw new RangeError("unit must be 1, 2, 4, 8 or 16");
+      if (!Number.isInteger(beats) || beats < 1 || beats > 32)
+        throw new RangeError("beats must be an integer from 1 to 32");
+      if (![1, 2, 4, 8, 16].includes(unit))
+        throw new RangeError("unit must be 1, 2, 4, 8 or 16");
       meter = { beats, unit };
       transport.timeSignature = [beats, unit];
       updateSpans();
@@ -270,7 +346,8 @@ export function createClock(sound: Sound) {
     /** Swing with a chosen subdivision: "8n" (default) or "16n" for sixteenth-note grooves. */
     setSwing(amount: number, subdivision: "8n" | "16n" = "8n") {
       transport.swingSubdivision = subdivision;
-      swingTicks = subdivision === "16n" ? transport.PPQ / 4 : transport.PPQ / 2;
+      swingTicks =
+        subdivision === "16n" ? transport.PPQ / 4 : transport.PPQ / 2;
       transport.swing = Math.min(1, Math.max(0, amount));
     },
 
@@ -293,15 +370,23 @@ export function createClock(sound: Sound) {
       if (!running) return; // stopped while audio was starting
       if (transport.state === "stopped") {
         lastStart = options;
-        countInBars = Math.max(0, Math.min(8, Math.floor(options.countIn ?? 0)));
+        countInBars = Math.max(
+          0,
+          Math.min(8, Math.floor(options.countIn ?? 0)),
+        );
         scheduleRange();
         if (countInBars > 0) {
           const first = spans[0]!.meter;
           const perBeat = ticksPerBeat(transport.PPQ, first);
           countInId = transport.scheduleRepeat(
             (time) => {
-              const info = infoAt(time, undefined, scheduledTick(time, perBeat));
-              if (info.countingIn) sound.click(time, { accent: info.beat === 0 });
+              const info = infoAt(
+                time,
+                undefined,
+                scheduledTick(time, perBeat),
+              );
+              if (info.countingIn)
+                sound.click(time, { accent: info.beat === 0 });
             },
             `${perBeat}i`,
             0,
@@ -377,19 +462,28 @@ export function createClock(sound: Sound) {
      * Call back on every subdivision: "4n" quarter, "8n" eighth, "16n", "8t" eighth triplet,
      * "1m" every bar (following meter changes). Returns a function that cancels it.
      */
-    every(interval: string, callback: BeatCallback, options: EveryOptions = {}) {
+    every(
+      interval: string,
+      callback: BeatCallback,
+      options: EveryOptions = {},
+    ) {
       if (interval === "1m") return beatCallback(callback, options, true);
       const stepTicks = Tone.Time(interval).toTicks();
-      if (!(stepTicks > 0)) throw new RangeError(`Invalid interval "${interval}"`);
-      const id = transport.scheduleRepeat((time) => {
-        const info = infoAt(time, stepTicks, scheduledTick(time, stepTicks));
-        if (info.done || (info.countingIn && !options.duringCountIn)) return;
-        try {
-          callback(info);
-        } catch (error) {
-          rethrowLater(error);
-        }
-      }, interval, 0);
+      if (!(stepTicks > 0))
+        throw new RangeError(`Invalid interval "${interval}"`);
+      const id = transport.scheduleRepeat(
+        (time) => {
+          const info = infoAt(time, stepTicks, scheduledTick(time, stepTicks));
+          if (info.done || (info.countingIn && !options.duringCountIn)) return;
+          try {
+            callback(info);
+          } catch (error) {
+            rethrowLater(error);
+          }
+        },
+        interval,
+        0,
+      );
       return () => {
         transport.clear(id);
       };
@@ -413,14 +507,26 @@ export function createClock(sound: Sound) {
     nextDownbeat(): number | null {
       if (!running || transport.state !== "started") return null;
       const perBeat = beatStep();
-      const longest = Math.max(...spans.map((span) => ticksPerBar(transport.PPQ, span.meter)));
+      const longest = Math.max(
+        ...spans.map((span) => ticksPerBar(transport.PPQ, span.meter)),
+      );
       const now = transport.getTicksAtTime(Tone.now());
       let tick = Math.floor(now / perBeat) * perBeat + perBeat;
       for (let i = 0; i < (2 * longest) / perBeat + 1; i++, tick += perBeat) {
-        const position = positionAt(tick, { ppq: transport.PPQ, meter, countInBars, range, spans });
+        const position = positionAt(tick, {
+          ppq: transport.PPQ,
+          meter,
+          countInBars,
+          range,
+          spans,
+        });
         if (position.isDownbeat || position.passStart) {
           // The transport's own tick clock knows every scheduled tempo change.
-          const internal = (transport as unknown as { _clock: { getTimeOfTick(tick: number): number } })._clock;
+          const internal = (
+            transport as unknown as {
+              _clock: { getTimeOfTick(tick: number): number };
+            }
+          )._clock;
           return internal.getTimeOfTick(tick);
         }
       }
@@ -444,7 +550,10 @@ export function createClock(sound: Sound) {
      */
     inputTime() {
       const context = Tone.getContext().rawContext as AudioContext;
-      return context.currentTime - (context.outputLatency || context.baseLatency || 0);
+      return (
+        context.currentTime -
+        (context.outputLatency || context.baseLatency || 0)
+      );
     },
 
     /** Subscribe to "start", "stop", "tempo" or "meter". Returns an unsubscribe function. */
@@ -459,13 +568,27 @@ export function createClock(sound: Sound) {
   };
 
   /** Beat (or bar) callbacks: run on the finest beat in play, calling back only on beats of the bar's meter. */
-  function beatCallback(callback: BeatCallback, options: EveryOptions, bars: boolean) {
+  function beatCallback(
+    callback: BeatCallback,
+    options: EveryOptions,
+    bars: boolean,
+  ) {
     const subscription = {
       id: null as number | null,
       step: 0,
       run: (time: number) => {
-        const info = infoAt(time, undefined, scheduledTick(time, subscription.step));
-        if (!info.onBeat || (bars && !info.isDownbeat) || info.done || (info.countingIn && !options.duringCountIn)) return;
+        const info = infoAt(
+          time,
+          undefined,
+          scheduledTick(time, subscription.step),
+        );
+        if (
+          !info.onBeat ||
+          (bars && !info.isDownbeat) ||
+          info.done ||
+          (info.countingIn && !options.duringCountIn)
+        )
+          return;
         try {
           callback(info);
         } catch (error) {

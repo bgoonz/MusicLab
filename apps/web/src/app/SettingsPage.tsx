@@ -833,10 +833,7 @@ export function SettingsPage() {
                     <Link to="/privacy">Privacy policy</Link>
                   </nav>
                   {APP_BUILD && (
-                    <p
-                      className={c("muted small")}
-                      data-testid="app-build"
-                    >
+                    <p className={c("muted small")} data-testid="app-build">
                       {T.appBuild(APP_BUILD, APP_BUILT_AT)}
                     </p>
                   )}

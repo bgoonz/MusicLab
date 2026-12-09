@@ -70,12 +70,12 @@ The public slug is `echo-a-phrase-by-ear`. Until it has its own picture, `borrow
 
 Checked against the templates on 5 December. The proposal lines had still said open.
 
-| Idea | Where it already is |
-|---|---|
-| Hear your timing | Rhythm Reading, **Hear your timing**: the written rhythm on a rim and the taps or onsets on a clap. A recording of the player's own sound still waits on take recording. |
-| One-take sight-reading | Rhythm Reading's One-take mode: seeded passage, reading time, count-in, the beat keeps going. |
-| Through the keys | Chord Play-Along's **Through the keys**: the progression moves by a chosen interval each time around, and the next chord is shown in the new key. |
-| Tap tempo | `<lab-tempo>` on Gap Click Ramp, and the T key on the Looper. |
+| Idea                   | Where it already is                                                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Hear your timing       | Rhythm Reading, **Hear your timing**: the written rhythm on a rim and the taps or onsets on a clap. A recording of the player's own sound still waits on take recording. |
+| One-take sight-reading | Rhythm Reading's One-take mode: seeded passage, reading time, count-in, the beat keeps going.                                                                            |
+| Through the keys       | Chord Play-Along's **Through the keys**: the progression moves by a chosen interval each time around, and the next chord is shown in the new key.                        |
+| Tap tempo              | `<lab-tempo>` on Gap Click Ramp, and the T key on the Looper.                                                                                                            |
 
 ## Left in the proposals
 

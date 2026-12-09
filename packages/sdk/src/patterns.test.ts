@@ -1,43 +1,90 @@
 import { describe, expect, it } from "vitest";
 import { DRUM_KIT } from "./sound-catalog";
-import { COMPING, GROOVES, RHYTHMS, STYLES, drums, melody, pattern, readStyle, rhythm, transposeChord } from "./patterns";
+import {
+  COMPING,
+  GROOVES,
+  RHYTHMS,
+  STYLES,
+  drums,
+  melody,
+  pattern,
+  readStyle,
+  rhythm,
+  transposeChord,
+} from "./patterns";
 import { chartSections, expandStyle, stateAt } from "./parts";
 import { parseChart } from "./charts";
 
-const beats = (p: { events: readonly { beat: number }[] }) => p.events.map((e) => e.beat);
+const beats = (p: { events: readonly { beat: number }[] }) =>
+  p.events.map((e) => e.beat);
 
 describe("patterns", () => {
   it("reads rhythm grids with accents, rests and held notes", () => {
     const r = rhythm("x.X-|.x..", { step: 0.5 });
     expect(r.beats).toBe(4);
-    expect(r.events.map((e) => [e.beat, e.duration, e.velocity])).toEqual([[0, 0.5, 0.7], [1, 1, 1], [2.5, 0.5, 0.7]]);
+    expect(r.events.map((e) => [e.beat, e.duration, e.velocity])).toEqual([
+      [0, 0.5, 0.7],
+      [1, 1, 1],
+      [2.5, 0.5, 0.7],
+    ]);
     expect(() => rhythm("x?")).toThrow(/unknown character "\?"/);
   });
 
   it("lets a dash after a rest lengthen the rest, not the note before it", () => {
     const r = rhythm("x.--x", { step: 0.5 });
     expect(r.beats).toBe(2.5);
-    expect(r.events.map((e) => [e.beat, e.duration])).toEqual([[0, 0.5], [2, 0.5]]);
+    expect(r.events.map((e) => [e.beat, e.duration])).toEqual([
+      [0, 0.5],
+      [2, 0.5],
+    ]);
     // Spaces and bar lines don't break the rest; a new note starts holding again.
-    expect(rhythm("x- | .- | x--", { step: 1 }).events.map((e) => [e.beat, e.duration])).toEqual([[0, 2], [4, 3]]);
+    expect(
+      rhythm("x- | .- | x--", { step: 1 }).events.map((e) => [
+        e.beat,
+        e.duration,
+      ]),
+    ).toEqual([
+      [0, 2],
+      [4, 3],
+    ]);
     // A leading dash is a rest too.
-    expect(rhythm("--x", { step: 1 }).events.map((e) => [e.beat, e.duration])).toEqual([[2, 1]]);
+    expect(
+      rhythm("--x", { step: 1 }).events.map((e) => [e.beat, e.duration]),
+    ).toEqual([[2, 1]]);
   });
 
   it("builds drum grooves and melodies", () => {
     const g = drums({ kick: "x...", snare: "..x." }, { step: 1 });
-    expect(g.events.map((e) => [e.beat, e.drum])).toEqual([[0, "kick"], [2, "snare"]]);
+    expect(g.events.map((e) => [e.beat, e.drum])).toEqual([
+      [0, "kick"],
+      [2, "snare"],
+    ]);
     const m = melody(["C4", null, "E4"], { step: 0.5 });
-    expect(m.events.map((e) => [e.beat, e.pitch])).toEqual([[0, "C4"], [1, "E4"]]);
+    expect(m.events.map((e) => [e.beat, e.pitch])).toEqual([
+      [0, "C4"],
+      [1, "E4"],
+    ]);
     expect(m.beats).toBe(1.5);
   });
 
   it("transposes notes and chord symbols", () => {
     const m = melody(["C4", 64, "Bb3"]).transpose(2);
     expect(m.events.map((e) => e.pitch)).toEqual(["D4", 66, "C4"]);
-    expect([transposeChord("Dm7", 2), transposeChord("G7/B", 5), transposeChord("F#m7b5", -1), transposeChord("Bbmaj7", 1), transposeChord("nope", 3)])
-      .toEqual(["Em7", "C7/E", "Fm7b5", "Bmaj7", "nope"]);
-    expect(pattern([{ beat: 0, chord: "C" }, { beat: 2, chord: true }]).transpose(7).events.map((e) => e.chord)).toEqual(["G", true]);
+    expect([
+      transposeChord("Dm7", 2),
+      transposeChord("G7/B", 5),
+      transposeChord("F#m7b5", -1),
+      transposeChord("Bbmaj7", 1),
+      transposeChord("nope", 3),
+    ]).toEqual(["Em7", "C7/E", "Fm7b5", "Bmaj7", "nope"]);
+    expect(
+      pattern([
+        { beat: 0, chord: "C" },
+        { beat: 2, chord: true },
+      ])
+        .transpose(7)
+        .events.map((e) => e.chord),
+    ).toEqual(["G", true]);
   });
 
   it("stretches, shifts, joins, repeats and slices", () => {
@@ -55,26 +102,61 @@ describe("patterns", () => {
   it("gives audio times and expected notes for scoring", () => {
     const m = melody(["C4", "D4", "E4", "F4", "G4"], { step: 1 });
     const timed = m.at(10, 120);
-    expect(timed.map((e) => [e.time, e.duration])).toEqual([[10, 0.5], [10.5, 0.5], [11, 0.5], [11.5, 0.5], [12, 0.5]]);
-    expect(m.expected({ start: 10, bpm: 120, bar: 2, pass: 1 }).map((e) => [e.time, e.bar, e.id, e.pitch, e.pass]))
-      .toEqual([[10, 2, 0, "C4", 1], [10.5, 2, 1, "D4", 1], [11, 2, 2, "E4", 1], [11.5, 2, 3, "F4", 1], [12, 3, 4, "G4", 1]]);
+    expect(timed.map((e) => [e.time, e.duration])).toEqual([
+      [10, 0.5],
+      [10.5, 0.5],
+      [11, 0.5],
+      [11.5, 0.5],
+      [12, 0.5],
+    ]);
+    expect(
+      m
+        .expected({ start: 10, bpm: 120, bar: 2, pass: 1 })
+        .map((e) => [e.time, e.bar, e.id, e.pitch, e.pass]),
+    ).toEqual([
+      [10, 2, 0, "C4", 1],
+      [10.5, 2, 1, "D4", 1],
+      [11, 2, 2, "E4", 1],
+      [11.5, 2, 3, "F4", 1],
+      [12, 3, 4, "G4", 1],
+    ]);
   });
 
   it("ships one-bar grooves, comping and rhythm cells", () => {
     for (const library of [GROOVES, COMPING, RHYTHMS]) {
-      for (const [name, p] of Object.entries(library)) expect(p.beats, name).toBeCloseTo(name === "waltz" || name === "jazz waltz" ? 3 : 4, 9);
+      for (const [name, p] of Object.entries(library))
+        expect(p.beats, name).toBeCloseTo(
+          name === "waltz" || name === "jazz waltz" ? 3 : 4,
+          9,
+        );
     }
     // Every drum a groove uses is in the kit.
     for (const [name, groove] of Object.entries(GROOVES)) {
-      for (const event of groove.events) expect(Object.keys(DRUM_KIT), `${name}: ${event.drum}`).toContain(event.drum);
+      for (const event of groove.events)
+        expect(Object.keys(DRUM_KIT), `${name}: ${event.drum}`).toContain(
+          event.drum,
+        );
     }
     // The shuffle's backbeat lands on 2 and 4 in triplets.
-    expect(GROOVES.shuffle!.events.filter((e) => e.drum === "snare").map((e) => e.beat)).toEqual([1, 3]);
-    expect(GROOVES.rock!.events.filter((e) => e.drum === "snare").map((e) => e.beat)).toEqual([1, 3]);
-    expect(COMPING.charleston!.events.map((e) => [e.beat, e.chord])).toEqual([[0, true], [1.5, true]]);
+    expect(
+      GROOVES.shuffle!.events.filter((e) => e.drum === "snare").map(
+        (e) => e.beat,
+      ),
+    ).toEqual([1, 3]);
+    expect(
+      GROOVES.rock!.events.filter((e) => e.drum === "snare").map((e) => e.beat),
+    ).toEqual([1, 3]);
+    expect(COMPING.charleston!.events.map((e) => [e.beat, e.chord])).toEqual([
+      [0, true],
+      [1.5, true],
+    ]);
     // Gospel: the backbeat on 2 and 4 with soft ghost notes around it.
-    const gospelSnare = GROOVES.gospel!.events.filter((e) => e.drum === "snare");
-    expect(gospelSnare.filter((e) => e.velocity === 1).map((e) => e.beat)).toEqual([1, 3]);
+    const gospelSnare = GROOVES.gospel!.events.filter(
+      (e) => e.drum === "snare",
+    );
+    expect(
+      gospelSnare.filter((e) => e.velocity === 1).map((e) => e.beat),
+    ).toEqual([1, 3]);
     expect(gospelSnare.some((e) => e.velocity! < 0.5)).toBe(true);
     expect(COMPING["jazz waltz"]!.events.map((e) => e.beat)).toEqual([0, 1.5]);
   });
@@ -96,38 +178,79 @@ describe("patterns", () => {
 
 describe("part state history", () => {
   it("uses the latest change at or before a time", () => {
-    const history = [{ at: -Infinity, state: "on" }, { at: 4, state: "muted" }, { at: 8, state: "on" }];
-    expect([0, 3.99, 4, 7, 8, 20].map((t) => stateAt(history, t))).toEqual(["on", "on", "muted", "muted", "on", "on"]);
+    const history = [
+      { at: -Infinity, state: "on" },
+      { at: 4, state: "muted" },
+      { at: 8, state: "on" },
+    ];
+    expect([0, 3.99, 4, 7, 8, 20].map((t) => stateAt(history, t))).toEqual([
+      "on",
+      "on",
+      "muted",
+      "muted",
+      "on",
+      "on",
+    ]);
   });
 });
 
 describe("band styles and sections", () => {
   it("spells a named style out, letting the settings' own choices win", () => {
-    expect(expandStyle({ style: "bossa" })).toEqual({ groove: "bossa", comping: "bossa", bass: "two-beat" });
-    expect(expandStyle({ style: "medium swing", bass: false, instrument: "organ" })).toEqual({ groove: "swing", comping: "charleston", bass: false, instrument: "organ" });
+    expect(expandStyle({ style: "bossa" })).toEqual({
+      groove: "bossa",
+      comping: "bossa",
+      bass: "two-beat",
+    });
+    expect(
+      expandStyle({ style: "medium swing", bass: false, instrument: "organ" }),
+    ).toEqual({
+      groove: "swing",
+      comping: "charleston",
+      bass: false,
+      instrument: "organ",
+    });
     expect(expandStyle({ groove: "gospel" })).toEqual({ groove: "gospel" });
   });
 
   it("names what it doesn't know", () => {
-    expect(() => expandStyle({ style: "polka" })).toThrow(/unknown style "polka"/);
-    expect(() => expandStyle({ groove: "polka" }, 'band: section "B"')).toThrow(/^band: section "B": unknown groove "polka"/);
+    expect(() => expandStyle({ style: "polka" })).toThrow(
+      /unknown style "polka"/,
+    );
+    expect(() => expandStyle({ groove: "polka" }, 'band: section "B"')).toThrow(
+      /^band: section "B": unknown groove "polka"/,
+    );
     expect(() => expandStyle({ comping: "polka" })).toThrow(/unknown comping/);
-    expect(() => expandStyle({ bass: "slap" as never })).toThrow(/bass must be/);
+    expect(() => expandStyle({ bass: "slap" as never })).toThrow(
+      /bass must be/,
+    );
   });
 
   it("knows the section of every played bar, repeats written out", () => {
     const chart = parseChart("[A] |: C | F :| [B] G | G7 | [A] C |");
     expect(chartSections(chart)).toEqual(["A", "A", "A", "A", "B", "B", "A"]);
-    expect(chartSections(parseChart("| C | [B] G |"))).toEqual([undefined, "B"]);
+    expect(chartSections(parseChart("| C | [B] G |"))).toEqual([
+      undefined,
+      "B",
+    ]);
   });
 });
 
 describe("style text and the country and funk patterns", () => {
   it("reads a style name, then changes", () => {
     expect(readStyle("bossa")).toEqual({ style: "bossa" });
-    expect(readStyle("Medium Swing, comping=pulse, bass=roots")).toEqual({ style: "medium swing", comping: "pulse", bass: "roots" });
-    expect(readStyle("groove=afro 6/8, bass=off")).toEqual({ groove: "afro 6/8", bass: false });
-    expect(readStyle("country, bass=two-beat")).toEqual({ style: "country", bass: "two-beat" });
+    expect(readStyle("Medium Swing, comping=pulse, bass=roots")).toEqual({
+      style: "medium swing",
+      comping: "pulse",
+      bass: "roots",
+    });
+    expect(readStyle("groove=afro 6/8, bass=off")).toEqual({
+      groove: "afro 6/8",
+      bass: false,
+    });
+    expect(readStyle("country, bass=two-beat")).toEqual({
+      style: "country",
+      bass: "two-beat",
+    });
     expect(() => readStyle("zouk")).toThrow(/unknown style "zouk"/);
     expect(() => readStyle("groove=zouk")).toThrow(/unknown groove/);
     expect(() => readStyle("bass=slap")).toThrow(/unknown bass/);
@@ -135,11 +258,18 @@ describe("style text and the country and funk patterns", () => {
 
   it("has a country two-beat and funk stabs, and styles that use them", () => {
     expect(GROOVES.country!.beats).toBe(4);
-    for (const event of GROOVES.country!.events) expect(Object.keys(DRUM_KIT)).toContain(event.drum);
-    expect(beats(GROOVES.country!.filter((e) => e.drum === "kick"))).toEqual([0, 2]);
+    for (const event of GROOVES.country!.events)
+      expect(Object.keys(DRUM_KIT)).toContain(event.drum);
+    expect(beats(GROOVES.country!.filter((e) => e.drum === "kick"))).toEqual([
+      0, 2,
+    ]);
     expect(beats(COMPING.country!)).toEqual([1, 3, 3.5]);
     expect(beats(COMPING.funk!)).toEqual([0.5, 1.5, 2, 2.5, 3.5]);
-    expect(STYLES.country).toMatchObject({ groove: "country", comping: "country", bass: "two-beat" });
+    expect(STYLES.country).toMatchObject({
+      groove: "country",
+      comping: "country",
+      bass: "two-beat",
+    });
     expect(STYLES.funk!.comping).toBe("funk");
   });
 });
@@ -147,8 +277,12 @@ describe("style text and the country and funk patterns", () => {
 describe("bug hunt 2", () => {
   it("slice trims notes that would ring past the cut", () => {
     const bar = COMPING.sustain!.slice(0, 2);
-    expect(Math.max(...bar.events.map((e) => e.beat + (e.duration ?? 0)))).toBeLessThanOrEqual(2);
-    expect(pattern([{ beat: 1, duration: 3 }]).slice(0, 2).events[0]!.duration).toBe(1);
+    expect(
+      Math.max(...bar.events.map((e) => e.beat + (e.duration ?? 0))),
+    ).toBeLessThanOrEqual(2);
+    expect(
+      pattern([{ beat: 1, duration: 3 }]).slice(0, 2).events[0]!.duration,
+    ).toBe(1);
   });
 
   it("reads 6/9 as one chord, not a chord over a bass note called 9", () => {

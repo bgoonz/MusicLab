@@ -6,7 +6,8 @@
 
 /** A seed as text ("week-3") or a number, turned into 32 bits (FNV-1a for text). */
 export function seedNumber(seed: string | number): number {
-  if (typeof seed === "number" && Number.isFinite(seed)) return Math.trunc(seed) >>> 0;
+  if (typeof seed === "number" && Number.isFinite(seed))
+    return Math.trunc(seed) >>> 0;
   let hash = 0x811c9dc5;
   for (const char of String(seed)) {
     hash ^= char.codePointAt(0)!;
@@ -51,14 +52,16 @@ export function createRandom(next: () => number = Math.random) {
     },
 
     pick<T>(items: readonly T[]): T {
-      if (items.length === 0) throw new RangeError("random.pick needs a non-empty list");
+      if (items.length === 0)
+        throw new RangeError("random.pick needs a non-empty list");
       return items[Math.floor(next() * items.length)] as T;
     },
 
     /** Pick an item that differs from `previous` when possible, so quizzes don't repeat. */
     pickNew<T>(items: readonly T[], previous: T | undefined): T {
       // Every item equal to `previous` (["a", "a"]) would loop forever.
-      if (items.length < 2 || items.every((item) => item === previous)) return random.pick(items);
+      if (items.length < 2 || items.every((item) => item === previous))
+        return random.pick(items);
       let item = random.pick(items);
       while (item === previous) item = random.pick(items);
       return item;

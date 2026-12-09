@@ -1,58 +1,122 @@
 <script type="application/lab-manifest">
-{
-  "id": "scale-ear",
-  "version": 4,
-  "sdkVersion": "0",
-  "title": "Scale & Mode Ear Trainer",
-  "description": "Hear a scale played from a random root and name it, from major and minor up to modes, pentatonics, the blues scale and the symmetric collections: whole tone, octatonic and hexatonic.",
-  "category": "Ear training",
-  "instructions": "Press Start and name the scale. Begin with major, Dorian and Mixolydian over the root drone, and listen for the one note that changes each color. More scales and modes are in the Scales menu.",
-  "review": true,
-  "settings": [
-    { "key": "scales", "label": "Scales", "type": "select", "default": "bright-modes",
-      "options": [{ "value": "bright-modes", "label": "Major, Dorian and Mixolydian" }, { "value": "basics", "label": "Major, minor and pentatonics" }, { "value": "minors", "label": "The three minors" }, { "value": "modes", "label": "The modes" }, { "value": "blues", "label": "Pentatonics and blues" }, { "value": "collections", "label": "Whole tone, octatonic, hexatonic" }, { "value": "all", "label": "Everything" }] },
-    { "key": "drone", "label": "Drone on the root", "type": "boolean", "default": true }
-  ]
-}
+  {
+    "id": "scale-ear",
+    "version": 4,
+    "sdkVersion": "0",
+    "title": "Scale & Mode Ear Trainer",
+    "description": "Hear a scale played from a random root and name it, from major and minor up to modes, pentatonics, the blues scale and the symmetric collections: whole tone, octatonic and hexatonic.",
+    "category": "Ear training",
+    "instructions": "Press Start and name the scale. Begin with major, Dorian and Mixolydian over the root drone, and listen for the one note that changes each color. More scales and modes are in the Scales menu.",
+    "review": true,
+    "settings": [
+      { "key": "scales", "label": "Scales", "type": "select", "default": "bright-modes",
+        "options": [{ "value": "bright-modes", "label": "Major, Dorian and Mixolydian" }, { "value": "basics", "label": "Major, minor and pentatonics" }, { "value": "minors", "label": "The three minors" }, { "value": "modes", "label": "The modes" }, { "value": "blues", "label": "Pentatonics and blues" }, { "value": "collections", "label": "Whole tone, octatonic, hexatonic" }, { "value": "all", "label": "Everything" }] },
+      { "key": "drone", "label": "Drone on the root", "type": "boolean", "default": true }
+    ]
+  }
 </script>
 
 <style>
-  .ear { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lab-space-5); max-width: 680px; margin: 0 auto; }
-  .lab-choices { --lab-choice-min: 150px; }
-  .notes { min-height: 1.4em; text-align: center; font-family: var(--lab-mono); color: var(--lab-muted); }
-  .types { display: flex; flex-wrap: wrap; gap: var(--lab-space-1h) var(--lab-space-4); }
-  .types label { display: flex; gap: var(--lab-space-1h); align-items: center; font-size: var(--lab-text-md); }
-  .field { display: flex; gap: var(--lab-space-1h); align-items: center; min-width: 0; max-width: 100%; }
-  .field select { min-width: 0; }
-  .settings { display: grid; gap: var(--lab-space-3); }
-  #progress summary .lab-muted { font-weight: 400; }
-  #progress lab-accuracy { margin-top: var(--lab-space-3); }
-  .weighting { display: flex; gap: var(--lab-space-1h); align-items: center; margin-top: var(--lab-space-3); font-size: var(--lab-text-sm); }
+  .ear {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--lab-space-5);
+    max-width: 680px;
+    margin: 0 auto;
+  }
+  .lab-choices {
+    --lab-choice-min: 150px;
+  }
+  .notes {
+    min-height: 1.4em;
+    text-align: center;
+    font-family: var(--lab-mono);
+    color: var(--lab-muted);
+  }
+  .types {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lab-space-1h) var(--lab-space-4);
+  }
+  .types label {
+    display: flex;
+    gap: var(--lab-space-1h);
+    align-items: center;
+    font-size: var(--lab-text-md);
+  }
+  .field {
+    display: flex;
+    gap: var(--lab-space-1h);
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .field select {
+    min-width: 0;
+  }
+  .settings {
+    display: grid;
+    gap: var(--lab-space-3);
+  }
+  #progress summary .lab-muted {
+    font-weight: 400;
+  }
+  #progress lab-accuracy {
+    margin-top: var(--lab-space-3);
+  }
+  .weighting {
+    display: flex;
+    gap: var(--lab-space-1h);
+    align-items: center;
+    margin-top: var(--lab-space-3);
+    font-size: var(--lab-text-sm);
+  }
   /* Phones: less space between the parts so the answers sit closer to Start. */
   @media (max-width: 520px) {
-    .ear { gap: 8px; }
-    .lab-stats strong { font-size: var(--lab-text-2xl); }
-    #feedback { min-height: 2.9em; line-height: 1.45; }
+    .ear {
+      gap: 8px;
+    }
+    .lab-stats strong {
+      font-size: var(--lab-text-2xl);
+    }
+    #feedback {
+      min-height: 2.9em;
+      line-height: 1.45;
+    }
     /* Scales, Root drone and Your scales wait in the Settings panel (names above, full width); their
        empty row goes. */
-    .selects:not(:has(> *)) { display: none; }
-    label.field:has(> select) { display: grid; gap: 4px; }
-    label.field > select { width: 100%; }
+    .selects:not(:has(> *)) {
+      display: none;
+    }
+    label.field:has(> select) {
+      display: grid;
+      gap: 4px;
+    }
+    label.field > select {
+      width: 100%;
+    }
   }
 </style>
 
 <div class="ear">
   <div class="lab-stats">
-    <div><span class="lab-label">Score</span><strong id="score">0 / 0</strong></div>
-    <div><span class="lab-label">Streak</span><strong id="streak">0</strong></div>
-    <div><span class="lab-label">Best streak</span><strong id="best">0</strong></div>
+    <div>
+      <span class="lab-label">Score</span><strong id="score">0 / 0</strong>
+    </div>
+    <div>
+      <span class="lab-label">Streak</span><strong id="streak">0</strong>
+    </div>
+    <div>
+      <span class="lab-label">Best streak</span><strong id="best">0</strong>
+    </div>
   </div>
   <div class="lab-row" style="justify-content: center">
     <button class="lab-primary" id="start">Start</button>
     <button id="replay" hidden>Replay</button>
   </div>
   <div class="lab-row selects" style="justify-content: center">
-    <label class="field" data-lab-settings><span class="lab-label">Scales</span>
+    <label class="field" data-lab-settings
+      ><span class="lab-label">Scales</span>
       <select id="set">
         <option value="bright-modes">Major, Dorian, Mixolydian</option>
         <option value="basics">Major, minor, pentatonics</option>
@@ -64,7 +128,9 @@
         <option value="custom">Choose your own…</option>
       </select>
     </label>
-    <label class="field" data-lab-settings><input type="checkbox" id="drone" checked /> Root drone</label>
+    <label class="field" data-lab-settings
+      ><input type="checkbox" id="drone" checked /> Root drone</label
+    >
   </div>
   <div class="lab-feedback" id="feedback" role="status"></div>
   <div class="notes" id="notes"></div>
@@ -72,12 +138,16 @@
   <details class="lab-card" id="progress" data-lab-settings>
     <summary>Your scales <span class="lab-muted" id="weak"></span></summary>
     <lab-accuracy id="accuracy"></lab-accuracy>
-    <label class="weighting"><input type="checkbox" id="weighted" checked /> Ask the ones I miss more often</label>
+    <label class="weighting"
+      ><input type="checkbox" id="weighted" checked /> Ask the ones I miss more
+      often</label
+    >
   </details>
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
     <div class="settings">
-      <label class="field"><span class="lab-label">Play the scale</span>
+      <label class="field"
+        ><span class="lab-label">Play the scale</span>
         <select id="direction">
           <option value="up">Ascending</option>
           <option value="updown">Up and down</option>
@@ -105,13 +175,24 @@
     { name: "Blues", scale: "blues", on: false },
     // Symmetric collections (Open Music Theory's "collections" chapter): each repeats within the octave.
     { name: "Whole tone", scale: "whole tone", on: false },
-    { name: "Octatonic (half-whole)", scale: "half-whole diminished", on: false },
+    {
+      name: "Octatonic (half-whole)",
+      scale: "half-whole diminished",
+      on: false,
+    },
     { name: "Octatonic (whole-half)", scale: "diminished", on: false },
     { name: "Hexatonic", scale: "augmented", on: false },
   ];
   const $ = (id) => document.getElementById(id);
   lab.sound.load("piano");
-  let current = null, answered = true, correct = 0, total = 0, streak = 0, best = 0, sessionBest = 0, drone = null;
+  let current = null,
+    answered = true,
+    correct = 0,
+    total = 0,
+    streak = 0,
+    best = 0,
+    sessionBest = 0,
+    drone = null;
   const missed = new Map();
 
   // Scale sets a routine can preset.
@@ -119,9 +200,23 @@
     "bright-modes": ["major", "dorian", "mixolydian"],
     basics: ["major", "minor", "major pentatonic", "minor pentatonic"],
     minors: ["minor", "harmonic minor", "melodic minor"],
-    modes: ["major", "dorian", "phrygian", "lydian", "mixolydian", "minor", "locrian"],
+    modes: [
+      "major",
+      "dorian",
+      "phrygian",
+      "lydian",
+      "mixolydian",
+      "minor",
+      "locrian",
+    ],
     blues: ["major pentatonic", "minor pentatonic", "blues"],
-    collections: ["major", "whole tone", "half-whole diminished", "diminished", "augmented"],
+    collections: [
+      "major",
+      "whole tone",
+      "half-whole diminished",
+      "diminished",
+      "augmented",
+    ],
     all: SCALES.map((s) => s.scale),
   };
   // Scales missed in recent sessions come back about half the time.
@@ -133,7 +228,9 @@
       attempts: total,
       correct,
       measurements: { "best streak": sessionBest },
-      missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name),
+      missed: [...missed.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([name]) => name),
     });
   }
 
@@ -146,50 +243,69 @@
     const names = enabled().map((scale) => scale.name);
     $("accuracy").show(tally.entries(names));
     const weak = tally.weakest(2, names);
-    $("weak").textContent = weak.length ? `· work on ${weak.join(" and ").toLowerCase()}` : "";
+    $("weak").textContent = weak.length
+      ? `· work on ${weak.join(" and ").toLowerCase()}`
+      : "";
   }
 
   function buildChoices() {
     showProgress();
-    $("choices").replaceChildren(...enabled().map((scale) => {
-      const button = document.createElement("button");
-      button.textContent = scale.name;
-      button.disabled = answered;
-      button.addEventListener("click", () => answer(scale, button));
-      return button;
-    }));
+    $("choices").replaceChildren(
+      ...enabled().map((scale) => {
+        const button = document.createElement("button");
+        button.textContent = scale.name;
+        button.disabled = answered;
+        button.addEventListener("click", () => answer(scale, button));
+        return button;
+      }),
+    );
   }
 
   function buildTypes() {
-    $("types").replaceChildren(...SCALES.map((scale) => {
-      const label = document.createElement("label");
-      const box = document.createElement("input");
-      box.type = "checkbox";
-      box.checked = scale.on;
-      box.addEventListener("change", () => {
-        if (!box.checked && enabled().length <= 2) { box.checked = true; return; }
-        scale.on = box.checked;
-        $("set").value = matchingSet();
-        buildChoices();
-        persist();
-      });
-      label.append(box, scale.name);
-      return label;
-    }));
+    $("types").replaceChildren(
+      ...SCALES.map((scale) => {
+        const label = document.createElement("label");
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.checked = scale.on;
+        box.addEventListener("change", () => {
+          if (!box.checked && enabled().length <= 2) {
+            box.checked = true;
+            return;
+          }
+          scale.on = box.checked;
+          $("set").value = matchingSet();
+          buildChoices();
+          persist();
+        });
+        label.append(box, scale.name);
+        return label;
+      }),
+    );
   }
 
   // The preset set the chosen scales make, ignoring scales that are only on for review.
   function matchingSet() {
     const on = enabled().map((s) => s.scale);
     const reviewOnly = REVIEW.map((s) => s.scale);
-    const found = Object.entries(SCALE_SETS).find(([, scales]) =>
-      scales.every((scale) => on.includes(scale)) && on.every((scale) => scales.includes(scale) || reviewOnly.includes(scale)));
+    const found = Object.entries(SCALE_SETS).find(
+      ([, scales]) =>
+        scales.every((scale) => on.includes(scale)) &&
+        on.every(
+          (scale) => scales.includes(scale) || reviewOnly.includes(scale),
+        ),
+    );
     return found ? found[0] : "custom";
   }
 
   function useSet(name) {
-    if (name === "custom") { $("advanced").open = true; return; }
-    SCALES.forEach((s) => { s.on = SCALE_SETS[name].includes(s.scale) || REVIEW.includes(s); });
+    if (name === "custom") {
+      $("advanced").open = true;
+      return;
+    }
+    SCALES.forEach((s) => {
+      s.on = SCALE_SETS[name].includes(s.scale) || REVIEW.includes(s);
+    });
     buildTypes();
     buildChoices();
     persist();
@@ -203,25 +319,43 @@
 
   function notes(scale = current.scale) {
     const up = lab.theory.scaleNotes(`${current.root} ${scale.scale}`, 3);
-    return $("direction").value === "updown" ? [...up, ...up.slice(0, -1).reverse()] : up;
+    return $("direction").value === "updown"
+      ? [...up, ...up.slice(0, -1).reverse()]
+      : up;
   }
 
   /** Play the question; after an answer, any choice plays from the same root so you can compare. */
   function play(scale = current.scale) {
     drone?.stop();
-    drone = $("drone").checked ? lab.sound.drone(`${current.root}2`, { waveform: "triangle", volume: 0.25 }) : null;
-    const end = lab.sound.sequence(notes(scale), { gap: 0.3, duration: 0.35, time: lab.clock.now() + 0.3 });
+    drone = $("drone").checked
+      ? lab.sound.drone(`${current.root}2`, {
+          waveform: "triangle",
+          volume: 0.25,
+        })
+      : null;
+    const end = lab.sound.sequence(notes(scale), {
+      gap: 0.3,
+      duration: 0.35,
+      time: lab.clock.now() + 0.3,
+    });
     if (drone) {
       const droneRef = drone;
-      setTimeout(() => droneRef.stop(0.6), (end - lab.clock.now() + 0.4) * 1000);
+      setTimeout(
+        () => droneRef.stop(0.6),
+        (end - lab.clock.now() + 0.4) * 1000,
+      );
     }
   }
 
   function next() {
     current = {
       root: lab.random.pick(["C", "D", "Eb", "E", "F", "G", "A", "Bb"]),
-      scale: REVIEW.length && lab.random.chance(0.5) ? lab.random.pick(REVIEW)
-        : $("weighted").checked ? tally.pick(enabled(), (s) => s.name, current?.scale) : lab.random.pickNew(enabled(), current?.scale),
+      scale:
+        REVIEW.length && lab.random.chance(0.5)
+          ? lab.random.pick(REVIEW)
+          : $("weighted").checked
+            ? tally.pick(enabled(), (s) => s.name, current?.scale)
+            : lab.random.pickNew(enabled(), current?.scale),
     };
     answered = false;
     buildChoices();
@@ -257,15 +391,27 @@
       if (enabled()[i] === current.scale) choice.classList.add("lab-correct");
     });
     // The choices stay live: each now plays its own scale from the same root.
-    $("feedback").textContent = right ? `Correct: ${current.root} ${current.scale.name.toLowerCase()}.` : `That was ${current.root} ${current.scale.name.toLowerCase()}. Tap your answer to hear the difference.`;
+    $("feedback").textContent = right
+      ? `Correct: ${current.root} ${current.scale.name.toLowerCase()}.`
+      : `That was ${current.root} ${current.scale.name.toLowerCase()}. Tap your answer to hear the difference.`;
     $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
-    $("notes").textContent = lab.theory.scaleNotes(`${current.root} ${current.scale.scale}`, 3).map((n) => lab.theory.Note.pitchClass(n)).join(" ");
+    $("notes").textContent = lab.theory
+      .scaleNotes(`${current.root} ${current.scale.scale}`, 3)
+      .map((n) => lab.theory.Note.pitchClass(n))
+      .join(" ");
     $("start").disabled = false;
     render();
   }
 
   function persist() {
-    lab.save({ best, enabled: enabled().map((s) => s.scale), direction: $("direction").value, drone: $("drone").checked, weighted: $("weighted").checked, tally: tally.toJSON() });
+    lab.save({
+      best,
+      enabled: enabled().map((s) => s.scale),
+      direction: $("direction").value,
+      drone: $("drone").checked,
+      weighted: $("weighted").checked,
+      tally: tally.toJSON(),
+    });
   }
 
   $("start").addEventListener("click", next);
@@ -281,10 +427,18 @@
     tally = lab.tally(saved?.tally);
     if (saved?.weighted === false) $("weighted").checked = false;
     const values = lab.settings.values;
-    const scales = lab.settings.preset ? SCALE_SETS[values.scales] : saved?.enabled?.length >= 2 ? saved.enabled : SCALE_SETS[values.scales];
-    SCALES.forEach((s) => { s.on = scales.includes(s.scale) || REVIEW.includes(s); });
+    const scales = lab.settings.preset
+      ? SCALE_SETS[values.scales]
+      : saved?.enabled?.length >= 2
+        ? saved.enabled
+        : SCALE_SETS[values.scales];
+    SCALES.forEach((s) => {
+      s.on = scales.includes(s.scale) || REVIEW.includes(s);
+    });
     if (saved?.direction) $("direction").value = saved.direction;
-    $("drone").checked = lab.settings.preset ? values.drone : saved?.drone ?? values.drone;
+    $("drone").checked = lab.settings.preset
+      ? values.drone
+      : (saved?.drone ?? values.drone);
     $("set").value = matchingSet();
     buildTypes();
     buildChoices();

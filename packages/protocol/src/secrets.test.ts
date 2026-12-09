@@ -18,11 +18,20 @@ describe("one list of secret patterns for the browser and the Worker", () => {
 
   it("has ten patterns, each catching its example", () => {
     expect(SECRET_PATTERNS).toHaveLength(10);
-    SECRET_PATTERNS.forEach((pattern, i) => expect(pattern.test(`see ${examples[i]} here`), String(pattern)).toBe(true));
+    SECRET_PATTERNS.forEach((pattern, i) =>
+      expect(pattern.test(`see ${examples[i]} here`), String(pattern)).toBe(
+        true,
+      ),
+    );
   });
 
   it("lets ordinary feedback through", () => {
-    for (const text of ["The tuner flickers on low notes", "I typed my password wrong", "my sk_ key is gone", "AKIA is a word"]) {
+    for (const text of [
+      "The tuner flickers on low notes",
+      "I typed my password wrong",
+      "my sk_ key is gone",
+      "AKIA is a word",
+    ]) {
       expect(messageHasSecret(text), text).toBe(false);
     }
   });

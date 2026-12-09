@@ -13,20 +13,38 @@ export interface CreditPack {
 
 /** "id:priceCents:creditMicro,…" → packs. */
 export function parsePacks(text: string): CreditPack[] {
-  return text.split(",").map((part) => part.trim()).filter(Boolean).map((part) => {
-    const [id, price, credit] = part.split(":");
-    const priceCents = Number(price);
-    const creditMicro = Number(credit);
-    if (!id || !/^[a-z0-9-]{1,20}$/.test(id) || !Number.isInteger(priceCents) || priceCents < 100 || !Number.isInteger(creditMicro) || creditMicro <= 0) {
-      throw new Error(`CREDIT_PACKS: "${part}" should be id:priceCents:creditMicro, at least 100 cents`);
-    }
-    return { id, priceCents, creditMicro };
-  });
+  return text
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const [id, price, credit] = part.split(":");
+      const priceCents = Number(price);
+      const creditMicro = Number(credit);
+      if (
+        !id ||
+        !/^[a-z0-9-]{1,20}$/.test(id) ||
+        !Number.isInteger(priceCents) ||
+        priceCents < 100 ||
+        !Number.isInteger(creditMicro) ||
+        creditMicro <= 0
+      ) {
+        throw new Error(
+          `CREDIT_PACKS: "${part}" should be id:priceCents:creditMicro, at least 100 cents`,
+        );
+      }
+      return { id, priceCents, creditMicro };
+    });
 }
 
 /** Stripe's form encoding, with nested keys like line_items[0][price_data][currency]. */
 export function formEncode(values: Record<string, string | number>): string {
-  return Object.entries(values).map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`).join("&");
+  return Object.entries(values)
+    .map(
+      ([key, value]) =>
+        `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`,
+    )
+    .join("&");
 }
 
 // Older Checkout Sessions lack this marker and recorded their pre-tax price.
@@ -43,7 +61,11 @@ export async function createCheckoutSession(options: {
   automaticTax?: boolean;
 }): Promise<{ id: string; url: string }> {
   const { pack, uid } = options;
-  const metadata = { uid, pack: pack.id, credit_micro: String(pack.creditMicro) };
+  const metadata = {
+    uid,
+    pack: pack.id,
+    credit_micro: String(pack.creditMicro),
+  };
   const body = formEncode({
     mode: "payment",
     "line_items[0][quantity]": 1,
@@ -56,69 +78,141 @@ export async function createCheckoutSession(options: {
           "line_items[0][price_data][tax_behavior]": "inclusive",
           // Stripe's tax code for software and services delivered electronically.
           "line_items[0][price_data][product_data][tax_code]": "txcd_10000000",
-          "billing_address_collection": "required",
+          billing_address_collection: "required",
           // Show the pre-tax line price and itemize the tax on the invoice PDF.
           "invoice_creation[enabled]": "true",
-          "invoice_creation[invoice_data][rendering_options][amount_tax_display]": "exclude_tax",
+          "invoice_creation[invoice_data][rendering_options][amount_tax_display]":
+            "exclude_tax",
         }
       : {}),
     client_reference_id: uid,
     success_url: options.successUrl,
     cancel_url: options.cancelUrl,
     [`metadata[${PACK_PRICE_IS_TOTAL}]`]: "true",
-    ...Object.fromEntries(Object.entries(metadata).map(([k, v]) => [`metadata[${k}]`, v])),
-    ...Object.fromEntries(Object.entries(metadata).map(([k, v]) => [`payment_intent_data[metadata][${k}]`, v])),
+    ...Object.fromEntries(
+      Object.entries(metadata).map(([k, v]) => [`metadata[${k}]`, v]),
+    ),
+    ...Object.fromEntries(
+      Object.entries(metadata).map(([k, v]) => [
+        `payment_intent_data[metadata][${k}]`,
+        v,
+      ]),
+    ),
   });
   // Call fetch on its own, not as options.fetch(…): the Workers runtime refuses a fetch whose
   // `this` is another object ("Illegal invocation").
   const send = options.fetch;
   const response = await send("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
-    headers: { Authorization: `Bearer ${options.secretKey}`, "Content-Type": "application/x-www-form-urlencoded" },
+    headers: {
+      Authorization: `Bearer ${options.secretKey}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
     body,
   });
-  const json = (await response.json()) as { id?: string; url?: string; error?: { message?: string } };
-  if (!response.ok || !json.id || !json.url) throw new Error(json.error?.message ?? `Stripe answered ${response.status}`);
+  const json = (await response.json()) as {
+    id?: string;
+    url?: string;
+    error?: { message?: string };
+  };
+  if (!response.ok || !json.id || !json.url)
+    throw new Error(
+      json.error?.message ?? `Stripe answered ${response.status}`,
+    );
   return { id: json.id, url: json.url };
 }
 
 /** What a payment charged and how much of it is already refunded, in cents (tax included). */
-export async function paymentCharge(options: { fetch: typeof fetch; secretKey: string; paymentIntent: string }): Promise<{ amount: number; amountRefunded: number; currency: string }> {
+export async function paymentCharge(options: {
+  fetch: typeof fetch;
+  secretKey: string;
+  paymentIntent: string;
+}): Promise<{ amount: number; amountRefunded: number; currency: string }> {
   const send = options.fetch;
   // The charges list, filtered by payment: it reads the same on every Stripe API version (a payment
   // intent's `latest_charge` only exists from 2022-11-15 on, and accounts can be on older ones).
-  const response = await send(`https://api.stripe.com/v1/charges?payment_intent=${encodeURIComponent(options.paymentIntent)}&limit=10`, {
-    headers: { Authorization: `Bearer ${options.secretKey}` },
-  });
-  type Charge = { amount?: number; amount_refunded?: number; currency?: string; paid?: boolean; status?: string };
-  const json = (await response.json()) as { data?: Charge[]; error?: { message?: string } };
-  const charge = json.data?.find((c) => c.paid !== false && c.status !== "failed");
-  if (!response.ok || !charge || typeof charge.amount !== "number") throw new Error(json.error?.message ?? `Stripe answered ${response.status} with no paid charge`);
-  return { amount: charge.amount, amountRefunded: charge.amount_refunded ?? 0, currency: charge.currency ?? "usd" };
+  const response = await send(
+    `https://api.stripe.com/v1/charges?payment_intent=${encodeURIComponent(options.paymentIntent)}&limit=10`,
+    {
+      headers: { Authorization: `Bearer ${options.secretKey}` },
+    },
+  );
+  type Charge = {
+    amount?: number;
+    amount_refunded?: number;
+    currency?: string;
+    paid?: boolean;
+    status?: string;
+  };
+  const json = (await response.json()) as {
+    data?: Charge[];
+    error?: { message?: string };
+  };
+  const charge = json.data?.find(
+    (c) => c.paid !== false && c.status !== "failed",
+  );
+  if (!response.ok || !charge || typeof charge.amount !== "number")
+    throw new Error(
+      json.error?.message ??
+        `Stripe answered ${response.status} with no paid charge`,
+    );
+  return {
+    amount: charge.amount,
+    amountRefunded: charge.amount_refunded ?? 0,
+    currency: charge.currency ?? "usd",
+  };
 }
 
 /**
  * Refund part of a payment to the card that paid. The idempotency key makes a repeated call (a retry
  * after a timeout) the same refund, not a second one.
  */
-export async function createRefund(options: { fetch: typeof fetch; secretKey: string; paymentIntent: string; amountCents: number; idempotencyKey: string; metadata: Record<string, string> }): Promise<{ id: string }> {
+export async function createRefund(options: {
+  fetch: typeof fetch;
+  secretKey: string;
+  paymentIntent: string;
+  amountCents: number;
+  idempotencyKey: string;
+  metadata: Record<string, string>;
+}): Promise<{ id: string }> {
   const send = options.fetch;
   const response = await send("https://api.stripe.com/v1/refunds", {
     method: "POST",
-    headers: { Authorization: `Bearer ${options.secretKey}`, "Content-Type": "application/x-www-form-urlencoded", "Idempotency-Key": options.idempotencyKey },
+    headers: {
+      Authorization: `Bearer ${options.secretKey}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+      "Idempotency-Key": options.idempotencyKey,
+    },
     body: formEncode({
       payment_intent: options.paymentIntent,
       amount: options.amountCents,
       reason: "requested_by_customer",
-      ...Object.fromEntries(Object.entries(options.metadata).map(([k, v]) => [`metadata[${k}]`, v])),
+      ...Object.fromEntries(
+        Object.entries(options.metadata).map(([k, v]) => [`metadata[${k}]`, v]),
+      ),
     }),
   });
-  const json = (await response.json()) as { id?: string; status?: string; error?: { message?: string } };
-  if (!response.ok || !json.id || json.status === "failed" || json.status === "canceled") throw new Error(json.error?.message ?? `Stripe answered ${response.status}`);
+  const json = (await response.json()) as {
+    id?: string;
+    status?: string;
+    error?: { message?: string };
+  };
+  if (
+    !response.ok ||
+    !json.id ||
+    json.status === "failed" ||
+    json.status === "canceled"
+  )
+    throw new Error(
+      json.error?.message ?? `Stripe answered ${response.status}`,
+    );
   return { id: json.id };
 }
 
-const hex = (buffer: ArrayBuffer) => [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const hex = (buffer: ArrayBuffer) =>
+  [...new Uint8Array(buffer)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 
 function equalTime(a: string, b: string) {
   if (a.length !== b.length) return false;
@@ -127,16 +221,38 @@ function equalTime(a: string, b: string) {
   return diff === 0;
 }
 
-export async function stripeSignature(payload: string, secret: string, timestamp: number) {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${timestamp}.${payload}`)));
+export async function stripeSignature(
+  payload: string,
+  secret: string,
+  timestamp: number,
+) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  return hex(
+    await crypto.subtle.sign(
+      "HMAC",
+      key,
+      new TextEncoder().encode(`${timestamp}.${payload}`),
+    ),
+  );
 }
 
 /**
  * Check a Stripe-Signature header ("t=…,v1=…,v1=…") against the raw body: an HMAC-SHA256 of
  * "t.body" with the endpoint's signing secret, made within `toleranceSeconds` of now.
  */
-export async function verifyStripeSignature(payload: string, header: string | null | undefined, secret: string, nowSeconds: number, toleranceSeconds = 300): Promise<boolean> {
+export async function verifyStripeSignature(
+  payload: string,
+  header: string | null | undefined,
+  secret: string,
+  nowSeconds: number,
+  toleranceSeconds = 300,
+): Promise<boolean> {
   if (!header || !secret) return false;
   const parts = header.split(",").map((p) => p.trim().split("="));
   const timestamp = Number(parts.find(([k]) => k === "t")?.[1]);
