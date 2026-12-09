@@ -209,6 +209,15 @@ pay for or land on.
   - Bluetooth and MIDI disconnects.
   - Sources: [ux-and-accessibility.md](proposals/ux-and-accessibility.md), history/pending-work-branches.md (phase 20 checklist).
 
+- [ ] **C7. iPhone app after the plugin fix** (~5 min, next iOS build after the 9 December security audit).
+  Tools can no longer call the app's native code; the app's own page still can. On the phone, check that these
+  still work:
+  - Google and Apple sign-in;
+  - the splash screen goes away;
+  - a tool's **Open in new tab** (YouTube search) opens the browser sheet;
+  - haptics.
+  - Source: [audit finding 1](security/audit-2026-12-09.md#1-medium-fixed-in-the-iphone-app-a-tool-could-call-any-native-plugin).
+
 ## D. Short dashboard and setup work (15–60 minutes, medium impact)
 
 - [ ] **D1. TURN relay** (~20–30 min): create a Cloudflare Realtime TURN key, then run `wrangler secret put TURN_KEY_ID` and `TURN_KEY_API_TOKEN` (neither is set). Then make one call through the relay.
@@ -308,6 +317,20 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 - [ ] **E15. Hosting rules:** a `/social/**` cache header (a 1-day stale picture or no-cache), and leftover root files (`app/`, `dist/`, `firebase-debug 2.log`) that can be deleted.
   - Sources: [performance-next.md](plans/performance-next.md), [02-repository-map.md](code-architecture/02-repository-map.md).
 - [ ] **E16. Open Music Theory proposal (Cursor):** commit it or drop it once it's written.
+
+- [ ] **E17. Cancelled paid builds** (security audit, 9 December). Cancelling or dropping a paid build charges
+  the user nothing, but the paid OpenRouter key has paid for the tokens used. Someone can repeat that to spend the
+  key. Pick one:
+  - (a) charge what a cancelled run cost, capped at the hold, and say so on the cancel button;
+  - (b, suggested) allow a few uncharged failed or cancelled paid runs per account a day, then refuse until
+    tomorrow. Normal use doesn't change.
+  - Source: [audit finding 2](security/audit-2026-12-09.md#2-medium-for-bryan-a-cancelled-paid-build-is-free-for-the-user-not-for-us).
+- [ ] **E18. Take your email out of the code** (security audit, 9 December). Your Google address is written into
+  `firestore.rules` and the app's JavaScript (the admin check). Anyone reading the site's code can see it. It isn't a
+  way in, but it is a phishing target. Say yes, and a session will:
+  - add you to `admin/config.adminEmails` (a live Firestore write, so it needs your OK);
+  - then remove the literal from the rules and the app.
+  - Source: [audit finding 6](security/audit-2026-12-09.md#6-low-for-bryan-the-owners-email-address-is-in-the-code).
 
 ## F. Bigger pieces (hours to days): high impact, more effort
 
