@@ -115,7 +115,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
-- Claude / Mac (mobile app, native sign-in): branch `claude/native-sign-in` (worktree `.claude/worktrees/ux-decisions-893fcf`): native Google and Apple sign-in in the iOS app (Bryan, 9 December: "go ahead"). `apps/mobile` (plugin, iOS project), `apps/web/src/services/firebase-auth.ts`, `auth.ts`, `sign-in-error.ts`, a new `services/native-sign-in.ts`, sign-in UI (`SignInCard.tsx`) and Settings (link another sign-in), plus the website's Sign in with Apple button.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
@@ -408,6 +407,7 @@ They are in [rules.md](rules.md).
 
 ## Log
 
+- **9 Dec ~16:00, orchestrator:** live at `acbeaa7d` (app only): native Sign in with Apple and Google in the iOS app (merge `5aeb0dda` of `claude/native-sign-in` `216a2673`; Bryan tested on his iPhone), offered once at first launch, build shown in Settings › About. The website is unchanged (checked live: Settings shows "Sign in with Google", no chooser). Checks: tsc, vitest 1496, full Playwright 663 + 5 flakes that pass 3/3 alone. Bryan's: A17 (Apple key, for revoking on deletion) and A18 (Google consent screen app name). Video panel layout + full-page mode delegated to `video-panel-layout`.
 - **9 December, alert email on (`95158e28`, Worker `05cd0619`).** With Bryan: Email Routing enabled (no MX or SPF existed before, only the Firebase hosting TXT), his address verified, the binding added and deployed, he set `ALERT_TO` and `ALERT_FROM`. Gotcha: `wrangler secret put` outside `apps/worker` needs `--name practice-lab-free`.
 - **9 Dec ~13:40, orchestrator:** live at `9f32f7a8` (rules, then app): deleting an account keeps its Community tools up as "Former member"; only admins can remove them. Checks: tsc, vitest 1483, rules 18, community/admin/settings/library e2e 51. Live check by the session (read-only): 16 entries from 2 owners, none orphaned.
 - **9 Dec, Community tools survive account deletion (side session of the orchestrator; branch `claude/keep-community-tools-5216f2`, `7dbab0b0`; not merged, pushed or deployed).** Bryan: "When a user deletes their account their tools should not be deleted from the community." `removeAllBy` now anonymizes the person's entries (Former member, uid removed; ratings, tags, picture, `updatedAt` and link kept) and still deletes the reviews they wrote (a review's id holds the uid). Rules: the owner may make exactly that change, then only admins delete; `uid == 'former-member'` never owns anything. Admin hides Warn/Ban for former members; Community stops de-duplicating them by title; no author in the pre-rendered page. Settings' dialog, the Your data guide, Terms and Privacy updated. Checked: tsc -b, full vitest, rules suite (18, incl. an emulator run of `deleteEverything` with the real Firestore stores), admin-grids e2e. Live data (read-only, public API): 16 entries from 2 owners, none orphaned or malformed, no `underReview` strays; 1 review left on an unpublished tool. Deploy: rules, then app.
