@@ -48,8 +48,11 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
   - Why: until then, refund requests, card disputes, low OpenRouter credit and key-expiry warnings reach no one. The check only writes to the logs.
   - Source: [admin-alerts.md](features/admin-alerts.md).
 
+<a id="a18"></a>
+- [ ] **A18. Name the app on Google's sign-in page** (~5 min, free). Google's sign-in screen in the app says "to continue to project-138237056136" because the OAuth consent screen has no app name. Google Cloud console (project practice-lab-dev-9d0aa3, your second Google account) › APIs & Services › OAuth consent screen › Branding: set the app name to **Practice Lab** (and optionally the logo and practicelabmusic.com links), then Save. Or tell the mobile app session it may do it.
+
 <a id="a16"></a>
-- [ ] **A17. Register the Sign in with Apple key** (~10 min, free). Needed before Sign in with Apple works (App Store rule 4.8, and on the website).
+- [ ] **A17. Register the Sign in with Apple key** (~10 min, free). Apple sign-in in the iPhone app already works without it (Bryan tested it, 9 December). The key is what lets Practice Lab cancel someone's Apple sign-in when they delete their account (App Review 5.1.1); without it that step quietly fails. Needed before App Store submission, and for Apple sign-in on the website later.
   1. On developer.apple.com › Keys, the form is already filled in ("Practice Lab Sign in with Apple", primary App ID `com.practicelabmusic.app`): click **Continue**, **Register**, then **Download**. The `.p8` file downloads only once, so keep an offline copy.
   2. Firebase console › Authentication › Sign-in method › Apple › OAuth code flow configuration: enter team ID `9DN5X6UGGU`, the **Key ID** and the `.p8` contents, then **Save**.
   - Details: [capacitor-app.md](plans/capacitor-app.md#sign-in-with-apple-required-and-on-the-website-too).
@@ -130,7 +133,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 - [ ] **A14. Close GitHub issue #12** (~5 min). The "$5 pack charged $5.33" report is the tax-inclusive price, which is now live. Reply and close.
 
-- [ ] **A15. Approve worktree and branch housekeeping** (~2 min). These merged worktrees can be removed: `admin-panel`, `deploy-precall`, `brave-feistel-9b2bd8`, `ag-grid-tables-fe8e7a`, `paid-hold`, `ux-decisions-893fcf`, `template-competitors` (after its fix is deployed) and the rest of today's merged ones.
+- [ ] **A15. Approve worktree and branch housekeeping** (~2 min). These merged worktrees can be removed: `admin-panel`, `deploy-precall`, `brave-feistel-9b2bd8`, `ag-grid-tables-fe8e7a`, `paid-hold`, `template-competitors` (after its fix is deployed) and the rest of today's merged ones.
   - A session backs them up to a bundle first, as on 6 and 7 December.
 
 ## B. Money and legal with fixed dates (short, but can't slip)
@@ -333,7 +336,8 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Console setup:
     - Firebase iOS and Android apps, App Attest, Play Integrity and SHA-256 keys;
     - the API key's restrictions, and Formspree's allowed domains;
-    - Sign in with Apple (Services ID and key).
+    - ~~Sign in with Apple Services ID and App ID~~ (done 9 December); the key is [A17](#a16).
+    - ~~Native sign-in in the iOS app~~ (done 9 December: Apple and Google, offered at first launch; Bryan tested it on his iPhone). Next for the app: the App Store Connect record, then TestFlight.
   - Signing: an App Store Connect API key, a fastlane match passphrase, and the Android keystore with an offline backup.
   - Later:
     - the Phase 1 spike on real phones (days);
