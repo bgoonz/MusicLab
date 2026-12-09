@@ -160,7 +160,12 @@
   box-shadow: none;
 }
 .admin-card-wrap > :global(.template-admin) {
+  flex-wrap: nowrap;
   padding: 0 20px 14px;
+}
+/* Hide (and the Hidden badge) on the left, Delete on the right, all on one line. */
+.admin-card-wrap > :global(.template-admin) > :global(.danger) {
+  margin-left: auto;
 }
 .hidden-card > :global(.card) {
   opacity: 0.7;
@@ -169,12 +174,8 @@
   .admin-card-wrap {
     border-radius: var(--radius);
   }
-  /* Under the text column, beside the picture's width, so the card grows by one short row. */
+  /* The card's full width, so the badge and both buttons fit on one short row. */
   .admin-card-wrap > :global(.template-admin) {
-    padding: 0 var(--space-2) var(--space-2)
-      calc(var(--space-2) + 112px + var(--space-3));
-  }
-  .admin-card-wrap:not(:has(:global(.card-art))) > :global(.template-admin) {
-    padding-left: var(--space-2);
+    padding: 0 var(--space-2) var(--space-2);
   }
 }
