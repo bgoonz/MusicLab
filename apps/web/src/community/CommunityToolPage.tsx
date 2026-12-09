@@ -340,6 +340,10 @@ export function CommunityToolPage() {
             {new Date(entry.updatedAt).toLocaleDateString()}
           </time>
         </p>
+        {/* App Review 4.7.5: nothing above the app's 13+ rating may be published (Terms, The Community). */}
+        <p className={c("age-label")} data-testid="age-label">
+          <Link to="/terms">Rated 13+</Link>
+        </p>
         <PermissionBadges permissions={entry.tool.manifest.permissions} />
         <div className={c("actions")}>
           {mine ? (
