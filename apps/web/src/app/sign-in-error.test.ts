@@ -31,4 +31,12 @@ describe("explainSignInError", () => {
       expect(explainSignInError(error)).not.toMatch(/Firebase|auth\//);
     }
   });
+
+  it("says the app can't sign in yet where its plugin is missing (Android)", () => {
+    expect(
+      explainSignInError(
+        Object.assign(new Error("x"), { code: "UNIMPLEMENTED" }),
+      ),
+    ).toMatch(/isn't available in this version of the app/);
+  });
 });

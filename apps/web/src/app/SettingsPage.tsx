@@ -36,8 +36,9 @@ import { classes } from "./classes";
 import styles from "./SettingsPage.module.css";
 import { SETTINGS as T } from "./SettingsPage.messages";
 import { Text } from "./RichText";
-import { IS_NATIVE } from "../platform";
+import { APP_BUILD, APP_BUILT_AT, IS_NATIVE } from "../platform";
 import { FEEDBACK_FORM } from "./ContactForm";
+import { SignInButton } from "./SignInButton";
 import { Button, Card, Field, Notice, PageHeader } from "../ui";
 
 const c = classes(styles);
@@ -299,7 +300,16 @@ export function SettingsPage() {
               >
                 <h2 id="account-title">{T.account.title}</h2>
                 {user.isGuest ? (
-                  auth.canSignIn ? (
+                  auth.canSignIn && IS_NATIVE ? (
+                    // The app: a real button, not only a link in the sentence (Bryan couldn't find it).
+                    <>
+                      <p>
+                        {T.account.guestBefore} {T.account.signIn}{" "}
+                        {T.account.guestAfter}
+                      </p>
+                      <SignInButton className={c("sign-in-button")} />
+                    </>
+                  ) : auth.canSignIn ? (
                     <p>
                       {T.account.guestBefore}{" "}
                       <Button
@@ -822,6 +832,14 @@ export function SettingsPage() {
                     <Link to="/terms">Terms of use</Link>
                     <Link to="/privacy">Privacy policy</Link>
                   </nav>
+                  {APP_BUILD && (
+                    <p
+                      className={c("muted small")}
+                      data-testid="app-build"
+                    >
+                      {T.appBuild(APP_BUILD, APP_BUILT_AT)}
+                    </p>
+                  )}
                 </Card>
               )}
 

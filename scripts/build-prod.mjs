@@ -110,7 +110,17 @@ if (which === "native") {
   requireFirebaseConfig();
   const { VITE_FIREBASE_MEASUREMENT_ID: _analytics, VITE_APP_CHECK_SITE_KEY: _recaptcha, ...env } = webEnv();
   // A Firebase measurement ID from the environment or .env.local would still switch analytics on.
-  run("npm run build -w @practice-lab/web", { ...env, VITE_TARGET: "native", WEB_OUT_DIR: "dist-native", VITE_FIREBASE_MEASUREMENT_ID: "" });
+  run("npm run build -w @practice-lab/web", {
+    ...env,
+    VITE_TARGET: "native",
+    WEB_OUT_DIR: "dist-native",
+    VITE_FIREBASE_MEASUREMENT_ID: "",
+    // Google sign-in in the app: the project's iOS OAuth client (public; services/native-sign-in.ts).
+    VITE_GOOGLE_IOS_CLIENT_ID: config.googleIosClientId ?? "",
+    // Shown in the app's Settings → About, so anyone can tell which build is installed.
+    VITE_APP_BUILD: gitCommit(),
+    VITE_APP_BUILT_AT: new Date().toISOString(),
+  });
   const out = join(root, "apps/web/dist-native");
   try {
     unlinkSync(join(out, "latest-change.json"));

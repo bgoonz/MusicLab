@@ -11,14 +11,20 @@ import {
   indexedDBLocalPersistence,
   initializeAuth,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   reauthenticateWithPopup,
+  revokeAccessToken,
+  signInWithCredential,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
+  updateProfile,
   type Auth,
   type PopupRedirectResolver,
   type User,
+  type UserCredential,
 } from "firebase/auth";
+import { IS_NATIVE } from "../platform";
 import {
   guestUser,
   opensPopupsOnlyOnClick,
@@ -26,7 +32,20 @@ import {
   type LoadedAuth,
 } from "./auth";
 import { reportFunnel } from "./funnel";
+import {
+  chooseSignInMethod,
+  signInCancelled,
+  type SignInMethod,
+} from "./sign-in-method";
 import { requestWelcomeEmail } from "./welcome-email";
+
+/** The app's sign-in (native-sign-in.ts). The website build never loads it (its chunk is emitted but nothing imports it). */
+const nativeSignIn = () => import("./native-sign-in");
+
+/** How an account signs in, from its first provider: Apple or Google (the website has only Google). */
+export function accountMethod(providerIds: readonly string[]): SignInMethod {
+  return providerIds.includes("apple.com") ? "apple" : "google";
+}
 
 /**
  * Firebase Auth and Google sign-in, in their own chunk: loaded by DeferredAuthService (auth.ts) at
@@ -128,13 +147,16 @@ function sharedPopupResolver(): PopupRedirectResolver {
 }
 
 /**
- * Firebase Auth with Google sign-in; the local guest while signed out.
+ * Firebase Auth with Google sign-in (and Sign in with Apple in the app); the local guest while signed out.
  *
  * Auth is created with initializeAuth() and no popup resolver (startFirebaseAuth), so restoring
  * who's signed in reads the device's storage and nothing else: no Google iframe, scripts or
  * project-config request on a visit. The popup's resolver is passed in when signing in. On phones
  * and Safari, which block a popup that opens long after the tap, the popup is set up in the
  * background at the first tap or key press while signed out, instead of at startup.
+ *
+ * In the app there is no popup: the app's plugin shows Apple's or Google's sign-in sheet and the web
+ * SDK signs in with the ID token it returns (native-sign-in.ts, docs/plans/capacitor-app.md#sign-in).
  */
 export class FirebaseAuthService implements LoadedAuth {
   readonly canSignIn = true;
@@ -143,6 +165,8 @@ export class FirebaseAuthService implements LoadedAuth {
   #user: AppUser = guestUser();
   #listeners = new Set<(user: AppUser) => void>();
   #popupReady: Promise<unknown> | null = null;
+  /** Apple's one-time code from the latest Apple sign-in in the app, for revoking it on deletion. */
+  #appleCode: string | undefined;
 
   constructor(private readonly auth: Auth) {
     let resolveReady!: () => void;
@@ -156,6 +180,7 @@ export class FirebaseAuthService implements LoadedAuth {
       for (const listener of this.#listeners) listener(this.#user);
     });
     if (
+      !IS_NATIVE &&
       typeof window !== "undefined" &&
       opensPopupsOnlyOnClick(navigator.userAgent)
     ) {
@@ -185,7 +210,7 @@ export class FirebaseAuthService implements LoadedAuth {
    * does nothing and the popup sets itself up on the click as before.
    */
   preparePopup() {
-    if (this.#popupReady) return;
+    if (IS_NATIVE || this.#popupReady) return;
     const Resolver = sharedPopupResolver() as unknown as new () => Resolver;
     const resolver = new Resolver();
     if (typeof resolver._initialize !== "function") return;
@@ -205,7 +230,8 @@ export class FirebaseAuthService implements LoadedAuth {
     };
   }
 
-  async signIn() {
+  async signIn(method?: SignInMethod) {
+    if (IS_NATIVE) return this.#signInNative(method);
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
     const result = await signInWithPopup(
@@ -213,13 +239,36 @@ export class FirebaseAuthService implements LoadedAuth {
       provider,
       sharedPopupResolver(),
     );
+    this.#signedIn(result, "google");
+  }
+
+  /** The app: ask Apple or Google (unless the caller chose), then sign the web SDK in with the token. */
+  async #signInNative(method?: SignInMethod) {
+    const chosen = method ?? (await chooseSignInMethod());
+    if (!chosen) throw signInCancelled();
+    const got = await (await nativeSignIn()).nativeCredential(chosen);
+    const result = await signInWithCredential(this.auth, got.credential);
+    if (chosen === "apple") this.#appleCode = got.authorizationCode;
+    // Apple shares the name only the first time, and its token has none: keep it on the account.
+    if (got.displayName && !result.user.displayName) {
+      await updateProfile(result.user, {
+        displayName: got.displayName,
+      }).catch(() => {});
+      this.#user = toAppUser(result.user);
+      for (const listener of this.#listeners) listener(this.#user);
+    }
+    this.#signedIn(result, chosen);
+  }
+
+  #signedIn(result: UserCredential, method: SignInMethod) {
     const isNewUser = Boolean(getAdditionalUserInfo(result)?.isNewUser);
-    reportFunnel(isNewUser ? "sign_up" : "login", { method: "google" });
+    reportFunnel(isNewUser ? "sign_up" : "login", { method });
     // A new account: ask the Worker for the welcome email (sent once, never blocks sign-in).
     if (isNewUser) void requestWelcomeEmail(() => result.user.getIdToken());
   }
 
   async signOut() {
+    this.#appleCode = undefined;
     await signOut(this.auth);
   }
 
@@ -230,6 +279,7 @@ export class FirebaseAuthService implements LoadedAuth {
   async confirmRecentSignIn() {
     const user = this.auth.currentUser;
     if (!user) throw new Error("You're not signed in.");
+    if (IS_NATIVE) return this.#confirmNative(user);
     // Firebase refuses to delete an account signed in more than about 5 minutes ago.
     if (signedInRecently(user.metadata.lastSignInTime, Date.now())) return;
     // No await before this: the popup has to open within the click (phones and Safari).
@@ -240,10 +290,32 @@ export class FirebaseAuthService implements LoadedAuth {
     );
   }
 
+  /**
+   * The app: sign in again with the account's own provider. An Apple account always asks (Apple's sheet
+   * is one tap), because deleting it revokes the Apple sign-in with a fresh one-time code.
+   */
+  async #confirmNative(user: User) {
+    const method = accountMethod(user.providerData.map((p) => p.providerId));
+    if (
+      method === "google" &&
+      signedInRecently(user.metadata.lastSignInTime, Date.now())
+    )
+      return;
+    const got = await (await nativeSignIn()).nativeCredential(method);
+    await reauthenticateWithCredential(user, got.credential);
+    if (method === "apple") this.#appleCode = got.authorizationCode;
+  }
+
   async deleteAccount() {
     const user = this.auth.currentUser;
     if (!user) throw new Error("You're not signed in.");
     // The caller confirmed a recent sign-in (confirmRecentSignIn) before deleting anything.
+    // Apple asks apps to revoke Sign in with Apple when the account goes (App Review 5.1.1(v)). It needs
+    // the Apple key in Firebase's Apple provider; a failure doesn't stop the deletion.
+    const appleCode = this.#appleCode;
+    this.#appleCode = undefined;
+    if (appleCode)
+      await revokeAccessToken(this.auth, appleCode).catch(() => {});
     await deleteUser(user);
   }
 }

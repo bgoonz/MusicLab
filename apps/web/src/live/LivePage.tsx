@@ -15,6 +15,7 @@ import {
   type LiveRoom,
 } from "../services/live";
 import { Button, Card, EmptyState, Notice, PageHeader, Section } from "../ui";
+import { SIGN_IN_LABEL } from "../services/sign-in-method";
 import styles from "./Live.module.css";
 
 const c = classes(styles);
@@ -60,7 +61,7 @@ export function LiveGate({
                 .catch((e: unknown) => setError(explainSignInError(e) ?? ""))
             }
           >
-            Sign in with Google
+            {SIGN_IN_LABEL}
           </Button>
         </p>
         {error && (
