@@ -34,3 +34,6 @@ secrets.md
 
 # Tools pulled for editing by hand (scripts/tool.ts).
 .tool-edits/
+
+# TypeScript build caches (tsc -b); generated, never committed.
+*.tsbuildinfo
