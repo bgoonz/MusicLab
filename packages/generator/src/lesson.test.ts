@@ -8,7 +8,7 @@ function scripted(...replies: string[]) {
   const calls: CompletionRequest[] = [];
   const chat: ChatModel = {
     async complete(request) {
-      calls.push(structuredClone({ ...request, signal: undefined, onText: undefined }));
+      calls.push(structuredClone({ ...request, signal: undefined, onText: undefined, onActivity: undefined }));
       const text = replies.shift() ?? "";
       request.onText?.(text.length);
       return { text, finishReason: "stop", usage: { model: request.model, promptTokens: 10, completionTokens: 5, cachedTokens: 0, cost: 0.001 } };

@@ -11,6 +11,8 @@ import {
 import { GenerationError, addUsage } from "./generate";
 import { extractJson } from "./lesson";
 import type { ChatMessage, ChatModel } from "./openrouter";
+import { progressCallbacks } from "./openrouter";
+import { chooseModel, type AutoOptions } from "./pick-model";
 
 /** The planner's instructions. Stable, so OpenRouter can cache them. */
 export const PLANNER_SYSTEM_PROMPT = `You are the practice planner in Practice Lab, an app where musicians practice with small interactive tools grouped into routines. You help a musician plan their practice on a calendar: what to practice on which day, for how long, and with which settings.
@@ -52,6 +54,8 @@ export interface PlanOptions {
   onEvent?: (event: PlannerEvent) => void;
   signal?: AbortSignal;
   maxAttempts?: number;
+  /** What "Auto" (request.autoModel) may pick from, or false to ignore it. */
+  auto?: AutoOptions;
 }
 
 /** One turn of the planner chat: an answer and proposed changes. Invalid replies are sent back once. */
@@ -65,18 +69,29 @@ export async function planPractice(request: PlannerRequest, options: PlanOptions
     ...history.map((m): ChatMessage => ({ role: m.role, content: m.text })),
     { role: "user", content: `<practice_data>\n${request.context}\n</practice_data>\n\n${latest.text}` },
   ];
-  let usage: GenerateUsage | undefined;
+  if (request.autoModel && options.auto !== false) emit({ type: "status", message: "Choosing a model…" });
+  const chosen = await chooseModel({
+    autoModel: request.autoModel,
+    model: request.model,
+    defaultModel: options.defaultModel ?? DEFAULT_PLANNER_MODEL,
+    auto: options.auto,
+    chat: options.chat,
+    signal: options.signal,
+    task: () => ({ kind: "plan", text: latest.text, facts: [`${history.length} earlier message(s) in the chat`] }),
+    onPick: (pick) => emit({ type: "model", pick }),
+  });
+  let usage: GenerateUsage | undefined = chosen.usage;
   let problems: string[] = [];
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     emit({ type: "status", message: attempt === 1 ? "Thinking about your practice…" : "Tidying up the plan…" });
     const result = await options.chat.complete({
-      model: request.model ?? options.defaultModel ?? DEFAULT_PLANNER_MODEL,
+      model: chosen.model,
       effort: request.effort ?? options.defaultEffort ?? DEFAULT_PLANNER_EFFORT,
       messages,
       maxTokens: 8_000,
       signal: options.signal,
-      onText: (chars) => emit({ type: "progress", chars }),
+      ...progressCallbacks((chars) => emit({ type: "progress", chars })),
     });
     usage = addUsage(usage, result.usage);
     const parsed = PlannerReplySchema.safeParse(extractJson(result.text));

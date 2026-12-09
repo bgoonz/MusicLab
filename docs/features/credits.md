@@ -185,6 +185,28 @@ expires 31 May 2027). Like every grant, it isn't refundable.
 
 `apps/worker/src/ledger.test.ts` runs the real SQL on Node's SQLite: idempotent purchases, holds capped and settled once, insufficient holds, free failures and expiry, and refusing negative balances.
 
+## Auto model choice (9 December 2026)
+
+Bryan: "if the user requests a tool or any ai action without specifying a model, first call Opus 5.5 low
+effort to determine which model would best do the task... consider the compromise between quality, speed
+and cost and make a decision."
+
+- **Auto is the default** in every model picker (tools, lessons, the planner): no saved model means Auto.
+  Choosing a model in Options or Settings turns it off for that picker.
+- **How it picks** (`packages/generator/src/pick-model.ts`): one call to Claude Opus 5.5 at low effort, at most
+  1,200 output tokens and 20 seconds, with the request's words (up to 1,500 characters), a few facts (pictures,
+  the current tool's size, the number of errors; never the code) and the candidates' cost, speed and strengths.
+  It must answer `{"model", "reason"}` naming one candidate; anything else, an error or a timeout uses the
+  default (the model the app sends as the fallback: Opus 5.5 for tools and lessons, Haiku 5.5 for the planner).
+- **Who pays for the pick:** whoever pays for the request. Your own key pays OpenRouter directly; with credits
+  the pick runs inside the request's hold and is charged with it (only the known cost); free AI would count it
+  in the free budget.
+- **Free AI stays fixed for now:** free builds on Opus 5.5 high (2 per account), lessons and the planner on
+  DeepSeek. The Worker ignores Auto for free requests until `FREE_AUTO_MODELS` lists models (open question for
+  Bryan). A fix of a free build always keeps the model that made it.
+- **The app shows the pick** in one line ("Auto chose Claude Sonnet 5.5: …") with "Choose a model", which opens
+  Options.
+
 ## Free AI is accounts only (8 December 2026)
 
 Bryan: "you need to log in to get the two free uses." The signed-out visitor trial build is removed

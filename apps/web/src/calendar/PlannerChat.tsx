@@ -1,4 +1,12 @@
-import { LoadingStatus } from "../ui/LoadingStatus";
+import { AiProgress, PickedModel } from "../app/AiProgress";
+import {
+  AUTO_MODEL,
+  isAuto,
+  modelFields,
+  progressAfter,
+  startProgress,
+  type AiProgressState,
+} from "../app/ai-progress";
 import { Icon } from "../app/icons";
 import {
   DEFAULT_PLANNER_EFFORT,
@@ -68,6 +76,8 @@ export function PlannerChat({
   const navigate = useNavigate();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  // Characters, time and Auto's pick for the request that's running (or the last one).
+  const [progress, setProgress] = useState<AiProgressState>({});
   const [error, setError] = useState("");
   const [replaceable, setReplaceable] = useState(false);
   const abort = useRef<AbortController | null>(null);
@@ -98,8 +108,9 @@ export function PlannerChat({
     if (!week) return;
     const generator = ai.assistGenerator();
     if (!generator) return ai.askForAi();
-    const model = settings.plannerModel ?? DEFAULT_PLANNER_MODEL;
-    if (!ModelIdSchema.safeParse(model).success) {
+    // No saved planner model is Auto; Claude Haiku 5.5 is the default if Auto can't choose.
+    const model = settings.plannerModel ?? AUTO_MODEL;
+    if (!isAuto(model) && !ModelIdSchema.safeParse(model).success) {
       setReplaceable(false);
       setError(
         `"${model}" isn't a valid OpenRouter model id. Change the planner model in Settings.`,
@@ -110,6 +121,7 @@ export function PlannerChat({
     setError("");
     setReplaceable(false);
     setBusy("Reading your practice…");
+    setProgress(startProgress(Date.now(), "Reading your practice…"));
     const controller = new AbortController();
     abort.current = controller;
     try {
@@ -140,11 +152,12 @@ export function PlannerChat({
             .slice(-20)
             .map((m) => ({ role: m.role, text: m.text })),
           context,
-          model,
+          ...modelFields(model, DEFAULT_PLANNER_MODEL),
           effort: settings.effort ?? DEFAULT_PLANNER_EFFORT,
         },
         (event) => {
           if (event.type === "status") setBusy(event.message);
+          setProgress((p) => progressAfter(p, event, Date.now()));
         },
         controller.signal,
         replace ? { replace: true } : undefined,
@@ -182,8 +195,8 @@ export function PlannerChat({
     if (!question || !week || busy) return;
     const generator = ai.assistGenerator();
     if (!generator) return ai.askForAi();
-    const model = settings.plannerModel ?? DEFAULT_PLANNER_MODEL;
-    if (!ModelIdSchema.safeParse(model).success)
+    const model = settings.plannerModel ?? AUTO_MODEL;
+    if (!isAuto(model) && !ModelIdSchema.safeParse(model).success)
       return setError(
         `"${model}" isn't a valid OpenRouter model id. Change the planner model in Settings.`,
       );
@@ -345,7 +358,13 @@ export function PlannerChat({
         ))}
         {busy && (
           <li>
-            <LoadingStatus>{busy}</LoadingStatus>
+            <span role="status" className="ai-progress-block">
+              <AiProgress
+                progress={{ ...progress, message: busy }}
+                testId="planner-progress"
+              />
+              {progress.pick && <PickedModel pick={progress.pick} />}
+            </span>
           </li>
         )}
       </ol>

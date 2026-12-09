@@ -13,6 +13,13 @@ import type { VersionKind } from "../services/tools";
 import { finishBuild, startBuild } from "../services/build-history";
 import { failureReason, reportFunnel } from "../services/funnel";
 import type { GenerationState } from "./AiBar";
+import { DEFAULT_MODEL } from "@practice-lab/generator";
+import {
+  isAuto,
+  modelFields,
+  progressAfter,
+  startProgress,
+} from "../app/ai-progress";
 
 /** Automatic repair attempts after a generated tool fails on load. */
 const MAX_REPAIRS = 2;
@@ -67,7 +74,7 @@ export function useGeneration(deps: GenerationDeps) {
       ai.askForAi();
       return;
     }
-    if (!ModelIdSchema.safeParse(ai.model).success) {
+    if (!isAuto(ai.model) && !ModelIdSchema.safeParse(ai.model).success) {
       setState({
         busy: false,
         error: `"${ai.model}" isn't a valid OpenRouter model id (like anthropic/claude-opus-5.5).`,
@@ -88,7 +95,9 @@ export function useGeneration(deps: GenerationDeps) {
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
-    setState({ busy: true, message: "Starting…" });
+    setState({ busy: true, ...startProgress(Date.now()) });
+    // Auto's choice for this request, kept on the result so the line stays after it finishes.
+    let pick: GenerationState["pick"];
     const started = performance.now();
     // Recorded on this device, so a build that finishes after you've left the Workshop can be found.
     const owner = user.id;
@@ -109,15 +118,13 @@ export function useGeneration(deps: GenerationDeps) {
       const result = await generator.generate(
         {
           ...request,
-          model: ai.model,
+          ...modelFields(ai.model, DEFAULT_MODEL),
           effort: ai.effort,
           ...(ai.about ? { about: ai.about } : {}),
         },
         (event) => {
-          if (event.type === "status")
-            setState((s) => ({ ...s, message: event.message }));
-          if (event.type === "progress")
-            setState((s) => ({ ...s, chars: event.chars }));
+          if (event.type === "model") pick = event.pick;
+          setState((s) => progressAfter(s, event, Date.now()));
         },
         controller.signal,
         replace ? { replace: true } : undefined,
@@ -145,6 +152,7 @@ export function useGeneration(deps: GenerationDeps) {
         busy: false,
         summary: `${result.summary || "Your tool is ready."}${linked ? " It's linked to your lesson plan." : ""}`,
         usage: result.usage,
+        ...(pick ? { pick } : {}),
       });
       finishBuild(owner, history.id, {
         status: "done",
@@ -181,6 +189,7 @@ export function useGeneration(deps: GenerationDeps) {
           !controller.signal.aborted &&
           error instanceof ServerError &&
           error.replaceable,
+        ...(pick ? { pick } : {}),
       });
     } finally {
       if (abort.current === controller) abort.current = null;

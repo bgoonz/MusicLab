@@ -1,0 +1,96 @@
+import type { ModelPick } from "@practice-lab/protocol";
+
+/**
+ * "Auto": no model chosen, so a short call picks one for each request (Bryan, 9 December). Stored
+ * as no saved model (`preferredModel` / `plannerModel` null), so it is what everyone starts with.
+ */
+export const AUTO_MODEL = "auto";
+export const isAuto = (model: string) => model === AUTO_MODEL;
+
+/**
+ * The model fields of a request. For Auto: `autoModel`, plus the model to use if the pick fails
+ * (today's default for this kind of request), so an older Worker that ignores Auto still runs it.
+ */
+export function modelFields(
+  choice: string,
+  fallback: string,
+): { model: string; autoModel?: true } {
+  return isAuto(choice)
+    ? { model: fallback, autoModel: true }
+    : { model: choice };
+}
+
+/** What the progress line shows while an AI request runs. */
+export interface AiProgressState {
+  startedAt?: number;
+  /** When anything last arrived from the AI (a status, characters, or a keep-alive). */
+  lastEventAt?: number;
+  message?: string;
+  chars?: number;
+  /** Auto's choice for this request. */
+  pick?: ModelPick;
+}
+
+export function startProgress(now: number, message = "Starting…") {
+  return { startedAt: now, lastEventAt: now, message, chars: undefined };
+}
+
+type AiEvent =
+  | { type: "status"; message: string }
+  | { type: "progress"; chars: number }
+  | { type: "model"; pick: ModelPick }
+  | { type: string };
+
+/** The progress after one streamed event. Any event shows the request is alive. */
+export function progressAfter<S extends AiProgressState>(
+  state: S,
+  event: AiEvent,
+  now: number,
+): S {
+  const next = { ...state, lastEventAt: now };
+  if (event.type === "status" && "message" in event)
+    next.message = event.message;
+  if (event.type === "progress" && "chars" in event) next.chars = event.chars;
+  if (event.type === "model" && "pick" in event) next.pick = event.pick;
+  return next;
+}
+
+/** Nothing from the AI for this long: say so, calmly. */
+export const QUIET_MS = 45_000;
+
+export function clock(ms: number) {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+function duration(ms: number) {
+  const seconds = Math.floor(ms / 1000);
+  if (seconds < 90) return `${seconds} seconds`;
+  const minutes = Math.round(seconds / 60);
+  return `${minutes} minutes`;
+}
+
+/** The second line (what's happened, and for how long) and, when it has gone quiet, a notice. */
+export function describeProgress(state: AiProgressState, now: number) {
+  const elapsed = clock(now - (state.startedAt ?? now));
+  const written = state.chars
+    ? `${(state.chars / 1000).toFixed(1)}k characters written`
+    : "Thinking before writing";
+  const quietFor = now - (state.lastEventAt ?? state.startedAt ?? now);
+  return {
+    detail: `${written} · ${elapsed}`,
+    quiet:
+      quietFor >= QUIET_MS
+        ? `Nothing new from the AI for ${duration(
+            quietFor,
+          )}. Long requests can go quiet while the model thinks. You can keep waiting, or cancel and try again.`
+        : null,
+  };
+}
+
+/** The one line that says which model Auto chose and why. */
+export function pickLine(pick: ModelPick, name: (id: string) => string) {
+  return pick.fellBack
+    ? `Auto couldn't choose this time, so ${name(pick.model)} is used.`
+    : `Auto chose ${name(pick.model)}: ${pick.reason}`;
+}

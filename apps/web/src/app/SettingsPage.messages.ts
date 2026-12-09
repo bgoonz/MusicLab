@@ -118,7 +118,6 @@ export const SETTINGS = {
     instrumentPlaceholder: "e.g. guitar, alto sax, voice",
     model: "Model",
     plannerModel: "Planner model",
-    plannerDefault: (name: string) => `Default (${name})`,
     effort: "Effort",
     aboutYou: "Tell the AI about yourself",
     aboutYouPlaceholder:

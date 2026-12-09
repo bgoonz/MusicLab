@@ -1,4 +1,5 @@
-import { DEFAULT_EFFORT, DEFAULT_MODEL } from "@practice-lab/generator";
+import { DEFAULT_EFFORT } from "@practice-lab/generator";
+import { AUTO_MODEL, isAuto } from "./ai-progress";
 import {
   EFFORTS,
   ModelIdSchema,
@@ -65,6 +66,7 @@ interface AiContextValue {
   /** True once the saved key and server status have been checked. */
   ready: boolean;
   keySource: KeySource;
+  /** The chosen model id, or "auto" (AUTO_MODEL) to let a short call pick one per request. */
   model: string;
   effort: Effort;
   /** The model list; empty until a model picker asks for it (useModels). */
@@ -214,13 +216,16 @@ export function AiProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => setModelDraft(null), [settings.preferredModel]);
 
-  // Everyone starts on Claude Opus 5.5 at medium effort; a saved choice is kept. The server's
+  // Everyone starts on Auto (a short call picks the model for each request; Bryan, 9 December) at
+  // medium effort; a saved choice is kept. Auto is stored as no saved model. The server's
   // OPENROUTER_MODEL / OPENROUTER_EFFORT only apply to API requests that name no model or effort.
-  const model = modelDraft ?? settings.preferredModel ?? DEFAULT_MODEL;
+  const model = modelDraft ?? settings.preferredModel ?? AUTO_MODEL;
   const effort: Effort = settings.effort ?? DEFAULT_EFFORT;
   const setModel = (next: string) => {
     setModelDraft(next);
-    if (ModelIdSchema.safeParse(next).success) update({ preferredModel: next });
+    if (isAuto(next)) update({ preferredModel: null });
+    else if (ModelIdSchema.safeParse(next).success)
+      update({ preferredModel: next });
   };
   const saveKey = async (key: string) => {
     await secrets.set(KEY_NAME, key);

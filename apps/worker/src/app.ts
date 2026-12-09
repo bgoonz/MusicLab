@@ -12,6 +12,8 @@ import {
   summarizeTemplates,
   type ChatModel,
   type GeneratorSources,
+  autoCandidates,
+  type AutoOptions,
 } from "@practice-lab/generator";
 import {
   DigestLessonRequestSchema,
@@ -624,12 +626,12 @@ export function createFreeApp(deps: FreeAppDeps) {
   async function run<E extends { type: string }>(
     c: Context<Env>,
     requested: RunKind,
-    work: (tier: FreeTier, chat: ChatModel, signal: AbortSignal, send: (event: E) => Promise<unknown>) => Promise<{ title: string; outputHash?: string }>,
+    work: (tier: FreeTier, chat: ChatModel, signal: AbortSignal, send: (event: E) => Promise<unknown>, auto: AutoOptions) => Promise<{ title: string; outputHash?: string; model?: string }>,
     failure: string,
     /** For a fix: the tier of the model that made the tool being fixed. */
     repairTier?: FreeTier,
     /** The model and effort the musician chose, used for paid runs. `payWith` skips the other purse. */
-    chosen?: { model?: string; effort?: Effort; payWith?: "free" | "credits" },
+    chosen?: { model?: string; effort?: Effort; payWith?: "free" | "credits"; autoModel?: boolean },
   ) {
     const uid = c.get("uid");
     const kind = requested;
@@ -667,8 +669,13 @@ export function createFreeApp(deps: FreeAppDeps) {
     // fallback the backup model. The user's slot is held now, so their counts can't change.
     const { builds } = await store.usage(uid);
     const tier = kind === "assist" ? config.assists : kind === "repair" ? repairTier! : tierFor(config.tiers, builds);
-    return respond(c, tier, work, failure, reserveMicro, ({ reason, ...outcome }, costMicro) =>
-      store.finish({ id, uid, kind, period, reserveMicro, costMicro, ...outcome, ...(reason && outcome.error ? { error: `${outcome.error} [${reason}]` } : {}), model: tier.model, now: now().getTime() }), undefined, deps.chat, false, { uid, runId: id });
+    // Free AI keeps its fixed models unless FREE_AUTO_MODELS lists what Auto may choose; a fix keeps
+    // the model that made the tool. The pick's cost is counted in this run's budget (metered).
+    const auto: AutoOptions = chosen?.autoModel && kind !== "repair" && config.freeAutoModels.length
+      ? { candidates: autoCandidates(config.freeAutoModels), fallback: tier.model }
+      : false;
+    return respond(c, tier, work, failure, reserveMicro, ({ reason, model, ...outcome }, costMicro) =>
+      store.finish({ id, uid, kind, period, reserveMicro, costMicro, ...outcome, ...(reason && outcome.error ? { error: `${outcome.error} [${reason}]` } : {}), model: model ?? tier.model, now: now().getTime() }), undefined, deps.chat, false, { uid, runId: id }, auto);
   }
 
   /** A paid tool build or fix holds up to PAID_BUILD_HOLD_USD; lesson notes and the planner the usual hold. */
@@ -682,9 +689,9 @@ export function createFreeApp(deps: FreeAppDeps) {
    */
   async function paidRun<E extends { type: string }>(
     c: Context<Env>,
-    work: (tier: FreeTier, chat: ChatModel, signal: AbortSignal, send: (event: E) => Promise<unknown>) => Promise<{ title: string; outputHash?: string }>,
+    work: (tier: FreeTier, chat: ChatModel, signal: AbortSignal, send: (event: E) => Promise<unknown>, auto: AutoOptions) => Promise<{ title: string; outputHash?: string; model?: string }>,
     failure: string,
-    requested: { model?: string; effort?: Effort } | undefined,
+    requested: { model?: string; effort?: Effort; autoModel?: boolean } | undefined,
     /**
      * For page help: a fixed model, a smaller hold, an id prefix for its holds, and not exclusive
      * (help may run while a build does). Builds, lessons and the planner leave this out.
@@ -720,28 +727,33 @@ export function createFreeApp(deps: FreeAppDeps) {
     const allowed = config.billing.paidModels;
     const model = options.model ?? (requested?.model && allowed.includes(requested.model) ? requested.model : allowed[0] ?? config.tiers[0]!.model);
     const tier: FreeTier = { model, effort: options.effort ?? requested?.effort ?? "medium", builds: 0 };
+    // Auto (no model chosen): a short pick among PAID_MODELS first, inside this hold; the first
+    // paid model is the default if the pick fails. Page help keeps its fixed model.
+    const auto: AutoOptions = !options.model && requested?.autoModel ? { candidates: autoCandidates(allowed), fallback: model } : false;
     c.header("X-Paid", "1");
     return respond(c, tier, work, failure, holdMicro, async (outcome, costMicro, upstreamMicro) => {
       // `late`: if the hold expired meanwhile, a delivered result is still charged (capped at the hold).
       // The buyer pays only the known cost; `upstreamMicro` also counts calls whose cost wasn't reported.
       await ledger.settle({ id: holdId, costMicro, upstreamMicro, ok: outcome.ok, now: now().getTime(), late: true, ...(outcome.reason ? { reason: outcome.reason } : {}) });
-    }, { stopAtUsd: holdUsd / 2, unknownCallUsd: holdUsd / 4, maxTokens: options.maxTokens ?? config.billing.paidMaxTokens }, deps.paidChat ?? deps.chat, true);
+    }, { stopAtUsd: holdUsd / 2, unknownCallUsd: holdUsd / 4, maxTokens: options.maxTokens ?? config.billing.paidMaxTokens }, deps.paidChat ?? deps.chat, true, undefined, auto);
   }
 
   /** Stream the work's events, then settle what it cost however it ended. */
   function respond<E extends { type: string }>(
     c: Context<Env>,
     tier: FreeTier,
-    work: (tier: FreeTier, chat: ChatModel, signal: AbortSignal, send: (event: E) => Promise<unknown>) => Promise<{ title: string; outputHash?: string }>,
+    work: (tier: FreeTier, chat: ChatModel, signal: AbortSignal, send: (event: E) => Promise<unknown>, auto: AutoOptions) => Promise<{ title: string; outputHash?: string; model?: string }>,
     failure: string,
     reserveMicro: number,
     /** `reason`: why it failed upstream (status, OpenRouter's code and message), for D1. */
-    settle: (outcome: { ok: boolean; title?: string; error?: string; outputHash?: string; reason?: string }, costMicro: number, upstreamMicro: number) => Promise<unknown>,
+    settle: (outcome: { ok: boolean; title?: string; error?: string; outputHash?: string; reason?: string; model?: string }, costMicro: number, upstreamMicro: number) => Promise<unknown>,
     limits?: { stopAtUsd: number; maxTokens: number; unknownCallUsd: number },
     upstreamChat: ChatModel = deps.chat,
     paid = false,
     /** Set for a free run, so a newer request can take the slot and this one stops. */
     slot?: { uid: string; runId: string },
+    /** What Auto may pick from for this run, or false when the model is fixed. */
+    auto: AutoOptions = false,
   ) {
     c.header("X-Free-Model", tier.model);
     const { model: chat, totals } = metered(upstreamChat, limits);
@@ -761,7 +773,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       const watchAbort = new AbortController();
       out.onAbort(() => controller.abort());
       const send = (event: E) => out.write(`${JSON.stringify(event)}\n`);
-      let outcome: { ok: boolean; title?: string; error?: string; outputHash?: string; reason?: string } = { ok: false, error: "Cancelled" };
+      let outcome: { ok: boolean; title?: string; error?: string; outputHash?: string; reason?: string; model?: string } = { ok: false, error: "Cancelled" };
       let replaced = false;
       const lostSlot = async () => {
         if (!slot || replaced || watchAbort.signal.aborted) return replaced;
@@ -807,9 +819,9 @@ export function createFreeApp(deps: FreeAppDeps) {
       });
       overdue.catch(() => {});
       try {
-        const { title, outputHash } = await Promise.race([work(tier, chat, controller.signal, send), overdue]);
+        const { title, outputHash, model } = await Promise.race([work(tier, chat, controller.signal, send, auto), overdue]);
         if (await lostSlot()) await tellReplaced();
-        else outcome = { ok: true, title, outputHash };
+        else outcome = { ok: true, title, outputHash, ...(model ? { model } : {}) };
       } catch (error) {
         if (replaced || (!timedOut && await lostSlot())) await tellReplaced();
         else if (timedOut) {
@@ -867,37 +879,37 @@ export function createFreeApp(deps: FreeAppDeps) {
         repairTier = [...config.tiers, config.assists].find((tier) => tier.model === madeWith) ?? config.tiers.at(-1)!;
       }
     }
-    return run<GenerateEvent>(c, kind, async (tier, chat, signal, send) => {
+    return run<GenerateEvent>(c, kind, async (tier, chat, signal, send, auto) => {
       const request = { ...read.data, model: tier.model, effort: tier.effort };
       // Only after the chosen model's service has failed three times in a row (generate.ts); a paid
       // build still stays within its hold (metered).
       const fallbackModel = config.buildFallbackModel;
-      const result = await generateTool(request, { chat, sources: deps.sources, signal, fallbackModel, ...(deps.retrySleep ? { sleep: deps.retrySleep } : {}), onEvent: (event) => void send(event) });
+      const result = await generateTool(request, { chat, sources: deps.sources, signal, fallbackModel, auto, ...(deps.retrySleep ? { sleep: deps.retrySleep } : {}), onEvent: (event) => void send(event) });
       await send({ type: "tool", tool: result.tool, summary: result.summary, usage: result.usage });
-      return { title: result.tool.manifest.title, outputHash: await fingerprint(result.tool.html) };
-    }, "Generation failed", repairTier, { model: read.data.model, effort: read.data.effort, payWith: read.data.payWith });
+      return { title: result.tool.manifest.title, outputHash: await fingerprint(result.tool.html), ...(result.model ? { model: result.model } : {}) };
+    }, "Generation failed", repairTier, { model: read.data.model, effort: read.data.effort, payWith: read.data.payWith, autoModel: read.data.autoModel });
   });
 
   app.post("/free/lesson", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
     const read = await body(c, DigestLessonRequestSchema);
     if ("response" in read) return read.response;
-    return run<DigestLessonEvent>(c, "assist", async (tier, chat, signal, send) => {
+    return run<DigestLessonEvent>(c, "assist", async (tier, chat, signal, send, auto) => {
       const request = { ...read.data, model: tier.model, effort: tier.effort };
-      const { digest, usage } = await digestLesson(request, { chat, templates, signal, onEvent: (event) => void send(event) });
+      const { digest, usage } = await digestLesson(request, { chat, templates, signal, auto, onEvent: (event) => void send(event) });
       await send({ type: "lesson", digest, usage });
       return { title: `Lesson: ${digest.title}` };
-    }, "Cleanup failed", undefined, { model: read.data.model, effort: read.data.effort, payWith: read.data.payWith });
+    }, "Cleanup failed", undefined, { model: read.data.model, effort: read.data.effort, payWith: read.data.payWith, autoModel: read.data.autoModel });
   });
 
   app.post("/free/plan", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
     const read = await body(c, PlannerRequestSchema);
     if ("response" in read) return read.response;
-    return run<PlannerEvent>(c, "assist", async (tier, chat, signal, send) => {
+    return run<PlannerEvent>(c, "assist", async (tier, chat, signal, send, auto) => {
       const request = { ...read.data, model: tier.model, effort: tier.effort };
-      const { plan, usage } = await planPractice(request, { chat, signal, onEvent: (event) => void send(event) });
+      const { plan, usage } = await planPractice(request, { chat, signal, auto, onEvent: (event) => void send(event) });
       await send({ type: "plan", plan, usage });
       return { title: "Planner" };
-    }, "Planning failed", undefined, { model: read.data.model, effort: read.data.effort, payWith: read.data.payWith });
+    }, "Planning failed", undefined, { model: read.data.model, effort: read.data.effort, payWith: read.data.payWith, autoModel: read.data.autoModel });
   });
 
   // Page help (docs/plans/page-help-chat.md): the "?" chat. Paid with credits only, never the free

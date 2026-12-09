@@ -34,6 +34,11 @@ export interface CompletionRequest {
   signal?: AbortSignal;
   /** Called as text streams in, with the total characters so far. */
   onText?: (totalChars: number) => void;
+  /**
+   * Called whenever anything arrives from the model service, keep-alive comments included. While a
+   * model reasons (its reasoning isn't streamed back) this is the only sign the request is alive.
+   */
+  onActivity?: () => void;
 }
 
 export interface CompletionResult {
@@ -200,6 +205,7 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
           if (isAbort(error) || request.signal?.aborted) throw error;
           throw new OpenRouterError(`The connection to the model dropped: ${(error as Error).message}`, undefined, true);
         }
+        if (value?.length) request.onActivity?.();
         buffer += decoder.decode(value, { stream: !done });
         let newline: number;
         while ((newline = buffer.indexOf("\n")) >= 0) {
@@ -213,6 +219,31 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
       // provider cut off), holds half an answer at best: worth asking again, not a "too long" reply.
       if (!finishReason && !finished) throw new OpenRouterError("The connection to the model dropped before the reply finished.", undefined, true);
       return { text, finishReason, usage };
+    },
+  };
+}
+
+/** How often, at most, a quiet stretch (the model thinking) is reported as progress. */
+export const ACTIVITY_EVERY_MS = 4_000;
+
+/**
+ * `onText` and `onActivity` for a request that reports `{ type: "progress", chars }`: every new bit
+ * of text, and, while no text comes (the model is reasoning), the same count again every few
+ * seconds when the service sends anything, so the app can tell a slow build from a stuck one.
+ */
+export function progressCallbacks(report: (chars: number) => void, now: () => number = Date.now) {
+  let chars = 0;
+  let last = now();
+  return {
+    onText: (total: number) => {
+      chars = total;
+      last = now();
+      report(total);
+    },
+    onActivity: () => {
+      if (now() - last < ACTIVITY_EVERY_MS) return;
+      last = now();
+      report(chars);
     },
   };
 }

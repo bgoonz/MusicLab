@@ -1047,7 +1047,7 @@ describe("testing payments on the live site", () => {
 });
 
 describe("paid requests stay within bounds", () => {
-  const paidSetup = (cost: number, reply?: string, paidChat?: ChatModel, extra: { upstream?: () => Promise<UpstreamCredit>; billing?: Partial<FreeConfig["billing"]> } = {}) => {
+  const paidSetup = (cost: number, reply?: string | ((request: CompletionRequest) => string), paidChat?: ChatModel, extra: { upstream?: () => Promise<UpstreamCredit>; billing?: Partial<FreeConfig["billing"]> } = {}) => {
     const ledgerDb = d1();
     const ledger = new CreditLedger(ledgerDb);
     const t = setup({
@@ -1123,6 +1123,45 @@ describe("paid requests stay within bounds", () => {
     await free.build("ann");
     expect(free.calls).toHaveLength(1);
     expect(paidCalls).toHaveLength(1);
+  });
+
+  // Auto (9 December): a short Opus 5.5 low-effort pick first, then the real request on that model.
+  const isPick = (request: CompletionRequest) => request.model === "anthropic/claude-opus-5.5" && request.effort === "low" && String(request.messages[0]?.content).startsWith("You choose which AI model");
+  const autoReply = (pick: string) => (request: CompletionRequest) => (isPick(request) ? pick : TOOL_REPLY);
+  const autoModels = { paidModels: ["anthropic/claude-opus-5.5", "openai/gpt-6.2-sol", "anthropic/claude-haiku-5.5"] };
+
+  it("Auto on credits picks among the paid models, says which and why, and charges the pick with the build", async () => {
+    const calls: CompletionRequest[] = [];
+    const reply = autoReply('{"model":"openai/gpt-6.2-sol","reason":"A simple drone; the fast model will do."}');
+    const chat: ChatModel = {
+      complete: async (request) => {
+        calls.push(request);
+        return { text: reply(request), finishReason: "stop", usage: { model: request.model, promptTokens: 10, completionTokens: 20, cachedTokens: 0, cost: isPick(request) ? 0.01 : 0.1 } };
+      },
+    };
+    const t = paidSetup(0.1, undefined, chat, { billing: autoModels });
+    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const result = await t.build("a", { mode: "create", prompt: "a drone", model: "anthropic/claude-opus-5.5", autoModel: true, payWith: "credits" });
+    expect(calls.map((c) => c.model)).toEqual(["anthropic/claude-opus-5.5", "openai/gpt-6.2-sol"]);
+    expect(calls[0]!.maxTokens).toBeLessThanOrEqual(1_200);
+    // Only the paid models are offered.
+    expect(String(calls[0]!.messages[0]!.content)).not.toContain("deepseek");
+    expect(result.events).toContainEqual({ type: "model", pick: { model: "openai/gpt-6.2-sol", reason: "A simple drone; the fast model will do.", auto: true } });
+    // The pick ($0.01) is charged with the build ($0.10), from the same hold.
+    expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000 - 110_000);
+  });
+
+  it("Auto on credits falls back to the request's model when the pick isn't usable, and a chosen model is never re-picked", async () => {
+    const t = paidSetup(0.1, autoReply('{"model":"some/unlisted-model","reason":"x"}'), undefined, { billing: autoModels });
+    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const result = await t.build("a", { mode: "create", prompt: "a drone", model: "anthropic/claude-haiku-5.5", autoModel: true });
+    expect(t.calls.map((c) => c.model)).toEqual(["anthropic/claude-opus-5.5", "anthropic/claude-haiku-5.5"]);
+    expect(JSON.stringify(result.events)).toContain('"fellBack":true');
+
+    const chosen = paidSetup(0.1, undefined, undefined, { billing: autoModels });
+    await chosen.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    await chosen.build("a", { mode: "create", prompt: "a drone", model: "openai/gpt-6.2-sol" });
+    expect(chosen.calls.map((c) => c.model)).toEqual(["openai/gpt-6.2-sol"]);
   });
 
   it("tells a paying customer when an OpenRouter spending limit blocks the request, and charges nothing", async () => {
@@ -1749,4 +1788,28 @@ describe("paid hold decisions (Bryan, 7 December; docs/features/credits.md)", ()
     expect(budget.spentMicro).toBe(1_000_000);
   });
 
+});
+
+describe("Auto and free AI", () => {
+  it("keeps free AI on its fixed models and ignores Auto while FREE_AUTO_MODELS is empty", async () => {
+    const t = setup({ config: { tiers: parseTiers("anthropic/claude-opus-5.5:high:2") } });
+    const result = await t.build("ann", { mode: "create", prompt: "a drone", autoModel: true, payWith: "free" });
+    expect(result.status).toBe(200);
+    expect(t.calls.map((c) => [c.model, c.effort])).toEqual([["anthropic/claude-opus-5.5", "high"]]);
+    expect(JSON.stringify(result.events)).not.toContain('"type":"model"');
+  });
+
+  it("with FREE_AUTO_MODELS set, picks among them, counts the pick in the free budget, and records the model that made the tool", async () => {
+    const isPick = (request: CompletionRequest) => request.effort === "low" && String(request.messages[0]?.content).startsWith("You choose which AI model");
+    const t = setup({
+      config: { tiers: parseTiers("anthropic/claude-opus-5.5:high:2"), freeAutoModels: ["anthropic/claude-opus-5.5", "openai/gpt-6.2-sol"] },
+      reply: (request) => (isPick(request) ? '{"model":"openai/gpt-6.2-sol","reason":"Quick and simple."}' : TOOL_REPLY),
+      cost: 0.05,
+    });
+    const result = await t.build("ann", { mode: "create", prompt: "a drone", autoModel: true, payWith: "free" });
+    expect(result.status).toBe(200);
+    expect(t.calls.map((c) => c.model)).toEqual(["anthropic/claude-opus-5.5", "openai/gpt-6.2-sol"]);
+    const run = await t.db.prepare("SELECT model, cost_micro FROM free_runs WHERE uid = 'ann'").first<{ model: string; cost_micro: number }>();
+    expect(run).toEqual({ model: "openai/gpt-6.2-sol", cost_micro: 100_000 });
+  });
 });

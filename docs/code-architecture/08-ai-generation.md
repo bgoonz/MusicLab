@@ -46,7 +46,15 @@ same regardless of path:
 {"type":"error","message":"…"}
 ```
 
-`postStream()` reads them with a `TextDecoderStream`, buffering partial lines.
+`postStream()` reads them with a `TextDecoderStream`, buffering partial lines. Auto adds
+`{"type":"model","pick":{"model","reason","auto":true}}` before the work starts.
+
+**Progress while the model thinks.** Reasoning isn't streamed back (`exclude: true`), so a build can go a
+minute or more with no text. `onActivity` (any bytes from OpenRouter, keep-alive comments included) repeats
+the last `progress` count at most every 4 s (`progressCallbacks`), so the app can tell slow from stuck.
+`app/AiProgress.tsx` shows the status, "Thinking before writing" or "N.Nk characters written", the time so
+far, and after 45 s with no event a calm "Nothing new from the AI" notice. With reduced motion the spinner
+fades instead of turning (`global.css`).
 
 ## The prompt
 
@@ -251,6 +259,13 @@ the browser; the Worker only files the issue.
 
 ## Model selection
 
+- **Auto (default since 9 December).** The app stores Auto as no saved model (`AUTO_MODEL` in
+  `apps/web/src/app/ai-progress.ts`) and sends `autoModel: true` plus the fallback `model`. `generateTool`,
+  `digestLesson` and `planPractice` then call `chooseModel` (`pick-model.ts`): a short Opus 5.5 low-effort
+  pick among `AUTO_CANDIDATES` (the Worker limits them to `PAID_MODELS`, or `FREE_AUTO_MODELS` for free AI,
+  empty = Auto ignored), a `{"type":"model","pick":{…}}` event, then the real request on the picked model.
+  The pick's usage is added to the request's. A failed or invalid pick uses the fallback (`fellBack: true`).
+  Rules and costs: [credits](../features/credits.md#auto-model-choice-9-december-2026).
 - `DEFAULT_MODEL = "anthropic/claude-opus-5.5"`, `DEFAULT_EFFORT = "medium"`.
 - `RECOMMENDED_MODELS` orders the picker; the first four are the benchmarked ones. Keep it in step
   with `apps/web/src/workshop/model-guide.ts`.

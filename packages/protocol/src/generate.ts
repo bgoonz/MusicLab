@@ -47,6 +47,8 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     about: z.string().max(600).optional(),
     /** Free allowance or paid credits. Omitted, free is used first. */
     payWith: z.enum(["free", "credits"]).optional(),
+    /** No model chosen ("Auto"): a short call picks one for this request first (model is then ignored). */
+    autoModel: z.boolean().optional(),
   }),
   z.object({
     mode: z.literal("refine"),
@@ -58,6 +60,8 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     /** About the musician (instrument, level, preferences), from their settings. */
     about: z.string().max(600).optional(),
     payWith: z.enum(["free", "credits"]).optional(),
+    /** No model chosen ("Auto"): a short call picks one for this request first (model is then ignored). */
+    autoModel: z.boolean().optional(),
   }),
   z.object({
     mode: z.literal("repair"),
@@ -71,6 +75,8 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     /** About the musician (instrument, level, preferences), from their settings. */
     about: z.string().max(600).optional(),
     payWith: z.enum(["free", "credits"]).optional(),
+    /** No model chosen ("Auto"): a short call picks one for this request first (model is then ignored). */
+    autoModel: z.boolean().optional(),
   }),
 ]);
 export type GenerateRequest = z.infer<typeof GenerateRequestSchema>;
@@ -79,8 +85,17 @@ export type GenerateRequest = z.infer<typeof GenerateRequestSchema>;
 export type GenerateEvent =
   | { type: "status"; message: string }
   | { type: "progress"; chars: number }
+  | { type: "model"; pick: ModelPick }
   | { type: "tool"; tool: z.infer<typeof ToolSchema>; summary: string; usage?: GenerateUsage }
   | { type: "error"; message: string };
+
+/** Which model "Auto" chose for a request, and why in one line. `fellBack`: the pick failed, so the default ran. */
+export interface ModelPick {
+  model: string;
+  reason: string;
+  auto: true;
+  fellBack?: boolean;
+}
 
 export interface GenerateUsage {
   model: string;

@@ -1,5 +1,6 @@
 import { Notice } from "../ui/Notice";
-import { LoadingStatus } from "../ui/LoadingStatus";
+import { AiProgress, PickedModel } from "../app/AiProgress";
+import type { AiProgressState } from "../app/ai-progress";
 import type { GenerateUsage, ModelInfo } from "@practice-lab/protocol";
 import { useState } from "react";
 
@@ -20,10 +21,8 @@ import styles from "./AiBar.module.css";
 const c = classes(styles);
 export type { KeySource };
 
-export interface GenerationState {
+export interface GenerationState extends AiProgressState {
   busy: boolean;
-  message?: string;
-  chars?: number;
   error?: string;
   /** The Worker can stop the free run that's already going and start this one. */
   replaceable?: boolean;
@@ -234,13 +233,9 @@ export function AiBar(props: AiBarProps) {
       </div>
 
       <div className={c("ai-status")} role="status" data-testid="ai-status">
-        {state.busy && (
-          <LoadingStatus announce={false}>
-            {state.message ?? "Working…"}
-            {state.chars
-              ? ` · ${(state.chars / 1000).toFixed(1)}k characters written`
-              : ""}
-          </LoadingStatus>
+        {state.busy && <AiProgress progress={state} />}
+        {state.pick && (
+          <PickedModel pick={state.pick} onChoose={ai.openOptions} />
         )}
         {!state.busy && state.error && (
           <Notice tone="bad">

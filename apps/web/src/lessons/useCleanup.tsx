@@ -8,11 +8,18 @@ import { useAi } from "../app/ai";
 import { RequestError } from "../app/RequestError";
 import { useServices } from "../app/services";
 import { ServerError } from "../services/paid-limit";
+import { DEFAULT_MODEL } from "@practice-lab/generator";
+import { AiProgress, PickedModel } from "../app/AiProgress";
+import {
+  isAuto,
+  modelFields,
+  progressAfter,
+  startProgress,
+  type AiProgressState,
+} from "../app/ai-progress";
 
-export interface CleanupState {
+export interface CleanupState extends AiProgressState {
   busy: boolean;
-  message?: string;
-  chars?: number;
   error?: string;
   /** A free request is already running, and this one can take its place. */
   replaceable?: boolean;
@@ -38,7 +45,7 @@ export function useLessonCleanup() {
       ai.askForAi();
       return null;
     }
-    if (!ModelIdSchema.safeParse(ai.model).success) {
+    if (!isAuto(ai.model) && !ModelIdSchema.safeParse(ai.model).success) {
       setState({
         busy: false,
         error: `"${ai.model}" isn't a valid OpenRouter model id. Change it in the Workshop's model box.`,
@@ -48,25 +55,20 @@ export function useLessonCleanup() {
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
-    setState({ busy: true, message: "Starting…" });
+    setState({ busy: true, ...startProgress(Date.now()) });
     try {
       const result = await generator.digestLesson(
         {
           transcript,
-          model: ai.model,
+          ...modelFields(ai.model, DEFAULT_MODEL),
           effort: ai.effort,
           ...(ai.about ? { about: ai.about } : {}),
         },
-        (event) => {
-          if (event.type === "status")
-            setState((s) => ({ ...s, message: event.message }));
-          if (event.type === "progress")
-            setState((s) => ({ ...s, chars: event.chars }));
-        },
+        (event) => setState((s) => progressAfter(s, event, Date.now())),
         controller.signal,
         replace ? { replace: true } : undefined,
       );
-      setState({ busy: false });
+      setState((s) => ({ busy: false, ...(s.pick ? { pick: s.pick } : {}) }));
       analytics.count("lesson_cleaned");
       return result;
     } catch (error) {
@@ -110,12 +112,9 @@ export function CleanupStatus({
 }) {
   if (state.busy) {
     return (
-      <span className="busy" role="status" data-testid="cleanup-status">
-        <span className="spinner" aria-hidden="true" />
-        {state.message ?? "Working…"}
-        {state.chars
-          ? ` · ${(state.chars / 1000).toFixed(1)}k characters written`
-          : ""}
+      <span role="status" className="ai-progress-block">
+        <AiProgress progress={state} testId="cleanup-status" />
+        {state.pick && <PickedModel pick={state.pick} />}
       </span>
     );
   }
@@ -129,5 +128,6 @@ export function CleanupStatus({
         />
       </span>
     );
+  if (state.pick) return <PickedModel pick={state.pick} />;
   return null;
 }

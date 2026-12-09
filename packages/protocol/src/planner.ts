@@ -1,6 +1,6 @@
 import "./zod-config";
 import { z } from "zod";
-import { EFFORTS, ModelIdSchema, type GenerateUsage } from "./generate";
+import { EFFORTS, ModelIdSchema, type GenerateUsage, type ModelPick } from "./generate";
 import { SettingValuesSchema } from "./settings";
 
 /**
@@ -63,12 +63,15 @@ export const PlannerRequestSchema = z.object({
   effort: z.enum(EFFORTS).optional(),
   /** Free allowance or paid credits. Omitted, free is used first. */
   payWith: z.enum(["free", "credits"]).optional(),
+  /** No model chosen ("Auto"): a short call picks one first. */
+  autoModel: z.boolean().optional(),
 });
 export type PlannerRequest = z.infer<typeof PlannerRequestSchema>;
 
 export type PlannerEvent =
   | { type: "status"; message: string }
   | { type: "progress"; chars: number }
+  | { type: "model"; pick: ModelPick }
   | { type: "plan"; plan: PlannerReply; usage?: GenerateUsage }
   | { type: "error"; message: string };
 

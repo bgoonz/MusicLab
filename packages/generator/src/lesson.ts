@@ -10,7 +10,8 @@ import {
 } from "@practice-lab/protocol";
 import { GenerationError, addUsage } from "./generate";
 import type { ChatMessage, ChatModel } from "./openrouter";
-import { DEFAULT_MODEL } from "./openrouter";
+import { DEFAULT_MODEL, progressCallbacks } from "./openrouter";
+import { chooseModel, type AutoOptions } from "./pick-model";
 
 /** A built-in tool the plan can point to instead of asking for a new one. */
 export interface TemplateSummary {
@@ -79,6 +80,8 @@ export interface DigestLessonOptions {
   onEvent?: (event: DigestLessonEvent) => void;
   signal?: AbortSignal;
   maxAttempts?: number;
+  /** What "Auto" (request.autoModel) may pick from, or false to ignore it. */
+  auto?: AutoOptions;
 }
 
 /**
@@ -99,18 +102,29 @@ export async function digestLesson(request: DigestLessonRequest, options: Digest
       ].filter(Boolean).join("\n\n"),
     },
   ];
-  let usage: GenerateUsage | undefined;
+  if (request.autoModel && options.auto !== false) emit({ type: "status", message: "Choosing a model…" });
+  const chosen = await chooseModel({
+    autoModel: request.autoModel,
+    model: request.model,
+    defaultModel: options.defaultModel ?? DEFAULT_MODEL,
+    auto: options.auto,
+    chat: options.chat,
+    signal: options.signal,
+    task: () => ({ kind: "lesson", text: request.transcript, facts: [`transcript ${Math.round(request.transcript.length / 100) / 10}k characters`] }),
+    onPick: (pick) => emit({ type: "model", pick }),
+  });
+  let usage: GenerateUsage | undefined = chosen.usage;
   let problems: string[] = [];
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     emit({ type: "status", message: attempt === 1 ? "Reading your lesson…" : "Fixing the notes…" });
     const result = await options.chat.complete({
-      model: request.model ?? options.defaultModel ?? DEFAULT_MODEL,
+      model: chosen.model,
       effort: request.effort ?? options.defaultEffort ?? "medium",
       messages,
       maxTokens: 24_000,
       signal: options.signal,
-      onText: (chars) => emit({ type: "progress", chars }),
+      ...progressCallbacks((chars) => emit({ type: "progress", chars })),
     });
     usage = addUsage(usage, result.usage);
     if (result.finishReason === "length") throw new GenerationError("The lesson is too long to clean up in one go. Try splitting it into parts.");
