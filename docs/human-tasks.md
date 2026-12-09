@@ -54,7 +54,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
   2. Firebase console › Authentication › Sign-in method › Apple › OAuth code flow configuration: enter team ID `9DN5X6UGGU`, the **Key ID** and the `.p8` contents, then **Save**.
   - Details: [capacitor-app.md](plans/capacitor-app.md#sign-in-with-apple-required-and-on-the-website-too).
 
-- [ ] **A16. Turn on the welcome email** (~20 min, free). Code built 9 December; it sends nothing until this is done.
+- [x] **A16. Turn on the welcome email** (~20 min, free). Done 9 December: Resend set up, domain verified, both secrets on the Worker, and Bryan's test sign-up got the email.
   - Steps (details in [welcome-email.md](features/welcome-email.md#bryans-setup-once-20-minutes)):
     1. Make a free Resend account (resend.com). Don't add a card: the free plan stops at 100 a day instead of charging.
     2. Resend › Domains › add `practicelabmusic.com`, and add the DNS records it shows in Cloudflare DNS (or use its Cloudflare auto-configure). Wait for **Verified**.
