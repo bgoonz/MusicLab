@@ -105,6 +105,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 ## In flight
 
+- Bryan / Mac, desktop app (Claude, video panel layout, branch `claude/video-panel-layout-f3073e`): `apps/web/src/sandbox/VideoPanel.tsx`, `ToolFrame.tsx`, `ToolFrame.module.css`, a new video e2e spec.
 
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
