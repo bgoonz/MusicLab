@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { Note } from "tonal";
 import { COMPING, GROOVES } from "../patterns";
-import { arrange, arrangeBar, bassLine, drumBar, feelFor, FEELS, swingBeat, voiceFor, voiceProgression, voicingDegrees } from "./index";
+import { toMidi } from "../midi-file";
+import { arrange, arrangeBar, bassLine, drumBar, feelFor, FEELS, swingBeat, toTracks, voiceFor, voiceProgression, voicingDegrees } from "./index";
 
 const pcs = (notes: number[]) => notes.map((m) => Note.pitchClass(Note.fromMidi(m)));
 const motion = (a: number[], b: number[]) => a.reduce((s, m) => s + Math.min(...b.map((x) => Math.abs(x - m))), 0);
@@ -156,5 +157,16 @@ describe("lab.music arrange", () => {
   it("uses the arrangement's comping from COMPING when it doesn't vary", () => {
     const result = arrangeBar({ bar: 0, beats: 4, segments: [{ symbol: "C", beat: 0, beats: 4 }], next: "C", feel: { ...FEELS.pop!, varyComping: false }, groove: null, comping: COMPING.pulse!, bass: false, humanize: 0 });
     expect(result.events.map((e) => e.beat)).toEqual([0, 1, 2, 3]);
+  });
+});
+
+describe("lab.music toTracks", () => {
+  it("exports an arrangement as a three-track MIDI file", () => {
+    const events = arrange({ chords: ["Am7", "D7"], style: "bossa", bars: 4 });
+    const tracks = toTracks(events, { bpm: 120 });
+    expect(tracks.map((t) => t.name)).toEqual(["Drums", "Bass", "Chords"]);
+    expect(tracks.every((t) => t.notes.length > 0)).toBe(true);
+    const bytes = toMidi({ bpm: 120, tracks });
+    expect(String.fromCharCode(...bytes.slice(0, 4))).toBe("MThd");
   });
 });

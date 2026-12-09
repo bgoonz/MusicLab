@@ -34,6 +34,7 @@ import { toMidi } from "./midi-file";
 import { createRender } from "./render";
 import { createPdf } from "./pdf";
 import { createBand, createParts } from "./parts";
+import { music } from "./music";
 import { COMPING, GROOVES, RHYTHMS, STYLES, drums, melody, pattern, readStyle, rhythm, transposeChord } from "./patterns";
 import { random } from "./random";
 import { spaced } from "./spaced";
@@ -238,6 +239,11 @@ function createLab(host: LabHost) {
     parts,
     /** A backing band (chords, bass, drums, click) on the clock, built from parts. */
     band: createBand(clock, parts, sound),
+    /**
+     * The music engine behind lab.band: whole arrangements as data, voicings, bass lines and feels.
+     * See REFERENCE.md.
+     */
+    music,
     /** Microphone input: pitch and note attacks. Needs "microphone" in the manifest permissions. */
     mic,
     /** MIDI keyboard input. Needs "midi" in the manifest permissions. */

@@ -63,10 +63,28 @@ export function arrange(options: ArrangeOptions): ArrangedBarEvent[] {
   return out;
 }
 
+/**
+ * An arrangement as three MIDI tracks (drums, bass, chords) for lab.notation.toMidi({ bpm, tracks }):
+ * pattern events with beats counted from the start. Humanized timing is kept (as fractions of a beat
+ * at `bpm`). Pure.
+ */
+export function toTracks(events: readonly ArrangedBarEvent[], options: { beatsPerBar?: number; bpm?: number; instrument?: string; bassInstrument?: string } = {}) {
+  const beatsPerBar = options.beatsPerBar ?? 4;
+  const perBeat = 60 / (options.bpm ?? 120);
+  const at = (e: ArrangedBarEvent) => Math.max(0, e.bar * beatsPerBar + e.beat + e.nudge / perBeat);
+  const track = (role: string) => events.filter((e) => e.role === role);
+  return [
+    { name: "Drums", notes: track("drums").map((e) => ({ beat: at(e), drum: e.drum!, velocity: e.velocity })) },
+    { name: "Bass", instrument: options.bassInstrument ?? "electric-bass", notes: track("bass").map((e) => ({ beat: at(e), duration: e.duration, pitch: e.notes![0]!, velocity: e.velocity })) },
+    { name: "Chords", instrument: options.instrument ?? "piano", notes: track("comp").flatMap((e) => e.notes!.map((pitch) => ({ beat: at(e), duration: e.duration, pitch, velocity: e.velocity }))) },
+  ];
+}
+
 /** lab.music: the shared music engine (arranging, voicing, bass lines, feels). */
 export const music = Object.freeze({
   arrange,
   arrangeBar,
+  toTracks,
   /** One voicing for a chord, moving smoothly from `previous`: voice("G7", { style: "rootless" }). */
   voice: (symbol: string, options: { style?: VoicingStyle; range?: [number, number]; previous?: number[] | null } = {}) => voiceFor(symbol, options),
   voiceProgression,
