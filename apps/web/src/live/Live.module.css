@@ -13,6 +13,9 @@
   flex-direction: column;
   gap: var(--space-0);
 }
+.live-list li > button {
+  align-self: flex-start;
+}
 
 .live-room {
   max-width: 1280px;

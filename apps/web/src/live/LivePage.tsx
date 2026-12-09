@@ -8,6 +8,7 @@ import { explainSignInError } from "../app/sign-in-error";
 import type { AppUser } from "../services/auth";
 import {
   createRoom,
+  endRoom,
   listMyRooms,
   liveExpiry,
   LIVE_KEEP_DAYS,
@@ -17,6 +18,7 @@ import {
 import { Button, Card, EmptyState, Notice, PageHeader, Section } from "../ui";
 import { SIGN_IN_LABEL } from "../services/sign-in-method";
 import styles from "./Live.module.css";
+import { useConfirm } from "../app/ConfirmDialog";
 
 const c = classes(styles);
 
@@ -87,7 +89,7 @@ export function LivePage() {
   usePageMeta(
     "Live lessons | Practice Lab",
     "Video lessons with music-quality sound and a transcript.",
-    { index: false },
+    { index: false }
   );
   return <LiveGate>{(db, user) => <LiveHome db={db} user={user} />}</LiveGate>;
 }
@@ -99,6 +101,36 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [rooms, setRooms] = useState<LiveRoom[] | null>(null);
+  const { confirm, dialog } = useConfirm();
+  const [endProblem, setEndProblem] = useState<string | null>(null);
+
+  /** Close an open lesson you host, from the list (one made by mistake, or finished but left open). */
+  async function endFromList(room: LiveRoom) {
+    if (
+      !(await confirm({
+        title: "End the lesson?",
+        body: <p>This ends the lesson for both of you.</p>,
+        action: "End lesson",
+        tone: "danger",
+      }))
+    )
+      return;
+    setEndProblem(null);
+    try {
+      await endRoom(db, room.id);
+      setRooms((list) =>
+        list
+          ? list.map((r) =>
+              r.id === room.id
+                ? { ...r, status: "ended", endedAt: Date.now() }
+                : r
+            )
+          : list
+      );
+    } catch (e) {
+      setEndProblem(`Couldn't end the lesson: ${(e as Error).message}`);
+    }
+  }
 
   useEffect(() => {
     let live = true;
@@ -107,7 +139,7 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
       .catch(
         (e: unknown) =>
           live &&
-          setError(`Couldn't load your live lessons: ${(e as Error).message}`),
+          setError(`Couldn't load your live lessons: ${(e as Error).message}`)
       );
     return () => {
       live = false;
@@ -204,6 +236,8 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
         headingId="past-heading"
         sub={`Lessons and their transcripts are kept here for ${LIVE_KEEP_DAYS} days. Open one and save it to Lessons to keep it.`}
       >
+        {dialog}
+        {endProblem && <Notice tone="bad">{endProblem}</Notice>}
         {rooms === null ? null : rooms.length === 0 ? (
           <EmptyState>None yet.</EmptyState>
         ) : (
@@ -230,8 +264,23 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
                       ""
                     )}
                     {room.status === "open" ? " · open" : ""}
-                    {` · deleted ${new Date(liveExpiry(room.createdAt)).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`}
+                    {` · deleted ${new Date(
+                      liveExpiry(room.createdAt)
+                    ).toLocaleDateString(undefined, {
+                      month: "short",
+                      day: "numeric",
+                    })}`}
                   </span>
+                  {room.status === "open" && room.hostId === user.id && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      data-testid="live-list-end"
+                      onClick={() => void endFromList(room)}
+                    >
+                      End
+                    </Button>
+                  )}
                 </li>
               );
             })}

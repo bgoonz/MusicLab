@@ -172,7 +172,7 @@ function Room({
   const [claimed, setClaimed] = useState(false);
   /** Whether this person has done the pre-call check (a tab that was already in the call has). */
   const [checked, setChecked] = useState(() =>
-    Boolean(lastSession(roomId, user.id)),
+    Boolean(lastSession(roomId, user.id))
   );
   /**
    * Set when this account's side of the room is already open on another page (another device or tab):
@@ -198,7 +198,7 @@ function Room({
           setProblem(
             result.error === "full"
               ? "You can't join this lesson: it already has two people, it has ended, or the link has expired. Ask for a new link."
-              : "This live lesson doesn't exist. Check the link.",
+              : "This live lesson doesn't exist. Check the link."
           );
           return;
         }
@@ -229,7 +229,7 @@ function Room({
       .catch(
         (e: unknown) =>
           live &&
-          setProblem(`Couldn't open the lesson: ${(e as Error).message}`),
+          setProblem(`Couldn't open the lesson: ${(e as Error).message}`)
       );
     return () => {
       live = false;
@@ -242,7 +242,7 @@ function Room({
       db,
       roomId,
       (next) => next && setRoom(next),
-      (e) => setProblem(`Lost the connection to the lesson: ${e.message}`),
+      (e) => setProblem(`Lost the connection to the lesson: ${e.message}`)
     );
     const stopTranscript = watchTranscript(db, roomId, setSegments, () => {});
     return () => {
@@ -298,11 +298,11 @@ function Room({
   }, [metroRunning, runningBpm, metroBpm, startMetronome]);
   const onPhrase = useCallback(
     (text: string) => void addSegment(db, roomId, user, text).catch(() => {}),
-    [db, roomId, user],
+    [db, roomId, user]
   );
   const transcriber = useTranscriber(
     active && transcribe && call.micOn,
-    onPhrase,
+    onPhrase
   );
   const recorder = useRecorder({
     local: call.local,
@@ -366,13 +366,13 @@ function Room({
         await setRecordingBy(db, roomId, user.name);
       } catch {
         setRecordError(
-          "Couldn't tell the other person you're recording, so recording didn't start. Check your connection and try again.",
+          "Couldn't tell the other person you're recording, so recording didn't start. Check your connection and try again."
         );
         return;
       }
       await recorder.start(mode);
     },
-    [db, roomId, user.name, recorder, confirm],
+    [db, roomId, user.name, recorder, confirm]
   );
   const wasRecording = useRef(false);
   useEffect(() => {
@@ -395,7 +395,7 @@ function Room({
   // --- Saving the transcript as a lesson ---
   const savedKey = `practice-lab:live-lesson:${roomId}:${user.id}`;
   const [lessonId, setLessonId] = useState<string | null>(() =>
-    localStorage.getItem(savedKey),
+    localStorage.getItem(savedKey)
   );
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -422,7 +422,7 @@ function Room({
             title: lessonTitle,
             digest: result?.digest,
             usage: result?.usage,
-          }),
+          })
         );
         localStorage.setItem(savedKey, lesson.id);
         setLessonId(lesson.id);
@@ -432,16 +432,7 @@ function Room({
         setSaving(false);
       }
     },
-    [
-      saving,
-      text,
-      cleanup,
-      lessons,
-      user.id,
-      lessonDate,
-      lessonTitle,
-      savedKey,
-    ],
+    [saving, text, cleanup, lessons, user.id, lessonDate, lessonTitle, savedKey]
   );
 
   // When the lesson ends, its transcript goes into your Lessons as it is, so it isn't lost when the
@@ -475,7 +466,7 @@ function Room({
     metronome.stop();
     if (role === "host") {
       await endRoom(db, roomId).catch((e: unknown) =>
-        setProblem(`Couldn't end the lesson: ${(e as Error).message}`),
+        setProblem(`Couldn't end the lesson: ${(e as Error).message}`)
       );
       void clearSignals(db, roomId).catch(() => {});
     } else {
@@ -509,7 +500,7 @@ function Room({
       role === "host" &&
       !(await confirm({
         title: "End the lesson?",
-        body: <p>This ends the call for both of you.</p>,
+        body: <p>This ends the lesson for both of you.</p>,
         action: "End lesson",
         tone: "danger",
       }))
@@ -535,10 +526,10 @@ function Room({
             room.status === "ended"
               ? "ended"
               : left
-                ? "left"
-                : superseded
-                  ? "elsewhere"
-                  : null
+              ? "left"
+              : superseded
+              ? "elsewhere"
+              : null
           }
           volume={volume}
           recording={recorder.recording}
@@ -554,7 +545,7 @@ function Room({
           onClose={() => closeRef.current?.()}
         />
       </>,
-      document.body,
+      document.body
     );
   }
   // On the page, the lesson draws into the page's slot (until the slot is there, nothing).
@@ -628,6 +619,7 @@ function Room({
     if (room.status === "open" && !checked && !left) {
       return (
         <main className={c("page live-room")}>
+          {dialog}
           <header className={c("page-header")}>
             <div className={c("page-header-text")}>
               <p className={c("crumbs")}>
@@ -635,6 +627,19 @@ function Room({
               </p>
               <h1 data-help-private>{room.title}</h1>
             </div>
+            {/* The host can close a lesson before it starts (one made by mistake, or no longer needed). */}
+            {role === "host" && (
+              <div className={c("page-header-actions")}>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  data-testid="live-end-before"
+                  onClick={() => void endFromWindow()}
+                >
+                  End lesson
+                </Button>
+              </div>
+            )}
           </header>
           {role === "host" && !room.guestId && (
             <Notice
@@ -915,8 +920,8 @@ function Room({
                         setMetroBpm(
                           Math.max(
                             30,
-                            Math.min(260, Number(event.target.value) || 80),
-                          ),
+                            Math.min(260, Number(event.target.value) || 80)
+                          )
                         )
                       }
                     />
@@ -961,8 +966,8 @@ function Room({
                       {!metronome.available
                         ? "Available once connected"
                         : !metronome.synced
-                          ? "Lining up clocks…"
-                          : "Each side plays its own click at the same moment"}
+                        ? "Lining up clocks…"
+                        : "Each side plays its own click at the same moment"}
                     </span>
                   </div>
                 </div>
@@ -1073,7 +1078,7 @@ function Room({
                   onClick={() =>
                     downloadBlob(
                       `${safeFileName(`${lessonDate} ${lessonTitle}`)}.txt`,
-                      new Blob([text], { type: "text/plain" }),
+                      new Blob([text], { type: "text/plain" })
                     )
                   }
                 >
@@ -1085,7 +1090,7 @@ function Room({
                   onClick={() =>
                     downloadBlob(
                       `${safeFileName(`${lessonDate} ${lessonTitle}`)}.vtt`,
-                      new Blob([transcriptVtt(segments)], { type: "text/vtt" }),
+                      new Blob([transcriptVtt(segments)], { type: "text/vtt" })
                     )
                   }
                 >
@@ -1373,29 +1378,29 @@ const StatusLine = memo(function StatusLine({
   other: string | null;
   everConnected: boolean;
 }) {
-  const quality = status === "connected" ? (stats?.quality ?? null) : null;
+  const quality = status === "connected" ? stats?.quality ?? null : null;
   const tone =
     status === "connected"
       ? quality === "poor"
         ? "bad"
         : quality === "fair"
-          ? "warn"
-          : "good"
+        ? "warn"
+        : "good"
       : status === "failed"
-        ? "bad"
-        : status === "reconnecting" ||
-            status === "connecting" ||
-            status === "left"
-          ? "warn"
-          : "";
+      ? "bad"
+      : status === "reconnecting" ||
+        status === "connecting" ||
+        status === "left"
+      ? "warn"
+      : "";
   const route =
     stats?.route === "host"
       ? "same network"
       : stats?.route === "relay"
-        ? "relayed"
-        : stats?.route
-          ? "direct"
-          : null;
+      ? "relayed"
+      : stats?.route
+      ? "direct"
+      : null;
   let label = STATUS_LABEL[status];
   if (status === "left" && other)
     label = `${other} left. The call comes back when they return.`;
@@ -1425,7 +1430,9 @@ const StatusLine = memo(function StatusLine({
             {stats.audioKbps !== null && ` · audio ${stats.audioKbps} kbps`}
             {glitches !== null && ` · ${glitches}% audio lost`}
             {stats.videoIn &&
-              ` · video ${stats.videoIn.height}p${stats.videoIn.fps ? ` ${stats.videoIn.fps} fps` : ""}`}
+              ` · video ${stats.videoIn.height}p${
+                stats.videoIn.fps ? ` ${stats.videoIn.fps} fps` : ""
+              }`}
             {route && ` · ${route}`}
           </span>
         )}
@@ -1640,7 +1647,7 @@ function RecordingPanel({
       void recordingsForRoom(roomId)
         .then(setStored)
         .catch(() => {}),
-    [roomId],
+    [roomId]
   );
   useEffect(refresh, [refresh, recorder.recording, recorder.saved]);
 
@@ -1650,8 +1657,10 @@ function RecordingPanel({
     const blob = await recordingBlob(info.id);
     if (blob)
       downloadBlob(
-        `${safeFileName(`${new Date(info.startedAt).toISOString().slice(0, 10)} ${info.title}`)}.${extensionFor(info.mimeType)}`,
-        blob,
+        `${safeFileName(
+          `${new Date(info.startedAt).toISOString().slice(0, 10)} ${info.title}`
+        )}.${extensionFor(info.mimeType)}`,
+        blob
       );
   }
 
