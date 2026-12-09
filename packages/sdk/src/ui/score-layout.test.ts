@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineWidth, measureHidden, oneLine, parseHide } from "./score-layout";
+import { barsPerLine, lineWidth, measureHidden, oneLine, parseHide, wrapLines } from "./score-layout";
 
 describe("score display options", () => {
   it("hides the bar being played, or it and everything before it", () => {
@@ -29,4 +29,42 @@ describe("score display options", () => {
     expect(long).toBe(60 + 13 * 32 + 4 * 14);
     expect(short).toBe(60 + 4 * 32 + 14);
   });
+
+  describe("on a phone, crowded music goes on several lines", () => {
+    const head = "X:1\nM:4/4\nL:1/8\nK:C clef=treble\n";
+    const bars = (n: number, bar: string) => head + Array(n).fill(bar).join(" | ") + " |]";
+    // About what <lab-score> has for its music on a 390px phone (its width ÷ scale, less a margin).
+    const phone = 243;
+
+    it("keeps music that fits one line on one line", () => {
+      expect(barsPerLine(bars(4, "C2 D2 E4"), phone)).toBeNull();
+      // Wait-Mode Play-Along's right hand: four plain bars.
+      expect(barsPerLine("X:1\nM:4/4\nL:1/4\nK:C\nC D E F | G2 E2 | F E D G | C4 |]", phone)).toBeNull();
+      // Two bars never wrap, however busy.
+      expect(barsPerLine(bars(2, "CDEF GABc"), phone)).toBeNull();
+    });
+
+    it("splits a long passage into even lines of at least two bars, three lines at most", () => {
+      // Eight bars of quarters and halves: 4 + 4.
+      expect(barsPerLine(bars(8, "C2 D2 E4"), phone)).toBe(4);
+      // Eight busy bars: 3 + 3 + 2, never four lines of two.
+      expect(barsPerLine(bars(8, "C2D A2 BB c3d z1e"), phone)).toBe(3);
+      // Four busy bars: 2 + 2.
+      expect(barsPerLine(bars(4, "CDEF GABc"), phone)).toBe(2);
+    });
+
+    it("leaves lyrics and several voices alone", () => {
+      expect(barsPerLine(bars(8, "C2 D2 E4") + "\nw:" + "la ".repeat(24), phone)).toBeNull();
+      expect(barsPerLine("X:1\nK:C\nV:1\n" + Array(8).fill("CDEF GABc").join(" | ") + "\nV:2\nC,8 |", phone)).toBeNull();
+    });
+
+    it("breaks the music after every few bar lines, the lines a little closer", () => {
+      expect(wrapLines(bars(5, "C2 D2 E4"), 2)).toBe(`X:1\nM:4/4\nL:1/8\n%%staffsep 24\nK:C clef=treble\nC2 D2 E4 | C2 D2 E4 |\nC2 D2 E4 | C2 D2 E4 |\nC2 D2 E4 |]`);
+      // A bar line inside a chord symbol or an inline field isn't one; repeats and endings stay with their bars.
+      expect(wrapLines('X:1\nK:C\n|: "C|x"C D | [K:G] E F :| [1 G A | B c |]', 2)).toBe('X:1\n%%staffsep 24\nK:C\n|: "C|x"C D | [K:G] E F :|\n[1 G A | B c |]');
+      // Its own lines are joined first.
+      expect(wrapLines("X:1\nK:C\nC D |\nE F |\nG A |", 3)).toBe("X:1\n%%staffsep 24\nK:C\nC D | E F | G A |");
+    });
+  });
 });
+

@@ -104,7 +104,10 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
   or four to a row; keep room for feedback from the start (a `min-height`) so nothing grows once it runs.
   Any other phone layout goes in `@media (max-width: 520px)`, and the desktop layout stays as it is. Touch
   targets stay at least 44px. `tests/e2e/phone-fit.spec.ts` measures every template, and checks that every
-  control on a desktop can still be reached on a phone.
+  control on a desktop can still be reached on a phone. A long `<lab-score>` passage goes on two or three
+  lines on a phone by itself (9 December: eight bars on one line were too small to read): leave room for
+  them, or use `layout="line"` where there's room for one line only (Sight-Reading Placement with the keys
+  on screen).
   What stays on screen (Bryan, 8 December): what you play along to (a chords box, a vamp), a switch you
   flip mid-session (the tuner's Hold), and room held for results so the page doesn't jump. A row of buttons
   stays one row (a button's name may take two short lines). Uncommon settings fit too, not only the

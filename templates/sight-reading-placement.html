@@ -53,7 +53,8 @@
   }
   /* Phones: the test on one screen. The controls lose their card; Clef and How you play keep their
      names for screen readers (each choice says what it is); the level fits one line; the prompt and the
-     line under the music keep their room, so nothing moves during a passage. */
+     line under the music keep their room, so nothing moves during a passage. Eight bars of music wrap to three
+     lines (the SDK draws them a little smaller), with the tap pad a bit lower, still there. */
   @media (max-width: 520px) {
     .placement { gap: 8px; }
     .placement > .lab-card.lab-stack:first-child { padding: 0; border: 0; background: none; box-shadow: none; gap: 8px; }
@@ -68,7 +69,7 @@
     .levels li { padding: 4px 0; }
     lab-score { min-height: 90px; }
     #last { min-height: 1.4em; font-size: var(--lab-text-md); }
-    .lab-pad#pad { min-height: 64px; padding: 8px; }
+    .lab-pad#pad { min-height: 56px; padding: 8px; }
     /* Clef and How you play wait in the Settings panel (names above, full width): Start has the row. */
     label:has(> #clef, > #input) { display: grid; gap: 4px; }
     label > :is(#clef, #input) { width: 100%; }
@@ -139,6 +140,7 @@
   const LETTERS = "CDEFGAB";
   const select = { clef: $("clef"), input: $("input"), startLevel: $("startLevel"), pass: $("pass"), bars: $("bars"), speed: $("speed") };
   const score = $("score"), keys = $("keys");
+  const phone = matchMedia("(max-width: 520px)");
   for (let n = 1; n <= LEVELS.length; n++) select.startLevel.append(new Option(`Level ${n}`, String(n)));
 
   // The test: the level being tried, the highest passed, misses at this level, and passages so far.
@@ -178,7 +180,15 @@
     keys.hidden = input !== "keys";
     $("error").textContent = "";
     if (input !== "mic") lab.mic.stop();
+    // Phones: with the keys on screen there's room for one line of music, so a long passage scrolls along
+    // as it plays; otherwise it goes on as many lines as it needs.
+    const line = phone.matches && input === "keys";
+    if (line !== (score.getAttribute("layout") === "line")) {
+      if (line) score.setAttribute("layout", "line");
+      else score.removeAttribute("layout");
+    }
   }
+  phone.addEventListener("change", showInput);
 
   // ---- Writing a passage -------------------------------------------------------------------
 
