@@ -76,9 +76,10 @@ test("chord quality ear: inversions, the extra chord colours and accuracy per ch
 test("functional ear: two-note questions are named in order, then resolve", async ({ page }) => {
   const frame = await openTemplate(page, "functional-ear");
   const sandbox = sandboxFrame(page);
-  await frame.locator("details#advanced > summary").click();
+  // By keyboard: opening Advanced grows the frame and scrolls the page, and a click can land where Start was a moment ago.
+  await frame.locator("details#advanced > summary").press("Enter");
   await frame.locator("#length").selectOption("2");
-  await frame.locator("#start").click();
+  await frame.locator("#start").press("Enter");
   await expect(frame.locator("#feedback")).toHaveText(/Name each in order\.$/);
   const [first, second] = (await sandbox.evaluate("current.degrees.map((d) => d.name)")) as string[];
   await frame.locator(`#choices button[data-name="${first}"]`).click();
@@ -152,7 +153,8 @@ test("fretboard finder: Find it by tapping or playing, strings to practise, bass
   expect(await sandbox.evaluate("tuning")).toEqual([28, 33, 38, 43]);
   await frame.locator("#instrument").selectOption("ukulele");
   expect(await sandbox.evaluate("tuning")).toEqual([67, 60, 64, 69]);
-  await frame.locator("#mode-name").click();
+  // By keyboard: the new neck has just changed the frame's height, and a click can land where Name it was a moment ago.
+  await frame.locator("#mode-name").press("Enter");
   await expect(frame.locator("#names")).toBeVisible();
   await expect(frame.locator("#feedback")).toHaveText("What note is this?");
 });
