@@ -1,6 +1,7 @@
 /**
  * Keyboard shortcuts every tool gets (and a foot pedal that sends keys):
- * - K starts and stops: the tool's <lab-play-button>, or else its main (.lab-primary) button.
+ * - K starts and stops: the tool's <lab-play-button>, or else its main (.lab-primary) button. When a
+ *   <lab-keyboard> is on screen, K plays its C instead (the computer-keyboard piano, computer-keys.ts).
  * - Space does the same, unless the tool uses Space itself (tapping the beat) or a control has focus
  *   (then Space presses that control, as usual).
  * - 1–9 pick the n-th answer in the visible `.lab-choices`.
@@ -8,6 +9,8 @@
  * The listener is on `window`, so it runs after the tool's own `document` listeners: a key the tool
  * handled (`preventDefault()`) is left alone.
  */
+
+import { computerKeys } from "./computer-keys";
 
 const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
 /** Elements where Space already means something (press, toggle, open). */
@@ -46,7 +49,7 @@ export function installShortcuts() {
     if (target?.closest(EDITABLE)) return;
     if (document.querySelector("dialog[open]")) return;
     let button: HTMLButtonElement | null = null;
-    if (event.key === "k" || event.key === "K") button = startStopTarget();
+    if (event.key === "k" || event.key === "K") button = computerKeys.claims(event) ? null : startStopTarget();
     else if (event.key === " ") button = target?.closest(INTERACTIVE) ? null : startStopTarget();
     else if (/^[1-9]$/.test(event.key)) button = choiceTarget(Number(event.key));
     if (!button) return;
