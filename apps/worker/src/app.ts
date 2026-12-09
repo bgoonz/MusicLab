@@ -90,6 +90,11 @@ import {
   type RewardTopic,
 } from "./reward-feedback";
 
+/** Body caps for routes that read small JSON (security audit, 9 December 2026): none of the app's
+ *  requests to them comes near; a bigger body is refused (413) before it is read. */
+export const SMALL_BODY_BYTES = 64 * 1024;
+export const WEBHOOK_BODY_BYTES = 256 * 1024;
+
 export interface FreeAppDeps {
   config: FreeConfig;
   store: FreeStore;
@@ -827,7 +832,12 @@ export function createFreeApp(deps: FreeAppDeps) {
     });
   });
 
+  // The shared pool's exact figures: staff only, like /free/upstream (security audit, 9 December 2026).
+  // Nothing in the app reads it; people see only budgetOpen, in /free/status.
   app.get("/free/budget", async (c) => {
+    c.header("Cache-Control", "no-store");
+    const refused = staffOnly(c);
+    if (refused) return refused;
     const { period, capMicro, resetsAt } = budgetPeriod(config, now());
     const budget = await store.budget(period);
     c.header("Cache-Control", "no-store");
@@ -869,7 +879,7 @@ export function createFreeApp(deps: FreeAppDeps) {
 
   // Refund unused credit (decision 13): on request, or because the account is being deleted. The
   // credit comes off the balance now; the refund itself is made in Stripe (see refund_requests).
-  app.post("/free/credits/refund", async (c) => {
+  app.post("/free/credits/refund", bodyLimit({ maxSize: SMALL_BODY_BYTES }), async (c) => {
     if (!deps.ledger) return c.json({ error: "Credits aren't set up." }, 503);
     const input = (await c.req.json().catch(() => null)) as {
       reason?: unknown;
@@ -1056,7 +1066,7 @@ export function createFreeApp(deps: FreeAppDeps) {
   }
 
   // Start buying a credit pack: a Stripe Checkout page. Credit is added only by the verified webhook.
-  app.post("/free/checkout", async (c) => {
+  app.post("/free/checkout", bodyLimit({ maxSize: SMALL_BODY_BYTES }), async (c) => {
     // The iOS and Android apps sell nothing (App Store and Play rules): buying credits happens on the website.
     // A server rule, so an app build that somehow showed a Buy button still couldn't start a checkout.
     if (NATIVE_APP_ORIGINS.includes(c.req.header("origin") ?? ""))
@@ -2522,7 +2532,7 @@ export function createFreeApp(deps: FreeAppDeps) {
           503,
         );
 
-  app.post("/free/practice/start", async (c) => {
+  app.post("/free/practice/start", bodyLimit({ maxSize: SMALL_BODY_BYTES }), async (c) => {
     const off = codesReady(c);
     if (off) return off;
     const input = (await c.req.json().catch(() => null)) as {
@@ -2541,7 +2551,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     return c.json({ token: await sign(deps.codeSecret!, token) });
   });
 
-  app.post("/free/practice/finish", async (c) => {
+  app.post("/free/practice/finish", bodyLimit({ maxSize: SMALL_BODY_BYTES }), async (c) => {
     const off = codesReady(c);
     if (off) return off;
     const input = (await c.req.json().catch(() => null)) as {
@@ -2579,7 +2589,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     });
   });
 
-  app.post("/free/practice/verify", async (c) => {
+  app.post("/free/practice/verify", bodyLimit({ maxSize: SMALL_BODY_BYTES }), async (c) => {
     const off = codesReady(c);
     if (off) return off;
     const input = (await c.req.json().catch(() => null)) as {
@@ -2609,7 +2619,9 @@ export function createFreeApp(deps: FreeAppDeps) {
    * purchase is answered "retry later" so Stripe sends it again. Credit that can't be taken back
    * because it was spent is recorded as a shortfall to reconcile.
    */
-  app.post("/stripe/webhook", async (c) => {
+  // Read before any sign-in, so the body is capped (security audit, 9 December 2026); Stripe's events
+  // are a few kilobytes.
+  app.post("/stripe/webhook", bodyLimit({ maxSize: WEBHOOK_BODY_BYTES }), async (c) => {
     if (!deps.ledger || !deps.payments || !deps.stripe?.webhookSecret)
       return c.json({ error: "Billing isn't set up." }, 503);
     const ledger = deps.ledger;

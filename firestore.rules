@@ -386,7 +386,12 @@ service cloud.firestore {
 
       match /comments/{commentId} {
         allow read: if postVisible();
+        // Exactly what addComment writes (security audit, 9 December 2026): comments are public, so no
+        // extra fields.
         allow create: if request.auth != null && postPublic()
+          && request.resource.data.keys().hasOnly(['id', 'uid', 'name', 'text', 'parentId', 'createdAt'])
+          && (request.resource.data.get('parentId', null) == null
+            || (request.resource.data.parentId is string && request.resource.data.parentId.size() <= 100))
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.id == commentId
           && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
@@ -623,7 +628,9 @@ service cloud.firestore {
     // Ratings out of 10 and short reviews, one per person per tool. Anyone can read them.
     match /reviews/{reviewId} {
       allow read: if true;
+      // Exactly what saveReview writes (security audit, 9 December 2026): reviews are public.
       allow create, update: if request.auth != null && notBanned()
+        && request.resource.data.keys().hasOnly(['id', 'toolKey', 'uid', 'name', 'rating', 'text', 'createdAt', 'updatedAt'])
         && request.resource.data.uid == request.auth.uid
         && reviewId == request.resource.data.toolKey + '__' + request.auth.uid
         && request.resource.data.toolKey is string && request.resource.data.toolKey.size() <= 200
@@ -638,7 +645,12 @@ service cloud.firestore {
     match /reports/{reportId} {
       allow read: if isAdmin();
       allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resolvedAt']);
+      // Exactly what report() writes, and a report starts open (security audit, 9 December 2026): a
+      // reporter can't file one already marked resolved, or pad it with other fields.
       allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['publishedId', 'reporterId', 'reason', 'createdAt', 'status'])
+        && request.resource.data.get('status', 'open') == 'open'
+        && request.resource.data.get('publishedId', '') is string && request.resource.data.get('publishedId', '').size() <= 200
         && request.resource.data.reporterId == request.auth.uid
         && request.resource.data.reason is string && request.resource.data.reason.size() <= 500;
     }
