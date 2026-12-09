@@ -137,7 +137,8 @@ test("the scale ear trainer starts on major, Dorian and Mixolydian over a drone,
   await expect(frame.locator("#types input:checked")).toHaveCount(7);
   await frame.locator("#start").press("Enter"); // by keyboard: the frame has just grown
   await expect(frame.locator("#replay")).toBeVisible();
-  await frame.locator("#choices button").first().click();
+  await expect(frame.locator("#choices button").first()).toBeEnabled();
+  await frame.locator("#choices button").first().press("Enter"); // a click can miss while the frame grows
   await expect(frame.locator("#feedback")).toHaveText(/^(Correct|That was)/);
 });
 
