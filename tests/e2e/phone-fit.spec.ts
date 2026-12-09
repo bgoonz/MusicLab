@@ -67,6 +67,80 @@ for (const id of TEMPLATES) {
   });
 }
 
+/** The tool's own frame (the sandbox page inside the tool's iframe). */
+const toolPage = (page: Page) => page.frames().find((f) => f !== page.mainFrame() && f.url().includes("/run"))!;
+
+/** Sets one of the tool's selects (or inputs) as a person would, wherever it waits (on screen or in the panel). */
+async function choose(page: Page, id: string, value: string) {
+  await toolPage(page).evaluate(([id, value]) => {
+    const field = document.getElementById(id!) as HTMLSelectElement | HTMLInputElement;
+    field.value = value!;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+  }, [id, value]);
+}
+
+/**
+ * Sight-Reading Placement's longest passage (Bryan, 9 December: eight bars were drawn on one tiny line on a phone).
+ * <lab-score> puts crowded music on two or three lines there, and the test still fits one screen; with the keys
+ * on screen there's room for one line, which scrolls along. The passages are the ones that came out tallest.
+ */
+test("sight-reading placement: eight bars go on two or three readable lines, and fit one phone screen", async ({ page }) => {
+  await page.goto("/templates/sight-reading-placement");
+  await overflowBelow(page);
+  await choose(page, "bars", "8");
+  const score = toolPage(page).locator("#score");
+  for (const [clef, level, test] of [["treble", "1", "7"], ["treble", "8", "7"], ["bass", "6", "13"], ["bass", "3", "65"], ["treble", "3", "52"]] as const) {
+    await choose(page, "clef", clef);
+    await choose(page, "test", test);
+    await choose(page, "startLevel", level);
+    // abcjs marks each line of music abcjs-l0, -l1, …: two or three lines, never one squeezed line or four.
+    await expect(score.locator("svg .abcjs-l1").first(), `level ${level}, ${clef}`).toBeAttached();
+    await expect(score.locator("svg .abcjs-l3")).toHaveCount(0);
+    const below = await overflowBelow(page);
+    expect(below, `level ${level}, ${clef}, test ${test}: ${below}px past the first screen`).toBeLessThanOrEqual(0);
+    expect(await innerScroll(page)).toBeLessThanOrEqual(1);
+  }
+  await choose(page, "input", "keys");
+  await expect(score).toHaveAttribute("layout", "line");
+  await expect(score.locator("svg .abcjs-l1")).toHaveCount(0);
+  expect(await overflowBelow(page), "with the keys on screen").toBeLessThanOrEqual(0);
+  await choose(page, "input", "tap");
+  await expect(score).not.toHaveAttribute("layout");
+});
+
+/**
+ * Key Signature Reader on the grand staff (9 December: after an answer it ran 12–32px past the screen). Every way
+ * of asking, right and wrong (a wrong answer explains itself in up to four lines), fits, nothing hidden: Hear the
+ * key and Next stand beside the staff, or share the Major/Minor switch's row when both keys are named.
+ */
+for (const scheme of ["light", "dark"] as const) {
+  test(`key signature reader: the grand staff fits one phone screen after every answer (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto("/templates/key-signature-reader");
+    await overflowBelow(page);
+    await choose(page, "clef", "grand");
+    const tool = toolPage(page);
+    for (const modes of ["major", "minor", "pair"]) {
+      await choose(page, "modes", modes);
+      for (let i = 0; i < 4; i++) {
+        const wrong = i % 2 === 0;
+        const [way, major, minor] = (await tool.evaluate("[current.way, current.signature.major, current.signature.minor]")) as string[];
+        for (const row of way === "pair" ? ["Major", "Minor"] : [way === "major" ? "Major" : "Minor"]) {
+          const want = row === "Major" ? major! : minor!;
+          await tool.locator(`#row${row} button[data-value="${wrong ? (want === "B" ? "C" : "B") : want}"]`).press("Enter");
+        }
+        await expect(tool.locator("#feedback")).toHaveText(wrong ? /^It's / : /^Right: /);
+        const below = await overflowBelow(page);
+        expect(below, `${modes}, ${wrong ? "wrong" : "right"}: ${below}px past the first screen`).toBeLessThanOrEqual(0);
+        expect(await innerScroll(page)).toBeLessThanOrEqual(1);
+        for (const id of ["#hear", "#next", "#feedback", "#staff"]) await expect(tool.locator(id)).toBeInViewport();
+        await tool.locator("#next").press("Enter");
+      }
+    }
+  });
+}
+
 /**
  * An AI-built quiz like Bryan's own Fretboard Intervals, laid out the way templates/README.md asks: the scores,
  * Start, the neck, the feedback line and twelve answers on the screen; its settings (which intervals, Quiz on,

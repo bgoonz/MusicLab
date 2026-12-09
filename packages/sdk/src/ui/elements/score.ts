@@ -1,7 +1,10 @@
 import type { Clef } from "../../notation";
 import type { MatchResult } from "../../input/match";
 import { LabElement, numberAttr, parseLabels, tabOption, type Deps } from "./shared";
-import { lineWidth, measureHidden, oneLine, parseHide } from "../score-layout";
+import { barsPerLine, lineWidth, measureHidden, oneLine, parseHide, wrapLines } from "../score-layout";
+
+/** Below this width (px) <lab-score> may put crowded music on several lines. */
+const NARROW = 520;
 
 /** <lab-score> follows one staff of notes, so it takes every clef but the grand staff. */
 function scoreClef(clef: string | null): Clef {
@@ -199,18 +202,23 @@ export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
       );
       // layout="line": one long line that scrolls sideways, at its natural size.
       const line = this.getAttribute("layout") === "line" ? oneLine(written) : null;
-      const abc = line ?? written;
       const target = document.createElement("div");
       this.append(target);
       const width = this.clientWidth || 300;
       this.#lastWidth = width;
       const fit = Math.max(80, Math.round(width / scale) - 20);
+      // Phones: music too crowded for one line goes on several, a few bars each (wider screens keep its own lines).
+      // The lines are drawn a tenth smaller, so three of them fit a phone screen with the tool around them.
+      const perLine = !line && width < NARROW ? barsPerLine(written, fit) : null;
+      const abc = line ?? (perLine ? wrapLines(written, perLine) : written);
+      const drawScale = perLine ? scale * 0.9 : scale;
+      const drawFit = perLine ? Math.max(80, Math.round(width / drawScale) - 20) : fit;
       let tunes: unknown;
       try {
         tunes = await notation.render(target, abc, {
           ...(line ? { responsive: undefined } : {}),
           ...tabOption(this, notation),
-          scale, staffwidth: line ? Math.max(fit, lineWidth(line)) : fit,
+          scale: drawScale, staffwidth: line ? Math.max(fit, lineWidth(line)) : drawFit,
           clickListener: (_element: unknown, _tune: number, classes: string, _analysis: unknown, drag: { step: number } | undefined) => {
             if (!this.hasAttribute("selectable") || (drag && drag.step)) return;
             // abcjs gives the measure across the tune as abcjs-mm, and within the line as abcjs-m.

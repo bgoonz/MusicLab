@@ -76,6 +76,14 @@
     .pair-switch > button[aria-pressed="true"] { background: var(--lab-accent-soft); border-color: var(--lab-accent); }
     .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])) .answers[data-showing="major"] > #rowMinor, .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])) .answers[data-showing="minor"] > #rowMajor { display: none; }
     .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])) .answers .lab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    /* The grand staff is tall and its right side empty: once answered, Hear the key and Next stand beside it
+       instead of under the answers, and a long explanation still fits. (Naming both keys, they share the
+       Major/Minor switch's row, as above.) */
+    .reader:has(#staff[clef="grand"]):not(:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden]))) { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--lab-space-2); }
+    .reader:has(#staff[clef="grand"]):not(:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden]))) > * { grid-column: 1 / -1; }
+    .reader:has(#staff[clef="grand"]):not(:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden]))) > .staff-card { grid-column: 1; grid-row: 3; }
+    .reader:has(#staff[clef="grand"]):not(:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden]))) > .actions { grid-column: 2; grid-row: 3; flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: center; gap: var(--lab-space-2); }
+    .reader:has(#staff[clef="grand"]) #feedback { font-size: 13px; line-height: 1.25; }
   }
 </style>
 
@@ -336,12 +344,12 @@
     answered = false;
     buildAnswers();
     resetRows();
+    $("next").hidden = true;
+    $("hear").hidden = true;
     draw(false);
     $("prompt").textContent = way === "pair" ? "Which major and minor keys?" : `Which ${way} key?`;
     $("feedback").textContent = "";
     $("feedback").className = "lab-feedback";
-    $("next").hidden = true;
-    $("hear").hidden = true;
   }
 
   /** The note `pc` in the octave that puts it nearest the middle of the staff. */
@@ -362,15 +370,21 @@
     staff.setAttribute("key", signature.major);
     if (!withTonics) {
       // Just the clef and the key signature: an invisible rest gives abcjs something to lay out.
-      staff.setAttribute("abc", lab.notation.notesToAbc(["z:4"], { clef, key: signature.major }).replace(/(^|\s)z/gm, "$1x"));
+      staff.setAttribute("abc", staffAbc(["z:4"], [], clef, signature).replace(/(^|\s)z/gm, "$1x"));
       return;
     }
     // After the answer, each tonic as a whole note (major first), named underneath where there's room.
-    staff.removeAttribute("abc");
     const tonics = asks(way).map((mode) => (mode === "major" ? signature.major : signature.minor));
-    // Not on a phone when both keys are named: the feedback names them, and the answers keep their room.
-    const named = (staff.clientWidth >= 360 || signature.count < 5) && !(phone.matches && way === "pair");
-    staff.show(tonics.map((pc) => `${onStaff(pc, clef)}:4`), named ? asks(way).map((mode, i) => `${noteText(tonics[i])}${mode === "minor" ? "m" : ""}`) : []);
+    // Not on a phone when both keys are named or on the grand staff: the feedback names them, and the answers
+    // keep their room.
+    const named = (staff.clientWidth >= 360 || signature.count < 5) && !(phone.matches && (way === "pair" || clef === "grand"));
+    const labels = named ? asks(way).map((mode, i) => `${noteText(tonics[i])}${mode === "minor" ? "m" : ""}`) : [];
+    staff.setAttribute("abc", staffAbc(tonics.map((pc) => `${onStaff(pc, clef)}:4`), labels, clef, signature));
+  }
+  /** The staff's ABC. Phones draw the grand staff's two staves closer together, so it and the answers share a screen. */
+  function staffAbc(notes, labels, clef, signature) {
+    const abc = lab.notation.notesToAbc(notes, { clef, key: signature.major, labels });
+    return phone.matches && clef === "grand" ? abc.replace(/^X:1$/m, "X:1\n%%sysstaffsep 16") : abc;
   }
   function play() {
     if (!current) return;
@@ -421,6 +435,8 @@
         else if (picks[row] === b.dataset.value) b.classList.add("lab-wrong");
       }
     }
+    // Hear the key and Next show before the staff is drawn: on a phone with the grand staff they stand beside it.
+    if (!challenge) { $("hear").hidden = false; $("next").hidden = false; }
     draw(true);
     const names = asks(way).map((row) => keyName(want[row], row === "minor")).join(" and ");
     $("feedback").textContent = isRight ? `Right: ${names}.` : `It's ${names}. ${hint(signature, asks(way).includes("minor"))}`;
@@ -431,8 +447,6 @@
     report();
     persist();
     if (challenge) return challengeAnswered(isRight);
-    $("hear").hidden = false;
-    $("next").hidden = false;
     $("next").focus({ preventScroll: true });
     if (isRight && $("autoNext").checked) pending = window.setTimeout(next, 1400);
   }

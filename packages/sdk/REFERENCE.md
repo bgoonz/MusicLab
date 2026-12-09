@@ -1645,6 +1645,10 @@ Shows ABC notation (or `notes` like `<lab-staff>`) and links it to the clock and
 - `layout="line"` draws the whole score on one line that scrolls sideways (handy on a phone), and
   with `clock` scrolls along with the playhead. Lyrics lines are joined too; a score with several
   voices (`V:`) keeps its own lines.
+- Narrower than 520px (a phone), a score too crowded for one line goes on two or three lines of a
+  few bars each, drawn a little smaller (8 bars: usually 4 + 4, or 3 + 3 + 2). Wider screens keep
+  the music's own lines, and lyrics or several voices are never re-wrapped. Leave room for three
+  lines under a long passage, or use `layout="line"` where there isn't any.
 
 ```js
 const score = document.querySelector("lab-score");

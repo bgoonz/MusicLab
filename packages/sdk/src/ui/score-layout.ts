@@ -65,3 +65,68 @@ export function lineWidth(abc: string) {
   const bars = body.match(/\|/g)?.length ?? 0;
   return 60 + notes * 32 + bars * 14;
 }
+
+/** The music of a one-line tune, cut into bars: each piece ends with its bar line (the last may have none). */
+function splitBars(body: string) {
+  const bars: string[] = [];
+  let current = "";
+  let i = 0;
+  while (i < body.length) {
+    const rest = body.slice(i);
+    // Chord symbols and annotations, decorations and inline fields may hold a | that isn't a bar line.
+    const skip = /^("[^"]*"|![^!]*!|\[[A-Za-z]:[^\]]*\])/.exec(rest);
+    if (skip) { current += skip[0]; i += skip[0].length; continue; }
+    const bar = /^(:*\|+[\]:]*|\[\|[:]*|::)\s*([0-9][0-9,-]*)?/.exec(rest);
+    if (bar && bar[0].trim()) {
+      current += bar[0];
+      i += bar[0].length;
+      // A bar line at the very start (a repeat sign) belongs to the first bar.
+      if (current.replace(/[\s|:\][0-9,-]/g, "")) { bars.push(current.trim()); current = ""; }
+      continue;
+    }
+    current += body[i];
+    i++;
+  }
+  if (current.trim()) bars.push(current.trim());
+  return bars;
+}
+
+/** How far one line may squeeze its music (natural width ÷ room) before <lab-score> wraps it on a phone. */
+const SQUEEZE = 2.5;
+
+/**
+ * On a narrow screen, how many bars to put on each line so the notes keep enough room, or null to keep
+ * one line. A line may squeeze its music to 2/5 of its natural width (lineWidth) before it wraps; each
+ * line holds at least two bars, there are at most three lines (so the score still fits a phone screen
+ * with the tool around it), and the lines come out even (8 bars: 4 + 4, not 5 + 3).
+ */
+export function barsPerLine(abc: string, fit: number): number | null {
+  const joined = oneLine(abc);
+  if (joined === null || /^w:/m.test(joined)) return null;
+  const keyLine = joined.search(/^K:.*$/m);
+  if (keyLine < 0) return null;
+  const bars = splitBars(joined.slice(keyLine).split("\n").slice(1).join(" ")).length;
+  const room = fit * SQUEEZE;
+  const width = lineWidth(joined);
+  if (bars < 3 || width <= room) return null;
+  const most = Math.max(2, Math.ceil(bars / 3), Math.floor(room / ((width - 60) / bars)));
+  if (most >= bars) return null;
+  return Math.ceil(bars / Math.ceil(bars / most));
+}
+
+/**
+ * The same tune with its music on lines of `perLine` bars each, the lines a little closer together (lyrics and
+ * several voices keep their own lines).
+ */
+export function wrapLines(abc: string, perLine: number): string {
+  const joined = oneLine(abc);
+  if (joined === null || /^w:/m.test(joined)) return abc;
+  const lines = joined.split("\n");
+  const keyLine = lines.findIndex((line) => /^K:/.test(line));
+  if (keyLine < 0) return abc;
+  const bars = splitBars(lines.slice(keyLine + 1).join(" "));
+  const out: string[] = [];
+  for (let i = 0; i < bars.length; i += perLine) out.push(bars.slice(i, i + perLine).join(" "));
+  // Lines a little closer than abcjs's usual 46pt apart, so a phone has room for them.
+  return [...lines.slice(0, keyLine), "%%staffsep 24", lines[keyLine], ...out].join("\n");
+}
