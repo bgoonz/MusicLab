@@ -204,14 +204,15 @@ test("the practice timer names its reset, shows it only when there's something t
   ).toHaveText("Off");
   await frame.getByLabel("Check-in chime").selectOption("5");
 
-  await frame.locator("#start").click();
+  // Presses by keyboard: the frame can move under a mouse click while the tool resizes.
+  await frame.locator("#start").press("Enter");
   await expect(
     frame.getByRole("button", { name: "Reset timer" }),
   ).toBeVisible();
   await expect(frame.locator("#time")).toHaveText(/9:5\d/, { timeout: 4_000 });
-  await frame.locator("#start").click();
+  await frame.locator("#start").press("Enter");
   await expect(frame.locator("#start")).toHaveText("Resume");
-  await frame.getByRole("button", { name: "Reset timer" }).click();
+  await frame.getByRole("button", { name: "Reset timer" }).press("Enter");
   await expect(frame.locator("#time")).toHaveText("10:00");
   await expect(frame.locator("#start")).toHaveText("Start");
   await expect(frame.locator("#reset")).toBeHidden();
