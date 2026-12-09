@@ -1,0 +1,25 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["9DN5X6UGGU.com.practicelabmusic.app"],
+        "components": [
+          { "/": "/admin*", "exclude": true },
+          { "/": "/settings*", "exclude": true },
+          { "/": "/feedback*", "exclude": true },
+          { "/": "/new", "exclude": true },
+          { "/": "/*/edit", "exclude": true },
+          { "/": "/practice/*" },
+          { "/": "/templates/*" },
+          { "/": "/community/*" },
+          { "/": "/t/*" },
+          { "/": "/shared/*" },
+          { "/": "/routines/*" },
+          { "/": "/live/*" },
+          { "/": "/lessons/*" },
+          { "/": "/calendar" }
+        ]
+      }
+    ]
+  }
+}
