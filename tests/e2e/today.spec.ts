@@ -1,5 +1,21 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type FrameLocator } from "@playwright/test";
 import { practiceOverASecond, toolFrame, openFromSidebar } from "./helpers";
+
+// Buttons inside the tool are pressed by keyboard: the tool frame can still be moving (the drill bar
+// above it settling, the tool sizing itself) when a mouse click lands, and then the click misses.
+
+async function pressStart(frame: FrameLocator, timeout?: number) {
+  await frame
+    .getByRole("button", { name: "Start" })
+    .press("Enter", { timeout });
+}
+
+/** Answer with the first answer button on show, once answers are open. */
+async function answerFirst(frame: FrameLocator) {
+  const first = frame.locator("#choices button:not([hidden])").first();
+  await expect(first).toBeEnabled();
+  await first.press("Enter");
+}
 
 test("a routine opens each drill with its settings, collects results and ends with a saved recap", async ({
   page,
@@ -19,8 +35,8 @@ test("a routine opens each drill with its settings, collects results and ends wi
   await expect(page.getByTestId("drill-timer")).toHaveText(/^[12]:\d\d$/);
 
   // Answer one question so the tool reports a result.
-  await frame.getByRole("button", { name: "Start" }).click();
-  await frame.locator("#choices button:not([hidden])").first().click();
+  await pressStart(frame);
+  await answerFirst(frame);
   await expect(frame.locator("#score")).toHaveText(/^[01] \/ 1$/);
   await practiceOverASecond(page);
 
@@ -143,17 +159,16 @@ test("what a drill missed comes back the next time the routine runs", async ({
   await page.goto("/calendar");
   await page.getByTestId("starter-routine").click();
   const frame = toolFrame(page);
-  await frame.getByRole("button", { name: "Start" }).click({ timeout: 15_000 });
+  await pressStart(frame, 15_000);
 
   // Answer until one is wrong (the right answer is 1 in 12 each time).
   for (let i = 0; i < 12; i++) {
-    const buttons = frame.locator("#choices button:not([hidden])");
-    await buttons.first().click();
+    await answerFirst(frame);
     if (
       (await frame.locator("#feedback").textContent())?.startsWith("That was")
     )
       break;
-    await frame.getByRole("button", { name: "Next" }).click();
+    await frame.getByRole("button", { name: "Next" }).press("Enter");
   }
   const missed = (await frame.locator("#feedback").textContent())!.match(
     /That was an? (.+?)\./,
@@ -189,8 +204,8 @@ test("what a drill missed comes back the next time the routine runs", async ({
   ]);
 
   // Practice it this time (a drill left within a second counts as skipped).
-  await frame.getByRole("button", { name: "Start" }).click();
-  await frame.locator("#choices button:not([hidden])").first().click();
+  await pressStart(frame);
+  await answerFirst(frame);
   await practiceOverASecond(page);
   await page.getByTestId("next-drill").click();
   await page.getByTestId("next-drill").click();
@@ -216,7 +231,7 @@ test("a drill's timer waits for the tool to play, and holds while the tool is st
   await expect(status).toHaveText(/^Ready/);
   await page.waitForTimeout(1_500);
   await expect(timer).toHaveText("2:00");
-  await frame.getByRole("button", { name: "Start" }).click();
+  await pressStart(frame);
   await expect(status).toBeHidden();
   await practiceOverASecond(page);
 
@@ -237,10 +252,10 @@ test("a drill's timer waits for the tool to play, and holds while the tool is st
   });
   await expect(status).toHaveText(/^Ready/);
   const play = frame.locator("lab-play-button button");
-  await play.click();
+  await play.press("Enter");
   await expect(status).toBeHidden();
   await practiceOverASecond(page);
-  await play.click();
+  await play.press("Enter");
   await expect(status).toHaveText("Paused while the tool is stopped");
   const held = await timer.textContent();
   await page.waitForTimeout(1_500);
@@ -266,7 +281,7 @@ test("skipping the last drill after practicing it names it in the pick-up note",
   await expect(frame.locator("#progression")).toHaveValue("C G Am F", {
     timeout: 15_000,
   });
-  await frame.getByRole("button", { name: "Play", exact: true }).click();
+  await frame.getByRole("button", { name: "Play", exact: true }).press("Enter");
   await practiceOverASecond(page);
   await page.getByRole("button", { name: "Skip", exact: true }).click();
   await expect(page.getByTestId("recap")).toBeVisible();

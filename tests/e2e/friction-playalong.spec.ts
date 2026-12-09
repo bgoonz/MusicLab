@@ -58,12 +58,16 @@ async function expectAboveFold(page: Page, control: Locator) {
 }
 
 async function expectNoSidewaysScroll(page: Page) {
-  const overflow = await sandboxFrame(page).evaluate(
-    () =>
-      document.documentElement.scrollWidth -
-      document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
+  // Polled: just after a resize the tool frame can still be at its old width for a moment.
+  await expect
+    .poll(() =>
+      sandboxFrame(page).evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+    )
+    .toBeLessThanOrEqual(0);
 }
 
 /** Play notes on a MIDI keyboard: post note-on messages to the tool frame the way the app forwards them. */

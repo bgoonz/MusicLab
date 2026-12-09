@@ -458,7 +458,8 @@ test("rhythm reading scores claps from the microphone", async ({ page }) => {
   await frame.locator("#input").selectOption("mic");
   await expect(page.getByTestId("listening")).toBeVisible();
   await frame.locator("lab-tempo input[type=range]").fill("120");
-  await frame.locator("lab-play-button button").click();
+  // By keyboard: the listening sign above the tool can move it just as a mouse click lands.
+  await frame.locator("lab-play-button button").press("Enter");
   await expect(frame.locator("#phase")).toHaveText(/Your turn/, {
     timeout: 8_000,
   });

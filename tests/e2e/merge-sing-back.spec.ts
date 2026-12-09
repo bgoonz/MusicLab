@@ -12,7 +12,8 @@ async function openSingBack(page: Page) {
   return toolFrame(page);
 }
 
-/** By keyboard: the frame resizes as the tool redraws, which can move a mouse click off the summary. */
+/** By keyboard, like every button press here: the frame resizes as the tool redraws, which can move a
+ *  mouse click off its target. */
 async function openAdvanced(frame: FrameLocator) {
   await frame.locator("#advanced summary").press("Enter");
   await expect(frame.locator("#advanced")).toHaveAttribute("open", "");
@@ -87,7 +88,7 @@ test("one note: sung in any octave, judged in cents, the result right under the 
   const frame = await openSingBack(page);
   const sandbox = sandboxFrame(page);
   await sandbox.evaluate("lab.mic.start = async () => {}");
-  await frame.getByRole("button", { name: "Start" }).click();
+  await frame.getByRole("button", { name: "Start" }).press("Enter");
   await expect(frame.locator("#prompt")).toHaveText("Now sing it: 1 note", {
     timeout: 6_000,
   });
@@ -109,7 +110,7 @@ test("one note: sung in any octave, judged in cents, the result right under the 
   ).toBe("verdict");
   await expect(frame.getByRole("button", { name: "Next" })).toBeEnabled();
 
-  await frame.getByRole("button", { name: "Next" }).click();
+  await frame.getByRole("button", { name: "Next" }).press("Enter");
   await expect(frame.locator("#prompt")).toHaveText("Now sing it: 1 note", {
     timeout: 6_000,
   });
@@ -123,9 +124,9 @@ test("one note: sung in any octave, judged in cents, the result right under the 
   await expect(frame.locator("#best-label")).toHaveText("Best streak");
 
   // Can't sing it: Skip asks the next one without counting it.
-  await frame.getByRole("button", { name: "Next" }).click();
+  await frame.getByRole("button", { name: "Next" }).press("Enter");
   await expect(frame.getByRole("button", { name: "Skip" })).toBeVisible();
-  await frame.getByRole("button", { name: "Skip" }).click();
+  await frame.getByRole("button", { name: "Skip" }).press("Enter");
   await expect(frame.locator("#verdict")).toHaveText(
     /^Skipped: it was [A-G]♯?\d\.$/,
   );
@@ -138,12 +139,12 @@ test("one note: sung in any octave, judged in cents, the result right under the 
   await openAdvanced(frame);
   await frame.getByLabel("I'm playing an instrument").press("Space");
   await expect(frame.locator("#mode-label")).toHaveText("Play back");
-  await frame.getByRole("button", { name: "Done" }).click();
+  await frame.getByRole("button", { name: "Done" }).press("Enter");
   await expect(frame.locator("#verdict")).toHaveText(
     /^Not quite: [A-G]♯?\d wasn't heard\. (Heard only short sounds: hold each note about half a second|Nothing was heard: check the microphone \(its level shows in the Listening sign\), or sing or play louder)\.$/,
   );
   await expect(frame.locator("#score")).toHaveText("1 / 3");
-  await frame.getByRole("button", { name: "Next" }).click();
+  await frame.getByRole("button", { name: "Next" }).press("Enter");
   await expect(frame.locator("#prompt")).toHaveText("Now play it: 1 note", {
     timeout: 6_000,
   });
@@ -160,7 +161,7 @@ test("one note still plays the reference without a microphone and shows the note
         );
   });
   const frame = await openSingBack(page);
-  await frame.locator("#next").click();
+  await frame.locator("#next").press("Enter");
   await expect(frame.locator("#prompt")).toHaveText(/Microphone off/);
   await expect(frame.locator("#verdict")).toContainText(
     "Checking needs the microphone",
@@ -183,7 +184,7 @@ test("the sing-back check judges each sung note in cents and moves the level", a
   await expect(frame.locator("#level-name")).toHaveText("Level 1 of 5");
 
   // An interval sung an octave down, the second note 40 cents sharp.
-  await frame.locator("#next").click();
+  await frame.locator("#next").press("Enter");
   await expect(frame.locator("#prompt")).toHaveText("Now sing it: 2 notes", {
     timeout: 6_000,
   });
@@ -204,7 +205,7 @@ test("the sing-back check judges each sung note in cents and moves the level", a
   await expect(frame.locator("#staff svg")).toBeVisible();
 
   // The same, in tune.
-  await frame.locator("#next").click();
+  await frame.locator("#next").press("Enter");
   await expect(frame.locator("#prompt")).toHaveText("Now sing it: 2 notes", {
     timeout: 6_000,
   });
@@ -258,7 +259,7 @@ test("the sing-back check judges each sung note in cents and moves the level", a
 
   // A melody, every note in tune.
   await frame.locator("#mode").selectOption("melody");
-  await frame.locator("#next").click();
+  await frame.locator("#next").press("Enter");
   await expect(frame.locator("#prompt")).toHaveText(/^Now sing it: \d notes$/, {
     timeout: 8_000,
   });
