@@ -54,6 +54,21 @@ export type BeginResult = { ok: true } | { ok: false; reason: "used_up" | "busy"
  */
 export const RUN_TIMEOUT_MS = 15 * 60_000;
 
+/** How long a request's result is kept for the app to collect after its stream broke. */
+export const RUN_RESULT_KEEP_MS = 24 * 60 * 60_000;
+
+export interface RunResultRow {
+  status: "running" | "done" | "failed";
+  startedAt: number;
+  finishedAt: number | null;
+  result: string | null;
+  error: string | null;
+  errorCode: string | null;
+  paid: number;
+  chargedMicro: number | null;
+  cancel: number;
+}
+
 /** The settle token prefix of a run the reclaimer closed (a late finish may still correct it). */
 const RECLAIMED = "reclaimed:";
 
@@ -146,6 +161,37 @@ export class FreeStore {
   }
 
   /** Whether this run still holds the user's slot. A newer request can take it. */
+  /**
+   * Run results (migration 0015): what happened to a request, by the run id the app sent, so a result
+   * survives the browser's stream breaking. Older than RUN_RESULT_KEEP_MS, they're removed.
+   */
+  async startRunResult(uid: string, runId: string, paid: boolean, now: number) {
+    await this.db.batch([
+      this.db.prepare("DELETE FROM run_results WHERE uid = ? AND started_at < ?").bind(uid, now - RUN_RESULT_KEEP_MS),
+      this.db.prepare("INSERT OR REPLACE INTO run_results (uid, run_id, status, started_at, paid) VALUES (?, ?, 'running', ?, ?)").bind(uid, runId, now, paid ? 1 : 0),
+    ]);
+  }
+
+  async finishRunResult(uid: string, runId: string, outcome: { ok: boolean; result?: string; error?: string; errorCode?: string; chargedMicro?: number }, now: number) {
+    await this.db
+      .prepare("UPDATE run_results SET status = ?, finished_at = ?, result = ?, error = ?, error_code = ?, charged_micro = ? WHERE uid = ? AND run_id = ?")
+      .bind(outcome.ok ? "done" : "failed", now, outcome.result ?? null, outcome.error ?? null, outcome.errorCode ?? null, outcome.chargedMicro ?? null, uid, runId)
+      .run();
+  }
+
+  async runResult(uid: string, runId: string): Promise<RunResultRow | null> {
+    return this.db
+      .prepare("SELECT status, started_at AS startedAt, finished_at AS finishedAt, result, error, error_code AS errorCode, paid, charged_micro AS chargedMicro, cancel FROM run_results WHERE uid = ? AND run_id = ?")
+      .bind(uid, runId)
+      .first<RunResultRow>();
+  }
+
+  /** Ask a running request to stop (Cancel after its stream broke). True when it was running. */
+  async cancelRunResult(uid: string, runId: string): Promise<boolean> {
+    const result = await this.db.prepare("UPDATE run_results SET cancel = 1 WHERE uid = ? AND run_id = ? AND status = 'running'").bind(uid, runId).run();
+    return result.meta.changes > 0;
+  }
+
   async owns(uid: string, runId: string): Promise<boolean> {
     const row = await this.db.prepare("SELECT busy_run AS busyRun FROM free_users WHERE uid = ?").bind(uid).first<{ busyRun: string | null }>();
     return row?.busyRun === runId;

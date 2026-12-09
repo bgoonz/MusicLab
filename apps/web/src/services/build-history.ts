@@ -27,6 +27,19 @@ export interface BuildEntry {
   error: string | null;
   /** For a change or fix: the tool it was made to, so a failed change can be tried again there. */
   baseToolId?: string | null;
+  /**
+   * A Worker request's run id and how to save its result, so a build whose stream broke (iOS, Safari in
+   * the background) can be collected when the Workshop opens again, even after a reload.
+   */
+  run?: RunInfo;
+}
+
+export interface RunInfo {
+  id: string;
+  label: string;
+  attempt: number;
+  basedOn?: string;
+  review: boolean;
 }
 
 export const MAX_ENTRIES = 50;
@@ -90,6 +103,7 @@ export function startBuild(
     prompt?: string;
     model: string;
     baseToolId?: string;
+    run?: RunInfo;
   },
   now = Date.now(),
 ): BuildEntry {
@@ -105,9 +119,24 @@ export function startBuild(
     title: null,
     error: null,
     baseToolId: input.baseToolId ?? null,
+    ...(input.run ? { run: input.run } : {}),
   };
   write(owner, normalize([entry, ...read(owner)], now));
   return entry;
+}
+
+/**
+ * Run ids this page is still waiting on itself (a build keeps going when you leave the Workshop), so
+ * a Workshop opened meanwhile doesn't collect, and save, the same result a second time.
+ */
+export const liveRuns = new Set<string>();
+
+/** Builds still marked running that the Worker may have finished (they have a run id), newest first. */
+export function collectableBuilds(owner: string, now = Date.now()): BuildEntry[] {
+  return normalize(read(owner), now).filter(
+    (entry) =>
+      entry.status === "running" && entry.run && !liveRuns.has(entry.run.id),
+  );
 }
 
 export function finishBuild(

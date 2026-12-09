@@ -139,6 +139,8 @@ function paying(base: ToolGenerator, payWith: PayWith): ToolGenerator {
       base.digestLesson({ ...request, payWith }, onEvent, signal, options),
     plan: (request, onEvent, signal, options) =>
       base.plan({ ...request, payWith }, onEvent, signal, options),
+    ...(base.runStatus ? { runStatus: base.runStatus } : {}),
+    ...(base.cancelRun ? { cancelRun: base.cancelRun } : {}),
   };
 }
 

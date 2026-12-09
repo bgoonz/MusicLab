@@ -8,6 +8,11 @@ import { useAi } from "../app/ai";
 import { RequestError } from "../app/RequestError";
 import { useServices } from "../app/services";
 import { ServerError } from "../services/paid-limit";
+import {
+  RECONNECTING,
+  friendlyError,
+  withRecovery,
+} from "../services/run-recovery";
 import { DEFAULT_MODEL } from "@practice-lab/generator";
 import { AiProgress, PickedModel } from "../app/AiProgress";
 import {
@@ -31,6 +36,7 @@ export function useLessonCleanup() {
   const { analytics } = useServices();
   const [state, setState] = useState<CleanupState>({ busy: false });
   const abort = useRef<AbortController | null>(null);
+  const running = useRef<{ runId: string; cancel?: (runId: string) => Promise<void> } | null>(null);
   const last = useRef<string | null>(null);
 
   useEffect(() => () => abort.current?.abort(), []);
@@ -56,8 +62,15 @@ export function useLessonCleanup() {
     const controller = new AbortController();
     abort.current = controller;
     setState({ busy: true, ...startProgress(Date.now()) });
+    const runId =
+      generator.runStatus
+        ? crypto.randomUUID()
+        : undefined;
+    running.current = runId
+      ? { runId, ...(generator.cancelRun ? { cancel: generator.cancelRun } : {}) }
+      : null;
     try {
-      const result = await generator.digestLesson(
+      const result = await withRecovery((signal) => generator.digestLesson(
         {
           transcript,
           ...modelFields(ai.model, DEFAULT_MODEL),
@@ -65,9 +78,20 @@ export function useLessonCleanup() {
           ...(ai.about ? { about: ai.about } : {}),
         },
         (event) => setState((s) => progressAfter(s, event, Date.now())),
-        controller.signal,
-        replace ? { replace: true } : undefined,
-      );
+        signal,
+        { ...(replace ? { replace: true } : {}), ...(runId ? { runId } : {}) },
+      ), {
+        runId,
+        ...(generator.runStatus ? { lookup: { status: generator.runStatus } } : {}),
+        result: (event) => {
+          const e = event as { type?: string; digest?: LessonDigest; usage?: GenerateUsage } | undefined;
+          return e?.type === "lesson" && e.digest
+            ? { digest: e.digest, ...(e.usage ? { usage: e.usage } : {}) }
+            : undefined;
+        },
+        signal: controller.signal,
+        onReconnecting: () => setState((s) => ({ ...s, message: RECONNECTING })),
+      });
       setState((s) => ({ busy: false, ...(s.pick ? { pick: s.pick } : {}) }));
       analytics.count("lesson_cleaned");
       return result;
@@ -76,7 +100,7 @@ export function useLessonCleanup() {
         busy: false,
         error: controller.signal.aborted
           ? "Cancelled."
-          : (error as Error).message,
+          : friendlyError((error as Error).message),
         replaceable:
           !controller.signal.aborted &&
           error instanceof ServerError &&
@@ -85,6 +109,7 @@ export function useLessonCleanup() {
       return null;
     } finally {
       if (abort.current === controller) abort.current = null;
+      if (running.current?.runId === runId) running.current = null;
       if (generator.kind === "free") ai.refreshFree();
     }
   }
@@ -92,7 +117,11 @@ export function useLessonCleanup() {
   return {
     state,
     run,
-    cancel: () => abort.current?.abort(),
+    cancel: () => {
+      abort.current?.abort();
+      const run = running.current;
+      if (run?.cancel) void run.cancel(run.runId);
+    },
     /** Stop the free run that's already going and clean up this transcript instead. */
     replaceRunning: () => {
       if (last.current) void run(last.current, true);

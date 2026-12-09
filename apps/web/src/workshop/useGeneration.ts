@@ -5,12 +5,25 @@ import {
   type GenerateUsage,
   type Tool,
 } from "@practice-lab/protocol";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAi } from "../app/ai";
 import { useServices } from "../app/services";
 import { ServerError } from "../services/paid-limit";
 import type { VersionKind } from "../services/tools";
-import { finishBuild, startBuild } from "../services/build-history";
+import {
+  collectableBuilds,
+  finishBuild,
+  liveRuns,
+  startBuild,
+  type BuildEntry,
+} from "../services/build-history";
+import {
+  RECONNECTING,
+  friendlyError,
+  waitForRun,
+  withRecovery,
+} from "../services/run-recovery";
+import type { GenerateResult } from "@practice-lab/generator";
 import { failureReason, reportFunnel } from "../services/funnel";
 import type { GenerationState } from "./AiBar";
 import { DEFAULT_MODEL } from "@practice-lab/generator";
@@ -52,6 +65,8 @@ export function useGeneration(deps: GenerationDeps) {
   const { analytics, user } = useServices();
   const [state, setState] = useState<GenerationState>({ busy: false });
   const abort = useRef<AbortController | null>(null);
+  // The Worker request that's running, so Cancel also stops it there after its stream broke.
+  const running = useRef<{ runId: string; cancel?: (runId: string) => Promise<void> } | null>(null);
   const last = useRef<{
     request: GenerateRequest;
     label: string;
@@ -93,6 +108,8 @@ export function useGeneration(deps: GenerationDeps) {
       return;
     }
     abort.current?.abort();
+    const previous = running.current;
+    if (previous?.cancel) void previous.cancel(previous.runId);
     const controller = new AbortController();
     abort.current = controller;
     setState({ busy: true, ...startProgress(Date.now()) });
@@ -101,12 +118,22 @@ export function useGeneration(deps: GenerationDeps) {
     const started = performance.now();
     // Recorded on this device, so a build that finishes after you've left the Workshop can be found.
     const owner = user.id;
+    // A Worker request gets a run id: if its stream breaks, the result is collected from the Worker.
+    const runId =
+      generator.runStatus
+        ? crypto.randomUUID()
+        : undefined;
     const history = startBuild(owner, {
       mode: request.mode,
       prompt: "prompt" in request ? request.prompt : undefined,
       model: ai.model,
       baseToolId: "base" in request ? request.base.manifest.id : undefined,
+      ...(runId ? { run: { id: runId, label, attempt, basedOn, review } } : {}),
     });
+    if (runId) liveRuns.add(runId);
+    running.current = runId
+      ? { runId, ...(generator.cancelRun ? { cancel: generator.cancelRun } : {}) }
+      : null;
     analytics.count("gen_started");
     // Who pays: the free allowance, credits, or the musician's own key (free AI is accounts only).
     const funnel = {
@@ -115,56 +142,47 @@ export function useGeneration(deps: GenerationDeps) {
     };
     reportFunnel("build_start", funnel);
     try {
-      const result = await generator.generate(
+      const result = await withRecovery(
+        (signal) =>
+          generator.generate(
+            {
+              ...request,
+              ...modelFields(ai.model, DEFAULT_MODEL),
+              effort: ai.effort,
+              ...(ai.about ? { about: ai.about } : {}),
+            },
+            (event) => {
+              if (event.type === "model") pick = event.pick;
+              setState((s) => progressAfter(s, event, Date.now()));
+            },
+            signal,
+            { ...(replace ? { replace: true } : {}), ...(runId ? { runId } : {}) },
+          ),
         {
-          ...request,
-          ...modelFields(ai.model, DEFAULT_MODEL),
-          effort: ai.effort,
-          ...(ai.about ? { about: ai.about } : {}),
+          runId,
+          ...(generator.runStatus ? { lookup: { status: generator.runStatus } } : {}),
+          result: toolResult,
+          signal: controller.signal,
+          onReconnecting: () =>
+            setState((s) => ({ ...s, message: RECONNECTING })),
         },
-        (event) => {
-          if (event.type === "model") pick = event.pick;
-          setState((s) => progressAfter(s, event, Date.now()));
-        },
-        controller.signal,
-        replace ? { replace: true } : undefined,
       );
       analytics.count("gen_completed");
       reportFunnel("build_done", funnel);
       analytics.count("gen_ms", performance.now() - started);
       if (result.usage?.cost)
         analytics.count("gen_cost_micro_usd", result.usage.cost * 1e6);
-      const kind: VersionKind =
-        request.mode === "create"
-          ? "created"
-          : request.mode === "repair"
-            ? "repaired"
-            : "changed";
-      const saved = await deps.save(result.tool, label, kind, {
-        usage: result.usage,
+      await deliver(result, {
+        mode: request.mode,
+        label,
+        attempt,
         basedOn,
         review,
+        historyId: history.id,
+        prompt: "prompt" in request ? request.prompt : undefined,
+        images: request.images,
+        pick,
       });
-      const linked =
-        request.mode === "create" &&
-        (await deps.linkCreated(saved.manifest.id));
-      setState({
-        busy: false,
-        summary: `${result.summary || "Your tool is ready."}${linked ? " It's linked to your lesson plan." : ""}`,
-        usage: result.usage,
-        ...(pick ? { pick } : {}),
-      });
-      finishBuild(owner, history.id, {
-        status: "done",
-        toolId: saved.manifest.id,
-        title: saved.manifest.title,
-      });
-      deps.show(saved);
-      const prompt = "prompt" in request ? request.prompt : undefined;
-      const images = request.images;
-      deps.watch((errors) =>
-        latest.current.autoFix(errors, prompt, images, attempt, saved),
-      );
     } catch (error) {
       if (!controller.signal.aborted) {
         analytics.count("gen_failed");
@@ -173,18 +191,17 @@ export function useGeneration(deps: GenerationDeps) {
           reason: failureReason(error),
         });
       }
+      const message = friendlyError((error as Error).message);
       finishBuild(
         owner,
         history.id,
         controller.signal.aborted
           ? { status: "cancelled" }
-          : { status: "failed", error: (error as Error).message },
+          : { status: "failed", error: message },
       );
       setState({
         busy: false,
-        error: controller.signal.aborted
-          ? "Cancelled."
-          : (error as Error).message,
+        error: controller.signal.aborted ? "Cancelled." : message,
         replaceable:
           !controller.signal.aborted &&
           error instanceof ServerError &&
@@ -193,9 +210,119 @@ export function useGeneration(deps: GenerationDeps) {
       });
     } finally {
       if (abort.current === controller) abort.current = null;
+      if (running.current?.runId === runId) running.current = null;
+      if (runId) liveRuns.delete(runId);
       if (generator.kind === "free") ai.refreshFree();
     }
   }
+
+  /** Save a finished result, show it, and watch it start (fixing errors it reports). */
+  async function deliver(
+    result: GenerateResult,
+    run: {
+      mode: GenerateRequest["mode"];
+      label: string;
+      attempt: number;
+      basedOn?: string;
+      review: boolean;
+      historyId: string;
+      prompt?: string;
+      images?: string[];
+      pick?: GenerationState["pick"];
+    },
+  ) {
+    const owner = user.id;
+    const kind: VersionKind =
+      run.mode === "create"
+        ? "created"
+        : run.mode === "repair"
+          ? "repaired"
+          : "changed";
+    const saved = await deps.save(result.tool, run.label, kind, {
+      usage: result.usage,
+      basedOn: run.basedOn,
+      review: run.review,
+    });
+    const linked =
+      run.mode === "create" && (await deps.linkCreated(saved.manifest.id));
+    setState({
+      busy: false,
+      summary: `${result.summary || "Your tool is ready."}${linked ? " It's linked to your lesson plan." : ""}`,
+      usage: result.usage,
+      ...(run.pick ? { pick: run.pick } : {}),
+    });
+    finishBuild(owner, run.historyId, {
+      status: "done",
+      toolId: saved.manifest.id,
+      title: saved.manifest.title,
+    });
+    deps.show(saved);
+    deps.watch((errors) =>
+      latest.current.autoFix(errors, run.prompt, run.images, run.attempt, saved),
+    );
+  }
+
+  /**
+   * A build whose stream broke before the page went away (iOS can reload a tab left in the
+   * background): when the Workshop opens, collect it from the Worker if it finished, wait for it if
+   * it's still running, or say plainly that it failed.
+   */
+  async function collect(entry: BuildEntry & { run: NonNullable<BuildEntry["run"]> }) {
+    const generator = ai.toolGenerator();
+    if (!generator?.runStatus || abort.current) return;
+    const controller = new AbortController();
+    abort.current = controller;
+    liveRuns.add(entry.run.id);
+    running.current = {
+      runId: entry.run.id,
+      ...(generator.cancelRun ? { cancel: generator.cancelRun } : {}),
+    };
+    setState({
+      busy: true,
+      ...startProgress(entry.startedAt, RECONNECTING),
+    });
+    try {
+      const result = await waitForRun({
+        runId: entry.run.id,
+        lookup: { status: generator.runStatus },
+        result: toolResult,
+        signal: controller.signal,
+      });
+      await deliver(result, {
+        mode: entry.mode,
+        ...entry.run,
+        historyId: entry.id,
+        ...(entry.prompt ? { prompt: entry.prompt } : {}),
+      });
+    } catch (error) {
+      const message = friendlyError((error as Error).message);
+      finishBuild(
+        user.id,
+        entry.id,
+        controller.signal.aborted
+          ? { status: "cancelled" }
+          : { status: "failed", error: message },
+      );
+      setState({
+        busy: false,
+        error: controller.signal.aborted ? "Cancelled." : message,
+      });
+    } finally {
+      if (abort.current === controller) abort.current = null;
+      if (running.current?.runId === entry.run.id) running.current = null;
+      liveRuns.delete(entry.run.id);
+    }
+  }
+
+  // Once AI is ready: anything left to collect from before a reload (only Worker requests have one).
+  const collected = useRef(false);
+  useEffect(() => {
+    if (collected.current || !ai.ready || ai.toolSource === "none") return;
+    collected.current = true;
+    const [newest] = collectableBuilds(user.id);
+    if (newest?.run) void latest.current.collect({ ...newest, run: newest.run });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ai.ready, ai.toolSource, user.id]);
 
   function repair(
     errors: string[],
@@ -248,8 +375,8 @@ export function useGeneration(deps: GenerationDeps) {
   }
 
   // The run is checked a few seconds after generation finished: use that render's AI settings.
-  const latest = useRef({ autoFix });
-  latest.current = { autoFix };
+  const latest = useRef({ autoFix, collect });
+  latest.current = { autoFix, collect };
 
   return {
     state,
@@ -277,7 +404,12 @@ export function useGeneration(deps: GenerationDeps) {
     /** "Fix with AI": send these errors back for a fix (also kept or undone, like any AI change). */
     fix: (errors: string[], editable: Editable) =>
       repair(errors, undefined, undefined, 1, editable, !editable.basedOn),
-    cancel: () => abort.current?.abort(),
+    cancel: () => {
+      abort.current?.abort();
+      // After its stream broke the Worker keeps going: tell it to stop too.
+      const run = running.current;
+      if (run?.cancel) void run.cancel(run.runId);
+    },
     /** Stop the free run that's already going and start the request that was just refused. */
     replaceRunning: () => {
       const saved = last.current;
@@ -292,4 +424,12 @@ export function useGeneration(deps: GenerationDeps) {
         );
     },
   };
+}
+
+/** The tool in a finished run's final event (GET /free/run/:id). */
+function toolResult(event: unknown): GenerateResult | undefined {
+  const e = event as { type?: string } & Partial<GenerateResult> | undefined;
+  return e?.type === "tool" && e.tool
+    ? { tool: e.tool, summary: e.summary ?? "", ...(e.usage ? { usage: e.usage } : {}) }
+    : undefined;
 }

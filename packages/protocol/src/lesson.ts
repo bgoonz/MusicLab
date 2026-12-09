@@ -1,6 +1,6 @@
 import "./zod-config";
 import { z } from "zod";
-import { EFFORTS, ModelIdSchema, type GenerateUsage, type ModelPick } from "./generate";
+import { EFFORTS, ModelIdSchema, RunIdSchema, type GenerateUsage, type ModelPick } from "./generate";
 
 /**
  * Lessons: a transcript or notes from a music lesson, cleaned up by AI into organized notes and
@@ -47,6 +47,7 @@ export const DigestLessonRequestSchema = z.object({
   payWith: z.enum(["free", "credits"]).optional(),
   /** No model chosen ("Auto"): a short call picks one first. */
   autoModel: z.boolean().optional(),
+  runId: RunIdSchema.optional(),
 });
 export type DigestLessonRequest = z.infer<typeof DigestLessonRequestSchema>;
 

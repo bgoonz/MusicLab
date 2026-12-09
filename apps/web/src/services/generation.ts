@@ -1,5 +1,6 @@
 import { serverError } from "./paid-limit";
 import { appCheckHeaders } from "./app-check";
+import { ConnectionLost, isNetworkError } from "./run-recovery";
 import {
   listModels as listModelsDirect,
   type GenerateResult,
@@ -14,6 +15,7 @@ import type {
   PlannerEvent,
   PlannerReply,
   PlannerRequest,
+  RunStatus,
   FreeOffer,
   FreeStatus,
   ModelInfo,
@@ -23,6 +25,8 @@ import type {
 /** `replace` stops this account's free run that's already going, and runs this request instead. */
 export interface GenerateOptions {
   replace?: boolean;
+  /** The app's id for this request: the Worker keeps its result, so a broken stream can be recovered. */
+  runId?: string;
 }
 
 /**
@@ -52,6 +56,10 @@ export interface ToolGenerator {
     signal: AbortSignal,
     options?: GenerateOptions,
   ): Promise<{ plan: PlannerReply; usage?: GenerateUsage }>;
+  /** What became of a request sent with `runId` (Worker requests only). */
+  runStatus?: (runId: string) => Promise<RunStatus>;
+  /** Stop a request sent with `runId` whose stream already broke. */
+  cancelRun?: (runId: string) => Promise<void>;
 }
 
 /**
@@ -89,12 +97,21 @@ export async function postStream<E extends { type: string }, R>(
   done: (event: E) => R | undefined,
   headers: Record<string, string> = {},
 ): Promise<R> {
-  const response = await fetch(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...headers },
-    body: JSON.stringify(body),
-    signal,
-  });
+  // A network failure (iOS drops the connection while Safari is in the background: "Load failed")
+  // becomes ConnectionLost, never the browser's own text.
+  const lost = (error: unknown) =>
+    !signal.aborted && isNetworkError(error) ? new ConnectionLost() : error;
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify(body),
+      signal,
+    });
+  } catch (error) {
+    throw lost(error);
+  }
   if (!response.ok || !response.body) {
     const error = (await response.json().catch(() => null)) as {
       error?: string;
@@ -110,7 +127,13 @@ export async function postStream<E extends { type: string }, R>(
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
   for (;;) {
-    const { done: ended, value } = await reader.read();
+    let chunk: ReadableStreamReadResult<string>;
+    try {
+      chunk = await reader.read();
+    } catch (error) {
+      throw lost(error);
+    }
+    const { done: ended, value } = chunk;
     buffer += value ?? "";
     const lines = buffer.split("\n");
     buffer = ended ? "" : (lines.pop() ?? "");
@@ -125,17 +148,27 @@ export async function postStream<E extends { type: string }, R>(
       }
       onEvent(event);
     }
-    if (ended) throw new Error("The server ended the response early.");
+    // The stream stopped without a result: most often the connection dropped.
+    if (ended) throw new ConnectionLost();
   }
 }
 
 export function serverGenerator(): ToolGenerator {
   return {
     kind: "server",
-    generate: (request, onEvent, signal) =>
+    // Like the Worker's run lookup (apps/server keeps results in memory), for local development.
+    runStatus: async (runId) => {
+      const response = await fetch(`/api/run/${encodeURIComponent(runId)}`, { cache: "no-store" });
+      if (!response.ok) throw new Error(`Run lookup failed (${response.status}).`);
+      return (await response.json()) as RunStatus;
+    },
+    cancelRun: async (runId) => {
+      await fetch(`/api/run/${encodeURIComponent(runId)}/cancel`, { method: "POST" }).catch(() => {});
+    },
+    generate: (request, onEvent, signal, options) =>
       postStream<GenerateEvent, GenerateResult>(
         "/api/generate",
-        request,
+        options?.runId ? { ...request, runId: options.runId } : request,
         signal,
         onEvent,
         (event) =>
@@ -143,10 +176,10 @@ export function serverGenerator(): ToolGenerator {
             ? { tool: event.tool, summary: event.summary, usage: event.usage }
             : undefined,
       ),
-    plan: (request, onEvent, signal) =>
+    plan: (request, onEvent, signal, options) =>
       postStream<PlannerEvent, { plan: PlannerReply; usage?: GenerateUsage }>(
         "/api/plan",
-        request,
+        options?.runId ? { ...request, runId: options.runId } : request,
         signal,
         onEvent,
         (event) =>
@@ -154,11 +187,11 @@ export function serverGenerator(): ToolGenerator {
             ? { plan: event.plan, usage: event.usage }
             : undefined,
       ),
-    digestLesson: (request, onEvent, signal) =>
+    digestLesson: (request, onEvent, signal, options) =>
       postStream<
         DigestLessonEvent,
         { digest: LessonDigest; usage?: GenerateUsage }
-      >("/api/lesson", request, signal, onEvent, (event) =>
+      >("/api/lesson", options?.runId ? { ...request, runId: options.runId } : request, signal, onEvent, (event) =>
         event.type === "lesson"
           ? { digest: event.digest, usage: event.usage }
           : undefined,
@@ -252,7 +285,7 @@ export function freeGenerator(
     generate: async (request, onEvent, signal, options) =>
       postStream<GenerateEvent, GenerateResult>(
         `${FREE_API}/free/generate`,
-        request,
+        options?.runId ? { ...request, runId: options.runId } : request,
         signal,
         onEvent,
         (event) =>
@@ -267,7 +300,7 @@ export function freeGenerator(
         { digest: LessonDigest; usage?: GenerateUsage }
       >(
         `${FREE_API}/free/lesson`,
-        request,
+        options?.runId ? { ...request, runId: options.runId } : request,
         signal,
         onEvent,
         (event) =>
@@ -279,7 +312,7 @@ export function freeGenerator(
     plan: async (request, onEvent, signal, options) =>
       postStream<PlannerEvent, { plan: PlannerReply; usage?: GenerateUsage }>(
         `${FREE_API}/free/plan`,
-        request,
+        options?.runId ? { ...request, runId: options.runId } : request,
         signal,
         onEvent,
         (event) =>
@@ -288,5 +321,20 @@ export function freeGenerator(
             : undefined,
         await headers(options?.replace),
       ),
+    runStatus: async (runId) => {
+      const response = await fetch(
+        `${FREE_API}/free/run/${encodeURIComponent(runId)}`,
+        { headers: await auth(), cache: "no-store" },
+      );
+      if (!response.ok) throw new Error(`Run lookup failed (${response.status}).`);
+      return (await response.json()) as RunStatus;
+    },
+    cancelRun: async (runId) => {
+      await fetch(`${FREE_API}/free/run/${encodeURIComponent(runId)}/cancel`, {
+        method: "POST",
+        headers: { ...(await auth()), "Content-Type": "application/json" },
+        body: "{}",
+      }).catch(() => {});
+    },
   };
 }

@@ -182,6 +182,24 @@ on 4 December), on its own OpenRouter key.
 shares one `"launch"` row, and each UTC calendar month after that has its own `"YYYY-MM"`. Keeping
 both at $15 through December means spending already recorded this month stays on one counter.
 
+### Run recovery (9 December 2026)
+
+On a phone, switching apps can cut the stream while the Worker is still building ("Load failed" in
+Safari). So every request from the app carries a `runId` (8–64 letters, digits, `-`, `_`). With one:
+
+- the Worker keeps the request running when the browser disconnects, and records the outcome
+  (done with its final event, or failed with a message, a code and whether credits were charged) in
+  D1 `run_results` (migration `0015_run_results.sql`; rows older than a day are deleted when the
+  same account starts another run);
+- `GET /free/run/:id` reports `running`, `done`, `failed` or `unknown` (a row still running long
+  past its deadline is marked failed); `POST /free/run/:id/cancel` sets a flag the request's watch
+  loop picks up. The local server (`apps/server`) has the same routes under `/api/run/:id`, in memory;
+- the app (`apps/web/src/services/run-recovery.ts`) wraps each stream in `withRecovery`: on a network
+  error, or when the page comes back into view, it asks for the run's status every 3 s until it is
+  done or failed, and uses that result. `friendlyError` turns browser network text into plain words.
+
+Without a `runId` (an old app), a disconnect aborts the request as before.
+
 ### No visitor trial (removed 8 December 2026)
 
 Free AI is for signed-in accounts only (Bryan, 8 December). A request with no `Authorization`

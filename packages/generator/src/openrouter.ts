@@ -150,7 +150,7 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
         });
       } catch (error) {
         if (isAbort(error) || request.signal?.aborted) throw error;
-        throw new OpenRouterError(`Couldn't reach the model service: ${(error as Error).message}`, undefined, true);
+        throw new OpenRouterError(`Couldn't reach the model service${detail(error)}.`, undefined, true);
       }
 
       if (!response.ok || !response.body) {
@@ -203,7 +203,7 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
           ({ done, value } = await reader.read());
         } catch (error) {
           if (isAbort(error) || request.signal?.aborted) throw error;
-          throw new OpenRouterError(`The connection to the model dropped: ${(error as Error).message}`, undefined, true);
+          throw new OpenRouterError(`The connection to the model dropped${detail(error)}.`, undefined, true);
         }
         if (value?.length) request.onActivity?.();
         buffer += decoder.decode(value, { stream: !done });
@@ -221,6 +221,15 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
       return { text, finishReason, usage };
     },
   };
+}
+
+/**
+ * A network error's own text, unless it's a browser's bare network message ("Load failed",
+ * "Failed to fetch", "NetworkError…"), which people shouldn't see.
+ */
+function detail(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  return /load failed|failed to fetch|networkerror|network connection was lost/i.test(message) || !message ? "" : `: ${message}`;
 }
 
 /** How often, at most, a quiet stretch (the model thinking) is reported as progress. */

@@ -21,6 +21,7 @@ import {
   HELP_HIDDEN_PATHS,
   HelpRequestSchema,
   PlannerRequestSchema,
+  RunIdSchema,
   describeIssues,
   type FreeOffer,
   type FreeRefusal,
@@ -30,6 +31,7 @@ import {
   type FreeTier,
   type GenerateEvent,
   type HelpEvent,
+  type RunStatus,
   type PlannerEvent,
 } from "@practice-lab/protocol";
 import { Hono, type Context } from "hono";
@@ -631,7 +633,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     /** For a fix: the tier of the model that made the tool being fixed. */
     repairTier?: FreeTier,
     /** The model and effort the musician chose, used for paid runs. `payWith` skips the other purse. */
-    chosen?: { model?: string; effort?: Effort; payWith?: "free" | "credits"; autoModel?: boolean },
+    chosen?: { model?: string; effort?: Effort; payWith?: "free" | "credits"; autoModel?: boolean; runId?: string },
   ) {
     const uid = c.get("uid");
     const kind = requested;
@@ -675,7 +677,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       ? { candidates: autoCandidates(config.freeAutoModels), fallback: tier.model }
       : false;
     return respond(c, tier, work, failure, reserveMicro, ({ reason, model, ...outcome }, costMicro) =>
-      store.finish({ id, uid, kind, period, reserveMicro, costMicro, ...outcome, ...(reason && outcome.error ? { error: `${outcome.error} [${reason}]` } : {}), model: model ?? tier.model, now: now().getTime() }), undefined, deps.chat, false, { uid, runId: id }, auto);
+      store.finish({ id, uid, kind, period, reserveMicro, costMicro, ...outcome, ...(reason && outcome.error ? { error: `${outcome.error} [${reason}]` } : {}), model: model ?? tier.model, now: now().getTime() }), undefined, deps.chat, false, { uid, runId: id }, auto, chosen?.runId);
   }
 
   /** A paid tool build or fix holds up to PAID_BUILD_HOLD_USD; lesson notes and the planner the usual hold. */
@@ -691,7 +693,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     c: Context<Env>,
     work: (tier: FreeTier, chat: ChatModel, signal: AbortSignal, send: (event: E) => Promise<unknown>, auto: AutoOptions) => Promise<{ title: string; outputHash?: string; model?: string }>,
     failure: string,
-    requested: { model?: string; effort?: Effort; autoModel?: boolean } | undefined,
+    requested: { model?: string; effort?: Effort; autoModel?: boolean; runId?: string } | undefined,
     /**
      * For page help: a fixed model, a smaller hold, an id prefix for its holds, and not exclusive
      * (help may run while a build does). Builds, lessons and the planner leave this out.
@@ -735,7 +737,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       // `late`: if the hold expired meanwhile, a delivered result is still charged (capped at the hold).
       // The buyer pays only the known cost; `upstreamMicro` also counts calls whose cost wasn't reported.
       await ledger.settle({ id: holdId, costMicro, upstreamMicro, ok: outcome.ok, now: now().getTime(), late: true, ...(outcome.reason ? { reason: outcome.reason } : {}) });
-    }, { stopAtUsd: holdUsd / 2, unknownCallUsd: holdUsd / 4, maxTokens: options.maxTokens ?? config.billing.paidMaxTokens }, deps.paidChat ?? deps.chat, true, undefined, auto);
+    }, { stopAtUsd: holdUsd / 2, unknownCallUsd: holdUsd / 4, maxTokens: options.maxTokens ?? config.billing.paidMaxTokens }, deps.paidChat ?? deps.chat, true, undefined, auto, requested?.runId);
   }
 
   /** Stream the work's events, then settle what it cost however it ended. */
@@ -754,6 +756,11 @@ export function createFreeApp(deps: FreeAppDeps) {
     slot?: { uid: string; runId: string },
     /** What Auto may pick from for this run, or false when the model is fixed. */
     auto: AutoOptions = false,
+    /**
+     * The app's id for this request. With one, the outcome is kept (run_results) and the run carries
+     * on when the browser's stream breaks, so the app can collect the result (GET /free/run/:id).
+     */
+    runId?: string,
   ) {
     c.header("X-Free-Model", tier.model);
     const { model: chat, totals } = metered(upstreamChat, limits);
@@ -771,8 +778,25 @@ export function createFreeApp(deps: FreeAppDeps) {
     async function runStream(out: Parameters<Parameters<typeof stream>[1]>[0]) {
       const controller = new AbortController();
       const watchAbort = new AbortController();
-      out.onAbort(() => controller.abort());
-      const send = (event: E) => out.write(`${JSON.stringify(event)}\n`);
+      const uid = c.get("uid");
+      // A run the app can collect keeps going when the browser goes away (iOS drops the stream when
+      // Safari is in the background); one without an id stops, as before. Cancel then comes through
+      // POST /free/run/:id/cancel.
+      let detached = false;
+      out.onAbort(() => {
+        if (runId) detached = true;
+        else controller.abort();
+      });
+      if (runId) await store.startRunResult(uid, runId, paid, now().getTime()).catch(() => { runId = undefined; });
+      // The request's final event (the tool, the notes, the plan), kept for the app to collect.
+      let finalEvent: E | undefined;
+      let errorCode: string | undefined;
+      const send = (event: E): Promise<unknown> => {
+        if (!["status", "progress", "model", "error"].includes(event.type)) finalEvent = event;
+        if (detached) return Promise.resolve();
+        const written = out.write(`${JSON.stringify(event)}\n`);
+        return runId ? written.catch(() => { detached = true; }) : written;
+      };
       let outcome: { ok: boolean; title?: string; error?: string; outputHash?: string; reason?: string; model?: string } = { ok: false, error: "Cancelled" };
       let replaced = false;
       const lostSlot = async () => {
@@ -788,10 +812,20 @@ export function createFreeApp(deps: FreeAppDeps) {
         controller.abort();
         return true;
       };
-      const watch = slot
+      let cancelled = false;
+      const cancelAsked = async () => {
+        if (!runId) return false;
+        const row = await store.runResult(uid, runId).catch(() => null);
+        if (!row?.cancel || watchAbort.signal.aborted) return false;
+        cancelled = true;
+        controller.abort();
+        return true;
+      };
+      const watch = slot || runId
         ? (async () => {
             while (!watchAbort.signal.aborted && !controller.signal.aborted) {
               if (await lostSlot()) return;
+              if (await cancelAsked()) return;
               await new Promise<void>((resolve) => {
                 const timer = setTimeout(resolve, SLOT_CHECK_MS);
                 watchAbort.signal.addEventListener("abort", () => { clearTimeout(timer); resolve(); }, { once: true });
@@ -823,8 +857,14 @@ export function createFreeApp(deps: FreeAppDeps) {
         if (await lostSlot()) await tellReplaced();
         else outcome = { ok: true, title, outputHash, ...(model ? { model } : {}) };
       } catch (error) {
-        if (replaced || (!timedOut && await lostSlot())) await tellReplaced();
-        else if (timedOut) {
+        if (replaced || (!timedOut && await lostSlot())) {
+          errorCode = "replaced";
+          await tellReplaced();
+        } else if (cancelled) {
+          errorCode = "cancelled";
+          outcome = { ok: false, error: "Cancelled" };
+        } else if (timedOut) {
+          errorCode = "timed_out";
           // Settled like any stopped request; the call that was cut off may still be billed upstream.
           totals.unknown = true;
           outcome = { ok: false, error: TIMED_OUT_MESSAGE };
@@ -838,6 +878,7 @@ export function createFreeApp(deps: FreeAppDeps) {
           const code = refusal === "content_refused" ? "content_refused" : paid && refusal === "spending_limit" ? "paid_limit" : undefined;
           const message = code === "content_refused" ? CONTENT_REFUSED : code === "paid_limit" ? PAID_LIMIT : failureMessage(error, failure);
           outcome = { ok: false, error: message, reason };
+          errorCode = code;
           if (!controller.signal.aborted) await send({ type: "error", message, ...(code ? { code } : {}) } as unknown as E);
         }
       } finally {
@@ -853,6 +894,16 @@ export function createFreeApp(deps: FreeAppDeps) {
         const settled = settle(outcome, costMicro, upstreamMicro);
         deps.waitUntil?.(settled);
         await settled;
+        if (runId) {
+          // Kept for the app to collect if its stream broke. A paid request is charged only when it worked.
+          await store.finishRunResult(uid, runId, {
+            ok: outcome.ok,
+            ...(outcome.ok && finalEvent ? { result: JSON.stringify(finalEvent) } : {}),
+            ...(outcome.error ? { error: outcome.error } : {}),
+            ...(errorCode ? { errorCode } : {}),
+            chargedMicro: paid && outcome.ok ? costMicro : 0,
+          }, now().getTime()).catch(() => {});
+        }
       }
     }
   }
@@ -863,6 +914,31 @@ export function createFreeApp(deps: FreeAppDeps) {
     const parsed = schema.safeParse(await c.req.json().catch(() => null));
     return parsed.success ? { data: parsed.data } : { response: c.json({ error: describeIssues(parsed.error) }, 400) };
   }
+
+  // What became of a request whose stream broke (9 December: iOS drops it while Safari is in the
+  // background, and the app showed "Load failed" for a tool that had been built). Only your own runs.
+  app.get("/free/run/:id", async (c) => {
+    const id = c.req.param("id");
+    if (!RunIdSchema.safeParse(id).success) return c.json({ error: "Not a run id." }, 400);
+    c.header("Cache-Control", "no-store");
+    const row = await store.runResult(c.get("uid"), id);
+    if (!row) return c.json({ status: "unknown" } satisfies RunStatus);
+    const paid = row.paid === 1;
+    // Still "running" long after the deadline: the Worker was stopped before it could record the end.
+    if (row.status === "running" && now().getTime() - row.startedAt > (deps.runDeadlineMs ?? RUN_DEADLINE_MS) + 60_000) {
+      return c.json({ status: "failed", error: "The request stopped without finishing.", paid, charged: false } satisfies RunStatus);
+    }
+    if (row.status === "running") return c.json({ status: "running", paid } satisfies RunStatus);
+    if (row.status === "done") return c.json({ status: "done", event: row.result ? JSON.parse(row.result) : undefined, paid, charged: (row.chargedMicro ?? 0) > 0 } satisfies RunStatus);
+    return c.json({ status: "failed", error: row.error ?? "The request failed.", ...(row.errorCode ? { code: row.errorCode } : {}), paid, charged: false } satisfies RunStatus);
+  });
+
+  // Cancel a request whose stream already broke: it stops at its next check (about a second).
+  app.post("/free/run/:id/cancel", async (c) => {
+    const id = c.req.param("id");
+    if (!RunIdSchema.safeParse(id).success) return c.json({ error: "Not a run id." }, 400);
+    return c.json({ cancelled: await store.cancelRunResult(c.get("uid"), id) });
+  });
 
   // A build can include the current tool plus up to three shrunk pictures (see PROMPT_IMAGE_LIMITS).
   app.post("/free/generate", bodyLimit({ maxSize: 2 * 1024 * 1024 }), async (c) => {
@@ -887,7 +963,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       const result = await generateTool(request, { chat, sources: deps.sources, signal, fallbackModel, auto, ...(deps.retrySleep ? { sleep: deps.retrySleep } : {}), onEvent: (event) => void send(event) });
       await send({ type: "tool", tool: result.tool, summary: result.summary, usage: result.usage });
       return { title: result.tool.manifest.title, outputHash: await fingerprint(result.tool.html), ...(result.model ? { model: result.model } : {}) };
-    }, "Generation failed", repairTier, { model: read.data.model, effort: read.data.effort, payWith: read.data.payWith, autoModel: read.data.autoModel });
+    }, "Generation failed", repairTier, { model: read.data.model, effort: read.data.effort, payWith: read.data.payWith, autoModel: read.data.autoModel, runId: read.data.runId });
   });
 
   app.post("/free/lesson", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
@@ -898,7 +974,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       const { digest, usage } = await digestLesson(request, { chat, templates, signal, auto, onEvent: (event) => void send(event) });
       await send({ type: "lesson", digest, usage });
       return { title: `Lesson: ${digest.title}` };
-    }, "Cleanup failed", undefined, { model: read.data.model, effort: read.data.effort, payWith: read.data.payWith, autoModel: read.data.autoModel });
+    }, "Cleanup failed", undefined, { model: read.data.model, effort: read.data.effort, payWith: read.data.payWith, autoModel: read.data.autoModel, runId: read.data.runId });
   });
 
   app.post("/free/plan", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
@@ -909,7 +985,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       const { plan, usage } = await planPractice(request, { chat, signal, auto, onEvent: (event) => void send(event) });
       await send({ type: "plan", plan, usage });
       return { title: "Planner" };
-    }, "Planning failed", undefined, { model: read.data.model, effort: read.data.effort, payWith: read.data.payWith, autoModel: read.data.autoModel });
+    }, "Planning failed", undefined, { model: read.data.model, effort: read.data.effort, payWith: read.data.payWith, autoModel: read.data.autoModel, runId: read.data.runId });
   });
 
   // Page help (docs/plans/page-help-chat.md): the "?" chat. Paid with credits only, never the free

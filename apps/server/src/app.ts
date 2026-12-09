@@ -10,6 +10,7 @@ import {
   type Effort,
   type GenerateEvent,
   type ModelInfo,
+  type RunStatus,
   type ServerStatus,
   describeIssues,
 } from "@practice-lab/protocol";
@@ -75,6 +76,9 @@ export function createApp(deps: AppDeps) {
    * valid, then run `work`, which sends progress events and its result. A failure becomes one
    * `{ type: "error" }` event, unless the client went away.
    */
+  /** Requests sent with a run id, by id (in memory: the local server is one process). */
+  const runs = new Map<string, RunStatus & { controller: AbortController }>();
+
   function streamRun<S extends z.ZodType, E extends { type: string }>(
     schema: S,
     failure: string,
@@ -90,17 +94,50 @@ export function createApp(deps: AppDeps) {
       c.header("Cache-Control", "no-store");
       return stream(c, async (out) => {
         const controller = new AbortController();
-        out.onAbort(() => controller.abort());
-        const send = (event: E) => out.write(`${JSON.stringify(event)}\n`);
+        // Like the Worker: a request with a run id keeps going when the browser goes away, and its
+        // result is kept for GET /api/run/:id; Cancel then comes through POST /api/run/:id/cancel.
+        const id = (parsed.data as { runId?: string }).runId;
+        let detached = false;
+        out.onAbort(() => {
+          if (id) detached = true;
+          else controller.abort();
+        });
+        if (id) runs.set(id, { status: "running", controller });
+        const send = async (event: E) => {
+          if (id && !["status", "progress", "model", "error"].includes(event.type)) runs.set(id, { status: "done", event, controller });
+          if (detached) return;
+          await out.write(`${JSON.stringify(event)}\n`).catch((error: unknown) => {
+            if (!id) throw error;
+            detached = true;
+          });
+        };
         try {
           await work(parsed.data, chat, controller.signal, send);
         } catch (error) {
+          const message = controller.signal.aborted ? "Cancelled" : failureMessage(error, failure);
+          if (id) runs.set(id, { status: "failed", error: message, ...(controller.signal.aborted ? { code: "cancelled" } : {}), controller });
           if (controller.signal.aborted) return;
-          await send({ type: "error", message: failureMessage(error, failure) } as unknown as E);
+          await send({ type: "error", message } as unknown as E);
+        } finally {
+          // Kept for ten minutes, for the app to collect.
+          if (id) setTimeout(() => runs.delete(id), 10 * 60_000).unref?.();
         }
       });
     };
   }
+
+  // What became of a request whose stream broke (the Worker's GET /free/run/:id, for local development).
+  app.get("/api/run/:id", (c) => {
+    const run = runs.get(c.req.param("id"));
+    if (!run) return c.json({ status: "unknown" } satisfies RunStatus);
+    const { controller: _, ...status } = run;
+    return c.json(status satisfies RunStatus);
+  });
+  app.post("/api/run/:id/cancel", (c) => {
+    const run = runs.get(c.req.param("id"));
+    if (run?.status === "running") run.controller.abort();
+    return c.json({ cancelled: run?.status === "running" });
+  });
 
   // A build can include the current tool plus up to three shrunk pictures (see PROMPT_IMAGE_LIMITS).
   app.post("/api/generate", bodyLimit({ maxSize: 2 * 1024 * 1024 }), streamRun<typeof GenerateRequestSchema, GenerateEvent>(

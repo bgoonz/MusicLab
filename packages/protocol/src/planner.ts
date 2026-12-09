@@ -1,6 +1,6 @@
 import "./zod-config";
 import { z } from "zod";
-import { EFFORTS, ModelIdSchema, type GenerateUsage, type ModelPick } from "./generate";
+import { EFFORTS, ModelIdSchema, RunIdSchema, type GenerateUsage, type ModelPick } from "./generate";
 import { SettingValuesSchema } from "./settings";
 
 /**
@@ -65,6 +65,7 @@ export const PlannerRequestSchema = z.object({
   payWith: z.enum(["free", "credits"]).optional(),
   /** No model chosen ("Auto"): a short call picks one first. */
   autoModel: z.boolean().optional(),
+  runId: RunIdSchema.optional(),
 });
 export type PlannerRequest = z.infer<typeof PlannerRequestSchema>;
 
