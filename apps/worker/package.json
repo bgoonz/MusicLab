@@ -9,7 +9,7 @@
     "deploy": "node ../../scripts/deploy.mjs worker"
   },
   "dependencies": {
-    "hono": "^4.13.23",
+    "hono": "^4.13.24",
     "jose": "^6.2.18"
   },
   "devDependencies": {
