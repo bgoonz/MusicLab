@@ -31,3 +31,6 @@ docs/notes/
 
 
 secrets.md
+
+# Tools pulled for editing by hand (scripts/tool.ts).
+.tool-edits/
