@@ -26,6 +26,7 @@ import {
   type LoadedAuth,
 } from "./auth";
 import { reportFunnel } from "./funnel";
+import { requestWelcomeEmail } from "./welcome-email";
 
 /**
  * Firebase Auth and Google sign-in, in their own chunk: loaded by DeferredAuthService (auth.ts) at
@@ -212,10 +213,10 @@ export class FirebaseAuthService implements LoadedAuth {
       provider,
       sharedPopupResolver(),
     );
-    reportFunnel(
-      getAdditionalUserInfo(result)?.isNewUser ? "sign_up" : "login",
-      { method: "google" },
-    );
+    const isNewUser = Boolean(getAdditionalUserInfo(result)?.isNewUser);
+    reportFunnel(isNewUser ? "sign_up" : "login", { method: "google" });
+    // A new account: ask the Worker for the welcome email (sent once, never blocks sign-in).
+    if (isNewUser) void requestWelcomeEmail(() => result.user.getIdToken());
   }
 
   async signOut() {

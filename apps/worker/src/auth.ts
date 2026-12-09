@@ -3,7 +3,17 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 /** Google's public keys for Firebase ID tokens (cached by jose between requests). */
 const KEYS = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
 
-export type VerifyToken = (token: string) => Promise<{ uid: string } | null>;
+/** A verified account. The extra claims (from the ID token) are used only by the welcome email. */
+export interface VerifiedUser {
+  uid: string;
+  email?: string;
+  emailVerified?: boolean;
+  name?: string;
+  /** When the person signed in (the token's auth_time), in ms. */
+  authTimeMs?: number;
+}
+
+export type VerifyToken = (token: string) => Promise<VerifiedUser | null>;
 
 /**
  * Checks a Firebase Auth ID token the way the Admin SDK does: signed by Google, issued for this
@@ -19,7 +29,13 @@ export function firebaseVerifier(projectId: string): VerifyToken {
       });
       const firebase = payload.firebase as { sign_in_provider?: string } | undefined;
       if (typeof payload.sub !== "string" || !payload.sub || firebase?.sign_in_provider === "anonymous") return null;
-      return { uid: payload.sub };
+      return {
+        uid: payload.sub,
+        ...(typeof payload.email === "string" ? { email: payload.email } : {}),
+        ...(typeof payload.email_verified === "boolean" ? { emailVerified: payload.email_verified } : {}),
+        ...(typeof payload.name === "string" ? { name: payload.name } : {}),
+        ...(typeof payload.auth_time === "number" ? { authTimeMs: payload.auth_time * 1000 } : {}),
+      };
     } catch {
       return null;
     }

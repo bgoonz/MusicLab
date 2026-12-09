@@ -54,6 +54,7 @@ can find and migrate leftover guest data.
 | Free-AI usage | — | Cloudflare **D1** (`free_users`, `free_budget`, `free_runs`) | Keyed by Firebase uid |
 | Feedback rate limits | — | Cloudflare D1 (`feedback_sends`) | A hash of the IP, never the IP |
 | Feedback for credits | — | Cloudflare D1 (`reward_feedback`) | Keyed by Firebase uid; staff award credits from it |
+| Welcome email sent | — | Cloudflare D1 (`welcome_emails`, `worker_settings`) | One row per uid, claimed before sending; no email address ([welcome-email.md](../features/welcome-email.md)) |
 | Promotion banner | `localStorage["practice-lab:promotion-dismissed"]` | Firestore `announcements/promotion` | Admins write it |
 | Hidden/deleted templates | `localStorage["practice-lab:template-status"]` (last copy seen) | Firestore `templateCatalog/status` | Anyone reads; admins write ([below](#template-catalog-status)) |
 
@@ -308,7 +309,7 @@ their full reservation.
 Paid credits (phases 17 and 19, migrations `0005`–`0011`) add `credit_accounts`, `credit_entries`
 (the ledger), `credit_holds`, `refund_requests`, `credit_shortfalls`, `stripe_checkouts`,
 `stripe_events`, `payment_locks` and `turn_requests`. Migration `0013` adds `reward_feedback` (feedback
-that can earn credits; an award is a `grant` with ref `feedback:<id>`, see `apps/worker/src/reward-feedback.ts`). The rules are in the header of `apps/worker/src/ledger.ts`:
+that can earn credits; an award is a `grant` with ref `feedback:<id>`, see `apps/worker/src/reward-feedback.ts`). Migration `0015` adds `welcome_emails` (one row per account that got, or was meant to get, the welcome email) and `worker_settings` (switches staff flip on the admin page, e.g. `welcome_email` on/off). The rules are in the header of `apps/worker/src/ledger.ts`:
 holds, settles and refunds are single D1 batches with conditional writes, so reserved credit never
 exceeds the balance. Credits are shown to people as credits (1 per cent a pack costs), never as
 dollars; see [credits.md](../features/credits.md).

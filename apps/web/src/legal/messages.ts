@@ -7,7 +7,7 @@ import type { Block } from "../app/rich-text";
  */
 
 /** Last changed date shown on both pages. Update it when the text changes. */
-export const LEGAL_UPDATED = "7 December 2026";
+export const LEGAL_UPDATED = "9 December 2026";
 
 export interface LegalSection {
   heading: string;
@@ -150,6 +150,7 @@ export const PRIVACY: LegalDocument = {
             "**Without an account (guest):** tools, lessons, routines, practice sessions, calendar, planner chats and settings are stored only in your browser (IndexedDB and local storage). They are not sent to us. Clearing your browser's site data deletes them.",
             `**With a Google account:** your data is saved to our cloud database (Google Firestore), under your account. That includes your tools and their versions, lessons and their transcripts or notes, routines, practice sessions and results, your calendar and planner conversations, and your settings (instrument, the "about me" note, and your chosen AI model).`,
             "**Your profile:** Google gives us your name and photo. The app keeps a small profile record (your account id, your name and a few timestamps: when you first joined, were last active, and last practiced). It doesn't keep a separate copy of your email address; Google Firebase Authentication holds the sign-in details it needs.",
+            "**Welcome email:** when you create an account, we send one welcome email to your Google account's address, through our email service (Resend). We record that it was sent, not your address. We don't send newsletters or marketing email.",
             "**Community:** if you publish a tool, its code, title and description, and your first name are public. Ratings and reviews are public too.",
             "**Feedback:** if you use the feedback form, your message and any email address you type are sent to our form service (Formspree) so we can reply. Messages from the Send feedback page (not your email) are also posted as public issues on Practice Lab's GitHub repository so requests can be tracked. A message that looks like a key or token is not posted there. Security reports belong on the [About page form](/about#contact), which is emailed and is not posted on GitHub.",
             "**Usage counts:** the live site records anonymous daily totals, such as how many visits came from search, how many tools were opened, and how many practice sessions were finished. These counts have no account ids, email addresses or text.",
@@ -188,6 +189,7 @@ export const PRIVACY: LegalDocument = {
             "**Cloudflare:** runs the server that handles free AI, credits and payments.",
             "**OpenRouter** and the AI model providers it routes to: AI requests, as described above.",
             "**Formspree:** feedback messages.",
+            "**Resend:** sends the one welcome email to a new account's address.",
             "**GitHub:** feedback messages, without your email, as public issues.",
           ],
         },

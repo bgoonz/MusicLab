@@ -17,7 +17,8 @@ import { timeAgo } from "../library/files";
 import { dayKey, type Counter } from "../services/analytics";
 import { FREE_API } from "../services/generation";
 import { workerFetch } from "../services/worker-request";
-import { Badge, Card, Notice } from "../ui";
+import { Badge, Button, Card, Notice } from "../ui";
+import { logAdminAction } from "./audit-log";
 import { ADS_REVIEW } from "./advertising";
 import { recentAdminLog, type AdminLogEntry } from "./audit-log";
 import {
@@ -26,6 +27,7 @@ import {
   usd,
   type AdminOverview,
   type AttentionItem,
+  type WelcomeEmailStats,
 } from "./home";
 import { Changelog } from "./Changelog";
 import styles from "./AdminPage.module.css";
@@ -77,6 +79,27 @@ export interface HomeNumbers {
 /** Home: what needs attention, the numbers that matter, the AI limits, and the last admin actions. */
 export function AdminHome({ db }: { db: Firestore }) {
   const overview = useOverview();
+  const { auth, user } = useServices();
+  const [welcomeEnabled, setWelcomeEnabled] = useState<boolean | null>(null);
+  const [welcomeMessage, setWelcomeMessage] = useState<string | null>(null);
+  async function toggleWelcome(enabled: boolean) {
+    setWelcomeMessage(null);
+    try {
+      const response = await workerFetch("/free/admin/welcome-email", {
+        idToken: await auth.idToken(),
+        appCheck: false,
+        body: { enabled },
+      });
+      if (!response.ok) throw new Error();
+      setWelcomeEnabled(enabled);
+      void logAdminAction(db, user.email, {
+        action: enabled ? "Turned the welcome email on" : "Turned the welcome email off",
+        target: "welcome email",
+      });
+    } catch {
+      setWelcomeMessage("Couldn't change it. Try again.");
+    }
+  }
   const [openReports, setOpenReports] = useState<number | null>(null);
   const [numbers, setNumbers] = useState<HomeNumbers>({
     active7: null,
@@ -153,6 +176,11 @@ export function AdminHome({ db }: { db: Firestore }) {
       numbers={numbers}
       log={log}
       now={now}
+      welcome={{
+        enabled: welcomeEnabled,
+        message: welcomeMessage,
+        onToggle: (enabled) => void toggleWelcome(enabled),
+      }}
     />
   );
 }
@@ -165,7 +193,14 @@ export function HomeView({
   numbers,
   log,
   now,
+  welcome,
 }: {
+  welcome?: {
+    /** Set after a toggle on this page, until the overview is read again. */
+    enabled: boolean | null;
+    message: string | null;
+    onToggle: (enabled: boolean) => void;
+  };
   items: AttentionItem[];
   loading: boolean;
   overview: AdminOverview | null | "staff" | "none";
@@ -251,6 +286,15 @@ export function HomeView({
         <LimitsCard overview={overview} now={now} />
       )}
 
+      {typeof overview === "object" && overview?.welcomeEmail && (
+        <WelcomeEmailCard
+          stats={overview.welcomeEmail}
+          enabled={welcome?.enabled ?? overview.welcomeEmail.enabled}
+          message={welcome?.message ?? null}
+          onToggle={welcome?.onToggle}
+        />
+      )}
+
       <Card
         as="section"
         pad="lg"
@@ -316,6 +360,60 @@ export function AdminLogList({ log }: { log: AdminLogEntry[] | null }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The welcome email to new accounts: how many went out, and a switch to turn it off. */
+export function WelcomeEmailCard({
+  stats,
+  enabled,
+  message,
+  onToggle,
+}: {
+  stats: WelcomeEmailStats;
+  enabled: boolean;
+  message: string | null;
+  onToggle?: ((enabled: boolean) => void) | undefined;
+}) {
+  return (
+    <Card
+      as="section"
+      pad="lg"
+      id="welcome-email"
+      className={c("admin-card")}
+      aria-labelledby="welcome-email-title"
+      data-testid="admin-welcome-email"
+    >
+      <h2 id="welcome-email-title">Welcome email</h2>
+      <p className={c("muted small")}>
+        {!stats.configured
+          ? "Not set up yet: needs the RESEND_API_KEY and WELCOME_REPLY_TO secrets on the Worker (docs/features/welcome-email.md). Nothing is sent until then."
+          : enabled
+            ? `On. Each new account gets one email; at most ${stats.dailyMax} a day.`
+            : "Off. New accounts get no welcome email."}
+      </p>
+      <div className={c("stats")}>
+        <Tile label="Sent" value={stats.sent} note={`${stats.sentToday} today`} />
+        <Tile label="Failed" value={stats.failed} />
+        <Tile
+          label="Skipped"
+          value={stats.skipped}
+          note="Over the daily limit"
+        />
+        <Tile
+          label="Last sent"
+          value={stats.lastSentAt ? timeAgo(stats.lastSentAt) : "Never"}
+        />
+      </div>
+      {onToggle && (
+        <p>
+          <Button size="sm" onClick={() => onToggle(!enabled)}>
+            {enabled ? "Turn off" : "Turn on"}
+          </Button>
+        </p>
+      )}
+      {message && <Notice tone="warn">{message}</Notice>}
+    </Card>
   );
 }
 

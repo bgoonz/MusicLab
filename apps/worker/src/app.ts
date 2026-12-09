@@ -35,7 +35,8 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { stream } from "hono/streaming";
 import type { z } from "zod";
-import type { VerifyAppCheck, VerifyToken } from "./auth";
+import type { VerifiedUser, VerifyAppCheck, VerifyToken } from "./auth";
+import { sendWelcome, type WelcomeConfig, type WelcomeEmailStore } from "./welcome-email";
 import { budgetPeriod, tierFor, toMicro, type FreeConfig } from "./config";
 import type { FreeStore, RunKind } from "./store";
 import { RELAY_PREFIX, type CreditLedger } from "./ledger";
@@ -113,9 +114,14 @@ export interface FreeAppDeps {
   setup?: Readonly<Record<string, boolean>>;
   /** How long a request may run before it's stopped (tests shorten it). Default RUN_DEADLINE_MS. */
   runDeadlineMs?: number;
+  /**
+   * The welcome email (welcome-email.ts): its D1 record, and Resend's settings once Bryan has set
+   * them up (RESEND_API_KEY, WELCOME_REPLY_TO). Without `config` nothing is sent.
+   */
+  welcome?: { store: WelcomeEmailStore; config?: WelcomeConfig | undefined; dailyMax: number };
 }
 
-type Env = { Variables: { uid: string } };
+type Env = { Variables: { uid: string; user: VerifiedUser } };
 
 /** The iOS and Android apps' page origins (Capacitor: iOS, then Android). They're in APP_ORIGINS, but never buy. */
 export const NATIVE_APP_ORIGINS: readonly string[] = ["capacitor://localhost", "https://localhost"];
@@ -332,7 +338,16 @@ export function createFreeApp(deps: FreeAppDeps) {
     const user = token ? await deps.verify(token) : null;
     if (!user) return c.json({ error: REFUSALS.signed_out.message({ kind: "build", limit: 0, model: "", resetsAt: "" }), code: "signed_out" }, 401);
     c.set("uid", user.uid);
+    c.set("user", user);
     return next();
+  });
+
+  // The welcome email, asked for by the app right after a sign-in that made a new account. Sent at
+  // most once per account (welcome-email.ts); whatever happens, the answer is 200 and the account works.
+  app.post("/free/welcome", async (c) => {
+    if (!deps.welcome) return c.json({ status: "skipped", reason: "not_configured" });
+    const outcome = await sendWelcome({ store: deps.welcome.store, config: deps.welcome.config, now: () => now().getTime() }, c.get("user"));
+    return c.json(outcome.status === "failed" ? { status: "failed" } : outcome);
   });
 
   app.get("/free/status", async (c) => {
@@ -949,11 +964,12 @@ export function createFreeApp(deps: FreeAppDeps) {
     if (refused) return refused;
     const at = now();
     const { period, capMicro, resetsAt } = budgetPeriod(config, at);
-    const [budget, chatBudget, credit, reports] = await Promise.all([
+    const [budget, chatBudget, credit, reports, welcome] = await Promise.all([
       store.budget(period),
       store.budget(adminChatPeriod(at)),
       deps.upstream ? deps.upstream().catch(() => null) : Promise.resolve(null),
       deps.adminReports ? deps.adminReports.overview(at.getTime()) : Promise.resolve(null),
+      deps.welcome ? deps.welcome.store.stats(at.getTime()).catch(() => null) : Promise.resolve(null),
     ]);
     return c.json({
       freeBudget: { period, capMicro, resetsAt, ...budget },
@@ -965,7 +981,19 @@ export function createFreeApp(deps: FreeAppDeps) {
       // The Worker's staff list (STAFF_UIDS), shown read-only on the Admins card (Bryan, 7 December).
       staff: deps.staff ?? [],
       reports,
+      ...(welcome && deps.welcome ? { welcomeEmail: { ...welcome, configured: Boolean(deps.welcome.config), dailyMax: deps.welcome.dailyMax } } : {}),
     });
+  });
+
+  // Turn the welcome email on or off (staff). Off, new accounts get none; nothing else changes.
+  app.post("/free/admin/welcome-email", bodyLimit({ maxSize: 1024 }), async (c) => {
+    const refused = staffOnly(c);
+    if (refused) return refused;
+    if (!deps.welcome) return c.json({ error: "Not set up." }, 503);
+    const input = (await c.req.json().catch(() => null)) as { enabled?: unknown } | null;
+    if (typeof input?.enabled !== "boolean") return c.json({ error: "Send { enabled: true | false }." }, 400);
+    await deps.welcome.store.setEnabled(input.enabled, c.get("uid"), now().getTime());
+    return c.json({ enabled: input.enabled });
   });
 
   // Close an open refund request once it's refunded in Stripe. Moves no money (Bryan, 7 December).
