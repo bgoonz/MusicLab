@@ -148,6 +148,9 @@ its one handoff-only commit `e0b13d3` is in `~/Documents/Practice Lab backups/20
 
 **Merged and deployed 7 Dec (orchestrator):** `claude/ux-decisions-893fcf` (worktree `.claude/worktrees/ux-decisions-893fcf`): Bryan's six UX decisions of 7 December, see [ux-decisions-2026-12-07.md](archive/ux-decisions-2026-12-07.md). Next: review and merge; it ships in sandbox (SDK `rhythm()`), app, and Worker (`REFERENCE.md`).
 
+**`claude/music-engine-34b074`** (worktree `.claude/worktrees/music-engine-34b074`, NOT to be merged or deployed: Bryan's localhost-demo exception, 9 Dec): revised [music intelligence plan](proposals/music-intelligence-plan.md); `lab.band` plays like a band by default (`feel: "human"`: voiced, voice-led comping, style bass lines, fills, swing, feel, room; `feel: "strict"` is the old playback; falls back to strict per bar if the arranger throws), `lab.music` (arrange, voice, bassLine, toTracks), styles `fusion`, `blues`; Improv Jam Tracks v3; REFERENCE.md and generator prompt. **Next:** Bryan listens on localhost (launch entry `music-engine`, http://localhost:5383), then decides; sample upgrade (Salamander piano, FreePats drums) waits for his OK to download.
+**`claude/music-gen-…`** (side session "music-gen", its own worktree from `claude/music-engine-34b074`): experimental cache-first jam-track generation via the free ACE-Step 1.5 ZeroGPU Space, localhost only. **`claude/music-gen-34b074`** / `.claude/worktrees/music-gen-34b074`: an empty worktree made by mistake (no commits beyond `d7308cb1`); remove once Bryan OKs.
+
 **Stashes:** none.
 
 **Design system agent worktrees:** the nine `.claude/worktrees/agent-*` worktrees and their merged `worktree-agent-*` branches were removed 7 December with Bryan's OK (only `node_modules` was uncommitted).
