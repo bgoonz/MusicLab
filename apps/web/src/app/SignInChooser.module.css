@@ -1,0 +1,67 @@
+/* The box, shadow and backdrop come from global.css (:where(dialog:modal)); this sets width and layout. */
+.sign-in-chooser {
+  width: min(420px, calc(100% - var(--space-8)));
+  max-width: none;
+  gap: var(--space-3);
+}
+.sign-in-chooser[open] {
+  display: grid;
+}
+.chooser-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+.chooser-head h2 {
+  font-size: var(--text-xl);
+  margin: 0;
+}
+.chooser-close {
+  font-size: var(--text-xl);
+}
+.chooser-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+/* Apple's and Google's own button looks: same size, logo then words, centred. */
+.provider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  cursor: pointer;
+}
+.provider-logo {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.apple {
+  background: #000;
+  color: #fff;
+  border: 1px solid #000;
+}
+:global([data-theme="dark"]) .apple {
+  background: #fff;
+  color: #000;
+  border-color: #fff;
+}
+.google {
+  background: #fff;
+  color: #1f1f1f;
+  border: 1px solid #747775;
+}
+.provider:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

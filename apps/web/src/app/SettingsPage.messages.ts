@@ -1,3 +1,5 @@
+import { IS_NATIVE } from "../platform";
+import { SIGN_IN_LABEL } from "../services/sign-in-method";
 import type {
   BetaFeature,
   PREFERRED_SOUNDS,
@@ -66,13 +68,14 @@ export const SETTINGS = {
   account: {
     title: "Account",
     guestBefore: "You're using Practice Lab without an account.",
-    signIn: "Sign in with Google",
+    signIn: SIGN_IN_LABEL,
     guestAfter:
       "to keep your tools, lessons, routines and settings in your account and publish to the community.",
     noAccounts:
       "Accounts aren't set up on this copy of Practice Lab, so everything stays in this browser.",
-    profileNote:
-      "Your name and photo come from Google. Practice Lab doesn't keep a separate profile.",
+    profileNote: IS_NATIVE
+      ? "Your name and photo come from Apple or Google. Practice Lab doesn't keep a separate profile."
+      : "Your name and photo come from Google. Practice Lab doesn't keep a separate profile.",
     signOut: "Sign out",
     deleteLink: "Delete your account…",
   },

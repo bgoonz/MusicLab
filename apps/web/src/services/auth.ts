@@ -1,3 +1,5 @@
+import type { SignInMethod } from "./sign-in-method";
+
 /**
  * Who is using the app. Signed out, everyone is a local guest with a stable random id (their
  * tools stay on the device). With Firebase configured, signing in with Google switches the app to
@@ -28,7 +30,11 @@ export interface AuthService {
   /** Whether signing in is possible (Firebase configured). */
   readonly canSignIn: boolean;
   onChange(listener: (user: AppUser) => void): () => void;
-  signIn(): Promise<void>;
+  /**
+   * Sign in. The website signs in with Google. The app asks Apple or Google (sign-in-method.ts) unless
+   * `method` says which. Throws with code `auth/user-cancelled` when the person closes it.
+   */
+  signIn(method?: SignInMethod): Promise<void>;
   signOut(): Promise<void>;
   /**
    * Make sure the sign-in is recent enough to delete the account, asking Google again (a popup) when it
@@ -239,8 +245,8 @@ export class DeferredAuthService implements AuthService {
     };
   }
 
-  async signIn() {
-    await (await this.#auth()).signIn();
+  async signIn(method?: SignInMethod) {
+    await (await this.#auth()).signIn(method);
   }
 
   async signOut() {
