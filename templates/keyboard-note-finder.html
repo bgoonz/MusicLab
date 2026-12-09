@@ -53,20 +53,26 @@
     /* Naming, the keys only show the lit one: shorter, to leave room for the names. */
     .finder:has(#names:not([hidden])) { row-gap: 6px; }
     .finder:has(#names:not([hidden])) #keys-host .lab-keys { height: 84px; }
+    /* Ask, Sharps & flats and Show C labels wait in the Settings panel (Ask's name above its menu); the
+       sprint takes their line, centred. */
+    .finder:not(:has(#direction)) { grid-template-areas: "sprint sprint sprint sprint sprint sprint" "streak streak target target best best" "fb fb fb fb next next" "names names names names names names" "keys keys keys keys keys keys"; }
+    .finder:not(:has(#direction)) #sprint { justify-self: center; padding-inline: 16px; }
+    label:has(> #direction) { display: grid; gap: 4px; }
+    label > #direction { width: 100%; }
   }
 </style>
 
 <div class="finder">
   <div class="top">
     <div class="lab-row">
-      <label class="lab-row" style="gap: 6px">Ask
+      <label class="lab-row" style="gap: 6px" data-lab-settings>Ask
         <select id="direction">
           <option value="find">Find the note</option>
           <option value="name">Name the key</option>
         </select>
       </label>
-      <label class="lab-row" style="gap: 6px"><input type="checkbox" id="accidentals" /> Sharps &amp; flats</label>
-      <label class="lab-row" style="gap: 6px"><input type="checkbox" id="labels" /> Show C labels</label>
+      <label class="lab-row" style="gap: 6px" data-lab-settings><input type="checkbox" id="accidentals" /> Sharps &amp; flats</label>
+      <label class="lab-row" style="gap: 6px" data-lab-settings><input type="checkbox" id="labels" /> Show C labels</label>
     </div>
     <div class="lab-row">
       <span><span class="lab-label">Streak</span> <strong id="streak">0</strong></span>

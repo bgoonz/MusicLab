@@ -53,7 +53,10 @@
   @media (max-width: 520px) {
     .poly, .act { gap: 8px; }
     .top.lab-card, .rows.lab-card, .feedback.lab-card { padding: 0; border: 0; background: none; }
-    .top { grid-template-columns: auto minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 10px 8px; justify-items: stretch; align-items: end; }
+    /* You play waits in the Settings panel (name above, full width): Play and the polyrhythm share the top row. */
+    .top { grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; justify-items: stretch; align-items: end; }
+    label:has(> #play) { display: grid; gap: 4px; }
+    #play { width: 100%; }
     .top > lab-play-button { grid-row: 1; grid-column: 1; }
     .top lab-play-button .lab-play { width: 58px; height: 58px; }
     .top > .choose { display: contents; }
@@ -107,7 +110,7 @@
           <option value="7:4">7 against 4</option>
         </select>
       </label>
-      <label><span class="lab-label">You play</span>
+      <label data-lab-settings><span class="lab-label">You play</span>
         <select id="play">
           <option value="b">The low voice</option>
           <option value="a">The high voice</option>

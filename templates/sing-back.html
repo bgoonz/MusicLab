@@ -44,15 +44,17 @@
   .lab-settings { --lab-settings-min: 160px; }
   .takes-row { margin-top: var(--lab-space-3); }
   .takes-row .check { display: flex; align-items: center; gap: var(--lab-space-2); }
-  /* Phones: the buttons, the prompt, the notes and the feedback on one screen. "Sing back" sits beside its menu,
-     Start, Hear it again and Skip share a row, the notes are one row of small cards (each labelled with its
+  /* Phones: the buttons, the prompt, the notes and the feedback on one screen. Start, Hear it again and Skip
+     share a row, the notes are one row of small cards (each labelled with its
      note; "Note 2 ·" is read out, not shown), the pitch trace is shorter, and the written answer sits beside
      the scores. */
   @media (max-width: 520px) {
     .sing { gap: 8px; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
       grid-template-areas: "start start" "level level" "prompt prompt" "notes notes" "verdict verdict" "trace trace" "staff stats" "adv adv"; }
-    .start-row { grid-area: start; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "mode mode mode" "next replay skip"; gap: 8px; }
-    .sing .start-row > label:has(#mode) { grid-area: mode; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
+    .start-row { grid-area: start; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "next replay skip"; gap: 8px; }
+    /* Sing back (what to sing) waits in the Settings panel: name above, full width. */
+    label:has(> #mode) { display: grid; gap: 4px; }
+    label > #mode { width: 100%; }
     #next, #done { grid-area: next; }
     #replay { grid-area: replay; }
     #skip { grid-area: skip; }
@@ -73,13 +75,14 @@
     #stats .lab-label { letter-spacing: 0.02em; font-size: var(--lab-text-xs); line-height: 1.2; }
     #stats strong { font-size: var(--lab-text-lg); }
     #stats > div { gap: 0; }
-    #advanced { grid-area: adv; }
+    /* Only while it's in the tool: in the Settings panel it takes the panel's single column. */
+    .sing > #advanced { grid-area: adv; }
   }
 </style>
 
 <div class="sing">
   <div class="lab-row start-row">
-    <label><span class="lab-label" id="mode-label">Sing back</span>
+    <label data-lab-settings><span class="lab-label" id="mode-label">Sing back</span>
       <select id="mode"><option value="note">One note</option><option value="interval">Intervals (two notes)</option><option value="melody">Short melodies</option></select>
     </label>
     <button class="lab-primary" id="next">Start</button>

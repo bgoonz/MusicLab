@@ -74,6 +74,11 @@
     .drift { font-family: inherit; }
     #tap { min-width: 0; max-width: 132px; line-height: 1.25; }
     #advanced > #swing { display: block; margin-top: var(--lab-space-4); }
+    /* Each drum's name on one line, the longer names a little wider. */
+    .drum-pick { display: flex; }
+    .drum-pick > button { flex: 1 1 auto; white-space: nowrap; padding-inline: 3px; font-size: 13px; }
+    /* Export four bars: its name above, the two Save buttons side by side. */
+    .save > .lab-label { flex-basis: 100%; }
   }
 </style>
 

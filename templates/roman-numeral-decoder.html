@@ -44,8 +44,12 @@
      answer line in a size that keeps it to one line. */
   @media (max-width: 520px) {
     .decoder { gap: 8px; }
-    .decoder > .lab-row:first-child { row-gap: 4px; }
-    .decoder > .lab-row:first-child > .lab-row { row-gap: 0; column-gap: 10px; }
+    /* Question, Keys, Chords and the two boxes wait in the Settings panel (name above, full width); the
+       streak has the line to itself. */
+    .options { justify-content: center; }
+    .options > .lab-row:not(:has(> *)) { display: none; }
+    label:has(> #direction, > #keys, > #level) { display: grid; gap: 4px; }
+    label > :is(#direction, #keys, #level) { width: 100%; }
     .question { gap: 0; }
     .question .lab-readout { line-height: 1.05; }
     #answers.lab-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
@@ -54,24 +58,24 @@
     /* Next beside Hear, not above it: the long Hear label wraps inside its button instead. */
     .next-row { flex-wrap: nowrap !important; gap: 8px; }
     .next-row > #next { flex: none; }
-    .next-row > #hear { min-width: 0; line-height: 1.2; padding-block: 4px; }
+    .next-row > #hear { min-width: 0; line-height: 1.2; padding-block: 4px; white-space: normal; text-wrap: balance; }
   }
 </style>
 
 <div class="decoder">
   <div class="lab-row options">
     <div class="lab-row">
-      <label class="lab-row" style="gap: 6px">Question
+      <label class="lab-row" style="gap: 6px" data-lab-settings>Question
         <select id="direction"><option value="numeral">Numeral → chord</option><option value="chord">Chord → numeral</option></select>
       </label>
-      <label class="lab-row" style="gap: 6px">Keys
+      <label class="lab-row" style="gap: 6px" data-lab-settings>Keys
         <select id="keys"><option value="major">Major</option><option value="minor">Minor</option><option value="both">Both</option></select>
       </label>
-      <label class="lab-row" style="gap: 6px">Chords
+      <label class="lab-row" style="gap: 6px" data-lab-settings>Chords
         <select id="level"><option value="diatonic">In the key</option><option value="chromatic">Chromatic</option><option value="both">Both</option></select>
       </label>
-      <label class="lab-row" style="gap: 6px"><input type="checkbox" id="sevenths" /> Sevenths</label>
-      <label class="lab-row" style="gap: 6px"><input type="checkbox" id="accidentalKeys" /> All keys</label>
+      <label class="lab-row" style="gap: 6px" data-lab-settings><input type="checkbox" id="sevenths" /> Sevenths</label>
+      <label class="lab-row" style="gap: 6px" data-lab-settings><input type="checkbox" id="accidentalKeys" /> All keys</label>
     </div>
     <span class="tally lab-num"><span class="lab-label">Streak</span> <strong id="streak">0</strong> · <span class="lab-label">Best</span> <strong id="best">0</strong></span>
   </div>

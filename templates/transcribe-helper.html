@@ -67,7 +67,8 @@
     #keys .lab-keys { height: 84px; }
     #keys .lab-keys-nav { margin-top: 6px; }
     #guessed { grid-area: guessed; }
-    #advanced { grid-area: adv; }
+    /* Only while it's in the tool: in the Settings panel it takes the panel's single column. */
+    .layout > #advanced { grid-area: adv; }
     #find > label { grid-area: notes; }
     textarea { min-height: 72px; }
   }

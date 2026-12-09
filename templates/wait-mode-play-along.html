@@ -90,6 +90,26 @@
     .lab-stats > * { display: flex; align-items: baseline; gap: 6px; }
     .lab-stats strong { font-size: var(--lab-text-lg); }
     .status { font-size: 12px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* Play in time (the highway shows), settings in the Settings panel: the line about the run sits beside
+       Start and Hear it, the highway and keys are a little shorter, and the MIDI line shares the last row with
+       Best (Step and Wrong notes only count in Wait for me). A scored run's verdict takes the highway's place. */
+    .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options)) { grid-template-columns: auto minmax(0, 1fr) auto; gap: 5px 8px; }
+    .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options)) > * { grid-column: 1 / -1; }
+    .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options)) > .lab-card:first-child { grid-column: 1; }
+    .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options)) .transport > :is(#go, #stop) { min-width: 80px; }
+    .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options)) > #phase { grid-column: 2 / -1; align-self: center; text-align: left; font-size: 13px; font-weight: 500; line-height: 1.25; }
+    .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options)) > :is(#highway, #verdict) { order: 1; }
+    .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options)) > .lab-card:has(> lab-score) { padding-block: 2px; }
+    .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options)) > :is(#keys, #midi-status, .lab-stats, #advanced) { order: 2; }
+    .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options)) > #highway { height: 50px; margin-bottom: -5px; }
+    .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options)) > #keys .lab-keys { height: 72px; }
+    .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options)) > #midi-status { grid-column: 1 / 3; align-self: center; text-align: left; }
+    .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options)) > .lab-stats { grid-column: 3; }
+    .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options)):has(> #midi-status:empty) > .lab-stats { grid-column: 1 / -1; }
+    .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options)) > .lab-stats > :has(#step, #wrong) { display: none; }
+    .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options)) > #verdict { font-size: 15px; line-height: 1.25; }
+    .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options)):has(> #verdict:not(:empty)) > #highway { display: none; }
+    .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options)):has(> #verdict:not(:empty)) .last { display: none; }
   }
 </style>
 

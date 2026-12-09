@@ -43,7 +43,7 @@
     .reader { gap: 8px; }
     .top { gap: 6px; }
     .top > .lab-row:first-child { flex-wrap: nowrap; gap: 8px; width: 100%; }
-    .top #clef { flex: 1 1 0; min-width: 0; }
+    /* The clef waits in the Settings panel; Race keeps the line above the counts. */
     .top .stats { flex-wrap: nowrap; gap: 4px 12px; width: 100%; white-space: nowrap; min-height: 1.5em; overflow: hidden; }
     .top .stats .lab-label { letter-spacing: 0.02em; }
     .staff-card { padding: 0 var(--lab-space-2); }
@@ -55,7 +55,7 @@
 <div class="reader">
   <div class="top">
     <div class="lab-row">
-      <select id="clef" aria-label="Clef">
+      <select id="clef" aria-label="Clef" data-lab-settings>
         <option value="treble">Treble clef</option>
         <option value="bass">Bass clef</option>
         <option value="alto">Alto clef</option>

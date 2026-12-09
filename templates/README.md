@@ -105,6 +105,11 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
   Any other phone layout goes in `@media (max-width: 520px)`, and the desktop layout stays as it is. Touch
   targets stay at least 44px. `tests/e2e/phone-fit.spec.ts` measures every template, and checks that every
   control on a desktop can still be reached on a phone.
+  What stays on screen (Bryan, 8 December): what you play along to (a chords box, a vamp), a switch you
+  flip mid-session (the tuner's Hold), and room held for results so the page doesn't jump. A row of buttons
+  stays one row (a button's name may take two short lines). Uncommon settings fit too, not only the
+  defaults: draw staves smaller, show one of two answer rows behind a switch, or let the answer take the
+  place of what you wrote.
 
 ## Adding a template
 

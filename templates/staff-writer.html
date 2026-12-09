@@ -48,6 +48,7 @@
   .answer h3 { margin: 0; font-size: var(--lab-text-sm); }
   .actions { display: flex; flex-wrap: wrap; gap: var(--lab-space-2); }
   #progress summary .lab-muted { font-weight: 400; }
+  .work > .compare { display: none; }
   #progress lab-accuracy { margin-top: var(--lab-space-3); }
   .lab-settings { --lab-settings-min: 180px; }
   /* The SDK's phone style shows every named field with display: grid !important; keep the other modes' options hidden. */
@@ -77,6 +78,16 @@
     /* Once it's answered (Check gives way to Next) the note tools and the how-to line rest, and the answer takes their room. */
     .writer:has(#check[hidden]) :is(#entry .lab-staff-input-tools, #hint) { display: none; }
     .answer { padding: 6px 10px; gap: 0; }
+    /* The scores in one short line, each name beside its number. */
+    .top .lab-stats { gap: 0 18px; }
+    .top .lab-stats > * { display: flex; align-items: baseline; gap: 6px; }
+    /* Grand staff: two tall staves don't fit one above the other, so once the answer shows it takes the place of
+       yours, and Yours / The answer switch between them. */
+    .work:has(> #entry[clef="grand"]):not(.single) > .compare { display: flex; }
+    .work:has(> #entry[clef="grand"]):not(.single) > .compare > button { flex: 1; }
+    .work:has(> #entry[clef="grand"]):not(.single)[data-show="answer"] > #entry,
+    .work:has(> #entry[clef="grand"]):not(.single)[data-show="mine"] > #answer-card { display: none; }
+    .work:has(> #entry[clef="grand"]):not(.single) .answer h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     /* Settings in the Settings panel keep only the current mode's options. */
     .lab-panel [data-for][hidden] { display: none !important; }
   }
@@ -108,7 +119,11 @@
     <span class="lab-muted" id="hint"></span>
   </div>
 
-  <div class="work single" id="work">
+  <div class="work single" id="work" data-show="answer">
+    <div class="lab-segmented compare" id="compare" role="group" aria-label="Which staff to show">
+      <button type="button" data-show="mine" aria-pressed="false">Yours</button>
+      <button type="button" data-show="answer" aria-pressed="true">The answer</button>
+    </div>
     <lab-staff-input id="entry" clef="treble"></lab-staff-input>
     <div class="lab-card answer" id="answer-card" hidden>
       <h3 class="lab-label">The answer</h3>
@@ -188,9 +203,13 @@
   const $ = (id) => document.getElementById(id);
   const { Note, Scale, Chord, Key } = lab.theory;
   const entry = $("entry"), answerStaff = $("answer");
-  // Phones draw the answer a size smaller, so yours and the answer share one screen with the buttons.
+  // Phones draw the answer a size smaller, so yours and the answer share one screen with the buttons, and
+  // the grand staff's two staves a little smaller to write on.
   const phone = matchMedia("(max-width: 520px)");
-  const fitPhone = () => { if (phone.matches) answerStaff.setAttribute("scale", "1"); else answerStaff.removeAttribute("scale"); };
+  const fitPhone = () => {
+    if (phone.matches) answerStaff.setAttribute("scale", "1"); else answerStaff.removeAttribute("scale");
+    if (phone.matches && entry.getAttribute("clef") === "grand") entry.setAttribute("scale", "1.1"); else entry.removeAttribute("scale");
+  };
   fitPhone();
   phone.addEventListener("change", fitPhone);
   lab.sound.load("piano");
@@ -556,8 +575,16 @@
     answerStaff.setAttribute("notes", q.mode === "chord" ? q.answer.join("+") : q.answer.join(" "));
     $("answer-card").hidden = false;
     $("work").classList.remove("single");
+    compare("answer");
     $("hear-answer").hidden = false;
   }
+
+  /** Phones, grand staff: the answer takes your staff's place once it shows; the switch above shows either. */
+  function compare(which) {
+    $("work").dataset.show = which;
+    for (const b of $("compare").children) b.setAttribute("aria-pressed", String(b.dataset.show === which));
+  }
+  for (const b of $("compare").children) b.addEventListener("click", () => compare(b.dataset.show));
 
   let autoNext = 0;
   function finish(ok, message) {
@@ -726,6 +753,7 @@
   $("clef").addEventListener("change", () => {
     entry.setAttribute("clef", $("clef").value);
     answerStaff.setAttribute("clef", $("clef").value);
+    fitPhone();
     persist();
     next();
   });
@@ -761,6 +789,7 @@
     }
     entry.setAttribute("clef", $("clef").value);
     answerStaff.setAttribute("clef", $("clef").value);
+    fitPhone();
     showOptionsFor();
     renderStats();
     starting = false;
