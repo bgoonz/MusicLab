@@ -116,6 +116,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 - Claude / Mac (mobile app, native sign-in): branch `claude/native-sign-in` (worktree `.claude/worktrees/ux-decisions-893fcf`): native Google and Apple sign-in in the iOS app (Bryan, 9 December: "go ahead"). `apps/mobile` (plugin, iOS project), `apps/web/src/services/firebase-auth.ts`, `auth.ts`, `sign-in-error.ts`, a new `services/native-sign-in.ts`, sign-in UI (`SignInCard.tsx`) and Settings (link another sign-in), plus the website's Sign in with Apple button.
+- Claude / Mac (Community survives account deletion): branch `claude/keep-community-tools-5216f2` (worktree `.claude/worktrees/ai-auto-model-progress-a899f9`): deleting an account leaves its Community tools up as "Former member". `services/community.ts` (`removeAllBy`), `firestore.rules` (community), `SettingsPage.messages.ts` (delete-account text), `legal/messages.ts`, admin Warn/Ban for former members, tests.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
