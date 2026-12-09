@@ -161,11 +161,18 @@
 }
 .admin-card-wrap > :global(.template-admin) {
   flex-wrap: nowrap;
+  justify-content: space-between;
   padding: 0 20px 14px;
 }
-/* Hide (and the Hidden badge) on the left, Delete on the right, all on one line. */
+/* One line: Hide or Unhide on the left, the Hidden badge in the middle, Delete on the right. */
+.admin-card-wrap > :global(.template-admin) > :global(button:not(.danger)) {
+  order: 1;
+}
+.admin-card-wrap > :global(.template-admin) > :global(.badge) {
+  order: 2;
+}
 .admin-card-wrap > :global(.template-admin) > :global(.danger) {
-  margin-left: auto;
+  order: 3;
 }
 .hidden-card > :global(.card) {
   opacity: 0.7;
