@@ -65,6 +65,8 @@ plan re-checks those rules as of today and grounds each technical claim in the c
   frame without asking**. The tool iframe is protected today by its `sandbox`/`allow` attributes and opaque
   origin, but the spike must prove a tool cannot reach the bridge or a device. Patch the handler to accept
   only main-frame messages from the app's own origin. This is both a security line and guideline 4.7.2.
+  **Done on branch `claude/app-store-prep` (9 December):** `MainFrameGuard` in `CapacitorView.swift` drops
+  bridge messages from other frames or origins and grants devices to the app's own page only.
 - **4.7 still applies.** Community tools and tools built on the website are still HTML that arrives over
   the network. The app needs:
   - an index of tools with universal links (4.7.4);

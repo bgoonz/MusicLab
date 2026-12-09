@@ -5,7 +5,7 @@
   required-reason APIs in the app's own code or its Capacitor plugins (checked 9 December 2026;
   Capacitor ships its own empty manifest). What it collects is only for signed-in accounts: the
   email, name and user ID from Apple or Google sign-in, and the tools, routines and reviews people
-  save. The app has no analytics: Google Analytics and the daily counters run on the website only.
+  save, and feedback sent from About (its optional reply email and the message). The app has no analytics: Google Analytics and the daily counters run on the website only.
   Keep this, the App Store Connect App Privacy answers and the privacy policy in step.
 -->
 <plist version="1.0">
@@ -57,6 +57,18 @@
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeCustomerSupport</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
 			<true/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>
