@@ -113,6 +113,23 @@ export default {
         staff: Boolean(String(env.STAFF_UIDS ?? "").trim()),
         welcomeEmail: Boolean(env.RESEND_API_KEY && env.WELCOME_REPLY_TO),
       },
+      reportAlert: {
+        db: env.DB,
+        siteUrl: config.appOrigins[0] ?? "https://practicelabmusic.com",
+        ...(env.ALERT_EMAIL && env.ALERT_TO && env.ALERT_FROM
+          ? {
+              send: (subject: string, text: string) =>
+                sendAlert(
+                  env.ALERT_EMAIL!,
+                  String(env.ALERT_FROM),
+                  String(env.ALERT_TO),
+                  subject,
+                  text,
+                  new Date(),
+                ),
+            }
+          : {}),
+      },
       welcome: welcomeConfig(
         env,
         new WelcomeEmailStore(env.DB),

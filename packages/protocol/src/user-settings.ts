@@ -70,6 +70,21 @@ export const UserSettingsSchema = z.object({
   theme: z.enum(THEME_MODES).catch("system"),
   compactLibrary: z.boolean().catch(false),
 
+  // Community
+  /**
+   * People the musician blocked in the Community (App Review 1.2): their tools, posts, ratings, reviews
+   * and comments are hidden from the musician. The name is kept only to list them under Settings.
+   */
+  blockedPeople: z
+    .array(
+      z.object({
+        uid: z.string().min(1).max(200),
+        name: z.string().max(80).catch(""),
+      }),
+    )
+    .max(500)
+    .catch([]),
+
   // Guidance
   /** Show the tip at the top of each page (what it's for and what it works with). */
   pageTips: z.boolean().catch(true),

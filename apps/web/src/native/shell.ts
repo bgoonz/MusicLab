@@ -8,6 +8,8 @@
  *   replacing the app.
  * - The splash screen stays up until the first page has drawn.
  * - The tab bar gives a light tap of haptic feedback.
+ * - A link to the website (a universal link, once the app has the Associated Domains entitlement)
+ *   opens that page in the app. The path goes to React Router; the web view never loads the URL.
  */
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { App } from "@capacitor/app";
@@ -23,6 +25,7 @@ export function startNativeShell(): void {
   followTheme();
   openOtherSitesInBrowser();
   tabHaptics();
+  openSiteLinksInApp();
   if (Capacitor.getPlatform() === "android") backButton();
 }
 
@@ -99,4 +102,39 @@ function tabHaptics() {
     },
     { capture: true },
   );
+}
+
+/** The website's own address: universal links come from there (apple-app-site-association). */
+const SITE_HOSTS = ["practicelabmusic.com", "www.practicelabmusic.com"];
+
+/**
+ * The in-app path for a link that opened the app, or null when it isn't one of the website's pages.
+ * Only https links to the website count; the path, query and hash carry over.
+ */
+export function appPathFor(href: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(href);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || !SITE_HOSTS.includes(url.hostname))
+    return null;
+  return `${url.pathname}${url.search}${url.hash}` || "/";
+}
+
+function openSiteLinksInApp() {
+  const go = (href: string | undefined) => {
+    const path = href ? appPathFor(href) : null;
+    if (!path) return;
+    if (path === `${location.pathname}${location.search}${location.hash}`)
+      return;
+    // BrowserRouter follows popstate, so this is a client-side navigation, never a page load.
+    history.pushState(null, "", path);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  };
+  void App.getLaunchUrl()
+    .then((launch) => go(launch?.url))
+    .catch(() => {});
+  void App.addListener("appUrlOpen", ({ url }) => go(url));
 }

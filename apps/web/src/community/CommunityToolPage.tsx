@@ -26,6 +26,8 @@ import { PermissionBadges } from "../tool/PermissionBadges";
 import { useCountOpened } from "../tool/useCountOpened";
 import { Ratings } from "./Ratings";
 import { ReportForm } from "./ReportForm";
+import { canBlock, useBlockPerson, useBlocking } from "./blocking";
+import { SignInButton } from "../app/SignInButton";
 import type { ToolRecord } from "../services/tools";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
@@ -50,7 +52,7 @@ const COPY_NOTE =
 /** One published tool: practice with it, rate it, add it to your library, or report it. */
 export function CommunityToolPage() {
   const { publishedId = "" } = useParams();
-  const { community, tools, progress, user, analytics } = useServices();
+  const { community, tools, progress, user, analytics, auth } = useServices();
   const { theme } = useTheme();
   const navigate = useNavigate();
   const [entry, setEntry] = useState<PublishedTool | null | undefined>(
@@ -140,6 +142,10 @@ export function CommunityToolPage() {
   );
   const { deleteTool, dialog: deleteDialog } = useDeleteTool();
   const { confirm: confirmUnpublish, dialog: unpublishDialog } = useConfirm();
+  // Blocking the publisher hides their tools from you (blocking.tsx); a guest's Report asks them to sign in.
+  const { isBlocked, unblock } = useBlocking();
+  const { dialog: blockDialog, askToBlock } = useBlockPerson();
+  const [guestReport, setGuestReport] = useState(false);
   const ownerToolId = entry && entry.ownerId === user.id ? entry.toolId : null;
   useEffect(() => {
     setOriginal(undefined);
@@ -218,6 +224,31 @@ export function CommunityToolPage() {
   }
 
   const mine = entry.ownerId === user.id;
+  const ownerLabel =
+    entry.ownerName && entry.ownerName !== "(unknown)"
+      ? entry.ownerName
+      : "this creator";
+  if (!mine && isBlocked(entry.ownerId)) {
+    return (
+      <main className="page narrow" data-testid="community-blocked">
+        <PageHeader
+          title="You blocked this creator"
+          lede={
+            <>
+              You blocked {ownerLabel}, so their tools, posts and reviews are
+              hidden from you.{" "}
+              <Link to="/community">Back to the community</Link>.
+            </>
+          }
+        />
+        <p>
+          <Button data-testid="unblock" onClick={() => unblock(entry.ownerId)}>
+            Unblock {ownerLabel}
+          </Button>
+        </p>
+      </main>
+    );
+  }
 
   async function addToLibrary() {
     if (!entry) return;
@@ -238,6 +269,11 @@ export function CommunityToolPage() {
       reporterId: user.id,
       reason,
     });
+    // Email the people who run Practice Lab now, so the report is seen within a day.
+    if (!user.isGuest)
+      void import("../services/report-alert").then(({ requestReportAlert }) =>
+        requestReportAlert(() => auth.idToken(), entry.id, reason),
+      );
     setReviewing(true);
     setReporting(false);
     setMessage(
@@ -260,6 +296,7 @@ export function CommunityToolPage() {
     <main className="page tool-page">
       {deleteDialog}
       {unpublishDialog}
+      {blockDialog}
       <p className={c("crumbs back")}>
         <Link to="/community">
           <Icon name="arrow" size={16} /> Back to the community
@@ -412,6 +449,35 @@ export function CommunityToolPage() {
               Report
             </Button>
           )}
+          {/* Reports come from an account (firestore.rules), so a guest is asked to sign in first. */}
+          {!mine &&
+            user.isGuest &&
+            auth.canSignIn &&
+            !community.canWrite(user) &&
+            !guestReport && (
+              <Button
+                variant="ghost"
+                size="lg"
+                data-testid="report"
+                icon={<Icon name="flag" size={18} />}
+                onClick={() => {
+                  setMessage("");
+                  setGuestReport(true);
+                }}
+              >
+                Report
+              </Button>
+            )}
+          {canBlock(entry.ownerId, user.id) && (
+            <Button
+              variant="ghost"
+              size="lg"
+              data-testid="block-owner"
+              onClick={() => void askToBlock(entry.ownerId, ownerLabel)}
+            >
+              Block {ownerLabel}
+            </Button>
+          )}
         </div>
         {mine && original !== null && (
           <p className={c("note")}>
@@ -429,6 +495,16 @@ export function CommunityToolPage() {
       {settingsLink.panel}
       {reporting && (
         <ReportForm onSend={report} onCancel={() => setReporting(false)} />
+      )}
+      {guestReport && (
+        <>
+          <Notice role="status" data-testid="report-sign-in">
+            Reports come from an account, so we can follow up and stop misuse.
+            Sign in, then press Report again. To stop seeing this creator's
+            tools now, use Block {ownerLabel}.
+          </Notice>
+          <SignInButton />
+        </>
       )}
       {message && <Notice role="status">{message}</Notice>}
       <ToolIntro

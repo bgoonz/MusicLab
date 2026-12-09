@@ -35,6 +35,7 @@ import styles from "./CommunityPage.module.css";
 import { useConfirm } from "../app/ConfirmDialog";
 import { useDeleteTool } from "../tool/useDeleteTool";
 import { SearchField } from "../library/SearchField";
+import { useBlocking } from "./blocking";
 import {
   Badge,
   Button,
@@ -62,6 +63,8 @@ export function CommunityPage() {
   const { confirm, dialog } = useConfirm();
   const { community, user, tools: myTools } = useServices();
   const navigate = useNavigate();
+  // People you blocked: their tools aren't listed (blocking.tsx).
+  const { isBlocked } = useBlocking();
   const [removing, setRemoving] = useState<string | null>(null);
   const [unpublishError, setUnpublishError] = useState("");
   const [tools, setTools] = useState<PublishedTool[] | null>(null);
@@ -165,6 +168,7 @@ export function CommunityPage() {
   const shown = useMemo(() => {
     const words = search.toLowerCase().split(/\s+/).filter(Boolean);
     const matches = (tools ?? [])
+      .filter((tool) => !isBlocked(tool.ownerId))
       .filter((tool) => {
         if (category && tool.category !== category) return false;
         // A tool tagged for no instrument or level suits any; one tagged differently doesn't.
@@ -199,7 +203,7 @@ export function CommunityPage() {
       );
     }
     return matches;
-  }, [tools, search, category, instrument, level, sort, ratings]);
+  }, [tools, search, category, instrument, level, sort, ratings, isBlocked]);
 
   /** Take one of your own tools out of the community. */
   async function unpublish(tool: PublishedTool) {
