@@ -673,6 +673,7 @@ repeatable (`seed`).
 | `voice("G7", { style, range, previous })` | One voicing as MIDI notes, nearest `previous`. `style`: `"rootless"`, `"shell"`, `"triads"`, `"close"`, `"open"` (drop-2), `"power"`, `"quartal"`. `range` `[low, high]` MIDI (default 48–79). |
 | `voiceProgression(["Dm7", "G7", "Cmaj7"], { style, range })` | A voice-led voicing per chord. |
 | `bassLine(style, chord, nextChord, { beats, bar, previous })` | `{ beat, midi, duration, velocity, muted? }` for one chord. |
+| `phrase({ chords, bars, scale, beatsPerBar, range, density, seed })` | A melodic exercise over the chords: a motif and its answer (same rhythm, opposite direction), chord tones on strong beats, steps through `scale` between them, ending on the last chord's root. `{ notes: [{ beat, duration, midi, note, chord, chordTone }], motifBars, bars }`. `density`: `"sparse"` (default) or `"busy"`; `range` default 60–79. Use it for play-back, sing-back or sight-reading lines instead of random scale notes. |
 | `feels`, `feelFor(style)` | Each style's swing, timing, voicing, bass and fill settings. |
 
 ```js
@@ -686,6 +687,8 @@ lab.clock.onBeat(({ time, beat, bar }) => {
 // Save the backing as a MIDI file (from a button; needs "export" in the manifest).
 const events = lab.music.arrange({ chords: ["Am7", "D7"], style: "bossa", bars: 8 });
 await lab.export({ name: "Bossa backing", type: "midi", data: lab.notation.toMidi({ bpm: 120, tracks: lab.music.toTracks(events, { bpm: 120 }) }) });
+// A four-bar line to play back: chord tones on the beat, answered in bars 3–4.
+const line = lab.music.phrase({ chords: ["Dm7", "G7", "Cmaj7", "Cmaj7"], seed: round }); // a new line each round
 ```
 
 ## `lab.charts`: chord charts

@@ -423,6 +423,11 @@ export function createSound() {
      * default piano starts loading (tools that never make a sound don't download it).
      */
     async unlock() {
+      // iPhone: play through the silent switch, like a music app. Where unsupported this is a no-op.
+      try {
+        const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+        if (session && session.type !== "playback") session.type = "playback";
+      } catch { /* never block sound on this */ }
       void library.load("piano");
       await Tone.start();
     },

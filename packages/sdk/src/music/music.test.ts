@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Note } from "tonal";
 import { COMPING, GROOVES } from "../patterns";
 import { toMidi } from "../midi-file";
-import { arrange, arrangeBar, bassLine, drumBar, feelFor, FEELS, swingBeat, toTracks, voiceFor, voiceProgression, voicingDegrees } from "./index";
+import { arrange, arrangeBar, bassLine, drumBar, feelFor, FEELS, music, swingBeat, toTracks, voiceFor, voiceProgression, voicingDegrees } from "./index";
 
 const pcs = (notes: number[]) => notes.map((m) => Note.pitchClass(Note.fromMidi(m)));
 const motion = (a: number[], b: number[]) => a.reduce((s, m) => s + Math.min(...b.map((x) => Math.abs(x - m))), 0);
@@ -173,5 +173,40 @@ describe("lab.music toTracks", () => {
     expect(tracks.every((t) => t.notes.length > 0)).toBe(true);
     const bytes = toMidi({ bpm: 120, tracks });
     expect(String.fromCharCode(...bytes.slice(0, 4))).toBe("MThd");
+  });
+});
+
+describe("phrase", () => {
+  const chords = ["Dm7", "G7", "Cmaj7", "Cmaj7"];
+  it("is repeatable for a seed and fills every bar", () => {
+    const a = music.phrase({ chords, seed: 3 });
+    expect(music.phrase({ chords, seed: 3 })).toEqual(a);
+    expect(a.bars).toBe(4);
+    for (let bar = 0; bar < 4; bar += 1) {
+      const inBar = a.notes.filter((n) => n.beat >= bar * 4 && n.beat < bar * 4 + 4);
+      expect(inBar.length).toBeGreaterThan(0);
+      expect(inBar.reduce((t, n) => t + n.duration, 0)).toBeCloseTo(4);
+    }
+  });
+  it("puts chord tones on downbeats, stays in range and ends on the root", () => {
+    for (let seed = 0; seed < 20; seed += 1) {
+      const p = music.phrase({ chords, seed, range: [60, 76], density: seed % 2 ? "busy" : "sparse" });
+      for (const n of p.notes) {
+        expect(n.midi).toBeGreaterThanOrEqual(60);
+        expect(n.midi).toBeLessThanOrEqual(76);
+        if (n.beat % 4 === 0) expect(n.chordTone).toBe(true);
+      }
+      expect(p.notes[p.notes.length - 1]!.midi % 12).toBe(0);
+    }
+  });
+  it("answers the motif with the same rhythm", () => {
+    const p = music.phrase({ chords, seed: 9 });
+    const rhythm = (from: number, to: number) => p.notes.filter((n) => n.beat >= from && n.beat < to).map((n) => [n.beat - from, n.duration]);
+    expect(rhythm(8, 16)).toEqual(rhythm(0, 8));
+  });
+  it("works in 3/4 and returns nothing for unknown chords", () => {
+    const p = music.phrase({ chords: ["C", "G7"], beatsPerBar: 3, seed: 1 });
+    expect(p.notes.every((n) => Math.floor(n.beat / 3) === Math.floor((n.beat + n.duration - 1e-6) / 3))).toBe(true);
+    expect(music.phrase({ chords: ["nope"] }).notes).toEqual([]);
   });
 });

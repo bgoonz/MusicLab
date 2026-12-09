@@ -3,6 +3,7 @@ import { arrangeBar, initialArrangeState, type ArrangedEvent } from "./arrange";
 import { bassLine } from "./bass-lines";
 import { FEELS, feelFor, type BassStyle, type VoicingStyle } from "./feel";
 import { voiceFor, voiceProgression } from "./voicing";
+import { phrase } from "./phrase";
 
 export { arrangeBar, initialArrangeState, COMP_VARIANTS } from "./arrange";
 export type { ArrangedEvent, ArrangeBarInput, ArrangeState, Segment } from "./arrange";
@@ -10,6 +11,8 @@ export { FEELS, feelFor, swingBeat } from "./feel";
 export type { BassStyle, Feel, Role, VoicingStyle } from "./feel";
 export { voiceFor, voiceProgression, voicingDegrees } from "./voicing";
 export { bassLine } from "./bass-lines";
+export { phrase } from "./phrase";
+export type { Phrase, PhraseNote, PhraseOptions } from "./phrase";
 export { drumBar } from "./drummer";
 
 export interface ArrangeOptions {
@@ -89,6 +92,8 @@ export const music = Object.freeze({
   voice: (symbol: string, options: { style?: VoicingStyle; range?: [number, number]; previous?: number[] | null } = {}) => voiceFor(symbol, options),
   voiceProgression,
   bassLine,
+  /** A melodic exercise: a motif and its answer over chords, chord tones on strong beats, ending on the root. */
+  phrase,
   feels: FEELS,
   feelFor,
 });
