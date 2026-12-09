@@ -292,6 +292,10 @@
             "value": "DENY"
           },
           {
+            "key": "Cross-Origin-Opener-Policy",
+            "value": "same-origin-allow-popups"
+          },
+          {
             "key": "Permissions-Policy",
             "value": "microphone=(self), midi=(self), camera=(), geolocation=(), payment=(), usb=()"
           },

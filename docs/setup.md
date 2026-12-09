@@ -17,6 +17,7 @@ Follow the [working rules](rules.md): don't open env files or handle sign-ins, c
 ## Checks
 
 - `npm run typecheck`, `npm test`, and `npm run test:e2e` (or `npm run check` for all three). The dev servers start themselves for Playwright.
+- Formatting: `npm run format` (Prettier 3.7.4, default settings; `npm run format:check` only reports). It skips the files in `.prettierignore`: the SDK reference, the deploy log, the handoff and the table-heavy docs the admin chat bundles stay compact. After formatting, run the Playwright suite: a few tests read text the formatter can split across lines.
 - Drag tests use real mouse moves. Playwright's `dragTo` sometimes doesn't start an HTML drag. See [testing](code-architecture/10-testing.md).
 
 ## Publishing

@@ -375,6 +375,34 @@ describe.skipIf(!HOST || !AUTH)("scripts/tool.ts (emulators)", () => {
     });
   });
 
+  it("publish moves an older Community copy to the current version, and logs it", async () => {
+    const id = "open-string-ear-test-a1b2c3";
+    await seedTool(OWNER, id, "Open String Ear Test", {
+      versionId: "v3",
+      number: 3,
+    });
+    await seedPublished(OWNER, id, "Open String Ear Test", 1);
+    await store.pull(id);
+    expect(await store.publish(id)).toMatchObject({
+      number: 3,
+      moved: true,
+    });
+    expect(await get(`community/${publishedId(OWNER, id)}`)).toMatchObject({
+      version: 3,
+    });
+    // Already current: nothing to move.
+    expect(await store.publish(id)).toMatchObject({
+      number: 3,
+      moved: false,
+    });
+  });
+
+  it("publish refuses a tool that isn't published", async () => {
+    const id = "helper-drill-d4e5f6";
+    await store.pull(id);
+    await expect(store.publish(id)).rejects.toThrow(/isn't published/);
+  });
+
   it("refuses a tool in Recently deleted", async () => {
     const id = "helper-drill-d4e5f6";
     await store.pull(id);

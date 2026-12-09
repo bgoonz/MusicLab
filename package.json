@@ -10,6 +10,8 @@
     "packages/*"
   ],
   "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "dev": "concurrently -k -n sandbox,api,web -c magenta,yellow,cyan \"npm run dev -w @practice-lab/sandbox\" \"npm run dev -w @practice-lab/server\" \"npm run dev -w @practice-lab/web\"",
     "build": "npm run build -w @practice-lab/sandbox && npm run build -w @practice-lab/web",
     "build:prod": "node scripts/build-prod.mjs",
@@ -39,6 +41,7 @@
     "concurrently": "^10.0.7",
     "fake-indexeddb": "^6.2.8",
     "firebase-tools": "^15.37.0",
+    "prettier": "3.7.4",
     "spessasynth_core": "^4.4.13",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
