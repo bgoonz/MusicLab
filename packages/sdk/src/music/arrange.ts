@@ -136,7 +136,9 @@ export function arrangeBar(input: ArrangeBarInput, state: ArrangeState = initial
   if (input.groove) {
     for (const hit of drumBar(input.groove, { beats, bar, feel, next: random, crash: input.crash })) {
       // A drummer's hands are steadier than the rest of the band, and the kick sits right on the beat.
-      events.push({ role: "drums", beat: place(hit.beat), nudge: hit.drum === "kick" ? nudge("drums") * 0.5 : nudge("drums"), duration: 0.25, velocity: velocity(hit.velocity, hit.beat), drum: hit.drum });
+      // On the downbeat the drummer is the anchor: never early.
+      const offset = hit.drum === "kick" ? nudge("drums") * 0.5 : nudge("drums");
+      events.push({ role: "drums", beat: place(hit.beat), nudge: hit.beat < 1e-6 ? Math.max(0, offset) : offset, duration: 0.25, velocity: velocity(hit.velocity, hit.beat), drum: hit.drum });
     }
   }
 

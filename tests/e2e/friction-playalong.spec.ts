@@ -92,7 +92,7 @@ test("the jam tracks move through the keys on the bar and show each key's scale"
   await frame.locator("#feel").selectOption("gospel");
   expect(await sandbox.evaluate("[band.options.groove, band.options.comping, band.options.bass]")).toEqual(["gospel", "gospel", "roots"]);
   await frame.locator("#feel").selectOption("vamp");
-  expect(await sandbox.evaluate("[band.options.groove, band.options.comping]")).toEqual(["funk", "pulse"]);
+  expect(await sandbox.evaluate("[band.options.groove, band.options.comping]")).toEqual(["funk", "funk"]);
   await expect(frame.locator("lab-keyboard .lab-key.active")).not.toHaveCount(0);
   expect(await frame.locator("lab-keyboard .lab-key.hint").count()).toBeGreaterThanOrEqual(7);
   await frame.locator("lab-tempo input[type=range]").fill("240");

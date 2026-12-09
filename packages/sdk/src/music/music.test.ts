@@ -133,6 +133,11 @@ describe("lab.music arrange", () => {
     expect(events.every((e) => Math.abs(e.beat * 4 - Math.round(e.beat * 4)) < 1e-9)).toBe(true);
   });
 
+  it("never puts a drum hit on the downbeat early", () => {
+    const events = arrange({ chords: ["C", "G", "Am", "F"], style: "pop", bars: 16 });
+    expect(events.filter((e) => e.role === "drums" && e.beat === 0).every((e) => e.nudge >= 0)).toBe(true);
+  });
+
   it("keeps humanised timing within a few milliseconds of the beat", () => {
     const events = arrange({ chords: ["C", "G", "Am", "F"], style: "pop", bars: 16 });
     expect(Math.max(...events.map((e) => Math.abs(e.nudge)))).toBeLessThanOrEqual(0.035);

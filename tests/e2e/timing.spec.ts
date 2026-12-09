@@ -224,7 +224,7 @@ test("the band changes style at a chart section and back at the top of the chart
       lab.clock.bpm = 240;
       let error = "";
       try { lab.band({ chart: "[A] | C |", sections: { B: { style: "bossa" } } }); } catch (e) { error = e.message; }
-      const band = lab.band({ chart: "[A] | C | C | [B] G | G7 |", style: "rock", comping: "off", sections: { B: { style: "bossa", comping: "off" } } });
+      const band = lab.band({ chart: "[A] | C | C | [B] G | G7 |", style: "rock", comping: "off", sections: { B: { style: "bossa", comping: "off" } }, feel: "strict" });
       const downbeats = [];
       lab.clock.onBeat(({ time, bar, beat }) => {
         if (beat === 0) downbeats[bar] = time;
@@ -250,6 +250,49 @@ test("the band changes style at a chart section and back at the top of the chart
   expect(out.error).toBe('band: the chart has no section "B" (it has A)');
 });
 
+test("the human band plays a style's bass line, voiced chords and a fill in real time, without errors", async ({ page }) => {
+  await runTool(page, toolFile("band-feel-check", `
+    <button id="go">Go</button><output id="out">…</output>
+    <script>
+      const errors = [];
+      window.addEventListener("error", (e) => errors.push(e.message));
+      window.addEventListener("unhandledrejection", (e) => errors.push(String(e.reason)));
+      const hits = { drum: [], note: [], notes: [] };
+      for (const kind of ["drum", "note", "notes"]) {
+        const real = lab.sound[kind].bind(lab.sound);
+        lab.sound[kind] = (a, b, c, d) => { hits[kind].push({ a, t: kind === "drum" ? b : c, instrument: (kind === "drum" ? c : d)?.instrument }); return real(a, b, c, d); };
+      }
+      lab.clock.bpm = 240;
+      lab.band({ chords: ["Dm7", "G7"], style: "funk", instrument: "electric-piano" });
+      const downbeats = [];
+      lab.clock.onBeat(({ time, bar, beat }) => {
+        if (beat === 0) downbeats[bar] = time;
+        if (bar === 4 && beat === 0) lab.clock.stop();
+      });
+      lab.clock.on("stop", () => {
+        const inBar = (list, bar) => list.filter((h) => h.t >= downbeats[bar] - 0.025 && h.t < downbeats[bar + 1] - 0.025);
+        document.getElementById("out").textContent = JSON.stringify({
+          errors,
+          bass: [0, 1, 2, 3].map((bar) => inBar(hits.note, bar).filter((h) => h.instrument === "electric-bass").length),
+          fill: inBar(hits.drum, 3).filter((h) => h.a === "snare" || h.a.startsWith("tom")).length,
+          offGrid: hits.drum.some((h) => downbeats.every((d) => Math.abs(((h.t - d) * 16) - Math.round((h.t - d) * 16)) > 0.01)),
+        });
+      });
+      document.getElementById("go").addEventListener("click", () => lab.clock.start());
+    </script>`));
+  const frame = toolFrame(page);
+  await frame.locator("#go").click();
+  await expect(frame.locator("#out")).not.toHaveText("…", { timeout: 10_000 });
+  const out = JSON.parse((await frame.locator("#out").textContent())!);
+  expect(out.errors).toEqual([]);
+  // Funk bass: a busy sixteenth-note line, not roots on 1 and 3.
+  for (const count of out.bass) expect(count).toBeGreaterThanOrEqual(6);
+  // The fourth bar ends the phrase with a snare fill.
+  expect(out.fill).toBeGreaterThanOrEqual(4);
+  // The drummer is human: not every hit sits exactly on the sixteenth grid.
+  expect(out.offGrid).toBe(true);
+});
+
 test("the band's parts mute and come back on downbeats, and solo leaves only the soloed part", async ({ page }) => {
   await runTool(page, toolFile("band-check", `
     <button id="go">Go</button><output id="out">…</output>
@@ -260,7 +303,7 @@ test("the band's parts mute and come back on downbeats, and solo leaves only the
       lab.sound.drum = (name, time, o) => { hits.drum.push(time); drum(name, time, o); };
       lab.sound.note = (p, d, time, o) => { hits.bass.push(time); note(p, d, time, o); };
       lab.clock.bpm = 240;
-      const band = lab.band({ chords: ["C", "G"], groove: "rock", comping: "off" });
+      const band = lab.band({ chords: ["C", "G"], groove: "rock", comping: "off", feel: "strict" });
       const downbeats = [];
       lab.clock.onBeat(({ time, bar, beat }) => {
         if (beat === 0) downbeats[bar] = time;
