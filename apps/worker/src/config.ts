@@ -76,7 +76,7 @@ export interface FreeConfig {
   adminChat: { models: string[]; effort: FreeTier["effort"]; maxTokens: number; monthlyCapUsd: number };
   /**
    * "Auto" model choice for free AI (FREE_AUTO_MODELS): the models a free build, lesson or planner
-   * request may be given when the musician leaves the model to Auto. Empty (the default): free AI
+   * request may be given when the musician leaves the model to Auto (on since 9 December). Empty: free AI
    * keeps its fixed models (FREE_TIERS, FREE_ASSISTS) and ignores Auto. Paid requests always honour
    * Auto, choosing among PAID_MODELS.
    */

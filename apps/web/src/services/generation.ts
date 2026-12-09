@@ -280,12 +280,20 @@ export function freeGenerator(
     ...(await auth()),
     ...(replace ? { "X-Replace-Running": "1" } : {}),
   });
+  // Free AI always lets Auto choose (Bryan, 9 December: "Everything should use the auto picker"):
+  // nobody picks a model for it, so a model saved for a key or credits mustn't turn Auto off. Paid
+  // credits keep the person's own choice.
+  const body = <R extends { payWith?: "free" | "credits" }>(request: R, runId?: string) => ({
+    ...request,
+    ...(request.payWith === "credits" ? {} : { autoModel: true }),
+    ...(runId ? { runId } : {}),
+  });
   return {
     kind: "free",
     generate: async (request, onEvent, signal, options) =>
       postStream<GenerateEvent, GenerateResult>(
         `${FREE_API}/free/generate`,
-        options?.runId ? { ...request, runId: options.runId } : request,
+        body(request, options?.runId),
         signal,
         onEvent,
         (event) =>
@@ -300,7 +308,7 @@ export function freeGenerator(
         { digest: LessonDigest; usage?: GenerateUsage }
       >(
         `${FREE_API}/free/lesson`,
-        options?.runId ? { ...request, runId: options.runId } : request,
+        body(request, options?.runId),
         signal,
         onEvent,
         (event) =>
@@ -312,7 +320,7 @@ export function freeGenerator(
     plan: async (request, onEvent, signal, options) =>
       postStream<PlannerEvent, { plan: PlannerReply; usage?: GenerateUsage }>(
         `${FREE_API}/free/plan`,
-        options?.runId ? { ...request, runId: options.runId } : request,
+        body(request, options?.runId),
         signal,
         onEvent,
         (event) =>
