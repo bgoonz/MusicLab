@@ -58,8 +58,17 @@ test("Docs opens the index, draws safe HTML, and follows links between docs, sec
     "src",
     /^blob:/,
   );
-  // Links: outside docs/ is marked and not followed; the web opens in a new tab; a missing doc is marked broken.
-  await expect(body.getByText("the Worker")).not.toHaveAttribute("href");
+  // Links: a repository file opens on GitHub in a new tab; one that's gone is marked and not followed; the
+  // web opens in a new tab; a missing doc is marked broken.
+  await expect(body.getByRole("link", { name: "the Worker" })).toHaveAttribute(
+    "href",
+    "https://github.com/bgoonz/MusicLab/blob/main/apps/worker/src/app.ts",
+  );
+  await expect(body.getByRole("link", { name: "the Worker" })).toHaveAttribute(
+    "target",
+    "_blank",
+  );
+  await expect(body.getByText("an old file")).not.toHaveAttribute("href");
   await expect(body.getByRole("link", { name: "Google" })).toHaveAttribute(
     "target",
     "_blank",
@@ -104,6 +113,53 @@ test("Docs opens the index, draws safe HTML, and follows links between docs, sec
     .getByRole("link", { name: "Docs" })
     .click();
   await expect(title(page)).toHaveText("Credits");
+});
+
+test("files a doc names in its text open here or on GitHub, and Back returns", async ({
+  page,
+}) => {
+  await openDocs(page, "docs/rules.md");
+  const body = page.getByTestId("doc-body");
+  await expect(title(page)).toHaveText("Working rules");
+  // Backticked and plain paths to files that exist become links; code files open on GitHub.
+  await expect(
+    body.getByRole("link", { name: "firestore.rules" }),
+  ).toHaveAttribute(
+    "href",
+    "https://github.com/bgoonz/MusicLab/blob/main/firestore.rules",
+  );
+  await expect(
+    body.getByRole("link", { name: "apps/worker/src/app.ts", exact: true }),
+  ).toHaveAttribute("target", "_blank");
+  // A file that's gone, and a path in a code block, stay text.
+  await expect(body.getByText("apps/old/gone.ts")).toBeVisible();
+  await expect(body.locator("a", { hasText: "apps/old/gone.ts" })).toHaveCount(
+    0,
+  );
+  await expect(body.locator("pre")).toHaveText("docs/features/credits.md");
+  await expect(body.locator("pre a")).toHaveCount(0);
+
+  // A doc named in text opens here, at its section, with its own address.
+  await body.getByRole("link", { name: "features/credits.md#refunds" }).click();
+  await expect(page).toHaveURL(/[?&]doc=docs%2Ffeatures%2Fcredits\.md/);
+  await expect(title(page)).toHaveText("Credits");
+  await expect(body.locator("#refunds")).toBeInViewport();
+  // The browser's Back returns to the doc before; Forward goes again.
+  await page.goBack();
+  await expect(title(page)).toHaveText("Working rules");
+  await page.goForward();
+  await expect(title(page)).toHaveText("Credits");
+  await page.goBack();
+  await expect(title(page)).toHaveText("Working rules");
+
+  // Repository Markdown outside docs/ opens here too, and names docs back.
+  await body
+    .getByRole("link", { name: "../packages/sdk/REFERENCE.md" })
+    .click();
+  await expect(title(page)).toHaveText("SDK reference");
+  await expect(page).toHaveURL(/[?&]doc=packages%2Fsdk%2FREFERENCE\.md/);
+  await body.getByRole("link", { name: "docs/rules.md" }).click();
+  await expect(title(page)).toHaveText("Working rules");
 });
 
 test("the contents nest folders by name, search titles and folders, and show pictures", async ({
@@ -177,6 +233,15 @@ test("each doc has Previous and Next in contents order, related docs, an outline
     .getByRole("link", { name: /Next/ })
     .click();
   await expect(title(page)).toHaveText("An old plan");
+  // The repository's own Markdown comes last.
+  await page
+    .getByTestId("doc-pager-bottom")
+    .getByRole("link", { name: /Next/ })
+    .click();
+  await expect(title(page)).toHaveText("SDK reference");
+  await expect(page.getByTestId("doc-place")).toHaveText(
+    "Docs›Repository›packages/sdk/REFERENCE.md",
+  );
   await expect(
     page.getByTestId("doc-pager-bottom").getByRole("link", { name: /Next/ }),
   ).toHaveCount(0);

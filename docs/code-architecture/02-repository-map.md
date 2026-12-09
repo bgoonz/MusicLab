@@ -182,7 +182,7 @@ apps/worker/
 ├── src/admin-chat.ts    staff-only GET/POST /free/admin/chat: its schema, messages and budget period
 ├── src/admin-context.ts assembles the docs bundle within a character budget and scrubs secrets
 ├── src/admin-docs.ts    which docs go in, in priority order (`?raw` imports, so they refresh per deploy)
-├── src/docs-library.ts  the whole docs/ folder for Admin → Docs (staff-only GET /free/admin/docs)
+├── src/docs-library.ts  the whole docs/ folder for Admin → Docs (staff-only GET /free/admin/docs) + repo Markdown, tracked file names
 ├── migrations/      eleven D1 migrations (0001–0011)
 └── wrangler.toml    vars, D1 binding, build command
 ```
