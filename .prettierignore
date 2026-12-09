@@ -7,3 +7,7 @@ docs/code-architecture/
 docs/features/credits.md
 docs/features/search-and-indexing.md
 docs/features/live-lessons.md
+# Rows are added by script before every deploy; padded columns made it 3x larger.
+docs/rollback.md
+docs/session-handoff.md
+docs/human-tasks.md
