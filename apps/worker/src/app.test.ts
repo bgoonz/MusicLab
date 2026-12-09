@@ -7,7 +7,13 @@ import type {
   RunStatus,
 } from "@practice-lab/protocol";
 import { OpenRouterError } from "@practice-lab/generator";
-import { RUN_DEADLINE_MS, createFreeApp, validIceServers } from "./app";
+import {
+  RUN_DEADLINE_MS,
+  SMALL_BODY_BYTES,
+  WEBHOOK_BODY_BYTES,
+  createFreeApp,
+  validIceServers,
+} from "./app";
 import {
   budgetPeriod,
   parseTiers,
@@ -2104,6 +2110,31 @@ describe("buying and spending credits", () => {
     expect(refused.json).toMatchObject({ code: "used_up" });
     expect((await ledger.balance("a")).balanceMicro).toBe(2_000_000);
   });
+  it("refuses an oversized webhook or checkout body before reading it (security audit, 9 December)", async () => {
+    const { ledger, payments } = books();
+    const t = live(ledger, checkoutFetch, payments);
+    const response = await t.app.request("/stripe/webhook", {
+      method: "POST",
+      headers: {
+        "stripe-signature": "t=1,v1=00",
+        "content-type": "application/json",
+      },
+      body: "x".repeat(WEBHOOK_BODY_BYTES + 1),
+    });
+    expect(response.status).toBe(413);
+    const checkout = await t.request("/free/checkout", {
+      user: "a",
+      body: { pack: "small", padding: "x".repeat(SMALL_BODY_BYTES) },
+    });
+    expect(checkout.status).toBe(413);
+    // An ordinary checkout and its signed event still go through.
+    expect(
+      (await t.request("/free/checkout", { user: "a", body: { pack: "small" } }))
+        .status,
+    ).toBe(200);
+    expect((await webhook(t.app, paid())).status).toBe(200);
+    expect((await ledger.balance("a")).availableMicro).toBe(2_500_000);
+  });
 });
 
 describe("testing payments on the live site", () => {
@@ -2962,7 +2993,42 @@ describe("publish-time check (decision 7)", () => {
   });
 });
 
+describe("the free pool's figures (security audit, 9 December)", () => {
+  it("are for staff only; everyone else gets a refusal", async () => {
+    const t = setup({ staff: ["boss"] });
+    const staff = await t.request("/free/budget", { user: "boss" });
+    expect(staff.status).toBe(200);
+    expect(await staff.json()).toMatchObject({ capMicro: expect.any(Number) });
+    const other = await t.request("/free/budget", { user: "ann" });
+    expect(other.status).toBe(403);
+    expect(JSON.stringify(await other.json())).not.toContain("capMicro");
+    expect((await t.request("/free/budget")).status).toBe(401);
+  });
+});
+
 describe("completion codes (decision 8)", () => {
+  it("refuses an oversized body on the code and refund routes (security audit, 9 December)", async () => {
+    const t = setup({ codeSecret: "s3cret" });
+    const padding = "x".repeat(SMALL_BODY_BYTES);
+    for (const path of [
+      "/free/practice/start",
+      "/free/practice/finish",
+      "/free/practice/verify",
+      "/free/credits/refund",
+    ])
+      expect(
+        (await t.request(path, { user: "stu", body: { padding } })).status,
+      ).toBe(413);
+    expect(
+      (
+        await t.request("/free/practice/start", {
+          user: "stu",
+          body: { shareId: "share1" },
+        })
+      ).status,
+    ).toBe(200);
+  });
+
   it("certifies no more time than passed, and only for the student who started", async () => {
     const t = setup({ codeSecret: "s3cret" });
     const { token } = (await (
