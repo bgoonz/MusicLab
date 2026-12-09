@@ -244,7 +244,8 @@ export function AiOptions({
           )}
           {ai.payer === "free" && (
             <p className={c("hint")}>
-              Free AI uses {assigned}. The allowance is once per account. Model
+              Free AI uses Auto: it picks the model for each request, or uses{" "}
+              {assigned} if it can't. The allowance is once per account. Model
               and effort apply when you use your key or credits.
             </p>
           )}

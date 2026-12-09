@@ -199,11 +199,15 @@ and cost and make a decision."
   It must answer `{"model", "reason"}` naming one candidate; anything else, an error or a timeout uses the
   default (the model the app sends as the fallback: Opus 5.5 for tools and lessons, Haiku 5.5 for the planner).
 - **Who pays for the pick:** whoever pays for the request. Your own key pays OpenRouter directly; with credits
-  the pick runs inside the request's hold and is charged with it (only the known cost); free AI would count it
+  the pick runs inside the request's hold and is charged with it (only the known cost); free AI counts it
   in the free budget.
-- **Free AI stays fixed for now:** free builds on Opus 5.5 high (2 per account), lessons and the planner on
-  DeepSeek. The Worker ignores Auto for free requests until `FREE_AUTO_MODELS` lists models (open question for
-  Bryan). A fix of a free build always keeps the model that made it.
+- **Free AI uses Auto too** (Bryan, 9 December: "Everything should use the auto picker. Not just paid
+  requests."). `FREE_AUTO_MODELS` lists all six Auto models, and the app always asks for Auto on a free
+  request (nobody picks a model for free AI). The count and effort still come from `FREE_TIERS` (2 builds at
+  high effort) and `FREE_ASSISTS` (10 requests at medium), whose models (Opus 5.5, DeepSeek) are the fallback
+  when the pick fails. A fix of a free build keeps the model that made it. Each pick costs roughly $0.01–0.03
+  (Opus 5.5 low, ≤1,200 tokens), which can be more than a DeepSeek request itself, so the $15 free budget
+  runs out a little sooner; it can't be overspent.
 - **The app shows the pick** in one line ("Auto chose Claude Sonnet 5.5: …") with "Choose a model", which opens
   Options.
 

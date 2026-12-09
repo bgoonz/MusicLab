@@ -26,10 +26,11 @@ FREE_REPAIRS_PER_BUILD = "2"
 # Free requests for everything else (lesson notes, the planner), as model:effort:count.
 FREE_ASSISTS = "deepseek/deepseek-v4.1-flash:medium:10"
 # "Auto" model choice (9 December): when the musician leaves the model to Auto, a short Opus 5.5 low-effort
-# call picks the model first. Paid requests pick among PAID_MODELS. Free AI keeps FREE_TIERS / FREE_ASSISTS
-# unless this lists the models Auto may give a free request (the pick is charged to the free budget).
-# Off until Bryan decides (free builds fixed at Opus high, lessons/planner on DeepSeek, 8 December).
-# FREE_AUTO_MODELS = "anthropic/claude-opus-5.5,anthropic/claude-sonnet-5.5,openai/gpt-6.2-sol"
+# call picks the model first. Paid requests pick among PAID_MODELS; free requests among the models below
+# (Bryan, 9 December: "Everything should use the auto picker. Not just paid requests."). The pick is charged
+# to the free budget. The effort and the count still come from FREE_TIERS / FREE_ASSISTS, whose model is the
+# fallback when the pick fails; a fix keeps the model that made the tool. Empty = free AI ignores Auto.
+FREE_AUTO_MODELS = "anthropic/claude-opus-5.5,anthropic/claude-sonnet-5.5,openai/gpt-6.2-sol,moonshotai/kimi-k3,anthropic/claude-haiku-5.5,deepseek/deepseek-v4.1-flash"
 # Free AI is the owner's own money: $15 a month (raised from $10 on 4 December), shared by every free
 # account (signed-out visitors get none since 8 December). The launch period (until the end of LAUNCH_ENDS, UTC) keeps
 # December's spending so far on one counter, so December is $15 in all; each UTC calendar month after

@@ -281,7 +281,7 @@ the browser; the Worker only files the issue.
   `apps/web/src/app/ai-progress.ts`) and sends `autoModel: true` plus the fallback `model`. `generateTool`,
   `digestLesson` and `planPractice` then call `chooseModel` (`pick-model.ts`): a short Opus 5.5 low-effort
   pick among `AUTO_CANDIDATES` (the Worker limits them to `PAID_MODELS`, or `FREE_AUTO_MODELS` for free AI,
-  empty = Auto ignored), a `{"type":"model","pick":{…}}` event, then the real request on the picked model.
+  all six since 9 December; empty = Auto ignored; `freeGenerator` always sends `autoModel` unless paying with credits), a `{"type":"model","pick":{…}}` event, then the real request on the picked model.
   The pick's usage is added to the request's. A failed or invalid pick uses the fallback (`fellBack: true`).
   Rules and costs: [credits](../features/credits.md#auto-model-choice-9-december-2026).
 - `DEFAULT_MODEL = "anthropic/claude-opus-5.5"`, `DEFAULT_EFFORT = "medium"`.
