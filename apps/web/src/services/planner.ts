@@ -5,6 +5,10 @@ import {
 } from "@practice-lab/protocol";
 import { TEMPLATES, templateManifest } from "../library/templates";
 import {
+  currentTemplateStatus,
+  templateListed,
+} from "../library/template-status";
+import {
   addDays,
   emptyWeek,
   removeSlot,
@@ -128,7 +132,10 @@ export function buildPlannerContext(data: PlannerData): string {
         })),
       })),
     calendar,
-    templates: TEMPLATES.filter((t) => t.tool).map((t) => ({
+    // The planner suggests only templates everyone can see (none an admin hid or deleted).
+    templates: TEMPLATES.filter(
+      (t) => t.tool && templateListed(currentTemplateStatus(), t.file),
+    ).map((t) => ({
       file: t.file,
       title: t.tool!.manifest.title,
       category: t.tool!.manifest.category,

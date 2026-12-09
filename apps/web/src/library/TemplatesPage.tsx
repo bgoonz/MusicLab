@@ -11,6 +11,9 @@ import { CARD_IMAGE_HEIGHT, CARD_IMAGE_WIDTH, cardImageSrc } from "./card-art";
 import { PAGE_ART, TEMPLATES_DESCRIPTION, TEMPLATES_TITLE } from "./site-meta";
 import { newestTemplate } from "./template-added";
 import { TEMPLATES, groupByCategory } from "./templates";
+import { TemplateAdminControls } from "./TemplateAdminControls";
+import { currentTemplateStatus, templateListed } from "./template-status";
+import { useListedTemplates } from "./useTemplateStatus";
 import { tagFor } from "./ToolCard";
 import { classes } from "../app/classes";
 import { Badge, ButtonLink, EmptyState, PageHeader, Section } from "../ui";
@@ -38,17 +41,23 @@ export const templatePath = (file: string) => {
   return slug ? `/practice/${slug}` : `/templates/${file}`;
 };
 
-/** Templates matching a search, with their category, in category order. */
-export function searchTemplates(query: string) {
+/**
+ * Templates matching a search, with their category, in category order. Hidden and deleted templates
+ * are left out unless `isAdmin` (who still never sees deleted ones).
+ */
+export function searchTemplates(query: string, isAdmin = false) {
+  const status = currentTemplateStatus();
   return GROUPS.flatMap((group) =>
     group.templates.map((template) => ({ template, category: group.category })),
-  ).filter(({ template, category }) =>
-    matchesQuery(
+  ).filter(
+    ({ template, category }) =>
+      templateListed(status, template.file, isAdmin) &&
+      matchesQuery(
       query,
       template.tool?.manifest.title ?? template.file,
-      template.tool?.manifest.description,
-      category,
-    ),
+        template.tool?.manifest.description,
+        category,
+      ),
   );
 }
 
@@ -63,8 +72,14 @@ export function TemplatesPage() {
   const [query, setQuery] = useState(() => params.get("q") ?? "");
   const opened = useMemo(() => lastOpened(user.id), [user.id]);
   const cardsClass = settings.compactLibrary ? "cards compact" : "cards";
+  // Hidden templates show only to admins (marked); deleted ones to nobody (Admin lists them).
+  const { listed, state, isAdmin } = useListedTemplates();
+  const groups = GROUPS.map((group) => ({
+    ...group,
+    templates: group.templates.filter((t) => listed(t.file)),
+  })).filter((group) => group.templates.length > 0);
 
-  const shownGroups = GROUPS.map((group) => ({
+  const shownGroups = groups.map((group) => ({
     ...group,
     templates: group.templates.filter((t) =>
       matchesQuery(
@@ -76,7 +91,10 @@ export function TemplatesPage() {
     ),
   })).filter((group) => group.templates.length > 0);
   // The latest template gets a small New badge on its card, for two weeks after it was added.
-  const newest = newestTemplate(TEMPLATES, addedAt);
+  const newest = newestTemplate(
+    TEMPLATES.filter((t) => listed(t.file)),
+    addedAt,
+  );
   const newestFile =
     newest && Date.now() - (addedAt[newest.file] ?? 0) < NEW_FOR_MS
       ? newest.file
@@ -108,7 +126,7 @@ export function TemplatesPage() {
         />
         {!query && (
           <nav className={c("jump")} aria-label="Categories">
-            {GROUPS.map((group) => (
+            {groups.map((group) => (
               <ButtonLink
                 key={group.category}
                 href={`#${slug(group.category)}`}
@@ -149,7 +167,7 @@ export function TemplatesPage() {
                 );
                 const title = template.tool?.manifest.title ?? template.file;
                 const image = cardImageSrc(template.file);
-                return (
+                const card = (
                   <Link
                     key={template.file}
                     to={templatePath(template.file)}
@@ -183,6 +201,23 @@ export function TemplatesPage() {
                       </span>
                     ) : null}
                   </Link>
+                );
+                if (!isAdmin) return card;
+                return (
+                  <div
+                    key={template.file}
+                    className={c(
+                      "admin-card-wrap",
+                      state(template.file) === "hidden" && "hidden-card",
+                    )}
+                  >
+                    {card}
+                    <TemplateAdminControls
+                      file={template.file}
+                      title={title}
+                      compact
+                    />
+                  </div>
                 );
               })}
             </div>

@@ -28,6 +28,7 @@ import {
 } from "./seo";
 import { TEMPLATES } from "./templates";
 import { useTemplateTool } from "./useTemplate";
+import { useListedTemplates } from "./useTemplateStatus";
 import { classes } from "../app/classes";
 import { ButtonLink, PageHeader } from "../ui";
 import styles from "./PracticePage.module.css";
@@ -55,6 +56,9 @@ export function PracticePage() {
     : undefined;
   const tool = useTemplateTool(page && manifest ? page.file : null);
   const { progress, analytics, user } = useServices();
+  const { listed, state } = useListedTemplates();
+  // A hidden template's page still opens for anyone with the link, but search engines leave it out.
+  const hidden = Boolean(page && state(page.file) === "hidden");
   const { theme } = useTheme();
   // Tools that take a passage (Tab Riff Trainer): the same import as on the template page, kept under the
   // same key, so a song opened on either page is there on both. Undefined until the saved one is read.
@@ -67,7 +71,7 @@ export function PracticePage() {
     page ? practicePageTitle(page) : "Not found | Practice Lab",
     page?.description ?? "",
     {
-      index: Boolean(page),
+      index: Boolean(page) && !hidden,
       ...(page ? { image: shareImage(practiceImageSrc(page)) } : {}),
     },
   );
@@ -170,7 +174,7 @@ export function PracticePage() {
         <section>
           <h2>Related practice</h2>
           <ul>
-            {relatedPages(page).map((other) => (
+            {relatedPages(page, 3, listed).map((other) => (
               <li key={other.slug}>
                 <Link to={`/practice/${other.slug}`}>{other.title}</Link>
               </li>

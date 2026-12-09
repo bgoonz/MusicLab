@@ -9,6 +9,10 @@ import {
 import reference from "../../../../packages/sdk/REFERENCE.md?raw";
 import conventions from "../../../../templates/README.md?raw";
 import { loadTemplateSources } from "../library/templates";
+import {
+  currentTemplateStatus,
+  templateListed,
+} from "../library/template-status";
 import type { ToolGenerator } from "./generation";
 
 /**
@@ -31,7 +35,15 @@ function loadSources(): Promise<GeneratorSources> {
 export async function createBrowserGenerator(
   apiKey: string,
 ): Promise<ToolGenerator> {
-  const loaded = await loadSources();
+  const all = await loadSources();
+  // Templates an admin hid or deleted aren't examples or suggestions for the AI (the Worker does the same).
+  const status = currentTemplateStatus();
+  const loaded: GeneratorSources = {
+    ...all,
+    templates: all.templates.filter(({ file }) =>
+      templateListed(status, file.replace(/\.html$/, "")),
+    ),
+  };
   const templateSummaries = summarizeTemplates(loaded.templates);
   const chat = createOpenRouterModel({
     apiKey,

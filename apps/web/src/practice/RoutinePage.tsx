@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { TEMPLATES, templateManifest } from "../library/templates";
+import { useListedTemplates } from "../library/useTemplateStatus";
 import {
   MAX_DRILLS,
   loadDrillTool,
@@ -38,6 +39,8 @@ export function RoutinePage() {
 }
 
 function RoutineDetail({ routineId }: { routineId: string }) {
+  // The drill picker leaves out templates an admin hid or deleted; drills already in the routine stay.
+  const { listed } = useListedTemplates();
   const { confirm, dialog } = useConfirm();
   usePageMeta("Routine | Practice Lab", "Edit a practice routine.", {
     index: false,
@@ -371,7 +374,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
         >
           <option value="">Choose a tool…</option>
           <optgroup label="Built-in tools">
-            {TEMPLATES.filter((t) => t.tool).map((t) => (
+            {TEMPLATES.filter((t) => t.tool && listed(t.file)).map((t) => (
               <option key={t.file} value={`template:${t.file}`}>
                 {t.tool!.manifest.title}
               </option>

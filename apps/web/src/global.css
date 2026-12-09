@@ -1835,3 +1835,16 @@ progress {
 .data-grid .ag-grid-scrolling-rows.ag-layout-auto-height {
   min-height: 0;
 }
+
+/* Admin Hide/Delete controls on a template (library/TemplateAdminControls.tsx). */
+.template-admin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.template-admin-bar {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: var(--space-3) var(--gutter) 0;
+}

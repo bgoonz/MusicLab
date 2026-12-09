@@ -164,6 +164,7 @@ admin can, so a successful read *is* the answer. There is no client-side list of
 | `underReview/{publishedId}` | anyone | signed in and not banned may create, for a tool that exists; admin may delete | only `publishedId` (= the id) and `since` (int) |
 | `moderation/{uid}` | that publisher, or admin | admin only | status ∈ `warned`/`banned` |
 | `flags/public` · `announcements/current` | anyone | admin, fixed doc id | ≤ 50 flags; text ≤ 300 chars, tone ∈ `info`/`warning` |
+| `templateCatalog/status` | anyone | admin, fixed doc id | only `hidden`, `deleted` (lists ≤ 200), `updatedAt` ([07](07-data-model.md#template-catalog-status)) |
 | `analytics/{YYYY-MM-DD}` | admin | anyone may increment | allowlisted keys with per-write caps (below) |
 | `admin/{docId}` | admin | admin | `adminEmails` ≤ 50 |
 | `bench/{runId}/results/{id}` | admin | admin | a result's tool HTML ≤ 256 KB |

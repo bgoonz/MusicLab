@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { pageBySlug, type PracticePage } from "./seo";
 import { classes } from "../app/classes";
 import styles from "./PopularTools.module.css";
+import { useListedTemplates } from "./useTemplateStatus";
 
 const c = classes(styles);
 
@@ -29,10 +30,13 @@ export function PopularTools({
   testId?: string;
   pages?: PracticePage[];
 }) {
-  if (!pages.length) return null;
+  // Templates an admin hid or deleted drop out (admins still see hidden ones).
+  const { listed } = useListedTemplates();
+  const shown = pages.filter((page) => listed(page.file));
+  if (!shown.length) return null;
   return (
     <ul className={c("popular")} data-testid={testId}>
-      {pages.map((page) => (
+      {shown.map((page) => (
         <li key={page.slug}>
           <Link to={`/practice/${page.slug}`} className={c("popular-card")}>
             <strong>{page.searchTitle ?? page.title}</strong>

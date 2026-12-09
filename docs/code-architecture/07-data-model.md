@@ -55,6 +55,7 @@ can find and migrate leftover guest data.
 | Feedback rate limits | — | Cloudflare D1 (`feedback_sends`) | A hash of the IP, never the IP |
 | Feedback for credits | — | Cloudflare D1 (`reward_feedback`) | Keyed by Firebase uid; staff award credits from it |
 | Promotion banner | `localStorage["practice-lab:promotion-dismissed"]` | Firestore `announcements/promotion` | Admins write it |
+| Hidden/deleted templates | `localStorage["practice-lab:template-status"]` (last copy seen) | Firestore `templateCatalog/status` | Anyone reads; admins write ([below](#template-catalog-status)) |
 
 ### All localStorage keys
 
@@ -63,7 +64,7 @@ can find and migrate leftover guest data.
 `excerpt-for:{toolKey}` · `move-renames:{uid}` · `profile-touched:{uid}` · `recent:{userId}` ·
 `bench-setups` · `features` · `help` · `build-history` · `announcement-dismissed` · `sidebar-more` ·
 `sign-in-nudge` · `mic-timing-later` · `live-lesson` · `relay` · `relay-request` · `paid-limit` ·
-`markers` · `admin-chat` · `admin-chat-model` · `changelog-seen` · `gap-click-measurement`, plus
+`markers` · `admin-chat` · `admin-chat-model` · `changelog-seen` · `gap-click-measurement` · `template-status`, plus
 `visit-counted`, `live-session` and `reloaded-for-chunk` in sessionStorage.
 
 To find them all: `grep -rhno 'practice-lab:[a-z-]*' apps/web/src | sort -u`.
@@ -231,6 +232,7 @@ walks through it in full, including live lessons, shared routines and usernames.
 | `analytics/{YYYY-MM-DD}` | admin | anyone may increment, but only known counters, each with a per-write maximum |
 | `admin/{docId}` | admin | admin; `admin/config.adminEmails` capped at 50 |
 | `bench/{runId}/**` | admin | admin; a result's tool HTML capped at 256 KB |
+| `templateCatalog/status` | anyone | admin; only `hidden`, `deleted` (lists ≤ 200) and `updatedAt` |
 
 `isAdmin()` requires a verified email that is either the owner's or listed in
 `admin/config.adminEmails`. `useIsAdmin()` in the app just tries to read `admin/config` — the rules
@@ -242,6 +244,43 @@ a counter, you must add it in both places** or the write is rejected.
 Indexes (`firestore.indexes.json`): `reviews` by `(toolKey, updatedAt desc)` and
 `(toolKey, rating)`; `reports` by `(status, createdAt desc)`; plus collection-group overrides on
 `tools.createdAt` for the admin dashboard.
+
+## Template catalog status
+
+Admins hide or delete built-in templates on the live site without a deploy (decided 9 December 2026,
+Bryan: "make all templates hide-able or deletable for a logged in admin"). One Firestore document,
+`templateCatalog/status`: `{ hidden: string[], deleted: string[], updatedAt }`, file names without
+`.html`. The shared reader is `templates/catalog-status.ts`.
+
+- **Hidden:** left out of the Templates page, its search, the Library's "already does this"
+  suggestion, popular and related practice links, the routine drill picker, the planner's template
+  list and the AI builder's examples (browser and Worker), for everyone but admins, who see it marked
+  Hidden. Its own pages still open from a link, marked noindex; the next app build leaves it out of
+  `sitemap.xml` and `llms.txt`.
+- **Deleted:** the same, admins included, except in Admin → Messages → Templates, where it can be
+  restored. Its pages (`/practice/<slug>`, `/templates/<file>`, `/templates/<file>/edit`) send people
+  to `/templates` at run time (`library/TemplateGate.tsx`), the run-time version of `firebase.json`'s
+  301s; the next app build stops pre-rendering it.
+- **Either way the HTML stays:** routines, saved copies and shared links load the template as before.
+  Removing a file for good is still a code change (`REMOVED_TEMPLATES`, plus 301s in `firebase.json`),
+  and `templates/feature-flags.ts` still filters at build time before any of this.
+- **Who reads it:** the app follows the document live (`library/template-status.ts`,
+  `library/useTemplateStatus.ts`; a template's own page opens it straight away, lists after startup)
+  and caches the last copy in localStorage. The Worker reads it over Firestore's public REST address
+  (no key) and keeps it a minute per instance (`apps/worker/src/template-status.ts`); if the read fails
+  it keeps its last copy, or every template. The build reads it the same way
+  (`apps/web/prerender-snapshots.ts`, project from `.firebaserc`).
+- **Who writes it:** admins only (`isAdmin()` in `firestore.rules`), through
+  `setTemplateState()` (a transaction), from the Hide/Delete buttons on each template card and page
+  or the admin list. Each change goes in the admin audit log ("Hid / Deleted / Restored a template").
+
+**Why Firestore, not D1:** "admin" is a Firestore idea here: `isAdmin()` is the owner's or a listed
+email in `admin/config`, and the app already answers "am I an admin?" by reading Firestore. D1 is
+guarded by the Worker's `STAFF_UIDS`, a different list, so D1 would need new staff-only write routes
+and a second admin check that could disagree. The app already reads admin-written public documents
+this way (`flags/public`, `announcements/*`) and live updates come free with `onSnapshot`; the Worker
+only needs to read, which Firestore's REST API allows for a public document with no credentials
+(as `community-image.ts` already does).
 
 ## Cloudflare D1 (free AI and paid credits)
 
