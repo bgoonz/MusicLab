@@ -83,8 +83,23 @@ async function leaveToLibrary(page: Page) {
   await page.getByRole("link", { name: "Library" }).first().click();
   await expect(page.getByTestId("tool-iframe")).toHaveCount(0);
   // The dev server serves each module on demand; in the apps every file is already on the phone. Let the
-  // library's lazy parts arrive before the network goes, or chunk recovery reloads the page.
-  await page.waitForLoadState("networkidle");
+  // library's lazy parts arrive before the network goes, or chunk recovery reloads the page. Not
+  // "networkidle": something on the page may keep asking the network (the local Worker isn't running).
+  await expect
+    .poll(
+      async () => {
+        const before = await page.evaluate(
+          () => performance.getEntriesByType("resource").length,
+        );
+        await page.waitForTimeout(750);
+        const after = await page.evaluate(
+          () => performance.getEntriesByType("resource").length,
+        );
+        return after === before;
+      },
+      { timeout: 15_000 },
+    )
+    .toBe(true);
 }
 
 test("a template runs offline on the app's own sandbox, with its samples", async ({
