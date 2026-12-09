@@ -83,6 +83,8 @@ interface ToolRecord {
   currentVersionId: string;
   versionCount: number;
   basedOn?: string;        // the template or tool this was copied from
+  basedOnVersion?: number; // a template copy: the template's version it was made (or updated) from
+                           // (library/template-update.ts; missing on copies before 9 Dec 2026)
   thumbnail?: { image: string; versionId: string; takenAt: number };
                            // card picture of an AI-built version: JPEG data: URL, 800 × 420, ≤ 400,000 chars
   deletedAt?: number;      // in Recently deleted since then (soft delete); purged 30 days later

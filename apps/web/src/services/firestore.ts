@@ -129,6 +129,7 @@ export class FirestoreToolRepository implements ToolRepository {
       ...(input.replaces ? { replaces: input.replaces } : {}),
     };
     const basedOn = existing?.basedOn ?? input.basedOn;
+    const basedOnVersion = input.basedOnVersion ?? existing?.basedOnVersion;
     const record: ToolRecord = {
       id,
       ownerId: this.uid,
@@ -140,6 +141,7 @@ export class FirestoreToolRepository implements ToolRepository {
       currentVersionId: version.id,
       versionCount: number,
       ...(basedOn ? { basedOn } : {}),
+      ...(basedOnVersion !== undefined ? { basedOnVersion } : {}),
       // The last picture stays until the new version has its own.
       ...(existing?.thumbnail ? { thumbnail: existing.thumbnail } : {}),
       // A save never brings a deleted tool back by itself (a build finishing in another tab); Restore does.

@@ -402,6 +402,9 @@ export async function importAll(
         kind: version.kind,
         usage: version.usage,
         basedOn: record.basedOn ?? (taken ? record.id : undefined),
+        ...(record.basedOnVersion !== undefined
+          ? { basedOnVersion: record.basedOnVersion }
+          : {}),
       });
     }
     counts.tools += 1;
