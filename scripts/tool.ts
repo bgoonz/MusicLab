@@ -206,6 +206,18 @@ function autoId() {
 const slug = (text: string) =>
   text.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+/**
+ * A tool file with its manifest keys in the schema's order. Firestore hands map keys back in any
+ * order, so without this two reads of the same version would differ.
+ */
+export function toolFile(tool: Tool): string {
+  try {
+    return serializeToolFile(parseToolFile(serializeToolFile(tool)));
+  } catch {
+    return serializeToolFile(tool);
+  }
+}
+
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
 
 export class ToolEditError extends Error {}
@@ -356,7 +368,7 @@ export class ToolStore {
         throw new ToolEditError(`${paths.html} has edits that weren't pushed. Push them, or pull with --force to throw them away.`);
     }
     const { record, version } = await this.#current(found.uid, found.id);
-    const file = serializeToolFile(version.data.tool);
+    const file = toolFile(version.data.tool);
     const pulled: Pulled = {
       project: this.project,
       uid: found.uid,
@@ -381,7 +393,7 @@ export class ToolStore {
     return {
       pulled,
       path: paths.html,
-      live: serializeToolFile(version.data.tool),
+      live: toolFile(version.data.tool),
       liveVersion: version.data.number,
       local: readFileSync(paths.html, "utf8"),
       liveChanged: version.data.id !== pulled.versionId,
@@ -499,7 +511,7 @@ export class ToolStore {
     }
 
     // The local copy now matches the new version.
-    const file = serializeToolFile(tool);
+    const file = toolFile(tool);
     writeFileSync(paths.html, file);
     const next: Pulled = { ...pulled, title: tool.manifest.title, versionId, versionNumber: number, pulledAt: now, sha: sha(file) };
     writeFileSync(paths.meta, `${JSON.stringify(next, null, 2)}\n`);

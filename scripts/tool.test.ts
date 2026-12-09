@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { emulatorTransport, fromFields, publishedId, toFields, ToolStore } from "./tool";
+import { emulatorTransport, fromFields, publishedId, toFields, ToolStore, toolFile } from "./tool";
 
 /**
  * scripts/tool.ts against the Firestore and Auth emulators:
@@ -22,10 +22,19 @@ const STRANGER = "stranger-uid-000";
 const tool = (id: string, title: string, html = "<p>Hello</p>", version = 1): Tool =>
   parseToolFile(
     serializeToolFile({
-      manifest: { id, title, description: "A test tool.", category: "Ear training", version } as Tool["manifest"],
+      manifest: { id, title, description: "A test tool.", category: "Ear training", sdkVersion: "0", version } as Tool["manifest"],
       html,
     }),
   );
+
+describe("toolFile", () => {
+  it("writes the same file whatever order Firestore returns the manifest keys in", () => {
+    const a = tool("same-tool-123456", "Same Tool");
+    const reversed = Object.fromEntries(Object.entries(a.manifest).reverse()) as Tool["manifest"];
+    expect(toolFile({ html: a.html, manifest: reversed })).toBe(toolFile(a));
+    expect(toolFile(a).indexOf('"id"')).toBeLessThan(toolFile(a).indexOf('"title"'));
+  });
+});
 
 describe.skipIf(!HOST || !AUTH)("scripts/tool.ts (emulators)", () => {
   const t = HOST && AUTH ? emulatorTransport("tester@example.test") : (null as never);
@@ -123,6 +132,9 @@ describe.skipIf(!HOST || !AUTH)("scripts/tool.ts (emulators)", () => {
     const { file, pulled } = await store.pull("ear test");
     expect(pulled).toMatchObject({ uid: OWNER, toolId: "open-string-ear-test-a1b2c3", versionId: "v1", versionNumber: 1 });
     expect(parseToolFile(readFileSync(file, "utf8")).html).toBe("<p>Hello</p>");
+    const fresh = await store.compare("open-string-ear-test-a1b2c3");
+    expect(fresh).toMatchObject({ liveChanged: false });
+    expect(fresh.local).toBe(fresh.live);
     edit("open-string-ear-test-a1b2c3", "Hello", "Hi");
     await expect(store.pull("open-string-ear-test-a1b2c3")).rejects.toThrow(/weren't pushed/);
     await store.pull("open-string-ear-test-a1b2c3", { force: true });
@@ -189,6 +201,8 @@ describe.skipIf(!HOST || !AUTH)("scripts/tool.ts (emulators)", () => {
     edit(id, '"title": "Open String Ear Test"', '"title": "Open String Ear Test 2"');
     const r = await store.push(id, "Rename");
     expect(r).toMatchObject({ published: 2, publishedMoved: true });
+    const after = await store.compare(id);
+    expect(after.local).toBe(after.live);
     const entry = await get(`community/${publishedId(OWNER, id)}`);
     expect(entry).toMatchObject({
       version: 2,
