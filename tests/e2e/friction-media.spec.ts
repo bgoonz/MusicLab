@@ -157,16 +157,13 @@ test("Video Loop Practice: a pasted YouTube link shows the video, and the passag
   // The player's own passage controls are the ones to use; the tool keeps what they set.
   await player.getByLabel("Start (s)").fill("4");
   await player.getByLabel("End (s)").fill("11");
-  // A press in the player's first moments can be missed (its YouTube player is still starting), so
-  // press again until the passage plays.
-  await expect(async () => {
-    await player.getByRole("button", { name: "Play passage" }).click();
-    expect(
-      await toolRealm(page).evaluate(
-        "[lab.video.state.start, lab.video.state.end]",
-      ),
-    ).toEqual([4, 11]);
-  }).toPass({ timeout: 8_000 });
+  // By keyboard: a mouse click aimed while the player panel is still settling can land beside it.
+  await player.getByRole("button", { name: "Play passage" }).press("Enter");
+  await expect
+    .poll(() =>
+      toolRealm(page).evaluate("[lab.video.state.start, lab.video.state.end]"),
+    )
+    .toEqual([4, 11]);
   await expect(frame.locator("#start")).toHaveValue("4");
   await expect(frame.locator("#end")).toHaveValue("11");
   await expect
@@ -242,6 +239,7 @@ test("a TikTok video loops a passage the tool sets and counts passes", async ({
   ).toBeEnabled();
 
   // The player's Play passage seeks to the start.
+  await player.getByRole("button", { name: "Play passage" }).click();
   await expect
     .poll(() =>
       page
@@ -252,13 +250,9 @@ test("a TikTok video loops a passage the tool sets and counts passes", async ({
   const tiktok = page
     .frames()
     .find((f) => f.url().startsWith("https://www.tiktok.com/player/v1/"))!;
-  // A press in the player's first moments can be missed, so press again until it plays.
-  await expect(async () => {
-    await player.getByRole("button", { name: "Play passage" }).click();
-    expect(
-      await tiktok.evaluate("window.calls.map(([type]) => type)"),
-    ).toContain("play");
-  }).toPass({ timeout: 8_000 });
+  await expect
+    .poll(() => tiktok.evaluate("window.calls.map(([type]) => type)"))
+    .toContain("play");
   await expect
     .poll(() =>
       tiktok.evaluate(
@@ -330,13 +324,11 @@ test("a Facebook video plays through Facebook's SDK and starts at the passage", 
   await expect
     .poll(() => facebook.evaluate("window.fbCalls"))
     .toEqual([["seek", 12]]);
-  // A press in the player's first moments can be missed, so press again until it plays.
-  await expect(async () => {
-    await player.getByRole("button", { name: "Play passage" }).click();
-    expect(
-      await facebook.evaluate("window.fbCalls.map(([name]) => name)"),
-    ).toContain("play");
-  }).toPass({ timeout: 8_000 });
+  // By keyboard, as above.
+  await player.getByRole("button", { name: "Play passage" }).press("Enter");
+  await expect
+    .poll(() => facebook.evaluate("window.fbCalls.map(([name]) => name)"))
+    .toContain("play");
 });
 
 // Replaces media.spec.ts "an Instagram reel is only shown, and the tool says so" (the tool has no Play passage now).
