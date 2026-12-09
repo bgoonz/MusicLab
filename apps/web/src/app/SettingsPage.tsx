@@ -1,6 +1,5 @@
 import {
   BETA_FEATURES,
-  DEFAULT_PLANNER_MODEL,
   EFFORTS,
   PREFERRED_SOUNDS,
   THEME_MODES,
@@ -31,8 +30,8 @@ import { useServices } from "./services";
 import { deletePublicProfile } from "../services/public-profiles";
 import { deleteAccountInOrder } from "../services/delete-account";
 import { useUserSettings } from "./settings";
-import { ModelGuide, ModelSelect } from "../workshop/ModelGuide";
-import { guideFor } from "../workshop/model-guide";
+import { AUTO_LABEL, ModelGuide, ModelSelect } from "../workshop/ModelGuide";
+import { AUTO_MODEL, isAuto } from "./ai-progress";
 import { classes } from "./classes";
 import styles from "./SettingsPage.module.css";
 import { SETTINGS as T } from "./SettingsPage.messages";
@@ -511,6 +510,7 @@ export function SettingsPage() {
                               onChange={ai.setModel}
                               label={T.ai.model}
                               testId="pref-model"
+                              autoLabel={AUTO_LABEL}
                             />
                           </div>
                           <ModelGuide
@@ -525,14 +525,15 @@ export function SettingsPage() {
                           </span>
                           <ModelSelect
                             models={models}
-                            value={settings.plannerModel ?? ""}
-                            onChange={(id) => set("plannerModel")(id || null)}
+                            value={settings.plannerModel ?? AUTO_MODEL}
+                            onChange={(id) =>
+                              set("plannerModel")(
+                                isAuto(id) ? null : id || null,
+                              )
+                            }
                             label={T.ai.plannerModel}
                             testId="pref-planner-model"
-                            defaultLabel={T.ai.plannerDefault(
-                              guideFor(DEFAULT_PLANNER_MODEL)?.name ??
-                                DEFAULT_PLANNER_MODEL,
-                            )}
+                            autoLabel={AUTO_LABEL}
                           />
                         </div>
                         <Field label={T.ai.effort}>

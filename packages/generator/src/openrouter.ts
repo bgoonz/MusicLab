@@ -34,6 +34,11 @@ export interface CompletionRequest {
   signal?: AbortSignal;
   /** Called as text streams in, with the total characters so far. */
   onText?: (totalChars: number) => void;
+  /**
+   * Called whenever anything arrives from the model service, keep-alive comments included. While a
+   * model reasons (its reasoning isn't streamed back) this is the only sign the request is alive.
+   */
+  onActivity?: () => void;
 }
 
 export interface CompletionResult {
@@ -145,7 +150,7 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
         });
       } catch (error) {
         if (isAbort(error) || request.signal?.aborted) throw error;
-        throw new OpenRouterError(`Couldn't reach the model service: ${(error as Error).message}`, undefined, true);
+        throw new OpenRouterError(`Couldn't reach the model service${detail(error)}.`, undefined, true);
       }
 
       if (!response.ok || !response.body) {
@@ -198,8 +203,9 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
           ({ done, value } = await reader.read());
         } catch (error) {
           if (isAbort(error) || request.signal?.aborted) throw error;
-          throw new OpenRouterError(`The connection to the model dropped: ${(error as Error).message}`, undefined, true);
+          throw new OpenRouterError(`The connection to the model dropped${detail(error)}.`, undefined, true);
         }
+        if (value?.length) request.onActivity?.();
         buffer += decoder.decode(value, { stream: !done });
         let newline: number;
         while ((newline = buffer.indexOf("\n")) >= 0) {
@@ -213,6 +219,40 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
       // provider cut off), holds half an answer at best: worth asking again, not a "too long" reply.
       if (!finishReason && !finished) throw new OpenRouterError("The connection to the model dropped before the reply finished.", undefined, true);
       return { text, finishReason, usage };
+    },
+  };
+}
+
+/**
+ * A network error's own text, unless it's a browser's bare network message ("Load failed",
+ * "Failed to fetch", "NetworkError…"), which people shouldn't see.
+ */
+function detail(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  return /load failed|failed to fetch|networkerror|network connection was lost/i.test(message) || !message ? "" : `: ${message}`;
+}
+
+/** How often, at most, a quiet stretch (the model thinking) is reported as progress. */
+export const ACTIVITY_EVERY_MS = 4_000;
+
+/**
+ * `onText` and `onActivity` for a request that reports `{ type: "progress", chars }`: every new bit
+ * of text, and, while no text comes (the model is reasoning), the same count again every few
+ * seconds when the service sends anything, so the app can tell a slow build from a stuck one.
+ */
+export function progressCallbacks(report: (chars: number) => void, now: () => number = Date.now) {
+  let chars = 0;
+  let last = now();
+  return {
+    onText: (total: number) => {
+      chars = total;
+      last = now();
+      report(total);
+    },
+    onActivity: () => {
+      if (now() - last < ACTIVITY_EVERY_MS) return;
+      last = now();
+      report(chars);
     },
   };
 }

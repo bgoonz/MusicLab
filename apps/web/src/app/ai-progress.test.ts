@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+import {
+  AUTO_MODEL,
+  QUIET_MS,
+  clock,
+  describeProgress,
+  modelFields,
+  pickLine,
+  progressAfter,
+  startProgress,
+  type AiProgressState,
+} from "./ai-progress";
+
+describe("AI progress line", () => {
+  it("says it's thinking until characters arrive, then counts them, with the time so far", () => {
+    const start = startProgress(1_000);
+    expect(describeProgress(start, 1_000).detail).toBe(
+      "Thinking before writing · 0:00",
+    );
+    const writing = progressAfter(
+      start,
+      { type: "progress", chars: 1_840 },
+      43_000,
+    );
+    expect(describeProgress(writing, 66_000).detail).toBe(
+      "1.8k characters written · 1:05",
+    );
+    expect(clock(3_725_000)).toBe("62:05");
+  });
+
+  it("notices calmly when nothing has arrived for a while, and any event clears it", () => {
+    const start = startProgress(0);
+    expect(describeProgress(start, QUIET_MS - 1).quiet).toBeNull();
+    expect(describeProgress(start, QUIET_MS).quiet).toMatch(
+      /^Nothing new from the AI for 45 seconds\. .*keep waiting, or cancel/,
+    );
+    expect(describeProgress(start, 200_000).quiet).toContain("3 minutes");
+    // A keep-alive (the same count again) shows it's alive.
+    const alive = progressAfter(start, { type: "progress", chars: 0 }, 199_000);
+    expect(describeProgress(alive, 200_000).quiet).toBeNull();
+  });
+
+  it("keeps the latest status and Auto's pick", () => {
+    let state: AiProgressState = progressAfter(
+      startProgress(0),
+      { type: "status", message: "Choosing a model…" },
+      1,
+    );
+    state = progressAfter(
+      state,
+      {
+        type: "model",
+        pick: {
+          model: "openai/gpt-6.2-sol",
+          reason: "Small change.",
+          auto: true,
+        },
+      },
+      2,
+    );
+    expect(state.message).toBe("Choosing a model…");
+    expect(state.pick?.model).toBe("openai/gpt-6.2-sol");
+    expect(pickLine(state.pick!, () => "GPT-6.2 Sol")).toBe(
+      "Auto chose GPT-6.2 Sol: Small change.",
+    );
+    expect(
+      pickLine(
+        { model: "x/y", reason: "", auto: true, fellBack: true },
+        () => "Opus",
+      ),
+    ).toBe("Auto couldn't choose this time, so Opus is used.");
+  });
+
+  it("asks for Auto with today's default as the fallback, or names the chosen model", () => {
+    expect(modelFields(AUTO_MODEL, "anthropic/claude-opus-5.5")).toEqual({
+      model: "anthropic/claude-opus-5.5",
+      autoModel: true,
+    });
+    expect(
+      modelFields("openai/gpt-6.2-sol", "anthropic/claude-opus-5.5"),
+    ).toEqual({
+      model: "openai/gpt-6.2-sol",
+    });
+  });
+});

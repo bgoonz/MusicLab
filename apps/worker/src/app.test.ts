@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { ChatModel, CompletionRequest } from "@practice-lab/generator";
-import type { FreeStatus, GenerateEvent } from "@practice-lab/protocol";
+import type { FreeStatus, GenerateEvent, RunStatus } from "@practice-lab/protocol";
 import { OpenRouterError } from "@practice-lab/generator";
 import { RUN_DEADLINE_MS, createFreeApp, validIceServers } from "./app";
 import { budgetPeriod, parseTiers, readConfig, tierFor, type FreeConfig } from "./config";
@@ -1047,7 +1047,7 @@ describe("testing payments on the live site", () => {
 });
 
 describe("paid requests stay within bounds", () => {
-  const paidSetup = (cost: number, reply?: string, paidChat?: ChatModel, extra: { upstream?: () => Promise<UpstreamCredit>; billing?: Partial<FreeConfig["billing"]> } = {}) => {
+  const paidSetup = (cost: number, reply?: string | ((request: CompletionRequest) => string), paidChat?: ChatModel, extra: { upstream?: () => Promise<UpstreamCredit>; billing?: Partial<FreeConfig["billing"]> } = {}) => {
     const ledgerDb = d1();
     const ledger = new CreditLedger(ledgerDb);
     const t = setup({
@@ -1123,6 +1123,45 @@ describe("paid requests stay within bounds", () => {
     await free.build("ann");
     expect(free.calls).toHaveLength(1);
     expect(paidCalls).toHaveLength(1);
+  });
+
+  // Auto (9 December): a short Opus 5.5 low-effort pick first, then the real request on that model.
+  const isPick = (request: CompletionRequest) => request.model === "anthropic/claude-opus-5.5" && request.effort === "low" && String(request.messages[0]?.content).startsWith("You choose which AI model");
+  const autoReply = (pick: string) => (request: CompletionRequest) => (isPick(request) ? pick : TOOL_REPLY);
+  const autoModels = { paidModels: ["anthropic/claude-opus-5.5", "openai/gpt-6.2-sol", "anthropic/claude-haiku-5.5"] };
+
+  it("Auto on credits picks among the paid models, says which and why, and charges the pick with the build", async () => {
+    const calls: CompletionRequest[] = [];
+    const reply = autoReply('{"model":"openai/gpt-6.2-sol","reason":"A simple drone; the fast model will do."}');
+    const chat: ChatModel = {
+      complete: async (request) => {
+        calls.push(request);
+        return { text: reply(request), finishReason: "stop", usage: { model: request.model, promptTokens: 10, completionTokens: 20, cachedTokens: 0, cost: isPick(request) ? 0.01 : 0.1 } };
+      },
+    };
+    const t = paidSetup(0.1, undefined, chat, { billing: autoModels });
+    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const result = await t.build("a", { mode: "create", prompt: "a drone", model: "anthropic/claude-opus-5.5", autoModel: true, payWith: "credits" });
+    expect(calls.map((c) => c.model)).toEqual(["anthropic/claude-opus-5.5", "openai/gpt-6.2-sol"]);
+    expect(calls[0]!.maxTokens).toBeLessThanOrEqual(1_200);
+    // Only the paid models are offered.
+    expect(String(calls[0]!.messages[0]!.content)).not.toContain("deepseek");
+    expect(result.events).toContainEqual({ type: "model", pick: { model: "openai/gpt-6.2-sol", reason: "A simple drone; the fast model will do.", auto: true } });
+    // The pick ($0.01) is charged with the build ($0.10), from the same hold.
+    expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000 - 110_000);
+  });
+
+  it("Auto on credits falls back to the request's model when the pick isn't usable, and a chosen model is never re-picked", async () => {
+    const t = paidSetup(0.1, autoReply('{"model":"some/unlisted-model","reason":"x"}'), undefined, { billing: autoModels });
+    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const result = await t.build("a", { mode: "create", prompt: "a drone", model: "anthropic/claude-haiku-5.5", autoModel: true });
+    expect(t.calls.map((c) => c.model)).toEqual(["anthropic/claude-opus-5.5", "anthropic/claude-haiku-5.5"]);
+    expect(JSON.stringify(result.events)).toContain('"fellBack":true');
+
+    const chosen = paidSetup(0.1, undefined, undefined, { billing: autoModels });
+    await chosen.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    await chosen.build("a", { mode: "create", prompt: "a drone", model: "openai/gpt-6.2-sol" });
+    expect(chosen.calls.map((c) => c.model)).toEqual(["openai/gpt-6.2-sol"]);
   });
 
   it("tells a paying customer when an OpenRouter spending limit blocks the request, and charges nothing", async () => {
@@ -1749,4 +1788,95 @@ describe("paid hold decisions (Bryan, 7 December; docs/features/credits.md)", ()
     expect(budget.spentMicro).toBe(1_000_000);
   });
 
+});
+
+describe("Auto and free AI", () => {
+  it("keeps free AI on its fixed models and ignores Auto while FREE_AUTO_MODELS is empty", async () => {
+    const t = setup({ config: { tiers: parseTiers("anthropic/claude-opus-5.5:high:2") } });
+    const result = await t.build("ann", { mode: "create", prompt: "a drone", autoModel: true, payWith: "free" });
+    expect(result.status).toBe(200);
+    expect(t.calls.map((c) => [c.model, c.effort])).toEqual([["anthropic/claude-opus-5.5", "high"]]);
+    expect(JSON.stringify(result.events)).not.toContain('"type":"model"');
+  });
+
+  it("with FREE_AUTO_MODELS set, picks among them, counts the pick in the free budget, and records the model that made the tool", async () => {
+    const isPick = (request: CompletionRequest) => request.effort === "low" && String(request.messages[0]?.content).startsWith("You choose which AI model");
+    const t = setup({
+      config: { tiers: parseTiers("anthropic/claude-opus-5.5:high:2"), freeAutoModels: ["anthropic/claude-opus-5.5", "openai/gpt-6.2-sol"] },
+      reply: (request) => (isPick(request) ? '{"model":"openai/gpt-6.2-sol","reason":"Quick and simple."}' : TOOL_REPLY),
+      cost: 0.05,
+    });
+    const result = await t.build("ann", { mode: "create", prompt: "a drone", autoModel: true, payWith: "free" });
+    expect(result.status).toBe(200);
+    expect(t.calls.map((c) => c.model)).toEqual(["anthropic/claude-opus-5.5", "openai/gpt-6.2-sol"]);
+    const run = await t.db.prepare("SELECT model, cost_micro FROM free_runs WHERE uid = 'ann'").first<{ model: string; cost_micro: number }>();
+    expect(run).toEqual({ model: "openai/gpt-6.2-sol", cost_micro: 100_000 });
+  });
+});
+
+describe("a request survives its stream breaking (9 December: \"Load failed\" on iPhone)", () => {
+  /** A model that answers after `ms`, or stops when its request is aborted. */
+  const slowChat = (ms: number, calls: CompletionRequest[] = []): ChatModel => ({
+    complete: (request) => new Promise((resolve, reject) => {
+      calls.push(request);
+      const timer = setTimeout(() => resolve({ text: TOOL_REPLY, finishReason: "stop", usage: { model: request.model, promptTokens: 10, completionTokens: 20, cachedTokens: 0, cost: 0.1 } }), ms);
+      request.signal?.addEventListener("abort", () => { clearTimeout(timer); reject(new DOMException("Aborted", "AbortError")); });
+    }),
+  });
+  const runId = "run-0123456789abcdef";
+
+  it("keeps building after the browser goes away, then hands over the tool", async () => {
+    const pending: Promise<unknown>[] = [];
+    const t = setup({ chat: slowChat(30), waitUntil: (p) => void pending.push(p) });
+    const response = await t.request("/free/generate", { user: "ann", body: { mode: "create", prompt: "a drone", runId } });
+    expect(response.status).toBe(200);
+    // The phone drops the stream (Safari went to the background).
+    await response.body!.cancel();
+    expect(await (await t.request(`/free/run/${runId}`, { user: "ann" })).json()).toMatchObject({ status: "running" });
+    await Promise.all(pending);
+    const done = (await (await t.request(`/free/run/${runId}`, { user: "ann" })).json()) as RunStatus;
+    expect(done).toMatchObject({ status: "done", paid: false, charged: false });
+    expect((done.event as { type: string; tool: { manifest: { title: string } } }).tool.manifest.title).toBe("Drone Lab");
+    // It counted as the free build it was.
+    expect((await t.status("ann")).used).toBe(1);
+    // Only your own runs, and a run nobody started is unknown.
+    expect(await (await t.request(`/free/run/${runId}`, { user: "bob" })).json()).toEqual({ status: "unknown" });
+    expect((await t.request("/free/run/x", { user: "ann" })).status).toBe(400);
+  });
+
+  it("still stops at once when a request without a run id loses its browser", async () => {
+    const calls: CompletionRequest[] = [];
+    const pending: Promise<unknown>[] = [];
+    const t = setup({ chat: slowChat(5_000, calls), waitUntil: (p) => void pending.push(p) });
+    const response = await t.request("/free/generate", { user: "ann", body: { mode: "create", prompt: "a drone" } });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await response.body!.cancel();
+    await Promise.all(pending);
+    expect(calls[0]!.signal?.aborted).toBe(true);
+  });
+
+  it("charges a paid request that finished after its stream broke, and says so", async () => {
+    const ledger = new CreditLedger(d1());
+    const pending: Promise<unknown>[] = [];
+    const t = setup({ ledger, paidChat: slowChat(30), waitUntil: (p) => void pending.push(p), config: { billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, live: true, holdUsd: 1, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000 } } });
+    await ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const response = await t.request("/free/generate", { user: "a", body: { mode: "create", prompt: "a drone", payWith: "credits", runId } });
+    await response.body!.cancel();
+    await Promise.all(pending);
+    expect(await (await t.request(`/free/run/${runId}`, { user: "a" })).json()).toMatchObject({ status: "done", paid: true, charged: true });
+    expect((await ledger.balance("a")).balanceMicro).toBe(4_900_000);
+  });
+
+  it("cancels a run whose stream broke, and charges nothing", async () => {
+    const ledger = new CreditLedger(d1());
+    const pending: Promise<unknown>[] = [];
+    const t = setup({ ledger, paidChat: slowChat(60_000), waitUntil: (p) => void pending.push(p), config: { billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, live: true, holdUsd: 1, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000 } } });
+    await ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const response = await t.request("/free/generate", { user: "a", body: { mode: "create", prompt: "a drone", payWith: "credits", runId } });
+    await response.body!.cancel();
+    expect(await (await t.request(`/free/run/${runId}/cancel`, { user: "a", body: {} })).json()).toEqual({ cancelled: true });
+    await Promise.all(pending);
+    expect(await (await t.request(`/free/run/${runId}`, { user: "a" })).json()).toMatchObject({ status: "failed", code: "cancelled", charged: false });
+    expect((await ledger.balance("a")).balanceMicro).toBe(5_000_000);
+  });
 });

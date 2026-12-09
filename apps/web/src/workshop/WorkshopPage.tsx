@@ -19,6 +19,7 @@ import { useThumbnailCapture } from "../tool/useThumbnailCapture";
 import { ExcerptPicker } from "../excerpts/ExcerptPicker";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { AiBar } from "./AiBar";
+import { AiProgress } from "../app/AiProgress";
 import { usePromptImages } from "./PromptPictures";
 import { useGeneration } from "./useGeneration";
 import { useLessonLink } from "./useLessonLink";
@@ -481,6 +482,10 @@ export function WorkshopPage() {
                   Run
                 </Button>
               </>
+            ) : gen.busy ? (
+              // Building the first version: the progress where the tool will appear, too (on a
+              // phone the AI bar's own line can be scrolled away).
+              <AiProgress progress={gen} testId="stage-progress" />
             ) : (
               <p className={c("muted")}>
                 Describe a tool to build it with AI,{" "}

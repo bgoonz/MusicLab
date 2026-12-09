@@ -1,7 +1,8 @@
 import type { Effort, GenerateEvent, GenerateRequest, GenerateUsage, Tool } from "@practice-lab/protocol";
 import { extractToolFile, finalizeTool } from "./extract";
 import type { ChatMessage, ChatModel, CompletionRequest, CompletionResult } from "./openrouter";
-import { DEFAULT_MODEL, OpenRouterError } from "./openrouter";
+import { DEFAULT_MODEL, OpenRouterError, progressCallbacks } from "./openrouter";
+import { chooseModel, toolTask, type AutoOptions } from "./pick-model";
 import { buildMessages, type GeneratorSources } from "./prompt";
 
 export class GenerationError extends Error {
@@ -26,6 +27,8 @@ export interface GenerateOptions {
   fallbackModel?: string;
   /** Waits between retries; tests pass one that doesn't. */
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
+  /** What "Auto" (request.autoModel) may pick from, or false to ignore it. Default: every Auto candidate. */
+  auto?: AutoOptions;
 }
 
 /** How long to wait before each retry of a transient error. */
@@ -78,6 +81,8 @@ export interface GenerateResult {
   tool: Tool;
   summary: string;
   usage?: GenerateUsage;
+  /** The model the request ran on (Auto's pick, when it chose). */
+  model?: string;
 }
 
 export function addUsage(total: GenerateUsage | undefined, next: GenerateUsage | undefined): GenerateUsage | undefined {
@@ -104,12 +109,23 @@ const STATUS: Record<GenerateRequest["mode"], string> = {
  */
 export async function generateTool(request: GenerateRequest, options: GenerateOptions): Promise<GenerateResult> {
   const emit = options.onEvent ?? (() => {});
-  const model = request.model ?? options.defaultModel ?? DEFAULT_MODEL;
   const effort = request.effort ?? options.defaultEffort ?? "medium";
   const maxAttempts = options.maxAttempts ?? 2;
   const base = request.mode === "create" ? undefined : request.base;
   const messages: ChatMessage[] = buildMessages(options.sources, request);
-  let usage: GenerateUsage | undefined;
+  if (request.autoModel && options.auto !== false) emit({ type: "status", message: "Choosing a model…" });
+  const chosen = await chooseModel({
+    autoModel: request.autoModel,
+    model: request.model,
+    defaultModel: options.defaultModel ?? DEFAULT_MODEL,
+    auto: options.auto,
+    chat: options.chat,
+    signal: options.signal,
+    task: () => toolTask(request),
+    onPick: (pick) => emit({ type: "model", pick }),
+  });
+  const model = chosen.model;
+  let usage: GenerateUsage | undefined = chosen.usage;
   let lastProblems: string[] = [];
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -119,7 +135,7 @@ export async function generateTool(request: GenerateRequest, options: GenerateOp
       effort,
       messages,
       signal: options.signal,
-      onText: (chars) => emit({ type: "progress", chars }),
+      ...progressCallbacks((chars) => emit({ type: "progress", chars })),
     }, {
       retries: options.transientRetries,
       fallbackModel: options.fallbackModel,
@@ -149,7 +165,7 @@ export async function generateTool(request: GenerateRequest, options: GenerateOp
       ? finalizeTool(extracted.file, base)
       : { ok: false as const, problems: ["The reply did not contain a tool file. Reply with the complete file in one ```html block."] };
 
-    if (finalized.ok) return { tool: finalized.tool, summary: extracted?.summary ?? "", usage };
+    if (finalized.ok) return { tool: finalized.tool, summary: extracted?.summary ?? "", usage, model };
 
     lastProblems = finalized.problems;
     messages.push(

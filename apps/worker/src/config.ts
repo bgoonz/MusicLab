@@ -74,6 +74,13 @@ export interface FreeConfig {
    * default), its effort, output tokens per answer, and a monthly spending cap in US dollars.
    */
   adminChat: { models: string[]; effort: FreeTier["effort"]; maxTokens: number; monthlyCapUsd: number };
+  /**
+   * "Auto" model choice for free AI (FREE_AUTO_MODELS): the models a free build, lesson or planner
+   * request may be given when the musician leaves the model to Auto. Empty (the default): free AI
+   * keeps its fixed models (FREE_TIERS, FREE_ASSISTS) and ignores Auto. Paid requests always honour
+   * Auto, choosing among PAID_MODELS.
+   */
+  freeAutoModels: string[];
 }
 
 export function readConfig(env: Record<string, unknown>): FreeConfig {
@@ -117,6 +124,7 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       upstreamLowUsd: number("UPSTREAM_LOW_USD", 20),
       upstreamStopUsd: number("UPSTREAM_STOP_USD", 5),
     },
+    freeAutoModels: String(env.FREE_AUTO_MODELS ?? "").split(",").map((m) => m.trim()).filter(Boolean),
     help: {
       model: String(env.HELP_MODEL ?? "").trim() || "anthropic/claude-haiku-5.5",
       effort: helpEffort(String(env.HELP_EFFORT ?? "low")),

@@ -8,6 +8,7 @@ import {
   type CSSProperties,
 } from "react";
 import { EFFORT_GUIDE, MODEL_GUIDE } from "./model-guide";
+import { AUTO_MODEL, isAuto } from "../app/ai-progress";
 import { Popover } from "../app/Popover";
 import { classes } from "../app/classes";
 import { Badge, Button } from "../ui";
@@ -254,6 +255,9 @@ export function modelChoices(models: ModelInfo[]) {
 
 const CUSTOM = "__custom";
 
+/** The Auto choice's label in model pickers. */
+export const AUTO_LABEL = "Auto: picks a model for each request";
+
 /**
  * A model picker: a real dropdown with every model (recommended ones first), and "Another model…"
  * for typing any OpenRouter id. `defaultLabel` adds an empty first choice that means "the default".
@@ -265,6 +269,7 @@ export function ModelSelect({
   label,
   testId,
   defaultLabel,
+  autoLabel,
 }: {
   models: ModelInfo[];
   value: string;
@@ -272,6 +277,8 @@ export function ModelSelect({
   label: string;
   testId?: string;
   defaultLabel?: string;
+  /** Adds "Auto" first (value AUTO_MODEL): a short call picks the model for each request. */
+  autoLabel?: string;
 }) {
   const choices = modelChoices(models);
   const known = (id: string) =>
@@ -279,7 +286,8 @@ export function ModelSelect({
     choices.others.some((g) => g.options.some((o) => o.id === id));
   const [typing, setTyping] = useState(false);
   // Typing an id, or a saved id that isn't in the list (a model OpenRouter dropped, or the list didn't load).
-  const custom = typing || (value !== "" && !known(value));
+  const custom =
+    typing || (value !== "" && !(autoLabel && isAuto(value)) && !known(value));
   return (
     <div className={c("model-select")}>
       <select
@@ -295,6 +303,9 @@ export function ModelSelect({
           onChange(event.target.value);
         }}
       >
+        {autoLabel !== undefined && (
+          <option value={AUTO_MODEL}>{autoLabel}</option>
+        )}
         {defaultLabel !== undefined && <option value="">{defaultLabel}</option>}
         <optgroup label="Recommended for building tools">
           {choices.recommended.map((o) => (

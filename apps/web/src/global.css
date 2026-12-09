@@ -671,6 +671,33 @@ textarea {
   font-size: var(--text-sm);
   font-weight: 650;
 }
+/* An AI request's progress (app/AiProgress.tsx): what it's doing, then characters and time. */
+.ai-progress-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.ai-progress-detail {
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.ai-progress-quiet {
+  font-weight: 450;
+}
+.ai-picked {
+  font-size: var(--text-sm);
+}
+.ai-progress-block {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+@keyframes busy-fade {
+  50% {
+    opacity: 0.25;
+  }
+}
 .tag {
   font-family: var(--mono);
   font-size: 12px;
@@ -1538,8 +1565,11 @@ dialog:modal::backdrop {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+  /* The spinner doesn't turn, but still fades in and out, so "still working" stays visible
+     (9 December: with iOS Reduce Motion on, a still ring looked stuck). */
   .spinner {
-    animation: none !important;
+    border-color: currentColor;
+    animation: busy-fade 1.6s ease-in-out infinite !important;
   }
 }
 

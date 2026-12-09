@@ -11,6 +11,23 @@ export type Effort = (typeof EFFORTS)[number];
 export const PAY_WITH = ["free", "credits"] as const;
 export type PayWith = (typeof PAY_WITH)[number];
 
+/**
+ * The app's id for one request (a UUID), so it can ask the Worker what became of it when the stream
+ * breaks (GET /free/run/:id). In the body, not a header: an older Worker just ignores it.
+ */
+export const RunIdSchema = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/);
+
+/** What GET /free/run/:id answers. `event` is the request's final event (the tool, notes or plan). */
+export interface RunStatus {
+  status: "running" | "done" | "failed" | "unknown";
+  event?: unknown;
+  error?: string;
+  code?: string;
+  /** Paid with credits, and whether any were charged (only a finished request is charged). */
+  paid?: boolean;
+  charged?: boolean;
+}
+
 /** An OpenRouter model id such as "anthropic/claude-opus-5.5". */
 export const ModelIdSchema = z.string().regex(/^~?[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/i, "Not a valid model id").max(120);
 
@@ -47,6 +64,9 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     about: z.string().max(600).optional(),
     /** Free allowance or paid credits. Omitted, free is used first. */
     payWith: z.enum(["free", "credits"]).optional(),
+    /** No model chosen ("Auto"): a short call picks one for this request first (model is then ignored). */
+    autoModel: z.boolean().optional(),
+    runId: RunIdSchema.optional(),
   }),
   z.object({
     mode: z.literal("refine"),
@@ -58,6 +78,9 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     /** About the musician (instrument, level, preferences), from their settings. */
     about: z.string().max(600).optional(),
     payWith: z.enum(["free", "credits"]).optional(),
+    /** No model chosen ("Auto"): a short call picks one for this request first (model is then ignored). */
+    autoModel: z.boolean().optional(),
+    runId: RunIdSchema.optional(),
   }),
   z.object({
     mode: z.literal("repair"),
@@ -71,6 +94,9 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     /** About the musician (instrument, level, preferences), from their settings. */
     about: z.string().max(600).optional(),
     payWith: z.enum(["free", "credits"]).optional(),
+    /** No model chosen ("Auto"): a short call picks one for this request first (model is then ignored). */
+    autoModel: z.boolean().optional(),
+    runId: RunIdSchema.optional(),
   }),
 ]);
 export type GenerateRequest = z.infer<typeof GenerateRequestSchema>;
@@ -79,8 +105,17 @@ export type GenerateRequest = z.infer<typeof GenerateRequestSchema>;
 export type GenerateEvent =
   | { type: "status"; message: string }
   | { type: "progress"; chars: number }
+  | { type: "model"; pick: ModelPick }
   | { type: "tool"; tool: z.infer<typeof ToolSchema>; summary: string; usage?: GenerateUsage }
   | { type: "error"; message: string };
+
+/** Which model "Auto" chose for a request, and why in one line. `fellBack`: the pick failed, so the default ran. */
+export interface ModelPick {
+  model: string;
+  reason: string;
+  auto: true;
+  fellBack?: boolean;
+}
 
 export interface GenerateUsage {
   model: string;
