@@ -109,6 +109,8 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Claude / Mac (welcome email): branch `claude/welcome-email-f30bef` (worktree `.claude/worktrees/claude-tool-edit-6be938`): new `apps/worker/src/welcome-email.ts` (+test), a D1 migration, the hook where the Worker first sees an account (`app.ts`), admin toggle and count (admin Worker route + `apps/web/src/admin`), privacy page line, `docs/features/welcome-email.md`, `docs/human-tasks.md`.
+
 
 
 
