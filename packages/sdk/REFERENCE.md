@@ -72,7 +72,8 @@ older, smaller versions of these two; they still work, but new tools use `lab.vi
 - No `localStorage`, cookies or IndexedDB. Use `lab.save` / `lab.load` for progress and settings,
   and `lab.memory` for things the musician keeps (riffs, scores, files).
 - No `alert`, `confirm`, `prompt`, popups, forms that submit, or navigation. Show messages in
-  the page instead.
+  the page instead. The one exception: `lab.openLink` asks the app to open a YouTube or TikTok
+  search or video in a new tab (below).
 - No `eval` or `new Function`.
 - Audio starts after the first click or key press. Start sounds from a button.
 - It can't load videos or open files itself. Offer a video link with `lab.video` or ask the
@@ -1742,6 +1743,25 @@ tool is now full page (false without a click, or in a tool file run on its own).
 ```js
 fullButton.addEventListener("click", () => lab.view.setFullPage(!lab.view.fullPage));
 lab.view.onChange((on) => { fullButton.textContent = on ? "Exit full page" : "Full page"; });
+```
+
+## `lab.openLink(url)`: a video search in a new tab
+
+For tools with `"video"` (or `"youtube"`, for YouTube links) in their `permissions`. Called from a
+click, `await lab.openLink(url)` asks the app to open the link in a new tab (in the iPhone and
+Android apps, the system browser). Only these links work, anything else throws:
+
+- a YouTube search: `https://www.youtube.com/results?search_query=…`
+- a YouTube video: watch, youtu.be or Shorts links
+- a TikTok search (`https://www.tiktok.com/search?q=…`) or video (`tiktok.com/@name/video/…`)
+
+It resolves `true` when the app opened it, `false` without a click just before. A browser's pop-up
+blocker can still stop the tab, so keep the link on the page to copy as well.
+
+```js
+const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(query + " guitar lesson")}`;
+link.value = url;
+openButton.addEventListener("click", () => lab.openLink(url));
 ```
 
 ## `lab.tool`
