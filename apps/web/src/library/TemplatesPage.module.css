@@ -133,15 +133,48 @@
     line-height: 1.4;
   }
 }
-/* Admins: each card carries Hide and Delete under it (TemplateAdminControls). */
+/* Admins: Hide and Delete sit inside the card, under its text (TemplateAdminControls). The wrapper
+   draws the card's frame; the link inside drops its own, so the two read as one card. */
 .admin-card-wrap {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-xs), var(--edge);
+  overflow: hidden;
+  transition: border-color var(--dur-2) var(--ease-out);
 }
-.admin-card-wrap > :first-child {
+.admin-card-wrap:has(> :global(a.card:hover)) {
+  border-color: color-mix(in srgb, var(--ink) 45%, var(--line));
+}
+.admin-card-wrap > :global(.card) {
   flex: 1;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
-.hidden-card > :first-child {
+.admin-card-wrap > :global(a.card:hover) {
+  transform: none;
+  box-shadow: none;
+}
+.admin-card-wrap > :global(.template-admin) {
+  padding: 0 20px 14px;
+}
+.hidden-card > :global(.card) {
   opacity: 0.7;
+}
+@media (max-width: 720px) {
+  .admin-card-wrap {
+    border-radius: var(--radius);
+  }
+  /* Under the text column, beside the picture's width, so the card grows by one short row. */
+  .admin-card-wrap > :global(.template-admin) {
+    padding: 0 var(--space-2) var(--space-2)
+      calc(var(--space-2) + 112px + var(--space-3));
+  }
+  .admin-card-wrap:not(:has(:global(.card-art))) > :global(.template-admin) {
+    padding-left: var(--space-2);
+  }
 }
