@@ -21,16 +21,20 @@ import {
   filterDocs,
   folderName,
   folderOf,
+  findMentions,
   foldersAbove,
   knownPaths,
+  mentionResolver,
   outline,
   readingMinutes,
   readingOrder,
   relatedDocs,
+  repoPaths,
   renderMarkdown,
   resolveLink,
   safeDecode,
   type DocEntry,
+  type DocLink,
   type DocFolder,
   type DocSection,
   type DocsSource,
@@ -55,10 +59,18 @@ export function useWorkerDocs(): DocsSource | null {
     };
     const file = (path: string) =>
       `/free/admin/docs/file?path=${encodeURIComponent(path)}`;
+    // One request gives both the docs and the repository's file names (an older Worker sends no `repo`).
+    let listing: Promise<{ docs: DocEntry[]; repo?: string[] }> | null = null;
+    const load = () =>
+      (listing ??= get("/free/admin/docs")
+        .then((r) => r.json() as Promise<{ docs: DocEntry[]; repo?: string[] }>)
+        .catch((error: unknown) => {
+          listing = null;
+          throw error;
+        }));
     return {
-      list: async () =>
-        ((await (await get("/free/admin/docs")).json()) as { docs: DocEntry[] })
-          .docs,
+      list: async () => (await load()).docs,
+      repoFiles: async () => (await load()).repo ?? [],
       text: async (path) =>
         ((await (await get(file(path))).json()) as { text: string }).text,
       file: async (path) => (await get(file(path))).blob(),
@@ -113,15 +125,24 @@ export function AdminDocs({ source }: { source: DocsSource }) {
   const [params, setParams] = useSearchParams();
   const narrow = useNarrow();
   const [docs, setDocs] = useState<DocEntry[] | "staff" | "none" | null>(null);
+  const [repoFiles, setRepoFiles] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [openFolders, setOpenFolders] = useState<Set<string>>(() => new Set());
   const section = useRef<HTMLElement>(null);
 
   useEffect(() => {
     let live = true;
-    source
-      .list()
-      .then((list) => live && setDocs(list))
+    // The file names arrive with the docs, before any doc draws (its links are worked out once). Without
+    // them (an older Worker), code mentions just stay text.
+    Promise.all([
+      source.list(),
+      source.repoFiles?.().catch(() => []) ?? Promise.resolve([]),
+    ])
+      .then(([list, files]) => {
+        if (!live) return;
+        setRepoFiles(files);
+        setDocs(list);
+      })
       .catch(
         (error) =>
           live &&
@@ -135,6 +156,11 @@ export function AdminDocs({ source }: { source: DocsSource }) {
   const list = useMemo(() => (Array.isArray(docs) ? docs : []), [docs]);
   const paths = useMemo(() => new Set(list.map((d) => d.path)), [list]);
   const known = useMemo(() => knownPaths(list), [list]);
+  const repo = useMemo(() => repoPaths(repoFiles), [repoFiles]);
+  const mention = useMemo(
+    () => mentionResolver(list, repoFiles),
+    [list, repoFiles],
+  );
   const tree = useMemo(() => contentsTree(list), [list]);
   const order = useMemo(
     () => readingOrder(tree).filter((d) => d.kind === "markdown"),
@@ -263,6 +289,8 @@ export function AdminDocs({ source }: { source: DocsSource }) {
           docs={list}
           source={source}
           known={known}
+          repo={repo}
+          mention={mention}
           onOpen={open}
           onFolder={showFolder}
           onContents={narrow ? backToContents : null}
@@ -446,6 +474,8 @@ function DocView({
   docs,
   source,
   known,
+  repo,
+  mention,
   onOpen,
   onFolder,
   onContents,
@@ -457,6 +487,10 @@ function DocView({
   docs: DocEntry[];
   source: DocsSource;
   known: (path: string) => boolean;
+  /** Which repository files exist (their names, from the Worker). */
+  repo: (path: string) => boolean;
+  /** Resolves a file named in text (`apps/worker/src/app.ts`), or null. */
+  mention: (from: string, text: string) => DocLink | null;
   onOpen: (path: string, hash?: string) => void;
   /** Shows a folder in the contents. */
   onFolder: (folder: string) => void;
@@ -535,10 +569,18 @@ function DocView({
       link.removeAttribute("href");
       link.setAttribute("data-broken", "");
     };
+    const toGitHub = (link: HTMLAnchorElement, path: string, url: string) => {
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.title = `${path} on GitHub`;
+      link.setAttribute("data-repo", path);
+    };
     for (const link of root.querySelectorAll<HTMLAnchorElement>("a[href]")) {
       const href = link.getAttribute("href")!;
-      const target = resolveLink(entry.path, href, known);
+      const target = resolveLink(entry.path, href, known, repo);
       if (target.kind === "doc") link.href = docHref(target.path, target.hash);
+      else if (target.kind === "repo") toGitHub(link, target.path, target.url);
       else if (target.kind === "anchor") {
         if (target.hash && !document.getElementById(target.hash))
           markBroken(
@@ -558,6 +600,52 @@ function DocView({
         link.title = `${target.path} (in the repository, not in docs/)`;
         link.removeAttribute("href");
       }
+    }
+    // Files named in the text, backticked or plain ("see `apps/worker/src/app.ts`", "firestore.rules"),
+    // become links when the file exists. Code blocks, existing links and placeholders stay as they are.
+    const linkTo = (target: DocLink): HTMLAnchorElement | null => {
+      const link = document.createElement("a");
+      link.setAttribute("data-mention", "");
+      if (target.kind === "doc") link.href = docHref(target.path, target.hash);
+      else if (target.kind === "repo") toGitHub(link, target.path, target.url);
+      else if (target.kind === "folder") {
+        link.setAttribute("href", `?folder=${encodeURIComponent(target.path)}`);
+        link.title = `${folderName(target.path)}: open the folder in the contents`;
+      } else return null;
+      return link;
+    };
+    const skip = "pre, a, .placeholder";
+    for (const code of root.querySelectorAll<HTMLElement>("code")) {
+      if (code.closest(skip)) continue;
+      const target = mention(entry.path, code.textContent ?? "");
+      const link = target && linkTo(target);
+      if (!link) continue;
+      code.replaceWith(link);
+      link.append(code);
+    }
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: (node) =>
+        node.parentElement?.closest(`${skip}, code`)
+          ? NodeFilter.FILTER_REJECT
+          : NodeFilter.FILTER_ACCEPT,
+    });
+    const textNodes: Text[] = [];
+    while (walker.nextNode()) textNodes.push(walker.currentNode as Text);
+    for (const node of textNodes) {
+      const text = node.data;
+      const parts: (string | Node)[] = [];
+      let last = 0;
+      for (const spot of findMentions(text)) {
+        const target = mention(entry.path, spot.text);
+        const link = target && linkTo(target);
+        if (!link) continue;
+        link.textContent = spot.text;
+        parts.push(text.slice(last, spot.start), link);
+        last = spot.end;
+      }
+      if (parts.length === 0) continue;
+      parts.push(text.slice(last));
+      node.replaceWith(...parts);
     }
     // Pictures come through the staff-only file route, as in-memory blob: addresses.
     for (const image of root.querySelectorAll<HTMLImageElement>(
@@ -601,7 +689,7 @@ function DocView({
       live = false;
       urls.forEach((url) => URL.revokeObjectURL(url));
     };
-  }, [html, entry.path, known, source, pending]);
+  }, [html, entry.path, known, repo, mention, source, pending]);
 
   function onClick(event: MouseEvent<HTMLElement>) {
     const link = (event.target as HTMLElement).closest("a");
@@ -640,7 +728,10 @@ function DocView({
   );
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const sections = doc?.sections ?? [];
-  const fileName = entry.path.slice(entry.path.lastIndexOf("/") + 1);
+  // Repository files outside docs/ show their whole path ("packages/sdk/REFERENCE.md").
+  const fileName = entry.path.startsWith("docs/")
+    ? entry.path.slice(entry.path.lastIndexOf("/") + 1)
+    : entry.path;
 
   const pager = (where: "top" | "bottom") =>
     (previous || next) && (

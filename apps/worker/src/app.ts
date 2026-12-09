@@ -2128,7 +2128,8 @@ export function createFreeApp(deps: FreeAppDeps) {
     if (refused) return refused;
     if (!deps.docs)
       return c.json({ error: "Docs aren't bundled in this Worker." }, 503);
-    return c.json({ docs: deps.docs.list() });
+    // `repo`: the names of the files git tracks, so a doc's mention of a code file can link to it.
+    return c.json({ docs: deps.docs.list(), repo: deps.docs.repoFiles() });
   });
 
   app.get("/free/admin/docs/file", (c) => {
@@ -2138,9 +2139,12 @@ export function createFreeApp(deps: FreeAppDeps) {
     if (!deps.docs)
       return c.json({ error: "Docs aren't bundled in this Worker." }, 503);
     const path = c.req.query("path") ?? "";
-    if (!path.startsWith("docs/") || path.includes("..") || path.length > 300)
+    if (path.includes("..") || path.length > 300)
       return c.json({ error: "Send a path inside docs/." }, 400);
     const text = deps.docs.text(path);
+    // Outside docs/, only the repository Markdown the library holds (README.md, REFERENCE.md…).
+    if (!path.startsWith("docs/") && text === null)
+      return c.json({ error: "Send a path inside docs/." }, 400);
     if (text !== null) return c.json({ path, text });
     const file = deps.docs.file(path);
     if (!file) return c.json({ error: "No such file in docs/." }, 404);

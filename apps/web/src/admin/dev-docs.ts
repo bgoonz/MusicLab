@@ -1,3 +1,4 @@
+import repoFiles from "virtual:practice-lab-repo-files";
 import { linkTargets, type DocEntry, type DocsSource } from "./docs";
 
 // Development only (/dev/admin?docs=real): the real docs/ folder, read straight from the repository,
@@ -40,5 +41,6 @@ export const realDocsSource: DocsSource = {
       })),
     ].sort((a, b) => a.path.localeCompare(b.path)),
   text: async (path) => md.get(path) ?? "",
+  repoFiles: async () => repoFiles,
   file: async (path) => (await fetch(bin.get(path)!)).blob(),
 };
