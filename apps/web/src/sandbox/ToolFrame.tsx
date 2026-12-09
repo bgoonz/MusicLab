@@ -707,26 +707,70 @@ export function ToolFrame({
           }}
         />
       )}
-      {showBar && (
-        <ToolBar
-          fullPage={fullPage.on}
-          title={tool.manifest.title}
-          onExit={fullPage.leave}
-          onFullScreen={enterFullScreen}
-          onReset={() => void reset()}
-        >
-          {/* In the bar's own row, so listening and recording signs never cover Reset or Full screen. */}
-          <span className={c("tool-bar-status")}>{statusPills}</span>
-          {panel && (
-            <Button
-              size="sm"
-              className={c("tool-bar-button")}
-              onClick={() => controller.current?.sendPanel(!panel.open)}
-              aria-haspopup="dialog"
-              aria-expanded={panel.open}
-              data-testid="tool-panel"
-              icon={
-                panel.settings ? (
+      {/* The tool and everything attached to it (its bar, mic tips, takes). One column beside a video;
+          elsewhere display: contents, as if it weren't there. */}
+      <div className={c("tool-frame-main")}>
+        {showBar && (
+          <ToolBar
+            fullPage={fullPage.on}
+            title={tool.manifest.title}
+            onExit={fullPage.leave}
+            onFullScreen={enterFullScreen}
+            onReset={() => void reset()}
+          >
+            {/* In the bar's own row, so listening and recording signs never cover Reset or Full screen. */}
+            <span className={c("tool-bar-status")}>{statusPills}</span>
+            {panel && (
+              <Button
+                size="sm"
+                className={c("tool-bar-button")}
+                onClick={() => controller.current?.sendPanel(!panel.open)}
+                aria-haspopup="dialog"
+                aria-expanded={panel.open}
+                data-testid="tool-panel"
+                icon={
+                  panel.settings ? (
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+                      <circle cx="16" cy="7" r="2" />
+                      <circle cx="10" cy="17" r="2" />
+                    </svg>
+                  ) : (
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5h.01" />
+                    </svg>
+                  )
+                }
+              >
+                <span className={c("tool-bar-label")}>
+                  {panel.settings ? "Settings" : "How to use"}
+                </span>
+              </Button>
+            )}
+            {offersTuner(tool) && !fullPage.on && (
+              <Button
+                size="sm"
+                className={c("tool-bar-button")}
+                onClick={() => setTunerOpen(true)}
+                aria-haspopup="dialog"
+                data-testid="open-tuner"
+                icon={
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
@@ -735,151 +779,111 @@ export function ToolFrame({
                     strokeLinecap="round"
                     aria-hidden="true"
                   >
-                    <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
-                    <circle cx="16" cy="7" r="2" />
-                    <circle cx="10" cy="17" r="2" />
+                    <path d="M4 10v4M8 6v12M12 3v18M16 6v12M20 10v4" />
                   </svg>
-                ) : (
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.75"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5h.01" />
-                  </svg>
-                )
-              }
-            >
-              <span className={c("tool-bar-label")}>
-                {panel.settings ? "Settings" : "How to use"}
-              </span>
-            </Button>
-          )}
-          {offersTuner(tool) && !fullPage.on && (
-            <Button
-              size="sm"
-              className={c("tool-bar-button")}
-              onClick={() => setTunerOpen(true)}
-              aria-haspopup="dialog"
-              data-testid="open-tuner"
-              icon={
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  strokeLinecap="round"
-                  aria-hidden="true"
-                >
-                  <path d="M4 10v4M8 6v12M12 3v18M16 6v12M20 10v4" />
-                </svg>
-              }
-            >
-              <span className={c("tool-bar-label")}>Open tuner</span>
-            </Button>
-          )}
-        </ToolBar>
-      )}
-      {fullPage.on && onFullPageSlot && !failure && (
-        <div
-          ref={onFullPageSlot}
-          className={c("tool-frame-passage")}
-          data-testid="full-page-passage"
-        />
-      )}
-      <div ref={container} className={c("tool-frame-host")} />
-      {tunerOpen && (
-        <TunerDialog
-          theme={theme}
-          progress={progress}
-          onClose={() => setTunerOpen(false)}
-        />
-      )}
-      {/* Under the tool, so the tip appearing (once the mic opens) never moves what's being clicked. */}
-      {tool.manifest.permissions.includes("microphone") && !failure && (
-        <MicTiming
-          controller={getController}
-          timing={judgesTiming(tool.html)}
-          listening={listening.microphone}
-        />
-      )}
-      {askingMic && !failure && (
-        // Beside the browser's own prompt, which only says "use your microphone": why, and what's kept.
-        <p className={c("mic-purpose")} role="status" data-testid="mic-purpose">
-          {MIC_PURPOSE}
-        </p>
-      )}
-      {askingRecord && !failure && (
-        <p
-          className={c("mic-purpose")}
-          role="status"
-          data-testid="looper-mic-purpose"
-        >
-          Allow the microphone to record this loop. The sound stays on this
-          device. Choose an audio interface if your guitar is plugged into one.
-        </p>
-      )}
-      {!showBar && statusPills}
-      {recordKit && looper && !failure && (
-        <recordKit.LooperPanel
-          state={looperState}
-          onStop={() => looper.stop()}
-          onClear={() =>
-            void confirm({
-              title: "Clear the loop?",
-              body: "Every layer of this loop will be removed. This can't be undone.",
-              action: "Clear",
-              tone: "danger",
-            }).then((ok) => {
-              if (ok) looper.clear();
-            })
-          }
-        />
-      )}
-      {recordKit &&
-        takeHost &&
-        !failure &&
-        recordKit.recordsTakes(tool.html) && (
-          <recordKit.RecordInputPicker
-            busy={
-              takesState.status === "recording" ||
-              takesState.status === "waiting"
+                }
+              >
+                <span className={c("tool-bar-label")}>Open tuner</span>
+              </Button>
+            )}
+          </ToolBar>
+        )}
+        {fullPage.on && onFullPageSlot && !failure && (
+          <div
+            ref={onFullPageSlot}
+            className={c("tool-frame-passage")}
+            data-testid="full-page-passage"
+          />
+        )}
+        <div ref={container} className={c("tool-frame-host")} />
+        {tunerOpen && (
+          <TunerDialog
+            theme={theme}
+            progress={progress}
+            onClose={() => setTunerOpen(false)}
+          />
+        )}
+        {/* Under the tool, so the tip appearing (once the mic opens) never moves what's being clicked. */}
+        {tool.manifest.permissions.includes("microphone") && !failure && (
+          <MicTiming
+            controller={getController}
+            timing={judgesTiming(tool.html)}
+            listening={listening.microphone}
+          />
+        )}
+        {askingMic && !failure && (
+          // Beside the browser's own prompt, which only says "use your microphone": why, and what's kept.
+          <p className={c("mic-purpose")} role="status" data-testid="mic-purpose">
+            {MIC_PURPOSE}
+          </p>
+        )}
+        {askingRecord && !failure && (
+          <p
+            className={c("mic-purpose")}
+            role="status"
+            data-testid="looper-mic-purpose"
+          >
+            Allow the microphone to record this loop. The sound stays on this
+            device. Choose an audio interface if your guitar is plugged into one.
+          </p>
+        )}
+        {!showBar && statusPills}
+        {recordKit && looper && !failure && (
+          <recordKit.LooperPanel
+            state={looperState}
+            onStop={() => looper.stop()}
+            onClear={() =>
+              void confirm({
+                title: "Clear the loop?",
+                body: "Every layer of this loop will be removed. This can't be undone.",
+                action: "Clear",
+                tone: "danger",
+              }).then((ok) => {
+                if (ok) looper.clear();
+              })
             }
           />
         )}
-      {recordKit && takeHost && !failure && (
-        <recordKit.TakesPanel
-          host={takeHost}
-          state={takesState}
-          version={takesVersion}
-          onDelete={(take) =>
-            confirm({
-              title: `Delete “${take.name}”?`,
-              body: "This take will be removed from this device. This can't be undone.",
-              action: "Delete",
-              tone: "danger",
-            })
-          }
-        />
-      )}
-      {saveDialog}
-      {failure && (
-        <div className={c("tool-frame-failure")} role="alert">
-          <strong>{FAILURE_TITLES[failure.status]}</strong>
-          {failure.reason && <p>{failure.reason}</p>}
-          <Button
-            variant="primary"
-            onClick={() => setGeneration((value) => value + 1)}
-          >
-            Restart tool
-          </Button>
-        </div>
-      )}
+        {recordKit &&
+          takeHost &&
+          !failure &&
+          recordKit.recordsTakes(tool.html) && (
+            <recordKit.RecordInputPicker
+              busy={
+                takesState.status === "recording" ||
+                takesState.status === "waiting"
+              }
+            />
+          )}
+        {recordKit && takeHost && !failure && (
+          <recordKit.TakesPanel
+            host={takeHost}
+            state={takesState}
+            version={takesVersion}
+            onDelete={(take) =>
+              confirm({
+                title: `Delete “${take.name}”?`,
+                body: "This take will be removed from this device. This can't be undone.",
+                action: "Delete",
+                tone: "danger",
+              })
+            }
+          />
+        )}
+        {saveDialog}
+        {failure && (
+          <div className={c("tool-frame-failure")} role="alert">
+            <strong>{FAILURE_TITLES[failure.status]}</strong>
+            {failure.reason && <p>{failure.reason}</p>}
+            <Button
+              variant="primary"
+              onClick={() => setGeneration((value) => value + 1)}
+            >
+              Restart tool
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

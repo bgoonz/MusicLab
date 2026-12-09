@@ -19,6 +19,10 @@ export function connectBridge(onCommand: (command: VideoPlayerControl) => void, 
     if (command.action === "hello") onHello();
     else onCommand(command);
   });
+  // Keys pressed in this page never reach the app's page: pass on Escape (it leaves the app's full page).
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && host) window.parent.postMessage({ type: "lab-video-key", key: "Escape" }, host);
+  });
   return {
     send(state: VideoPlayback) {
       if (host) window.parent.postMessage({ type: "lab-video-state", state }, host);
