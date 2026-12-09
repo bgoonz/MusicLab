@@ -49,7 +49,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
   - Source: [admin-alerts.md](features/admin-alerts.md).
 
 <a id="a16"></a>
-- [ ] **A16. Turn on the welcome email** (~20 min, free). Code built 9 December; it sends nothing until this is done.
+- [x] **A16. Turn on the welcome email** (done 9 December 2026: Resend account made, `practicelabmusic.com` verified in Resend with DNS records added by a session, `RESEND_API_KEY` and `WELCOME_REPLY_TO` set on the Worker). Left: once `claude/welcome-email-f30bef` is deployed, sign up with a test Google account and check the email arrives.
   - Steps (details in [welcome-email.md](features/welcome-email.md#bryans-setup-once-20-minutes)):
     1. Make a free Resend account (resend.com). Don't add a card: the free plan stops at 100 a day instead of charging.
     2. Resend › Domains › add `practicelabmusic.com`, and add the DNS records it shows in Cloudflare DNS (or use its Cloudflare auto-configure). Wait for **Verified**.
