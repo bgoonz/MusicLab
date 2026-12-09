@@ -1,6 +1,14 @@
 # Age labels for Community tools (App Review 4.7.5): proposal
 
-Status: **proposal, needs Bryan's choice** (9 December 2026). Nothing is built. Part of the App Store work in
+Status: **Bryan chose option A** (9 December 2026: "do the suggestion"). Built on branch `claude/age-labels`:
+the line on each Community tool page (`CommunityToolPage.tsx`, `data-testid="age-label"`), the rule in the
+Terms' Community section (`legal/messages.ts`), and the App Review note in the listing. B and C stay here as
+the next steps if App Review asks for an age gate.
+
+**Gap to know about:** "checked before publishing" isn't true of every tool. The check is skipped when the
+publisher has No AI on, and a tool publishes unchecked when the Worker can't be reached or the free AI budget
+is spent (`PublishPanel.tsx`, `services/publish-check.ts`). Closing it would mean treating those publishes like
+"flag" (a report a person looks at, which also takes the tool out of search until then): Bryan's call. Part of the App Store work in
 [app-store-listing.md](app-store-listing.md#before-submitting-whats-left).
 
 ## What Apple asks

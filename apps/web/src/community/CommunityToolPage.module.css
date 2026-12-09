@@ -22,6 +22,16 @@
   color: var(--subtle);
   overflow-wrap: anywhere;
 }
+
+.age-label {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--subtle);
+}
+
+.age-label a {
+  color: inherit;
+}
 .pills {
   display: flex;
   gap: var(--space-1h);

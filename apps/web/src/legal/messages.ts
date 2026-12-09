@@ -85,6 +85,7 @@ export const TERMS: LegalDocument = {
           ul: [
             "the content is yours to share, and doesn't infringe anyone's rights;",
             "it isn't illegal, hateful, harassing, sexually explicit, or designed to harm people or devices (for example, malware or code that tries to get around the sandbox);",
+            "it suits everyone aged 13 and up. The Community is rated 13+, and nothing beyond that may be published;",
             "ratings and reviews are honest, and you don't rate your own tools.",
           ],
         },
