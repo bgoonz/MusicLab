@@ -10,7 +10,8 @@ const out = join(root, "apps/web/public/lab-standalone.js");
 function newest(dir) {
   let latest = 0;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name.endsWith(".test.ts")) continue;
+    if (entry.name === "node_modules" || entry.name.endsWith(".test.ts"))
+      continue;
     const path = join(dir, entry.name);
     if (entry.isDirectory()) latest = Math.max(latest, newest(path));
     else latest = Math.max(latest, statSync(path).mtimeMs);
@@ -34,9 +35,13 @@ try {
 if (fresh) {
   console.log("lab-standalone.js is up to date");
 } else {
-  const result = spawnSync("npx", ["vite", "build", "--config", "apps/web/standalone.config.ts"], {
-    cwd: root,
-    stdio: "inherit",
-  });
+  const result = spawnSync(
+    "npx",
+    ["vite", "build", "--config", "apps/web/standalone.config.ts"],
+    {
+      cwd: root,
+      stdio: "inherit",
+    },
+  );
   if (result.status !== 0) process.exit(result.status ?? 1);
 }

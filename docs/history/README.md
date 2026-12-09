@@ -3,23 +3,24 @@
 Finished records, kept as written. Nothing here is a task list: open work is in the
 [session handoff](../session-handoff.md), proposed work in the [proposals](../proposals/README.md).
 
-| Doc | What it records |
-|---|---|
-| [Session log, 1–4 December](session-log-2026-12-01-to-04.md) | Log entries moved out of the session handoff on 6 December, and the release-by-release "Live site", Worker and sandbox history that Current state used to carry. |
-| [Roadmap (archived)](roadmap.md) | Phases 1–23 of the original rewrite and what shipped in each, last updated 3–5 December. Other docs still cite its phase numbers. |
-| [Pending work branches](pending-work-branches.md) | The 1 December branches, how they were landed on `main`, and the numbered product decisions other docs still cite. Notes under each branch are as of that day. |
-| [Autonomous tasks](autonomous-tasks.md) | The 33 tasks from 3 December. All of them are merged. The table says which release first carried each one. |
-| [Ideation](ideation/README.md) | The original idea docs and research reports (practice tools survey, Apple design principles, reaching musicians), kept for their reasoning. Their status lives in the proposals. |
+| Doc                                                          | What it records                                                                                                                                                                  |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Session log, 1–4 December](session-log-2026-12-01-to-04.md) | Log entries moved out of the session handoff on 6 December, and the release-by-release "Live site", Worker and sandbox history that Current state used to carry.                 |
+| [Session log, up to 7 December](session-log-2026-12-05-to-07.md) | Log entries from 7 December and earlier, moved out of the session handoff on 9 December to keep it (and the admin chat's docs bundle) small. |
+| [Roadmap (archived)](roadmap.md)                             | Phases 1–23 of the original rewrite and what shipped in each, last updated 3–5 December. Other docs still cite its phase numbers.                                                |
+| [Pending work branches](pending-work-branches.md)            | The 1 December branches, how they were landed on `main`, and the numbered product decisions other docs still cite. Notes under each branch are as of that day.                   |
+| [Autonomous tasks](autonomous-tasks.md)                      | The 33 tasks from 3 December. All of them are merged. The table says which release first carried each one.                                                                       |
+| [Ideation](ideation/README.md)                               | The original idea docs and research reports (practice tools survey, Apple design principles, reaching musicians), kept for their reasoning. Their status lives in the proposals. |
 
 ## Finished plans
 
 The finished parts of plans still in progress (and two plans finished 7 December) are in [docs/archive](../archive/README.md).
 
-| Plan | Outcome |
-|---|---|
-| [alphaTab spike](plans/alphatab-spike.md) | Guitar Pro import through alphaTab: built and live 6 December (app `d1ac8e6`). |
-| [SDK wave 1 release](plans/sdk-wave-1-release.md) | Tab techniques, excerpt frets, effects, Vocal Warm-Ups: live 6 December (`07a2013`). |
-| [Tab import release](plans/tab-import-release.md) | Guitar Pro and text tab import, Tab Riff Trainer v3: live 6 December (`d1ac8e6`). |
-| [Easy leftovers](plans/easy-wins.md) | Five small items from ideation: all shipped (`4cd2d3f`, `641e2c0`). |
-| [Codebase survey](plans/codebase-survey.md) | The 5 December cleanup pass. Its follow-ups are the plans [faster loading](../plans/performance-next.md) and [shared code](../plans/reuse-next.md) (mostly done, leftovers open) and [large modules](../plans/large-modules.md) (not started). |
-| [Reusability audit](plans/reusability-audit.md) | The 4 December audit; what's still open was carried into [shared code](../plans/reuse-next.md). |
+| Plan                                              | Outcome                                                                                                                                                                                                                                        |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [alphaTab spike](plans/alphatab-spike.md)         | Guitar Pro import through alphaTab: built and live 6 December (app `d1ac8e6`).                                                                                                                                                                 |
+| [SDK wave 1 release](plans/sdk-wave-1-release.md) | Tab techniques, excerpt frets, effects, Vocal Warm-Ups: live 6 December (`07a2013`).                                                                                                                                                           |
+| [Tab import release](plans/tab-import-release.md) | Guitar Pro and text tab import, Tab Riff Trainer v3: live 6 December (`d1ac8e6`).                                                                                                                                                              |
+| [Easy leftovers](plans/easy-wins.md)              | Five small items from ideation: all shipped (`4cd2d3f`, `641e2c0`).                                                                                                                                                                            |
+| [Codebase survey](plans/codebase-survey.md)       | The 5 December cleanup pass. Its follow-ups are the plans [faster loading](../plans/performance-next.md) and [shared code](../plans/reuse-next.md) (mostly done, leftovers open) and [large modules](../plans/large-modules.md) (not started). |
+| [Reusability audit](plans/reusability-audit.md)   | The 4 December audit; what's still open was carried into [shared code](../plans/reuse-next.md).                                                                                                                                                |

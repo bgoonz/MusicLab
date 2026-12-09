@@ -10,7 +10,7 @@ vi.mock("@capacitor/app", () => ({ App: {} }));
 vi.mock("@capacitor/browser", () => ({ Browser: {} }));
 vi.mock("@capacitor/haptics", () => ({ Haptics: {}, ImpactStyle: {} }));
 vi.mock("@capacitor/splash-screen", () => ({ SplashScreen: {} }));
-const { leavesApp } = await import("./shell");
+const { appPathFor, leavesApp } = await import("./shell");
 
 describe("links in the app", () => {
   it("keeps the app's own pages in the app", () => {
@@ -36,5 +36,24 @@ describe("links in the app", () => {
     expect(leavesApp("mailto:hello@example.com", "capacitor://localhost")).toBe(
       false,
     );
+  });
+});
+
+describe("links that open the app", () => {
+  it("opens the website's pages in the app, keeping the query and hash", () => {
+    expect(appPathFor("https://practicelabmusic.com/community/abc")).toBe(
+      "/community/abc",
+    );
+    expect(
+      appPathFor("https://www.practicelabmusic.com/practice/x?tempo=90#top"),
+    ).toBe("/practice/x?tempo=90#top");
+    expect(appPathFor("https://practicelabmusic.com")).toBe("/");
+  });
+
+  it("ignores anything else", () => {
+    expect(appPathFor("https://example.com/community/abc")).toBeNull();
+    expect(appPathFor("http://practicelabmusic.com/community/abc")).toBeNull();
+    expect(appPathFor("file:///private/var/song.mid")).toBeNull();
+    expect(appPathFor("not a url")).toBeNull();
   });
 });

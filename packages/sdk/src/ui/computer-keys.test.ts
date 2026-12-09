@@ -1,24 +1,61 @@
 import { describe, expect, it } from "vitest";
 import { PIANO_KEY_CODES } from "@practice-lab/protocol";
-import { OCTAVE_DOWN, OCTAVE_UP, PIANO_CODES, US_LETTERS, codesFor, noteForCode, shiftOctave, startingC } from "./computer-keys";
+import {
+  OCTAVE_DOWN,
+  OCTAVE_UP,
+  PIANO_CODES,
+  US_LETTERS,
+  codesFor,
+  noteForCode,
+  shiftOctave,
+  startingC,
+} from "./computer-keys";
 
 describe("computer-keyboard piano map", () => {
   it("plays the DAW layout: home row white keys from C, the row above black keys", () => {
     const row = (codes: string[]) => codes.map((code) => noteForCode(code, 60));
     // A S D F G H J K L ; ' = C D E F G A B C D E F
-    expect(row(["KeyA", "KeyS", "KeyD", "KeyF", "KeyG", "KeyH", "KeyJ", "KeyK", "KeyL", "Semicolon", "Quote"]))
-      .toEqual([60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77]);
+    expect(
+      row([
+        "KeyA",
+        "KeyS",
+        "KeyD",
+        "KeyF",
+        "KeyG",
+        "KeyH",
+        "KeyJ",
+        "KeyK",
+        "KeyL",
+        "Semicolon",
+        "Quote",
+      ]),
+    ).toEqual([60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77]);
     // W E _ T Y U _ O P = C# D# F# G# A# C# D# (no key over E–F or B–C)
-    expect(row(["KeyW", "KeyE", "KeyT", "KeyY", "KeyU", "KeyO", "KeyP"])).toEqual([61, 63, 66, 68, 70, 73, 75]);
+    expect(
+      row(["KeyW", "KeyE", "KeyT", "KeyY", "KeyU", "KeyO", "KeyP"]),
+    ).toEqual([61, 63, 66, 68, 70, 73, 75]);
   });
 
   it("ignores keys that aren't piano keys", () => {
-    for (const code of ["KeyR", "KeyQ", "KeyI", "Space", "Digit1", OCTAVE_DOWN, OCTAVE_UP, "ArrowLeft"]) expect(noteForCode(code, 60)).toBeNull();
+    for (const code of [
+      "KeyR",
+      "KeyQ",
+      "KeyI",
+      "Space",
+      "Digit1",
+      OCTAVE_DOWN,
+      OCTAVE_UP,
+      "ArrowLeft",
+    ])
+      expect(noteForCode(code, 60)).toBeNull();
   });
 
   it("has a letter for every key and matches the keys the app passes to the tool", () => {
-    for (const code of [...Object.keys(PIANO_CODES), OCTAVE_DOWN, OCTAVE_UP]) expect(US_LETTERS[code]).toBeTruthy();
-    expect(new Set(PIANO_KEY_CODES)).toEqual(new Set([...Object.keys(PIANO_CODES), OCTAVE_DOWN, OCTAVE_UP]));
+    for (const code of [...Object.keys(PIANO_CODES), OCTAVE_DOWN, OCTAVE_UP])
+      expect(US_LETTERS[code]).toBeTruthy();
+    expect(new Set(PIANO_KEY_CODES)).toEqual(
+      new Set([...Object.keys(PIANO_CODES), OCTAVE_DOWN, OCTAVE_UP]),
+    );
   });
 
   it("starts on middle C when it's on the keyboard, else on the first C that is", () => {

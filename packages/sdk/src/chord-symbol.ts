@@ -4,6 +4,7 @@
  */
 export function splitSlash(symbol: string): [string, string | undefined] {
   const at = symbol.lastIndexOf("/");
-  if (at > 0 && /^[A-Ga-g][#b]*$/.test(symbol.slice(at + 1))) return [symbol.slice(0, at), symbol.slice(at + 1)];
+  if (at > 0 && /^[A-Ga-g][#b]*$/.test(symbol.slice(at + 1)))
+    return [symbol.slice(0, at), symbol.slice(at + 1)];
   return [symbol, undefined];
 }

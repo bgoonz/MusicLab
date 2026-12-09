@@ -143,8 +143,7 @@ export function AdminDocs({ source }: { source: DocsSource }) {
   const asked = params.get("doc");
   const fallback = paths.has(HOME_DOC) ? HOME_DOC : (order[0]?.path ?? null);
   // On a phone with no doc asked for, the contents are the screen.
-  const selected =
-    asked && paths.has(asked) ? asked : narrow ? null : fallback;
+  const selected = asked && paths.has(asked) ? asked : narrow ? null : fallback;
   // The doc last opened, marked in the contents after going back to them.
   const [lastOpened, setLastOpened] = useState<string | null>(null);
   const current = selected ?? lastOpened;
@@ -180,7 +179,9 @@ export function AdminDocs({ source }: { source: DocsSource }) {
   // A link to a folder (with no README) opens that folder in the contents and points at it.
   const [shownFolder, setShownFolder] = useState<string | null>(null);
   const showFolder = (folder: string) => {
-    setOpenFolders((open) => new Set([...open, ...foldersAbove(`${folder}/x`)]));
+    setOpenFolders(
+      (open) => new Set([...open, ...foldersAbove(`${folder}/x`)]),
+    );
     setShownFolder(folder);
     if (narrow) backToContents();
   };
@@ -332,7 +333,9 @@ function Contents({
   onOpen: (path: string) => void;
 }) {
   const searching = query.trim() !== "";
-  const found = searching ? readingOrder(contentsTree(filterDocs(docs, query))) : [];
+  const found = searching
+    ? readingOrder(contentsTree(filterDocs(docs, query)))
+    : [];
 
   const folderItem = (node: DocFolder): ReactNode => {
     const expanded = openFolders.has(node.folder);
@@ -370,9 +373,25 @@ function Contents({
         <span className={c("count")}>{total} files</span>
       </div>
       <div className={c("search")}>
-        <svg viewBox="0 0 20 20" aria-hidden="true" className={c("search-icon")}>
-          <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-          <path d="m13 13 4.5 4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        <svg
+          viewBox="0 0 20 20"
+          aria-hidden="true"
+          className={c("search-icon")}
+        >
+          <circle
+            cx="8.5"
+            cy="8.5"
+            r="5.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+          />
+          <path
+            d="m13 13 4.5 4.5"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
         </svg>
         <input
           type="search"
@@ -386,13 +405,17 @@ function Contents({
       <nav className={c("contents-nav")} aria-label="Docs files">
         {searching ? (
           found.length === 0 ? (
-            <p className={c("empty muted small")}>No doc's title or folder matches.</p>
+            <p className={c("empty muted small")}>
+              No doc's title or folder matches.
+            </p>
           ) : (
             <ul className={c("results")} role="list">
               {found.map((doc) => (
                 <li key={doc.path}>
                   <DocLink doc={doc} current={current} onOpen={onOpen}>
-                    <span className={c("item-place")}>{placeOf(doc.path).join(" › ")}</span>
+                    <span className={c("item-place")}>
+                      {placeOf(doc.path).join(" › ")}
+                    </span>
                   </DocLink>
                 </li>
               ))}
@@ -518,7 +541,10 @@ function DocView({
       if (target.kind === "doc") link.href = docHref(target.path, target.hash);
       else if (target.kind === "anchor") {
         if (target.hash && !document.getElementById(target.hash))
-          markBroken(link, `Broken link: there's no "#${target.hash}" section in this doc.`);
+          markBroken(
+            link,
+            `Broken link: there's no "#${target.hash}" section in this doc.`,
+          );
       } else if (target.kind === "external") {
         link.target = "_blank";
         link.rel = "noopener noreferrer";
@@ -534,7 +560,9 @@ function DocView({
       }
     }
     // Pictures come through the staff-only file route, as in-memory blob: addresses.
-    for (const image of root.querySelectorAll<HTMLImageElement>("img[data-doc-src]")) {
+    for (const image of root.querySelectorAll<HTMLImageElement>(
+      "img[data-doc-src]",
+    )) {
       const target = resolveLink(entry.path, image.dataset.docSrc!, known);
       image.removeAttribute("data-doc-src");
       image.loading = "lazy";
@@ -622,7 +650,15 @@ function DocView({
         data-testid={`doc-pager-${where}`}
       >
         {previous ? (
-          <a className={c("pager-link", "prev")} href={docHref(previous.path)} rel="prev" onClick={(event) => { event.preventDefault(); onOpen(previous.path); }}>
+          <a
+            className={c("pager-link", "prev")}
+            href={docHref(previous.path)}
+            rel="prev"
+            onClick={(event) => {
+              event.preventDefault();
+              onOpen(previous.path);
+            }}
+          >
             <span className={c("pager-label")}>Previous</span>
             <span className={c("pager-title")}>{previous.title}</span>
           </a>
@@ -630,7 +666,15 @@ function DocView({
           <span />
         )}
         {next && (
-          <a className={c("pager-link", "next")} href={docHref(next.path)} rel="next" onClick={(event) => { event.preventDefault(); onOpen(next.path); }}>
+          <a
+            className={c("pager-link", "next")}
+            href={docHref(next.path)}
+            rel="next"
+            onClick={(event) => {
+              event.preventDefault();
+              onOpen(next.path);
+            }}
+          >
             <span className={c("pager-label")}>Next</span>
             <span className={c("pager-title")}>{next.title}</span>
           </a>
@@ -647,10 +691,18 @@ function DocView({
         <ul role="list">
           {(expanded.has(testId) ? list : list.slice(0, SHOWN)).map((d) => (
             <li key={d.path}>
-              <a href={docHref(d.path)} onClick={(event) => { event.preventDefault(); onOpen(d.path); }}>
+              <a
+                href={docHref(d.path)}
+                onClick={(event) => {
+                  event.preventDefault();
+                  onOpen(d.path);
+                }}
+              >
                 {d.title}
               </a>
-              <span className={c("related-place")}>{placeOf(d.path).slice(1).join(" › ")}</span>
+              <span className={c("related-place")}>
+                {placeOf(d.path).slice(1).join(" › ")}
+              </span>
             </li>
           ))}
         </ul>
@@ -669,7 +721,12 @@ function DocView({
   return (
     <Card as="article" pad="lg" className={c("doc")} data-testid="doc-view">
       {onContents && (
-        <button type="button" className={c("back")} onClick={onContents} data-testid="docs-back">
+        <button
+          type="button"
+          className={c("back")}
+          onClick={onContents}
+          data-testid="docs-back"
+        >
           <span className={c("back-arrow")} aria-hidden="true" />
           Contents
         </button>
@@ -679,7 +736,9 @@ function DocView({
           {placeOf(entry.path).map((name, i) => (
             <span key={i}>
               {name}
-              <span className={c("sep")} aria-hidden="true">›</span>
+              <span className={c("sep")} aria-hidden="true">
+                ›
+              </span>
             </span>
           ))}
           <span className={c("file")}>{fileName}</span>
@@ -687,17 +746,24 @@ function DocView({
         <div className={c("doc-meta")}>
           <span>{size(entry.bytes)}</span>
           {doc && <span>{doc.minutes} min read</span>}
-          <Button size="sm" variant="ghost" className={c("copy")} onClick={() => void copyLink()} data-testid="doc-copy-link">
+          <Button
+            size="sm"
+            variant="ghost"
+            className={c("copy")}
+            onClick={() => void copyLink()}
+            data-testid="doc-copy-link"
+          >
             {copied ? "Link copied" : "Copy link"}
           </Button>
         </div>
       </header>
       {pager("top")}
-      {failed &&<Notice tone="bad">Couldn't load {entry.path}.</Notice>}
+      {failed && <Notice tone="bad">Couldn't load {entry.path}.</Notice>}
       {sections.length >= MIN_SECTIONS && (
         <details className={c("toc")} data-testid="doc-sections">
           <summary>
-            On this page <span className={c("count")}>{sections.length} sections</span>
+            On this page{" "}
+            <span className={c("count")}>{sections.length} sections</span>
           </summary>
           <ol onClick={onClick}>
             {sections.map((section) => (
@@ -740,14 +806,33 @@ function DocView({
           related.linkedFromHere.length > 0 ||
           related.sameFolder.length > 0 ||
           related.broken.length > 0) && (
-          <section className={c("related")} aria-label="Related docs" data-testid="doc-related">
+          <section
+            className={c("related")}
+            aria-label="Related docs"
+            data-testid="doc-related"
+          >
             <h2>Related</h2>
             <div className={c("related-groups")}>
-              {relatedList("Links here", related.linksHere, "related-links-here")}
-              {relatedList("Linked from this doc", related.linkedFromHere, "related-linked")}
-              {relatedList(`Also in ${folderName(folderOf(entry.path))}`, related.sameFolder, "related-folder")}
+              {relatedList(
+                "Links here",
+                related.linksHere,
+                "related-links-here",
+              )}
+              {relatedList(
+                "Linked from this doc",
+                related.linkedFromHere,
+                "related-linked",
+              )}
+              {relatedList(
+                `Also in ${folderName(folderOf(entry.path))}`,
+                related.sameFolder,
+                "related-folder",
+              )}
               {related.broken.length > 0 && (
-                <div className={c("related-group", "broken-group")} data-testid="related-broken">
+                <div
+                  className={c("related-group", "broken-group")}
+                  data-testid="related-broken"
+                >
                   <h3>Broken links</h3>
                   <ul role="list">
                     {related.broken.map((path) => (

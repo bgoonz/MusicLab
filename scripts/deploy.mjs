@@ -19,14 +19,33 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { carryLiveAssets, liveAssetsDir } from "./carry-live-assets.mjs";
-import { changedUrls, fetchSitemap, indexNowKey, notifyIndexNow } from "./indexnow-changes.mjs";
-import { acquireLock, describeLock, evaluate, fetchLive, git, gitFacts, lockPath, markerUrl, parseArgs, readLock, releaseLock } from "./deploy-guard.mjs";
+import {
+  changedUrls,
+  fetchSitemap,
+  indexNowKey,
+  notifyIndexNow,
+} from "./indexnow-changes.mjs";
+import {
+  acquireLock,
+  describeLock,
+  evaluate,
+  fetchLive,
+  git,
+  gitFacts,
+  lockPath,
+  markerUrl,
+  parseArgs,
+  readLock,
+  releaseLock,
+} from "./deploy-guard.mjs";
 
 const root = join(import.meta.dirname, "..");
 const config = JSON.parse(readFileSync(join(root, "deploy.json"), "utf8"));
 const args = parseArgs(process.argv.slice(2));
 if (args.error) {
-  console.error(`${args.error}\nUsage: node scripts/deploy.mjs app|rules|sandbox|worker [--check] [--rollback "<reason>"] [--allow-unknown-live] [--who "<label>"]`);
+  console.error(
+    `${args.error}\nUsage: node scripts/deploy.mjs app|rules|sandbox|worker [--check] [--rollback "<reason>"] [--allow-unknown-live] [--who "<label>"]`,
+  );
   process.exit(1);
 }
 const which = args.part;
@@ -36,7 +55,9 @@ const which = args.part;
 const NAME = /^[a-z0-9][a-z0-9-]{0,62}$/;
 for (const key of ["firebaseProject", "pagesProject"]) {
   if (!NAME.test(String(config[key] ?? ""))) {
-    console.error(`deploy.json: "${key}" must be lowercase letters, digits and dashes.`);
+    console.error(
+      `deploy.json: "${key}" must be lowercase letters, digits and dashes.`,
+    );
     process.exit(1);
   }
 }
@@ -53,7 +74,12 @@ const commonDir = (() => {
 /** Runs the preflight for one part and prints what it found. Returns whether the deploy may go ahead. */
 async function preflight(part) {
   const url = markerUrl(part, config);
-  const live = part === "rules" ? undefined : url ? await fetchLive(url) : { commit: null, error: "no URL in deploy.json" };
+  const live =
+    part === "rules"
+      ? undefined
+      : url
+        ? await fetchLive(url)
+        : { commit: null, error: "no URL in deploy.json" };
   let fetched = false;
   const facts = gitFacts(root, live?.commit ?? null, {
     fetch: () => {
@@ -66,35 +92,62 @@ async function preflight(part) {
       }
     },
   });
-  const result = evaluate({ part, ...facts, ...(live ? { live } : {}), rollback: args.rollback, allowUnknownLive: args.allowUnknownLive });
+  const result = evaluate({
+    part,
+    ...facts,
+    ...(live ? { live } : {}),
+    rollback: args.rollback,
+    allowUnknownLive: args.allowUnknownLive,
+  });
   const lock = readLock(lockPath(commonDir, part));
-  console.log(`\n[${part}] HEAD ${facts.head.slice(0, 7)}${live ? `, live ${live.commit ?? "unknown"}${live.deployedAt ? ` (deployed ${live.deployedAt})` : ""}` : ""}${fetched ? " (after git fetch)" : ""}`);
+  console.log(
+    `\n[${part}] HEAD ${facts.head.slice(0, 7)}${live ? `, live ${live.commit ?? "unknown"}${live.deployedAt ? ` (deployed ${live.deployedAt})` : ""}` : ""}${fetched ? " (after git fetch)" : ""}`,
+  );
   for (const note of result.notes) console.log(`  ok: ${note}`);
   for (const warning of result.warnings) console.warn(`  !!! ${warning}`);
   for (const error of result.errors) console.error(`  REFUSED: ${error}`);
-  if (lock.state === "held") console.log(`  lock: held by ${describeLock(lock.info)}`);
-  else if (lock.state === "stale") console.log("  lock: stale (its process is gone); a deploy takes it over");
+  if (lock.state === "held")
+    console.log(`  lock: held by ${describeLock(lock.info)}`);
+  else if (lock.state === "stale")
+    console.log("  lock: stale (its process is gone); a deploy takes it over");
   else console.log("  lock: free");
   return result.ok;
 }
 
 if (args.check) {
-  const parts = which === "all" ? ["app", "sandbox", "worker", "rules"] : [which];
+  const parts =
+    which === "all" ? ["app", "sandbox", "worker", "rules"] : [which];
   let ok = true;
   for (const part of parts) ok = (await preflight(part)) && ok;
-  console.log(ok ? "\nPreflight passed; nothing deployed (--check)." : "\nPreflight refused; nothing deployed (--check).");
+  console.log(
+    ok
+      ? "\nPreflight passed; nothing deployed (--check)."
+      : "\nPreflight refused; nothing deployed (--check).",
+  );
   process.exit(ok ? 0 : 1);
 }
 
 // The lock first, so two deploys of one part can't both pass the preflight and race.
 const path = lockPath(commonDir, which);
 const head = git(root, ["rev-parse", "HEAD"]);
-const lock = acquireLock(path, { pid: process.pid, part: which, commit: head, startedAt: new Date().toISOString(), who: args.who || `${hostname()}`, cwd: root });
+const lock = acquireLock(path, {
+  pid: process.pid,
+  part: which,
+  commit: head,
+  startedAt: new Date().toISOString(),
+  who: args.who || `${hostname()}`,
+  cwd: root,
+});
 if (!lock.ok) {
-  console.error(`Another ${which} deploy is running on this computer: ${describeLock(lock.holder)}. Wait for it to finish, then deploy from main again (it may have changed what's live).`);
+  console.error(
+    `Another ${which} deploy is running on this computer: ${describeLock(lock.holder)}. Wait for it to finish, then deploy from main again (it may have changed what's live).`,
+  );
   process.exit(1);
 }
-if (lock.tookOver) console.warn(`Took over a stale ${which} deploy lock (${describeLock(lock.tookOver)}).`);
+if (lock.tookOver)
+  console.warn(
+    `Took over a stale ${which} deploy lock (${describeLock(lock.tookOver)}).`,
+  );
 process.on("exit", () => releaseLock(path, process.pid));
 // Ctrl-C or a kill: leave through process.exit so the lock is released.
 process.on("SIGINT", () => process.exit(130));
@@ -107,7 +160,10 @@ try {
     process.exit(1);
   }
 
-  const checkRules = () => run(`npx firebase deploy --only firestore:rules --dry-run --project ${config.firebaseProject}`);
+  const checkRules = () =>
+    run(
+      `npx firebase deploy --only firestore:rules --dry-run --project ${config.firebaseProject}`,
+    );
 
   if (which === "app") {
     checkRules();
@@ -117,36 +173,69 @@ try {
     run("node scripts/build-prod.mjs app");
     // Tabs opened before this deploy keep finding their page code (scripts/carry-live-assets.mjs).
     try {
-      console.log(await carryLiveAssets({ site, assetsDir: liveAssetsDir(root) }));
+      console.log(
+        await carryLiveAssets({ site, assetsDir: liveAssetsDir(root) }),
+      );
     } catch (error) {
-      console.warn(`Live files not kept (open tabs will reload instead): ${error instanceof Error ? error.message : error}`);
+      console.warn(
+        `Live files not kept (open tabs will reload instead): ${error instanceof Error ? error.message : error}`,
+      );
     }
-    run(`npx firebase deploy --only hosting --project ${config.firebaseProject}`);
+    run(
+      `npx firebase deploy --only hosting --project ${config.firebaseProject}`,
+    );
     // The app is live by now, so a problem here is reported, never a failed deploy.
     try {
-      const built = readFileSync(join(root, "apps/web/dist/sitemap.xml"), "utf8");
-      console.log(await notifyIndexNow({ site, key: indexNowKey(root), urls: changedUrls(liveSitemap, built, site) }));
+      const built = readFileSync(
+        join(root, "apps/web/dist/sitemap.xml"),
+        "utf8",
+      );
+      console.log(
+        await notifyIndexNow({
+          site,
+          key: indexNowKey(root),
+          urls: changedUrls(liveSitemap, built, site),
+        }),
+      );
     } catch (error) {
-      console.warn(`IndexNow skipped: ${error instanceof Error ? error.message : error}`);
+      console.warn(
+        `IndexNow skipped: ${error instanceof Error ? error.message : error}`,
+      );
     }
   } else if (which === "rules") {
     checkRules();
-    run(`npx firebase deploy --only firestore:rules,firestore:indexes --project ${config.firebaseProject}`);
+    run(
+      `npx firebase deploy --only firestore:rules,firestore:indexes --project ${config.firebaseProject}`,
+    );
   } else if (which === "sandbox") {
     run("node scripts/build-prod.mjs sandbox");
     // The live marker the next deploy's preflight reads (the app writes its own in build-prod.mjs).
-    writeFileSync(join(root, "apps/sandbox/dist-prod/deploy-meta.json"), JSON.stringify({ deployedAt: new Date().toISOString(), commit: head }));
+    writeFileSync(
+      join(root, "apps/sandbox/dist-prod/deploy-meta.json"),
+      JSON.stringify({ deployedAt: new Date().toISOString(), commit: head }),
+    );
     // Wrangler refuses to run from a workspace root, so it runs in the sandbox app's folder.
     // --commit-dirty: wrangler counts untracked files (a linked node_modules, the copied .env.local);
     // the preflight has already refused uncommitted changes to tracked files.
-    run(`npx wrangler pages deploy dist-prod --project-name ${config.pagesProject} --branch main --commit-hash ${head} --commit-dirty=true`, join(root, "apps/sandbox"));
+    run(
+      `npx wrangler pages deploy dist-prod --project-name ${config.pagesProject} --branch main --commit-hash ${head} --commit-dirty=true`,
+      join(root, "apps/sandbox"),
+    );
   } else if (which === "worker") {
     // Database changes first, then the code that uses them. wrangler.toml runs the Vite build.
-    run("npx wrangler d1 migrations apply practice-lab-free --remote", join(root, "apps/worker"));
+    run(
+      "npx wrangler d1 migrations apply practice-lab-free --remote",
+      join(root, "apps/worker"),
+    );
     // DEPLOY_COMMIT is the live marker GET /deploy-meta serves.
-    run(`npx wrangler deploy --var DEPLOY_COMMIT:${head}`, join(root, "apps/worker"));
+    run(
+      `npx wrangler deploy --var DEPLOY_COMMIT:${head}`,
+      join(root, "apps/worker"),
+    );
   }
 } catch (error) {
-  console.error(`\nDeploy of ${which} failed: ${error instanceof Error ? error.message : error}`);
+  console.error(
+    `\nDeploy of ${which} failed: ${error instanceof Error ? error.message : error}`,
+  );
   process.exit(1);
 }

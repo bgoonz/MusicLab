@@ -1,55 +1,146 @@
 <script type="application/lab-manifest">
-{
-  "id": "practice-timer",
-  "version": 2,
-  "sdkVersion": "0",
-  "title": "Focused Practice Timer",
-  "description": "Timed practice blocks with a goal, a rep counter and optional check-in chimes. Keeps a log of your sessions.",
-  "category": "Technique",
-  "instructions": "Write down what this block is for, set the length and start. Count clean repetitions with the +1 button or the space bar. A chime marks each check-in and the end.",
-  "settings": [
-    { "key": "goal", "label": "Goal for this block", "type": "text", "default": "", "maxLength": 120 },
-    { "key": "minutes", "label": "Length", "type": "number", "default": 10, "min": 1, "max": 30, "unit": "min" },
-    { "key": "checkin", "label": "Check-in every", "type": "number", "default": 0, "min": 0, "max": 10, "unit": "min", "help": "0 turns check-in chimes off" }
-  ]
-}
+  {
+    "id": "practice-timer",
+    "version": 2,
+    "sdkVersion": "0",
+    "title": "Focused Practice Timer",
+    "description": "Timed practice blocks with a goal, a rep counter and optional check-in chimes. Keeps a log of your sessions.",
+    "category": "Technique",
+    "instructions": "Write down what this block is for, set the length and start. Count clean repetitions with the +1 button or the space bar. A chime marks each check-in and the end.",
+    "settings": [
+      { "key": "goal", "label": "Goal for this block", "type": "text", "default": "", "maxLength": 120 },
+      { "key": "minutes", "label": "Length", "type": "number", "default": 10, "min": 1, "max": 30, "unit": "min" },
+      { "key": "checkin", "label": "Check-in every", "type": "number", "default": 0, "min": 0, "max": 10, "unit": "min", "help": "0 turns check-in chimes off" }
+    ]
+  }
 </script>
 
 <style>
-  .timer { display: grid; gap: var(--lab-space-5); }
-  .clock { display: grid; justify-items: center; gap: var(--lab-space-3); }
-  .time.done { color: var(--lab-good); }
-  .bar { width: min(420px, 100%); }
-  .reps { display: flex; align-items: center; gap: var(--lab-space-4); }
-  .reps strong { font: 700 var(--lab-text-3xl)/1.1 var(--lab-display); min-width: 2ch; text-align: center; }
-  .settings { grid-template-columns: 2fr 1fr; }
-  #advanced label { display: grid; gap: var(--lab-space-1h); max-width: 240px; }
-  @media (max-width: 640px) { .settings { grid-template-columns: 1fr; } }
-  .log-head { justify-content: space-between; margin-bottom: var(--lab-space-2); }
-  .log-head h3 { margin: 0; }
-  .log { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--lab-space-1h); }
-  .log li { display: flex; justify-content: space-between; gap: var(--lab-space-3); padding: var(--lab-space-2) 0; border-bottom: 1px solid var(--lab-line); font-size: var(--lab-text-md); }
-  .log li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .timer {
+    display: grid;
+    gap: var(--lab-space-5);
+  }
+  .clock {
+    display: grid;
+    justify-items: center;
+    gap: var(--lab-space-3);
+  }
+  .time.done {
+    color: var(--lab-good);
+  }
+  .bar {
+    width: min(420px, 100%);
+  }
+  .reps {
+    display: flex;
+    align-items: center;
+    gap: var(--lab-space-4);
+  }
+  .reps strong {
+    font: 700 var(--lab-text-3xl)/1.1 var(--lab-display);
+    min-width: 2ch;
+    text-align: center;
+  }
+  .settings {
+    grid-template-columns: 2fr 1fr;
+  }
+  #advanced label {
+    display: grid;
+    gap: var(--lab-space-1h);
+    max-width: 240px;
+  }
+  @media (max-width: 640px) {
+    .settings {
+      grid-template-columns: 1fr;
+    }
+  }
+  .log-head {
+    justify-content: space-between;
+    margin-bottom: var(--lab-space-2);
+  }
+  .log-head h3 {
+    margin: 0;
+  }
+  .log {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--lab-space-1h);
+  }
+  .log li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--lab-space-3);
+    padding: var(--lab-space-2) 0;
+    border-bottom: 1px solid var(--lab-line);
+    font-size: var(--lab-text-md);
+  }
+  .log li span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   /* Touch screens: the one-symbol buttons are circles, not wide pills. */
-  @media (pointer: coarse) { #minus, #plus { padding: 0; } }
+  @media (pointer: coarse) {
+    #minus,
+    #plus {
+      padding: 0;
+    }
+  }
   /* Phones: the timer and its buttons; this block's settings and the log of past blocks (scrolling
      inside itself) in the Settings panel. */
   @media (max-width: 520px) {
-    .timer { gap: 10px; }
-    .clock { gap: 8px; }
-    .time { --lab-readout-size: 3.25rem; }
-    .reps { gap: 10px; }
-    .reps strong { font-size: var(--lab-text-2xl); }
-    .settings.lab-card { padding: 0; border: 0; background: none; }
-    .settings { gap: 8px; }
+    .timer {
+      gap: 10px;
+    }
+    .clock {
+      gap: 8px;
+    }
+    .time {
+      --lab-readout-size: 3.25rem;
+    }
+    .reps {
+      gap: 10px;
+    }
+    .reps strong {
+      font-size: var(--lab-text-2xl);
+    }
+    .settings.lab-card {
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .settings {
+      gap: 8px;
+    }
     /* Recent sessions and the chime wait in the Settings panel with the goal and length. */
-    #advanced label { max-width: none; }
-    #checkin { width: 100%; }
-    .log-head { margin-bottom: 4px; gap: 4px 10px; }
-    .log-head h3 { font-size: var(--lab-text-base); }
-    .log-head #week { font-size: var(--lab-text-sm); }
-    .log { max-height: 128px; overflow-y: auto; overscroll-behavior: contain; gap: 0; }
-    .log li { padding: 6px 0; font-size: var(--lab-text-sm); }
+    #advanced label {
+      max-width: none;
+    }
+    #checkin {
+      width: 100%;
+    }
+    .log-head {
+      margin-bottom: 4px;
+      gap: 4px 10px;
+    }
+    .log-head h3 {
+      font-size: var(--lab-text-base);
+    }
+    .log-head #week {
+      font-size: var(--lab-text-sm);
+    }
+    .log {
+      max-height: 128px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      gap: 0;
+    }
+    .log li {
+      padding: 6px 0;
+      font-size: var(--lab-text-sm);
+    }
   }
 </style>
 
@@ -70,10 +161,22 @@
   </div>
 
   <div class="lab-card settings lab-settings">
-    <label><span class="lab-label">Goal for this block</span>
-      <input type="text" id="goal" placeholder="e.g. bars 12–16 clean at 80 BPM" />
+    <label
+      ><span class="lab-label">Goal for this block</span>
+      <input
+        type="text"
+        id="goal"
+        placeholder="e.g. bars 12–16 clean at 80 BPM"
+      />
     </label>
-    <lab-slider id="minutes" label="Length" min="1" max="30" value="10" unit="min"></lab-slider>
+    <lab-slider
+      id="minutes"
+      label="Length"
+      min="1"
+      max="30"
+      value="10"
+      unit="min"
+    ></lab-slider>
   </div>
 
   <div class="lab-card log-card" data-lab-settings>
@@ -86,12 +189,20 @@
 
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
-    <label><span class="lab-label">Check-in chime</span>
+    <label
+      ><span class="lab-label">Check-in chime</span>
       <select id="checkin">
-        <option value="0">Off</option><option value="1">Every 1 min</option><option value="2">Every 2 min</option>
-        <option value="3">Every 3 min</option><option value="4">Every 4 min</option><option value="5">Every 5 min</option>
-        <option value="6">Every 6 min</option><option value="7">Every 7 min</option><option value="8">Every 8 min</option>
-        <option value="9">Every 9 min</option><option value="10">Every 10 min</option>
+        <option value="0">Off</option>
+        <option value="1">Every 1 min</option>
+        <option value="2">Every 2 min</option>
+        <option value="3">Every 3 min</option>
+        <option value="4">Every 4 min</option>
+        <option value="5">Every 5 min</option>
+        <option value="6">Every 6 min</option>
+        <option value="7">Every 7 min</option>
+        <option value="8">Every 8 min</option>
+        <option value="9">Every 9 min</option>
+        <option value="10">Every 10 min</option>
       </select>
     </label>
   </details>
@@ -100,23 +211,28 @@
 <script>
   const $ = (id) => document.getElementById(id);
   let history = [];
-  let elapsed = 0;           // seconds practiced in this block
-  let runningSince = null;   // performance.now() when (re)started, or null when paused
+  let elapsed = 0; // seconds practiced in this block
+  let runningSince = null; // performance.now() when (re)started, or null when paused
   let reps = 0;
   let lastCheckin = 0;
   let timer = null;
   lab.sound.load("vibraphone");
 
   const total = () => $("minutes").value * 60;
-  const format = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
-  const currentElapsed = () => elapsed + (runningSince === null ? 0 : (performance.now() - runningSince) / 1000);
+  const format = (seconds) =>
+    `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+  const currentElapsed = () =>
+    elapsed +
+    (runningSince === null ? 0 : (performance.now() - runningSince) / 1000);
 
   function render() {
     const remaining = Math.max(0, total() - currentElapsed());
     $("time").textContent = format(Math.ceil(remaining));
-    $("progress").style.width = `${Math.min(100, (currentElapsed() / total()) * 100)}%`;
+    $("progress").style.width =
+      `${Math.min(100, (currentElapsed() / total()) * 100)}%`;
     $("reps").textContent = reps;
-    $("start").textContent = runningSince !== null ? "Pause" : elapsed > 0 ? "Resume" : "Start";
+    $("start").textContent =
+      runningSince !== null ? "Pause" : elapsed > 0 ? "Resume" : "Start";
     // Only offer a reset once there's something to clear (time or reps).
     $("reset").hidden = runningSince === null && elapsed === 0 && reps === 0;
   }
@@ -126,7 +242,10 @@
     const checkin = $("checkin").value * 60;
     if (checkin > 0 && Math.floor(spent / checkin) > lastCheckin) {
       lastCheckin = Math.floor(spent / checkin);
-      lab.sound.note("G5", "4n", undefined, { instrument: "vibraphone", velocity: 0.5 });
+      lab.sound.note("G5", "4n", undefined, {
+        instrument: "vibraphone",
+        velocity: 0.5,
+      });
     }
     if (spent >= total()) finish();
     render();
@@ -151,12 +270,26 @@
     elapsed = total();
     runningSince = null;
     $("time").classList.add("done");
-    lab.sound.sequence(["C5", "E5", "G5", "C6"], { gap: 0.14, duration: 0.8, instrument: "vibraphone" });
-    history = [{ date: new Date().toISOString(), goal: $("goal").value.trim(), minutes: $("minutes").value, reps }, ...history].slice(0, 30);
+    lab.sound.sequence(["C5", "E5", "G5", "C6"], {
+      gap: 0.14,
+      duration: 0.8,
+      instrument: "vibraphone",
+    });
+    history = [
+      {
+        date: new Date().toISOString(),
+        goal: $("goal").value.trim(),
+        minutes: $("minutes").value,
+        reps,
+      },
+      ...history,
+    ].slice(0, 30);
     persist();
     renderLog();
     report();
-    lab.announce(`Time's up: ${$("minutes").value} minutes, ${reps} ${reps === 1 ? "rep" : "reps"}.`);
+    lab.announce(
+      `Time's up: ${$("minutes").value} minutes, ${reps} ${reps === 1 ? "rep" : "reps"}.`,
+    );
   }
 
   function reset() {
@@ -171,22 +304,27 @@
 
   function renderLog() {
     const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
-    const weekMinutes = history.filter((s) => Date.parse(s.date) > weekAgo).reduce((sum, s) => sum + Number(s.minutes), 0);
+    const weekMinutes = history
+      .filter((s) => Date.parse(s.date) > weekAgo)
+      .reduce((sum, s) => sum + Number(s.minutes), 0);
     $("week").textContent = `${weekMinutes} min in the last 7 days`;
-    $("log").replaceChildren(...(history.length ? history.slice(0, 8) : [null]).map((session) => {
-      const item = document.createElement("li");
-      if (!session) {
-        item.innerHTML = '<span class="lab-muted">Finished blocks show up here.</span>';
+    $("log").replaceChildren(
+      ...(history.length ? history.slice(0, 8) : [null]).map((session) => {
+        const item = document.createElement("li");
+        if (!session) {
+          item.innerHTML =
+            '<span class="lab-muted">Finished blocks show up here.</span>';
+          return item;
+        }
+        const goal = document.createElement("span");
+        goal.textContent = session.goal || "Practice block";
+        const detail = document.createElement("span");
+        detail.className = "lab-muted";
+        detail.textContent = `${session.minutes} min · ${session.reps} reps · ${new Date(session.date).toLocaleDateString()}`;
+        item.append(goal, detail);
         return item;
-      }
-      const goal = document.createElement("span");
-      goal.textContent = session.goal || "Practice block";
-      const detail = document.createElement("span");
-      detail.className = "lab-muted";
-      detail.textContent = `${session.minutes} min · ${session.reps} reps · ${new Date(session.date).toLocaleDateString()}`;
-      item.append(goal, detail);
-      return item;
-    }));
+      }),
+    );
   }
 
   function report() {
@@ -199,19 +337,33 @@
   }
 
   function persist() {
-    lab.save({ history, minutes: $("minutes").value, checkin: $("checkin").value, goal: $("goal").value });
+    lab.save({
+      history,
+      minutes: $("minutes").value,
+      checkin: $("checkin").value,
+      goal: $("goal").value,
+    });
   }
 
   $("start").addEventListener("click", start);
   $("reset").addEventListener("click", reset);
-  $("plus").addEventListener("click", () => { reps += 1; render(); report(); });
-  $("minus").addEventListener("click", () => { reps = Math.max(0, reps - 1); render(); report(); });
+  $("plus").addEventListener("click", () => {
+    reps += 1;
+    render();
+    report();
+  });
+  $("minus").addEventListener("click", () => {
+    reps = Math.max(0, reps - 1);
+    render();
+    report();
+  });
   $("minutes").addEventListener("input", render);
   $("minutes").addEventListener("change", persist);
   $("checkin").addEventListener("change", persist);
   $("goal").addEventListener("change", persist);
   document.addEventListener("keydown", (event) => {
-    if (event.code !== "Space" || event.target instanceof HTMLInputElement) return;
+    if (event.code !== "Space" || event.target instanceof HTMLInputElement)
+      return;
     event.preventDefault();
     reps += 1;
     render();
@@ -221,10 +373,14 @@
   // A routine opens the timer with its own goal and length; otherwise use the last ones.
   lab.load().then((saved) => {
     history = saved?.history ?? [];
-    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    const start = lab.settings.preset
+      ? lab.settings.values
+      : { ...lab.settings.values, ...saved };
     $("minutes").value = Number(start.minutes);
     // Older versions saved any whole number 0–10; the select has one option for each.
-    $("checkin").value = String(Math.min(10, Math.max(0, Math.round(Number(start.checkin) || 0))));
+    $("checkin").value = String(
+      Math.min(10, Math.max(0, Math.round(Number(start.checkin) || 0))),
+    );
     $("goal").value = start.goal ?? "";
     render();
     renderLog();

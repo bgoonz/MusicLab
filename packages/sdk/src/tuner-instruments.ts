@@ -25,36 +25,220 @@ export interface TunerInstrument {
   transpose?: "Bb" | "Eb" | "F";
 }
 
-const strings = (...pairs: (readonly [string, number])[]): readonly TunerCourse[] => pairs.map(([name, midi]) => ({ name, midi }));
+const strings = (
+  ...pairs: (readonly [string, number])[]
+): readonly TunerCourse[] => pairs.map(([name, midi]) => ({ name, midi }));
 
 export const TUNER_INSTRUMENTS: readonly TunerInstrument[] = [
   { id: "chromatic", label: "Any note", group: "Chromatic", courses: [] },
-  { id: "guitar", label: "Standard", group: "Guitar", courses: strings(["low E", 40], ["A", 45], ["D", 50], ["G", 55], ["B", 59], ["high E", 64]) },
-  { id: "guitar-flat", label: "Half step down", group: "Guitar", courses: strings(["low E♭", 39], ["A♭", 44], ["D♭", 49], ["G♭", 54], ["B♭", 58], ["high E♭", 63]) },
-  { id: "guitar-down", label: "Whole step down", group: "Guitar", courses: strings(["low D", 38], ["G", 43], ["C", 48], ["F", 53], ["A", 57], ["high D", 62]) },
-  { id: "guitar-drop-d", label: "Drop D", group: "Guitar", courses: strings(["low D", 38], ["A", 45], ["D", 50], ["G", 55], ["B", 59], ["E", 64]) },
-  { id: "guitar-drop-c", label: "Drop C", group: "Guitar", courses: strings(["low C", 36], ["G", 43], ["C", 48], ["F", 53], ["A", 57], ["D", 62]) },
-  { id: "guitar-dadgad", label: "DADGAD", group: "Guitar", courses: strings(["low D", 38], ["A", 45], ["D", 50], ["G", 55], ["high A", 57], ["high D", 62]) },
-  { id: "guitar-open-g", label: "Open G", group: "Guitar", courses: strings(["low D", 38], ["G", 43], ["D", 50], ["high G", 55], ["B", 59], ["high D", 62]) },
-  { id: "guitar-open-d", label: "Open D", group: "Guitar", courses: strings(["low D", 38], ["A", 45], ["D", 50], ["F♯", 54], ["high A", 57], ["high D", 62]) },
-  { id: "bass", label: "4-string", group: "Bass", courses: strings(["E", 28], ["A", 33], ["D", 38], ["G", 43]) },
-  { id: "bass-5", label: "5-string", group: "Bass", courses: strings(["B", 23], ["E", 28], ["A", 33], ["D", 38], ["G", 43]) },
-  { id: "bass-drop-d", label: "Drop D", group: "Bass", courses: strings(["low D", 26], ["A", 33], ["D", 38], ["G", 43]) },
-  { id: "ukulele", label: "Standard", group: "Ukulele", courses: strings(["G", 67], ["C", 60], ["E", 64], ["A", 69]) },
-  { id: "ukulele-low-g", label: "Low G", group: "Ukulele", courses: strings(["G", 55], ["C", 60], ["E", 64], ["A", 69]) },
-  { id: "ukulele-baritone", label: "Baritone", group: "Ukulele", courses: strings(["D", 50], ["G", 55], ["B", 59], ["E", 64]) },
-  { id: "violin", label: "Violin", group: "Strings", courses: strings(["G", 55], ["D", 62], ["A", 69], ["E", 76]) },
-  { id: "viola", label: "Viola", group: "Strings", courses: strings(["C", 48], ["G", 55], ["D", 62], ["A", 69]) },
-  { id: "cello", label: "Cello", group: "Strings", courses: strings(["C", 36], ["G", 43], ["D", 50], ["A", 57]) },
-  { id: "double-bass", label: "Double bass", group: "Strings", courses: strings(["E", 28], ["A", 33], ["D", 38], ["G", 43]) },
-  { id: "mandolin", label: "Mandolin", group: "Strings", courses: strings(["G", 55], ["D", 62], ["A", 69], ["E", 76]) },
-  { id: "banjo", label: "5-string open G", group: "Strings", courses: strings(["high g", 67], ["D", 50], ["G", 55], ["B", 59], ["high D", 62]) },
-  { id: "bb-wind", label: "B♭ trumpet, clarinet, sax", group: "Winds", courses: [], transpose: "Bb" },
-  { id: "eb-wind", label: "E♭ alto or bari sax", group: "Winds", courses: [], transpose: "Eb" },
-  { id: "f-horn", label: "Horn in F", group: "Winds", courses: [], transpose: "F" },
+  {
+    id: "guitar",
+    label: "Standard",
+    group: "Guitar",
+    courses: strings(
+      ["low E", 40],
+      ["A", 45],
+      ["D", 50],
+      ["G", 55],
+      ["B", 59],
+      ["high E", 64],
+    ),
+  },
+  {
+    id: "guitar-flat",
+    label: "Half step down",
+    group: "Guitar",
+    courses: strings(
+      ["low E♭", 39],
+      ["A♭", 44],
+      ["D♭", 49],
+      ["G♭", 54],
+      ["B♭", 58],
+      ["high E♭", 63],
+    ),
+  },
+  {
+    id: "guitar-down",
+    label: "Whole step down",
+    group: "Guitar",
+    courses: strings(
+      ["low D", 38],
+      ["G", 43],
+      ["C", 48],
+      ["F", 53],
+      ["A", 57],
+      ["high D", 62],
+    ),
+  },
+  {
+    id: "guitar-drop-d",
+    label: "Drop D",
+    group: "Guitar",
+    courses: strings(
+      ["low D", 38],
+      ["A", 45],
+      ["D", 50],
+      ["G", 55],
+      ["B", 59],
+      ["E", 64],
+    ),
+  },
+  {
+    id: "guitar-drop-c",
+    label: "Drop C",
+    group: "Guitar",
+    courses: strings(
+      ["low C", 36],
+      ["G", 43],
+      ["C", 48],
+      ["F", 53],
+      ["A", 57],
+      ["D", 62],
+    ),
+  },
+  {
+    id: "guitar-dadgad",
+    label: "DADGAD",
+    group: "Guitar",
+    courses: strings(
+      ["low D", 38],
+      ["A", 45],
+      ["D", 50],
+      ["G", 55],
+      ["high A", 57],
+      ["high D", 62],
+    ),
+  },
+  {
+    id: "guitar-open-g",
+    label: "Open G",
+    group: "Guitar",
+    courses: strings(
+      ["low D", 38],
+      ["G", 43],
+      ["D", 50],
+      ["high G", 55],
+      ["B", 59],
+      ["high D", 62],
+    ),
+  },
+  {
+    id: "guitar-open-d",
+    label: "Open D",
+    group: "Guitar",
+    courses: strings(
+      ["low D", 38],
+      ["A", 45],
+      ["D", 50],
+      ["F♯", 54],
+      ["high A", 57],
+      ["high D", 62],
+    ),
+  },
+  {
+    id: "bass",
+    label: "4-string",
+    group: "Bass",
+    courses: strings(["E", 28], ["A", 33], ["D", 38], ["G", 43]),
+  },
+  {
+    id: "bass-5",
+    label: "5-string",
+    group: "Bass",
+    courses: strings(["B", 23], ["E", 28], ["A", 33], ["D", 38], ["G", 43]),
+  },
+  {
+    id: "bass-drop-d",
+    label: "Drop D",
+    group: "Bass",
+    courses: strings(["low D", 26], ["A", 33], ["D", 38], ["G", 43]),
+  },
+  {
+    id: "ukulele",
+    label: "Standard",
+    group: "Ukulele",
+    courses: strings(["G", 67], ["C", 60], ["E", 64], ["A", 69]),
+  },
+  {
+    id: "ukulele-low-g",
+    label: "Low G",
+    group: "Ukulele",
+    courses: strings(["G", 55], ["C", 60], ["E", 64], ["A", 69]),
+  },
+  {
+    id: "ukulele-baritone",
+    label: "Baritone",
+    group: "Ukulele",
+    courses: strings(["D", 50], ["G", 55], ["B", 59], ["E", 64]),
+  },
+  {
+    id: "violin",
+    label: "Violin",
+    group: "Strings",
+    courses: strings(["G", 55], ["D", 62], ["A", 69], ["E", 76]),
+  },
+  {
+    id: "viola",
+    label: "Viola",
+    group: "Strings",
+    courses: strings(["C", 48], ["G", 55], ["D", 62], ["A", 69]),
+  },
+  {
+    id: "cello",
+    label: "Cello",
+    group: "Strings",
+    courses: strings(["C", 36], ["G", 43], ["D", 50], ["A", 57]),
+  },
+  {
+    id: "double-bass",
+    label: "Double bass",
+    group: "Strings",
+    courses: strings(["E", 28], ["A", 33], ["D", 38], ["G", 43]),
+  },
+  {
+    id: "mandolin",
+    label: "Mandolin",
+    group: "Strings",
+    courses: strings(["G", 55], ["D", 62], ["A", 69], ["E", 76]),
+  },
+  {
+    id: "banjo",
+    label: "5-string open G",
+    group: "Strings",
+    courses: strings(
+      ["high g", 67],
+      ["D", 50],
+      ["G", 55],
+      ["B", 59],
+      ["high D", 62],
+    ),
+  },
+  {
+    id: "bb-wind",
+    label: "B♭ trumpet, clarinet, sax",
+    group: "Winds",
+    courses: [],
+    transpose: "Bb",
+  },
+  {
+    id: "eb-wind",
+    label: "E♭ alto or bari sax",
+    group: "Winds",
+    courses: [],
+    transpose: "Eb",
+  },
+  {
+    id: "f-horn",
+    label: "Horn in F",
+    group: "Winds",
+    courses: [],
+    transpose: "F",
+  },
 ];
 
-const byId = new Map(TUNER_INSTRUMENTS.map((instrument) => [instrument.id, instrument]));
+const byId = new Map(
+  TUNER_INSTRUMENTS.map((instrument) => [instrument.id, instrument]),
+);
 
 export function tunerInstrument(id: string): TunerInstrument | undefined {
   return byId.get(id);
@@ -87,7 +271,8 @@ export function nearestCourse(
   }
   if (held && instrument.courses.some((course) => sameCourse(course, held))) {
     const heldAbs = Math.abs(centsFromNote(hz, held.midi, options));
-    if (heldAbs <= bestAbs + 15) best = instrument.courses.find((course) => sameCourse(course, held))!;
+    if (heldAbs <= bestAbs + 15)
+      best = instrument.courses.find((course) => sameCourse(course, held))!;
   }
   return { course: best, cents: centsFromNote(hz, best.midi, options) };
 }

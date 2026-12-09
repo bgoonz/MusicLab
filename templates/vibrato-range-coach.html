@@ -1,90 +1,298 @@
 <script type="application/lab-manifest">
-{
-  "id": "vibrato-range-coach",
-  "version": 3,
-  "sdkVersion": "0",
-  "title": "Vibrato and Range Coach",
-  "description": "For singers: hear a note, sing it back and hold it, and get your vibrato's speed and width (or how straight your tone is) and how close you were to the note, in plain words. Finds your range and works up through it a half step at a time.",
-  "category": "Technique",
-  "permissions": ["microphone"],
-  "instructions": "Choose even vibrato or straight tone, then press Play my note. Listen, then sing the same note on 'ah' and hold it until the bar fills. You'll see whether your vibrato is slow, even or fast, narrow or wide, and whether you were on the note. Next note moves up a half step. Find my range first and your notes start in a comfortable spot.",
-  "settings": [
-    { "key": "goal", "label": "Working on", "type": "select", "default": "vibrato",
-      "options": [{ "value": "vibrato", "label": "Even vibrato" }, { "value": "straight", "label": "Straight tone" }] },
-    { "key": "voice", "label": "Voice", "type": "select", "default": "middle",
-      "options": [{ "value": "low", "label": "Low (bass, baritone)" }, { "value": "middle", "label": "Middle (tenor, alto)" }, { "value": "high", "label": "High (soprano, mezzo)" }] },
-    { "key": "hold", "label": "Hold each note for", "type": "number", "default": 3, "min": 1, "max": 8, "unit": "s" },
-    { "key": "names", "label": "Note names", "type": "select", "default": "letter",
-      "options": [{ "value": "letter", "label": "Letters (D4)" }, { "value": "solfege", "label": "Do re mi, C is always Do (Re4)" }] }
-  ]
-}
+  {
+    "id": "vibrato-range-coach",
+    "version": 3,
+    "sdkVersion": "0",
+    "title": "Vibrato and Range Coach",
+    "description": "For singers: hear a note, sing it back and hold it, and get your vibrato's speed and width (or how straight your tone is) and how close you were to the note, in plain words. Finds your range and works up through it a half step at a time.",
+    "category": "Technique",
+    "permissions": ["microphone"],
+    "instructions": "Choose even vibrato or straight tone, then press Play my note. Listen, then sing the same note on 'ah' and hold it until the bar fills. You'll see whether your vibrato is slow, even or fast, narrow or wide, and whether you were on the note. Next note moves up a half step. Find my range first and your notes start in a comfortable spot.",
+    "settings": [
+      { "key": "goal", "label": "Working on", "type": "select", "default": "vibrato",
+        "options": [{ "value": "vibrato", "label": "Even vibrato" }, { "value": "straight", "label": "Straight tone" }] },
+      { "key": "voice", "label": "Voice", "type": "select", "default": "middle",
+        "options": [{ "value": "low", "label": "Low (bass, baritone)" }, { "value": "middle", "label": "Middle (tenor, alto)" }, { "value": "high", "label": "High (soprano, mezzo)" }] },
+      { "key": "hold", "label": "Hold each note for", "type": "number", "default": 3, "min": 1, "max": 8, "unit": "s" },
+      { "key": "names", "label": "Note names", "type": "select", "default": "letter",
+        "options": [{ "value": "letter", "label": "Letters (D4)" }, { "value": "solfege", "label": "Do re mi, C is always Do (Re4)" }] }
+    ]
+  }
 </script>
 
 <style>
-  .coach { display: grid; gap: var(--lab-space-5); }
-  .step-title { margin: 0; }
-  .top { align-items: center; }
+  .coach {
+    display: grid;
+    gap: var(--lab-space-5);
+  }
+  .step-title {
+    margin: 0;
+  }
+  .top {
+    align-items: center;
+  }
   /* Working on: two radio chips (lab-chips) after their label. */
-  .goals { align-items: center; column-gap: var(--lab-space-3); }
-  .target { display: inline-flex; gap: var(--lab-space-2); align-items: center; margin-left: auto; }
-  .target strong { font-family: var(--lab-display); font-size: var(--lab-text-2xl); min-width: 4ch; text-align: center; }
-  .target .step { width: 36px; height: 36px; padding: 0; font-size: var(--lab-text-xl); }
-  @media (max-width: 640px) { .target { margin-left: 0; } }
-  .prompt { margin: 0; font-size: var(--lab-text-xl); font-weight: 600; min-height: 1.5em; }
-  .lab-progress.done > i { background: var(--lab-good); }
-  .now { display: flex; gap: var(--lab-space-3); align-items: baseline; flex-wrap: wrap; }
-  .now strong { font-family: var(--lab-display); font-size: var(--lab-text-2xl); }
-  lab-pitch-trace { display: block; height: 140px; }
+  .goals {
+    align-items: center;
+    column-gap: var(--lab-space-3);
+  }
+  .target {
+    display: inline-flex;
+    gap: var(--lab-space-2);
+    align-items: center;
+    margin-left: auto;
+  }
+  .target strong {
+    font-family: var(--lab-display);
+    font-size: var(--lab-text-2xl);
+    min-width: 4ch;
+    text-align: center;
+  }
+  .target .step {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    font-size: var(--lab-text-xl);
+  }
+  @media (max-width: 640px) {
+    .target {
+      margin-left: 0;
+    }
+  }
+  .prompt {
+    margin: 0;
+    font-size: var(--lab-text-xl);
+    font-weight: 600;
+    min-height: 1.5em;
+  }
+  .lab-progress.done > i {
+    background: var(--lab-good);
+  }
+  .now {
+    display: flex;
+    gap: var(--lab-space-3);
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+  .now strong {
+    font-family: var(--lab-display);
+    font-size: var(--lab-text-2xl);
+  }
+  lab-pitch-trace {
+    display: block;
+    height: 140px;
+  }
   /* The three-zone meters: a grey bar, its middle (good) zone tinted, a mark where this note landed. */
-  .meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--lab-space-4); }
-  .meter { display: grid; gap: var(--lab-space-1h); }
-  .meter-head { display: flex; justify-content: space-between; gap: var(--lab-space-2); align-items: baseline; }
-  .bar { position: relative; display: grid; height: 12px; border-radius: var(--lab-radius-pill); overflow: hidden; }
-  .bar i { background: var(--lab-surface-2); }
-  .bar i.ok { background: color-mix(in srgb, var(--lab-good) 35%, transparent); }
-  .bar b { position: absolute; top: -2px; width: 4px; height: 16px; margin-left: -2px; border-radius: var(--lab-radius-pill); background: var(--lab-ink); }
-  .ends { display: flex; justify-content: space-between; font-size: var(--lab-text-xs); }
-  .verdict { text-align: start; }
-  .log { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--lab-space-1); }
-  .range { display: flex; gap: var(--lab-space-3); align-items: baseline; flex-wrap: wrap; }
-  .range strong { font-family: var(--lab-display); font-size: var(--lab-text-2xl); }
+  .meters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--lab-space-4);
+  }
+  .meter {
+    display: grid;
+    gap: var(--lab-space-1h);
+  }
+  .meter-head {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--lab-space-2);
+    align-items: baseline;
+  }
+  .bar {
+    position: relative;
+    display: grid;
+    height: 12px;
+    border-radius: var(--lab-radius-pill);
+    overflow: hidden;
+  }
+  .bar i {
+    background: var(--lab-surface-2);
+  }
+  .bar i.ok {
+    background: color-mix(in srgb, var(--lab-good) 35%, transparent);
+  }
+  .bar b {
+    position: absolute;
+    top: -2px;
+    width: 4px;
+    height: 16px;
+    margin-left: -2px;
+    border-radius: var(--lab-radius-pill);
+    background: var(--lab-ink);
+  }
+  .ends {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--lab-text-xs);
+  }
+  .verdict {
+    text-align: start;
+  }
+  .log {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: var(--lab-space-1);
+  }
+  .range {
+    display: flex;
+    gap: var(--lab-space-3);
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+  .range strong {
+    font-family: var(--lab-display);
+    font-size: var(--lab-text-2xl);
+  }
   /* Phones: Play my note is a full-width button; the note steppers are finger-sized. */
   @media (max-width: 520px) {
-    .top > #go, .top > #again, .top > #done { flex: 1 1 100%; }
-    .target .step { width: 44px; height: 44px; }
+    .top > #go,
+    .top > #again,
+    .top > #done {
+      flex: 1 1 100%;
+    }
+    .target .step {
+      width: 44px;
+      height: 44px;
+    }
     /* One screen on a phone, in one card: the play buttons on top, the note stepper and Find my range
        under them, the prompt, the hold bar, the trace with the sung note in its corner, then the meters
        (one line each), the verdict and the tip, with room kept for them. Working on, your range and
        the session log wait under Advanced. The script moves those nodes, phones only. */
-    .coach { gap: 10px; }
-    #round { gap: 8px; }
-    .top { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .top > #go, .top > #again, .top > #done { grid-row: 1; padding-inline: 0.6em; }
-    .top:has(#again[hidden]) > :is(#go, #done) { grid-column: 1 / -1; }
-    .target { grid-row: 2; grid-column: 1; justify-content: space-between; }
-    .target .lab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-    #find { grid-row: 2; grid-column: 2; }
-    .prompt { font-size: 15px; line-height: 1.4; min-height: 2.8em; }
-    .lab-progress { height: 6px; }
-    .trace-box { position: relative; }
-    lab-pitch-trace { height: 64px; }
-    .trace-box .now { position: absolute; top: 4px; right: 6px; gap: 6px; padding: 0 6px; border-radius: 6px; background: color-mix(in srgb, var(--lab-surface) 85%, transparent); pointer-events: none; }
-    .now .lab-label { display: none; }
-    .now strong { font-size: var(--lab-text-xl); }
-    #results { display: none; }
-    .meters { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-    .meter { grid-template-columns: 7rem minmax(40px, 1fr) 8rem; align-items: center; gap: 8px; }
-    .meter-head { display: contents; }
-    .meter-head .lab-label { grid-row: 1; grid-column: 1; letter-spacing: 0.02em; white-space: nowrap; }
-    .meter .bar { grid-row: 1; grid-column: 2; }
-    .meter-head strong { grid-row: 1; grid-column: 3; font-size: 13px; line-height: 1.3; text-align: end; }
-    .ends { display: none; }
-    .verdict { font-size: 15px; line-height: 1.4; min-height: 2.8em; margin: 0; }
-    #tip { font-size: 13px; line-height: 1.4; min-height: 2.8em; margin: 0; }
-    #advanced .goals, #advanced #range-card { margin-bottom: 10px; }
-    #advanced #range-card { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 0; border: 0; background: none; box-shadow: none; }
-    #range-card .range strong { font-size: var(--lab-text-xl); }
-    #advanced .log { margin-top: 10px; }
+    .coach {
+      gap: 10px;
+    }
+    #round {
+      gap: 8px;
+    }
+    .top {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .top > #go,
+    .top > #again,
+    .top > #done {
+      grid-row: 1;
+      padding-inline: 0.6em;
+    }
+    .top:has(#again[hidden]) > :is(#go, #done) {
+      grid-column: 1 / -1;
+    }
+    .target {
+      grid-row: 2;
+      grid-column: 1;
+      justify-content: space-between;
+    }
+    .target .lab-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+    #find {
+      grid-row: 2;
+      grid-column: 2;
+    }
+    .prompt {
+      font-size: 15px;
+      line-height: 1.4;
+      min-height: 2.8em;
+    }
+    .lab-progress {
+      height: 6px;
+    }
+    .trace-box {
+      position: relative;
+    }
+    lab-pitch-trace {
+      height: 64px;
+    }
+    .trace-box .now {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      gap: 6px;
+      padding: 0 6px;
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--lab-surface) 85%, transparent);
+      pointer-events: none;
+    }
+    .now .lab-label {
+      display: none;
+    }
+    .now strong {
+      font-size: var(--lab-text-xl);
+    }
+    #results {
+      display: none;
+    }
+    .meters {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+    }
+    .meter {
+      grid-template-columns: 7rem minmax(40px, 1fr) 8rem;
+      align-items: center;
+      gap: 8px;
+    }
+    .meter-head {
+      display: contents;
+    }
+    .meter-head .lab-label {
+      grid-row: 1;
+      grid-column: 1;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .meter .bar {
+      grid-row: 1;
+      grid-column: 2;
+    }
+    .meter-head strong {
+      grid-row: 1;
+      grid-column: 3;
+      font-size: 13px;
+      line-height: 1.3;
+      text-align: end;
+    }
+    .ends {
+      display: none;
+    }
+    .verdict {
+      font-size: 15px;
+      line-height: 1.4;
+      min-height: 2.8em;
+      margin: 0;
+    }
+    #tip {
+      font-size: 13px;
+      line-height: 1.4;
+      min-height: 2.8em;
+      margin: 0;
+    }
+    #advanced .goals,
+    #advanced #range-card {
+      margin-bottom: 10px;
+    }
+    #advanced #range-card {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 10px;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+    }
+    #range-card .range strong {
+      font-size: var(--lab-text-xl);
+    }
+    #advanced .log {
+      margin-top: 10px;
+    }
   }
 </style>
 
@@ -102,60 +310,126 @@
       </span>
       <button id="find">Find my range</button>
     </div>
-    <div class="goals lab-chips" role="radiogroup" aria-label="What are you working on?">
+    <div
+      class="goals lab-chips"
+      role="radiogroup"
+      aria-label="What are you working on?"
+    >
       <span class="lab-label">Working on</span>
-      <label class="goal"><input type="radio" name="goal" value="vibrato" checked> Even vibrato</label>
-      <label class="goal"><input type="radio" name="goal" value="straight"> Straight tone</label>
+      <label class="goal"
+        ><input type="radio" name="goal" value="vibrato" checked /> Even
+        vibrato</label
+      >
+      <label class="goal"
+        ><input type="radio" name="goal" value="straight" /> Straight
+        tone</label
+      >
       <span class="lab-muted" id="goal-hint"></span>
     </div>
-    <p class="prompt" id="prompt" role="status">Press Play my note to hear it, then sing it back.</p>
+    <p class="prompt" id="prompt" role="status">
+      Press Play my note to hear it, then sing it back.
+    </p>
     <div class="lab-progress" id="progress" aria-hidden="true"><i></i></div>
-    <div class="now"><span class="lab-label">You're singing</span><strong class="lab-num" id="now">–</strong><span class="lab-muted" id="cents"></span><span class="lab-muted" id="status"></span></div>
-    <lab-pitch-trace id="trace" live seconds="4" tolerance="25"></lab-pitch-trace>
+    <div class="now">
+      <span class="lab-label">You're singing</span
+      ><strong class="lab-num" id="now">–</strong
+      ><span class="lab-muted" id="cents"></span
+      ><span class="lab-muted" id="status"></span>
+    </div>
+    <lab-pitch-trace
+      id="trace"
+      live
+      seconds="4"
+      tolerance="25"
+    ></lab-pitch-trace>
   </div>
 
   <div class="lab-card lab-stack" id="results">
     <h2 class="step-title">How that note went</h2>
     <div class="meters lab-num">
       <div class="meter" id="m-rate">
-        <div class="meter-head"><span class="lab-label">Vibrato speed</span><strong>–</strong></div>
-        <div class="bar"></div><div class="ends lab-muted"><span>slow</span><span>even</span><span>fast</span></div>
+        <div class="meter-head">
+          <span class="lab-label">Vibrato speed</span><strong>–</strong>
+        </div>
+        <div class="bar"></div>
+        <div class="ends lab-muted">
+          <span>slow</span><span>even</span><span>fast</span>
+        </div>
       </div>
       <div class="meter" id="m-width">
-        <div class="meter-head"><span class="lab-label">Vibrato width</span><strong>–</strong></div>
-        <div class="bar"></div><div class="ends lab-muted"><span>narrow</span><span>even</span><span>wide</span></div>
+        <div class="meter-head">
+          <span class="lab-label">Vibrato width</span><strong>–</strong>
+        </div>
+        <div class="bar"></div>
+        <div class="ends lab-muted">
+          <span>narrow</span><span>even</span><span>wide</span>
+        </div>
       </div>
       <div class="meter" id="m-steady">
-        <div class="meter-head"><span class="lab-label">Steadiness</span><strong>–</strong></div>
-        <div class="bar"></div><div class="ends lab-muted"><span>steady</span><span>some wobble</span><span>wobbly</span></div>
+        <div class="meter-head">
+          <span class="lab-label">Steadiness</span><strong>–</strong>
+        </div>
+        <div class="bar"></div>
+        <div class="ends lab-muted">
+          <span>steady</span><span>some wobble</span><span>wobbly</span>
+        </div>
       </div>
       <div class="meter" id="m-tune">
-        <div class="meter-head"><span class="lab-label">On the note?</span><strong>–</strong></div>
-        <div class="bar"></div><div class="ends lab-muted"><span>flat</span><span>on it</span><span>sharp</span></div>
+        <div class="meter-head">
+          <span class="lab-label">On the note?</span><strong>–</strong>
+        </div>
+        <div class="bar"></div>
+        <div class="ends lab-muted">
+          <span>flat</span><span>on it</span><span>sharp</span>
+        </div>
       </div>
     </div>
-    <p class="lab-feedback verdict" id="verdict">Sing a note to see how it went.</p>
+    <p class="lab-feedback verdict" id="verdict">
+      Sing a note to see how it went.
+    </p>
     <p class="lab-muted" id="tip"></p>
     <ul class="log" id="log" aria-label="Notes this session"></ul>
   </div>
 
   <div class="lab-card lab-stack" id="range-card">
     <span class="lab-label">Your range</span>
-    <div class="range"><strong id="range">Not measured yet</strong><span class="lab-muted" id="span"></span></div>
+    <div class="range">
+      <strong id="range">Not measured yet</strong
+      ><span class="lab-muted" id="span"></span>
+    </div>
     <p class="lab-muted" id="best"></p>
   </div>
 
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
     <div class="lab-settings">
-    <label><span class="lab-label">Voice</span>
-      <select id="voice"><option value="low">Low (bass, baritone)</option><option value="middle" selected>Middle (tenor, alto)</option><option value="high">High (soprano, mezzo)</option></select>
-    </label>
-    <lab-slider id="hold" label="Hold each note" min="1" max="8" value="3" unit="s"></lab-slider>
-    <label><span class="lab-label">Note names</span>
-      <select id="names"><option value="letter">Letters (D4)</option><option value="solfege">Do re mi, C is always Do (Re4)</option></select>
-    </label>
-    <label class="check"><input type="checkbox" id="sustain"> Keep the note sounding while I sing (wear headphones)</label>
+      <label
+        ><span class="lab-label">Voice</span>
+        <select id="voice">
+          <option value="low">Low (bass, baritone)</option>
+          <option value="middle" selected>Middle (tenor, alto)</option>
+          <option value="high">High (soprano, mezzo)</option>
+        </select>
+      </label>
+      <lab-slider
+        id="hold"
+        label="Hold each note"
+        min="1"
+        max="8"
+        value="3"
+        unit="s"
+      ></lab-slider>
+      <label
+        ><span class="lab-label">Note names</span>
+        <select id="names">
+          <option value="letter">Letters (D4)</option>
+          <option value="solfege">Do re mi, C is always Do (Re4)</option>
+        </select>
+      </label>
+      <label class="check"
+        ><input type="checkbox" id="sustain" /> Keep the note sounding while I
+        sing (wear headphones)</label
+      >
     </div>
   </details>
 </div>
@@ -167,7 +441,20 @@
   const WIDTH = [15, 120]; // cents either side
   const STEADY = 12; // straight tone: cents of wobble or less
   const IN_TUNE = 15; // cents either side of the note
-  const LETTERS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  const LETTERS = [
+    "C",
+    "C#",
+    "D",
+    "D#",
+    "E",
+    "F",
+    "F#",
+    "G",
+    "G#",
+    "A",
+    "A#",
+    "B",
+  ];
   const letter = (midi) => `${LETTERS[midi % 12]}${Math.floor(midi / 12) - 1}`; // for <lab-pitch-trace>
   const name = (midi) => lab.tuning.name(midi, { names: $("names").value });
   const goal = () => document.querySelector("input[name=goal]:checked").value;
@@ -185,7 +472,9 @@
   let phase = "idle";
   let round = 0; // bumps on every play, so a stale timer does nothing
   let tone = null; // the note being held: { start, last, sum, count }
-  let singFrom = 0, rangeFrom = 0, heardAt = 0;
+  let singFrom = 0,
+    rangeFrom = 0,
+    heardAt = 0;
   let drone = null;
   const notes = []; // { midi, good, rate, extent, wobble, cents }
 
@@ -196,7 +485,9 @@
     $("trace").setAttribute("targets", letter(target));
     $("trace").setAttribute("from", letter(target - 3));
     $("trace").setAttribute("to", letter(target + 3));
-    if (phase === "idle" || phase === "result") $("go").textContent = phase === "result" ? `Next note: ${name(nextNote())}` : "Play my note";
+    if (phase === "idle" || phase === "result")
+      $("go").textContent =
+        phase === "result" ? `Next note: ${name(nextNote())}` : "Play my note";
   }
   function nextNote() {
     let dir = direction;
@@ -204,9 +495,18 @@
     if (range && target + dir < range.low + 1) dir = 1;
     return target + dir;
   }
-  $("up").addEventListener("click", () => { setTarget(target + 1); persist(); });
-  $("down").addEventListener("click", () => { setTarget(target - 1); persist(); });
-  $("voice").addEventListener("change", () => { setTarget(VOICES[$("voice").value]); persist(); });
+  $("up").addEventListener("click", () => {
+    setTarget(target + 1);
+    persist();
+  });
+  $("down").addEventListener("click", () => {
+    setTarget(target - 1);
+    persist();
+  });
+  $("voice").addEventListener("change", () => {
+    setTarget(VOICES[$("voice").value]);
+    persist();
+  });
 
   // ---- A round: play the note, then listen for it --------------------------------------------
   async function ensureMic() {
@@ -232,20 +532,27 @@
     progress(0);
     lab.sound.note(target, 1.6, undefined, { instrument: "piano" });
     // Wait for the piano to fade, so the microphone doesn't take it for your voice.
-    setTimeout(() => { if (id === round && phase === "listen") sing(); }, 2000);
+    setTimeout(() => {
+      if (id === round && phase === "listen") sing();
+    }, 2000);
   }
 
   function sing() {
     phase = "sing";
     singFrom = heardAt = lab.clock.inputTime();
     tone = null;
-    $("prompt").textContent = `Now sing ${name(target)} on “ah” and hold it for ${holdFor()} seconds.`;
+    $("prompt").textContent =
+      `Now sing ${name(target)} on “ah” and hold it for ${holdFor()} seconds.`;
     lab.announce($("prompt").textContent);
-    if ($("sustain").checked) drone = lab.sound.drone(target, { volume: 0.25, fade: 0.2 });
+    if ($("sustain").checked)
+      drone = lab.sound.drone(target, { volume: 0.25, fade: 0.2 });
     buttons();
   }
 
-  function stopDrone() { drone?.stop(); drone = null; }
+  function stopDrone() {
+    drone?.stop();
+    drone = null;
+  }
 
   $("go").addEventListener("click", () => {
     if (phase === "result") {
@@ -263,7 +570,8 @@
       round++;
       phase = "idle";
       stopDrone();
-      $("prompt").textContent = "Stopped listening. Press Play my note to go on.";
+      $("prompt").textContent =
+        "Stopped listening. Press Play my note to go on.";
       buttons();
     }
   });
@@ -272,16 +580,26 @@
     const ranging = phase === "low" || phase === "high";
     $("go").hidden = ranging;
     $("go").disabled = phase === "listen" || phase === "sing";
-    $("go").textContent = phase === "listen" ? "Listen…" : phase === "sing" ? "Singing…" : phase === "result" ? `Next note: ${name(nextNote())}` : "Play my note";
+    $("go").textContent =
+      phase === "listen"
+        ? "Listen…"
+        : phase === "sing"
+          ? "Singing…"
+          : phase === "result"
+            ? `Next note: ${name(nextNote())}`
+            : "Play my note";
     $("again").hidden = !(phase === "sing" || phase === "result");
-    $("again").textContent = phase === "result" ? `Sing ${name(target)} again` : "Hear it again";
+    $("again").textContent =
+      phase === "result" ? `Sing ${name(target)} again` : "Hear it again";
     $("done").hidden = !ranging;
-    $("done").textContent = phase === "low" ? "That's my lowest" : "That's my highest";
+    $("done").textContent =
+      phase === "low" ? "That's my lowest" : "That's my highest";
     $("find").disabled = phase === "listen" || phase === "sing" || ranging;
   }
 
   function progress(fraction, done = false) {
-    $("progress").querySelector("i").style.width = `${Math.round(Math.min(1, fraction) * 100)}%`;
+    $("progress").querySelector("i").style.width =
+      `${Math.round(Math.min(1, fraction) * 100)}%`;
     $("progress").classList.toggle("done", done);
   }
 
@@ -292,8 +610,13 @@
     heardAt = reading.time;
     const pitch = 69 + 12 * Math.log2(reading.hz / 440);
     const mean = tone ? tone.sum / tone.count : pitch;
-    if (tone && (reading.time - tone.last > 0.3 || Math.abs(pitch - mean) > 1.5)) ended();
-    if (!tone) tone = { start: reading.time, last: reading.time, sum: 0, count: 0 };
+    if (
+      tone &&
+      (reading.time - tone.last > 0.3 || Math.abs(pitch - mean) > 1.5)
+    )
+      ended();
+    if (!tone)
+      tone = { start: reading.time, last: reading.time, sum: 0, count: 0 };
     tone.last = reading.time;
     tone.sum += pitch;
     tone.count += 1;
@@ -307,14 +630,17 @@
     if (!short) return;
     const seconds = short.last - short.start;
     if (seconds < 0.5) return; // a breath or a scoop, not a try
-    $("prompt").textContent = `That was ${seconds.toFixed(1)} seconds. Hold ${name(target)} for ${holdFor()} to measure it: try again.`;
+    $("prompt").textContent =
+      `That was ${seconds.toFixed(1)} seconds. Hold ${name(target)} for ${holdFor()} to measure it: try again.`;
     lab.announce($("prompt").textContent);
     progress(0);
   }
 
   function heldPoints(t) {
     // Leave out the onset, where the voice slides in.
-    return recent.points().filter((p) => p.time >= t.start + 0.3 && p.time <= t.last);
+    return recent
+      .points()
+      .filter((p) => p.time >= t.start + 0.3 && p.time <= t.last);
   }
 
   function judge(points) {
@@ -326,27 +652,58 @@
     const cents = Math.round((diff - 12 * octaves) * 100);
     const wrongNote = Math.abs(cents) > 150;
     const inTune = Math.abs(cents) <= IN_TUNE;
-    let good, message, tip = "";
+    let good,
+      message,
+      tip = "";
     if (goal() === "straight") {
       const steady = (!v || v.extentCents < 15) && s.deviationCents < STEADY;
       good = steady && inTune;
-      message = steady ? "steady, straight tone" : v ? `some vibrato crept in` : `it wobbled a little`;
-      if (!steady) tip = "Keep the breath even and the throat still; think of a laser beam of sound.";
+      message = steady
+        ? "steady, straight tone"
+        : v
+          ? `some vibrato crept in`
+          : `it wobbled a little`;
+      if (!steady)
+        tip =
+          "Keep the breath even and the throat still; think of a laser beam of sound.";
     } else if (!v) {
       good = false;
       message = "no clear vibrato";
-      tip = "Let the note float on steady breath; vibrato comes from a relaxed, supported tone, not from pushing.";
+      tip =
+        "Let the note float on steady breath; vibrato comes from a relaxed, supported tone, not from pushing.";
     } else {
-      const fast = v.rateHz > RATE[1], slow = v.rateHz < RATE[0], wide = v.extentCents > WIDTH[1], narrow = v.extentCents < WIDTH[0];
+      const fast = v.rateHz > RATE[1],
+        slow = v.rateHz < RATE[0],
+        wide = v.extentCents > WIDTH[1],
+        narrow = v.extentCents < WIDTH[0];
       good = !fast && !slow && !wide && !narrow && inTune;
-      message = fast ? "the vibrato is fast" : slow ? "the vibrato is slow" : wide ? "the vibrato is wide" : narrow ? "the vibrato is narrow" : "even vibrato";
-      tip = fast ? "Fast vibrato often comes from tension: release the jaw and tongue and let the breath do the work."
-        : slow ? "Slow vibrato can come from a heavy, tired sound: lighten the tone and keep the air moving."
-        : wide ? "Wide vibrato can sound like a wobble: sing a little lighter and aim the note more narrowly."
-        : narrow ? "Narrow vibrato can sound tight: let the note open up and relax." : "";
+      message = fast
+        ? "the vibrato is fast"
+        : slow
+          ? "the vibrato is slow"
+          : wide
+            ? "the vibrato is wide"
+            : narrow
+              ? "the vibrato is narrow"
+              : "even vibrato";
+      tip = fast
+        ? "Fast vibrato often comes from tension: release the jaw and tongue and let the breath do the work."
+        : slow
+          ? "Slow vibrato can come from a heavy, tired sound: lighten the tone and keep the air moving."
+          : wide
+            ? "Wide vibrato can sound like a wobble: sing a little lighter and aim the note more narrowly."
+            : narrow
+              ? "Narrow vibrato can sound tight: let the note open up and relax."
+              : "";
     }
-    const tuning = inTune ? "on the note" : `${Math.abs(cents)}¢ ${cents > 0 ? "sharp" : "flat"}`;
-    if (!inTune && !wrongNote && !tip) tip = cents > 0 ? "A touch sharp: let the note settle down, without pressing." : "A touch flat: keep the breath moving and think up as you hold it.";
+    const tuning = inTune
+      ? "on the note"
+      : `${Math.abs(cents)}¢ ${cents > 0 ? "sharp" : "flat"}`;
+    if (!inTune && !wrongNote && !tip)
+      tip =
+        cents > 0
+          ? "A touch sharp: let the note settle down, without pressing."
+          : "A touch flat: keep the breath moving and think up as you hold it.";
     return { v, s, cents, octaves, wrongNote, good, message, tuning, tip };
   }
 
@@ -360,22 +717,40 @@
     progress(1, true);
     if (result.wrongNote) {
       const sung = Math.round(result.s.mean);
-      $("verdict").textContent = `You sang ${name(sung)}; the note was ${name(target)}.`;
+      $("verdict").textContent =
+        `You sang ${name(sung)}; the note was ${name(target)}.`;
       $("verdict").className = "lab-feedback verdict";
-      $("tip").textContent = "Listen again and match the piano before holding the note.";
-      $("prompt").textContent = "Not quite the same note. Hear it again and try once more.";
+      $("tip").textContent =
+        "Listen again and match the piano before holding the note.";
+      $("prompt").textContent =
+        "Not quite the same note. Hear it again and try once more.";
       showMeters(result);
       lab.announce(`${$("verdict").textContent} ${$("tip").textContent}`);
       buttons();
       return;
     }
-    const octave = result.octaves ? ` (an octave ${result.octaves > 0 ? "up" : "down"}, which is fine)` : "";
-    $("verdict").textContent = `${name(target)}${octave}: ${result.message}, ${result.tuning}.`;
-    $("verdict").className = `lab-feedback verdict ${result.good ? "lab-good" : ""}`;
-    $("tip").textContent = result.good ? "That's it. Go on to the next note." : result.tip;
-    $("prompt").textContent = result.good ? "Nicely done." : "Measured. Try it again, or go on.";
+    const octave = result.octaves
+      ? ` (an octave ${result.octaves > 0 ? "up" : "down"}, which is fine)`
+      : "";
+    $("verdict").textContent =
+      `${name(target)}${octave}: ${result.message}, ${result.tuning}.`;
+    $("verdict").className =
+      `lab-feedback verdict ${result.good ? "lab-good" : ""}`;
+    $("tip").textContent = result.good
+      ? "That's it. Go on to the next note."
+      : result.tip;
+    $("prompt").textContent = result.good
+      ? "Nicely done."
+      : "Measured. Try it again, or go on.";
     showMeters(result);
-    notes.push({ target, good: result.good, rate: result.v?.rateHz ?? null, extent: result.v?.extentCents ?? null, wobble: result.s.deviationCents, cents: result.cents });
+    notes.push({
+      target,
+      good: result.good,
+      rate: result.v?.rateHz ?? null,
+      extent: result.v?.extentCents ?? null,
+      wobble: result.s.deviationCents,
+      cents: result.cents,
+    });
     const item = document.createElement("li");
     item.textContent = `${result.good ? "✓" : "–"} ${$("verdict").textContent}`;
     $("log").prepend(item);
@@ -386,15 +761,43 @@
 
   // ---- Meters: where the note sat between too little and too much ---------------------------
   const METERS = {
-    "m-rate": { min: 2, max: 10, ok: RATE, fmt: (n) => `${n} a second`, word: (n) => n < RATE[0] ? "slow" : n > RATE[1] ? "fast" : "even" },
-    "m-width": { min: 0, max: 200, ok: WIDTH, fmt: (n) => `±${n}¢`, word: (n) => n < WIDTH[0] ? "narrow" : n > WIDTH[1] ? "wide" : "even" },
-    "m-steady": { min: 0, max: 40, ok: [0, STEADY], fmt: (n) => `${n}¢ wobble`, word: (n) => n <= STEADY ? "steady" : n <= 25 ? "some wobble" : "wobbly" },
-    "m-tune": { min: -60, max: 60, ok: [-IN_TUNE, IN_TUNE], fmt: (n) => n === 0 ? "0¢" : `${n > 0 ? "+" : "−"}${Math.abs(n)}¢`, word: (n) => Math.abs(n) <= IN_TUNE ? "on it" : n > 0 ? "sharp" : "flat" },
+    "m-rate": {
+      min: 2,
+      max: 10,
+      ok: RATE,
+      fmt: (n) => `${n} a second`,
+      word: (n) => (n < RATE[0] ? "slow" : n > RATE[1] ? "fast" : "even"),
+    },
+    "m-width": {
+      min: 0,
+      max: 200,
+      ok: WIDTH,
+      fmt: (n) => `±${n}¢`,
+      word: (n) => (n < WIDTH[0] ? "narrow" : n > WIDTH[1] ? "wide" : "even"),
+    },
+    "m-steady": {
+      min: 0,
+      max: 40,
+      ok: [0, STEADY],
+      fmt: (n) => `${n}¢ wobble`,
+      word: (n) =>
+        n <= STEADY ? "steady" : n <= 25 ? "some wobble" : "wobbly",
+    },
+    "m-tune": {
+      min: -60,
+      max: 60,
+      ok: [-IN_TUNE, IN_TUNE],
+      fmt: (n) => (n === 0 ? "0¢" : `${n > 0 ? "+" : "−"}${Math.abs(n)}¢`),
+      word: (n) =>
+        Math.abs(n) <= IN_TUNE ? "on it" : n > 0 ? "sharp" : "flat",
+    },
   };
   for (const [id, m] of Object.entries(METERS)) {
     const bar = $(id).querySelector(".bar");
     const span = m.max - m.min;
-    const parts = [m.ok[0] - m.min, m.ok[1] - m.ok[0], m.max - m.ok[1]].map((n) => Math.max(0, n) / span);
+    const parts = [m.ok[0] - m.min, m.ok[1] - m.ok[0], m.max - m.ok[1]].map(
+      (n) => Math.max(0, n) / span,
+    );
     bar.style.gridTemplateColumns = parts.map((p) => `${p}fr`).join(" ");
     bar.innerHTML = `<i></i><i class="ok"></i><i></i><b hidden></b>`;
   }
@@ -402,14 +805,20 @@
     const m = METERS[id];
     const mark = $(id).querySelector("b");
     const label = $(id).querySelector(".meter-head strong");
-    if (value === null || value === undefined) { mark.hidden = true; label.textContent = "–"; return; }
+    if (value === null || value === undefined) {
+      mark.hidden = true;
+      label.textContent = "–";
+      return;
+    }
     mark.hidden = false;
     mark.style.left = `${((Math.max(m.min, Math.min(m.max, value)) - m.min) / (m.max - m.min)) * 100}%`;
     label.textContent = `${m.word(value)}: ${m.fmt(value)}`;
   }
   function showGoal() {
     const vibrato = goal() === "vibrato";
-    $("goal-hint").textContent = vibrato ? "A relaxed, regular wave: not too fast, not too wide." : "A steady note with no wave, as in choirs and early music.";
+    $("goal-hint").textContent = vibrato
+      ? "A relaxed, regular wave: not too fast, not too wide."
+      : "A steady note with no wave, as in choirs and early music.";
     $("m-rate").hidden = !vibrato;
     $("m-width").hidden = !vibrato;
     $("m-steady").hidden = vibrato;
@@ -418,22 +827,29 @@
     meter("m-rate", v?.rateHz ?? null);
     meter("m-width", v?.extentCents ?? null);
     meter("m-steady", s?.deviationCents ?? null);
-    meter("m-tune", wrongNote ? null : cents ?? null);
+    meter("m-tune", wrongNote ? null : (cents ?? null));
   }
-  for (const input of document.querySelectorAll("input[name=goal]")) input.addEventListener("change", () => { showGoal(); persist(); });
+  for (const input of document.querySelectorAll("input[name=goal]"))
+    input.addEventListener("change", () => {
+      showGoal();
+      persist();
+    });
 
   // ---- Live: the note you're singing, the bar, and the meters while you hold -------------------
   setInterval(() => {
     const now = lab.clock.inputTime();
     const points = recent.points(3);
     const fresh = points.length && now - points.at(-1).time < 0.3;
-    if (!fresh || phase === "listen") { $("now").textContent = "–"; $("cents").textContent = ""; }
-    else {
+    if (!fresh || phase === "listen") {
+      $("now").textContent = "–";
+      $("cents").textContent = "";
+    } else {
       const last = points.at(-1).pitch;
       const midi = Math.round(last);
       const cents = Math.round((last - midi) * 100);
       $("now").textContent = name(midi);
-      $("cents").textContent = cents === 0 ? "centred" : `${cents > 0 ? "+" : "−"}${Math.abs(cents)}¢`;
+      $("cents").textContent =
+        cents === 0 ? "centred" : `${cents > 0 ? "+" : "−"}${Math.abs(cents)}¢`;
     }
     if (phase === "sing") {
       if (tone && now - tone.last > 0.3) ended();
@@ -445,12 +861,18 @@
         const s = lab.analysis.stability(live);
         if (s) {
           const diff = s.mean - target;
-          showMeters({ v, s, cents: Math.round((diff - 12 * Math.round(diff / 12)) * 100), wrongNote: false });
+          showMeters({
+            v,
+            s,
+            cents: Math.round((diff - 12 * Math.round(diff / 12)) * 100),
+            wrongNote: false,
+          });
         }
       }
       if (!tone && now - heardAt > 8) {
         heardAt = now;
-        $("prompt").textContent = `I can't hear you yet. Sing ${name(target)} on “ah”, or press Hear it again.`;
+        $("prompt").textContent =
+          `I can't hear you yet. Sing ${name(target)} on “ah”, or press Hear it again.`;
       }
     }
     if (phase === "low" || phase === "high") showRange();
@@ -463,7 +885,8 @@
     stopDrone();
     phase = "low";
     rangeFrom = lab.clock.inputTime();
-    $("prompt").textContent = "Slide down on “ah” to the lowest note you can sing comfortably, and hold it for a moment.";
+    $("prompt").textContent =
+      "Slide down on “ah” to the lowest note you can sing comfortably, and hold it for a moment.";
     lab.announce($("prompt").textContent);
     progress(0);
     buttons();
@@ -471,15 +894,19 @@
   $("done").addEventListener("click", () => {
     if (phase === "low") {
       phase = "high";
-      $("prompt").textContent = "Now slide up to the highest note you can sing comfortably, and hold it for a moment.";
+      $("prompt").textContent =
+        "Now slide up to the highest note you can sing comfortably, and hold it for a moment.";
       lab.announce($("prompt").textContent);
       buttons();
       return;
     }
-    const found = lab.analysis.range(session.points().filter((p) => p.time >= rangeFrom));
+    const found = lab.analysis.range(
+      session.points().filter((p) => p.time >= rangeFrom),
+    );
     phase = "idle";
     if (!found || found.high - found.low < 3) {
-      $("prompt").textContent = "I didn't hear enough of a range. Press Find my range and slide a little further each way.";
+      $("prompt").textContent =
+        "I didn't hear enough of a range. Press Find my range and slide a little further each way.";
       buttons();
       return;
     }
@@ -487,9 +914,14 @@
     // Start a third of the way up: easy to hold, with room to climb.
     direction = 1;
     setTarget(range.low + Math.round((range.high - range.low) / 3));
-    if (!best || range.low < best.low || range.high > best.high) best = { low: Math.min(best?.low ?? range.low, range.low), high: Math.max(best?.high ?? range.high, range.high) };
+    if (!best || range.low < best.low || range.high > best.high)
+      best = {
+        low: Math.min(best?.low ?? range.low, range.low),
+        high: Math.max(best?.high ?? range.high, range.high),
+      };
     showRange();
-    $("prompt").textContent = `Your range is ${name(range.low)} to ${name(range.high)}. Your first note is ${name(target)}: press Play my note.`;
+    $("prompt").textContent =
+      `Your range is ${name(range.low)} to ${name(range.high)}. Your first note is ${name(target)}: press Play my note.`;
     lab.announce($("prompt").textContent);
     persist();
     report();
@@ -497,23 +929,36 @@
   });
 
   function showRange() {
-    const live = phase === "low" || phase === "high" ? lab.analysis.range(session.points().filter((p) => p.time >= rangeFrom)) : null;
+    const live =
+      phase === "low" || phase === "high"
+        ? lab.analysis.range(
+            session.points().filter((p) => p.time >= rangeFrom),
+          )
+        : null;
     const shown = live ?? range;
     if (shown) {
       $("range").textContent = `${name(shown.low)} – ${name(shown.high)}`;
       $("span").textContent = `${shown.high - shown.low} semitones`;
     }
-    $("best").textContent = best ? `Widest so far: ${name(best.low)} – ${name(best.high)} (${best.high - best.low} semitones).` : "";
+    $("best").textContent = best
+      ? `Widest so far: ${name(best.low)} – ${name(best.high)} (${best.high - best.low} semitones).`
+      : "";
   }
 
   // ---- Session results and saving --------------------------------------------------------------
   function report() {
     const good = notes.filter((n) => n.good).length;
     const withVibrato = notes.filter((n) => n.rate !== null);
-    const avg = (list, key) => (list.length ? Math.round((list.reduce((s, n) => s + n[key], 0) / list.length) * 10) / 10 : 0);
+    const avg = (list, key) =>
+      list.length
+        ? Math.round(
+            (list.reduce((s, n) => s + n[key], 0) / list.length) * 10,
+          ) / 10
+        : 0;
     const aim = goal() === "straight" ? "steady straight tone" : "even vibrato";
     const parts = [];
-    if (notes.length) parts.push(`${good} of ${notes.length} notes with ${aim}, on the note`);
+    if (notes.length)
+      parts.push(`${good} of ${notes.length} notes with ${aim}, on the note`);
     if (range) parts.push(`range ${name(range.low)}–${name(range.high)}`);
     if (!parts.length) return;
     lab.result({
@@ -525,18 +970,41 @@
         "vibrato per second": avg(withVibrato, "rate"),
         "vibrato width cents": Math.round(avg(withVibrato, "extent")),
         "average wobble cents": avg(notes, "wobble"),
-        "average cents off": avg(notes.map((n) => ({ off: Math.abs(n.cents) })), "off"),
-        ...(range ? { "range semitones": range.high - range.low, "lowest MIDI": range.low, "highest MIDI": range.high } : {}),
+        "average cents off": avg(
+          notes.map((n) => ({ off: Math.abs(n.cents) })),
+          "off",
+        ),
+        ...(range
+          ? {
+              "range semitones": range.high - range.low,
+              "lowest MIDI": range.low,
+              "highest MIDI": range.high,
+            }
+          : {}),
       },
     });
   }
 
   function persist() {
-    lab.save({ goal: goal(), voice: $("voice").value, target, hold: $("hold").value, names: $("names").value, sustain: $("sustain").checked, range, best });
+    lab.save({
+      goal: goal(),
+      voice: $("voice").value,
+      target,
+      hold: $("hold").value,
+      names: $("names").value,
+      sustain: $("sustain").checked,
+      range,
+      best,
+    });
   }
   $("hold").addEventListener("change", persist);
   $("sustain").addEventListener("change", persist);
-  $("names").addEventListener("change", () => { persist(); setTarget(target); showRange(); buttons(); });
+  $("names").addEventListener("change", () => {
+    persist();
+    setTarget(target);
+    showRange();
+    buttons();
+  });
 
   // A routine opens with its own settings; otherwise the singer's last choices, note and range.
   // Phones: the meters, verdict and tip join the round's card, the sung note sits in the trace's
@@ -550,7 +1018,9 @@
   let traceBox = null;
   const place = () => {
     if (phone.matches) {
-      traceBox ??= Object.assign(document.createElement("div"), { className: "trace-box" });
+      traceBox ??= Object.assign(document.createElement("div"), {
+        className: "trace-box",
+      });
       $("trace").before(traceBox);
       traceBox.append($("trace"), now);
       traceBox.after(meters, $("verdict"), $("tip"));
@@ -568,15 +1038,24 @@
   phone.addEventListener("change", place);
 
   lab.load().then((saved) => {
-    const start = lab.settings.preset ? { ...saved, ...lab.settings.values } : { ...lab.settings.values, ...saved };
-    document.querySelector(`input[name=goal][value=${start.goal === "straight" ? "straight" : "vibrato"}]`).checked = true;
+    const start = lab.settings.preset
+      ? { ...saved, ...lab.settings.values }
+      : { ...lab.settings.values, ...saved };
+    document.querySelector(
+      `input[name=goal][value=${start.goal === "straight" ? "straight" : "vibrato"}]`,
+    ).checked = true;
     $("voice").value = VOICES[start.voice] ? start.voice : "middle";
     $("hold").value = Number(start.hold) || 3;
     $("names").value = start.names === "solfege" ? "solfege" : "letter";
     $("sustain").checked = Boolean(saved?.sustain);
     range = saved?.range ?? null;
     best = saved?.best ?? null;
-    const note = lab.settings.preset ? VOICES[$("voice").value] : Number(saved?.target) || (range ? range.low + Math.round((range.high - range.low) / 3) : VOICES[$("voice").value]);
+    const note = lab.settings.preset
+      ? VOICES[$("voice").value]
+      : Number(saved?.target) ||
+        (range
+          ? range.low + Math.round((range.high - range.low) / 3)
+          : VOICES[$("voice").value]);
     setTarget(note);
     showGoal();
     showRange();

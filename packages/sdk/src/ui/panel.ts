@@ -21,7 +21,8 @@ export interface PanelState {
   open: boolean;
 }
 
-export const PANEL_SELECTOR = "[data-lab-settings], .lab-settings, details#advanced";
+export const PANEL_SELECTOR =
+  "[data-lab-settings], .lab-settings, details#advanced";
 
 interface Moved {
   node: HTMLElement;
@@ -71,8 +72,12 @@ export function installPanel(options: {
     const helpBox = root.querySelector<HTMLElement>(".lab-panel-help")!;
     helpBox.querySelector("p")!.textContent = help;
     helpBox.hidden = !help;
-    root.querySelector(".lab-panel-scrim")!.addEventListener("click", () => setOpen(false));
-    root.querySelector(".lab-panel-done")!.addEventListener("click", () => setOpen(false));
+    root
+      .querySelector(".lab-panel-scrim")!
+      .addEventListener("click", () => setOpen(false));
+    root
+      .querySelector(".lab-panel-done")!
+      .addEventListener("click", () => setOpen(false));
     root.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
         event.stopPropagation();
@@ -80,15 +85,24 @@ export function installPanel(options: {
       }
     });
     document.body.append(root);
-    return { root, sheet, body, title: root.querySelector<HTMLElement>("#lab-panel-title")! };
+    return {
+      root,
+      sheet,
+      body,
+      title: root.querySelector<HTMLElement>("#lab-panel-title")!,
+    };
   }
 
   /** The outermost settings elements still in the tool (not already in the panel, not marked inline). */
   function candidates(): HTMLElement[] {
-    const all = [...document.querySelectorAll<HTMLElement>(PANEL_SELECTOR)].filter(
+    const all = [
+      ...document.querySelectorAll<HTMLElement>(PANEL_SELECTOR),
+    ].filter(
       (el) => !el.closest("[data-lab-inline]") && !made?.root.contains(el),
     );
-    return all.filter((el) => !all.some((other) => other !== el && other.contains(el)));
+    return all.filter(
+      (el) => !all.some((other) => other !== el && other.contains(el)),
+    );
   }
 
   function moveIn() {
@@ -99,8 +113,12 @@ export function installPanel(options: {
       const marker = document.createComment("lab-panel");
       node.before(marker);
       const entry: Moved = { node, marker };
-      const bare = node.matches("select, input, textarea") && !node.closest("label");
-      const name = node.getAttribute("aria-label") || node.getAttribute("title") || node.getAttribute("placeholder");
+      const bare =
+        node.matches("select, input, textarea") && !node.closest("label");
+      const name =
+        node.getAttribute("aria-label") ||
+        node.getAttribute("title") ||
+        node.getAttribute("placeholder");
       if (bare && name) {
         const label = document.createElement("label");
         label.className = "lab-panel-field";
@@ -121,11 +139,14 @@ export function installPanel(options: {
   }
 
   function moveOut() {
-    for (const { node, marker, wrapper, wasOpen } of moved.splice(0).reverse()) {
+    for (const { node, marker, wrapper, wasOpen } of moved
+      .splice(0)
+      .reverse()) {
       if (marker.isConnected) marker.replaceWith(node);
       else node.remove();
       wrapper?.remove();
-      if (node instanceof HTMLDetailsElement && wasOpen !== undefined) node.open = wasOpen;
+      if (node instanceof HTMLDetailsElement && wasOpen !== undefined)
+        node.open = wasOpen;
     }
   }
 
@@ -145,8 +166,10 @@ export function installPanel(options: {
     // The tool's frame is as tall as its page; let the page grow so a long panel needn't scroll inside a short tool.
     // Full page has a fixed frame, so there the panel scrolls itself.
     if (!made) return;
-    const fullPage = document.documentElement.hasAttribute("data-lab-full-page");
-    document.body.style.minHeight = open && !fullPage ? `${made.sheet.scrollHeight}px` : "";
+    const fullPage =
+      document.documentElement.hasAttribute("data-lab-full-page");
+    document.body.style.minHeight =
+      open && !fullPage ? `${made.sheet.scrollHeight}px` : "";
   }
 
   function setOpen(next: boolean) {
@@ -167,7 +190,13 @@ export function installPanel(options: {
     }
     if (open) {
       for (const child of document.body.children) {
-        if (child === root || !(child instanceof HTMLElement) || child.inert || child.classList.contains("lab-announcer")) continue;
+        if (
+          child === root ||
+          !(child instanceof HTMLElement) ||
+          child.inert ||
+          child.classList.contains("lab-announcer")
+        )
+          continue;
         child.inert = true;
         inerted.push(child);
       }
@@ -205,6 +234,7 @@ export function installPanel(options: {
   });
   // After the tool's scripts have drawn their controls; again once everything has loaded, for slower ones.
   sync();
-  if (document.readyState !== "complete") window.addEventListener("load", sync, { once: true });
+  if (document.readyState !== "complete")
+    window.addEventListener("load", sync, { once: true });
   setTimeout(sync, 400);
 }

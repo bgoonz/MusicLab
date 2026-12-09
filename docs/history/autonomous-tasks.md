@@ -25,15 +25,15 @@ Four different things, kept apart:
   (checked with `git merge-base --is-ancestor`). A task can be deployed without anyone having tried it.
 - **Unverified:** what nobody has checked yet, as far as the log records.
 
-| Release (3 December) | Parts the log says were deployed | Tasks first released in it |
-|---|---|---|
-| `d7b9909` | site, Worker | 5, 6, 7, 9 |
-| `81e8de8` | site, sandbox, Worker | 10, 11, 12, 13 |
-| `f63e6ab` | Worker, sandbox, site | 14, 15 |
-| `46fd41e` | site, sandbox | 16–22, 24 (23 and 25 are tooling and dependencies) |
-| `a2f6250` | Worker (with D1 migration `0011`), sandbox, site | 26, 30, 31, 32, 33 |
-| `7196b9b` | Worker, sandbox, site | 27, 29 |
-| `f82dc53` | site, Worker (not one of these tasks) | — |
+| Release (3 December) | Parts the log says were deployed                 | Tasks first released in it                         |
+| -------------------- | ------------------------------------------------ | -------------------------------------------------- |
+| `d7b9909`            | site, Worker                                     | 5, 6, 7, 9                                         |
+| `81e8de8`            | site, sandbox, Worker                            | 10, 11, 12, 13                                     |
+| `f63e6ab`            | Worker, sandbox, site                            | 14, 15                                             |
+| `46fd41e`            | site, sandbox                                    | 16–22, 24 (23 and 25 are tooling and dependencies) |
+| `a2f6250`            | Worker (with D1 migration `0011`), sandbox, site | 26, 30, 31, 32, 33                                 |
+| `7196b9b`            | Worker, sandbox, site                            | 27, 29                                             |
+| `f82dc53`            | site, Worker (not one of these tasks)            | —                                                  |
 
 Tasks 1–4 and 28 are docs, and 8 is test-only, so a release doesn't apply to them. On 4 December at 18:03 UTC
 the live site's `/deploy-meta.json` read `8959ba7`, which contains all 33. The sandbox was redeployed from
@@ -87,16 +87,16 @@ seven pages and share images returned 200; nobody has played or listened to them
 a share image and an e2e test.
 
 16. Polyrhythm trainer. 17. Functional ear trainer. 18. Note-reading race. 19. Chord-change minute.
-20. Improv jam tracks in 12 keys. 21. Sight-reading placement test. 22. Spaced-repetition quiz.
+17. Improv jam tracks in 12 keys. 21. Sight-reading placement test. 22. Spaced-repetition quiz.
 
 ## E. Security hardening (code only)
 
 23. **Done** (`39605fc`; merged; tooling, so nothing to release). **Pin the `wrangler` version:** 4.170.0, a dev dependency of `apps/worker`;
-   `scripts/deploy.mjs` and the Worker scripts run `npx wrangler`.
+    `scripts/deploy.mjs` and the Worker scripts run `npx wrangler`.
 24. **Done** (`39605fc`; merged; deployed with the site in `46fd41e`; still report-only). **A report-only CSP for the app** in `firebase.json`, with the camera allowed
-   on `/live`; `apps/web/hosting-csp.test.ts` keeps it in step with `deploy.json` and the inline theme script.
+    on `/live`; `apps/web/hosting-csp.test.ts` keeps it in step with `deploy.json` and the inline theme script.
 25. **Done** (`39605fc`; merged). **Dependency advisories:** no high ones left. Root `overrides` lift `@grpc/grpc-js`, `tar` and `ws`;
-   14 moderate remain in `firebase-tools`.
+    14 moderate remain in `firebase-tools`.
 
 ## F. Next SDK, host and docs work (added 3 December, evening)
 
@@ -106,7 +106,7 @@ Each ran in its own worktree and branch; the coordinator merged and shipped with
     per-section style changes in `lab.band({ chart })`, gospel and a few more grooves/comping, walking lines
     beyond chord tones; plus meter changes in the tempo map (timing, carried over). SDK only.
 27. **Done** (`1400052`; merged in `7196b9b`; deployed in `7196b9b`; saving on a real phone and in Firefox unverified; no PDF or printing). **Saving and exporting files** ([tool data 1](../proposals/sdk-tool-data-and-host-bridge.md#1-saving-and-exporting-files-9-surveyed-tools)):
-    `lab.export({ name, type, data })` with a host confirmation ("Save *Groove 3.mid*?"), `lab.notation.toMidi`,
+    `lab.export({ name, type, data })` with a host confirmation ("Save _Groove 3.mid_?"), `lab.notation.toMidi`,
     and an offline render to WAV. Protocol, SDK and host.
 28. **Done** (`231249c`; merged in `d71af5b`; docs only). **Code-architecture docs for 3 December:** the drill timer's `activity` message, `lab.tuning.set` and the
     tuner strip, group D and F templates, plain sign-in errors, the mobile performance changes (lazy routes,

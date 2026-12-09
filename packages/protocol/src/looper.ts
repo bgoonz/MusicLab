@@ -47,7 +47,13 @@ export const LooperRequestSchema = z.discriminatedUnion("action", [
     /** When the layer begins, as wall-clock ms of the moment it is heard (the SDK converts lab.clock times); now when left out. */
     startAt: wallMs.optional(),
     /** For the first layer: the loop's length in bars at `bpm` and `beatsPerBar`; null or left out for free length (ended by "finish"). */
-    bars: z.number().int().min(1).max(LOOPER_LIMITS.maxBars).nullable().optional(),
+    bars: z
+      .number()
+      .int()
+      .min(1)
+      .max(LOOPER_LIMITS.maxBars)
+      .nullable()
+      .optional(),
     bpm: z.number().min(20).max(400).optional(),
     beatsPerBar: z.number().int().min(1).max(16).optional(),
     /** For a free-length first layer: round its length to whole beats, whole bars, or not at all (default "beat" when bpm is given). */
@@ -66,23 +72,40 @@ export const LooperRequestSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("play"), startAt: wallMs.optional() }),
   /** Stop playing (a recording in progress is kept as a layer). */
   z.object({ action: z.literal("stop") }),
-  z.object({ action: z.literal("layer"), id: LayerIdSchema, muted: z.boolean().optional(), volume: volume.optional() }),
+  z.object({
+    action: z.literal("layer"),
+    id: LayerIdSchema,
+    muted: z.boolean().optional(),
+    volume: volume.optional(),
+  }),
   z.object({ action: z.literal("remove"), id: LayerIdSchema }),
   z.object({ action: z.literal("undo") }),
   z.object({ action: z.literal("redo") }),
   /** Every layer goes, and a free length with them. */
   z.object({ action: z.literal("clear") }),
   /** Half speed (an octave down) or normal, forwards or reversed. */
-  z.object({ action: z.literal("playback"), speed: z.union([z.literal(0.5), z.literal(1)]).optional(), reverse: z.boolean().optional() }),
+  z.object({
+    action: z.literal("playback"),
+    speed: z.union([z.literal(0.5), z.literal(1)]).optional(),
+    reverse: z.boolean().optional(),
+  }),
   /** The whole loop's volume, 0–1. */
   z.object({ action: z.literal("volume"), volume }),
   z.object({ action: z.literal("peaks"), id: LayerIdSchema }),
   /** The notes in one layer, or in the loop as heard (unmuted layers), heard by the app; never the audio. */
   z.object({ action: z.literal("transcribe"), id: LayerIdSchema.optional() }),
   /** Save the mixed loop as a WAV file; the app asks the musician first. */
-  z.object({ action: z.literal("save"), name: name.optional(), passes: z.number().int().min(1).max(LOOPER_LIMITS.maxSavePasses).optional() }),
+  z.object({
+    action: z.literal("save"),
+    name: name.optional(),
+    passes: z.number().int().min(1).max(LOOPER_LIMITS.maxSavePasses).optional(),
+  }),
   /** Keep the mixed loop (and with `layers`, each layer) as takes on this device (lab.takes). */
-  z.object({ action: z.literal("keep"), name: name.optional(), layers: z.boolean().optional() }),
+  z.object({
+    action: z.literal("keep"),
+    name: name.optional(),
+    layers: z.boolean().optional(),
+  }),
   /**
    * Audio inputs and whether the microphone is allowed. `ask` opens the browser's permission prompt
    * (from a press) so device names appear.
@@ -129,7 +152,14 @@ export const LooperStateSchema = z.object({
    * (a count-in). "recording": the first layer. "overdubbing": a layer over the playing loop.
    * "playing" / "stopped": a loop with layers.
    */
-  status: z.enum(["empty", "waiting", "recording", "overdubbing", "playing", "stopped"]),
+  status: z.enum([
+    "empty",
+    "waiting",
+    "recording",
+    "overdubbing",
+    "playing",
+    "stopped",
+  ]),
   /** Seconds in one pass at normal speed; 0 until the first layer sets it. */
   length: z.number().min(0).max(LOOPER_LIMITS.maxSeconds),
   /** The loop's bars, beats per bar and tempo, when it was set in bars (or a free loop was rounded to them). */
@@ -152,7 +182,13 @@ export const LooperStateSchema = z.object({
    * The layer being recorded, and when it ends by itself (wall-clock ms; null until "finish").
    * `sound`: it is waiting to hear the input before it begins (record's startOn "sound").
    */
-  recording: z.object({ id: LayerIdSchema, endsAt: z.number().nullable(), sound: z.boolean().optional() }).nullable(),
+  recording: z
+    .object({
+      id: LayerIdSchema,
+      endsAt: z.number().nullable(),
+      sound: z.boolean().optional(),
+    })
+    .nullable(),
   /** The input's level while recording or checking the input (monitor), 0–1. */
   level: z.number().min(0).max(1),
   /** The app is checking the input's level (monitor), not recording. */
@@ -161,16 +197,25 @@ export const LooperStateSchema = z.object({
    * Where the next layer is recorded from. `permission` is the microphone's, so a tool can ask
    * before the browser does. Missing on older hosts; treated as the default microphone.
    */
-  input: z.object({
-    source: z.enum(["microphone", "midi"]),
-    deviceId: z.string().max(200),
-    label: z.string().max(120),
-    permission: z.enum(["granted", "prompt", "denied", "unknown"]),
-    /** The channel recorded: 0 all mixed, or 1 to 8. */
-    channel: inputChannel.default(0),
-    /** How many channels the input gave the last time it was opened (0 until then). */
-    channels: z.number().int().min(0).max(32).default(0),
-  }).default({ source: "microphone", deviceId: "", label: "Microphone", permission: "unknown", channel: 0, channels: 0 }),
+  input: z
+    .object({
+      source: z.enum(["microphone", "midi"]),
+      deviceId: z.string().max(200),
+      label: z.string().max(120),
+      permission: z.enum(["granted", "prompt", "denied", "unknown"]),
+      /** The channel recorded: 0 all mixed, or 1 to 8. */
+      channel: inputChannel.default(0),
+      /** How many channels the input gave the last time it was opened (0 until then). */
+      channels: z.number().int().min(0).max(32).default(0),
+    })
+    .default({
+      source: "microphone",
+      deviceId: "",
+      label: "Microphone",
+      permission: "unknown",
+      channel: 0,
+      channels: 0,
+    }),
   /** A layer that just finished recording (sent once). */
   finished: LooperLayerSchema.optional(),
   /** Why something stopped by itself, in plain words. */
@@ -179,9 +224,30 @@ export const LooperStateSchema = z.object({
 export type LooperState = z.infer<typeof LooperStateSchema>;
 
 export const LOOPER_EMPTY: LooperState = {
-  status: "empty", length: 0, bars: null, beatsPerBar: null, bpm: null, start: null, position: 0, pass: 0,
-  speed: 1, reverse: false, volume: 1, layers: [], redo: 0, recording: null, level: 0, monitoring: false,
-  input: { source: "microphone", deviceId: "", label: "Microphone", permission: "unknown", channel: 0, channels: 0 },
+  status: "empty",
+  length: 0,
+  bars: null,
+  beatsPerBar: null,
+  bpm: null,
+  start: null,
+  position: 0,
+  pass: 0,
+  speed: 1,
+  reverse: false,
+  volume: 1,
+  layers: [],
+  redo: 0,
+  recording: null,
+  level: 0,
+  monitoring: false,
+  input: {
+    source: "microphone",
+    deviceId: "",
+    label: "Microphone",
+    permission: "unknown",
+    channel: 0,
+    channels: 0,
+  },
 };
 
 /** What `sources` tells the tool: whether the microphone is allowed, and the inputs it can use. */
@@ -198,20 +264,39 @@ export interface LooperSources {
  * A free loop's length rounded to the tempo: whole beats or bars (at least one), or as played.
  * Never shorter than LOOPER_LIMITS.minSeconds nor longer than maxSeconds.
  */
-export function quantizeLoopLength(seconds: number, options: { bpm?: number | null; beatsPerBar?: number | null; quantize?: "beat" | "bar" | "none" }): { seconds: number; bars: number | null } {
-  const clamp = (value: number) => Math.min(LOOPER_LIMITS.maxSeconds, Math.max(LOOPER_LIMITS.minSeconds, value));
+export function quantizeLoopLength(
+  seconds: number,
+  options: {
+    bpm?: number | null;
+    beatsPerBar?: number | null;
+    quantize?: "beat" | "bar" | "none";
+  },
+): { seconds: number; bars: number | null } {
+  const clamp = (value: number) =>
+    Math.min(
+      LOOPER_LIMITS.maxSeconds,
+      Math.max(LOOPER_LIMITS.minSeconds, value),
+    );
   const mode = options.quantize ?? (options.bpm ? "beat" : "none");
-  if (mode === "none" || !options.bpm) return { seconds: clamp(seconds), bars: null };
+  if (mode === "none" || !options.bpm)
+    return { seconds: clamp(seconds), bars: null };
   const beat = 60 / options.bpm;
   const perBar = options.beatsPerBar ?? 4;
   const unit = mode === "bar" ? beat * perBar : beat;
   let units = Math.max(1, Math.round(seconds / unit));
   while (units > 1 && units * unit > LOOPER_LIMITS.maxSeconds) units -= 1;
   const length = clamp(units * unit);
-  return { seconds: length, bars: Math.round((length / (beat * perBar)) * 1000) / 1000 };
+  return {
+    seconds: length,
+    bars: Math.round((length / (beat * perBar)) * 1000) / 1000,
+  };
 }
 
 /** Seconds of a loop set in bars. */
-export function barsToSeconds(bars: number, bpm: number, beatsPerBar: number): number {
+export function barsToSeconds(
+  bars: number,
+  bpm: number,
+  beatsPerBar: number,
+): number {
   return (bars * beatsPerBar * 60) / bpm;
 }

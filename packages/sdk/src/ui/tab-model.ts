@@ -48,8 +48,26 @@ export interface TabPosition {
   harmonic?: true;
 }
 
-type Techniques = Pick<TabPosition, "bend" | "hammer" | "pull" | "slide" | "vibrato" | "mute" | "palmMute" | "harmonic">;
-const LETTERS: Record<string, keyof Techniques> = { h: "hammer", p: "pull", s: "slide", v: "vibrato", x: "mute", m: "palmMute", n: "harmonic" };
+type Techniques = Pick<
+  TabPosition,
+  | "bend"
+  | "hammer"
+  | "pull"
+  | "slide"
+  | "vibrato"
+  | "mute"
+  | "palmMute"
+  | "harmonic"
+>;
+const LETTERS: Record<string, keyof Techniques> = {
+  h: "hammer",
+  p: "pull",
+  s: "slide",
+  v: "vibrato",
+  x: "mute",
+  m: "palmMute",
+  n: "harmonic",
+};
 
 /** The technique letters after a string number, e.g. "b", "b1", "h", "bs". Null if they can't be read. */
 function techniques(text: string): Techniques | null {
@@ -61,7 +79,8 @@ function techniques(text: string): Techniques | null {
     read = pattern.lastIndex;
     if (match[0][0] === "b") {
       const bend = match[1] === undefined ? 2 : Number(match[1]);
-      if (!(bend >= 0.25 && bend <= 5) || result.bend !== undefined) return null;
+      if (!(bend >= 0.25 && bend <= 5) || result.bend !== undefined)
+        return null;
       result.bend = bend;
     } else (result as Record<string, unknown>)[LETTERS[match[0]]!] = true;
   }
@@ -83,12 +102,18 @@ export interface TabOptions {
 
 /** Open strings as MIDI numbers, lowest first. */
 export function tabTuning(tuning: TabOptions["tuning"]): number[] {
-  const names = typeof tuning === "string"
-    ? (tuning in TAB_TUNINGS ? TAB_TUNINGS[tuning as keyof typeof TAB_TUNINGS] : tuning.split(/\s+/).filter(Boolean))
-    : tuning?.length ? tuning : TAB_TUNINGS.guitar;
+  const names =
+    typeof tuning === "string"
+      ? tuning in TAB_TUNINGS
+        ? TAB_TUNINGS[tuning as keyof typeof TAB_TUNINGS]
+        : tuning.split(/\s+/).filter(Boolean)
+      : tuning?.length
+        ? tuning
+        : TAB_TUNINGS.guitar;
   return names.map((name) => {
     const midi = Note.midi(name);
-    if (midi === null) throw new RangeError(`Unknown note "${name}" in the tuning`);
+    if (midi === null)
+      throw new RangeError(`Unknown note "${name}" in the tuning`);
     return midi;
   });
 }
@@ -103,8 +128,15 @@ function openPitch(tuning: readonly number[], string: number, capo: number) {
  * Where pitches go when no string is given: each on the highest string that can play it and
  * that the chord isn't already using, highest pitch first.
  */
-function place(midis: number[], taken: Set<number>, tuning: readonly number[], capo: number): (TabPosition | null)[] {
-  const order = midis.map((midi, i) => ({ midi, i })).sort((a, b) => b.midi - a.midi);
+function place(
+  midis: number[],
+  taken: Set<number>,
+  tuning: readonly number[],
+  capo: number,
+): (TabPosition | null)[] {
+  const order = midis
+    .map((midi, i) => ({ midi, i }))
+    .sort((a, b) => b.midi - a.midi);
   const placed: (TabPosition | null)[] = midis.map(() => null);
   for (const { midi, i } of order) {
     for (let string = 1; string <= tuning.length; string++) {
@@ -121,7 +153,10 @@ function place(midis: number[], taken: Set<number>, tuning: readonly number[], c
 }
 
 /** Read <lab-tab> text; a word that can't be played on these strings is skipped. */
-export function parseTab(text: string | null | undefined, options: TabOptions = {}): TabToken[] {
+export function parseTab(
+  text: string | null | undefined,
+  options: TabOptions = {},
+): TabToken[] {
   const tuning = tabTuning(options.tuning);
   const capo = options.capo ?? 0;
   const shift = options.written ? -12 : 0;
@@ -147,26 +182,53 @@ export function parseTab(text: string | null | undefined, options: TabOptions = 
     for (const part of parts) {
       const [what = "", on] = part.split("@");
       const onMatch = on === undefined ? null : /^(\d+)(.*)$/.exec(on);
-      if (on !== undefined && !onMatch) { ok = false; break; }
+      if (on !== undefined && !onMatch) {
+        ok = false;
+        break;
+      }
       const string = onMatch ? Number(onMatch[1]) : null;
       const how = techniques(onMatch?.[2] ?? "");
-      if (!how || (string !== null && !(Number.isInteger(string) && string >= 1 && string <= tuning.length))) { ok = false; break; }
+      if (
+        !how ||
+        (string !== null &&
+          !(Number.isInteger(string) && string >= 1 && string <= tuning.length))
+      ) {
+        ok = false;
+        break;
+      }
       if (what === "x" && string !== null) {
         // A dead note with no fret: drawn "x" on its string.
-        positions.push({ string, fret: 0, midi: openPitch(tuning, string, capo)!, ...how, mute: true });
+        positions.push({
+          string,
+          fret: 0,
+          midi: openPitch(tuning, string, capo)!,
+          ...how,
+          mute: true,
+        });
         taken.add(string);
         continue;
       }
       if (/^\d+$/.test(what)) {
         // A fret number needs its string.
         const fret = Number(what);
-        if (string === null || fret > MAX_FRET) { ok = false; break; }
-        positions.push({ string, fret, midi: openPitch(tuning, string, capo)! + fret, ...how });
+        if (string === null || fret > MAX_FRET) {
+          ok = false;
+          break;
+        }
+        positions.push({
+          string,
+          fret,
+          midi: openPitch(tuning, string, capo)! + fret,
+          ...how,
+        });
         taken.add(string);
         continue;
       }
       const note = Note.get(what);
-      if (note.empty || note.oct === undefined) { ok = false; break; }
+      if (note.empty || note.oct === undefined) {
+        ok = false;
+        break;
+      }
       const midi = note.midi! + shift;
       if (string === null) {
         loose.push({ index: positions.length, midi });
@@ -174,15 +236,27 @@ export function parseTab(text: string | null | undefined, options: TabOptions = 
         continue;
       }
       const fret = midi - openPitch(tuning, string, capo)!;
-      if (fret < 0 || fret > MAX_FRET) { ok = false; break; }
+      if (fret < 0 || fret > MAX_FRET) {
+        ok = false;
+        break;
+      }
       positions.push({ string, fret, midi, ...how });
       taken.add(string);
     }
     if (!ok) continue;
-    const placed = place(loose.map((l) => l.midi), taken, tuning, capo);
-    loose.forEach((l, i) => { positions[l.index] = placed[i] ?? null; });
+    const placed = place(
+      loose.map((l) => l.midi),
+      taken,
+      tuning,
+      capo,
+    );
+    loose.forEach((l, i) => {
+      positions[l.index] = placed[i] ?? null;
+    });
     if (positions.some((p) => p === null)) continue;
-    const sorted = (positions as TabPosition[]).sort((a, b) => a.string - b.string);
+    const sorted = (positions as TabPosition[]).sort(
+      (a, b) => a.string - b.string,
+    );
     if (new Set(sorted.map((p) => p.string)).size !== sorted.length) continue; // two notes on one string
     tokens.push({ kind: "note", positions: sorted, beats });
   }
@@ -192,7 +266,9 @@ export function parseTab(text: string | null | undefined, options: TabOptions = 
 /** One position as text: "3@6", "7@3b", "5@3h". */
 export function positionText(p: TabPosition) {
   const bend = p.bend === undefined ? "" : p.bend === 2 ? "b" : `b${p.bend}`;
-  const letters = (Object.keys(LETTERS) as (keyof typeof LETTERS)[]).filter((k) => p[LETTERS[k]!]).join("");
+  const letters = (Object.keys(LETTERS) as (keyof typeof LETTERS)[])
+    .filter((k) => p[LETTERS[k]!])
+    .join("");
   return `${p.fret}@${p.string}${bend}${letters}`;
 }
 
@@ -202,7 +278,11 @@ export function formatTab(tokens: readonly TabToken[]) {
     .map((token) => {
       if (token.kind === "bar") return "|";
       const length = token.beats === 1 ? "" : `:${formatLength(token.beats)}`;
-      return (token.kind === "rest" ? "z" : token.positions.map(positionText).join("+")) + length;
+      return (
+        (token.kind === "rest"
+          ? "z"
+          : token.positions.map(positionText).join("+")) + length
+      );
     })
     .join(" ");
 }
@@ -211,7 +291,11 @@ export function formatTab(tokens: readonly TabToken[]) {
  * The next note on the same string after token `index`, for a hammer-on, pull-off or slide to land
  * on (bar lines are passed over; a rest ends the phrase). Null when there is none.
  */
-export function nextOnString(tokens: readonly TabToken[], index: number, string: number): { index: number; position: TabPosition } | null {
+export function nextOnString(
+  tokens: readonly TabToken[],
+  index: number,
+  string: number,
+): { index: number; position: TabPosition } | null {
   for (let i = index + 1; i < tokens.length; i++) {
     const token = tokens[i]!;
     if (token.kind === "bar") continue;
@@ -237,7 +321,16 @@ export function bendLabel(semitones: number) {
   if (steps === 1) return "full";
   const whole = Math.floor(steps);
   const rest = steps - whole;
-  const fraction = rest === 0.5 ? "½" : rest === 0.25 ? "¼" : rest === 0.75 ? "¾" : rest ? String(Math.round(rest * 100) / 100).replace(/^0/, "") : "";
+  const fraction =
+    rest === 0.5
+      ? "½"
+      : rest === 0.25
+        ? "¼"
+        : rest === 0.75
+          ? "¾"
+          : rest
+            ? String(Math.round(rest * 100) / 100).replace(/^0/, "")
+            : "";
   return `${whole || !fraction ? whole : ""}${fraction}`;
 }
 
@@ -246,15 +339,28 @@ export function bendLabel(semitones: number) {
  * technique ("string 2 fret 7, bent up a whole step", "string 3 fret 5, hammer-on to fret 7").
  * `next` is where a hammer-on, pull-off or slide lands (see nextOnString).
  */
-export function speakPosition(position: TabPosition, next?: TabPosition | null) {
+export function speakPosition(
+  position: TabPosition,
+  next?: TabPosition | null,
+) {
   const fret = (f: number) => (f === 0 ? "open" : `fret ${f}`);
-  const words = [`string ${position.string} ${position.mute ? "dead note" : position.harmonic ? `harmonic at fret ${position.fret}` : fret(position.fret)}`];
+  const words = [
+    `string ${position.string} ${position.mute ? "dead note" : position.harmonic ? `harmonic at fret ${position.fret}` : fret(position.fret)}`,
+  ];
   if (position.palmMute) words.push("palm muted");
-  if (position.bend !== undefined) words.push(`bent up ${bendName(position.bend)}`);
+  if (position.bend !== undefined)
+    words.push(`bent up ${bendName(position.bend)}`);
   if (position.vibrato) words.push("vibrato");
-  const to = next ? ` to ${next.fret === 0 ? "the open string" : `fret ${next.fret}`}` : "";
+  const to = next
+    ? ` to ${next.fret === 0 ? "the open string" : `fret ${next.fret}`}`
+    : "";
   if (position.hammer) words.push(`hammer-on${to}`);
   if (position.pull) words.push(`pull-off${to}`);
-  if (position.slide) words.push(next ? `slide ${next.fret >= position.fret ? "up" : "down"}${to}` : "slide");
+  if (position.slide)
+    words.push(
+      next
+        ? `slide ${next.fret >= position.fret ? "up" : "down"}${to}`
+        : "slide",
+    );
   return words.join(", ");
 }

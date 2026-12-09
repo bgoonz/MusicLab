@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { classes } from "../app/classes";
 import type { PublishedTool } from "../services/community";
+import { useBlocking } from "../community/blocking";
 
 const c = classes();
 
@@ -12,15 +13,23 @@ export function CommunityToolCards({
   tools: PublishedTool[];
   testId?: string;
 }) {
+  // Tools by people you blocked aren't shown (blocking.tsx).
+  const { isBlocked } = useBlocking();
   return (
     <div className={c("cards")} data-testid={testId}>
-      {tools.map((tool) => (
-        <Link key={tool.id} to={`/community/${tool.id}`} className={c("card")}>
-          <span className={c("card-category")}>{tool.category}</span>
-          <strong>{tool.title}</strong>
-          <span className={c("card-description")}>{tool.description}</span>
-        </Link>
-      ))}
+      {tools
+        .filter((tool) => !isBlocked(tool.ownerId))
+        .map((tool) => (
+          <Link
+            key={tool.id}
+            to={`/community/${tool.id}`}
+            className={c("card")}
+          >
+            <span className={c("card-category")}>{tool.category}</span>
+            <strong>{tool.title}</strong>
+            <span className={c("card-description")}>{tool.description}</span>
+          </Link>
+        ))}
     </div>
   );
 }

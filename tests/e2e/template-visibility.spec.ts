@@ -1,12 +1,21 @@
 import { expect, test } from "@playwright/test";
-import { ENABLE_TAB_RIFF_TRAINER, TAB_RIFF_TRAINER_COMMUNITY_ID } from "../../templates/feature-flags";
+import {
+  ENABLE_TAB_RIFF_TRAINER,
+  TAB_RIFF_TRAINER_COMMUNITY_ID,
+} from "../../templates/feature-flags";
 
-test("the unfinished riff trainer cannot be discovered or opened with the feature off", async ({ page }) => {
+test("the unfinished riff trainer cannot be discovered or opened with the feature off", async ({
+  page,
+}) => {
   test.skip(ENABLE_TAB_RIFF_TRAINER, "This test checks the default-off build");
 
   await page.goto("/templates");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/templates/i);
-  await expect(page.getByRole("link", { name: /riff trainer/i })).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    /templates/i,
+  );
+  await expect(page.getByRole("link", { name: /riff trainer/i })).toHaveCount(
+    0,
+  );
 
   for (const [path, heading] of [
     ["/practice/guitar-tab-riff-trainer", "Not found"],

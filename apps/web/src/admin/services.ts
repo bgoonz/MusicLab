@@ -416,8 +416,14 @@ export function servicesFor(config: ServiceConfig): Service[] {
       usedFor:
         "The grand piano (Salamander, Alexander Holm, CC-BY 3.0) and the acoustic drum kit (MuldjordKit, Lars Muldjord via FreePats, CC-BY 4.0), rendered to MP3 alongside MS Basic. Credit must stay in the LICENSE.md next to the samples.",
       links: [
-        { label: "Salamander Grand Piano", url: "https://archive.org/details/SalamanderGrandPianoV3" },
-        { label: "FreePats acoustic drum kit", url: "https://freepats.zenvoid.org/Percussion/acoustic-drum-kit.html" },
+        {
+          label: "Salamander Grand Piano",
+          url: "https://archive.org/details/SalamanderGrandPianoV3",
+        },
+        {
+          label: "FreePats acoustic drum kit",
+          url: "https://freepats.zenvoid.org/Percussion/acoustic-drum-kit.html",
+        },
       ],
     },
 

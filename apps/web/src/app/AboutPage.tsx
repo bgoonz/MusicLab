@@ -206,22 +206,38 @@ export function AboutPage() {
         <ul data-testid="sound-credits">
           <li>
             Grand piano: the{" "}
-            <a href="https://archive.org/details/SalamanderGrandPianoV3" target="_blank" rel="noreferrer">
+            <a
+              href="https://archive.org/details/SalamanderGrandPianoV3"
+              target="_blank"
+              rel="noreferrer"
+            >
               Salamander Grand Piano
             </a>{" "}
             by Alexander Holm (
-            <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">
+            <a
+              href="https://creativecommons.org/licenses/by/3.0/"
+              target="_blank"
+              rel="noreferrer"
+            >
               CC BY 3.0
             </a>
             ).
           </li>
           <li>
             Drum kit:{" "}
-            <a href="https://freepats.zenvoid.org/Percussion/acoustic-drum-kit.html" target="_blank" rel="noreferrer">
+            <a
+              href="https://freepats.zenvoid.org/Percussion/acoustic-drum-kit.html"
+              target="_blank"
+              rel="noreferrer"
+            >
               MuldjordKit
             </a>{" "}
             by Lars Muldjord, FreePats version (
-            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+            <a
+              href="https://creativecommons.org/licenses/by/4.0/"
+              target="_blank"
+              rel="noreferrer"
+            >
               CC BY 4.0
             </a>
             ).

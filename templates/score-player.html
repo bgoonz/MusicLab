@@ -1,40 +1,59 @@
 <script type="application/lab-manifest">
-{
-  "id": "score-player",
-  "version": 4,
-  "sdkVersion": "0",
-  "title": "Score Player",
-  "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: a cursor follows the notes, and you can loop bars, slow it down, count in and mute parts.",
-  "category": "Play-along",
-  "permissions": ["midi"],
-  "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or Try a sample score. Press Play or the space bar; under Practice options, loop a few bars, slow them down and speed up each pass. Untick a part to play it yourself, or with a MIDI keyboard tick Wait for me so the cursor waits for your notes. Every score you open is kept under Your scores (on a phone, in Settings), with its own speed and loop, so next time it's one press away.",
-  "settings": [
-    { "key": "speed", "label": "Speed", "type": "number", "default": 100, "min": 25, "max": 200, "unit": "%" },
-    { "key": "loop", "label": "Loop", "type": "select", "default": "off",
-      "options": [{ "value": "off", "label": "Play once" }, { "value": "on", "label": "Loop the bars" }] },
-    { "key": "ramp", "label": "Speed trainer", "type": "select", "default": "off",
-      "options": [{ "value": "off", "label": "Same speed each pass" }, { "value": "on", "label": "5% faster each loop, up to full speed" }] },
-    { "key": "keyboard", "label": "Keyboard", "type": "select", "default": "off",
-      "options": [{ "value": "off", "label": "Score only" }, { "value": "on", "label": "Light the notes on a keyboard" }] },
-    { "key": "from", "label": "First bar", "type": "number", "default": 1, "min": 1, "max": 999 },
-    { "key": "to", "label": "Last bar (0 for the end)", "type": "number", "default": 0, "min": 0, "max": 999 },
-    { "key": "instrument", "label": "Sound", "type": "select", "default": "piano",
-      "options": [{ "value": "piano", "label": "Piano" }, { "value": "electric-piano", "label": "Electric piano" }, { "value": "keys", "label": "Keys (instant)" }] }
-  ]
-}
+  {
+    "id": "score-player",
+    "version": 4,
+    "sdkVersion": "0",
+    "title": "Score Player",
+    "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: a cursor follows the notes, and you can loop bars, slow it down, count in and mute parts.",
+    "category": "Play-along",
+    "permissions": ["midi"],
+    "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or Try a sample score. Press Play or the space bar; under Practice options, loop a few bars, slow them down and speed up each pass. Untick a part to play it yourself, or with a MIDI keyboard tick Wait for me so the cursor waits for your notes. Every score you open is kept under Your scores (on a phone, in Settings), with its own speed and loop, so next time it's one press away.",
+    "settings": [
+      { "key": "speed", "label": "Speed", "type": "number", "default": 100, "min": 25, "max": 200, "unit": "%" },
+      { "key": "loop", "label": "Loop", "type": "select", "default": "off",
+        "options": [{ "value": "off", "label": "Play once" }, { "value": "on", "label": "Loop the bars" }] },
+      { "key": "ramp", "label": "Speed trainer", "type": "select", "default": "off",
+        "options": [{ "value": "off", "label": "Same speed each pass" }, { "value": "on", "label": "5% faster each loop, up to full speed" }] },
+      { "key": "keyboard", "label": "Keyboard", "type": "select", "default": "off",
+        "options": [{ "value": "off", "label": "Score only" }, { "value": "on", "label": "Light the notes on a keyboard" }] },
+      { "key": "from", "label": "First bar", "type": "number", "default": 1, "min": 1, "max": 999 },
+      { "key": "to", "label": "Last bar (0 for the end)", "type": "number", "default": 0, "min": 0, "max": 999 },
+      { "key": "instrument", "label": "Sound", "type": "select", "default": "piano",
+        "options": [{ "value": "piano", "label": "Piano" }, { "value": "electric-piano", "label": "Electric piano" }, { "value": "keys", "label": "Keys (instant)" }] }
+    ]
+  }
 </script>
 
 <style>
-  .player { display: grid; gap: var(--lab-space-3); min-width: 0; }
-  .player > * { min-width: 0; }
-  .note { margin: 0; }
-  #library h2 { margin: 0 0 var(--lab-space-2); }
+  .player {
+    display: grid;
+    gap: var(--lab-space-3);
+    min-width: 0;
+  }
+  .player > * {
+    min-width: 0;
+  }
+  .note {
+    margin: 0;
+  }
+  #library h2 {
+    margin: 0 0 var(--lab-space-2);
+  }
   /* Phones: the score scrolls in its own box under the controls, so Play and Stop stay on screen with it
      (the cursor's line is kept in view, see "move" below). Full page still gives it the whole screen. */
   @media (max-width: 520px) {
-    .player { gap: 8px; }
-    #sheet:not([full-page]) .lab-sheet-view { max-height: 230px; overflow-y: auto; overscroll-behavior: contain; }
-    .note { letter-spacing: 0.03em; line-height: 1.35; }
+    .player {
+      gap: 8px;
+    }
+    #sheet:not([full-page]) .lab-sheet-view {
+      max-height: 230px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .note {
+      letter-spacing: 0.03em;
+      line-height: 1.35;
+    }
   }
 </style>
 
@@ -44,11 +63,28 @@
     <span class="lab-muted">No file to hand?</span>
     <button id="sample" type="button">Try a sample score</button>
   </div>
-  <section class="lab-card" id="library" aria-labelledby="library-title" data-lab-settings hidden>
+  <section
+    class="lab-card"
+    id="library"
+    aria-labelledby="library-title"
+    data-lab-settings
+    hidden
+  >
     <h2 class="lab-label" id="library-title">Your scores</h2>
-    <lab-shelf id="scores" shelf="scores" empty="Scores you open are kept here."></lab-shelf>
+    <lab-shelf
+      id="scores"
+      shelf="scores"
+      empty="Scores you open are kept here."
+    ></lab-shelf>
   </section>
-  <lab-keyboard id="keys" from="A0" to="C8" labels="c" computer-keys="off" hidden></lab-keyboard>
+  <lab-keyboard
+    id="keys"
+    from="A0"
+    to="C8"
+    labels="c"
+    computer-keys="off"
+    hidden
+  ></lab-keyboard>
   <p class="lab-label note" id="note"></p>
 </div>
 
@@ -58,7 +94,9 @@
   const values = lab.settings.values;
   const keys = document.getElementById("keys");
   keys.hidden = values.keyboard !== "on";
-  let passes = 0, played = false, bestSpeed = 0;
+  let passes = 0,
+    played = false,
+    bestSpeed = 0;
 
   sheet.setAttribute("instrument", values.instrument);
   sheet.configure({
@@ -74,24 +112,39 @@
   const shelf = lab.memory("scores");
   const library = document.getElementById("library");
   const list = document.getElementById("scores");
-  let current = null;   // the kept score that's open, or null (the sample, or none yet)
-  let opening = false;  // a kept score is being drawn: don't keep it again
+  let current = null; // the kept score that's open, or null (the sample, or none yet)
+  let opening = false; // a kept score is being drawn: don't keep it again
 
   async function gzip(text) {
-    const stream = new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
+    const stream = new Blob([text])
+      .stream()
+      .pipeThrough(new CompressionStream("gzip"));
     return new Uint8Array(await new Response(stream).arrayBuffer());
   }
   async function gunzip(blob) {
-    return new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).text();
+    return new Response(
+      blob.stream().pipeThrough(new DecompressionStream("gzip")),
+    ).text();
   }
   // Older versions kept one score in lab.save as base64.
   async function unpackBase64(base64) {
-    return gunzip(new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))]));
+    return gunzip(
+      new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))]),
+    );
   }
-  const practice = () => { const { rate, loop, ramp } = sheet.options; return { rate, loop, ramp }; };
+  const practice = () => {
+    const { rate, loop, ramp } = sheet.options;
+    return { rate, loop, ramp };
+  };
 
-  list.addEventListener("change", (event) => { library.hidden = event.detail.items.length === 0; });
-  list.addEventListener("open", (event) => { openKept(event.detail.item).catch((error) => { note.textContent = error.message; }); });
+  list.addEventListener("change", (event) => {
+    library.hidden = event.detail.items.length === 0;
+  });
+  list.addEventListener("open", (event) => {
+    openKept(event.detail.item).catch((error) => {
+      note.textContent = error.message;
+    });
+  });
 
   /** Draw a kept score with its own speed and loop (unless a routine set them). */
   async function openKept(item, fromLastTime = false) {
@@ -101,17 +154,26 @@
       return;
     }
     const [file, kept] = await Promise.all([shelf.file(item), shelf.get(item)]);
-    if (!file || !kept) { note.textContent = "That score isn't kept any more."; return; }
+    if (!file || !kept) {
+      note.textContent = "That score isn't kept any more.";
+      return;
+    }
     if (sheet.playing) sheet.stop();
     flush();
     if (!lab.settings.preset && kept.data?.rate) sheet.configure(kept.data);
     opening = true;
-    try { await sheet.load(await gunzip(file), item.file.name.replace(/\.gz$/, "")); }
-    catch { note.textContent = `"${item.name}" couldn't be opened. Open the file again.`; return; }
-    finally { opening = false; }
+    try {
+      await sheet.load(await gunzip(file), item.file.name.replace(/\.gz$/, ""));
+    } catch {
+      note.textContent = `"${item.name}" couldn't be opened. Open the file again.`;
+      return;
+    } finally {
+      opening = false;
+    }
     current = item.id;
     list.current = item.id;
-    if (fromLastTime) note.textContent = `${note.textContent} (${item.name}, from last time)`;
+    if (fromLastTime)
+      note.textContent = `${note.textContent} (${item.name}, from last time)`;
     persist();
   }
 
@@ -120,10 +182,24 @@
     const name = info.title || sheet.fileName;
     const file = await gzip(sheet.xml);
     const fileName = `${sheet.fileName}.gz`;
-    const same = (await shelf.list()).find((item) => item.file?.name === fileName);
+    const same = (await shelf.list()).find(
+      (item) => item.file?.name === fileName,
+    );
     const item = same
-      ? await shelf.update(same, { name, file, fileName, fileType: "application/gzip", data: practice() })
-      : await shelf.add({ name, data: practice(), file, fileName, fileType: "application/gzip" });
+      ? await shelf.update(same, {
+          name,
+          file,
+          fileName,
+          fileType: "application/gzip",
+          data: practice(),
+        })
+      : await shelf.add({
+          name,
+          data: practice(),
+          file,
+          fileName,
+          fileType: "application/gzip",
+        });
     current = item.id;
     list.current = item.id;
   }
@@ -136,13 +212,24 @@
       return `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${length}</duration><voice>1</voice><type>${types[length]}</type>${length === "3" ? "<dot/>" : ""}</note>`;
     };
     const tempo = `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>96</per-minute></metronome></direction-type><sound tempo="96"/></direction>`;
-    const part = (id, clef, music) => `<part id="${id}">${music.split("|").map((bar, i) => `<measure number="${i + 1}">${i ? "" : `<attributes><divisions>2</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>${clef}</sign><line>${clef === "G" ? 2 : 4}</line></clef></attributes>${tempo}`}${bar.trim().split(/\s+/).map(note).join("")}</measure>`).join("")}</part>`;
-    const melody = "E4:2 E4:2 F4:2 G4:2 | G4:2 F4:2 E4:2 D4:2 | C4:2 C4:2 D4:2 E4:2 | E4:3 D4:1 D4:4 | E4:2 E4:2 F4:2 G4:2 | G4:2 F4:2 E4:2 D4:2 | C4:2 C4:2 D4:2 E4:2 | D4:3 C4:1 C4:4";
-    const bass = "C3:4 G2:4 | B2:4 G2:4 | C3:4 C3:4 | G2:4 G2:4 | C3:4 G2:4 | B2:4 G2:4 | C3:4 G2:4 | G2:4 C3:4";
+    const part = (id, clef, music) =>
+      `<part id="${id}">${music
+        .split("|")
+        .map(
+          (bar, i) =>
+            `<measure number="${i + 1}">${i ? "" : `<attributes><divisions>2</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>${clef}</sign><line>${clef === "G" ? 2 : 4}</line></clef></attributes>${tempo}`}${bar.trim().split(/\s+/).map(note).join("")}</measure>`,
+        )
+        .join("")}</part>`;
+    const melody =
+      "E4:2 E4:2 F4:2 G4:2 | G4:2 F4:2 E4:2 D4:2 | C4:2 C4:2 D4:2 E4:2 | E4:3 D4:1 D4:4 | E4:2 E4:2 F4:2 G4:2 | G4:2 F4:2 E4:2 D4:2 | C4:2 C4:2 D4:2 E4:2 | D4:3 C4:1 C4:4";
+    const bass =
+      "C3:4 G2:4 | B2:4 G2:4 | C3:4 C3:4 | G2:4 G2:4 | C3:4 G2:4 | B2:4 G2:4 | C3:4 G2:4 | G2:4 C3:4";
     return `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0"><work><work-title>Ode to Joy (sample)</work-title></work><part-list><score-part id="P1"><part-name>Melody</part-name></score-part><score-part id="P2"><part-name>Bass</part-name></score-part></part-list>${part("P1", "G", melody)}${part("P2", "F", bass)}</score-partwise>`;
   }
   document.getElementById("sample").addEventListener("click", () => {
-    sheet.load(sampleScore()).catch((error) => { note.textContent = error.message; });
+    sheet.load(sampleScore()).catch((error) => {
+      note.textContent = error.message;
+    });
   });
 
   sheet.addEventListener("load", async (event) => {
@@ -153,8 +240,11 @@
     current = null;
     list.current = "";
     if (!sheet.fileName) return;
-    try { await keepOpened(info); }
-    catch (error) { note.textContent += ` It couldn't be kept for next time: ${error.message}`; }
+    try {
+      await keepOpened(info);
+    } catch (error) {
+      note.textContent += ` It couldn't be kept for next time: ${error.message}`;
+    }
     persist();
   });
 
@@ -171,19 +261,41 @@
   sheet.addEventListener("move", () => {
     const view = sheet.querySelector(".lab-sheet-view");
     const cursor = view?.querySelector('img[id^="cursorImg"]');
-    if (!view || !cursor || sheet.hasAttribute("full-page") || view.scrollHeight <= view.clientHeight) return;
-    const top = cursor.getBoundingClientRect().top - view.getBoundingClientRect().top + view.scrollTop;
-    if (top < view.scrollTop || top + cursor.offsetHeight > view.scrollTop + view.clientHeight) {
-      view.scrollTo({ top: Math.max(0, top - view.clientHeight * 0.2), behavior: "smooth" });
+    if (
+      !view ||
+      !cursor ||
+      sheet.hasAttribute("full-page") ||
+      view.scrollHeight <= view.clientHeight
+    )
+      return;
+    const top =
+      cursor.getBoundingClientRect().top -
+      view.getBoundingClientRect().top +
+      view.scrollTop;
+    if (
+      top < view.scrollTop ||
+      top + cursor.offsetHeight > view.scrollTop + view.clientHeight
+    ) {
+      view.scrollTo({
+        top: Math.max(0, top - view.clientHeight * 0.2),
+        behavior: "smooth",
+      });
     }
   });
   sheet.addEventListener("layout", () => persist());
   // Speed, loop and speed trainer changed in the practice options: kept with this score.
-  sheet.addEventListener("change", (event) => { if (event.target.type !== "file") persist(); });
-  sheet.addEventListener("stop", (event) => { keys.clear(); persist(); report(event.detail); });
+  sheet.addEventListener("change", (event) => {
+    if (event.target.type !== "file") persist();
+  });
+  sheet.addEventListener("stop", (event) => {
+    keys.clear();
+    persist();
+    report(event.detail);
+  });
 
   // Which kept score was open and the layout, for next time; the open score's speed and loop go with it.
-  let saving = null, pending = null;
+  let saving = null,
+    pending = null;
   function flush() {
     clearTimeout(saving);
     if (!pending) return;
@@ -221,7 +333,12 @@
   }
 
   document.addEventListener("keydown", (event) => {
-    if (event.key !== " " || event.target.closest("input, button, select") || !sheet.info) return;
+    if (
+      event.key !== " " ||
+      event.target.closest("input, button, select") ||
+      !sheet.info
+    )
+      return;
     event.preventDefault();
     if (sheet.playing) sheet.stop();
     else sheet.play();
@@ -234,14 +351,23 @@
     if (saved?.gz && saved.name) {
       try {
         const text = await unpackBase64(saved.gz);
-        const item = await shelf.add({ name: saved.name, data: { rate: saved.rate, loop: saved.loop, ramp: saved.ramp }, file: await gzip(text), fileName: `${saved.name}.gz`, fileType: "application/gzip" });
+        const item = await shelf.add({
+          name: saved.name,
+          data: { rate: saved.rate, loop: saved.loop, ramp: saved.ramp },
+          file: await gzip(text),
+          fileName: `${saved.name}.gz`,
+          fileType: "application/gzip",
+        });
         last = item.id;
         await lab.save({ last, layout: saved.layout });
-      } catch { /* leave it; the musician can open the file again */ }
+      } catch {
+        /* leave it; the musician can open the file again */
+      }
     }
     const items = await shelf.list();
     const item = items.find((kept) => kept.id === last);
     if (item?.file?.here) await openKept(item, true).catch(() => {});
-    else if (item) note.textContent = `Last time: ${item.name}. Pick it under Your scores (in Settings on a phone), or open the file again.`;
+    else if (item)
+      note.textContent = `Last time: ${item.name}. Pick it under Your scores (in Settings on a phone), or open the file again.`;
   });
 </script>

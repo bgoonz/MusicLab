@@ -23,16 +23,16 @@ A short riff written in alphaTex was exported with alphaTab's `Gp7Exporter` to a
 read back with `importer.ScoreLoader.loadScoreFromBytes`, and walked into the `Excerpt` shape. No outside
 files were downloaded: only the npm package.
 
-| Came through correctly | Notes |
-| --- | --- |
-| Measures, starts and lengths in quarters | `masterBar.start / 960` (alphaTab counts 960 ticks a quarter) |
-| Time signature changes (4/4 → 3/4) | `timeSignatureNumerator/Denominator` |
-| Tempo and tempo changes (96 → 120) | `masterBar.tempoAutomations`, `ratioPosition` inside the bar |
-| Key signature | `bar.keySignature` (−7…7) and `keySignatureType` |
-| Pitches, chords | `note.realValue` is the sounding MIDI number |
-| String, fret, tuning, capo | `note.string`, `note.fret`, `staff.stringTuning.tunings` (high → low), `staff.capo` |
-| Bends, hammer-ons, slides, palm mute | `note.bendPoints`, `isHammerPullOrigin`, `slideOutType`, `isPalmMute` |
-| Rests | skipped beats |
+| Came through correctly                   | Notes                                                                               |
+| ---------------------------------------- | ----------------------------------------------------------------------------------- |
+| Measures, starts and lengths in quarters | `masterBar.start / 960` (alphaTab counts 960 ticks a quarter)                       |
+| Time signature changes (4/4 → 3/4)       | `timeSignatureNumerator/Denominator`                                                |
+| Tempo and tempo changes (96 → 120)       | `masterBar.tempoAutomations`, `ratioPosition` inside the bar                        |
+| Key signature                            | `bar.keySignature` (−7…7) and `keySignatureType`                                    |
+| Pitches, chords                          | `note.realValue` is the sounding MIDI number                                        |
+| String, fret, tuning, capo               | `note.string`, `note.fret`, `staff.stringTuning.tunings` (high → low), `staff.capo` |
+| Bends, hammer-ons, slides, palm mute     | `note.bendPoints`, `isHammerPullOrigin`, `slideOutType`, `isPalmMute`               |
+| Rests                                    | skipped beats                                                                       |
 
 Parsing took about 8 ms in Node. It needs no DOM, so it can run in a Web Worker.
 

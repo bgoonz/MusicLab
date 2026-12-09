@@ -12,22 +12,22 @@ adds columns or actions to it, not a second table component.
 
 ## Ranked
 
-| # | Idea | Why | Effort | 💲 |
-|---|---|---|---|---|
-| 1 | **Home with "Needs attention" and the numbers that matter** | One screen on a phone answers "is anything wrong, is anything waiting for me" instead of 14 sections | M | |
-| 2 | **Split the page into six groups with their own URLs; load only the open group** | Today all 14 sections load at once (~20 Firestore counts, 200 community docs, 5 Worker calls) and a phone scrolls through all of them | S–M | |
-| 3 | **Money page (read-only first):** purchases, open refund requests, credit shortfalls, grants, with Stripe links | Replaces the `wrangler d1 execute` commands in [credits.md](../features/credits.md) | M | 💲 for any button that moves money |
-| 4 | **AI keys and limits card:** free AI $ of $15 this month, paid key $ left of $300 and days to 31 May 2027, OpenRouter balance, admin chat $ of $10 | The two limits Bryan must be reminded about, always in view; needs bug-hunt fix M first | S | 💲 thresholds |
-| 5 | **Audit log** of every admin action (flags, announcement, admins, moderation, awards, refunds marked done) | Nobody can see who changed what today; several sessions and admins act | S–M | |
-| 6 | **Setup status:** which Worker secrets and outside settings are in place, as yes/no only | Turns handoff tasks 2–4 (TTL, management key, relay secrets) into a checklist the panel checks itself | S | 💲 for adding a secret |
-| 7 | **Account search and an account page:** credits and ledger, free builds used, moderation, feedback sent, tools | Answering a support email means reading D1 by hand today | M | 💲 for "Grant credits" |
-| 8 | **Phone fixes:** sticky group menu, tables that scroll or turn into cards, no `window.prompt`, 44 px targets | Bryan works mobile-first; several tables overflow at 375 px | S | |
-| 9 | **One admin list** instead of two (Firestore `admin/config` emails and the Worker's `STAFF_UIDS`) | A new admin sees half the page say "staff only" | M | 💲 access |
-| 10 | **Daily alerts by email** from a Worker cron (budget near cap, paid key low or expiring, refund waiting, shortfall, sandbox down) | Problems reach Bryan without opening the panel | M | 💲 channel |
-| 11 | **Live lessons card:** rooms and relay hours in 7 days, relay credit charged, relay configured or not | Live lessons have no numbers anywhere | S–M | |
-| 12 | **Growth group:** today's Analytics plus Search (sitemap URL count, links to Search Console and Bing, IndexNow ping) and Advertising | Collects the three places adoption is watched | M | 💲 IndexNow key, any ad spend |
-| 13 | **Daily rolled-up stats and trend charts** (already proposed, AS phase C) | Counts get dearer as data grows; trends beat totals | M | |
-| 14 | **Disputes:** record Stripe `charge.dispute.*` webhooks and show them on Home | A dispute has a deadline; today only Stripe's email tells Bryan | M | 💲 |
+| #   | Idea                                                                                                                                               | Why                                                                                                                                   | Effort | 💲                                 |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------- |
+| 1   | **Home with "Needs attention" and the numbers that matter**                                                                                        | One screen on a phone answers "is anything wrong, is anything waiting for me" instead of 14 sections                                  | M      |                                    |
+| 2   | **Split the page into six groups with their own URLs; load only the open group**                                                                   | Today all 14 sections load at once (~20 Firestore counts, 200 community docs, 5 Worker calls) and a phone scrolls through all of them | S–M    |                                    |
+| 3   | **Money page (read-only first):** purchases, open refund requests, credit shortfalls, grants, with Stripe links                                    | Replaces the `wrangler d1 execute` commands in [credits.md](../features/credits.md)                                                   | M      | 💲 for any button that moves money |
+| 4   | **AI keys and limits card:** free AI $ of $15 this month, paid key $ left of $300 and days to 31 May 2027, OpenRouter balance, admin chat $ of $10 | The two limits Bryan must be reminded about, always in view; needs bug-hunt fix M first                                               | S      | 💲 thresholds                      |
+| 5   | **Audit log** of every admin action (flags, announcement, admins, moderation, awards, refunds marked done)                                         | Nobody can see who changed what today; several sessions and admins act                                                                | S–M    |                                    |
+| 6   | **Setup status:** which Worker secrets and outside settings are in place, as yes/no only                                                           | Turns handoff tasks 2–4 (TTL, management key, relay secrets) into a checklist the panel checks itself                                 | S      | 💲 for adding a secret             |
+| 7   | **Account search and an account page:** credits and ledger, free builds used, moderation, feedback sent, tools                                     | Answering a support email means reading D1 by hand today                                                                              | M      | 💲 for "Grant credits"             |
+| 8   | **Phone fixes:** sticky group menu, tables that scroll or turn into cards, no `window.prompt`, 44 px targets                                       | Bryan works mobile-first; several tables overflow at 375 px                                                                           | S      |                                    |
+| 9   | **One admin list** instead of two (Firestore `admin/config` emails and the Worker's `STAFF_UIDS`)                                                  | A new admin sees half the page say "staff only"                                                                                       | M      | 💲 access                          |
+| 10  | **Daily alerts by email** from a Worker cron (budget near cap, paid key low or expiring, refund waiting, shortfall, sandbox down)                  | Problems reach Bryan without opening the panel                                                                                        | M      | 💲 channel                         |
+| 11  | **Live lessons card:** rooms and relay hours in 7 days, relay credit charged, relay configured or not                                              | Live lessons have no numbers anywhere                                                                                                 | S–M    |                                    |
+| 12  | **Growth group:** today's Analytics plus Search (sitemap URL count, links to Search Console and Bing, IndexNow ping) and Advertising               | Collects the three places adoption is watched                                                                                         | M      | 💲 IndexNow key, any ad spend      |
+| 13  | **Daily rolled-up stats and trend charts** (already proposed, AS phase C)                                                                          | Counts get dearer as data grows; trends beat totals                                                                                   | M      |                                    |
+| 14  | **Disputes:** record Stripe `charge.dispute.*` webhooks and show them on Home                                                                      | A dispute has a deadline; today only Stripe's email tells Bryan                                                                       | M      | 💲                                 |
 
 **Live since 7 December:** ideas 1, 2, 4 (then without the paid key's dollars), 5, 6, 8 and 3 read-only.
 
@@ -45,41 +45,41 @@ Suggested order: 2 and 8 together (structure and phones), then 1 with 4 and 6 (t
 
 Bryan's answers on the decision page:
 
-| Question | Answer |
-|---|---|
-| Paid key check (bug-hunt M, N) | Fix now; show what's left of the $300 |
-| Refunds from the panel | **Mark refunded** plus a button to the payment in Stripe (refund there). A panel refund with a second sign-in factor was asked about: possible with Firebase multi-factor (needs Identity Platform), not needed while automatic refunds cover normal cases |
-| Grant credits | No (keep the script and the feedback Award) |
-| One admin list | Keep both; show the staff list on the Admins card |
-| Alerts | Daily email, only when something's wrong; key expiry reminders at 60/30/14/7 days |
-| Warning thresholds | Keep: 60/14 days, 80 %, $20 |
-| Disputes | Show on Home |
-| IndexNow | Yes, a "Tell search engines" button |
-| GA4 | Link out only |
-| Account search and page | Build next, on a branch for review |
-| `admin-panel` worktree | Deleted |
+| Question                       | Answer                                                                                                                                                                                                                                                     |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Paid key check (bug-hunt M, N) | Fix now; show what's left of the $300                                                                                                                                                                                                                      |
+| Refunds from the panel         | **Mark refunded** plus a button to the payment in Stripe (refund there). A panel refund with a second sign-in factor was asked about: possible with Firebase multi-factor (needs Identity Platform), not needed while automatic refunds cover normal cases |
+| Grant credits                  | No (keep the script and the feedback Award)                                                                                                                                                                                                                |
+| One admin list                 | Keep both; show the staff list on the Admins card                                                                                                                                                                                                          |
+| Alerts                         | Daily email, only when something's wrong; key expiry reminders at 60/30/14/7 days                                                                                                                                                                          |
+| Warning thresholds             | Keep: 60/14 days, 80 %, $20                                                                                                                                                                                                                                |
+| Disputes                       | Show on Home                                                                                                                                                                                                                                               |
+| IndexNow                       | Yes, a "Tell search engines" button                                                                                                                                                                                                                        |
+| GA4                            | Link out only                                                                                                                                                                                                                                              |
+| Account search and page        | Build next, on a branch for review                                                                                                                                                                                                                         |
+| `admin-panel` worktree         | Deleted                                                                                                                                                                                                                                                    |
 
 ## What's there today
 
 One long page, `/admin` (`AdminPage.tsx`, 917 lines), web only (the app shows "web only"). Access is a
 Firestore read of `admin/config`; Worker numbers need the account's uid in `STAFF_UIDS` as well.
 
-| Section | Shows | Actions | Problems |
-|---|---|---|---|
-| Change log | Commits by day, new since last visit | Show all, show handoff notes | First on the page, though it's the least urgent |
-| Admins | Owner plus listed emails | Add, remove (confirm) | Doesn't cover `STAFF_UIDS`; no record of who added whom |
-| Ask AI | Chat over the repo docs | Ask, stop, new conversation | Spends the paid key up to $10/month; spend not shown |
-| Usage | 14 count tiles, page help table | none | Every tile is its own Firestore count on every visit |
-| Analytics | 30-day visit sources, landings, practice funnel, AI builds, 14-day table | none | 7-column table overflows a phone; no trend |
-| Accounts | 20 at a time by last active; details row with counts and recent tools | Load more | No search; no credits, builds, moderation or feedback per account; no link from a report or reward to the account |
-| Model comparison | Benchmark runs, play and score each tool | Start (uses your own AI key), save, import | A developer tool among daily tasks |
-| Moderation | Open reports, last 200 published tools, warned and banned list | Dismiss, unpublish, warn, ban, lift | Warn and ban use `window.prompt`; 200 tools in a plain list with three red buttons each; no search |
-| Announcement | Current banner | Publish, remove | Fine; lives apart from the promotion banner, which is in Feedback rewards |
-| Feedback rewards | Promotion banner editor, feedback list with filters | Show/hide banner, award credits, not used | Awarding is money (paid key); unread count only visible inside the section |
-| Flags | Known flags with on/off | Toggle for everyone, add/remove by name | Changes go live instantly with no record; console instructions for previewing |
-| Deployments | Last deploy, free AI budget, OpenRouter credit, sandbox ping, five links | none | The two money lines sit under "Deployments"; links repeat Services |
-| Advertising | Hand-written Google Ads snapshot of 5 December | Links | Snapshot looks live but isn't; no date warning when old |
-| Services | Every outside service with links, filter, ping | Filter | Good reference; long on a phone |
+| Section          | Shows                                                                    | Actions                                    | Problems                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------ | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Change log       | Commits by day, new since last visit                                     | Show all, show handoff notes               | First on the page, though it's the least urgent                                                                   |
+| Admins           | Owner plus listed emails                                                 | Add, remove (confirm)                      | Doesn't cover `STAFF_UIDS`; no record of who added whom                                                           |
+| Ask AI           | Chat over the repo docs                                                  | Ask, stop, new conversation                | Spends the paid key up to $10/month; spend not shown                                                              |
+| Usage            | 14 count tiles, page help table                                          | none                                       | Every tile is its own Firestore count on every visit                                                              |
+| Analytics        | 30-day visit sources, landings, practice funnel, AI builds, 14-day table | none                                       | 7-column table overflows a phone; no trend                                                                        |
+| Accounts         | 20 at a time by last active; details row with counts and recent tools    | Load more                                  | No search; no credits, builds, moderation or feedback per account; no link from a report or reward to the account |
+| Model comparison | Benchmark runs, play and score each tool                                 | Start (uses your own AI key), save, import | A developer tool among daily tasks                                                                                |
+| Moderation       | Open reports, last 200 published tools, warned and banned list           | Dismiss, unpublish, warn, ban, lift        | Warn and ban use `window.prompt`; 200 tools in a plain list with three red buttons each; no search                |
+| Announcement     | Current banner                                                           | Publish, remove                            | Fine; lives apart from the promotion banner, which is in Feedback rewards                                         |
+| Feedback rewards | Promotion banner editor, feedback list with filters                      | Show/hide banner, award credits, not used  | Awarding is money (paid key); unread count only visible inside the section                                        |
+| Flags            | Known flags with on/off                                                  | Toggle for everyone, add/remove by name    | Changes go live instantly with no record; console instructions for previewing                                     |
+| Deployments      | Last deploy, free AI budget, OpenRouter credit, sandbox ping, five links | none                                       | The two money lines sit under "Deployments"; links repeat Services                                                |
+| Advertising      | Hand-written Google Ads snapshot of 5 December                           | Links                                      | Snapshot looks live but isn't; no date warning when old                                                           |
+| Services         | Every outside service with links, filter, ping                           | Filter                                     | Good reference; long on a phone                                                                                   |
 
 Not in the panel at all: purchases, refunds (`refund_requests`), `credit_shortfalls`, ledger grants,
 Stripe webhook health, the paid key's limit and expiry, relay usage, Search Console and Bing state, which

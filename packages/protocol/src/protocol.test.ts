@@ -22,14 +22,23 @@ const manifest = {
   category: "Metronome",
 };
 
-const file = (json: unknown, body = "<p>Hello</p>\n<script>lab.clock.bpm = 90;</script>") =>
+const file = (
+  json: unknown,
+  body = "<p>Hello</p>\n<script>lab.clock.bpm = 90;</script>",
+) =>
   `<script type="application/lab-manifest">${JSON.stringify(json)}</script>\n${body}`;
 
 describe("tool files", () => {
   it("parses the manifest and keeps the rest as html", () => {
     const tool = parseToolFile(file(manifest));
-    expect(tool.manifest).toMatchObject({ id: "demo-tool", title: "Demo", permissions: [] });
-    expect(tool.html).toBe("<p>Hello</p>\n<script>lab.clock.bpm = 90;</script>");
+    expect(tool.manifest).toMatchObject({
+      id: "demo-tool",
+      title: "Demo",
+      permissions: [],
+    });
+    expect(tool.html).toBe(
+      "<p>Hello</p>\n<script>lab.clock.bpm = 90;</script>",
+    );
   });
 
   it("round-trips through serialize", () => {
@@ -39,7 +48,10 @@ describe("tool files", () => {
 
   it("escapes < in the manifest so it cannot close the script tag", () => {
     const base = parseToolFile(file(manifest));
-    const text = serializeToolFile({ ...base, manifest: { ...base.manifest, description: "a </script> b" } });
+    const text = serializeToolFile({
+      ...base,
+      manifest: { ...base.manifest, description: "a </script> b" },
+    });
     expect(text.match(/<\/script>/g)).toHaveLength(2);
     expect(parseToolFile(text).manifest.description).toBe("a </script> b");
   });
@@ -49,24 +61,36 @@ describe("tool files", () => {
   });
 
   it("rejects invalid JSON", () => {
-    expect(() => parseToolFile('<script type="application/lab-manifest">{oops</script>')).toThrow(/not valid JSON/);
+    expect(() =>
+      parseToolFile('<script type="application/lab-manifest">{oops</script>'),
+    ).toThrow(/not valid JSON/);
   });
 
   it("reports which manifest fields are wrong", () => {
-    expect(() => parseToolFile(file({ ...manifest, id: "Bad ID", category: "Polka" }))).toThrow(/id:.*category:/s);
+    expect(() =>
+      parseToolFile(file({ ...manifest, id: "Bad ID", category: "Polka" })),
+    ).toThrow(/id:.*category:/s);
   });
 
   it("rejects unknown permissions and wrong sdk versions", () => {
-    expect(() => parseToolFile(file({ ...manifest, permissions: ["camera"] }))).toThrow(ToolFileError);
-    expect(() => parseToolFile(file({ ...manifest, sdkVersion: "9" }))).toThrow(ToolFileError);
+    expect(() =>
+      parseToolFile(file({ ...manifest, permissions: ["camera"] })),
+    ).toThrow(ToolFileError);
+    expect(() => parseToolFile(file({ ...manifest, sdkVersion: "9" }))).toThrow(
+      ToolFileError,
+    );
   });
 
   it("rejects oversized tools", () => {
-    expect(() => parseToolFile(file(manifest, "x".repeat(LIMITS.toolHtmlBytes + 1)))).toThrow(ToolFileError);
+    expect(() =>
+      parseToolFile(file(manifest, "x".repeat(LIMITS.toolHtmlBytes + 1))),
+    ).toThrow(ToolFileError);
   });
 
   it("reads the original tool out of an export wrapper", () => {
-    const tool = parseToolFile(file(manifest, "<p>Hi</p>\n<script>lab.clock.bpm = 90;</script>"));
+    const tool = parseToolFile(
+      file(manifest, "<p>Hi</p>\n<script>lab.clock.bpm = 90;</script>"),
+    );
     const wrapped = `<!DOCTYPE html><style>.page{}</style><script type="application/lab-tool">\n${embedToolSource(serializeToolFile(tool))}\n</script><script>player()</script>`;
     expect(wrapped).not.toContain("</script>\n</script>");
     expect(parseToolFile(wrapped)).toEqual(tool);
@@ -75,7 +99,8 @@ describe("tool files", () => {
 
 describe("YouTube player requests", () => {
   const videoId = "M7lc1UVf-VE";
-  const offer = (video: unknown) => YouTubeRequestSchema.safeParse({ action: "show", video });
+  const offer = (video: unknown) =>
+    YouTubeRequestSchema.safeParse({ action: "show", video });
 
   it("extracts only the video ID from supported links", () => {
     for (const source of [
@@ -85,9 +110,14 @@ describe("YouTube player requests", () => {
       `https://m.youtube.com/shorts/${videoId}`,
       `https://www.youtube.com/live/${videoId}`,
       `https://www.youtube-nocookie.com/embed/${videoId}`,
-    ]) expect(youtubeVideoId(source)).toBe(videoId);
-    expect(youtubeVideoId(`https://youtube.com.example/watch?v=${videoId}`)).toBeNull();
-    expect(youtubeVideoId(`https://youtube.com@evil.example/watch?v=${videoId}`)).toBeNull();
+    ])
+      expect(youtubeVideoId(source)).toBe(videoId);
+    expect(
+      youtubeVideoId(`https://youtube.com.example/watch?v=${videoId}`),
+    ).toBeNull();
+    expect(
+      youtubeVideoId(`https://youtube.com@evil.example/watch?v=${videoId}`),
+    ).toBeNull();
   });
 
   it("accepts the other link forms people paste, with extra query parameters", () => {
@@ -106,7 +136,8 @@ describe("YouTube player requests", () => {
       `www.youtube.com/watch?v=${videoId}`,
       `music.youtube.com/watch?v=${videoId}`,
       `HTTPS://WWW.YOUTUBE.COM/watch?v=${videoId}`,
-    ]) expect(youtubeVideoId(source), source).toBe(videoId);
+    ])
+      expect(youtubeVideoId(source), source).toBe(videoId);
   });
 
   it("rejects links that only look like YouTube", () => {
@@ -122,16 +153,21 @@ describe("YouTube player requests", () => {
       `javascript:alert("${videoId}")`,
       `https://youtu.be/${videoId}/extra`,
       "",
-    ]) expect(youtubeVideoId(source), source).toBeNull();
+    ])
+      expect(youtubeVideoId(source), source).toBeNull();
   });
 
   it("validates IDs and playback options at the host boundary", () => {
     expect(offer({ videoId, start: 12, end: 28 }).success).toBe(true);
     expect(offer({ videoId, loop: true }).success).toBe(true);
-    expect(offer({ videoId: `https://youtu.be/${videoId}` }).success).toBe(false);
+    expect(offer({ videoId: `https://youtu.be/${videoId}` }).success).toBe(
+      false,
+    );
     expect(offer({ videoId: "M7lc1UVf-V\n" }).success).toBe(false);
     expect(offer({ videoId, start: 28, end: 12 }).success).toBe(false);
-    expect(offer({ videoId, start: 2.5, end: 12, loop: true, rate: 1.22 }).success).toBe(true);
+    expect(
+      offer({ videoId, start: 2.5, end: 12, loop: true, rate: 1.22 }).success,
+    ).toBe(true);
     expect(offer({ videoId, rate: 0 }).success).toBe(false);
   });
 });
@@ -139,31 +175,107 @@ describe("YouTube player requests", () => {
 describe("build pictures", () => {
   it("accepts a few JPEG pictures on a build and rejects anything else", () => {
     const jpeg = "data:image/jpeg;base64,/9j/4AAQ";
-    expect(GenerateRequestSchema.safeParse({ mode: "create", prompt: "like this", images: [jpeg] }).success).toBe(true);
-    expect(GenerateRequestSchema.safeParse({ mode: "create", prompt: "x" }).success).toBe(true);
-    expect(GenerateRequestSchema.safeParse({ mode: "create", prompt: "x", images: Array(PROMPT_IMAGE_LIMITS.maxCount + 1).fill(jpeg) }).success).toBe(false);
-    expect(GenerateRequestSchema.safeParse({ mode: "create", prompt: "x", images: ["data:image/svg+xml;base64,PHN2Zy8+"] }).success).toBe(false);
-    expect(GenerateRequestSchema.safeParse({ mode: "create", prompt: "x", images: ["x".repeat(PROMPT_IMAGE_LIMITS.maxDataUrlChars + 1)] }).success).toBe(false);
+    expect(
+      GenerateRequestSchema.safeParse({
+        mode: "create",
+        prompt: "like this",
+        images: [jpeg],
+      }).success,
+    ).toBe(true);
+    expect(
+      GenerateRequestSchema.safeParse({ mode: "create", prompt: "x" }).success,
+    ).toBe(true);
+    expect(
+      GenerateRequestSchema.safeParse({
+        mode: "create",
+        prompt: "x",
+        images: Array(PROMPT_IMAGE_LIMITS.maxCount + 1).fill(jpeg),
+      }).success,
+    ).toBe(false);
+    expect(
+      GenerateRequestSchema.safeParse({
+        mode: "create",
+        prompt: "x",
+        images: ["data:image/svg+xml;base64,PHN2Zy8+"],
+      }).success,
+    ).toBe(false);
+    expect(
+      GenerateRequestSchema.safeParse({
+        mode: "create",
+        prompt: "x",
+        images: ["x".repeat(PROMPT_IMAGE_LIMITS.maxDataUrlChars + 1)],
+      }).success,
+    ).toBe(false);
   });
 });
 
 describe("sandbox messages", () => {
   it("accepts well-formed messages", () => {
-    expect(SandboxToHostSchema.safeParse({ type: "ready", sdkVersion: "0" }).success).toBe(true);
-    expect(SandboxToHostSchema.safeParse({ type: "request", id: 1, method: "storage.save", params: { a: 1 } }).success).toBe(true);
-    expect(SandboxToHostSchema.safeParse({ type: "activity", source: "clock", active: true }).success).toBe(true);
-    expect(SandboxToHostSchema.safeParse({ type: "activity", source: "sound", active: true }).success).toBe(true);
+    expect(
+      SandboxToHostSchema.safeParse({ type: "ready", sdkVersion: "0" }).success,
+    ).toBe(true);
+    expect(
+      SandboxToHostSchema.safeParse({
+        type: "request",
+        id: 1,
+        method: "storage.save",
+        params: { a: 1 },
+      }).success,
+    ).toBe(true);
+    expect(
+      SandboxToHostSchema.safeParse({
+        type: "activity",
+        source: "clock",
+        active: true,
+      }).success,
+    ).toBe(true);
+    expect(
+      SandboxToHostSchema.safeParse({
+        type: "activity",
+        source: "sound",
+        active: true,
+      }).success,
+    ).toBe(true);
   });
 
   it("only takes activity the SDK reports (the host listens to the mic, MIDI and players itself)", () => {
-    expect(SandboxToHostSchema.safeParse({ type: "activity", source: "microphone", active: true }).success).toBe(false);
-    expect(SandboxToHostSchema.safeParse({ type: "activity", source: "clock", active: "yes" }).success).toBe(false);
+    expect(
+      SandboxToHostSchema.safeParse({
+        type: "activity",
+        source: "microphone",
+        active: true,
+      }).success,
+    ).toBe(false);
+    expect(
+      SandboxToHostSchema.safeParse({
+        type: "activity",
+        source: "clock",
+        active: "yes",
+      }).success,
+    ).toBe(false);
   });
 
   it("rejects unknown types, methods and oversized text", () => {
-    expect(SandboxToHostSchema.safeParse({ type: "navigate", url: "https://example.com" }).success).toBe(false);
-    expect(SandboxToHostSchema.safeParse({ type: "request", id: 1, method: "auth.token" }).success).toBe(false);
-    expect(SandboxToHostSchema.safeParse({ type: "console", level: "log", message: "x".repeat(LIMITS.logChars + 1) }).success).toBe(false);
+    expect(
+      SandboxToHostSchema.safeParse({
+        type: "navigate",
+        url: "https://example.com",
+      }).success,
+    ).toBe(false);
+    expect(
+      SandboxToHostSchema.safeParse({
+        type: "request",
+        id: 1,
+        method: "auth.token",
+      }).success,
+    ).toBe(false);
+    expect(
+      SandboxToHostSchema.safeParse({
+        type: "console",
+        level: "log",
+        message: "x".repeat(LIMITS.logChars + 1),
+      }).success,
+    ).toBe(false);
   });
 
   it("measures JSON size and flags unserializable values", () => {

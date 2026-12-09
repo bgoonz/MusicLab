@@ -3,6 +3,7 @@
 Combined on 4 December 2026 from three reviews, then checked against the source:
 
 - [Security audit, 1 December](audit-2026-12-01.md) (white-box, snapshot `30bb90e`). Status of each fix is [roadmap phase 21](../history/roadmap.md#phase-21--security-audit-fixes).
+- [Security audit, 9 December](audit-2026-12-09.md) (white-box, `main` at `2dd757cd`): its fixes and open items are folded in below.
 - [GitHub issue 18](https://github.com/bgoonz/MusicLab/issues/18) (public-site review the same day, no source access). It asked for a white-box pass. It did not demonstrate an exploit.
 - A source pass the same day over the sandbox frame, Worker routes, Firestore rules, feedback, profile links, page-text links, and hosting headers.
 
@@ -17,6 +18,18 @@ The release blocker and every high-priority item from 1 December are fixed in th
 - **Profile links** stored from now on must be `https` URLs (Firestore rules). The profile page shows only those, and a bad stored value no longer throws.
 - **Page text** (`RichText`) opens only in-app paths and `http`/`https` links. A `javascript:` link would show as text.
 - **Completion codes** were already described in the product as a signed time report. The code map said "proof"; that line now matches the product.
+
+## Fixed on 9 December (the [audit](audit-2026-12-09.md); no change for legitimate users)
+
+- **iPhone app:** only the app's own page can call native plugins. Before, a tool's frame could open the in-app
+  browser, make native HTTP requests past the sandbox's CSP, or change where the app loads its files. This ships
+  with the next iOS build (`MainFrameGuard`, merge `2343e41d`).
+- **Worker:**
+  - The Stripe webhook, checkout, refund and completion-code routes cap their request bodies.
+  - `GET /free/budget` is staff only.
+- **Firestore:** public reviews, comments and reports allow only the fields the app writes, and a new report must
+  be open.
+- `tsconfig.tsbuildinfo` is no longer committed.
 
 ## Still open
 
@@ -43,11 +56,20 @@ These were left because they need a product decision, the person's account, a mi
 
 ### Code, left because a casual change would drop data or spend
 
+- **Cancelled paid builds** settle at $0 while the paid key has paid for the tokens, so someone can repeat
+  start-and-cancel to spend the key ([audit finding 2](audit-2026-12-09.md#2-medium-for-bryan-a-cancelled-paid-build-is-free-for-the-user-not-for-us)).
+  Decision E17 in [human-tasks](../human-tasks.md).
+- **The owner's email** is a literal in `firestore.rules` and in the app's JavaScript (`OWNER_EMAIL`). Moving it
+  to `admin/config` or a uid needs a live data change first. Decision E18.
+
 - **Library and template progress** still defaults to the tool's manifest id when the frame is not given a `storageKey`. Community previews pass `community:{publication id}`, which is the 1 December fix. Keying the library by record id without copying old progress would hide what people have already saved.
 - **Admin chat and the publish check** look at the budget, call OpenRouter, then add the cost. Two requests at once can pass the same check. The free-AI run path is already atomic. These two are not. Changing them means touching the spend ledger.
 - **App Check** runs on checkout, paid AI, the relay, and admin chat. Signed-in free AI and the publish check do not send it. Adding it to free AI changes every free build.
 - **Sandbox gaps** in [sandbox-security.md](sandbox-security.md#known-gaps): a tool can navigate its frame before the host removes it; WebRTC and DNS can leave traces the CSP does not cover; Safari shares a process with the page. Do not widen `sandbox` or `allow-same-origin`.
-- **Moderate npm advisories** inside `firebase-tools` (the deploy CLI). npm's only fix is a downgrade. No high advisories were left on 3 December.
+- **npm advisories** (re-checked 9 December):
+  - Two are high, and neither is reachable from the site: `websocket-driver`, a server-side issue reached through
+    Firebase's Node-only Realtime Database path; and `tar`, in the deploy and build CLIs.
+  - The moderate ones are inside `firebase-tools` (the deploy CLI), where npm's only fix is a downgrade.
 
 ### Already true, so it was not rebuilt
 

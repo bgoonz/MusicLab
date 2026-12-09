@@ -252,10 +252,10 @@ export function AiProvider({ children }: { children: ReactNode }) {
       // Free builds, or free fixes for tools the free AI made. The lesson/planner requests don't cover building.
       // Accounts only (Bryan, 8 December): signed out, there's no free build, only your own key.
       free: Boolean(
-          allowanceOpen &&
-          free &&
-          (free.remaining > 0 || (free.repairsRemaining ?? 0) > 0),
-        ),
+        allowanceOpen &&
+        free &&
+        (free.remaining > 0 || (free.repairsRemaining ?? 0) > 0),
+      ),
       credits: Boolean(!user.isGuest && free?.credits?.ready && !free.paused),
     },
     assist: {

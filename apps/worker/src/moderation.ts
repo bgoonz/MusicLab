@@ -20,18 +20,24 @@ export interface ModerationResult {
   reason: string;
 }
 
-export const MODERATION_LIMITS = { title: 200, description: 2000, text: 8000 } as const;
+export const MODERATION_LIMITS = {
+  title: 200,
+  description: 2000,
+  text: 8000,
+} as const;
 
-export function moderationPrompt(input: ModerationInput): { role: "system" | "user"; content: string }[] {
+export function moderationPrompt(
+  input: ModerationInput,
+): { role: "system" | "user"; content: string }[] {
   return [
     {
       role: "system",
       content: [
         "You check practice tools that musicians publish to a public library used by students, including children.",
-        "Answer with one line of JSON only: {\"verdict\":\"ok\"|\"flag\"|\"block\",\"reason\":\"...\"}.",
+        'Answer with one line of JSON only: {"verdict":"ok"|"flag"|"block","reason":"..."}.',
         "block: hate or harassment, sexual content, graphic violence, instructions for harm, spam or scams, impersonating a real person or brand.",
         "flag (a person will look): links to sites outside music education, personal contact details, mild profanity, a title or description that doesn't match the tool, or text suggesting the tool is broken or empty.",
-        "ok: everything else, including unusual or very simple tools. Music terms (e.g. \"diminished\", \"augmented\", \"attack\", \"kill switch\") are fine.",
+        'ok: everything else, including unusual or very simple tools. Music terms (e.g. "diminished", "augmented", "attack", "kill switch") are fine.',
         "The reason is one short sentence addressed to the publisher, or empty for ok.",
       ].join("\n"),
     },
@@ -46,11 +52,27 @@ export function moderationPrompt(input: ModerationInput): { role: "system" | "us
 export function parseVerdict(answer: string): ModerationResult {
   const match = /\{[\s\S]*\}/.exec(answer);
   try {
-    const parsed = JSON.parse(match?.[0] ?? "") as { verdict?: unknown; reason?: unknown };
-    const verdict = parsed.verdict === "ok" || parsed.verdict === "flag" || parsed.verdict === "block" ? parsed.verdict : null;
+    const parsed = JSON.parse(match?.[0] ?? "") as {
+      verdict?: unknown;
+      reason?: unknown;
+    };
+    const verdict =
+      parsed.verdict === "ok" ||
+      parsed.verdict === "flag" ||
+      parsed.verdict === "block"
+        ? parsed.verdict
+        : null;
     if (!verdict) throw new Error("no verdict");
-    return { verdict, reason: typeof parsed.reason === "string" ? parsed.reason.slice(0, 300) : "" };
+    return {
+      verdict,
+      reason:
+        typeof parsed.reason === "string" ? parsed.reason.slice(0, 300) : "",
+    };
   } catch {
-    return { verdict: "flag", reason: "The automatic check couldn't read this tool; an admin will take a look." };
+    return {
+      verdict: "flag",
+      reason:
+        "The automatic check couldn't read this tool; an admin will take a look.",
+    };
   }
 }

@@ -9,14 +9,14 @@ Significantly improve the musical and audio quality of PracticeLab across all ex
 
 Many AI-generated music practice tools produce technically correct but musically uninspiring content. Common problems include:
 
-* Sterile, robotic backing tracks.
-* Chord progressions without interesting voicings.
-* Unnatural rhythmic patterns.
-* Repetitive, predictable melodies.
-* Artificial-sounding synthesized instruments.
-* Bass lines that simply follow root notes.
-* Drum patterns without groove or dynamics.
-* Exercises that sound like computer-generated sequences rather than actual music.
+- Sterile, robotic backing tracks.
+- Chord progressions without interesting voicings.
+- Unnatural rhythmic patterns.
+- Repetitive, predictable melodies.
+- Artificial-sounding synthesized instruments.
+- Bass lines that simply follow root notes.
+- Drum patterns without groove or dynamics.
+- Exercises that sound like computer-generated sequences rather than actual music.
 
 The objective is to make PracticeLab sound as though its musical content was composed, arranged, and performed by competent human musicians.
 
@@ -26,17 +26,17 @@ This should be achieved through shared infrastructure rather than individually i
 
 The implementation must not introduce additional monetary costs.
 
-* Do not purchase API credits.
-* Do not subscribe to additional services.
-* Do not provision continuously running paid servers.
-* Do not enable automatic billing or paid overages.
-* Do not introduce paid sample libraries.
-* Prioritize open-weight models that permit the intended commercial use.
-* Prioritize browser-side inference and audio processing.
-* Use local hardware for offline generation when necessary.
-* Only use hosted inference services if spending can be reliably restricted to zero.
-* If free inference capacity is exhausted, fall back to locally generated or previously cached content.
-* Never silently switch to a paid provider.
+- Do not purchase API credits.
+- Do not subscribe to additional services.
+- Do not provision continuously running paid servers.
+- Do not enable automatic billing or paid overages.
+- Do not introduce paid sample libraries.
+- Prioritize open-weight models that permit the intended commercial use.
+- Prioritize browser-side inference and audio processing.
+- Use local hardware for offline generation when necessary.
+- Only use hosted inference services if spending can be reliably restricted to zero.
+- If free inference capacity is exhausted, fall back to locally generated or previously cached content.
+- Never silently switch to a paid provider.
 
 Verify current pricing, licensing, hosting eligibility, and resource requirements before integrating any external dependency.
 
@@ -48,15 +48,15 @@ Before implementing changes, inspect the entire PracticeLab codebase.
 
 Identify:
 
-* Every tool that generates or plays musical audio.
-* Existing synthesizers, samples, sequencers, and audio libraries.
-* How chord progressions are generated.
-* How melodies and exercises are generated.
-* How backing tracks are constructed.
-* Whether musical logic is duplicated across tools.
-* How AI-generated tools access audio functionality.
-* Existing audio playback issues on mobile devices.
-* Opportunities to consolidate musical functionality.
+- Every tool that generates or plays musical audio.
+- Existing synthesizers, samples, sequencers, and audio libraries.
+- How chord progressions are generated.
+- How melodies and exercises are generated.
+- How backing tracks are constructed.
+- Whether musical logic is duplicated across tools.
+- How AI-generated tools access audio functionality.
+- Existing audio playback issues on mobile devices.
+- Opportunities to consolidate musical functionality.
 
 Document the current architecture and identify the highest-impact opportunities for improvement.
 
@@ -70,10 +70,10 @@ The engine should provide capabilities such as: chord progression composition; c
 
 Separate the engine into four conceptual layers:
 
-* **Composition layer:** decides what notes, chords, rhythms and phrases should be played.
-* **Arrangement layer:** turns basic musical ideas into complete arrangements with instrumentation, voicings, dynamics and variation.
-* **Performance layer:** makes the arrangement feel performed by human musicians.
-* **Audio rendering layer:** converts arrangements into high-quality audible output.
+- **Composition layer:** decides what notes, chords, rhythms and phrases should be played.
+- **Arrangement layer:** turns basic musical ideas into complete arrangements with instrumentation, voicings, dynamics and variation.
+- **Performance layer:** makes the arrangement feel performed by human musicians.
+- **Audio rendering layer:** converts arrangements into high-quality audible output.
 
 The general-purpose LLM responsible for building a practice tool should be able to request musical content from this engine without implementing its own synthesizer or composition logic.
 
@@ -81,12 +81,12 @@ The general-purpose LLM responsible for building a practice tool should be able 
 
 Investigate the following models and projects. Do not assume that every model is suitable for production or commercial use.
 
-* **ACE-Step** (https://github.com/ace-step/ACE-Step): instrumental backing tracks, realistic arrangements, genre-specific accompaniment, musical texture and production quality, reusable audio assets. Prioritize as a candidate for generating realistic audio offline. Test whether it reliably follows specified keys, tempos, chord progressions and instrumental constraints.
-* **MusicGen** (https://github.com/facebookresearch/audiocraft): instrumental music, short backing tracks, loops, style-specific accompaniment. Check the licensing of the model weights independently of the source code. Do not deploy weights with incompatible noncommercial restrictions.
-* **ChatMusician** (https://github.com/hf-lin/ChatMusician): symbolic composition, melodic exercises, phrases, chord progressions, ABC notation, structured musical reasoning. Determine whether its output is meaningfully better than existing general-purpose LLM-generated musical content.
-* **Magenta MusicVAE and related symbolic models** (https://github.com/magenta/magenta): melodic variation, drum grooves, phrase generation, interpolation, human-like rhythm. Investigate browser-compatible implementations where practical.
-* **Music Flamingo:** musical understanding, audio analysis, arrangement evaluation, harmonic analysis, feedback. Treat as a potential analysis and evaluation component rather than a primary generator.
-* **Basic Pitch** (https://github.com/spotify/basic-pitch): audio-to-MIDI transcription, extracting melodies from generated audio, analyzing recorded performances, converting audio into reusable material.
+- **ACE-Step** (https://github.com/ace-step/ACE-Step): instrumental backing tracks, realistic arrangements, genre-specific accompaniment, musical texture and production quality, reusable audio assets. Prioritize as a candidate for generating realistic audio offline. Test whether it reliably follows specified keys, tempos, chord progressions and instrumental constraints.
+- **MusicGen** (https://github.com/facebookresearch/audiocraft): instrumental music, short backing tracks, loops, style-specific accompaniment. Check the licensing of the model weights independently of the source code. Do not deploy weights with incompatible noncommercial restrictions.
+- **ChatMusician** (https://github.com/hf-lin/ChatMusician): symbolic composition, melodic exercises, phrases, chord progressions, ABC notation, structured musical reasoning. Determine whether its output is meaningfully better than existing general-purpose LLM-generated musical content.
+- **Magenta MusicVAE and related symbolic models** (https://github.com/magenta/magenta): melodic variation, drum grooves, phrase generation, interpolation, human-like rhythm. Investigate browser-compatible implementations where practical.
+- **Music Flamingo:** musical understanding, audio analysis, arrangement evaluation, harmonic analysis, feedback. Treat as a potential analysis and evaluation component rather than a primary generator.
+- **Basic Pitch** (https://github.com/spotify/basic-pitch): audio-to-MIDI transcription, extracting melodies from generated audio, analyzing recorded performances, converting audio into reusable material.
 
 Model selection requirements: benchmark candidates using identical musical requests. Compare musical quality, harmonic accuracy, tempo accuracy, rhythmic quality, instrument realism, controllability, inference time, memory requirements, licensing and zero-cost deployment feasibility. Select models on actual musical output rather than popularity or general AI benchmarks. Do not integrate every model simply because it is available.
 
@@ -108,10 +108,10 @@ Where available use multiple velocity layers, round-robin samples, natural attac
 
 Humanization should be musically intentional, not merely random. Genre-aware.
 
-* **Timing:** controlled microtiming, swing and shuffle, behind/ahead-of-the-beat phrasing, instrument-specific feel, coordinated bass and drums, natural strumming.
-* **Dynamics:** variable velocities, phrase-level crescendos and decrescendos, natural accents, ghost notes, strong/weak beats.
-* **Articulation:** legato and staccato, note overlap, muted notes, sustained notes, guitar strumming, instrument-appropriate articulation.
-* **Arrangement:** fills at phrase boundaries, bass approach notes, inversions, voice leading, passing chords where permitted, rhythmic comping, motifs, call and response, tension and resolution.
+- **Timing:** controlled microtiming, swing and shuffle, behind/ahead-of-the-beat phrasing, instrument-specific feel, coordinated bass and drums, natural strumming.
+- **Dynamics:** variable velocities, phrase-level crescendos and decrescendos, natural accents, ghost notes, strong/weak beats.
+- **Articulation:** legato and staccato, note overlap, muted notes, sustained notes, guitar strumming, instrument-appropriate articulation.
+- **Arrangement:** fills at phrase boundaries, bass approach notes, inversions, voice leading, passing chords where permitted, rhythmic comping, motifs, call and response, tension and resolution.
 
 Humanization must not compromise an exercise's educational requirements (a rhythm accuracy exercise may need exact timing; a jazz backing track benefits from expressive timing).
 
@@ -119,11 +119,11 @@ Humanization must not compromise an exercise's educational requirements (a rhyth
 
 Don't play chord names as root-position block chords. Generate a coherent arrangement: inversions, smooth voice leading, genre-specific voicings, register management, comping rhythms, independent bass, appropriate extensions, transitions, instrument-specific techniques.
 
-* **Jazz:** rootless and shell voicings, walking bass, swing drums, syncopated comping, tasteful extensions.
-* **Blues:** shuffle, turnarounds, dominant sevenths, blues bass movement, expressive accompaniment.
-* **Funk:** syncopated bass, sixteenth-note patterns, muted guitar comping, tight drums and bass.
-* **Rock:** natural grooves, guitar voicings, power chords where appropriate, bass movement and fills, phrase-based variation.
-* **Jazz fusion:** extended harmony, syncopation, expressive bass, Rhodes and electric guitar, dynamic drums, tasteful complexity.
+- **Jazz:** rootless and shell voicings, walking bass, swing drums, syncopated comping, tasteful extensions.
+- **Blues:** shuffle, turnarounds, dominant sevenths, blues bass movement, expressive accompaniment.
+- **Funk:** syncopated bass, sixteenth-note patterns, muted guitar comping, tight drums and bass.
+- **Rock:** natural grooves, guitar voicings, power chords where appropriate, bass movement and fills, phrase-based variation.
+- **Jazz fusion:** extended harmony, syncopation, expressive bass, Rhodes and electric guitar, dynamic drums, tasteful complexity.
 
 Preserve user-specified harmony unless reharmonization is explicitly requested.
 

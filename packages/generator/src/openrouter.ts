@@ -65,9 +65,15 @@ export class OpenRouterError extends Error {
    * flagged input OpenRouter may echo back is never kept (it's the user's prompt).
    */
   readonly upstream?: UpstreamErrorDetail;
-  constructor(message: string, readonly status?: number, transient?: boolean, upstream?: UpstreamErrorDetail) {
+  constructor(
+    message: string,
+    readonly status?: number,
+    transient?: boolean,
+    upstream?: UpstreamErrorDetail,
+  ) {
     super(message);
-    this.transient = transient ?? (status !== undefined && isTransientStatus(status));
+    this.transient =
+      transient ?? (status !== undefined && isTransientStatus(status));
     if (upstream) this.upstream = upstream;
   }
 }
@@ -81,14 +87,27 @@ export interface UpstreamErrorDetail {
 }
 
 /** OpenRouter's error body ({ error: { code, message, metadata } }) as kept on OpenRouterError. */
-export function upstreamDetail(error: { code?: unknown; message?: unknown; metadata?: unknown } | null | undefined): UpstreamErrorDetail | undefined {
+export function upstreamDetail(
+  error:
+    | { code?: unknown; message?: unknown; metadata?: unknown }
+    | null
+    | undefined,
+): UpstreamErrorDetail | undefined {
   if (!error || typeof error !== "object") return undefined;
-  const metadata = (error.metadata && typeof error.metadata === "object" ? error.metadata : {}) as { reasons?: unknown; provider_name?: unknown };
+  const metadata = (
+    error.metadata && typeof error.metadata === "object" ? error.metadata : {}
+  ) as { reasons?: unknown; provider_name?: unknown };
   const detail: UpstreamErrorDetail = {};
-  if (typeof error.code === "number" || typeof error.code === "string") detail.code = error.code;
-  if (typeof error.message === "string") detail.message = error.message.slice(0, 500);
-  if (Array.isArray(metadata.reasons)) detail.reasons = metadata.reasons.filter((r): r is string => typeof r === "string").slice(0, 10);
-  if (typeof metadata.provider_name === "string") detail.provider = metadata.provider_name;
+  if (typeof error.code === "number" || typeof error.code === "string")
+    detail.code = error.code;
+  if (typeof error.message === "string")
+    detail.message = error.message.slice(0, 500);
+  if (Array.isArray(metadata.reasons))
+    detail.reasons = metadata.reasons
+      .filter((r): r is string => typeof r === "string")
+      .slice(0, 10);
+  if (typeof metadata.provider_name === "string")
+    detail.provider = metadata.provider_name;
   return Object.keys(detail).length ? detail : undefined;
 }
 
@@ -102,16 +121,22 @@ function isAbort(error: unknown) {
 }
 
 function explain(status: number, message: string) {
-  if (status === 401) return "OpenRouter rejected the API key. Check it in Settings.";
+  if (status === 401)
+    return "OpenRouter rejected the API key. Check it in Settings.";
   if (status === 402) return "Your OpenRouter account is out of credits.";
-  if (status === 429) return "OpenRouter rate limit reached. Wait a moment and try again.";
-  if (status === 404 && /model/i.test(message)) return `OpenRouter doesn't know that model: ${message}`;
+  if (status === 429)
+    return "OpenRouter rate limit reached. Wait a moment and try again.";
+  if (status === 404 && /model/i.test(message))
+    return `OpenRouter doesn't know that model: ${message}`;
   return `OpenRouter error ${status}: ${message}`;
 }
 
 interface StreamChunk {
   error?: { code?: number | string; message?: string; metadata?: unknown };
-  choices?: { delta?: { content?: string | null }; finish_reason?: string | null }[];
+  choices?: {
+    delta?: { content?: string | null };
+    finish_reason?: string | null;
+  }[];
   usage?: {
     prompt_tokens?: number;
     completion_tokens?: number;
@@ -121,41 +146,57 @@ interface StreamChunk {
   model?: string;
 }
 
-export function createOpenRouterModel(options: { apiKey: string; appTitle?: string; referer?: string; fetch?: typeof fetch }): ChatModel {
+export function createOpenRouterModel(options: {
+  apiKey: string;
+  appTitle?: string;
+  referer?: string;
+  fetch?: typeof fetch;
+}): ChatModel {
   const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis);
   return {
     async complete(request) {
       let response: Response;
       try {
         response = await doFetch(`${API}/chat/completions`, {
-        method: "POST",
-        signal: request.signal,
-        headers: {
-          Authorization: `Bearer ${options.apiKey}`,
-          "Content-Type": "application/json",
-          "X-Title": options.appTitle ?? "Practice Lab",
-          ...(options.referer ? { "HTTP-Referer": options.referer } : {}),
-        },
-        body: JSON.stringify({
-          model: request.model,
-          messages: request.messages,
-          stream: true,
-          max_tokens: request.maxTokens ?? 64_000,
-          // Reasoning improves the code; its text isn't needed, only the answer.
-          reasoning: { effort: request.effort, exclude: true },
-          // Ask for the final usage chunk both ways OpenRouter understands.
-          usage: { include: true },
-          stream_options: { include_usage: true },
-        }),
+          method: "POST",
+          signal: request.signal,
+          headers: {
+            Authorization: `Bearer ${options.apiKey}`,
+            "Content-Type": "application/json",
+            "X-Title": options.appTitle ?? "Practice Lab",
+            ...(options.referer ? { "HTTP-Referer": options.referer } : {}),
+          },
+          body: JSON.stringify({
+            model: request.model,
+            messages: request.messages,
+            stream: true,
+            max_tokens: request.maxTokens ?? 64_000,
+            // Reasoning improves the code; its text isn't needed, only the answer.
+            reasoning: { effort: request.effort, exclude: true },
+            // Ask for the final usage chunk both ways OpenRouter understands.
+            usage: { include: true },
+            stream_options: { include_usage: true },
+          }),
         });
       } catch (error) {
         if (isAbort(error) || request.signal?.aborted) throw error;
-        throw new OpenRouterError(`Couldn't reach the model service${detail(error)}.`, undefined, true);
+        throw new OpenRouterError(
+          `Couldn't reach the model service${detail(error)}.`,
+          undefined,
+          true,
+        );
       }
 
       if (!response.ok || !response.body) {
-        const body = (await response.json().catch(() => null)) as { error?: { code?: unknown; message?: string; metadata?: unknown } } | null;
-        throw new OpenRouterError(explain(response.status, body?.error?.message ?? response.statusText), response.status, undefined, upstreamDetail(body?.error));
+        const body = (await response.json().catch(() => null)) as {
+          error?: { code?: unknown; message?: string; metadata?: unknown };
+        } | null;
+        throw new OpenRouterError(
+          explain(response.status, body?.error?.message ?? response.statusText),
+          response.status,
+          undefined,
+          upstreamDetail(body?.error),
+        );
       }
 
       let text = "";
@@ -176,9 +217,19 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
         try {
           chunk = JSON.parse(data) as StreamChunk;
         } catch {
-          throw new OpenRouterError("The model service sent a garbled reply.", undefined, true);
+          throw new OpenRouterError(
+            "The model service sent a garbled reply.",
+            undefined,
+            true,
+          );
         }
-        if (chunk.error) throw new OpenRouterError(`The model stopped with an error: ${chunk.error.message ?? chunk.error.code}`, undefined, true, upstreamDetail(chunk.error));
+        if (chunk.error)
+          throw new OpenRouterError(
+            `The model stopped with an error: ${chunk.error.message ?? chunk.error.code}`,
+            undefined,
+            true,
+            upstreamDetail(chunk.error),
+          );
         const choice = chunk.choices?.[0];
         if (choice?.delta?.content) {
           text += choice.delta.content;
@@ -203,7 +254,11 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
           ({ done, value } = await reader.read());
         } catch (error) {
           if (isAbort(error) || request.signal?.aborted) throw error;
-          throw new OpenRouterError(`The connection to the model dropped${detail(error)}.`, undefined, true);
+          throw new OpenRouterError(
+            `The connection to the model dropped${detail(error)}.`,
+            undefined,
+            true,
+          );
         }
         if (value?.length) request.onActivity?.();
         buffer += decoder.decode(value, { stream: !done });
@@ -217,7 +272,12 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
       if (buffer.trim()) handle(buffer.trim());
       // A stream that just stopped, with no finish_reason and no [DONE] (a dropped connection, a
       // provider cut off), holds half an answer at best: worth asking again, not a "too long" reply.
-      if (!finishReason && !finished) throw new OpenRouterError("The connection to the model dropped before the reply finished.", undefined, true);
+      if (!finishReason && !finished)
+        throw new OpenRouterError(
+          "The connection to the model dropped before the reply finished.",
+          undefined,
+          true,
+        );
       return { text, finishReason, usage };
     },
   };
@@ -229,7 +289,11 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
  */
 function detail(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
-  return /load failed|failed to fetch|networkerror|network connection was lost/i.test(message) || !message ? "" : `: ${message}`;
+  return /load failed|failed to fetch|networkerror|network connection was lost/i.test(
+    message,
+  ) || !message
+    ? ""
+    : `: ${message}`;
 }
 
 /** How often, at most, a quiet stretch (the model thinking) is reported as progress. */
@@ -240,7 +304,10 @@ export const ACTIVITY_EVERY_MS = 4_000;
  * of text, and, while no text comes (the model is reasoning), the same count again every few
  * seconds when the service sends anything, so the app can tell a slow build from a stuck one.
  */
-export function progressCallbacks(report: (chars: number) => void, now: () => number = Date.now) {
+export function progressCallbacks(
+  report: (chars: number) => void,
+  now: () => number = Date.now,
+) {
   let chars = 0;
   let last = now();
   return {
@@ -290,13 +357,26 @@ interface RawModel {
 }
 
 /** OpenRouter's public model list (no key needed), recommended models first. */
-export async function listModels(doFetch: typeof fetch = globalThis.fetch.bind(globalThis)): Promise<ModelInfo[]> {
+export async function listModels(
+  doFetch: typeof fetch = globalThis.fetch.bind(globalThis),
+): Promise<ModelInfo[]> {
   const response = await doFetch(`${API}/models`);
-  if (!response.ok) throw new OpenRouterError(`Couldn't load the model list (${response.status}).`, response.status);
+  if (!response.ok)
+    throw new OpenRouterError(
+      `Couldn't load the model list (${response.status}).`,
+      response.status,
+    );
   const { data } = (await response.json()) as { data: RawModel[] };
-  const perMillion = (price?: string) => (price === undefined || Number.isNaN(Number(price)) ? null : Math.round(Number(price) * 1e6 * 1000) / 1000);
+  const perMillion = (price?: string) =>
+    price === undefined || Number.isNaN(Number(price))
+      ? null
+      : Math.round(Number(price) * 1e6 * 1000) / 1000;
   return data
-    .filter((m) => !m.architecture?.output_modalities || m.architecture.output_modalities.includes("text"))
+    .filter(
+      (m) =>
+        !m.architecture?.output_modalities ||
+        m.architecture.output_modalities.includes("text"),
+    )
     .map((m) => ({
       id: m.id,
       name: m.name ?? m.id,
@@ -314,10 +394,23 @@ export async function listModels(doFetch: typeof fetch = globalThis.fetch.bind(g
 }
 
 /** Checks a key against OpenRouter; resolves to a short description or throws. */
-export async function checkApiKey(apiKey: string, doFetch: typeof fetch = globalThis.fetch.bind(globalThis)) {
-  const response = await doFetch(`${API}/key`, { headers: { Authorization: `Bearer ${apiKey}` } });
-  if (!response.ok) throw new OpenRouterError(explain(response.status, "key check failed"), response.status);
-  const { data } = (await response.json()) as { data?: { label?: string; limit_remaining?: number | null; usage?: number } };
+export async function checkApiKey(
+  apiKey: string,
+  doFetch: typeof fetch = globalThis.fetch.bind(globalThis),
+) {
+  const response = await doFetch(`${API}/key`, {
+    headers: { Authorization: `Bearer ${apiKey}` },
+  });
+  if (!response.ok)
+    throw new OpenRouterError(
+      explain(response.status, "key check failed"),
+      response.status,
+    );
+  const { data } = (await response.json()) as {
+    data?: { label?: string; limit_remaining?: number | null; usage?: number };
+  };
   const remaining = data?.limit_remaining;
-  return remaining === null || remaining === undefined ? "Key works." : `Key works. $${remaining.toFixed(2)} of its limit remaining.`;
+  return remaining === null || remaining === undefined
+    ? "Key works."
+    : `Key works. $${remaining.toFixed(2)} of its limit remaining.`;
 }

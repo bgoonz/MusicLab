@@ -24,7 +24,8 @@ const iconSvg = (rounded = true) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34"><rect width="34" height="34"${rounded ? ' rx="9"' : ""} fill="#16181D"/><path d="M11 26 L15.5 8 H18.5 L23 26 Z" fill="none" stroke="${HIGHLIGHT}" stroke-width="2.4" stroke-linejoin="round"/><path d="M17 22 L22 12" stroke="#F4F4F0" stroke-width="2.4" stroke-linecap="round"/><circle cx="22" cy="12" r="2" fill="#F4F4F0"/></svg>\n`;
 const ICON_SVG = iconSvg();
 
-const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const escape = (text: string) =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 function card(title: string, kicker: string) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
@@ -70,23 +71,40 @@ writeFileSync(join(PUBLIC, "favicon.svg"), ICON_SVG);
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
-  for (const [name, size] of [["apple-touch-icon.png", 180], ["icon-192.png", 192], ["icon-512.png", 512], ["favicon-48.png", 48]] as const) {
+  for (const [name, size] of [
+    ["apple-touch-icon.png", 180],
+    ["icon-192.png", 192],
+    ["icon-512.png", 512],
+    ["favicon-48.png", 48],
+  ] as const) {
     await page.setViewportSize({ width: size, height: size });
     await page.setContent(iconPage(size, name !== "apple-touch-icon.png"));
-    const png = await page.screenshot({ omitBackground: name !== "apple-touch-icon.png" });
-    if (name === "favicon-48.png") writeFileSync(join(PUBLIC, "favicon.ico"), ico(png, 48));
+    const png = await page.screenshot({
+      omitBackground: name !== "apple-touch-icon.png",
+    });
+    if (name === "favicon-48.png")
+      writeFileSync(join(PUBLIC, "favicon.ico"), ico(png, 48));
     else writeFileSync(join(PUBLIC, name), png);
   }
 
   await page.setViewportSize({ width: 1200, height: 630 });
   const cards = [
-    { file: "home", title: HOME_TITLE.replace(/^Practice Lab – /, ""), kicker: "Ear training · rhythm · timing · reading" },
+    {
+      file: "home",
+      title: HOME_TITLE.replace(/^Practice Lab – /, ""),
+      kicker: "Ear training · rhythm · timing · reading",
+    },
   ];
   for (const c of cards) {
     await page.setContent(card(c.title, c.kicker));
-    writeFileSync(join(PUBLIC, "social", `${c.file}.png`), await page.screenshot({ type: "png" }));
+    writeFileSync(
+      join(PUBLIC, "social", `${c.file}.png`),
+      await page.screenshot({ type: "png" }),
+    );
   }
-  console.log(`Wrote icons and ${cards.length} share images to apps/web/public`);
+  console.log(
+    `Wrote icons and ${cards.length} share images to apps/web/public`,
+  );
 } finally {
   await browser.close();
 }

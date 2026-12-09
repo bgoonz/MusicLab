@@ -4,13 +4,13 @@ These are the original proposals and the research behind them. They stay in the 
 
 Current status is not in this folder. Proposed features, ranked, and what has shipped are in [proposals](../../proposals/README.md). The phase history is the archived [roadmap](../roadmap.md). The small unbuilt items chosen on 5 December became the [easy leftovers plan](../plans/easy-wins.md), now done.
 
-| Doc | What it is |
-|---|---|
-| [Platform ideas](ideas.md) | Search, practice planning, repertoire, and feedback, as first proposed. |
-| [SDK expansion](sdk-expansion.md) | Capabilities the SDK might grow, including later survey items. |
-| [Custom tool ideas](custom-tool-ideas.md) | Exercises a musician or teacher might ask the Workshop to build. |
-| [Admin and settings](admin-and-settings.md) | Early notes on the admin page and settings. |
-| [UI improvements](ui-improvements.md) | A hands-on pass over the screens, with screenshots. |
+| Doc                                         | What it is                                                              |
+| ------------------------------------------- | ----------------------------------------------------------------------- |
+| [Platform ideas](ideas.md)                  | Search, practice planning, repertoire, and feedback, as first proposed. |
+| [SDK expansion](sdk-expansion.md)           | Capabilities the SDK might grow, including later survey items.          |
+| [Custom tool ideas](custom-tool-ideas.md)   | Exercises a musician or teacher might ask the Workshop to build.        |
+| [Admin and settings](admin-and-settings.md) | Early notes on the admin page and settings.                             |
+| [UI improvements](ui-improvements.md)       | A hands-on pass over the screens, with screenshots.                     |
 
 Research reports, with their notes beside them:
 

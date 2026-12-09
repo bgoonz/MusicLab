@@ -21,7 +21,9 @@ test.use({ ...iPhone, browserName: "webkit", launchOptions: {} });
  */
 const STILL_TOO_TALL: Record<string, number> = {};
 
-const templatesDir = fileURLToPath(new URL("../../templates/", import.meta.url));
+const templatesDir = fileURLToPath(
+  new URL("../../templates/", import.meta.url),
+);
 const TEMPLATES = readdirSync(templatesDir)
   .filter((f) => f.endsWith(".html"))
   .map((f) => f.slice(0, -5))
@@ -45,39 +47,58 @@ async function overflowBelow(page: Page) {
     )
     .toBe(true);
   return page.evaluate(() => {
-    const rect = document.querySelector('iframe[data-testid="tool-iframe"]')!.getBoundingClientRect();
+    const rect = document
+      .querySelector('iframe[data-testid="tool-iframe"]')!
+      .getBoundingClientRect();
     return Math.round(rect.bottom + scrollY - innerHeight);
   });
 }
 
 /** Nothing scrolls inside the tool: its page is no taller than its frame. */
 async function innerScroll(page: Page) {
-  const frame = page.frames().find((f) => f !== page.mainFrame() && f.url().includes("/run"));
+  const frame = page
+    .frames()
+    .find((f) => f !== page.mainFrame() && f.url().includes("/run"));
   if (!frame) return 0;
-  return frame.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  return frame.evaluate(
+    () => document.documentElement.scrollHeight - innerHeight,
+  );
 }
 
 for (const id of TEMPLATES) {
   test(`${id} fits one phone screen`, async ({ page }) => {
     await page.goto(`/templates/${id}`);
     const below = await overflowBelow(page);
-    expect(await innerScroll(page), "the tool scrolls inside its frame").toBeLessThanOrEqual(1);
+    expect(
+      await innerScroll(page),
+      "the tool scrolls inside its frame",
+    ).toBeLessThanOrEqual(1);
     const allowed = STILL_TOO_TALL[id] ?? 0;
-    expect(below, `${id} runs ${below}px past the first screen (allowed ${allowed})`).toBeLessThanOrEqual(allowed);
+    expect(
+      below,
+      `${id} runs ${below}px past the first screen (allowed ${allowed})`,
+    ).toBeLessThanOrEqual(allowed);
   });
 }
 
 /** The tool's own frame (the sandbox page inside the tool's iframe). */
-const toolPage = (page: Page) => page.frames().find((f) => f !== page.mainFrame() && f.url().includes("/run"))!;
+const toolPage = (page: Page) =>
+  page
+    .frames()
+    .find((f) => f !== page.mainFrame() && f.url().includes("/run"))!;
 
 /** Sets one of the tool's selects (or inputs) as a person would, wherever it waits (on screen or in the panel). */
 async function choose(page: Page, id: string, value: string) {
-  await toolPage(page).evaluate(([id, value]) => {
-    const field = document.getElementById(id!) as HTMLSelectElement | HTMLInputElement;
-    field.value = value!;
-    field.dispatchEvent(new Event("input", { bubbles: true }));
-    field.dispatchEvent(new Event("change", { bubbles: true }));
-  }, [id, value]);
+  await toolPage(page).evaluate(
+    ([id, value]) => {
+      const field = document.getElementById(id!) as
+        HTMLSelectElement | HTMLInputElement;
+      field.value = value!;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      field.dispatchEvent(new Event("change", { bubbles: true }));
+    },
+    [id, value],
+  );
 }
 
 /**
@@ -85,26 +106,43 @@ async function choose(page: Page, id: string, value: string) {
  * <lab-score> puts crowded music on two or three lines there, and the test still fits one screen; with the keys
  * on screen there's room for one line, which scrolls along. The passages are the ones that came out tallest.
  */
-test("sight-reading placement: eight bars go on two or three readable lines, and fit one phone screen", async ({ page }) => {
+test("sight-reading placement: eight bars go on two or three readable lines, and fit one phone screen", async ({
+  page,
+}) => {
   await page.goto("/templates/sight-reading-placement");
   await overflowBelow(page);
   await choose(page, "bars", "8");
   const score = toolPage(page).locator("#score");
-  for (const [clef, level, test] of [["treble", "1", "7"], ["treble", "8", "7"], ["bass", "6", "13"], ["bass", "3", "65"], ["treble", "3", "52"]] as const) {
+  for (const [clef, level, test] of [
+    ["treble", "1", "7"],
+    ["treble", "8", "7"],
+    ["bass", "6", "13"],
+    ["bass", "3", "65"],
+    ["treble", "3", "52"],
+  ] as const) {
     await choose(page, "clef", clef);
     await choose(page, "test", test);
     await choose(page, "startLevel", level);
     // abcjs marks each line of music abcjs-l0, -l1, …: two or three lines, never one squeezed line or four.
-    await expect(score.locator("svg .abcjs-l1").first(), `level ${level}, ${clef}`).toBeAttached();
+    await expect(
+      score.locator("svg .abcjs-l1").first(),
+      `level ${level}, ${clef}`,
+    ).toBeAttached();
     await expect(score.locator("svg .abcjs-l3")).toHaveCount(0);
     const below = await overflowBelow(page);
-    expect(below, `level ${level}, ${clef}, test ${test}: ${below}px past the first screen`).toBeLessThanOrEqual(0);
+    expect(
+      below,
+      `level ${level}, ${clef}, test ${test}: ${below}px past the first screen`,
+    ).toBeLessThanOrEqual(0);
     expect(await innerScroll(page)).toBeLessThanOrEqual(1);
   }
   await choose(page, "input", "keys");
   await expect(score).toHaveAttribute("layout", "line");
   await expect(score.locator("svg .abcjs-l1")).toHaveCount(0);
-  expect(await overflowBelow(page), "with the keys on screen").toBeLessThanOrEqual(0);
+  expect(
+    await overflowBelow(page),
+    "with the keys on screen",
+  ).toBeLessThanOrEqual(0);
   await choose(page, "input", "tap");
   await expect(score).not.toHaveAttribute("layout");
 });
@@ -115,7 +153,9 @@ test("sight-reading placement: eight bars go on two or three readable lines, and
  * key and Next stand beside the staff, or share the Major/Minor switch's row when both keys are named.
  */
 for (const scheme of ["light", "dark"] as const) {
-  test(`key signature reader: the grand staff fits one phone screen after every answer (${scheme})`, async ({ page }) => {
+  test(`key signature reader: the grand staff fits one phone screen after every answer (${scheme})`, async ({
+    page,
+  }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto("/templates/key-signature-reader");
     await overflowBelow(page);
@@ -125,16 +165,30 @@ for (const scheme of ["light", "dark"] as const) {
       await choose(page, "modes", modes);
       for (let i = 0; i < 4; i++) {
         const wrong = i % 2 === 0;
-        const [way, major, minor] = (await tool.evaluate("[current.way, current.signature.major, current.signature.minor]")) as string[];
-        for (const row of way === "pair" ? ["Major", "Minor"] : [way === "major" ? "Major" : "Minor"]) {
+        const [way, major, minor] = (await tool.evaluate(
+          "[current.way, current.signature.major, current.signature.minor]",
+        )) as string[];
+        for (const row of way === "pair"
+          ? ["Major", "Minor"]
+          : [way === "major" ? "Major" : "Minor"]) {
           const want = row === "Major" ? major! : minor!;
-          await tool.locator(`#row${row} button[data-value="${wrong ? (want === "B" ? "C" : "B") : want}"]`).press("Enter");
+          await tool
+            .locator(
+              `#row${row} button[data-value="${wrong ? (want === "B" ? "C" : "B") : want}"]`,
+            )
+            .press("Enter");
         }
-        await expect(tool.locator("#feedback")).toHaveText(wrong ? /^It's / : /^Right: /);
+        await expect(tool.locator("#feedback")).toHaveText(
+          wrong ? /^It's / : /^Right: /,
+        );
         const below = await overflowBelow(page);
-        expect(below, `${modes}, ${wrong ? "wrong" : "right"}: ${below}px past the first screen`).toBeLessThanOrEqual(0);
+        expect(
+          below,
+          `${modes}, ${wrong ? "wrong" : "right"}: ${below}px past the first screen`,
+        ).toBeLessThanOrEqual(0);
         expect(await innerScroll(page)).toBeLessThanOrEqual(1);
-        for (const id of ["#hear", "#next", "#feedback", "#staff"]) await expect(tool.locator(id)).toBeInViewport();
+        for (const id of ["#hear", "#next", "#feedback", "#staff"])
+          await expect(tool.locator(id)).toBeInViewport();
         await tool.locator("#next").press("Enter");
       }
     }
@@ -157,26 +211,36 @@ const SAMPLE = toolFile(
     `<label><span class="lab-label">Quiz on</span><select><option>All, up to an octave</option><option>Thirds and sixths</option></select></label>` +
     `<label><input type="checkbox" checked /> Play automatically</label>` +
     `<fieldset class="pick"><legend class="lab-label">Intervals (12)</legend>` +
-    ["m2", "M2", "m3", "M3"].map((n) => `<label><input type="checkbox" checked /> ${n}</label>`).join("") +
+    ["m2", "M2", "m3", "M3"]
+      .map((n) => `<label><input type="checkbox" checked /> ${n}</label>`)
+      .join("") +
     `</fieldset></div>` +
     `<lab-fretboard frets="5"></lab-fretboard>` +
     `<p class="lab-feedback lab-quiet">Press Start to mark two notes on the neck.</p>` +
     `<div class="lab-choices">` +
-    ["m2", "M2", "m3", "M3", "P4", "TT", "P5", "m6", "M6", "m7", "M7", "P8"].map((n) => `<button>${n}</button>`).join("") +
+    ["m2", "M2", "m3", "M3", "P4", "TT", "P5", "m6", "M6", "m7", "M7", "P8"]
+      .map((n) => `<button>${n}</button>`)
+      .join("") +
     `</div></div>`,
   {
     title: "Phone Fit Sample",
     description: "A quiz built from SDK parts.",
-    instructions: "Press Start, look at the two marked notes and name the interval between them.",
+    instructions:
+      "Press Start, look at the two marked notes and name the interval between them.",
   },
 );
 
-test("a tool built from the SDK's parts fits one phone screen on its own page", async ({ page }) => {
+test("a tool built from the SDK's parts fits one phone screen on its own page", async ({
+  page,
+}) => {
   await runTool(page, SAMPLE);
   await page.goto("/t/phone-fit-sample");
   const below = await overflowBelow(page);
   expect(await innerScroll(page)).toBeLessThanOrEqual(1);
-  expect(below, `the sample tool runs ${below}px past the first screen`).toBeLessThanOrEqual(0);
+  expect(
+    below,
+    `the sample tool runs ${below}px past the first screen`,
+  ).toBeLessThanOrEqual(0);
   // Its settings wait behind the bar's Settings button, in the panel, with How to use.
   const panelButton = page.getByTestId("tool-panel");
   await expect(panelButton).toHaveAccessibleName("Settings");
@@ -192,9 +256,13 @@ test("a tool built from the SDK's parts fits one phone screen on its own page", 
   await expect(frame.getByRole("button", { name: "Start" })).toBeVisible();
 });
 
-test("your own published tool opens on the tool, its name in the bar, for you as for everyone", async ({ page }) => {
+test("your own published tool opens on the tool, its name in the bar, for you as for everyone", async ({
+  page,
+}) => {
   // Bryan, 8 December: on his own Fretboard Intervals the owner's note sat above the tool and the bar had no name.
-  await page.addInitScript(() => localStorage.setItem("practice-lab:community", "device"));
+  await page.addInitScript(() =>
+    localStorage.setItem("practice-lab:community", "device"),
+  );
   await runTool(page, SAMPLE);
   await page.goto("/t/phone-fit-sample");
   const bar = page.getByTestId("tool-bar");
@@ -202,15 +270,20 @@ test("your own published tool opens on the tool, its name in the bar, for you as
   await page.getByTestId("publish").click();
   await page.getByTestId("publish-name").fill("Sam");
   await page.getByTestId("confirm-publish").click();
-  await expect(page.getByTestId("publish-panel")).toContainText("Published (version 1)");
+  await expect(page.getByTestId("publish-panel")).toContainText(
+    "Published (version 1)",
+  );
   await page.goto("/community");
   await page.getByTestId("community-list").getByRole("link").first().click();
   await expect(page.getByText("You published this.")).toBeAttached();
   await expect(bar).toContainText("Phone Fit Sample");
   await expect(bar.getByText("Phone Fit Sample")).toBeVisible();
   const barTop = (await bar.boundingBox())!.y;
-  const noteTop = (await page.getByText("You published this.").boundingBox())!.y;
-  expect(barTop, "the tool comes before the owner's note").toBeLessThan(noteTop);
+  const noteTop = (await page.getByText("You published this.").boundingBox())!
+    .y;
+  expect(barTop, "the tool comes before the owner's note").toBeLessThan(
+    noteTop,
+  );
   expect(await overflowBelow(page)).toBeLessThanOrEqual(0);
 });
 
@@ -256,7 +329,9 @@ const CONTROLS = String.raw`() => {
 }`;
 
 async function toolControls(page: Page) {
-  const frame = page.frames().find((f) => f !== page.mainFrame() && f.url().includes("/run"));
+  const frame = page
+    .frames()
+    .find((f) => f !== page.mainFrame() && f.url().includes("/run"));
   if (!frame) return [];
   return frame.evaluate(`(${CONTROLS})()`) as Promise<string[]>;
 }
@@ -268,8 +343,15 @@ const PHONE_LEAVES_OUT: Record<string, string[]> = {
 };
 
 for (const id of TEMPLATES) {
-  test(`${id} keeps every desktop control on a phone`, async ({ page, browser, baseURL }) => {
-    const desktop = await browser.newContext({ viewport: { width: 1280, height: 800 }, baseURL });
+  test(`${id} keeps every desktop control on a phone`, async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const desktop = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+      baseURL,
+    });
     const wide = await desktop.newPage();
     await wide.goto(`/templates/${id}`);
     await overflowBelow(wide);
@@ -287,7 +369,13 @@ for (const id of TEMPLATES) {
       await expect(panelButton).toHaveAttribute("aria-expanded", "true");
       for (const control of await toolControls(page)) onPhone.add(control);
     }
-    const missing = [...onDesktop].filter((control) => !onPhone.has(control) && !(PHONE_LEAVES_OUT[id] ?? []).includes(control));
-    expect(missing, `${id}: on a desktop but not reachable on a phone`).toEqual([]);
+    const missing = [...onDesktop].filter(
+      (control) =>
+        !onPhone.has(control) &&
+        !(PHONE_LEAVES_OUT[id] ?? []).includes(control),
+    );
+    expect(missing, `${id}: on a desktop but not reachable on a phone`).toEqual(
+      [],
+    );
   });
 }

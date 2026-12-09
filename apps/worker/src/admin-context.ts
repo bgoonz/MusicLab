@@ -63,10 +63,14 @@ const SECRET_PATTERNS: RegExp[] = [
 ];
 
 /** `NAME = "value"` / `NAME=value` lines whose name says it's a secret. */
-const SECRET_ASSIGNMENT = /^(\s*[A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|API_KEY|PRIVATE_KEY|MANAGEMENT_KEY|PAID_KEY)[A-Z0-9_]*\s*[=:]\s*)(["']?)[^\s"'#]{6,}\2/gm;
+const SECRET_ASSIGNMENT =
+  /^(\s*[A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|API_KEY|PRIVATE_KEY|MANAGEMENT_KEY|PAID_KEY)[A-Z0-9_]*\s*[=:]\s*)(["']?)[^\s"'#]{6,}\2/gm;
 
 export function scrubSecrets(text: string): string {
-  let out = text.replace(SECRET_ASSIGNMENT, (_match, name: string) => `${name}${REDACTED}`);
+  let out = text.replace(
+    SECRET_ASSIGNMENT,
+    (_match, name: string) => `${name}${REDACTED}`,
+  );
   for (const pattern of SECRET_PATTERNS) out = out.replace(pattern, REDACTED);
   return out;
 }
@@ -84,18 +88,35 @@ export function markdownOutline(text: string): string {
 }
 
 /** The `## ` sections of a markdown file whose titles are in `titles`, in file order. */
-export function markdownSections(text: string, titles: readonly string[]): string {
+export function markdownSections(
+  text: string,
+  titles: readonly string[],
+): string {
   const wanted = new Set(titles.map((t) => t.toLowerCase()));
   const parts = text.split(/^(?=## )/m);
   return parts
-    .filter((part) => part.startsWith("## ") && wanted.has(part.split("\n", 1)[0]!.slice(3).trim().toLowerCase()))
+    .filter(
+      (part) =>
+        part.startsWith("## ") &&
+        wanted.has(part.split("\n", 1)[0]!.slice(3).trim().toLowerCase()),
+    )
     .map((part) => part.trimEnd())
     .join("\n\n");
 }
 
 function render(doc: ContextDoc): string {
-  const body = doc.mode === "outline" ? markdownOutline(doc.text) : doc.mode === "sections" ? markdownSections(doc.text, doc.sections ?? []) : doc.text;
-  const note = doc.mode === "outline" ? "headings only" : doc.mode === "sections" ? `only these sections: ${(doc.sections ?? []).join(", ")}` : "";
+  const body =
+    doc.mode === "outline"
+      ? markdownOutline(doc.text)
+      : doc.mode === "sections"
+        ? markdownSections(doc.text, doc.sections ?? [])
+        : doc.text;
+  const note =
+    doc.mode === "outline"
+      ? "headings only"
+      : doc.mode === "sections"
+        ? `only these sections: ${(doc.sections ?? []).join(", ")}`
+        : "";
   return `<doc path="${doc.path}"${note ? ` note="${note}"` : ""}>\n${scrubSecrets(body).trim()}\n</doc>`;
 }
 
@@ -103,7 +124,10 @@ function render(doc: ContextDoc): string {
  * Put the docs together in the order given (most important first). A doc that would take the
  * bundle past `budgetChars` is left out, and the ones after it are still tried.
  */
-export function buildAdminContext(docs: readonly ContextDoc[], budgetChars = ADMIN_CONTEXT_BUDGET_CHARS): AdminContext {
+export function buildAdminContext(
+  docs: readonly ContextDoc[],
+  budgetChars = ADMIN_CONTEXT_BUDGET_CHARS,
+): AdminContext {
   const included: string[] = [];
   const skipped: string[] = [];
   const parts: string[] = [];
@@ -119,5 +143,11 @@ export function buildAdminContext(docs: readonly ContextDoc[], budgetChars = ADM
     chars += part.length + 2;
   }
   const text = parts.join("\n\n");
-  return { text, chars: text.length, approxTokens: Math.ceil(text.length / 4), included, skipped };
+  return {
+    text,
+    chars: text.length,
+    approxTokens: Math.ceil(text.length / 4),
+    included,
+    skipped,
+  };
 }

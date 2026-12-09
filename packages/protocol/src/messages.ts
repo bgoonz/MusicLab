@@ -7,7 +7,12 @@ import { MediaStateSchema } from "./media";
 import { VideoStateSchema } from "./video";
 import { TakesStateSchema } from "./takes";
 import { LooperStateSchema } from "./looper";
-import { ReviewItemsSchema, ReviewScheduleSchema, SessionResultSchema, SettingValuesSchema } from "./settings";
+import {
+  ReviewItemsSchema,
+  ReviewScheduleSchema,
+  SessionResultSchema,
+  SettingValuesSchema,
+} from "./settings";
 
 /**
  * Messages between the host app (parent window) and the sandbox (iframe).
@@ -30,7 +35,26 @@ export type StorageMethod = (typeof STORAGE_METHODS)[number];
  * recording and replaying takes in the app ("takes", see takes.ts), the app's looper ("looper", see looper.ts),
  * and the items a tool keeps between visits ("memory", see memory.ts).
  */
-export const REQUEST_METHODS = [...STORAGE_METHODS, "input.start", "input.stop", "latency.calibrate", "youtube.player", "audio.player", "audio.control", "video.player", "video.control", "media.player", "media.control", "media.transcribe", "file.export", "takes", "looper", "memory", "view", "link.open"] as const;
+export const REQUEST_METHODS = [
+  ...STORAGE_METHODS,
+  "input.start",
+  "input.stop",
+  "latency.calibrate",
+  "youtube.player",
+  "audio.player",
+  "audio.control",
+  "video.player",
+  "video.control",
+  "media.player",
+  "media.control",
+  "media.transcribe",
+  "file.export",
+  "takes",
+  "looper",
+  "memory",
+  "view",
+  "link.open",
+] as const;
 export type RequestMethod = (typeof REQUEST_METHODS)[number];
 
 /**
@@ -42,7 +66,10 @@ export type ViewRequest = z.infer<typeof ViewRequestSchema>;
 
 export const INPUT_SOURCES = ["microphone", "midi"] as const;
 export type InputSource = (typeof INPUT_SOURCES)[number];
-export const InputRequestSchema = z.object({ source: z.enum(INPUT_SOURCES), chords: z.boolean().optional() });
+export const InputRequestSchema = z.object({
+  source: z.enum(INPUT_SOURCES),
+  chords: z.boolean().optional(),
+});
 
 /**
  * Musical input the host forwards to a tool. Tools never get raw audio: the host listens and
@@ -50,9 +77,21 @@ export const InputRequestSchema = z.object({ source: z.enum(INPUT_SOURCES), chor
  * performance.now()), which both sides convert to their own audio clock.
  */
 export const InputEventSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("chord-pitches"), midi: z.array(z.number().int().min(0).max(127)).max(12) }),
-  z.object({ kind: z.literal("pitch"), hz: z.number().positive().max(20_000), clarity: z.number().min(0).max(1), at: z.number() }),
-  z.object({ kind: z.literal("onset"), level: z.number().min(0).max(1), at: z.number() }),
+  z.object({
+    kind: z.literal("chord-pitches"),
+    midi: z.array(z.number().int().min(0).max(127)).max(12),
+  }),
+  z.object({
+    kind: z.literal("pitch"),
+    hz: z.number().positive().max(20_000),
+    clarity: z.number().min(0).max(1),
+    at: z.number(),
+  }),
+  z.object({
+    kind: z.literal("onset"),
+    level: z.number().min(0).max(1),
+    at: z.number(),
+  }),
   z.object({ kind: z.literal("level"), value: z.number().min(0).max(1) }),
   z.object({ kind: z.literal("silence"), at: z.number() }),
   z.object({
@@ -64,8 +103,15 @@ export const InputEventSchema = z.discriminatedUnion("kind", [
     input: z.string().max(200),
     at: z.number(),
   }),
-  z.object({ kind: z.literal("midi-inputs"), inputs: z.array(z.string().max(200)).max(64) }),
-  z.object({ kind: z.literal("stopped"), source: z.enum(INPUT_SOURCES), reason: z.string().max(400).optional() }),
+  z.object({
+    kind: z.literal("midi-inputs"),
+    inputs: z.array(z.string().max(200)).max(64),
+  }),
+  z.object({
+    kind: z.literal("stopped"),
+    source: z.enum(INPUT_SOURCES),
+    reason: z.string().max(400).optional(),
+  }),
   /** This device's microphone latency changed (the musician measured it again): apply it from now on. */
   z.object({ kind: z.literal("latency"), ms: z.number().min(-1000).max(1000) }),
   /** The app's audio player changed (lab.audio, tools with "audio" permission only). */
@@ -166,8 +212,26 @@ export type ShortcutKey = z.infer<typeof KeyMessage>["key"];
 
 /** Physical keys of the computer-keyboard piano (`<lab-keyboard>`): A–' and W E T Y U O P play, Z and X move the octave. */
 export const PIANO_KEY_CODES = [
-  "KeyA", "KeyW", "KeyS", "KeyE", "KeyD", "KeyF", "KeyT", "KeyG", "KeyY", "KeyH", "KeyU", "KeyJ",
-  "KeyK", "KeyO", "KeyL", "KeyP", "Semicolon", "Quote", "KeyZ", "KeyX",
+  "KeyA",
+  "KeyW",
+  "KeyS",
+  "KeyE",
+  "KeyD",
+  "KeyF",
+  "KeyT",
+  "KeyG",
+  "KeyY",
+  "KeyH",
+  "KeyU",
+  "KeyJ",
+  "KeyK",
+  "KeyO",
+  "KeyL",
+  "KeyP",
+  "Semicolon",
+  "Quote",
+  "KeyZ",
+  "KeyX",
 ] as const;
 
 /**
@@ -268,7 +332,11 @@ export const SNAPSHOT_MAX_CHARS = 600_000;
 export const SnapshotMessage = z.object({
   type: z.literal("snapshot"),
   id: z.number().int(),
-  image: z.string().max(SNAPSHOT_MAX_CHARS).regex(/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/).optional(),
+  image: z
+    .string()
+    .max(SNAPSHOT_MAX_CHARS)
+    .regex(/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/)
+    .optional(),
   error: z.string().max(400).optional(),
 });
 
@@ -304,7 +372,9 @@ export type SandboxConsole = z.infer<typeof ConsoleMessage>;
 export function jsonByteLength(value: unknown): number {
   try {
     const encoded = JSON.stringify(value);
-    return encoded === undefined ? Infinity : new TextEncoder().encode(encoded).length;
+    return encoded === undefined
+      ? Infinity
+      : new TextEncoder().encode(encoded).length;
   } catch {
     return Infinity;
   }

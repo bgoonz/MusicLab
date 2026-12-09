@@ -130,7 +130,7 @@ export function SettingsPage() {
               <li key={item}>{item}</li>
             ))}
           </ul>
-          {text.after.map((line) => (
+          {(IS_NATIVE ? text.afterApp : text.after).map((line) => (
             <p key={line}>{line}</p>
           ))}
         </>
@@ -352,6 +352,31 @@ export function SettingsPage() {
                       </a>
                     </div>
                   </>
+                )}
+                {settings.blockedPeople.length > 0 && (
+                  <div data-testid="blocked-people">
+                    <strong>{T.blocked.title}</strong>
+                    <p className={c("muted small")}>{T.blocked.intro}</p>
+                    <ul className={c("blocked-list")}>
+                      {settings.blockedPeople.map((person) => (
+                        <li key={person.uid}>
+                          <span>{person.name || "Someone"}</span>
+                          <Button
+                            variant="link"
+                            onClick={() =>
+                              update({
+                                blockedPeople: settings.blockedPeople.filter(
+                                  (p) => p.uid !== person.uid,
+                                ),
+                              })
+                            }
+                          >
+                            {T.blocked.unblock}
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
               </Card>
 
@@ -833,10 +858,7 @@ export function SettingsPage() {
                     <Link to="/privacy">Privacy policy</Link>
                   </nav>
                   {APP_BUILD && (
-                    <p
-                      className={c("muted small")}
-                      data-testid="app-build"
-                    >
+                    <p className={c("muted small")} data-testid="app-build">
                       {T.appBuild(APP_BUILD, APP_BUILT_AT)}
                     </p>
                   )}

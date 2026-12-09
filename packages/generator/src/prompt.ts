@@ -1,4 +1,9 @@
-import { CATEGORIES, PERMISSIONS, serializeToolFile, type GenerateRequest } from "@practice-lab/protocol";
+import {
+  CATEGORIES,
+  PERMISSIONS,
+  serializeToolFile,
+  type GenerateRequest,
+} from "@practice-lab/protocol";
 import type { ChatMessage } from "./openrouter";
 
 /** The documents the generator teaches the model with. Loaded from disk on the server, bundled in the browser. */
@@ -79,7 +84,10 @@ function aboutBlock(about: string | undefined) {
 
 function pictureNote(images: readonly string[] | undefined): string | null {
   if (!images?.length) return null;
-  const noun = images.length === 1 ? "A picture is attached" : `${images.length} pictures are attached`;
+  const noun =
+    images.length === 1
+      ? "A picture is attached"
+      : `${images.length} pictures are attached`;
   const pronoun = images.length === 1 ? "it" : "them";
   return `${noun}. Use ${pronoun} as a reference for what to build, as your instructions describe.`;
 }
@@ -95,39 +103,64 @@ export function buildUserMessage(request: GenerateRequest): string {
           : null,
         aboutBlock(request.about),
         pictureNote(request.images),
-      ].filter(Boolean).join("\n\n");
+      ]
+        .filter(Boolean)
+        .join("\n\n");
     case "refine":
       return [
         `Here is the current tool:\n<current_tool>\n${serializeToolFile(request.base)}</current_tool>`,
         `Change it as follows:\n<request>\n${request.prompt}\n</request>`,
         aboutBlock(request.about),
         pictureNote(request.images),
-      ].filter(Boolean).join("\n\n");
+      ]
+        .filter(Boolean)
+        .join("\n\n");
     case "repair":
       return [
         `This tool failed when it ran in the sandbox:\n<current_tool>\n${serializeToolFile(request.base)}</current_tool>`,
         `<errors>\n${request.errors.map((e) => `- ${e}`).join("\n")}\n</errors>`,
-        request.prompt ? `<original_request>\n${request.prompt}\n</original_request>` : null,
+        request.prompt
+          ? `<original_request>\n${request.prompt}\n</original_request>`
+          : null,
         pictureNote(request.images),
         "Find and fix the cause. Otherwise keep the tool's behaviour the same.",
-      ].filter(Boolean).join("\n\n");
+      ]
+        .filter(Boolean)
+        .join("\n\n");
   }
 }
 
 /** The user turn: text, plus any pasted pictures as image parts the model can see. */
-export function buildUserContent(request: GenerateRequest): ChatMessage["content"] {
+export function buildUserContent(
+  request: GenerateRequest,
+): ChatMessage["content"] {
   const text = buildUserMessage(request);
   if (!request.images?.length) return text;
   return [
     { type: "text", text },
-    ...request.images.map((url) => ({ type: "image_url" as const, image_url: { url } })),
+    ...request.images.map((url) => ({
+      type: "image_url" as const,
+      image_url: { url },
+    })),
   ];
 }
 
-export function buildMessages(sources: GeneratorSources, request: GenerateRequest): ChatMessage[] {
+export function buildMessages(
+  sources: GeneratorSources,
+  request: GenerateRequest,
+): ChatMessage[] {
   return [
     // One cache breakpoint on the large, stable prefix. 1 hour suits a person iterating on a tool.
-    { role: "system", content: [{ type: "text", text: buildSystemPrompt(sources), cache_control: { type: "ephemeral", ttl: "1h" } }] },
+    {
+      role: "system",
+      content: [
+        {
+          type: "text",
+          text: buildSystemPrompt(sources),
+          cache_control: { type: "ephemeral", ttl: "1h" },
+        },
+      ],
+    },
     { role: "user", content: buildUserContent(request) },
   ];
 }

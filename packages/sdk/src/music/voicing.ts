@@ -32,12 +32,25 @@ function degrees(symbol: string): Degrees | null {
   const has = (s: number) => semis.includes(s);
   const third = has(4) ? 4 : has(3) ? 3 : has(5) ? 5 : has(2) ? 2 : null;
   const fifth = has(7) ? 7 : has(6) ? 6 : has(8) ? 8 : null;
-  const seventh = has(11) ? 11 : has(10) ? 10 : has(9) && third === 3 && fifth === 6 && chord.intervals.includes("7d") ? 9 : null;
+  const seventh = has(11)
+    ? 11
+    : has(10)
+      ? 10
+      : has(9) && third === 3 && fifth === 6 && chord.intervals.includes("7d")
+        ? 9
+        : null;
   const sixth = has(9) && seventh !== 9;
   const tensions = semis.filter((s) => s > 12).map((s) => s % 12);
   return {
-    root, third, fifth, seventh, sixth, tensions, tones: [...new Set(mod)],
-    dominant: third === 4 && seventh === 10, minor: third === 3,
+    root,
+    third,
+    fifth,
+    seventh,
+    sixth,
+    tensions,
+    tones: [...new Set(mod)],
+    dominant: third === 4 && seventh === 10,
+    minor: third === 3,
   };
 }
 
@@ -48,28 +61,46 @@ export function voicingDegrees(symbol: string, style: VoicingStyle): number[] {
   const t = (n: number) => d.tensions.includes(n);
   const ninth = t(1) ? 1 : t(3) && d.dominant ? 3 : 2;
   const fifthOr13 = d.fifth !== null && d.fifth !== 7 ? d.fifth : t(8) ? 8 : 9;
-  const triadic = d.tones.filter((s) => [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(s));
+  const triadic = d.tones.filter((s) =>
+    [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(s),
+  );
   switch (style) {
     case "power":
       return d.fifth === 7 ? [0, 7, 12] : d.tones.slice(0, 3);
     case "shell": {
       if (d.third === null) return [0, d.fifth ?? 7, 12];
-      if (d.seventh !== null) return [d.third, d.seventh, d.dominant ? ninth + 12 : (d.fifth ?? 7) + 12];
+      if (d.seventh !== null)
+        return [
+          d.third,
+          d.seventh,
+          d.dominant ? ninth + 12 : (d.fifth ?? 7) + 12,
+        ];
       return [d.third, d.fifth ?? 7, d.sixth ? 9 : 12];
     }
     case "rootless": {
-      if (d.third === null) return [5, 7, 10, 14].map((s, i) => (i === 0 && d.tones.includes(2) && !d.tones.includes(5) ? 2 : s));
-      if (d.third === 3 && d.fifth === 6) return d.seventh === 9 ? [3, 6, 9, 12] : [3, 6, 10, 12];
+      if (d.third === null)
+        return [5, 7, 10, 14].map((s, i) =>
+          i === 0 && d.tones.includes(2) && !d.tones.includes(5) ? 2 : s,
+        );
+      if (d.third === 3 && d.fifth === 6)
+        return d.seventh === 9 ? [3, 6, 9, 12] : [3, 6, 10, 12];
       if (d.dominant) return [4, fifthOr13, 10, ninth];
-      if (d.seventh === 11) return d.minor ? [3, 7, 11, 2] : [4, d.fifth === 7 ? 7 : d.fifth ?? 7, 11, 2];
+      if (d.seventh === 11)
+        return d.minor
+          ? [3, 7, 11, 2]
+          : [4, d.fifth === 7 ? 7 : (d.fifth ?? 7), 11, 2];
       if (d.seventh === 10) return [3, 7, 10, 2];
       if (d.sixth) return [d.third, 7, 9, 2];
       // A plain triad: add the ninth (and the sixth on major), colours a jazz pianist adds anyway.
       return d.minor ? [3, 7, 12, 2] : [4, 7, 9, 2];
     }
     case "quartal": {
-      if (d.third === 3 && d.fifth === 6) return voicingDegrees(symbol, "rootless");
-      if (d.dominant || d.third === 5) return [10, 4 + 12, 9 + 12, 2 + 24].map((s) => (d.third === 5 && s === 16 ? 17 : s));
+      if (d.third === 3 && d.fifth === 6)
+        return voicingDegrees(symbol, "rootless");
+      if (d.dominant || d.third === 5)
+        return [10, 4 + 12, 9 + 12, 2 + 24].map((s) =>
+          d.third === 5 && s === 16 ? 17 : s,
+        );
       if (d.minor) return [2, 7, 12, 17];
       return [4, 9, 14, 19];
     }
@@ -78,7 +109,8 @@ export function voicingDegrees(symbol: string, style: VoicingStyle): number[] {
     case "close": {
       // Chord tones up to four: drop the fifth, then the root, from bigger chords.
       let tones = [...triadic];
-      if (tones.length > 4 && d.fifth === 7) tones = tones.filter((s) => s !== 7);
+      if (tones.length > 4 && d.fifth === 7)
+        tones = tones.filter((s) => s !== 7);
       if (tones.length > 4) tones = tones.filter((s) => s !== 0);
       return tones.slice(0, 4);
     }
@@ -109,31 +141,45 @@ function stack(classes: number[], bottom: number): number[] {
 }
 
 /** Every voicing of the style's tones in `range` (rotations for close shapes, drop-2 for open ones). */
-export function voicingCandidates(symbol: string, style: VoicingStyle, range: [number, number]): number[][] {
+export function voicingCandidates(
+  symbol: string,
+  style: VoicingStyle,
+  range: [number, number],
+): number[][] {
   const d = degrees(symbol);
   if (!d) return [];
   const steps = voicingDegrees(symbol, style);
   if (!steps.length) return [];
   const [low, high] = range;
   const fixed = style === "power" || style === "quartal";
-  const orders: number[][] = fixed ? [steps] : steps.map((_, i) => [...steps.slice(i), ...steps.slice(0, i)]);
+  const orders: number[][] = fixed
+    ? [steps]
+    : steps.map((_, i) => [...steps.slice(i), ...steps.slice(0, i)]);
   const out: number[][] = [];
   const seen = new Set<string>();
   for (const order of orders) {
     const classes = order.map((s) => d.root + s);
     for (let bottom = low - 12; bottom <= high; bottom++) {
-      if (((bottom - classes[0]!) % 12 + 12) % 12 !== 0) continue;
-      let notes = fixed ? order.map((s) => bottom + s - order[0]!) : stack(classes, bottom);
+      if ((((bottom - classes[0]!) % 12) + 12) % 12 !== 0) continue;
+      let notes = fixed
+        ? order.map((s) => bottom + s - order[0]!)
+        : stack(classes, bottom);
       if (style === "open" && notes.length >= 4) {
         // Drop-2: the second voice from the top goes down an octave.
         const dropped = notes[notes.length - 2]! - 12;
-        notes = [dropped, ...notes.filter((_, i) => i !== notes.length - 2)].sort((a, b) => a - b);
+        notes = [
+          dropped,
+          ...notes.filter((_, i) => i !== notes.length - 2),
+        ].sort((a, b) => a - b);
       } else if (style === "open" && notes.length === 3) {
         notes = [notes[0]!, notes[2]!, notes[1]! + 12];
       }
       if (notes[0]! < low || notes.at(-1)! > high || muddy(notes)) continue;
       const key = notes.join();
-      if (!seen.has(key)) { seen.add(key); out.push(notes); }
+      if (!seen.has(key)) {
+        seen.add(key);
+        out.push(notes);
+      }
     }
   }
   return out;
@@ -141,8 +187,13 @@ export function voicingCandidates(symbol: string, style: VoicingStyle, range: [n
 
 /** How far voices move between two voicings (each note to the nearest note of the other, both ways). */
 function motion(a: number[], b: number[]) {
-  const near = (list: number[], m: number) => Math.min(...list.map((x) => Math.abs(x - m)));
-  return (b.reduce((s, m) => s + near(a, m), 0) + a.reduce((s, m) => s + near(b, m), 0)) / 2;
+  const near = (list: number[], m: number) =>
+    Math.min(...list.map((x) => Math.abs(x - m)));
+  return (
+    (b.reduce((s, m) => s + near(a, m), 0) +
+      a.reduce((s, m) => s + near(b, m), 0)) /
+    2
+  );
 }
 
 export interface VoiceOptions {
@@ -162,21 +213,37 @@ export function voiceFor(symbol: string, options: VoiceOptions = {}): number[] {
   const style = options.style ?? "triads";
   const range = options.range ?? [48, 79];
   let candidates = voicingCandidates(symbol, style, range);
-  if (!candidates.length && style !== "close") candidates = voicingCandidates(symbol, "close", [Math.min(range[0], 48), Math.max(range[1], 84)]);
+  if (!candidates.length && style !== "close")
+    candidates = voicingCandidates(symbol, "close", [
+      Math.min(range[0], 48),
+      Math.max(range[1], 84),
+    ]);
   if (!candidates.length) {
     const d = degrees(symbol);
-    return d ? stack(d.tones.map((s) => d.root + s), 60 + d.root) : [];
+    return d
+      ? stack(
+          d.tones.map((s) => d.root + s),
+          60 + d.root,
+        )
+      : [];
   }
   const center = (range[0] + range[1]) / 2;
-  const mean = (notes: number[]) => notes.reduce((a, b) => a + b, 0) / notes.length;
+  const mean = (notes: number[]) =>
+    notes.reduce((a, b) => a + b, 0) / notes.length;
   const previous = options.previous?.length ? [...options.previous] : null;
   const cost = (notes: number[]) =>
-    (previous ? motion(previous, notes) : 0) + Math.abs(mean(notes) - center) * (previous ? 0.35 : 1);
+    (previous ? motion(previous, notes) : 0) +
+    Math.abs(mean(notes) - center) * (previous ? 0.35 : 1);
   return candidates.reduce((best, c) => (cost(c) < cost(best) ? c : best));
 }
 
 /** Voicings for a whole progression, each moving smoothly from the last. Pure. */
-export function voiceProgression(symbols: readonly string[], options: Omit<VoiceOptions, "previous"> = {}): number[][] {
+export function voiceProgression(
+  symbols: readonly string[],
+  options: Omit<VoiceOptions, "previous"> = {},
+): number[][] {
   let previous: number[] | null = null;
-  return symbols.map((symbol) => (previous = voiceFor(symbol, { ...options, previous })));
+  return symbols.map(
+    (symbol) => (previous = voiceFor(symbol, { ...options, previous })),
+  );
 }

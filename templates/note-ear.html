@@ -1,69 +1,136 @@
 <script type="application/lab-manifest">
-{
-  "id": "note-ear",
-  "version": 1,
-  "sdkVersion": "0",
-  "title": "Note Ear Trainer",
-  "description": "Hear a note on piano, guitar, violin, sax or one of 30 instruments and name it, or find it on the keyboard. Start with a reference note or the key's chord to hear it against, or none at all for perfect pitch.",
-  "category": "Ear training",
-  "permissions": ["midi"],
-  "instructions": "Press Start and listen. With a reference, the key's note (or chord) plays first: hear how far the new note is from it. Name it with the buttons (keys 1–9 work), or switch to Find it and press the key on the keyboard or a MIDI keyboard. Begin with the three notes of the key's chord and one octave, then add notes and octaves as they get easy; the ones you miss come back more often.",
-  "review": true,
-  "settings": [
-    { "key": "answer", "label": "Answer by", "type": "select", "default": "name",
-      "options": [{ "value": "name", "label": "Naming the note" }, { "value": "find", "label": "Finding it on the keyboard" }] },
-    { "key": "instrument", "label": "Instrument", "type": "select", "default": "piano",
-      "options": [{ "value": "piano", "label": "Piano" }, { "value": "electric-piano", "label": "Electric piano" }, { "value": "organ", "label": "Organ" }, { "value": "vibraphone", "label": "Vibraphone" }, { "value": "marimba", "label": "Marimba" }, { "value": "nylon-guitar", "label": "Nylon guitar" }, { "value": "steel-guitar", "label": "Steel guitar" }, { "value": "electric-guitar", "label": "Electric guitar" }, { "value": "banjo", "label": "Banjo" }, { "value": "acoustic-bass", "label": "Acoustic bass" }, { "value": "electric-bass", "label": "Electric bass" }, { "value": "violin", "label": "Violin" }, { "value": "viola", "label": "Viola" }, { "value": "cello", "label": "Cello" }, { "value": "contrabass", "label": "Double bass (bowed)" }, { "value": "strings", "label": "String section" }, { "value": "choir", "label": "Choir" }, { "value": "flute", "label": "Flute" }, { "value": "piccolo", "label": "Piccolo" }, { "value": "oboe", "label": "Oboe" }, { "value": "clarinet", "label": "Clarinet" }, { "value": "bassoon", "label": "Bassoon" }, { "value": "soprano-sax", "label": "Soprano sax" }, { "value": "alto-sax", "label": "Alto sax" }, { "value": "tenor-sax", "label": "Tenor sax" }, { "value": "baritone-sax", "label": "Baritone sax" }, { "value": "trumpet", "label": "Trumpet" }, { "value": "french-horn", "label": "French horn" }, { "value": "trombone", "label": "Trombone" }, { "value": "tuba", "label": "Tuba" }] },
-    { "key": "reference", "label": "Before each note", "type": "select", "default": "note",
-      "options": [{ "value": "none", "label": "Nothing (perfect pitch)" }, { "value": "note", "label": "The key's note" }, { "value": "chord", "label": "The key's chord" }] },
-    { "key": "noteSet", "label": "Notes", "type": "select", "default": "triad",
-      "options": [{ "value": "triad", "label": "The key's chord (C E G in C)" }, { "value": "key", "label": "The notes of the key" }, { "value": "all", "label": "All twelve" }] },
-    { "key": "key", "label": "Key", "type": "select", "default": "C",
-      "options": ["C", "G", "D", "A", "E", "B", "F#", "F", "Bb", "Eb", "Ab", "Db"] },
-    { "key": "range", "label": "Range", "type": "select", "default": "one",
-      "options": [{ "value": "one", "label": "One octave" }, { "value": "two", "label": "Two octaves" }, { "value": "full", "label": "The instrument's whole range" }] },
-    { "key": "exact", "label": "Find it: only the right octave counts", "type": "boolean", "default": false },
-    { "key": "names", "label": "Note names", "type": "select", "default": "letter",
-      "options": [{ "value": "letter", "label": "Letters (C D E)" }, { "value": "german", "label": "German (H for B)" }, { "value": "solfege", "label": "Fixed do (Do Re Mi … Si)" }, { "value": "solfege-ti", "label": "Fixed do (… Ti)" }, { "value": "movable-do", "label": "Movable do (Do = the key)" }, { "value": "degree", "label": "Scale degrees (1–7)" }, { "value": "integer", "label": "Pitch-class numbers (C = 0)" }] }
-  ]
-}
+  {
+    "id": "note-ear",
+    "version": 1,
+    "sdkVersion": "0",
+    "title": "Note Ear Trainer",
+    "description": "Hear a note on piano, guitar, violin, sax or one of 30 instruments and name it, or find it on the keyboard. Start with a reference note or the key's chord to hear it against, or none at all for perfect pitch.",
+    "category": "Ear training",
+    "permissions": ["midi"],
+    "instructions": "Press Start and listen. With a reference, the key's note (or chord) plays first: hear how far the new note is from it. Name it with the buttons (keys 1–9 work), or switch to Find it and press the key on the keyboard or a MIDI keyboard. Begin with the three notes of the key's chord and one octave, then add notes and octaves as they get easy; the ones you miss come back more often.",
+    "review": true,
+    "settings": [
+      { "key": "answer", "label": "Answer by", "type": "select", "default": "name",
+        "options": [{ "value": "name", "label": "Naming the note" }, { "value": "find", "label": "Finding it on the keyboard" }] },
+      { "key": "instrument", "label": "Instrument", "type": "select", "default": "piano",
+        "options": [{ "value": "piano", "label": "Piano" }, { "value": "electric-piano", "label": "Electric piano" }, { "value": "organ", "label": "Organ" }, { "value": "vibraphone", "label": "Vibraphone" }, { "value": "marimba", "label": "Marimba" }, { "value": "nylon-guitar", "label": "Nylon guitar" }, { "value": "steel-guitar", "label": "Steel guitar" }, { "value": "electric-guitar", "label": "Electric guitar" }, { "value": "banjo", "label": "Banjo" }, { "value": "acoustic-bass", "label": "Acoustic bass" }, { "value": "electric-bass", "label": "Electric bass" }, { "value": "violin", "label": "Violin" }, { "value": "viola", "label": "Viola" }, { "value": "cello", "label": "Cello" }, { "value": "contrabass", "label": "Double bass (bowed)" }, { "value": "strings", "label": "String section" }, { "value": "choir", "label": "Choir" }, { "value": "flute", "label": "Flute" }, { "value": "piccolo", "label": "Piccolo" }, { "value": "oboe", "label": "Oboe" }, { "value": "clarinet", "label": "Clarinet" }, { "value": "bassoon", "label": "Bassoon" }, { "value": "soprano-sax", "label": "Soprano sax" }, { "value": "alto-sax", "label": "Alto sax" }, { "value": "tenor-sax", "label": "Tenor sax" }, { "value": "baritone-sax", "label": "Baritone sax" }, { "value": "trumpet", "label": "Trumpet" }, { "value": "french-horn", "label": "French horn" }, { "value": "trombone", "label": "Trombone" }, { "value": "tuba", "label": "Tuba" }] },
+      { "key": "reference", "label": "Before each note", "type": "select", "default": "note",
+        "options": [{ "value": "none", "label": "Nothing (perfect pitch)" }, { "value": "note", "label": "The key's note" }, { "value": "chord", "label": "The key's chord" }] },
+      { "key": "noteSet", "label": "Notes", "type": "select", "default": "triad",
+        "options": [{ "value": "triad", "label": "The key's chord (C E G in C)" }, { "value": "key", "label": "The notes of the key" }, { "value": "all", "label": "All twelve" }] },
+      { "key": "key", "label": "Key", "type": "select", "default": "C",
+        "options": ["C", "G", "D", "A", "E", "B", "F#", "F", "Bb", "Eb", "Ab", "Db"] },
+      { "key": "range", "label": "Range", "type": "select", "default": "one",
+        "options": [{ "value": "one", "label": "One octave" }, { "value": "two", "label": "Two octaves" }, { "value": "full", "label": "The instrument's whole range" }] },
+      { "key": "exact", "label": "Find it: only the right octave counts", "type": "boolean", "default": false },
+      { "key": "names", "label": "Note names", "type": "select", "default": "letter",
+        "options": [{ "value": "letter", "label": "Letters (C D E)" }, { "value": "german", "label": "German (H for B)" }, { "value": "solfege", "label": "Fixed do (Do Re Mi … Si)" }, { "value": "solfege-ti", "label": "Fixed do (… Ti)" }, { "value": "movable-do", "label": "Movable do (Do = the key)" }, { "value": "degree", "label": "Scale degrees (1–7)" }, { "value": "integer", "label": "Pitch-class numbers (C = 0)" }] }
+    ]
+  }
 </script>
 
 <style>
-  .ear { display: grid; gap: var(--lab-space-4); max-width: 720px; margin: 0 auto; }
-  .ear > * { min-width: 0; }
-  .top { justify-content: space-between; align-items: center; row-gap: var(--lab-space-2); }
-  .top select { min-width: 0; }
-  .selects { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--lab-space-2); }
-  .ask { display: grid; justify-items: center; gap: var(--lab-space-1); text-align: center; }
-  .ask .lab-readout { --lab-readout-size: 2rem; min-height: 1em; }
-  .actions { justify-content: center; }
-  #choices { --lab-choice-min: 64px; --lab-choice-min-phone: 15%; }
-  #choices > button { padding-inline: 0; font-weight: 600; }
-  .pick { display: grid; gap: var(--lab-space-2); }
-  #progress summary .lab-muted { font-weight: 400; }
-  #progress lab-accuracy { margin-top: var(--lab-space-3); }
-  .advanced { display: grid; gap: var(--lab-space-3); margin-top: var(--lab-space-3); }
+  .ear {
+    display: grid;
+    gap: var(--lab-space-4);
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .ear > * {
+    min-width: 0;
+  }
+  .top {
+    justify-content: space-between;
+    align-items: center;
+    row-gap: var(--lab-space-2);
+  }
+  .top select {
+    min-width: 0;
+  }
+  .selects {
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: var(--lab-space-2);
+  }
+  .ask {
+    display: grid;
+    justify-items: center;
+    gap: var(--lab-space-1);
+    text-align: center;
+  }
+  .ask .lab-readout {
+    --lab-readout-size: 2rem;
+    min-height: 1em;
+  }
+  .actions {
+    justify-content: center;
+  }
+  #choices {
+    --lab-choice-min: 64px;
+    --lab-choice-min-phone: 15%;
+  }
+  #choices > button {
+    padding-inline: 0;
+    font-weight: 600;
+  }
+  .pick {
+    display: grid;
+    gap: var(--lab-space-2);
+  }
+  #progress summary .lab-muted {
+    font-weight: 400;
+  }
+  #progress lab-accuracy {
+    margin-top: var(--lab-space-3);
+  }
+  .advanced {
+    display: grid;
+    gap: var(--lab-space-3);
+    margin-top: var(--lab-space-3);
+  }
   @media (max-width: 520px) {
-    .top > * { flex: 1 1 100%; }
-    .top .lab-segmented { display: flex; }
-    .top .lab-segmented > button { flex: 1; }
-    .actions > button { flex: 1 1 28%; }
-    .ask .lab-readout { --lab-readout-size: 1.6rem; }
-    .ear { gap: var(--lab-space-2); }
+    .top > * {
+      flex: 1 1 100%;
+    }
+    .top .lab-segmented {
+      display: flex;
+    }
+    .top .lab-segmented > button {
+      flex: 1;
+    }
+    .actions > button {
+      flex: 1 1 28%;
+    }
+    .ask .lab-readout {
+      --lab-readout-size: 1.6rem;
+    }
+    .ear {
+      gap: var(--lab-space-2);
+    }
     /* Its choices wait in the Settings panel, so the empty line goes. */
-    .selects:not(:has(> *)) { display: none; }
+    .selects:not(:has(> *)) {
+      display: none;
+    }
   }
 </style>
 
 <div class="ear">
   <div class="lab-row top">
     <div class="lab-segmented" role="group" aria-label="Answer by">
-      <button type="button" data-answer="name" aria-pressed="true">Name it</button>
-      <button type="button" data-answer="find" aria-pressed="false">Find it</button>
+      <button type="button" data-answer="name" aria-pressed="true">
+        Name it
+      </button>
+      <button type="button" data-answer="find" aria-pressed="false">
+        Find it
+      </button>
     </div>
     <div class="selects">
-      <select id="instrument" aria-label="Instrument" data-lab-settings></select>
+      <select
+        id="instrument"
+        aria-label="Instrument"
+        data-lab-settings
+      ></select>
       <select id="reference" aria-label="Before each note" data-lab-settings>
         <option value="none">No reference</option>
         <option value="note">Key note first</option>
@@ -75,13 +142,30 @@
   </div>
   <div class="pick" id="pick" hidden data-lab-settings>
     <span class="lab-label">Practise these (at least two)</span>
-    <div class="lab-chips" id="pick-list" role="group" aria-label="Practise these"></div>
+    <div
+      class="lab-chips"
+      id="pick-list"
+      role="group"
+      aria-label="Practise these"
+    ></div>
   </div>
   <div class="lab-stats">
-    <div><span class="lab-label">Score</span><strong class="lab-num" id="score">0 / 0</strong></div>
-    <div><span class="lab-label">Streak</span><strong class="lab-num" id="streak">0</strong></div>
-    <div><span class="lab-label">Best challenge</span><strong class="lab-num" id="best">0</strong></div>
-    <div id="clock-box" hidden><span class="lab-label">Time left</span><strong class="lab-num" id="clock">60</strong></div>
+    <div>
+      <span class="lab-label">Score</span
+      ><strong class="lab-num" id="score">0 / 0</strong>
+    </div>
+    <div>
+      <span class="lab-label">Streak</span
+      ><strong class="lab-num" id="streak">0</strong>
+    </div>
+    <div>
+      <span class="lab-label">Best challenge</span
+      ><strong class="lab-num" id="best">0</strong>
+    </div>
+    <div id="clock-box" hidden>
+      <span class="lab-label">Time left</span
+      ><strong class="lab-num" id="clock">60</strong>
+    </div>
   </div>
   <div class="ask">
     <span class="lab-label" id="kind">Press Start and listen</span>
@@ -93,7 +177,9 @@
     <button class="lab-primary" id="start">Start</button>
     <button type="button" id="replay" disabled>Replay</button>
     <button type="button" id="hear-reference">Reference</button>
-    <button type="button" id="challenge" aria-pressed="false">60-second challenge</button>
+    <button type="button" id="challenge" aria-pressed="false">
+      60-second challenge
+    </button>
   </div>
   <div id="keys-host"></div>
   <details class="lab-card" id="progress" data-lab-settings>
@@ -104,26 +190,36 @@
     <summary>Advanced</summary>
     <div class="advanced">
       <div class="lab-settings">
-        <label>Range
+        <label
+          >Range
           <select id="range">
             <option value="one">One octave</option>
             <option value="two">Two octaves</option>
             <option value="full">The instrument's whole range</option>
           </select>
         </label>
-        <label>Note names <select id="names"></select></label>
-        <label>Key labels
+        <label
+          >Note names
+          <select id="names"></select
+        ></label>
+        <label
+          >Key labels
           <select id="labels">
             <option value="none">None</option>
             <option value="c">C only</option>
             <option value="all">Every key</option>
           </select>
         </label>
-        <label><input type="checkbox" id="exact" /> Find it: only the right octave counts</label>
+        <label
+          ><input type="checkbox" id="exact" /> Find it: only the right octave
+          counts</label
+        >
       </div>
       <div class="lab-row">
         <button type="button" id="midi">Use a MIDI keyboard</button>
-        <span class="lab-muted" id="midi-status">Find it works with a MIDI keyboard too.</span>
+        <span class="lab-muted" id="midi-status"
+          >Find it works with a MIDI keyboard too.</span
+        >
       </div>
     </div>
   </details>
@@ -136,43 +232,117 @@
   // ---------- Instruments: where each one is comfortable ----------
   // `low`–`high` is the whole range; "one octave" starts at `mid` (a C), "two octaves" adds the one below.
   const INSTRUMENTS = [
-    ["piano", "Piano", "A0", "C8", "C4"], ["electric-piano", "Electric piano", "E1", "G7", "C4"], ["organ", "Organ", "C2", "C7", "C4"],
-    ["vibraphone", "Vibraphone", "F3", "F6", "C5"], ["marimba", "Marimba", "C2", "C7", "C4"],
-    ["nylon-guitar", "Nylon guitar", "E2", "B5", "C3"], ["steel-guitar", "Steel guitar", "E2", "B5", "C3"], ["electric-guitar", "Electric guitar", "E2", "E6", "C4"],
-    ["banjo", "Banjo", "D3", "D6", "C4"], ["acoustic-bass", "Acoustic bass", "E1", "G3", "C2"], ["electric-bass", "Electric bass", "E1", "G3", "C2"],
-    ["violin", "Violin", "G3", "A6", "C5"], ["viola", "Viola", "C3", "E6", "C4"], ["cello", "Cello", "C2", "A5", "C3"],
-    ["contrabass", "Double bass (bowed)", "E1", "G3", "C2"], ["strings", "String section", "C2", "C7", "C4"], ["choir", "Choir", "F2", "C6", "C4"],
-    ["flute", "Flute", "C4", "C7", "C5"], ["piccolo", "Piccolo", "D5", "C8", "C6"], ["oboe", "Oboe", "Bb3", "A6", "C5"],
-    ["clarinet", "Clarinet", "D3", "Bb6", "C4"], ["bassoon", "Bassoon", "Bb1", "Eb5", "C3"],
-    ["soprano-sax", "Soprano sax", "Ab3", "E6", "C5"], ["alto-sax", "Alto sax", "Db3", "Ab5", "C4"], ["tenor-sax", "Tenor sax", "Ab2", "E5", "C3"],
-    ["baritone-sax", "Baritone sax", "Db2", "Ab4", "C3"], ["trumpet", "Trumpet", "F#3", "D6", "C4"], ["french-horn", "French horn", "B1", "F5", "C4"],
-    ["trombone", "Trombone", "E2", "F5", "C3"], ["tuba", "Tuba", "D1", "F4", "C2"],
-  ].map(([id, label, low, high, mid]) => ({ id, label, low: Note.midi(low), high: Note.midi(high), mid: Note.midi(mid) }));
-  const instrumentOf = (id) => INSTRUMENTS.find((i) => i.id === id) ?? INSTRUMENTS[0];
+    ["piano", "Piano", "A0", "C8", "C4"],
+    ["electric-piano", "Electric piano", "E1", "G7", "C4"],
+    ["organ", "Organ", "C2", "C7", "C4"],
+    ["vibraphone", "Vibraphone", "F3", "F6", "C5"],
+    ["marimba", "Marimba", "C2", "C7", "C4"],
+    ["nylon-guitar", "Nylon guitar", "E2", "B5", "C3"],
+    ["steel-guitar", "Steel guitar", "E2", "B5", "C3"],
+    ["electric-guitar", "Electric guitar", "E2", "E6", "C4"],
+    ["banjo", "Banjo", "D3", "D6", "C4"],
+    ["acoustic-bass", "Acoustic bass", "E1", "G3", "C2"],
+    ["electric-bass", "Electric bass", "E1", "G3", "C2"],
+    ["violin", "Violin", "G3", "A6", "C5"],
+    ["viola", "Viola", "C3", "E6", "C4"],
+    ["cello", "Cello", "C2", "A5", "C3"],
+    ["contrabass", "Double bass (bowed)", "E1", "G3", "C2"],
+    ["strings", "String section", "C2", "C7", "C4"],
+    ["choir", "Choir", "F2", "C6", "C4"],
+    ["flute", "Flute", "C4", "C7", "C5"],
+    ["piccolo", "Piccolo", "D5", "C8", "C6"],
+    ["oboe", "Oboe", "Bb3", "A6", "C5"],
+    ["clarinet", "Clarinet", "D3", "Bb6", "C4"],
+    ["bassoon", "Bassoon", "Bb1", "Eb5", "C3"],
+    ["soprano-sax", "Soprano sax", "Ab3", "E6", "C5"],
+    ["alto-sax", "Alto sax", "Db3", "Ab5", "C4"],
+    ["tenor-sax", "Tenor sax", "Ab2", "E5", "C3"],
+    ["baritone-sax", "Baritone sax", "Db2", "Ab4", "C3"],
+    ["trumpet", "Trumpet", "F#3", "D6", "C4"],
+    ["french-horn", "French horn", "B1", "F5", "C4"],
+    ["trombone", "Trombone", "E2", "F5", "C3"],
+    ["tuba", "Tuba", "D1", "F4", "C2"],
+  ].map(([id, label, low, high, mid]) => ({
+    id,
+    label,
+    low: Note.midi(low),
+    high: Note.midi(high),
+    mid: Note.midi(mid),
+  }));
+  const instrumentOf = (id) =>
+    INSTRUMENTS.find((i) => i.id === id) ?? INSTRUMENTS[0];
 
   // ---------- Notes and their names ----------
   const PCS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-  const SPELLINGS = [["C"], ["C#", "Db"], ["D"], ["D#", "Eb"], ["E"], ["F"], ["F#", "Gb"], ["G"], ["G#", "Ab"], ["A"], ["A#", "Bb"], ["B"]];
-  const KEYS = ["C", "G", "D", "A", "E", "B", "F#", "F", "Bb", "Eb", "Ab", "Db"];
+  const SPELLINGS = [
+    ["C"],
+    ["C#", "Db"],
+    ["D"],
+    ["D#", "Eb"],
+    ["E"],
+    ["F"],
+    ["F#", "Gb"],
+    ["G"],
+    ["G#", "Ab"],
+    ["A"],
+    ["A#", "Bb"],
+    ["B"],
+  ];
+  const KEYS = [
+    "C",
+    "G",
+    "D",
+    "A",
+    "E",
+    "B",
+    "F#",
+    "F",
+    "Bb",
+    "Eb",
+    "Ab",
+    "Db",
+  ];
   const FLAT_KEYS = ["F", "Bb", "Eb", "Ab", "Db"];
-  const SYSTEMS = lab.theory.namingSystems.filter((s) => ["letter", "german", "solfege", "solfege-ti", "movable-do", "degree", "integer"].includes(s.id));
+  const SYSTEMS = lab.theory.namingSystems.filter((s) =>
+    [
+      "letter",
+      "german",
+      "solfege",
+      "solfege-ti",
+      "movable-do",
+      "degree",
+      "integer",
+    ].includes(s.id),
+  );
   const key = () => $("key").value || "C";
   const tonic = () => Note.chroma(key());
   /** A pitch class (0–11) spelled the way the key spells it: B♭ in F, A♯ in E; the key's own notes as the scale has them. */
   function spell(pc) {
-    const inKey = lab.theory.Scale.get(`${key()} major`).notes.find((n) => Note.chroma(n) === pc);
+    const inKey = lab.theory.Scale.get(`${key()} major`).notes.find(
+      (n) => Note.chroma(n) === pc,
+    );
     if (inKey) return inKey;
     const options = SPELLINGS[pc];
     return options[FLAT_KEYS.includes(key()) ? options.length - 1 : 0];
   }
-  const nameIn = (note, octave = "none") => lab.theory.noteLabel(note, { names: $("names").value || "letter", key: key(), octave });
+  const nameIn = (note, octave = "none") =>
+    lab.theory.noteLabel(note, {
+      names: $("names").value || "letter",
+      key: key(),
+      octave,
+    });
   // Movable do and scale degrees name a note by its place in the key, so the letter name and octave go with them.
   const relative = () => ["movable-do", "degree"].includes($("names").value);
   /** "E♭4", "Mi♭4", or "Ti (F♯4)" in movable do. */
   function fullName(midi) {
     const note = `${spell(midi % 12)}${Math.floor(midi / 12) - 1}`;
-    const letters = lab.theory.noteLabel(note, { names: "letter", octave: "scientific" });
-    return relative() ? `${nameIn(note)} (${letters})` : nameIn(note, "scientific");
+    const letters = lab.theory.noteLabel(note, {
+      names: "letter",
+      octave: "scientific",
+    });
+    return relative()
+      ? `${nameIn(note)} (${letters})`
+      : nameIn(note, "scientific");
   }
 
   const SETS = {
@@ -187,14 +357,23 @@
   let tally = lab.tally();
   let bests = {};
   let keys = null;
-  let current = null, answered = true;
+  let current = null,
+    answered = true;
   let challenge = null; // { endsAt, score, timer }
-  let correct = 0, attempts = 0, streak = 0, sessionBest = 0, topChallenge = 0;
-  const missed = new Map(), rightItems = new Set();
+  let correct = 0,
+    attempts = 0,
+    streak = 0,
+    sessionBest = 0,
+    topChallenge = 0;
+  const missed = new Map(),
+    rightItems = new Set();
   let configured = false;
 
   const instrument = () => instrumentOf($("instrument").value);
-  const allowed = () => ($("noteSet").value === "custom" ? custom : (SETS[$("noteSet").value] ?? SETS.triad)());
+  const allowed = () =>
+    $("noteSet").value === "custom"
+      ? custom
+      : (SETS[$("noteSet").value] ?? SETS.triad)();
   /** The notes that can be asked, as MIDI numbers: one or two octaves from the instrument's middle C, or all of it. */
   function span() {
     const { low, high, mid } = instrument();
@@ -204,19 +383,34 @@
     return [Math.max(low, from), Math.min(high, mid + 11)];
   }
   // Notes missed in recent sessions ("F#", "Bb" as letters) come back about half the time.
-  const REVIEW = lab.review.map((label) => Note.chroma(label)).filter((pc) => Number.isInteger(pc));
+  const REVIEW = lab.review
+    .map((label) => Note.chroma(label))
+    .filter((pc) => Number.isInteger(pc));
   const bestKey = () => `${answerBy}-${$("reference").value}`;
 
   function preferences() {
     return {
-      answer: answerBy, instrument: $("instrument").value, reference: $("reference").value, noteSet: $("noteSet").value, key: key(),
-      range: $("range").value, exact: $("exact").checked, names: $("names").value, labels: $("labels").value, custom, bests, tally: tally.toJSON(),
+      answer: answerBy,
+      instrument: $("instrument").value,
+      reference: $("reference").value,
+      noteSet: $("noteSet").value,
+      key: key(),
+      range: $("range").value,
+      exact: $("exact").checked,
+      names: $("names").value,
+      labels: $("labels").value,
+      custom,
+      bests,
+      tally: tally.toJSON(),
     };
   }
   let saveTimer = 0;
   const persist = () => {
     window.clearTimeout(saveTimer);
-    saveTimer = window.setTimeout(() => lab.save(preferences()).catch(() => {}), 400);
+    saveTimer = window.setTimeout(
+      () => lab.save(preferences()).catch(() => {}),
+      400,
+    );
   };
 
   function report() {
@@ -224,9 +418,17 @@
       summary: `${correct} of ${attempts} notes on ${instrument().label.toLowerCase()}, best streak ${sessionBest}${topChallenge ? `, challenge ${topChallenge}` : ""}`,
       attempts,
       correct,
-      measurements: { "best streak": sessionBest, ...(topChallenge ? { "challenge score": topChallenge } : {}) },
-      missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([label]) => label),
-      correctItems: [...rightItems].filter((label) => !missed.has(label)).slice(-60),
+      measurements: {
+        "best streak": sessionBest,
+        ...(topChallenge ? { "challenge score": topChallenge } : {}),
+      },
+      missed: [...missed.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 30)
+        .map(([label]) => label),
+      correctItems: [...rightItems]
+        .filter((label) => !missed.has(label))
+        .slice(-60),
     });
   }
 
@@ -246,7 +448,8 @@
     keys.setAttribute("labels", $("labels").value);
     keys.setAttribute("key", key());
     // Keys keep fixed names (letters for movable do and degrees), so they still say where C is.
-    if (($("names").value || "letter") !== "letter" && !relative()) keys.setAttribute("names", $("names").value);
+    if (($("names").value || "letter") !== "letter" && !relative())
+      keys.setAttribute("names", $("names").value);
     keys.addEventListener("note", onKey);
     $("keys-host").replaceChildren(keys);
   }
@@ -254,62 +457,99 @@
   // ---------- Answer buttons ----------
   function buildChoices() {
     // From the key's tonic up, as a scale is sung.
-    $("choices").replaceChildren(...[...Array(12).keys()].map((step) => (tonic() + step) % 12).map((pc) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.dataset.pc = String(pc);
-      const first = nameIn(spell(pc));
-      const other = SPELLINGS[pc].map((n) => nameIn(n)).find((label) => label !== first);
-      button.textContent = first;
-      if (other) { const small = document.createElement("small"); small.textContent = other; button.append(small); }
-      button.setAttribute("aria-label", other ? `${first} or ${other}` : first);
-      button.addEventListener("click", () => chooseName(pc, button));
-      return button;
-    }));
+    $("choices").replaceChildren(
+      ...[...Array(12).keys()]
+        .map((step) => (tonic() + step) % 12)
+        .map((pc) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.dataset.pc = String(pc);
+          const first = nameIn(spell(pc));
+          const other = SPELLINGS[pc]
+            .map((n) => nameIn(n))
+            .find((label) => label !== first);
+          button.textContent = first;
+          if (other) {
+            const small = document.createElement("small");
+            small.textContent = other;
+            button.append(small);
+          }
+          button.setAttribute(
+            "aria-label",
+            other ? `${first} or ${other}` : first,
+          );
+          button.addEventListener("click", () => chooseName(pc, button));
+          return button;
+        }),
+    );
     showAllowed();
   }
 
   function showAllowed() {
     const pcs = allowed();
-    for (const button of $("choices").children) button.hidden = !pcs.includes(Number(button.dataset.pc)) && Number(button.dataset.pc) !== current?.pc;
+    for (const button of $("choices").children)
+      button.hidden =
+        !pcs.includes(Number(button.dataset.pc)) &&
+        Number(button.dataset.pc) !== current?.pc;
     $("choices").hidden = answerBy !== "name";
   }
 
   function buildSetSelect() {
     const value = $("noteSet").value;
-    const triad = SETS.triad().map((pc) => nameIn(spell(pc))).join(" ");
+    const triad = SETS.triad()
+      .map((pc) => nameIn(spell(pc)))
+      .join(" ");
     $("noteSet").replaceChildren(
-      new Option(`Chord notes (${triad})`, "triad"), new Option("Scale notes", "key"),
-      new Option("All 12 notes", "all"), new Option("Choose your own…", "custom"));
+      new Option(`Chord notes (${triad})`, "triad"),
+      new Option("Scale notes", "key"),
+      new Option("All 12 notes", "all"),
+      new Option("Choose your own…", "custom"),
+    );
     $("noteSet").value = value || "triad";
     buildPicker();
   }
 
   function buildPicker() {
     $("pick").hidden = $("noteSet").value !== "custom";
-    $("pick-list").replaceChildren(...[...Array(12).keys()].map((pc) => {
-      const chip = document.createElement("label");
-      const box = document.createElement("input");
-      box.type = "checkbox";
-      box.checked = custom.includes(pc);
-      box.addEventListener("change", () => {
-        const next_ = [...Array(12).keys()].filter((n) => (n === pc ? box.checked : custom.includes(n)));
-        if (next_.length < 2) { box.checked = true; return; }
-        custom = next_;
-        persist();
-        showAllowed();
-        showProgress();
-      });
-      chip.append(box, ` ${nameIn(spell(pc))}`);
-      return chip;
-    }));
+    $("pick-list").replaceChildren(
+      ...[...Array(12).keys()].map((pc) => {
+        const chip = document.createElement("label");
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.checked = custom.includes(pc);
+        box.addEventListener("change", () => {
+          const next_ = [...Array(12).keys()].filter((n) =>
+            n === pc ? box.checked : custom.includes(n),
+          );
+          if (next_.length < 2) {
+            box.checked = true;
+            return;
+          }
+          custom = next_;
+          persist();
+          showAllowed();
+          showProgress();
+        });
+        chip.append(box, ` ${nameIn(spell(pc))}`);
+        return chip;
+      }),
+    );
   }
 
   function showProgress() {
     const pcs = allowed();
-    $("accuracy").show(pcs.map((pc) => ({ ...tally.stats(PCS[pc]), label: nameIn(spell(pc)) })));
-    const weak = tally.weakest(2, pcs.map((pc) => PCS[pc])).map((label) => nameIn(spell(Note.chroma(label))));
-    $("weak").textContent = weak.length ? `· work on ${weak.join(" and ")}` : "";
+    $("accuracy").show(
+      pcs.map((pc) => ({ ...tally.stats(PCS[pc]), label: nameIn(spell(pc)) })),
+    );
+    const weak = tally
+      .weakest(
+        2,
+        pcs.map((pc) => PCS[pc]),
+      )
+      .map((label) => nameIn(spell(Note.chroma(label))));
+    $("weak").textContent = weak.length
+      ? `· work on ${weak.join(" and ")}`
+      : "";
   }
 
   // ---------- Asking ----------
@@ -318,7 +558,12 @@
     const [low, high] = span();
     const middle = (low + high) / 2;
     let best = null;
-    for (let m = instrument().low; m <= instrument().high; m++) if (m % 12 === tonic() && (best === null || Math.abs(m - middle) < Math.abs(best - middle))) best = m;
+    for (let m = instrument().low; m <= instrument().high; m++)
+      if (
+        m % 12 === tonic() &&
+        (best === null || Math.abs(m - middle) < Math.abs(best - middle))
+      )
+        best = m;
     return best ?? 60 + tonic();
   }
   const referenceItem = () => {
@@ -326,7 +571,10 @@
     return $("reference").value === "chord" ? [root, root + 4, root + 7] : root;
   };
 
-  function play({ reference = $("reference").value !== "none", note = true } = {}) {
+  function play({
+    reference = $("reference").value !== "none",
+    note = true,
+  } = {}) {
     const options = { gap: 0.8, duration: 0.9, instrument: instrument().id };
     const items = [];
     if (reference) items.push(referenceItem());
@@ -337,12 +585,26 @@
 
   function pickNote() {
     const pcs = allowed();
-    const review = challenge ? [] : REVIEW.filter((pc) => pcs.includes(pc) || answerBy === "name");
-    const pc = review.length && lab.random.chance(0.5) ? lab.random.pick(review) : Note.chroma(tally.pick(pcs.map((p) => PCS[p]), String, current ? PCS[current.pc] : undefined));
+    const review = challenge
+      ? []
+      : REVIEW.filter((pc) => pcs.includes(pc) || answerBy === "name");
+    const pc =
+      review.length && lab.random.chance(0.5)
+        ? lab.random.pick(review)
+        : Note.chroma(
+            tally.pick(
+              pcs.map((p) => PCS[p]),
+              String,
+              current ? PCS[current.pc] : undefined,
+            ),
+          );
     const [low, high] = span();
     const options = [];
-    for (let m = low; m <= high; m++) if (m % 12 === pc && m !== current?.midi) options.push(m);
-    const midi = options.length ? lab.random.pick(options) : low + ((pc - low % 12 + 12) % 12);
+    for (let m = low; m <= high; m++)
+      if (m % 12 === pc && m !== current?.midi) options.push(m);
+    const midi = options.length
+      ? lab.random.pick(options)
+      : low + ((pc - (low % 12) + 12) % 12);
     return { pc, midi };
   }
 
@@ -357,8 +619,12 @@
     $("feedback").textContent = "";
     $("feedback").className = "lab-feedback";
     $("readout").textContent = "?";
-    $("kind").textContent = answerBy === "name" ? "Name the note" : `Find the note on the keyboard${$("exact").checked ? " (the right octave)" : ""}`;
-    for (const button of $("choices").children) button.classList.remove("lab-correct", "lab-wrong");
+    $("kind").textContent =
+      answerBy === "name"
+        ? "Name the note"
+        : `Find the note on the keyboard${$("exact").checked ? " (the right octave)" : ""}`;
+    for (const button of $("choices").children)
+      button.classList.remove("lab-correct", "lab-wrong");
     showAllowed();
     play();
   }
@@ -366,22 +632,38 @@
   /** Name it. After the answer, a name plays its note in the same octave, to compare. */
   function chooseName(pc, button) {
     if (answered) {
-      if (current) lab.sound.note(current.midi - current.pc + pc, "2n", undefined, { instrument: instrument().id });
+      if (current)
+        lab.sound.note(current.midi - current.pc + pc, "2n", undefined, {
+          instrument: instrument().id,
+        });
       return;
     }
     const right = pc === current.pc;
     button.classList.add(right ? "lab-correct" : "lab-wrong");
-    if (!right) $("choices").querySelector(`[data-pc="${current.pc}"]`)?.classList.add("lab-correct");
+    if (!right)
+      $("choices")
+        .querySelector(`[data-pc="${current.pc}"]`)
+        ?.classList.add("lab-correct");
     keys.highlight(current.midi, "good");
-    settle(right, right ? `Yes: ${fullName(current.midi)}.` : `It was ${fullName(current.midi)}, not ${nameIn(spell(pc))}.${hint(nearer(pc))}`);
+    settle(
+      right,
+      right
+        ? `Yes: ${fullName(current.midi)}.`
+        : `It was ${fullName(current.midi)}, not ${nameIn(spell(pc))}.${hint(nearer(pc))}`,
+    );
   }
 
   /** How far off a wrong note was, to hear next time: "2 half steps too low" (a named note: the nearer way). */
   function hint(steps) {
     if (Math.abs(steps) > 12) return "";
-    return steps ? ` You were ${Math.abs(steps)} half step${Math.abs(steps) > 1 ? "s" : ""} too ${steps > 0 ? "high" : "low"}.` : "";
+    return steps
+      ? ` You were ${Math.abs(steps)} half step${Math.abs(steps) > 1 ? "s" : ""} too ${steps > 0 ? "high" : "low"}.`
+      : "";
   }
-  const nearer = (pc) => { const up = (pc - current.pc + 12) % 12; return up > 6 ? up - 12 : up; };
+  const nearer = (pc) => {
+    const up = (pc - current.pc + 12) % 12;
+    return up > 6 ? up - 12 : up;
+  };
 
   /** Find it: a key from the screen or a MIDI keyboard. After the answer, keys just play. */
   function onKey(event) {
@@ -393,9 +675,12 @@
     if (!right) keys.highlight(midi, "bad");
     keys.highlight(current.midi, "good");
     let message;
-    if (right) message = `Yes: ${fullName(current.midi)}${midi === current.midi ? "" : ` (you found it ${midi > current.midi ? "higher" : "lower"})`}.`;
-    else if (pcRight) message = `Right note, wrong octave: it was ${fullName(current.midi)}, ${Math.abs(midi - current.midi) / 12 > 1 ? `${Math.abs(midi - current.midi) / 12} octaves` : "an octave"} ${midi > current.midi ? "lower" : "higher"}.`;
-    else message = `It was ${fullName(current.midi)}, not ${fullName(midi)}.${hint(midi - current.midi)}`;
+    if (right)
+      message = `Yes: ${fullName(current.midi)}${midi === current.midi ? "" : ` (you found it ${midi > current.midi ? "higher" : "lower"})`}.`;
+    else if (pcRight)
+      message = `Right note, wrong octave: it was ${fullName(current.midi)}, ${Math.abs(midi - current.midi) / 12 > 1 ? `${Math.abs(midi - current.midi) / 12} octaves` : "an octave"} ${midi > current.midi ? "lower" : "higher"}.`;
+    else
+      message = `It was ${fullName(current.midi)}, not ${fullName(midi)}.${hint(midi - current.midi)}`;
     settle(right, message);
   }
 
@@ -426,7 +711,15 @@
     persist();
     showProgress();
     // In a challenge the clock is running: a right answer moves on at once, a wrong one after a moment.
-    if (challenge) { autoNext = window.setTimeout(() => { if (challenge) next(); }, right ? 500 : 1800); return; }
+    if (challenge) {
+      autoNext = window.setTimeout(
+        () => {
+          if (challenge) next();
+        },
+        right ? 500 : 1800,
+      );
+      return;
+    }
     $("start").focus({ preventScroll: true });
   }
 
@@ -437,7 +730,10 @@
     $("challenge").setAttribute("aria-pressed", "true");
     $("clock-box").hidden = false;
     challenge.timer = window.setInterval(() => {
-      const left = Math.max(0, Math.ceil((challenge.endsAt - performance.now()) / 1000));
+      const left = Math.max(
+        0,
+        Math.ceil((challenge.endsAt - performance.now()) / 1000),
+      );
       $("clock").textContent = String(left);
       if (left === 0) endChallenge();
     }, 200);
@@ -465,10 +761,15 @@
     if (record) bests[bestKey()] = score;
     topChallenge = Math.max(topChallenge, score);
     $("best").textContent = bests[bestKey()] ?? 0;
-    $("feedback").textContent = record ? `New best: ${score} in 60 seconds!` : `${score} in 60 seconds. Best: ${bests[bestKey()]}.`;
+    $("feedback").textContent = record
+      ? `New best: ${score} in 60 seconds!`
+      : `${score} in 60 seconds. Best: ${bests[bestKey()]}.`;
     $("feedback").className = `lab-feedback ${record ? "lab-good" : ""}`;
     lab.announce($("feedback").textContent);
-    lab.sound.sequence(record ? ["C5", "E5", "G5", "C6"] : ["G4", "C5"], { gap: 0.12, duration: 0.4 });
+    lab.sound.sequence(record ? ["C5", "E5", "G5", "C6"] : ["G4", "C5"], {
+      gap: 0.12,
+      duration: 0.4,
+    });
     persist();
     report();
   }
@@ -476,7 +777,11 @@
   // ---------- Options ----------
   function setAnswer(value) {
     answerBy = value === "find" ? "find" : "name";
-    for (const button of document.querySelectorAll("[data-answer]")) button.setAttribute("aria-pressed", String(button.dataset.answer === answerBy));
+    for (const button of document.querySelectorAll("[data-answer]"))
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.answer === answerBy),
+      );
     $("best").textContent = bests[bestKey()] ?? 0;
     showAllowed();
   }
@@ -493,51 +798,141 @@
     $("kind").textContent = "Press Start and listen";
     $("feedback").textContent = "";
     $("feedback").className = "lab-feedback";
-    for (const button of $("choices").children) button.classList.remove("lab-correct", "lab-wrong");
+    for (const button of $("choices").children)
+      button.classList.remove("lab-correct", "lab-wrong");
     showAllowed();
   }
 
-  const changed = (fn) => () => { configured = true; fn(); persist(); };
-  for (const button of document.querySelectorAll("[data-answer]")) button.addEventListener("click", changed(() => { setAnswer(button.dataset.answer); reset(); }));
-  $("instrument").addEventListener("change", changed(() => { lab.sound.load(instrument().id); buildKeyboard(); reset(); }));
-  $("range").addEventListener("change", changed(() => { buildKeyboard(); reset(); }));
-  $("labels").addEventListener("change", changed(() => { buildKeyboard(); if (current && answered) keys.highlight(current.midi, "good"); }));
-  $("key").addEventListener("change", changed(() => { buildKeyboard(); buildChoices(); buildSetSelect(); showProgress(); reset(); }));
-  $("names").addEventListener("change", changed(() => { buildKeyboard(); buildChoices(); buildSetSelect(); showProgress(); reset(); }));
-  $("noteSet").addEventListener("change", changed(() => { buildPicker(); showAllowed(); showProgress(); }));
-  $("reference").addEventListener("change", changed(() => { $("best").textContent = bests[bestKey()] ?? 0; }));
-  $("exact").addEventListener("change", changed(() => {}));
+  const changed = (fn) => () => {
+    configured = true;
+    fn();
+    persist();
+  };
+  for (const button of document.querySelectorAll("[data-answer]"))
+    button.addEventListener(
+      "click",
+      changed(() => {
+        setAnswer(button.dataset.answer);
+        reset();
+      }),
+    );
+  $("instrument").addEventListener(
+    "change",
+    changed(() => {
+      lab.sound.load(instrument().id);
+      buildKeyboard();
+      reset();
+    }),
+  );
+  $("range").addEventListener(
+    "change",
+    changed(() => {
+      buildKeyboard();
+      reset();
+    }),
+  );
+  $("labels").addEventListener(
+    "change",
+    changed(() => {
+      buildKeyboard();
+      if (current && answered) keys.highlight(current.midi, "good");
+    }),
+  );
+  $("key").addEventListener(
+    "change",
+    changed(() => {
+      buildKeyboard();
+      buildChoices();
+      buildSetSelect();
+      showProgress();
+      reset();
+    }),
+  );
+  $("names").addEventListener(
+    "change",
+    changed(() => {
+      buildKeyboard();
+      buildChoices();
+      buildSetSelect();
+      showProgress();
+      reset();
+    }),
+  );
+  $("noteSet").addEventListener(
+    "change",
+    changed(() => {
+      buildPicker();
+      showAllowed();
+      showProgress();
+    }),
+  );
+  $("reference").addEventListener(
+    "change",
+    changed(() => {
+      $("best").textContent = bests[bestKey()] ?? 0;
+    }),
+  );
+  $("exact").addEventListener(
+    "change",
+    changed(() => {}),
+  );
   $("start").addEventListener("click", next);
   $("replay").addEventListener("click", () => play());
-  $("hear-reference").addEventListener("click", () => play({ reference: true, note: false }));
-  $("challenge").addEventListener("click", () => (challenge ? endChallenge(true) : startChallenge()));
+  $("hear-reference").addEventListener("click", () =>
+    play({ reference: true, note: false }),
+  );
+  $("challenge").addEventListener("click", () =>
+    challenge ? endChallenge(true) : startChallenge(),
+  );
   $("midi").addEventListener("click", async () => {
     try {
       await lab.midi.start();
-      $("midi-status").textContent = lab.midi.inputs.length ? `Listening to ${lab.midi.inputs.join(", ")}.` : "No MIDI keyboard found yet: plug one in.";
+      $("midi-status").textContent = lab.midi.inputs.length
+        ? `Listening to ${lab.midi.inputs.join(", ")}.`
+        : "No MIDI keyboard found yet: plug one in.";
     } catch (error) {
       $("midi-status").textContent = error.message;
     }
   });
   lab.midi.onChange(() => {
-    if (lab.midi.active) $("midi-status").textContent = lab.midi.inputs.length ? `Listening to ${lab.midi.inputs.join(", ")}.` : "No MIDI keyboard found yet: plug one in.";
+    if (lab.midi.active)
+      $("midi-status").textContent = lab.midi.inputs.length
+        ? `Listening to ${lab.midi.inputs.join(", ")}.`
+        : "No MIDI keyboard found yet: plug one in.";
   });
 
-  $("instrument").replaceChildren(...INSTRUMENTS.map((i) => new Option(i.label, i.id)));
-  const letter = (note) => lab.theory.noteLabel(note, { names: "letter", octave: "none" });
-  $("key").replaceChildren(...KEYS.map((k) => new Option(`Key of ${letter(k)}`, k)));
+  $("instrument").replaceChildren(
+    ...INSTRUMENTS.map((i) => new Option(i.label, i.id)),
+  );
+  const letter = (note) =>
+    lab.theory.noteLabel(note, { names: "letter", octave: "none" });
+  $("key").replaceChildren(
+    ...KEYS.map((k) => new Option(`Key of ${letter(k)}`, k)),
+  );
   $("names").replaceChildren(...SYSTEMS.map((s) => new Option(s.label, s.id)));
 
   function apply(start) {
     $("instrument").value = instrumentOf(start.instrument).id;
-    $("reference").value = ["none", "note", "chord"].includes(start.reference) ? start.reference : "note";
+    $("reference").value = ["none", "note", "chord"].includes(start.reference)
+      ? start.reference
+      : "note";
     $("key").value = KEYS.includes(start.key) ? start.key : "C";
-    $("range").value = ["one", "two", "full"].includes(start.range) ? start.range : "one";
+    $("range").value = ["one", "two", "full"].includes(start.range)
+      ? start.range
+      : "one";
     $("exact").checked = Boolean(start.exact);
-    $("names").value = SYSTEMS.some((s) => s.id === start.names) ? start.names : "letter";
-    $("labels").value = ["none", "c", "all"].includes(start.labels) ? start.labels : "c";
+    $("names").value = SYSTEMS.some((s) => s.id === start.names)
+      ? start.names
+      : "letter";
+    $("labels").value = ["none", "c", "all"].includes(start.labels)
+      ? start.labels
+      : "c";
     buildSetSelect();
-    $("noteSet").value = ["triad", "key", "all", "custom"].includes(start.noteSet) ? start.noteSet : "triad";
+    $("noteSet").value = ["triad", "key", "all", "custom"].includes(
+      start.noteSet,
+    )
+      ? start.noteSet
+      : "triad";
     buildPicker();
     lab.sound.load(instrument().id);
     buildKeyboard();
@@ -553,12 +948,22 @@
     tally = lab.tally(saved?.tally);
     if (saved?.bests && typeof saved.bests === "object") bests = saved.bests;
     if (Array.isArray(saved?.custom)) {
-      const list = saved.custom.filter((pc) => Number.isInteger(pc) && pc >= 0 && pc < 12);
+      const list = saved.custom.filter(
+        (pc) => Number.isInteger(pc) && pc >= 0 && pc < 12,
+      );
       if (list.length >= 2) custom = list;
     }
     // Changed something or started before the saved settings arrived: keep what's on screen.
-    if (configured || current || attempts) { showProgress(); $("best").textContent = bests[bestKey()] ?? 0; return; }
-    apply(lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved });
+    if (configured || current || attempts) {
+      showProgress();
+      $("best").textContent = bests[bestKey()] ?? 0;
+      return;
+    }
+    apply(
+      lab.settings.preset
+        ? lab.settings.values
+        : { ...lab.settings.values, ...saved },
+    );
     $("best").textContent = bests[bestKey()] ?? 0;
   });
 </script>

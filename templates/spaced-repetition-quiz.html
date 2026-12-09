@@ -1,72 +1,157 @@
 <script type="application/lab-manifest">
-{
-  "id": "spaced-repetition-quiz",
-  "version": 3,
-  "sdkVersion": "0",
-  "title": "Spaced-Repetition Theory Quiz",
-  "description": "Flashcards for key signatures, intervals, chord spelling and scale degrees that come back on a schedule: cards you miss return the same day, cards you know wait days or weeks.",
-  "category": "Theory",
-  "instructions": "Pick a deck and press Start session, then answer each card: a miss comes back later in the session, and a right answer waits longer each time you know it (a day or two at first, over a month once you know it well). Come back daily: the quiz asks only what's due, plus a few new cards.",
-  "review": true,
-  "settings": [
-    { "key": "deck", "label": "Deck", "type": "select", "default": "keys",
-      "options": [{ "value": "keys", "label": "Key signatures" }, { "value": "intervals", "label": "Intervals by name" }, { "value": "chords", "label": "Chord spelling" }, { "value": "degrees", "label": "Scale degrees" }] },
-    { "key": "perSession", "label": "Cards a session", "type": "select", "default": "20", "options": ["10", "20", "30"] },
-    { "key": "newCards", "label": "New cards a session", "type": "select", "default": "5", "options": ["0", "5", "10"] }
-  ]
-}
+  {
+    "id": "spaced-repetition-quiz",
+    "version": 3,
+    "sdkVersion": "0",
+    "title": "Spaced-Repetition Theory Quiz",
+    "description": "Flashcards for key signatures, intervals, chord spelling and scale degrees that come back on a schedule: cards you miss return the same day, cards you know wait days or weeks.",
+    "category": "Theory",
+    "instructions": "Pick a deck and press Start session, then answer each card: a miss comes back later in the session, and a right answer waits longer each time you know it (a day or two at first, over a month once you know it well). Come back daily: the quiz asks only what's due, plus a few new cards.",
+    "review": true,
+    "settings": [
+      { "key": "deck", "label": "Deck", "type": "select", "default": "keys",
+        "options": [{ "value": "keys", "label": "Key signatures" }, { "value": "intervals", "label": "Intervals by name" }, { "value": "chords", "label": "Chord spelling" }, { "value": "degrees", "label": "Scale degrees" }] },
+      { "key": "perSession", "label": "Cards a session", "type": "select", "default": "20", "options": ["10", "20", "30"] },
+      { "key": "newCards", "label": "New cards a session", "type": "select", "default": "5", "options": ["0", "5", "10"] }
+    ]
+  }
 </script>
 
 <style>
-  .srs { display: grid; gap: var(--lab-space-4); max-width: 680px; margin: 0 auto; }
-  .top { align-items: end; }
-  .top label { display: grid; gap: var(--lab-space-1); }
-  .deck-state { display: grid; gap: var(--lab-space-0); min-width: 0; }
+  .srs {
+    display: grid;
+    gap: var(--lab-space-4);
+    max-width: 680px;
+    margin: 0 auto;
+  }
+  .top {
+    align-items: end;
+  }
+  .top label {
+    display: grid;
+    gap: var(--lab-space-1);
+  }
+  .deck-state {
+    display: grid;
+    gap: var(--lab-space-0);
+    min-width: 0;
+  }
   /* The boxes on one line: "48 new · 3 in box 1 · …". */
-  .boxes { display: flex; flex-wrap: wrap; gap: var(--lab-space-0) var(--lab-space-3); font-size: var(--lab-text-sm); color: var(--lab-muted); }
-  .box strong { color: var(--lab-ink); font-variant-numeric: tabular-nums; }
-  .due { font-weight: 600; }
-  .card { display: grid; gap: var(--lab-space-3); min-height: 220px; align-content: start; }
-  .prompt { font-size: var(--lab-text-2xl); font-weight: 600; text-align: center; min-height: 2.4em; display: grid; place-items: center; }
-  .lab-choices { --lab-choice-repeat: auto-fit; --lab-choice-min: 140px; }
-  .lab-settings { --lab-settings-min: 150px; }
+  .boxes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lab-space-0) var(--lab-space-3);
+    font-size: var(--lab-text-sm);
+    color: var(--lab-muted);
+  }
+  .box strong {
+    color: var(--lab-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .due {
+    font-weight: 600;
+  }
+  .card {
+    display: grid;
+    gap: var(--lab-space-3);
+    min-height: 220px;
+    align-content: start;
+  }
+  .prompt {
+    font-size: var(--lab-text-2xl);
+    font-weight: 600;
+    text-align: center;
+    min-height: 2.4em;
+    display: grid;
+    place-items: center;
+  }
+  .lab-choices {
+    --lab-choice-repeat: auto-fit;
+    --lab-choice-min: 140px;
+  }
+  .lab-settings {
+    --lab-settings-min: 150px;
+  }
   @media (max-width: 520px) {
-    .prompt { font-size: var(--lab-text-xl); }
+    .prompt {
+      font-size: var(--lab-text-xl);
+    }
     /* Phones: the deck's state has its own line and room for two, and so does the feedback, so
        nothing below jumps when a session starts or an answer comes back. */
-    .deck-state { flex-basis: 100%; }
-    .due, .prompt, .card .lab-feedback { min-height: 2lh; }
+    .deck-state {
+      flex-basis: 100%;
+    }
+    .due,
+    .prompt,
+    .card .lab-feedback {
+      min-height: 2lh;
+    }
   }
   /* Phones: the deck, its state and a whole card on one screen: the deck's name stays for screen
      readers (the choice says what it is), the state in smaller type, the card tighter. */
   @media (max-width: 520px) {
-    .srs { gap: 8px; }
-    .top { gap: 4px; }
-    .top label { gap: 0; }
-    .top .lab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .top label:has(#deck) { flex: 1 1 100%; }
-    .due { font-size: var(--lab-text-md); line-height: 1.35; }
-    .card { gap: 8px; min-height: 0; }
+    .srs {
+      gap: 8px;
+    }
+    .top {
+      gap: 4px;
+    }
+    .top label {
+      gap: 0;
+    }
+    .top .lab-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .top label:has(#deck) {
+      flex: 1 1 100%;
+    }
+    .due {
+      font-size: var(--lab-text-md);
+      line-height: 1.35;
+    }
+    .card {
+      gap: 8px;
+      min-height: 0;
+    }
     /* Two answers to a row, so a long answer ("C up to A♭") stays on one line and Start doesn't move. */
-    .card .lab-choices { gap: 8px; --lab-choice-min-phone: 40%; }
-    .card .lab-feedback { font-size: var(--lab-text-md); line-height: 1.35; }
+    .card .lab-choices {
+      gap: 8px;
+      --lab-choice-min-phone: 40%;
+    }
+    .card .lab-feedback {
+      font-size: var(--lab-text-md);
+      line-height: 1.35;
+    }
     /* The deck waits in the Settings panel (name above, full width); its state stays on screen. */
-    label:has(> #deck) { display: grid; gap: 4px; }
-    label > #deck { width: 100%; }
+    label:has(> #deck) {
+      display: grid;
+      gap: 4px;
+    }
+    label > #deck {
+      width: 100%;
+    }
   }
-  .lab-choices button.placeholder { visibility: hidden; }
+  .lab-choices button.placeholder {
+    visibility: hidden;
+  }
 </style>
 
 <div class="srs">
   <div class="lab-row top">
-    <label data-lab-settings><span class="lab-label">Deck</span>
-        <select id="deck">
-          <option value="keys">Key signatures</option>
-          <option value="intervals">Intervals by name</option>
-          <option value="chords">Chord spelling</option>
-          <option value="degrees">Scale degrees</option>
-        </select>
-      </label>
+    <label data-lab-settings
+      ><span class="lab-label">Deck</span>
+      <select id="deck">
+        <option value="keys">Key signatures</option>
+        <option value="intervals">Intervals by name</option>
+        <option value="chords">Chord spelling</option>
+        <option value="degrees">Scale degrees</option>
+      </select>
+    </label>
     <div class="deck-state">
       <div class="due" id="due" role="status"></div>
       <div class="boxes" id="boxes" aria-label="Cards at each level"></div>
@@ -89,8 +174,22 @@
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
     <div class="lab-settings">
-      <label><span class="lab-label">Cards a session</span><select id="perSession"><option>10</option><option>20</option><option>30</option></select></label>
-      <label><span class="lab-label">New cards a session</span><select id="newCards"><option>0</option><option>5</option><option>10</option></select></label>
+      <label
+        ><span class="lab-label">Cards a session</span
+        ><select id="perSession">
+          <option>10</option>
+          <option>20</option>
+          <option>30</option>
+        </select></label
+      >
+      <label
+        ><span class="lab-label">New cards a session</span
+        ><select id="newCards">
+          <option>0</option>
+          <option>5</option>
+          <option>10</option>
+        </select></label
+      >
     </div>
   </details>
 </div>
@@ -98,57 +197,143 @@
 <script>
   const $ = (id) => document.getElementById(id);
   const { Note, Interval, Chord, Scale } = lab.theory;
-  const SHOW = (text) => text.replace(/([A-G])b/g, "$1♭").replace(/([A-G])#/g, "$1♯");
+  const SHOW = (text) =>
+    text.replace(/([A-G])b/g, "$1♭").replace(/([A-G])#/g, "$1♯");
   // Days a card waited in each box under the old fixed schedule, to carry saved boxes over.
   const OLD_WAIT = [0, 0, 1, 3, 7, 16];
-  const select = { deck: $("deck"), perSession: $("perSession"), newCards: $("newCards") };
+  const select = {
+    deck: $("deck"),
+    perSession: $("perSession"),
+    newCards: $("newCards"),
+  };
 
   // ---- The decks: every card is { id, prompt, answer, choices, sound? } -----------------------
 
-  const MAJOR_KEYS = [["C", 0], ["G", 1], ["D", 2], ["A", 3], ["E", 4], ["B", 5], ["F#", 6], ["C#", 7], ["F", -1], ["Bb", -2], ["Eb", -3], ["Ab", -4], ["Db", -5], ["Gb", -6], ["Cb", -7]];
-  const signature = (n) => (n === 0 ? "no sharps or flats" : `${Math.abs(n)} ${n > 0 ? "sharp" : "flat"}${Math.abs(n) === 1 ? "" : "s"}`);
-  const near = (answer, pool, rng = lab.random) => [answer, ...rng.sample(pool.filter((x) => x !== answer), 3)];
+  const MAJOR_KEYS = [
+    ["C", 0],
+    ["G", 1],
+    ["D", 2],
+    ["A", 3],
+    ["E", 4],
+    ["B", 5],
+    ["F#", 6],
+    ["C#", 7],
+    ["F", -1],
+    ["Bb", -2],
+    ["Eb", -3],
+    ["Ab", -4],
+    ["Db", -5],
+    ["Gb", -6],
+    ["Cb", -7],
+  ];
+  const signature = (n) =>
+    n === 0
+      ? "no sharps or flats"
+      : `${Math.abs(n)} ${n > 0 ? "sharp" : "flat"}${Math.abs(n) === 1 ? "" : "s"}`;
+  const near = (answer, pool, rng = lab.random) => [
+    answer,
+    ...rng.sample(
+      pool.filter((x) => x !== answer),
+      3,
+    ),
+  ];
 
   function keysDeck() {
     const cards = [];
     for (const [key, n] of MAJOR_KEYS) {
-      const others = MAJOR_KEYS.filter(([, m]) => Math.abs(m - n) <= 2 && m !== n).map(([k]) => `${SHOW(k)} major`);
-      cards.push({ id: `sig-${key}`, prompt: `Which major key has ${signature(n)}?`, answer: `${SHOW(key)} major`, pool: others });
-      const sigs = [-3, -2, -1, 1, 2, 3].map((d) => n + d).filter((m) => m >= -7 && m <= 7).map(signature);
-      cards.push({ id: `key-${key}`, prompt: `How many sharps or flats in ${SHOW(key)} major?`, answer: signature(n), pool: sigs });
+      const others = MAJOR_KEYS.filter(
+        ([, m]) => Math.abs(m - n) <= 2 && m !== n,
+      ).map(([k]) => `${SHOW(k)} major`);
+      cards.push({
+        id: `sig-${key}`,
+        prompt: `Which major key has ${signature(n)}?`,
+        answer: `${SHOW(key)} major`,
+        pool: others,
+      });
+      const sigs = [-3, -2, -1, 1, 2, 3]
+        .map((d) => n + d)
+        .filter((m) => m >= -7 && m <= 7)
+        .map(signature);
+      cards.push({
+        id: `key-${key}`,
+        prompt: `How many sharps or flats in ${SHOW(key)} major?`,
+        answer: signature(n),
+        pool: sigs,
+      });
     }
     for (const [key] of MAJOR_KEYS.slice(0, 12)) {
       const minor = Note.transpose(key, "-3m");
-      const pool = ["2M", "3m", "4P", "5P", "6M"].map((i) => `${SHOW(Note.transpose(key, i))} minor`);
-      cards.push({ id: `rel-${key}`, prompt: `The relative minor of ${SHOW(key)} major?`, answer: `${SHOW(minor)} minor`, pool });
+      const pool = ["2M", "3m", "4P", "5P", "6M"].map(
+        (i) => `${SHOW(Note.transpose(key, i))} minor`,
+      );
+      cards.push({
+        id: `rel-${key}`,
+        prompt: `The relative minor of ${SHOW(key)} major?`,
+        answer: `${SHOW(minor)} minor`,
+        pool,
+      });
     }
     return cards;
   }
 
   function intervalsDeck() {
-    const INTERVALS = ["2m", "2M", "3m", "3M", "4P", "4A", "5P", "6m", "6M", "7m", "7M", "8P"];
-    const names = INTERVALS.map((i) => lab.theory.intervalName(Interval.semitones(i)));
+    const INTERVALS = [
+      "2m",
+      "2M",
+      "3m",
+      "3M",
+      "4P",
+      "4A",
+      "5P",
+      "6m",
+      "6M",
+      "7m",
+      "7M",
+      "8P",
+    ];
+    const names = INTERVALS.map((i) =>
+      lab.theory.intervalName(Interval.semitones(i)),
+    );
     const cards = [];
     for (const root of ["C", "F", "G", "D"]) {
       INTERVALS.forEach((interval, k) => {
         const top = Note.transpose(root, interval);
         const nearby = names.filter((_, j) => Math.abs(j - k) <= 3);
-        cards.push({ id: `int-${root}-${interval}`, prompt: `${SHOW(root)} up to ${SHOW(top)}?`, answer: names[k], pool: nearby,
-          sound: [`${root}4`, Note.transpose(`${root}4`, interval)] });
+        cards.push({
+          id: `int-${root}-${interval}`,
+          prompt: `${SHOW(root)} up to ${SHOW(top)}?`,
+          answer: names[k],
+          pool: nearby,
+          sound: [`${root}4`, Note.transpose(`${root}4`, interval)],
+        });
       });
     }
     return cards;
   }
 
   function chordsDeck() {
-    const QUALITIES = [["", "major"], ["m", "minor"], ["7", "dominant 7"], ["maj7", "major 7"], ["m7", "minor 7"]];
+    const QUALITIES = [
+      ["", "major"],
+      ["m", "minor"],
+      ["7", "dominant 7"],
+      ["maj7", "major 7"],
+      ["m7", "minor 7"],
+    ];
     const spell = (symbol) => Chord.get(symbol).notes.map(SHOW).join(" ");
     const cards = [];
     for (const root of ["C", "D", "E", "F", "G", "A", "Bb", "Eb"]) {
       for (const [suffix, name] of QUALITIES) {
         const symbol = `${root}${suffix}`;
-        const pool = QUALITIES.filter(([s]) => s !== suffix).map(([s]) => spell(`${root}${s}`));
-        cards.push({ id: `chord-${symbol}`, prompt: `Spell ${SHOW(root)} ${name}`, answer: spell(symbol), pool, sound: lab.theory.chordNotes(symbol, 3) });
+        const pool = QUALITIES.filter(([s]) => s !== suffix).map(([s]) =>
+          spell(`${root}${s}`),
+        );
+        cards.push({
+          id: `chord-${symbol}`,
+          prompt: `Spell ${SHOW(root)} ${name}`,
+          answer: spell(symbol),
+          pool,
+          sound: lab.theory.chordNotes(symbol, 3),
+        });
       }
     }
     return cards;
@@ -160,20 +345,31 @@
     for (const [key] of MAJOR_KEYS.slice(0, 13)) {
       const scale = Scale.get(`${key} major`).notes;
       for (let degree = 2; degree <= 7; degree++) {
-        cards.push({ id: `deg-${key}-${degree}`, prompt: `The ${ORDINAL[degree]} of ${SHOW(key)} major?`, answer: SHOW(scale[degree - 1]), pool: scale.map(SHOW) });
+        cards.push({
+          id: `deg-${key}-${degree}`,
+          prompt: `The ${ORDINAL[degree]} of ${SHOW(key)} major?`,
+          answer: SHOW(scale[degree - 1]),
+          pool: scale.map(SHOW),
+        });
       }
     }
     return cards;
   }
 
-  const DECKS = { keys: keysDeck(), intervals: intervalsDeck(), chords: chordsDeck(), degrees: degreesDeck() };
+  const DECKS = {
+    keys: keysDeck(),
+    intervals: intervalsDeck(),
+    chords: chordsDeck(),
+    degrees: degreesDeck(),
+  };
 
   // ---- Saved cards: { deck: { cardId: { box, due, memory } } } ---------------------------------
   // `due` is a local day number, `memory` is lab.spaced's state. Older saves hold [box, dueDay].
 
   let boxes = { keys: {}, intervals: {}, chords: {}, degrees: {} };
   const DAY = 86_400_000;
-  const dayOf = (time) => Math.floor((time - new Date(time).getTimezoneOffset() * 60_000) / DAY);
+  const dayOf = (time) =>
+    Math.floor((time - new Date(time).getTimezoneOffset() * 60_000) / DAY);
   const today = () => dayOf(Date.now());
   const deck = () => DECKS[select.deck.value];
   /** A card's saved state as { box, due, memory }, or null for a new card. */
@@ -183,12 +379,21 @@
     if (Array.isArray(saved)) {
       // An old Leitner box: last seen OLD_WAIT days before it was due.
       const [box, due] = saved;
-      const seen = Math.min(Date.now(), (due - (OLD_WAIT[box] ?? 0)) * DAY + new Date().getTimezoneOffset() * 60_000);
+      const seen = Math.min(
+        Date.now(),
+        (due - (OLD_WAIT[box] ?? 0)) * DAY +
+          new Date().getTimezoneOffset() * 60_000,
+      );
       return { box, due, memory: lab.spaced.fromBox(box, seen) };
     }
     return saved;
   }
-  const preferences = () => ({ ...Object.fromEntries(Object.entries(select).map(([k, el]) => [k, el.value])), boxes });
+  const preferences = () => ({
+    ...Object.fromEntries(
+      Object.entries(select).map(([k, el]) => [k, el.value]),
+    ),
+    boxes,
+  });
 
   let saveTimer = null;
   /** Save a moment after answering, so a quick run of answers is one save. */
@@ -198,15 +403,22 @@
   }
 
   lab.load().then((saved) => {
-    for (const name of Object.keys(boxes)) if (saved?.boxes?.[name]) boxes[name] = saved.boxes[name];
-    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    for (const name of Object.keys(boxes))
+      if (saved?.boxes?.[name]) boxes[name] = saved.boxes[name];
+    const start = lab.settings.preset
+      ? lab.settings.values
+      : { ...lab.settings.values, ...saved };
     for (const [key, element] of Object.entries(select)) {
       element.value = String(start[key]);
       if (!element.value) element.value = String(lab.settings.values[key]);
     }
     drawBoxes();
   });
-  for (const element of Object.values(select)) element.addEventListener("change", () => { if (!session) drawBoxes(); lab.save(preferences()); });
+  for (const element of Object.values(select))
+    element.addEventListener("change", () => {
+      if (!session) drawBoxes();
+      lab.save(preferences());
+    });
 
   // Cards missed in recent sessions, as their prompts ("C up to A♭?"), are asked first when due or not.
   const REVIEW = new Set(lab.review);
@@ -215,14 +427,16 @@
   const LEVELS = ["New", "Learning", "Familiar", "Good", "Strong", "Mastered"];
   /** Between sessions: four invisible answer buttons hold the answers' room, so Start becomes Next in place. */
   function noChoices() {
-    $("choices").replaceChildren(...Array.from({ length: 4 }, () => {
-      const button = document.createElement("button");
-      button.className = "placeholder";
-      button.disabled = true;
-      button.setAttribute("aria-hidden", "true");
-      button.textContent = "–";
-      return button;
-    }));
+    $("choices").replaceChildren(
+      ...Array.from({ length: 4 }, () => {
+        const button = document.createElement("button");
+        button.className = "placeholder";
+        button.disabled = true;
+        button.setAttribute("aria-hidden", "true");
+        button.textContent = "–";
+        return button;
+      }),
+    );
   }
   noChoices();
   function drawBoxes() {
@@ -233,34 +447,53 @@
       counts[s ? s.box : 0] += 1;
       if (s && s.due <= today()) due += 1;
     }
-    $("boxes").replaceChildren(...counts.map((n, i) => {
-      const box = document.createElement("span");
-      box.className = "box";
-      box.id = `box-${i}`;
-      box.innerHTML = `<strong>${n}</strong> ${LEVELS[i].toLowerCase()}`;
-      // Empty levels say nothing, except "new" (it shows the deck isn't started).
-      box.hidden = n === 0 && i > 0;
-      return box;
-    }));
-    $("due").textContent = due ? `${due} ${due === 1 ? "card is" : "cards are"} due today.` : counts[0] ? "Nothing due: start a session to learn new cards." : "Nothing due today. Come back tomorrow.";
+    $("boxes").replaceChildren(
+      ...counts.map((n, i) => {
+        const box = document.createElement("span");
+        box.className = "box";
+        box.id = `box-${i}`;
+        box.innerHTML = `<strong>${n}</strong> ${LEVELS[i].toLowerCase()}`;
+        // Empty levels say nothing, except "new" (it shows the deck isn't started).
+        box.hidden = n === 0 && i > 0;
+        return box;
+      }),
+    );
+    $("due").textContent = due
+      ? `${due} ${due === 1 ? "card is" : "cards are"} due today.`
+      : counts[0]
+        ? "Nothing due: start a session to learn new cards."
+        : "Nothing due today. Come back tomorrow.";
   }
 
   // ---- A session ---------------------------------------------------------------------------
 
   let session = null; // { queue, done, right, missed: Map }
-  let card = null, answered = true;
+  let card = null,
+    answered = true;
   const sessions = []; // this visit: { asked, right }
 
   function startSession() {
     const now = today();
     const cards = deck();
-    const due = cards.filter((c) => state(c) && state(c).due <= now).sort((a, b) => state(a).box - state(b).box || state(a).due - state(b).due);
-    const review = cards.filter((c) => REVIEW.has(c.prompt) && !due.includes(c));
-    const fresh = lab.random.shuffle(cards.filter((c) => !state(c) && !review.includes(c))).slice(0, Number(select.newCards.value));
-    const queue = [...review, ...due, ...fresh].slice(0, Number(select.perSession.value));
+    const due = cards
+      .filter((c) => state(c) && state(c).due <= now)
+      .sort(
+        (a, b) => state(a).box - state(b).box || state(a).due - state(b).due,
+      );
+    const review = cards.filter(
+      (c) => REVIEW.has(c.prompt) && !due.includes(c),
+    );
+    const fresh = lab.random
+      .shuffle(cards.filter((c) => !state(c) && !review.includes(c)))
+      .slice(0, Number(select.newCards.value));
+    const queue = [...review, ...due, ...fresh].slice(
+      0,
+      Number(select.perSession.value),
+    );
     if (!queue.length) {
       $("prompt").textContent = "Nothing due in this deck today.";
-      $("feedback").textContent = "Raise New cards a session (under Advanced) to learn more now, or come back tomorrow.";
+      $("feedback").textContent =
+        "Raise New cards a session (under Advanced) to learn more now, or come back tomorrow.";
       return;
     }
     session = { queue, asked: 0, right: 0, missed: new Map() };
@@ -274,18 +507,23 @@
     card = session.queue.shift();
     answered = false;
     const s = state(card);
-    $("progress").textContent = `Card ${session.asked + 1} · ${session.queue.length} left after this`;
-    $("card-box").textContent = s ? LEVELS[s.box] ?? "" : "New card";
+    $("progress").textContent =
+      `Card ${session.asked + 1} · ${session.queue.length} left after this`;
+    $("card-box").textContent = s ? (LEVELS[s.box] ?? "") : "New card";
     $("prompt").textContent = card.prompt;
     $("feedback").textContent = "";
     $("feedback").className = "lab-feedback";
-    const choices = lab.random.shuffle(near(card.answer, [...new Set(card.pool)]));
-    $("choices").replaceChildren(...choices.map((choice) => {
-      const button = document.createElement("button");
-      button.textContent = choice;
-      button.addEventListener("click", () => answer(choice, button));
-      return button;
-    }));
+    const choices = lab.random.shuffle(
+      near(card.answer, [...new Set(card.pool)]),
+    );
+    $("choices").replaceChildren(
+      ...choices.map((choice) => {
+        const button = document.createElement("button");
+        button.textContent = choice;
+        button.addEventListener("click", () => answer(choice, button));
+        return button;
+      }),
+    );
     // Next waits for an answer, and after one waits for the player, so the answer can be read.
     $("start").textContent = "Next";
     $("start").disabled = true;
@@ -300,13 +538,20 @@
     const s = state(card);
     const step = lab.spaced.review(s?.memory, right);
     const box = step.box;
-    boxes[select.deck.value][card.id] = { box, due: dayOf(step.due), memory: step.memory };
+    boxes[select.deck.value][card.id] = {
+      box,
+      due: dayOf(step.due),
+      memory: step.memory,
+    };
     if (right) {
       session.right += 1;
       rightAll.add(card.prompt);
     } else {
       button.classList.add("lab-wrong");
-      session.missed.set(card.prompt, (session.missed.get(card.prompt) ?? 0) + 1);
+      session.missed.set(
+        card.prompt,
+        (session.missed.get(card.prompt) ?? 0) + 1,
+      );
       // A missed card comes back a few cards later in this session.
       session.queue.splice(Math.min(3, session.queue.length), 0, card);
     }
@@ -330,13 +575,16 @@
 
   function playCard() {
     if (!card?.sound) return;
-    if (card.id.startsWith("int-")) lab.sound.sequence(card.sound, { gap: 0.6, duration: 0.6 });
+    if (card.id.startsWith("int-"))
+      lab.sound.sequence(card.sound, { gap: 0.6, duration: 0.6 });
     else lab.sound.notes(card.sound, "2n");
   }
 
   function endSession() {
     sessions.push({ asked: session.asked, right: session.right });
-    const tomorrow = deck().filter((c) => state(c) && state(c).due === today() + 1).length;
+    const tomorrow = deck().filter(
+      (c) => state(c) && state(c).due === today() + 1,
+    ).length;
     const text = `Session done: ${session.right} right out of ${session.asked} answers.${tomorrow ? ` ${tomorrow} ${tomorrow === 1 ? "card comes" : "cards come"} back tomorrow.` : ""}`;
     $("prompt").textContent = "Done for now.";
     $("feedback").textContent = text;
@@ -360,7 +608,8 @@
   // Prompts answered right, so the app's review boxes (lab.review) move them up too.
   const rightAll = new Set();
   function report() {
-    for (const [prompt, n] of session.missed) missedAll.set(prompt, Math.max(missedAll.get(prompt) ?? 0, n));
+    for (const [prompt, n] of session.missed)
+      missedAll.set(prompt, Math.max(missedAll.get(prompt) ?? 0, n));
     const asked = sessions.reduce((s, x) => s + x.asked, 0) + session.asked;
     const right = sessions.reduce((s, x) => s + x.right, 0) + session.right;
     const learned = deck().filter((c) => (state(c)?.box ?? 0) >= 4).length;
@@ -368,14 +617,26 @@
       summary: `${right} of ${asked} cards right in ${select.deck.selectedOptions[0].textContent.toLowerCase()}, ${learned} of ${deck().length} strong or mastered`,
       attempts: asked,
       correct: right,
-      measurements: { "cards in box 4 or 5": learned, "cards in the deck": deck().length },
-      missed: [...missedAll.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([prompt]) => prompt),
-      correctItems: [...rightAll].filter((prompt) => !missedAll.has(prompt)).slice(-60),
+      measurements: {
+        "cards in box 4 or 5": learned,
+        "cards in the deck": deck().length,
+      },
+      missed: [...missedAll.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 30)
+        .map(([prompt]) => prompt),
+      correctItems: [...rightAll]
+        .filter((prompt) => !missedAll.has(prompt))
+        .slice(-60),
     });
   }
 
-  $("start").addEventListener("click", () => (session ? next() : startSession()));
+  $("start").addEventListener("click", () =>
+    session ? next() : startSession(),
+  );
   // Ending early keeps every answer given so far.
-  $("end").addEventListener("click", () => { if (session) endSession(); });
+  $("end").addEventListener("click", () => {
+    if (session) endSession();
+  });
   $("hear").addEventListener("click", playCard);
 </script>

@@ -33,8 +33,16 @@ const LAYERS = [40, 80, 120];
  * keeps its balance; only the timbre changes with how hard the drum is hit.
  */
 const REFERENCE_RMS: Record<string, number> = {
-  kick: 0.2064, snare: 0.067, hat: 0.0368, openhat: 0.0952, ride: 0.0654, "ride-bell": 0.0707,
-  crash: 0.19, "tom-high": 0.1632, "tom-mid": 0.1987, "tom-low": 0.1913,
+  kick: 0.2064,
+  snare: 0.067,
+  hat: 0.0368,
+  openhat: 0.0952,
+  ride: 0.0654,
+  "ride-bell": 0.0707,
+  crash: 0.19,
+  "tom-high": 0.1632,
+  "tom-mid": 0.1987,
+  "tom-low": 0.1913,
 };
 
 /** The kit's own key map (not General MIDI). */
@@ -52,18 +60,29 @@ const KIT: Record<string, { key: number; seconds: number }> = {
 };
 
 async function main() {
-  const bank = SoundBankLoader.fromArrayBuffer((await readFile(SOUNDFONT)).buffer as ArrayBuffer);
-  const synth = new SpessaSynthProcessor(RATE, { effectsEnabled: false, eventsEnabled: false, maxBufferSize: CHUNK });
+  const bank = SoundBankLoader.fromArrayBuffer(
+    (await readFile(SOUNDFONT)).buffer as ArrayBuffer,
+  );
+  const synth = new SpessaSynthProcessor(RATE, {
+    effectsEnabled: false,
+    eventsEnabled: false,
+    maxBufferSize: CHUNK,
+  });
   synth.soundBankManager.addSoundBank(bank, "muldjord");
   await synth.ready;
   synth.programChange(0, 0);
 
-  function render(key: number, velocity: number, seconds: number): Float32Array {
+  function render(
+    key: number,
+    velocity: number,
+    seconds: number,
+  ): Float32Array {
     const total = Math.ceil(seconds * RATE);
     const left = new Float32Array(total);
     const right = new Float32Array(total);
     synth.noteOn(0, key, velocity);
-    for (let i = 0; i < total; i += CHUNK) synth.process(left, right, i, Math.min(CHUNK, total - i));
+    for (let i = 0; i < total; i += CHUNK)
+      synth.process(left, right, i, Math.min(CHUNK, total - i));
     synth.stopAll(true);
     const scratch = [new Float32Array(CHUNK), new Float32Array(CHUNK)] as const;
     synth.process(scratch[0], scratch[1], 0, CHUNK);
@@ -74,26 +93,37 @@ async function main() {
     const trimmed = mono.slice(0, Math.min(total, end + 256));
     // Fade the last 20% so a cymbal cut short never clicks.
     const fade = Math.max(256, Math.floor(trimmed.length * 0.2));
-    for (let i = 0; i < fade && i < trimmed.length; i++) trimmed[trimmed.length - 1 - i]! *= i / fade;
+    for (let i = 0; i < fade && i < trimmed.length; i++)
+      trimmed[trimmed.length - 1 - i]! *= i / fade;
     return trimmed;
   }
 
-  const peakOf = (samples: Float32Array) => samples.reduce((max, s) => Math.max(max, Math.abs(s)), 0);
+  const peakOf = (samples: Float32Array) =>
+    samples.reduce((max, s) => Math.max(max, Math.abs(s)), 0);
 
   function mp3(samples: Float32Array, gain: number) {
     const encoder = new Mp3Encoder(1, RATE, KBPS);
     const pcm = new Int16Array(samples.length);
-    for (let i = 0; i < samples.length; i++) pcm[i] = Math.max(-32768, Math.min(32767, Math.round(samples[i]! * gain * 32767)));
-    const bytes = (chunk: ArrayBufferView) => new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength);
+    for (let i = 0; i < samples.length; i++)
+      pcm[i] = Math.max(
+        -32768,
+        Math.min(32767, Math.round(samples[i]! * gain * 32767)),
+      );
+    const bytes = (chunk: ArrayBufferView) =>
+      new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength);
     const parts: Uint8Array[] = [];
-    for (let i = 0; i < pcm.length; i += 1152) parts.push(bytes(encoder.encodeBuffer(pcm.subarray(i, i + 1152))));
+    for (let i = 0; i < pcm.length; i += 1152)
+      parts.push(bytes(encoder.encodeBuffer(pcm.subarray(i, i + 1152))));
     parts.push(bytes(encoder.flush()));
     return Buffer.concat(parts);
   }
 
   const rendered = Object.entries(KIT).map(([name, { key, seconds }]) => ({
     name,
-    layers: LAYERS.map((velocity) => ({ velocity, samples: render(key, velocity, seconds) })),
+    layers: LAYERS.map((velocity) => ({
+      velocity,
+      samples: render(key, velocity, seconds),
+    })),
   }));
   const rmsOf = (samples: Float32Array) => {
     const n = Math.min(samples.length, Math.floor(0.3 * RATE));
@@ -101,8 +131,15 @@ async function main() {
     for (let i = 0; i < n; i++) sum += samples[i]! * samples[i]!;
     return Math.sqrt(sum / Math.max(1, n));
   };
-  const gainFor = (name: string, layer: { velocity: number; samples: Float32Array }) =>
-    Math.min((REFERENCE_RMS[name]! * (layer.velocity / 127)) / Math.max(rmsOf(layer.samples), 1e-6), PEAK / Math.max(peakOf(layer.samples), 1e-6));
+  const gainFor = (
+    name: string,
+    layer: { velocity: number; samples: Float32Array },
+  ) =>
+    Math.min(
+      (REFERENCE_RMS[name]! * (layer.velocity / 127)) /
+        Math.max(rmsOf(layer.samples), 1e-6),
+      PEAK / Math.max(peakOf(layer.samples), 1e-6),
+    );
 
   const manifestPath = `${OUT}manifest.json`;
   const manifest = JSON.parse(await readFile(manifestPath, "utf8")) as {
@@ -125,16 +162,25 @@ async function main() {
       const file = mp3(layer.samples, gainFor(piece.name, layer));
       bytes += file.length;
       await writeFile(`${OUT}${path}`, file);
-      layers.push({ velocity: Math.round((layer.velocity / 127) * 100) / 100, path });
+      layers.push({
+        velocity: Math.round((layer.velocity / 127) * 100) / 100,
+        path,
+      });
     }
     manifest.drumLayers[piece.name] = layers;
     // Players that don't know about layers get the loudest one, as before.
     manifest.drums[piece.name] = layers[layers.length - 1]!.path;
-    const levels = piece.layers.map((layer) => `${(rmsOf(layer.samples) * gainFor(piece.name, layer)).toFixed(3)}rms ${(peakOf(layer.samples) * gainFor(piece.name, layer)).toFixed(2)}pk`).join(" / ");
+    const levels = piece.layers
+      .map(
+        (layer) =>
+          `${(rmsOf(layer.samples) * gainFor(piece.name, layer)).toFixed(3)}rms ${(peakOf(layer.samples) * gainFor(piece.name, layer)).toFixed(2)}pk`,
+      )
+      .join(" / ");
     console.log(`${piece.name.padEnd(10)} ${levels}`);
   }
   if (!manifest.source.includes("MuldjordKit")) {
-    manifest.source += "; acoustic kit from FreePats' MuldjordKit (Lars Muldjord), three velocity layers";
+    manifest.source +=
+      "; acoustic kit from FreePats' MuldjordKit (Lars Muldjord), three velocity layers";
     manifest.license += "; MuldjordKit CC-BY 4.0";
   }
   await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
@@ -153,7 +199,10 @@ ${await readFile(LICENSE, "utf8")}`;
   const start = current.indexOf(marker);
   const rest = start < 0 ? "" : current.slice(start + marker.length);
   const next = rest.indexOf("\n\n---\n\n# ");
-  const updated = start < 0 ? current + section : current.slice(0, start) + section + (next < 0 ? "" : rest.slice(next));
+  const updated =
+    start < 0
+      ? current + section
+      : current.slice(0, start) + section + (next < 0 ? "" : rest.slice(next));
   await writeFile(licensePath, updated);
   console.log(`total ${(bytes / 1024).toFixed(0)} KB`);
 }

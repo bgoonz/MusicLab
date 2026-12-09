@@ -5,21 +5,65 @@ import { toolFrame } from "./helpers";
 // boundary (the local server path, /api/*): no real model is called and no key is spent.
 
 const MODELS = [
-  { id: "anthropic/claude-opus-5.5", name: "Anthropic: Claude Opus 5.5", inputPrice: 4, outputPrice: 20, contextLength: 1_000_000, recommended: true },
-  { id: "anthropic/claude-haiku-5.5", name: "Anthropic: Claude Haiku 5.5", inputPrice: 0.1, outputPrice: 0.5, contextLength: 1_000_000, recommended: true },
+  {
+    id: "anthropic/claude-opus-5.5",
+    name: "Anthropic: Claude Opus 5.5",
+    inputPrice: 4,
+    outputPrice: 20,
+    contextLength: 1_000_000,
+    recommended: true,
+  },
+  {
+    id: "anthropic/claude-haiku-5.5",
+    name: "Anthropic: Claude Haiku 5.5",
+    inputPrice: 0.1,
+    outputPrice: 0.5,
+    contextLength: 1_000_000,
+    recommended: true,
+  },
 ];
 const tool = {
-  manifest: { id: "tap-trainer-abc123", version: 1, sdkVersion: "0", title: "Tap Trainer", description: "Generated in a test.", category: "Rhythm", instructions: "Tap along.", permissions: [] },
+  manifest: {
+    id: "tap-trainer-abc123",
+    version: 1,
+    sdkVersion: "0",
+    title: "Tap Trainer",
+    description: "Generated in a test.",
+    category: "Rhythm",
+    instructions: "Tap along.",
+    permissions: [],
+  },
   html: `<p id="ok">Tap Trainer works</p><script>lab.clock.bpm = 96;</script>`,
 };
-const done = { type: "tool", tool, summary: "Here is Tap Trainer.", usage: { model: "anthropic/claude-haiku-5.5", promptTokens: 300, completionTokens: 200, cachedTokens: 0, cost: 0.01 } };
+const done = {
+  type: "tool",
+  tool,
+  summary: "Here is Tap Trainer.",
+  usage: {
+    model: "anthropic/claude-haiku-5.5",
+    promptTokens: 300,
+    completionTokens: 200,
+    cachedTokens: 0,
+    cost: 0.01,
+  },
+};
 
 async function mockServer(page: Page) {
-  await page.route("**/api/status", (route) => route.fulfill({ json: { configured: true, defaultModel: "anthropic/claude-opus-5.5", defaultEffort: "medium" } }));
+  await page.route("**/api/status", (route) =>
+    route.fulfill({
+      json: {
+        configured: true,
+        defaultModel: "anthropic/claude-opus-5.5",
+        defaultEffort: "medium",
+      },
+    }),
+  );
   await page.route("**/api/models", (route) => route.fulfill({ json: MODELS }));
 }
 
-test("Auto is the default, and the Workshop says which model it chose and why", async ({ page }) => {
+test("Auto is the default, and the Workshop says which model it chose and why", async ({
+  page,
+}) => {
   await mockServer(page);
   const bodies: Record<string, unknown>[] = [];
   await page.route("**/api/generate", async (route) => {
@@ -27,25 +71,45 @@ test("Auto is the default, and the Workshop says which model it chose and why", 
     bodies.push(body);
     const lines = [
       { type: "status", message: "Choosing a model…" },
-      { type: "model", pick: { model: "anthropic/claude-haiku-5.5", reason: "A simple tapping game; a small model will do.", auto: true } },
+      {
+        type: "model",
+        pick: {
+          model: "anthropic/claude-haiku-5.5",
+          reason: "A simple tapping game; a small model will do.",
+          auto: true,
+        },
+      },
       { type: "status", message: "Designing your tool…" },
       { type: "progress", chars: 1200 },
       done,
     ];
-    await route.fulfill({ contentType: "application/x-ndjson", body: lines.map((l) => JSON.stringify(l)).join("\n") + "\n" });
+    await route.fulfill({
+      contentType: "application/x-ndjson",
+      body: lines.map((l) => JSON.stringify(l)).join("\n") + "\n",
+    });
   });
   await page.goto("/new");
   await page.getByTestId("ai-options").click();
   await expect(page.getByTestId("ai-model")).toHaveValue("auto");
-  await expect(page.getByTestId("ai-auto-hint")).toContainText("Claude Opus 5.5 (low effort)");
+  await expect(page.getByTestId("ai-auto-hint")).toContainText(
+    "Claude Opus 5.5 (low effort)",
+  );
   await page.keyboard.press("Escape");
 
   await page.getByTestId("ai-prompt").fill("a tapping game");
   await page.getByTestId("ai-create").click();
-  await expect(toolFrame(page).locator("#ok")).toHaveText("Tap Trainer works", { timeout: 15_000 });
+  await expect(toolFrame(page).locator("#ok")).toHaveText("Tap Trainer works", {
+    timeout: 15_000,
+  });
   // Auto asks with today's default as the fallback.
-  expect(bodies[0]).toMatchObject({ mode: "create", autoModel: true, model: "anthropic/claude-opus-5.5" });
-  await expect(page.getByTestId("ai-picked")).toContainText("Auto chose Claude Haiku 5.5: A simple tapping game; a small model will do.");
+  expect(bodies[0]).toMatchObject({
+    mode: "create",
+    autoModel: true,
+    model: "anthropic/claude-opus-5.5",
+  });
+  await expect(page.getByTestId("ai-picked")).toContainText(
+    "Auto chose Claude Haiku 5.5: A simple tapping game; a small model will do.",
+  );
 
   // Override: choose a model, and the next request names it instead of asking Auto.
   await page.getByTestId("ai-picked-choose").click();
@@ -56,6 +120,9 @@ test("Auto is the default, and the Workshop says which model it chose and why", 
   await page.getByTestId("ai-prompt").fill("slower please");
   await page.getByTestId("ai-refine").click();
   await expect.poll(() => bodies.length).toBe(2);
-  expect(bodies[1]).toMatchObject({ mode: "refine", model: "anthropic/claude-opus-5.5" });
+  expect(bodies[1]).toMatchObject({
+    mode: "refine",
+    model: "anthropic/claude-opus-5.5",
+  });
   expect(bodies[1]!.autoModel).toBeUndefined();
 });

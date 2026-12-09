@@ -25,7 +25,8 @@ const FADE_SECONDS = 1.2;
 const SILENCE = 0.0003;
 const NAMES = ["C", "Cs", "D", "Ds", "E", "F", "Fs", "G", "Gs", "A", "As", "B"];
 
-const fileFor = (midi: number) => `${NAMES[midi % 12]}${Math.floor(midi / 12) - 1}.ogg`;
+const fileFor = (midi: number) =>
+  `${NAMES[midi % 12]}${Math.floor(midi / 12) - 1}.ogg`;
 
 async function main() {
   await StbVorbis.ready;
@@ -34,32 +35,50 @@ async function main() {
   notes.push(108);
 
   let rate = 0;
-  const rendered = await Promise.all(notes.map(async (midi) => {
-    const decoded = StbVorbis.decode(new Uint8Array(await readFile(`${SOURCE}${fileFor(midi)}`)));
-    rate ||= decoded.sampleRate;
-    if (decoded.sampleRate !== rate) throw new Error(`${fileFor(midi)}: sample rate ${decoded.sampleRate}, expected ${rate}`);
-    const [left, right = left] = decoded.channels;
-    const length = Math.min(left!.length, Math.floor(MAX_SECONDS * rate));
-    const mono = new Float32Array(length);
-    for (let i = 0; i < length; i++) mono[i] = (left![i]! + right![i]!) / 2;
-    let end = length;
-    while (end > 0 && Math.abs(mono[end - 1]!) < SILENCE) end--;
-    const trimmed = mono.slice(0, end);
-    const fade = Math.min(trimmed.length, Math.floor(FADE_SECONDS * rate));
-    for (let i = 0; i < fade; i++) trimmed[trimmed.length - 1 - i]! *= (i / fade) ** 2;
-    return trimmed;
-  }));
+  const rendered = await Promise.all(
+    notes.map(async (midi) => {
+      const decoded = StbVorbis.decode(
+        new Uint8Array(await readFile(`${SOURCE}${fileFor(midi)}`)),
+      );
+      rate ||= decoded.sampleRate;
+      if (decoded.sampleRate !== rate)
+        throw new Error(
+          `${fileFor(midi)}: sample rate ${decoded.sampleRate}, expected ${rate}`,
+        );
+      const [left, right = left] = decoded.channels;
+      const length = Math.min(left!.length, Math.floor(MAX_SECONDS * rate));
+      const mono = new Float32Array(length);
+      for (let i = 0; i < length; i++) mono[i] = (left![i]! + right![i]!) / 2;
+      let end = length;
+      while (end > 0 && Math.abs(mono[end - 1]!) < SILENCE) end--;
+      const trimmed = mono.slice(0, end);
+      const fade = Math.min(trimmed.length, Math.floor(FADE_SECONDS * rate));
+      for (let i = 0; i < fade; i++)
+        trimmed[trimmed.length - 1 - i]! *= (i / fade) ** 2;
+      return trimmed;
+    }),
+  );
 
-  const peak = Math.max(...rendered.map((samples) => samples.reduce((max, s) => Math.max(max, Math.abs(s)), 0)));
+  const peak = Math.max(
+    ...rendered.map((samples) =>
+      samples.reduce((max, s) => Math.max(max, Math.abs(s)), 0),
+    ),
+  );
   const gain = PEAK / Math.max(peak, 1e-6);
 
   function mp3(samples: Float32Array) {
     const encoder = new Mp3Encoder(1, rate, KBPS);
     const pcm = new Int16Array(samples.length);
-    for (let i = 0; i < samples.length; i++) pcm[i] = Math.max(-32768, Math.min(32767, Math.round(samples[i]! * gain * 32767)));
-    const bytes = (chunk: ArrayBufferView) => new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength);
+    for (let i = 0; i < samples.length; i++)
+      pcm[i] = Math.max(
+        -32768,
+        Math.min(32767, Math.round(samples[i]! * gain * 32767)),
+      );
+    const bytes = (chunk: ArrayBufferView) =>
+      new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength);
     const parts: Uint8Array[] = [];
-    for (let i = 0; i < pcm.length; i += 1152) parts.push(bytes(encoder.encodeBuffer(pcm.subarray(i, i + 1152))));
+    for (let i = 0; i < pcm.length; i += 1152)
+      parts.push(bytes(encoder.encodeBuffer(pcm.subarray(i, i + 1152))));
     parts.push(bytes(encoder.flush()));
     return Buffer.concat(parts);
   }
@@ -78,11 +97,15 @@ async function main() {
   const manifest = JSON.parse(await readFile(manifestPath, "utf8")) as {
     source: string;
     license: string;
-    instruments: Record<string, { name: string; release: number; notes: number[] }>;
+    instruments: Record<
+      string,
+      { name: string; release: number; notes: number[] }
+    >;
   };
   manifest.instruments.piano = { name: "Grand piano", release: 1, notes };
   if (!manifest.source.includes("Salamander")) {
-    manifest.source += "; grand piano from the Salamander Grand Piano (Alexander Holm)";
+    manifest.source +=
+      "; grand piano from the Salamander Grand Piano (Alexander Holm)";
     manifest.license += "; Salamander Grand Piano CC-BY 3.0";
   }
   await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
@@ -100,9 +123,14 @@ Changes: mixed to mono, shortened to at most ${MAX_SECONDS} s with a fade, norma
   const start = current.indexOf(marker);
   const rest = start < 0 ? "" : current.slice(start + marker.length);
   const next = rest.indexOf("\n\n---\n\n# ");
-  const updated = start < 0 ? current + section : current.slice(0, start) + section + (next < 0 ? "" : rest.slice(next));
+  const updated =
+    start < 0
+      ? current + section
+      : current.slice(0, start) + section + (next < 0 ? "" : rest.slice(next));
   await writeFile(licensePath, updated);
-  console.log(`piano ${notes.length} samples · gain ${(20 * Math.log10(gain)).toFixed(1)} dB · ${(bytes / 1024).toFixed(0)} KB`);
+  console.log(
+    `piano ${notes.length} samples · gain ${(20 * Math.log10(gain)).toFixed(1)} dB · ${(bytes / 1024).toFixed(0)} KB`,
+  );
 }
 
 await main();

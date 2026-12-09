@@ -27,10 +27,20 @@
  * With FIRESTORE_EMULATOR_HOST (and FIREBASE_AUTH_EMULATOR_HOST) set it talks to the emulators
  * instead, which is how scripts/tool.test.ts runs.
  */
-import { parseToolFile, serializeToolFile, type Tool } from "@practice-lab/protocol";
+import {
+  parseToolFile,
+  serializeToolFile,
+  type Tool,
+} from "@practice-lab/protocol";
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -47,7 +57,11 @@ export interface Response {
 
 export interface Transport {
   /** Firestore REST v1, path from `/v1/projects/...`. */
-  firestore(method: "GET" | "POST" | "PATCH", path: string, body?: unknown): Promise<Response>;
+  firestore(
+    method: "GET" | "POST" | "PATCH",
+    path: string,
+    body?: unknown,
+  ): Promise<Response>;
   /** Identity Toolkit (Firebase Auth admin) v1, path from `/v1/projects/...`. */
   auth(method: "POST", path: string, body?: unknown): Promise<Response>;
   /** Who is acting, for the audit log: the signed-in Google account's email. */
@@ -61,20 +75,32 @@ export function emulatorTransport(who = "emulator@example.test"): Transport {
   const fs = process.env.FIRESTORE_EMULATOR_HOST;
   const auth = process.env.FIREBASE_AUTH_EMULATOR_HOST;
   if (!fs) throw new Error("FIRESTORE_EMULATOR_HOST isn't set.");
-  const call = async (url: string, method: string, body?: unknown): Promise<Response> => {
+  const call = async (
+    url: string,
+    method: string,
+    body?: unknown,
+  ): Promise<Response> => {
     const res = await fetch(url, {
       method,
-      headers: { Authorization: "Bearer owner", "Content-Type": "application/json" },
+      headers: {
+        Authorization: "Bearer owner",
+        "Content-Type": "application/json",
+      },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     const text = await res.text();
     return { status: res.status, body: text ? JSON.parse(text) : {} };
   };
   return {
-    firestore: (method, path, body) => call(`http://${fs}${path}`, method, body),
+    firestore: (method, path, body) =>
+      call(`http://${fs}${path}`, method, body),
     auth: (method, path, body) => {
       if (!auth) throw new Error("FIREBASE_AUTH_EMULATOR_HOST isn't set.");
-      return call(`http://${auth}/identitytoolkit.googleapis.com${path}`, method, body);
+      return call(
+        `http://${auth}/identitytoolkit.googleapis.com${path}`,
+        method,
+        body,
+      );
     },
     who,
     where: "emulator",
@@ -94,15 +120,28 @@ export async function liveTransport(): Promise<Transport> {
   const { Client } = require("firebase-tools/lib/apiv2");
   const account = authLib.selectAccount(undefined, ROOT);
   if (!account?.user?.email)
-    throw new Error("Not signed in to Firebase. Bryan runs `npx firebase login` once in his own terminal.");
+    throw new Error(
+      "Not signed in to Firebase. Bryan runs `npx firebase login` once in his own terminal.",
+    );
   const options: Record<string, unknown> = { projectRoot: ROOT };
   authLib.setActiveAccount(options, account);
   await requireAuth(options);
-  const client = (urlPrefix: string) => new Client({ urlPrefix, apiVersion: "" });
+  const client = (urlPrefix: string) =>
+    new Client({ urlPrefix, apiVersion: "" });
   const firestore = client("https://firestore.googleapis.com");
   const identity = client("https://identitytoolkit.googleapis.com");
-  const call = async (c: any, method: string, path: string, body?: unknown): Promise<Response> => {
-    const res = await c.request({ method, path, ...(body === undefined ? {} : { body }), resolveOnHTTPError: true });
+  const call = async (
+    c: any,
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<Response> => {
+    const res = await c.request({
+      method,
+      path,
+      ...(body === undefined ? {} : { body }),
+      resolveOnHTTPError: true,
+    });
     return { status: res.status, body: res.body ?? {} };
   };
   return {
@@ -123,9 +162,13 @@ export function toValue(value: unknown): any {
   if (typeof value === "boolean") return { booleanValue: value };
   if (typeof value === "number")
     // As the JS SDK stores numbers: safe integers as integers, the rest as doubles.
-    return Number.isSafeInteger(value) ? { integerValue: String(value) } : { doubleValue: value };
-  if (Array.isArray(value)) return { arrayValue: { values: value.map(toValue) } };
-  if (typeof value === "object") return { mapValue: { fields: toFields(value as object) } };
+    return Number.isSafeInteger(value)
+      ? { integerValue: String(value) }
+      : { doubleValue: value };
+  if (Array.isArray(value))
+    return { arrayValue: { values: value.map(toValue) } };
+  if (typeof value === "object")
+    return { mapValue: { fields: toFields(value as object) } };
   throw new Error(`Can't store a ${typeof value}.`);
 }
 
@@ -144,7 +187,8 @@ export function fromValue(value: any): unknown {
   if ("booleanValue" in value) return value.booleanValue;
   if ("nullValue" in value) return null;
   if ("timestampValue" in value) return Date.parse(value.timestampValue);
-  if ("arrayValue" in value) return (value.arrayValue.values ?? []).map(fromValue);
+  if ("arrayValue" in value)
+    return (value.arrayValue.values ?? []).map(fromValue);
   if ("mapValue" in value) return fromFields(value.mapValue.fields ?? {});
   return null;
 }
@@ -186,25 +230,40 @@ interface Doc<T> {
 
 /** Same as publishedId in apps/web/src/services/community.ts. */
 export const publishedId = (ownerId: string, toolId: string) =>
-  `${ownerId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 10).toLowerCase()}-${toolId}`;
+  `${ownerId
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .slice(0, 10)
+    .toLowerCase()}-${toolId}`;
 
 /** Same as reviewBase in apps/web/src/services/tools.ts: the version a waiting change would replace. */
-export function reviewBase(versions: ToolVersionRecord[], current: ToolVersionRecord | null) {
+export function reviewBase(
+  versions: ToolVersionRecord[],
+  current: ToolVersionRecord | null,
+) {
   if (!current || versions.length < 2) return null;
-  const named = current.replaces ? versions.find((v) => v.id === current.replaces) : undefined;
+  const named = current.replaces
+    ? versions.find((v) => v.id === current.replaces)
+    : undefined;
   if (named) return named;
   const others = versions.filter((v) => v.id !== current.id);
-  return others.length ? others.reduce((a, b) => (b.number > a.number ? b : a)) : null;
+  return others.length
+    ? others.reduce((a, b) => (b.number > a.number ? b : a))
+    : null;
 }
 
 /** A Firestore-style auto id (20 letters and digits). */
 function autoId() {
-  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  const chars =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
   return Array.from(randomBytes(20), (b) => chars[b % chars.length]).join("");
 }
 
 const slug = (text: string) =>
-  text.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  text
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 
 /**
  * A tool file with its manifest keys in the schema's order. Firestore hands map keys back in any
@@ -264,8 +323,13 @@ export class ToolStore {
   async #get<T>(path: string): Promise<Doc<T> | null> {
     const res = await this.t.firestore("GET", `${this.base}/${path}`);
     if (res.status === 404) return null;
-    if (res.status >= 400) throw new ToolEditError(`Reading ${path}: ${message(res)}`);
-    return { data: fromFields(res.body.fields ?? {}) as T, name: res.body.name, updateTime: res.body.updateTime };
+    if (res.status >= 400)
+      throw new ToolEditError(`Reading ${path}: ${message(res)}`);
+    return {
+      data: fromFields(res.body.fields ?? {}) as T,
+      name: res.body.name,
+      updateTime: res.body.updateTime,
+    };
   }
 
   async #list<T>(path: string): Promise<Doc<T>[]> {
@@ -276,9 +340,14 @@ export class ToolStore {
         "GET",
         `${this.base}/${path}?pageSize=300${token ? `&pageToken=${encodeURIComponent(token)}` : ""}`,
       );
-      if (res.status >= 400) throw new ToolEditError(`Listing ${path}: ${message(res)}`);
+      if (res.status >= 400)
+        throw new ToolEditError(`Listing ${path}: ${message(res)}`);
       for (const d of res.body.documents ?? [])
-        out.push({ data: fromFields(d.fields ?? {}) as T, name: d.name, updateTime: d.updateTime });
+        out.push({
+          data: fromFields(d.fields ?? {}) as T,
+          name: d.name,
+          updateTime: d.updateTime,
+        });
       token = res.body.nextPageToken ?? "";
     } while (token);
     return out;
@@ -289,13 +358,32 @@ export class ToolStore {
     this.#staff ??= (async () => {
       const rules = readFileSync(this.rulesPath, "utf8");
       const owner = /request\.auth\.token\.email == '([^']+)'/.exec(rules)?.[1];
-      const config = await this.#get<{ adminEmails?: string[] }>("admin/config");
-      const emails = [...new Set([owner, ...(config?.data.adminEmails ?? [])].filter(Boolean))] as string[];
-      if (!emails.length) throw new ToolEditError("No admin emails found in firestore.rules or admin/config.");
-      const res = await this.t.auth("POST", `/v1/projects/${this.project}/accounts:lookup`, { email: emails });
-      if (res.status >= 400) throw new ToolEditError(`Looking up the staff accounts: ${message(res)}`);
-      const uids = (res.body.users ?? []).map((u: { localId: string }) => u.localId);
-      if (!uids.length) throw new ToolEditError("None of the admin emails has an account.");
+      const config = await this.#get<{ adminEmails?: string[] }>(
+        "admin/config",
+      );
+      const emails = [
+        ...new Set(
+          [owner, ...(config?.data.adminEmails ?? [])].filter(Boolean),
+        ),
+      ] as string[];
+      if (!emails.length)
+        throw new ToolEditError(
+          "No admin emails found in firestore.rules or admin/config.",
+        );
+      const res = await this.t.auth(
+        "POST",
+        `/v1/projects/${this.project}/accounts:lookup`,
+        { email: emails },
+      );
+      if (res.status >= 400)
+        throw new ToolEditError(
+          `Looking up the staff accounts: ${message(res)}`,
+        );
+      const uids = (res.body.users ?? []).map(
+        (u: { localId: string }) => u.localId,
+      );
+      if (!uids.length)
+        throw new ToolEditError("None of the admin emails has an account.");
       return uids;
     })();
     return this.#staff;
@@ -305,10 +393,16 @@ export class ToolStore {
   async list(): Promise<ListedTool[]> {
     const out: ListedTool[] = [];
     for (const uid of await this.staffUids()) {
-      for (const { data } of await this.#list<ToolRecord>(`users/${uid}/tools`)) {
+      for (const { data } of await this.#list<ToolRecord>(
+        `users/${uid}/tools`,
+      )) {
         const [published, version] = await Promise.all([
-          this.#get<{ version: number; ownerId: string }>(`community/${publishedId(uid, data.id)}`),
-          this.#get<ToolVersionRecord>(`users/${uid}/tools/${data.id}/versions/${data.currentVersionId}`),
+          this.#get<{ version: number; ownerId: string }>(
+            `community/${publishedId(uid, data.id)}`,
+          ),
+          this.#get<ToolVersionRecord>(
+            `users/${uid}/tools/${data.id}/versions/${data.currentVersionId}`,
+          ),
         ]);
         out.push({
           uid,
@@ -316,7 +410,10 @@ export class ToolStore {
           title: data.title,
           versionNumber: version?.data.number ?? null,
           updatedAt: data.updatedAt,
-          published: published && published.data.ownerId === uid ? published.data.version : null,
+          published:
+            published && published.data.ownerId === uid
+              ? published.data.version
+              : null,
           deleted: data.deletedAt !== undefined,
         });
       }
@@ -330,7 +427,10 @@ export class ToolStore {
   }
 
   #paths(toolId: string) {
-    return { html: join(this.dir, `${toolId}.html`), meta: join(this.dir, `${toolId}.json`) };
+    return {
+      html: join(this.dir, `${toolId}.html`),
+      meta: join(this.dir, `${toolId}.json`),
+    };
   }
 
   /** What has been pulled into the folder. */
@@ -344,7 +444,12 @@ export class ToolStore {
 
   /** A pulled tool, by id or a unique match on its id or title. */
   local(query: string): Pulled {
-    return pick(this.pulled(), query, (p) => [p.toolId, p.title], "pulled tool (run pull first)");
+    return pick(
+      this.pulled(),
+      query,
+      (p) => [p.toolId, p.title],
+      "pulled tool (run pull first)",
+    );
   }
 
   async #current(uid: string, toolId: string) {
@@ -353,19 +458,25 @@ export class ToolStore {
     const version = await this.#get<ToolVersionRecord>(
       `users/${uid}/tools/${toolId}/versions/${record.data.currentVersionId}`,
     );
-    if (!version) throw new ToolEditError(`Tool ${toolId} has no current version.`);
+    if (!version)
+      throw new ToolEditError(`Tool ${toolId} has no current version.`);
     return { record, version };
   }
 
   /** Write the current version to <dir>/<id>.html (and what was pulled to <id>.json). */
   async pull(query: string, { force = false } = {}) {
     const found = await this.find(query);
-    if (found.deleted) throw new ToolEditError(`${found.title} is in Recently deleted; restore it in the app first.`);
+    if (found.deleted)
+      throw new ToolEditError(
+        `${found.title} is in Recently deleted; restore it in the app first.`,
+      );
     const paths = this.#paths(found.id);
     if (!force && existsSync(paths.html) && existsSync(paths.meta)) {
       const before = JSON.parse(readFileSync(paths.meta, "utf8")) as Pulled;
       if (sha(readFileSync(paths.html, "utf8")) !== before.sha)
-        throw new ToolEditError(`${paths.html} has edits that weren't pushed. Push them, or pull with --force to throw them away.`);
+        throw new ToolEditError(
+          `${paths.html} has edits that weren't pushed. Push them, or pull with --force to throw them away.`,
+        );
     }
     const { record, version } = await this.#current(found.uid, found.id);
     const file = toolFile(version.data.tool);
@@ -404,44 +515,64 @@ export class ToolStore {
    * Save the edited file as a new version (see the header). `publish`: undefined moves the Community
    * copy only when it was the current version; true moves it anyway; false leaves it.
    */
-  async push(query: string, note: string, { publish }: { publish?: boolean } = {}) {
+  async push(
+    query: string,
+    note: string,
+    { publish }: { publish?: boolean } = {},
+  ) {
     note = note.trim();
     if (!note) throw new ToolEditError('Say what changed: -m "…".');
     const pulled = this.local(query);
     const paths = this.#paths(pulled.toolId);
     const source = readFileSync(paths.html, "utf8");
-    if (sha(source) === pulled.sha) throw new ToolEditError("Nothing to push: the file is as it was pulled.");
+    if (sha(source) === pulled.sha)
+      throw new ToolEditError("Nothing to push: the file is as it was pulled.");
     let edited: Tool;
     try {
       edited = parseToolFile(source);
     } catch (e) {
-      throw new ToolEditError(`The file isn't a valid tool: ${(e as Error).message}`);
+      throw new ToolEditError(
+        `The file isn't a valid tool: ${(e as Error).message}`,
+      );
     }
     if (edited.manifest.id !== pulled.toolId)
-      throw new ToolEditError(`The manifest id changed (${pulled.toolId} → ${edited.manifest.id}); put it back.`);
+      throw new ToolEditError(
+        `The manifest id changed (${pulled.toolId} → ${edited.manifest.id}); put it back.`,
+      );
     if (!(await this.staffUids()).includes(pulled.uid))
       throw new ToolEditError("That tool isn't owned by a staff account.");
 
     const uid = pulled.uid;
     const toolPath = `users/${uid}/tools/${pulled.toolId}`;
     const record = await this.#get<ToolRecord>(toolPath);
-    if (!record) throw new ToolEditError(`Tool ${pulled.toolId} doesn't exist any more.`);
-    if (record.data.ownerId !== uid) throw new ToolEditError("The tool's owner doesn't match.");
+    if (!record)
+      throw new ToolEditError(`Tool ${pulled.toolId} doesn't exist any more.`);
+    if (record.data.ownerId !== uid)
+      throw new ToolEditError("The tool's owner doesn't match.");
     if (record.data.deletedAt !== undefined)
-      throw new ToolEditError(`${record.data.title} is in Recently deleted; restore it in the app first.`);
+      throw new ToolEditError(
+        `${record.data.title} is in Recently deleted; restore it in the app first.`,
+      );
     if (record.data.currentVersionId !== pulled.versionId)
       throw new ToolEditError(
         `${record.data.title} changed in the app since the pull (it's on another version now). Pull again and redo the edit.`,
       );
 
-    const versions = (await this.#list<ToolVersionRecord>(`${toolPath}/versions`)).map((d) => d.data);
-    const current = versions.find((v) => v.id === record.data.currentVersionId) ?? null;
+    const versions = (
+      await this.#list<ToolVersionRecord>(`${toolPath}/versions`)
+    ).map((d) => d.data);
+    const current =
+      versions.find((v) => v.id === record.data.currentVersionId) ?? null;
     // As the app saves an AI change: beside the version it replaces, or joining a change already waiting.
-    const replaces = reviewBase(versions, current)?.id ?? record.data.currentVersionId;
+    const replaces =
+      reviewBase(versions, current)?.id ?? record.data.currentVersionId;
 
     const now = Date.now();
     const number = (record.data.versionCount ?? 0) + 1;
-    const tool: Tool = { ...edited, manifest: { ...edited.manifest, version: number } };
+    const tool: Tool = {
+      ...edited,
+      manifest: { ...edited.manifest, version: number },
+    };
     const versionId = autoId();
     const version: ToolVersionRecord = {
       id: versionId,
@@ -462,10 +593,14 @@ export class ToolStore {
       versionCount: number,
     };
 
-    const docName = (path: string) => `projects/${this.project}/databases/(default)/documents/${path}`;
+    const docName = (path: string) =>
+      `projects/${this.project}/databases/(default)/documents/${path}`;
     const writes: unknown[] = [
       {
-        update: { name: docName(`${toolPath}/versions/${versionId}`), fields: toFields(version) },
+        update: {
+          name: docName(`${toolPath}/versions/${versionId}`),
+          fields: toFields(version),
+        },
         currentDocument: { exists: false },
       },
       {
@@ -476,9 +611,12 @@ export class ToolStore {
       },
     ];
 
-    const entry = await this.#get<{ ownerId: string; version: number }>(`community/${publishedId(uid, pulled.toolId)}`);
+    const entry = await this.#get<{ ownerId: string; version: number }>(
+      `community/${publishedId(uid, pulled.toolId)}`,
+    );
     const ours = entry && entry.data.ownerId === uid ? entry : null;
-    const movePublished = ours !== null && (publish ?? ours.data.version === current?.number);
+    const movePublished =
+      ours !== null && (publish ?? ours.data.version === current?.number);
     if (movePublished) {
       const update = {
         version: number,
@@ -497,23 +635,44 @@ export class ToolStore {
     const log = {
       action: "Edited a tool with Claude Code",
       target: tool.manifest.title.slice(0, 200),
-      detail: `${note} (version ${number}${movePublished ? ", Community copy updated" : ""})`.slice(0, 300),
+      detail:
+        `${note} (version ${number}${movePublished ? ", Community copy updated" : ""})`.slice(
+          0,
+          300,
+        ),
       by: this.t.who,
       at: now,
     };
-    writes.push({ update: { name: docName(`adminLog/${autoId()}`), fields: toFields(log) }, currentDocument: { exists: false } });
+    writes.push({
+      update: { name: docName(`adminLog/${autoId()}`), fields: toFields(log) },
+      currentDocument: { exists: false },
+    });
 
-    const res = await this.t.firestore("POST", `${this.base}:commit`, { writes });
+    const res = await this.t.firestore("POST", `${this.base}:commit`, {
+      writes,
+    });
     if (res.status >= 400) {
-      if (res.status === 409 || /FAILED_PRECONDITION|ABORTED/.test(JSON.stringify(res.body)))
-        throw new ToolEditError(`${tool.manifest.title} changed while saving. Pull again and redo the edit.`);
+      if (
+        res.status === 409 ||
+        /FAILED_PRECONDITION|ABORTED/.test(JSON.stringify(res.body))
+      )
+        throw new ToolEditError(
+          `${tool.manifest.title} changed while saving. Pull again and redo the edit.`,
+        );
       throw new ToolEditError(`Saving: ${message(res)}`);
     }
 
     // The local copy now matches the new version.
     const file = toolFile(tool);
     writeFileSync(paths.html, file);
-    const next: Pulled = { ...pulled, title: tool.manifest.title, versionId, versionNumber: number, pulledAt: now, sha: sha(file) };
+    const next: Pulled = {
+      ...pulled,
+      title: tool.manifest.title,
+      versionId,
+      versionNumber: number,
+      pulledAt: now,
+      sha: sha(file),
+    };
     writeFileSync(paths.meta, `${JSON.stringify(next, null, 2)}\n`);
     return {
       versionId,
@@ -535,15 +694,25 @@ export class ToolStore {
     const uid = pulled.uid;
     const toolPath = `users/${uid}/tools/${pulled.toolId}`;
     const record = await this.#get<ToolRecord>(toolPath);
-    if (!record || record.data.ownerId !== uid) throw new ToolEditError(`Tool ${pulled.toolId} isn't there any more.`);
+    if (!record || record.data.ownerId !== uid)
+      throw new ToolEditError(`Tool ${pulled.toolId} isn't there any more.`);
     if (record.data.deletedAt !== undefined)
-      throw new ToolEditError(`${record.data.title} is in Recently deleted; restore it in the app first.`);
-    const versions = (await this.#list<ToolVersionRecord>(`${toolPath}/versions`)).map((d) => d.data);
+      throw new ToolEditError(
+        `${record.data.title} is in Recently deleted; restore it in the app first.`,
+      );
+    const versions = (
+      await this.#list<ToolVersionRecord>(`${toolPath}/versions`)
+    ).map((d) => d.data);
     const current = versions.find((v) => v.id === record.data.currentVersionId);
-    if (!current) throw new ToolEditError(`${record.data.title} has no current version.`);
-    const entry = await this.#get<{ ownerId: string; version: number }>(`community/${publishedId(uid, pulled.toolId)}`);
+    if (!current)
+      throw new ToolEditError(`${record.data.title} has no current version.`);
+    const entry = await this.#get<{ ownerId: string; version: number }>(
+      `community/${publishedId(uid, pulled.toolId)}`,
+    );
     if (!entry || entry.data.ownerId !== uid)
-      throw new ToolEditError(`${record.data.title} isn't published; publish it from the app first.`);
+      throw new ToolEditError(
+        `${record.data.title} isn't published; publish it from the app first.`,
+      );
     if (entry.data.version === current.number)
       return { number: current.number, moved: false };
 
@@ -556,7 +725,8 @@ export class ToolStore {
       tool,
       updatedAt: now,
     };
-    const docName = (path: string) => `projects/${this.project}/databases/(default)/documents/${path}`;
+    const docName = (path: string) =>
+      `projects/${this.project}/databases/(default)/documents/${path}`;
     const log = {
       action: "Published a tool version with Claude Code",
       target: tool.manifest.title.slice(0, 200),
@@ -570,10 +740,19 @@ export class ToolStore {
         updateMask: { fieldPaths: Object.keys(update) },
         currentDocument: { updateTime: entry.updateTime },
       },
-      { update: { name: docName(`adminLog/${autoId()}`), fields: toFields(log) }, currentDocument: { exists: false } },
+      {
+        update: {
+          name: docName(`adminLog/${autoId()}`),
+          fields: toFields(log),
+        },
+        currentDocument: { exists: false },
+      },
     ];
-    const res = await this.t.firestore("POST", `${this.base}:commit`, { writes });
-    if (res.status >= 400) throw new ToolEditError(`Publishing: ${message(res)}`);
+    const res = await this.t.firestore("POST", `${this.base}:commit`, {
+      writes,
+    });
+    if (res.status >= 400)
+      throw new ToolEditError(`Publishing: ${message(res)}`);
     return { number: current.number, moved: true, from: entry.data.version };
   }
 }
@@ -582,14 +761,24 @@ function message(res: Response) {
   return `${res.status} ${res.body?.error?.message ?? JSON.stringify(res.body).slice(0, 300)}`;
 }
 
-function pick<T>(items: T[], query: string, keys: (item: T) => string[], what: string): T {
+function pick<T>(
+  items: T[],
+  query: string,
+  keys: (item: T) => string[],
+  what: string,
+): T {
   const q = query.trim().toLowerCase();
   if (!q) throw new ToolEditError(`Name a ${what}.`);
-  const exact = items.filter((i) => keys(i).some((k) => k.toLowerCase() === q || slug(k) === slug(q)));
+  const exact = items.filter((i) =>
+    keys(i).some((k) => k.toLowerCase() === q || slug(k) === slug(q)),
+  );
   if (exact.length === 1) return exact[0]!;
-  const partial = exact.length ? exact : items.filter((i) => keys(i).some((k) => slug(k).includes(slug(q))));
+  const partial = exact.length
+    ? exact
+    : items.filter((i) => keys(i).some((k) => slug(k).includes(slug(q))));
   if (partial.length === 1) return partial[0]!;
-  if (!partial.length) throw new ToolEditError(`No ${what} matches "${query}".`);
+  if (!partial.length)
+    throw new ToolEditError(`No ${what} matches "${query}".`);
   throw new ToolEditError(
     `"${query}" matches ${partial.length}: ${partial.map((i) => keys(i)[0]).join(", ")}. Use the id.`,
   );
@@ -617,7 +806,10 @@ async function main(argv: string[]) {
     else words.push(arg);
   }
   const query = words.join(" ");
-  if (!command || !["list", "pull", "diff", "push", "publish"].includes(command)) {
+  if (
+    !command ||
+    !["list", "pull", "diff", "push", "publish"].includes(command)
+  ) {
     console.log(USAGE);
     process.exit(command ? 1 : 0);
   }
@@ -625,7 +817,8 @@ async function main(argv: string[]) {
   const emulated = Boolean(process.env.FIRESTORE_EMULATOR_HOST);
   const project = emulated
     ? (process.env.GCLOUD_PROJECT ?? "demo-practice-lab")
-    : JSON.parse(readFileSync(join(ROOT, "deploy.json"), "utf8")).firebaseProject;
+    : JSON.parse(readFileSync(join(ROOT, "deploy.json"), "utf8"))
+        .firebaseProject;
   const transport = emulated ? emulatorTransport() : await liveTransport();
   const store = new ToolStore(transport, project);
 
@@ -640,18 +833,28 @@ async function main(argv: string[]) {
     return;
   }
   if (command === "pull") {
-    const { file, pulled } = await store.pull(query, { force: flags.has("--force") });
-    console.log(`Pulled "${pulled.title}" version ${pulled.versionNumber} to ${file}`);
+    const { file, pulled } = await store.pull(query, {
+      force: flags.has("--force"),
+    });
+    console.log(
+      `Pulled "${pulled.title}" version ${pulled.versionNumber} to ${file}`,
+    );
     return;
   }
   if (command === "diff") {
     const c = await store.compare(query);
     if (c.liveChanged)
-      console.log(`Note: the live tool moved on to version ${c.liveVersion} since the pull (version ${c.pulled.versionNumber}); a push will be refused.`);
+      console.log(
+        `Note: the live tool moved on to version ${c.liveVersion} since the pull (version ${c.pulled.versionNumber}); a push will be refused.`,
+      );
     const livePath = join(tmpdir(), `live-${c.pulled.toolId}.html`);
     writeFileSync(livePath, c.live);
     try {
-      execFileSync("git", ["--no-pager", "diff", "--no-index", "--", livePath, c.path], { stdio: "inherit" });
+      execFileSync(
+        "git",
+        ["--no-pager", "diff", "--no-index", "--", livePath, c.path],
+        { stdio: "inherit" },
+      );
       console.log("No differences from the live version.");
     } catch {
       // git diff exits 1 when the files differ; it has printed the diff.
@@ -669,11 +872,18 @@ async function main(argv: string[]) {
     return;
   }
   if (command === "push") {
-    if (flags.has("--publish") && flags.has("--no-publish")) throw new ToolEditError("Pick --publish or --no-publish.");
-    const publish = flags.has("--publish") ? true : flags.has("--no-publish") ? false : undefined;
+    if (flags.has("--publish") && flags.has("--no-publish"))
+      throw new ToolEditError("Pick --publish or --no-publish.");
+    const publish = flags.has("--publish")
+      ? true
+      : flags.has("--no-publish")
+        ? false
+        : undefined;
     const pulled = store.local(query);
     const r = await store.push(query, note, { publish });
-    console.log(`Saved "${pulled.title}" as version ${r.number} (${transport.where}).`);
+    console.log(
+      `Saved "${pulled.title}" as version ${r.number} (${transport.where}).`,
+    );
     console.log(
       r.published === null
         ? "Not published to the Community."
@@ -681,11 +891,16 @@ async function main(argv: string[]) {
           ? `Community copy now shows version ${r.number}.`
           : `Community copy left on version ${r.published} (it wasn't the current version; --publish moves it).`,
     );
-    console.log(`Open it: ${SITE}/t/${pulled.toolId}/edit (Keep change / Undo is at the top of the Workshop).`);
+    console.log(
+      `Open it: ${SITE}/t/${pulled.toolId}/edit (Keep change / Undo is at the top of the Workshop).`,
+    );
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === resolve(import.meta.filename)
+) {
   main(process.argv.slice(2)).catch((e: unknown) => {
     console.error(e instanceof ToolEditError ? e.message : e);
     process.exit(1);

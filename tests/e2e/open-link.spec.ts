@@ -17,9 +17,13 @@ const TOOL = toolFile(
   { permissions: ["youtube"] },
 );
 
-const toolRealm = (page: Page) => page.frames().find((f) => f.url().includes("/run.html"))!;
+const toolRealm = (page: Page) =>
+  page.frames().find((f) => f.url().includes("/run.html"))!;
 
-test("a press in the tool opens a YouTube search in a new tab, with no handle on the app", async ({ page, context }) => {
+test("a press in the tool opens a YouTube search in a new tab, with no handle on the app", async ({
+  page,
+  context,
+}) => {
   await context.route("https://www.youtube.com/results**", (route) =>
     route.fulfill({ contentType: "text/html", body: "<p>Results</p>" }),
   );
@@ -32,14 +36,21 @@ test("a press in the tool opens a YouTube search in a new tab, with no handle on
   await expect(toolFrame(page).locator("#out")).toHaveText("true");
 });
 
-test("without a press, or for other sites, nothing opens", async ({ page, context }) => {
+test("without a press, or for other sites, nothing opens", async ({
+  page,
+  context,
+}) => {
   await runTool(page, TOOL);
   // A fresh visit: the tool hasn't been pressed.
   await page.goto("/t/open-link-tool");
-  await expect(toolFrame(page).getByRole("button", { name: "Search YouTube" })).toBeVisible();
+  await expect(
+    toolFrame(page).getByRole("button", { name: "Search YouTube" }),
+  ).toBeVisible();
   let tabs = 0;
   context.on("page", () => tabs++);
-  expect(await toolRealm(page).evaluate(`lab.openLink(${JSON.stringify(SEARCH)})`)).toBe(false);
+  expect(
+    await toolRealm(page).evaluate(`lab.openLink(${JSON.stringify(SEARCH)})`),
+  ).toBe(false);
   const refused = await toolRealm(page).evaluate(
     `lab.openLink("https://example.com/").then(() => "opened", (error) => error.message)`,
   );

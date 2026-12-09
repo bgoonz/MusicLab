@@ -86,7 +86,10 @@
   }
   /* Each template is a row: its picture small on the left, name and what it does beside it, so a screen
      shows five or six of them instead of two. */
+  /* Rows need more width than tiles: one column on every phone (two 200px tiles fit on a 440pt
+     Pro Max and squeezed each row), two on wider screens below 720px. */
   .templates-page :global(.cards:not(.compact)) {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
     gap: var(--space-2);
   }
   .templates-page :global(.cards:not(.compact) .card) {

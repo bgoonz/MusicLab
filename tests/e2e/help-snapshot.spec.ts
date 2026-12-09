@@ -11,7 +11,11 @@ async function outline(page: Page, html: string): Promise<string> {
     const path = "/src/help/snapshot.ts";
     const { readPage } = await import(/* @vite-ignore */ path);
     document.body.innerHTML = fixture;
-    return readPage(document, { path: "/fixture", title: "Fixture", signedIn: true, aiOff: false }, []).text as string;
+    return readPage(
+      document,
+      { path: "/fixture", title: "Fixture", signedIn: true, aiOff: false },
+      [],
+    ).text as string;
   }, html);
 }
 
@@ -19,8 +23,12 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/about");
 });
 
-test("private areas are left out, with everything in them", async ({ page }) => {
-  const text = await outline(page, `
+test("private areas are left out, with everything in them", async ({
+  page,
+}) => {
+  const text = await outline(
+    page,
+    `
     <main>
       <h1>Lesson</h1>
       <button>Edit</button>
@@ -32,35 +40,53 @@ test("private areas are left out, with everything in them", async ({ page }) => 
       </section>
       <pre data-help-private>teacher: so your left hand…</pre>
       <p>After the private part.</p>
-    </main>`);
+    </main>`,
+  );
   expect(text).toContain("# Lesson");
   expect(text).toContain('button "Edit"');
   expect(text).toContain("After the private part.");
-  for (const secret of ["Rivera", "Bach partita", "Secret button", "Private switch", "left hand"]) expect(text).not.toContain(secret);
+  for (const secret of [
+    "Rivera",
+    "Bach partita",
+    "Secret button",
+    "Private switch",
+    "left hand",
+  ])
+    expect(text).not.toContain(secret);
 });
 
-test("a control keeps its place but not the private words in its name", async ({ page }) => {
-  const text = await outline(page, `
+test("a control keeps its place but not the private words in its name", async ({
+  page,
+}) => {
+  const text = await outline(
+    page,
+    `
     <main>
       <button>Click to hear <span data-help-private>Jordan Lee</span></button>
       <a href="/live/abc"><span data-help-private>Lesson with Jordan</span></a>
       <h2 id="lesson-title" data-help-private>Jordan's Tuesday lesson</h2>
       <button aria-labelledby="lesson-title">ignored</button>
       <label data-help-private for="who">Jordan's email</label><input id="who" type="text" placeholder="Name">
-    </main>`);
+    </main>`,
+  );
   expect(text).toContain('button "Click to hear"');
   expect(text).toContain('link "" → /live/abc');
   expect(text).toContain('text field "Name": empty');
   expect(text).not.toContain("Jordan");
 });
 
-test("a dialog or menu inside a private area isn't read first, or at all", async ({ page }) => {
-  const text = await outline(page, `
+test("a dialog or menu inside a private area isn't read first, or at all", async ({
+  page,
+}) => {
+  const text = await outline(
+    page,
+    `
     <main>
       <div data-help-private><div role="dialog" aria-label="Refund details"><p>Refunded $5.33</p></div></div>
       <div role="menu" aria-label="Account"><strong data-help-private>Sam Smith</strong><button role="menuitem">Settings</button></div>
       <p>Visible text</p>
-    </main>`);
+    </main>`,
+  );
   expect(text).not.toContain("Refund");
   expect(text).not.toContain("5.33");
   expect(text).not.toContain("Sam Smith");
@@ -69,8 +95,12 @@ test("a dialog or menu inside a private area isn't read first, or at all", async
   expect(text).toContain("Visible text");
 });
 
-test("typed text, passwords, hidden elements and the help panel stay out; keys and emails are masked", async ({ page }) => {
-  const text = await outline(page, `
+test("typed text, passwords, hidden elements and the help panel stay out; keys and emails are masked", async ({
+  page,
+}) => {
+  const text = await outline(
+    page,
+    `
     <main>
       <label>Notes <textarea>my private thoughts</textarea></label>
       <label>Sound <select><option>Wood block</option><option selected>Beep</option></select></label>
@@ -79,13 +109,21 @@ test("typed text, passwords, hidden elements and the help panel stay out; keys a
       <p style="display:none">Undisplayed words</p>
       <p>Write to sam@example.com with sk-or-v1-zzzzzz999999</p>
       <aside data-help-panel><p>Ask about this page</p></aside>
-    </main>`);
+    </main>`,
+  );
   // A label wrapping its field names it without the field's text (React keeps a textarea's value as its text).
   expect(text).toContain('text box "Notes": 19 characters typed');
   expect(text).toContain('password field "Key" (not read)');
   expect(text).toContain('menu "Sound": Beep (options: Wood block, Beep)');
   expect(text).toContain("Write to [email] with [key]");
-  for (const secret of ["private thoughts", "abcdef", "Hidden words", "Undisplayed", "sam@example.com", "Ask about this page"]) {
+  for (const secret of [
+    "private thoughts",
+    "abcdef",
+    "Hidden words",
+    "Undisplayed",
+    "sam@example.com",
+    "Ask about this page",
+  ]) {
     expect(text).not.toContain(secret);
   }
 });

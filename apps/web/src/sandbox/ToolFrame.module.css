@@ -49,9 +49,7 @@
     font-family: var(--display);
     font-size: var(--text-lg);
   }
-  :global(.tool-page)
-    .tool-bar:has(.tool-bar-title-phone)
-    .tool-bar-gap {
+  :global(.tool-page) .tool-bar:has(.tool-bar-title-phone) .tool-bar-gap {
     display: none;
   }
 }

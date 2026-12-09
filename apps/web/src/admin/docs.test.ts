@@ -50,7 +50,9 @@ describe("admin docs", () => {
     expect(html).toContain("<details open>\n<summary>More</summary>");
     expect(html).toContain("<strong>text</strong>");
     // Not HTML at all: prose, shown as a placeholder.
-    expect(html).toContain('<code class="placeholder">&lt;lesson title&gt;</code>');
+    expect(html).toContain(
+      '<code class="placeholder">&lt;lesson title&gt;</code>',
+    );
   });
 
   it("strips anything that could run: scripts, frames, styles, handlers and javascript: links", () => {
@@ -67,9 +69,13 @@ describe("admin docs", () => {
       '<a href="https://ok.example" onfocus="alert(1)" target="_top">ok</a><base href="https://evil.example"><meta http-equiv="refresh">',
     ].join("\n");
     const clean = sanitizeHtml(evil);
-    expect(clean).not.toMatch(/<(script|iframe|object|embed|style|svg|math|form|input|base|meta)\b/i);
+    expect(clean).not.toMatch(
+      /<(script|iframe|object|embed|style|svg|math|form|input|base|meta)\b/i,
+    );
     expect(clean).not.toMatch(/\son\w+=/i);
-    expect(clean).not.toMatch(/javascript|vbscript|data:|style=|target=|alert/i);
+    expect(clean).not.toMatch(
+      /javascript|vbscript|data:|style=|target=|alert/i,
+    );
     expect(clean).not.toMatch(/\ssrc=/);
     expect(clean).toContain('<img data-doc-src="x.png">');
     expect(clean).toContain('<a href="https://ok.example">ok</a>');
@@ -86,49 +92,99 @@ describe("admin docs", () => {
   });
 
   it("lists a doc's sections with ids that match its headings, and a reading time", () => {
-    const text = "# Title\n\n## Current state\n\nText.\n\n### Detail\n\n## `lab.memory` and [links](x.md)\n";
+    const text =
+      "# Title\n\n## Current state\n\nText.\n\n### Detail\n\n## `lab.memory` and [links](x.md)\n";
     const sections = outline(text);
-    expect(sections.map((s) => s.text)).toEqual(["Current state", "lab.memory and links"]);
+    expect(sections.map((s) => s.text)).toEqual([
+      "Current state",
+      "lab.memory and links",
+    ]);
     const html = renderMarkdown(text);
-    for (const section of sections) expect(html).toContain(`id="${section.id}"`);
+    for (const section of sections)
+      expect(html).toContain(`id="${section.id}"`);
     expect(readingMinutes("word ".repeat(460))).toBe(2);
     expect(readingMinutes("")).toBe(1);
   });
 
   it("makes GitHub-style heading ids", () => {
-    expect(slug("Free AI cost and the two OpenRouter keys (decided 2 December 2026)")).toBe(
-      "free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026",
-    );
+    expect(
+      slug(
+        "Free AI cost and the two OpenRouter keys (decided 2 December 2026)",
+      ),
+    ).toBe("free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026");
     expect(slug("What's live · now")).toBe("whats-live--now");
   });
 
   it("resolves links between docs, to sections, outside docs, to the web, and broken ones", () => {
-    expect(resolveLink("docs/README.md", "rules.md", has)).toEqual({ kind: "doc", path: "docs/rules.md", hash: "" });
-    expect(resolveLink("docs/features/credits.md", "../rules.md#in-flight", has)).toEqual({
+    expect(resolveLink("docs/README.md", "rules.md", has)).toEqual({
+      kind: "doc",
+      path: "docs/rules.md",
+      hash: "",
+    });
+    expect(
+      resolveLink("docs/features/credits.md", "../rules.md#in-flight", has),
+    ).toEqual({
       kind: "doc",
       path: "docs/rules.md",
       hash: "in-flight",
     });
-    expect(resolveLink("docs/README.md", "features/", has)).toEqual({ kind: "doc", path: "docs/features/README.md", hash: "" });
-    expect(resolveLink("docs/README.md", "a%20b/c.md", has)).toEqual({ kind: "doc", path: "docs/a b/c.md", hash: "" });
-    expect(resolveLink("docs/README.md", "/docs/rules.md", has)).toEqual({ kind: "doc", path: "docs/rules.md", hash: "" });
-    expect(resolveLink("docs/README.md", "#open-tasks", has)).toEqual({ kind: "anchor", hash: "open-tasks" });
-    expect(resolveLink("docs/README.md", "../apps/worker/src/app.ts", has)).toEqual({
+    expect(resolveLink("docs/README.md", "features/", has)).toEqual({
+      kind: "doc",
+      path: "docs/features/README.md",
+      hash: "",
+    });
+    expect(resolveLink("docs/README.md", "a%20b/c.md", has)).toEqual({
+      kind: "doc",
+      path: "docs/a b/c.md",
+      hash: "",
+    });
+    expect(resolveLink("docs/README.md", "/docs/rules.md", has)).toEqual({
+      kind: "doc",
+      path: "docs/rules.md",
+      hash: "",
+    });
+    expect(resolveLink("docs/README.md", "#open-tasks", has)).toEqual({
+      kind: "anchor",
+      hash: "open-tasks",
+    });
+    expect(
+      resolveLink("docs/README.md", "../apps/worker/src/app.ts", has),
+    ).toEqual({
       kind: "outside",
       path: "apps/worker/src/app.ts",
     });
-    expect(resolveLink("docs/README.md", "https://example.com/x.md", has)).toEqual({
+    expect(
+      resolveLink("docs/README.md", "https://example.com/x.md", has),
+    ).toEqual({
       kind: "external",
       href: "https://example.com/x.md",
     });
-    expect(resolveLink("docs/README.md", "mailto:a@example.com", has).kind).toBe("external");
-    expect(resolveLink("docs/README.md", "gone.md#x", has)).toEqual({ kind: "broken", path: "docs/gone.md", hash: "x" });
+    expect(
+      resolveLink("docs/README.md", "mailto:a@example.com", has).kind,
+    ).toBe("external");
+    expect(resolveLink("docs/README.md", "gone.md#x", has)).toEqual({
+      kind: "broken",
+      path: "docs/gone.md",
+      hash: "x",
+    });
     expect(resolveLink("docs/README.md", "100%.md", has).kind).toBe("broken");
     // A folder without a README opens in the contents.
-    const withFolders = knownPaths([doc("docs/README.md"), doc("docs/plans/a.md"), doc("docs/plans/old/b.md")]);
-    expect(resolveLink("docs/README.md", "plans/", withFolders)).toEqual({ kind: "folder", path: "docs/plans" });
-    expect(resolveLink("docs/README.md", "plans/old", withFolders)).toEqual({ kind: "folder", path: "docs/plans/old" });
-    expect(resolveLink("docs/README.md", "nothing/", withFolders).kind).toBe("broken");
+    const withFolders = knownPaths([
+      doc("docs/README.md"),
+      doc("docs/plans/a.md"),
+      doc("docs/plans/old/b.md"),
+    ]);
+    expect(resolveLink("docs/README.md", "plans/", withFolders)).toEqual({
+      kind: "folder",
+      path: "docs/plans",
+    });
+    expect(resolveLink("docs/README.md", "plans/old", withFolders)).toEqual({
+      kind: "folder",
+      path: "docs/plans/old",
+    });
+    expect(resolveLink("docs/README.md", "nothing/", withFolders).kind).toBe(
+      "broken",
+    );
   });
 
   it("builds the contents: nested folders with readable names, README and numbers first, old folders last", () => {
@@ -143,8 +199,16 @@ describe("admin docs", () => {
       doc("docs/proposals/ui-polish/a.md", "Polish"),
     ];
     const tree = contentsTree(list);
-    expect(tree.docs.map((d) => d.title)).toEqual(["Docs index", "Working rules"]);
-    expect(tree.folders.map((f) => f.name)).toEqual(["Features", "Code architecture", "Proposals", "History"]);
+    expect(tree.docs.map((d) => d.title)).toEqual([
+      "Docs index",
+      "Working rules",
+    ]);
+    expect(tree.folders.map((f) => f.name)).toEqual([
+      "Features",
+      "Code architecture",
+      "Proposals",
+      "History",
+    ]);
     expect(tree.folders[1]!.docs.map((d) => d.title)).toEqual(["Map", "Tests"]);
     expect(tree.folders[2]!.folders[0]!.name).toBe("UI polish");
     expect(tree.folders[3]!.count).toBe(1);
@@ -159,26 +223,48 @@ describe("admin docs", () => {
       "Polish",
       "Report",
     ]);
-    expect(folderName("docs/history/ideation/research_notes")).toBe("Research notes");
-    expect(filterDocs(list, "features cred").map((d) => d.title)).toEqual(["Credits"]);
-    expect(filterDocs(list, "code architecture").map((d) => d.title)).toEqual(["Tests", "Map"]);
+    expect(folderName("docs/history/ideation/research_notes")).toBe(
+      "Research notes",
+    );
+    expect(filterDocs(list, "features cred").map((d) => d.title)).toEqual([
+      "Credits",
+    ]);
+    expect(filterDocs(list, "code architecture").map((d) => d.title)).toEqual([
+      "Tests",
+      "Map",
+    ]);
     expect(filterDocs(list, "  ")).toHaveLength(8);
   });
 
   it("relates docs: links both ways, the same folder, and broken links", () => {
     const list: DocEntry[] = [
-      { ...doc("docs/README.md", "Docs index"), links: ["rules.md", "features/"] },
+      {
+        ...doc("docs/README.md", "Docs index"),
+        links: ["rules.md", "features/"],
+      },
       { ...doc("docs/rules.md", "Working rules"), links: ["README.md"] },
       { ...doc("docs/setup.md", "Setup"), links: ["./rules.md#deploying"] },
       doc("docs/features/README.md", "Features"),
     ];
     expect(
-      linkTargets("[a](rules.md) `[b](x.md)` [c](https://x.y) [d](#top)\n\n```\n[e](y.md)\n```\n[r]: gone.md"),
+      linkTargets(
+        "[a](rules.md) `[b](x.md)` [c](https://x.y) [d](#top)\n\n```\n[e](y.md)\n```\n[r]: gone.md",
+      ),
     ).toEqual(["rules.md", "gone.md"]);
-    const related = relatedDocs(list[1]!, "See [index](README.md) and [old](old.md).", list);
-    expect(related.linksHere.map((d) => d.title)).toEqual(["Docs index", "Setup"]);
+    const related = relatedDocs(
+      list[1]!,
+      "See [index](README.md) and [old](old.md).",
+      list,
+    );
+    expect(related.linksHere.map((d) => d.title)).toEqual([
+      "Docs index",
+      "Setup",
+    ]);
     expect(related.linkedFromHere.map((d) => d.title)).toEqual(["Docs index"]);
-    expect(related.sameFolder.map((d) => d.title)).toEqual(["Docs index", "Setup"]);
+    expect(related.sameFolder.map((d) => d.title)).toEqual([
+      "Docs index",
+      "Setup",
+    ]);
     expect(related.broken).toEqual(["docs/old.md"]);
   });
 });

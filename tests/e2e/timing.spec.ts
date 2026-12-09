@@ -6,7 +6,8 @@ import { runTool, toolFile, toolFrame } from "./helpers";
 // tests check that the flow fails clearly, that a measured value reaches tools, and matching via
 // simulated input.
 
-const sandbox = (page: Page) => page.frames().find((f) => f.url().includes("/run"))!;
+const sandbox = (page: Page) =>
+  page.frames().find((f) => f.url().includes("/run"))!;
 
 const probe = `<output id="latency">…</output><script>document.getElementById("latency").textContent = String(Math.round(lab.mic.latency * 1000));</script>`;
 
@@ -16,9 +17,14 @@ const onsetTool = `<button id="go">Start</button><script>
   document.getElementById("go").addEventListener("click", () => lab.mic.start());
 </script>`;
 
-test("a timing tool offers to calibrate once it starts listening, and fails clearly when it can't hear the clicks", async ({ page }) => {
+test("a timing tool offers to calibrate once it starts listening, and fails clearly when it can't hear the clicks", async ({
+  page,
+}) => {
   test.setTimeout(60_000); // the failed calibration alone takes about 15 seconds
-  await runTool(page, toolFile("onset-probe", onsetTool, { permissions: ["microphone"] }));
+  await runTool(
+    page,
+    toolFile("onset-probe", onsetTool, { permissions: ["microphone"] }),
+  );
   const bar = page.getByTestId("mic-timing");
   // Nothing until the tool opens the mic.
   await expect(bar).toHaveCount(0);
@@ -27,45 +33,83 @@ test("a timing tool offers to calibrate once it starts listening, and fails clea
   await page.getByTestId("mic-measure").click();
   await expect(bar).toContainText("Measuring microphone timing");
   // The fake microphone's steady bursts don't line up with the irregular clicks.
-  await expect(bar).toContainText(/hard to pick out|didn't hear the clicks/, { timeout: 15_000 });
+  await expect(bar).toContainText(/hard to pick out|didn't hear the clicks/, {
+    timeout: 15_000,
+  });
   await bar.getByRole("button", { name: "Close" }).click();
   // Not now: gone, and it stays gone on this device.
   await page.getByTestId("mic-later").click();
   await expect(bar).toHaveCount(0);
-  await runTool(page, toolFile("onset-probe-2", onsetTool, { permissions: ["microphone"] }));
+  await runTool(
+    page,
+    toolFile("onset-probe-2", onsetTool, { permissions: ["microphone"] }),
+  );
   await toolFrame(page).locator("#go").click();
   await expect(page.getByTestId("listening")).toBeVisible();
   await expect(page.getByTestId("mic-timing")).toHaveCount(0);
 });
 
-test("a tool that only listens for pitch never shows mic calibration", async ({ page }) => {
-  await runTool(page, toolFile("pitch-probe", `<button id="go">Start</button><script>
+test("a tool that only listens for pitch never shows mic calibration", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "pitch-probe",
+      `<button id="go">Start</button><script>
     lab.mic.onPitch(() => {});
     document.getElementById("go").addEventListener("click", () => lab.mic.start());
-  </script>`, { permissions: ["microphone"] }));
+  </script>`,
+      { permissions: ["microphone"] },
+    ),
+  );
   await toolFrame(page).locator("#go").click();
   await expect(page.getByTestId("listening")).toBeVisible();
   await expect(page.getByTestId("mic-timing")).toHaveCount(0);
 });
 
-test("once measured, tools that listen get the device's latency and offer Recalibrate", async ({ page }) => {
+test("once measured, tools that listen get the device's latency and offer Recalibrate", async ({
+  page,
+}) => {
   await page.goto("/");
-  await page.evaluate(() => localStorage.setItem("practice-lab:mic-latency", JSON.stringify({ latencyMs: 42, source: "measured", at: new Date().toISOString() })));
-  await runTool(page, toolFile("latency-probe", probe + onsetTool, { permissions: ["microphone"] }));
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "practice-lab:mic-latency",
+      JSON.stringify({
+        latencyMs: 42,
+        source: "measured",
+        at: new Date().toISOString(),
+      }),
+    ),
+  );
+  await runTool(
+    page,
+    toolFile("latency-probe", probe + onsetTool, {
+      permissions: ["microphone"],
+    }),
+  );
   await expect(toolFrame(page).locator("#latency")).toHaveText("42");
   // Nothing about the mic until the tool opens it (it may be taking taps instead).
   await expect(page.getByTestId("mic-timing")).toHaveCount(0);
   await toolFrame(page).locator("#go").click();
   // It judges timing, so once listening: one quiet line with Recalibrate.
-  await expect(page.getByTestId("mic-timing")).toContainText("Mic timing: 42 ms on this device");
+  await expect(page.getByTestId("mic-timing")).toContainText(
+    "Mic timing: 42 ms on this device",
+  );
   await expect(page.getByTestId("mic-recalibrate")).toBeVisible();
   // A tool that doesn't listen isn't told.
   await runTool(page, toolFile("latency-probe-quiet", probe));
   await expect(toolFrame(page).locator("#latency")).toHaveText("0");
 });
 
-test("lab.mic.calibrate runs the app's measurement, shows the listening indicator and reports failure", async ({ page }) => {
-  await runTool(page, toolFile("calibrate-check", `
+test("lab.mic.calibrate runs the app's measurement, shows the listening indicator and reports failure", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "calibrate-check",
+      `
     <button id="go">Measure</button><output id="out">…</output>
     <script>
       document.getElementById("go").addEventListener("click", async () => {
@@ -74,25 +118,53 @@ test("lab.mic.calibrate runs the app's measurement, shows the listening indicato
           document.getElementById("out").textContent = r.ok ? "ok " + r.latencyMs : r.reason + " " + r.heard + "/" + r.clicks;
         } catch (e) { document.getElementById("out").textContent = "error " + e.message; }
       });
-    </script>`, { permissions: ["microphone"] }));
+    </script>`,
+      { permissions: ["microphone"] },
+    ),
+  );
   const frame = toolFrame(page);
   await frame.locator("#go").click();
-  await expect(page.getByTestId("listening")).toContainText("Listening to the microphone");
-  await expect(frame.locator("#out")).toHaveText(/^(inconsistent|not-heard) \d+\/8$/, { timeout: 20_000 });
+  await expect(page.getByTestId("listening")).toContainText(
+    "Listening to the microphone",
+  );
+  await expect(frame.locator("#out")).toHaveText(
+    /^(inconsistent|not-heard) \d+\/8$/,
+    { timeout: 20_000 },
+  );
   await expect(page.getByTestId("listening")).toHaveCount(0);
   // Nothing was saved for the device.
-  expect(await sandbox(page).evaluate(() => (window as unknown as { lab: { mic: { latency: number } } }).lab.mic.latency)).toBe(0);
+  expect(
+    await sandbox(page).evaluate(
+      () =>
+        (window as unknown as { lab: { mic: { latency: number } } }).lab.mic
+          .latency,
+    ),
+  ).toBe(0);
 });
 
 test("lab.mic.calibrate needs the microphone permission", async ({ page }) => {
-  await runTool(page, toolFile("calibrate-denied", `
+  await runTool(
+    page,
+    toolFile(
+      "calibrate-denied",
+      `
     <output id="out">…</output>
-    <script>lab.mic.calibrate().catch((e) => { document.getElementById("out").textContent = e.message; });</script>`));
-  await expect(toolFrame(page).locator("#out")).toHaveText(/needs "microphone" in its manifest permissions/);
+    <script>lab.mic.calibrate().catch((e) => { document.getElementById("out").textContent = e.message; });</script>`,
+    ),
+  );
+  await expect(toolFrame(page).locator("#out")).toHaveText(
+    /needs "microphone" in its manifest permissions/,
+  );
 });
 
-test("lab.score.match scores simulated input in the sandbox, applying the latency offset", async ({ page }) => {
-  await runTool(page, toolFile("match-check", `
+test("lab.score.match scores simulated input in the sandbox, applying the latency offset", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "match-check",
+      `
     <output id="out">…</output>
     <script>
       const expected = [{ beat: 0 }, { beat: 1 }, { beat: 2, pitch: "E4" }, { beat: 4 }];
@@ -102,20 +174,33 @@ test("lab.score.match scores simulated input in the sandbox, applying the latenc
         offsets: r.results.map((n) => n.offsetMs), ratings: r.results.map((n) => n.rating),
         extra: r.extra, bars: r.bars.map((b) => [b.bar, b.score]), score: r.score, windows: lab.score.windows,
       });
-    </script>`));
-  const out = JSON.parse((await toolFrame(page).locator("#out").textContent())!);
+    </script>`,
+    ),
+  );
+  const out = JSON.parse(
+    (await toolFrame(page).locator("#out").textContent())!,
+  );
   expect(out).toEqual({
     offsets: [0, 50, 20, null],
     ratings: ["good", "ok", "good", "missed"],
     extra: 1,
-    bars: [[0, 92], [1, 0]],
+    bars: [
+      [0, 92],
+      [1, 0],
+    ],
     score: 56,
     windows: { goodMs: 35, okMs: 75, missMs: 150 },
   });
 });
 
-test("a clock range loops bars with a tempo per pass, stops after its repeats, and matching scores each pass", async ({ page }) => {
-  await runTool(page, toolFile("range-check", `
+test("a clock range loops bars with a tempo per pass, stops after its repeats, and matching scores each pass", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "range-check",
+      `
     <button id="go">Go</button><output id="out">…</output>
     <script>
       const beats = [];
@@ -133,7 +218,9 @@ test("a clock range loops bars with a tempo per pass, stops after its repeats, a
         });
       });
       document.getElementById("go").addEventListener("click", () => lab.clock.start());
-    </script>`));
+    </script>`,
+    ),
+  );
   const frame = toolFrame(page);
   await frame.locator("#go").click();
   await expect(frame.locator("#out")).not.toHaveText("…", { timeout: 10_000 });
@@ -144,19 +231,36 @@ test("a clock range loops bars with a tempo per pass, stops after its repeats, a
     bpm: [200, 200, 200, 200, 240, 240, 240, 240],
     increasing: true,
     after: 100, // the tempo play was pressed at comes back
-    scores: [[0, 4, 4, 0], [1, 4, 2, 2]],
+    scores: [
+      [0, 4, 4, 0],
+      [1, 4, 2, 2],
+    ],
   });
 });
 
 test("setRange explains a bad range", async ({ page }) => {
-  await runTool(page, toolFile("range-bad", `
+  await runTool(
+    page,
+    toolFile(
+      "range-bad",
+      `
     <output id="out">…</output>
-    <script>try { lab.clock.setRange({ from: 1, repeat: 3 }); } catch (e) { document.getElementById("out").textContent = e.message; }</script>`));
-  await expect(toolFrame(page).locator("#out")).toHaveText("setRange: repeat needs a length (bars or beats)");
+    <script>try { lab.clock.setRange({ from: 1, repeat: 3 }); } catch (e) { document.getElementById("out").textContent = e.message; }</script>`,
+    ),
+  );
+  await expect(toolFrame(page).locator("#out")).toHaveText(
+    "setRange: repeat needs a length (bars or beats)",
+  );
 });
 
-test("a tempo map changes tempo on its bars, scaled by the practice speed", async ({ page }) => {
-  await runTool(page, toolFile("tempo-map-check", `
+test("a tempo map changes tempo on its bars, scaled by the practice speed", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "tempo-map-check",
+      `
     <button id="go">Go</button><output id="out">…</output>
     <script>
       const beats = [];
@@ -171,17 +275,34 @@ test("a tempo map changes tempo on its bars, scaled by the practice speed", asyn
         document.getElementById("out").textContent = JSON.stringify({ beats, after: Math.round(lab.clock.bpm), at1: lab.clock.tempoAt(1), speed: lab.clock.speed });
       });
       document.getElementById("go").addEventListener("click", () => lab.clock.start());
-    </script>`));
+    </script>`,
+    ),
+  );
   const frame = toolFrame(page);
   await frame.locator("#go").click();
   await expect(frame.locator("#out")).not.toHaveText("…", { timeout: 10_000 });
   const out = JSON.parse((await frame.locator("#out").textContent())!);
-  expect(out.beats).toEqual([[0, 80, 160], [0, 80, 160], [0, 80, 160], [0, 80, 160], [1, 120, 240], [1, 120, 240], [1, 120, 240], [1, 120, 240]]);
+  expect(out.beats).toEqual([
+    [0, 80, 160],
+    [0, 80, 160],
+    [0, 80, 160],
+    [0, 80, 160],
+    [1, 120, 240],
+    [1, 120, 240],
+    [1, 120, 240],
+    [1, 120, 240],
+  ]);
   expect(out).toMatchObject({ after: 100, at1: 240, speed: 0.5 });
 });
 
-test("a tempo map's meter marks give each bar its own beats, and bar callbacks follow them", async ({ page }) => {
-  await runTool(page, toolFile("meter-map-check", `
+test("a tempo map's meter marks give each bar its own beats, and bar callbacks follow them", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "meter-map-check",
+      `
     <button id="go">Go</button><output id="out">…</output>
     <script>
       const beats = [], bars = [], downbeats = [];
@@ -200,13 +321,21 @@ test("a tempo map's meter marks give each bar its own beats, and bar callbacks f
         document.getElementById("out").textContent = JSON.stringify({ beats, bars, lengths, at2: m.beats + "/" + m.unit, meterEvents });
       });
       document.getElementById("go").addEventListener("click", () => { lab.clock.on("meter", () => meterEvents++); lab.clock.start(); });
-    </script>`));
+    </script>`,
+    ),
+  );
   const frame = toolFrame(page);
   await frame.locator("#go").click();
   await expect(frame.locator("#out")).not.toHaveText("…", { timeout: 10_000 });
   const out = JSON.parse((await frame.locator("#out").textContent())!);
-  const bar = (n: number, count: number, meter: string) => Array.from({ length: count }, (_, beat) => [n, beat, meter]);
-  expect(out.beats).toEqual([...bar(0, 4, "4/4"), ...bar(1, 3, "3/4"), ...bar(2, 6, "6/8"), ...bar(3, 4, "4/4")]);
+  const bar = (n: number, count: number, meter: string) =>
+    Array.from({ length: count }, (_, beat) => [n, beat, meter]);
+  expect(out.beats).toEqual([
+    ...bar(0, 4, "4/4"),
+    ...bar(1, 3, "3/4"),
+    ...bar(2, 6, "6/8"),
+    ...bar(3, 4, "4/4"),
+  ]);
   expect(out.bars).toEqual([0, 1, 2, 3]);
   // At 240 quarter notes a minute: 4/4 lasts 1 s, 3/4 and 6/8 0.75 s.
   expect(out.lengths).toEqual([1, 0.75, 0.75]);
@@ -214,8 +343,14 @@ test("a tempo map's meter marks give each bar its own beats, and bar callbacks f
   expect(out.meterEvents).toBeGreaterThanOrEqual(2);
 });
 
-test("the band changes style at a chart section and back at the top of the chart", async ({ page }) => {
-  await runTool(page, toolFile("band-sections-check", `
+test("the band changes style at a chart section and back at the top of the chart", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "band-sections-check",
+      `
     <button id="go">Go</button><output id="out">…</output>
     <script>
       const hits = [];
@@ -237,7 +372,9 @@ test("the band changes style at a chart section and back at the top of the chart
         });
       });
       document.getElementById("go").addEventListener("click", () => lab.clock.start());
-    </script>`));
+    </script>`,
+    ),
+  );
   const frame = toolFrame(page);
   await frame.locator("#go").click();
   await expect(frame.locator("#out")).not.toHaveText("…", { timeout: 10_000 });
@@ -245,13 +382,25 @@ test("the band changes style at a chart section and back at the top of the chart
   const rock = ["hat", "kick", "snare"];
   const bossa = ["kick", "rim", "shaker"];
   // A crash at the top of the chart and where section B changes the style.
-  expect(out.bars).toEqual([["crash", ...rock], rock, ["crash", ...bossa], bossa, ["crash", ...rock]]);
+  expect(out.bars).toEqual([
+    ["crash", ...rock],
+    rock,
+    ["crash", ...bossa],
+    bossa,
+    ["crash", ...rock],
+  ]);
   expect(out).toMatchObject({ section: "B", groove: "bossa", bass: "roots" });
   expect(out.error).toBe('band: the chart has no section "B" (it has A)');
 });
 
-test("the human band plays a style's bass line, voiced chords and a fill in real time, without errors", async ({ page }) => {
-  await runTool(page, toolFile("band-feel-check", `
+test("the human band plays a style's bass line, voiced chords and a fill in real time, without errors", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "band-feel-check",
+      `
     <button id="go">Go</button><output id="out">…</output>
     <script>
       const errors = [];
@@ -279,7 +428,9 @@ test("the human band plays a style's bass line, voiced chords and a fill in real
         });
       });
       document.getElementById("go").addEventListener("click", () => lab.clock.start());
-    </script>`));
+    </script>`,
+    ),
+  );
   const frame = toolFrame(page);
   await frame.locator("#go").click();
   await expect(frame.locator("#out")).not.toHaveText("…", { timeout: 10_000 });
@@ -293,12 +444,19 @@ test("the human band plays a style's bass line, voiced chords and a fill in real
   expect(out.offGrid).toBe(true);
 });
 
-test("the acoustic kit plays soft and hard hits from their own velocity layers, and the Salamander piano loads", async ({ page }) => {
+test("the acoustic kit plays soft and hard hits from their own velocity layers, and the Salamander piano loads", async ({
+  page,
+}) => {
   const sounds: { url: string; status: number }[] = [];
   page.on("response", (response) => {
-    if (response.url().includes("/sounds/ms-basic/")) sounds.push({ url: response.url(), status: response.status() });
+    if (response.url().includes("/sounds/ms-basic/"))
+      sounds.push({ url: response.url(), status: response.status() });
   });
-  await runTool(page, toolFile("kit-layers-check", `
+  await runTool(
+    page,
+    toolFile(
+      "kit-layers-check",
+      `
     <button id="go">Go</button><output id="out">…</output>
     <script>
       const errors = [];
@@ -315,20 +473,37 @@ test("the acoustic kit plays soft and hard hits from their own velocity layers, 
         lab.sound.notes(["C4", "E4", "G4"], "4n", now + 0.3, { instrument: "piano" });
         setTimeout(() => { document.getElementById("out").textContent = JSON.stringify({ errors, loaded }); }, 600);
       });
-    </script>`));
+    </script>`,
+    ),
+  );
   const frame = toolFrame(page);
   await frame.locator("#go").click();
   await expect(frame.locator("#out")).not.toHaveText("…", { timeout: 15_000 });
   const out = JSON.parse((await frame.locator("#out").textContent())!);
   expect(out.errors).toEqual([]);
   expect(out.loaded).toEqual({ drums: true, piano: true });
-  const fetched = (part: string) => sounds.some((s) => s.url.includes(part) && s.status < 400);
-  for (const layer of ["snare-v40", "snare-v80", "snare-v120", "ride-v40", "kick-v120", "piano/60.mp3"]) expect(fetched(layer), layer).toBe(true);
+  const fetched = (part: string) =>
+    sounds.some((s) => s.url.includes(part) && s.status < 400);
+  for (const layer of [
+    "snare-v40",
+    "snare-v80",
+    "snare-v120",
+    "ride-v40",
+    "kick-v120",
+    "piano/60.mp3",
+  ])
+    expect(fetched(layer), layer).toBe(true);
   expect(sounds.filter((s) => s.status >= 400)).toEqual([]);
 });
 
-test("the band's parts mute and come back on downbeats, and solo leaves only the soloed part", async ({ page }) => {
-  await runTool(page, toolFile("band-check", `
+test("the band's parts mute and come back on downbeats, and solo leaves only the soloed part", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "band-check",
+      `
     <button id="go">Go</button><output id="out">…</output>
     <script>
       const hits = { drum: [], bass: [] };
@@ -350,17 +525,33 @@ test("the band's parts mute and come back on downbeats, and solo leaves only the
         document.getElementById("out").textContent = JSON.stringify([0, 1, 2, 3].map((bar) => [count(hits.drum, bar), count(hits.bass, bar)]));
       });
       document.getElementById("go").addEventListener("click", () => lab.clock.start());
-    </script>`));
+    </script>`,
+    ),
+  );
   const frame = toolFrame(page);
   await frame.locator("#go").click();
   await expect(frame.locator("#out")).not.toHaveText("…", { timeout: 10_000 });
-  const bars = JSON.parse((await frame.locator("#out").textContent())!) as [number, number][];
+  const bars = JSON.parse((await frame.locator("#out").textContent())!) as [
+    number,
+    number,
+  ][];
   // Rock: 12 drum hits a bar (plus a crash at the top of each pass through C G); bass on 1 and 3.
-  expect(bars).toEqual([[13, 2], [12, 2], [0, 2], [0, 2]]);
+  expect(bars).toEqual([
+    [13, 2],
+    [12, 2],
+    [0, 2],
+    [0, 2],
+  ]);
 });
 
-test("effects on a part and the band play through real Tone nodes, before and after the reverb is ready", async ({ page }) => {
-  await runTool(page, toolFile("effects-check", `
+test("effects on a part and the band play through real Tone nodes, before and after the reverb is ready", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "effects-check",
+      `
     <button id="go">Go</button><output id="out">…</output>
     <script>
       const errors = [];
@@ -387,32 +578,75 @@ test("effects on a part and the band play through real Tone nodes, before and af
         lead.effects({ reverb: 0.5, delay: 0.3 });
         lab.clock.start();
       });
-    </script>`));
+    </script>`,
+    ),
+  );
   const frame = toolFrame(page);
   await frame.locator("#go").click();
   await expect(frame.locator("#out")).not.toHaveText("…", { timeout: 10_000 });
   const out = JSON.parse((await frame.locator("#out").textContent())!);
   expect(out.errors).toEqual([]);
   expect(out.band).toEqual({ eq: null, reverb: 0, delay: null, drive: 0 });
-  expect(out.lead).toEqual({ eq: null, reverb: 0.5, delay: { time: "8n", feedback: 0.3, wet: 0.3 }, drive: 0 });
+  expect(out.lead).toEqual({
+    eq: null,
+    reverb: 0.5,
+    delay: { time: "8n", feedback: 0.3, wet: 0.3 },
+    drive: 0,
+  });
 });
 
-test("<lab-score> knows its notes' timing, follows the clock, takes clicks on measures and shows match results", async ({ page }) => {
-  await runTool(page, toolFile("score-check", `
+test("<lab-score> knows its notes' timing, follows the clock, takes clicks on measures and shows match results", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "score-check",
+      `
     <lab-score id="score" selectable clock start-bar="0" abc="X:1&#10;M:4/4&#10;L:1/4&#10;K:C&#10;C D E2 | [CEG] z G G |"></lab-score>
     <output id="sel">none</output>
     <script>
       const score = document.getElementById("score");
       score.addEventListener("select", (e) => { document.getElementById("sel").textContent = JSON.stringify(e.detail); });
-    </script>`));
+    </script>`,
+    ),
+  );
   const frame = toolFrame(page);
   const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
   await expect(frame.locator("lab-score svg")).toBeVisible();
-  await expect.poll(() => sandbox.evaluate("document.getElementById('score').notes.length")).toBe(6);
-  expect(await sandbox.evaluate("JSON.stringify(document.getElementById('score').notes.map((n) => [n.measure, n.beat, n.beats, n.pitches.length]))"))
-    .toBe(JSON.stringify([[0, 0, 1, 1], [0, 1, 1, 1], [0, 2, 2, 1], [1, 4, 1, 3], [1, 6, 1, 1], [1, 7, 1, 1]]));
-  expect(await sandbox.evaluate("JSON.stringify(document.getElementById('score').expected({ start: 10, bpm: 120 }).map((n) => [n.time, n.bar, n.id]))"))
-    .toBe(JSON.stringify([[10, 0, 0], [10.5, 0, 1], [11, 0, 2], [12, 1, 3], [13, 1, 4], [13.5, 1, 5]]));
+  await expect
+    .poll(() =>
+      sandbox.evaluate("document.getElementById('score').notes.length"),
+    )
+    .toBe(6);
+  expect(
+    await sandbox.evaluate(
+      "JSON.stringify(document.getElementById('score').notes.map((n) => [n.measure, n.beat, n.beats, n.pitches.length]))",
+    ),
+  ).toBe(
+    JSON.stringify([
+      [0, 0, 1, 1],
+      [0, 1, 1, 1],
+      [0, 2, 2, 1],
+      [1, 4, 1, 3],
+      [1, 6, 1, 1],
+      [1, 7, 1, 1],
+    ]),
+  );
+  expect(
+    await sandbox.evaluate(
+      "JSON.stringify(document.getElementById('score').expected({ start: 10, bpm: 120 }).map((n) => [n.time, n.bar, n.id]))",
+    ),
+  ).toBe(
+    JSON.stringify([
+      [10, 0, 0],
+      [10.5, 0, 1],
+      [11, 0, 2],
+      [12, 1, 3],
+      [13, 1, 4],
+      [13.5, 1, 5],
+    ]),
+  );
 
   // Timing results colour the notes.
   await sandbox.evaluate(`(() => {
@@ -428,39 +662,71 @@ test("<lab-score> knows its notes' timing, follows the clock, takes clicks on me
   // abcjs can miss a click in the first moments after drawing; a person never clicks that fast.
   await expect(async () => {
     await frame.locator("lab-score .abcjs-note").first().click({ force: true });
-    await expect(frame.locator("#sel")).toHaveText('{"from":0,"to":0}', { timeout: 500 });
+    await expect(frame.locator("#sel")).toHaveText('{"from":0,"to":0}', {
+      timeout: 500,
+    });
   }).toPass({ timeout: 6_000 });
   await frame.locator("lab-score .abcjs-note").last().click({ force: true });
   await expect(frame.locator("#sel")).toHaveText('{"from":0,"to":1}');
-  expect(await sandbox.evaluate("document.getElementById('score').measureBox(1).width")).toBeGreaterThan(20);
+  expect(
+    await sandbox.evaluate(
+      "document.getElementById('score').measureBox(1).width",
+    ),
+  ).toBeGreaterThan(20);
 
   // The playhead follows the clock.
-  await sandbox.evaluate("document.getElementById('score').clear(); lab.clock.bpm = 60; lab.clock.start()");
-  await expect(frame.locator(".lab-score-active").first()).toBeVisible({ timeout: 4_000 });
+  await sandbox.evaluate(
+    "document.getElementById('score').clear(); lab.clock.bpm = 60; lab.clock.start()",
+  );
+  await expect(frame.locator(".lab-score-active").first()).toBeVisible({
+    timeout: 4_000,
+  });
 });
 
-test("<lab-score> can hide the bar being played and lay the music out on one scrolling line", async ({ page }) => {
-  await runTool(page, toolFile("score-display", `
+test("<lab-score> can hide the bar being played and lay the music out on one scrolling line", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "score-display",
+      `
     <lab-score id="score" clock hide="current" layout="line" style="width: 320px"
-      abc="X:1&#10;M:4/4&#10;L:1/4&#10;K:C&#10;C D E F | G A B c |&#10;d c B A | G F E D | C4 |]"></lab-score>`));
+      abc="X:1&#10;M:4/4&#10;L:1/4&#10;K:C&#10;C D E F | G A B c |&#10;d c B A | G F E D | C4 |]"></lab-score>`,
+    ),
+  );
   const frame = toolFrame(page);
   const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
   await expect(frame.locator("lab-score svg")).toBeVisible();
-  await expect.poll(() => sandbox.evaluate("document.getElementById('score').measures")).toBe(5);
+  await expect
+    .poll(() => sandbox.evaluate("document.getElementById('score').measures"))
+    .toBe(5);
   // Two lines of ABC drawn as one line, wider than the score, so it scrolls.
   await expect(frame.locator("lab-score .abcjs-l1")).toHaveCount(0);
-  expect(await sandbox.evaluate("(() => { const s = document.getElementById('score'); return s.scrollWidth > s.clientWidth + 100; })()")).toBe(true);
+  expect(
+    await sandbox.evaluate(
+      "(() => { const s = document.getElementById('score'); return s.scrollWidth > s.clientWidth + 100; })()",
+    ),
+  ).toBe(true);
   await expect(frame.locator("lab-score .lab-score-hidden")).toHaveCount(0);
 
   // Playing hides the measure being played, and only that one.
   const hiddenMeasures = `[...new Set([...document.querySelectorAll("#score .lab-score-hidden")].map((e) => /abcjs-mm(\\d+)/.exec(e.getAttribute("class"))[1]))].join(",")`;
   await sandbox.evaluate("lab.clock.bpm = 160; lab.clock.start()");
-  await expect.poll(() => sandbox.evaluate(hiddenMeasures), { timeout: 6_000 }).toMatch(/^\d$/);
+  await expect
+    .poll(() => sandbox.evaluate(hiddenMeasures), { timeout: 6_000 })
+    .toMatch(/^\d$/);
   // "played" hides everything up to the bar being played.
-  await sandbox.evaluate("document.getElementById('score').setAttribute('hide', 'played')");
-  await expect.poll(() => sandbox.evaluate(hiddenMeasures), { timeout: 6_000 }).toMatch(/^0,1,2/);
+  await sandbox.evaluate(
+    "document.getElementById('score').setAttribute('hide', 'played')",
+  );
+  await expect
+    .poll(() => sandbox.evaluate(hiddenMeasures), { timeout: 6_000 })
+    .toMatch(/^0,1,2/);
   // The line has scrolled to follow the playhead.
-  expect(await sandbox.evaluate("document.getElementById('score').scrollLeft")).toBeGreaterThan(0);
+  expect(
+    await sandbox.evaluate("document.getElementById('score').scrollLeft"),
+  ).toBeGreaterThan(0);
   // Stopping shows everything again.
   await sandbox.evaluate("lab.clock.stop()");
   await expect(frame.locator("lab-score .lab-score-hidden")).toHaveCount(0);

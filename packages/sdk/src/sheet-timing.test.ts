@@ -5,7 +5,13 @@ const note = (midi: number, length = 0.25) => ({ midi, length, part: 0 });
 /** Quarter notes in 4/4, `bars` bars, at `bpm`. */
 function quarters(bars: number, bpm = 120): Step[] {
   const steps: Step[] = [];
-  for (let i = 0; i < bars * 4; i++) steps.push({ at: i * 0.25, bpm, measure: Math.floor(i / 4), notes: [note(60 + i)] });
+  for (let i = 0; i < bars * 4; i++)
+    steps.push({
+      at: i * 0.25,
+      bpm,
+      measure: Math.floor(i / 4),
+      notes: [note(60 + i)],
+    });
   return steps;
 }
 const fourFour = () => 1;
@@ -33,7 +39,16 @@ describe("sheet timing", () => {
   it("ends a range where a repeat jumps back after its last bar", () => {
     // Bars 0, 1, 0, 1, 2 (a repeat of the first two bars), in half notes.
     const order = [0, 1, 0, 1, 2];
-    const steps = timeSteps(order.flatMap((measure, pass) => [0, 0.5].map((offset) => ({ at: pass + offset, bpm: 120, measure, notes: [note(60, 0.5)] }))));
+    const steps = timeSteps(
+      order.flatMap((measure, pass) =>
+        [0, 0.5].map((offset) => ({
+          at: pass + offset,
+          bpm: 120,
+          measure,
+          notes: [note(60, 0.5)],
+        })),
+      ),
+    );
     const range = stepRange(steps, 0, 1, fourFour)!;
     expect(range.first).toBe(0);
     expect(range.end).toBe(4);

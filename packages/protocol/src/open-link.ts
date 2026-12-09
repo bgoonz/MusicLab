@@ -24,28 +24,58 @@ export function openableLink(raw: string): OpenableLink | null {
   } catch {
     return null;
   }
-  if (url.protocol !== "https:" || url.port || url.username || url.password) return null;
+  if (url.protocol !== "https:" || url.port || url.username || url.password)
+    return null;
   const host = url.hostname.toLowerCase();
   if (YOUTUBE.includes(host) && url.pathname === "/results") {
-    const query = (url.searchParams.get("search_query") ?? url.searchParams.get("q") ?? "").trim();
+    const query = (
+      url.searchParams.get("search_query") ??
+      url.searchParams.get("q") ??
+      ""
+    ).trim();
     if (!query || query.length > 200) return null;
-    return { url: `https://www.youtube.com/results?${new URLSearchParams({ search_query: query })}`, provider: "youtube" };
+    return {
+      url: `https://www.youtube.com/results?${new URLSearchParams({ search_query: query })}`,
+      provider: "youtube",
+    };
   }
-  const id = YOUTUBE.includes(host) || host === "youtu.be" ? youtubeVideoId(url.href) : null;
-  if (id) return { url: `https://www.youtube.com/watch?v=${id}`, provider: "youtube" };
+  const id =
+    YOUTUBE.includes(host) || host === "youtu.be"
+      ? youtubeVideoId(url.href)
+      : null;
+  if (id)
+    return {
+      url: `https://www.youtube.com/watch?v=${id}`,
+      provider: "youtube",
+    };
   if (TIKTOK.includes(host)) {
     if (url.pathname === "/search" || url.pathname === "/search/video") {
       const query = (url.searchParams.get("q") ?? "").trim();
       if (!query || query.length > 200) return null;
-      return { url: `https://www.tiktok.com/search?${new URLSearchParams({ q: query })}`, provider: "tiktok" };
+      return {
+        url: `https://www.tiktok.com/search?${new URLSearchParams({ q: query })}`,
+        provider: "tiktok",
+      };
     }
-    const video = /^\/(@[\w.-]{1,64})\/video\/(\d{5,25})\/?$/.exec(url.pathname);
-    if (video) return { url: `https://www.tiktok.com/${video[1]}/video/${video[2]}`, provider: "tiktok" };
+    const video = /^\/(@[\w.-]{1,64})\/video\/(\d{5,25})\/?$/.exec(
+      url.pathname,
+    );
+    if (video)
+      return {
+        url: `https://www.tiktok.com/${video[1]}/video/${video[2]}`,
+        provider: "tiktok",
+      };
   }
   return null;
 }
 
 /** Whether a tool with these manifest permissions may open this provider's links. */
-export function mayOpenLink(permissions: readonly string[], provider: OpenableLink["provider"]): boolean {
-  return permissions.includes("video") || (provider === "youtube" && permissions.includes("youtube"));
+export function mayOpenLink(
+  permissions: readonly string[],
+  provider: OpenableLink["provider"],
+): boolean {
+  return (
+    permissions.includes("video") ||
+    (provider === "youtube" && permissions.includes("youtube"))
+  );
 }

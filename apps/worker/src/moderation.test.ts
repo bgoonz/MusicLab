@@ -3,8 +3,13 @@ import { moderationPrompt, parseVerdict } from "./moderation";
 
 describe("parseVerdict", () => {
   it("reads the model's JSON, even with words around it", () => {
-    expect(parseVerdict('{"verdict":"ok","reason":""}')).toEqual({ verdict: "ok", reason: "" });
-    expect(parseVerdict('Sure: {"verdict":"block","reason":"Hateful title."} done')).toEqual({ verdict: "block", reason: "Hateful title." });
+    expect(parseVerdict('{"verdict":"ok","reason":""}')).toEqual({
+      verdict: "ok",
+      reason: "",
+    });
+    expect(
+      parseVerdict('Sure: {"verdict":"block","reason":"Hateful title."} done'),
+    ).toEqual({ verdict: "block", reason: "Hateful title." });
   });
   it("turns anything unreadable into a flag for a person", () => {
     expect(parseVerdict("I think it's fine").verdict).toBe("flag");
@@ -14,7 +19,11 @@ describe("parseVerdict", () => {
 
 describe("moderationPrompt", () => {
   it("cuts long input down", () => {
-    const [, user] = moderationPrompt({ title: "t", description: "d", text: "x".repeat(20_000) });
+    const [, user] = moderationPrompt({
+      title: "t",
+      description: "d",
+      text: "x".repeat(20_000),
+    });
     expect((user!.content as string).length).toBeLessThan(9_000);
   });
 });

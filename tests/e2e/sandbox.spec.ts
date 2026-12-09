@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { consolePanel, openCode, runTool, status, toolFile, toolFrame } from "./helpers";
+import {
+  consolePanel,
+  openCode,
+  runTool,
+  status,
+  toolFile,
+  toolFrame,
+} from "./helpers";
 import { APP_ORIGIN, APP_PORT, SANDBOX_ORIGIN } from "./origins";
 
 // Every way out of the sandbox we can think of. Each attempt records "blocked" or "ALLOWED: …".
@@ -59,7 +66,10 @@ const ESCAPE_ATTEMPTS = String.raw`
   })();
 </script>`;
 
-test("blocks network, storage, parent access, navigation and popups", async ({ page, context }) => {
+test("blocks network, storage, parent access, navigation and popups", async ({
+  page,
+  context,
+}) => {
   const leaked: string[] = [];
   page.on("requestfinished", (request) => {
     if (/exfil|hijacked|popup/.test(request.url())) leaked.push(request.url());
@@ -70,13 +80,17 @@ test("blocks network, storage, parent access, navigation and popups", async ({ p
   await runTool(page, toolFile("escape-attempts", ESCAPE_ATTEMPTS));
   const out = toolFrame(page).locator("#out");
   await expect(out).toHaveAttribute("data-done", "true", { timeout: 20_000 });
-  const results = JSON.parse((await out.textContent()) ?? "{}") as Record<string, string>;
+  const results = JSON.parse((await out.textContent()) ?? "{}") as Record<
+    string,
+    string
+  >;
 
   // The two allowed channels: the tool's own storage and the SDK's sample library.
   const { storage, samples, ...escapes } = results;
   expect(storage).toBe('ALLOWED: {"ok":true}');
   expect(samples).toBe("ALLOWED: 200");
-  for (const [name, result] of Object.entries(escapes)) expect(result, name).toBe("blocked");
+  for (const [name, result] of Object.entries(escapes))
+    expect(result, name).toBe("blocked");
   expect(Object.keys(escapes)).toHaveLength(16);
 
   // The tool could not navigate the app: we are still on its workshop page.
@@ -84,11 +98,19 @@ test("blocks network, storage, parent access, navigation and popups", async ({ p
   expect(leaked).toEqual([]);
   expect(popups).toEqual([]);
   await openCode(page);
-  await expect(consolePanel(page)).toContainText("Blocked by the sandbox (connect-src)");
+  await expect(consolePanel(page)).toContainText(
+    "Blocked by the sandbox (connect-src)",
+  );
 });
 
-test("loads sampled instruments and drums from the sandbox's sound library", async ({ page }) => {
-  await runTool(page, toolFile("samples", `
+test("loads sampled instruments and drums from the sandbox's sound library", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "samples",
+      `
     <output id="result">loading</output>
     <script>
       (async () => {
@@ -98,14 +120,25 @@ test("loads sampled instruments and drums from the sandbox's sound library", asy
         lab.sound.click(undefined, { sound: "woodblock", accent: true });
         document.getElementById("result").textContent = ["piano", "cello", "drums", "keys"].map((n) => n + ":" + lab.sound.isLoaded(n)).join(" ");
       })().catch((e) => { document.getElementById("result").textContent = "failed: " + e.message; });
-    </script>`));
-  await expect(toolFrame(page).locator("#result")).toHaveText("piano:true cello:true drums:true keys:true", { timeout: 15_000 });
+    </script>`,
+    ),
+  );
+  await expect(toolFrame(page).locator("#result")).toHaveText(
+    "piano:true cello:true drums:true keys:true",
+    { timeout: 15_000 },
+  );
   await openCode(page);
   await expect(consolePanel(page).locator("li.error, li.warn")).toHaveCount(0);
 });
 
-test("lab.sound glides a note's pitch (sampled and synth) and plays a dead note as a short scratch", async ({ page }) => {
-  await runTool(page, toolFile("glide", `
+test("lab.sound glides a note's pitch (sampled and synth) and plays a dead note as a short scratch", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "glide",
+      `
     <output id="result">rendering</output>
     <script>
       // Mono samples of a 16-bit stereo WAV (44-byte header), left channel.
@@ -134,7 +167,9 @@ test("lab.sound glides a note's pitch (sampled and synth) and plays a dead note 
         out.push("dead:" + (level(dead, 0, 0.05) > 0.01) + "," + (level(dead, 0.25, 0.6) < 0.01));
         document.getElementById("result").textContent = out.join(" ");
       })().catch((e) => { document.getElementById("result").textContent = "failed: " + e.message; });
-    </script>`));
+    </script>`,
+    ),
+  );
   const result = toolFrame(page).locator("#result");
   await expect(result).not.toHaveText("rendering", { timeout: 20_000 });
   const [keys, piano, dead] = (await result.textContent())!.split(" ");
@@ -149,13 +184,30 @@ test("lab.sound glides a note's pitch (sampled and synth) and plays a dead note 
 });
 
 test("kills a tool that navigates its own frame", async ({ page }) => {
-  await runTool(page, toolFile("self-navigation", `<script>setTimeout(() => { location.href = "${APP_ORIGIN}/?escaped"; }, 300);</script>`), "navigated");
-  await expect(page.getByRole("alert")).toContainText("tried to leave the sandbox");
-  await expect(page.locator('iframe[data-testid="tool-iframe"]')).toHaveCount(0);
+  await runTool(
+    page,
+    toolFile(
+      "self-navigation",
+      `<script>setTimeout(() => { location.href = "${APP_ORIGIN}/?escaped"; }, 300);</script>`,
+    ),
+    "navigated",
+  );
+  await expect(page.getByRole("alert")).toContainText(
+    "tried to leave the sandbox",
+  );
+  await expect(page.locator('iframe[data-testid="tool-iframe"]')).toHaveCount(
+    0,
+  );
 });
 
 test("kills a frozen tool while the app stays responsive", async ({ page }) => {
-  await runTool(page, toolFile("infinite-loop", `<p>About to freeze</p><script>setTimeout(() => { while (true) {} }, 300);</script>`));
+  await runTool(
+    page,
+    toolFile(
+      "infinite-loop",
+      `<p>About to freeze</p><script>setTimeout(() => { while (true) {} }, 300);</script>`,
+    ),
+  );
   await expect(status(page)).toHaveText("unresponsive", { timeout: 10_000 });
   await expect(page.getByRole("alert")).toContainText("stopped responding");
 
@@ -166,46 +218,73 @@ test("kills a frozen tool while the app stays responsive", async ({ page }) => {
   await expect(toggle).not.toHaveText(before ?? "");
 
   // A fresh tool runs again once the frozen one is gone.
-  await expect(page.getByRole("button", { name: "Restart tool" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Restart tool" }),
+  ).toBeVisible();
   // The browser may need a moment to tear down the frozen process; allow the app's boot timeout.
-  await page.getByTestId("source").fill(toolFile("healthy", `<p id="ok">fine</p>`));
+  await page
+    .getByTestId("source")
+    .fill(toolFile("healthy", `<p id="ok">fine</p>`));
   await page.getByTestId("run").click();
   await expect(status(page)).toHaveText("running", { timeout: 15_000 });
   await expect(toolFrame(page).locator("#ok")).toHaveText("fine");
 });
 
 test("forwards errors, console output and dialog notices", async ({ page }) => {
-  await runTool(page, toolFile("noisy", `
+  await runTool(
+    page,
+    toolFile(
+      "noisy",
+      `
     <script>
       console.log("hello from the tool", { bars: 4 });
       alert("hi");
       window.parent.postMessage({ type: "evil", payload: 1 }, "*");
       Promise.reject(new Error("async oops"));
       lab.clock.nope();
-    </script>`));
+    </script>`,
+    ),
+  );
   await openCode(page);
   const panel = consolePanel(page);
   await expect(panel).toContainText('hello from the tool {"bars":4}');
   await expect(panel).toContainText("alert() is not available in tools");
   await expect(panel).toContainText("lab.clock.nope is not a function");
-  await expect(panel).toContainText("Unhandled promise rejection: Error: async oops");
-  await expect(panel).toContainText("Ignored a malformed message from the tool");
+  await expect(panel).toContainText(
+    "Unhandled promise rejection: Error: async oops",
+  );
+  await expect(panel).toContainText(
+    "Ignored a malformed message from the tool",
+  );
 });
 
-test("ignores a flood of messages past the overall budget", async ({ page }) => {
-  await runTool(page, toolFile("flood", `
+test("ignores a flood of messages past the overall budget", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "flood",
+      `
     <p id="ok">still here</p>
     <script>
       for (let i = 0; i < 2000; i++) window.parent.postMessage({ type: "junk", i }, "*");
-    </script>`));
+    </script>`,
+    ),
+  );
   await openCode(page);
   await expect(consolePanel(page)).toContainText("extra ones are ignored");
   await expect(toolFrame(page).locator("#ok")).toHaveText("still here");
 });
 
-test("saving a file needs the export permission, an allowed type and the musician's yes", async ({ page }) => {
+test("saving a file needs the export permission, an allowed type and the musician's yes", async ({
+  page,
+}) => {
   // Raw requests, as a tool could post them past the SDK; the tool reads the app's answers itself.
-  const probe = (permissions: string[]) => toolFile(`export-${permissions.length}`, `
+  const probe = (permissions: string[]) =>
+    toolFile(
+      `export-${permissions.length}`,
+      `
     <pre id="out"></pre>
     <script>
       const answers = {};
@@ -220,37 +299,61 @@ test("saving a file needs the export permission, an allowed type and the musicia
       ask(9001, { name: "a", type: "exe", data: "MZ" });
       ask(9002, { name: "a", type: "midi", data: "MThd" });
       lab.export({ name: "a", type: "txt", data: "hi" }).catch((error) => { answers.sdk = error.message; document.getElementById("out").textContent = JSON.stringify(answers); });
-    </script>`, { permissions });
+    </script>`,
+      { permissions },
+    );
 
   await runTool(page, probe([]));
   const out = toolFrame(page).locator("#out");
-  await expect(out).toContainText('9001":"This tool needs \\"export\\" in its manifest permissions');
+  await expect(out).toContainText(
+    '9001":"This tool needs \\"export\\" in its manifest permissions',
+  );
   await expect(out).toContainText('"sdk":"This tool needs \\"export\\"');
 
   await runTool(page, probe(["export"]));
-  await expect(out).toContainText("can't save \\\"exe\\\" files");
+  await expect(out).toContainText('can\'t save \\"exe\\" files');
   await expect(out).toContainText("must be bytes");
   // The SDK's own request reaches the app's dialog, with the type's extension added.
   const dialog = page.getByTestId("confirm-dialog");
   await expect(dialog.getByRole("heading")).toHaveText("Save a.txt?");
-  await expect(dialog).toContainText("wants to save a text file (2 bytes) to your device");
+  await expect(dialog).toContainText(
+    "wants to save a text file (2 bytes) to your device",
+  );
   // One question at a time: a second request while it's open is refused.
-  await toolFrame(page).locator("#out").evaluate(() => (window as unknown as { ask: (id: number, params: unknown) => void }).ask(9003, { name: "../../evil.exe", type: "txt", data: "x" }));
+  await toolFrame(page)
+    .locator("#out")
+    .evaluate(() =>
+      (window as unknown as { ask: (id: number, params: unknown) => void }).ask(
+        9003,
+        { name: "../../evil.exe", type: "txt", data: "x" },
+      ),
+    );
   await expect(out).toContainText("Already asking to save a file");
   await page.getByTestId("confirm-cancel").click();
   await expect(dialog).toHaveCount(0);
   // After the pause that follows a Cancel, a folder in the name is removed.
   await page.waitForTimeout(2_100);
-  await toolFrame(page).locator("#out").evaluate(() => (window as unknown as { ask: (id: number, params: unknown) => void }).ask(9004, { name: "../../evil.exe", type: "txt", data: "x" }));
+  await toolFrame(page)
+    .locator("#out")
+    .evaluate(() =>
+      (window as unknown as { ask: (id: number, params: unknown) => void }).ask(
+        9004,
+        { name: "../../evil.exe", type: "txt", data: "x" },
+      ),
+    );
   await expect(dialog.getByRole("heading")).toHaveText("Save evil.exe.txt?");
   const download = page.waitForEvent("download");
   await page.getByTestId("confirm-ok").click();
   expect((await download).suggestedFilename()).toBe("evil.exe.txt");
-  await expect(out).toContainText('9004":"{\\"saved\\":true,\\"name\\":\\"evil.exe.txt\\"}');
+  await expect(out).toContainText(
+    '9004":"{\\"saved\\":true,\\"name\\":\\"evil.exe.txt\\"}',
+  );
 });
 
 test("persists saved progress between runs", async ({ page }) => {
-  const counter = toolFile("counter", `
+  const counter = toolFile(
+    "counter",
+    `
     <output id="n"></output>
     <script>
       lab.load().then(async (saved) => {
@@ -258,9 +361,12 @@ test("persists saved progress between runs", async ({ page }) => {
         await lab.save({ n });
         document.getElementById("n").textContent = String(n);
       });
-    </script>`);
+    </script>`,
+  );
   await page.goto("/");
-  await page.evaluate(() => localStorage.removeItem("practice-lab:progress:counter"));
+  await page.evaluate(() =>
+    localStorage.removeItem("practice-lab:progress:counter"),
+  );
   await runTool(page, counter);
   await expect(toolFrame(page).locator("#n")).toHaveText("1");
   await page.getByRole("button", { name: "Restart", exact: true }).click();
@@ -270,13 +376,23 @@ test("persists saved progress between runs", async ({ page }) => {
 test("shows manifest errors instead of running", async ({ page }) => {
   await page.goto("/new");
   await openCode(page);
-  await page.getByTestId("source").fill('<script type="application/lab-manifest">{"id":"x"}</script><p>hi</p>');
+  await page
+    .getByTestId("source")
+    .fill(
+      '<script type="application/lab-manifest">{"id":"x"}</script><p>hi</p>',
+    );
   await page.getByTestId("run").click();
   await expect(page.getByRole("alert")).toContainText("Invalid manifest");
 });
 
-test("the SDK's charts, walking band, tuning, pitch analysis and drift work inside a tool", async ({ page }) => {
-  await runTool(page, toolFile("sdk-expansion", `
+test("the SDK's charts, walking band, tuning, pitch analysis and drift work inside a tool", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "sdk-expansion",
+      `
     <output id="result">working</output>
     <lab-staff id="tenor" notes="C4 D4" clef="tenor"></lab-staff>
     <lab-tuner id="tuner" names="solfege" transpose="Bb"></lab-tuner>
@@ -297,9 +413,15 @@ test("the SDK's charts, walking band, tuning, pitch analysis and drift work insi
         lab.clock.bpm = 240;
         await lab.clock.start();
       })().catch((e) => { document.getElementById("result").textContent = "failed: " + e.message; });
-    </script>`, { permissions: ["microphone"] }));
+    </script>`,
+      { permissions: ["microphone"] },
+    ),
+  );
   const frame = toolFrame(page);
-  await expect(frame.locator("#result")).toHaveText("bars:5 at:A7 section:A written:Re4 just:14 steady:5 drift:rushing band:Dm7,walking", { timeout: 15_000 });
+  await expect(frame.locator("#result")).toHaveText(
+    "bars:5 at:A7 section:A written:Re4 just:14 steady:5 drift:rushing band:Dm7,walking",
+    { timeout: 15_000 },
+  );
   await expect(frame.locator("#tenor svg")).toBeVisible();
   await openCode(page);
   await expect(consolePanel(page).locator("li.error")).toHaveCount(0);

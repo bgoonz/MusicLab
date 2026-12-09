@@ -6,7 +6,16 @@
  * colon, in beats (quarter notes): "E4 F#4:2 C4+E4+G4:1/2 z | D4:3/2". No length means one beat.
  */
 import { Note } from "tonal";
-import { abcClef, abcLength, clefTopLine, formatLength as formatBeats, keySignature, keySpeller, parseLength as parseBeats, type Clef } from "../notation";
+import {
+  abcClef,
+  abcLength,
+  clefTopLine,
+  formatLength as formatBeats,
+  keySignature,
+  keySpeller,
+  parseLength as parseBeats,
+  type Clef,
+} from "../notation";
 
 export { keySignature };
 
@@ -48,7 +57,8 @@ export function parseStaffValue(text: string | null | undefined): StaffToken[] {
       continue;
     }
     const pitches = body.split("+").map(pitchName);
-    if (pitches.length && pitches.every((p): p is string => p !== null)) tokens.push({ kind: "note", pitches, beats });
+    if (pitches.length && pitches.every((p): p is string => p !== null))
+      tokens.push({ kind: "note", pitches, beats });
   }
   return tokens;
 }
@@ -76,7 +86,11 @@ export function pitchAtStep(step: number, key: string | null | undefined) {
 }
 
 /** Move a note by letter steps (up is positive), taking the key signature's accidental. */
-export function moveByStep(pitch: string, steps: number, key: string | null | undefined) {
+export function moveByStep(
+  pitch: string,
+  steps: number,
+  key: string | null | undefined,
+) {
   return pitchAtStep(staffStep(pitch) + steps, key);
 }
 
@@ -86,7 +100,12 @@ export function topLine(clef: Clef | string | null | undefined) {
 }
 
 /** The note a letter key means: in the key, in the octave nearest to `near` (or the staff's middle). */
-export function letterNear(letter: string, near: string | null, clef: Clef | string | null | undefined, key: string | null | undefined) {
+export function letterNear(
+  letter: string,
+  near: string | null,
+  clef: Clef | string | null | undefined,
+  key: string | null | undefined,
+) {
   const index = LETTERS.indexOf(letter.toUpperCase());
   const target = near ? staffStep(near) : staffStep(topLine(clef)) - 4;
   const octave = Math.round((target - index) / 7);
@@ -99,7 +118,12 @@ export function withAccidental(pitch: string, accidental: "#" | "b" | "n") {
   return `${note.letter}${accidental === "n" ? "" : accidental}${note.oct}`;
 }
 
-const SPOKEN: Record<string, string> = { "#": " sharp", "##": " double sharp", b: " flat", bb: " double flat" };
+const SPOKEN: Record<string, string> = {
+  "#": " sharp",
+  "##": " double sharp",
+  b: " flat",
+  bb: " double flat",
+};
 
 /** "F sharp 4": how a screen reader should say a note. */
 export function speakPitch(pitch: string) {
@@ -123,7 +147,8 @@ export function describeToken(token: StaffToken | undefined, rhythm = false) {
   const length = lengthName(token.beats);
   if (token.kind === "rest") return `${length} rest`;
   if (rhythm) return `${length} note`;
-  if (token.pitches.length === 1) return `${speakPitch(token.pitches[0]!)}, ${length} note`;
+  if (token.pitches.length === 1)
+    return `${speakPitch(token.pitches[0]!)}, ${length} note`;
   return `${token.pitches.map(speakPitch).join(", ")}, ${length}-note chord`;
 }
 
@@ -132,7 +157,16 @@ export function describeToken(token: StaffToken | undefined, rhythm = false) {
  * the key already sharpens gets no sign, a sign lasts until the bar line, and a natural cancels
  * the key. In rhythm mode every note sits on the single line.
  */
-export function staffInputAbc(tokens: readonly StaffToken[], options: { clef?: Clef; key?: string; meter?: string; rhythm?: boolean; split?: string } = {}) {
+export function staffInputAbc(
+  tokens: readonly StaffToken[],
+  options: {
+    clef?: Clef;
+    key?: string;
+    meter?: string;
+    rhythm?: boolean;
+    split?: string;
+  } = {},
+) {
   const key = options.key ?? "C";
   // The staff runs the full width, ending in an invisible rest: room to tap in the next note
   // (and an empty staff still has something to draw).
@@ -150,7 +184,9 @@ export function staffInputAbc(tokens: readonly StaffToken[], options: { clef?: C
         }
         const length = abcLength(token.beats);
         if (token.kind === "rest") return `z${length}`;
-        const notes = token.pitches.filter((p) => ((Note.midi(p) ?? 60) >= split) === high).map((p) => speller.note(p));
+        const notes = token.pitches
+          .filter((p) => (Note.midi(p) ?? 60) >= split === high)
+          .map((p) => speller.note(p));
         if (!notes.length) return `x${length}`;
         return (notes.length === 1 ? notes[0] : `[${notes.join("")}]`) + length;
       });
@@ -183,15 +219,31 @@ export const FLAT_ORDER = "BEADGCF";
 const SHARP_KEYS = ["C", "G", "D", "A", "E", "B", "F#", "C#"];
 const FLAT_KEYS = ["C", "F", "Bb", "Eb", "Ab", "Db", "Gb", "Cb"];
 const RELATIVE_MINOR: Record<string, string> = {
-  C: "Am", G: "Em", D: "Bm", A: "F#m", E: "C#m", B: "G#m", "F#": "D#m", "C#": "A#m",
-  F: "Dm", Bb: "Gm", Eb: "Cm", Ab: "Fm", Db: "Bbm", Gb: "Ebm", Cb: "Abm",
+  C: "Am",
+  G: "Em",
+  D: "Bm",
+  A: "F#m",
+  E: "C#m",
+  B: "G#m",
+  "F#": "D#m",
+  "C#": "A#m",
+  F: "Dm",
+  Bb: "Gm",
+  Eb: "Cm",
+  Ab: "Fm",
+  Db: "Bbm",
+  Gb: "Ebm",
+  Cb: "Abm",
 };
 
 /** A key signature as written: letters with their sign, in the order written ("F#", "C#"). */
-export type SignatureAccidental = `${"A" | "B" | "C" | "D" | "E" | "F" | "G"}${"#" | "b"}`;
+export type SignatureAccidental =
+  `${"A" | "B" | "C" | "D" | "E" | "F" | "G"}${"#" | "b"}`;
 
 /** Read a key-signature value ("F# C# G#"); anything else, and a letter written twice, is skipped. */
-export function parseSignatureValue(text: string | null | undefined): SignatureAccidental[] {
+export function parseSignatureValue(
+  text: string | null | undefined,
+): SignatureAccidental[] {
   const seen = new Set<string>();
   const result: SignatureAccidental[] = [];
   for (const word of (text ?? "").split(/\s+/).filter(Boolean)) {
@@ -212,8 +264,12 @@ export function parseSignatureValue(text: string | null | undefined): SignatureA
 export function readSignature(accidentals: readonly string[]) {
   const sign = accidentals[0]?.[1] ?? "";
   const order = sign === "b" ? FLAT_ORDER : SHARP_ORDER;
-  const inOrder = accidentals.length <= 7 && accidentals.every((a, i) => a === `${order[i]}${sign}`);
-  const major = inOrder ? (sign === "b" ? FLAT_KEYS : SHARP_KEYS)[accidentals.length]! : null;
+  const inOrder =
+    accidentals.length <= 7 &&
+    accidentals.every((a, i) => a === `${order[i]}${sign}`);
+  const major = inOrder
+    ? (sign === "b" ? FLAT_KEYS : SHARP_KEYS)[accidentals.length]!
+    : null;
   return {
     accidentals: [...accidentals],
     sharps: sign === "#" ? accidentals.length : 0,
@@ -228,10 +284,14 @@ export function readSignature(accidentals: readonly string[]) {
 /** The key signature to write for a key ("A" → F# C# G#; "Dm" → Bb). */
 export function signatureForKey(key: string) {
   const signature = keySignature(key);
-  const altered = Object.entries(signature).filter(([, acc]) => acc === "#" || acc === "b");
+  const altered = Object.entries(signature).filter(
+    ([, acc]) => acc === "#" || acc === "b",
+  );
   const sign = altered[0]?.[1] ?? "";
   const order = sign === "b" ? FLAT_ORDER : SHARP_ORDER;
-  return [...order].filter((letter) => signature[letter] === sign && sign).map((letter) => `${letter}${sign}` as SignatureAccidental);
+  return [...order]
+    .filter((letter) => signature[letter] === sign && sign)
+    .map((letter) => `${letter}${sign}` as SignatureAccidental);
 }
 
 /** "F sharp, C sharp": a signature said aloud. */
@@ -242,7 +302,10 @@ export function describeSignature(accidentals: readonly string[]) {
 
 /** An empty staff showing the signature, signs in the order written, each in its usual place for the clef. */
 export function signatureAbc(accidentals: readonly string[], clef?: Clef) {
-  const signs = accidentals.map((a) => `${a[1] === "#" ? "^" : "_"}${a[0]!.toLowerCase()}`).join(" ");
-  if (clef === "grand") return `X:1\n%%stretchlast true\nM:none\nL:1/4\n%%staves {RH LH}\nK:C exp ${signs}\nV:RH clef=treble\nx4\nV:LH clef=bass\nx4`;
+  const signs = accidentals
+    .map((a) => `${a[1] === "#" ? "^" : "_"}${a[0]!.toLowerCase()}`)
+    .join(" ");
+  if (clef === "grand")
+    return `X:1\n%%stretchlast true\nM:none\nL:1/4\n%%staves {RH LH}\nK:C exp ${signs}\nV:RH clef=treble\nx4\nV:LH clef=bass\nx4`;
   return `X:1\n%%stretchlast true\nM:none\nL:1/4\nK:C exp ${signs} clef=${abcClef(clef)}\nx4`;
 }

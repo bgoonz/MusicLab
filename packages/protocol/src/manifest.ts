@@ -23,7 +23,16 @@ export type Category = (typeof CATEGORIES)[number];
  * "record" lets a tool ask the app to record takes and play them back (lab.takes); the audio stays
  * with the app, on this device.
  */
-export const PERMISSIONS = ["microphone", "midi", "youtube", "audio", "video", "media", "export", "record"] as const;
+export const PERMISSIONS = [
+  "microphone",
+  "midi",
+  "youtube",
+  "audio",
+  "video",
+  "media",
+  "export",
+  "record",
+] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 export const LIMITS = {
@@ -36,7 +45,12 @@ export const LIMITS = {
 } as const;
 
 export const ToolManifestSchema = z.object({
-  id: z.string().regex(/^[a-z0-9][a-z0-9-]{1,79}$/, "id must be lowercase letters, digits and dashes"),
+  id: z
+    .string()
+    .regex(
+      /^[a-z0-9][a-z0-9-]{1,79}$/,
+      "id must be lowercase letters, digits and dashes",
+    ),
   version: z.number().int().min(1),
   sdkVersion: z.literal(SDK_VERSION),
   title: z.string().trim().min(1).max(80),

@@ -1,7 +1,11 @@
 import { createLoopPlayer, readVideo } from "./players/loop";
 
 interface Player {
-  cueVideoById(video: { videoId: string; startSeconds: number; endSeconds?: number }): void;
+  cueVideoById(video: {
+    videoId: string;
+    startSeconds: number;
+    endSeconds?: number;
+  }): void;
   seekTo(seconds: number, allowSeekAhead: boolean): void;
   playVideo(): void;
   pauseVideo(): void;
@@ -11,23 +15,33 @@ interface Player {
   getPlaybackRate(): number;
   setPlaybackRate(rate: number): void;
 }
-interface PlayerEvent<T = undefined> { target: Player; data: T }
-interface YouTubeApi {
-  Player: new (iframe: HTMLIFrameElement, options: {
-    events: {
-      onReady(event: PlayerEvent): void;
-      onStateChange(event: PlayerEvent<number>): void;
-      onPlaybackRateChange(event: PlayerEvent<number>): void;
-      onError(): void;
-      onAutoplayBlocked(): void;
-    };
-  }) => Player;
+interface PlayerEvent<T = undefined> {
+  target: Player;
+  data: T;
 }
-const apiWindow = window as Window & { YT?: YouTubeApi; onYouTubeIframeAPIReady?: () => void };
+interface YouTubeApi {
+  Player: new (
+    iframe: HTMLIFrameElement,
+    options: {
+      events: {
+        onReady(event: PlayerEvent): void;
+        onStateChange(event: PlayerEvent<number>): void;
+        onPlaybackRateChange(event: PlayerEvent<number>): void;
+        onError(): void;
+        onAutoplayBlocked(): void;
+      };
+    },
+  ) => Player;
+}
+const apiWindow = window as Window & {
+  YT?: YouTubeApi;
+  onYouTubeIframeAPIReady?: () => void;
+};
 
 const video = readVideo("youtube");
 if (!video || video.source.provider !== "youtube") {
-  document.getElementById("status")!.textContent = "This YouTube video or passage is invalid.";
+  document.getElementById("status")!.textContent =
+    "This YouTube video or passage is invalid.";
 } else {
   const videoId = video.source.id;
   const loop = createLoopPlayer("youtube", video);
@@ -36,12 +50,24 @@ if (!video || video.source.provider !== "youtube") {
   iframe.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
   iframe.allowFullscreen = true;
   const embed = new URL(`https://www.youtube-nocookie.com/embed/${videoId}`);
-  embed.search = new URLSearchParams({ enablejsapi: "1", origin: location.origin, playsinline: "1", rel: "0" }).toString();
+  embed.search = new URLSearchParams({
+    enablejsapi: "1",
+    origin: location.origin,
+    playsinline: "1",
+    rel: "0",
+  }).toString();
   iframe.src = embed.href;
   document.getElementById("screen")!.append(iframe);
   const api = document.createElement("script");
   api.src = "https://www.youtube.com/iframe_api";
-  const timer = window.setTimeout(() => loop.status("YouTube took too long to respond. Try reopening the player.", true), 12_000);
+  const timer = window.setTimeout(
+    () =>
+      loop.status(
+        "YouTube took too long to respond. Try reopening the player.",
+        true,
+      ),
+    12_000,
+  );
   api.addEventListener("error", () => {
     clearTimeout(timer);
     loop.status("Couldn't connect to YouTube. Try reopening the player.", true);
@@ -63,19 +89,32 @@ if (!video || video.source.provider !== "youtube") {
             setRate: (rate) => target.setPlaybackRate(rate),
           });
           // Native cueing sets the starting point.
-          target.cueVideoById({ videoId, startSeconds: loop.active.start, endSeconds: loop.active.end });
+          target.cueVideoById({
+            videoId,
+            startSeconds: loop.active.start,
+            endSeconds: loop.active.end,
+          });
         },
         onStateChange({ data }) {
           if (data === 5) loop.syncRates();
           if (data === 0) loop.ended();
           else loop.playingChanged(data === 1);
         },
-        onPlaybackRateChange({ data }) { loop.rateChanged(data); },
+        onPlaybackRateChange({ data }) {
+          loop.rateChanged(data);
+        },
         onError() {
           clearTimeout(timer);
-          loop.status("YouTube couldn't play this video here. Check that the video allows embeds.", true);
+          loop.status(
+            "YouTube couldn't play this video here. Check that the video allows embeds.",
+            true,
+          );
         },
-        onAutoplayBlocked() { loop.status("Press Play inside the YouTube player to start playback."); },
+        onAutoplayBlocked() {
+          loop.status(
+            "Press Play inside the YouTube player to start playback.",
+          );
+        },
       },
     });
   };

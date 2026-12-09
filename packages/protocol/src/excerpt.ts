@@ -9,11 +9,22 @@ import { z } from "zod";
  * note starting at `start` plays `start * 60 / bpm` seconds after the excerpt begins.
  */
 
-export const LIMITS_EXCERPT = { measures: 400, notes: 6_000, pitchesPerNote: 12 } as const;
+export const LIMITS_EXCERPT = {
+  measures: 400,
+  notes: 6_000,
+  pitchesPerNote: 12,
+} as const;
 
 export const MeterSchema = z.object({
   beats: z.number().int().min(1).max(32),
-  unit: z.union([z.literal(1), z.literal(2), z.literal(4), z.literal(8), z.literal(16), z.literal(32)]),
+  unit: z.union([
+    z.literal(1),
+    z.literal(2),
+    z.literal(4),
+    z.literal(8),
+    z.literal(16),
+    z.literal(32),
+  ]),
 });
 export type ExcerptMeter = z.infer<typeof MeterSchema>;
 
@@ -66,18 +77,27 @@ export const ExcerptNoteSchema = z.object({
   /** Index into `measures` of the measure the note starts in. */
   measure: z.number().int().min(0),
   /** MIDI numbers; several for a chord. */
-  pitches: z.array(z.number().int().min(0).max(127)).min(1).max(LIMITS_EXCERPT.pitchesPerNote),
+  pitches: z
+    .array(z.number().int().min(0).max(127))
+    .min(1)
+    .max(LIMITS_EXCERPT.pitchesPerNote),
   /**
    * For tab: one entry per pitch, in the same order (null for a pitch the file gives no string and
    * fret). Left out when the file has no tab data for this note.
    */
-  frets: z.array(ExcerptFretSchema.nullable()).max(LIMITS_EXCERPT.pitchesPerNote).optional(),
+  frets: z
+    .array(ExcerptFretSchema.nullable())
+    .max(LIMITS_EXCERPT.pitchesPerNote)
+    .optional(),
   /**
    * Fingering as printed, one per pitch in the same order (null where none is marked): 1–5 from the
    * thumb on a keyboard; 1–4 from the index finger on fretted strings, 0 for an open string. Left out
    * when the note has none.
    */
-  fingers: z.array(z.number().int().min(0).max(5).nullable()).max(LIMITS_EXCERPT.pitchesPerNote).optional(),
+  fingers: z
+    .array(z.number().int().min(0).max(5).nullable())
+    .max(LIMITS_EXCERPT.pitchesPerNote)
+    .optional(),
 });
 export type ExcerptNote = z.infer<typeof ExcerptNoteSchema>;
 
@@ -89,7 +109,11 @@ export const ExcerptSchema = z.object({
   /** Quarter-note BPM marked at the start of the excerpt, or null when the piece doesn't say. */
   tempo: z.number().min(10).max(500).nullable(),
   /** Tempo changes inside the excerpt (quarter-note BPM). */
-  tempoMarks: z.array(z.object({ start: z.number().min(0), bpm: z.number().min(10).max(500) })).max(200),
+  tempoMarks: z
+    .array(
+      z.object({ start: z.number().min(0), bpm: z.number().min(10).max(500) }),
+    )
+    .max(200),
   measures: z.array(ExcerptMeasureSchema).min(1).max(LIMITS_EXCERPT.measures),
   notes: z.array(ExcerptNoteSchema).max(LIMITS_EXCERPT.notes),
   /**

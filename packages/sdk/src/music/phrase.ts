@@ -45,8 +45,20 @@ export interface Phrase {
   beatsPerBar: number;
 }
 
-const SPARSE: number[][] = [[1, 1, 2], [2, 1, 1], [1, 1, 1, 1], [1.5, 0.5, 2], [1, 2, 1]];
-const BUSY: number[][] = [[0.5, 0.5, 1, 2], [1, 0.5, 0.5, 2], [0.5, 0.5, 0.5, 0.5, 2], [1.5, 0.5, 1, 1], [1, 0.5, 0.5, 1, 1]];
+const SPARSE: number[][] = [
+  [1, 1, 2],
+  [2, 1, 1],
+  [1, 1, 1, 1],
+  [1.5, 0.5, 2],
+  [1, 2, 1],
+];
+const BUSY: number[][] = [
+  [0.5, 0.5, 1, 2],
+  [1, 0.5, 0.5, 2],
+  [0.5, 0.5, 0.5, 0.5, 2],
+  [1.5, 0.5, 1, 1],
+  [1, 0.5, 0.5, 1, 1],
+];
 
 function pitchClasses(symbol: string): number[] {
   const [main] = splitSlash(symbol);
@@ -57,7 +69,7 @@ function pitchClasses(symbol: string): number[] {
 function rootClass(symbol: string): number | null {
   const [main] = splitSlash(symbol);
   const tonic = Chord.get(main).tonic;
-  return tonic ? Note.chroma(tonic) ?? null : null;
+  return tonic ? (Note.chroma(tonic) ?? null) : null;
 }
 
 function defaultScale(symbol: string): string {
@@ -85,39 +97,68 @@ function fitRhythm(cells: number[], beats: number): number[] {
 
 export function phrase(options: PhraseOptions): Phrase {
   const chords = options.chords.filter((c) => pitchClasses(c).length > 0);
-  if (chords.length === 0) return { notes: [], motifBars: 0, bars: 0, beatsPerBar: options.beatsPerBar ?? 4 };
+  if (chords.length === 0)
+    return {
+      notes: [],
+      motifBars: 0,
+      bars: 0,
+      beatsPerBar: options.beatsPerBar ?? 4,
+    };
   const beatsPerBar = Math.max(2, Math.round(options.beatsPerBar ?? 4));
   const bars = Math.max(2, Math.round(options.bars ?? chords.length));
   const [low, high] = options.range ?? [60, 79];
-  const rng = mulberry32(seedNumber(options.seed ?? `${chords.join(" ")}:${bars}`));
-  const pick = <T>(items: readonly T[]): T => items[Math.floor(rng() * items.length)]!;
+  const rng = mulberry32(
+    seedNumber(options.seed ?? `${chords.join(" ")}:${bars}`),
+  );
+  const pick = <T>(items: readonly T[]): T =>
+    items[Math.floor(rng() * items.length)]!;
 
   const scaleName = options.scale ?? defaultScale(chords[0]!);
   const scaleInfo = Scale.get(scaleName);
-  const scaleClasses = new Set((scaleInfo.empty ? Scale.get("C major") : scaleInfo).notes.map((n) => Note.chroma(n) ?? 0));
+  const scaleClasses = new Set(
+    (scaleInfo.empty ? Scale.get("C major") : scaleInfo).notes.map(
+      (n) => Note.chroma(n) ?? 0,
+    ),
+  );
   const chordAt = (bar: number) => chords[bar % chords.length]!;
-  const inScale = (midi: number, bar: number) => scaleClasses.has(midi % 12) || pitchClasses(chordAt(bar)).includes(midi % 12);
-  const isChordTone = (midi: number, bar: number) => pitchClasses(chordAt(bar)).includes(midi % 12);
+  const inScale = (midi: number, bar: number) =>
+    scaleClasses.has(midi % 12) ||
+    pitchClasses(chordAt(bar)).includes(midi % 12);
+  const isChordTone = (midi: number, bar: number) =>
+    pitchClasses(chordAt(bar)).includes(midi % 12);
   const clampRange = (midi: number) => Math.max(low, Math.min(high, midi));
 
-  const nearest = (target: number, bar: number, test: (midi: number, bar: number) => boolean) => {
+  const nearest = (
+    target: number,
+    bar: number,
+    test: (midi: number, bar: number) => boolean,
+  ) => {
     for (let d = 0; d <= 12; d += 1) {
       for (const candidate of d === 0 ? [target] : [target - d, target + d]) {
-        if (candidate >= low && candidate <= high && test(candidate, bar)) return candidate;
+        if (candidate >= low && candidate <= high && test(candidate, bar))
+          return candidate;
       }
     }
     return clampRange(target);
   };
   const stepFrom = (midi: number, direction: number, bar: number) => {
-    for (let m = midi + direction; m >= low && m <= high; m += direction) if (inScale(m, bar)) return m;
+    for (let m = midi + direction; m >= low && m <= high; m += direction)
+      if (inScale(m, bar)) return m;
     return midi;
   };
 
   // The motif: one or two bars (two when the phrase has four or more bars).
   const motifBars = bars >= 4 ? 2 : 1;
-  const rhythms = Array.from({ length: motifBars }, () => fitRhythm(pick(options.density === "busy" ? BUSY : SPARSE).slice(), beatsPerBar));
+  const rhythms = Array.from({ length: motifBars }, () =>
+    fitRhythm(
+      pick(options.density === "busy" ? BUSY : SPARSE).slice(),
+      beatsPerBar,
+    ),
+  );
   // Contour: +1 up a step, -1 down a step, 0 a chord-tone leap (on strong beats).
-  const contours = rhythms.map((cells) => cells.map((_, i) => (i === 0 ? 0 : pick([1, 1, -1, -1, 0]))));
+  const contours = rhythms.map((cells) =>
+    cells.map((_, i) => (i === 0 ? 0 : pick([1, 1, -1, -1, 0]))),
+  );
 
   const notes: PhraseNote[] = [];
   let previous = nearest(Math.round((low + high) / 2), 0, isChordTone);
@@ -130,12 +171,26 @@ export function phrase(options: PhraseOptions): Phrase {
     let beat = 0;
     cells.forEach((length, i) => {
       const chord = chordAt(bar);
-      const strong = beat === 0 || (beatsPerBar % 2 === 0 && beat === beatsPerBar / 2);
+      const strong =
+        beat === 0 || (beatsPerBar % 2 === 0 && beat === beatsPerBar / 2);
       let midi: number;
-      if (i === 0) midi = nearest(previous + (answer ? 2 : -1), bar, isChordTone);
-      else if (contour[i] === 0 || strong) midi = nearest(previous + (contour[i]! * (answer ? -3 : 3)), bar, isChordTone);
+      if (i === 0)
+        midi = nearest(previous + (answer ? 2 : -1), bar, isChordTone);
+      else if (contour[i] === 0 || strong)
+        midi = nearest(
+          previous + contour[i]! * (answer ? -3 : 3),
+          bar,
+          isChordTone,
+        );
       else midi = stepFrom(previous, answer ? -contour[i]! : contour[i]!, bar);
-      notes.push({ beat: bar * beatsPerBar + beat, duration: length, midi, note: Note.fromMidi(midi), chord, chordTone: isChordTone(midi, bar) });
+      notes.push({
+        beat: bar * beatsPerBar + beat,
+        duration: length,
+        midi,
+        note: Note.fromMidi(midi),
+        chord,
+        chordTone: isChordTone(midi, bar),
+      });
       previous = midi;
       beat += length;
     });
@@ -146,9 +201,10 @@ export function phrase(options: PhraseOptions): Phrase {
   if (last) {
     const lastBar = bars - 1;
     const root = rootClass(chordAt(lastBar));
-    last.midi = root === null
-      ? nearest(last.midi, lastBar, isChordTone)
-      : nearest(last.midi, lastBar, (m) => m % 12 === root);
+    last.midi =
+      root === null
+        ? nearest(last.midi, lastBar, isChordTone)
+        : nearest(last.midi, lastBar, (m) => m % 12 === root);
     last.note = Note.fromMidi(last.midi);
     last.chordTone = isChordTone(last.midi, lastBar);
   }

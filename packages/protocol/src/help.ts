@@ -11,7 +11,13 @@ import type { GenerateUsage } from "./generate";
  * Pages of unfinished features, hidden until their flag is on (apps/web/src/app/features.ts
  * UNFINISHED; a web test keeps the two in step). Page help leaves them out of its site guide.
  */
-export const HELP_HIDDEN_PATHS: readonly string[] = ["/discover", "/u", "/profile", "/posts", "/audio"];
+export const HELP_HIDDEN_PATHS: readonly string[] = [
+  "/discover",
+  "/u",
+  "/profile",
+  "/posts",
+  "/audio",
+];
 
 /** The most turns of conversation sent with a question, the newest last. */
 export const HELP_MAX_TURNS = 10;
@@ -22,11 +28,24 @@ export const HELP_MAX_PAGE = 16_000;
 
 export const HelpRequestSchema = z.object({
   /** The conversation so far, oldest first; the last message is the musician's new question. */
-  messages: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().trim().min(1).max(HELP_MAX_MESSAGE) }))
-    .min(1).max(HELP_MAX_TURNS)
-    .refine((m) => m.at(-1)?.role === "user", "The last message must be the question."),
+  messages: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        text: z.string().trim().min(1).max(HELP_MAX_MESSAGE),
+      }),
+    )
+    .min(1)
+    .max(HELP_MAX_TURNS)
+    .refine(
+      (m) => m.at(-1)?.role === "user",
+      "The last message must be the question.",
+    ),
   /** The page's path, e.g. "/calendar". The Worker looks up the page's tip from it. */
-  path: z.string().max(300).regex(/^\/[^\s]*$/, "A site path starting with /"),
+  path: z
+    .string()
+    .max(300)
+    .regex(/^\/[^\s]*$/, "A site path starting with /"),
   /** A text outline of what's on the page now, made by the app's page reader. Untrusted. */
   page: z.string().max(HELP_MAX_PAGE),
   /** Whether the musician has No AI on, is signed in: shapes which tips apply. */

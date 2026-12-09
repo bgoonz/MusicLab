@@ -39,7 +39,7 @@ export interface PageKey {
 function forTool(
   event: PageKey,
   frame: { top: number; bottom: number },
-  viewportHeight: number
+  viewportHeight: number,
 ): boolean {
   if (
     event.defaultPrevented ||
@@ -58,7 +58,7 @@ function forTool(
 export function shortcutFor(
   event: PageKey,
   frame: { top: number; bottom: number },
-  viewportHeight: number
+  viewportHeight: number,
 ): ShortcutKey | null {
   if (!KEYS.has(event.key) || !forTool(event, frame, viewportHeight))
     return null;
@@ -71,7 +71,7 @@ const PIANO = new Set<string>(PIANO_KEY_CODES);
 export function pianoKeyFor(
   event: PageKey,
   frame: { top: number; bottom: number },
-  viewportHeight: number
+  viewportHeight: number,
 ): PianoKeyCode | null {
   if (!event.code || !PIANO.has(event.code)) return null;
   if (!forTool(event, frame, viewportHeight)) return null;
@@ -86,7 +86,7 @@ export function passPageKeys(
   frame: () => HTMLElement | null,
   send: (key: ShortcutKey) => boolean,
   sendPiano: (code: PianoKeyCode, key: string, down: boolean) => boolean = () =>
-    false
+    false,
 ): () => void {
   /** Piano keys passed down, so each gets its up (and all of them when the page loses focus). */
   const down = new Map<PianoKeyCode, string>();
@@ -106,7 +106,7 @@ export function passPageKeys(
         active === document.body ||
         active === document.documentElement,
       overlay: Boolean(
-        document.querySelector("dialog[open], [role='dialog'], [role='menu']")
+        document.querySelector("dialog[open], [role='dialog'], [role='menu']"),
       ),
     };
     const piano = pianoKeyFor(pressed, rect, window.innerHeight);

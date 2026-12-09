@@ -18,34 +18,64 @@ const STAFF_PAPER = "/practice/printable-staff-paper";
 async function seed() {
   const admins = await fetch(`${DOCS}/admin/config`, {
     method: "PATCH",
-    headers: { Authorization: "Bearer owner", "Content-Type": "application/json" },
-    body: JSON.stringify({ fields: { adminEmails: { arrayValue: { values: [{ stringValue: ADMIN }] } } } }),
+    headers: {
+      Authorization: "Bearer owner",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      fields: {
+        adminEmails: { arrayValue: { values: [{ stringValue: ADMIN }] } },
+      },
+    }),
   });
   expect(admins.ok).toBe(true);
   // isAdmin() needs a verified email; the app's test sign-in creates unverified accounts, so make
   // this one verified first (the emulator's admin API) and let the sign-in use it.
-  const account = await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts`, {
-    method: "POST",
-    headers: { Authorization: "Bearer owner", "Content-Type": "application/json" },
-    body: JSON.stringify({ email: ADMIN, password: "emulator-only", emailVerified: true }),
-  });
+  const account = await fetch(
+    `${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer owner",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email: ADMIN,
+        password: "emulator-only",
+        emailVerified: true,
+      }),
+    },
+  );
   expect(account.ok).toBe(true);
   // Start with every template listed.
-  await fetch(`${DOCS}/templateCatalog/status`, { method: "DELETE", headers: { Authorization: "Bearer owner" } });
+  await fetch(`${DOCS}/templateCatalog/status`, {
+    method: "DELETE",
+    headers: { Authorization: "Bearer owner" },
+  });
 }
 
 async function signIn(page: Page, email: string) {
   await page.waitForFunction(() => "__testSignIn" in window);
   await page.evaluate(
-    (address) => (window as unknown as { __testSignIn: (e: string) => Promise<void> }).__testSignIn(address),
+    (address) =>
+      (
+        window as unknown as { __testSignIn: (e: string) => Promise<void> }
+      ).__testSignIn(address),
     email,
   );
 }
 
-const card = (page: Page, path: string) => page.getByTestId("all-templates").locator(`a[href="${path}"]`);
+const card = (page: Page, path: string) =>
+  page.getByTestId("all-templates").locator(`a[href="${path}"]`);
 
-test("an admin hides, deletes and restores templates; a signed-out visitor follows along", async ({ browser, browserName }) => {
-  test.skip(browserName !== "chromium", "one engine is enough: no browser-specific code here");
+test("an admin hides, deletes and restores templates; a signed-out visitor follows along", async ({
+  browser,
+  browserName,
+}) => {
+  test.skip(
+    browserName !== "chromium",
+    "one engine is enough: no browser-specific code here",
+  );
   await seed();
   const admin = await (await browser.newContext()).newPage();
   const visitor = await (await browser.newContext()).newPage();
@@ -60,14 +90,21 @@ test("an admin hides, deletes and restores templates; a signed-out visitor follo
   await visitor.goto("/templates");
   await expect(card(visitor, LOOPER)).toHaveCount(1);
   await looperControls.getByRole("button", { name: "Hide" }).click();
-  await expect(looperControls.getByTestId("template-hidden-badge")).toHaveText("Hidden");
+  await expect(looperControls.getByTestId("template-hidden-badge")).toHaveText(
+    "Hidden",
+  );
   await expect(card(admin, LOOPER)).toHaveCount(1);
   await expect(card(visitor, LOOPER)).toHaveCount(0);
   await visitor.getByTestId("template-search").fill("looper");
   await expect(visitor.getByText(/No templates match/)).toBeVisible();
   await visitor.goto(LOOPER);
-  await expect(visitor.getByTestId("practice-title")).toHaveText("Looper Pedal");
-  await expect(visitor.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expect(visitor.getByTestId("practice-title")).toHaveText(
+    "Looper Pedal",
+  );
+  await expect(visitor.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    /noindex/,
+  );
 
   // Delete from the template's own page: it sends everyone, the admin too, to Templates.
   await admin.goto(STAFF_PAPER);
@@ -85,11 +122,21 @@ test("an admin hides, deletes and restores templates; a signed-out visitor follo
   // The admin list shows both and restores them.
   await admin.goto("/admin/messages");
   const list = admin.getByTestId("templates-admin-list");
-  await expect(list.getByTestId("templates-admin-staff-paper")).toContainText("Deleted");
-  await expect(list.getByTestId("templates-admin-looper")).toContainText("Hidden");
-  await list.getByTestId("templates-admin-staff-paper").getByRole("button", { name: "Restore" }).click();
+  await expect(list.getByTestId("templates-admin-staff-paper")).toContainText(
+    "Deleted",
+  );
+  await expect(list.getByTestId("templates-admin-looper")).toContainText(
+    "Hidden",
+  );
+  await list
+    .getByTestId("templates-admin-staff-paper")
+    .getByRole("button", { name: "Restore" })
+    .click();
   await expect(list.getByTestId("templates-admin-staff-paper")).toHaveCount(0);
-  await list.getByTestId("templates-admin-looper").getByRole("button", { name: "Restore" }).click();
+  await list
+    .getByTestId("templates-admin-looper")
+    .getByRole("button", { name: "Restore" })
+    .click();
   await expect(admin.getByTestId("templates-admin-empty")).toBeVisible();
 
   // Each change is in the audit log.

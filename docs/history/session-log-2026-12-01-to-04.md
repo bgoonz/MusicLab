@@ -584,7 +584,6 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 - Started three isolated T3 delegates: Claude Sonnet 5.5 to reconcile planning status; Codex GPT-6.2 Astra to measure and finish bounded mobile-performance work; Cursor Composer 2.5 to clarify signed completion-time reports. Results pending; no implementation merged.
 - Owner-dependent account setup, live payments, paid benchmarks, physical-phone checks and mobile-app decisions remain pending. No push or deploy. Coordinator claim recorded in `de93f39`; only handoff documentation changed locally.
 
-
 ### 3 December 2026 · Bryan / Mac, Codex desktop (issue #12 release)
 
 - Deployed Firebase Hosting first, then Worker `bb139b6b-2aac-4658-b388-6c564072ef93`, from a clean
@@ -624,7 +623,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 - **Task 27, saving files** (`1400052`): `lab.export({ name, type, data })` behind a new `"export"` manifest
   permission. The host checks every request (`protocol/src/export.ts`: 8 allowed types, format signatures, no
-  scripts in SVG, 24 MB cap, a clean name with the type's own extension), asks "Save *Groove at 92 BPM.mid*?" in
+  scripts in SVG, 24 MB cap, a clean name with the type's own extension), asks "Save _Groove at 92 BPM.mid_?" in
   its own dialog (one at a time; each Cancel in a row doubles the pause before it asks again, up to a minute),
   and downloads only on Save (`sandbox/save-file.ts`). `lab.notation.toMidi` (Standard MIDI Files from
   patterns, events or staff items), `lab.render.wav` (offline render with the SDK's instruments; decoded
@@ -831,7 +830,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
   an AI consent screen and Sign in with Apple don't** (both stores need them). Every origin allowlist
   (sandbox `frame-ancestors`, `run.ts`, Worker `APP_ORIGINS`, Firebase Auth) needs the app's origins.
 - Not verified: Apple's US link-out fee and Google's US fees (in court or changing); whether Capacitor's
-  bridge reaches iframes; Android WebView Web MIDI. The plan lists these as spike questions or *verify*.
+  bridge reaches iframes; Android WebView Web MIDI. The plan lists these as spike questions or _verify_.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (tuner leftovers)
 
@@ -1270,7 +1269,7 @@ model told what the SDK offers; templates for the new features.
   CSP changes needed, no CSP errors.
 - **Gotcha:** the sandbox's `vite build --watch` (from `npm run dev`) stopped rebuilding during this
   session; Playwright reuses that server, so it tested a stale build. `cd apps/sandbox && npx vite build
-  --bypass-lock` refreshes `dist`.
+--bypass-lock` refreshes `dist`.
 - Checks: typecheck, 349 unit, 68 Worker, `media.spec.ts` + `templates.spec.ts` 55/55, full Playwright
   (see commit message). Not checked: phones, an Instagram reel (only a photo post), and nobody has listened
   to transpose/filters.

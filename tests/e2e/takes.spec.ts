@@ -4,7 +4,10 @@ import { runTool, toolFile, toolFrame } from "./helpers";
 // lab.takes: the app records the (fake) microphone, keeps the take on this device and plays it back.
 // The fake microphone plays bursts of A4 (playwright.config.ts), so a take has a real waveform.
 
-const RECORDER = (permissions: string[]) => toolFile(`takes-${permissions.join("-") || "none"}`, `
+const RECORDER = (permissions: string[]) =>
+  toolFile(
+    `takes-${permissions.join("-") || "none"}`,
+    `
   <button id="record">Record</button>
   <button id="stop">Stop</button>
   <button id="play">Play last</button>
@@ -31,20 +34,28 @@ const RECORDER = (permissions: string[]) => toolFile(`takes-${permissions.join("
     document.getElementById("play").onclick = () => lab.takes.play(last, { from: 0.2 }).then(() => out("playing"), fail);
     document.getElementById("save").onclick = () => lab.takes.save(last).then((r) => out(r), fail);
     document.getElementById("remove").onclick = () => lab.takes.remove(last).then((r) => out("removed " + r), fail);
-  </script>`, { permissions });
+  </script>`,
+    { permissions },
+  );
 
 test("a tool needs the record permission for takes", async ({ page }) => {
   await runTool(page, RECORDER([]));
-  await expect(toolFrame(page).locator("#out")).toContainText('needs "record" in its manifest permissions');
+  await expect(toolFrame(page).locator("#out")).toContainText(
+    'needs "record" in its manifest permissions',
+  );
   await expect(page.getByTestId("takes-panel")).toHaveCount(0);
 });
 
-test("the app records a take on a press, shows it's recording, keeps it and plays it back", async ({ page }) => {
+test("the app records a take on a press, shows it's recording, keeps it and plays it back", async ({
+  page,
+}) => {
   await runTool(page, RECORDER(["record"]));
   const frame = toolFrame(page);
   const out = frame.locator("#out");
   // Before any press, the app refuses.
-  await expect(out).toContainText("Start a take from a button the musician presses");
+  await expect(out).toContainText(
+    "Start a take from a button the musician presses",
+  );
   await expect(page.getByTestId("permissions")).toContainText("Records takes");
 
   await frame.getByRole("button", { name: "Record" }).click();
@@ -85,24 +96,32 @@ test("the app records a take on a press, shows it's recording, keeps it and play
   await expect(panel).toContainText("Scale run, slower");
   const download = page.waitForEvent("download");
   await panel.getByRole("button", { name: "Save Scale run, slower" }).click();
-  expect((await download).suggestedFilename()).toMatch(/^Scale run, slower\.(webm|m4a)$/);
+  expect((await download).suggestedFilename()).toMatch(
+    /^Scale run, slower\.(webm|m4a)$/,
+  );
 
   // A tool's save and delete go through the app's question.
   const dialog = page.getByTestId("confirm-dialog");
   await frame.getByRole("button", { name: "Save last" }).click();
-  await expect(dialog.getByRole("heading")).toHaveText(/^Save Scale run, slower\.(webm|m4a)\?$/);
+  await expect(dialog.getByRole("heading")).toHaveText(
+    /^Save Scale run, slower\.(webm|m4a)\?$/,
+  );
   await page.getByTestId("confirm-cancel").click();
   await expect(out).toContainText('"saved":false');
   // After a Cancel the app won't ask again for 2 s.
   await page.waitForTimeout(3_000);
   await frame.getByRole("button", { name: "Delete last" }).click();
-  await expect(dialog.getByRole("heading")).toHaveText("Delete “Scale run, slower”?");
+  await expect(dialog.getByRole("heading")).toHaveText(
+    "Delete “Scale run, slower”?",
+  );
   await page.getByTestId("confirm-ok").click();
   await expect(out).toHaveText("removed true");
   await expect(page.getByTestId("takes-panel")).toHaveCount(0);
 });
 
-test("the app's Stop on the recording sign ends a take the tool started", async ({ page }) => {
+test("the app's Stop on the recording sign ends a take the tool started", async ({
+  page,
+}) => {
   await runTool(page, RECORDER(["record"]));
   const frame = toolFrame(page);
   await frame.getByRole("button", { name: "Record" }).click();
@@ -111,7 +130,9 @@ test("the app's Stop on the recording sign ends a take the tool started", async 
   await page.waitForTimeout(1_000);
   await indicator.getByRole("button", { name: "Stop" }).click();
   await expect(indicator).toHaveCount(0);
-  await expect(page.getByTestId("takes-panel").getByTestId("take-row")).toHaveCount(1);
+  await expect(
+    page.getByTestId("takes-panel").getByTestId("take-row"),
+  ).toHaveCount(1);
   await expect(frame.locator("#state")).toHaveText("idle 1");
 });
 
@@ -120,27 +141,42 @@ async function watchMicrophone(page: Page) {
   await page.addInitScript(() => {
     if (window.top !== window || !navigator.mediaDevices) return;
     const tracks: MediaStreamTrack[] = [];
-    const open = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    const open = navigator.mediaDevices.getUserMedia.bind(
+      navigator.mediaDevices,
+    );
     navigator.mediaDevices.getUserMedia = async (constraints) => {
       const stream = await open(constraints);
       tracks.push(...stream.getTracks());
       return stream;
     };
-    (window as unknown as { liveTracks: () => number }).liveTracks = () => tracks.filter((track) => track.readyState === "live").length;
+    (window as unknown as { liveTracks: () => number }).liveTracks = () =>
+      tracks.filter((track) => track.readyState === "live").length;
   });
-  return () => page.evaluate(() => (window as unknown as { liveTracks: () => number }).liveTracks());
+  return () =>
+    page.evaluate(() =>
+      (window as unknown as { liveTracks: () => number }).liveTracks(),
+    );
 }
 
-test("a tool that stops responding while recording a take lets the microphone go and keeps the take", async ({ page }) => {
+test("a tool that stops responding while recording a take lets the microphone go and keeps the take", async ({
+  page,
+}) => {
   const liveTracks = await watchMicrophone(page);
-  await runTool(page, toolFile("takes-freeze", `
+  await runTool(
+    page,
+    toolFile(
+      "takes-freeze",
+      `
     <button id="record">Record</button>
     <button id="freeze">Freeze</button>
     <pre id="out"></pre>
     <script>
       document.getElementById("record").onclick = () => lab.takes.record({ name: "Before the freeze" }).then(() => { document.getElementById("out").textContent = "started"; });
       document.getElementById("freeze").onclick = () => setTimeout(() => { while (true) {} }, 200);
-    </script>`, { permissions: ["record"] }));
+    </script>`,
+      { permissions: ["record"] },
+    ),
+  );
   const frame = toolFrame(page);
   await frame.getByRole("button", { name: "Record" }).click();
   await expect(frame.locator("#out")).toHaveText("started");
@@ -148,17 +184,29 @@ test("a tool that stops responding while recording a take lets the microphone go
   expect(await liveTracks()).toBeGreaterThan(0);
   await page.waitForTimeout(1_200);
   await frame.getByRole("button", { name: "Freeze" }).click();
-  await expect(page.getByRole("alert")).toContainText("stopped responding", { timeout: 15_000 });
+  await expect(page.getByRole("alert")).toContainText("stopped responding", {
+    timeout: 15_000,
+  });
   // The recording sign is gone with the tool, so the microphone must be too.
   await expect.poll(liveTracks, { timeout: 5_000 }).toBe(0);
   // The take so far was kept. (The browser may need a moment to tear down the frozen process.)
   await page.getByRole("button", { name: "Restart tool" }).click();
-  await expect(page.getByTestId("takes-panel").getByTestId("take-row")).toHaveCount(1, { timeout: 15_000 });
-  await expect(page.getByTestId("takes-panel")).toContainText("Before the freeze");
+  await expect(
+    page.getByTestId("takes-panel").getByTestId("take-row"),
+  ).toHaveCount(1, { timeout: 15_000 });
+  await expect(page.getByTestId("takes-panel")).toContainText(
+    "Before the freeze",
+  );
 });
 
-test("two of the app's questions at once are asked in turn, and both answer", async ({ page }) => {
-  await runTool(page, toolFile("takes-two-questions", `
+test("two of the app's questions at once are asked in turn, and both answer", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "takes-two-questions",
+      `
     <button id="record">Record</button>
     <button id="stop">Stop</button>
     <button id="both">Export and save</button>
@@ -173,7 +221,10 @@ test("two of the app's questions at once are asked in turn, and both answer", as
         lab.export({ name: "notes", type: "txt", data: "hi" }).then((r) => { answers.push("export " + r.saved); show(); }, (e) => { answers.push("export error " + e.message); show(); });
         lab.takes.save(last).then((r) => { answers.push("take " + r.saved); show(); }, (e) => { answers.push("take error " + e.message); show(); });
       };
-    </script>`, { permissions: ["record", "export"] }));
+    </script>`,
+      { permissions: ["record", "export"] },
+    ),
+  );
   const frame = toolFrame(page);
   const out = frame.locator("#out");
   await frame.getByRole("button", { name: "Record" }).click();
@@ -188,7 +239,9 @@ test("two of the app's questions at once are asked in turn, and both answer", as
   await page.getByTestId("confirm-cancel").click();
   await expect(out).toContainText("export false");
   // The second question waited its turn instead of replacing the first.
-  await expect(dialog.getByRole("heading")).toHaveText(/^Save Run\.(webm|m4a)\?$/);
+  await expect(dialog.getByRole("heading")).toHaveText(
+    /^Save Run\.(webm|m4a)\?$/,
+  );
   await page.getByTestId("confirm-cancel").click();
   await expect(out).toHaveText("stopped | export false | take false");
   await expect(dialog).toHaveCount(0);

@@ -13,18 +13,29 @@ async function openTemplate(page: Page, file: string, title: string) {
   await expect(status(page)).toHaveText("running");
   return toolFrame(page);
 }
-const sandboxFrame = (page: Page) => page.frames().find((f) => f.url().includes("/run"))!;
+const sandboxFrame = (page: Page) =>
+  page.frames().find((f) => f.url().includes("/run"))!;
 
 /** The tool's first screen: the primary action in view at 1280×800 and Advanced closed. */
-async function firstScreen(page: Page, file: string, title: string, primary: string) {
+async function firstScreen(
+  page: Page,
+  file: string,
+  title: string,
+  primary: string,
+) {
   await page.setViewportSize({ width: 1280, height: 800 });
   const frame = await openTemplate(page, file, title);
   await expect(frame.locator(primary)).toBeInViewport();
   await expect(frame.locator("details#advanced")).not.toHaveAttribute("open");
-  await expect(frame.locator("details#advanced > summary")).toHaveText("Advanced");
+  await expect(frame.locator("details#advanced > summary")).toHaveText(
+    "Advanced",
+  );
   // Every select has a label.
   const unlabelled = await sandboxFrame(page).evaluate(() =>
-    [...document.querySelectorAll("select")].filter((s) => !s.labels?.length && !s.getAttribute("aria-label")).map((s) => s.id));
+    [...document.querySelectorAll("select")]
+      .filter((s) => !s.labels?.length && !s.getAttribute("aria-label"))
+      .map((s) => s.id),
+  );
   expect(unlabelled).toEqual([]);
   return frame;
 }
@@ -33,23 +44,39 @@ async function noOverflowAt390(page: Page, file: string, title: string) {
   await page.setViewportSize({ width: 390, height: 844 });
   await openTemplate(page, file, title);
   const sandbox = sandboxFrame(page);
-  await sandbox.evaluate(() => (document.querySelector("details#advanced") as HTMLDetailsElement).open = true);
-  expect(await sandbox.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  await sandbox.evaluate(
+    () =>
+      ((document.querySelector("details#advanced") as HTMLDetailsElement).open =
+        true),
+  );
+  expect(
+    await sandbox.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+    ),
+  ).toBe(true);
 }
 
 // Retried like the other specs' openAdvanced: a click that lands while the tool is still settling can leave it closed.
 const openAdvanced = async (frame: ReturnType<typeof toolFrame>) => {
   const details = frame.locator("details#advanced");
   await expect(async () => {
-    if ((await details.getAttribute("open")) === null) await details.locator("summary").click();
+    if ((await details.getAttribute("open")) === null)
+      await details.locator("summary").click();
     await expect(details).toHaveAttribute("open", "", { timeout: 1_000 });
   }).toPass();
 };
 
 // ---------- Polyrhythm Trainer ----------
 
-test("polyrhythm first screen: Play, tempo, polyrhythm and your voice up top; the low voice by default", async ({ page }) => {
-  const frame = await firstScreen(page, "polyrhythm-trainer", "Polyrhythm Trainer", "lab-play-button button");
+test("polyrhythm first screen: Play, tempo, polyrhythm and your voice up top; the low voice by default", async ({
+  page,
+}) => {
+  const frame = await firstScreen(
+    page,
+    "polyrhythm-trainer",
+    "Polyrhythm Trainer",
+    "lab-play-button button",
+  );
   await expect(frame.locator("#ratio")).toBeVisible();
   await expect(frame.locator("#play")).toHaveValue("b");
   await expect(frame.locator("#pad-b")).toBeVisible();
@@ -58,27 +85,54 @@ test("polyrhythm first screen: Play, tempo, polyrhythm and your voice up top; th
   await expect(frame.locator("#listen-first")).toBeChecked();
 });
 
-test("polyrhythm plays one listening cycle, then scores the low voice from cycle 2", async ({ page }) => {
-  const frame = await openTemplate(page, "polyrhythm-trainer", "Polyrhythm Trainer");
+test("polyrhythm plays one listening cycle, then scores the low voice from cycle 2", async ({
+  page,
+}) => {
+  const frame = await openTemplate(
+    page,
+    "polyrhythm-trainer",
+    "Polyrhythm Trainer",
+  );
   const sandbox = sandboxFrame(page);
   await frame.locator("lab-tempo input[type=range]").fill("120");
   await frame.locator("lab-play-button button").click();
-  await expect(frame.locator("#state")).toHaveText("Cycle 1: listen. You play the low voice next.", { timeout: 8_000 });
+  await expect(frame.locator("#state")).toHaveText(
+    "Cycle 1: listen. You play the low voice next.",
+    { timeout: 8_000 },
+  );
   // Nothing is expected in the listening cycle; a tap there is explained, not scored.
-  expect(await sandbox.evaluate("expected.b.filter((e) => e.pass === 0).length")).toBe(0);
+  expect(
+    await sandbox.evaluate("expected.b.filter((e) => e.pass === 0).length"),
+  ).toBe(0);
   await frame.locator("#pad-b").dispatchEvent("pointerdown");
-  await expect(frame.locator("#last")).toHaveText("Just listen this cycle: you play from the next one.");
-  await expect.poll(() => sandbox.evaluate("expected.b.filter((e) => e.pass === 1).length"), { timeout: 8_000, intervals: [20] }).toBe(2);
-  await sandbox.evaluate("for (const e of expected.b.filter((e) => e.pass === 1)) tap(e.time + 0.02, 'b')");
+  await expect(frame.locator("#last")).toHaveText(
+    "Just listen this cycle: you play from the next one.",
+  );
+  await expect
+    .poll(
+      () => sandbox.evaluate("expected.b.filter((e) => e.pass === 1).length"),
+      { timeout: 8_000, intervals: [20] },
+    )
+    .toBe(2);
+  await sandbox.evaluate(
+    "for (const e of expected.b.filter((e) => e.pass === 1)) tap(e.time + 0.02, 'b')",
+  );
   await expect(frame.locator("#last")).toHaveText("20 ms late");
-  await expect(frame.locator("#cycle")).toHaveText("Cycle 2: score 100 (2 of 2, 20 ms late on average)", { timeout: 6_000 });
+  await expect(frame.locator("#cycle")).toHaveText(
+    "Cycle 2: score 100 (2 of 2, 20 ms late on average)",
+    { timeout: 6_000 },
+  );
   await frame.locator("lab-play-button button").click();
 });
 
-test("polyrhythm: a saved 'Nothing: listen' from version 2 opens on the default voice", async ({ page }) => {
+test("polyrhythm: a saved 'Nothing: listen' from version 2 opens on the default voice", async ({
+  page,
+}) => {
   await openTemplate(page, "polyrhythm-trainer", "Polyrhythm Trainer");
   const sandbox = sandboxFrame(page);
-  await sandbox.evaluate("lab.save({ ratio: '4:3', bpm: 70, play: 'none', input: 'tap', guide: false, best: {} })");
+  await sandbox.evaluate(
+    "lab.save({ ratio: '4:3', bpm: 70, play: 'none', input: 'tap', guide: false, best: {} })",
+  );
   await page.reload();
   await expect(status(page)).toHaveText("running");
   await expect(toolFrame(page).locator("#ratio")).toHaveValue("4:3");
@@ -91,8 +145,14 @@ test("polyrhythm: a saved 'Nothing: listen' from version 2 opens on the default 
   await expect(toolFrame(page).locator("#play")).toHaveValue("none");
 });
 
-test("the polyrhythm trainer lays out 3 against 2 and scores the voice you play", async ({ page }) => {
-  const frame = await openTemplate(page, "polyrhythm-trainer", "Polyrhythm Trainer");
+test("the polyrhythm trainer lays out 3 against 2 and scores the voice you play", async ({
+  page,
+}) => {
+  const frame = await openTemplate(
+    page,
+    "polyrhythm-trainer",
+    "Polyrhythm Trainer",
+  );
   const sandbox = sandboxFrame(page);
   await frame.locator("#ratio").selectOption("3:2");
   // Six shared steps: both voices on 1, the high voice on 3 and 5, the low voice on 4.
@@ -104,7 +164,9 @@ test("the polyrhythm trainer lays out 3 against 2 and scores the voice you play"
   await openAdvanced(frame);
   await frame.locator("#play").selectOption("both");
   await frame.locator("#input").selectOption("mic");
-  await expect(frame.locator("#error")).toContainText("can't tell your hands apart");
+  await expect(frame.locator("#error")).toContainText(
+    "can't tell your hands apart",
+  );
   await expect(frame.locator("#input")).toHaveValue("tap");
   await expect(frame.locator("#pad-a")).toHaveText("High voice (F)");
 
@@ -115,30 +177,60 @@ test("the polyrhythm trainer lays out 3 against 2 and scores the voice you play"
   await frame.locator("lab-tempo input[type=range]").fill("120");
   await frame.locator("lab-play-button button").click();
   // Play the first cycle's three high notes 20 ms late.
-  await expect.poll(() => sandbox.evaluate("expected.a.length"), { timeout: 10_000, intervals: [20] }).toBeGreaterThanOrEqual(3);
+  await expect
+    .poll(() => sandbox.evaluate("expected.a.length"), {
+      timeout: 10_000,
+      intervals: [20],
+    })
+    .toBeGreaterThanOrEqual(3);
   expect(await sandbox.evaluate("expected.b.length")).toBe(0);
-  await sandbox.evaluate("for (const e of expected.a.filter((e) => e.pass === 0)) tap(e.time + 0.02, 'a')");
+  await sandbox.evaluate(
+    "for (const e of expected.a.filter((e) => e.pass === 0)) tap(e.time + 0.02, 'a')",
+  );
   await expect(frame.locator("#last")).toHaveText("20 ms late");
-  await expect(frame.locator("#cycle")).toHaveText("Cycle 1: score 100 (3 of 3, 20 ms late on average)", { timeout: 6_000 });
+  await expect(frame.locator("#cycle")).toHaveText(
+    "Cycle 1: score 100 (3 of 3, 20 ms late on average)",
+    { timeout: 6_000 },
+  );
   await expect(frame.locator("#session")).toContainText("1 cycle, average 100");
   await frame.locator("lab-play-button button").click();
 });
 
-test("polyrhythm Space presses receive timing scores without stopping playback", async ({ page }) => {
-  const frame = await openTemplate(page, "polyrhythm-trainer", "Polyrhythm Trainer");
+test("polyrhythm Space presses receive timing scores without stopping playback", async ({
+  page,
+}) => {
+  const frame = await openTemplate(
+    page,
+    "polyrhythm-trainer",
+    "Polyrhythm Trainer",
+  );
   const sandbox = sandboxFrame(page);
   await frame.locator("#play").selectOption("a");
   await frame.locator("lab-tempo input[type=range]").fill("120");
   await frame.locator("lab-play-button button").click();
   // The first cycle is for listening; the high voice's notes are expected from cycle 2.
-  await expect.poll(() => sandbox.evaluate("expected.a.length"), { timeout: 10_000, intervals: [10] }).toBeGreaterThanOrEqual(3);
-  const targets = await sandbox.evaluate("expected.a.slice(0, 3).map(e => e.time)") as number[];
+  await expect
+    .poll(() => sandbox.evaluate("expected.a.length"), {
+      timeout: 10_000,
+      intervals: [10],
+    })
+    .toBeGreaterThanOrEqual(3);
+  const targets = (await sandbox.evaluate(
+    "expected.a.slice(0, 3).map(e => e.time)",
+  )) as number[];
   for (const target of targets) {
-    await sandbox.waitForFunction((time) => window.lab.clock.inputTime() >= time, target, { polling: "raf" });
+    await sandbox.waitForFunction(
+      (time) => window.lab.clock.inputTime() >= time,
+      target,
+      { polling: "raf" },
+    );
     await page.keyboard.press("Space");
   }
   await expect(frame.locator("#last")).toHaveText(/ms (early|late)|dead on/);
-  await expect(frame.locator("#cycle")).toHaveText(/Cycle 2: score [1-9]\d* \(3 of 3,/, { timeout: 6_000 });
+  await expect(frame.locator("#cycle")).toHaveText(
+    /Cycle 2: score [1-9]\d* \(3 of 3,/,
+    { timeout: 6_000 },
+  );
   expect(await sandbox.evaluate("lab.clock.running")).toBe(true);
 });
 
@@ -148,9 +240,18 @@ test("polyrhythm has no horizontal overflow at 390px", async ({ page }) => {
 
 // ---------- Groove Pads ----------
 
-test("groove pads first screen: Play up top, Tap tempo named, no drop-out pad until a drop-out is chosen", async ({ page }) => {
-  const frame = await firstScreen(page, "groove-pads", "Groove Pads", "lab-play-button button");
-  await expect(frame.locator("lab-tempo .lab-tempo-tap")).toHaveText("Tap tempo");
+test("groove pads first screen: Play up top, Tap tempo named, no drop-out pad until a drop-out is chosen", async ({
+  page,
+}) => {
+  const frame = await firstScreen(
+    page,
+    "groove-pads",
+    "Groove Pads",
+    "lab-play-button button",
+  );
+  await expect(frame.locator("lab-tempo .lab-tempo-tap")).toHaveText(
+    "Tap tempo",
+  );
   await expect(frame.locator("#save-midi")).toBeHidden();
   await expect(frame.locator("#dropout")).toHaveValue("off");
   await expect(frame.locator("#tap")).toBeHidden();
@@ -162,12 +263,16 @@ test("groove pads first screen: Play up top, Tap tempo named, no drop-out pad un
   await expect(frame.locator("#tap")).toBeHidden();
 });
 
-test("groove pads saves four bars as MIDI and as audio, only after the musician says Save", async ({ page }) => {
+test("groove pads saves four bars as MIDI and as audio, only after the musician says Save", async ({
+  page,
+}) => {
   const frame = await openTemplate(page, "groove-pads", "Groove Pads");
   const dialog = page.getByTestId("confirm-dialog");
   await openAdvanced(frame);
   await frame.locator("#save-midi").click();
-  await expect(dialog.getByRole("heading")).toHaveText("Save Groove at 92 BPM.mid?");
+  await expect(dialog.getByRole("heading")).toHaveText(
+    "Save Groove at 92 BPM.mid?",
+  );
   await expect(dialog).toContainText("“Groove Pads” wants to save a MIDI file");
   await page.getByTestId("confirm-cancel").click();
   await expect(frame.locator("#save-status")).toHaveText("Not saved.");
@@ -180,10 +285,15 @@ test("groove pads saves four bars as MIDI and as audio, only after the musician 
   expect(midi.suggestedFilename()).toBe("Groove at 92 BPM.mid");
   const midiBytes = readFileSync(await midi.path());
   expect(midiBytes.subarray(0, 4).toString("latin1")).toBe("MThd");
-  await expect(frame.locator("#save-status")).toHaveText("Saved Groove at 92 BPM.mid.");
+  await expect(frame.locator("#save-status")).toHaveText(
+    "Saved Groove at 92 BPM.mid.",
+  );
 
   await frame.locator("#save-wav").click();
-  await expect(dialog.getByRole("heading")).toHaveText("Save Groove at 92 BPM.wav?", { timeout: 20_000 });
+  await expect(dialog.getByRole("heading")).toHaveText(
+    "Save Groove at 92 BPM.wav?",
+    { timeout: 20_000 },
+  );
   download = page.waitForEvent("download");
   await page.getByTestId("confirm-ok").click();
   const wav = readFileSync(await (await download).path());
@@ -191,7 +301,11 @@ test("groove pads saves four bars as MIDI and as audio, only after the musician 
   expect(wav.subarray(8, 12).toString("latin1")).toBe("WAVE");
   // The whole groove is in it, not only its first moment: the fourth bar (from 8 s at 92 BPM) has sound.
   const byteRate = wav.readUInt32LE(28);
-  expect(wav.subarray(44 + byteRate * 8, 44 + byteRate * 10).some((byte) => byte !== 0)).toBe(true);
+  expect(
+    wav
+      .subarray(44 + byteRate * 8, 44 + byteRate * 10)
+      .some((byte) => byte !== 0),
+  ).toBe(true);
 });
 
 test("groove pads has no horizontal overflow at 390px", async ({ page }) => {
@@ -200,54 +314,90 @@ test("groove pads has no horizontal overflow at 390px", async ({ page }) => {
 
 // ---------- Rhythm Reading ----------
 
-test("rhythm reading first screen: Play, tempo and New rhythm; the rest under Advanced", async ({ page }) => {
-  const frame = await firstScreen(page, "rhythm-reading", "Rhythm Reading", "lab-play-button button");
+test("rhythm reading first screen: Play, tempo and New rhythm; the rest under Advanced", async ({
+  page,
+}) => {
+  const frame = await firstScreen(
+    page,
+    "rhythm-reading",
+    "Rhythm Reading",
+    "lab-play-button button",
+  );
   await expect(frame.locator("#new")).toBeInViewport();
-  await expect(frame.locator("lab-tempo .lab-tempo-tap")).toHaveText("Tap tempo");
-  for (const id of ["#mode", "#level", "#input", "#speed"]) await expect(frame.locator(id)).toBeHidden();
+  await expect(frame.locator("lab-tempo .lab-tempo-tap")).toHaveText(
+    "Tap tempo",
+  );
+  for (const id of ["#mode", "#level", "#input", "#speed"])
+    await expect(frame.locator(id)).toBeHidden();
   await expect(frame.locator("#pad")).toHaveText("Tap the rhythm (Space)");
   // Tapping before Play says what to do.
   await frame.locator("#pad").dispatchEvent("pointerdown");
   await expect(frame.locator("#last")).toHaveText("Press Play first.");
   await openAdvanced(frame);
-  for (const id of ["#mode", "#level", "#input", "#speed"]) await expect(frame.locator(id)).toBeVisible();
+  for (const id of ["#mode", "#level", "#input", "#speed"])
+    await expect(frame.locator(id)).toBeVisible();
 });
 
-test("rhythm reading at a practice speed plays slower and still scores in milliseconds", async ({ page }) => {
+test("rhythm reading at a practice speed plays slower and still scores in milliseconds", async ({
+  page,
+}) => {
   const frame = await openTemplate(page, "rhythm-reading", "Rhythm Reading");
   await frame.locator("lab-tempo input[type=range]").fill("140");
   await openAdvanced(frame);
   await frame.locator("#speed").selectOption("50");
-  await expect(frame.locator("#speed-info")).toHaveText("Playing at 70 BPM (50% of 140)");
+  await expect(frame.locator("#speed-info")).toHaveText(
+    "Playing at 70 BPM (50% of 140)",
+  );
   // Start, and press again if it didn't take (the frame can still be growing from Advanced).
   const play = frame.locator("lab-play-button button");
   await expect(async () => {
-    if ((await play.getAttribute("data-playing")) !== "true") await play.press("Enter");
-    await expect(play).toHaveAttribute("data-playing", "true", { timeout: 1_000 });
+    if ((await play.getAttribute("data-playing")) !== "true")
+      await play.press("Enter");
+    await expect(play).toHaveAttribute("data-playing", "true", {
+      timeout: 1_000,
+    });
   }).toPass();
-  await expect(frame.locator("#phase")).toHaveText(/Your turn/, { timeout: 12_000 });
+  await expect(frame.locator("#phase")).toHaveText(/Your turn/, {
+    timeout: 12_000,
+  });
   const sandbox = sandboxFrame(page);
   // The beat is 60/70 s long: the clock plays the written 140 BPM at half speed.
-  expect(Number(await sandbox.evaluate("secondsPerBeat"))).toBeCloseTo(60 / 70, 5);
-  await expect.poll(() => sandbox.evaluate("expected.length"), { timeout: 4_000 }).toBeGreaterThan(0);
+  expect(Number(await sandbox.evaluate("secondsPerBeat"))).toBeCloseTo(
+    60 / 70,
+    5,
+  );
+  await expect
+    .poll(() => sandbox.evaluate("expected.length"), { timeout: 4_000 })
+    .toBeGreaterThan(0);
   await sandbox.evaluate("tap(expected[0].time + 0.02)");
   await expect(frame.locator("#last")).toHaveText("20 ms late");
   await frame.locator("lab-play-button button").press("Enter"); // a click can miss while the frame grows
 });
 
-test("rhythm reading offers to measure the microphone's timing and explains a failed measurement", async ({ page }) => {
+test("rhythm reading offers to measure the microphone's timing and explains a failed measurement", async ({
+  page,
+}) => {
   const frame = await openTemplate(page, "rhythm-reading", "Rhythm Reading");
   await expect(frame.locator("#mic-timing")).toBeHidden();
   await openAdvanced(frame);
   await frame.locator("#input").selectOption("mic");
-  await expect(frame.locator("#latency")).toHaveText("Mic timing not measured on this device.");
+  await expect(frame.locator("#latency")).toHaveText(
+    "Mic timing not measured on this device.",
+  );
   await frame.locator("#calibrate").click();
-  await expect(frame.locator("#latency")).toContainText("listening for 8 clicks");
-  await expect(frame.locator("#phase")).toHaveText(/hard to pick out|didn't hear the clicks/, { timeout: 20_000 });
+  await expect(frame.locator("#latency")).toContainText(
+    "listening for 8 clicks",
+  );
+  await expect(frame.locator("#phase")).toHaveText(
+    /hard to pick out|didn't hear the clicks/,
+    { timeout: 20_000 },
+  );
   await expect(frame.locator("#calibrate")).toBeEnabled();
 });
 
-test("rhythm reading's one-take mode reads a seeded passage, plays it once and marks the notes", async ({ page }) => {
+test("rhythm reading's one-take mode reads a seeded passage, plays it once and marks the notes", async ({
+  page,
+}) => {
   const frame = await openTemplate(page, "rhythm-reading", "Rhythm Reading");
   await openAdvanced(frame);
   await frame.locator("#mode").selectOption("one-take");
@@ -258,7 +408,9 @@ test("rhythm reading's one-take mode reads a seeded passage, plays it once and m
   const abc = await frame.locator("#passage-score").getAttribute("abc");
   await frame.locator("#new").press("Enter"); // a click can miss while the frame grows
   await expect(frame.locator("#passage")).toHaveValue("2");
-  expect(await frame.locator("#passage-score").getAttribute("abc")).not.toBe(abc);
+  expect(await frame.locator("#passage-score").getAttribute("abc")).not.toBe(
+    abc,
+  );
   await frame.locator("#passage").fill("1");
   await frame.locator("#passage").dispatchEvent("change");
   await expect(frame.locator("#passage-score")).toHaveAttribute("abc", abc!);
@@ -267,21 +419,37 @@ test("rhythm reading's one-take mode reads a seeded passage, plays it once and m
   await frame.locator("lab-tempo input[type=range]").fill("140");
   await frame.locator("#take").press("Enter"); // a click can miss while the frame grows
   await expect(frame.locator("#phase")).toHaveText("Read it: 1…");
-  await expect(frame.locator("#phase")).toHaveText(/Bar 1 of 4/, { timeout: 6_000 });
+  await expect(frame.locator("#phase")).toHaveText(/Bar 1 of 4/, {
+    timeout: 6_000,
+  });
   // Play the first note 15 ms late, then nothing: the beat carries on to the end.
-  await expect.poll(() => sandbox.evaluate("expected.length"), { timeout: 4_000 }).toBeGreaterThan(0);
+  await expect
+    .poll(() => sandbox.evaluate("expected.length"), { timeout: 4_000 })
+    .toBeGreaterThan(0);
   await sandbox.evaluate("tap(expected[0].time + 0.015)");
   await expect(frame.locator("#last")).toHaveText("15 ms late");
-  await expect(frame.locator("#phase")).toHaveText(/1 hits/, { timeout: 12_000 });
-  await expect(frame.locator("#passage-score .lab-score-good")).not.toHaveCount(0);
-  await expect(frame.locator("#passage-score .lab-score-bad")).not.toHaveCount(0);
+  await expect(frame.locator("#phase")).toHaveText(/1 hits/, {
+    timeout: 12_000,
+  });
+  await expect(frame.locator("#passage-score .lab-score-good")).not.toHaveCount(
+    0,
+  );
+  await expect(frame.locator("#passage-score .lab-score-bad")).not.toHaveCount(
+    0,
+  );
   // Hear your timing plays the written rhythm with your notes over it.
-  await sandbox.evaluate(`(() => { window.drums = []; const d = lab.sound.drum.bind(lab.sound); lab.sound.drum = (n, t, o) => { drums.push(n); d(n, t, o); }; })()`);
+  await sandbox.evaluate(
+    `(() => { window.drums = []; const d = lab.sound.drum.bind(lab.sound); lab.sound.drum = (n, t, o) => { drums.push(n); d(n, t, o); }; })()`,
+  );
   await frame.locator("#replay").click();
-  await expect(frame.locator("#replay-note")).toHaveText("Rim: what's written. Clap: what you played.");
-  const drums = await sandbox.evaluate("drums") as string[];
+  await expect(frame.locator("#replay-note")).toHaveText(
+    "Rim: what's written. Clap: what you played.",
+  );
+  const drums = (await sandbox.evaluate("drums")) as string[];
   expect(drums.filter((d) => d === "clap")).toHaveLength(1);
-  expect(drums.filter((d) => d === "rim").length).toBe(await sandbox.evaluate("expected.length"));
+  expect(drums.filter((d) => d === "rim").length).toBe(
+    await sandbox.evaluate("expected.length"),
+  );
 });
 
 test("rhythm reading scores claps from the microphone", async ({ page }) => {
@@ -291,9 +459,13 @@ test("rhythm reading scores claps from the microphone", async ({ page }) => {
   await expect(page.getByTestId("listening")).toBeVisible();
   await frame.locator("lab-tempo input[type=range]").fill("120");
   await frame.locator("lab-play-button button").click();
-  await expect(frame.locator("#phase")).toHaveText(/Your turn/, { timeout: 8_000 });
+  await expect(frame.locator("#phase")).toHaveText(/Your turn/, {
+    timeout: 8_000,
+  });
   // No taps: the fake microphone's bursts are the "claps".
-  await expect(frame.locator("#last")).toHaveText(/ms|dead on|no note there/, { timeout: 6_000 });
+  await expect(frame.locator("#last")).toHaveText(/ms|dead on|no note there/, {
+    timeout: 6_000,
+  });
 });
 
 test("rhythm reading has no horizontal overflow at 390px", async ({ page }) => {

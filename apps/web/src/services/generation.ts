@@ -158,12 +158,17 @@ export function serverGenerator(): ToolGenerator {
     kind: "server",
     // Like the Worker's run lookup (apps/server keeps results in memory), for local development.
     runStatus: async (runId) => {
-      const response = await fetch(`/api/run/${encodeURIComponent(runId)}`, { cache: "no-store" });
-      if (!response.ok) throw new Error(`Run lookup failed (${response.status}).`);
+      const response = await fetch(`/api/run/${encodeURIComponent(runId)}`, {
+        cache: "no-store",
+      });
+      if (!response.ok)
+        throw new Error(`Run lookup failed (${response.status}).`);
       return (await response.json()) as RunStatus;
     },
     cancelRun: async (runId) => {
-      await fetch(`/api/run/${encodeURIComponent(runId)}/cancel`, { method: "POST" }).catch(() => {});
+      await fetch(`/api/run/${encodeURIComponent(runId)}/cancel`, {
+        method: "POST",
+      }).catch(() => {});
     },
     generate: (request, onEvent, signal, options) =>
       postStream<GenerateEvent, GenerateResult>(
@@ -191,10 +196,15 @@ export function serverGenerator(): ToolGenerator {
       postStream<
         DigestLessonEvent,
         { digest: LessonDigest; usage?: GenerateUsage }
-      >("/api/lesson", options?.runId ? { ...request, runId: options.runId } : request, signal, onEvent, (event) =>
-        event.type === "lesson"
-          ? { digest: event.digest, usage: event.usage }
-          : undefined,
+      >(
+        "/api/lesson",
+        options?.runId ? { ...request, runId: options.runId } : request,
+        signal,
+        onEvent,
+        (event) =>
+          event.type === "lesson"
+            ? { digest: event.digest, usage: event.usage }
+            : undefined,
       ),
   };
 }
@@ -283,7 +293,10 @@ export function freeGenerator(
   // Free AI always lets Auto choose (Bryan, 9 December: "Everything should use the auto picker"):
   // nobody picks a model for it, so a model saved for a key or credits mustn't turn Auto off. Paid
   // credits keep the person's own choice.
-  const body = <R extends { payWith?: "free" | "credits" }>(request: R, runId?: string) => ({
+  const body = <R extends { payWith?: "free" | "credits" }>(
+    request: R,
+    runId?: string,
+  ) => ({
     ...request,
     ...(request.payWith === "credits" ? {} : { autoModel: true }),
     ...(runId ? { runId } : {}),
@@ -334,7 +347,8 @@ export function freeGenerator(
         `${FREE_API}/free/run/${encodeURIComponent(runId)}`,
         { headers: await auth(), cache: "no-store" },
       );
-      if (!response.ok) throw new Error(`Run lookup failed (${response.status}).`);
+      if (!response.ok)
+        throw new Error(`Run lookup failed (${response.status}).`);
       return (await response.json()) as RunStatus;
     },
     cancelRun: async (runId) => {

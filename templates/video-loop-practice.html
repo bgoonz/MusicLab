@@ -1,49 +1,107 @@
 <script type="application/lab-manifest">
-{
-  "id": "video-loop-practice",
-  "version": 2,
-  "sdkVersion": "0",
-  "title": "Video Loop Practice",
-  "description": "Loop a passage of a YouTube, TikTok or Facebook video and count clean reps toward a goal. Instagram reels can be shown alongside.",
-  "category": "Play-along",
-  "instructions": "Paste a YouTube, TikTok or Facebook link and load the video above. Set the passage with Mark start and Mark end under the video, play along, and press Clean rep each time you get it right until you reach 10. Slow it down on YouTube; for other sites, open your own copy in a slow-downer tool.",
-  "permissions": ["video"],
-  "settings": [
-    { "key": "link", "label": "Video link", "type": "text", "default": "", "maxLength": 200 },
-    { "key": "start", "label": "Start", "type": "number", "default": 0, "min": 0, "max": 86400, "step": 0.1, "unit": "s" },
-    { "key": "end", "label": "End (0 = end of video)", "type": "number", "default": 0, "min": 0, "max": 86400, "step": 0.1, "unit": "s" },
-    { "key": "gap", "label": "Pause between repeats", "type": "number", "default": 1, "min": 0, "max": 10, "step": 0.5, "unit": "s" },
-    { "key": "goal", "label": "Rep goal", "type": "number", "default": 10, "min": 1, "max": 100 }
-  ]
-}
+  {
+    "id": "video-loop-practice",
+    "version": 2,
+    "sdkVersion": "0",
+    "title": "Video Loop Practice",
+    "description": "Loop a passage of a YouTube, TikTok or Facebook video and count clean reps toward a goal. Instagram reels can be shown alongside.",
+    "category": "Play-along",
+    "instructions": "Paste a YouTube, TikTok or Facebook link and load the video above. Set the passage with Mark start and Mark end under the video, play along, and press Clean rep each time you get it right until you reach 10. Slow it down on YouTube; for other sites, open your own copy in a slow-downer tool.",
+    "permissions": ["video"],
+    "settings": [
+      { "key": "link", "label": "Video link", "type": "text", "default": "", "maxLength": 200 },
+      { "key": "start", "label": "Start", "type": "number", "default": 0, "min": 0, "max": 86400, "step": 0.1, "unit": "s" },
+      { "key": "end", "label": "End (0 = end of video)", "type": "number", "default": 0, "min": 0, "max": 86400, "step": 0.1, "unit": "s" },
+      { "key": "gap", "label": "Pause between repeats", "type": "number", "default": 1, "min": 0, "max": 10, "step": 0.5, "unit": "s" },
+      { "key": "goal", "label": "Rep goal", "type": "number", "default": 10, "min": 1, "max": 100 }
+    ]
+  }
 </script>
 
 <style>
-  .setup { display: grid; gap: var(--lab-space-3); }
-  .setup label { display: grid; gap: var(--lab-space-1); min-width: 0; }
-  .setup input { min-width: 0; width: 100%; box-sizing: border-box; }
-  .times { --lab-settings-min: 150px; }
-  .site { display: inline-flex; gap: var(--lab-space-1h); flex-wrap: wrap; }
-  .chip { padding: var(--lab-space-0) var(--lab-space-2); border-radius: var(--lab-radius-pill); font-size: var(--lab-text-sm); background: var(--lab-surface-2); color: var(--lab-muted); }
-  .chip.yes { color: var(--lab-good); }
-  .count { display: grid; justify-items: center; gap: var(--lab-space-2); }
-  .meter { width: min(420px, 100%); }
-  #message { margin: 0; }
-  #message:empty, #site:empty, #why:empty { display: none; }
+  .setup {
+    display: grid;
+    gap: var(--lab-space-3);
+  }
+  .setup label {
+    display: grid;
+    gap: var(--lab-space-1);
+    min-width: 0;
+  }
+  .setup input {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .times {
+    --lab-settings-min: 150px;
+  }
+  .site {
+    display: inline-flex;
+    gap: var(--lab-space-1h);
+    flex-wrap: wrap;
+  }
+  .chip {
+    padding: var(--lab-space-0) var(--lab-space-2);
+    border-radius: var(--lab-radius-pill);
+    font-size: var(--lab-text-sm);
+    background: var(--lab-surface-2);
+    color: var(--lab-muted);
+  }
+  .chip.yes {
+    color: var(--lab-good);
+  }
+  .count {
+    display: grid;
+    justify-items: center;
+    gap: var(--lab-space-2);
+  }
+  .meter {
+    width: min(420px, 100%);
+  }
+  #message {
+    margin: 0;
+  }
+  #message:empty,
+  #site:empty,
+  #why:empty {
+    display: none;
+  }
   /* Phones: Show video beside the link, the count card tighter, so Clean rep stays on screen under the video. */
   @media (max-width: 520px) {
-    .setup { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; align-items: end; }
-    .setup > :not(label, .lab-row) { grid-column: 1 / -1; }
-    #show { padding-inline: 14px; }
-    .count { gap: 6px; }
-    .count small { line-height: 1.3; }
+    .setup {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px 10px;
+      align-items: end;
+    }
+    .setup > :not(label, .lab-row) {
+      grid-column: 1 / -1;
+    }
+    #show {
+      padding-inline: 14px;
+    }
+    .count {
+      gap: 6px;
+    }
+    .count small {
+      line-height: 1.3;
+    }
   }
 </style>
 
 <div class="lab-stack">
   <div class="lab-card setup">
-    <label>Video link
-      <input id="link" type="text" inputmode="url" maxlength="2048" placeholder="Paste a YouTube, TikTok or Facebook link" autocomplete="off" spellcheck="false" />
+    <label
+      >Video link
+      <input
+        id="link"
+        type="text"
+        inputmode="url"
+        maxlength="2048"
+        placeholder="Paste a YouTube, TikTok or Facebook link"
+        autocomplete="off"
+        spellcheck="false"
+      />
     </label>
     <div class="site" id="site" aria-live="polite"></div>
     <div class="lab-row">
@@ -67,10 +125,33 @@
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
     <div class="times lab-settings">
-      <label>Start (s) <input id="start" type="number" min="0" max="86400" step="0.1" value="0" /></label>
-      <label>End (s) <input id="end" type="number" min="0" max="86400" step="0.1" placeholder="End of video" /></label>
-      <label>Pause between repeats (s) <input id="gap" type="number" min="0" max="10" step="0.5" value="1" /></label>
-      <label>Rep goal <input id="goal" type="number" min="1" max="100" value="10" /></label>
+      <label
+        >Start (s)
+        <input
+          id="start"
+          type="number"
+          min="0"
+          max="86400"
+          step="0.1"
+          value="0"
+      /></label>
+      <label
+        >End (s)
+        <input
+          id="end"
+          type="number"
+          min="0"
+          max="86400"
+          step="0.1"
+          placeholder="End of video"
+      /></label>
+      <label
+        >Pause between repeats (s)
+        <input id="gap" type="number" min="0" max="10" step="0.5" value="1"
+      /></label>
+      <label
+        >Rep goal <input id="goal" type="number" min="1" max="100" value="10"
+      /></label>
     </div>
   </details>
 </div>
@@ -85,7 +166,8 @@
   let autoShow = 0;
   let saveTimer = 0;
 
-  const seconds = (input) => (input.value === "" ? undefined : Number(input.value));
+  const seconds = (input) =>
+    input.value === "" ? undefined : Number(input.value);
   const round = (s) => Math.round(s * 100) / 100;
 
   function describe(link) {
@@ -96,7 +178,12 @@
     }
     const can = read.capabilities;
     $("site").innerHTML = "";
-    for (const [label, ok] of [[read.name, true], ["loop", can.loop], ["speed", can.rate], ["counts passes", can.state]]) {
+    for (const [label, ok] of [
+      [read.name, true],
+      ["loop", can.loop],
+      ["speed", can.rate],
+      ["counts passes", can.state],
+    ]) {
       const chip = document.createElement("span");
       chip.className = "chip" + (ok ? " yes" : "");
       chip.textContent = ok ? label : "no " + label;
@@ -107,10 +194,20 @@
 
   function options() {
     const end = seconds($("end"));
-    return { start: seconds($("start")) ?? 0, end: end || undefined, loop: true, gap: Number($("gap").value) || 0 };
+    return {
+      start: seconds($("start")) ?? 0,
+      end: end || undefined,
+      loop: true,
+      gap: Number($("gap").value) || 0,
+    };
   }
 
-  const saveNow = () => lab.save({ link: $("link").value.trim(), ...options(), goal: Number($("goal").value) });
+  const saveNow = () =>
+    lab.save({
+      link: $("link").value.trim(),
+      ...options(),
+      goal: Number($("goal").value),
+    });
   function saveSoon() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(saveNow, 600);
@@ -134,7 +231,11 @@
 
   function updateButtons() {
     $("clean").disabled = !loaded;
-    $("why").textContent = loaded ? "" : info ? `Load the ${info.name} video above to count reps.` : "Load a video to count reps.";
+    $("why").textContent = loaded
+      ? ""
+      : info
+        ? `Load the ${info.name} video above to count reps.`
+        : "Load a video to count reps.";
     $("reset").disabled = reps === 0 && passes - passesAtReset <= 0;
   }
 
@@ -147,7 +248,12 @@
     updateButtons();
     if (!reps && !heard) return;
     const summary = `${reps} clean of ${heard} passes${reps >= goal ? ", goal reached" : ""}`;
-    lab.result({ summary, attempts: heard || reps, correct: reps, measurements: { goal } });
+    lab.result({
+      summary,
+      attempts: heard || reps,
+      correct: reps,
+      measurements: { goal },
+    });
     if (reps === goal) lab.announce(`Goal reached: ${goal} clean reps.`);
   }
 
@@ -170,7 +276,11 @@
     // The passage set under the video is the one kept for next time.
     if (loaded && info?.capabilities.loop) {
       const end = state.end === null ? "" : String(round(state.end));
-      if (Number($("start").value) !== round(state.start) || $("end").value !== end || Number($("gap").value) !== state.gap) {
+      if (
+        Number($("start").value) !== round(state.start) ||
+        $("end").value !== end ||
+        Number($("gap").value) !== state.gap
+      ) {
         $("start").value = round(state.start);
         $("end").value = end;
         $("gap").value = state.gap;
@@ -183,10 +293,23 @@
     clearTimeout(autoShow);
     const read = describe($("link").value.trim());
     // A pasted link shows the video without another click.
-    if (read.ok) autoShow = setTimeout(() => show(true).catch((error) => { $("message").textContent = error.message; }), 500);
+    if (read.ok)
+      autoShow = setTimeout(
+        () =>
+          show(true).catch((error) => {
+            $("message").textContent = error.message;
+          }),
+        500,
+      );
   });
-  $("link").addEventListener("keydown", (event) => { if (event.key === "Enter") $("show").click(); });
-  $("show").addEventListener("click", () => show(true).catch((error) => { $("message").textContent = error.message; }));
+  $("link").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") $("show").click();
+  });
+  $("show").addEventListener("click", () =>
+    show(true).catch((error) => {
+      $("message").textContent = error.message;
+    }),
+  );
   for (const id of ["start", "end", "gap"]) {
     $(id).addEventListener("change", async () => {
       const { start, end, gap } = options();
@@ -202,9 +325,19 @@
       saveSoon();
     });
   }
-  $("clean").addEventListener("click", () => { reps += 1; render(); });
-  $("reset").addEventListener("click", () => { reps = 0; passesAtReset = passes; render(); });
-  $("goal").addEventListener("change", () => { render(); saveSoon(); });
+  $("clean").addEventListener("click", () => {
+    reps += 1;
+    render();
+  });
+  $("reset").addEventListener("click", () => {
+    reps = 0;
+    passesAtReset = passes;
+    render();
+  });
+  $("goal").addEventListener("change", () => {
+    render();
+    saveSoon();
+  });
 
   (async () => {
     const saved = lab.settings.preset ? lab.settings.values : await lab.load();
@@ -217,5 +350,7 @@
     }
     render();
     if ($("link").value) await show(false);
-  })().catch((error) => { $("message").textContent = error.message; });
+  })().catch((error) => {
+    $("message").textContent = error.message;
+  });
 </script>

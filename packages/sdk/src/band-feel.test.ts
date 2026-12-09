@@ -5,21 +5,48 @@ import type { BeatInfo, Clock } from "./clock";
 const failing = vi.hoisted(() => ({ on: false }));
 vi.mock("./music/arrange", async (original) => {
   const real = await original<typeof import("./music/arrange")>();
-  return { ...real, arrangeBar: (...args: Parameters<typeof real.arrangeBar>) => { if (failing.on) throw new Error("boom"); return real.arrangeBar(...args); } };
+  return {
+    ...real,
+    arrangeBar: (...args: Parameters<typeof real.arrangeBar>) => {
+      if (failing.on) throw new Error("boom");
+      return real.arrangeBar(...args);
+    },
+  };
 });
 
 const { createBand } = await import("./parts");
-type Played = { part: string; kind: string; time: number; note?: unknown; drum?: string; opts?: Record<string, unknown> };
+type Played = {
+  part: string;
+  kind: string;
+  time: number;
+  note?: unknown;
+  drum?: string;
+  opts?: Record<string, unknown>;
+};
 
 function rig() {
   let handle: ((info: BeatInfo) => void) | null = null;
   const played: Played[] = [];
-  const clock = { meter: { beats: 4, unit: 4 }, onBeat: (fn: (info: BeatInfo) => void) => ((handle = fn), () => (handle = null)) } as unknown as Clock;
+  const clock = {
+    meter: { beats: 4, unit: 4 },
+    onBeat: (fn: (info: BeatInfo) => void) => (
+      (handle = fn),
+      () => (handle = null)
+    ),
+  } as unknown as Clock;
   const part = (name: string) => ({
-    play: (_p: unknown, time: number) => played.push({ part: name, kind: "play", time }),
-    note: (note: unknown, _d: unknown, time: number, opts?: Record<string, unknown>) => played.push({ part: name, kind: "note", note, time, opts }),
-    notes: (note: unknown, _d: unknown, time: number) => played.push({ part: name, kind: "notes", note, time }),
-    drum: (drum: string, time: number) => played.push({ part: name, kind: "drum", drum, time }),
+    play: (_p: unknown, time: number) =>
+      played.push({ part: name, kind: "play", time }),
+    note: (
+      note: unknown,
+      _d: unknown,
+      time: number,
+      opts?: Record<string, unknown>,
+    ) => played.push({ part: name, kind: "note", note, time, opts }),
+    notes: (note: unknown, _d: unknown, time: number) =>
+      played.push({ part: name, kind: "notes", note, time }),
+    drum: (drum: string, time: number) =>
+      played.push({ part: name, kind: "drum", drum, time }),
     click: (time: number) => played.push({ part: name, kind: "click", time }),
   });
   const parts = { create: part } as never;
@@ -28,7 +55,23 @@ function rig() {
   const play = (bars: number) => {
     for (let bar = 0, time = 0; bar < bars; bar++) {
       for (let beat = 0; beat < 4; beat++, time++) {
-        handle!({ time, bar, beat, step: beat, tick: 0, bpm: 60, writtenBpm: 60, countingIn: false, isDownbeat: beat === 0, pass: 0, passStart: false, done: false, meter: { beats: 4, unit: 4 }, onBeat: true, ui: () => {} } as BeatInfo);
+        handle!({
+          time,
+          bar,
+          beat,
+          step: beat,
+          tick: 0,
+          bpm: 60,
+          writtenBpm: 60,
+          countingIn: false,
+          isDownbeat: beat === 0,
+          pass: 0,
+          passStart: false,
+          done: false,
+          meter: { beats: 4, unit: 4 },
+          onBeat: true,
+          ui: () => {},
+        } as BeatInfo);
       }
     }
   };
@@ -40,8 +83,12 @@ describe("lab.band feel", () => {
     const { band, played, play } = rig();
     band({ chords: ["Dm7", "G7", "Cmaj7", "Cmaj7"], style: "medium swing" });
     play(4);
-    expect(played.some((p) => p.part === "drums" && p.kind === "drum")).toBe(true);
-    expect(played.filter((p) => p.part === "bass").length).toBeGreaterThanOrEqual(16);
+    expect(played.some((p) => p.part === "drums" && p.kind === "drum")).toBe(
+      true,
+    );
+    expect(
+      played.filter((p) => p.part === "bass").length,
+    ).toBeGreaterThanOrEqual(16);
     expect(played.some((p) => p.part === "chords")).toBe(true);
     expect(played.some((p) => p.time !== Math.round(p.time))).toBe(true);
     expect(played.some((p) => p.kind === "play")).toBe(false);
@@ -64,7 +111,9 @@ describe("lab.band feel", () => {
     } finally {
       failing.on = false;
     }
-    expect(played.filter((p) => p.part === "drums" && p.kind === "play")).toHaveLength(2);
+    expect(
+      played.filter((p) => p.part === "drums" && p.kind === "play"),
+    ).toHaveLength(2);
     expect(played.filter((p) => p.part === "bass").length).toBeGreaterThan(0);
     expect(warn).toHaveBeenCalledTimes(1);
     warn.mockRestore();

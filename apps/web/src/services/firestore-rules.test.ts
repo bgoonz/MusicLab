@@ -32,6 +32,7 @@ import {
   publishedId,
 } from "./community";
 import { deleteEverything } from "./data";
+import { addComment } from "./public-profiles";
 import { createAccountStorage } from "./firestore";
 
 const HOST = process.env.FIRESTORE_EMULATOR_HOST;
@@ -86,6 +87,26 @@ async function listedAdmin() {
   );
   expect(response.ok).toBe(true);
   return as("the-admin", email);
+}
+
+/** Writes a document past the rules (the emulator's owner token), for set-up only. */
+async function seed(path: string, fields: Record<string, string>) {
+  const response = await fetch(
+    `http://${HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`,
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: "Bearer owner",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        fields: Object.fromEntries(
+          Object.entries(fields).map(([k, v]) => [k, { stringValue: v }])
+        ),
+      }),
+    }
+  );
+  expect(response.ok).toBe(true);
 }
 
 async function denied(promise: Promise<unknown>) {
@@ -392,7 +413,9 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         review(OWNER, bobsKey),
       );
       await updateDoc(at(alice), former);
-      await denied(deleteDoc(doc(alice, "reviews", `community:${ENTRY}__${OTHER}`)));
+      await denied(
+        deleteDoc(doc(alice, "reviews", `community:${ENTRY}__${OTHER}`)),
+      );
       await deleteDoc(doc(alice, "reviews", `${bobsKey}__${OWNER}`));
       expect(
         (
@@ -547,6 +570,103 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
       await setDoc(status(admin), { hidden: [], deleted: [], updatedAt: 1 });
       await denied(deleteDoc(status(alice)));
       await deleteDoc(status(admin));
+    });
+
+    describe("public writes keep the app's own shape (security audit, 9 December)", () => {
+      it("reviews: the app's saveReview works; extra fields don't", async () => {
+        const community = new FirestoreCommunity(async () => alice);
+        await community.saveReview({
+          toolKey: "template:looper",
+          uid: OWNER,
+          name: "Alice",
+          rating: 7,
+          text: "good",
+        });
+        expect(
+          (
+            await getDoc(doc(guest, "reviews", `template:looper__${OWNER}`))
+          ).data()
+        ).toMatchObject({ rating: 7, text: "good" });
+        await denied(
+          setDoc(doc(alice, "reviews", `template:metronome__${OWNER}`), {
+            toolKey: "template:metronome",
+            uid: OWNER,
+            name: "Alice",
+            rating: 7,
+            text: "",
+            padding: "x".repeat(10_000),
+          })
+        );
+      });
+
+      it("reports: the app's report works; a report can't start resolved or carry extra fields", async () => {
+        const community = new FirestoreCommunity(async () => alice);
+        await community.report({
+          publishedId: "bob-riffs",
+          reporterId: OWNER,
+          reason: "Broken",
+        });
+        const admin = await listedAdmin();
+        expect((await getDocs(collection(admin, "reports"))).size).toBe(1);
+        const report = {
+          publishedId: "bob-riffs",
+          reporterId: OWNER,
+          reason: "Broken",
+          createdAt: 1,
+        };
+        await denied(
+          setDoc(doc(collection(alice, "reports")), {
+            ...report,
+            status: "resolved",
+          })
+        );
+        await denied(
+          setDoc(doc(collection(alice, "reports")), {
+            ...report,
+            status: "open",
+            extra: "x",
+          })
+        );
+      });
+
+      it("comments: the app's addComment works; extra fields and long parent ids don't", async () => {
+        await seed("posts/p1", { id: "p1", uid: OTHER, status: "published" });
+        const added = await addComment(alice, "p1", {
+          uid: OWNER,
+          name: "Alice",
+          text: "Nice",
+          parentId: null,
+        });
+        await addComment(alice, "p1", {
+          uid: OWNER,
+          name: "Alice",
+          text: "Also",
+          parentId: added.id,
+        });
+        expect(
+          (await getDocs(collection(guest, "posts", "p1", "comments"))).size
+        ).toBe(2);
+        const comment = {
+          id: "c9",
+          uid: OWNER,
+          name: "Alice",
+          text: "Hi",
+          parentId: null,
+          createdAt: 1,
+        };
+        await denied(
+          setDoc(doc(alice, "posts", "p1", "comments", "c9"), {
+            ...comment,
+            link: "https://example.test",
+          })
+        );
+        await denied(
+          setDoc(doc(alice, "posts", "p1", "comments", "c9"), {
+            ...comment,
+            parentId: "x".repeat(101),
+          })
+        );
+      });
     });
 
     it("anything not named in the rules is closed", async () => {

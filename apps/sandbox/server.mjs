@@ -5,7 +5,13 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
 import { APP_ORIGINS, SANDBOX_ORIGIN } from "./config.mjs";
-import { PLAYERS, assetHeaders, documentHeaders, playerHeaders, scoreHeaders } from "./headers.mjs";
+import {
+  PLAYERS,
+  assetHeaders,
+  documentHeaders,
+  playerHeaders,
+  scoreHeaders,
+} from "./headers.mjs";
 
 const DIST = join(import.meta.dirname, process.env.SANDBOX_OUT_DIR ?? "dist");
 const TYPES = {
@@ -25,7 +31,12 @@ const TYPES = {
 const url = new URL(SANDBOX_ORIGIN);
 const origins = { sandboxOrigin: SANDBOX_ORIGIN, appOrigins: APP_ORIGINS };
 const docHeaders = documentHeaders(origins);
-const players = new Map(PLAYERS.map((provider) => [`/${provider}.html`, playerHeaders(provider, origins)]));
+const players = new Map(
+  PLAYERS.map((provider) => [
+    `/${provider}.html`,
+    playerHeaders(provider, origins),
+  ]),
+);
 players.set("/score.html", scoreHeaders(origins));
 
 const server = createServer(async (request, response) => {
@@ -33,7 +44,9 @@ const server = createServer(async (request, response) => {
     response.writeHead(405).end();
     return;
   }
-  const pathname = decodeURIComponent(new URL(request.url ?? "/", SANDBOX_ORIGIN).pathname);
+  const pathname = decodeURIComponent(
+    new URL(request.url ?? "/", SANDBOX_ORIGIN).pathname,
+  );
   const file = normalize(join(DIST, pathname));
   if (!file.startsWith(DIST + sep)) {
     response.writeHead(404).end();
@@ -46,8 +59,14 @@ const server = createServer(async (request, response) => {
   }
   try {
     const body = await readFile(file);
-    const headers = players.get(pathname) ?? (type.startsWith("text/html") ? docHeaders : assetHeaders());
-    response.writeHead(200, { "Content-Type": type, "Content-Length": body.length, ...headers });
+    const headers =
+      players.get(pathname) ??
+      (type.startsWith("text/html") ? docHeaders : assetHeaders());
+    response.writeHead(200, {
+      "Content-Type": type,
+      "Content-Length": body.length,
+      ...headers,
+    });
     response.end(request.method === "HEAD" ? undefined : body);
   } catch {
     response.writeHead(404, assetHeaders()).end();
@@ -55,5 +74,7 @@ const server = createServer(async (request, response) => {
 });
 
 server.listen(Number(url.port || 80), url.hostname, () => {
-  console.log(`sandbox serving ${DIST} at ${SANDBOX_ORIGIN}/run.html (embeddable by ${APP_ORIGINS.join(", ")})`);
+  console.log(
+    `sandbox serving ${DIST} at ${SANDBOX_ORIGIN}/run.html (embeddable by ${APP_ORIGINS.join(", ")})`,
+  );
 });

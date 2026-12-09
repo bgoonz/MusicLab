@@ -24,8 +24,14 @@ export interface InputHost {
 
 function isCalibrationResult(value: unknown): value is CalibrationResult {
   const v = value as Partial<Record<string, unknown>> | null;
-  return !!v && typeof v === "object" && typeof v.ok === "boolean" && typeof v.heard === "number" && typeof v.clicks === "number"
-    && (v.ok ? typeof v.latencyMs === "number" : typeof v.message === "string");
+  return (
+    !!v &&
+    typeof v === "object" &&
+    typeof v.ok === "boolean" &&
+    typeof v.heard === "number" &&
+    typeof v.clicks === "number" &&
+    (v.ok ? typeof v.latencyMs === "number" : typeof v.message === "string")
+  );
 }
 
 /**
@@ -33,7 +39,10 @@ function isCalibrationResult(value: unknown): value is CalibrationResult {
  * microphone itself) and sends only musical events: pitch, attacks and level. Tools never get
  * raw audio, so they can't record anyone.
  */
-export function createMic(host: InputHost, tuning: () => TuningOptions | null = () => null) {
+export function createMic(
+  host: InputHost,
+  tuning: () => TuningOptions | null = () => null,
+) {
   let active = false;
   let generation = 0;
   const chordListeners = new Set<(midi: readonly number[]) => void>();
@@ -62,8 +71,13 @@ export function createMic(host: InputHost, tuning: () => TuningOptions | null = 
       case "pitch": {
         // With lab.tuning set, note, midi and cents follow its reference and temperament, plus name and written.
         const options = tuning();
-        const described = options ? tune(event.hz, event.clarity, options) : describePitch(event.hz, event.clarity);
-        latest = { ...described, time: wallClockToAudioTime(event.at) - latency };
+        const described = options
+          ? tune(event.hz, event.clarity, options)
+          : describePitch(event.hz, event.clarity);
+        latest = {
+          ...described,
+          time: wallClockToAudioTime(event.at) - latency,
+        };
         for (const listener of pitchListeners) listener(latest);
         break;
       }
@@ -71,7 +85,10 @@ export function createMic(host: InputHost, tuning: () => TuningOptions | null = 
         latest = null;
         break;
       case "onset": {
-        const onset = { time: wallClockToAudioTime(event.at) - latency, level: event.level };
+        const onset = {
+          time: wallClockToAudioTime(event.at) - latency,
+          level: event.level,
+        };
         for (const listener of onsetListeners) listener(onset);
         break;
       }
@@ -95,11 +112,16 @@ export function createMic(host: InputHost, tuning: () => TuningOptions | null = 
      */
     async start(options: { chords?: boolean } = {}) {
       if (!host.permissions.includes("microphone")) {
-        throw new Error('This tool needs "microphone" in its manifest permissions to use lab.mic.');
+        throw new Error(
+          'This tool needs "microphone" in its manifest permissions to use lab.mic.',
+        );
       }
       if (active) return;
       const requested = generation;
-      await host.request("input.start", { source: "microphone", ...(options.chords ? { chords: true } : {}) });
+      await host.request("input.start", {
+        source: "microphone",
+        ...(options.chords ? { chords: true } : {}),
+      });
       // Not if stop() was called meanwhile.
       if (requested === generation) setActive(true);
     },
@@ -137,7 +159,9 @@ export function createMic(host: InputHost, tuning: () => TuningOptions | null = 
       return latency;
     },
     set latency(seconds: number) {
-      latency = Number.isFinite(seconds) ? Math.max(-0.5, Math.min(0.5, seconds)) : 0;
+      latency = Number.isFinite(seconds)
+        ? Math.max(-0.5, Math.min(0.5, seconds))
+        : 0;
     },
 
     /**
@@ -149,10 +173,13 @@ export function createMic(host: InputHost, tuning: () => TuningOptions | null = 
      */
     async calibrate(): Promise<CalibrationResult> {
       if (!host.permissions.includes("microphone")) {
-        throw new Error('This tool needs "microphone" in its manifest permissions to use lab.mic.calibrate.');
+        throw new Error(
+          'This tool needs "microphone" in its manifest permissions to use lab.mic.calibrate.',
+        );
       }
       const result = await host.request("latency.calibrate");
-      if (!isCalibrationResult(result)) throw new Error("Measuring latency failed.");
+      if (!isCalibrationResult(result))
+        throw new Error("Measuring latency failed.");
       if (result.ok) latency = clampLatencyMs(result.latencyMs) / 1000;
       return result;
     },
@@ -160,25 +187,33 @@ export function createMic(host: InputHost, tuning: () => TuningOptions | null = 
     /** In chord mode, the simultaneous MIDI pitches (empty during silence). */
     onChordPitches(listener: (midi: readonly number[]) => void) {
       chordListeners.add(listener);
-      return () => { chordListeners.delete(listener); };
+      return () => {
+        chordListeners.delete(listener);
+      };
     },
 
     /** Called ~40 times a second with each clear pitch. Returns an unsubscribe function. */
     onPitch(listener: (reading: TimedPitch) => void) {
       pitchListeners.add(listener);
-      return () => { pitchListeners.delete(listener); };
+      return () => {
+        pitchListeners.delete(listener);
+      };
     },
 
     /** Called on every attack (a clap, pluck, tongued or struck note). Returns an unsubscribe function. */
     onOnset(listener: (onset: Onset) => void) {
       onsetListeners.add(listener);
-      return () => { onsetListeners.delete(listener); };
+      return () => {
+        onsetListeners.delete(listener);
+      };
     },
 
     /** Called with true/false when listening starts or stops. Returns an unsubscribe function. */
     onChange(listener: (active: boolean) => void) {
       stateListeners.add(listener);
-      return () => { stateListeners.delete(listener); };
+      return () => {
+        stateListeners.delete(listener);
+      };
     },
   };
 }

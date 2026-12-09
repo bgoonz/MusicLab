@@ -18,15 +18,22 @@ import { join } from "node:path";
 /** The pages whose scripts and styles are the app's entry points (firebase.json serves these). */
 export const SEED_PAGES = ["/", "/app.html", "/shell.html", "/404.html"];
 const MAX_FILES = 1500;
-const ASSET = /[A-Za-z0-9_.-]+\.(?:js|css|woff2?|ttf|wasm|svg|png|jpe?g|webp|gif|json)/;
+const ASSET =
+  /[A-Za-z0-9_.-]+\.(?:js|css|woff2?|ttf|wasm|svg|png|jpe?g|webp|gif|json)/;
 
 /** The hashed files a page or an asset refers to, as names inside assets/. */
 export function assetRefs(text) {
   const names = new Set();
   // Absolute or root-relative (HTML, CSS url(), Vite's preload lists: "assets/x.js").
-  for (const [, name] of String(text).matchAll(new RegExp(`(?:^|[^A-Za-z0-9_.-])/?assets/(${ASSET.source})`, "g"))) names.add(name);
+  for (const [, name] of String(text).matchAll(
+    new RegExp(`(?:^|[^A-Za-z0-9_.-])/?assets/(${ASSET.source})`, "g"),
+  ))
+    names.add(name);
   // A chunk's imports of its neighbours: "./x.js".
-  for (const [, name] of String(text).matchAll(new RegExp(`["'\`]\\./(${ASSET.source})["'\`]`, "g"))) names.add(name);
+  for (const [, name] of String(text).matchAll(
+    new RegExp(`["'\`]\\./(${ASSET.source})["'\`]`, "g"),
+  ))
+    names.add(name);
   return names;
 }
 
@@ -34,12 +41,19 @@ export function assetRefs(text) {
  * Downloads the live app's hashed files missing from `assetsDir`. Returns a one-line report.
  * `fetchImpl` is injectable for tests.
  */
-export async function carryLiveAssets({ site, assetsDir, fetchImpl = fetch, timeoutMs = 120_000 }) {
+export async function carryLiveAssets({
+  site,
+  assetsDir,
+  fetchImpl = fetch,
+  timeoutMs = 120_000,
+}) {
   const origin = String(site).replace(/\/$/, "");
   const deadline = Date.now() + timeoutMs;
   const get = async (path) => {
     if (Date.now() > deadline) throw new Error("took too long");
-    const response = await fetchImpl(`${origin}${path}`, { signal: AbortSignal.timeout(20_000) });
+    const response = await fetchImpl(`${origin}${path}`, {
+      signal: AbortSignal.timeout(20_000),
+    });
     if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
     return response;
   };
@@ -47,7 +61,11 @@ export async function carryLiveAssets({ site, assetsDir, fetchImpl = fetch, time
   const queue = [];
   const seen = new Set();
   const add = (names) => {
-    for (const name of names) if (!seen.has(name)) { seen.add(name); queue.push(name); }
+    for (const name of names)
+      if (!seen.has(name)) {
+        seen.add(name);
+        queue.push(name);
+      }
   };
   let pages = 0;
   for (const page of SEED_PAGES) {
@@ -65,7 +83,8 @@ export async function carryLiveAssets({ site, assetsDir, fetchImpl = fetch, time
   let present = 0;
   let failed = 0;
   while (queue.length) {
-    if (seen.size > MAX_FILES) throw new Error(`more than ${MAX_FILES} files referenced; stopped`);
+    if (seen.size > MAX_FILES)
+      throw new Error(`more than ${MAX_FILES} files referenced; stopped`);
     const name = queue.shift();
     const here = join(assetsDir, name);
     const scan = /\.(?:js|css)$/.test(name);

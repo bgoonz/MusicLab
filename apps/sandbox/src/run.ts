@@ -28,20 +28,38 @@ let started = false;
 // ---------- side channels the CSP does not cover ----------
 // WebRTC can reach the network regardless of connect-src. Removing the constructors is a
 // best-effort measure. docs/security/sandbox-security.md lists the remaining channels.
-for (const name of ["RTCPeerConnection", "webkitRTCPeerConnection", "RTCDataChannel", "RTCIceTransport"]) {
+for (const name of [
+  "RTCPeerConnection",
+  "webkitRTCPeerConnection",
+  "RTCDataChannel",
+  "RTCIceTransport",
+]) {
   try {
     delete (window as unknown as Record<string, unknown>)[name];
-    Object.defineProperty(window, name, { value: undefined, writable: false, configurable: false });
+    Object.defineProperty(window, name, {
+      value: undefined,
+      writable: false,
+      configurable: false,
+    });
   } catch {
     /* not present in this browser */
   }
 }
 
 // Modal dialogs are blocked by the sandbox. Say so instead of failing silently.
-const dialogNotice = (name: string) => console.warn(`${name}() is not available in tools. Show the message in the page instead.`);
+const dialogNotice = (name: string) =>
+  console.warn(
+    `${name}() is not available in tools. Show the message in the page instead.`,
+  );
 window.alert = () => dialogNotice("alert");
-window.confirm = () => { dialogNotice("confirm"); return false; };
-window.prompt = () => { dialogNotice("prompt"); return null; };
+window.confirm = () => {
+  dialogNotice("confirm");
+  return false;
+};
+window.prompt = () => {
+  dialogNotice("prompt");
+  return null;
+};
 
 // ---------- messaging ----------
 function send(message: SandboxToHost) {
@@ -65,24 +83,29 @@ function postTo(message: unknown, origin: string) {
 }
 
 function clip(value: string) {
-  return value.length > LIMITS.logChars ? `${value.slice(0, LIMITS.logChars - 1)}…` : value;
+  return value.length > LIMITS.logChars
+    ? `${value.slice(0, LIMITS.logChars - 1)}…`
+    : value;
 }
 
 function describe(value: unknown): string {
   if (typeof value === "string") return value;
   if (value instanceof Error) return `${value.name}: ${value.message}`;
   if (value === undefined) return "undefined";
-  if (typeof value === "function") return `[function ${value.name || "anonymous"}]`;
+  if (typeof value === "function")
+    return `[function ${value.name || "anonymous"}]`;
   if (value instanceof Node) return `<${value.nodeName.toLowerCase()}>`;
   try {
     const seen = new WeakSet();
-    return JSON.stringify(value, (_key, item: unknown) => {
-      if (typeof item === "object" && item !== null) {
-        if (seen.has(item)) return "[circular]";
-        seen.add(item);
-      }
-      return typeof item === "bigint" ? `${item}n` : item;
-    }) ?? String(value);
+    return (
+      JSON.stringify(value, (_key, item: unknown) => {
+        if (typeof item === "object" && item !== null) {
+          if (seen.has(item)) return "[circular]";
+          seen.add(item);
+        }
+        return typeof item === "bigint" ? `${item}n` : item;
+      }) ?? String(value)
+    );
   } catch {
     return String(value);
   }
@@ -103,7 +126,11 @@ function allowLog() {
   if (sentInWindow <= 60) return true;
   if (!throttled) {
     throttled = true;
-    send({ type: "console", level: "warn", message: "Console output throttled (more than 60 messages per second)." });
+    send({
+      type: "console",
+      level: "warn",
+      message: "Console output throttled (more than 60 messages per second).",
+    });
   }
   return false;
 }
@@ -112,7 +139,12 @@ for (const level of ["log", "info", "warn", "error", "debug"] as const) {
   const original = console[level].bind(console);
   console[level] = (...args: unknown[]) => {
     original(...args);
-    if (allowLog()) send({ type: "console", level, message: clip(args.map(describe).join(" ")) });
+    if (allowLog())
+      send({
+        type: "console",
+        level,
+        message: clip(args.map(describe).join(" ")),
+      });
   };
 }
 
@@ -136,7 +168,8 @@ window.addEventListener("unhandledrejection", (event) => {
     type: "error",
     source: "promise",
     message: clip(`Unhandled promise rejection: ${describe(reason)}`),
-    stack: reason instanceof Error && reason.stack ? clip(reason.stack) : undefined,
+    stack:
+      reason instanceof Error && reason.stack ? clip(reason.stack) : undefined,
   });
 });
 
@@ -148,23 +181,33 @@ document.addEventListener("securitypolicyviolation", (event) => {
   // page can trip connect-src. That isn't the tool's doing, so it isn't reported: reporting it would
   // show every tool as broken and start the AI repair loop for nothing.
   const sandboxFile = event.blockedURI.startsWith(`${location.origin}/assets/`);
-  if (event.effectiveDirective === "connect-src" && (sandboxFile || /\.map(\?|#|$)/.test(event.blockedURI))) return;
+  if (
+    event.effectiveDirective === "connect-src" &&
+    (sandboxFile || /\.map(\?|#|$)/.test(event.blockedURI))
+  )
+    return;
   const directive = event.effectiveDirective;
-  const why = directive === "connect-src"
-    ? "Tools cannot use the network."
-    : event.blockedURI === "eval"
-      ? "Tools cannot use eval() or new Function()."
-      : "Tools can only use code and assets that are part of the tool or the SDK.";
+  const why =
+    directive === "connect-src"
+      ? "Tools cannot use the network."
+      : event.blockedURI === "eval"
+        ? "Tools cannot use eval() or new Function()."
+        : "Tools can only use code and assets that are part of the tool or the SDK.";
   send({
     type: "console",
     level: "warn",
-    message: clip(`Blocked by the sandbox (${directive}): ${event.blockedURI || "inline"}. ${why}`),
+    message: clip(
+      `Blocked by the sandbox (${directive}): ${event.blockedURI || "inline"}. ${why}`,
+    ),
   });
 });
 
 // ---------- host requests (storage) ----------
 let nextRequestId = 1;
-const pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
+const pending = new Map<
+  number,
+  { resolve: (value: unknown) => void; reject: (error: Error) => void }
+>();
 
 function request(method: RequestMethod, params?: unknown): Promise<unknown> {
   const id = nextRequestId++;
@@ -174,8 +217,14 @@ function request(method: RequestMethod, params?: unknown): Promise<unknown> {
       reject(new Error(`${method} timed out`));
     }, requestTimeout(method));
     pending.set(id, {
-      resolve: (value) => { window.clearTimeout(timer); resolve(value); },
-      reject: (error) => { window.clearTimeout(timer); reject(error); },
+      resolve: (value) => {
+        window.clearTimeout(timer);
+        resolve(value);
+      },
+      reject: (error) => {
+        window.clearTimeout(timer);
+        reject(error);
+      },
     });
     send({ type: "request", id, method, params });
   });
@@ -192,10 +241,16 @@ function applyTheme(theme: Theme) {
 
 /** Scripts parsed by DOMParser are inert; recreate them so they execute, in document order. */
 function activateScripts(root: Node) {
-  const scripts = root instanceof HTMLScriptElement ? [root] : root instanceof Element ? [...root.querySelectorAll("script")] : [];
+  const scripts =
+    root instanceof HTMLScriptElement
+      ? [root]
+      : root instanceof Element
+        ? [...root.querySelectorAll("script")]
+        : [];
   for (const inert of scripts) {
     const live = document.createElement("script");
-    for (const attribute of inert.attributes) live.setAttribute(attribute.name, attribute.value);
+    for (const attribute of inert.attributes)
+      live.setAttribute(attribute.name, attribute.value);
     if (inert.src) live.async = false;
     live.textContent = inert.textContent;
     inert.replaceWith(live);
@@ -208,14 +263,28 @@ let pendingResult: ReturnType<typeof setTimeout> | null = null;
 function reportResult(message: SandboxToHost) {
   const wait = 250 - (performance.now() - lastResultAt);
   if (pendingResult) clearTimeout(pendingResult);
-  pendingResult = setTimeout(() => {
-    pendingResult = null;
-    lastResultAt = performance.now();
-    send(message);
-  }, Math.max(0, wait));
+  pendingResult = setTimeout(
+    () => {
+      pendingResult = null;
+      lastResultAt = performance.now();
+      send(message);
+    },
+    Math.max(0, wait),
+  );
 }
 
-function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: string[], defaults?: SettingValues, inputLatencyMs?: number, excerpt?: Excerpt, reviewItems?: ReviewItem[], panel?: boolean, phone?: boolean) {
+function runTool(
+  tool: Tool,
+  theme: Theme,
+  settings?: SettingValues,
+  review?: string[],
+  defaults?: SettingValues,
+  inputLatencyMs?: number,
+  excerpt?: Excerpt,
+  reviewItems?: ReviewItem[],
+  panel?: boolean,
+  phone?: boolean,
+) {
   applyTheme(theme);
   document.title = tool.manifest.title;
   installLab({
@@ -266,8 +335,13 @@ function reportSize() {
     queued = false;
     const body = document.body;
     // The body's box, or what overflows it when a tool gives the body a fixed height.
-    const bottom = Math.max(body.getBoundingClientRect().bottom + window.scrollY, body.offsetTop + body.scrollHeight);
-    const height = Math.ceil(bottom + (parseFloat(getComputedStyle(body).marginBottom) || 0));
+    const bottom = Math.max(
+      body.getBoundingClientRect().bottom + window.scrollY,
+      body.offsetTop + body.scrollHeight,
+    );
+    const height = Math.ceil(
+      bottom + (parseFloat(getComputedStyle(body).marginBottom) || 0),
+    );
     if (height === last) return;
     last = height;
     send({ type: "size", height: Math.min(100_000, Math.max(0, height)) });
@@ -279,12 +353,16 @@ function reportSize() {
   };
   new ResizeObserver(queue).observe(document.body);
   // Content can also grow inside a body whose own size is fixed.
-  new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(queue).observe(document.body, {
+    childList: true,
+    subtree: true,
+  });
   queue();
 }
 
 window.addEventListener("message", (event: MessageEvent<unknown>) => {
-  if (event.source !== window.parent || !allowedOrigins.has(event.origin)) return;
+  if (event.source !== window.parent || !allowedOrigins.has(event.origin))
+    return;
   if (hostOrigin && event.origin !== hostOrigin) return;
 
   const parsed = HostToSandboxSchema.safeParse(event.data);
@@ -296,7 +374,18 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
       if (started) return;
       started = true;
       hostOrigin = event.origin;
-      runTool(message.tool, message.theme, message.settings, message.review, message.defaults, message.inputLatencyMs, message.excerpt, message.reviewItems, message.panel, message.phone);
+      runTool(
+        message.tool,
+        message.theme,
+        message.settings,
+        message.review,
+        message.defaults,
+        message.inputLatencyMs,
+        message.excerpt,
+        message.reviewItems,
+        message.panel,
+        message.phone,
+      );
       break;
     case "ping":
       send({ type: "pong", id: message.id });
@@ -306,8 +395,20 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
       // Loaded when asked: most tool runs never need it.
       void import("./snapshot")
         .then(({ snapshotPage }) => snapshotPage(width, height))
-        .then((image) => send(image.length <= SNAPSHOT_MAX_CHARS ? { type: "snapshot", id, image } : { type: "snapshot", id, error: "The picture was too big." }))
-        .catch((error: unknown) => send({ type: "snapshot", id, error: clip(describe(error)).slice(0, 400) }));
+        .then((image) =>
+          send(
+            image.length <= SNAPSHOT_MAX_CHARS
+              ? { type: "snapshot", id, image }
+              : { type: "snapshot", id, error: "The picture was too big." },
+          ),
+        )
+        .catch((error: unknown) =>
+          send({
+            type: "snapshot",
+            id,
+            error: clip(describe(error)).slice(0, 400),
+          }),
+        );
       break;
     }
     case "theme":
@@ -315,20 +416,41 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
       break;
     case "key": {
       // As if pressed in the tool: its own listeners first, then the SDK's shortcuts (ui/keys.ts).
-      const code = message.key === " " ? "Space" : /\d/.test(message.key) ? `Digit${message.key}` : "KeyK";
-      (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key: message.key, code, bubbles: true, cancelable: true }));
+      const code =
+        message.key === " "
+          ? "Space"
+          : /\d/.test(message.key)
+            ? `Digit${message.key}`
+            : "KeyK";
+      (document.activeElement ?? document.body).dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: message.key,
+          code,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
       break;
     }
     case "piano-key":
       // As if pressed in the tool, down and up: <lab-keyboard> plays it (computer-keys.ts), or K starts/stops.
-      (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent(message.down ? "keydown" : "keyup", { key: message.key, code: message.code, bubbles: true, cancelable: true }));
+      (document.activeElement ?? document.body).dispatchEvent(
+        new KeyboardEvent(message.down ? "keydown" : "keyup", {
+          key: message.key,
+          code: message.code,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
       break;
     case "input":
       for (const listener of inputListeners) {
         try {
           listener(message.event);
         } catch (error) {
-          queueMicrotask(() => { throw error; });
+          queueMicrotask(() => {
+            throw error;
+          });
         }
       }
       break;

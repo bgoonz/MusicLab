@@ -17,7 +17,12 @@ export function parseTargets(value: string | null): number[] {
 }
 
 /** The pitches to show: from/to when given, else around the targets and what was sung, at least MIN_SPAN wide. */
-export function pitchRange(points: readonly TracePoint[], targets: readonly number[], from: number | null, to: number | null) {
+export function pitchRange(
+  points: readonly TracePoint[],
+  targets: readonly number[],
+  from: number | null,
+  to: number | null,
+) {
   if (from !== null && to !== null && to > from) return { low: from, high: to };
   const values = [...targets, ...points.map((p) => p.pitch)];
   if (!values.length) return { low: 60, high: 72 };
@@ -36,7 +41,8 @@ export function strokes(points: readonly TracePoint[]): TracePoint[][] {
   const result: TracePoint[][] = [];
   for (const point of points) {
     const current = result.at(-1);
-    if (current && point.time - current.at(-1)!.time <= GAP_SECONDS) current.push(point);
+    if (current && point.time - current.at(-1)!.time <= GAP_SECONDS)
+      current.push(point);
     else result.push([point]);
   }
   return result;
@@ -44,7 +50,11 @@ export function strokes(points: readonly TracePoint[]): TracePoint[][] {
 
 /** Cents from the nearest target (or the nearest note when there are no targets). */
 export function centsOff(pitch: number, targets: readonly number[]) {
-  const nearest = targets.length ? targets.reduce((best, t) => (Math.abs(t - pitch) < Math.abs(best - pitch) ? t : best)) : Math.round(pitch);
+  const nearest = targets.length
+    ? targets.reduce((best, t) =>
+        Math.abs(t - pitch) < Math.abs(best - pitch) ? t : best,
+      )
+    : Math.round(pitch);
   return { note: nearest, cents: Math.round((pitch - nearest) * 100) };
 }
 
@@ -60,7 +70,13 @@ export interface CentsPoint {
  * `seconds` across `width`, −50 cents at the bottom and +50 at the top of `height`. The line breaks
  * at gaps and where the note changes, so a new note doesn't draw a jump.
  */
-export function historyStrokes(points: readonly CentsPoint[], now: number, seconds: number, width: number, height: number): string[] {
+export function historyStrokes(
+  points: readonly CentsPoint[],
+  now: number,
+  seconds: number,
+  width: number,
+  height: number,
+): string[] {
   const result: string[][] = [];
   let previous: CentsPoint | undefined;
   for (const point of points) {
@@ -69,9 +85,16 @@ export function historyStrokes(points: readonly CentsPoint[], now: number, secon
       continue;
     }
     const x = width - ((now - point.time) / seconds) * width;
-    const y = height / 2 - (Math.max(-50, Math.min(50, point.cents)) / 50) * (height / 2);
+    const y =
+      height / 2 -
+      (Math.max(-50, Math.min(50, point.cents)) / 50) * (height / 2);
     const xy = `${x.toFixed(1)},${y.toFixed(1)}`;
-    if (previous && point.time - previous.time <= GAP_SECONDS && point.note === previous.note) result.at(-1)!.push(xy);
+    if (
+      previous &&
+      point.time - previous.time <= GAP_SECONDS &&
+      point.note === previous.note
+    )
+      result.at(-1)!.push(xy);
     else result.push([xy]);
     previous = point;
   }
@@ -79,14 +102,28 @@ export function historyStrokes(points: readonly CentsPoint[], now: number, secon
 }
 
 /** A spoken summary of the last `seconds` of a tuner's readings, for screen readers. */
-export function historySummary(points: readonly CentsPoint[], now: number, seconds: number, tolerance: number): string {
+export function historySummary(
+  points: readonly CentsPoint[],
+  now: number,
+  seconds: number,
+  tolerance: number,
+): string {
   const recent = points.filter((p) => p.time >= now - seconds && p.time <= now);
   const span = `last ${Math.round(seconds)} seconds`;
   if (recent.length < 3) return `Pitch history, ${span}: nothing heard`;
   const mean = recent.reduce((sum, p) => sum + p.cents, 0) / recent.length;
-  const deviation = Math.sqrt(recent.reduce((sum, p) => sum + (p.cents - mean) ** 2, 0) / recent.length);
-  const inTune = Math.round((recent.filter((p) => Math.abs(p.cents) <= tolerance).length / recent.length) * 100);
+  const deviation = Math.sqrt(
+    recent.reduce((sum, p) => sum + (p.cents - mean) ** 2, 0) / recent.length,
+  );
+  const inTune = Math.round(
+    (recent.filter((p) => Math.abs(p.cents) <= tolerance).length /
+      recent.length) *
+      100,
+  );
   const cents = (n: number) => `${n} ${n === 1 ? "cent" : "cents"}`;
-  const average = Math.round(mean) === 0 ? "centred" : `on average ${cents(Math.abs(Math.round(mean)))} ${mean > 0 ? "sharp" : "flat"}`;
+  const average =
+    Math.round(mean) === 0
+      ? "centred"
+      : `on average ${cents(Math.abs(Math.round(mean)))} ${mean > 0 ? "sharp" : "flat"}`;
   return `Pitch history, ${span}: in tune ${inTune}% of the time, ${average}, wavering ${cents(Math.round(deviation))}`;
 }

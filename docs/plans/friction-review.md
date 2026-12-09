@@ -17,33 +17,33 @@ From the research (sources at the end). Use them as the checklist for every page
 
 ## 2. Library (home)
 
-| # | Problem | Fix | Severity |
-|---|---|---|---|
-| L1 | Signed out, a build is the visitor's one free trial build (one per network), but the page says "Building tools needs an OpenRouter API key" under "Designing your tool…". (The first review called this a dead end; it was a slow build in progress: the browser pane doesn't list streaming requests.) | **Done** (`572c927`): the line says "One free build to try, no account needed. Sign in for more." | Med |
-| L2 | ~70 words of intro, plus a second button ("Try a two-minute timing drill") competing with Build tool. | Headline + the input box. Move the paragraph and the lesson-notes link under "How it works". | Med |
-| L3 | The pre-rendered page says "needs an OpenRouter key. Add a key"; after load it changes to "Sign in to get 12 free AI tool builds". First-time visitors see jargon flash. | **Done** (`572c927`) where sign-in is available: "Sign in to get free AI tool builds" until the count loads. | Med |
-| L4 | Template cards are inconsistent: "Use template" on one, "Use" on others; each has two buttons. | One label ("Open"), Customize as a quiet link. | Low |
-| L5 | "Your tools 0 tools" with search and Import showing for someone who has none. | Empty state: one line + one button ("Open a template"). Show search/import once there's something. | Low |
-| L6 | For returning users, their own tools aren't first. | When signed in with tools, show "Continue practising" (recent tools) at the top, then the build box. | Med |
+| #   | Problem                                                                                                                                                                                                                                                                                                 | Fix                                                                                                          | Severity |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------- |
+| L1  | Signed out, a build is the visitor's one free trial build (one per network), but the page says "Building tools needs an OpenRouter API key" under "Designing your tool…". (The first review called this a dead end; it was a slow build in progress: the browser pane doesn't list streaming requests.) | **Done** (`572c927`): the line says "One free build to try, no account needed. Sign in for more."            | Med      |
+| L2  | ~70 words of intro, plus a second button ("Try a two-minute timing drill") competing with Build tool.                                                                                                                                                                                                   | Headline + the input box. Move the paragraph and the lesson-notes link under "How it works".                 | Med      |
+| L3  | The pre-rendered page says "needs an OpenRouter key. Add a key"; after load it changes to "Sign in to get 12 free AI tool builds". First-time visitors see jargon flash.                                                                                                                                | **Done** (`572c927`) where sign-in is available: "Sign in to get free AI tool builds" until the count loads. | Med      |
+| L4  | Template cards are inconsistent: "Use template" on one, "Use" on others; each has two buttons.                                                                                                                                                                                                          | One label ("Open"), Customize as a quiet link.                                                               | Low      |
+| L5  | "Your tools 0 tools" with search and Import showing for someone who has none.                                                                                                                                                                                                                           | Empty state: one line + one button ("Open a template"). Show search/import once there's something.           | Low      |
+| L6  | For returning users, their own tools aren't first.                                                                                                                                                                                                                                                      | When signed in with tools, show "Continue practising" (recent tools) at the top, then the build box.         | Med      |
 
 ## 3. Templates
 
-| # | Problem | Fix | Severity |
-|---|---|---|---|
-| T1 | First screen is a decorative 4-image collage; the list, search and categories are ~2 screens down. | Drop the collage. Search + category chips at the top. | High |
-| T2 | Large cards (4 per desktop screen): 46 tools is ~12 screens of scrolling. Descriptions run 2–4 lines. | Compact grid or shelves per category (Spotify-style rows), 3–6 word subtitle per card; full description on the tool page. | Med |
-| T3 | A big "Newest" feature card sits above search. | Show "New" as a badge on the card in its category instead. | Low |
-| T4 | Card name ≠ tool page name (see S8). | Same name everywhere. | Low |
+| #   | Problem                                                                                               | Fix                                                                                                                       | Severity |
+| --- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------- |
+| T1  | First screen is a decorative 4-image collage; the list, search and categories are ~2 screens down.    | Drop the collage. Search + category chips at the top.                                                                     | High     |
+| T2  | Large cards (4 per desktop screen): 46 tools is ~12 screens of scrolling. Descriptions run 2–4 lines. | Compact grid or shelves per category (Spotify-style rows), 3–6 word subtitle per card; full description on the tool page. | Med      |
+| T3  | A big "Newest" feature card sits above search.                                                        | Show "New" as a badge on the card in its category instead.                                                                | Low      |
+| T4  | Card name ≠ tool page name (see S8).                                                                  | Same name everywhere.                                                                                                     | Low      |
 
 ## 4. Community
 
-| # | Problem | Fix | Severity |
-|---|---|---|---|
-| C1 | A large decorative photo pushes the tools below the fold. | Remove it; title + one line + search. | High |
-| C2 | Four filter dropdowns (category, instrument, level, sort) for 20 tools. | Search + category chips. Instrument/level/sort under "Filters". | Med |
-| C3 | Duplicates: "Fretboard Intervals" by the same author appears 3 times. | Collapse republished copies to the newest version; offer the publisher an "Update instead of publish again" path. | Med |
-| C4 | "No ratings yet" on most cards is noise. | Show nothing until rated. | Low |
-| C5 | Tool page: "Add a copy to my library" is the primary button above the tool; the tool starts below the fold. | Same as S2: the tool first, Add a copy as a secondary button. | Med |
+| #   | Problem                                                                                                     | Fix                                                                                                               | Severity |
+| --- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------- |
+| C1  | A large decorative photo pushes the tools below the fold.                                                   | Remove it; title + one line + search.                                                                             | High     |
+| C2  | Four filter dropdowns (category, instrument, level, sort) for 20 tools.                                     | Search + category chips. Instrument/level/sort under "Filters".                                                   | Med      |
+| C3  | Duplicates: "Fretboard Intervals" by the same author appears 3 times.                                       | Collapse republished copies to the newest version; offer the publisher an "Update instead of publish again" path. | Med      |
+| C4  | "No ratings yet" on most cards is noise.                                                                    | Show nothing until rated.                                                                                         | Low      |
+| C5  | Tool page: "Add a copy to my library" is the primary button above the tool; the tool starts below the fold. | Same as S2: the tool first, Add a copy as a secondary button.                                                     | Med      |
 
 ## 5. Patterns across the tools
 

@@ -1,4 +1,8 @@
-import { mayOpenLink, openableLink, type RequestMethod } from "@practice-lab/protocol";
+import {
+  mayOpenLink,
+  openableLink,
+  type RequestMethod,
+} from "@practice-lab/protocol";
 
 /**
  * `lab.openLink(url)`: open a YouTube or TikTok search, or one video, in a new tab. Tools can't open

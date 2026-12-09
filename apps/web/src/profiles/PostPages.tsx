@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { Ratings } from "../community/Ratings";
 import { CommunityToolCards } from "./CommunityToolCards";
+import { canBlock, useBlockPerson, useBlocking } from "../community/blocking";
 import { postKey } from "../services/community";
 import { usePageMeta } from "../app/page-meta";
 import type { PublishedTool } from "../services/community";
@@ -41,6 +42,9 @@ export function PostPage() {
   const [comments, setComments] = useState<PostComment[]>([]);
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<string | null>(null);
+  // People you blocked: their post, and their comments, are hidden from you (blocking.tsx).
+  const { isBlocked, unblock } = useBlocking();
+  const { dialog: blockDialog, askToBlock } = useBlockPerson();
   usePageMeta(
     post
       ? `${post.title} | ${post.displayName} | Practice Lab`
@@ -88,6 +92,29 @@ export function PostPage() {
     );
 
   const mine = post.uid === user.id;
+  if (!mine && isBlocked(post.uid)) {
+    return (
+      <main className={c("page narrow")} data-testid="post-blocked">
+        <PageHeader
+          title="You blocked this person"
+          lede={
+            <>
+              Their posts, tools and comments are hidden from you.{" "}
+              <Link to="/community">Back to the community</Link>.
+            </>
+          }
+        />
+        <p>
+          <Button data-testid="unblock" onClick={() => unblock(post.uid)}>
+            Unblock {post.displayName}
+          </Button>
+        </p>
+      </main>
+    );
+  }
+  const shownComments = comments.filter((x) => !isBlocked(x.uid));
+  const blockFor = (x: PostComment) =>
+    canBlock(x.uid, user.id) ? () => void askToBlock(x.uid, x.name) : undefined;
   const video = youtubeId(post.youtube);
 
   async function comment() {
@@ -108,6 +135,7 @@ export function PostPage() {
   return (
     <main className={c("page narrow")} data-testid="post">
       {dialog}
+      {blockDialog}
       <PageHeader
         crumbs={[{ label: post.displayName, to: `/u/${post.username}` }]}
         title={post.title}
@@ -163,13 +191,14 @@ export function PostPage() {
       )}
 
       <section aria-labelledby="comments-title">
-        <h2 id="comments-title">Comments ({comments.length})</h2>
+        <h2 id="comments-title">Comments ({shownComments.length})</h2>
         <ul data-testid="comments">
-          {threadComments(comments).map(({ comment, replies }) => (
+          {threadComments(shownComments).map(({ comment, replies }) => (
             <li key={comment.id}>
               <CommentLine
                 comment={comment}
                 canRemove={canRemove(comment)}
+                onBlock={blockFor(comment)}
                 onReply={
                   user.isGuest ? undefined : () => setReplyTo(comment.id)
                 }
@@ -190,6 +219,7 @@ export function PostPage() {
                       <CommentLine
                         comment={reply}
                         canRemove={canRemove(reply)}
+                        onBlock={blockFor(reply)}
                         onRemove={() =>
                           void deleteComment(db, postId, reply.id).then(() =>
                             setComments((list) =>
@@ -259,11 +289,14 @@ function CommentLine({
   canRemove,
   onReply,
   onRemove,
+  onBlock,
 }: {
   comment: PostComment;
   canRemove: boolean;
   onReply?: () => void;
   onRemove: () => void;
+  /** Block the comment's writer (absent for your own comments). */
+  onBlock?: () => void;
 }) {
   return (
     <div>
@@ -281,6 +314,15 @@ function CommentLine({
         {canRemove && (
           <Button variant="link" onClick={onRemove}>
             Delete
+          </Button>
+        )}
+        {onBlock && (
+          <Button
+            variant="link"
+            data-testid="block-commenter"
+            onClick={onBlock}
+          >
+            Block
           </Button>
         )}
       </span>

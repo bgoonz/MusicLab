@@ -49,12 +49,10 @@ vi.stubGlobal("localStorage", {
 });
 
 const { FirebaseAuthService, accountMethod } = await import("./firebase-auth");
-const { setSignInChooser, chooseSignInMethod } = await import(
-  "./sign-in-method"
-);
-const { appleDisplayName, randomNonce, sha256Hex } = await vi.importActual<
-  typeof import("./native-sign-in")
->("./native-sign-in");
+const { setSignInChooser, chooseSignInMethod } =
+  await import("./sign-in-method");
+const { appleDisplayName, randomNonce, sha256Hex } =
+  await vi.importActual<typeof import("./native-sign-in")>("./native-sign-in");
 
 function fakeUser(
   providerId: string,

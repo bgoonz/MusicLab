@@ -14,11 +14,31 @@ const { defaultBrowserType: _, ...iPhoneSE } = devices["iPhone SE (3rd gen)"];
 test.use({ ...iPhoneSE, browserName: "webkit", launchOptions: {} });
 
 const PAGES = [
-  "/", "/tools", "/new", "/templates", "/community", "/settings", "/feedback", "/about", "/guides",
-  "/guides/build-a-tool", "/terms", "/privacy", "/live", "/calendar", "/lessons", "/lessons/new", "/videos",
-  "/admin", "/does-not-exist", "/templates/interval-ear", "/templates/interval-ear/edit",
+  "/",
+  "/tools",
+  "/new",
+  "/templates",
+  "/community",
+  "/settings",
+  "/feedback",
+  "/about",
+  "/guides",
+  "/guides/build-a-tool",
+  "/terms",
+  "/privacy",
+  "/live",
+  "/calendar",
+  "/lessons",
+  "/lessons/new",
+  "/videos",
+  "/admin",
+  "/does-not-exist",
+  "/templates/interval-ear",
+  "/templates/interval-ear/edit",
 ];
-const templatesDir = fileURLToPath(new URL("../../templates/", import.meta.url));
+const templatesDir = fileURLToPath(
+  new URL("../../templates/", import.meta.url),
+);
 const PRACTICE = readdirSync(templatesDir)
   .filter((f) => f.endsWith(".html"))
   .map((f) => f.slice(0, -5))
@@ -27,7 +47,11 @@ const PRACTICE = readdirSync(templatesDir)
   .filter((slug): slug is string => !!slug);
 
 const overflow = (target: Page | Frame) =>
-  target.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  target.evaluate(
+    () =>
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth,
+  );
 
 async function open(page: Page, route: string) {
   await page.goto(route);
@@ -36,14 +60,18 @@ async function open(page: Page, route: string) {
 }
 
 for (const route of PAGES) {
-  test(`${route} has no sideways scrolling on an iPhone SE`, async ({ page }) => {
+  test(`${route} has no sideways scrolling on an iPhone SE`, async ({
+    page,
+  }) => {
     await open(page, route);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
   });
 }
 
 for (const slug of PRACTICE) {
-  test(`/practice/${slug} and its tool have no sideways scrolling on an iPhone SE`, async ({ page }) => {
+  test(`/practice/${slug} and its tool have no sideways scrolling on an iPhone SE`, async ({
+    page,
+  }) => {
     await open(page, `/practice/${slug}`);
     const frame = page.frameLocator('iframe[data-testid="tool-iframe"]');
     await frame.locator("body *").first().waitFor({ state: "attached" });
@@ -56,19 +84,47 @@ for (const slug of PRACTICE) {
 
 test("round icon buttons stay round on a touch screen", async ({ page }) => {
   await open(page, "/settings");
-  for (const button of [page.getByTestId("page-tip-toggle"), page.getByRole("button", { name: /Which model/ })]) {
+  for (const button of [
+    page.getByTestId("page-tip-toggle"),
+    page.getByRole("button", { name: /Which model/ }),
+  ]) {
     const box = (await button.boundingBox())!;
-    expect(Math.abs(box.width - box.height), await button.getAttribute("aria-label") ?? "").toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(box.width - box.height),
+      (await button.getAttribute("aria-label")) ?? "",
+    ).toBeLessThanOrEqual(1);
   }
 });
 
-test("fields are 16px or larger, so Safari doesn't zoom in on them", async ({ page }) => {
-  const small = (target: Page | Frame) => target.evaluate(() =>
-    [...document.querySelectorAll("input, select, textarea")]
-      .filter((el) => !["checkbox", "radio", "range", "color", "file", "hidden"].includes((el as HTMLInputElement).type))
-      .filter((el) => el.getBoundingClientRect().width > 0 && parseFloat(getComputedStyle(el).fontSize) < 16)
-      .map((el) => `${el.tagName.toLowerCase()}#${el.id} ${getComputedStyle(el).fontSize}`));
-  for (const route of ["/settings", "/new", "/lessons/new", "/templates", "/community"]) {
+test("fields are 16px or larger, so Safari doesn't zoom in on them", async ({
+  page,
+}) => {
+  const small = (target: Page | Frame) =>
+    target.evaluate(() =>
+      [...document.querySelectorAll("input, select, textarea")]
+        .filter(
+          (el) =>
+            !["checkbox", "radio", "range", "color", "file", "hidden"].includes(
+              (el as HTMLInputElement).type,
+            ),
+        )
+        .filter(
+          (el) =>
+            el.getBoundingClientRect().width > 0 &&
+            parseFloat(getComputedStyle(el).fontSize) < 16,
+        )
+        .map(
+          (el) =>
+            `${el.tagName.toLowerCase()}#${el.id} ${getComputedStyle(el).fontSize}`,
+        ),
+    );
+  for (const route of [
+    "/settings",
+    "/new",
+    "/lessons/new",
+    "/templates",
+    "/community",
+  ]) {
     await open(page, route);
     expect(await small(page), route).toEqual([]);
   }
@@ -76,33 +132,52 @@ test("fields are 16px or larger, so Safari doesn't zoom in on them", async ({ pa
   expect(await small(page), "practice page").toEqual([]);
   // The tool's fields wait in its Settings panel on a phone.
   await page.getByTestId("tool-panel").click();
-  await page.frameLocator('iframe[data-testid="tool-iframe"]').getByRole("dialog").locator("select").first().waitFor();
+  await page
+    .frameLocator('iframe[data-testid="tool-iframe"]')
+    .getByRole("dialog")
+    .locator("select")
+    .first()
+    .waitFor();
   const tool = page.frames().find((f) => f.url().includes("/run.html"))!;
   expect(await small(tool), "tool").toEqual([]);
 });
 
-test("full page is one bar (title, Reset, Exit) and keeps the tool clear of the bottom edge", async ({ page }) => {
+test("full page is one bar (title, Reset, Exit) and keeps the tool clear of the bottom edge", async ({
+  page,
+}) => {
   await open(page, "/practice/metronome-with-silent-bars");
   await page.getByTestId("tool-full-screen").click();
   const bar = page.getByTestId("full-page-bar");
   await expect(bar.getByTestId("full-page-exit")).toBeVisible();
   await expect(bar.getByTestId("tool-reset")).toBeVisible();
   expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(64);
-  const tool = (await page.locator('iframe[data-testid="tool-iframe"]').boundingBox())!;
+  const tool = (await page
+    .locator('iframe[data-testid="tool-iframe"]')
+    .boundingBox())!;
   // An iPhone's rounded corners and home bar would cut off the tool's last row.
-  expect(tool.y + tool.height).toBeLessThanOrEqual(page.viewportSize()!.height - 20);
+  expect(tool.y + tool.height).toBeLessThanOrEqual(
+    page.viewportSize()!.height - 20,
+  );
 });
 
-test("dialogs come up from the bottom as sheets on a phone", async ({ page }) => {
+test("dialogs come up from the bottom as sheets on a phone", async ({
+  page,
+}) => {
   await open(page, "/practice/one-minute-chord-changes");
   await page.getByTestId("open-tuner").click();
   // The sheet slides up (global.css sheet-in), so measure once it has settled.
   const dialog = page.getByRole("dialog");
-  await expect.poll(async () => { const b = (await dialog.boundingBox())!; return [Math.round(b.width), Math.round(b.y + b.height)]; })
+  await expect
+    .poll(async () => {
+      const b = (await dialog.boundingBox())!;
+      return [Math.round(b.width), Math.round(b.y + b.height)];
+    })
     .toEqual([page.viewportSize()!.width, page.viewportSize()!.height]);
 });
 
-test("the back arrow, after moving between pages, sits above the title, not on it", async ({ page }) => {
+test("the back arrow, after moving between pages, sits above the title, not on it", async ({
+  page,
+}) => {
   await open(page, "/");
   await page.getByRole("link", { name: "About" }).first().click();
   const back = (await page.getByTestId("page-back").boundingBox())!;

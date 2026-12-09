@@ -43,7 +43,11 @@ export interface Chart {
   /** The chord sounding at a bar (looping past the end) and beat, or "" for no chord. */
   chordAt(bar: number, beat?: number): string;
   /** Sections and the (played) bar each starts at, with any style they name. */
-  readonly sections: readonly { name: string; bar: number; style?: SectionStyle }[];
+  readonly sections: readonly {
+    name: string;
+    bar: number;
+    style?: SectionStyle;
+  }[];
   /** The style written for the section a (played) bar is in ("[B: bossa]" names it for every [B]); null if none. */
   styleAt(bar: number): SectionStyle | null;
   /** The time signature at a (played) bar. */
@@ -59,50 +63,85 @@ const SIGNATURE = /^(\d{1,2})\/(1|2|4|8|16)(?:\s+|$)/;
 
 const NO_CHORD = /^N\.?C\.?$/i;
 
-function readBar(text: string, beatsPerBar: number, barNumber: number, previous: ChartBar | undefined): ChartBar {
+function readBar(
+  text: string,
+  beatsPerBar: number,
+  barNumber: number,
+  previous: ChartBar | undefined,
+): ChartBar {
   const tokens = text.trim().split(/\s+/).filter(Boolean);
   if (tokens.length === 1 && tokens[0] === "%") {
-    if (!previous) throw new RangeError(`chart: bar ${barNumber} repeats a bar (%) but there's none before it`);
+    if (!previous)
+      throw new RangeError(
+        `chart: bar ${barNumber} repeats a bar (%) but there's none before it`,
+      );
     return { chords: previous.chords.map((c) => ({ ...c })) };
   }
-  if (!tokens.length) throw new RangeError(`chart: bar ${barNumber} is empty (write N.C. for no chord, or % to repeat)`);
+  if (!tokens.length)
+    throw new RangeError(
+      `chart: bar ${barNumber} is empty (write N.C. for no chord, or % to repeat)`,
+    );
   const share = beatsPerBar / tokens.length;
   const chords: ChartChord[] = [];
   tokens.forEach((token, i) => {
     if (token === "/") {
       const last = chords.at(-1);
-      if (!last) throw new RangeError(`chart: bar ${barNumber} starts with "/" (it holds the chord before it)`);
+      if (!last)
+        throw new RangeError(
+          `chart: bar ${barNumber} starts with "/" (it holds the chord before it)`,
+        );
       last.beats += share;
       return;
     }
     const symbol = NO_CHORD.test(token) ? "" : token;
-    if (symbol && Chord.get(splitSlash(symbol)[0]).empty) throw new RangeError(`chart: bar ${barNumber}: "${token}" isn't a chord symbol`);
+    if (symbol && Chord.get(splitSlash(symbol)[0]).empty)
+      throw new RangeError(
+        `chart: bar ${barNumber}: "${token}" isn't a chord symbol`,
+      );
     chords.push({ symbol, beat: i * share, beats: share });
   });
   return { chords };
 }
 
 /** Read a chord chart. Throws a RangeError naming the bar for anything it can't read. */
-export function parseChart(text: string, options: { beatsPerBar?: number } = {}): Chart {
+export function parseChart(
+  text: string,
+  options: { beatsPerBar?: number } = {},
+): Chart {
   const beatsPerBar = options.beatsPerBar ?? 4;
   let meter: Meter = { beats: beatsPerBar, unit: 4 };
   let meterChanged = false;
-  if (!Number.isInteger(beatsPerBar) || beatsPerBar < 1 || beatsPerBar > 16) throw new RangeError("chart: beatsPerBar must be 1 to 16");
-  if (text.length > 10_000) throw new RangeError("chart: at most 10,000 characters");
+  if (!Number.isInteger(beatsPerBar) || beatsPerBar < 1 || beatsPerBar > 16)
+    throw new RangeError("chart: beatsPerBar must be 1 to 16");
+  if (text.length > 10_000)
+    throw new RangeError("chart: at most 10,000 characters");
 
   // Split into bars, keeping repeat marks as their own tokens.
-  const pieces = text.replace(/\|\|/g, "|").replace(/\|:/g, "|\u0001|").replace(/:\|/g, "|\u0002|").split("|");
-  type Written = { bar: ChartBar; ending?: 1 | 2; startRepeat?: boolean; endRepeat?: boolean };
+  const pieces = text
+    .replace(/\|\|/g, "|")
+    .replace(/\|:/g, "|\u0001|")
+    .replace(/:\|/g, "|\u0002|")
+    .split("|");
+  type Written = {
+    bar: ChartBar;
+    ending?: 1 | 2;
+    startRepeat?: boolean;
+    endRepeat?: boolean;
+  };
   const written: Written[] = [];
   let pendingStart = false;
   let pendingSection: string | undefined;
   let pendingStyle: SectionStyle | undefined;
   for (const raw of pieces) {
     let piece = raw.trim();
-    if (piece === "\u0001") { pendingStart = true; continue; }
+    if (piece === "\u0001") {
+      pendingStart = true;
+      continue;
+    }
     if (piece === "\u0002") {
       const last = written.at(-1);
-      if (!last) throw new RangeError("chart: a repeat end (:|) with no bars before it");
+      if (!last)
+        throw new RangeError("chart: a repeat end (:|) with no bars before it");
       last.endRepeat = true;
       continue;
     }
@@ -110,12 +149,17 @@ export function parseChart(text: string, options: { beatsPerBar?: number } = {})
     if (section) {
       const [name, style] = section[1]!.split(/:(.*)/s);
       pendingSection = name!.trim();
-      if (!pendingSection || pendingSection.length > 30) throw new RangeError(`chart: bar ${written.length + 1}: a section name is 1 to 30 characters`);
+      if (!pendingSection || pendingSection.length > 30)
+        throw new RangeError(
+          `chart: bar ${written.length + 1}: a section name is 1 to 30 characters`,
+        );
       if (style?.trim()) {
         try {
           pendingStyle = readStyle(style);
         } catch (error) {
-          throw new RangeError(`chart: section [${pendingSection}]: ${(error as Error).message}`);
+          throw new RangeError(
+            `chart: section [${pendingSection}]: ${(error as Error).message}`,
+          );
         }
       }
       piece = piece.slice(section[0].length);
@@ -125,23 +169,36 @@ export function parseChart(text: string, options: { beatsPerBar?: number } = {})
     const signature = piece.match(SIGNATURE);
     if (signature) {
       const beats = Number(signature[1]);
-      if (beats < 1 || beats > 16) throw new RangeError(`chart: bar ${written.length + 1}: a time signature needs 1 to 16 beats`);
+      if (beats < 1 || beats > 16)
+        throw new RangeError(
+          `chart: bar ${written.length + 1}: a time signature needs 1 to 16 beats`,
+        );
       meter = { beats, unit: Number(signature[2]) };
       meterChanged = true;
       piece = piece.slice(signature[0].length);
     }
     if (!piece) continue;
-    const bar = readBar(piece, meter.beats, written.length + 1, written.at(-1)?.bar);
+    const bar = readBar(
+      piece,
+      meter.beats,
+      written.length + 1,
+      written.at(-1)?.bar,
+    );
     if (meterChanged) bar.meter = { ...meter };
     meterChanged = false;
     if (pendingSection) bar.section = pendingSection;
     if (pendingStyle) bar.style = pendingStyle;
     pendingStyle = undefined;
-    written.push({ bar, ...(ending ? { ending: Number(ending[1]) as 1 | 2 } : {}), ...(pendingStart ? { startRepeat: true } : {}) });
+    written.push({
+      bar,
+      ...(ending ? { ending: Number(ending[1]) as 1 | 2 } : {}),
+      ...(pendingStart ? { startRepeat: true } : {}),
+    });
     pendingStart = false;
     pendingSection = undefined;
   }
-  if (!written.length) throw new RangeError("chart: no bars (separate bars with |)");
+  if (!written.length)
+    throw new RangeError("chart: no bars (separate bars with |)");
   if (written.length > 512) throw new RangeError("chart: at most 512 bars");
 
   // Write out repeats: from the last |: (or the start) to :|, the second time with 2. instead of 1.
@@ -156,7 +213,10 @@ export function parseChart(text: string, options: { beatsPerBar?: number } = {})
       let j = i + 1;
       const second: ChartBar[] = [];
       while (written[j]?.ending === 2) second.push(written[j++]!.bar);
-      played.push(...again.filter((w) => w.ending !== 2).map((w) => w.bar), ...second);
+      played.push(
+        ...again.filter((w) => w.ending !== 2).map((w) => w.bar),
+        ...second,
+      );
       from = j;
     }
   });
@@ -175,24 +235,53 @@ export function parseChart(text: string, options: { beatsPerBar?: number } = {})
     const meter = writtenMeters.get(bar)!;
     meters.push(meter);
     const before = meters[i - 1] ?? { beats: beatsPerBar, unit: 4 };
-    if (i === 0 ? meter.beats !== beatsPerBar || meter.unit !== 4 : meter.beats !== before.beats || meter.unit !== before.unit) {
+    if (
+      i === 0
+        ? meter.beats !== beatsPerBar || meter.unit !== 4
+        : meter.beats !== before.beats || meter.unit !== before.unit
+    ) {
       meterMap.push({ bar: i, meter: { ...meter } });
     }
   });
-  if (meterMap.length && meterMap[0]!.bar !== 0) meterMap.unshift({ bar: 0, meter: { ...meters[0]! } });
+  if (meterMap.length && meterMap[0]!.bar !== 0)
+    meterMap.unshift({ bar: 0, meter: { ...meters[0]! } });
 
-  const bars = Object.freeze(played.map((bar, i) => {
-    const copy: ChartBar = { ...bar, chords: bar.chords.map((c) => Object.freeze({ ...c })) };
-    // Mark the meter where it changes in played order (a repeat can jump back to another meter).
-    delete copy.meter;
-    if (meterMap.some((mark) => mark.bar === i) && (i > 0 || meters[0]!.beats !== beatsPerBar || meters[0]!.unit !== 4)) copy.meter = { ...meters[i]! };
-    return Object.freeze(copy);
-  }));
-  const sections = Object.freeze(bars.flatMap((bar, i) => (bar.section ? [{ name: bar.section, bar: i, ...(bar.style ? { style: bar.style } : {}) }] : [])));
+  const bars = Object.freeze(
+    played.map((bar, i) => {
+      const copy: ChartBar = {
+        ...bar,
+        chords: bar.chords.map((c) => Object.freeze({ ...c })),
+      };
+      // Mark the meter where it changes in played order (a repeat can jump back to another meter).
+      delete copy.meter;
+      if (
+        meterMap.some((mark) => mark.bar === i) &&
+        (i > 0 || meters[0]!.beats !== beatsPerBar || meters[0]!.unit !== 4)
+      )
+        copy.meter = { ...meters[i]! };
+      return Object.freeze(copy);
+    }),
+  );
+  const sections = Object.freeze(
+    bars.flatMap((bar, i) =>
+      bar.section
+        ? [
+            {
+              name: bar.section,
+              bar: i,
+              ...(bar.style ? { style: bar.style } : {}),
+            },
+          ]
+        : [],
+    ),
+  );
   // The style each section name asks for: the first [Name: style] in the chart.
   const styles = new Map<string, SectionStyle>();
-  for (const bar of bars) if (bar.section && bar.style && !styles.has(bar.section)) styles.set(bar.section, bar.style);
-  const wrap = (bar: number) => ((Math.floor(bar) % bars.length) + bars.length) % bars.length;
+  for (const bar of bars)
+    if (bar.section && bar.style && !styles.has(bar.section))
+      styles.set(bar.section, bar.style);
+  const wrap = (bar: number) =>
+    ((Math.floor(bar) % bars.length) + bars.length) % bars.length;
   return {
     bars,
     beatsPerBar,
@@ -211,7 +300,8 @@ export function parseChart(text: string, options: { beatsPerBar?: number } = {})
     chordAt(bar, beat = 0) {
       const chords = bars[wrap(bar)]!.chords;
       let current = chords[0]!;
-      for (const chord of chords) if (chord.beat <= beat + 1e-9) current = chord;
+      for (const chord of chords)
+        if (chord.beat <= beat + 1e-9) current = chord;
       return current.symbol;
     },
   };

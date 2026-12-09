@@ -13,19 +13,35 @@ describe("free AI requests ask for Auto", () => {
     vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
       bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>);
       const done = { type: "plan", plan: { reply: "ok" } };
-      return new Response(`${JSON.stringify(done)}\n`, { headers: { "Content-Type": "application/x-ndjson" } });
+      return new Response(`${JSON.stringify(done)}\n`, {
+        headers: { "Content-Type": "application/x-ndjson" },
+      });
     });
     const generator = freeGenerator(async () => "token");
-    const request = { messages: [{ role: "user", content: "hi" }], payWith, ...(model ? { model } : {}) };
-    await generator.plan!(request as never, () => {}, new AbortController().signal, { runId: "run-12345678" }).catch(() => {});
+    const request = {
+      messages: [{ role: "user", content: "hi" }],
+      payWith,
+      ...(model ? { model } : {}),
+    };
+    await generator.plan!(
+      request as never,
+      () => {},
+      new AbortController().signal,
+      { runId: "run-12345678" },
+    ).catch(() => {});
     return bodies[0];
   }
 
   it("free: autoModel even when a model was saved for a key or credits", async () => {
-    expect(await sent("free", "moonshotai/kimi-k3")).toMatchObject({ autoModel: true, runId: "run-12345678" });
+    expect(await sent("free", "moonshotai/kimi-k3")).toMatchObject({
+      autoModel: true,
+      runId: "run-12345678",
+    });
   });
 
   it("credits: no autoModel added, so the chosen model stands", async () => {
-    expect(await sent("credits", "moonshotai/kimi-k3")).not.toHaveProperty("autoModel");
+    expect(await sent("credits", "moonshotai/kimi-k3")).not.toHaveProperty(
+      "autoModel",
+    );
   });
 });

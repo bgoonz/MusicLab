@@ -50,26 +50,87 @@ export interface TunedReading extends PitchReading {
 
 const INSTRUMENT_KEYS = { C: 0, Bb: 2, Eb: 9, F: 7 } as const;
 const NAME_IDS = new Set<string>(NAMING_SYSTEMS.map((s) => s.id));
-const LETTERS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-const FIXED_DO = ["Do", "Do♯", "Re", "Re♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Si"];
+const LETTERS = [
+  "C",
+  "C#",
+  "D",
+  "D#",
+  "E",
+  "F",
+  "F#",
+  "G",
+  "G#",
+  "A",
+  "A#",
+  "B",
+];
+const FIXED_DO = [
+  "Do",
+  "Do♯",
+  "Re",
+  "Re♯",
+  "Mi",
+  "Fa",
+  "Fa♯",
+  "Sol",
+  "Sol♯",
+  "La",
+  "La♯",
+  "Si",
+];
 /** Chromatic movable-do syllables (sharps rising), tonic first. */
-const MOVABLE_DO = ["Do", "Di", "Re", "Ri", "Mi", "Fa", "Fi", "Sol", "Si", "La", "Li", "Ti"];
+const MOVABLE_DO = [
+  "Do",
+  "Di",
+  "Re",
+  "Ri",
+  "Mi",
+  "Fa",
+  "Fi",
+  "Sol",
+  "Si",
+  "La",
+  "Li",
+  "Ti",
+];
 
 function resolve(options: TuningOptions = {}) {
   const reference = options.reference ?? 440;
-  if (!(reference >= 400 && reference <= 499)) throw new RangeError("tuning: reference must be 400 to 499 Hz");
-  const temperament = typeof options.temperament === "string" || options.temperament === undefined
-    ? TEMPERAMENTS[options.temperament ?? "equal"]
-    : options.temperament;
-  if (!temperament || temperament.length !== 12 || temperament.some((c) => !Number.isFinite(c) || Math.abs(c) > 50)) {
-    throw new RangeError(`tuning: temperament must be one of ${Object.keys(TEMPERAMENTS).join(", ")} or 12 offsets of at most 50 cents`);
+  if (!(reference >= 400 && reference <= 499))
+    throw new RangeError("tuning: reference must be 400 to 499 Hz");
+  const temperament =
+    typeof options.temperament === "string" || options.temperament === undefined
+      ? TEMPERAMENTS[options.temperament ?? "equal"]
+      : options.temperament;
+  if (
+    !temperament ||
+    temperament.length !== 12 ||
+    temperament.some((c) => !Number.isFinite(c) || Math.abs(c) > 50)
+  ) {
+    throw new RangeError(
+      `tuning: temperament must be one of ${Object.keys(TEMPERAMENTS).join(", ")} or 12 offsets of at most 50 cents`,
+    );
   }
   const key = Note.chroma(options.key ?? "C");
-  if (key === undefined || Number.isNaN(key)) throw new RangeError(`tuning: unknown key "${options.key}"`);
-  const transpose = typeof options.transpose === "string" ? INSTRUMENT_KEYS[options.transpose] : options.transpose ?? 0;
-  if (transpose === undefined || !Number.isInteger(transpose) || Math.abs(transpose) > 24) throw new RangeError("tuning: transpose must be Bb, Eb, F, C or whole semitones (±24)");
+  if (key === undefined || Number.isNaN(key))
+    throw new RangeError(`tuning: unknown key "${options.key}"`);
+  const transpose =
+    typeof options.transpose === "string"
+      ? INSTRUMENT_KEYS[options.transpose]
+      : (options.transpose ?? 0);
+  if (
+    transpose === undefined ||
+    !Number.isInteger(transpose) ||
+    Math.abs(transpose) > 24
+  )
+    throw new RangeError(
+      "tuning: transpose must be Bb, Eb, F, C or whole semitones (±24)",
+    );
   const names = options.names ?? "letter";
-  if (!NAME_IDS.has(names)) throw new RangeError(`tuning: names must be one of ${[...NAME_IDS].join(", ")}`);
+  if (!NAME_IDS.has(names))
+    throw new RangeError(
+      `tuning: names must be one of ${[...NAME_IDS].join(", ")}`,
+    );
   return { reference, temperament, key, transpose, names };
 }
 
@@ -82,7 +143,9 @@ export function transposition(options?: TuningOptions) {
 export function frequencyOf(midi: number, options?: TuningOptions) {
   const { reference, temperament, key } = resolve(options);
   const degree = (((midi - key) % 12) + 12) % 12;
-  return reference * 2 ** ((midi - 69) / 12) * 2 ** (temperament[degree]! / 1200);
+  return (
+    reference * 2 ** ((midi - 69) / 12) * 2 ** (temperament[degree]! / 1200)
+  );
 }
 
 /** A note's name the way the player reads it (written pitch, named as asked). */
@@ -91,26 +154,42 @@ export function noteName(midi: number, options?: TuningOptions) {
   const written = midi + transpose;
   const pc = ((written % 12) + 12) % 12;
   const octave = Math.floor(written / 12) - 1;
-  if (names === "movable-do") return MOVABLE_DO[(((pc - ((key + transpose) % 12)) % 12) + 12) % 12]!;
-  if (names === "letter" || names === "solfege") return `${(names === "solfege" ? FIXED_DO : LETTERS)[pc]}${octave}`;
+  if (names === "movable-do")
+    return MOVABLE_DO[(((pc - ((key + transpose) % 12)) % 12) + 12) % 12]!;
+  if (names === "letter" || names === "solfege")
+    return `${(names === "solfege" ? FIXED_DO : LETTERS)[pc]}${octave}`;
   // The other systems: noteLabel, in the key the player reads (the concert key moved to written pitch).
-  return noteLabel(written, { names, key: writtenKey(options?.key ?? "C", transpose) });
+  return noteLabel(written, {
+    names,
+    key: writtenKey(options?.key ?? "C", transpose),
+  });
 }
 
 /** The concert key moved to written pitch, spelled simply: concert Eb on a B♭ instrument → "F". */
 function writtenKey(key: string, transpose: number) {
   // The tuning's key is a tonic (major); uppercase it so noteLabel doesn't read "c" as C minor.
-  const moved = Note.transpose(key.charAt(0).toUpperCase() + key.slice(1), Interval.fromSemitones(transpose));
+  const moved = Note.transpose(
+    key.charAt(0).toUpperCase() + key.slice(1),
+    Interval.fromSemitones(transpose),
+  );
   return Math.abs(Note.get(moved).alt) < 2 ? moved : Note.simplify(moved);
 }
 
 /** Cents between a frequency and a sounding MIDI note under these settings (positive = sharp). */
-export function centsFromNote(hz: number, midi: number, options?: TuningOptions) {
+export function centsFromNote(
+  hz: number,
+  midi: number,
+  options?: TuningOptions,
+) {
   return 1200 * Math.log2(hz / frequencyOf(midi, options));
 }
 
 /** The nearest note to a frequency under these settings, with cents, written pitch and name. */
-export function tune(hz: number, clarity = 1, options?: TuningOptions): TunedReading {
+export function tune(
+  hz: number,
+  clarity = 1,
+  options?: TuningOptions,
+): TunedReading {
   const { reference, transpose } = resolve(options);
   const guess = Math.round(69 + 12 * Math.log2(hz / reference));
   // A temperament moves notes by up to 50 cents, so the nearest note may be a neighbour.
@@ -150,8 +229,13 @@ export function createToolTuning() {
         return;
       }
       resolve(options);
-      const temperament = Array.isArray(options.temperament) ? Object.freeze([...options.temperament]) : options.temperament;
-      current = Object.freeze({ ...options, ...(temperament === undefined ? {} : { temperament }) });
+      const temperament = Array.isArray(options.temperament)
+        ? Object.freeze([...options.temperament])
+        : options.temperament;
+      current = Object.freeze({
+        ...options,
+        ...(temperament === undefined ? {} : { temperament }),
+      });
     },
     /** The settings in use, or null for the default (A4 = 440, equal, letters). */
     get current() {

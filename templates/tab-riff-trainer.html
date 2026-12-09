@@ -1,96 +1,303 @@
 <script type="application/lab-manifest">
-{
-  "id": "tab-riff-trainer",
-  "version": 5,
-  "sdkVersion": "0",
-  "title": "Tab Riff Trainer",
-  "description": "Learn a guitar or bass riff from tab: write it, import it, or pick one, loop the bars you need, and let the speed trainer raise the tempo as it gets clean.",
-  "category": "Technique",
-  "excerpt": true,
-  "instructions": "Pick a riff, open your own Guitar Pro, MusicXML or text tab file above, or write one: choose My own tab, tap the tab and type fret numbers (H, P, S, B, V, X, M and N add a hammer-on, pull-off, slide, bend, vibrato, dead note, palm mute or harmonic). Tap a bar to loop it, tap another to loop the bars between. Press Start: after a count-in each note falls onto its string and fret while the tab lights up. Turn on Speed up to add a few BPM every few loops.",
-  "settings": [
-    { "key": "riff", "label": "Riff", "type": "select", "default": "pentatonic",
-      "options": [{ "value": "pentatonic", "label": "A minor pentatonic, box 1" }, { "value": "chromatic", "label": "Chromatic 1-2-3-4" }, { "value": "legato", "label": "Legato: hammer-ons and pull-offs" }, { "value": "bluesbends", "label": "Blues bends and vibrato" }, { "value": "powerchords", "label": "Power-chord eighths" }, { "value": "palmmuted", "label": "Palm-muted gallop" }, { "value": "openstrings", "label": "Open-string bass line in E" }, { "value": "basswalk", "label": "Bass: root, fifth, octave" }, { "value": "custom", "label": "My own tab" }] },
-    { "key": "custom", "label": "My own tab", "type": "text", "default": "0@6:1/2 3@6:1/2 5@6:1/2 3@6:1/2 0@5:1/2 2@5:1/2 3@5:1/2 2@5:1/2 | 0@5:1/2 2@5:1/2 3@5h:1/2 5@5:1/2 3@5:1/2 2@5:1/2 0@5:1 ", "maxLength": 200, "help": "fret@string (string 1 is the highest), :1/2 for an eighth note, | between bars; h p s b v x m n after the string for techniques" },
-    { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 40, "max": 240, "unit": "BPM" },
-    { "key": "sound", "label": "Play the riff", "type": "boolean", "default": true, "help": "Turn off to play it alone over the click" }
-  ]
-}
+  {
+    "id": "tab-riff-trainer",
+    "version": 5,
+    "sdkVersion": "0",
+    "title": "Tab Riff Trainer",
+    "description": "Learn a guitar or bass riff from tab: write it, import it, or pick one, loop the bars you need, and let the speed trainer raise the tempo as it gets clean.",
+    "category": "Technique",
+    "excerpt": true,
+    "instructions": "Pick a riff, open your own Guitar Pro, MusicXML or text tab file above, or write one: choose My own tab, tap the tab and type fret numbers (H, P, S, B, V, X, M and N add a hammer-on, pull-off, slide, bend, vibrato, dead note, palm mute or harmonic). Tap a bar to loop it, tap another to loop the bars between. Press Start: after a count-in each note falls onto its string and fret while the tab lights up. Turn on Speed up to add a few BPM every few loops.",
+    "settings": [
+      { "key": "riff", "label": "Riff", "type": "select", "default": "pentatonic",
+        "options": [{ "value": "pentatonic", "label": "A minor pentatonic, box 1" }, { "value": "chromatic", "label": "Chromatic 1-2-3-4" }, { "value": "legato", "label": "Legato: hammer-ons and pull-offs" }, { "value": "bluesbends", "label": "Blues bends and vibrato" }, { "value": "powerchords", "label": "Power-chord eighths" }, { "value": "palmmuted", "label": "Palm-muted gallop" }, { "value": "openstrings", "label": "Open-string bass line in E" }, { "value": "basswalk", "label": "Bass: root, fifth, octave" }, { "value": "custom", "label": "My own tab" }] },
+      { "key": "custom", "label": "My own tab", "type": "text", "default": "0@6:1/2 3@6:1/2 5@6:1/2 3@6:1/2 0@5:1/2 2@5:1/2 3@5:1/2 2@5:1/2 | 0@5:1/2 2@5:1/2 3@5h:1/2 5@5:1/2 3@5:1/2 2@5:1/2 0@5:1 ", "maxLength": 200, "help": "fret@string (string 1 is the highest), :1/2 for an eighth note, | between bars; h p s b v x m n after the string for techniques" },
+      { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 40, "max": 240, "unit": "BPM" },
+      { "key": "sound", "label": "Play the riff", "type": "boolean", "default": true, "help": "Turn off to play it alone over the click" }
+    ]
+  }
 </script>
 
 <style>
-  .riff { display: grid; gap: var(--lab-space-3); grid-template-columns: minmax(0, 1fr); }
-  .riff select { max-width: 100%; }
-  #riff { min-width: 0; flex: 1 1 12rem; }
-  .bar-row > label:first-child:has(#riff) { flex: 1 1 14rem; min-width: 0; }
-  .bar-row { display: flex; flex-wrap: wrap; gap: var(--lab-space-2) var(--lab-space-3); align-items: center; }
-  .bar-row label { display: inline-flex; gap: var(--lab-space-1h); align-items: center; }
-  .bar-row select, .bar-row input[type=number] { min-height: 44px; }
-  .seg > button { min-height: 40px; }
-  #custom { width: 100%; font-family: var(--lab-mono); min-height: 44px; }
-  lab-tab { min-height: 60px; }
-  lab-tab:focus { outline: none; }
-  lab-tab:focus-visible { outline: 2px solid var(--lab-accent); outline-offset: 2px; }
-  .editing lab-tab { cursor: text; }
-  .editor { display: grid; gap: var(--lab-space-2); padding: var(--lab-space-3); }
-  .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: var(--lab-space-1h); }
-  .keys button { min-height: 44px; min-width: 44px; padding: 0 var(--lab-space-1h); font-variant-numeric: tabular-nums; }
-  .keys button[aria-pressed="true"] { background: var(--lab-accent); color: var(--lab-accent-ink); border-color: var(--lab-accent); }
-  .tab-wrap { position: relative; }
-  .palette { position: absolute; left: 0; right: 0; z-index: 2; display: grid; gap: var(--lab-space-2); padding: var(--lab-space-2) var(--lab-space-3); box-shadow: 0 6px 20px rgb(0 0 0 / 0.12); }
-  .palette-head { display: flex; flex-wrap: wrap; gap: var(--lab-space-2); align-items: center; justify-content: space-between; }
-  .palette-head .nav { display: inline-flex; gap: var(--lab-space-1h); }
-  .palette-head .nav button { min-width: 44px; min-height: 44px; }
-  .techs { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
-  .techs button { white-space: nowrap; padding: 0 var(--lab-space-1); }
-  .palette-foot { justify-content: space-between; }
-  .hint { font-size: var(--lab-text-sm); color: var(--lab-muted); margin: 0; }
-  lab-note-highway { height: 150px; }
-  .status { min-height: 1.5em; font-weight: 600; }
-  .loopnote { font-size: var(--lab-text-md); color: var(--lab-muted); }
-  details summary { cursor: pointer; min-height: 32px; }
+  .riff {
+    display: grid;
+    gap: var(--lab-space-3);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .riff select {
+    max-width: 100%;
+  }
+  #riff {
+    min-width: 0;
+    flex: 1 1 12rem;
+  }
+  .bar-row > label:first-child:has(#riff) {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+  .bar-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lab-space-2) var(--lab-space-3);
+    align-items: center;
+  }
+  .bar-row label {
+    display: inline-flex;
+    gap: var(--lab-space-1h);
+    align-items: center;
+  }
+  .bar-row select,
+  .bar-row input[type="number"] {
+    min-height: 44px;
+  }
+  .seg > button {
+    min-height: 40px;
+  }
+  #custom {
+    width: 100%;
+    font-family: var(--lab-mono);
+    min-height: 44px;
+  }
+  lab-tab {
+    min-height: 60px;
+  }
+  lab-tab:focus {
+    outline: none;
+  }
+  lab-tab:focus-visible {
+    outline: 2px solid var(--lab-accent);
+    outline-offset: 2px;
+  }
+  .editing lab-tab {
+    cursor: text;
+  }
+  .editor {
+    display: grid;
+    gap: var(--lab-space-2);
+    padding: var(--lab-space-3);
+  }
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+    gap: var(--lab-space-1h);
+  }
+  .keys button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 var(--lab-space-1h);
+    font-variant-numeric: tabular-nums;
+  }
+  .keys button[aria-pressed="true"] {
+    background: var(--lab-accent);
+    color: var(--lab-accent-ink);
+    border-color: var(--lab-accent);
+  }
+  .tab-wrap {
+    position: relative;
+  }
+  .palette {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    display: grid;
+    gap: var(--lab-space-2);
+    padding: var(--lab-space-2) var(--lab-space-3);
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+  }
+  .palette-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lab-space-2);
+    align-items: center;
+    justify-content: space-between;
+  }
+  .palette-head .nav {
+    display: inline-flex;
+    gap: var(--lab-space-1h);
+  }
+  .palette-head .nav button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .techs {
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  }
+  .techs button {
+    white-space: nowrap;
+    padding: 0 var(--lab-space-1);
+  }
+  .palette-foot {
+    justify-content: space-between;
+  }
+  .hint {
+    font-size: var(--lab-text-sm);
+    color: var(--lab-muted);
+    margin: 0;
+  }
+  lab-note-highway {
+    height: 150px;
+  }
+  .status {
+    min-height: 1.5em;
+    font-weight: 600;
+  }
+  .loopnote {
+    font-size: var(--lab-text-md);
+    color: var(--lab-muted);
+  }
+  details summary {
+    cursor: pointer;
+    min-height: 32px;
+  }
   /* Phones: the riff on one screen. Start beside its status and Tab | Neck; the riff picker beside
      Practice | Edit; the tempo in one row; then the tab or the neck (one at a time, the same height,
      so nothing moves when it starts); the loop line; the rest under Advanced. */
   @media (max-width: 520px) {
-    .riff { gap: 8px; }
-    .top-row { flex-wrap: nowrap; min-height: 48px; }
-    .top-row .status { flex: 1 1 0; min-width: 0; font-size: var(--lab-text-sm); line-height: 1.25; }
-    .view { display: inline-flex; flex: none; }
-    .view > button { min-height: 40px; }
-    .editing .view { display: none; }
-    .pick-row { flex-wrap: nowrap; }
+    .riff {
+      gap: 8px;
+    }
+    .top-row {
+      flex-wrap: nowrap;
+      min-height: 48px;
+    }
+    .top-row .status {
+      flex: 1 1 0;
+      min-width: 0;
+      font-size: var(--lab-text-sm);
+      line-height: 1.25;
+    }
+    .view {
+      display: inline-flex;
+      flex: none;
+    }
+    .view > button {
+      min-height: 40px;
+    }
+    .editing .view {
+      display: none;
+    }
+    .pick-row {
+      flex-wrap: nowrap;
+    }
     /* The riff's name says what it is: the word Riff stays for screen readers only. */
-    .pick-row > label:first-child:has(#riff) { flex: 1 1 0; display: block !important; font-size: 0 !important; }
-    .pick-row #riff { width: 100%; }
-    .pick-row .seg { flex: none; }
-    .pick-row .seg > button { min-height: 44px; padding-inline: 10px; }
+    .pick-row > label:first-child:has(#riff) {
+      flex: 1 1 0;
+      display: block !important;
+      font-size: 0 !important;
+    }
+    .pick-row #riff {
+      width: 100%;
+    }
+    .pick-row .seg {
+      flex: none;
+    }
+    .pick-row .seg > button {
+      min-height: 44px;
+      padding-inline: 10px;
+    }
     /* The tempo in one row: − 70 + , its slider, Tap tempo. */
-    .tempo-row lab-tempo { flex: 1 1 100%; max-width: none; margin: 0; display: flex; align-items: center; gap: 8px; }
-    .tempo-row lab-tempo .lab-tempo-top { gap: 6px; flex: none; }
-    .tempo-row lab-tempo .lab-tempo-step { width: 44px; height: 44px; }
-    .tempo-row lab-tempo .lab-tempo-value { display: flex; align-items: baseline; gap: 3px; min-width: 0; }
-    .tempo-row lab-tempo .lab-tempo-value .lab-label { font-size: 11px; }
-    .tempo-row lab-tempo .lab-tempo-number { width: 3ch; margin: 0; font-size: 1.6rem; }
-    .tempo-row lab-tempo .lab-tempo-bottom { flex: 1; min-width: 0; margin: 0; gap: 8px; }
-    .tempo-row lab-tempo input[type="range"] { min-width: 0; }
-    .tempo-row lab-tempo .lab-tempo-tap { padding-inline: 8px; }
-    .tempo-row #of-song:empty { display: none; }
+    .tempo-row lab-tempo {
+      flex: 1 1 100%;
+      max-width: none;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tempo-row lab-tempo .lab-tempo-top {
+      gap: 6px;
+      flex: none;
+    }
+    .tempo-row lab-tempo .lab-tempo-step {
+      width: 44px;
+      height: 44px;
+    }
+    .tempo-row lab-tempo .lab-tempo-value {
+      display: flex;
+      align-items: baseline;
+      gap: 3px;
+      min-width: 0;
+    }
+    .tempo-row lab-tempo .lab-tempo-value .lab-label {
+      font-size: 11px;
+    }
+    .tempo-row lab-tempo .lab-tempo-number {
+      width: 3ch;
+      margin: 0;
+      font-size: 1.6rem;
+    }
+    .tempo-row lab-tempo .lab-tempo-bottom {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+      gap: 8px;
+    }
+    .tempo-row lab-tempo input[type="range"] {
+      min-width: 0;
+    }
+    .tempo-row lab-tempo .lab-tempo-tap {
+      padding-inline: 8px;
+    }
+    .tempo-row #of-song:empty {
+      display: none;
+    }
     /* The tab or the neck, in one box of the same height; the tab scrolls when it has more lines. */
-    #app:not(.editing) lab-tab { height: 180px; overflow-y: auto; overscroll-behavior: contain; }
-    #app:not(.editing)[data-view="neck"] .tab-wrap, #app.editing .neck-wrap, #app[data-view="tab"] .neck-wrap { display: none; }
-    .neck-wrap { height: 180px; display: flex; flex-direction: column; }
-    .neck-wrap lab-note-highway { height: auto; flex: 1 1 0; min-height: 40px; }
-    .neck-wrap lab-fretboard { flex: none; }
-    .neck-wrap lab-fretboard .lab-fret { height: 17px; }
-    .neck-wrap lab-fretboard .lab-fret span { min-width: 16px; height: 16px; font-size: 0.65rem; }
-    .loop-row { min-height: 44px; flex-wrap: nowrap; }
-    .loop-row .loopnote { flex: 1 1 0; min-width: 0; font-size: var(--lab-text-sm); line-height: 1.3; }
-    .loop-row #whole { flex: none; }
+    #app:not(.editing) lab-tab {
+      height: 180px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    #app:not(.editing)[data-view="neck"] .tab-wrap,
+    #app.editing .neck-wrap,
+    #app[data-view="tab"] .neck-wrap {
+      display: none;
+    }
+    .neck-wrap {
+      height: 180px;
+      display: flex;
+      flex-direction: column;
+    }
+    .neck-wrap lab-note-highway {
+      height: auto;
+      flex: 1 1 0;
+      min-height: 40px;
+    }
+    .neck-wrap lab-fretboard {
+      flex: none;
+    }
+    .neck-wrap lab-fretboard .lab-fret {
+      height: 17px;
+    }
+    .neck-wrap lab-fretboard .lab-fret span {
+      min-width: 16px;
+      height: 16px;
+      font-size: 0.65rem;
+    }
+    .loop-row {
+      min-height: 44px;
+      flex-wrap: nowrap;
+    }
+    .loop-row .loopnote {
+      flex: 1 1 0;
+      min-width: 0;
+      font-size: var(--lab-text-sm);
+      line-height: 1.3;
+    }
+    .loop-row #whole {
+      flex: none;
+    }
     /* The loop line under the tab or the neck, whichever is shown. */
-    .loop-row { order: 1; }
-    #phone-more:not([hidden]) { display: block; order: 2; }
-    #phone-more > .bar-row + .bar-row { margin-top: var(--lab-space-2); }
+    .loop-row {
+      order: 1;
+    }
+    #phone-more:not([hidden]) {
+      display: block;
+      order: 2;
+    }
+    #phone-more > .bar-row + .bar-row {
+      margin-top: var(--lab-space-2);
+    }
   }
 </style>
 
@@ -100,7 +307,10 @@
     <span class="status" id="status" role="status"></span>
   </div>
   <div class="bar-row pick-row">
-    <label>Riff <select id="riff"></select></label>
+    <label
+      >Riff
+      <select id="riff"></select
+    ></label>
     <div class="seg lab-segmented" role="group" aria-label="Mode">
       <button id="mode-practice" aria-pressed="true">Practice</button>
       <button id="mode-edit" aria-pressed="false">Edit</button>
@@ -110,27 +320,65 @@
   <div class="bar-row tempo-row">
     <lab-tempo id="tempo" value="70" min="40" max="240"></lab-tempo>
     <span class="lab-muted" id="of-song"></span>
-    <label id="sound-row"><input type="checkbox" id="sound" checked /> Play the riff</label>
-    <label id="tone-row">Sound <select id="tone">
-      <option value="acoustic">Acoustic</option><option value="clean">Clean electric</option>
-      <option value="crunch">Crunch</option><option value="lead">Lead (drive and delay)</option>
-    </select></label>
+    <label id="sound-row"
+      ><input type="checkbox" id="sound" checked /> Play the riff</label
+    >
+    <label id="tone-row"
+      >Sound
+      <select id="tone">
+        <option value="acoustic">Acoustic</option>
+        <option value="clean">Clean electric</option>
+        <option value="crunch">Crunch</option>
+        <option value="lead">Lead (drive and delay)</option>
+      </select></label
+    >
   </div>
 
   <div class="editor lab-card" id="editor" hidden>
     <div class="bar-row">
-      <label>Bars <button id="bar-less" aria-label="One bar fewer">−</button> <strong id="bar-count">2</strong> <button id="bar-more" aria-label="One bar more">+</button></label>
-      <label>Grid <select id="grid"><option value="1">Quarter notes</option><option value="0.5" selected>Eighth notes</option><option value="0.25">Sixteenth notes</option><option value="0.3333333333333333">Eighth-note triplets</option></select></label>
-      <label>Instrument <select id="instrument"><option value="guitar">Guitar</option><option value="dropd">Guitar, drop D</option><option value="bass">Bass</option></select></label>
+      <label
+        >Bars <button id="bar-less" aria-label="One bar fewer">−</button>
+        <strong id="bar-count">2</strong>
+        <button id="bar-more" aria-label="One bar more">+</button></label
+      >
+      <label
+        >Grid
+        <select id="grid">
+          <option value="1">Quarter notes</option>
+          <option value="0.5" selected>Eighth notes</option>
+          <option value="0.25">Sixteenth notes</option>
+          <option value="0.3333333333333333">Eighth-note triplets</option>
+        </select></label
+      >
+      <label
+        >Instrument
+        <select id="instrument">
+          <option value="guitar">Guitar</option>
+          <option value="dropd">Guitar, drop D</option>
+          <option value="bass">Bass</option>
+        </select></label
+      >
     </div>
     <div class="bar-row">
-      <label>Name <input id="name" type="text" maxlength="60" placeholder="My riff" style="min-height:44px" /></label>
+      <label
+        >Name
+        <input
+          id="name"
+          type="text"
+          maxlength="60"
+          placeholder="My riff"
+          style="min-height: 44px"
+      /></label>
       <button id="save">Save to my riffs</button>
       <button id="delete" hidden>Delete</button>
     </div>
     <details>
       <summary>Edit as text</summary>
-      <label class="lab-label" for="custom">fret@string (string 1 is the highest), :1/2 for an eighth, | between bars; letters after the string for techniques (7@2b bend, 5@3h hammer-on)</label>
+      <label class="lab-label" for="custom"
+        >fret@string (string 1 is the highest), :1/2 for an eighth, | between
+        bars; letters after the string for techniques (7@2b bend, 5@3h
+        hammer-on)</label
+      >
       <input id="custom" type="text" maxlength="2000" spellcheck="false" />
     </details>
   </div>
@@ -142,29 +390,100 @@
       <div class="palette-head">
         <strong id="where"></strong>
         <span class="nav">
-          <button id="go-left" aria-label="Previous note" title="Previous note (←)">◀</button>
-          <button id="go-up" aria-label="Higher string" title="Higher string (↑)">▲</button>
-          <button id="go-down" aria-label="Lower string" title="Lower string (↓)">▼</button>
-          <button id="go-right" aria-label="Next note" title="Next note (→); past the end adds a bar">▶</button>
+          <button
+            id="go-left"
+            aria-label="Previous note"
+            title="Previous note (←)"
+          >
+            ◀
+          </button>
+          <button
+            id="go-up"
+            aria-label="Higher string"
+            title="Higher string (↑)"
+          >
+            ▲
+          </button>
+          <button
+            id="go-down"
+            aria-label="Lower string"
+            title="Lower string (↓)"
+          >
+            ▼
+          </button>
+          <button
+            id="go-right"
+            aria-label="Next note"
+            title="Next note (→); past the end adds a bar"
+          >
+            ▶
+          </button>
           <button id="done" class="lab-primary">Done</button>
         </span>
       </div>
-      <div class="keys" id="frets" role="group" aria-label="Fret for this string"></div>
+      <div
+        class="keys"
+        id="frets"
+        role="group"
+        aria-label="Fret for this string"
+      ></div>
       <div class="keys techs" id="moves" role="group" aria-label="Techniques">
-        <button data-tech="hammer" aria-pressed="false" title="Hammer-on to the next note (H)">Hammer-on</button>
-        <button data-tech="pull" aria-pressed="false" title="Pull-off to the next note (P)">Pull-off</button>
-        <button data-tech="slide" aria-pressed="false" title="Slide to the next note (S)">Slide</button>
-        <button data-tech="bend" aria-pressed="false" title="Bend: full, then half, then one and a half steps (B)">Bend</button>
-        <button data-tech="vibrato" aria-pressed="false" title="Vibrato (V)">Vibrato</button>
-        <button data-tech="mute" aria-pressed="false" title="Dead note (X)">Dead note</button>
-        <button data-tech="palmMute" aria-pressed="false" title="Palm mute (M)">Palm mute</button>
-        <button data-tech="harmonic" aria-pressed="false" title="Natural harmonic (N)">Harmonic</button>
+        <button
+          data-tech="hammer"
+          aria-pressed="false"
+          title="Hammer-on to the next note (H)"
+        >
+          Hammer-on
+        </button>
+        <button
+          data-tech="pull"
+          aria-pressed="false"
+          title="Pull-off to the next note (P)"
+        >
+          Pull-off
+        </button>
+        <button
+          data-tech="slide"
+          aria-pressed="false"
+          title="Slide to the next note (S)"
+        >
+          Slide
+        </button>
+        <button
+          data-tech="bend"
+          aria-pressed="false"
+          title="Bend: full, then half, then one and a half steps (B)"
+        >
+          Bend
+        </button>
+        <button data-tech="vibrato" aria-pressed="false" title="Vibrato (V)">
+          Vibrato
+        </button>
+        <button data-tech="mute" aria-pressed="false" title="Dead note (X)">
+          Dead note
+        </button>
+        <button data-tech="palmMute" aria-pressed="false" title="Palm mute (M)">
+          Palm mute
+        </button>
+        <button
+          data-tech="harmonic"
+          aria-pressed="false"
+          title="Natural harmonic (N)"
+        >
+          Harmonic
+        </button>
         <button id="erase" title="Clear this string (Delete)">Clear</button>
         <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
       </div>
       <div class="bar-row palette-foot">
-        <label><input type="checkbox" id="advance" checked /> Move on after each fret</label>
-        <span class="hint" id="edit-hint">Keys: 0–9 frets, arrows move, H P S B V X M N techniques, Delete clears.</span>
+        <label
+          ><input type="checkbox" id="advance" checked /> Move on after each
+          fret</label
+        >
+        <span class="hint" id="edit-hint"
+          >Keys: 0–9 frets, arrows move, H P S B V X M N techniques, Delete
+          clears.</span
+        >
       </div>
     </div>
   </div>
@@ -173,14 +492,31 @@
   </div>
 
   <div class="bar-row loop-row">
-    <span class="loopnote" id="loop-note">Tap a bar to loop it; tap another to loop the bars between.</span>
+    <span class="loopnote" id="loop-note"
+      >Tap a bar to loop it; tap another to loop the bars between.</span
+    >
     <button id="whole" hidden>Play the whole riff</button>
-    <label id="per-line-row">Bars per line <select id="per-line"><option value="0">Fit the width</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label>
+    <label id="per-line-row"
+      >Bars per line
+      <select id="per-line">
+        <option value="0">Fit the width</option>
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="6">6</option>
+        <option value="8">8</option>
+      </select></label
+    >
   </div>
 
   <div class="neck-wrap">
     <lab-note-highway id="highway" for="neck" lead="2.5"></lab-note-highway>
-    <lab-fretboard id="neck" frets="12" tuning="E2 A2 D3 G3 B3 E4"></lab-fretboard>
+    <lab-fretboard
+      id="neck"
+      frets="12"
+      tuning="E2 A2 D3 G3 B3 E4"
+    ></lab-fretboard>
   </div>
 
   <div class="bar-row" id="options-row">
@@ -188,16 +524,49 @@
     <label><input type="checkbox" id="countin" checked /> Count-in</label>
     <label><input type="checkbox" id="trainer" /> Speed up</label>
     <span id="trainer-row" hidden>
-      <label>+<input id="step" type="number" min="1" max="20" value="5" style="width:4.5em" /> BPM</label>
-      <label>every <input id="every" type="number" min="1" max="10" value="3" style="width:4em" /> loops</label>
-      <label>up to <input id="top" type="number" min="40" max="240" value="120" style="width:5em" /> BPM</label>
+      <label
+        >+<input
+          id="step"
+          type="number"
+          min="1"
+          max="20"
+          value="5"
+          style="width: 4.5em"
+        />
+        BPM</label
+      >
+      <label
+        >every
+        <input
+          id="every"
+          type="number"
+          min="1"
+          max="10"
+          value="3"
+          style="width: 4em"
+        />
+        loops</label
+      >
+      <label
+        >up to
+        <input
+          id="top"
+          type="number"
+          min="40"
+          max="240"
+          value="120"
+          style="width: 5em"
+        />
+        BPM</label
+      >
     </span>
   </div>
 </div>
 
 <script>
   const $ = (id) => document.getElementById(id);
-  const tab = $("tab"), highway = $("highway");
+  const tab = $("tab"),
+    highway = $("highway");
   let neck = $("neck");
 
   // Phones only: Tab | Neck shows one of them at a time, and the less-used settings move under an
@@ -253,18 +622,54 @@
   // ---------- Riffs ----------
   // Original practice riffs, as <lab-tab notes> text.
   const RIFFS = {
-    pentatonic: { name: "A minor pentatonic, box 1", tuning: "guitar", tab: "5@6:1/2 8@6:1/2 5@5:1/2 7@5:1/2 5@4:1/2 7@4:1/2 5@3:1/2 7@3:1/2 | 5@2:1/2 8@2:1/2 5@1:1/2 8@1:1/2 5@1:1/2 8@2:1/2 5@2:1/2 7@3:1/2" },
-    chromatic: { name: "Chromatic 1-2-3-4", tuning: "guitar", tab: "1@6:1/2 2@6:1/2 3@6:1/2 4@6:1/2 1@5:1/2 2@5:1/2 3@5:1/2 4@5:1/2 | 1@4:1/2 2@4:1/2 3@4:1/2 4@4:1/2 1@3:1/2 2@3:1/2 3@3:1/2 4@3:1/2" },
-    legato: { name: "Legato: hammer-ons and pull-offs", tuning: "guitar", tab: "5@3h:1/2 7@3p:1/2 5@3:1/2 7@3h:1/2 9@3p:1/2 7@3:1/2 5@3:1 | 5@2h:1/2 8@2p:1/2 5@2:1/2 7@3h:1/2 9@3p:1/2 7@3:1/2 5@3:1" },
-    bluesbends: { name: "Blues bends and vibrato", tuning: "guitar", tab: "8@2:1/2 5@1:1/2 8@2b:1 5@2:1/2 7@3:1/2 5@3v:1 | 7@3b1:1/2 7@3:1/2 5@3:1/2 7@4s:1/2 9@4:1 5@4v:1" },
-    powerchords: { name: "Power-chord eighths", tuning: "guitar", tab: "0@6+2@5:1/2 0@6+2@5:1/2 0@6+2@5:1/2 0@6+2@5:1/2 3@6+5@5:1/2 3@6+5@5:1/2 5@6+7@5:1/2 5@6+7@5:1/2 | 0@6+2@5:1/2 0@6+2@5:1/2 0@6+2@5:1/2 0@6+2@5:1/2 5@6+7@5:1/2 3@6+5@5:1/2 z:1" },
-    palmmuted: { name: "Palm-muted gallop", tuning: "guitar", tab: "0@6m:1/2 0@6m:1/4 0@6m:1/4 0@6m:1/2 0@6m:1/4 0@6m:1/4 3@6+5@5:1 x@6+x@5:1/2 0@6m:1/2 | 0@6m:1/2 0@6m:1/4 0@6m:1/4 0@6m:1/2 0@6m:1/4 0@6m:1/4 5@6+7@5:1 3@6+5@5:1" },
-    openstrings: { name: "Open-string bass line in E", tuning: "bass", tab: "0@4:1/2 0@4:1/2 2@4:1/2 0@4:1/2 3@4:1/2 0@4:1/2 2@4:1/2 0@3:1/2 | 0@4:1/2 0@4:1/2 2@4:1/2 0@4:1/2 0@3:1/2 2@3:1/2 0@3:1/2 3@4:1/2" },
-    basswalk: { name: "Bass: root, fifth, octave", tuning: "bass", tab: "3@3 5@2 5@1 5@2 | 5@4 7@3 7@2 7@3" },
+    pentatonic: {
+      name: "A minor pentatonic, box 1",
+      tuning: "guitar",
+      tab: "5@6:1/2 8@6:1/2 5@5:1/2 7@5:1/2 5@4:1/2 7@4:1/2 5@3:1/2 7@3:1/2 | 5@2:1/2 8@2:1/2 5@1:1/2 8@1:1/2 5@1:1/2 8@2:1/2 5@2:1/2 7@3:1/2",
+    },
+    chromatic: {
+      name: "Chromatic 1-2-3-4",
+      tuning: "guitar",
+      tab: "1@6:1/2 2@6:1/2 3@6:1/2 4@6:1/2 1@5:1/2 2@5:1/2 3@5:1/2 4@5:1/2 | 1@4:1/2 2@4:1/2 3@4:1/2 4@4:1/2 1@3:1/2 2@3:1/2 3@3:1/2 4@3:1/2",
+    },
+    legato: {
+      name: "Legato: hammer-ons and pull-offs",
+      tuning: "guitar",
+      tab: "5@3h:1/2 7@3p:1/2 5@3:1/2 7@3h:1/2 9@3p:1/2 7@3:1/2 5@3:1 | 5@2h:1/2 8@2p:1/2 5@2:1/2 7@3h:1/2 9@3p:1/2 7@3:1/2 5@3:1",
+    },
+    bluesbends: {
+      name: "Blues bends and vibrato",
+      tuning: "guitar",
+      tab: "8@2:1/2 5@1:1/2 8@2b:1 5@2:1/2 7@3:1/2 5@3v:1 | 7@3b1:1/2 7@3:1/2 5@3:1/2 7@4s:1/2 9@4:1 5@4v:1",
+    },
+    powerchords: {
+      name: "Power-chord eighths",
+      tuning: "guitar",
+      tab: "0@6+2@5:1/2 0@6+2@5:1/2 0@6+2@5:1/2 0@6+2@5:1/2 3@6+5@5:1/2 3@6+5@5:1/2 5@6+7@5:1/2 5@6+7@5:1/2 | 0@6+2@5:1/2 0@6+2@5:1/2 0@6+2@5:1/2 0@6+2@5:1/2 5@6+7@5:1/2 3@6+5@5:1/2 z:1",
+    },
+    palmmuted: {
+      name: "Palm-muted gallop",
+      tuning: "guitar",
+      tab: "0@6m:1/2 0@6m:1/4 0@6m:1/4 0@6m:1/2 0@6m:1/4 0@6m:1/4 3@6+5@5:1 x@6+x@5:1/2 0@6m:1/2 | 0@6m:1/2 0@6m:1/4 0@6m:1/4 0@6m:1/2 0@6m:1/4 0@6m:1/4 5@6+7@5:1 3@6+5@5:1",
+    },
+    openstrings: {
+      name: "Open-string bass line in E",
+      tuning: "bass",
+      tab: "0@4:1/2 0@4:1/2 2@4:1/2 0@4:1/2 3@4:1/2 0@4:1/2 2@4:1/2 0@3:1/2 | 0@4:1/2 0@4:1/2 2@4:1/2 0@4:1/2 0@3:1/2 2@3:1/2 0@3:1/2 3@4:1/2",
+    },
+    basswalk: {
+      name: "Bass: root, fifth, octave",
+      tuning: "bass",
+      tab: "3@3 5@2 5@1 5@2 | 5@4 7@3 7@2 7@3",
+    },
   };
   // A blank riff is two empty bars of eighth notes to write into.
   const EMPTY = Array(2).fill(Array(8).fill("z:1/2").join(" ")).join(" | ");
-  const TUNINGS = { guitar: "E2 A2 D3 G3 B3 E4", dropd: "D2 A2 D3 G3 B3 E4", bass: "E1 A1 D2 G2" };
+  const TUNINGS = {
+    guitar: "E2 A2 D3 G3 B3 E4",
+    dropd: "D2 A2 D3 G3 B3 E4",
+    bass: "E1 A1 D2 G2",
+  };
   // A passage of the musician's own score, when its file says which strings and frets to play.
   const fromScore = lab.excerpt?.hasTab ? lab.excerpt.toTab() : null;
   // Which score passage the saved tempo belongs to: a new one starts at its own marked tempo.
@@ -272,7 +677,9 @@
   if (fromScore) {
     RIFFS.score = {
       name: `From your score: ${lab.excerpt.title}`,
-      tuning: fromScore.tuning, capo: fromScore.capo, tab: fromScore.notes,
+      tuning: fromScore.tuning,
+      capo: fromScore.capo,
+      tab: fromScore.notes,
       bass: (lab.excerpt.tuning?.[0] ?? 40) < 36,
     };
   }
@@ -284,11 +691,19 @@
   const mineOf = (value) => mine.find((r) => `mine:${r.id}` === value);
   /** The riff being edited (the draft or a saved one), or null for a practice riff. */
   function target(value = $("riff").value) {
-    return value === "custom" ? draft : isMine(value) ? mineOf(value) ?? null : null;
+    return value === "custom"
+      ? draft
+      : isMine(value)
+        ? (mineOf(value) ?? null)
+        : null;
   }
   function riffOf(value) {
-    if (value === "custom") return { name: "My own tab", ...draft, editable: true };
-    if (isMine(value)) { const r = mineOf(value); return r && { ...r, editable: true }; }
+    if (value === "custom")
+      return { name: "My own tab", ...draft, editable: true };
+    if (isMine(value)) {
+      const r = mineOf(value);
+      return r && { ...r, editable: true };
+    }
     return RIFFS[value];
   }
   const tuningOf = (riff) => TUNINGS[riff?.tuning ?? "guitar"] ?? riff.tuning;
@@ -299,23 +714,49 @@
   function fillRiffs(selected) {
     const select = $("riff");
     select.textContent = "";
-    const group = (label) => { const g = document.createElement("optgroup"); g.label = label; select.append(g); return g; };
-    if (RIFFS.score) group("Your score").append(new Option(RIFFS.score.name, "score"));
+    const group = (label) => {
+      const g = document.createElement("optgroup");
+      g.label = label;
+      select.append(g);
+      return g;
+    };
+    if (RIFFS.score)
+      group("Your score").append(new Option(RIFFS.score.name, "score"));
     const presets = group("Practice riffs");
-    for (const [value, riff] of Object.entries(RIFFS)) if (value !== "score") presets.append(new Option(riff.name, value));
+    for (const [value, riff] of Object.entries(RIFFS))
+      if (value !== "score") presets.append(new Option(riff.name, value));
     const own = group("My riffs");
     own.append(new Option("My own tab", "custom"));
     for (const r of mine) own.append(new Option(r.name, `mine:${r.id}`));
-    select.value = selected && [...select.options].some((o) => o.value === selected) ? selected : "pentatonic";
+    select.value =
+      selected && [...select.options].some((o) => o.value === selected)
+        ? selected
+        : "pentatonic";
   }
 
   // ---------- Sound ----------
   const voice = lab.parts.create("riff", { instrument: "nylon-guitar" });
   const TONES = {
-    acoustic: { instrument: "nylon-guitar", fx: { drive: 0, reverb: 0.12, delay: 0 } },
-    clean: { instrument: "electric-guitar", fx: { drive: 0, reverb: 0.2, delay: 0 } },
-    crunch: { instrument: "electric-guitar", fx: { drive: 0.35, reverb: 0.15, delay: 0 } },
-    lead: { instrument: "electric-guitar", fx: { drive: 0.55, reverb: 0.25, delay: { time: "8n", feedback: 0.3, wet: 0.22 } } },
+    acoustic: {
+      instrument: "nylon-guitar",
+      fx: { drive: 0, reverb: 0.12, delay: 0 },
+    },
+    clean: {
+      instrument: "electric-guitar",
+      fx: { drive: 0, reverb: 0.2, delay: 0 },
+    },
+    crunch: {
+      instrument: "electric-guitar",
+      fx: { drive: 0.35, reverb: 0.15, delay: 0 },
+    },
+    lead: {
+      instrument: "electric-guitar",
+      fx: {
+        drive: 0.55,
+        reverb: 0.25,
+        delay: { time: "8n", feedback: 0.3, wet: 0.22 },
+      },
+    },
   };
   function setTone() {
     if (isBass(current())) {
@@ -330,7 +771,9 @@
 
   // ---------- The riff as notes ----------
   // Each note: start beat, pitches, strings and frets, bar, and how long it rings (to the next note).
-  let notes = [], beats = 4, barStarts = [0];
+  let notes = [],
+    beats = 4,
+    barStarts = [0];
   function load({ keepCursor = false } = {}) {
     const riff = current();
     const tuning = tuningOf(riff);
@@ -338,8 +781,18 @@
     tab.setAttribute("tuning", tuning);
     tab.setAttribute("capo", String(riff.capo ?? 0));
     tab.show(riff.tab);
-    const frets = String(Math.max(12, ...tab.notes.flatMap((n) => n.positions.map((p) => p.fret + (riff.capo ?? 0)))));
-    if (neck.getAttribute("tuning") !== tuning || neck.getAttribute("frets") !== frets) {
+    const frets = String(
+      Math.max(
+        12,
+        ...tab.notes.flatMap((n) =>
+          n.positions.map((p) => p.fret + (riff.capo ?? 0)),
+        ),
+      ),
+    );
+    if (
+      neck.getAttribute("tuning") !== tuning ||
+      neck.getAttribute("frets") !== frets
+    ) {
       // A fretboard draws its strings once, so a new tuning needs a new one (same id, so the highway finds it).
       const fresh = document.createElement("lab-fretboard");
       fresh.id = "neck";
@@ -360,7 +813,8 @@
     // A note rings until the next one (rests after it are where it sustains).
     notes.forEach((note, i) => {
       let ring = note.beats;
-      for (let k = i + 1; k < notes.length && notes[k].rest; k++) ring += notes[k].beats;
+      for (let k = i + 1; k < notes.length && notes[k].rest; k++)
+        ring += notes[k].beats;
       note.ring = ring;
     });
     barStarts.push(beat);
@@ -368,16 +822,20 @@
     highway.clear();
     neck.clear();
     const playable = notes.some((n) => !n.rest);
-    $("status").textContent = playable ? "" : editable
-      ? "No notes to play yet: tap the tab and type a fret, or write fret@string, e.g. 3@6."
-      : "No notes to play: write fret@string, e.g. 3@6.";
+    $("status").textContent = playable
+      ? ""
+      : editable
+        ? "No notes to play yet: tap the tab and type a fret, or write fret@string, e.g. 3@6."
+        : "No notes to play: write fret@string, e.g. 3@6.";
     $("start").disabled = !playable;
     $("copy-row").hidden = editable || !playable;
     $("delete").hidden = !isMine($("riff").value);
     if (editable) {
       $("bar-count").textContent = String(tab.bars);
       $("instrument").value = TUNINGS[riff.tuning] ? riff.tuning : "guitar";
-      $("name").value = isMine($("riff").value) ? mineOf($("riff").value).name : "";
+      $("name").value = isMine($("riff").value)
+        ? mineOf($("riff").value).name
+        : "";
       $("custom").value = riff.tab;
     }
     $("tone-row").hidden = isBass(riff);
@@ -398,14 +856,20 @@
       : "Tap a bar to loop it; tap another to loop the bars between.";
   }
   function tapBar(bar) {
-    if (loop && loop.from === loop.to && bar !== loop.from) loop = { from: Math.min(bar, loop.from), to: Math.max(bar, loop.from) };
+    if (loop && loop.from === loop.to && bar !== loop.from)
+      loop = { from: Math.min(bar, loop.from), to: Math.max(bar, loop.from) };
     else if (loop && loop.from === bar && loop.to === bar) loop = null;
     else loop = { from: bar, to: bar };
     showLoop();
     if (lab.clock.running) restart();
     persist();
   }
-  $("whole").addEventListener("click", () => { loop = null; showLoop(); if (lab.clock.running) restart(); persist(); });
+  $("whole").addEventListener("click", () => {
+    loop = null;
+    showLoop();
+    if (lab.clock.running) restart();
+    persist();
+  });
 
   // ---------- Editor ----------
   let mode = "practice";
@@ -414,7 +878,10 @@
   const undo = [];
   function setMode(next) {
     mode = next;
-    $("mode-practice").setAttribute("aria-pressed", String(mode === "practice"));
+    $("mode-practice").setAttribute(
+      "aria-pressed",
+      String(mode === "practice"),
+    );
     $("mode-edit").setAttribute("aria-pressed", String(mode === "edit"));
     $("app").classList.toggle("editing", mode === "edit");
     $("loop-note").hidden = mode === "edit";
@@ -425,7 +892,14 @@
       copyToDraft();
       return;
     }
-    if (mode === "edit") { stop(); showCursor(); tab.focus(); } else { tab.cursor(null); placePalette(); }
+    if (mode === "edit") {
+      stop();
+      showCursor();
+      tab.focus();
+    } else {
+      tab.cursor(null);
+      placePalette();
+    }
   }
   $("mode-practice").addEventListener("click", () => setMode("practice"));
   $("mode-edit").addEventListener("click", () => setMode("edit"));
@@ -434,8 +908,18 @@
   function copyToDraft() {
     const riff = current();
     const id = Date.now().toString(36);
-    const name = $("riff").value === "score" ? `${lab.excerpt.title} (my copy)` : `${riff.name} (my copy)`;
-    mine.push({ id, name, tab: riff.tab, tuning: riff.tuning ?? "guitar", capo: riff.capo, bass: riff.bass });
+    const name =
+      $("riff").value === "score"
+        ? `${lab.excerpt.title} (my copy)`
+        : `${riff.name} (my copy)`;
+    mine.push({
+      id,
+      name,
+      tab: riff.tab,
+      tuning: riff.tuning ?? "guitar",
+      capo: riff.capo,
+      bass: riff.bass,
+    });
     fillRiffs(`mine:${id}`);
     lab.clock.stop();
     loop = null;
@@ -443,36 +927,61 @@
     load();
     persist();
     setMode("edit");
-    $("status").textContent = `Editing your own copy, saved in My riffs as "${name}".`;
+    $("status").textContent =
+      `Editing your own copy, saved in My riffs as "${name}".`;
   }
   $("copy").addEventListener("click", copyToDraft);
 
   /** Slots of the editable riff: { positions: Map<string, position>, beats, bar }. */
   function slots() {
-    return tab.notes.map((n) => ({ positions: new Map(n.positions.map((p) => [p.string, { ...p }])), beats: n.beats, bar: n.bar }));
+    return tab.notes.map((n) => ({
+      positions: new Map(n.positions.map((p) => [p.string, { ...p }])),
+      beats: n.beats,
+      bar: n.bar,
+    }));
   }
-  const LETTERS = { hammer: "h", pull: "p", slide: "s", vibrato: "v", mute: "x", palmMute: "m", harmonic: "n" };
+  const LETTERS = {
+    hammer: "h",
+    pull: "p",
+    slide: "s",
+    vibrato: "v",
+    mute: "x",
+    palmMute: "m",
+    harmonic: "n",
+  };
   function positionText(p) {
     const bend = p.bend === undefined ? "" : p.bend === 2 ? "b" : `b${p.bend}`;
-    const letters = Object.entries(LETTERS).filter(([key]) => p[key]).map(([, l]) => l).join("");
+    const letters = Object.entries(LETTERS)
+      .filter(([key]) => p[key])
+      .map(([, l]) => l)
+      .join("");
     return `${p.fret}@${p.string}${bend}${letters}`;
   }
   const lengthText = (b) => {
     if (Math.abs(b - 1) < 1e-6) return "";
     for (const d of [1, 2, 3, 4, 6, 8, 12, 16]) {
       const n = b * d;
-      if (Math.abs(n - Math.round(n)) < 1e-6) return d === 1 ? `:${Math.round(n)}` : `:${Math.round(n)}/${d}`;
+      if (Math.abs(n - Math.round(n)) < 1e-6)
+        return d === 1 ? `:${Math.round(n)}` : `:${Math.round(n)}/${d}`;
     }
     return `:${b}`;
   };
   function write(list) {
     const bars = [];
     for (const slot of list) {
-      (bars[slot.bar] ??= []).push(slot.positions.size
-        ? [...slot.positions.values()].sort((a, b) => a.string - b.string).map(positionText).join("+") + lengthText(slot.beats)
-        : `z${lengthText(slot.beats)}`);
+      (bars[slot.bar] ??= []).push(
+        slot.positions.size
+          ? [...slot.positions.values()]
+              .sort((a, b) => a.string - b.string)
+              .map(positionText)
+              .join("+") + lengthText(slot.beats)
+          : `z${lengthText(slot.beats)}`,
+      );
     }
-    return bars.filter(Boolean).map((b) => b.join(" ")).join(" | ");
+    return bars
+      .filter(Boolean)
+      .map((b) => b.join(" "))
+      .join(" | ");
   }
   function commit(list, { keepCursor = true } = {}) {
     setTab(write(list));
@@ -490,14 +999,22 @@
   function emptyBar(bar) {
     const unit = Number($("grid").value);
     const count = Math.max(1, Math.round(4 / unit));
-    return Array.from({ length: count }, () => ({ positions: new Map(), beats: unit, bar }));
+    return Array.from({ length: count }, () => ({
+      positions: new Map(),
+      beats: unit,
+      bar,
+    }));
   }
   /** Keep room under the edited line and put the palette in it. */
   function placePalette() {
     const palette = $("palette");
-    if (palette.hidden) { tab.room(0); return; }
+    if (palette.hidden) {
+      tab.room(0);
+      return;
+    }
     tab.room(palette.offsetHeight + 12);
-    if (tab.roomTop !== null) palette.style.top = `${tab.offsetTop + tab.roomTop}px`;
+    if (tab.roomTop !== null)
+      palette.style.top = `${tab.offsetTop + tab.roomTop}px`;
   }
   if (typeof ResizeObserver !== "undefined") {
     const observer = new ResizeObserver(() => placePalette());
@@ -510,7 +1027,11 @@
   };
   function showCursor() {
     const total = tab.notes.length;
-    if (!total) { tab.cursor(null); placePalette(); return; }
+    if (!total) {
+      tab.cursor(null);
+      placePalette();
+      return;
+    }
     cursor.index = Math.max(0, Math.min(total - 1, cursor.index));
     const strings = tuningOf(current()).split(" ").length;
     cursor.string = Math.max(1, Math.min(strings, cursor.string));
@@ -518,15 +1039,32 @@
     const all = tab.notes;
     const note = all[cursor.index];
     const inBar = all.filter((n) => n.bar === note.bar);
-    $("where").textContent = `Bar ${note.bar + 1}, note ${inBar.indexOf(note) + 1} of ${inBar.length} · string ${cursor.string} (${stringName(cursor.string)})`;
+    $("where").textContent =
+      `Bar ${note.bar + 1}, note ${inBar.indexOf(note) + 1} of ${inBar.length} · string ${cursor.string} (${stringName(cursor.string)})`;
     placePalette();
     const here = note.positions.find((p) => p.string === cursor.string);
     for (const button of document.querySelectorAll("#moves [data-tech]")) {
       const key = button.dataset.tech;
-      button.setAttribute("aria-pressed", String(Boolean(here && (key === "bend" ? here.bend !== undefined : here[key]))));
+      button.setAttribute(
+        "aria-pressed",
+        String(
+          Boolean(
+            here && (key === "bend" ? here.bend !== undefined : here[key]),
+          ),
+        ),
+      );
     }
-    for (const button of document.querySelectorAll("#frets button[data-fret]")) {
-      button.setAttribute("aria-pressed", String(Boolean(here && !here.mute && String(here.fret) === button.dataset.fret)));
+    for (const button of document.querySelectorAll(
+      "#frets button[data-fret]",
+    )) {
+      button.setAttribute(
+        "aria-pressed",
+        String(
+          Boolean(
+            here && !here.mute && String(here.fret) === button.dataset.fret,
+          ),
+        ),
+      );
     }
   }
   function setFret(fret) {
@@ -534,7 +1072,12 @@
     const slot = list[cursor.index];
     if (!slot) return;
     const old = slot.positions.get(cursor.string) ?? {};
-    slot.positions.set(cursor.string, { ...old, string: cursor.string, fret, mute: undefined });
+    slot.positions.set(cursor.string, {
+      ...old,
+      string: cursor.string,
+      fret,
+      mute: undefined,
+    });
     commit(list);
     lab.announce(`String ${cursor.string}, fret ${fret}`);
     preview(cursor.index);
@@ -555,16 +1098,35 @@
       p = { string: cursor.string, fret: 0 };
       slot.positions.set(cursor.string, p);
     }
-    if (tech === "bend") p.bend = p.bend === undefined ? 2 : p.bend === 2 ? 1 : p.bend === 1 ? 3 : undefined;
+    if (tech === "bend")
+      p.bend =
+        p.bend === undefined
+          ? 2
+          : p.bend === 2
+            ? 1
+            : p.bend === 1
+              ? 3
+              : undefined;
     else p[tech] = p[tech] ? undefined : true;
     if (tech === "hammer" && p.hammer) p.pull = undefined;
     if (tech === "pull" && p.pull) p.hammer = undefined;
     commit(list);
-    lab.announce(tech === "bend" ? (p.bend ? `Bend ${p.bend} semitones` : "No bend") : `${tech} ${p[tech] ? "on" : "off"}`);
+    lab.announce(
+      tech === "bend"
+        ? p.bend
+          ? `Bend ${p.bend} semitones`
+          : "No bend"
+        : `${tech} ${p[tech] ? "on" : "off"}`,
+    );
   }
   function move(d, dString = 0) {
     // Moving on past the last note adds a bar to write into.
-    if (d === 1 && cursor.index >= tab.notes.length - 1 && mode === "edit" && current().editable) {
+    if (
+      d === 1 &&
+      cursor.index >= tab.notes.length - 1 &&
+      mode === "edit" &&
+      current().editable
+    ) {
       addBar();
       lab.announce(`Added bar ${tab.bars}`);
     }
@@ -575,7 +1137,8 @@
   }
   function preview(index) {
     const note = tab.notes[index];
-    if (note && !note.rest && $("sound").checked && !lab.clock.running) voice.notes(note.midi, 0.6, undefined);
+    if (note && !note.rest && $("sound").checked && !lab.clock.running)
+      voice.notes(note.midi, 0.6, undefined);
   }
 
   // Fret keypad (0–15) for touch.
@@ -584,16 +1147,28 @@
     b.textContent = String(f);
     b.dataset.fret = String(f);
     b.setAttribute("aria-pressed", "false");
-    b.addEventListener("click", () => { setFret(f); if ($("advance").checked) move(1); tab.focus(); });
+    b.addEventListener("click", () => {
+      setFret(f);
+      if ($("advance").checked) move(1);
+      tab.focus();
+    });
     $("frets").append(b);
   }
-  for (const button of document.querySelectorAll("#moves [data-tech]")) button.addEventListener("click", () => { toggle(button.dataset.tech); tab.focus(); });
-  $("erase").addEventListener("click", () => { clearHere(); tab.focus(); });
+  for (const button of document.querySelectorAll("#moves [data-tech]"))
+    button.addEventListener("click", () => {
+      toggle(button.dataset.tech);
+      tab.focus();
+    });
+  $("erase").addEventListener("click", () => {
+    clearHere();
+    tab.focus();
+  });
   $("undo").addEventListener("click", () => doUndo());
   function doUndo() {
     const last = undo.at(-1);
     const riff = target();
-    if (!last || !riff || last.riff !== $("riff").value) return lab.announce("Nothing to undo");
+    if (!last || !riff || last.riff !== $("riff").value)
+      return lab.announce("Nothing to undo");
     undo.pop();
     riff.tab = last.tab;
     persist();
@@ -604,11 +1179,26 @@
     const list = slots();
     commit(list.length ? [...list, ...emptyBar(tab.bars)] : emptyBar(0));
   }
-  $("bar-more").addEventListener("click", () => { addBar(); lab.announce(`${tab.bars} bars`); });
-  $("go-left").addEventListener("click", () => { move(-1); tab.focus(); });
-  $("go-right").addEventListener("click", () => { move(1); tab.focus(); });
-  $("go-up").addEventListener("click", () => { move(0, -1); tab.focus(); });
-  $("go-down").addEventListener("click", () => { move(0, 1); tab.focus(); });
+  $("bar-more").addEventListener("click", () => {
+    addBar();
+    lab.announce(`${tab.bars} bars`);
+  });
+  $("go-left").addEventListener("click", () => {
+    move(-1);
+    tab.focus();
+  });
+  $("go-right").addEventListener("click", () => {
+    move(1);
+    tab.focus();
+  });
+  $("go-up").addEventListener("click", () => {
+    move(0, -1);
+    tab.focus();
+  });
+  $("go-down").addEventListener("click", () => {
+    move(0, 1);
+    tab.focus();
+  });
   $("done").addEventListener("click", () => setMode("practice"));
   $("bar-less").addEventListener("click", () => {
     const last = tab.bars - 1;
@@ -616,7 +1206,9 @@
     const list = slots();
     const hadNotes = list.some((s) => s.bar === last && s.positions.size);
     commit(list.filter((s) => s.bar !== last));
-    lab.announce(`${tab.bars} bars${hadNotes ? ". Undo brings the last bar back." : ""}`);
+    lab.announce(
+      `${tab.bars} bars${hadNotes ? ". Undo brings the last bar back." : ""}`,
+    );
   });
   $("grid").addEventListener("change", () => {
     // Split each slot into the new grid (notes keep their start; the rest becomes rests).
@@ -624,9 +1216,13 @@
     const list = [];
     for (const slot of slots()) {
       const count = Math.max(1, Math.round(slot.beats / unit));
-      if (count === 1) { list.push(slot); continue; }
+      if (count === 1) {
+        list.push(slot);
+        continue;
+      }
       list.push({ ...slot, beats: unit });
-      for (let i = 1; i < count; i++) list.push({ positions: new Map(), beats: unit, bar: slot.bar });
+      for (let i = 1; i < count; i++)
+        list.push({ positions: new Map(), beats: unit, bar: slot.bar });
     }
     commit(list, { keepCursor: false });
   });
@@ -651,27 +1247,67 @@
     }
   });
   tab.addEventListener("keydown", (event) => {
-    if (event.key === " " ) { event.preventDefault(); lab.clock.running ? lab.clock.stop() : $("start").click(); return; }
+    if (event.key === " ") {
+      event.preventDefault();
+      lab.clock.running ? lab.clock.stop() : $("start").click();
+      return;
+    }
     if (mode !== "edit" || !current().editable) return;
     const key = event.key;
-    if ((event.ctrlKey || event.metaKey) && key.toLowerCase() === "z") { event.preventDefault(); return doUndo(); }
+    if ((event.ctrlKey || event.metaKey) && key.toLowerCase() === "z") {
+      event.preventDefault();
+      return doUndo();
+    }
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (/^[0-9]$/.test(key)) {
       event.preventDefault();
       // Two digits typed quickly make one fret (1 then 2 is fret 12).
       const now = performance.now();
-      const text = now - typed.at < 800 && typed.text.length === 1 && Number(typed.text + key) <= 24 ? typed.text + key : key;
+      const text =
+        now - typed.at < 800 &&
+        typed.text.length === 1 &&
+        Number(typed.text + key) <= 24
+          ? typed.text + key
+          : key;
       typed = { at: now, text };
       setFret(Number(text));
       // Move on once the fret can't take a second digit (3–9, or two digits).
-      if ($("advance").checked && (text.length === 2 || Number(text) > 2)) move(1);
+      if ($("advance").checked && (text.length === 2 || Number(text) > 2))
+        move(1);
       return;
     }
-    const moves = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], Home: [-cursor.index, 0], End: [tab.notes.length, 0] };
-    if (moves[key]) { event.preventDefault(); move(...moves[key]); return; }
-    if (key === "Delete" || key === "Backspace") { event.preventDefault(); clearHere(); return; }
-    const tech = { h: "hammer", p: "pull", s: "slide", b: "bend", v: "vibrato", x: "mute", m: "palmMute", n: "harmonic" }[key.toLowerCase()];
-    if (tech) { event.preventDefault(); toggle(tech); }
+    const moves = {
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+      Home: [-cursor.index, 0],
+      End: [tab.notes.length, 0],
+    };
+    if (moves[key]) {
+      event.preventDefault();
+      move(...moves[key]);
+      return;
+    }
+    if (key === "Delete" || key === "Backspace") {
+      event.preventDefault();
+      clearHere();
+      return;
+    }
+    const tech = {
+      h: "hammer",
+      p: "pull",
+      s: "slide",
+      b: "bend",
+      v: "vibrato",
+      x: "mute",
+      m: "palmMute",
+      n: "harmonic",
+    }[key.toLowerCase()];
+    if (tech) {
+      event.preventDefault();
+      toggle(tech);
+    }
   });
 
   // Saving riffs.
@@ -699,7 +1335,9 @@
     if (Date.now() - deleting > 4000) {
       deleting = Date.now();
       $("delete").textContent = "Tap again to delete";
-      setTimeout(() => { $("delete").textContent = "Delete"; }, 4000);
+      setTimeout(() => {
+        $("delete").textContent = "Delete";
+      }, 4000);
       return;
     }
     deleting = 0;
@@ -712,109 +1350,178 @@
   });
 
   // ---------- Practice ----------
-  let loops = 0, bestBpm = 0, sessionBest = 0;
+  let loops = 0,
+    bestBpm = 0,
+    sessionBest = 0;
   function report() {
     if (!loops) return;
     lab.result({
       summary: `${loops} loop${loops === 1 ? "" : "s"} of ${current().name}, up to ${sessionBest} BPM`,
       reps: loops,
-      measurements: { "fastest BPM": sessionBest, "loops": loops },
+      measurements: { "fastest BPM": sessionBest, loops: loops },
     });
   }
-  const persist = () => lab.save({
-    riff: $("riff").value, custom: draft.tab, draftTuning: draft.tuning, mine, bpm: Number($("tempo").value), sound: $("sound").checked,
-    tone: $("tone").value, click: $("click").checked, countIn: $("countin").checked, perLine: $("per-line").value,
-    trainer: { on: $("trainer").checked, step: Number($("step").value), every: Number($("every").value), top: Number($("top").value) },
-    loop, bestBpm, advance: $("advance").checked, scoreKey,
-  });
+  const persist = () =>
+    lab.save({
+      riff: $("riff").value,
+      custom: draft.tab,
+      draftTuning: draft.tuning,
+      mine,
+      bpm: Number($("tempo").value),
+      sound: $("sound").checked,
+      tone: $("tone").value,
+      click: $("click").checked,
+      countIn: $("countin").checked,
+      perLine: $("per-line").value,
+      trainer: {
+        on: $("trainer").checked,
+        step: Number($("step").value),
+        every: Number($("every").value),
+        top: Number($("top").value),
+      },
+      loop,
+      bestBpm,
+      advance: $("advance").checked,
+      scoreKey,
+    });
 
   /** The beats being played: the loop's bars, or the whole riff. */
   /** Beats in a bar: an imported score keeps its time signature (quarter-note meters; others count in 4). */
   function perBar() {
     const meter = $("riff").value === "score" ? lab.excerpt?.meter : null;
-    return meter && meter.unit === 4 && meter.beats >= 1 && meter.beats <= 12 ? meter.beats : 4;
+    return meter && meter.unit === 4 && meter.beats >= 1 && meter.beats <= 12
+      ? meter.beats
+      : 4;
   }
   function span() {
     if (!loop) return { from: 0, to: beats };
-    return { from: barStarts[loop.from] ?? 0, to: barStarts[loop.to + 1] ?? beats };
+    return {
+      from: barStarts[loop.from] ?? 0,
+      to: barStarts[loop.to + 1] ?? beats,
+    };
   }
   function trainerPasses(start) {
-    const step = Math.max(1, Number($("step").value) || 5), every = Math.max(1, Number($("every").value) || 3);
+    const step = Math.max(1, Number($("step").value) || 5),
+      every = Math.max(1, Number($("every").value) || 3);
     const top = Math.max(start, Number($("top").value) || start);
-    return Array.from({ length: 300 }, (_, pass) => Math.min(top, start + step * Math.floor(pass / every)));
+    return Array.from({ length: 300 }, (_, pass) =>
+      Math.min(top, start + step * Math.floor(pass / every)),
+    );
   }
 
   // Each loop: schedule the riff's sound and hand its notes to the highway as the loop starts.
   // A tempo change waits for the next loop, so a loop's notes, sound and highlight stay together.
-  let shown = [], passes = [], pendingBpm = null;
-  lab.clock.onBeat(({ time, beat, bpm, countingIn, passStart, pass, ui }) => {
-    if (countingIn) return ui(() => { $("status").textContent = `Count-in: ${beat + 1}`; });
-    if (!passStart) return;
-    if (pendingBpm !== null) {
-      lab.clock.setBpm(pendingBpm, time);
-      bpm = pendingBpm * lab.clock.speed;
-      pendingBpm = null;
-    }
-    const perBeat = 60 / bpm;
-    const { from, to } = span();
-    passes.push({ time, perBeat, from });
-    const falling = [];
-    for (const note of notes) {
-      if (note.rest || note.beat < from - 1e-6 || note.beat >= to - 1e-6) continue;
-      const at = time + (note.beat - from) * perBeat;
-      const ring = Math.min(note.ring, to - note.beat) * perBeat;
-      if ($("sound").checked) {
-        // A palm-muted note is short; a dead note is a scratch. A bend glides up to its target; a slide
-        // glides into the next note on the same string near the end of this one.
-        const short = note.positions.every((p) => p.palmMute || p.mute);
-        const length = Math.max(0.12, short ? Math.min(ring, perBeat * 0.35) : ring * 0.95);
-        const next = notes.slice(note.index + 1).find((n) => !n.rest);
-        const plain = [];
-        for (const p of note.positions) {
-          if (p.mute) continue;
-          const slideTo = p.slide ? next?.positions.find((q) => q.string === p.string && !q.mute)?.midi : undefined;
-          if (p.bend !== undefined && p.bend > 0) voice.note(p.midi, length, at, { glide: { to: p.midi + p.bend, after: ring * 0.12, over: Math.min(0.25, ring * 0.35) } });
-          else if (slideTo !== undefined && slideTo !== p.midi) voice.note(p.midi, length, at, { glide: { to: slideTo, after: ring * 0.55, over: Math.min(0.2, ring * 0.35) } });
-          else plain.push(p.midi);
+  let shown = [],
+    passes = [],
+    pendingBpm = null;
+  lab.clock.onBeat(
+    ({ time, beat, bpm, countingIn, passStart, pass, ui }) => {
+      if (countingIn)
+        return ui(() => {
+          $("status").textContent = `Count-in: ${beat + 1}`;
+        });
+      if (!passStart) return;
+      if (pendingBpm !== null) {
+        lab.clock.setBpm(pendingBpm, time);
+        bpm = pendingBpm * lab.clock.speed;
+        pendingBpm = null;
+      }
+      const perBeat = 60 / bpm;
+      const { from, to } = span();
+      passes.push({ time, perBeat, from });
+      const falling = [];
+      for (const note of notes) {
+        if (note.rest || note.beat < from - 1e-6 || note.beat >= to - 1e-6)
+          continue;
+        const at = time + (note.beat - from) * perBeat;
+        const ring = Math.min(note.ring, to - note.beat) * perBeat;
+        if ($("sound").checked) {
+          // A palm-muted note is short; a dead note is a scratch. A bend glides up to its target; a slide
+          // glides into the next note on the same string near the end of this one.
+          const short = note.positions.every((p) => p.palmMute || p.mute);
+          const length = Math.max(
+            0.12,
+            short ? Math.min(ring, perBeat * 0.35) : ring * 0.95,
+          );
+          const next = notes.slice(note.index + 1).find((n) => !n.rest);
+          const plain = [];
+          for (const p of note.positions) {
+            if (p.mute) continue;
+            const slideTo = p.slide
+              ? next?.positions.find((q) => q.string === p.string && !q.mute)
+                  ?.midi
+              : undefined;
+            if (p.bend !== undefined && p.bend > 0)
+              voice.note(p.midi, length, at, {
+                glide: {
+                  to: p.midi + p.bend,
+                  after: ring * 0.12,
+                  over: Math.min(0.25, ring * 0.35),
+                },
+              });
+            else if (slideTo !== undefined && slideTo !== p.midi)
+              voice.note(p.midi, length, at, {
+                glide: {
+                  to: slideTo,
+                  after: ring * 0.55,
+                  over: Math.min(0.2, ring * 0.35),
+                },
+              });
+            else plain.push(p.midi);
+          }
+          if (plain.length) voice.notes(plain, length, at);
+          const dead = note.positions.filter((p) => p.mute).map((p) => p.midi);
+          if (dead.length) voice.notes(dead, 0.05, at, { muted: true });
         }
-        if (plain.length) voice.notes(plain, length, at);
-        const dead = note.positions.filter((p) => p.mute).map((p) => p.midi);
-        if (dead.length) voice.notes(dead, 0.05, at, { muted: true });
+        for (const p of note.positions) {
+          // <lab-tab> numbers strings from the top (1), the fretboard from the bottom (0). Tab counts frets
+          // from the capo; the neck from the nut.
+          falling.push({
+            time: at,
+            string: strings() - p.string,
+            fret: p.fret + capo(),
+            duration: ring * 0.9,
+            id: `${pass}:${note.index}:${p.string}`,
+          });
+        }
       }
-      for (const p of note.positions) {
-        // <lab-tab> numbers strings from the top (1), the fretboard from the bottom (0). Tab counts frets
-        // from the capo; the neck from the nut.
-        falling.push({ time: at, string: strings() - p.string, fret: p.fret + capo(), duration: ring * 0.9, id: `${pass}:${note.index}:${p.string}` });
-      }
-    }
-    const effective = Math.round(bpm);
-    ui(() => {
-      // Keep the end of the last pass falling while the next one comes in.
-      const now = lab.clock.inputTime();
-      shown = [...shown.filter((n) => n.time > now - 1), ...falling];
-      highway.show(shown);
-      if (pass > 0) {
-        loops += 1;
-        sessionBest = Math.max(sessionBest, effective);
-        if (effective > bestBpm) { bestBpm = effective; persist(); }
-        report();
-      }
-      $("tempo").value = effective;
-      showShare();
-      $("status").textContent = `Loop ${pass + 1} at ${effective} BPM${bestBpm ? ` · best ${bestBpm}` : ""}`;
-    });
-  }, { duringCountIn: true });
+      const effective = Math.round(bpm);
+      ui(() => {
+        // Keep the end of the last pass falling while the next one comes in.
+        const now = lab.clock.inputTime();
+        shown = [...shown.filter((n) => n.time > now - 1), ...falling];
+        highway.show(shown);
+        if (pass > 0) {
+          loops += 1;
+          sessionBest = Math.max(sessionBest, effective);
+          if (effective > bestBpm) {
+            bestBpm = effective;
+            persist();
+          }
+          report();
+        }
+        $("tempo").value = effective;
+        showShare();
+        $("status").textContent =
+          `Loop ${pass + 1} at ${effective} BPM${bestBpm ? ` · best ${bestBpm}` : ""}`;
+      });
+    },
+    { duringCountIn: true },
+  );
   const strings = () => tuningOf(current()).split(" ").length;
 
   // The note sounding now lights up on the tab and the neck, from the time the listener hears.
-  let frame = 0, lit = -1;
+  let frame = 0,
+    lit = -1;
   function follow() {
     frame = requestAnimationFrame(follow);
     const now = lab.clock.inputTime();
     const heard = passes.findLast((p) => p.time <= now);
     if (!heard || !lab.clock.running) return;
     const at = heard.from + (now - heard.time) / heard.perBeat;
-    const note = notes.find((n) => !n.rest && at >= n.beat && at < n.beat + n.ring);
+    const note = notes.find(
+      (n) => !n.rest && at >= n.beat && at < n.beat + n.ring,
+    );
     const index = note ? note.index : -1;
     if (index === lit) return;
     lit = index;
@@ -823,8 +1530,15 @@
     if (note) {
       tab.highlight(index);
       // Keep the playing line in view when the tab runs over several lines.
-      if (tab.lines > 1) tab.noteElement(index)?.scrollIntoView({ block: "nearest" });
-      neck.mark(note.positions.map((p) => ({ string: strings() - p.string, fret: p.fret + capo() })), "active");
+      if (tab.lines > 1)
+        tab.noteElement(index)?.scrollIntoView({ block: "nearest" });
+      neck.mark(
+        note.positions.map((p) => ({
+          string: strings() - p.string,
+          fret: p.fret + capo(),
+        })),
+        "active",
+      );
     }
   }
   async function start() {
@@ -837,11 +1551,14 @@
     lab.clock.setRange({
       from: { bar: Math.floor(from / meter), beat: from % meter },
       beats: Math.max(0.25, to - from),
-      ...($("trainer").checked ? { tempo: { passes: trainerPasses(bpm) } } : {}),
+      ...($("trainer").checked
+        ? { tempo: { passes: trainerPasses(bpm) } }
+        : {}),
     });
     setTone();
     showRunning(true);
-    if ($("sound").checked && !lab.sound.isLoaded(voice.instrument)) $("status").textContent = "Loading the sound…";
+    if ($("sound").checked && !lab.sound.isLoaded(voice.instrument))
+      $("status").textContent = "Loading the sound…";
     await lab.sound.load(voice.instrument);
     // Stop pressed while the sound was loading.
     if ($("start").getAttribute("aria-pressed") !== "true") return;
@@ -866,9 +1583,14 @@
   }
   function stop() {
     if (lab.clock.running) lab.clock.stop();
-    else { showRunning(false); $("start").disabled = !notes.some((n) => !n.rest); }
+    else {
+      showRunning(false);
+      $("start").disabled = !notes.some((n) => !n.rest);
+    }
   }
-  $("start").addEventListener("click", () => ($("start").getAttribute("aria-pressed") === "true" ? stop() : start()));
+  $("start").addEventListener("click", () =>
+    $("start").getAttribute("aria-pressed") === "true" ? stop() : start(),
+  );
   lab.clock.on("stop", () => {
     cancelAnimationFrame(frame);
     passes = [];
@@ -877,11 +1599,17 @@
     tab.clear();
     neck.clear();
     highway.clear();
-    $("status").textContent = loops ? `${loops} loop${loops === 1 ? "" : "s"}, best ${bestBpm} BPM` : "";
+    $("status").textContent = loops
+      ? `${loops} loop${loops === 1 ? "" : "s"}, best ${bestBpm} BPM`
+      : "";
   });
-  lab.clock.onBeat(({ time, beat, countingIn }) => {
-    if (countingIn || $("click").checked) lab.sound.click(time, { accent: beat === 0 });
-  }, { duringCountIn: true });
+  lab.clock.onBeat(
+    ({ time, beat, countingIn }) => {
+      if (countingIn || $("click").checked)
+        lab.sound.click(time, { accent: beat === 0 });
+    },
+    { duringCountIn: true },
+  );
 
   $("riff").addEventListener("change", () => {
     showShare();
@@ -890,7 +1618,11 @@
     const riff = riffOf($("riff").value);
     load();
     // An empty riff of your own opens ready to write; a practice riff opens to practise.
-    setMode(riff?.editable && (mode === "edit" || !notes.some((n) => !n.rest)) ? "edit" : "practice");
+    setMode(
+      riff?.editable && (mode === "edit" || !notes.some((n) => !n.rest))
+        ? "edit"
+        : "practice",
+    );
     persist();
   });
   $("custom").addEventListener("change", () => {
@@ -900,8 +1632,13 @@
   });
   /** For a song whose file gives its tempo: how close to full speed ("60% of the song's 120"). */
   function showShare() {
-    const song = $("riff").value === "score" && lab.excerpt?.tempo >= 40 ? Math.round(lab.excerpt.tempo) : 0;
-    $("of-song").textContent = song ? `${Math.round((100 * Number($("tempo").value)) / song)}% of the song's ${song}` : "";
+    const song =
+      $("riff").value === "score" && lab.excerpt?.tempo >= 40
+        ? Math.round(lab.excerpt.tempo)
+        : 0;
+    $("of-song").textContent = song
+      ? `${Math.round((100 * Number($("tempo").value)) / song)}% of the song's ${song}`
+      : "";
   }
   $("tempo").addEventListener("change", showShare);
   $("tempo").addEventListener("change", () => {
@@ -909,33 +1646,70 @@
     else lab.clock.bpm = Number($("tempo").value);
     persist();
   });
-  $("tone").addEventListener("change", () => { setTone(); lab.sound.load(voice.instrument); persist(); });
-  $("per-line").addEventListener("change", () => {
-    const n = Number($("per-line").value);
-    if (n) tab.setAttribute("bars-per-line", String(n)); else tab.removeAttribute("bars-per-line");
+  $("tone").addEventListener("change", () => {
+    setTone();
+    lab.sound.load(voice.instrument);
     persist();
   });
-  $("trainer").addEventListener("change", () => { $("trainer-row").hidden = !$("trainer").checked; persist(); if (lab.clock.running) restart(); });
-  for (const id of ["sound", "click", "countin", "step", "every", "top", "advance"]) $(id).addEventListener("change", persist);
+  $("per-line").addEventListener("change", () => {
+    const n = Number($("per-line").value);
+    if (n) tab.setAttribute("bars-per-line", String(n));
+    else tab.removeAttribute("bars-per-line");
+    persist();
+  });
+  $("trainer").addEventListener("change", () => {
+    $("trainer-row").hidden = !$("trainer").checked;
+    persist();
+    if (lab.clock.running) restart();
+  });
+  for (const id of [
+    "sound",
+    "click",
+    "countin",
+    "step",
+    "every",
+    "top",
+    "advance",
+  ])
+    $(id).addEventListener("change", persist);
 
   // A routine opens it with its own riff and tempo; otherwise use the player's last ones.
   lab.load().then((saved) => {
     bestBpm = saved?.bestBpm ?? 0;
-    mine = Array.isArray(saved?.mine) ? saved.mine.filter((r) => r && typeof r.tab === "string" && r.id) : [];
+    mine = Array.isArray(saved?.mine)
+      ? saved.mine.filter((r) => r && typeof r.tab === "string" && r.id)
+      : [];
     draft.tuning = TUNINGS[saved?.draftTuning] ? saved.draftTuning : "guitar";
-    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    const start = lab.settings.preset
+      ? lab.settings.values
+      : { ...lab.settings.values, ...saved };
     // A score passage chosen for the tool comes first, unless a routine set the riff.
     const riff = fromScore && !lab.settings.preset ? "score" : start.riff;
     fillRiffs(riff);
-    draft.tab = typeof start.custom === "string" && start.custom.trim() ? start.custom : EMPTY;
+    draft.tab =
+      typeof start.custom === "string" && start.custom.trim()
+        ? start.custom
+        : EMPTY;
     $("tempo").value = Number(start.bpm);
     scoreKey = saved?.scoreKey ?? null;
-    const thisScore = fromScore ? `${lab.excerpt.title}|${lab.excerpt.measures?.length ?? ""}` : null;
-    if (riff === "score" && thisScore && thisScore !== scoreKey && !lab.settings.preset && lab.excerpt.tempo >= 40) {
+    const thisScore = fromScore
+      ? `${lab.excerpt.title}|${lab.excerpt.measures?.length ?? ""}`
+      : null;
+    if (
+      riff === "score" &&
+      thisScore &&
+      thisScore !== scoreKey &&
+      !lab.settings.preset &&
+      lab.excerpt.tempo >= 40
+    ) {
       // The song's own tempo, and the speed trainer goes up to it.
       const marked = Math.min(240, Math.round(lab.excerpt.tempo));
       $("tempo").value = marked;
-      if (!saved?.trainer?.top || saved.trainer.top < marked) saved = { ...saved, trainer: { ...(saved?.trainer ?? {}), top: marked } };
+      if (!saved?.trainer?.top || saved.trainer.top < marked)
+        saved = {
+          ...saved,
+          trainer: { ...(saved?.trainer ?? {}), top: marked },
+        };
     }
     if (thisScore) scoreKey = thisScore;
     showShare();
@@ -945,7 +1719,8 @@
     $("countin").checked = saved?.countIn !== false;
     $("advance").checked = saved?.advance !== false;
     $("per-line").value = saved?.perLine ?? "0";
-    if (Number($("per-line").value)) tab.setAttribute("bars-per-line", $("per-line").value);
+    if (Number($("per-line").value))
+      tab.setAttribute("bars-per-line", $("per-line").value);
     const trainer = saved?.trainer ?? {};
     $("trainer").checked = Boolean(trainer.on);
     $("trainer-row").hidden = !trainer.on;
@@ -954,7 +1729,13 @@
     if (trainer.top) $("top").value = trainer.top;
     load();
     if (current().editable && !notes.some((n) => !n.rest)) setMode("edit");
-    loop = saved?.loop && !fromScore && saved.riff === $("riff").value && saved.loop.to < tab.bars ? saved.loop : null;
+    loop =
+      saved?.loop &&
+      !fromScore &&
+      saved.riff === $("riff").value &&
+      saved.loop.to < tab.bars
+        ? saved.loop
+        : null;
     showLoop();
   });
 </script>

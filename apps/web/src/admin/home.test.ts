@@ -66,9 +66,18 @@ describe("admin Home", () => {
         adsCheckedAt: NOW,
         now: NOW,
       });
-    const base = { level: "ok" as const, remainingUsd: 270, lowUsd: 20, stopUsd: 5 };
+    const base = {
+      level: "ok" as const,
+      remainingUsd: 270,
+      lowUsd: 20,
+      stopUsd: 5,
+    };
     expect(
-      items({ ...base, account: "unknown", accountProblem: "no_management_key" }),
+      items({
+        ...base,
+        account: "unknown",
+        accountProblem: "no_management_key",
+      }),
     ).toEqual([
       expect.objectContaining({
         id: "upstreamAccount",

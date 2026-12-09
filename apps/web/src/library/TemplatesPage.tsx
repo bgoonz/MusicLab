@@ -53,8 +53,8 @@ export function searchTemplates(query: string, isAdmin = false) {
     ({ template, category }) =>
       templateListed(status, template.file, isAdmin) &&
       matchesQuery(
-      query,
-      template.tool?.manifest.title ?? template.file,
+        query,
+        template.tool?.manifest.title ?? template.file,
         template.tool?.manifest.description,
         category,
       ),
@@ -79,17 +79,19 @@ export function TemplatesPage() {
     templates: group.templates.filter((t) => listed(t.file)),
   })).filter((group) => group.templates.length > 0);
 
-  const shownGroups = groups.map((group) => ({
-    ...group,
-    templates: group.templates.filter((t) =>
-      matchesQuery(
-        query,
-        t.tool?.manifest.title ?? t.file,
-        t.tool?.manifest.description,
-        group.category,
+  const shownGroups = groups
+    .map((group) => ({
+      ...group,
+      templates: group.templates.filter((t) =>
+        matchesQuery(
+          query,
+          t.tool?.manifest.title ?? t.file,
+          t.tool?.manifest.description,
+          group.category,
+        ),
       ),
-    ),
-  })).filter((group) => group.templates.length > 0);
+    }))
+    .filter((group) => group.templates.length > 0);
   // The latest template gets a small New badge on its card, for two weeks after it was added.
   const newest = newestTemplate(
     TEMPLATES.filter((t) => listed(t.file)),

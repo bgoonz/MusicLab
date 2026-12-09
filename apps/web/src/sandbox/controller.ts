@@ -319,7 +319,8 @@ export class SandboxController {
 
   /** Tell the tool whether the app's window is phone-sized, now and whenever that changes (rotating, resizing). */
   #watchPhone() {
-    if (!this.#options.panel || this.#phone || typeof matchMedia !== "function") return;
+    if (!this.#options.panel || this.#phone || typeof matchMedia !== "function")
+      return;
     this.#phone = matchMedia(PANEL_PHONE);
     this.#phone.addEventListener("change", this.#onPhone);
     this.#onPhone();
@@ -614,7 +615,12 @@ export class SandboxController {
             ? { excerpt: this.#options.excerpt }
             : {}),
           ...(this.#options.panel
-            ? { panel: true, phone: typeof matchMedia === "function" && matchMedia(PANEL_PHONE).matches }
+            ? {
+                panel: true,
+                phone:
+                  typeof matchMedia === "function" &&
+                  matchMedia(PANEL_PHONE).matches,
+              }
             : {}),
         });
         this.#startWatchdog();
@@ -972,7 +978,9 @@ export class SandboxController {
             undefined,
             "lab.openLink opens only a YouTube or TikTok search or video link.",
           );
-        if (!mayOpenLink(this.#options.tool.manifest.permissions, link.provider))
+        if (
+          !mayOpenLink(this.#options.tool.manifest.permissions, link.provider)
+        )
           return respond(
             false,
             undefined,

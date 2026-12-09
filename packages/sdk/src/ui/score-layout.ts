@@ -12,7 +12,11 @@ export function parseHide(value: string | null): ScoreHide {
  * "current" hides that measure, so the reader has to look ahead; "played" hides it and every
  * measure before it, so only what's still to come stays on the page.
  */
-export function measureHidden(hide: ScoreHide, measure: number, playing: number) {
+export function measureHidden(
+  hide: ScoreHide,
+  measure: number,
+  playing: number,
+) {
   if (!hide || playing < 0) return false;
   return hide === "current" ? measure === playing : measure <= playing;
 }
@@ -44,10 +48,19 @@ export function oneLine(abc: string): string | null {
       continue;
     }
     // A comment after the music, and the backslash that continues a line.
-    music.push(line.replace(/(^|[^\\])%.*$/, "$1").replace(/\\\s*$/, "").trim());
+    music.push(
+      line
+        .replace(/(^|[^\\])%.*$/, "$1")
+        .replace(/\\\s*$/, "")
+        .trim(),
+    );
   }
   const body = music.filter(Boolean).join(" ");
-  return [...header, body, ...(words.length ? [`w:${words.join(" ")}`] : [])].join("\n");
+  return [
+    ...header,
+    body,
+    ...(words.length ? [`w:${words.join(" ")}`] : []),
+  ].join("\n");
 }
 
 /**
@@ -75,13 +88,20 @@ function splitBars(body: string) {
     const rest = body.slice(i);
     // Chord symbols and annotations, decorations and inline fields may hold a | that isn't a bar line.
     const skip = /^("[^"]*"|![^!]*!|\[[A-Za-z]:[^\]]*\])/.exec(rest);
-    if (skip) { current += skip[0]; i += skip[0].length; continue; }
+    if (skip) {
+      current += skip[0];
+      i += skip[0].length;
+      continue;
+    }
     const bar = /^(:*\|+[\]:]*|\[\|[:]*|::)\s*([0-9][0-9,-]*)?/.exec(rest);
     if (bar && bar[0].trim()) {
       current += bar[0];
       i += bar[0].length;
       // A bar line at the very start (a repeat sign) belongs to the first bar.
-      if (current.replace(/[\s|:\][0-9,-]/g, "")) { bars.push(current.trim()); current = ""; }
+      if (current.replace(/[\s|:\][0-9,-]/g, "")) {
+        bars.push(current.trim());
+        current = "";
+      }
       continue;
     }
     current += body[i];
@@ -105,11 +125,17 @@ export function barsPerLine(abc: string, fit: number): number | null {
   if (joined === null || /^w:/m.test(joined)) return null;
   const keyLine = joined.search(/^K:.*$/m);
   if (keyLine < 0) return null;
-  const bars = splitBars(joined.slice(keyLine).split("\n").slice(1).join(" ")).length;
+  const bars = splitBars(
+    joined.slice(keyLine).split("\n").slice(1).join(" "),
+  ).length;
   const room = fit * SQUEEZE;
   const width = lineWidth(joined);
   if (bars < 3 || width <= room) return null;
-  const most = Math.max(2, Math.ceil(bars / 3), Math.floor(room / ((width - 60) / bars)));
+  const most = Math.max(
+    2,
+    Math.ceil(bars / 3),
+    Math.floor(room / ((width - 60) / bars)),
+  );
   if (most >= bars) return null;
   return Math.ceil(bars / Math.ceil(bars / most));
 }
@@ -126,7 +152,13 @@ export function wrapLines(abc: string, perLine: number): string {
   if (keyLine < 0) return abc;
   const bars = splitBars(lines.slice(keyLine + 1).join(" "));
   const out: string[] = [];
-  for (let i = 0; i < bars.length; i += perLine) out.push(bars.slice(i, i + perLine).join(" "));
+  for (let i = 0; i < bars.length; i += perLine)
+    out.push(bars.slice(i, i + perLine).join(" "));
   // Lines a little closer than abcjs's usual 46pt apart, so a phone has room for them.
-  return [...lines.slice(0, keyLine), "%%staffsep 24", lines[keyLine], ...out].join("\n");
+  return [
+    ...lines.slice(0, keyLine),
+    "%%staffsep 24",
+    lines[keyLine],
+    ...out,
+  ].join("\n");
 }

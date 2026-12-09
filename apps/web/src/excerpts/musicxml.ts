@@ -442,15 +442,13 @@ export function excerptFrom(
     tempoMarks: part.tempoMarks
       .filter((m) => m.start > base + EPSILON && m.start < end - EPSILON)
       .map((m) => ({ start: round(m.start - base), bpm: m.bpm })),
-    measures: part.measures
-      .slice(first, last + 1)
-      .map((m) => ({
-        number: m.number.slice(0, 12),
-        start: round(m.start - base),
-        length: m.length,
-        meter: m.meter,
-        key: m.key,
-      })),
+    measures: part.measures.slice(first, last + 1).map((m) => ({
+      number: m.number.slice(0, 12),
+      start: round(m.start - base),
+      length: m.length,
+      meter: m.meter,
+      key: m.key,
+    })),
     notes: notes.map((n) => ({
       start: round(n.start - base),
       length: Math.min(256, n.length),

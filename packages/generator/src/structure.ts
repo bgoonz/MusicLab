@@ -13,8 +13,31 @@ const PAIRS: Record<string, string> = { "(": ")", "[": "]", "{": "}" };
 const CLOSERS: Record<string, string> = { ")": "(", "]": "[", "}": "{" };
 
 /** After these characters a `/` starts a regular expression rather than dividing. */
-const REGEX_AFTER = new Set(["", "(", ",", "=", ":", "[", "!", "&", "|", "?", "{", "}", ";", "+", "-", "*", "%", "<", ">", "~", "^"]);
-const REGEX_AFTER_WORD = /(?:^|[^\w$.])(?:return|typeof|case|do|else|in|of|new|delete|void|throw|instanceof|yield|await)$/;
+const REGEX_AFTER = new Set([
+  "",
+  "(",
+  ",",
+  "=",
+  ":",
+  "[",
+  "!",
+  "&",
+  "|",
+  "?",
+  "{",
+  "}",
+  ";",
+  "+",
+  "-",
+  "*",
+  "%",
+  "<",
+  ">",
+  "~",
+  "^",
+]);
+const REGEX_AFTER_WORD =
+  /(?:^|[^\w$.])(?:return|typeof|case|do|else|in|of|new|delete|void|throw|instanceof|yield|await)$/;
 
 export interface ScriptScan {
   /** Brackets still open at the end, innermost last, with the line each opened on. */
@@ -38,9 +61,18 @@ export function scanScript(source: string): ScriptScan {
     i++;
     while (i < n) {
       const c = source[i]!;
-      if (c === "\\") { i += 2; continue; }
-      if (c === "\n") { line++; if (quote !== "`") return false; }
-      if (c === quote) { i++; return true; }
+      if (c === "\\") {
+        i += 2;
+        continue;
+      }
+      if (c === "\n") {
+        line++;
+        if (quote !== "`") return false;
+      }
+      if (c === quote) {
+        i++;
+        return true;
+      }
       i++;
     }
     return false;
@@ -48,8 +80,15 @@ export function scanScript(source: string): ScriptScan {
 
   while (i < n) {
     const c = source[i]!;
-    if (c === "\n") { line++; i++; continue; }
-    if (c === " " || c === "\t" || c === "\r") { i++; continue; }
+    if (c === "\n") {
+      line++;
+      i++;
+      continue;
+    }
+    if (c === " " || c === "\t" || c === "\r") {
+      i++;
+      continue;
+    }
     if (c === "/" && source[i + 1] === "/") {
       while (i < n && source[i] !== "\n") i++;
       continue;
@@ -63,7 +102,8 @@ export function scanScript(source: string): ScriptScan {
     }
     if (c === '"' || c === "'") {
       if (!readString(c)) return { open: stack, unterminated: "string" };
-      last = '"'; word = "";
+      last = '"';
+      word = "";
       continue;
     }
     if (c === "`" || (c === "}" && stack.at(-1)?.template)) {
@@ -73,9 +113,16 @@ export function scanScript(source: string): ScriptScan {
       let closed = false;
       while (i < n) {
         const t = source[i]!;
-        if (t === "\\") { i += 2; continue; }
+        if (t === "\\") {
+          i += 2;
+          continue;
+        }
         if (t === "\n") line++;
-        if (t === "`") { i++; closed = true; break; }
+        if (t === "`") {
+          i++;
+          closed = true;
+          break;
+        }
         if (t === "$" && source[i + 1] === "{") {
           stack.push({ char: "{", line, template: true });
           i += 2;
@@ -83,9 +130,11 @@ export function scanScript(source: string): ScriptScan {
         }
         i++;
       }
-      if (!closed && stack.at(-1)?.template !== true) return { open: stack, unterminated: "template" };
+      if (!closed && stack.at(-1)?.template !== true)
+        return { open: stack, unterminated: "template" };
       if (!closed && i >= n) return { open: stack, unterminated: "template" };
-      last = closed ? '"' : "{"; word = "";
+      last = closed ? '"' : "{";
+      word = "";
       continue;
     }
     if (c === "/" && (REGEX_AFTER.has(last) || REGEX_AFTER_WORD.test(word))) {
@@ -96,22 +145,31 @@ export function scanScript(source: string): ScriptScan {
       while (i < n) {
         const r = source[i]!;
         if (r === "\n") break;
-        if (r === "\\") { i += 2; continue; }
+        if (r === "\\") {
+          i += 2;
+          continue;
+        }
         if (r === "[") inClass = true;
         else if (r === "]") inClass = false;
-        else if (r === "/" && !inClass) { closed = true; i++; break; }
+        else if (r === "/" && !inClass) {
+          closed = true;
+          i++;
+          break;
+        }
         i++;
       }
       if (!closed) return { open: stack, unterminated: "regex" };
       while (i < n && /[a-z]/i.test(source[i]!)) i++;
-      last = '"'; word = "";
+      last = '"';
+      word = "";
       continue;
     }
     if (PAIRS[c]) {
       stack.push({ char: c, line });
     } else if (CLOSERS[c]) {
       const top = stack.at(-1);
-      if (!top || top.char !== CLOSERS[c]) return { open: stack, stray: { char: c, line } };
+      if (!top || top.char !== CLOSERS[c])
+        return { open: stack, stray: { char: c, line } };
       stack.pop();
     }
     if (/[\w$]/.test(c)) {
@@ -135,21 +193,35 @@ export function structureProblems(html: string): string[] {
     const attributes = match[1] ?? "";
     const body = match[2] ?? "";
     const closed = Boolean(match[3]);
-    if (/\bsrc\s*=/.test(attributes) || /type\s*=\s*["']?(?!module|text\/javascript|application\/javascript)[\w/+-]+/i.test(attributes)) continue;
+    if (
+      /\bsrc\s*=/.test(attributes) ||
+      /type\s*=\s*["']?(?!module|text\/javascript|application\/javascript)[\w/+-]+/i.test(
+        attributes,
+      )
+    )
+      continue;
     index++;
     const which = `script ${index}`;
     if (!closed) {
-      problems.push(`The file ends inside <script> ${index}: it was cut off before </script>. Return the whole file, complete.`);
+      problems.push(
+        `The file ends inside <script> ${index}: it was cut off before </script>. Return the whole file, complete.`,
+      );
       break;
     }
     const scan = scanScript(body);
     if (scan.unterminated) {
-      problems.push(`In ${which}, a ${scan.unterminated === "regex" ? "regular expression" : scan.unterminated} is never closed, so the script can't run.`);
+      problems.push(
+        `In ${which}, a ${scan.unterminated === "regex" ? "regular expression" : scan.unterminated} is never closed, so the script can't run.`,
+      );
     } else if (scan.stray) {
-      problems.push(`In ${which}, line ${scan.stray.line} has a "${scan.stray.char}" that closes nothing (or the wrong bracket), so the script can't run.`);
+      problems.push(
+        `In ${which}, line ${scan.stray.line} has a "${scan.stray.char}" that closes nothing (or the wrong bracket), so the script can't run.`,
+      );
     } else if (scan.open.length) {
       const first = scan.open[scan.open.length - 1]!;
-      problems.push(`In ${which}, ${scan.open.length} bracket${scan.open.length === 1 ? " is" : "s are"} never closed (the innermost "${first.char}" opens on line ${first.line}), so the script can't run. The code may have been cut off.`);
+      problems.push(
+        `In ${which}, ${scan.open.length} bracket${scan.open.length === 1 ? " is" : "s are"} never closed (the innermost "${first.char}" opens on line ${first.line}), so the script can't run. The code may have been cut off.`,
+      );
     }
   }
   return problems;

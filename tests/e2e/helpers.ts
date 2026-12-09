@@ -1,13 +1,26 @@
 import { expect, type Page } from "@playwright/test";
 
-export function toolFile(id: string, html: string, extra: Record<string, unknown> = {}) {
-  const manifest = { id, version: 1, sdkVersion: "0", title: id, description: "", category: "Theory", ...extra };
+export function toolFile(
+  id: string,
+  html: string,
+  extra: Record<string, unknown> = {},
+) {
+  const manifest = {
+    id,
+    version: 1,
+    sdkVersion: "0",
+    title: id,
+    description: "",
+    category: "Theory",
+    ...extra,
+  };
   return `<script type="application/lab-manifest">${JSON.stringify(manifest)}</script>\n${html}`;
 }
 
 export const status = (page: Page) => page.getByTestId("status");
 export const consolePanel = (page: Page) => page.getByTestId("console");
-export const toolFrame = (page: Page) => page.frameLocator('iframe[data-testid="tool-iframe"]');
+export const toolFrame = (page: Page) =>
+  page.frameLocator('iframe[data-testid="tool-iframe"]');
 
 /**
  * Whether this dev server has Firebase (accounts and the shared community). A worktree without
@@ -16,13 +29,19 @@ export const toolFrame = (page: Page) => page.frameLocator('iframe[data-testid="
 export async function hasAccounts(page: Page) {
   return page.evaluate(async () => {
     const path = "/src/services/firebase.ts";
-    const firebase = (await import(/* @vite-ignore */ path)) as { firebaseConfig(): unknown };
+    const firebase = (await import(/* @vite-ignore */ path)) as {
+      firebaseConfig(): unknown;
+    };
     return firebase.firebaseConfig() !== null;
   });
 }
 
 /** Paste a tool file into a fresh workshop and run it (this also saves it as one of your tools). */
-export async function runTool(page: Page, source: string, expectedStatus = "running") {
+export async function runTool(
+  page: Page,
+  source: string,
+  expectedStatus = "running",
+) {
   await page.goto("/new");
   await openCode(page);
   await page.getByTestId("source").fill(source);
@@ -33,7 +52,8 @@ export async function runTool(page: Page, source: string, expectedStatus = "runn
 /** The Workshop hides its code editor and console until asked; open them. */
 export async function openCode(page: Page) {
   const toggle = page.getByTestId("show-code");
-  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  if ((await toggle.getAttribute("aria-expanded")) !== "true")
+    await toggle.click();
 }
 
 /**
@@ -44,15 +64,24 @@ export async function openCode(page: Page) {
 export async function practiceOverASecond(page: Page) {
   const timer = page.getByTestId("drill-timer");
   const secondsLeft = async () => {
-    const [minutes, seconds] = (await timer.textContent())!.split(":").map(Number);
+    const [minutes, seconds] = (await timer.textContent())!
+      .split(":")
+      .map(Number);
     return minutes! * 60 + seconds!;
   };
   const first = await secondsLeft();
-  await expect.poll(secondsLeft, { timeout: 5_000 }).toBeLessThanOrEqual(first - 2);
+  await expect
+    .poll(secondsLeft, { timeout: 5_000 })
+    .toBeLessThanOrEqual(first - 2);
 }
 
 /** The sidebar's beta pages and their Settings → Beta features names. */
-const BETA_PAGES: Record<string, string> = { Calendar: "calendar", Lessons: "lessons", "YouTube library": "videos", "Live lessons": "live" };
+const BETA_PAGES: Record<string, string> = {
+  Calendar: "calendar",
+  Lessons: "lessons",
+  "YouTube library": "videos",
+  "Live lessons": "live",
+};
 
 /**
  * Opens a page from the sidebar, opening More first when the link sits under it (Calendar, Lessons, …).
@@ -62,9 +91,17 @@ export async function openFromSidebar(page: Page, name: string) {
   const beta = BETA_PAGES[name];
   if (beta) {
     const turnedOn = await page.evaluate((feature) => {
-      const settings = JSON.parse(localStorage.getItem("practice-lab:settings") ?? "{}") as { betaFeatures?: string[] };
+      const settings = JSON.parse(
+        localStorage.getItem("practice-lab:settings") ?? "{}",
+      ) as { betaFeatures?: string[] };
       if (settings.betaFeatures?.includes(feature)) return false;
-      localStorage.setItem("practice-lab:settings", JSON.stringify({ ...settings, betaFeatures: [...(settings.betaFeatures ?? []), feature] }));
+      localStorage.setItem(
+        "practice-lab:settings",
+        JSON.stringify({
+          ...settings,
+          betaFeatures: [...(settings.betaFeatures ?? []), feature],
+        }),
+      );
       return true;
     }, beta);
     if (turnedOn) {
@@ -84,7 +121,9 @@ export async function openFromSidebar(page: Page, name: string) {
 export async function mockYouTubePlayer(page: Page) {
   const requests: string[] = [];
   await page.route("https://www.youtube.com/iframe_api", async (route) => {
-    await route.fulfill({ contentType: "application/javascript", body: `
+    await route.fulfill({
+      contentType: "application/javascript",
+      body: `
       window.playerCalls = [];
       window.YT = { Player: class {
         constructor(iframe, { events }) {
@@ -112,11 +151,15 @@ export async function mockYouTubePlayer(page: Page) {
         pauseVideo() { this.events.onStateChange({ target: this, data: 2 }); }
       } };
       window.onYouTubeIframeAPIReady();
-    ` });
+    `,
+    });
   });
   await page.route("https://www.youtube-nocookie.com/**", async (route) => {
     requests.push(route.request().url());
-    await route.fulfill({ contentType: "text/html", body: "<p>Mock YouTube player</p>" });
+    await route.fulfill({
+      contentType: "text/html",
+      body: "<p>Mock YouTube player</p>",
+    });
   });
   return requests;
 }

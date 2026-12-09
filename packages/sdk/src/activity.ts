@@ -11,7 +11,8 @@ export interface ActivityTimers {
 const defaultTimers: ActivityTimers = {
   now: () => performance.now(),
   setTimeout: (callback, ms) => setTimeout(callback, ms),
-  clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+  clearTimeout: (handle) =>
+    clearTimeout(handle as ReturnType<typeof setTimeout>),
 };
 
 /** How often a sound can be reported (a tool playing notes fast shouldn't flood the host). */
@@ -24,7 +25,10 @@ export const CLOCK_STOP_GRACE_MS = 750;
  * drill's timer when the music does. Reports only on changes: the clock's start, its stop (after a
  * short grace so a restart isn't a stop), and at most one sound a second.
  */
-export function createActivityReporter(send: ActivitySender, timers: ActivityTimers = defaultTimers) {
+export function createActivityReporter(
+  send: ActivitySender,
+  timers: ActivityTimers = defaultTimers,
+) {
   let clockReported = false;
   let pendingStop: unknown = null;
   let lastSound = -Infinity;

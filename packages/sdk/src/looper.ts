@@ -10,7 +10,11 @@ import {
 } from "@practice-lab/protocol";
 import { clickCountIn, countInBeats } from "./count-in";
 
-export type { LooperLayer, LooperSources, LooperState } from "@practice-lab/protocol";
+export type {
+  LooperLayer,
+  LooperSources,
+  LooperState,
+} from "@practice-lab/protocol";
 
 export interface LooperRecordOptions {
   /**
@@ -73,20 +77,30 @@ export function createLooper(
   if (allowed) {
     onInput((event) => {
       if (event.kind !== "looper") return;
-      state = Object.freeze({ ...event.state, layers: Object.freeze(event.state.layers.map((layer) => Object.freeze({ ...layer }))) }) as LooperState;
+      state = Object.freeze({
+        ...event.state,
+        layers: Object.freeze(
+          event.state.layers.map((layer) => Object.freeze({ ...layer })),
+        ),
+      }) as LooperState;
       for (const listener of listeners) listener(state);
     });
   }
 
   function check() {
-    if (!allowed) throw new Error('This tool needs "record" in its manifest permissions to use lab.looper.');
+    if (!allowed)
+      throw new Error(
+        'This tool needs "record" in its manifest permissions to use lab.looper.',
+      );
   }
   async function send(params: LooperRequest): Promise<unknown> {
     check();
     const parsed = LooperRequestSchema.safeParse(params);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
-      throw new RangeError(`lab.looper.${params.action}: ${issue ? `${issue.path.join(".")} ${issue.message}`.trim() : "invalid options"}`);
+      throw new RangeError(
+        `lab.looper.${params.action}: ${issue ? `${issue.path.join(".")} ${issue.message}`.trim() : "invalid options"}`,
+      );
     }
     return request("looper", parsed.data);
   }
@@ -105,30 +119,40 @@ export function createLooper(
      * overdub while the loop plays. Call it from a button the musician presses. Resolves to
      * { id, at }: the layer's id and the audio-clock time recording begins.
      */
-    async record(options: LooperRecordOptions = {}): Promise<{ id: string; at: number }> {
+    async record(
+      options: LooperRecordOptions = {},
+    ): Promise<{ id: string; at: number }> {
       check();
       const first = state.length === 0;
       const bpm = options.bpm ?? deps.bpm();
       let at: number | undefined;
       const sound = options.at === "sound";
-      if (sound && !first) throw new RangeError('lab.looper.record: at "sound" is for the first layer; overdubs line up with the loop.');
+      if (sound && !first)
+        throw new RangeError(
+          'lab.looper.record: at "sound" is for the first layer; overdubs line up with the loop.',
+        );
       if (typeof options.at === "number") at = options.at;
       else if (options.at === "bar") at = deps.nextDownbeat() ?? undefined;
       else if (options.at === "loop") {
         const wall = nextStartWall(deps.wallNow() + 50);
         if (wall !== null) at = deps.fromWall(wall);
-      } else if (options.at !== undefined && options.at !== "now" && !sound) throw new RangeError('lab.looper.record: at is a time, "now", "bar", "loop" or "sound".');
+      } else if (options.at !== undefined && options.at !== "now" && !sound)
+        throw new RangeError(
+          'lab.looper.record: at is a time, "now", "bar", "loop" or "sound".',
+        );
       const beats = sound ? 0 : countInBeats(options.countIn);
       if (at === undefined && beats > 0) at = clickCountIn(deps, beats, bpm);
       const result = (await send({
         action: "record",
         ...(at === undefined ? {} : { startAt: deps.toWall(at) }),
-        ...(first ? {
-          bars: options.bars ?? null,
-          bpm: Math.min(400, Math.max(20, bpm)),
-          beatsPerBar: options.beatsPerBar ?? deps.beatsPerBar(),
-          ...(options.quantize ? { quantize: options.quantize } : {}),
-        } : {}),
+        ...(first
+          ? {
+              bars: options.bars ?? null,
+              bpm: Math.min(400, Math.max(20, bpm)),
+              beatsPerBar: options.beatsPerBar ?? deps.beatsPerBar(),
+              ...(options.quantize ? { quantize: options.quantize } : {}),
+            }
+          : {}),
         ...(options.passes === undefined ? {} : { passes: options.passes }),
         ...(sound ? { startOn: "sound" } : {}),
       })) as { id: string; startAt: number };
@@ -141,7 +165,10 @@ export function createLooper(
     /** Play the loop from its start, now or at an audio-clock time ("bar" for the clock's next downbeat). */
     async play(options: { at?: number | "bar" } = {}): Promise<void> {
       const at = options.at === "bar" ? deps.nextDownbeat() : options.at;
-      await send({ action: "play", ...(typeof at === "number" ? { startAt: deps.toWall(at) } : {}) });
+      await send({
+        action: "play",
+        ...(typeof at === "number" ? { startAt: deps.toWall(at) } : {}),
+      });
     },
     /** Stop playing (a recording in progress is kept as a layer). */
     async stop(): Promise<void> {
@@ -153,7 +180,9 @@ export function createLooper(
      * and otherwise overdubs (playing the loop first if it was stopped). Call it from a press.
      * Resolves to what it did.
      */
-    async pedal(options: LooperRecordOptions = {}): Promise<"recorded" | "finished" | "cancelled" | "overdubbed"> {
+    async pedal(
+      options: LooperRecordOptions = {},
+    ): Promise<"recorded" | "finished" | "cancelled" | "overdubbed"> {
       check();
       const status = state.status;
       if (status === "waiting") {
@@ -169,7 +198,12 @@ export function createLooper(
         return "recorded";
       }
       if (status === "stopped") await send({ action: "play" });
-      await looper.record({ ...(options.passes === undefined ? {} : { passes: options.passes }), ...(options.at === "loop" || options.at === "bar" ? { at: options.at } : {}) });
+      await looper.record({
+        ...(options.passes === undefined ? {} : { passes: options.passes }),
+        ...(options.at === "loop" || options.at === "bar"
+          ? { at: options.at }
+          : {}),
+      });
       return "overdubbed";
     },
     async mute(layer: LayerRef, muted = true): Promise<void> {
@@ -212,13 +246,19 @@ export function createLooper(
      * the app, several notes at once; the first call loads the model (a few seconds).
      */
     async transcribe(layer?: LayerRef): Promise<Transcription> {
-      return (await send(layer === undefined ? { action: "transcribe" } : { action: "transcribe", id: idOf(layer) })) as Transcription;
+      return (await send(
+        layer === undefined
+          ? { action: "transcribe" }
+          : { action: "transcribe", id: idOf(layer) },
+      )) as Transcription;
     },
     peaks(layer: LayerRef): Promise<number[]> {
       const id = idOf(layer);
       let cached = peaks.get(id);
       if (!cached) {
-        cached = send({ action: "peaks", id }).then((value) => value as number[]);
+        cached = send({ action: "peaks", id }).then(
+          (value) => value as number[],
+        );
         cached.catch(() => peaks.delete(id));
         peaks.set(id, cached);
         // A layer's audio never changes, so its waveform is kept (undo and redo bring it back); the oldest go first.
@@ -227,11 +267,18 @@ export function createLooper(
       return cached;
     },
     /** Save the mixed loop (as heard: mutes, volumes, speed, direction) as a WAV; the app asks first. */
-    async save(options: { name?: string; passes?: number } = {}): Promise<{ saved: boolean; name: string }> {
-      return (await send({ action: "save", ...options })) as { saved: boolean; name: string };
+    async save(
+      options: { name?: string; passes?: number } = {},
+    ): Promise<{ saved: boolean; name: string }> {
+      return (await send({ action: "save", ...options })) as {
+        saved: boolean;
+        name: string;
+      };
     },
     /** Keep the mixed loop as a take on this device (lab.takes), and with `layers: true` each layer too. Call it from a press. */
-    async keep(options: { name?: string; layers?: boolean } = {}): Promise<{ ids: string[] }> {
+    async keep(
+      options: { name?: string; layers?: boolean } = {},
+    ): Promise<{ ids: string[] }> {
       return (await send({ action: "keep", ...options })) as { ids: string[] };
     },
     /**
@@ -239,18 +286,28 @@ export function createLooper(
      * `ask: true` (from a press) opens the browser's microphone prompt so the input names can be shown.
      */
     async sources(options: { ask?: boolean } = {}): Promise<LooperSources> {
-      return (await send({ action: "sources", ...(options.ask ? { ask: true } : {}) })) as LooperSources;
+      return (await send({
+        action: "sources",
+        ...(options.ask ? { ask: true } : {}),
+      })) as LooperSources;
     },
     /**
      * The input the next recording uses. Leave `deviceId` out, or pass "", for the default microphone.
      * `channel`: 0 (default) mixes all the input's channels, so a guitar on any input of an audio
      * interface is heard; 1–8 records only that input.
      */
-    async setInput(options: { source: "microphone" | "midi"; deviceId?: string; label?: string; channel?: number }): Promise<void> {
+    async setInput(options: {
+      source: "microphone" | "midi";
+      deviceId?: string;
+      label?: string;
+      channel?: number;
+    }): Promise<void> {
       await send({
         action: "input",
         source: options.source,
-        ...(options.deviceId !== undefined ? { deviceId: options.deviceId } : {}),
+        ...(options.deviceId !== undefined
+          ? { deviceId: options.deviceId }
+          : {}),
         ...(options.label !== undefined ? { label: options.label } : {}),
         ...(options.channel !== undefined ? { channel: options.channel } : {}),
       });
@@ -267,12 +324,16 @@ export function createLooper(
      * Call it from a press. Resolves to null if they cancel, or `{ id, trimmed }` (`trimmed` when only the first minute was kept).
      */
     async loadFile(): Promise<{ id: string; trimmed: boolean } | null> {
-      return (await send({ action: "file" })) as { id: string; trimmed: boolean } | null;
+      return (await send({ action: "file" })) as {
+        id: string;
+        trimmed: boolean;
+      } | null;
     },
     /** Seconds into the loop now, as heard (0 when it isn't playing). */
     position(): number {
       if (state.start === null || !state.length) return 0;
-      const elapsed = (((deps.wallNow() - state.start) / 1000) * state.speed) % state.length;
+      const elapsed =
+        (((deps.wallNow() - state.start) / 1000) * state.speed) % state.length;
       const forward = elapsed < 0 ? elapsed + state.length : elapsed;
       return state.reverse ? (state.length - forward) % state.length : forward;
     },
@@ -282,12 +343,16 @@ export function createLooper(
       return wall === null ? null : deps.fromWall(wall);
     },
     /** { status, length, bars, bpm, layers, redo, position, pass, speed, reverse, volume, recording, level, monitoring, input }. */
-    get state(): LooperState { return state; },
+    get state(): LooperState {
+      return state;
+    },
     /** Hear every change, and about 20 times a second while the loop plays or records. */
     onChange(listener: (state: LooperState) => void): () => void {
       check();
       listeners.add(listener);
-      return () => { listeners.delete(listener); };
+      return () => {
+        listeners.delete(listener);
+      };
     },
   };
   return Object.freeze(looper);

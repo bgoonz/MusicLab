@@ -1,8 +1,15 @@
 import * as Tone from "tone";
-import { SOUND_LIBRARY_PATH, type SampledDrum, type SampledInstrumentId } from "./sound-catalog";
+import {
+  SOUND_LIBRARY_PATH,
+  type SampledDrum,
+  type SampledInstrumentId,
+} from "./sound-catalog";
 
 interface Manifest {
-  instruments: Record<string, { name: string; release: number; notes: number[] }>;
+  instruments: Record<
+    string,
+    { name: string; release: number; notes: number[] }
+  >;
   drums: Record<string, string>;
   /** Optional velocity layers per drum (velocity 0–1, nearest wins); `drums` stays the fallback. */
   drumLayers?: Record<string, { velocity: number; path: string }[]>;
@@ -17,7 +24,9 @@ function trimLeadingSilence(buffer: Tone.ToneAudioBuffer) {
   let first = 0;
   while (first < data.length && Math.abs(data[first]!) < 1e-4) first++;
   first = Math.max(0, first - 8);
-  return first > 0 && first < data.length ? buffer.slice(first / buffer.sampleRate) : buffer;
+  return first > 0 && first < data.length
+    ? buffer.slice(first / buffer.sampleRate)
+    : buffer;
 }
 
 /**
@@ -31,12 +40,21 @@ function trimLeadingSilence(buffer: Tone.ToneAudioBuffer) {
 const manifests = new Map<string, Promise<Manifest | null>>();
 const buffers = new Map<string, Promise<Tone.ToneAudioBuffer>>();
 
-export function createSampleLibrary(output: () => Tone.ToneAudioNode, base = new URL(SOUND_LIBRARY_PATH, import.meta.url)) {
+export function createSampleLibrary(
+  output: () => Tone.ToneAudioNode,
+  base = new URL(SOUND_LIBRARY_PATH, import.meta.url),
+) {
   const samplers = new Map<string, Tone.Sampler>();
   // What each loaded sampler was built from, so an effects bus can have its own copy.
-  const made = new Map<string, { urls: Record<number, Tone.ToneAudioBuffer>; release: number }>();
+  const made = new Map<
+    string,
+    { urls: Record<number, Tone.ToneAudioBuffer>; release: number }
+  >();
   const drums = new Map<string, Tone.ToneAudioBuffer>();
-  const drumLayers = new Map<string, { velocity: number; buffer: Tone.ToneAudioBuffer }[]>();
+  const drumLayers = new Map<
+    string,
+    { velocity: number; buffer: Tone.ToneAudioBuffer }[]
+  >();
   const loading = new Map<string, Promise<boolean>>();
 
   const getManifest = () => {
@@ -44,11 +62,15 @@ export function createSampleLibrary(output: () => Tone.ToneAudioNode, base = new
     let manifest = manifests.get(url);
     if (!manifest) {
       manifest = fetch(url)
-        .then((response) => (response.ok ? (response.json() as Promise<Manifest>) : null))
+        .then((response) =>
+          response.ok ? (response.json() as Promise<Manifest>) : null,
+        )
         .catch(() => null);
       manifests.set(url, manifest);
       // A failed fetch can be tried again next time.
-      void manifest.then((found) => { if (!found) manifests.delete(url); });
+      void manifest.then((found) => {
+        if (!found) manifests.delete(url);
+      });
     }
     return manifest;
   };
@@ -68,11 +90,18 @@ export function createSampleLibrary(output: () => Tone.ToneAudioNode, base = new
     const entry = (await getManifest())?.instruments[id];
     if (!entry) return false;
     const urls: Record<number, Tone.ToneAudioBuffer> = {};
-    await Promise.all(entry.notes.map(async (note) => {
-      urls[note] = await fetchBuffer(`${id}/${note}.mp3`);
-    }));
+    await Promise.all(
+      entry.notes.map(async (note) => {
+        urls[note] = await fetchBuffer(`${id}/${note}.mp3`);
+      }),
+    );
     made.set(id, { urls, release: entry.release });
-    samplers.set(id, new Tone.Sampler({ urls, release: entry.release, volume: -6 }).connect(output()));
+    samplers.set(
+      id,
+      new Tone.Sampler({ urls, release: entry.release, volume: -6 }).connect(
+        output(),
+      ),
+    );
     return true;
   }
 
@@ -80,18 +109,34 @@ export function createSampleLibrary(output: () => Tone.ToneAudioNode, base = new
     const manifest = await getManifest();
     const entries = Object.entries(manifest?.drums ?? {});
     if (!entries.length) return false;
-    await Promise.all(entries.map(async ([name, path]) => {
-      drums.set(name, await fetchBuffer(path));
-    }));
+    await Promise.all(
+      entries.map(async ([name, path]) => {
+        drums.set(name, await fetchBuffer(path));
+      }),
+    );
     // Velocity layers are a bonus: a layer that fails to load leaves that drum on its single sample.
-    await Promise.all(Object.entries(manifest?.drumLayers ?? {}).map(async ([name, layers]) => {
-      try {
-        const loaded = await Promise.all(layers.map(async (layer) => ({ velocity: layer.velocity, buffer: await fetchBuffer(layer.path) })));
-        if (loaded.length) drumLayers.set(name, loaded.sort((a, b) => a.velocity - b.velocity));
-      } catch (error) {
-        console.warn(`Couldn't load the ${name} velocity layers; using one sample.`, error);
-      }
-    }));
+    await Promise.all(
+      Object.entries(manifest?.drumLayers ?? {}).map(async ([name, layers]) => {
+        try {
+          const loaded = await Promise.all(
+            layers.map(async (layer) => ({
+              velocity: layer.velocity,
+              buffer: await fetchBuffer(layer.path),
+            })),
+          );
+          if (loaded.length)
+            drumLayers.set(
+              name,
+              loaded.sort((a, b) => a.velocity - b.velocity),
+            );
+        } catch (error) {
+          console.warn(
+            `Couldn't load the ${name} velocity layers; using one sample.`,
+            error,
+          );
+        }
+      }),
+    );
     return true;
   }
 
@@ -100,11 +145,16 @@ export function createSampleLibrary(output: () => Tone.ToneAudioNode, base = new
     load(name: SampledInstrumentId | "drums"): Promise<boolean> {
       let pending = loading.get(name);
       if (!pending) {
-        pending = (name === "drums" ? loadDrums() : loadInstrument(name)).catch((error: unknown) => {
-          console.warn(`Couldn't load the ${name} samples; using a synth instead.`, error);
-          loading.delete(name);
-          return false;
-        });
+        pending = (name === "drums" ? loadDrums() : loadInstrument(name)).catch(
+          (error: unknown) => {
+            console.warn(
+              `Couldn't load the ${name} samples; using a synth instead.`,
+              error,
+            );
+            loading.delete(name);
+            return false;
+          },
+        );
         loading.set(name, pending);
       }
       return pending;
@@ -115,7 +165,13 @@ export function createSampleLibrary(output: () => Tone.ToneAudioNode, base = new
     /** A new sampler for a loaded instrument (sharing its decoded samples), or undefined if not loaded. */
     copy(id: SampledInstrumentId, destination: Tone.InputNode) {
       const source = made.get(id);
-      return source ? new Tone.Sampler({ urls: source.urls, release: source.release, volume: -6 }).connect(destination) : undefined;
+      return source
+        ? new Tone.Sampler({
+            urls: source.urls,
+            release: source.release,
+            volume: -6,
+          }).connect(destination)
+        : undefined;
     },
     drum(name: SampledDrum) {
       return drums.get(name);
@@ -124,12 +180,23 @@ export function createSampleLibrary(output: () => Tone.ToneAudioNode, base = new
      * The sample for a hit at `velocity` (0–1): the velocity layer nearest it, with the gain that
      * keeps loudness proportional to velocity; or the single sample at gain `velocity`.
      */
-    drumHit(name: SampledDrum, velocity: number): { buffer: Tone.ToneAudioBuffer; gain: number } | undefined {
+    drumHit(
+      name: SampledDrum,
+      velocity: number,
+    ): { buffer: Tone.ToneAudioBuffer; gain: number } | undefined {
       const layers = drumLayers.get(name);
       if (layers?.length) {
         let best = layers[0]!;
-        for (const layer of layers) if (Math.abs(layer.velocity - velocity) < Math.abs(best.velocity - velocity)) best = layer;
-        return { buffer: best.buffer, gain: velocity / Math.max(best.velocity, 0.05) };
+        for (const layer of layers)
+          if (
+            Math.abs(layer.velocity - velocity) <
+            Math.abs(best.velocity - velocity)
+          )
+            best = layer;
+        return {
+          buffer: best.buffer,
+          gain: velocity / Math.max(best.velocity, 0.05),
+        };
       }
       const buffer = drums.get(name);
       return buffer ? { buffer, gain: velocity } : undefined;

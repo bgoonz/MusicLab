@@ -1,9 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { centsFromNote, exactPitch, frequencyOf, noteName, tune } from "./tuning";
+import {
+  centsFromNote,
+  exactPitch,
+  frequencyOf,
+  noteName,
+  tune,
+} from "./tuning";
 
 describe("tuning", () => {
   it("names notes and cents in equal temperament at A440 by default", () => {
-    expect(tune(440)).toMatchObject({ midi: 69, note: "A4", name: "A4", cents: 0, written: 69 });
+    expect(tune(440)).toMatchObject({
+      midi: 69,
+      note: "A4",
+      name: "A4",
+      cents: 0,
+      written: 69,
+    });
     expect(tune(440 * 2 ** (10 / 1200)).cents).toBe(10);
   });
 
@@ -18,9 +30,16 @@ describe("tuning", () => {
     // In C, E is 13.7 cents flat of equal temperament; an equal-tempered E reads sharp.
     const equalE = frequencyOf(64);
     expect(tune(equalE, 1, { temperament: "just", key: "C" }).cents).toBe(14);
-    expect(centsFromNote(frequencyOf(64, { temperament: "just" }), 64, { temperament: "just" })).toBeCloseTo(0);
+    expect(
+      centsFromNote(frequencyOf(64, { temperament: "just" }), 64, {
+        temperament: "just",
+      }),
+    ).toBeCloseTo(0);
     // A pure major third over C: 5/4.
-    expect(frequencyOf(64, { temperament: "just" }) / frequencyOf(60, { temperament: "just" })).toBeCloseTo(5 / 4, 3);
+    expect(
+      frequencyOf(64, { temperament: "just" }) /
+        frequencyOf(60, { temperament: "just" }),
+    ).toBeCloseTo(5 / 4, 3);
     // The key moves the temperament: in E, E is the tonic and stays equal-tempered.
     expect(tune(equalE, 1, { temperament: "just", key: "E" }).cents).toBe(0);
   });
@@ -33,7 +52,11 @@ describe("tuning", () => {
 
   it("shows written pitch for transposing instruments", () => {
     // A B♭ trumpet's written D sounds C.
-    expect(tune(frequencyOf(60), 1, { transpose: "Bb" })).toMatchObject({ note: "C4", name: "D4", written: 62 });
+    expect(tune(frequencyOf(60), 1, { transpose: "Bb" })).toMatchObject({
+      note: "C4",
+      name: "D4",
+      written: 62,
+    });
     // An alto sax's written A sounds C.
     expect(noteName(60, { transpose: "Eb" })).toBe("A4");
     expect(noteName(60, { transpose: "F" })).toBe("G4");
@@ -53,11 +76,32 @@ describe("tuning: every naming system", () => {
     for (let midi = 48; midi < 84; midi++) {
       const pc = midi % 12;
       const octave = Math.floor(midi / 12) - 1;
-      expect(noteName(midi)).toBe(`${["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][pc]}${octave}`);
-      expect(noteName(midi, { names: "solfege" })).toBe(`${["Do", "Do♯", "Re", "Re♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Si"][pc]}${octave}`);
-      expect(noteName(midi, { names: "movable-do", key: "Eb" })).toBe(["Do", "Di", "Re", "Ri", "Mi", "Fa", "Fi", "Sol", "Si", "La", "Li", "Ti"][(pc - 3 + 12) % 12]);
+      expect(noteName(midi)).toBe(
+        `${["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][pc]}${octave}`,
+      );
+      expect(noteName(midi, { names: "solfege" })).toBe(
+        `${["Do", "Do♯", "Re", "Re♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Si"][pc]}${octave}`,
+      );
+      expect(noteName(midi, { names: "movable-do", key: "Eb" })).toBe(
+        [
+          "Do",
+          "Di",
+          "Re",
+          "Ri",
+          "Mi",
+          "Fa",
+          "Fi",
+          "Sol",
+          "Si",
+          "La",
+          "Li",
+          "Ti",
+        ][(pc - 3 + 12) % 12],
+      );
     }
-    expect(noteName(61, { names: "movable-do", key: "D", transpose: "Bb" })).toBe("Ti"); // written E♭ in written E
+    expect(
+      noteName(61, { names: "movable-do", key: "D", transpose: "Bb" }),
+    ).toBe("Ti"); // written E♭ in written E
   });
 
   it("names the other systems with noteLabel, in written pitch and the written key", () => {
@@ -70,14 +114,22 @@ describe("tuning: every naming system", () => {
     expect(noteName(67, { names: "degree-name", key: "C" })).toBe("dominant");
     expect(noteName(61, { names: "chromatic-do", key: "C" })).toBe("Di");
     // A B♭ trumpet in concert E♭ reads F major: sounding E♭ is written F = Do, sounding B♭ written C = Sol.
-    expect(noteName(63, { names: "chromatic-do", key: "Eb", transpose: "Bb" })).toBe("Do");
-    expect(noteName(70, { names: "degree", key: "Eb", transpose: "Bb" })).toBe("5");
-    expect(noteName(70, { names: "german", key: "Eb", transpose: "Bb" })).toBe("C5");
+    expect(
+      noteName(63, { names: "chromatic-do", key: "Eb", transpose: "Bb" }),
+    ).toBe("Do");
+    expect(noteName(70, { names: "degree", key: "Eb", transpose: "Bb" })).toBe(
+      "5",
+    );
+    expect(noteName(70, { names: "german", key: "Eb", transpose: "Bb" })).toBe(
+      "C5",
+    );
     expect(tune(440, 1, { names: "german", transpose: "Bb" }).name).toBe("H4");
   });
 
   it("refuses unknown names", () => {
-    expect(() => noteName(60, { names: "klingon" as "letter" })).toThrow(/names must be one of/);
+    expect(() => noteName(60, { names: "klingon" as "letter" })).toThrow(
+      /names must be one of/,
+    );
   });
 });
 

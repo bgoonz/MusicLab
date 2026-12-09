@@ -8,7 +8,9 @@ async function open(page: Page, id: string) {
   const frame = toolFrame(page);
   await expect(frame.locator("#feedback, #prompt").first()).not.toHaveText("");
   // The frame behind the tool's iframe (the page may hold other sandbox frames).
-  const sandbox = (await (await page.locator('iframe[data-testid="tool-iframe"]').elementHandle())!.contentFrame())!;
+  const sandbox = (await (await page
+    .locator('iframe[data-testid="tool-iframe"]')
+    .elementHandle())!.contentFrame())!;
   await expect.poll(() => sandbox.evaluate("Boolean(current)")).toBe(true);
   await settled(page);
   return { frame, sandbox };
@@ -19,9 +21,22 @@ async function open(page: Page, id: string) {
  * the frame grows to fit it, and a click aimed before that lands where the button used to be.
  */
 async function settled(page: Page) {
-  const height = () => page.locator('iframe[data-testid="tool-iframe"]').evaluate((el) => el.getBoundingClientRect().height);
+  const height = () =>
+    page
+      .locator('iframe[data-testid="tool-iframe"]')
+      .evaluate((el) => el.getBoundingClientRect().height);
   let last = -1;
-  await expect.poll(async () => { const now = await height(); const steady = now === last; last = now; return steady; }, { intervals: [250] }).toBe(true);
+  await expect
+    .poll(
+      async () => {
+        const now = await height();
+        const steady = now === last;
+        last = now;
+        return steady;
+      },
+      { intervals: [250] },
+    )
+    .toBe(true);
 }
 
 /** Answers with a button the way a keyboard does (focus, Enter), so a frame that moves can't make it miss. */
@@ -32,25 +47,35 @@ async function noConsoleErrors(page: Page) {
   await expect(consolePanel(page).locator("li.error, li.warn")).toHaveCount(0);
 }
 
-test("interval reader: the right interval is marked right and counted", async ({ page }) => {
+test("interval reader: the right interval is marked right and counted", async ({
+  page,
+}) => {
   const { frame, sandbox } = await open(page, "interval-reader");
   const id = (await sandbox.evaluate("current.interval.id")) as string;
   await press(frame.locator(`#rowSingle button[data-value="${id}"]`));
-  await expect(frame.locator("#feedback")).toHaveText(/^Right: .+ is an? .+\.$/);
+  await expect(frame.locator("#feedback")).toHaveText(
+    /^Right: .+ is an? .+\.$/,
+  );
   await expect(frame.locator("#score")).toHaveText("1 / 1");
   await press(frame.locator("#next"));
   await expect(frame.locator("#score")).toHaveText("1 / 1");
   await noConsoleErrors(page);
 });
 
-test("chord reader: root and quality; a wrong root says how to find it", async ({ page }) => {
+test("chord reader: root and quality; a wrong root says how to find it", async ({
+  page,
+}) => {
   const { frame, sandbox } = await open(page, "chord-reader");
-  const [root, symbol] = (await sandbox.evaluate("[current.root, current.type.symbol]")) as [string, string];
+  const [root, symbol] = (await sandbox.evaluate(
+    "[current.root, current.type.symbol]",
+  )) as [string, string];
   await press(frame.locator(`#rowRoot button[data-value="${root}"]`));
   await press(frame.locator(`#rowQuality button[data-value="${symbol}"]`));
   await expect(frame.locator("#feedback")).toHaveText(/^Right: /);
   await press(frame.locator("#next"));
-  const wrong = (await sandbox.evaluate("current.root === 'C' ? 'D' : 'C'")) as string;
+  const wrong = (await sandbox.evaluate(
+    "current.root === 'C' ? 'D' : 'C'",
+  )) as string;
   await press(frame.locator(`#rowRoot button[data-value="${wrong}"]`));
   await press(frame.locator("#rowQuality button").first());
   await expect(frame.locator("#feedback")).toHaveText(/^It's /);
@@ -58,10 +83,20 @@ test("chord reader: root and quality; a wrong root says how to find it", async (
   await noConsoleErrors(page);
 });
 
-test("scale reader: tonic by letter keys, type by number key", async ({ page }) => {
+test("scale reader: tonic by letter keys, type by number key", async ({
+  page,
+}) => {
   const { frame, sandbox } = await open(page, "scale-reader");
-  const [tonic, scale] = (await sandbox.evaluate("[current.tonic, current.type.scale]")) as [string, string];
-  const index = await frame.locator("#rowType button").evaluateAll((buttons, scale) => buttons.findIndex((b) => (b as HTMLElement).dataset.value === scale), scale);
+  const [tonic, scale] = (await sandbox.evaluate(
+    "[current.tonic, current.type.scale]",
+  )) as [string, string];
+  const index = await frame
+    .locator("#rowType button")
+    .evaluateAll(
+      (buttons, scale) =>
+        buttons.findIndex((b) => (b as HTMLElement).dataset.value === scale),
+      scale,
+    );
   await frame.locator("#staff").click();
   await page.keyboard.press(tonic[0]!.toLowerCase());
   if (tonic[1] === "#") await page.keyboard.press("#");
@@ -71,20 +106,30 @@ test("scale reader: tonic by letter keys, type by number key", async ({ page }) 
   await noConsoleErrors(page);
 });
 
-test("key signature reader: names the key, and explains a miss", async ({ page }) => {
+test("key signature reader: names the key, and explains a miss", async ({
+  page,
+}) => {
   const { frame, sandbox } = await open(page, "key-signature-reader");
   await frame.locator("#modes").selectOption("pair");
-  await expect(frame.locator("#prompt")).toHaveText("Which major and minor keys?");
+  await expect(frame.locator("#prompt")).toHaveText(
+    "Which major and minor keys?",
+  );
   // The minor row makes the tool taller and the app resizes its frame: let it settle.
   await settled(page);
-  const [major, minor] = (await sandbox.evaluate("[current.signature.major, current.signature.minor]")) as [string, string];
+  const [major, minor] = (await sandbox.evaluate(
+    "[current.signature.major, current.signature.minor]",
+  )) as [string, string];
   await press(frame.locator(`#rowMajor button[data-value="${major}"]`));
   await press(frame.locator(`#rowMinor button[data-value="${minor}"]`));
-  await expect(frame.locator("#feedback")).toHaveText(/^Right: .+ major and .+ minor\.$/);
+  await expect(frame.locator("#feedback")).toHaveText(
+    /^Right: .+ major and .+ minor\.$/,
+  );
   await press(frame.locator("#next"));
   await frame.locator("#modes").selectOption("major");
   await expect(frame.locator("#rowMinor")).toBeHidden();
-  const wrong = (await sandbox.evaluate("current.signature.major === 'B' ? 'C' : 'B'")) as string;
+  const wrong = (await sandbox.evaluate(
+    "current.signature.major === 'B' ? 'C' : 'B'",
+  )) as string;
   await press(frame.locator(`#rowMajor button[data-value="${wrong}"]`));
   await expect(frame.locator("#feedback")).toHaveText(/^It's .+ major\. /);
   await expect(frame.locator("#hear")).toBeVisible();

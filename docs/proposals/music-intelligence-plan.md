@@ -4,7 +4,7 @@ The music-engine session's review of [Bryan's original plan](music-intelligence-
 research and an audit of the SDK. Full research with a source for every claim:
 `side-session-notes/…/music-engine-research.md` (outside the repo); the key sources are linked below.
 
-**In one line:** most of the "robotic" sound comes from how our band *plays*, not from missing AI. Fix the
+**In one line:** most of the "robotic" sound comes from how our band _plays_, not from missing AI. Fix the
 playing first (shared, in the SDK, free), then the samples (free, CC0/CC-BY), and treat AI audio
 generation as an optional extra that can never block a tool.
 
@@ -19,17 +19,17 @@ generation as an optional extra that can never block a tool.
 
 ## What the audit found
 
-| Area | Today | Effect |
-| --- | --- | --- |
-| Chords in `lab.band` | `voiceChord`: every chord in root position, stacked from octave 3 | The biggest "computer" tell: block chords jumping in parallel |
-| Comping rhythm | One pattern repeated identically every bar | Mechanical |
-| Bass | Root on 1 and 3 for every style except swing (walking) and bossa/country (two-beat) | Funk, rock, pop and Motown all sound the same |
-| Drums | One groove bar repeated; fixed velocities; no fills | No phrasing, no dynamics |
-| Swing | `lab.clock.setSwing` moves the clock's ticks, but the band schedules from beat times, so **band off-beats were never swung** (the "swing" groove played straight eighths) | Jazz and shuffle sound stiff |
-| Timing and dynamics | Every hit exactly on the grid, same velocity | No feel |
-| Samples | "MS Basic" (MIT; FluidR3-derived) rendered to MP3: **one velocity layer**, a sample every 3 semitones | Thin piano, no soft/loud colour |
-| Room | Band dry unless a tool adds effects | Sounds boxed in |
-| Duplication | Little: templates mostly call `lab.band`/`lab.sound`. `voicings.ts` already has voice leading but the band didn't use it | Fixing the band fixes every tool that uses it |
+| Area                 | Today                                                                                                                                                                     | Effect                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Chords in `lab.band` | `voiceChord`: every chord in root position, stacked from octave 3                                                                                                         | The biggest "computer" tell: block chords jumping in parallel |
+| Comping rhythm       | One pattern repeated identically every bar                                                                                                                                | Mechanical                                                    |
+| Bass                 | Root on 1 and 3 for every style except swing (walking) and bossa/country (two-beat)                                                                                       | Funk, rock, pop and Motown all sound the same                 |
+| Drums                | One groove bar repeated; fixed velocities; no fills                                                                                                                       | No phrasing, no dynamics                                      |
+| Swing                | `lab.clock.setSwing` moves the clock's ticks, but the band schedules from beat times, so **band off-beats were never swung** (the "swing" groove played straight eighths) | Jazz and shuffle sound stiff                                  |
+| Timing and dynamics  | Every hit exactly on the grid, same velocity                                                                                                                              | No feel                                                       |
+| Samples              | "MS Basic" (MIT; FluidR3-derived) rendered to MP3: **one velocity layer**, a sample every 3 semitones                                                                     | Thin piano, no soft/loud colour                               |
+| Room                 | Band dry unless a tool adds effects                                                                                                                                       | Sounds boxed in                                               |
+| Duplication          | Little: templates mostly call `lab.band`/`lab.sound`. `voicings.ts` already has voice leading but the band didn't use it                                                  | Fixing the band fixes every tool that uses it                 |
 
 Four templates use `lab.band` (Chord Play-Along, Improv Jam Tracks, Pop Schema Ear, Trade Fours); AI-built
 tools use it too.
@@ -80,16 +80,16 @@ tools use it too.
 
 **Hosting at a true $0:**
 
-| Option | $0 for sure? | Serves users? | Verdict |
-| --- | --- | --- | --- |
+| Option                                        | $0 for sure?                                                                                                                                        | Serves users?                                                                                                                                          | Verdict                       |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
 | HF ZeroGPU Space (free account, 30+ days old) | Yes: GPU time comes from **each caller's** daily quota (2 min signed out, 5 min signed in) ([docs](https://huggingface.co/docs/hub/spaces-zerogpu)) | Yes, if the browser calls it directly; a Worker proxy pools everyone into one quota ([API docs](https://huggingface.co/docs/hub/spaces-api-endpoints)) | **Use, as optional capacity** |
-| HF CPU Gradio Space | No: Gradio/Docker Spaces now need PRO ($9/mo); only static Spaces are free ([docs](https://huggingface.co/docs/hub/spaces-overview)) | | No |
-| Visitor's own browser (WebGPU) | Yes | Desktop only, 2 GB once | **Use, desktop opt-in** |
-| Modal | No: card required ([billing](https://modal.com/docs/guide/billing)) | | No |
-| Replicate, Lambda, HF Inference Providers | No: billing or credits needed | | No |
-| Colab free | Forbids serving web apps ([FAQ](https://research.google.com/colaboratory/faq.html)) | | No |
-| Cloudflare Workers AI | Yes, hard stop ([pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)) | | No music models |
-| Bryan's Mac, offline | Yes | Fills a static library | **Use** for the library |
+| HF CPU Gradio Space                           | No: Gradio/Docker Spaces now need PRO ($9/mo); only static Spaces are free ([docs](https://huggingface.co/docs/hub/spaces-overview))                |                                                                                                                                                        | No                            |
+| Visitor's own browser (WebGPU)                | Yes                                                                                                                                                 | Desktop only, 2 GB once                                                                                                                                | **Use, desktop opt-in**       |
+| Modal                                         | No: card required ([billing](https://modal.com/docs/guide/billing))                                                                                 |                                                                                                                                                        | No                            |
+| Replicate, Lambda, HF Inference Providers     | No: billing or credits needed                                                                                                                       |                                                                                                                                                        | No                            |
+| Colab free                                    | Forbids serving web apps ([FAQ](https://research.google.com/colaboratory/faq.html))                                                                 |                                                                                                                                                        | No                            |
+| Cloudflare Workers AI                         | Yes, hard stop ([pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/))                                                          |                                                                                                                                                        | No music models               |
+| Bryan's Mac, offline                          | Yes                                                                                                                                                 | Fills a static library                                                                                                                                 | **Use** for the library       |
 
 ## What I'd change or drop
 

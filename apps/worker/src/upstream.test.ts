@@ -15,32 +15,124 @@ describe("OpenRouter credit watch", () => {
     const seen: string[] = [];
     const fetcher = (async (url: string) => {
       seen.push(url);
-      return url.endsWith("/credits") ? Response.json({ data: { total_credits: 100, total_usage: 97 } }) : Response.json({ data: { limit_remaining: 40 } });
+      return url.endsWith("/credits")
+        ? Response.json({ data: { total_credits: 100, total_usage: 97 } })
+        : Response.json({ data: { limit_remaining: 40 } });
     }) as unknown as typeof fetch;
-    expect(await upstreamCredit({ apiKey: "k", managementKey: "m", lowUsd: 20, stopUsd: 5, now: 1, fetch: fetcher })).toMatchObject({ level: "out", remainingUsd: 3, accountUsd: 3, keyUsd: 40, account: "known" });
+    expect(
+      await upstreamCredit({
+        apiKey: "k",
+        managementKey: "m",
+        lowUsd: 20,
+        stopUsd: 5,
+        now: 1,
+        fetch: fetcher,
+      }),
+    ).toMatchObject({
+      level: "out",
+      remainingUsd: 3,
+      accountUsd: 3,
+      keyUsd: 40,
+      account: "known",
+    });
     resetUpstreamCache();
-    expect(await upstreamCredit({ apiKey: "k", lowUsd: 20, stopUsd: 5, now: 2, fetch: fetcher })).toMatchObject({ level: "ok", remainingUsd: 40 });
+    expect(
+      await upstreamCredit({
+        apiKey: "k",
+        lowUsd: 20,
+        stopUsd: 5,
+        now: 2,
+        fetch: fetcher,
+      }),
+    ).toMatchObject({ level: "ok", remainingUsd: 40 });
     expect(seen.at(-1)).toContain("/key");
   });
 
   it("says the account's balance is unknown without the management key (8 December: $2.82 left, unseen)", async () => {
-    const fetcher = (async (url: string) => url.endsWith("/credits") ? Response.json({ data: { total_credits: 100, total_usage: 97.18 } }) : Response.json({ data: { limit_remaining: 270 } })) as unknown as typeof fetch;
-    const credit = await upstreamCredit({ apiKey: "k", lowUsd: 20, stopUsd: 5, now: 1, fetch: fetcher });
-    expect(credit).toMatchObject({ level: "ok", remainingUsd: 270, accountUsd: null, keyUsd: 270, account: "unknown", accountProblem: "no_management_key" });
+    const fetcher = (async (url: string) =>
+      url.endsWith("/credits")
+        ? Response.json({ data: { total_credits: 100, total_usage: 97.18 } })
+        : Response.json({
+            data: { limit_remaining: 270 },
+          })) as unknown as typeof fetch;
+    const credit = await upstreamCredit({
+      apiKey: "k",
+      lowUsd: 20,
+      stopUsd: 5,
+      now: 1,
+      fetch: fetcher,
+    });
+    expect(credit).toMatchObject({
+      level: "ok",
+      remainingUsd: 270,
+      accountUsd: null,
+      keyUsd: 270,
+      account: "unknown",
+      accountProblem: "no_management_key",
+    });
   });
 
   it("doesn't block when it can't tell", async () => {
-    const fetcher = (async () => { throw new Error("offline"); }) as unknown as typeof fetch;
-    expect(await upstreamCredit({ apiKey: "k", lowUsd: 20, stopUsd: 5, now: 1, fetch: fetcher })).toMatchObject({ level: "unknown" });
+    const fetcher = (async () => {
+      throw new Error("offline");
+    }) as unknown as typeof fetch;
+    expect(
+      await upstreamCredit({
+        apiKey: "k",
+        lowUsd: 20,
+        stopUsd: 5,
+        now: 1,
+        fetch: fetcher,
+      }),
+    ).toMatchObject({ level: "unknown" });
   });
 
   it("stops on the key's own limit even when the account has money (bug-hunt M)", async () => {
-    const fetcher = (async (url: string) => url.endsWith("/credits") ? Response.json({ data: { total_credits: 500, total_usage: 100 } }) : Response.json({ data: { limit_remaining: 1 } })) as unknown as typeof fetch;
-    expect(await upstreamCredit({ apiKey: "k", managementKey: "m", lowUsd: 20, stopUsd: 5, now: 1, fetch: fetcher })).toMatchObject({ level: "out", remainingUsd: 1, accountUsd: 400, keyUsd: 1 });
+    const fetcher = (async (url: string) =>
+      url.endsWith("/credits")
+        ? Response.json({ data: { total_credits: 500, total_usage: 100 } })
+        : Response.json({
+            data: { limit_remaining: 1 },
+          })) as unknown as typeof fetch;
+    expect(
+      await upstreamCredit({
+        apiKey: "k",
+        managementKey: "m",
+        lowUsd: 20,
+        stopUsd: 5,
+        now: 1,
+        fetch: fetcher,
+      }),
+    ).toMatchObject({
+      level: "out",
+      remainingUsd: 1,
+      accountUsd: 400,
+      keyUsd: 1,
+    });
   });
 
   it("still reads the key when the credits answer isn't JSON (bug-hunt N)", async () => {
-    const fetcher = (async (url: string) => url.endsWith("/credits") ? new Response("<html>502</html>", { status: 502 }) : Response.json({ data: { limit_remaining: 12 } })) as unknown as typeof fetch;
-    expect(await upstreamCredit({ apiKey: "k", managementKey: "m", lowUsd: 20, stopUsd: 5, now: 1, fetch: fetcher })).toMatchObject({ level: "low", remainingUsd: 12, accountUsd: null, account: "unknown", accountProblem: "read_failed" });
+    const fetcher = (async (url: string) =>
+      url.endsWith("/credits")
+        ? new Response("<html>502</html>", { status: 502 })
+        : Response.json({
+            data: { limit_remaining: 12 },
+          })) as unknown as typeof fetch;
+    expect(
+      await upstreamCredit({
+        apiKey: "k",
+        managementKey: "m",
+        lowUsd: 20,
+        stopUsd: 5,
+        now: 1,
+        fetch: fetcher,
+      }),
+    ).toMatchObject({
+      level: "low",
+      remainingUsd: 12,
+      accountUsd: null,
+      account: "unknown",
+      accountProblem: "read_failed",
+    });
   });
 });

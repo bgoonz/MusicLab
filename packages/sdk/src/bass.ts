@@ -21,15 +21,20 @@ function rootOf(symbol: string): number | null {
 
 /** The octave of `chroma` nearest `near`, kept in the bass register. */
 function nearest(chroma: number, near: number) {
-  let best = LOW + ((chroma - LOW) % 12 + 12) % 12;
-  for (let midi = best; midi <= HIGH; midi += 12) if (Math.abs(midi - near) < Math.abs(best - near)) best = midi;
+  let best = LOW + ((((chroma - LOW) % 12) + 12) % 12);
+  for (let midi = best; midi <= HIGH; midi += 12)
+    if (Math.abs(midi - near) < Math.abs(best - near)) best = midi;
   return best;
 }
 
 /** Semitones above the chord's root of each of its tones (0 = root), from the symbol. */
 function toneSet(symbol: string): Set<number> {
   const chord = Chord.get(splitSlash(symbol)[0]);
-  return new Set(chord.intervals.map((interval) => ((Interval.semitones(interval) ?? 0) % 12 + 12) % 12));
+  return new Set(
+    chord.intervals.map(
+      (interval) => (((Interval.semitones(interval) ?? 0) % 12) + 12) % 12,
+    ),
+  );
 }
 
 /**
@@ -44,29 +49,55 @@ export function chordScale(symbol: string): number[] {
   const minor = has.has(3) && !has.has(4);
   const fifth = has.has(7) ? 7 : has.has(6) ? 6 : has.has(8) ? 8 : 7;
   const diminished = minor && fifth === 6;
-  const seventh = has.has(11) ? 11 : has.has(10) ? 10 : diminished && has.has(9) ? 9 : minor ? 10 : 11;
+  const seventh = has.has(11)
+    ? 11
+    : has.has(10)
+      ? 10
+      : diminished && has.has(9)
+        ? 9
+        : minor
+          ? 10
+          : 11;
   const halfDiminished = diminished && seventh === 10;
   const second = has.has(1) || halfDiminished ? 1 : 2;
   const third = minor ? 3 : 4;
   const fourth = has.has(6) && has.has(7) ? 6 : 5; // a #11 over a natural fifth: Lydian
-  const sixth = has.has(9) && seventh !== 9 ? 9 : has.has(8) && fifth !== 8 ? 8 : halfDiminished || diminished ? 8 : 9;
-  return [...new Set([0, second, third, fourth, fifth, sixth, seventh])].sort((a, b) => a - b);
+  const sixth =
+    has.has(9) && seventh !== 9
+      ? 9
+      : has.has(8) && fifth !== 8
+        ? 8
+        : halfDiminished || diminished
+          ? 8
+          : 9;
+  return [...new Set([0, second, third, fourth, fifth, sixth, seventh])].sort(
+    (a, b) => a - b,
+  );
 }
 
 /** Every MIDI note around the bass register whose pitch class is in `chromas`, low to high. */
 function ladder(chromas: Iterable<number>): number[] {
   const set = new Set(chromas);
   const notes: number[] = [];
-  for (let midi = LOW - 12; midi <= HIGH + 12; midi++) if (set.has(midi % 12)) notes.push(midi);
+  for (let midi = LOW - 12; midi <= HIGH + 12; midi++)
+    if (set.has(midi % 12)) notes.push(midi);
   return notes;
 }
 
 /** `count` notes stepping along `rungs` from `from` (exclusive), up (1) or down (-1). */
-function climb(rungs: readonly number[], from: number, count: number, direction: 1 | -1): number[] {
+function climb(
+  rungs: readonly number[],
+  from: number,
+  count: number,
+  direction: 1 | -1,
+): number[] {
   const notes: number[] = [];
   let current = from;
   for (let i = 0; i < count; i++) {
-    const next = direction > 0 ? rungs.find((n) => n > current) : rungs.findLast((n) => n < current);
+    const next =
+      direction > 0
+        ? rungs.find((n) => n > current)
+        : rungs.findLast((n) => n < current);
     if (next === undefined) break;
     notes.push(next);
     current = next;
@@ -93,7 +124,11 @@ export interface WalkingOptions {
  * picks the first of those (in an order that turns with `bar`) that stays in the bass register and
  * leads smoothly into the approach. Pure.
  */
-export function walkingBass(symbol: string, next: string, options: WalkingOptions = {}): number[] {
+export function walkingBass(
+  symbol: string,
+  next: string,
+  options: WalkingOptions = {},
+): number[] {
   const beats = Math.max(1, Math.floor(options.beats ?? 4));
   const rootChroma = rootOf(symbol);
   if (rootChroma === null) return [];
@@ -102,16 +137,36 @@ export function walkingBass(symbol: string, next: string, options: WalkingOption
   const bar = Math.max(0, Math.floor(options.bar ?? 0));
 
   // The chord's own root (not a slash bass) anchors its tones and scale.
-  const tonic = chromaOf(Chord.get(splitSlash(symbol)[0]).tonic ?? undefined) ?? rootChroma;
-  const chordTones = ladder([rootChroma, ...[...toneSet(symbol)].map((t) => (tonic + t) % 12)]);
-  const scaleTones = ladder([rootChroma, ...chordScale(symbol).map((t) => (tonic + t) % 12)]);
+  const tonic =
+    chromaOf(Chord.get(splitSlash(symbol)[0]).tonic ?? undefined) ?? rootChroma;
+  const chordTones = ladder([
+    rootChroma,
+    ...[...toneSet(symbol)].map((t) => (tonic + t) % 12),
+  ]);
+  const scaleTones = ladder([
+    rootChroma,
+    ...chordScale(symbol).map((t) => (tonic + t) % 12),
+  ]);
 
   // Where the line is going: the next chord's root nearest this one, approached by a half step from
   // below or above on alternate bars, or from its fifth every fourth bar.
   const nextChroma = rootOf(next) ?? rootChroma;
   const target = nearest(nextChroma, root);
-  const kind = bar % 4 === 3 && !options.chordTonesOnly ? "fifth" : bar % 2 === 0 ? "below" : "above";
-  let approach = kind === "below" ? target - 1 : kind === "above" ? target + 1 : target + 7 <= HIGH && Math.abs(target + 7 - root) < Math.abs(target - 5 - root) ? target + 7 : target - 5;
+  const kind =
+    bar % 4 === 3 && !options.chordTonesOnly
+      ? "fifth"
+      : bar % 2 === 0
+        ? "below"
+        : "above";
+  let approach =
+    kind === "below"
+      ? target - 1
+      : kind === "above"
+        ? target + 1
+        : target + 7 <= HIGH &&
+            Math.abs(target + 7 - root) < Math.abs(target - 5 - root)
+          ? target + 7
+          : target - 5;
   if (approach < LOW) approach += 12;
   if (approach > HIGH) approach -= 12;
   if (beats === 2) return [root, approach];
@@ -122,21 +177,29 @@ export function walkingBass(symbol: string, next: string, options: WalkingOption
   const chromaticInto = (): number[] => {
     // Scale steps toward the approach, then the half step before it: two chromatic steps in.
     const lead = approach - toward;
-    const steps = climb(scaleTones, root, middle - 1, toward).filter((n) => (toward > 0 ? n < lead : n > lead));
+    const steps = climb(scaleTones, root, middle - 1, toward).filter((n) =>
+      toward > 0 ? n < lead : n > lead,
+    );
     return steps.length === middle - 1 ? [...steps, lead] : [];
   };
   const shapes: Shape[] = options.chordTonesOnly
     ? [
-      { name: "chord up", notes: climb(chordTones, root, middle, 1) },
-      { name: "chord down", notes: climb(chordTones, root, middle, -1) },
-    ]
+        { name: "chord up", notes: climb(chordTones, root, middle, 1) },
+        { name: "chord down", notes: climb(chordTones, root, middle, -1) },
+      ]
     : [
-      { name: "chord up", notes: climb(chordTones, root, middle, 1) },
-      { name: "scale toward", notes: climb(scaleTones, root, middle, toward) },
-      { name: "chromatic", notes: chromaticInto() },
-      { name: "chord down", notes: climb(chordTones, root, middle, -1) },
-      { name: "scale away", notes: climb(scaleTones, root, middle, toward > 0 ? -1 : 1) },
-    ];
+        { name: "chord up", notes: climb(chordTones, root, middle, 1) },
+        {
+          name: "scale toward",
+          notes: climb(scaleTones, root, middle, toward),
+        },
+        { name: "chromatic", notes: chromaticInto() },
+        { name: "chord down", notes: climb(chordTones, root, middle, -1) },
+        {
+          name: "scale away",
+          notes: climb(scaleTones, root, middle, toward > 0 ? -1 : 1),
+        },
+      ];
 
   /** How well a middle leads from the root into the approach: lower is smoother; Infinity can't be used. */
   const cost = (notes: number[]) => {
@@ -154,11 +217,16 @@ export function walkingBass(symbol: string, next: string, options: WalkingOption
   // Turn the order with the bar, and take the first shape that moves no more than a fourth at a time.
   const start = bar % shapes.length;
   const ordered = [...shapes.slice(start), ...shapes.slice(0, start)];
-  const chosen = ordered.find((shape) => cost(shape.notes) <= 5)
-    ?? ordered.reduce((best, shape) => (cost(shape.notes) < cost(best.notes) ? shape : best));
+  const chosen =
+    ordered.find((shape) => cost(shape.notes) <= 5) ??
+    ordered.reduce((best, shape) =>
+      cost(shape.notes) < cost(best.notes) ? shape : best,
+    );
   if (cost(chosen.notes) === Infinity) {
     // Nothing fits (a cramped register): fall back to the root's octave and fifth.
-    const fill = Array.from({ length: middle }, (_, i) => (i % 2 === 0 ? root + 7 : root + 12)).map((n) => (n > HIGH ? n - 12 : n));
+    const fill = Array.from({ length: middle }, (_, i) =>
+      i % 2 === 0 ? root + 7 : root + 12,
+    ).map((n) => (n > HIGH ? n - 12 : n));
     return [root, ...fill, approach];
   }
   return [root, ...chosen.notes, approach];
