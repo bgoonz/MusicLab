@@ -4,15 +4,15 @@ How Practice Lab Music is set up for search. See [phase 22 of the roadmap](../hi
 
 ## Live addresses
 
-| What                                    | Address                                                             |
-| --------------------------------------- | ------------------------------------------------------------------- |
-| Canonical site                          | https://practicelabmusic.com                                        |
-| Sitemap                                 | https://practicelabmusic.com/sitemap.xml                            |
-| robots.txt                              | https://practicelabmusic.com/robots.txt                             |
+| What | Address |
+|---|---|
+| Canonical site | https://practicelabmusic.com |
+| Sitemap | https://practicelabmusic.com/sitemap.xml |
+| robots.txt | https://practicelabmusic.com/robots.txt |
 | Google Search Console verification file | https://practice-lab-dev-9d0aa3.web.app/googled2b1865dedd985a4.html |
-| Google Search Console                   | https://search.google.com/search-console                            |
-| Bing Webmaster Tools verification file  | https://practicelabmusic.com/BingSiteAuth.xml                       |
-| Bing Webmaster Tools                    | https://www.bing.com/webmasters                                     |
+| Google Search Console | https://search.google.com/search-console |
+| Bing Webmaster Tools verification file | https://practicelabmusic.com/BingSiteAuth.xml |
+| Bing Webmaster Tools | https://www.bing.com/webmasters |
 
 ## Google Search Console
 
@@ -46,13 +46,13 @@ sitemap URL under **Sitemaps**. [Add and verify a site](https://www.bing.com/web
 
 ### What to review in Bing
 
-| Report                                                                                                      | What to check                                                                                                                                                                                                                                                                                  |
-| ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Sitemaps](https://www.bing.com/webmasters/sitemaps?siteUrl=https%3A%2F%2Fpracticelabmusic.com)             | Last read, processing status, discovered URLs and errors. Check for a newer read after a release that adds or removes pages.                                                                                                                                                                   |
-| [URL Inspection](https://www.bing.com/webmasters/urlinspection?siteUrl=https%3A%2F%2Fpracticelabmusic.com)  | Start with `/`, `/templates` and `/practice/metronome-with-silent-bars`. Use **Live URL** for the current Bingbot fetch and **Bing Index** for what Bing has indexed. On 5 December, `/community` showed **Discovered but not crawled**. Recheck that URL after Bing has had time to crawl it. |
-| [Search Performance](https://www.bing.com/webmasters/searchperf?siteUrl=https%3A%2F%2Fpracticelabmusic.com) | Review impressions and clicks by page and query once a week. Track the date range and the pages receiving impressions.                                                                                                                                                                         |
-| [AI Performance](https://www.bing.com/webmasters/aiperformance?siteUrl=https%3A%2F%2Fpracticelabmusic.com)  | Review cited pages, citation trends and sampled grounding queries from Copilot and supported partners. The checked date range showed zero citations through 3 December.                                                                                                                        |
-| [Recommendations](https://www.bing.com/webmasters/seoreports?siteUrl=https%3A%2F%2Fpracticelabmusic.com)    | Review reported issues and confirm each against the live canonical page. The report showed no data on 5 December.                                                                                                                                                                              |
+| Report | What to check |
+|---|---|
+| [Sitemaps](https://www.bing.com/webmasters/sitemaps?siteUrl=https%3A%2F%2Fpracticelabmusic.com) | Last read, processing status, discovered URLs and errors. Check for a newer read after a release that adds or removes pages. |
+| [URL Inspection](https://www.bing.com/webmasters/urlinspection?siteUrl=https%3A%2F%2Fpracticelabmusic.com) | Start with `/`, `/templates` and `/practice/metronome-with-silent-bars`. Use **Live URL** for the current Bingbot fetch and **Bing Index** for what Bing has indexed. On 5 December, `/community` showed **Discovered but not crawled**. Recheck that URL after Bing has had time to crawl it. |
+| [Search Performance](https://www.bing.com/webmasters/searchperf?siteUrl=https%3A%2F%2Fpracticelabmusic.com) | Review impressions and clicks by page and query once a week. Track the date range and the pages receiving impressions. |
+| [AI Performance](https://www.bing.com/webmasters/aiperformance?siteUrl=https%3A%2F%2Fpracticelabmusic.com) | Review cited pages, citation trends and sampled grounding queries from Copilot and supported partners. The checked date range showed zero citations through 3 December. |
+| [Recommendations](https://www.bing.com/webmasters/seoreports?siteUrl=https%3A%2F%2Fpracticelabmusic.com) | Review reported issues and confirm each against the live canonical page. The report showed no data on 5 December. |
 
 See [URL Inspection help](https://www.bing.com/webmasters/help/url-inspection-55a30305) and
 [AI Performance metrics](https://blogs.bing.com/webmaster/2026/2/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview/).

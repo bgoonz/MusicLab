@@ -6,7 +6,7 @@ A one-to-one video lesson inside Practice Lab, on the `feature/live-lessons` bra
 
 - **Video call with music-quality sound.** Peer to peer over WebRTC, so audio and video go straight between the two browsers and there's no media server to pay for. **Music mode** (on by default) turns off the browser's echo cancellation, noise suppression and automatic gain, and asks for stereo Opus at 256 kbps instead of the usual ~32 kbps for speech. Both people need headphones in music mode. The status line shows round-trip time, jitter buffer, audio bitrate and whether the route is direct.
 - **Live transcript.** Each person's browser transcribes their own microphone with the built-in speech recognizer (Chrome, Edge, Safari), so every phrase is already labelled with who said it. Phrases are stored in Firestore and appear on both screens. Copy it, or download it as `.txt` or as captions (`.vtt`).
-- **Transcript into Lessons, automatically.** When the lesson ends, the transcript is saved as a lesson. It's cleaned up with AI into notes and a practice plan when an OpenRouter key or free assists are available, and saved as is otherwise (it can be cleaned up from the lesson page later). **Edit first** opens it in _Add a lesson_ instead. The transcript uses the same `Speaker: text` format as pasted transcripts, so anything that reads a lesson transcript (lesson cleanup, the planner via lessons) works with it.
+- **Transcript into Lessons, automatically.** When the lesson ends, the transcript is saved as a lesson. It's cleaned up with AI into notes and a practice plan when an OpenRouter key or free assists are available, and saved as is otherwise (it can be cleaned up from the lesson page later). **Edit first** opens it in *Add a lesson* instead. The transcript uses the same `Speaker: text` format as pasted transcripts, so anything that reads a lesson transcript (lesson cleanup, the planner via lessons) works with it.
 - **Recording.** Records both people into one 1280×720 video (the other person large, you in the corner) with both microphones mixed in stereo. A new piece is saved every 4 seconds while recording, so a crash or closed tab loses at most a few seconds.
   - **Record to a folder** (Chrome and Edge on a computer): you pick a folder, and a subfolder for the lesson receives `part-00000.webm`, `part-00001.webm`, …. When recording stops, the parts are joined into one video and removed. If the browser closes first, the parts stay on disk; they're consecutive pieces of one stream, so joining them in order (for example `cat part-*.webm > lesson.webm`) gives the whole video.
   - **Record in the browser** (everywhere else, including phones): pieces go into IndexedDB and download as one file when you stop. An unfinished recording can be downloaded from the room page later.
@@ -24,20 +24,20 @@ A one-to-one video lesson inside Practice Lab, on the `feature/live-lessons` bra
 
 ## Where things live
 
-| Path                                  | What                                                                                  |
-| ------------------------------------- | ------------------------------------------------------------------------------------- |
-| `apps/web/src/live/LivePage.tsx`      | `/live`: start a lesson, join from a link, past lessons; the sign-in gate             |
-| `apps/web/src/live/LiveRoomPage.tsx`  | `/live/:roomId`: the call, transcript, saving, recording                              |
-| `apps/web/src/app/live-dock.tsx`      | Holds the lesson outside the routes, so it keeps going on other pages                 |
-| `apps/web/src/live/FloatingCall.tsx`  | The small movable window the call shows in away from its page                         |
-| `apps/web/src/live/Stage.tsx`         | The call's picture (theirs large, yours in the corner), on the page and in the window |
-| `apps/web/src/live/useCall.ts`        | Camera and mic, music mode, the peer connection, stats                                |
-| `apps/web/src/live/useTranscriber.ts` | Browser speech recognition, restarted when the browser ends a session                 |
-| `apps/web/src/live/useRecorder.ts`    | Compositing, mixing, `MediaRecorder`, writing pieces                                  |
-| `apps/web/src/services/live.ts`       | Firestore rooms, signaling, transcript; transcript formatting; Opus SDP tuning        |
-| `apps/web/src/services/recordings.ts` | Recordings kept in IndexedDB                                                          |
-| `firestore.rules`                     | `liveLessons/{roomId}` and its `signals` and `transcript` subcollections              |
-| `firebase.json`                       | Hosting rewrites for `/live` and `/live/**`                                           |
+| Path | What |
+|---|---|
+| `apps/web/src/live/LivePage.tsx` | `/live`: start a lesson, join from a link, past lessons; the sign-in gate |
+| `apps/web/src/live/LiveRoomPage.tsx` | `/live/:roomId`: the call, transcript, saving, recording |
+| `apps/web/src/app/live-dock.tsx` | Holds the lesson outside the routes, so it keeps going on other pages |
+| `apps/web/src/live/FloatingCall.tsx` | The small movable window the call shows in away from its page |
+| `apps/web/src/live/Stage.tsx` | The call's picture (theirs large, yours in the corner), on the page and in the window |
+| `apps/web/src/live/useCall.ts` | Camera and mic, music mode, the peer connection, stats |
+| `apps/web/src/live/useTranscriber.ts` | Browser speech recognition, restarted when the browser ends a session |
+| `apps/web/src/live/useRecorder.ts` | Compositing, mixing, `MediaRecorder`, writing pieces |
+| `apps/web/src/services/live.ts` | Firestore rooms, signaling, transcript; transcript formatting; Opus SDP tuning |
+| `apps/web/src/services/recordings.ts` | Recordings kept in IndexedDB |
+| `firestore.rules` | `liveLessons/{roomId}` and its `signals` and `transcript` subcollections |
+| `firebase.json` | Hosting rewrites for `/live` and `/live/**` |
 
 ### Connecting and reconnecting
 
@@ -79,7 +79,7 @@ This was written in a workspace without the project's dependencies installed, so
 
 `npm run test:e2e:live` (`playwright.live.config.ts`, `tests/live/`) runs a real call between two browser contexts,
 signed in as two made-up accounts on the Firebase emulators (Auth and Firestore with the real `firestore.rules`), with
-each browser's fake camera and microphone, in Chromium, Firefox and WebKit (Safari's engine): start, join from the link signed out and sign in there, _Connected_ on both
+each browser's fake camera and microphone, in Chromium, Firefox and WebKit (Safari's engine): start, join from the link signed out and sign in there, *Connected* on both
 sides with the other person's video playing, the shared metronome's clocks lined up, reconnecting after a reload, a host whose Firestore connection went silent while the guest joined (and coming back to the page), and
 ending for both. It also checks that a third account is turned away, that the same account in a second browser is asked
 before taking over (and can sign out and join as the guest), that moving the lesson on purpose works, and full screen on a computer (Fullscreen API) and on a
@@ -89,7 +89,7 @@ and ports 8080, 9099 and 5363 (`E2E_LIVE_PORT`). Three mixed pairs (Chromium→W
 Firefox→Chromium) check that video and music-mode audio cross between browsers; they run once, under the Chromium
 project. `--project chromium` runs one browser only.
 
-The emulators are used only when the build has `VITE_FIREBASE_EMULATORS` _and_ the page is on `localhost` or
+The emulators are used only when the build has `VITE_FIREBASE_EMULATORS` *and* the page is on `localhost` or
 `127.0.0.1` (`emulatorHost()` in `services/firebase.ts`); the test signs in with `window.__testSignIn(email)`, which
 exists only then. Still for a person: a real iPhone or iPad, desktop Safari with a real camera, and calls across two
 real networks (which may need the relay).
@@ -105,13 +105,12 @@ real networks (which may need the relay).
 What changed after reading the source of Jitsi (lib-jitsi-meet), Galène, MiroTalk, SonoBus and Jamulus, and auditing ours.
 
 **Reliability**
-
 - **ICE restart instead of a dead call** (as Galène and Jitsi do). When the connection drops for 4 s, or fails, the host
   sends a fresh offer (`createOffer({ iceRestart: true })`) on the same connection. It uses the same key, so the
   Firestore rules are unchanged. The guest answers any new offer for its key. The tracks keep playing, and nobody
   reloads. After 4 tries the call says it failed.
 - **Leaving says goodbye.** **Leave**, closing the tab or reloading sends `{t:"bye"}` on the data channel. The other side shows
-  "_Name_ left. The call comes back when they return." and goes back to waiting. Before, it showed "Couldn't connect"
+  "*Name* left. The call comes back when they return." and goes back to waiting. Before, it showed "Couldn't connect"
   after about 30 s and offered the paid relay. A connection that drops after it had connected now says "Lost the
   connection" rather than blaming a network that blocks direct calls.
 - **Unplugged devices.** A headset or camera that is unplugged ends its track; the call opens the default device and
@@ -119,7 +118,6 @@ What changed after reading the source of Jitsi (lib-jitsi-meet), Galène, MiroTa
 - Fixed: turning music mode on or off while toggling mute could lose the switch (the effect was cancelled midway).
 
 **Audio first when things are tight** (`useCall.ts`)
-
 - The video sender is capped at 1.5 Mbps with low priority. Audio stays at 256 kbps with high priority.
 - When the browser reports that the network or CPU is limiting the video (`qualityLimitationReason`), or audio loss
   goes above 5 %, for 6 s, the video is sent at half size, then quarter size (`scaleResolutionDownBy`). It goes back
@@ -130,7 +128,6 @@ What changed after reading the source of Jitsi (lib-jitsi-meet), Galène, MiroTa
 - The Opus SDP also asks for `maxplaybackrate=48000`.
 
 **Several things at once** (call + transcript + recording + metronome)
-
 - **One AudioContext** (`live/audio.ts`) instead of three. The metronome, the recording mix and the level meter
   share it. Each context runs its own audio thread.
 - **The room page re-renders less.** Stats only update state when a number changes, and are skipped while the tab is
@@ -147,7 +144,6 @@ What changed after reading the source of Jitsi (lib-jitsi-meet), Galène, MiroTa
   The scheduling window widens in a hidden tab.
 
 **Experience**
-
 - **Microphone, camera and sound** settings under the call:
   - Microphone and camera pickers, remembered on this device. An audio interface often isn't the default.
   - **Their volume**, to balance the other person against your own instrument.
@@ -156,7 +152,7 @@ What changed after reading the source of Jitsi (lib-jitsi-meet), Galène, MiroTa
   your self-view. Needs a camera track to replace (computers only; iOS has no screen capture).
 - **Level meter** along your picture: proof the other side can hear you, and a guide to setting an interface's gain.
   It turns red when clipping. It updates the DOM directly, not React state.
-- **Connection quality** in the status line: _Good_, _Fair: some glitches_ or _Poor: expect gaps_. It's based on audio
+- **Connection quality** in the status line: *Good*, *Fair: some glitches* or *Poor: expect gaps*. It's based on audio
   loss, concealed (made-up) audio and round trip, with Jitsi's thresholds. It also shows the incoming video size and
   frame rate, and "relayed" when either end uses TURN. The route is read from the transport's selected pair.
 - **Shared metronome:**
@@ -176,7 +172,6 @@ a real network drop, a real unplugged device, screen share (it needs a person to
 playing early by `outputLatency`.
 
 **Left for later:**
-
 - Turning video off automatically on very poor networks.
 - Compositing the recording in a worker (`MediaStreamTrackProcessor`, Chromium only).
 
@@ -193,12 +188,11 @@ playing early by `outputLatency`.
   you're still checking. The preview stops its tracks before the call opens them, because some interfaces allow
   only one user. A reload, **Rejoin** or **Use it here instead** skips the check, since this tab's session id is
   already in `sessionStorage`. A new device taking the lesson over sees it.
-
 - **"You're muted"** (`MicLevel.tsx`). The level meter listens to a clone of the microphone track, which stays
   enabled. Muting only silences the track the call sends, so the meter still hears you. Sound above about
   -20 dBFS for 0.4 s while muted shows "You're muted" with an **Unmute (M)** button over the call. It goes away
   4 s after the sound stops, or on unmute. While muted, the meter shows no level.
-- **Smoother sound.** This is a checkbox under _Microphone, camera and sound_, off by default and remembered on
+- **Smoother sound.** This is a checkbox under *Microphone, camera and sound*, off by default and remembered on
   this device. It sets `jitterBufferTarget` to 200 ms on both receivers, so the other person's audio and video are
   held back together. Browsers already choose the smallest buffer that copes, so this setting can only add delay;
   "lower delay" is already the default. It's shown where `RTCRtpReceiver` has `jitterBufferTarget` (Chrome, Edge,

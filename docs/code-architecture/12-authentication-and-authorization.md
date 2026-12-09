@@ -3,12 +3,12 @@
 Who someone is, how the code proves it, and what each party is then allowed to do. Four
 authorities decide access in this system, and **they never trust each other's word**:
 
-| Authority                   | Lives in                                          | Decides                                                 |
-| --------------------------- | ------------------------------------------------- | ------------------------------------------------------- |
-| **Firebase Auth**           | Google, verified in the browser and in the Worker | _Who_ you are (a `uid`)                                 |
-| **`firestore.rules`**       | Firestore, server-side                            | What that `uid` may read and write in the database      |
-| **The Worker's own checks** | `apps/worker/src/app.ts`                          | What that `uid` may spend (free AI, credits, the relay) |
-| **The tool manifest**       | `SandboxController`, re-checked per request       | What a _tool_ may ask the app to do                     |
+| Authority | Lives in | Decides |
+|---|---|---|
+| **Firebase Auth** | Google, verified in the browser and in the Worker | *Who* you are (a `uid`) |
+| **`firestore.rules`** | Firestore, server-side | What that `uid` may read and write in the database |
+| **The Worker's own checks** | `apps/worker/src/app.ts` | What that `uid` may spend (free AI, credits, the relay) |
+| **The tool manifest** | `SandboxController`, re-checked per request | What a *tool* may ask the app to do |
 
 The fourth one is a different axis: a tool has no identity at all. See
 [04 — Sandbox and protocol](04-sandbox-and-protocol.md).
@@ -17,10 +17,10 @@ The fourth one is a different axis: a tool has no identity at all. See
 
 ### Three kinds of caller
 
-| Caller      | Id             | Where it comes from                                                                                           |
-| ----------- | -------------- | ------------------------------------------------------------------------------------------------------------- |
-| **Guest**   | `guest-{uuid}` | `guestUser()` in `services/auth.ts`, created on first use and kept in `localStorage["practice-lab:guest-id"]` |
-| **Account** | Firebase `uid` | Google sign-in; opaque, never an email address                                                                |
+| Caller | Id | Where it comes from |
+|---|---|---|
+| **Guest** | `guest-{uuid}` | `guestUser()` in `services/auth.ts`, created on first use and kept in `localStorage["practice-lab:guest-id"]` |
+| **Account** | Firebase `uid` | Google sign-in; opaque, never an email address |
 
 **IDs are opaque.** An email address is never used as a key, a document id, or a foreign key —
 `isAdmin()` in `firestore.rules` is the single deliberate exception, and only as an allowlist.
@@ -31,10 +31,10 @@ The fourth one is a different axis: a tool has no identity at all. See
 
 ```ts
 interface AuthService {
-  currentUser(): AppUser; // the local guest while signed out
-  readonly ready: Promise<void>; // resolves once the initial state is known
+  currentUser(): AppUser;            // the local guest while signed out
+  readonly ready: Promise<void>;     // resolves once the initial state is known
   isReady(): boolean;
-  readonly canSignIn: boolean; // false when Firebase isn't configured
+  readonly canSignIn: boolean;       // false when Firebase isn't configured
   onChange(listener): () => void;
   signIn(): Promise<void>;
   signOut(): Promise<void>;
@@ -104,7 +104,7 @@ guest library and swapping it later would do exactly that for the first few fram
 ### Guest → account migration
 
 Nothing is merged automatically. The Library offers **Move to my account**, and
-`services/move.ts` + `records.ts#moveRecords` copy each item into the account _before_ deleting it
+`services/move.ts` + `records.ts#moveRecords` copy each item into the account *before* deleting it
 from the device, rewriting ids through a rename map that is persisted in
 `localStorage["practice-lab:move-renames:{uid}"]` so a failed attempt resumes without duplicating.
 See [flow 8](03-runtime-architecture.md#flow-8-guest--account).
@@ -143,34 +143,34 @@ function isListedAdmin() {        // other admins, added by email on the admin p
 the rule that writes it, so an admin cannot turn the list into an unbounded document.
 
 `useIsAdmin()` in the app (`admin/access.ts`) simply **tries to read `admin/config`**: only an
-admin can, so a successful read _is_ the answer. There is no client-side list of admins, and a
+admin can, so a successful read *is* the answer. There is no client-side list of admins, and a
 "no" is deliberately not cached (access may be granted later).
 
 ### The collection map
 
-| Path                                                                      | Read                                                                 | Write                                                                                                                                                                    | Shape enforced by the rules                                                                          |
-| ------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `users/{uid}` (profile)                                                   | owner or admin                                                       | owner                                                                                                                                                                    | exactly 5 keys, `uid == {uid}`, name ≤ 80 chars, timestamps are ints                                 |
-| `users/{uid}/tools/{id}`                                                  | owner                                                                | owner                                                                                                                                                                    | `id` matches the doc id, `ownerId == uid`, typed fields                                              |
-| `…/tools/{id}/versions/{vid}`                                             | owner                                                                | **create only** — `allow update: if false`                                                                                                                               | versions are immutable once written                                                                  |
-| `users/{uid}/progress/{toolId}`                                           | owner                                                                | owner                                                                                                                                                                    |                                                                                                      |
-| `users/{uid}/lessons` · `routines` · `sessions` · `calendar` · `excerpts` | owner                                                                | owner                                                                                                                                                                    | id and `ownerId` must match; lists capped                                                            |
-| `users/{uid}/videos/{id}` · `playlists/{id}`                              | owner                                                                | owner                                                                                                                                                                    | `videoResourcesOk`: titles, categories, list sizes                                                   |
-| `users/{uid}/settings/{docId}`                                            | owner                                                                | owner, `docId == 'prefs'`                                                                                                                                                | ≤ 20 keys, `generationInstructions` ≤ 500 chars                                                      |
-| `{path=**}/tools｜versions｜lessons｜routines｜sessions｜calendar`        | **admin** (collection group)                                         | —                                                                                                                                                                        | read-only cross-account reads for the dashboard                                                      |
-| `community/{publishedId}`                                                 | anyone                                                               | publisher, and `notBanned()`; the publisher (banned or not) may hand it to `former-member` / `Former member` when deleting the account, then only an admin may delete it | `validPublished`: title ≤ 80, HTML ≤ 256 KB; `ownsEntry` never matches `former-member`               |
-| `reviews/{toolKey__uid}`                                                  | anyone                                                               | that reviewer, and `notBanned()`                                                                                                                                         | doc id **must** be `toolKey + '__' + uid`; rating 1–10                                               |
-| `reports/{id}`                                                            | admin                                                                | anyone may create; admin may change only `status`/`resolvedAt`                                                                                                           | reason ≤ 500 chars                                                                                   |
-| `underReview/{publishedId}`                                               | anyone                                                               | signed in and not banned may create, for a tool that exists; admin may delete                                                                                            | only `publishedId` (= the id) and `since` (int)                                                      |
-| `moderation/{uid}`                                                        | that publisher, or admin                                             | admin only                                                                                                                                                               | status ∈ `warned`/`banned`                                                                           |
-| `flags/public` · `announcements/current`                                  | anyone                                                               | admin, fixed doc id                                                                                                                                                      | ≤ 50 flags; text ≤ 300 chars, tone ∈ `info`/`warning`                                                |
-| `templateCatalog/status`                                                  | anyone                                                               | admin, fixed doc id                                                                                                                                                      | only `hidden`, `deleted` (lists ≤ 200), `updatedAt` ([07](07-data-model.md#template-catalog-status)) |
-| `analytics/{YYYY-MM-DD}`                                                  | admin                                                                | anyone may increment                                                                                                                                                     | allowlisted keys with per-write caps (below)                                                         |
-| `admin/{docId}`                                                           | admin                                                                | admin                                                                                                                                                                    | `adminEmails` ≤ 50                                                                                   |
-| `bench/{runId}/results/{id}`                                              | admin                                                                | admin                                                                                                                                                                    | a result's tool HTML ≤ 256 KB                                                                        |
-| `liveLessons/{roomId}` (+ `signals`, `transcript`)                        | the two people in it; others only while a seat is free               | by role (below)                                                                                                                                                          | SDP ≤ 20,000 chars; `expiresAt` ≤ 31 days out                                                        |
-| `sharedRoutines/{shareId}` (+ `recaps`)                                   | `get` is public (the link _is_ the capability); `list` is owner-only | teacher; students write their own recap                                                                                                                                  | ≤ 30 drills; recap id must start `{uid}_`                                                            |
-| `publicProfiles/{uid}` · `usernames/{name}` · `posts/**`                  | anyone                                                               | owner                                                                                                                                                                    | behind the `profiles` flag in the app                                                                |
+| Path | Read | Write | Shape enforced by the rules |
+|---|---|---|---|
+| `users/{uid}` (profile) | owner or admin | owner | exactly 5 keys, `uid == {uid}`, name ≤ 80 chars, timestamps are ints |
+| `users/{uid}/tools/{id}` | owner | owner | `id` matches the doc id, `ownerId == uid`, typed fields |
+| `…/tools/{id}/versions/{vid}` | owner | **create only** — `allow update: if false` | versions are immutable once written |
+| `users/{uid}/progress/{toolId}` | owner | owner | |
+| `users/{uid}/lessons` · `routines` · `sessions` · `calendar` · `excerpts` | owner | owner | id and `ownerId` must match; lists capped |
+| `users/{uid}/videos/{id}` · `playlists/{id}` | owner | owner | `videoResourcesOk`: titles, categories, list sizes |
+| `users/{uid}/settings/{docId}` | owner | owner, `docId == 'prefs'` | ≤ 20 keys, `generationInstructions` ≤ 500 chars |
+| `{path=**}/tools｜versions｜lessons｜routines｜sessions｜calendar` | **admin** (collection group) | — | read-only cross-account reads for the dashboard |
+| `community/{publishedId}` | anyone | publisher, and `notBanned()`; the publisher (banned or not) may hand it to `former-member` / `Former member` when deleting the account, then only an admin may delete it | `validPublished`: title ≤ 80, HTML ≤ 256 KB; `ownsEntry` never matches `former-member` |
+| `reviews/{toolKey__uid}` | anyone | that reviewer, and `notBanned()` | doc id **must** be `toolKey + '__' + uid`; rating 1–10 |
+| `reports/{id}` | admin | anyone may create; admin may change only `status`/`resolvedAt` | reason ≤ 500 chars |
+| `underReview/{publishedId}` | anyone | signed in and not banned may create, for a tool that exists; admin may delete | only `publishedId` (= the id) and `since` (int) |
+| `moderation/{uid}` | that publisher, or admin | admin only | status ∈ `warned`/`banned` |
+| `flags/public` · `announcements/current` | anyone | admin, fixed doc id | ≤ 50 flags; text ≤ 300 chars, tone ∈ `info`/`warning` |
+| `templateCatalog/status` | anyone | admin, fixed doc id | only `hidden`, `deleted` (lists ≤ 200), `updatedAt` ([07](07-data-model.md#template-catalog-status)) |
+| `analytics/{YYYY-MM-DD}` | admin | anyone may increment | allowlisted keys with per-write caps (below) |
+| `admin/{docId}` | admin | admin | `adminEmails` ≤ 50 |
+| `bench/{runId}/results/{id}` | admin | admin | a result's tool HTML ≤ 256 KB |
+| `liveLessons/{roomId}` (+ `signals`, `transcript`) | the two people in it; others only while a seat is free | by role (below) | SDP ≤ 20,000 chars; `expiresAt` ≤ 31 days out |
+| `sharedRoutines/{shareId}` (+ `recaps`) | `get` is public (the link *is* the capability); `list` is owner-only | teacher; students write their own recap | ≤ 30 drills; recap id must start `{uid}_` |
+| `publicProfiles/{uid}` · `usernames/{name}` · `posts/**` | anyone | owner | behind the `profiles` flag in the app |
 
 ### Four patterns worth copying
 
@@ -178,13 +178,13 @@ admin can, so a successful read _is_ the answer. There is no client-side list of
 per tool" a property of the key, not something to enforce:
 
 ```js
-reviewId == request.resource.data.toolKey + "__" + request.auth.uid;
+reviewId == request.resource.data.toolKey + '__' + request.auth.uid
 ```
 
 The same idea gives `community/{first10AlnumOfOwnerId}-{toolId}` (republishing updates one entry
 instead of creating duplicates) and `recaps/{uid}_…`.
 
-**2. Counters are capped per write.** `analytics/{day}` lets _anyone_ increment, which is only
+**2. Counters are capped per write.** `analytics/{day}` lets *anyone* increment, which is only
 safe because the rule names every allowed counter and limits how much one write may add:
 
 ```js
@@ -201,7 +201,7 @@ Caps are per counter (`visits` 1, `tool_opened` 50, `routine_started` 20, `gen_m
 `apps/web/src/services/analytics.ts` **exactly** — change one and you must change the other, or the
 write is silently rejected.
 
-**3. Live lessons: the link is a one-shot capability.** A room is readable by a stranger _only_
+**3. Live lessons: the link is a one-shot capability.** A room is readable by a stranger *only*
 while it is open, not expired, and the guest seat is empty — which is also the only condition
 under which they may claim it:
 
@@ -223,8 +223,7 @@ days out, which is what makes the 30-day Firestore TTL deletion possible
 came from:
 
 ```js
-request.resource.data.from ==
-  (liveRoom(roomId).hostId == request.auth.uid ? "host" : "guest");
+request.resource.data.from == (liveRoom(roomId).hostId == request.auth.uid ? 'host' : 'guest')
 ```
 
 **4. Usernames use a mutual check.** `publicProfiles/{uid}` is valid only if
@@ -250,22 +249,15 @@ Firestore but the project id.
 ### Layer 1 — origin
 
 ```ts
-app.use(
-  "/free/*",
-  cors({
-    origin: config.appOrigins,
-    allowMethods: ["GET", "POST", "OPTIONS"],
-    allowHeaders: ["Authorization", "Content-Type", "X-Firebase-AppCheck"],
-  }),
-);
+app.use("/free/*", cors({ origin: config.appOrigins, allowMethods: ["GET", "POST", "OPTIONS"],
+                          allowHeaders: ["Authorization", "Content-Type", "X-Firebase-AppCheck"] }));
 ```
 
 and then, before any handler, a hard check (CORS alone only binds browsers):
 
 ```ts
 const origin = c.req.header("origin");
-if (!origin || !config.appOrigins.includes(origin))
-  return c.json({ error: "Requests from other sites aren't allowed." }, 403);
+if (!origin || !config.appOrigins.includes(origin)) return c.json({ error: "Requests from other sites aren't allowed." }, 403);
 ```
 
 `/free/offer` is the only exception: it is the same answer for everyone and is cached 5 minutes.
@@ -276,11 +268,8 @@ if (!origin || !config.appOrigins.includes(origin))
 against Google's JWKS:
 
 ```ts
-const KEYS = createRemoteJWKSet(
-  new URL(
-    "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com",
-  ),
-);
+const KEYS = createRemoteJWKSet(new URL(
+  "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
 
 await jwtVerify(token, KEYS, {
   issuer: `https://securetoken.google.com/${projectId}`,
@@ -325,17 +314,17 @@ startup.
 
 ### Layer 4 — role and allowance
 
-| Role              | How it's decided                                                        | What it unlocks                                                                                                                                              |
-| ----------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Signed-in account | A valid ID token                                                        | Free AI, credits, the relay, the publish check, completion codes                                                                                             |
-| **Staff**         | `uid ∈ STAFF_UIDS` (a Wrangler **secret**, so ids stay out of the repo) | `/free/help/stats`, `GET`/`POST /free/admin/chat`, the exact OpenRouter balance, and buying credit while `BILLING_LIVE = "false"`                            |
-| Signed out        | No `Authorization`                                                      | Nothing but `/free/offer`: `401 signed_out` (the visitor trial build was removed on 8 December 2026; signed out, people build with their own OpenRouter key) |
+| Role | How it's decided | What it unlocks |
+|---|---|---|
+| Signed-in account | A valid ID token | Free AI, credits, the relay, the publish check, completion codes |
+| **Staff** | `uid ∈ STAFF_UIDS` (a Wrangler **secret**, so ids stay out of the repo) | `/free/help/stats`, `GET`/`POST /free/admin/chat`, the exact OpenRouter balance, and buying credit while `BILLING_LIVE = "false"` |
+| Signed out | No `Authorization` | Nothing but `/free/offer`: `401 signed_out` (the visitor trial build was removed on 8 December 2026; signed out, people build with their own OpenRouter key) |
 
 Note the split: **admin** (Firestore, by verified email) and **staff** (the Worker, by uid) are
 different lists for different systems. An admin can read the dashboard; a staff uid can spend the
 paid key.
 
-### The anti-abuse checks are _writes_, not reads
+### The anti-abuse checks are *writes*, not reads
 
 This is the single most important pattern in the Worker. Every allowance check is a **conditional
 `UPDATE` or a conditional `INSERT` inside one D1 batch**, so two simultaneous requests can never
@@ -380,19 +369,15 @@ reservation.
 
 ### Which model runs is decided server-side
 
-Never from the request. A build uses the tier for _that build number_ (`tierFor(tiers, builds)`);
+Never from the request. A build uses the tier for *that build number* (`tierFor(tiers, builds)`);
 a repair uses the model that originally made the tool; anything else uses the assist model. A paid
 request may choose, but only from `PAID_MODELS`:
 
 ```ts
-const model =
-  options.model ??
-  (requested?.model && allowed.includes(requested.model)
-    ? requested.model
-    : allowed[0]);
+const model = options.model ?? (requested?.model && allowed.includes(requested.model) ? requested.model : allowed[0]);
 ```
 
-A repair is only free for a tool the free AI made _for this user_: the base HTML is SHA-256 hashed
+A repair is only free for a tool the free AI made *for this user*: the base HTML is SHA-256 hashed
 and looked up in `free_runs.output_hash` (`store.madeBy`). Fixing a template, your own hand edits,
 or a tool built with your own key counts as a build.
 
@@ -417,8 +402,8 @@ the student's device.
 
 `open()` and `openCode()` refuse a token with extra dots, over 4,000 characters, a bad MAC, the wrong
 `v`, or the wrong `kind` — so a start token can never be presented as a completion code. The honest
-limit is stated in the code and in the wording (`describeCode`): it reports _time with the routine
-open_ and the scores the tools reported, not that anyone practiced or how they played.
+limit is stated in the code and in the wording (`describeCode`): it reports *time with the routine
+open* and the scores the tools reported, not that anyone practiced or how they played.
 
 ### Stripe's webhook authenticates itself
 
@@ -426,18 +411,14 @@ open_ and the scores the tools reported, not that anyone practiced or how they p
 Stripe calls it server to server. Its authentication is the signature:
 
 ```ts
-const ok = await verifyStripeSignature(
-  payload,
-  c.req.header("stripe-signature"),
-  deps.stripe.webhookSecret,
-  Math.floor(now().getTime() / 1000),
-);
+const ok = await verifyStripeSignature(payload, c.req.header("stripe-signature"),
+                                       deps.stripe.webhookSecret, Math.floor(now().getTime() / 1000));
 if (!ok) return c.json({ error: "Bad signature." }, 400);
 ```
 
 Then the usual safeguards: `payments.processed(event.id)` makes each event count once,
 `payments.lock(paymentIntent)` serialises changes to one payment (expiring after 60 s), a refund
-or dispute that arrives _before_ its purchase is answered `503 retry` so Stripe sends it again,
+or dispute that arrives *before* its purchase is answered `503 retry` so Stripe sends it again,
 and credit that can't be taken back because it was already spent is recorded in
 `credit_shortfalls` rather than forcing the balance negative (a `CHECK` constraint forbids that).
 A completed checkout is cross-checked against the Worker's own `stripe_checkouts` row before any
@@ -461,26 +442,26 @@ at all. What it cannot protect against: code running on the app's own origin.
 **Hence the invariant that the app must never execute third-party or user-provided script outside
 the sandbox.**
 
-## 5. What is deliberately _not_ authenticated
+## 5. What is deliberately *not* authenticated
 
-| Thing                                            | Why that's safe                                                                 |
-| ------------------------------------------------ | ------------------------------------------------------------------------------- |
-| `GET /free/offer`                                | The same answer for everyone; it names no account                               |
-| `GET sharedRoutines/{shareId}`                   | The random id _is_ the capability; teachers choose to hand it out               |
-| `community/**` and `reviews/**` reads            | Published on purpose                                                            |
-| `publicProfiles`, `usernames`, published `posts` | Public by design (and behind the `profiles` flag)                               |
-| `analytics/{day}` writes                         | Increment-only, allowlisted keys, per-write caps, unreadable except by an admin |
-| `POST /stripe/webhook`                           | Authenticated by Stripe's HMAC signature instead                                |
-| The sandbox itself                               | A tool has no identity and is given none — that is the whole design             |
+| Thing | Why that's safe |
+|---|---|
+| `GET /free/offer` | The same answer for everyone; it names no account |
+| `GET sharedRoutines/{shareId}` | The random id *is* the capability; teachers choose to hand it out |
+| `community/**` and `reviews/**` reads | Published on purpose |
+| `publicProfiles`, `usernames`, published `posts` | Public by design (and behind the `profiles` flag) |
+| `analytics/{day}` writes | Increment-only, allowlisted keys, per-write caps, unreadable except by an admin |
+| `POST /stripe/webhook` | Authenticated by Stripe's HMAC signature instead |
+| The sandbox itself | A tool has no identity and is given none — that is the whole design |
 
 ## 6. Where to change things
 
-| Task                                    | Start here                                                                                                                                               |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Add a Firestore collection              | a `match` block in `firestore.rules` (the catch-all denies by default), then the repository in `services/`, then `services.tsx`, `data.ts` and `move.ts` |
-| Add an analytics counter                | `COUNTERS` in `services/analytics.ts` **and** the key list + a `counterOk(...)` line in `firestore.rules`                                                |
-| Add a Worker request that spends money  | a handler in `app.ts` behind `appChecked(c)`, a client call spreading `await appCheckHeaders()`, and a case in `services/protected-requests.test.ts`     |
-| Add a staff-only Worker route           | `staffOnly(c)` in `app.ts`; the owner adds the uid to the `STAFF_UIDS` secret                                                                            |
-| Add an admin                            | the admin page writes `admin/config.adminEmails` (max 50); the rules do the rest                                                                         |
-| Change what a tool may do               | `PERMISSIONS` in `protocol/manifest.ts` → `REQUEST_METHODS` in `messages.ts` → `controller.ts` → the SDK wrapper → `PermissionBadges.tsx`                |
-| Add a public route that reads Firestore | wrap it in `<DatabaseRoute>` in `App.tsx`, and give it a rule a signed-out visitor passes                                                                |
+| Task | Start here |
+|---|---|
+| Add a Firestore collection | a `match` block in `firestore.rules` (the catch-all denies by default), then the repository in `services/`, then `services.tsx`, `data.ts` and `move.ts` |
+| Add an analytics counter | `COUNTERS` in `services/analytics.ts` **and** the key list + a `counterOk(...)` line in `firestore.rules` |
+| Add a Worker request that spends money | a handler in `app.ts` behind `appChecked(c)`, a client call spreading `await appCheckHeaders()`, and a case in `services/protected-requests.test.ts` |
+| Add a staff-only Worker route | `staffOnly(c)` in `app.ts`; the owner adds the uid to the `STAFF_UIDS` secret |
+| Add an admin | the admin page writes `admin/config.adminEmails` (max 50); the rules do the rest |
+| Change what a tool may do | `PERMISSIONS` in `protocol/manifest.ts` → `REQUEST_METHODS` in `messages.ts` → `controller.ts` → the SDK wrapper → `PermissionBadges.tsx` |
+| Add a public route that reads Firestore | wrap it in `<DatabaseRoute>` in `App.tsx`, and give it a rule a signed-out visitor passes |

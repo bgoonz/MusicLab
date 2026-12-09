@@ -10,18 +10,12 @@ A tool is one HTML file: a manifest in a typed script tag, then everything else.
 
 ```html
 <script type="application/lab-manifest">
-  { "id": "my-click", "version": 1, "sdkVersion": "0", "title": "My Click", "category": "Metronome" }
+{ "id": "my-click", "version": 1, "sdkVersion": "0", "title": "My Click", "category": "Metronome" }
 </script>
 
-<style>
-  /* CSS */
-</style>
+<style> /* CSS */ </style>
 <div><!-- markup --></div>
-<script>
-  lab.clock.onBeat(({ time, beat }) =>
-    lab.sound.click(time, { accent: beat === 0 }),
-  );
-</script>
+<script> lab.clock.onBeat(({ time, beat }) => lab.sound.click(time, { accent: beat === 0 })); </script>
 ```
 
 `packages/protocol/src/tool-file.ts` owns both directions:
@@ -57,11 +51,11 @@ community publishing. There is no second representation.
 
 Hard limits (`LIMITS` in `manifest.ts`), enforced on both sides:
 
-| Limit                     | Value         |
-| ------------------------- | ------------- |
-| Tool HTML                 | 256,000 bytes |
-| `lab.save()` payload      | 100,000 bytes |
-| One console/error message | 4,000 chars   |
+| Limit | Value |
+|---|---|
+| Tool HTML | 256,000 bytes |
+| `lab.save()` payload | 100,000 bytes |
+| One console/error message | 4,000 chars |
 
 **Permissions are the only capability switch.** Everything not listed — network, its own storage,
 popups, navigation — is never available to any tool, regardless of manifest.
@@ -78,8 +72,8 @@ own OS process, so a frozen tool cannot freeze the app and the watchdog can actu
 `SandboxController` sets exactly this, and nothing else:
 
 ```ts
-iframe.setAttribute("sandbox", "allow-scripts"); // no allow-same-origin
-iframe.setAttribute("allow", "autoplay"); // no microphone/midi delegation
+iframe.setAttribute("sandbox", "allow-scripts");   // no allow-same-origin
+iframe.setAttribute("allow", "autoplay");          // no microphone/midi delegation
 iframe.referrerPolicy = "no-referrer";
 ```
 
@@ -133,12 +127,12 @@ musician presses "Load …", so nothing connects to the site before that. Every 
 the app's commands) and `src/players/bridge.ts` (the `lab-video-command` / `lab-video-state`
 messages with the app, defined in `protocol/src/video.ts`). Each site file adapts its embed:
 
-| Page           | Embed                                    | What works                                                                                                                                                                                 |
-| -------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `youtube.ts`   | IFrame Player API                        | play, pause, seek, speed, state                                                                                                                                                            |
-| `tiktok.ts`    | `tiktok.com/player/v1/{id}`, postMessage | play, pause, seek, state, **after the musician presses ▶ inside the player once** (TikTok sends `onPlayerReady` only then; checked 2 December 2026 from localhost and a public HTTPS site) |
-| `facebook.ts`  | Facebook SDK `fb-video` (no app ID)      | play, pause, seek, state; public videos only                                                                                                                                               |
-| `instagram.ts` | `instagram.com/{p,reel}/{id}/embed/`     | shown only; Instagram offers no control or events                                                                                                                                          |
+| Page | Embed | What works |
+|---|---|---|
+| `youtube.ts` | IFrame Player API | play, pause, seek, speed, state |
+| `tiktok.ts` | `tiktok.com/player/v1/{id}`, postMessage | play, pause, seek, state, **after the musician presses ▶ inside the player once** (TikTok sends `onPlayerReady` only then; checked 2 December 2026 from localhost and a public HTTPS site) |
+| `facebook.ts` | Facebook SDK `fb-video` (no app ID) | play, pause, seek, state; public videos only |
+| `instagram.ts` | `instagram.com/{p,reel}/{id}/embed/` | shown only; Instagram offers no control or events |
 
 `lab.media` needs no player page: the musician's own file plays in the app's `MediaPanel.tsx`
 (with `mediaGraph.ts` for pitch shifting and the focus filters) and is never sent to the tool.
@@ -164,29 +158,29 @@ its frame), and only one recording runs at a time, at least a second apart.
 
 Host-side guards in `SandboxController`:
 
-| Guard                     | Value                                                                     |
-| ------------------------- | ------------------------------------------------------------------------- |
-| Source check              | `event.source === iframe.contentWindow` **and** `event.origin === "null"` |
-| Requests                  | 10 per second, then refused with a message                                |
-| Size reports              | 30 per second, capped at 3,000 px                                         |
-| Events surfaced to the UI | 1,000, then one warning and silence                                       |
-| `storage.save` payload    | `jsonByteLength <= LIMITS.stateBytes`                                     |
-| Malformed messages        | Counted; one warning on the first, then ignored                           |
+| Guard | Value |
+|---|---|
+| Source check | `event.source === iframe.contentWindow` **and** `event.origin === "null"` |
+| Requests | 10 per second, then refused with a message |
+| Size reports | 30 per second, capped at 3,000 px |
+| Events surfaced to the UI | 1,000, then one warning and silence |
+| `storage.save` payload | `jsonByteLength <= LIMITS.stateBytes` |
+| Malformed messages | Counted; one warning on the first, then ignored |
 
 Sandbox-side guards in `run.ts`:
 
-| Guard           | Value                                                                  |
-| --------------- | ---------------------------------------------------------------------- |
-| Console output  | 60 messages/second, then a throttle notice                             |
-| `lab.result`    | Debounced to one per 250 ms                                            |
+| Guard | Value |
+|---|---|
+| Console output | 60 messages/second, then a throttle notice |
+| `lab.result` | Debounced to one per 250 ms |
 | Request timeout | 10 s (60 s for `latency.calibrate`, which plays clicks and may prompt) |
-| `init`          | Accepted once; later `init`s ignored                                   |
-| Host origin     | Must be in `__APP_ORIGINS__`, and pinned to the first one that spoke   |
+| `init` | Accepted once; later `init`s ignored |
+| Host origin | Must be in `__APP_ORIGINS__`, and pinned to the first one that spoke |
 
 ### 5. Watchdogs
 
 - **Ping/pong** every 1 s; 4 s of silence → the iframe is removed, status `unresponsive`.
-- **Load counting**: the `load` listener is attached _before_ `src` is set, so the first load is
+- **Load counting**: the `load` listener is attached *before* `src` is set, so the first load is
   always the sandbox page. A second `load` means the tool navigated its own frame → removed
   immediately, status `navigated`.
 - **Boot timeout**: 15 s without `ready` → status `unavailable` with a "is the sandbox running?"
@@ -206,23 +200,23 @@ or navigated page.
 - `error`, `unhandledrejection` and `securitypolicyviolation` are all forwarded, so the Workshop's
   automatic repair loop sees exactly what the sandbox blocked, with a plain-language explanation
   ("Tools cannot use the network.", "Tools cannot use eval() or new Function.").
-  - CSP violations caused by devtools fetching the sandbox's _own_ source maps are filtered out.
+  - CSP violations caused by devtools fetching the sandbox's *own* source maps are filtered out.
     Otherwise every tool would look broken and the repair loop would fire for nothing. This is also
     why the production sandbox build uses `sourcemap: "hidden"`.
 
 ## Static lint before anything runs
 
-`packages/protocol/src/lint.ts` catches six classes of mistake in generated code _before_ it is
+`packages/protocol/src/lint.ts` catches six classes of mistake in generated code *before* it is
 saved, so the model can be told precisely what to change:
 
-| Rule            | Catches                                                                   | Told to use instead      |
-| --------------- | ------------------------------------------------------------------------- | ------------------------ |
-| `network`       | `fetch(`, `XMLHttpRequest`, `new WebSocket`, `sendBeacon`, `EventSource(` | inline everything        |
-| `storage`       | `localStorage`, `sessionStorage`, `indexedDB`, `document.cookie`          | `lab.save` / `lab.load`  |
-| `dialogs`       | bare `alert(`, `confirm(`, `prompt(`                                      | show it in the page      |
-| `eval`          | bare `eval(`, `new Function(`                                             | —                        |
-| `external`      | `<script src>`, `<link href>`, `@import`, `<iframe>`                      | inline, or `lab`         |
-| `audio-context` | `new AudioContext` / `webkitAudioContext` / `OfflineAudioContext`         | `lab.sound`, `lab.clock` |
+| Rule | Catches | Told to use instead |
+|---|---|---|
+| `network` | `fetch(`, `XMLHttpRequest`, `new WebSocket`, `sendBeacon`, `EventSource(` | inline everything |
+| `storage` | `localStorage`, `sessionStorage`, `indexedDB`, `document.cookie` | `lab.save` / `lab.load` |
+| `dialogs` | bare `alert(`, `confirm(`, `prompt(` | show it in the page |
+| `eval` | bare `eval(`, `new Function(` | — |
+| `external` | `<script src>`, `<link href>`, `@import`, `<iframe>` | inline, or `lab` |
+| `audio-context` | `new AudioContext` / `webkitAudioContext` / `OfflineAudioContext` | `lab.sound`, `lab.clock` |
 
 The same rules are asserted against every template by `templates/templates.test.ts`, so the AI's
 examples can never teach a pattern the sandbox would block.
@@ -234,7 +228,7 @@ const parsed = new DOMParser().parseFromString(tool.html, "text/html");
 for (const node of [...parsed.head.childNodes, ...parsed.body.childNodes]) {
   const imported = document.importNode(node, true);
   document.body.appendChild(imported);
-  activateScripts(imported); // scripts parsed by DOMParser are inert; re-create them
+  activateScripts(imported);   // scripts parsed by DOMParser are inert; re-create them
 }
 ```
 
@@ -242,14 +236,10 @@ for (const node of [...parsed.head.childNodes, ...parsed.body.childNodes]) {
 `src` scripts) so they run **in document order**. This is why a tool's scripts behave exactly as
 they would in a normal page.
 
-`window.lab` is installed _before_ any tool code runs:
+`window.lab` is installed *before* any tool code runs:
 
 ```ts
-Object.defineProperty(window, "lab", {
-  value: Object.freeze(lab),
-  writable: false,
-  configurable: false,
-});
+Object.defineProperty(window, "lab", { value: Object.freeze(lab), writable: false, configurable: false });
 ```
 
 Nothing in the sandbox is a secret from the tool — they share a realm. The boundary is the iframe,
@@ -278,10 +268,8 @@ on the `ToolRecord` and, for a published tool of that version, on its community 
 `reportSize()` measures the **body**, not the viewport:
 
 ```ts
-const bottom = Math.max(
-  body.getBoundingClientRect().bottom + scrollY,
-  body.offsetTop + body.scrollHeight,
-);
+const bottom = Math.max(body.getBoundingClientRect().bottom + scrollY,
+                        body.offsetTop + body.scrollHeight);
 ```
 
 watched by both a `ResizeObserver` and a `MutationObserver`, batched into `requestAnimationFrame`,

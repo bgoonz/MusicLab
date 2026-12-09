@@ -32,24 +32,24 @@
 
 These must change together, or something breaks silently:
 
-| If you change…                              | Also change…                                                                           |
-| ------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `analytics.ts` `COUNTERS`                   | the `analytics/{day}` rules in `firestore.rules`                                       |
-| `headers.mjs`                               | nothing by hand — but re-run `build:prod` so `_headers` is regenerated                 |
-| A route that should be public               | `firebase.json` rewrites, and probably `seo.ts` + the sitemap                          |
-| `packages/sdk`'s API surface                | `packages/sdk/REFERENCE.md` (it _is_ the prompt)                                       |
-| Template conventions                        | `templates/README.md` (also the prompt) and `templates.test.ts`                        |
-| `SDK_VERSION`                               | every template manifest, and expect existing tools to need regenerating                |
-| `RECOMMENDED_MODELS`                        | `apps/web/src/workshop/model-guide.ts`                                                 |
-| A new `RequestMethod`                       | `messages.ts`, `run.ts`, `controller.ts`, and the SDK wrapper                          |
-| A new page                                  | `<Routes>` **and** `LAZY_PAGES` in `App.tsx`                                           |
-| A new Worker request that App Check guards  | spread `await appCheckHeaders()`, and list it in `services/protected-requests.test.ts` |
-| A new outside origin (script, frame, fetch) | the CSP in `firebase.json` and `apps/web/hosting-csp.test.ts`                          |
-| `app/features.ts` `UNFINISHED` paths        | `HELP_HIDDEN_PATHS` in `protocol/src/help.ts`                                          |
+| If you change… | Also change… |
+|---|---|
+| `analytics.ts` `COUNTERS` | the `analytics/{day}` rules in `firestore.rules` |
+| `headers.mjs` | nothing by hand — but re-run `build:prod` so `_headers` is regenerated |
+| A route that should be public | `firebase.json` rewrites, and probably `seo.ts` + the sitemap |
+| `packages/sdk`'s API surface | `packages/sdk/REFERENCE.md` (it *is* the prompt) |
+| Template conventions | `templates/README.md` (also the prompt) and `templates.test.ts` |
+| `SDK_VERSION` | every template manifest, and expect existing tools to need regenerating |
+| `RECOMMENDED_MODELS` | `apps/web/src/workshop/model-guide.ts` |
+| A new `RequestMethod` | `messages.ts`, `run.ts`, `controller.ts`, and the SDK wrapper |
+| A new page | `<Routes>` **and** `LAZY_PAGES` in `App.tsx` |
+| A new Worker request that App Check guards | spread `await appCheckHeaders()`, and list it in `services/protected-requests.test.ts` |
+| A new outside origin (script, frame, fetch) | the CSP in `firebase.json` and `apps/web/hosting-csp.test.ts` |
+| `app/features.ts` `UNFINISHED` paths | `HELP_HIDDEN_PATHS` in `protocol/src/help.ts` |
 
 ## Code conventions
 
-### Comments explain _why_
+### Comments explain *why*
 
 The codebase is unusually well commented, and the comments are almost all rationale, not
 description:
@@ -108,19 +108,19 @@ or `<Text>` from `app/RichText.tsx`. A block is a paragraph string, `{ h2 }`, `{
 
 ## Where to make common changes
 
-| Task                      | Start here                                                                                                                                                                   |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Add an SDK API            | `packages/sdk/src/…`, export from `index.ts`, document in `REFERENCE.md`, show it in a template                                                                              |
-| Add a `<lab-*>` component | a new `ui/elements/<name>.ts` factory, register it in `defineComponents` (`ui/components.ts`), style in `ui/styles.ts`, document in REFERENCE.md                             |
-| Add a tool permission     | `PERMISSIONS` in `manifest.ts` → `REQUEST_METHODS` + schema in `messages.ts` → handler in `controller.ts` → SDK wrapper → badge in `PermissionBadges.tsx`                    |
-| Add a template            | `templates/<id>.html` (id must match the filename); `npm test` and `npm run test:e2e` check it; add a row to `templates/README.md`                                           |
-| Add a public SEO page     | `apps/web/src/library/seo.ts`, a `firebase.json` rewrite, and a painted `apps/web/public/social/{slug}.jpg`. `npm run social-images` refreshes icons and the home image only |
-| Add a setting field type  | `SettingFieldSchema` + `resolveSetting` in `protocol/src/settings.ts`, then `practice/SettingsForm.tsx`                                                                      |
-| Add a stored record type  | an interface extending `OwnedRecord` in `services/`, wire it into `services.tsx` (**both** guest and cloud), then `data.ts` export/import and `move.ts` migration            |
-| Add an analytics counter  | `COUNTERS` in `analytics.ts` **and** `firestore.rules`                                                                                                                       |
-| Change the AI's behaviour | `packages/generator/src/prompt.ts`, or the documents it embeds (`REFERENCE.md`, `templates/README.md`)                                                                       |
-| Change free-AI limits     | `apps/worker/wrangler.toml` `[vars]`, then redeploy the Worker                                                                                                               |
-| Change the sandbox's CSP  | `apps/sandbox/headers.mjs` only; `headers.test.ts` will tell you what you broke                                                                                              |
+| Task | Start here |
+|---|---|
+| Add an SDK API | `packages/sdk/src/…`, export from `index.ts`, document in `REFERENCE.md`, show it in a template |
+| Add a `<lab-*>` component | a new `ui/elements/<name>.ts` factory, register it in `defineComponents` (`ui/components.ts`), style in `ui/styles.ts`, document in REFERENCE.md |
+| Add a tool permission | `PERMISSIONS` in `manifest.ts` → `REQUEST_METHODS` + schema in `messages.ts` → handler in `controller.ts` → SDK wrapper → badge in `PermissionBadges.tsx` |
+| Add a template | `templates/<id>.html` (id must match the filename); `npm test` and `npm run test:e2e` check it; add a row to `templates/README.md` |
+| Add a public SEO page | `apps/web/src/library/seo.ts`, a `firebase.json` rewrite, and a painted `apps/web/public/social/{slug}.jpg`. `npm run social-images` refreshes icons and the home image only |
+| Add a setting field type | `SettingFieldSchema` + `resolveSetting` in `protocol/src/settings.ts`, then `practice/SettingsForm.tsx` |
+| Add a stored record type | an interface extending `OwnedRecord` in `services/`, wire it into `services.tsx` (**both** guest and cloud), then `data.ts` export/import and `move.ts` migration |
+| Add an analytics counter | `COUNTERS` in `analytics.ts` **and** `firestore.rules` |
+| Change the AI's behaviour | `packages/generator/src/prompt.ts`, or the documents it embeds (`REFERENCE.md`, `templates/README.md`) |
+| Change free-AI limits | `apps/worker/wrangler.toml` `[vars]`, then redeploy the Worker |
+| Change the sandbox's CSP | `apps/sandbox/headers.mjs` only; `headers.test.ts` will tell you what you broke |
 
 ## Working rules for this repository
 

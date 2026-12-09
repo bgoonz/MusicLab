@@ -1,0 +1,9 @@
+# The SDK reference goes into every AI build prompt: padded tables cost tokens on every request.
+packages/sdk/REFERENCE.md
+# Table-heavy indexes the admin chat bundles: padded tables push it over its budget.
+docs/README.md
+docs/proposals/README.md
+docs/code-architecture/
+docs/features/credits.md
+docs/features/search-and-indexing.md
+docs/features/live-lessons.md

@@ -2,7 +2,7 @@
 
 ## The repository pattern
 
-Every page depends on an _interface_, never a database. `apps/web/src/app/services.tsx` is the only
+Every page depends on an *interface*, never a database. `apps/web/src/app/services.tsx` is the only
 file that chooses implementations:
 
 ```
@@ -26,37 +26,37 @@ can find and migrate leftover guest data.
 
 ## Where every piece of state lives
 
-| Data                       | Guest                                                               | Account                                                      | Notes                                                                                                        |
-| -------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| Tools + versions           | IndexedDB `practice-lab`                                            | `users/{uid}/tools/{id}` + `/versions/{vid}`                 | One version per tool (plus an AI change waiting for Keep or Undo)                                            |
-| Tool progress (`lab.save`) | `localStorage["practice-lab:progress:{toolId}"]`                    | `users/{uid}/progress/{toolId}`                              | Firestore stores it as a **JSON string**                                                                     |
-| Lessons                    | IndexedDB `practice-lab-lessons`                                    | `users/{uid}/lessons/{id}`                                   |                                                                                                              |
-| Routines                   | IndexedDB `practice-lab-routines`                                   | `users/{uid}/routines/{id}`                                  |                                                                                                              |
-| Sessions                   | IndexedDB `practice-lab-sessions`                                   | `users/{uid}/sessions/{id}`                                  |                                                                                                              |
-| Calendar weeks             | IndexedDB `practice-lab-calendar`                                   | `users/{uid}/calendar/{2026-W49}`                            | Includes that week's planner chat                                                                            |
-| Score excerpts             | IndexedDB `practice-lab-excerpts`                                   | `users/{uid}/excerpts/{id}`                                  |                                                                                                              |
-| Saved YouTube videos       | IndexedDB `practice-lab-videos`                                     | `users/{uid}/videos/{youtube-id}`                            | Id is `youtube-{videoId}`, so saving twice is one record                                                     |
-| Video playlists            | IndexedDB `practice-lab-playlists`                                  | `users/{uid}/playlists/{id}`                                 | Ordered; ≤ 100 videos each                                                                                   |
-| Tool takes (`lab.takes`)   | IndexedDB `practice-lab-tool-takes`                                 | —                                                            | The audio never leaves the device, signed in or not                                                          |
-| Recording markers          | `localStorage["practice-lab:markers"]`                              | —                                                            | Keyed by the file (name·size·length) or the video, not by the tool; last 200 recordings                      |
-| Looper layers              | memory only                                                         | —                                                            | They go when the tool closes                                                                                 |
-| User settings              | `localStorage["practice-lab:settings"]`                             | `users/{uid}/settings/prefs`                                 | First account read falls back to the device's                                                                |
-| Account profile            | —                                                                   | `users/{uid}`                                                | Name + timestamps only, for the admin dashboard                                                              |
-| Published tools            | IndexedDB `practice-lab-community`                                  | `community/{id}`                                             | Anyone can read                                                                                              |
-| Ratings                    | same DB, `reviews` store                                            | `reviews/{toolKey__uid}`                                     | One per person per tool                                                                                      |
-| Reports                    | same DB, `reports` store                                            | `reports/{auto}`                                             | Admin-only read                                                                                              |
-| Daily counters             | —                                                                   | `analytics/{YYYY-MM-DD}`                                     | Increment-only, admin-only read                                                                              |
-| OpenRouter key             | `localStorage["practice-lab:secret:openrouter"]`, AES-GCM encrypted | —                                                            | The key never leaves the device                                                                              |
-| Microphone latency         | `localStorage["practice-lab:mic-latency"]`                          | —                                                            | Belongs to the device, not the account                                                                       |
-| Guest identity             | `localStorage["practice-lab:guest-id"]`                             | —                                                            | `guest-{uuid}`                                                                                               |
-| Recently opened tools      | `localStorage["practice-lab:recent:{userId}"]`                      | —                                                            | Last 30, for "Continue"                                                                                      |
-| Feature previews           | `localStorage["practice-lab:features"]`                             | —                                                            | Unfinished features switched on for this device                                                              |
-| Free-AI usage              | —                                                                   | Cloudflare **D1** (`free_users`, `free_budget`, `free_runs`) | Keyed by Firebase uid                                                                                        |
-| Feedback rate limits       | —                                                                   | Cloudflare D1 (`feedback_sends`)                             | A hash of the IP, never the IP                                                                               |
-| Feedback for credits       | —                                                                   | Cloudflare D1 (`reward_feedback`)                            | Keyed by Firebase uid; staff award credits from it                                                           |
-| Welcome email sent         | —                                                                   | Cloudflare D1 (`welcome_emails`, `worker_settings`)          | One row per uid, claimed before sending; no email address ([welcome-email.md](../features/welcome-email.md)) |
-| Promotion banner           | `localStorage["practice-lab:promotion-dismissed"]`                  | Firestore `announcements/promotion`                          | Admins write it                                                                                              |
-| Hidden/deleted templates   | `localStorage["practice-lab:template-status"]` (last copy seen)     | Firestore `templateCatalog/status`                           | Anyone reads; admins write ([below](#template-catalog-status))                                               |
+| Data | Guest | Account | Notes |
+|---|---|---|---|
+| Tools + versions | IndexedDB `practice-lab` | `users/{uid}/tools/{id}` + `/versions/{vid}` | One version per tool (plus an AI change waiting for Keep or Undo) |
+| Tool progress (`lab.save`) | `localStorage["practice-lab:progress:{toolId}"]` | `users/{uid}/progress/{toolId}` | Firestore stores it as a **JSON string** |
+| Lessons | IndexedDB `practice-lab-lessons` | `users/{uid}/lessons/{id}` | |
+| Routines | IndexedDB `practice-lab-routines` | `users/{uid}/routines/{id}` | |
+| Sessions | IndexedDB `practice-lab-sessions` | `users/{uid}/sessions/{id}` | |
+| Calendar weeks | IndexedDB `practice-lab-calendar` | `users/{uid}/calendar/{2026-W49}` | Includes that week's planner chat |
+| Score excerpts | IndexedDB `practice-lab-excerpts` | `users/{uid}/excerpts/{id}` | |
+| Saved YouTube videos | IndexedDB `practice-lab-videos` | `users/{uid}/videos/{youtube-id}` | Id is `youtube-{videoId}`, so saving twice is one record |
+| Video playlists | IndexedDB `practice-lab-playlists` | `users/{uid}/playlists/{id}` | Ordered; ≤ 100 videos each |
+| Tool takes (`lab.takes`) | IndexedDB `practice-lab-tool-takes` | — | The audio never leaves the device, signed in or not |
+| Recording markers | `localStorage["practice-lab:markers"]` | — | Keyed by the file (name·size·length) or the video, not by the tool; last 200 recordings |
+| Looper layers | memory only | — | They go when the tool closes |
+| User settings | `localStorage["practice-lab:settings"]` | `users/{uid}/settings/prefs` | First account read falls back to the device's |
+| Account profile | — | `users/{uid}` | Name + timestamps only, for the admin dashboard |
+| Published tools | IndexedDB `practice-lab-community` | `community/{id}` | Anyone can read |
+| Ratings | same DB, `reviews` store | `reviews/{toolKey__uid}` | One per person per tool |
+| Reports | same DB, `reports` store | `reports/{auto}` | Admin-only read |
+| Daily counters | — | `analytics/{YYYY-MM-DD}` | Increment-only, admin-only read |
+| OpenRouter key | `localStorage["practice-lab:secret:openrouter"]`, AES-GCM encrypted | — | The key never leaves the device |
+| Microphone latency | `localStorage["practice-lab:mic-latency"]` | — | Belongs to the device, not the account |
+| Guest identity | `localStorage["practice-lab:guest-id"]` | — | `guest-{uuid}` |
+| Recently opened tools | `localStorage["practice-lab:recent:{userId}"]` | — | Last 30, for "Continue" |
+| Feature previews | `localStorage["practice-lab:features"]` | — | Unfinished features switched on for this device |
+| Free-AI usage | — | Cloudflare **D1** (`free_users`, `free_budget`, `free_runs`) | Keyed by Firebase uid |
+| Feedback rate limits | — | Cloudflare D1 (`feedback_sends`) | A hash of the IP, never the IP |
+| Feedback for credits | — | Cloudflare D1 (`reward_feedback`) | Keyed by Firebase uid; staff award credits from it |
+| Welcome email sent | — | Cloudflare D1 (`welcome_emails`, `worker_settings`) | One row per uid, claimed before sending; no email address ([welcome-email.md](../features/welcome-email.md)) |
+| Promotion banner | `localStorage["practice-lab:promotion-dismissed"]` | Firestore `announcements/promotion` | Admins write it |
+| Hidden/deleted templates | `localStorage["practice-lab:template-status"]` (last copy seen) | Firestore `templateCatalog/status` | Anyone reads; admins write ([below](#template-catalog-status)) |
 
 ### All localStorage keys
 
@@ -76,31 +76,27 @@ To find them all: `grep -rhno 'practice-lab:[a-z-]*' apps/web/src | sort -u`.
 
 ```ts
 interface ToolRecord {
-  id: string; // the manifest id — the primary key everywhere
+  id: string;              // the manifest id — the primary key everywhere
   ownerId: string;
-  title;
-  description;
-  category; // denormalised from the *current* version
-  createdAt;
-  updatedAt: number;
+  title, description, category;   // denormalised from the *current* version
+  createdAt, updatedAt: number;
   currentVersionId: string;
   versionCount: number;
-  basedOn?: string; // the template or tool this was copied from
+  basedOn?: string;        // the template or tool this was copied from
   thumbnail?: { image: string; versionId: string; takenAt: number };
-  // card picture of an AI-built version: JPEG data: URL, 800 × 420, ≤ 400,000 chars
-  deletedAt?: number; // in Recently deleted since then (soft delete); purged 30 days later
+                           // card picture of an AI-built version: JPEG data: URL, 800 × 420, ≤ 400,000 chars
+  deletedAt?: number;      // in Recently deleted since then (soft delete); purged 30 days later
 }
 
 interface ToolVersionRecord {
-  id: string;
-  toolId: string;
-  number: number; // 1, 2, 3… in save order
-  label: string; // "Built: a metronome that…", "Fixed errors", "Edited by hand"
+  id: string; toolId: string;
+  number: number;          // 1, 2, 3… in save order
+  label: string;           // "Built: a metronome that…", "Fixed errors", "Edited by hand"
   kind: "created" | "changed" | "repaired" | "edited" | "imported" | "copied";
-  tool: Tool; // the complete manifest + html
+  tool: Tool;              // the complete manifest + html
   createdAt: number;
-  usage?: GenerateUsage; // tokens and cost, when AI made it
-  replaces?: string; // an AI change waiting for Keep or Undo: the version it would replace
+  usage?: GenerateUsage;   // tokens and cost, when AI made it
+  replaces?: string;       // an AI change waiting for Keep or Undo: the version it would replace
 }
 ```
 
@@ -120,7 +116,7 @@ Rules both implementations enforce identically:
   Community page or card; all through `tool/useDeleteTool.tsx`, behind one confirm) calls `trash`, which
   sets `deletedAt` and keeps the version and saved progress. `list`, `get` and `current` leave deleted
   tools out, so they vanish from the library, routines, lesson plans and pickers; `get(id, { includeDeleted:
-true })` and `versions` still see them. `listDeleted` feeds the Recently deleted section on `/tools`
+  true })` and `versions` still see them. `listDeleted` feeds the Recently deleted section on `/tools`
   (`library/RecentlyDeleted.tsx`); `restore` removes `deletedAt`; `remove` deletes for good ("Delete now").
   `addVersion` keeps `deletedAt`, so a save never brings a deleted tool back by itself. `purgeExpired`
   removes tools deleted 30 or more days ago, with their progress, when the library (`/` or `/tools`)
@@ -170,24 +166,22 @@ working. Community's same-owner, same-title de-duplication skips former members.
 interface Drill {
   id: string;
   source: { kind: "template"; file: string } | { kind: "tool"; id: string };
-  title: string; // snapshot, shown if the tool is gone
+  title: string;                   // snapshot, shown if the tool is gone
   minutes: number;
-  settings: SettingValues | null; // presets for the tool's declared settings
+  settings: SettingValues | null;  // presets for the tool's declared settings
   goal: string;
-  review?: boolean; // bring back recent misses (missing means yes)
+  review?: boolean;                // bring back recent misses (missing means yes)
 }
 
 interface SessionRecord extends OwnedRecord {
-  routineId;
-  routineTitle;
-  startedAt;
-  endedAt: number;
-  drills: DrillOutcome[]; // { plannedMinutes, seconds, skipped, result, reviewed }
-  pickUp: string; // "where to pick up next time"
+  routineId, routineTitle;
+  startedAt, endedAt: number;
+  drills: DrillOutcome[];   // { plannedMinutes, seconds, skipped, result, reviewed }
+  pickUp: string;           // "where to pick up next time"
 }
 ```
 
-`dueReview()` (`services/review.ts`) replays every session _of that tool, from any routine_, with
+`dueReview()` (`services/review.ts`) replays every session *of that tool, from any routine*, with
 FSRS (`spacedReview` from `packages/sdk/src/spaced.ts`, on `ts-fsrs`): each session's report is one review,
 a missed item is due again straight away, an item reported right waits whole days that grow as it keeps
 coming back right. The box (1–5) groups items by wait: up to 2 days, a week, a month, longer. The items due now, lowest box first, become
@@ -240,18 +234,18 @@ setting, without either side knowing about the other.
 [12 — Authentication and authorization](12-authentication-and-authorization.md#2-authorization-in-firestore)
 walks through it in full, including live lessons, shared routines and usernames. Summary:
 
-| Path                        | Read                                                       | Write                                                                                                                              |
-| --------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `users/{uid}/**`            | owner, or admin (collection-group reads for the dashboard) | owner only                                                                                                                         |
-| `users/{uid}` (profile)     | owner or admin                                             | owner, **and** only the 5 allowed keys with type checks                                                                            |
-| `community/{id}`            | anyone                                                     | the publisher; a former member's entry: admin delete only                                                                          |
-| `reviews/{toolKey__uid}`    | anyone                                                     | that reviewer                                                                                                                      |
-| `reports/{id}`              | admin                                                      | anyone may create                                                                                                                  |
-| `underReview/{publishedId}` | anyone                                                     | a signed-in, unbanned account may create (first report); admin deletes ([search-and-indexing](../features/search-and-indexing.md)) |
-| `analytics/{YYYY-MM-DD}`    | admin                                                      | anyone may increment, but only known counters, each with a per-write maximum                                                       |
-| `admin/{docId}`             | admin                                                      | admin; `admin/config.adminEmails` capped at 50                                                                                     |
-| `bench/{runId}/**`          | admin                                                      | admin; a result's tool HTML capped at 256 KB                                                                                       |
-| `templateCatalog/status`    | anyone                                                     | admin; only `hidden`, `deleted` (lists ≤ 200) and `updatedAt`                                                                      |
+| Path | Read | Write |
+|---|---|---|
+| `users/{uid}/**` | owner, or admin (collection-group reads for the dashboard) | owner only |
+| `users/{uid}` (profile) | owner or admin | owner, **and** only the 5 allowed keys with type checks |
+| `community/{id}` | anyone | the publisher; a former member's entry: admin delete only |
+| `reviews/{toolKey__uid}` | anyone | that reviewer |
+| `reports/{id}` | admin | anyone may create |
+| `underReview/{publishedId}` | anyone | a signed-in, unbanned account may create (first report); admin deletes ([search-and-indexing](../features/search-and-indexing.md)) |
+| `analytics/{YYYY-MM-DD}` | admin | anyone may increment, but only known counters, each with a per-write maximum |
+| `admin/{docId}` | admin | admin; `admin/config.adminEmails` capped at 50 |
+| `bench/{runId}/**` | admin | admin; a result's tool HTML capped at 256 KB |
+| `templateCatalog/status` | anyone | admin; only `hidden`, `deleted` (lists ≤ 200) and `updatedAt` |
 
 `isAdmin()` requires a verified email that is either the owner's or listed in
 `admin/config.adminEmails`. `useIsAdmin()` in the app just tries to read `admin/config` — the rules

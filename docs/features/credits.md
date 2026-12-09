@@ -12,11 +12,11 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 
 ## Tables (`apps/worker/migrations/0005_credit_ledger.sql`)
 
-| Table             | What                                                                                                                                                                                                   |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `credit_accounts` | One row per account: `balance_micro` and `reserved_micro`. Available = balance − reserved. Both have `CHECK (… >= 0)`.                                                                                 |
-| `credit_entries`  | Every change to a balance, never edited: `grant`, `purchase`, `usage`, `adjustment` or `refund`, the signed amount, the balance after, an optional external `ref` and a note. `(kind, ref)` is unique. |
-| `credit_holds`    | Credit held for a paid request in progress: amount, when, and once settled, what was charged and the outcome (`ok`, `failed`, `expired`).                                                              |
+| Table | What |
+|---|---|
+| `credit_accounts` | One row per account: `balance_micro` and `reserved_micro`. Available = balance − reserved. Both have `CHECK (… >= 0)`. |
+| `credit_entries` | Every change to a balance, never edited: `grant`, `purchase`, `usage`, `adjustment` or `refund`, the signed amount, the balance after, an optional external `ref` and a note. `(kind, ref)` is unique. |
+| `credit_holds` | Credit held for a paid request in progress: amount, when, and once settled, what was charged and the outcome (`ok`, `failed`, `expired`). |
 
 ## Rules (`apps/worker/src/ledger.ts`)
 
@@ -65,7 +65,7 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
   pricing. Refunds use the original amount Stripe charged, including tax in both cases. Deploy the web app
   before this Worker change so billing can show the pricing policy reported by either version.
 - **App Check before going live.** With `APP_CHECK = "true"`, checkout and paid requests need a Firebase App Check token. Setup:
-  1. In the Firebase console, App Check → register the web app with **reCAPTCHA Enterprise** (create the site key in Google Cloud, allowing `practicelabmusic.com`, `practice-lab-dev-9d0aa3.web.app` and `practice-lab-dev-9d0aa3.firebaseapp.com`, the hosts in `deploy.json` `appOrigins`). Don't turn on App Check _enforcement_ for Firestore or Auth in the console; only the Worker checks tokens.
+  1. In the Firebase console, App Check → register the web app with **reCAPTCHA Enterprise** (create the site key in Google Cloud, allowing `practicelabmusic.com`, `practice-lab-dev-9d0aa3.web.app` and `practice-lab-dev-9d0aa3.firebaseapp.com`, the hosts in `deploy.json` `appOrigins`). Don't turn on App Check *enforcement* for Firestore or Auth in the console; only the Worker checks tokens.
   2. Put the site key (public) in `deploy.json` as `appCheckSiteKey`; `scripts/build-prod.mjs` builds the app with it as `VITE_APP_CHECK_SITE_KEY`.
   3. `APP_CHECK_PROJECT_NUMBER` is set in `wrangler.toml` (138237056136). Deploy the app, check checkout still works, then set `APP_CHECK = "true"` and deploy the Worker.
 - **Subscriptions** (Pro, Teacher) come after credit packs.
@@ -171,6 +171,7 @@ ref `feedback:<id>`, so each message is paid once even if Award is pressed twice
 only on paid AI, so it comes out of the paid OpenRouter key (`OPENROUTER_PAID_KEY`, $300 total limit,
 expires 31 May 2027). Like every grant, it isn't refundable.
 
+
 **Done 2 December 2026:** all steps below, live keys in, `BILLING_LIVE = "true"`, a real $5 purchase and refund checked.
 
 1. Apply the migrations: `npx wrangler d1 migrations apply practice-lab-free --remote` (0005 to 0009).
@@ -223,7 +224,7 @@ unchanged.
 
 ## Funnel events, inline buy button, Opus visitor trial (7 December 2026)
 
-_(The visitor trial below was removed on 8 December 2026; see above.)_
+*(The visitor trial below was removed on 8 December 2026; see above.)*
 
 - **Funnel events** (`apps/web/src/services/funnel.ts`, Google Analytics on the live site only): `sign_up` / `login`, `build_start` / `build_done` / `build_failed` (mode, who pays: visitor, free, credits, browser or server key; a failure's code, never its message), `free_builds_used` (once a tab), `begin_checkout` (pack, price, where: `settings` or `free_builds_used`), `checkout_cancelled`, and `purchase` (`purchase-measurement.ts`). No account, email, prompt or payment detail is sent.
 - **Inline buy button** (`app/BuyCredits.tsx`): where a signed-in person's free builds run out, "Buy 500 credits, $5.00" goes straight to Stripe Checkout for the smallest pack on sale (`GET /free/offer` packs), with "Other packs" linking to Plan & billing. Not in the iOS and Android apps.
@@ -233,11 +234,12 @@ _(The visitor trial below was removed on 8 December 2026; see above.)_
 
 Bryan's answers to the questions in [build reliability](../archive/archive-build-reliability.md#paid-hold-findings-and-decisions):
 
-| Question                              | Answer                       | What it does (`apps/worker/src/app.ts`)                                                                                                                                                                                                                                                                                                 |
-| ------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Paid build hold                       | "About $2"                   | `PAID_BUILD_HOLD_USD = 2` for builds and fixes (`buildHold` → `paidRun` `holdUpToUsd`). With less available, the hold is what's available, down to `PAID_HOLD_USD` ($1). Lesson notes and the planner still hold $1. New calls stop at half the hold, so an Opus build ($0.60–0.85 a call) can now retry a file that failed the checks. |
-| Paid retry after a dropped connection | "Yes, within the hold"       | `metered()` counts an unreported call at a quarter of the hold instead of refusing every further call. With $2 held, a dropped call leaves room for one retry; two drops stop the request.                                                                                                                                              |
-| Full hold charge                      | "Charge only the known cost" | `respond()` charges a paid request the cost OpenRouter reported, never the whole hold. Free runs still count the whole reservation against the free budget when a cost is unknown, to stay under the $15 cap.                                                                                                                           |
-| Visitor fixes count                   | "Count builds only"          | `VISITOR_DAILY_BUILDS` counts visitor builds only (`store.ts`), and a visitor's fix isn't checked against it. The shared free budget still caps visitor spending.                                                                                                                                                                       |
+| Question | Answer | What it does (`apps/worker/src/app.ts`) |
+|---|---|---|
+| Paid build hold | "About $2" | `PAID_BUILD_HOLD_USD = 2` for builds and fixes (`buildHold` → `paidRun` `holdUpToUsd`). With less available, the hold is what's available, down to `PAID_HOLD_USD` ($1). Lesson notes and the planner still hold $1. New calls stop at half the hold, so an Opus build ($0.60–0.85 a call) can now retry a file that failed the checks. |
+| Paid retry after a dropped connection | "Yes, within the hold" | `metered()` counts an unreported call at a quarter of the hold instead of refusing every further call. With $2 held, a dropped call leaves room for one retry; two drops stop the request. |
+| Full hold charge | "Charge only the known cost" | `respond()` charges a paid request the cost OpenRouter reported, never the whole hold. Free runs still count the whole reservation against the free budget when a cost is unknown, to stay under the $15 cap. |
+| Visitor fixes count | "Count builds only" | `VISITOR_DAILY_BUILDS` counts visitor builds only (`store.ts`), and a visitor's fix isn't checked against it. The shared free budget still caps visitor spending. |
 
 Tests: `apps/worker/src/app.test.ts` "paid hold decisions".
+

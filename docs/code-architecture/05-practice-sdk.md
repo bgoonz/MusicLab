@@ -25,36 +25,36 @@ unit-tested in plain Node.
 
 ## The `lab` surface
 
-| Namespace                  | What it is for                                                                                                                                                                                                                                            |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lab.version`, `lab.tool`  | The SDK version and the running tool's frozen manifest                                                                                                                                                                                                    |
-| `lab.clock`                | Musical time on Tone.Transport                                                                                                                                                                                                                            |
-| `lab.sound`                | Clicks, notes, chords, sequences, drums, drones, master volume                                                                                                                                                                                            |
-| `lab.patterns`             | Beat-relative rhythms, grooves, comping, melodies — composable                                                                                                                                                                                            |
-| `lab.voicings`             | Keyboard inversions, guitar shapes, voice leading                                                                                                                                                                                                         |
-| `lab.parts`, `lab.band`    | Named backing layers with mute/solo/volume; a ready-made band                                                                                                                                                                                             |
-| `lab.theory`               | Scales, chords, intervals (built on `tonal`); note names in any naming system (`noteLabel`), Roman numerals in a key both ways (`numeral`, `analyze`, `numerals`: figures, secondary chords, mixture, N6, augmented sixths), twelve-tone rows (`toneRow`) |
-| `lab.notation`             | Staff notation (lazy-loads `abcjs`): 13 clefs including the grand staff, labels under notes                                                                                                                                                               |
-| `lab.random`               | Pickers, shuffles, `seeded()` for repeatable exercises                                                                                                                                                                                                    |
-| `lab.randomizer`           | Chord progressions, one-bar rhythms and scale licks, seeded so a roll can be repeated                                                                                                                                                                     |
-| `lab.mic`, `lab.midi`      | Input the host listens for, forwarded as musical events                                                                                                                                                                                                   |
-| `lab.score`                | `match`, `timing`, `drift`, `cents`, `pitch`, `windows`                                                                                                                                                                                                   |
-| `lab.tuning`               | Reference pitch, temperaments, transposing instruments, solfège                                                                                                                                                                                           |
-| `lab.analysis`             | Pitch trace, stability, vibrato, range                                                                                                                                                                                                                    |
-| `lab.charts`               | Chord charts parsed from text, for `lab.band`                                                                                                                                                                                                             |
-| `lab.excerpt`              | A passage of real music the musician imported                                                                                                                                                                                                             |
-| `lab.video`                | A YouTube, TikTok, Facebook or Instagram video in the site's own player beside the tool: passage, repeat, gap, speed (YouTube only), pass count; `capabilities` per site                                                                                  |
-| `lab.media`                | The musician's own audio/video file in the app's player: speed with pitch kept, transpose, focus filter, A–B loop, gap, speed trainer, mirror                                                                                                             |
-| `lab.takes`                | Takes the app records (`"record"`): start on a press, count-in or a clock time, stop, list, play back lined up with the clock or `lab.media`, rename, note, tool data, delete and save (both asked)                                                       |
-| `lab.looper`               | A looper pedal the app records and plays (`"record"`): a first layer in bars or free, overdubs, mute, volume, undo/redo, half speed, reverse, save as WAV (asked), keep as takes                                                                          |
-| `lab.youtube`, `lab.audio` | Older single-purpose versions of the two above, kept for existing tools                                                                                                                                                                                   |
-| `lab.settings`             | Values a routine preset, or the musician's preferences                                                                                                                                                                                                    |
-| `lab.review`               | Items due for review (FSRS from `missed` and `correctItems`); `.items` has box and due date                                                                                                                                                               |
-| `lab.spaced`               | FSRS for a tool's own cards: `review(memory, right)`, `recall`, `fromBox`, `box`                                                                                                                                                                          |
-| `lab.result(...)`          | Report the session tally for the recap and history                                                                                                                                                                                                        |
-| `lab.announce(...)`        | A polite screen-reader status line                                                                                                                                                                                                                        |
-| `lab.save` / `lab.load`    | Per-tool JSON storage, ≤ 100 KB                                                                                                                                                                                                                           |
-| `lab.pdf(...)`             | Build a PDF (lines, shapes, text, SVG) to hand over with `lab.export({ type: "pdf" })`                                                                                                                                                                    |
+| Namespace | What it is for |
+|---|---|
+| `lab.version`, `lab.tool` | The SDK version and the running tool's frozen manifest |
+| `lab.clock` | Musical time on Tone.Transport |
+| `lab.sound` | Clicks, notes, chords, sequences, drums, drones, master volume |
+| `lab.patterns` | Beat-relative rhythms, grooves, comping, melodies — composable |
+| `lab.voicings` | Keyboard inversions, guitar shapes, voice leading |
+| `lab.parts`, `lab.band` | Named backing layers with mute/solo/volume; a ready-made band |
+| `lab.theory` | Scales, chords, intervals (built on `tonal`); note names in any naming system (`noteLabel`), Roman numerals in a key both ways (`numeral`, `analyze`, `numerals`: figures, secondary chords, mixture, N6, augmented sixths), twelve-tone rows (`toneRow`) |
+| `lab.notation` | Staff notation (lazy-loads `abcjs`): 13 clefs including the grand staff, labels under notes |
+| `lab.random` | Pickers, shuffles, `seeded()` for repeatable exercises |
+| `lab.randomizer` | Chord progressions, one-bar rhythms and scale licks, seeded so a roll can be repeated |
+| `lab.mic`, `lab.midi` | Input the host listens for, forwarded as musical events |
+| `lab.score` | `match`, `timing`, `drift`, `cents`, `pitch`, `windows` |
+| `lab.tuning` | Reference pitch, temperaments, transposing instruments, solfège |
+| `lab.analysis` | Pitch trace, stability, vibrato, range |
+| `lab.charts` | Chord charts parsed from text, for `lab.band` |
+| `lab.excerpt` | A passage of real music the musician imported |
+| `lab.video` | A YouTube, TikTok, Facebook or Instagram video in the site's own player beside the tool: passage, repeat, gap, speed (YouTube only), pass count; `capabilities` per site |
+| `lab.media` | The musician's own audio/video file in the app's player: speed with pitch kept, transpose, focus filter, A–B loop, gap, speed trainer, mirror |
+| `lab.takes` | Takes the app records (`"record"`): start on a press, count-in or a clock time, stop, list, play back lined up with the clock or `lab.media`, rename, note, tool data, delete and save (both asked) |
+| `lab.looper` | A looper pedal the app records and plays (`"record"`): a first layer in bars or free, overdubs, mute, volume, undo/redo, half speed, reverse, save as WAV (asked), keep as takes |
+| `lab.youtube`, `lab.audio` | Older single-purpose versions of the two above, kept for existing tools |
+| `lab.settings` | Values a routine preset, or the musician's preferences |
+| `lab.review` | Items due for review (FSRS from `missed` and `correctItems`); `.items` has box and due date |
+| `lab.spaced` | FSRS for a tool's own cards: `review(memory, right)`, `recall`, `fromBox`, `box` |
+| `lab.result(...)` | Report the session tally for the recap and history |
+| `lab.announce(...)` | A polite screen-reader status line |
+| `lab.save` / `lab.load` | Per-tool JSON storage, ≤ 100 KB |
+| `lab.pdf(...)` | Build a PDF (lines, shapes, text, SVG) to hand over with `lab.export({ type: "pdf" })` |
 
 ## Design decisions worth knowing
 
@@ -129,33 +129,21 @@ takes store. `ToolFrame` draws the red sign (`LooperRecordingIndicator`) and the
 range tempo plans also hold written tempos. Every callback receives both:
 
 ```ts
-{
-  (time,
-    bar,
-    beat,
-    step,
-    bpm,
-    writtenBpm,
-    countingIn,
-    isDownbeat,
-    pass,
-    passStart,
-    ui);
-}
+{ time, bar, beat, step, bpm, writtenBpm, countingIn, isDownbeat, pass, passStart, ui }
 ```
 
 `bpm` is what is actually being played — use it for timing maths (`60 / bpm` seconds per beat).
 `writtenBpm` is what the score says. Callbacks schedule sound with `time` and do visual work inside
-`ui(() => …)`, which Tone's `Draw` runs when the sound is _heard_ rather than when it was
+`ui(() => …)`, which Tone's `Draw` runs when the sound is *heard* rather than when it was
 scheduled.
 
 ### Three clocks, explicitly converted
 
-| Clock                                                     | Where it lives                            | Bridged by                           |
-| --------------------------------------------------------- | ----------------------------------------- | ------------------------------------ |
-| Audio clock                                               | Inside the sandbox (Tone)                 | —                                    |
-| Wall clock (`performance.timeOrigin + performance.now()`) | `InputEvent.at`, crossing the iframe      | `input/time.ts`                      |
-| Scheduler lookahead                                       | `clock.now()` runs ahead of what is heard | `clock.inputTime()` = "now" as heard |
+| Clock | Where it lives | Bridged by |
+|---|---|---|
+| Audio clock | Inside the sandbox (Tone) | — |
+| Wall clock (`performance.timeOrigin + performance.now()`) | `InputEvent.at`, crossing the iframe | `input/time.ts` |
+| Scheduler lookahead | `clock.now()` runs ahead of what is heard | `clock.inputTime()` = "now" as heard |
 
 Input events cross the boundary in wall-clock milliseconds because that is the only timeline both
 documents share. The SDK converts them to its own audio clock and subtracts the device's measured
@@ -165,7 +153,7 @@ with like.
 ### Ranges replace manual bar counting
 
 `lab.clock.setRange({ from, bars, repeat, tempo })` handles count-in, looping a few bars and
-ramping tempo per pass. Callbacks still report the musical `bar`/`beat` _inside_ the range while
+ramping tempo per pass. Callbacks still report the musical `bar`/`beat` *inside* the range while
 `time` increases monotonically, so `chords[bar % chords.length]` keeps working and
 `lab.score.match` can score across every pass (`result.passes` gives each pass's tally).
 `position.ts` holds all of this as pure, unit-tested functions.
@@ -218,14 +206,14 @@ numbers with their notes itself (abcjs gives them no position classes).
 
 The other elements built for listening and playing along:
 
-| Element                                        | What it does                                                                                                                                                                                                               |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `<lab-tuner>`                                  | Note and cents (to a tenth) from the mic, eased over about a quarter of a second; `instrument` locks to an open-string tuning; `history` (4 s, or `history="8"`) adds a strip of recent cents with a screen-reader summary |
-| `<lab-pitch-trace>`                            | Pitch over time against target notes with a tolerance band; `live` follows `lab.mic`                                                                                                                                       |
-| `<lab-staff-input>`                            | Takes an answer: notes written by tap or keyboard, with lengths, rests, chords, a `rhythm` mode or a `key-signature` mode, announced as they change                                                                        |
-| `<lab-tab notes="3@6 G3@4">`                   | Tab without a staff, drawn as its own SVG (abcjs can't choose strings or leave out the staff); the parsing is in `ui/tab-model.ts`                                                                                         |
-| `<lab-note-highway for="…">`                   | Notes fall onto a `<lab-keyboard>`'s keys or a `<lab-fretboard>`'s frets (fret number, a colour per string), measuring the target, coloured by `mark(result)`                                                              |
-| `<lab-lanes source="media"\|"video"\|"clock">` | Timed chords and lyrics past a playhead; tap to seek, `editable` for placing them                                                                                                                                          |
+| Element | What it does |
+|---|---|
+| `<lab-tuner>` | Note and cents (to a tenth) from the mic, eased over about a quarter of a second; `instrument` locks to an open-string tuning; `history` (4 s, or `history="8"`) adds a strip of recent cents with a screen-reader summary |
+| `<lab-pitch-trace>` | Pitch over time against target notes with a tolerance band; `live` follows `lab.mic` |
+| `<lab-staff-input>` | Takes an answer: notes written by tap or keyboard, with lengths, rests, chords, a `rhythm` mode or a `key-signature` mode, announced as they change |
+| `<lab-tab notes="3@6 G3@4">` | Tab without a staff, drawn as its own SVG (abcjs can't choose strings or leave out the staff); the parsing is in `ui/tab-model.ts` |
+| `<lab-note-highway for="…">` | Notes fall onto a `<lab-keyboard>`'s keys or a `<lab-fretboard>`'s frets (fret number, a colour per string), measuring the target, coloured by `mark(result)` |
+| `<lab-lanes source="media"\|"video"\|"clock">` | Timed chords and lyrics past a playhead; tap to seek, `editable` for placing them |
 
 Their arithmetic is in DOM-free modules (`ui/score-layout.ts`, `trace-layout.ts`, `highway-layout.ts`,
 `lanes-layout.ts`, `staff-input-model.ts`), so it is unit-tested in Node.
@@ -236,7 +224,7 @@ work without any tool handling them. The host sends `{ type: "theme" }` when the
 
 ## Settings, results and review — the routine contract
 
-These three are what make a tool usable as a _drill_ rather than just a toy. All three are
+These three are what make a tool usable as a *drill* rather than just a toy. All three are
 optional, and all three are checked for every template by `templates.test.ts`.
 
 ```jsonc
@@ -249,19 +237,18 @@ optional, and all three are checked for every template by `templates.test.ts`.
 
 ```js
 // at startup
-if (lab.settings.preset) applySettings(lab.settings.values); // a routine chose these
+if (lab.settings.preset) applySettings(lab.settings.values);   // a routine chose these
 
 // whenever the tally changes (each call replaces the previous report)
 lab.result({
   summary: "18 of 20 intervals, best streak 9",
-  attempts: 20,
-  correct: 18,
+  attempts: 20, correct: 18,
   measurements: { "average ms off": 23 },
   missed: ["minor 6th ascending"],
 });
 
 // when choosing the next question
-const bringBack = lab.review; // what this drill missed in recent sessions
+const bringBack = lab.review;   // what this drill missed in recent sessions
 ```
 
 Setting field types: `number` (with `min`/`max`/`step`/`unit`), `select` (with options),

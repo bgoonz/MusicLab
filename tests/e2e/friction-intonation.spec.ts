@@ -84,9 +84,9 @@ test("long tones' first screen is one Start, the key, the instrument and the dro
   await expect(frame.getByLabel("Drone", { exact: true })).toBeChecked();
   await expect(frame.locator("#advanced")).not.toHaveAttribute("open", "");
   await expect(frame.locator("#temperament")).toBeHidden();
-  await expect(frame.locator("#last")).toHaveText(/^Press Start/);
+  await expect(frame.locator("#last")).toHaveText(/^\s*Press Start/);
   await expect(frame.locator("thead")).toHaveText(
-    /Sharp or flat.*Steady within/,
+    /Sharp or flat[\s\S]*Steady within/,
   );
   await openAdvanced(frame);
   await expect(frame.getByLabel("Tuning")).toBeVisible();
