@@ -250,3 +250,8 @@
   content: "›";
   color: var(--subtle);
 }
+
+/* The app's Sign in button under the Account sentence (SignInButton.tsx). */
+.sign-in-button {
+  align-self: flex-start;
+}
