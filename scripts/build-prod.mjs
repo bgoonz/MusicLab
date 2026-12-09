@@ -117,6 +117,9 @@ if (which === "native") {
     VITE_FIREBASE_MEASUREMENT_ID: "",
     // Google sign-in in the app: the project's iOS OAuth client (public; services/native-sign-in.ts).
     VITE_GOOGLE_IOS_CLIENT_ID: config.googleIosClientId ?? "",
+    // Shown in the app's Settings → About, so anyone can tell which build is installed.
+    VITE_APP_BUILD: gitCommit(),
+    VITE_APP_BUILT_AT: new Date().toISOString(),
   });
   const out = join(root, "apps/web/dist-native");
   try {

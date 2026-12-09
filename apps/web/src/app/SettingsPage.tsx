@@ -36,7 +36,7 @@ import { classes } from "./classes";
 import styles from "./SettingsPage.module.css";
 import { SETTINGS as T } from "./SettingsPage.messages";
 import { Text } from "./RichText";
-import { IS_NATIVE } from "../platform";
+import { APP_BUILD, APP_BUILT_AT, IS_NATIVE } from "../platform";
 import { FEEDBACK_FORM } from "./ContactForm";
 import { SignInButton } from "./SignInButton";
 import { Button, Card, Field, Notice, PageHeader } from "../ui";
@@ -832,6 +832,14 @@ export function SettingsPage() {
                     <Link to="/terms">Terms of use</Link>
                     <Link to="/privacy">Privacy policy</Link>
                   </nav>
+                  {APP_BUILD && (
+                    <p
+                      className={c("muted small")}
+                      data-testid="app-build"
+                    >
+                      {T.appBuild(APP_BUILD, APP_BUILT_AT)}
+                    </p>
+                  )}
                 </Card>
               )}
 

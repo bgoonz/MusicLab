@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { classes } from "./classes";
 import { Modal } from "./Modal";
-import { IconButton } from "../ui";
+import { Button, IconButton } from "../ui";
+import { useServices } from "./services";
 import {
   setSignInChooser,
   type SignInMethod,
@@ -14,8 +15,13 @@ const c = classes(styles);
  * The app's sign-in choice: Sign in with Apple or Google, as Apple requires of an app with Google
  * sign-in (guideline 4.8). Mounted once in the app's build (App.tsx); every Sign in button opens it
  * through auth.signIn() (sign-in-method.ts). Apple comes first, in Apple's black button style.
+ *
+ * It also opens by itself the first time someone opens the app signed out (Bryan, 9 December 2026),
+ * once per install: "Not now" leaves them a guest, and the Sign in buttons on Library, in Settings and
+ * in the menu are there afterwards. Guest mode stays (docs/plans/capacitor-app.md, App Review 5.1.1).
  */
 export function SignInChooser() {
+  const { auth } = useServices();
   const [open, setOpen] = useState(false);
   const answer = useRef<((method: SignInMethod | null) => void) | null>(null);
 
@@ -35,6 +41,23 @@ export function SignInChooser() {
       answer.current = null;
     };
   }, []);
+
+  // The first launch signed out: offer sign-in once. Waits until a restored sign-in is known.
+  useEffect(() => {
+    if (!auth.canSignIn || !shouldOfferOnLaunch()) return;
+    let cancelled = false;
+    void auth.ready.then(() => {
+      if (cancelled || !auth.currentUser().isGuest || !shouldOfferOnLaunch())
+        return;
+      rememberOffered();
+      auth.signIn().catch(() => {
+        /* closed or "Not now": stay a guest; a failure can be retried from any Sign in button */
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [auth]);
 
   function choose(method: SignInMethod | null) {
     const resolve = answer.current;
@@ -116,6 +139,33 @@ export function SignInChooser() {
         </svg>
         Sign in with Google
       </button>
+      <Button
+        variant="ghost"
+        className={c("not-now")}
+        data-testid="sign-in-not-now"
+        onClick={() => choose(null)}
+      >
+        Not now
+      </Button>
     </Modal>
   );
+}
+
+/** Set once the app has offered sign-in at launch; it lives as long as the install. */
+const OFFERED_KEY = "practice-lab:sign-in-offered";
+
+function shouldOfferOnLaunch(): boolean {
+  try {
+    return localStorage.getItem(OFFERED_KEY) === null;
+  } catch {
+    return false; // no storage: don't risk asking on every launch
+  }
+}
+
+function rememberOffered() {
+  try {
+    localStorage.setItem(OFFERED_KEY, new Date().toISOString());
+  } catch {
+    /* see shouldOfferOnLaunch */
+  }
 }
