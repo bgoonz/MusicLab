@@ -214,6 +214,8 @@ differences. `lab.media` needs no player page at all: the musician's own file pl
 | Thing | Used for | Note |
 |---|---|---|
 | **MuseScore MS Basic SoundFont** | The sampled instruments and drums | Rendered to MP3 by `npm run sounds`, committed under `apps/sandbox/public/sounds/ms-basic/`. MIT — **the licence file must stay with them** |
+| **Salamander Grand Piano** (Alexander Holm) | The grand piano | Tone.js's per-minor-third set, rendered by `npm run sounds:acoustic`. **CC-BY 3.0: credit stays in `ms-basic/LICENSE.md`** |
+| **MuldjordKit** (Lars Muldjord, FreePats) | Acoustic drum kit pieces, three velocity layers | FreePats SF2, rendered by `npm run sounds:acoustic`. **CC-BY 4.0: credit stays in `ms-basic/LICENSE.md`** |
 | **Google Search Console** / Bing Webmaster | Indexing the public pages | Runbook: [search-and-indexing.md](../features/search-and-indexing.md) |
 | **Cloudflare Web Analytics** | Optional cookie-free page analytics | On only when `cloudflareAnalyticsToken` is set (currently empty) |
 | **Reddit Ads** | The owner's campaign account | Linked from the admin page; the link does not approve spend |

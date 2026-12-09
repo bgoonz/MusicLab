@@ -283,17 +283,17 @@ export function createSound() {
 
   /** Play a one-shot from the sampled kit. Returns false when the kit isn't loaded yet. */
   function playSample(name: SampledDrum, at: number, velocity: number, gain = 1, bus?: string) {
-    const buffer = library.drum(name);
-    if (!buffer) return false;
+    const hit = library.drumHit(name, velocity);
+    if (!hit) return false;
     // A closed or pedal hi-hat cuts off a ringing open hi-hat, as on a real kit.
     if (name === "hat" || name === "pedal-hat") {
       for (const source of openHats) source.stop(at);
       openHats.clear();
     }
     const into = busVoice(bus, "drums", (input) => new Tone.Volume(-3).connect(input)) ?? drumBus();
-    const source = new Tone.ToneBufferSource({ url: buffer, onended: () => { openHats.delete(source); source.dispose(); } }).connect(into);
+    const source = new Tone.ToneBufferSource({ url: hit.buffer, onended: () => { openHats.delete(source); source.dispose(); } }).connect(into);
     if (name === "openhat") openHats.add(source);
-    source.start(at, 0, undefined, Math.min(4, velocity * gain));
+    source.start(at, 0, undefined, Math.min(4, hit.gain * gain));
     return true;
   }
 

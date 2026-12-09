@@ -293,6 +293,40 @@ test("the human band plays a style's bass line, voiced chords and a fill in real
   expect(out.offGrid).toBe(true);
 });
 
+test("the acoustic kit plays soft and hard hits from their own velocity layers, and the Salamander piano loads", async ({ page }) => {
+  const sounds: { url: string; status: number }[] = [];
+  page.on("response", (response) => {
+    if (response.url().includes("/sounds/ms-basic/")) sounds.push({ url: response.url(), status: response.status() });
+  });
+  await runTool(page, toolFile("kit-layers-check", `
+    <button id="go">Go</button><output id="out">…</output>
+    <script>
+      const errors = [];
+      window.addEventListener("error", (e) => errors.push(e.message));
+      window.addEventListener("unhandledrejection", (e) => errors.push(String(e.reason)));
+      lab.sound.volume = 0;
+      document.getElementById("go").addEventListener("click", async () => {
+        await lab.sound.load("drums", "piano");
+        const loaded = { drums: lab.sound.isLoaded("drums"), piano: lab.sound.isLoaded("piano") };
+        const now = lab.clock.now() + 0.05;
+        lab.sound.drum("snare", now, { velocity: 0.2 });
+        lab.sound.drum("snare", now + 0.1, { velocity: 1 });
+        lab.sound.drum("ride", now + 0.2, { velocity: 0.5 });
+        lab.sound.notes(["C4", "E4", "G4"], "4n", now + 0.3, { instrument: "piano" });
+        setTimeout(() => { document.getElementById("out").textContent = JSON.stringify({ errors, loaded }); }, 600);
+      });
+    </script>`));
+  const frame = toolFrame(page);
+  await frame.locator("#go").click();
+  await expect(frame.locator("#out")).not.toHaveText("…", { timeout: 15_000 });
+  const out = JSON.parse((await frame.locator("#out").textContent())!);
+  expect(out.errors).toEqual([]);
+  expect(out.loaded).toEqual({ drums: true, piano: true });
+  const fetched = (part: string) => sounds.some((s) => s.url.includes(part) && s.status < 400);
+  for (const layer of ["snare-v40", "snare-v80", "snare-v120", "ride-v40", "kick-v120", "piano/60.mp3"]) expect(fetched(layer), layer).toBe(true);
+  expect(sounds.filter((s) => s.status >= 400)).toEqual([]);
+});
+
 test("the band's parts mute and come back on downbeats, and solo leaves only the soloed part", async ({ page }) => {
   await runTool(page, toolFile("band-check", `
     <button id="go">Go</button><output id="out">…</output>

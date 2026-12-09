@@ -1,6 +1,6 @@
 {
-  "source": "MuseScore \"MS Basic\" SoundFont (MuseScore_General by S. Christian Collins), rendered dry and mono",
-  "license": "MIT — see LICENSE.md",
+  "source": "MuseScore \"MS Basic\" SoundFont (MuseScore_General by S. Christian Collins), rendered dry and mono; acoustic kit from FreePats' MuldjordKit (Lars Muldjord), three velocity layers; grand piano from the Salamander Grand Piano (Alexander Holm)",
+  "license": "MIT — see LICENSE.md; MuldjordKit CC-BY 4.0; Salamander Grand Piano CC-BY 3.0",
   "instruments": {
     "piano": {
       "name": "Grand piano",
@@ -645,24 +645,166 @@
     }
   },
   "drums": {
-    "kick": "drums/kick.mp3",
+    "kick": "drums/kick-v120.mp3",
     "rim": "drums/rim.mp3",
-    "snare": "drums/snare.mp3",
+    "snare": "drums/snare-v120.mp3",
     "clap": "drums/clap.mp3",
-    "hat": "drums/hat.mp3",
+    "hat": "drums/hat-v120.mp3",
     "pedal-hat": "drums/pedal-hat.mp3",
-    "openhat": "drums/openhat.mp3",
-    "tom-low": "drums/tom-low.mp3",
-    "tom-mid": "drums/tom-mid.mp3",
-    "tom-high": "drums/tom-high.mp3",
-    "crash": "drums/crash.mp3",
-    "ride": "drums/ride.mp3",
-    "ride-bell": "drums/ride-bell.mp3",
+    "openhat": "drums/openhat-v120.mp3",
+    "tom-low": "drums/tom-low-v120.mp3",
+    "tom-mid": "drums/tom-mid-v120.mp3",
+    "tom-high": "drums/tom-high-v120.mp3",
+    "crash": "drums/crash-v120.mp3",
+    "ride": "drums/ride-v120.mp3",
+    "ride-bell": "drums/ride-bell-v120.mp3",
     "tambourine": "drums/tambourine.mp3",
     "cowbell": "drums/cowbell.mp3",
     "shaker": "drums/shaker.mp3",
     "claves": "drums/claves.mp3",
     "woodblock-high": "drums/woodblock-high.mp3",
     "woodblock-low": "drums/woodblock-low.mp3"
+  },
+  "drumLayers": {
+    "kick": [
+      {
+        "velocity": 0.31,
+        "path": "drums/kick-v40.mp3"
+      },
+      {
+        "velocity": 0.63,
+        "path": "drums/kick-v80.mp3"
+      },
+      {
+        "velocity": 0.94,
+        "path": "drums/kick-v120.mp3"
+      }
+    ],
+    "snare": [
+      {
+        "velocity": 0.31,
+        "path": "drums/snare-v40.mp3"
+      },
+      {
+        "velocity": 0.63,
+        "path": "drums/snare-v80.mp3"
+      },
+      {
+        "velocity": 0.94,
+        "path": "drums/snare-v120.mp3"
+      }
+    ],
+    "hat": [
+      {
+        "velocity": 0.31,
+        "path": "drums/hat-v40.mp3"
+      },
+      {
+        "velocity": 0.63,
+        "path": "drums/hat-v80.mp3"
+      },
+      {
+        "velocity": 0.94,
+        "path": "drums/hat-v120.mp3"
+      }
+    ],
+    "openhat": [
+      {
+        "velocity": 0.31,
+        "path": "drums/openhat-v40.mp3"
+      },
+      {
+        "velocity": 0.63,
+        "path": "drums/openhat-v80.mp3"
+      },
+      {
+        "velocity": 0.94,
+        "path": "drums/openhat-v120.mp3"
+      }
+    ],
+    "ride": [
+      {
+        "velocity": 0.31,
+        "path": "drums/ride-v40.mp3"
+      },
+      {
+        "velocity": 0.63,
+        "path": "drums/ride-v80.mp3"
+      },
+      {
+        "velocity": 0.94,
+        "path": "drums/ride-v120.mp3"
+      }
+    ],
+    "ride-bell": [
+      {
+        "velocity": 0.31,
+        "path": "drums/ride-bell-v40.mp3"
+      },
+      {
+        "velocity": 0.63,
+        "path": "drums/ride-bell-v80.mp3"
+      },
+      {
+        "velocity": 0.94,
+        "path": "drums/ride-bell-v120.mp3"
+      }
+    ],
+    "crash": [
+      {
+        "velocity": 0.31,
+        "path": "drums/crash-v40.mp3"
+      },
+      {
+        "velocity": 0.63,
+        "path": "drums/crash-v80.mp3"
+      },
+      {
+        "velocity": 0.94,
+        "path": "drums/crash-v120.mp3"
+      }
+    ],
+    "tom-high": [
+      {
+        "velocity": 0.31,
+        "path": "drums/tom-high-v40.mp3"
+      },
+      {
+        "velocity": 0.63,
+        "path": "drums/tom-high-v80.mp3"
+      },
+      {
+        "velocity": 0.94,
+        "path": "drums/tom-high-v120.mp3"
+      }
+    ],
+    "tom-mid": [
+      {
+        "velocity": 0.31,
+        "path": "drums/tom-mid-v40.mp3"
+      },
+      {
+        "velocity": 0.63,
+        "path": "drums/tom-mid-v80.mp3"
+      },
+      {
+        "velocity": 0.94,
+        "path": "drums/tom-mid-v120.mp3"
+      }
+    ],
+    "tom-low": [
+      {
+        "velocity": 0.31,
+        "path": "drums/tom-low-v40.mp3"
+      },
+      {
+        "velocity": 0.63,
+        "path": "drums/tom-low-v80.mp3"
+      },
+      {
+        "velocity": 0.94,
+        "path": "drums/tom-low-v120.mp3"
+      }
+    ]
   }
 }
