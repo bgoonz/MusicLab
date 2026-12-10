@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { IS_NATIVE } from "../platform";
 import type { Firestore } from "firebase/firestore";
 import { rawAudio } from "../services/raw-mic";
 import {
@@ -922,10 +923,15 @@ const sameDevices = (a: MediaDeviceInfo[], b: MediaDeviceInfo[]) =>
   a.every((d, i) => d.deviceId === b[i]!.deviceId && d.label === b[i]!.label);
 
 /** What went wrong opening the camera and microphone, in words that say what to do. */
-export function mediaProblem(error: unknown): string {
+export function mediaProblem(error: unknown, native = IS_NATIVE): string {
   const name = (error as Error)?.name;
-  if (name === "NotAllowedError" || name === "SecurityError")
-    return "The browser isn't allowed to use your microphone. Allow it from the address bar (the camera icon), then reload.";
+  if (native) {
+    // In the app there's no address bar and nothing to reload: the switches are in the phone's Settings.
+    if (name === "NotAllowedError" || name === "SecurityError")
+      return "Practice Lab doesn't have permission to use the microphone or camera. Turn them on in Settings › Practice Lab, then try again.";
+    if (name === "NotReadableError" || name === "AbortError")
+      return "The microphone or camera is in use by another app or a call. Finish it, then try again.";
+  }
   if (name === "NotFoundError" || name === "OverconstrainedError")
     return "No microphone was found. Plug one in, then reload.";
   if (name === "NotReadableError" || name === "AbortError")

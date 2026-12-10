@@ -1,0 +1,116 @@
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { NATIVE_VIEWPORT, WEB_VIEWPORT } from "../web/prerender";
+
+/**
+ * Checks on the iOS project that App Review, or a crash on a phone, would otherwise find first
+ * (docs/plans/app-review-risks.md).
+ */
+const read = (path: string) =>
+  readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
+
+const plist = read("./ios/App/App/Info.plist");
+const project = read("./ios/App/App.xcodeproj/project.pbxproj");
+
+/** The string value of `key` in Info.plist, or undefined. */
+function plistString(key: string): string | undefined {
+  const match = new RegExp(
+    `<key>${key}</key>\\s*<string>([^<]*)</string>`,
+  ).exec(plist);
+  return match?.[1];
+}
+
+describe("iOS permissions (a missing usage string crashes the app when the feature is used)", () => {
+  it.each([
+    // getUserMedia for tools, the looper, takes and the tuner.
+    ["NSMicrophoneUsageDescription", /microphone|listens/i],
+    // A file picker that accepts video offers Take Video.
+    ["NSCameraUsageDescription", /camera/i],
+    // The share sheet offers Save Video / Save to Photos for exported recordings.
+    ["NSPhotoLibraryAddUsageDescription", /photo library/i],
+  ])("%s says what it's for", (key, about) => {
+    const text = plistString(key);
+    expect(text, key).toBeTruthy();
+    expect(text!, key).toMatch(about);
+    // Guideline 5.1.1: a specific purpose, not a placeholder.
+    expect(text!.length, key).toBeGreaterThan(40);
+    expect(text!, key).not.toMatch(/TODO|lorem|\$\(/i);
+  });
+
+  it("declares no background audio (the app pauses in the background; 2.5.4)", () => {
+    expect(plist).not.toMatch(/UIBackgroundModes/);
+  });
+
+  it("is marked as using no non-exempt encryption", () => {
+    expect(plist).toMatch(
+      /<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/,
+    );
+  });
+
+  it("ships a privacy manifest", () => {
+    expect(
+      existsSync(
+        fileURLToPath(
+          new URL("./ios/App/App/PrivacyInfo.xcprivacy", import.meta.url),
+        ),
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("the Xcode project", () => {
+  it("has one build number for Debug and Release, at least 3 (1.0 (2) is on TestFlight)", () => {
+    const numbers = [
+      ...project.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g),
+    ].map((m) => Number(m[1]));
+    expect(numbers.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(numbers).size).toBe(1);
+    expect(numbers[0]).toBeGreaterThanOrEqual(3);
+  });
+
+  it("compiles every Swift file in the app folder", () => {
+    for (const file of [
+      "App.swift",
+      "AppDelegate.swift",
+      "SceneDelegate.swift",
+      "CapacitorView.swift",
+      "NativeSignInPlugin.swift",
+      "SaveFilePlugin.swift",
+    ])
+      expect(project, file).toContain(`/* ${file} in Sources */`);
+  });
+
+  it("registers the app's own plugins with the bridge", () => {
+    const view = read("./ios/App/App/CapacitorView.swift");
+    expect(view).toContain("registerPluginInstance(NativeSignInPlugin())");
+    expect(view).toContain("registerPluginInstance(SaveFilePlugin())");
+    // Tools in frames never get the bridge or a device (4.7.2).
+    expect(view).toContain("MainFrameGuard");
+  });
+
+  it("points Swift packages at node_modules, not at a machine's cap sync symlinks", () => {
+    const packages = read("./ios/App/CapApp-SPM/Package.swift");
+    expect(packages).not.toContain("symlinks/");
+    expect(packages).toContain('"CapacitorKeyboard"');
+  });
+});
+
+describe("the app's page", () => {
+  it("has the viewport line the app build rewrites", () => {
+    expect(read("../web/index.html")).toContain(WEB_VIEWPORT);
+  });
+
+  it("draws under the notch and doesn't pinch-zoom", () => {
+    expect(NATIVE_VIEWPORT).toContain("viewport-fit=cover");
+    expect(NATIVE_VIEWPORT).toContain("user-scalable=no");
+  });
+});
+
+describe("Android", () => {
+  it("asks for the microphone", () => {
+    const manifest = read("./android/app/src/main/AndroidManifest.xml");
+    expect(manifest).toContain("android.permission.RECORD_AUDIO");
+    expect(manifest).toContain("android.permission.MODIFY_AUDIO_SETTINGS");
+  });
+});

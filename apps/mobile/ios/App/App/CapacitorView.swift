@@ -37,6 +37,8 @@ class PracticeLabViewController: CAPBridgeViewController {
         }
         // Sign in with Apple and Google (NativeSignInPlugin.swift), for the web sign-in.
         bridge?.registerPluginInstance(NativeSignInPlugin())
+        // Saving files through the share sheet (SaveFilePlugin.swift): a blob: download does nothing in a web view.
+        bridge?.registerPluginInstance(SaveFilePlugin())
         // Swiping in from the screen's left edge goes back a page, like other iOS apps.
         webView?.allowsBackForwardNavigationGestures = true
         // No link-preview pop-up on a long press of a link: it would offer to open the page in Safari.

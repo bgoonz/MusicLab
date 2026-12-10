@@ -1,0 +1,40 @@
+/* At the bottom of the screen, clear of the home bar (and the app's tab bar), so it never covers the
+   tool's own Start button: after turning the microphone on, the musician just presses it again. */
+.blocked {
+  position: fixed;
+  bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+  left: max(var(--space-3), env(safe-area-inset-left));
+  right: max(var(--space-3), env(safe-area-inset-right));
+  z-index: 20;
+  max-width: 60ch;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  font-size: var(--text-md);
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--rec);
+  box-shadow: var(--shadow-pop);
+}
+.blocked p {
+  flex: 1 1 24ch;
+  margin: 0;
+}
+.actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+@media (max-width: 960px), (max-height: 500px) {
+  /* Above the app's tab bar (TabBar.module.css, 62px plus the home bar). */
+  :global(html.native-app) .blocked {
+    bottom: calc(62px + var(--space-2) + env(safe-area-inset-bottom));
+  }
+}

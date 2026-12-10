@@ -86,6 +86,8 @@ export type SandboxEvent =
   | { kind: "input"; source: InputSource; active: boolean }
   /** The browser is asking the musician for the microphone on this tool's behalf, or stopped asking. */
   | { kind: "input-asking"; source: InputSource; asking: boolean }
+  /** The musician (or the phone) refused the microphone for this tool: only the settings turn it back on. */
+  | { kind: "input-blocked"; source: InputSource }
   /**
    * The tool started or stopped making music: its lab.clock or a lab.sound (reported by the SDK), or
    * the app listening to the microphone or MIDI for it (not while measuring latency). Sounds are only
@@ -769,6 +771,7 @@ export class SandboxController {
       },
       (source, asking) =>
         this.#options.onEvent({ kind: "input-asking", source, asking }),
+      (source) => this.#options.onEvent({ kind: "input-blocked", source }),
     );
     return this.#input;
   }

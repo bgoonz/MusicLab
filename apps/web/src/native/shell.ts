@@ -8,6 +8,9 @@
  *   replacing the app. YouTube, TikTok and Instagram links go to those apps (video-link.ts).
  * - The splash screen stays up until the first page has drawn.
  * - The tab bar gives a light tap of haptic feedback.
+ * - The keyboard matches the theme, has no form bar above it (the Keyboard plugin hides it by default)
+ *   and shrinks the web view rather than sliding the page under the status bar; the tab bar steps aside
+ *   while it is up, as in other iOS apps.
  * - A link to the website (a universal link, once the app has the Associated Domains entitlement)
  *   opens that page in the app. The path goes to React Router; the web view never loads the URL.
  */
@@ -15,6 +18,7 @@ import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
+import { Keyboard, KeyboardStyle } from "@capacitor/keyboard";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { isVideoSite } from "@practice-lab/protocol";
 import { openVideoLink } from "./video-link";
@@ -25,6 +29,7 @@ export function startNativeShell(): void {
     `native-${Capacitor.getPlatform()}`,
   );
   followTheme();
+  followKeyboard();
   openOtherSitesInBrowser();
   tabHaptics();
   openSiteLinksInApp();
@@ -43,12 +48,28 @@ function followTheme() {
     void SystemBars.setStyle({
       style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light,
     }).catch(() => {});
+    void Keyboard.setStyle({
+      style: dark ? KeyboardStyle.Dark : KeyboardStyle.Light,
+    }).catch(() => {});
   };
   apply();
   new MutationObserver(apply).observe(root, {
     attributes: true,
     attributeFilter: ["data-theme"],
   });
+}
+
+/** The class `html.keyboard-open` while the on-screen keyboard is up (global.css hides the tab bar). */
+export const KEYBOARD_OPEN = "keyboard-open";
+
+function followKeyboard() {
+  const root = document.documentElement;
+  void Keyboard.addListener("keyboardWillShow", () =>
+    root.classList.add(KEYBOARD_OPEN),
+  ).catch(() => {});
+  void Keyboard.addListener("keyboardWillHide", () =>
+    root.classList.remove(KEYBOARD_OPEN),
+  ).catch(() => {});
 }
 
 function backButton() {

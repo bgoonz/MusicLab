@@ -19,6 +19,11 @@ import {
 } from "./src/library/seo.ts";
 import { HOME_DETAIL } from "./src/library/search-details.ts";
 
+/** The website's viewport, and the app's (prerender's `native` option). */
+export const WEB_VIEWPORT = 'content="width=device-width, initial-scale=1"';
+export const NATIVE_VIEWPORT =
+  'content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"';
+
 /**
  * Build step for search engines and link previews. It puts the home page's tags in the app shell and,
  * after the app is built, writes:
@@ -516,12 +521,9 @@ export function publicPages(options: {
         }),
       );
       // The app draws edge to edge, under the status bar and home bar; the page pads itself with
-      // env(safe-area-inset-*). The website keeps the browser's default.
-      if (options.native)
-        out = out.replace(
-          'content="width=device-width, initial-scale=1"',
-          'content="width=device-width, initial-scale=1, viewport-fit=cover"',
-        );
+      // env(safe-area-inset-*). It doesn't pinch-zoom like a web page either (iOS's own Zoom, in
+      // Accessibility settings, still magnifies everything). The website keeps the browser's default.
+      if (options.native) out = out.replace(WEB_VIEWPORT, NATIVE_VIEWPORT);
       if (options.analyticsToken) {
         const beacon = JSON.stringify({
           token: options.analyticsToken,

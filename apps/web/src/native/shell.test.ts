@@ -10,6 +10,7 @@ vi.mock("@capacitor/app", () => ({ App: {} }));
 vi.mock("@capacitor/browser", () => ({ Browser: {} }));
 vi.mock("@capacitor/app-launcher", () => ({ AppLauncher: {} }));
 vi.mock("@capacitor/haptics", () => ({ Haptics: {}, ImpactStyle: {} }));
+vi.mock("@capacitor/keyboard", () => ({ Keyboard: {}, KeyboardStyle: {} }));
 vi.mock("@capacitor/splash-screen", () => ({ SplashScreen: {} }));
 const { appPathFor, leavesApp } = await import("./shell");
 
