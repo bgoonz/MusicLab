@@ -12,6 +12,7 @@ Which file to open for what. Every kind of document has one home.
 | How the code fits together | [code-architecture/](code-architecture/README.md), and the SDK's [REFERENCE.md](../packages/sdk/REFERENCE.md) |
 | What to build next | [proposals/](proposals/README.md): one ranked list of open proposals, then the docs by area |
 | A piece of work with steps | [plans/](#plans), below |
+| Research findings and study designs | [Investigations](investigations/README.md) |
 | How a feature works, or a runbook | [features/](#features-and-runbooks), below |
 | Security | [security/](#security), below |
 | What happened before | [history/](history/README.md): old log entries, the archived roadmap, finished plans, the original idea docs; [archive/](archive/README.md): the finished parts of plans still in progress |

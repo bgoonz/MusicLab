@@ -1,0 +1,76 @@
+# Reduce AI token spend while preserving tool quality
+
+**Status** · Proposed. Approve local preparation first, then decide whether to fund a capped benchmark. This proposal covers Practice Lab's AI tool builder, including create, refine and repair. The [investigation](../investigations/07-token-spend.md) covers the evidence and adjacent AI paths.
+
+## Decision
+
+Instrument spend and quality per build, then test a smaller example set with the current model and full SDK reference. Compare that with the existing prompt before introducing retrieval, model changes or tighter output limits. Keep the current prompt available as the control and immediate rollback.
+
+The investigation reproduced a 1,604,066-unit system prompt on `c05c0148`, measured in JavaScript UTF-16 units. Its 52 whole template examples account for 87.0% of the payload. The [prior prompt audit](../plans/builder-prompt-capabilities.md) measured about 1.54 million characters on an earlier snapshot. Neither measurement establishes actual provider tokens or cost. The current [prompt assembly](../../packages/generator/src/prompt.ts) still places the SDK reference, authoring conventions and all supplied examples in a stable system message. That yields a useful experiment with one variable. The SDK reference, capability combinations, permissions, manifest and user input can all stay intact while duplicate examples are reduced.
+
+## Define success by what players receive
+
+- **Primary economic metric** · Total upstream dollars divided by builds that deliver a playable tool and pass their task-specific checks. Include selection, retries, fallbacks, failed and cancelled attempts with known cost, and repair within the evaluation workflow. Report missing spend separately. Report total input, cached read, cache write, completion and reasoning counts separately where the provider exposes them.
+- **Primary quality metrics** · First-response playability and end-to-end playability after the usual repair allowance. A playable tool validates, opens in the normal sandbox, starts successfully, and performs the requested musical task. On refinements and repairs, it also preserves unrelated behavior and saved settings.
+- **Critical gates** · Zero new critical failures in the evaluation corpus, including incorrect musical scoring, broken audio start or stop, permission escalation, loss of saved data, unusable controls on phones, and an ignored explicit requirement.
+- **Proposed promotion thresholds** · At least 25% lower cost per passing build under the observed cache mix and no material drop in first-pass or end-to-end playability. For a powered confirmation, require the one-sided 95% lower bound on candidate-minus-control quality to exceed −3 percentage points for overall end-to-end playability. Inspect first-pass results and complex, rare and each mode separately. A small pilot can expose regressions and size the confirmation study. It cannot establish equivalence.
+- **Operating guardrails** · Track median and p90 time to playable tool, retries, truncations, fallback use, charge and settlement behavior, and performance by payer and provider. Pause on a critical failure, a worsening of retry/repair rates or a p90 regression over 10% during a comparable canary window. Predeclare denominators and minimum sample counts, and publish counts when sample sizes are small.
+
+These thresholds are proposed decision criteria. Capture the baseline before finalizing a sample size or committing to a rollout.
+
+## Stage 1 · Measure the existing path
+
+1. Assign a version to the assembled prompt. Capture static characters, UTF-8 bytes, selected section and example IDs, and token estimates by model. Keep actual provider counts separate. Add a per-attempt observation at the completion boundary with phase, mode, resolved model/provider when returned, effort, finish reason, timings, usage and cost. Identify cache writes and reads separately. Use opaque run IDs and version identifiers. Keep user text, images, transcripts, and generated tools out of analytics.
+2. Join selection and completion attempts to finalization, delivery and sandbox start. `build_done` fires ahead of delivery, and usage aggregation currently keeps the latest model label across attempts. Use provider activity totals or authorized aggregate reports to identify costs missing from dropped streams. For user-supplied keys, keep billing details local to the user unless a separately reviewed measurement design covers that path. [Generation loop](../../packages/generator/src/generate.ts) · [OpenRouter transport](../../packages/generator/src/openrouter.ts) · [Workshop](../../apps/web/src/workshop/useGeneration.ts)
+3. Run offline checks for distinct phases, cancellation, missing usage, preserved settings, streaming disconnect/recovery and credits settlement. Use the same normalization and availability rules for the hosted Worker, browser own-key flow and local server. Produce a dry-run report with the exact commit, prompt sizes, prompt-family coverage, projected call matrix and cost ceiling.
+4. Compare cache hit and write shares by model and endpoint, first request versus follow-up, time since previous matching request, and prompts before and after a release. OpenRouter documents endpoint affinity and cache read/write usage fields. Test the economics of the existing one-hour prefix versus a shorter TTL with a controlled comparison. The direct provider's listed multipliers are sensitivity inputs until the actual routed endpoint reports its usage and price. [OpenRouter prompt caching](https://openrouter.ai/docs/guides/best-practices/prompt-caching) · [Claude prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
+
+## Stage 2 · Test one smaller prompt at the same model and effort
+
+| Arm | Contents | Decision it informs |
+|---|---|---|
+| Control | Current complete static system prompt | Establish quality and cache economics on the same fixtures |
+| B | Same reference, conventions and requirements, with a curated stable set of examples | Test the largest removable component while preserving one shared prefix |
+| C, conditional | Same reference and contract plus deterministic, literal examples selected by requested capabilities and APIs in the base tool | Test if targeted examples recover specific quality gaps or improve economics further |
+
+Start with roughly 10–12 examples and select them by demonstrated behavior, including event lifecycle, controls that fit on phones, audio clock, scoring, persistence, microphone and MIDI, notation, media and lesson/routine reporting. Use the SDK capability table to protect uncommon and new interfaces. Validate example references against the existing SDK drift check. Keep representative examples intact where timing, permission or lifecycle setup spans HTML and JavaScript. A candidate with low selection confidence can choose the wider set **before** making its first request. Any replay using the full prompt after a candidate failure must be bounded and counted.
+
+A local dry assembly with 12 examples produced 584,495 UTF-16 units, a 63.6% reduction from 1,604,066. This is a sizing candidate, with no output-quality result. It kept Gap Click Ramp, Chord Play-Along, Interval Ear Trainer, Sing-Back, Play It as Written, Tab Riff Trainer, Score Player, Looper, Transcribe Helper, Video Loop Practice, Roman Numeral Decoder and Spaced Repetition Quiz. Before freezing arm B, audit examples for missing capabilities and remove examples that duplicate the same behavior. The full SDK reference remains in both arms.
+
+If pursuing C, cache a single stable core before adding variable examples. Select SDK sections and examples via checked-in capability mappings and API inspection first. Avoid an additional model call for retrieval until the deterministic baseline reaches its limit and the full end-to-end cost justifies it. When a source cannot be mapped reliably, select wider context. Measure image-only requests and cross-capability requests separately.
+
+## Stage 3 · Evaluate the outputs and the invoice
+
+Build a reproducible corpus of about 60 synthetic or project-authored tasks, with 30 create, 15 refine and 15 repair. Overlap tags for timing, pitch, chords, notation, microphone, MIDI, saved settings, imported media, accessibility and rare SDK combinations. Include vague requests, image references, clean and messy lesson notes, long older tools and precise edits that must preserve the rest of a file. Reserve a held-out set before choosing examples. The initial 12-fixture pilot is a subset of the development set, with create/refine/repair and at least four combinations. Two arms mean 24 primary evaluations **before** retries. Keep real lesson and customer files out of the fixture set.
+
+- Freeze the prompt version, model, effort, runtime, test input and evaluator before comparing arms. Use matched fixtures and blind review of musical correctness and usability. Record actual endpoint and cache readings. Counterbalance order and run cold-start and warm-cache observations separately. A short sequential benchmark artificially warms one prefix and can misrepresent intermittent traffic.
+- Extend the [existing harness](../../scripts/benchmark.ts) for variant, refine and repair fixtures and independent grader outputs. Its `--dry` mode checks plumbing with fabricated usage. Run existing validators and sandbox checks on generated tools, then verify musical intent with fixture-specific assertions and manual listening where necessary. Include the time and cost of developer or user intervention in the secondary results.
+- Show paired outcomes, discordant cases, absolute pass-rate differences and confidence bounds. Repeat stochastic or borderline cases, and leave held-out failures in the reported denominators. Use the pilot's disagreement rate and budget to size the powered study. Compare costs using total spend divided by passing tools, weighted to representative usage where authorized.
+- Set the paid test ceiling before any calls. Use the endpoint's verified input, cache-write, output and reasoning pricing, eligible request size, and a bounded upstream call count per fixture. Preflight every fixture and stop before the next call when worst-case remaining cost would exceed the approved cap. A cold-write worst case is safer for authorization than a warm-cache estimate.
+
+### Cost sensitivity to cache and retries
+
+For each routed endpoint, partition input into uncached, cache-write and cache-read units. Multiply each bucket by its own rate, then add billable output and selector cost. Count reasoning within output when the provider already bills it there. For costs reported by OpenRouter, use the reported total and reconcile unknowns separately. Cache-warmed traffic can pay little for a large prefix while still submitting the same context length.
+
+An illustrative prefix comparison uses 100k input tokens purely as a unit of calculation. At $4 per million uncached, $0.20 per million read, $5 per million five-minute write and $8 per million one-hour write, the same prefix costs $0.40 uncached, $0.02 on a read, $0.50 on a five-minute write and $0.80 on a one-hour write. In a window of four equal requests, one one-hour write plus three reads costs $0.86, versus $1.60 with no cache. For a prefix that receives one request in the window, the write costs twice the uncached price. Compare TTLs against actual request spacing. These examples use reference Opus 5.5 rates and exclude the variable suffix, output and retries. They are scenarios, not the cost of a Practice Lab run. [OpenRouter Opus 5.5](https://openrouter.ai/anthropic/claude-opus-5.5) · [OpenRouter prompt caching](https://openrouter.ai/docs/guides/best-practices/prompt-caching)
+
+Also calculate the retry break-even point. If the baseline costs $1.00 per passing task and a candidate initially spends $0.60, a full $1.00 fallback in more than 40% of otherwise successful cases erases the initial savings, before counting missed tasks or longer waits. Use measured per-attempt outcomes in the real comparison.
+
+## Stage 4 · Roll out or keep the baseline
+
+After quality and cost evidence support a candidate, deploy behind a server-side variant setting. Start with an isolated internal run, then a small cohort of eligible hosted traffic with stable assignment for the build and its follow-up attempts. Analyze free and paid separately. Leave the own-key default at the baseline until that path is evaluated across representative selected models. Keep routing, user permissions, content validation, charge calculation, repair limits and public UX constant during the prompt experiment. Use a stop switch that restores the baseline without altering saved tools, existing credits or in-progress runs.
+
+If spend falls and the quality result is inconclusive, increase the sample only after pricing the next step. If quality drops on a well-defined family, route that family to the wider context and reevaluate the combined policy. If total cost per passing build rises through retries or cache fragmentation, keep the baseline even if the initial prompt is shorter.
+
+## Follow-on experiments
+
+Test these singly after the prompt comparison. Each adds a different failure mode.
+
+- **Avoid generation where a template already does the job.** Show the exact preconfigured tool as an option with a user override. Count unnecessary builds prevented, relevance errors, and actual task success. A similar title alone is insufficient.
+- **Reduce repair and refinement output.** Try bounded edits with an expected base hash and validated application to the complete file. Re-run the same sanitizer and sandbox validation and fall back to full-file generation for ambiguous or broad edits. Compare data preservation and upstream output tokens. Avoid lowering the output limit indiscriminately because truncation can trigger a second full call.
+- **Tune reasoning and routing.** Compare fixed model and effort against a conservative per-mode policy. Include selector cost and mistaken downgrades, and preserve explicit model choices. Use actual cached and uncached costs when evaluating this policy.
+- **Trim other flows after attribution.** Measure lesson cleanup, planning, page help and admin chat independently. For large recurring prompts, preserve stable instructions and select approved context locally. Avoid cross-user caching of complete answers, including personalized tools or lesson output.
+
+## Approval requested
+
+Approve implementation of the local measurement, fixture and comparison scaffolding as a follow-up. Then review the priced benchmark plan before authorizing paid calls. This proposal and its research used repository inspection and public sources. No paid benchmarks or production measurements were run.

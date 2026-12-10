@@ -1,0 +1,39 @@
+# First successful practice session
+
+**Research decision.** Find out whether a first-time visitor can start the free timing drill, hear the returning click, and work out what to do on the next pass. Use that evidence to decide whether to change the homepage entry, the exercise instructions, or the player.
+
+## What the public site and code establish
+
+| Observation | What it means for the study |
+| --- | --- |
+| A signed-out review found a lesson-to-routine headline, an AI prompt, and a direct “Try a two-minute timing drill” link. The exercise page says “Free, no account needed” and shows “Uses the microphone” beside sharing and customization controls. | The work begins before the player opens. A visitor could assume either an account or microphone permission is required. These are hypotheses about interpretation. [Homepage](https://practicelabmusic.com/) · [Public drill](https://practicelabmusic.com/practice/metronome-with-silent-bars) |
+| The tool defaults to 80 BPM, two bars with clicks, two silent bars, and tap input. Pressing Space or using the pad supplies taps. Microphone input is optional, opens on demand, and falls back to tap if startup fails. Tap tempo changes BPM. It serves a different purpose from the beat pad. | Observe whether first-time players find the right control and keep tapping after audio drops out. The default instructions and permission badge carry different information. [Gap Click Ramp template](../../templates/gap-click-ramp.html) · [Permission badges](../../apps/web/src/tool/PermissionBadges.tsx) |
+| The tool reports startup on scheduled playback and reports a complete silent-bar cycle when the click returns under unchanged bar settings. The cycle can complete while nobody taps. The scorer requires at least two matched silent beats to produce a drift verdict and can report a missed return beat. | A playback milestone, analyzable taps, and a player understanding feedback are three different outcomes. At four beats per bar and 80 BPM, the first return comes about 12 seconds after the initial downbeat, plus count-in and startup as applicable. [Template scoring](../../templates/gap-click-ramp.html#L548) · [Playback contract test](../../tests/e2e/merge-gap-click-ramp.spec.ts#L106) |
+| Analytics capture the initial pathname, accept only a direct public Gap Click landing, and deduplicate by tab. The browser test checks iframe result messages with automation. | The current event can answer a narrow acquisition question. It cannot show homepage-to-drill conversion, real audibility, comprehension, or repeat practice. [Practice page](../../apps/web/src/library/PracticePage.tsx#L38) · [Analytics initialization](../../apps/web/src/services/firebase.ts#L148) · [Measurement code](../../apps/web/src/services/gap-click-measurement.ts) |
+
+## First study
+
+Run eight 10–15 minute observation sessions with adult musicians who have never used Practice Lab. Start four at the homepage and four on the direct drill page. In each group include iPhone Safari and Android Chrome, with a mix of players who already know gap-click practice and players new to it. Use their own phones and normal audio setup. Run a short desktop keyboard check separately, for diagnostic coverage. This sample is for identifying repeated confusion and failures. It cannot estimate conversion rates or establish that one entry converts better.
+
+1. Use the same neutral task in both groups. “You want to find out whether you keep a steady beat when the metronome goes quiet. Use this site to try it and tell me what you learned.” Give no direction about sign-in, microphone, button names, or expected feedback.
+2. Record ordered milestones and elapsed times from first render. Link found, player ready, Play pressed, first audible click, first pad tap, taps during silence, return heard, verdict visible, verdict explained, second pass chosen. Capture the participant’s exact first expectation about microphone and sign-in as short, de-identified notes if they mention either. Log whether they tried Tap tempo instead of the pad and whether expected silence looked like an error.
+3. End the unassisted window after two minutes. Mark where it stopped, then guide the person through one cycle. Ask what the tool said about rushing or dragging, what happened when the click returned, and what they would change on a second pass. A passing explanation describes what happened in their own attempt and gives a reasonable next action. Rhythm accuracy is independent of passing this comprehension check.
+4. Run a follow-up permission check after the default path. Ask the participant to find the clap or play option. Test the denial path on a designated device and confirm the tap path recovers. Record mic acceptance or denial as a categorical outcome and keep audio recordings and numeric timing traces out of the research notes.
+5. Log route, device/browser, site revision, ready time, first stop reason, assistance, and whether a usable verdict appeared. Write “unobserved” for events that cannot be confirmed. If a first-click failure repeats, isolate speaker/mute, browser audio startup, frame readiness, and physical output using the [mobile performance plan](../plans/mobile-performance.md).
+
+Suggested worksheet columns are `entry · device · familiar with drill · first action · audible click sec · first verdict sec · explanation pass · second pass · first blocker · assisted recovery`. Report raw counts by entry and device, plus median time among those who reach a verdict. Show timeouts beside that median so it does not hide failed sessions. Separate plain-metronome use from the measured tap exercise when participants deliberately choose it.
+
+## Follow-up measurements and decisions
+
+Keep the existing `practice_start` and `practice_activated` meanings intact for comparisons. In a test build, prototype a bounded value for first tap or first scored verdict on the public built-in drill. Count eligible observed visits and permit at most one of each milestone per attempt in the study. For any subsequent release, verify direct versus homepage entry, analytics-disabled behavior, button reuse and duplicate sandbox messages. Use a fixed event enum and approved attribution only. Do not send raw offsets, recordings, custom prompts, tool source, or link settings. A new scored-verdict event would measure whether feedback appeared. Understanding still needs observation.
+
+| Study outcome | Decision |
+| --- | --- |
+| Homepage visitors miss the free entry and direct visitors complete the exercise | Prototype a more prominent practice entry and test it before replacing the main lesson-to-routine message. |
+| Participants read the microphone badge as a requirement or seek consent before tapping | Try an explicit tap-without-mic instruction near Play. Keep microphone capability visible where input is selected. Retest tap and mic paths on both mobile platforms. |
+| Playback works but people stop during silence or mistake Tap tempo for the pad | Put the two-bar task and pad direction next to Play. Keep the details section for technique and harder variants. |
+| Verdicts appear but players cannot explain them | Test a short early/late interpretation and one specific next pass before altering the scorer. |
+| Audio startup or output fails on real devices | Prioritize the reproducing browser/device combination before changing homepage positioning or sending traffic. |
+| Most sessions complete without a repeated blocker | Check real-world event delivery and pilot traffic volume before widening the sample or experimenting with homepage prominence. |
+
+The Playwright evidence establishes simulated paths only. This investigation used the public signed-out review from the preceding pass and checked the implementation. It did not run participant sessions, hear physical playback, grant microphone access, or verify GA4 event receipt.
