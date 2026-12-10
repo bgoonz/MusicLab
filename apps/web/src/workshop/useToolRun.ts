@@ -1,9 +1,8 @@
 import type { Tool } from "@practice-lab/protocol";
 import { useCallback, useRef, useState } from "react";
 import type { SandboxEvent, SandboxStatus } from "../sandbox/controller";
-
-/** How long a watched run is given to show errors before it counts as working. */
-const CHECK_MS = 2_000;
+import type { RunOutcome } from "./delivery";
+import { createRunWatcher } from "./run-watch";
 
 export interface LogEntry {
   id: number;
@@ -19,8 +18,8 @@ const isErrorLine = (level: LogEntry["level"], text: string) =>
 
 /**
  * The tool running in the workshop's sandbox: what runs, whether it's running, its console, and the
- * errors it reported. `watch` checks a run once it has had a moment to start (see generation's
- * automatic fixes).
+ * errors it reported. `watch` settles a run once it has had a moment to start, with or without errors
+ * (see run-watch.ts; generation uses it for automatic fixes and the delivered stage).
  */
 export function useToolRun() {
   const [tool, setTool] = useState<Tool | null>(null);
@@ -29,12 +28,8 @@ export function useToolRun() {
   const [status, setStatus] = useState<SandboxStatus>("booting");
   const [logs, setLogs] = useState<LogEntry[]>([]);
 
-  const runKeyRef = useRef(0);
-  const runErrors = useRef<string[]>([]);
-  const watcher = useRef<{
-    runKey: number;
-    onSettled: (errors: string[]) => void;
-  } | null>(null);
+  const watcher = useRef<ReturnType<typeof createRunWatcher> | null>(null);
+  watcher.current ??= createRunWatcher();
 
   /** Run a tool from the start, with a fresh console. Stops watching any earlier run. */
   const start = useCallback((next: Tool) => {
@@ -42,26 +37,15 @@ export function useToolRun() {
     setLogs([]);
     setStatus("booting");
     setRunning(true);
-    runErrors.current = [];
-    watcher.current = null;
-    runKeyRef.current += 1;
-    setRunKey(runKeyRef.current);
+    setRunKey(watcher.current!.start());
   }, []);
 
   /** No tool at all (a new, empty workshop). */
   const clear = useCallback(() => setTool(null), []);
 
-  /** Call `onSettled` once with the current run's errors (if any) after it has run for a moment. */
-  const watch = useCallback((onSettled: (errors: string[]) => void) => {
-    watcher.current = { runKey: runKeyRef.current, onSettled };
-  }, []);
-
-  const settle = useCallback(() => {
-    const pending = watcher.current;
-    if (!pending || pending.runKey !== runKeyRef.current) return;
-    watcher.current = null;
-    const errors = [...new Set(runErrors.current)];
-    if (errors.length > 0) pending.onSettled(errors);
+  /** Call `onSettled` once with how the current run went, after it has run for a moment. */
+  const watch = useCallback((onSettled: (outcome: RunOutcome) => void) => {
+    watcher.current!.watch(onSettled);
   }, []);
 
   const addLog = useCallback((level: LogEntry["level"], text: string) => {
@@ -77,28 +61,17 @@ export function useToolRun() {
         case "status":
           setStatus(event.status);
           if (event.reason) addLog("host", event.reason);
-          if (
-            event.status === "running" &&
-            watcher.current?.runKey === runKeyRef.current
-          ) {
-            window.setTimeout(settle, CHECK_MS);
-          }
-          if (event.status === "unresponsive" || event.status === "navigated") {
-            runErrors.current.push(
-              event.reason ?? `The tool was stopped (${event.status}).`,
-            );
-            settle();
-          }
+          watcher.current!.status(event.status, event.reason);
           break;
         case "console":
           addLog(event.level, event.message);
           if (isErrorLine(event.level, event.message))
-            runErrors.current.push(event.message);
+            watcher.current!.error(event.message);
           break;
         case "error": {
           const text = `${event.source === "promise" ? "" : "Error: "}${event.message}${event.line ? ` (line ${event.line})` : ""}`;
           addLog("error", text);
-          runErrors.current.push(text);
+          watcher.current!.error(text);
           break;
         }
         case "host":
@@ -106,7 +79,7 @@ export function useToolRun() {
           break;
       }
     },
-    [addLog, settle],
+    [addLog],
   );
 
   return {

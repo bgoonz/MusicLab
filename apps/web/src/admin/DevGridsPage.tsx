@@ -142,6 +142,8 @@ const days: DayCounts[] = Array.from({ length: 20 }, (_, i) => ({
   gen_started: 3,
   gen_completed: 2,
   gen_failed: i % 3 === 0 ? 1 : 0,
+  gen_delivered: i % 3 === 0 ? 1 : 2,
+  gen_delivery_failed: i % 3 === 0 ? 1 : 0,
   gen_ms: 2 * 45_000,
   gen_cost_micro_usd: 340_000,
   lesson_cleaned: 1,

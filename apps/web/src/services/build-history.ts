@@ -40,6 +40,8 @@ export interface RunInfo {
   attempt: number;
   basedOn?: string;
   review: boolean;
+  /** How the request began (workshop/delivery.ts), for the delivered stage after a reconnect. */
+  step?: "first_pass" | "auto_repair" | "manual_fix";
 }
 
 export const MAX_ENTRIES = 50;
