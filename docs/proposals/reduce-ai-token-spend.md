@@ -1,6 +1,6 @@
 # Reduce AI token spend while preserving tool quality
 
-**Status** · Local preparation built 10 December (stages 1 and 2 in code, behind a variant setting that defaults to today's prompt; the benchmark's dry run). The paid pilot below waits for Bryan. This proposal covers Practice Lab's AI tool builder, including create, refine and repair. The [investigation](../investigations/07-token-spend.md) covers the evidence and adjacent AI paths.
+**Status** · Stages 1 and 2 built 10 December (behind a variant setting that defaults to today's prompt). The paid pilot ran on 10 December on Sonnet 5.5 and Haiku 5.5 for $8.22 of a $15 cap ([results](#pilot-results-10-december)). Quality waits on Bryan's blind rating. This proposal covers Practice Lab's AI tool builder, including create, refine and repair. The [investigation](../investigations/07-token-spend.md) covers the evidence and adjacent AI paths.
 
 ## Decision
 
@@ -58,7 +58,7 @@ An illustrative prefix comparison uses 100k input tokens purely as a unit of cal
 
 Also calculate the retry break-even point. If the baseline costs $1.00 per passing task and a candidate initially spends $0.60, a full $1.00 fallback in more than 40% of otherwise successful cases erases the initial savings, before counting missed tasks or longer waits. Use measured per-attempt outcomes in the real comparison.
 
-## Priced pilot plan (for Bryan's decision, not run)
+## Priced pilot plan (as first proposed; run instead with a $15 cap and lighter models, see [results](#pilot-results-10-december))
 
 Built on 10 December; everything up to the paid call is in place and tested with a fake model. Reproduce the numbers with `npm run bench -- --dry` (no network, no spend).
 
@@ -80,6 +80,23 @@ Built on 10 December; everything up to the paid call is in place and tested with
 **How to read it:** per result, `attempts` gives every call's role, cache reads and writes, reasoning and cost, and `prompt` the prefix hash. Compare cost per passing tool, first-pass and final pass rates, and cache write vs read tokens per arm. Twelve pairs can only catch a large regression or show the curated arm is not worse on the fixtures it covers; they can't prove equivalence (zero failures in 12 still allows a ~22% failure rate). If arm B is no worse and cheaper, the next step is the 60-fixture powered comparison or an internal canary behind the variant setting, not a rollout.
 
 **Command, once approved:** `npm run bench -- --cap-usd 40` (results in `bench/results/prompt/`).
+
+## Pilot results, 10 December
+
+Bryan approved the pilot with a **$15 cap and lighter models** instead of Opus at $40, and asked for the comparison in the admin panel with a way to publish tools he likes. Models: **Sonnet 5.5** (the hosted default build model) and **Haiku 5.5**, both at medium effort, both arms on the same model. Prices read from OpenRouter's model list that day: Sonnet $2 in / $10 out / $0.10 cache read / $4 one-hour write per million tokens. Haiku charges prompts from 100k tokens $0.50 / $2.50 / $0.05 / $1, and both arms are that long. Both have a 1M-token context, so the full arm (about 409k–546k tokens) fits and neither model was dropped. Opus wasn't run.
+
+The run used a separate OpenRouter key with a $15 total limit; the runner checks the key with OpenRouter first and refuses one whose limit resets (the free key). Sonnet ran with `--cap-usd 12`, then Haiku with what was left (`--cap-usd 8.5`). **Actual spend: $8.22** by OpenRouter's count of the key's usage ($6.01 Sonnet, $1.94 Haiku), $8.30 by the reported call costs. Neither run reached its cap.
+
+| Model (medium effort) | Prompt | Built | First try | Calls | Cost | First call (cache write) | Later builds, each | Cache written / read |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Sonnet 5.5 | full | 12/12 | 12 | 12 | $4.18 | $2.69 | ~$0.13 | 665k / 7.31M |
+| Sonnet 5.5 | curated-v1 | 12/12 | 12 | 12 | $2.10 | $1.05 | ~$0.09 | 250k / 2.75M |
+| Haiku 5.5 | full | 12/12 | 11 | 13 | $1.29 | | | 665k / 7.98M |
+| Haiku 5.5 | curated-v1 | 12/12 | 12 | 12 | $0.74 | | | 250k / 2.75M |
+
+**What it shows so far.** On both models every tool built, and all but one on the first try (Haiku, full arm, one correction call). The smaller prompt **halved the cost** on both models: on Sonnet, $2.10 against $4.18. Most of the gap is the first call's cache write ($1.05 against $2.69); once the cache is warm, each build costs about a third less ($0.09 against $0.13). Each arm wrote its cache about once and read it after, as planned. Sonnet built in about 35 seconds a tool with either prompt. On Haiku the curated arm wrote more output (133k against 83k tokens) and took longer (42 s against 25 s). The tools were about the same size (11–12k characters).
+
+**Not known yet: quality.** Building and passing validation isn't the same as being good. Bryan rates the pairs blind in **Admin → System → Prompt comparison** (`/dev/models` locally, where ratings save into the run file for analysis). The run files are in `bench/results/prompt/` (git-ignored); import them on the live admin page with **Import a run file**. Twelve pairs per model can only show a large regression. If the curated arm isn't worse, the next step is the larger comparison or an internal canary (stage 4), not a rollout.
 
 ## Stage 4 · Roll out or keep the baseline
 
