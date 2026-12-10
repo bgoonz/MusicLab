@@ -133,6 +133,41 @@ test("Looper Pedal fits a 390 px phone without sideways scrolling", async ({
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+test("Looper Pedal keeps its level meter in settings, and its pedal stays put while recording", async ({
+  page,
+}) => {
+  // Bryan, 10 December: meters and mixing controls belong in settings, never on the main screen.
+  await page.setViewportSize({ width: 390, height: 844 });
+  // The tool's own page, as a phone opens it (on /edit the editor pushes the pedal below the fold).
+  await page.goto("/practice/online-looper-pedal");
+  const frame = toolFrame(page);
+  const pedal = frame.locator("#pedal");
+  await expect(pedal).toBeVisible();
+  // The template has drawn its first state (its handlers are in place).
+  await expect(frame.locator("#hint")).not.toBeEmpty();
+  const before = (await pedal.boundingBox())!;
+  await pedal.click();
+  await expect(frame.locator("#status")).toHaveText("Recording the loop", {
+    timeout: 8_000,
+  });
+  await expect(frame.locator("meter:visible")).toHaveCount(0);
+  // The pedal stays under the finger that pressed it.
+  expect(await pedal.boundingBox()).toEqual(before);
+  // The level still reaches settings' Check input meter (the test microphone plays bursts of A4).
+  await expect
+    .poll(() =>
+      frame
+        .locator("#check-level")
+        .evaluate((m) => (m as HTMLMeterElement).value),
+    )
+    .toBeGreaterThan(0);
+  await frame
+    .getByRole("button", { name: "Clear" })
+    .first()
+    .press("Enter")
+    .catch(() => {});
+});
+
 test("a tool that stops responding stops its loop: the app's AudioContexts close", async ({
   page,
 }) => {

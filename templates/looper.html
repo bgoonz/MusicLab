@@ -17,6 +17,7 @@
         "options": [{ "value": "1", "label": "1 pass" }, { "value": "2", "label": "2 passes" }, { "value": "4", "label": "4 passes" }, { "value": "8", "label": "Until I press again" }] },
       { "key": "countIn", "label": "Count in one bar", "type": "boolean", "default": true },
       { "key": "click", "label": "Click while looping", "type": "boolean", "default": true },
+      { "key": "clickRecording", "label": "Click while recording", "type": "boolean", "default": false },
       { "key": "start", "label": "Free loops start", "type": "select", "default": "sound",
         "options": [{ "value": "sound", "label": "When I start playing" }, { "value": "now", "label": "As soon as I press Record" }] }
     ]
@@ -487,7 +488,8 @@
     .deck > .pedal {
       grid-column: 1;
       grid-row: 2 / 5;
-      align-self: center;
+      /* Top, not centred: the column beside it grows when recording starts, and the pedal stays put. */
+      align-self: start;
       justify-self: center;
       width: 140px;
       height: 140px;
@@ -572,13 +574,6 @@
       font-size: var(--lab-text-sm);
       line-height: 1.3;
       text-align: center;
-    }
-    .deck > #level-row {
-      grid-column: 1 / -1;
-      grid-row: 8;
-      display: flex;
-      align-items: center;
-      gap: 8px;
     }
     .deck > :last-child {
       margin-bottom: 0;
@@ -666,18 +661,6 @@
     </button>
     <div class="beats" id="beats" aria-hidden="true"></div>
     <p class="lab-muted hint" id="hint"></p>
-    <label id="level-row" hidden
-      ><span class="lab-label" id="level-name">Input level</span>
-      <meter
-        id="level"
-        min="0"
-        max="1"
-        low="0.25"
-        high="0.9"
-        optimum="0.5"
-        value="0"
-      ></meter
-    ></label>
 
     <fieldset class="modes lab-chips" id="modes">
       <legend class="lab-sr-only">How to loop</legend>
@@ -866,6 +849,13 @@
     <div class="options lab-settings">
       <label><input type="checkbox" id="countIn" /> Count in one bar</label>
       <label
+        ><input type="checkbox" id="clickRecording" /> Click while recording
+        <span class="lab-muted"
+          >(off: the click counts you in, then stops, so the microphone doesn't
+          record it)</span
+        ></label
+      >
+      <label
         ><span class="lab-label">Beats in a bar</span
         ><input type="number" id="beats-per-bar" min="2" max="7" step="1"
       /></label>
@@ -913,6 +903,8 @@
     passes: "1",
     countIn: true,
     click: true,
+    // The microphone hears the click through the speaker, so by default it only counts in.
+    clickRecording: false,
     start: "sound",
   };
 
@@ -923,7 +915,14 @@
     }
     if (saved.length && ["1", "2", "4", "8"].includes(String(saved.length)))
       values.length = String(saved.length);
-    for (const key of ["bpm", "beats", "countIn", "click", "start"])
+    for (const key of [
+      "bpm",
+      "beats",
+      "countIn",
+      "click",
+      "clickRecording",
+      "start",
+    ])
       if (saved[key] !== undefined) values[key] = saved[key];
     if (saved.passes !== undefined) values.passes = String(saved.passes);
     show();
@@ -944,6 +943,7 @@
       );
     passes.value = values.passes;
     $("countIn").checked = Boolean(values.countIn);
+    $("clickRecording").checked = Boolean(values.clickRecording);
     $("start").value = values.start === "now" ? "now" : "sound";
   }
 
@@ -970,6 +970,7 @@
     passes: String(options().passes),
     countIn: values.countIn,
     click: values.click,
+    clickRecording: values.clickRecording,
     start: values.start,
     best,
   });
@@ -1006,6 +1007,10 @@
   });
   $("countIn").addEventListener("change", () => {
     values.countIn = $("countIn").checked;
+    changed();
+  });
+  $("clickRecording").addEventListener("change", () => {
+    values.clickRecording = $("clickRecording").checked;
     changed();
   });
   $("start").addEventListener("change", () => {
@@ -1179,11 +1184,31 @@
     });
   }
 
+  /**
+   * Whether this beat clicks. The count-in always does (when the click or the count-in is on). While
+   * the microphone records (a first layer after its count-in, or an overdub), the loop keeps time and
+   * the click would be recorded through the speaker, so it's silent unless "Click while recording" is
+   * on. The beat lights carry on either way.
+   */
+  function clickSounds(bar) {
+    if (clickMode === "off") return false;
+    if (bar < 0) return true;
+    if (clickMode !== "on") return false;
+    return values.clickRecording || !recordingNow(lab.looper.state);
+  }
+  /** The microphone is open for a layer: recording, overdubbing, or about to start one on the beat. */
+  function recordingNow(state) {
+    return (
+      state.status === "recording" ||
+      state.status === "overdubbing" ||
+      state.status === "waiting"
+    );
+  }
+
   let countLeft = null;
   lab.clock.onBeat(
     ({ time, bar, beat, meter, ui }) => {
-      if (clickMode === "on" || (clickMode === "countIn" && bar < 0))
-        lab.sound.click(time, { accent: beat === 0 });
+      if (clickSounds(bar)) lab.sound.click(time, { accent: beat === 0 });
       ui(() => {
         lightBeat(beat, bar < 0);
         countLeft = bar < 0 ? meter.beats - beat : null;
@@ -1676,10 +1701,7 @@
     };
     if (input.permission && input.permission !== "unknown")
       permission = input.permission;
-    $("level-name").textContent =
-      input.source === "midi" ? "MIDI" : "Input level";
-    $("level-row").hidden = !(recording || listening(state));
-    $("level").value = state.level;
+    // The input's level lives in settings (Check input), never on the deck: Bryan, 10 December.
 
     // How to loop, and its settings, belong to the first layer.
     const locked = hasLoop || state.status !== "empty";

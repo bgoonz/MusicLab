@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import type { LooperState } from "@practice-lab/protocol";
+import { currentOutputRoute, type OutputRoute } from "../services/output-route";
 import { classes } from "../app/classes";
 import { formatTime } from "../services/takes";
 import { Button } from "../ui";
@@ -51,6 +53,41 @@ export function LooperRecordingIndicator({
   );
 }
 
+const TIP_KEY = "practice-lab:looper-headphones-tip";
+export const HEADPHONES_TIP =
+  "Use headphones for clean overdubs: the speaker's sound gets into the microphone.";
+
+function tipDismissed(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(TIP_KEY) === "dismissed";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The route, looked up again whenever the loop's status or layer count changes (a recording starts,
+ * headphones may have gone in since). `lookup` is for tests.
+ */
+function useOutputRoute(
+  state: LooperState,
+  lookup: () => Promise<OutputRoute>,
+): OutputRoute {
+  const [route, setRoute] = useState<OutputRoute>("unknown");
+  const layers = state.layers.length;
+  useEffect(() => {
+    if (!layers) return;
+    let live = true;
+    void lookup().then((found) => {
+      if (live) setRoute(found);
+    });
+    return () => {
+      live = false;
+    };
+  }, [state.status, layers, lookup]);
+  return route;
+}
+
 /**
  * Under a tool with a loop: how long it is, how many layers, and buttons the musician can always
  * use, whatever the tool does: stop it and clear it.
@@ -59,12 +96,20 @@ export function LooperPanel({
   state,
   onStop,
   onClear,
+  outputRoute = currentOutputRoute,
 }: {
   state: LooperState;
   onStop: () => void;
   onClear: () => void;
+  /** Where the sound comes out (services/output-route.ts); a stand-in for tests. */
+  outputRoute?: () => Promise<OutputRoute>;
 }) {
+  const route = useOutputRoute(state, outputRoute);
+  const [dismissed, setDismissed] = useState(tipDismissed);
   if (!state.layers.length && state.status === "empty") return null;
+  // Once there's a layer to overdub on, and only on the speaker: the tip goes at the end of the strip,
+  // so nothing in the tool or the strip moves when it comes or goes.
+  const tip = route === "speaker" && !dismissed && state.layers.length > 0;
   const layers = state.layers.length;
   return (
     <div className={c("looper-strip")} data-testid="looper-panel">
@@ -86,6 +131,25 @@ export function LooperPanel({
           Clear loop
         </Button>
       </span>
+      {tip && (
+        <p className={c("tip")} data-testid="looper-headphones-tip">
+          {HEADPHONES_TIP}{" "}
+          <Button
+            variant="link"
+            size="sm"
+            onClick={() => {
+              setDismissed(true);
+              try {
+                localStorage.setItem(TIP_KEY, "dismissed");
+              } catch {
+                /* shown again next visit */
+              }
+            }}
+          >
+            Got it
+          </Button>
+        </p>
+      )}
     </div>
   );
 }
