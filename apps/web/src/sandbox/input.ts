@@ -149,7 +149,10 @@ export class InputBroker {
     onAsking: (source: InputSource, asking: boolean) => void = () => {},
     onBlocked: (source: InputSource) => void = () => {},
   ) {
-    this.#send = send;
+    this.#send = (event) => {
+      send(event);
+      for (const tap of [...this.#taps]) tap(event);
+    };
     this.#onChange = onChange;
     this.#onAsking = onAsking;
     this.#onBlocked = onBlocked;
@@ -157,6 +160,41 @@ export class InputBroker {
 
   get listening() {
     return { microphone: this.#mic !== null, midi: this.#midi !== null };
+  }
+
+  #taps = new Set<(event: InputEvent) => void>();
+
+  /**
+   * Every event this broker sends, before the tool's own filtering (calibration hears the attacks the
+   * controller holds back from the tool). Returns an unsubscribe function.
+   */
+  listen(listener: (event: InputEvent) => void) {
+    this.#taps.add(listener);
+    return () => {
+      this.#taps.delete(listener);
+    };
+  }
+
+  /** Whether the microphone is open and finding attacks (not in chord mode). */
+  get hearsOnsets() {
+    return this.#mic !== null && this.#mic.chordTimer === undefined;
+  }
+
+  /**
+   * The open microphone's audio context and track. The context is already running (iOS lets a page
+   * that is capturing play without a new tap), so calibration plays its clicks on it rather than a
+   * context of its own, on the same clock as the attacks.
+   */
+  get microphone(): {
+    context: AudioContext;
+    track: MediaStreamTrack | null;
+  } | null {
+    return this.#mic
+      ? {
+          context: this.#mic.context,
+          track: this.#mic.stream.getAudioTracks()[0] ?? null,
+        }
+      : null;
   }
 
   async start(source: InputSource, chords = false) {

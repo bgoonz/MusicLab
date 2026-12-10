@@ -22,6 +22,8 @@ import { Keyboard, KeyboardStyle } from "@capacitor/keyboard";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { isVideoSite } from "@practice-lab/protocol";
 import { openVideoLink } from "./video-link";
+import { nativeAudioSession } from "./audio-session";
+import { setNativeAudioSession } from "../services/audio-session";
 
 export function startNativeShell(): void {
   document.documentElement.classList.add(
@@ -30,6 +32,9 @@ export function startNativeShell(): void {
   );
   followTheme();
   followKeyboard();
+  // The AVAudioSession follows the page's open microphones (services/audio-session.ts).
+  if (Capacitor.getPlatform() === "ios")
+    setNativeAudioSession(nativeAudioSession());
   openOtherSitesInBrowser();
   tabHaptics();
   openSiteLinksInApp();

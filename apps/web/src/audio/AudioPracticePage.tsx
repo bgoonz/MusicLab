@@ -297,10 +297,18 @@ export function AudioPracticePage() {
     pause();
     setSource("reference");
     setRecording("count-in");
+    // The count-in's context starts here, inside the tap: on an iPhone a context made after the
+    // microphone prompt (no tap left) stays suspended, and the count-in was silent.
+    const context = new AudioContext();
+    void context.resume().catch(() => {});
+    const closeContext = () => {
+      if (context.state !== "closed") void context.close().catch(() => {});
+    };
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: rawAudio() });
     } catch (e) {
+      closeContext();
       session.current.end();
       setRecording("idle");
       setError(`Couldn't open the microphone: ${(e as Error).message}`);
@@ -308,6 +316,7 @@ export function AudioPracticePage() {
     }
     // Stopped, or the page left, while the browser asked.
     if (!run.alive) {
+      closeContext();
       stopTracks(stream);
       return;
     }
@@ -345,18 +354,18 @@ export function AudioPracticePage() {
       else stopTracks(stream);
     });
 
-    // Count in, then start the reference and the recording together.
-    const context = new AudioContext();
-    run.onEnd(() => {
-      if (context.state !== "closed") void context.close().catch(() => {});
-    });
+    // Count in, then start the reference and the recording together. Opening the microphone
+    // reconfigures the iPhone's audio session, which can suspend the context again: resume it.
+    run.onEnd(closeContext);
+    if (context.state !== "running") await context.resume().catch(() => {});
+    if (!run.alive) return;
     const beat = 60 / bpm;
     const start = context.currentTime + 0.1;
     for (let i = 0; i < countIn; i++) click(context, start + i * beat, i === 0);
     const begin = (start + countIn * beat - context.currentTime) * 1000;
     run.later(
       () => {
-        if (context.state !== "closed") void context.close().catch(() => {});
+        closeContext();
         media.start();
         recorder.current = {
           media,

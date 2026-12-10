@@ -77,6 +77,7 @@ describe("the Xcode project", () => {
       "CapacitorView.swift",
       "NativeSignInPlugin.swift",
       "SaveFilePlugin.swift",
+      "AudioSessionPlugin.swift",
     ])
       expect(project, file).toContain(`/* ${file} in Sources */`);
   });
@@ -85,8 +86,33 @@ describe("the Xcode project", () => {
     const view = read("./ios/App/App/CapacitorView.swift");
     expect(view).toContain("registerPluginInstance(NativeSignInPlugin())");
     expect(view).toContain("registerPluginInstance(SaveFilePlugin())");
+    expect(view).toContain("registerPluginInstance(AudioSessionPlugin())");
     // Tools in frames never get the bridge or a device (4.7.2).
     expect(view).toContain("MainFrameGuard");
+  });
+
+  it("sets the audio session for playing and for listening (calibration, Gap Click Ramp)", () => {
+    const plugin = read("./ios/App/App/AudioSessionPlugin.swift");
+    expect(plugin).toContain('jsName = "AudioSession"');
+    // Plays through the silent switch while nothing listens, mixing with other apps.
+    expect(plugin).toMatch(
+      /setCategory\(\.playback, mode: \.default, options: Self\.playbackOptions\)/,
+    );
+    expect(plugin).toMatch(/playbackOptions[^=]*= \[\.mixWithOthers\]/);
+    // While the microphone is open: play and record, no voice processing, speaker, Bluetooth.
+    expect(plugin).toMatch(
+      /setCategory\(\.playAndRecord, mode: \.measurement, options: Self\.captureOptions\)/,
+    );
+    for (const option of [
+      ".defaultToSpeaker",
+      ".allowBluetoothA2DP",
+      ".mixWithOthers",
+    ])
+      expect(plugin).toContain(option);
+    // Put back after a call or headphones, never in answer to a category change (no tug of war).
+    expect(plugin).toContain("interruptionNotification");
+    expect(plugin).toContain("routeChangeNotification");
+    expect(plugin).toContain("reason != .categoryChange");
   });
 
   it("points Swift packages at node_modules, not at a machine's cap sync symlinks", () => {

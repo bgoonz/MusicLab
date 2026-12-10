@@ -1,0 +1,189 @@
+/**
+ * Which microphones are open on this page, and the iPhone audio session that follows from it.
+ *
+ * On an iPhone the app page and every tool frame share one audio session. A page that plays (the
+ * SDK's metronome) wants "playback", which sounds through the silent switch; a page that listens
+ * needs "play-and-record", or the microphone hears nothing. Before 1.0 (3) the tool frame set
+ * "playback" on every tap while the app page was listening: calibration heard 2 of 8 clicks and Gap
+ * Click Ramp went silent. So:
+ *
+ * - every getUserMedia with audio on this page is counted (installCaptureTracking wraps it once, so
+ *   the tools' broker, calibration, the looper, takes, /audio and live lessons are all covered);
+ * - while any is open, this page asks for play-and-record, the native app sets its AVAudioSession
+ *   to match (native/audio-session.ts), and listeners hear about it, so the sandbox controller can
+ *   tell the tool's SDK (the "capture" input event);
+ * - when the last one closes, back to playback.
+ */
+
+type SessionLike = { type: string };
+
+/** What the native app does with the session (set by native/shell.ts in the iPhone app only). */
+export interface NativeAudioSession {
+  setCapturing(on: boolean): Promise<void> | void;
+  describe(): Promise<Record<string, unknown>>;
+}
+
+let open = 0;
+let native: NativeAudioSession | null = null;
+const listeners = new Set<(capturing: boolean) => void>();
+
+const pageSession = () =>
+  (
+    globalThis.navigator as
+      | (Navigator & { audioSession?: SessionLike })
+      | undefined
+  )?.audioSession;
+
+function applyType(capturing: boolean) {
+  try {
+    const session = pageSession();
+    const wanted = capturing ? "play-and-record" : "playback";
+    if (session && session.type !== wanted) session.type = wanted;
+  } catch {
+    /* never block the microphone on this */
+  }
+}
+
+function changed(capturing: boolean) {
+  applyType(capturing);
+  try {
+    void Promise.resolve(native?.setCapturing(capturing)).catch(() => {});
+  } catch {
+    /* the native side is a nicety */
+  }
+  for (const listener of [...listeners]) {
+    try {
+      listener(capturing);
+    } catch {
+      /* one listener can't stop the others */
+    }
+  }
+}
+
+/** Whether any microphone is open on this page. */
+export function isCapturing() {
+  return open > 0;
+}
+
+/** Hear when the page starts or stops listening. Returns an unsubscribe function. */
+export function onCaptureChange(listener: (capturing: boolean) => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** Count one open microphone. Call the returned function (any number of times) when it closes. */
+export function holdCapture(): () => void {
+  open += 1;
+  if (open === 1) changed(true);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    open = Math.max(0, open - 1);
+    if (open === 0) changed(false);
+  };
+}
+
+/** Hold the capture until every audio track of `stream` has stopped or ended. Returns the stream. */
+export function trackStream<S extends MediaStream>(stream: S): S {
+  const tracks = stream.getAudioTracks?.() ?? [];
+  if (!tracks.length) return stream;
+  const release = holdCapture();
+  let live = tracks.length;
+  for (const track of tracks) {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      live -= 1;
+      if (live === 0) release();
+    };
+    // stop() fires no "ended" event, so wrap this track's own stop.
+    const stop = track.stop.bind(track);
+    track.stop = () => {
+      stop();
+      finish();
+    };
+    track.addEventListener?.("ended", finish);
+  }
+  return stream;
+}
+
+const WRAPPED = Symbol.for("practice-lab.capture-tracking");
+
+/**
+ * Count every microphone this page opens. Idempotent; a page without getUserMedia is left alone.
+ * Installed once at start-up, before anything can ask for the microphone. Returns whether it is in
+ * place.
+ *
+ * The wrapper goes on MediaDevices.prototype, not on `navigator.mediaDevices` itself: in the iPhone
+ * app's WebKit the object `navigator.mediaDevices` returns later need not be the one patched at
+ * start-up (a property set on it was gone by the time a tool opened the microphone). An object whose
+ * own getUserMedia was replaced (a test's stand-in) is wrapped where it is.
+ */
+export function installCaptureTracking(
+  devices: MediaDevices | undefined = globalThis.navigator?.mediaDevices,
+): boolean {
+  if (!devices?.getUserMedia) return false;
+  const own = Object.prototype.hasOwnProperty.call(devices, "getUserMedia");
+  const target = (own ? devices : Object.getPrototypeOf(devices)) as Record<
+    string | symbol,
+    unknown
+  > | null;
+  if (!target) return false;
+  if (target[WRAPPED]) return true;
+  const original = target.getUserMedia as MediaDevices["getUserMedia"];
+  const wrapped = async function (
+    this: MediaDevices | undefined,
+    constraints?: MediaStreamConstraints,
+  ) {
+    return trackStream(await original.call(this ?? devices, constraints));
+  };
+  try {
+    Object.defineProperty(target, "getUserMedia", {
+      value: wrapped,
+      configurable: true,
+      writable: true,
+    });
+  } catch {
+    return false;
+  }
+  if (devices.getUserMedia !== wrapped) return false;
+  target[WRAPPED] = true;
+  return true;
+}
+
+/** Set by the iPhone app's shell. */
+export function setNativeAudioSession(session: NativeAudioSession | null) {
+  native = session;
+  if (native && open > 0) changed(true);
+}
+
+/**
+ * What the audio session looks like now, for the calibration details Bryan screenshots: this page's
+ * `navigator.audioSession.type`, whether a microphone is open, and (in the app) the native
+ * AVAudioSession's category, mode, options, route and sample rate.
+ */
+export async function describeAudioSession(): Promise<Record<string, unknown>> {
+  const details: Record<string, unknown> = {
+    pageSession: pageSession()?.type ?? "none",
+    microphonesOpen: open,
+  };
+  if (native) {
+    try {
+      Object.assign(details, await native.describe());
+    } catch (error) {
+      details.native = `unavailable (${(error as Error).message})`;
+    }
+  }
+  return details;
+}
+
+/** Tests only. */
+export function resetAudioSessionForTests() {
+  open = 0;
+  native = null;
+  listeners.clear();
+}

@@ -4,6 +4,8 @@ Bryan on TestFlight 1.0 (2):
 - In Gap Click Ramp, after choosing "Clap or play (microphone)", there was no count-in and no sound from the app.
 - Calibration said "heard 2 of 8 clicks".
 
+**Fixed on branch `claude/app-final-review-9f4a59` (10 December):** see [iphone-mic-audio-checklist.md](../plans/iphone-mic-audio-checklist.md) for the changes and the device checks for 1.0 (3).
+
 This is a read-only audit of the code. **Nothing was run on a device**, so the severities are guesses. The fixes go to the final app review chat (`claude/app-final-review`).
 
 ## Likely causes (host and SDK)

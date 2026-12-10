@@ -1,4 +1,9 @@
 import * as Tone from "tone";
+import {
+  createAudioSession,
+  type AudioSession,
+  type ContextLike,
+} from "./audio-session";
 import { Chord, Note } from "tonal";
 import { createCancelable } from "./cancelable";
 import { spellMidi } from "./spelling";
@@ -212,7 +217,11 @@ function pool<T>(create: () => T, size: number) {
   };
 }
 
-export function createSound() {
+export function createSound(
+  session: AudioSession = createAudioSession({
+    context: () => Tone.getContext().rawContext as unknown as ContextLike,
+  }),
+) {
   let output: Tone.Volume | null = null;
   /** Master volume, straight to the speakers. Drones play here. */
   const master = () => (output ??= new Tone.Volume(0).toDestination());
@@ -358,7 +367,8 @@ export function createSound() {
     if (sampler)
       return (
         (busVoice(bus, name, (input) => library.copy(name, input)) as
-          Tone.Sampler | undefined) ?? sampler
+          | Tone.Sampler
+          | undefined) ?? sampler
       );
     void library.load(name);
     return synthVoice(STAND_IN[name], bus);
@@ -367,7 +377,8 @@ export function createSound() {
   function synthVoice(name: SynthInstrument, bus?: string): Tone.PolySynth {
     return (
       (busVoice(bus, name, (input) => makeSynth(name).connect(input)) as
-        Tone.PolySynth | undefined) ?? synthInstrument(name)
+        | Tone.PolySynth
+        | undefined) ?? synthInstrument(name)
     );
   }
 
@@ -649,17 +660,12 @@ export function createSound() {
      * default piano starts loading (tools that never make a sound don't download it).
      */
     async unlock() {
-      // iPhone: play through the silent switch, like a music app. Where unsupported this is a no-op.
-      try {
-        const session = (
-          navigator as Navigator & { audioSession?: { type: string } }
-        ).audioSession;
-        if (session && session.type !== "playback") session.type = "playback";
-      } catch {
-        /* never block sound on this */
-      }
+      // iPhone: play through the silent switch, like a music app, but never while a microphone is
+      // open on the page: "playback" would turn it off (audio-session.ts).
+      session.apply();
       void library.load("piano");
       await Tone.start();
+      session.unlocked();
     },
 
     /** Master volume from 0 to 1. */

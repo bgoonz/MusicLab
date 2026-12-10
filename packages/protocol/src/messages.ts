@@ -112,6 +112,13 @@ export const InputEventSchema = z.discriminatedUnion("kind", [
     source: z.enum(INPUT_SOURCES),
     reason: z.string().max(400).optional(),
   }),
+  /**
+   * Whether the app page has a microphone open right now (for this tool, calibration, the tuner popup,
+   * the looper or takes). On an iPhone the whole page shares one audio session, so the tool's SDK must
+   * ask for play-and-record while it is, never playback (which turns the microphone off), and resume
+   * its sound when it changes. Sandboxes from before it ignore it.
+   */
+  z.object({ kind: z.literal("capture"), on: z.boolean() }),
   /** This device's microphone latency changed (the musician measured it again): apply it from now on. */
   z.object({ kind: z.literal("latency"), ms: z.number().min(-1000).max(1000) }),
   /** The app's audio player changed (lab.audio, tools with "audio" permission only). */

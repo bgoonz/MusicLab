@@ -5,6 +5,7 @@ vi.mock("@capacitor/core", () => ({
   Capacitor: {},
   SystemBars: {},
   SystemBarsStyle: {},
+  registerPlugin: () => ({}),
 }));
 vi.mock("@capacitor/app", () => ({ App: {} }));
 vi.mock("@capacitor/browser", () => ({ Browser: {} }));
