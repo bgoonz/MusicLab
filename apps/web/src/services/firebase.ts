@@ -7,6 +7,12 @@ import { setAppCheckApp } from "./app-check";
 import type { Firestore } from "firebase/firestore";
 import { connectFunnel } from "./funnel";
 import { createGapClickMeasurement } from "./gap-click-measurement";
+import type { SessionResult } from "@practice-lab/protocol";
+import {
+  createPracticeMilestones,
+  isMeasuredFile,
+  landedDirectly,
+} from "./practice-milestone";
 import {
   purchaseEventParams,
   type PurchaseReturn,
@@ -143,6 +149,43 @@ async function loadGoogleAnalytics(app: FirebaseApp) {
 let googleAnalytics: ReturnType<typeof loadGoogleAnalytics> | undefined;
 export function startGoogleAnalytics(app: FirebaseApp) {
   return (googleAnalytics ??= loadGoogleAnalytics(app));
+}
+
+/** Investigations 01 and 05: begun / qualified first use of the measured practice pages (practice-milestone.ts). */
+const practiceMilestones = createPracticeMilestones(
+  () => window.sessionStorage,
+  (event, params) => {
+    if (!handles) return;
+    void startGoogleAnalytics(handles.app)
+      .then((google) => {
+        if (google) google.logEvent(google.analytics, event, { ...params });
+      })
+      .catch(() => {
+        /* measurement is best effort */
+      });
+  },
+);
+
+// From the build's config, not the connected app, so an open is recorded even before Firebase connects.
+const practiceMeasured = () =>
+  liveMeasurement && Boolean(firebaseConfig()?.measurementId);
+
+/** A measured practice page opened (PracticePage); nothing when analytics is off for this site. */
+export function reportPracticeOpen(file: string) {
+  if (!practiceMeasured()) return;
+  if (isMeasuredFile(file))
+    practiceMilestones.open(file, landedDirectly(window.history.state));
+}
+
+/** A result from the shipped tool on a measured practice page. */
+export function reportPracticeResult(
+  file: string,
+  result: SessionResult,
+  templateVersion: number,
+) {
+  if (!practiceMeasured()) return;
+  if (isMeasuredFile(file))
+    practiceMilestones.result(file, result, templateVersion);
 }
 
 const measureGapClick = createGapClickMeasurement(
