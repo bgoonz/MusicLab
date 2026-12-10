@@ -1,7 +1,6 @@
 # The phone apps offline
 
-**Status (9 December 2026):** built on `claude/mobile-offline-499544`, not merged. Checked in vitest and in
-Playwright with the browser offline; **not yet checked on a real iPhone or Android phone** (see the end).
+**Status, 10 December 2026.** The offline implementation is on main and included in the native build. Automated offline coverage passed. The remaining iPhone and Android checks are listed below.
 
 Bryan asked for an app that is useful with no signal (practice rooms, basements, flights), and App Review
 tests offline behaviour (guideline 4.2, [capacitor-app.md](capacitor-app.md#offline-and-caching)). This is

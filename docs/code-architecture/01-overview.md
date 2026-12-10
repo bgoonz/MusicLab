@@ -17,7 +17,7 @@ Around that core sit the things that make it a product:
 |---|---|
 | **Library** (`/`) | Describe a tool, or paste a picture of one, and build it (or open a template that already does it), open your tools, three featured templates |
 | **Templates** (`/templates`) | All the built-in templates, with search and categories; each has a public `/practice/:slug` page |
-| **Workshop** (`/new`, `/t/:id/edit`) | Build/change tools with AI or by hand, live sandbox, version history, console, automatic error repair |
+| **Workshop** (`/new`, `/t/:id/edit`) | Build/change tools with AI or by hand, live sandbox, Keep change / Undo, console, automatic error repair |
 | **Tool page** (`/t/:id`) | Run a tool full-size, export, delete, publish |
 | **Calendar** (`/calendar`) | Week/month practice planning, streaks, and an AI "practice planner" chat that proposes changes you accept card by card |
 | **Routines** (`/routines/:id`) | An ordered list of timed drills, each a tool opened with preset settings and a goal; the drill timer starts when the tool plays. Teachers share them by link (`/shared/:id`) |
@@ -55,7 +55,7 @@ got. See [07 — Data model](07-data-model.md).
 ### 3. The SDK reference is also the prompt
 
 `packages/sdk/REFERENCE.md` and `templates/README.md` are fed verbatim into the AI system prompt,
-along with all 41 template files. The documentation *is* the training material. This is why the
+along with 13 curated templates. Create requests can add up to two matched examples after the cached prefix. This is why the
 reference is unusually precise, and why templates are held to a contract enforced by
 `templates/templates.test.ts`.
 
@@ -110,12 +110,4 @@ bundle. Every outside system those pieces talk to, and the secret that switches 
 | Accounts | Firebase Auth (Google) + Firestore with persistent local cache |
 | Browser storage | `idb` wrapper over IndexedDB, plus `localStorage` for small/device-scoped values |
 | Tests | Vitest 5 (node env) + Playwright (Chromium) |
-| AI | OpenRouter, default `anthropic/claude-opus-5.5` at medium effort |
-
-## Scale
-
-On 4 December 2026: 98 unit test files (699 tests) plus the Worker's own 9 files (111 tests),
-28 Playwright spec files in `tests/e2e/` and one in `tests/live/`, and 40 templates.
-
-Counts and file lists in these documents are a snapshot (last checked 4 December 2026); treat them
-as orientation, not as a contract.
+| AI | OpenRouter with Auto model selection and separate free and paid allowances |

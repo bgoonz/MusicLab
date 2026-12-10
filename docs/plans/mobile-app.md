@@ -2,7 +2,7 @@
 
 A plan for putting Practice Lab Music on the App Store and Google Play: what to build, whether the stores
 will accept it, how the app and the website share accounts, tools, AI and credits, and how to get people to
-install and keep it. Written 3 December 2026, research and planning only: nothing here is built yet.
+install and keep it. Written on 3 December as the platform comparison. The iOS and Android projects are now in `apps/mobile`. See [current iOS submission tasks](../human-tasks.md#a24).
 
 Store rules, quotes and sources are in [the research notes](mobile-app-research.md). Rules change often;
 re-check anything marked _verify_ before acting on it.

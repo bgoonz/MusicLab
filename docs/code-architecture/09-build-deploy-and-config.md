@@ -143,10 +143,10 @@ See [`docs/features/search-and-indexing.md`](../features/search-and-indexing.md)
 ## Deployment
 
 ```bash
-npm run deploy:sandbox            # build + wrangler pages deploy (runs from apps/sandbox)
-npm run deploy:app                # compile the rules (dry run), build, keep the live deploy's assets/, firebase deploy --only hosting
-node scripts/deploy.mjs worker    # d1 migrations apply --remote, then wrangler deploy
-node scripts/deploy.mjs rules     # compile, then deploy Firestore rules and indexes
+scripts/heavy.sh node scripts/deploy.mjs rules
+scripts/heavy.sh node scripts/deploy.mjs sandbox
+scripts/heavy.sh node scripts/deploy.mjs worker
+scripts/heavy.sh node scripts/deploy.mjs app
 ```
 
 `deploy.mjs` validates `firebaseProject` and `pagesProject` against `/^[a-z0-9][a-z0-9-]{0,62}$/`
@@ -182,7 +182,7 @@ Order matters for the Worker: **migrations first, then the code that uses them.*
 ### Deploy from a clean worktree
 
 `deploy.mjs` builds whatever is in the folder, and other sessions may have uncommitted work in the
-shared one. So publish only when asked, from a separate worktree of the pushed commit:
+shared one. After the review, merge, checks and rollback row, publish the commit on local `main` from a clean checkout. To prepare a separate checkout of that commit:
 
 ```bash
 git worktree add --detach <a folder outside the repo> <commit>
@@ -194,7 +194,7 @@ Then, in that folder:
    resolves `@practice-lab/*` to the main checkout's `packages/`, uncommitted edits included.
 2. Provide the Firebase web config (`apps/web/.env.local` or `VITE_FIREBASE_*`; never committed, and
    sessions don't open it). Without it the built app has no accounts.
-3. Run the deploys that changed: `worker`, `sandbox`, `app`. The Worker bundles `packages/generator`,
+3. Run `scripts/heavy.sh node scripts/deploy.mjs <part>` for each changed part in order: `rules`, `sandbox`, `worker`, `app`. Admin Docs content ships with the Worker. The Worker bundles `packages/generator`,
    `packages/protocol`, `packages/sdk/REFERENCE.md` and the templates, and the sandbox bundles the SDK,
    so a template or SDK change usually needs more than the site.
 

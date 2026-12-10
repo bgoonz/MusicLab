@@ -1,13 +1,6 @@
 # Practice Lab — code architecture
 
-A complete, code-derived description of this repository: what it is, how the pieces fit, where
-state lives, and what rules the code holds itself to. First written on 30 November 2026; last
-checked against commit `3b9bde8` on `main` (4 December 2026), which includes pasted pictures on
-tool builds and YouTube stills. `npm run typecheck`, the unit tests and the Worker tests passed
-on that check.
-
-These documents describe **what the code does today**. The [plans](../history/plans/) and
-[proposals](../proposals/README.md) describe what is planned. Where the two disagree, the code wins and this folder should be corrected.
+Start here to trace a request through the web app, sandbox, generator and Worker. The original survey was checked at `3b9bde8` on 4 December. The 10 December refresh updates the builder prompt and allowances, saved-tool changes, release procedure and testing guidance. For what is deployed, see the [session handoff](../session-handoff.md). For unfinished work, use the [plans index](../README.md#plans) and [proposals](../proposals/README.md).
 
 ## Read in this order
 

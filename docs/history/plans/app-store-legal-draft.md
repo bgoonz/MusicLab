@@ -8,7 +8,7 @@ Drafted 9 December 2026. **Not legal text yet:** nothing here is in `apps/web/sr
 orchestrator shows it to Bryan; once he approves, a session copies the approved wording into
 `messages.ts`, updates `LEGAL_UPDATED`, and deploys the website **before** the privacy policy URL goes into
 App Store Connect. The listing and the App Privacy answers these must match are in
-[app-store-listing.md](app-store-listing.md).
+[app-store-listing.md](../../plans/app-store-listing.md).
 
 Why changes are needed: the policy and terms describe a web app with Google sign-in only. The app adds
 **Sign in with Apple**, keeps guest data **inside the app** rather than "in your browser", opens other

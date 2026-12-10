@@ -1,10 +1,6 @@
-# App Store listing and submission answers (draft)
+# App Store listing and submission answers
 
-Drafted 9 December 2026 for the first iOS submission of Practice Lab Music (`com.practicelabmusic.app`).
-**Draft for Bryan:** nothing here is entered in App Store Connect yet. Creating the App Store Connect
-record, TestFlight and the submission are Bryan's (or done with his go-ahead). The app's scope and the
-review background are in [capacitor-app.md](capacitor-app.md); the Terms and Privacy changes the app
-needs are drafted in [app-store-legal-draft.md](app-store-legal-draft.md).
+The first iOS listing for Practice Lab Music (`com.practicelabmusic.app`) was entered in App Store Connect on 9 December. Build 1.0 (11) was uploaded on 10 December. Bryan still needs to check the build on his iPhone, confirm availability and submit. The copy and review answers below are the submission record. [Submission checklist](../human-tasks.md#a24) · [Published Terms and Privacy changes](../history/plans/app-store-legal-draft.md)
 
 ## Contents
 
@@ -77,7 +73,7 @@ indexed anyway, so they're left out):**
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Support URL              | `https://practicelabmusic.com/about#contact` (the About page's contact form; it's also reachable in the app from Settings → About)              |
 | Marketing URL (optional) | `https://practicelabmusic.com`                                                                                                                  |
-| Privacy policy URL       | `https://practicelabmusic.com/privacy` (update it first: [legal draft](app-store-legal-draft.md))                                               |
+| Privacy policy URL       | `https://practicelabmusic.com/privacy` (update it first: [legal draft](../history/plans/app-store-legal-draft.md))                                               |
 | Licence agreement        | Apple's standard EULA, unless Bryan prefers our Terms; the draft has the Apple section either way                                               |
 | Primary category         | Music                                                                                                                                           |
 | Secondary category       | Education                                                                                                                                       |
@@ -227,7 +223,7 @@ Already in place: app icon (1024 × 1024, no transparency), launch screen (`Laun
 the splash image), account deletion reachable in the app (5.1.1(v)), Sign in with Apple (4.8), a contact
 form in the app (Settings → About).
 
-**Still open, code (not done here, each is its own piece of work):**
+**Implemented for submission**
 
 1. **Block a user (1.2, 4.7.1). Built** on branch `claude/app-review-ugc`: Block on a creator's tool page,
    their profile, and beside each review and comment. It hides that person's tools, posts, reviews and comments
@@ -241,17 +237,11 @@ form in the app (Settings → About).
    `/.well-known/apple-app-site-association` (Apple's CDN has it), the app sends a website link to React Router, and
    `App.entitlements` has `applinks:practicelabmusic.com` (A22, 10 December).
 4. **Reports reach a person within 24 hours. Built** on `claude/app-review-ugc`: a report emails Bryan at once
-   through the daily alert's Email Routing binding (`POST /free/report-alert`). Needs a Worker deploy.
+   through the daily alert's Email Routing binding (`POST /free/report-alert`).
 
-**Still open, Bryan's:**
+**Account and listing setup**
 
-- **A17:** the Apple key in Firebase's Apple provider, so deleting an account revokes Sign in with Apple.
-  Required by 5.1.1(v) before submitting.
-- **A18:** the Google consent screen's app name.
-- **Sign in with Apple email relay:** people who hide their email get a `privaterelay.appleid.com` address.
-  The welcome email (Resend) reaches it only if the sending domain is registered under Certificates,
-  Identifiers & Profiles → Services → Sign in with Apple for Email Communication. Without it the welcome
-  email to those people bounces; nothing else breaks.
+- Bryan completed the Apple provider key (A17), the Google consent screen name (A18) and Apple’s relay registration for welcome email (A21) on 9 December. [Account checklist](../human-tasks.md#a17)
 - **Home screen name (decided 10 December):** "Practice Lab" under the icon (`CFBundleDisplayName`, Android
   `app_name`); "Practice Lab Music" stays the App Store name.
 - **Live lessons (decided 10 December):** left out of the apps (`/live` is web-only in `app/features.ts`, and
@@ -260,6 +250,5 @@ form in the app (Settings → About).
   Done 9 December: the record, listing, age rating 13+, App Privacy, price Free, review notes and contact
   are in App Store Connect; build 1.0 (2) is on TestFlight (group "Me") and on the version page. No demo
   account: sign-in is optional, and the notes point the reviewer to Sign in with Apple. Left for Bryan:
-  test 1.0 (2), availability (countries), then Submit ([A24](../human-tasks.md#a24)).
-- Publish the Terms and Privacy changes ([draft](app-store-legal-draft.md)) before the privacy policy URL
-  goes in the listing.
+  test the latest uploaded build, choose availability and submit. [Current submission checklist](../human-tasks.md#a24)
+- The Terms and Privacy changes were published on 10 December. [Approved wording and publication adjustments](../history/plans/app-store-legal-draft.md#adjustments-when-published)

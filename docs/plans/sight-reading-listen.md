@@ -1,6 +1,6 @@
 # Sight reading by ear: Play It as Written
 
-Status: **built, not merged** (branch `claude/sight-reading-listen-6336d5`, 9 December 2026). Bryan's
+Status: **live** (first release `c05c0148`, 10 December 2026). The v2 practice flow shipped in `75e27820`. Bryan's
 request (10 December): a sight-reading template that gives you notes to play, listens, says whether you
 played what's written with a reasonable margin, plays the passage back after a miss and lets you try
 again, ships about 20 tunes that sound like music, and opens your own scores.

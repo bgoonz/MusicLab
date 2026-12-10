@@ -1,5 +1,7 @@
 # Google Ads management runbook
 
+**Campaign status, 10 December 2026.** Bryan paused the Search campaign until the product is ready for another paid test. Restarting is his decision. The figures and settings below record earlier inspections. [Ad follow-up](../human-tasks.md#a5)
+
 Manually inspected **5 December 2026** in the owner's signed-in Google Ads account. This is a dated observation, not a live feed. The Admin **Advertising** section uses the same review. The earlier draft/save-error notes are superseded by this inspection.
 
 ## Payment update recheck — December 5

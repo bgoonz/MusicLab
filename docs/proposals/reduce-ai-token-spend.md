@@ -1,12 +1,12 @@
 # Reduce AI token spend while preserving tool quality
 
-**Status** · Stages 1 and 2 built 10 December (behind a variant setting that defaults to today's prompt). The paid pilot ran on 10 December on Sonnet 5.5 and Haiku 5.5 for $8.22 of a $15 cap. In Bryan's blind rating the smaller prompt wasn't worse (5 better, 6 worse, 13 the same) at about half the cost ([results](#pilot-results-10-december)). **Rolled out 10 December** (Bryan: "Let's just do the smaller prompt"): `curated-v1` is the default for every host; `full` stays as the rollback (set `DEFAULT_PROMPT_VARIANT` back and deploy the Worker and the app). Every hosted build's calls are now recorded without user data (D1 `build_calls`) and summed on **Admin → System → Build usage**: cost per build, cache reads and writes, and the gaps between builds. Watch it for a week before the next experiment. This proposal covers Practice Lab's AI tool builder, including create, refine and repair. The [investigation](../investigations/07-token-spend.md) covers the evidence and adjacent AI paths.
+**Rolled out 10 December.** The Sonnet/Haiku pilot used $8.22 of its $15 cap. Bryan rated the smaller prompt better on 5 comparisons, worse on 6 and the same on 13. Every host now uses `curated-v1-picked`. The Worker records usage in D1 `build_calls`. Monitor Admin → System → Build usage for a week before another experiment. [Pilot results](#pilot-results-10-december) · [Rollout](#stage-4--roll-out-or-keep-the-baseline)
 
 ## Decision
 
 Instrument spend and quality per build, then test a smaller example set with the current model and full SDK reference. Compare that with the existing prompt before introducing retrieval, model changes or tighter output limits. Keep the current prompt available as the control and immediate rollback.
 
-The investigation reproduced a 1,604,066-unit system prompt on `c05c0148`, measured in JavaScript UTF-16 units. Its 52 whole template examples account for 87.0% of the payload. The [prior prompt audit](../plans/builder-prompt-capabilities.md) measured about 1.54 million characters on an earlier snapshot. Neither measurement establishes actual provider tokens or cost. The current [prompt assembly](../../packages/generator/src/prompt.ts) still places the SDK reference, authoring conventions and all supplied examples in a stable system message. That yields a useful experiment with one variable. The SDK reference, capability combinations, permissions, manifest and user input can all stay intact while duplicate examples are reduced.
+The investigation reproduced a 1,604,066-unit system prompt on `c05c0148`, measured in JavaScript UTF-16 units. Its 52 whole template examples account for 87.0% of the payload. The [prior prompt audit](../plans/builder-prompt-capabilities.md) measured about 1.54 million characters on an earlier snapshot. Neither measurement establishes actual provider tokens or cost. The baseline [prompt assembly](../../packages/generator/src/prompt.ts) placed the SDK reference, authoring conventions and all supplied examples in a stable system message. That yields a useful experiment with one variable. The SDK reference, capability combinations, permissions, manifest and user input can all stay intact while duplicate examples are reduced.
 
 ## Define success by what players receive
 
@@ -131,6 +131,6 @@ Test these singly after the prompt comparison. Each adds a different failure mod
 - **Tune reasoning and routing.** Compare fixed model and effort against a conservative per-mode policy. Include selector cost and mistaken downgrades, and preserve explicit model choices. Use actual cached and uncached costs when evaluating this policy.
 - **Trim other flows after attribution.** Measure lesson cleanup, planning, page help and admin chat independently. For large recurring prompts, preserve stable instructions and select approved context locally. Avoid cross-user caching of complete answers, including personalized tools or lesson output.
 
-## Approval requested
+## Next review
 
-Approve implementation of the local measurement, fixture and comparison scaffolding as a follow-up. Then review the priced benchmark plan before authorizing paid calls. This proposal and its research used repository inspection and public sources. No paid benchmarks or production measurements were run. The local scaffolding was built on 10 December (see the [investigation's update](../investigations/07-token-spend.md#update-10-december-what-was-built)); the remaining approval is the [priced pilot](#priced-pilot-plan-for-bryans-decision-not-run).
+Compare observed cost, cache reuse and quality with the [pilot results](#pilot-results-10-december). New paid experiments require a fresh spending decision.

@@ -42,65 +42,19 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 <a id="a24"></a>
 
 - [ ] **A24. Submit the iPhone app for App Review** (~20 min, free; submit by about 17 December, because Apple's review slows from 18 to 25 December).
-  - Where it stands (9 December, evening): App Store Connect is filled in except **availability**. Done there: listing text, screenshots, subtitle, categories, content rights, age rating 13+, App Privacy (published), price Free, review notes, review contact, copyright, manual release. Build **1.0 (2)** (`d62350f1`, adds the microphone permission) is uploaded and goes on the version page in place of 1.0 (1). TestFlight's internal group "Me" gets every new build automatically. Nothing is submitted.
-  - Steps:
-    1. **Test 1.0 (2) on your iPhone** (TestFlight app › Practice Lab Music › Update). Open Gap Click Ramp: iOS should ask "Allow microphone?", and after you allow it the tool should hear claps. Also check that a template plays, that Sign in with Apple works, that a Community tool page shows "Rated 13+" with Report and Block, and that a practicelabmusic.com link sent to yourself opens in the app. If the microphone still fails, tell the orchestrator (it wants the Safari Web Inspector console from the phone).
-    2. **Wait for the final review pass** that the orchestrator started on 9 December (functionality, speed, looks, tests, especially the microphone). If it changes the app, a session uploads 1.0 (3) and selects it on the version page; repeat step 1 on that build.
-    3. **App Store Connect › Pricing and Availability › Set Up Availability.** Suggested: every country except **China mainland** (it needs a security assessment and an AI-services declaration we haven't done) and, unless you declare yourself an EU trader (the EU then shows your address and phone on the store page), the **EU countries**. This is your call.
-    4. **App Store Connect › iOS App 1.0:** check the Build section shows the newest build, then **Add for Review**, answer Apple's last questions, and **Submit**.
-    5. Review usually takes a day or two. Tell a session what Apple says; a rejection usually means a small fix and a new build. After approval, press **Release this version** (release is manual).
-  - **On 1.0 (4), first the microphone and sound checks** in [iphone-mic-audio-checklist.md](plans/iphone-mic-audio-checklist.md#checks-on-10-3-about-20-minutes) (~20 min). They cover calibration (a failed one now has a **Details** button to screenshot), Gap Click Ramp's count-in with claps, the silent switch, headphones and Bluetooth, and the other 14 tools that listen while they play. These are the fix for "heard 2 of 8 clicks" and the silent count-in on 1.0 (2).
-  - On 1.0 (5) and the website: [any tool after another app](plans/iphone-mic-audio-checklist.md#checks-on-10-5-any-tool-after-another-app-about-3-minutes) (~3 min): Looper Record, a metronome and a drone come back after another app, with no reload.
-  - On 1.0 (5): also the [click and headphones tip](plans/iphone-mic-audio-checklist.md#checks-on-10-5-click-and-tip-about-2-minutes) (~2 min).
-  - On 1.0 (5): also [leaving the app](plans/iphone-mic-audio-checklist.md#checks-on-10-5-leaving-the-app-about-2-minutes) (~2 min): record, go to another app, come back, Record again.
-  - On 1.0 (5): the quiet-recording checks in [Checks on 1.0 (5)](plans/iphone-mic-audio-checklist.md#checks-on-10-5-about-3-minutes) (~3 min): the Looper should play back a soft voice clearly, with no distortion when loud.
-  - Also on 1.0 (4): the Looper, takes and tuner checks in [More checks on 1.0 (4)](plans/iphone-mic-audio-checklist.md#more-checks-on-10-4-about-5-minutes) (~5 min). 1.0 (3) refused the microphone the second time a page opened it, which is the Looper error you saw.
-  - On 1.0 (3), also run the seven phone checks in [app-review-risks.md](plans/app-review-risks.md#checks-only-a-real-iphone-can-do) (~10 min): the microphone prompt, turning it off in Settings, a call, headphones, the mute switch, the orange dot, and Export.
-  - For sessions: `project.pbxproj` says build 3 (branch `claude/app-final-review-9f4a59`); the next upload after that must be 4 or higher.
-  - Source: [app-store-listing.md](plans/app-store-listing.md#before-submitting-whats-left).
+  - **Latest upload recorded on 10 December:** 1.0 (11), built from `d7a76ac5`. The listing, screenshots, age rating, App Privacy, free price and review contact were entered on 9 December. Availability and submission remain Bryan’s steps.
+  1. Install the latest available build in TestFlight. Check audio, microphone permissions, calibration, app switching, headphones and overdubbing on the phone. Also check sign-in, universal links, Report and Block, and export. [Audio checks](plans/iphone-mic-audio-checklist.md) · [App Review checks](plans/app-review-risks.md#checks-only-a-real-iphone-can-do) · [Looper changes](features/looper-flow.md)
+  2. Confirm the countries under Pricing and Availability, then select the tested build on the version page. The listing plan records the availability decisions and prerequisites. [App Store listing](plans/app-store-listing.md#before-submitting-whats-left)
+  3. Choose **Add for Review** and **Submit** once those checks pass. Release is manual after approval. The next upload after build 11 needs a higher build number.
 
-
-<a id="a1"></a>
-
-- [x] **A1. Turn on the alert email** (done 9 December: Email Routing on, address verified, ALERT_TO and ALERT_FROM set, Worker `05cd0619` has the binding).
-  - Steps:
-    1. Cloudflare › practicelabmusic.com › Email › Email Routing: enable it.
-    2. Add your address and click the link in Cloudflare's verification email.
-    3. Run `wrangler secret put ALERT_TO` and `ALERT_FROM`.
-    4. Tell a session. It adds the `[[send_email]]` binding and redeploys the Worker.
-  - Why: until then, refund requests, card disputes, low OpenRouter credit and key-expiry warnings reach no one. The check only writes to the logs.
-  - Source: [admin-alerts.md](features/admin-alerts.md).
-
-- [x] **A20. Three App Store choices** (~10 min, free; details in `docs/plans/app-store-listing.md#before-submitting-whats-left`, on branch `claude/app-store-prep` until it's merged). (1) Approve or change the draft listing text and the Terms/Privacy draft (`docs/plans/app-store-legal-draft.md`). (2) The name under the app's icon: "Practice Lab Music" is too long there; keep it, or use "Practice Lab" under the icon and "Practice Lab Music" in the store. (3) Live lessons in the store build: keep them under Beta features (the age rating then counts video chat) or leave them out. (4) ~~Age labels for Community tools (App Review 4.7.5)~~ **decided 9 December: option A** (`docs/plans/app-store-age-labels.md`), built on branch `claude/age-labels`. **Decided 10 December:** listing text as drafted; "Practice Lab" under the icon, "Practice Lab Music" in the store; Live lessons left out of the apps (all in code and the listing doc); Terms/Privacy draft approved and published in `messages.ts` 10 December ("Yes, publish it"); goes live with the next app deploy.
-- [x] **A22. Turn on universal links in the iPhone app** (done 10 December by a session at Bryan's request: `applinks:practicelabmusic.com` in `App.entitlements`; a device build with `-allowProvisioningUpdates` turned the capability on for the App ID, and the new profile allows it; Apple's CDN serves the file) (~5 min, free; after branch `claude/app-review-ugc` is deployed, so the website serves the file first). Xcode › open `apps/mobile/ios/App/App.xcworkspace` › target App › Signing & Capabilities › **+ Capability** › Associated Domains › add `applinks:practicelabmusic.com`. Xcode then turns the capability on for the App ID on developer.apple.com, which is why a session didn't do it. After that, a link to a Community tool or template opens in the app. Check: https://practicelabmusic.com/.well-known/apple-app-site-association shows the app's ID (it showed Firebase's empty file until `appAssociation: "NONE"` went into `firebase.json`, 10 December).
 - [ ] **A23. Turn on 2-Step Verification for the Google account that owns Google Ads and Firebase** (~5 min, free; Google Ads 541-016-8637 suggested it, 10 December). Go to https://myaccount.google.com/security › 2-Step Verification › Get started, and pick a passkey or the Google prompt on your phone; save the backup codes somewhere safe. If it's already on, tick this. A session can't do it: it changes your account's security and needs your password and phone.
-- [x] **A21. Let Apple's hidden-email addresses get the welcome email** (done 9 December: domain and welcome@ registered, both pass SPF) (~10 min, free). People who choose "Hide My Email" in Sign in with Apple get a relay address; Apple only forwards mail from domains registered with it. developer.apple.com › Certificates, Identifiers & Profiles › Services › Sign in with Apple for Email Communication › add practicelabmusic.com and the address the welcome email is sent from (Resend), then follow Apple's SPF/DKIM check. Without it, only that welcome email bounces.
+
 - [ ] **A19. Delete the Hugging Face Read token** (~2 min, optional). AI-generated jam tracks are parked ("Band for now", 9 December), so the token made for testing isn't needed: huggingface.co/settings/tokens › delete it. The research and options (an own Space needs HF PRO, about $9/month) are in `docs/proposals/music-gen-plan.md` on branch `claude/music-gen-c13cb4`, kept unmerged.
-
-<a id="a18"></a>
-
-- [x] **A18. Name the app on Google's sign-in page** (done 9 December: "Practice Lab" and the metronome logo, verified and published) (~5 min, free). Google's sign-in screen in the app says "to continue to project-138237056136" because the OAuth consent screen has no app name. Google Cloud console (project practice-lab-dev-9d0aa3, your second Google account) › APIs & Services › OAuth consent screen › Branding: set the app name to **Practice Lab** (and optionally the logo and practicelabmusic.com links), then Save. Or tell the mobile app session it may do it.
-
-<a id="a16"></a>
-
-- [x] **A17. Register the Sign in with Apple key** (done 9 December: Bryan entered it in Firebase). Apple sign-in in the iPhone app already works without it (Bryan tested it, 9 December). The key is what lets Practice Lab cancel someone's Apple sign-in when they delete their account (App Review 5.1.1); without it that step quietly fails. Needed before App Store submission, and for Apple sign-in on the website later.
-  1. On developer.apple.com › Keys, the form is already filled in ("Practice Lab Sign in with Apple", primary App ID `com.practicelabmusic.app`): click **Continue**, **Register**, then **Download**. The `.p8` file downloads only once, so keep an offline copy.
-  2. Firebase console › Authentication › Sign-in method › Apple › OAuth code flow configuration: enter team ID `9DN5X6UGGU`, the **Key ID** and the `.p8` contents, then **Save**.
-  - Details: [capacitor-app.md](plans/capacitor-app.md#sign-in-with-apple-required-and-on-the-website-too).
-
-- [x] **A16. Turn on the welcome email** (~20 min, free). Done 9 December: Resend set up, domain verified, both secrets on the Worker, and Bryan's test sign-up got the email.
-  - Steps (details in [welcome-email.md](features/welcome-email.md#bryans-setup-once-20-minutes)):
-    1. Make a free Resend account (resend.com). Don't add a card: the free plan stops at 100 a day instead of charging.
-    2. Resend › Domains › add `practicelabmusic.com`, and add the DNS records it shows in Cloudflare DNS (or use its Cloudflare auto-configure). Wait for **Verified**.
-    3. Resend › API Keys › create one with **Sending access** for that domain.
-    4. In your own terminal: `cd apps/worker && npx wrangler secret put RESEND_API_KEY`, then `npx wrangler secret put WELCOME_REPLY_TO` (the address replies should go to).
-    5. Sign up with a test Google account and check the email arrives; Admin › Home › Welcome email counts it.
-  - Why: new accounts get a short welcome with the Library, Templates, Community and their 2 free AI builds.
 
 <a id="a2"></a>
 
 - [ ] **A2. Check the paid OpenRouter key's headroom** (~5 min). Checked 9 December: $49.69 of $300 used, balance $86.95, auto top-up on.
-  - Check usage: OpenRouter › Keys › "MusicLabPaidAutoTopUp". The docs disagree on whether $276 is used or left.
+  - Check usage: OpenRouter › Keys › "MusicLabPaidAutoTopUp". Use the key’s current usage and remaining limit for this check.
   - Make sure auto top-up is on, with its threshold above `UPSTREAM_LOW_USD`.
   - Why: when the limit runs out (31 May 2027 at the latest), paid AI stops for paying customers.
   - Sources: [credits.md](features/credits.md), [build-reliability.md](plans/build-reliability.md), notes/maintenance.md.
@@ -139,10 +93,6 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
   - Why: the "?" help chat is built and deployed, but stays off until you approve this sentence.
   - Source: [page-help-chat.md](plans/page-help-chat.md).
 
-- [x] **A8. `OPENROUTER_MANAGEMENT_KEY`** (done 9 December 2026: Bryan set the secret) (~10 min): create a management key at openrouter.ai → Settings → Management keys, then in your own terminal run `cd apps/worker && npx wrangler secret put OPENROUTER_MANAGEMENT_KEY` (it isn't set today).
-  - Why: without it the Worker can't see the shared account balance, only the paid key's own limit. On 8 December the account fell to $2.82 and paid requests failed instead of pausing. Until it's set, admin Home and the daily alert warn "account balance not visible".
-  - Sources: [credits.md](features/credits.md#money-limit-or-moderation-refusal-8-december-2026), [admin-panel.md](proposals/admin-panel.md), [bug-hunt](plans/bug-hunt-2026-12-06.md).
-
 - [ ] **A9. `PRACTICE_CODE_SECRET`** (~5 min): run `wrangler secret put PRACTICE_CODE_SECRET` with any long random string (it isn't set today).
   - Why: teachers' completion codes can't be verified on the live site without it.
   - Source: [teaching-and-lessons.md](proposals/teaching-and-lessons.md).
@@ -169,9 +119,6 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
   - Sources: [security/remaining.md](security/remaining.md), [13-integrated-services.md](code-architecture/13-integrated-services.md).
 
 - [ ] **A14. Close GitHub issue #12** (~5 min). The "$5 pack charged $5.33" report is the tax-inclusive price, which is now live. Reply and close.
-
-- [x] **A15. Approve worktree and branch housekeeping** (done 9 December: the 10 worktrees removed, their branches kept; backup in `~/Documents/Music-Tool-backups/worktrees-2026-12-09`) (~2 min). These worktrees hold only work that is merged into `main` and live, and no open chat uses them (checked 9 December ~21:00): `ai-auto-model-progress-a899f9`, `app-review-ugc`, `e2e-three`, `fretboard-two-octaves`, `music-gen-34b074`, `paid-hold`, `randomizer-musical`, `template-competitors`, `tool-memory`, `tools-page-polish`. Say "OK to clean up" and a session removes them with their branches.
-  - A session backs them up to a bundle first, as on 6 and 7 December.
 
 ## B. Money and legal with fixed dates (short, but can't slip)
 
@@ -353,22 +300,16 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Sources: [performance-next.md](plans/performance-next.md), [02-repository-map.md](code-architecture/02-repository-map.md).
 - [ ] **E16. Open Music Theory proposal (Cursor):** commit it or drop it once it's written.
 
-- [x] **E17. Cancelled paid builds** (decided 9 December: (b), a daily limit, 3 uncharged cancelled or failed paid builds per account; **built 10 December** on `claude/e17-cancelled-build-cap-980dc2`, goes live with the next Worker and app deploy) (security audit, 9 December). Cancelling or dropping a paid build charges
-  the user nothing, but the paid OpenRouter key has paid for the tokens used. Someone can repeat that to spend the
-  key. Pick one:
-  - (a) charge what a cancelled run cost, capped at the hold, and say so on the cancel button;
-  - (b, suggested) allow a few uncharged failed or cancelled paid runs per account a day, then refuse until
-    tomorrow. Normal use doesn't change.
-  - Source: [audit finding 2](security/audit-2026-12-09.md#2-medium-fixed-a-cancelled-paid-build-is-free-for-the-user-not-for-us).
+
 - [ ] **E18. Take your email out of the code** (security audit, 9 December). Your Google address is written into
   `firestore.rules` and the app's JavaScript (the admin check). Anyone reading the site's code can see it. It isn't a
   way in, but it is a phishing target. Say yes, and a session will:
   - add you to `admin/config.adminEmails` (a live Firestore write, so it needs your OK);
   - then remove the literal from the rules and the app.
   - Source: [audit finding 6](security/audit-2026-12-09.md#6-low-for-bryan-the-owners-email-address-is-in-the-code).
-- [x] **E19. Token-spend pilot: ran 10 December** with Bryan's OK ("$15 cap, lighter models"): Sonnet 5.5 and Haiku 5.5 at medium effort, full prompt vs `curated-v1`, 12 fixtures each, on a separate OpenRouter key with a $15 total limit. **Spent $8.22** (OpenRouter's count; $8.30 by reported call costs) of $15. All 48 tools built; the smaller prompt cost about half on both models. Results and blind rating: Admin → System → Prompt comparison ([proposal](proposals/reduce-ai-token-spend.md#pilot-results-10-december)). Bryan rated all 24 pairs blind: smaller prompt better in 5, full in 6, the same in 13 (all 10 edits and repairs the same). **Still Bryan's:** which tools, if any, to publish (Publish… on each tool), and whether to run the next step (a larger comparison or an internal canary). Original ask, kept for reference: **E19. Token-spend pilot** (Investigation 07, 10 December). A smaller builder prompt (13 examples instead of 50, 61% less text) against today's, on 12 synthetic tools, same model. Estimate about $14, proposed hard cap **$40** (the runner stops before passing it), on the **paid** OpenRouter key ($300 total, expires 31 May 2027), never the free one ($15/month). Then about 45 minutes of blind review of 24 tools. Say yes with a cap, and a session runs `npm run bench -- --cap-usd <cap>`.
-  - Also decide: may per-build call records (model, tokens, cost; no prompts or code) be stored for hosted builds, and for how long?
-  - Source: [pilot plan](proposals/reduce-ai-token-spend.md#priced-pilot-plan-for-bryans-decision-not-run).
+
+
+- [ ] **Hosted build usage retention.** The Worker records per-call metadata in D1. Decide how long to retain these records. The paid benchmark result is in [E19](#e19).
 
 ## F. Bigger pieces (hours to days): high impact, more effort
 
@@ -406,8 +347,8 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Console setup:
     - Firebase iOS and Android apps, App Attest, Play Integrity and SHA-256 keys;
     - the API key's restrictions, and Formspree's allowed domains;
-    - ~~Sign in with Apple Services ID and App ID~~ (done 9 December); the key is [A17](#a16).
-    - ~~Native sign-in in the iOS app~~ (done 9 December: Apple and Google, offered at first launch; Bryan tested it on his iPhone). Next for the app: the App Store Connect record, then TestFlight.
+    - ~~Sign in with Apple Services ID and App ID~~ (done 9 December); the key is [A17](#a17).
+    - ~~Native sign-in in the iOS app~~ (done 9 December: Apple and Google, offered at first launch; Bryan tested it on his iPhone). Device testing and submission are tracked in [A24](#a24).
   - Signing: an App Store Connect API key, a fastlane match passphrase, and the Android keystore with an offline backup.
   - Later:
     - the Phase 1 spike on real phones (days);
@@ -448,13 +389,13 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 ## G. Recurring (put these on a calendar)
 
-- [ ] **G1. Daily until 30 Dec, about 10 min: Google Ads.** Cost against the $50, search terms, network and device, and outcomes. Near the end, reconcile the final bill.
+- [ ] **G1. Google Ads, paused 10 December.** Resume the daily check only if Bryan restarts the campaign. Cost against the $50, search terms, network and device, and outcomes. Near the end, reconcile the final bill.
 - [ ] **G2. Weekly, about 15 min: money.** Stripe payments, webhook deliveries, `refund_requests` and `credit_shortfalls`.
 - [ ] **G3. Weekly, about 15 min: search.** Search Console impressions and queries, Bing Search and AI Performance, and the weekly scorecard (Ads, GA4, Stripe, admin counters).
 - [ ] **G4. Every few weeks, about 15 min: ask Google AI mode, ChatGPT and Perplexity** about "practice lab music" plus a feature, and keep a dated log.
 - [ ] **G5. Monthly, about 5 min: OpenRouter.** The paid key's total and expiry, and the free key's $20/month limit staying above the $15 cap.
 - [ ] **G6. Quarterly: NJ ST-50** ([B1](#b1)).
-- [ ] **G7. As alerts arrive** (once A1 is done):
+- [ ] **G7. As alerts arrive**:
   - refund requests: refund in Stripe, then Admin › Money › Mark refunded;
   - **card disputes**: answer in Stripe before each deadline;
   - credit shortfalls: write off or adjust;
@@ -465,10 +406,10 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 - [ ] **G9. 31 Dec, 2 min:** glance that the free AI cap moved from the launch counter to $15/month.
 - [ ] **G10. As sales grow:** register with Stripe Tax in new jurisdictions when you cross their thresholds.
 
-## Standing approvals (not tasks, but nothing moves without them)
+## Release authority and approvals
 
-- Every **deploy, push, live database change, payment or refund, and any spend**. "Cleanup" covers deploy and push for finished work.
-- **Secrets**: you paste every secret (`wrangler secret put`) and sign in to Firebase and Wrangler yourself. On a new machine or worktree, copy `.env` and `apps/web/.env.local` by hand.
+- Bryan authorized deploying reviewed, checked work from `main` on 9 December. A GitHub push, live data change, payment, refund or spend still needs his approval each time.
+- **Secrets**: you paste every secret (`wrangler secret put`) and sign in to Firebase and Wrangler yourself. Sessions copy the ignored configuration files into new worktrees without opening them, as described in [rules](rules.md).
 - **Deleting** a branch, worktree or stash.
 - **Granting access**: add staff with the `STAFF_UIDS` secret and admins by email on the admin page, and give Bing access to any new maintainer.
 - **Rollbacks** through the Cloudflare or Firebase dashboards, if a session can't do one.
@@ -478,7 +419,21 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 ## Already done, but the docs may still say otherwise
 
-So these don't come back onto the list:
+The original setup instructions and decisions are in [completed owner tasks](history/completed-owner-tasks-2026-12-10.md).
+
+- <a id="a1"></a>**A1.** Admin alert delivery enabled.
+- <a id="a8"></a>**A8.** OpenRouter balance reporting configured.
+- <a id="a15"></a>**A15.** December worktree cleanup completed.
+- <a id="a16"></a>**A16.** Welcome email delivery verified.
+- <a id="a17"></a>**A17.** Apple provider key entered in Firebase.
+- <a id="a18"></a>**A18.** Google consent branding published.
+- <a id="a20"></a>**A20.** App Store copy, display name and live-lesson scope decided.
+- <a id="a21"></a>**A21.** Welcome email sender registered for Apple relay.
+- <a id="a22"></a>**A22.** Universal links configured.
+- <a id="e17"></a>**E17.** Daily cap on uncharged paid runs chosen.
+- <a id="e19"></a>**E19.** Paid prompt pilot completed.
+
+Earlier completions:
 
 - **Merged and live:**
   - the refund fix, build reliability, the paid hold ($2, retry within the hold, known cost only, visitor fixes not counted);

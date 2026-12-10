@@ -4,10 +4,10 @@
 
 ## Where it lives
 
-A **host page**, `/scores/:id`, not a template. Reasons: it needs the musician's files (scores and
+The proposed **host page**, `/scores/:id`, would sit alongside the current Score Player template and [bundled repertoire](score-library.md). It would manage the musician's files (scores and
 recordings), several players at once, and state a tool can't hold (sync maps, practice history). The
 score drawing stays on the sandbox site (`score.html`), as it is now, because the file is outside
-data. Lessons and routines link to a score instead of embedding their own copy.
+data. Lessons and routines would link to a score by ID.
 
 Tools still benefit: once a score has a beat map, `lab.excerpt` can carry the recording's times, and
 `<lab-score clock>` can follow the recording (Media proposal 5).

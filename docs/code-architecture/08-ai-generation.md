@@ -31,7 +31,7 @@ Where the sources come from in each host:
 |---|---|---|---|
 | `browser` | The user saved their own OpenRouter key | Browser → `openrouter.ai` directly | The user |
 | `server` | Local dev with `OPENROUTER_API_KEY` in `.env` | Browser → `/api/*` (Vite proxy) → loopback Hono | The developer |
-| `free` | Signed in, allowance left, no personal key | Browser → Cloudflare Worker → OpenRouter | The app's key, under a budget |
+| `free` | Signed in, using the hosted allowance or credits | Browser → Cloudflare Worker → OpenRouter | The shared free budget or the account’s purchased credits |
 
 `AiProvider` picks one per call via `toolGenerator()` (tool builds) and `assistGenerator()`
 (lesson notes and the planner — a separate, cheaper allowance). A personal key always wins.
@@ -71,10 +71,10 @@ How to build a good tool:  (musical goal first, one focused screen,
                             schedule with `time`, keep progress, theme variables,
                             readable code, keep the manifest id when changing)
 Output format: at most two sentences, then the whole file in one ```html block
-<examples>           ← all 40 templates, sorted by file name
+<examples>           ← 13 curated templates in the default variant
 ```
 
-**Nothing request-specific may go in the system prompt** — that would break caching for everyone.
+All three hosts default to `curated-v1-picked`. A create request can add up to two matching templates in a separate system content block after the cached prefix. The extra block has a five-minute cache lifetime. Refine and repair use the curated core and the current tool. Hosted builds record prompt and usage details in D1 `build_calls`, visible under Admin → System → Build usage.
 
 `buildUserMessage(request)` differs per mode:
 
@@ -166,17 +166,14 @@ that the app must never execute third-party or user-provided script outside the 
 Configured in `wrangler.toml`:
 
 ```toml
-FREE_TIERS   = "anthropic/claude-opus-5.5:low:2,openai/gpt-6.2-sol:medium:10"
+FREE_TIERS   = "anthropic/claude-opus-5.5:high:2"
 FREE_ASSISTS = "deepseek/deepseek-v4.1-flash:medium:10"
 FREE_REPAIRS_PER_BUILD = "2"
 LAUNCH_CAP_USD = "15"   LAUNCH_ENDS = "2026-12-31"   MONTHLY_CAP_USD = "15"
 RESERVE_USD = "1"       ASSIST_RESERVE_USD = "0.05"
 ```
 
-So every signed-in account gets 2 builds on the best model, then 10 on a cheaper one, 2 repairs
-per build, and 10 "assist" requests (lesson notes, planner) — all inside a shared budget that is
-$15 for the launch period and $15 per calendar month after it (the owner's money, raised from $10
-on 4 December), on its own OpenRouter key.
+Each signed-in account gets two builds, up to two free repairs per build and ten separate assists for lesson notes or planning. Auto can select from `FREE_AUTO_MODELS`. The shared free budget is $15 for the launch period and $15 per calendar month afterward.
 
 `budgetPeriod()` decides which counter a moment falls in: everything up to the end of `LAUNCH_ENDS`
 shares one `"launch"` row, and each UTC calendar month after that has its own `"YYYY-MM"`. Keeping
@@ -250,8 +247,7 @@ The run lifecycle:
 1. **Begin** — reclaim stale runs, then one conditional `UPDATE` takes the user's slot (also
    enforcing "one run at a time" and the failure cap), and a second reserves budget. Either can
    refuse with a reason: `signed_out` · `used_up` · `busy` · `failing` · `budget`.
-2. **Fallback** — if builds are used up, the request silently retries as an `assist` before
-   refusing, so the cheaper allowance is consumed first.
+2. **Allowance** — a build with no free builds remaining requires credits or a personal key. Assists have their own counter.
 3. **Choose the model server-side** — never from the request. A build uses the tier for *that*
    build number; a repair uses the model that originally made the tool; anything else uses the
    assist model.

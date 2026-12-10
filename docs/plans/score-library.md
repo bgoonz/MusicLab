@@ -1,8 +1,7 @@
 # Score library: free scores and tabs that ship with Practice Lab
 
 Bryan, 10 December 2026: find free, high-quality score and tab files in every format our tools read,
-bundle a curated set, and let every tool that opens a score offer them. Built on branch
-`claude/score-library-31dcf2`; not merged or deployed yet.
+bundle a curated set, and let every tool that opens a score offer them. The catalog shipped on 10 December in `8b72c006`. The remaining checks and gaps are at the end.
 
 ## What's there
 

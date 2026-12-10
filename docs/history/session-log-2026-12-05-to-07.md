@@ -19,7 +19,7 @@ Moved from [session-handoff.md](../session-handoff.md)'s Log on 9 December (entr
 
 ### 7 December 2026 · Bryan / Mac, desktop app (tool memory)
 
-- Bryan asked for memory in the SDK, so tools can keep progress or files between sessions, in an organized and safe way, with one simple interface. It's built on `claude/tool-memory` (`9fbc4f5f`), not merged; see Work in progress and [tool-memory.md](features/tool-memory.md). Files stay on the device; syncing them would need Firebase Storage set up by Bryan, which is a follow-up there.
+- Bryan asked for memory in the SDK, so tools can keep progress or files between sessions, in an organized and safe way, with one simple interface. It's built on `claude/tool-memory` (`9fbc4f5f`), not merged; see Work in progress and [tool-memory.md](../features/tool-memory.md). Files stay on the device; syncing them would need Firebase Storage set up by Bryan, which is a follow-up there.
 
 ### 7 December 2026 · Bryan / Mac, Codex desktop (Guides header image)
 
@@ -29,7 +29,7 @@ Moved from [session-handoff.md](../session-handoff.md)'s Log on 9 December (entr
 
 - The competitor-research test fixes (`f6fea916`, merged `c7de5a18`) came in alongside UI polish (`ceb1f337`) and Codex's status visibility (`9cbe52c7`). The first full run overlapped the Codex merge, so I reran it on `061d65ae`. Typecheck and 1,239 unit tests pass. Playwright: 490 passed, and 3 `timing.spec.ts` tests failed under load but passed alone twice each.
 - **Deployed** sandbox `519927e0`, Worker `13d58a65-6597-439c-b058-3602ba69f76b`, then the app from `ef6c90ac` (live `deploy-meta.json` shows it; only docs changed since the tested commit). IndexNow sent 6 pages. Checked live: the home, templates, community, practice and guides pages load, the Worker's `/free/offer` answers, and the sandbox serves `/run`. The deploy hold is lifted.
-- For Bryan ([human-tasks.md](human-tasks.md) A12): sign in and open the four tools that still have no picture.
+- For Bryan ([human-tasks.md](../human-tasks.md) A12): sign in and open the four tools that still have no picture.
 
 ### 7 December 2026 · Bryan / Mac, Codex desktop (loading and status visibility)
 
@@ -46,7 +46,7 @@ Moved from [session-handoff.md](../session-handoff.md)'s Log on 9 December (entr
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude) (UI polish, branch only)
 
-- Audit of 15 pages × phone/desktop × light/dark (60 screenshots, no sideways scrolling), proposal with before/after in [proposals/ui-polish.md](proposals/ui-polish.md), built through tokens: `global.css` (`--shadow-xs`, `--edge`, `--ease-out`, `--dur-1..3`, notices, disabled primary, links, `text-wrap`, dialog motion, reduced motion), `Sidebar.module.css` (marigold marker), `ToolFrame.module.css` (lighter bar), `design-system.md`, and `scripts/shots/` (screenshot harness). `iphone.spec.ts` sheet test now polls (the sheet slides up). Bryan then clarified that theme changes are optional, so the palette (both themes) and the SDK stay unchanged: a warm graphite dark was tried and reverted (listed as an option in the proposal). Typecheck and 1,215 unit tests pass; full e2e 472/483 on spare ports: `models` and the `public` sign-in test need `.env.local` (known), and four audio/lesson tests were flaky under load and pass on rerun (Song Chord Map 4/4 serially). Commit `0ed0723`. Not merged or deployed.
+- Audit of 15 pages × phone/desktop × light/dark (60 screenshots, no sideways scrolling), proposal with before/after in [proposals/ui-polish.md](../proposals/ui-polish.md), built through tokens: `global.css` (`--shadow-xs`, `--edge`, `--ease-out`, `--dur-1..3`, notices, disabled primary, links, `text-wrap`, dialog motion, reduced motion), `Sidebar.module.css` (marigold marker), `ToolFrame.module.css` (lighter bar), `design-system.md`, and `scripts/shots/` (screenshot harness). `iphone.spec.ts` sheet test now polls (the sheet slides up). Bryan then clarified that theme changes are optional, so the palette (both themes) and the SDK stay unchanged: a warm graphite dark was tried and reverted (listed as an option in the proposal). Typecheck and 1,215 unit tests pass; full e2e 472/483 on spare ports: `models` and the `public` sign-in test need `.env.local` (known), and four audio/lesson tests were flaky under load and pass on rerun (Song Chord Map 4/4 serially). Commit `0ed0723`. Not merged or deployed.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (orchestrator: cleanup)
 
@@ -75,7 +75,7 @@ Moved from [session-handoff.md](../session-handoff.md)'s Log on 9 December (entr
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, template competitor research)
 
-- Triaged all 41 templates (8 worth improving, 33 left alone, a reason for each), researched competitors and open-source trainers, and built the improvements on `claude/template-competitors` (`86e9b85`). See [template-competitor-research.md](plans/template-competitor-research.md). Not merged or deployed. Not checked: real audio by ear, real pitch detection beyond the fake A4 mic, iPhone WebKit, MIDI.
+- Triaged all 41 templates (8 worth improving, 33 left alone, a reason for each), researched competitors and open-source trainers, and built the improvements on `claude/template-competitors` (`86e9b85`). See [template-competitor-research.md](../plans/template-competitor-research.md). Not merged or deployed. Not checked: real audio by ear, real pitch detection beyond the fake A4 mic, iPhone WebKit, MIDI.
 - Gotcha: `lab.sound.drone` takes `"221.000Hz"` strings for exact frequencies; bare numbers below 128 are MIDI, so low pure-tuned drone notes must use the `Hz` form.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (orchestrator: paid hold decisions live)
@@ -86,7 +86,7 @@ Moved from [session-handoff.md](../session-handoff.md)'s Log on 9 December (entr
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, UX decisions)
 
-- Built Bryan's six UX decisions on `claude/ux-decisions-893fcf` (not merged, pushed or deployed): sign-in-to-keep-your-score card on `/practice` and `/community` pages, the practice page H1 is the tool's short name (search titles unchanged), clearer mic note and no separate mic screen, the Listening sign floats over the tool on phones, more YouTube link forms (`youtubeVideoId`), and `-` after a rest extends the rest. Template audit: nothing used `.-`. Typecheck, unit tests and the related browser specs pass on spare ports, (476 passed in the wide run; `library.spec.ts:50` passed on rerun) except the known `.env.local` ones (`public.spec.ts` rating sign-in, `models.spec.ts`) and `media.spec.ts:41` (Song Chord Map, "media.transcribe timed out"), which fails the same way on the base commit `ef110d7`, so it isn't this branch. Not checked: the keep-score card itself in a browser (needs Firebase sign-in), and a real phone. Details: [ux-decisions-2026-12-07.md](archive/ux-decisions-2026-12-07.md).
+- Built Bryan's six UX decisions on `claude/ux-decisions-893fcf` (not merged, pushed or deployed): sign-in-to-keep-your-score card on `/practice` and `/community` pages, the practice page H1 is the tool's short name (search titles unchanged), clearer mic note and no separate mic screen, the Listening sign floats over the tool on phones, more YouTube link forms (`youtubeVideoId`), and `-` after a rest extends the rest. Template audit: nothing used `.-`. Typecheck, unit tests and the related browser specs pass on spare ports, (476 passed in the wide run; `library.spec.ts:50` passed on rerun) except the known `.env.local` ones (`public.spec.ts` rating sign-in, `models.spec.ts`) and `media.spec.ts:41` (Song Chord Map, "media.transcribe timed out"), which fails the same way on the base commit `ef110d7`, so it isn't this branch. Not checked: the keep-score card itself in a browser (needs Firebase sign-in), and a real phone. Details: [ux-decisions-2026-12-07.md](../archive/ux-decisions-2026-12-07.md).
 
 ### 7 December 2026 · Bryan / Mac, Codex (release checks deploy)
 
@@ -102,12 +102,12 @@ Moved from [session-handoff.md](../session-handoff.md)'s Log on 9 December (entr
 - **7 December 2026 · Bryan / Mac, desktop app (Claude) (reported community tools out of search, branch `claude/reported-out-of-search`).** Bryan's form answers: "Community server rendering: Not now · Reported tools out of search: Yes". Built: `underReview/{publishedId}` (new rules match), created by the first report (people or the publish-time automatic check); while it exists the tool page says `noindex` and the build leaves it out of the sitemap and `llms.txt`; Admin → Moderation deletes it on Unpublish, or on Dismiss once no other report is open, and marks tools whose reports predate it. Server rendering decision and reason recorded in `docs/features/search-and-indexing.md`. Deploy needs **rules first, then app**. Rules dry run compiles; typecheck; services unit tests 191 passed; `community.spec.ts` + `admin-panel.spec.ts` 18 of 19, the one failure `community.spec.ts:105` line 124 (`open-copy`) flakes the same way with `main`'s page (2 of 6). Full Playwright suite not run. Not deployed, not pushed.
 - **7 December 2026 · Mac, Claude (orchestrator): stale-chunk fix live (app `93439c4`).** Bryan pressed Create on the Library and got a broken page; cause: a deploy replaced the chunks under his open tab and the 60 s reload guard showed "Something went wrong". Merged `claude/stale-chunk-fix-621297` (`090abc5`). Typecheck, 1208 unit tests and 475 browser tests passed (no failures). The first deploy with the new step kept 71 files of the live deploy; checked live: the previous deploy's chunk is still served (200), the one from two deploys ago is gone (404), as designed. Not yet seen: `ReloadOnNavigate` on a real tab across two deploys. Rollback row (roll back to `f301528`). Not pushed.
 
-- **7 December 2026 · Mac, Claude (orchestrator): bug hunt 5, community search, UX batch 2 live.** Bug hunt 5 (merge `9b30a7a`): sandbox `b7116ca7`, Worker `201ac440`, app `d828e27`. Then Live lessons deployed its follow-on itself (app `62a34e2`). Then community search (`claude/community-seo`), UX batch 2 (`725e04a`) and an admin chat docs order fix (`f301528`: `wrangler.toml`, `firebase.json` and `firestore.rules` had been squeezed out of the bundle by the longer live-lessons doc; `admin-chat.test.ts` passes again): sandbox `e65bd1a2`, Worker `dbb46f09-942b-48f0-a992-51be24280dd7`, app `f301528`; the deploy sent IndexNow 23 changed pages; `/llms.txt` and sitemap `lastmod` are live. Tests on merged main: typecheck, 1189 unit, 190 Worker, browser 471 passed (2 flaky, passed on rerun), live suite 38 passed. Waiting on Bryan: the community search decisions (AI crawlers in robots.txt, author name, rating minimum, reported tools, server rendering) in [search-and-indexing.md](features/search-and-indexing.md); Search Console resubmit and the Rich Results Test; the bug hunt 5 decisions (paid retries, visitor fixes count). The branches `claude/build-reliability`, `claude/live-precall`, `claude/community-seo` and `claude/ux-batch-2` are merged; their worktrees go only with Bryan's OK. Not pushed.
+- **7 December 2026 · Mac, Claude (orchestrator): bug hunt 5, community search, UX batch 2 live.** Bug hunt 5 (merge `9b30a7a`): sandbox `b7116ca7`, Worker `201ac440`, app `d828e27`. Then Live lessons deployed its follow-on itself (app `62a34e2`). Then community search (`claude/community-seo`), UX batch 2 (`725e04a`) and an admin chat docs order fix (`f301528`: `wrangler.toml`, `firebase.json` and `firestore.rules` had been squeezed out of the bundle by the longer live-lessons doc; `admin-chat.test.ts` passes again): sandbox `e65bd1a2`, Worker `dbb46f09-942b-48f0-a992-51be24280dd7`, app `f301528`; the deploy sent IndexNow 23 changed pages; `/llms.txt` and sitemap `lastmod` are live. Tests on merged main: typecheck, 1189 unit, 190 Worker, browser 471 passed (2 flaky, passed on rerun), live suite 38 passed. Waiting on Bryan: the community search decisions (AI crawlers in robots.txt, author name, rating minimum, reported tools, server rendering) in [search-and-indexing.md](../features/search-and-indexing.md); Search Console resubmit and the Rich Results Test; the bug hunt 5 decisions (paid retries, visitor fixes count). The branches `claude/build-reliability`, `claude/live-precall`, `claude/community-seo` and `claude/ux-batch-2` are merged; their worktrees go only with Bryan's OK. Not pushed.
 - **7 December 2026 · Mac, Claude (orchestrator): UX batch 3 live (app `c8f6446`).** Merged `claude/ux-batch-3` (`b55e9a2`): mic level bar, Sing-Back's why-not-heard, import on practice pages, steadier neck, song tempo share, string numbers. Sandbox `7d4cf57c`, Worker `8f92cbbf-3644-4c0a-b4c7-92233b77788f`, app `c8f6446` (rollback row; kept 75 live files for open tabs). Typecheck, 1208 unit, 191 Worker; browser 473 passed, 5 failed under load, all 5 passed alone. Bryan's decisions from the batch: where public-page scores live, one short tool name everywhere, a separate Allow-microphone screen, the mic sign's 37 px on phones. Archived (Bryan: "Archive chats that are completely done"): Fix refund bugs, Never show a broken page, Monetization fixes. Not pushed.
 
 - **7 December 2026 · Mac, Claude (orchestrator): stale-chunk fix live (app `93439c4`).** Bryan pressed Create on the Library and got a broken page; cause: a deploy replaced the chunks under his open tab and the 60 s reload guard showed "Something went wrong". Merged `claude/stale-chunk-fix-621297` (`090abc5`). Typecheck, 1208 unit tests and 475 browser tests passed (no failures). The first deploy with the new step kept 71 files of the live deploy; checked live: the previous deploy's chunk is still served (200), the one from two deploys ago is gone (404), as designed. Not yet seen: `ReloadOnNavigate` on a real tab across two deploys. Rollback row (roll back to `f301528`). Not pushed.
 
-- **7 December 2026 · Mac, Claude (orchestrator): bug hunt 5, community search, UX batch 2 live.** Bug hunt 5 (merge `9b30a7a`): sandbox `b7116ca7`, Worker `201ac440`, app `d828e27`. Then Live lessons deployed its follow-on itself (app `62a34e2`). Then community search (`claude/community-seo`), UX batch 2 (`725e04a`) and an admin chat docs order fix (`f301528`: `wrangler.toml`, `firebase.json` and `firestore.rules` had been squeezed out of the bundle by the longer live-lessons doc; `admin-chat.test.ts` passes again): sandbox `e65bd1a2`, Worker `dbb46f09-942b-48f0-a992-51be24280dd7`, app `f301528`; the deploy sent IndexNow 23 changed pages; `/llms.txt` and sitemap `lastmod` are live. Tests on merged main: typecheck, 1189 unit, 190 Worker, browser 471 passed (2 flaky, passed on rerun), live suite 38 passed. Waiting on Bryan: the community search decisions (AI crawlers in robots.txt, author name, rating minimum, reported tools, server rendering) in [search-and-indexing.md](features/search-and-indexing.md); Search Console resubmit and the Rich Results Test; the bug hunt 5 decisions (paid retries, visitor fixes count). The branches `claude/build-reliability`, `claude/live-precall`, `claude/community-seo` and `claude/ux-batch-2` are merged; their worktrees go only with Bryan's OK. Not pushed.
+- **7 December 2026 · Mac, Claude (orchestrator): bug hunt 5, community search, UX batch 2 live.** Bug hunt 5 (merge `9b30a7a`): sandbox `b7116ca7`, Worker `201ac440`, app `d828e27`. Then Live lessons deployed its follow-on itself (app `62a34e2`). Then community search (`claude/community-seo`), UX batch 2 (`725e04a`) and an admin chat docs order fix (`f301528`: `wrangler.toml`, `firebase.json` and `firestore.rules` had been squeezed out of the bundle by the longer live-lessons doc; `admin-chat.test.ts` passes again): sandbox `e65bd1a2`, Worker `dbb46f09-942b-48f0-a992-51be24280dd7`, app `f301528`; the deploy sent IndexNow 23 changed pages; `/llms.txt` and sitemap `lastmod` are live. Tests on merged main: typecheck, 1189 unit, 190 Worker, browser 471 passed (2 flaky, passed on rerun), live suite 38 passed. Waiting on Bryan: the community search decisions (AI crawlers in robots.txt, author name, rating minimum, reported tools, server rendering) in [search-and-indexing.md](../features/search-and-indexing.md); Search Console resubmit and the Rich Results Test; the bug hunt 5 decisions (paid retries, visitor fixes count). The branches `claude/build-reliability`, `claude/live-precall`, `claude/community-seo` and `claude/ux-batch-2` are merged; their worktrees go only with Bryan's OK. Not pushed.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude) (stale chunks after a deploy, branch only)
 
@@ -134,7 +134,7 @@ Moved from [session-handoff.md](../session-handoff.md)'s Log on 9 December (entr
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude) (live lessons holistic pass, branch only)
 
-- Read the source of Jitsi, Galène, MiroTalk, SonoBus and Jamulus, and audited `apps/web/src/live`. Committed `fef3dd5` on `claude/live-lessons-9db6f8` (not merged, not deployed). What changed is in [live-lessons.md](features/live-lessons.md#holistic-pass-7-december-2026).
+- Read the source of Jitsi, Galène, MiroTalk, SonoBus and Jamulus, and audited `apps/web/src/live`. Committed `fef3dd5` on `claude/live-lessons-9db6f8` (not merged, not deployed). What changed is in [live-lessons.md](../features/live-lessons.md#holistic-pass-7-december-2026).
 - Checked: typecheck, all unit tests (1161), and the live e2e suite in Chromium, Firefox and WebKit (31 passed, 4 new tests). One mixed pair (Firefox host, Chromium guest) failed once late in the long run with "ICE failed", then passed 4 of 4 alone: watch it.
 - Not checked: a real network drop, a real unplugged device, screen share by hand, iPhone/Safari.
 - Gotcha: the room's `offer`/`answer` fields only allow `key` and `sdp` (rules), so an ICE restart reuses the key and each side tracks the last SDP it applied.
@@ -143,7 +143,7 @@ Moved from [session-handoff.md](../session-handoff.md)'s Log on 9 December (entr
 
 - **Measured (read-only, live):** Admin Growth, 30 days: 48 builds started, 26 finished, **14 failed (29%)**, 8 neither. 10 of the failures were on 4 December. D1: 7 of 37 server runs were stranded unsettled (2 free "Timed out" after ~27 min, 1 visitor run still open, 4 paid holds "expired").
 - **Main cause:** `respond()` only gave settling to `waitUntil`. When a browser went away, Cloudflare cancelled the run before its `finally`, so the slot or hold stayed taken for 15 minutes and the next builds were refused as "busy". Also: no retry on OpenRouter 429/5xx or dropped streams (a drop was reported as "ran out of output space"), visitors' automatic fixes were refused (`signed_out`), and truncated scripts passed validation.
-- **Built on `claude/build-reliability` (`7ca47bb`):** the whole run in `waitUntil`; `completeWithRetry` (2 retries, then `BUILD_FALLBACK_MODEL`, Sonnet 5.5 by default); a compact-file retry at the output limit; `structureProblems` (truncated or unbalanced scripts; no false alarms on all 43 templates); visitors may fix their own trial tool; a paid HTTP refusal no longer blocks the retry; "broken after 2 fixes" now counts as `gen_failed`. Diagnosis and table: [build-reliability.md](plans/build-reliability.md).
+- **Built on `claude/build-reliability` (`7ca47bb`):** the whole run in `waitUntil`; `completeWithRetry` (2 retries, then `BUILD_FALLBACK_MODEL`, Sonnet 5.5 by default); a compact-file retry at the output limit; `structureProblems` (truncated or unbalanced scripts; no false alarms on all 43 templates); visitors may fix their own trial tool; a paid HTTP refusal no longer blocks the retry; "broken after 2 fixes" now counts as `gen_failed`. Diagnosis and table: [build-reliability.md](../plans/build-reliability.md).
 - **For Bryan:** paid builds stop new calls at half the $1 hold, so a paid Opus build ($0.60–0.85) can't retry a bad file. Also, 6 of 12 successful paid runs were charged the full $1 (cost unknown). Free AI: $7.82 of $15 this month; paid key: $276.04 of $300, expires 31 May 2027.
 - Tests: typecheck, root vitest 1,153, Worker 190 (5 new), e2e `generate.spec.ts` 9 (1 new; the tall preview flake passed alone). Not run: `models.spec.ts` (needs `.env.local`), a real OpenRouter build. Not merged, pushed or deployed.
 
@@ -151,7 +151,7 @@ Moved from [session-handoff.md](../session-handoff.md)'s Log on 9 December (entr
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude) (exposure: ads and About page, live)
 
-- **Google Ads (live, account changes, no spend change):** clicks were song-chord lookups from broad `chords`. Paused all 14 broad chord keywords; added drill keywords (several later turned Eligible; `silent bar metronome` and `metronome that goes silent` stay low-volume), `"online metronome"`, `"metronome online"`, five campaign negatives; the ad now lands on `/practice/metronome-with-silent-bars` with silent-bar headlines. Details in the [Ads runbook](features/google-ads.md) log.
+- **Google Ads (live, account changes, no spend change):** clicks were song-chord lookups from broad `chords`. Paused all 14 broad chord keywords; added drill keywords (several later turned Eligible; `silent bar metronome` and `metronome that goes silent` stay low-volume), `"online metronome"`, `"metronome online"`, five campaign negatives; the ad now lands on `/practice/metronome-with-silent-bars` with silent-bar headlines. Details in the [Ads runbook](../features/google-ads.md) log.
 - **Search Console (Dec 1–5):** About's clicks were brand searches ("practice lab", position ~9). The live home page pre-renders only ~150 words and its h1 doesn't name the site; About has ~490 and does. Hence the home intro block.
 - **About leads with free tools; guest home intro: live** (Bryan: "Merge and deploy"). Merged `claude/exposure-3fb68e` (`adb0bbb`), app deployed from `main` `d2cc5d0` (rollback row; roll back to app `465a93d`). Live pre-render: home 153 → 388 words with a "What is Practice Lab Music?" section, About 486 → 677 words; each links 6 practice pages. Typecheck, 421 web unit tests and e2e `about` (new), `pricing`, `page-share`, `library`, `iphone` passed before the merge. Not pushed. Worktree `.claude/worktrees/brave-feistel-9b2bd8` and its branch remain; delete only with Bryan's OK. Next: recheck Search Console in about two weeks for which page brand searches land on.
 - **Follow-up, 7 Dec night (Claude):** Requested Google re-indexing of `/` and `/about` in Search Console (both queued; data only runs to Dec 5, so no post-change numbers yet). Baseline Nov 30–Dec 5: 8 clicks / 165 impressions; About 4 clicks / 13 impressions, home 0 / 16. Ads: paused 5 vague broad keywords (`music lab`, `music laboratory`, `music lab com`, `chord lab`, `chords training`); `"online metronome"` and `"metronome online"` now Eligible; no new search terms yet. Branch `claude/exposure-3fb68e` is fully merged into `main`.
@@ -166,12 +166,12 @@ Moved from [session-handoff.md](../session-handoff.md)'s Log on 9 December (entr
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude) (refund fix, bug hunt A and B)
 
-- On `claude/refund-fix-3050b4` (`52ec712`): **paid credit is spent first** (Bryan, 7 December). Refunds, automatic and the `refund_requests` fallback, are capped at the paid credit left (`CreditLedger.paidCreditMicro` / `refundableMicro`), so granted credit is never refunded as cash (A). A won dispute restores credit as a positive `refund` under `pi_…:dispute-won`, so a later dashboard or in-app refund takes it back (B). Rule and worked example in [credits.md](features/credits.md).
+- On `claude/refund-fix-3050b4` (`52ec712`): **paid credit is spent first** (Bryan, 7 December). Refunds, automatic and the `refund_requests` fallback, are capped at the paid credit left (`CreditLedger.paidCreditMicro` / `refundableMicro`), so granted credit is never refunded as cash (A). A won dispute restores credit as a positive `refund` under `pi_…:dispute-won`, so a later dashboard or in-app refund takes it back (B). Rule and worked example in [credits.md](../features/credits.md).
 - Tests fail before (6 of 8 new app tests) and pass after; typecheck, root vitest (1124) and Worker vitest (184) pass. Not merged or deployed: waiting for Bryan's review. Not checked: live D1 for won disputes already written as an `adjustment` (`refundedFor` and the replay count them anyway).
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude) (admin decisions)
 
-- Bryan answered the admin-panel questions on a decision page; built them on `claude/admin-decisions`, reviewed by him ("Yes, merge and deploy"), merged `23a99c8` after waiting for the monetization and tab-editor releases, deployed app then Worker (see Current state and [rollback.md](rollback.md)).
+- Bryan answered the admin-panel questions on a decision page; built them on `claude/admin-decisions`, reviewed by him ("Yes, merge and deploy"), merged `23a99c8` after waiting for the monetization and tab-editor releases, deployed app then Worker (see Current state and [rollback.md](../rollback.md)).
 - No D1 migration: disputes come from the `stripe_events` rows the webhook already writes. Refunds stay manual in Stripe (a panel refund with a second factor was possible but not needed); no Grant credits button.
 - Bryan asked to be reminded first thing at his next task to set up the alert email (Open tasks, top).
 
@@ -183,7 +183,7 @@ Moved from [session-handoff.md](../session-handoff.md)'s Log on 9 December (entr
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, misc tasks: build reliability merge)
 
-- Bryan, in this session: "Merge and deploy" for `claude/build-reliability`. Merged into `main` as `5489268` (clean); typecheck and 1,157 unit tests (Worker and generator included) pass. **Not deployed:** main is held by the orchestrator until quick-wins' e2e failures are fixed; handed to the orchestrator for its combined deploy (Worker, then app; no D1 migration or `wrangler.toml` change). Bryan's paid-hold questions (`PAID_HOLD_USD`, full-hold charges) still open; see [build-reliability.md](plans/build-reliability.md).
+- Bryan, in this session: "Merge and deploy" for `claude/build-reliability`. Merged into `main` as `5489268` (clean); typecheck and 1,157 unit tests (Worker and generator included) pass. **Not deployed:** main is held by the orchestrator until quick-wins' e2e failures are fixed; handed to the orchestrator for its combined deploy (Worker, then app; no D1 migration or `wrangler.toml` change). Bryan's paid-hold questions (`PAID_HOLD_USD`, full-hold charges) still open; see [build-reliability.md](../plans/build-reliability.md).
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, misc tasks: easy win)
 
@@ -191,7 +191,7 @@ Moved from [session-handoff.md](../session-handoff.md)'s Log on 9 December (entr
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, misc tasks: black accent)
 
-- Bryan: "I don't like this blue color in our design system. Can you make it black. Also I think the size of the button is slightly too big." Committed (not deployed): `--accent` black `#16181d` (dark: `#f1f1ec`) in `global.css`, the SDK `--lab-*` mirror (tools; needs a sandbox deploy too), `youtube.css`, the looper fallback; admin tabs 36px, small text. Typecheck and 1,124 unit tests pass; checked home and dev admin (light, dark) and three tools by screenshot. Deployed on Bryan's "Yes, deploy" (~15:52 UTC): sandbox `264a1548` then app `269a59f`; live CSS and the sandbox SDK carry `--accent:#16181d`/`#f1f1ec`. Rollback row in [rollback.md](rollback.md). Not checked on a real phone or signed in.
+- Bryan: "I don't like this blue color in our design system. Can you make it black. Also I think the size of the button is slightly too big." Committed (not deployed): `--accent` black `#16181d` (dark: `#f1f1ec`) in `global.css`, the SDK `--lab-*` mirror (tools; needs a sandbox deploy too), `youtube.css`, the looper fallback; admin tabs 36px, small text. Typecheck and 1,124 unit tests pass; checked home and dev admin (light, dark) and three tools by screenshot. Deployed on Bryan's "Yes, deploy" (~15:52 UTC): sandbox `264a1548` then app `269a59f`; live CSS and the sandbox SDK carry `--accent:#16181d`/`#f1f1ec`. Rollback row in [rollback.md](../rollback.md). Not checked on a real phone or signed in.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, misc tasks: change log table)
 
@@ -211,7 +211,7 @@ Moved from [session-handoff.md](../session-handoff.md)'s Log on 9 December (entr
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, orchestrator: Tab Riff Trainer public)
 
 - Bryan: "Unhide it." `ENABLE_TAB_RIFF_TRAINER` is on (`8c27163`); `templates/README.md` row back; the plan note says it's public. Live: app `298b5b7` (05:56 UTC) and Worker `7f65fee2-8cb5-41ad-aa6a-c96227069c1e`, so the builder's examples include it. Rollback: app `aa49638`, Worker `3b4499a4`.
-- Checked: typecheck, all unit tests (1094) and Worker tests (160), the 18 trainer browser tests twice; live `/practice/guitar-tab-riff-trainer` and `/templates/tab-riff-trainer` answer 200, and Start becomes Stop on the live page. The Start/Stop test now presses Space and Enter (a click missed once while the frame grew). Not checked: a real phone, or guitarists trying it (see [tab-riff-trainer.md](plans/tab-riff-trainer.md)).
+- Checked: typecheck, all unit tests (1094) and Worker tests (160), the 18 trainer browser tests twice; live `/practice/guitar-tab-riff-trainer` and `/templates/tab-riff-trainer` answer 200, and Start becomes Stop on the live page. The Start/Stop test now presses Space and Enter (a click missed once while the frame grew). Not checked: a real phone, or guitarists trying it (see [tab-riff-trainer.md](../plans/tab-riff-trainer.md)).
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, select arrow on desktop)
 
@@ -219,23 +219,23 @@ Moved from [session-handoff.md](../session-handoff.md)'s Log on 9 December (entr
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, bug hunt 4)
 
-- Fixed the third pass AA–AL and the smaller items (Bryan: "Can you do this pass now?"); table in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md#third-pass-the-bigger-problems-same-day). Four fixers in their own worktrees, merged here. Rules change: community entries checked whole (AG), a share's owner may delete its recaps (AB). Worker: `VISITOR_DAILY_BUILDS = "100"` (new var), runs stop at 12 minutes. New app dependency: `zod` in `apps/web` (run `npm install` after merging).
+- Fixed the third pass AA–AL and the smaller items (Bryan: "Can you do this pass now?"); table in [bug-hunt-2026-12-06.md](../plans/bug-hunt-2026-12-06.md#third-pass-the-bigger-problems-same-day). Four fixers in their own worktrees, merged here. Rules change: community entries checked whole (AG), a share's owner may delete its recaps (AB). Worker: `VISITOR_DAILY_BUILDS = "100"` (new var), runs stop at 12 minutes. New app dependency: `zod` in `apps/web` (run `npm install` after merging).
 - **Live** (Bryan's OK, 05:35–05:39 UTC): rules released (compiled first), Worker `3b4499a4-4ada-4bd3-a760-2720431c1896` (`VISITOR_DAILY_BUILDS` 100), sandbox `2de05180`, app `650599f`. Checked: the live preflight allows `X-Replace-Running`; `/community` loads.
 - Tests: typecheck, 1095 unit, 160 Worker; e2e 432 passed, 7 failed (two need `.env.local`; four passed alone; rhythm one-take is the known timing flake, 3 of 4 alone). Not checked in a browser: the re-sign-in popup before account deletion, Stop sharing (both need a real sign-in).
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, admin panel)
 
-Bryan asked to hide rollback rows from the change log (`e74298b`) and to build the [admin panel proposal](proposals/admin-panel.md) on a worktree; after review he approved merging and deploying. Merged `claude/admin-panel` in `c6b65fe`; rollback rows `2502e6e`, `090b6f1`. Deployed rules, Worker `dfa0cf13-…` and app `2502e6e`, then app `090b6f1` (Hosting rewrite for `/admin/**`, which answered 404 on reload). Not built (Bryan decides): any button that moves money, Grant credits, one admin list, email alerts; the paid key's remaining dollars wait for bug-hunt fix M. Not checked signed in as staff. Bug hunt 4 was told its branch overlaps `firestore.rules`, Worker `app.ts` and `ConfirmDialog.tsx`.
+Bryan asked to hide rollback rows from the change log (`e74298b`) and to build the [admin panel proposal](../proposals/admin-panel.md) on a worktree; after review he approved merging and deploying. Merged `claude/admin-panel` in `c6b65fe`; rollback rows `2502e6e`, `090b6f1`. Deployed rules, Worker `dfa0cf13-…` and app `2502e6e`, then app `090b6f1` (Hosting rewrite for `/admin/**`, which answered 404 on reload). Not built (Bryan decides): any button that moves money, Grant credits, one admin list, email alerts; the paid key's remaining dollars wait for bug-hunt fix M. Not checked signed in as staff. Bug hunt 4 was told its branch overlaps `firestore.rules`, Worker `app.ts` and `ConfirmDialog.tsx`.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, bug hunt 3)
 
-- Fixed C, D, E, H, I, J, O, T from the first two passes (Bryan's OK), each with a test that fails before: guest weeks merge into the account's (C), month grid fits beside the planner (D), UTF-16 MusicXML (E), speed never changes the written tempo (H; the played tempo may now be 5–800), swing keeps x/8 beats (I), notes spelled as the key does (J, new `packages/sdk/src/spelling.ts`), community image cache ignores query strings (O), triplets as ABC tuplets (T). Third pass for bigger problems: AA–AL in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md#third-pass-the-bigger-problems-same-day).
+- Fixed C, D, E, H, I, J, O, T from the first two passes (Bryan's OK), each with a test that fails before: guest weeks merge into the account's (C), month grid fits beside the planner (D), UTF-16 MusicXML (E), speed never changes the written tempo (H; the played tempo may now be 5–800), swing keeps x/8 beats (I), notes spelled as the key does (J, new `packages/sdk/src/spelling.ts`), community image cache ignores query strings (O), triplets as ABC tuplets (T). Third pass for bigger problems: AA–AL in [bug-hunt-2026-12-06.md](../plans/bug-hunt-2026-12-06.md#third-pass-the-bigger-problems-same-day).
 - **Deploy:** the app part went live in the AG Grid session's deploy of `b39de6b` (05:03 UTC); the sandbox (`4f9f1e77`) and Worker (`299b4ee4-0942-4b28-8170-e2a1cf73fad4`) went live at 05:10 UTC from `4c7546d` (Bryan's OK). Checked: the live sandbox bundle writes triplets as `(3:2:`; the Worker answers `/free/offer`. Pushed to GitHub with Bryan's OK.
 - Tests: typecheck, 1024 unit, 141 Worker; e2e 419 passed, 6 failed (two need `.env.local`; three passed alone; the tall Workshop preview is the known lost-click flake, 2 of 3 alone). After `git merge main` a worktree needs `npm install` (AG Grid arrived as a new dependency; `admin-grids.spec.ts` fails without it).
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, AG Grid tables)
 
-- Moved every table to AG Grid Community and put Admin's table-like lists into grids (`49c183c`, merged `bf8af0f`). Plan and inventory: [ag-grid-tables.md](archive/ag-grid-tables.md); staying as they are, with reasons: Usage stat tiles, Change log, Feature flags, Advertising, the model guide `<dl>`, and the Intonation Long Tones note map (sandboxed one-file tool, a few rows).
+- Moved every table to AG Grid Community and put Admin's table-like lists into grids (`49c183c`, merged `bf8af0f`). Plan and inventory: [ag-grid-tables.md](../archive/ag-grid-tables.md); staying as they are, with reasons: Usage stat tiles, Change log, Feature flags, Advertising, the model guide `<dl>`, and the Intonation Long Tones note map (sandboxed one-file tool, a few rows).
 - Checked: typecheck, all vitest (1013) and Worker tests, e2e `admin-grids` (375 and 1280 px, light and dark: no page sideways scroll, grid colours from tokens), `models`, `public` from `main`. Screenshots looked at.
 - Deployed with Bryan's OK: app `b39de6b` (05:03 UTC), then after a phone/desktop light/dark screenshot pass, fit fixes `c86f561` (columns flex by default; Dismiss/Read had been hidden off the right; button columns narrower on phones) live in app `e74298b` (05:06 UTC). Both builds picked up whatever `main` held when they started: bug hunt 3's app code went out in `b39de6b`, and the change-log commit `e74298b` in the second. Live check: `/deploy-meta.json`, the `DataGrid`/`DataGridImpl` chunks load (200).
 - Not checked: real Admin signed in, billing history with real rows, a real phone. The dev Firebase project answered `resource-exhausted` to review counts during e2e (quota; unrelated).
@@ -255,7 +255,7 @@ Bryan asked to hide rollback rows from the change log (`e74298b`) and to build t
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, bug hunt 2)
 
 - Second bug-hunt pass (Worker, SDK, app services) plus Bryan's report that audio played on after Stop or Reset.
-  Report: [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md#second-pass-same-day). Merged as `c8387b2`; rollback
+  Report: [bug-hunt-2026-12-06.md](../plans/bug-hunt-2026-12-06.md#second-pass-same-day). Merged as `c8387b2`; rollback
   row `e836d96`. Deployed sandbox, app (from the main checkout, which has `.env.local`) and Worker
   (`9d6aa8b2-d3b9-4339-b314-e988e4da5704`) from `e836d96`, ~03:15 UTC; the design-system session then redeployed the
   sandbox and app from later `main` commits that contain it. Live check: `tests/e2e/stop-silence.spec.ts` against
@@ -272,7 +272,7 @@ Bryan asked to hide rollback rows from the change log (`e74298b`) and to build t
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, bug hunt)
 
-- Bug hunt over the app, sandbox/SDK, Worker and Firestore rules; report in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md). Merged into `main` as `4b0a495`; **not deployed** (the orchestrator deploys app and Worker).
+- Bug hunt over the app, sandbox/SDK, Worker and Firestore rules; report in [bug-hunt-2026-12-06.md](../plans/bug-hunt-2026-12-06.md). Merged into `main` as `4b0a495`; **not deployed** (the orchestrator deploys app and Worker).
 - Fixed: `cdd1114` (Worker) a paid build short of credit said "busy" while a page help question ran; `bc8572a` (app) text tab systems with `E` on top and bottom, written without a blank line, were read as one 5-string system. Each has a test that failed before.
 - Stale e2e fixed (no product change): calendar ×4 failed only on Sundays; the generate test pressed a button the AI Options popover covers; flashcards, phone tall tool and note finder lost their first click while the frame resized.
 - Written up, not fixed (Bryan to decide): reward credit refundable as cash; a won dispute leaves restored credit outside refund accounting; Move to account overwrites the account's calendar weeks; month grid cuts off Sunday at 1280px with the planner; UTF-16 MusicXML rejected; practice speed can change the written tempo; swing skips beats in x/8; chord/scale names spelled with flats in sharp keys; takes count-in ignores speed.
@@ -282,7 +282,7 @@ Bryan asked to hide rollback rows from the change log (`e74298b`) and to build t
 
 - Every iOS browser (all WebKit; the bars differ), short screens (375×560 in-app, 393×660/720) and Chromium
   at 393 as the Android cross-check: 371 views, every one looked at. Findings 27–37 in
-  [iphone-review.md](plans/iphone-review.md); four subagents did app pages, the SDK and two halves of the
+  [iphone-review.md](../plans/iphone-review.md); four subagents did app pages, the SDK and two halves of the
   templates, reviewed here. Commits `9b7af58` (app), `30ba8b3` (SDK, 26 templates), rollback row `3bb6c4e`.
 - Live: sandbox `5ea4bf8c`, app from `3bb6c4e` (also ships the orchestrator's About picture removal). Live
   WebKit and Chromium check passed (full page one bar, clock runs, no page errors). Worker not deployed.
@@ -303,21 +303,21 @@ Bryan asked to hide rollback rows from the change log (`e74298b`) and to build t
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, iPhone website review)
 
-- Reviewed every page (24), all 40 public templates and 11 pop-up flows in Playwright WebKit as iPhone SE, 15, 15 Pro Max and 15 landscape, light and dark: 295 screenshots, all looked at (in the shared notes folder `iphone-review/`). 26 findings in [iphone-review.md](plans/iphone-review.md); 16 fixed (`20c0a31`, `de0a14d`), the rest explained.
-- Deployed with Bryan's OK (given in the orchestrator's brief, his words quoted there): sandbox `d8aaa406` and app from `3e5a31e`, then sandbox `658d63bd` from `9a753b3` for the Safari postMessage fix. Rollback rows in [rollback.md](rollback.md). Worker unchanged (`REFERENCE.md` didn't change).
+- Reviewed every page (24), all 40 public templates and 11 pop-up flows in Playwright WebKit as iPhone SE, 15, 15 Pro Max and 15 landscape, light and dark: 295 screenshots, all looked at (in the shared notes folder `iphone-review/`). 26 findings in [iphone-review.md](../plans/iphone-review.md); 16 fixed (`20c0a31`, `de0a14d`), the rest explained.
+- Deployed with Bryan's OK (given in the orchestrator's brief, his words quoted there): sandbox `d8aaa406` and app from `3e5a31e`, then sandbox `658d63bd` from `9a753b3` for the Safari postMessage fix. Rollback rows in [rollback.md](../rollback.md). Worker unchanged (`REFERENCE.md` didn't change).
 - Checks: typecheck, 988 unit tests, new `tests/e2e/iphone.spec.ts` (63, WebKit), `mobile`, `page-share`, `help`, `settings`, `community`, `metronomes`, `friction-*`, `guidance`, `library`, `sandbox`, `score-player`, `lesson-scores` specs. `friction-rhythm.spec.ts:208` and `friction-ear.spec.ts:187` failed once each under load and passed on rerun. Live WebKit check (iPhone SE) on Library, Settings, three tools: round "?", no overflow, 16px fields, no page errors. Desktop unchanged (checked at 1280px). Not checked: a real iPhone, Safari's toolbar, signed-in pages, the feedback form.
 - Left for later (low): landscape banners take ~190 of 343px; faint disabled answer buttons; empty space in a few tool frames; calendar "warm-up" hyphen break. Untyped `<input>`s in tools keep the native look.
 
 ### 6 December 2026 · Bryan / Mac, Codex (hide unfinished riff trainer)
 
-- The default-off flag shipped on Hosting and the Worker in `3d50a63`. The old practice URL returns 404. Its public template, Community copy, sitemap entries and builder example are hidden. Stored tools were preserved. See the [work plan](plans/tab-riff-trainer.md) and [rollback record](rollback.md). Typecheck, 988 unit tests and 10 focused browser tests passed. Two broader failures also occurred on the previous build.
-- The [r/IMadeThis body](https://www.reddit.com/r/IMadeThis/comments/1yemdti/i_made_a_browser_riff_trainer_that_loops_the/) now links to Transcribe Helper. Reddit retains its original title. The [outreach checklist](plans/tester-outreach.md) and [posting log](plans/outreach-posting-log.md) reflect the change.
+- The default-off flag shipped on Hosting and the Worker in `3d50a63`. The old practice URL returns 404. Its public template, Community copy, sitemap entries and builder example are hidden. Stored tools were preserved. See the [work plan](../plans/tab-riff-trainer.md) and [rollback record](../rollback.md). Typecheck, 988 unit tests and 10 focused browser tests passed. Two broader failures also occurred on the previous build.
+- The [r/IMadeThis body](https://www.reddit.com/r/IMadeThis/comments/1yemdti/i_made_a_browser_riff_trainer_that_loops_the/) now links to Transcribe Helper. Reddit retains its original title. The [outreach checklist](../plans/tester-outreach.md) and [posting log](../plans/outreach-posting-log.md) reflect the change.
 - The owner approved the OpenSheetMusicDisplay showcase terms. Created the showcase repository fork and prepared the Score Player entry, screenshot and logo. The GitHub integration lacked fork write access, and the Chrome extension blocked file selection. No upstream PR yet.
 
 ### 6 December 2026 · Bryan / Mac, Codex (outreach extension)
 
-- Added batches 13–15 to the [outreach checklist](plans/tester-outreach.md) for 150 distinct destinations. New leads include ensemble organizers, pedagogy publishers and the official OpenSheetMusicDisplay showcase.
-- Published and verified the [r/IMadeThis riff trainer post](https://www.reddit.com/r/IMadeThis/comments/1yemdti/i_made_a_browser_riff_trainer_that_loops_the/) and added it to the [posting log](plans/outreach-posting-log.md). VibeCodeDevs requires a human-authored contribution. No spend or app changes.
+- Added batches 13–15 to the [outreach checklist](../plans/tester-outreach.md) for 150 distinct destinations. New leads include ensemble organizers, pedagogy publishers and the official OpenSheetMusicDisplay showcase.
+- Published and verified the [r/IMadeThis riff trainer post](https://www.reddit.com/r/IMadeThis/comments/1yemdti/i_made_a_browser_riff_trainer_that_loops_the/) and added it to the [posting log](../plans/outreach-posting-log.md). VibeCodeDevs requires a human-authored contribution. No spend or app changes.
 
 ### 6 December 2026 · Bryan / Mac, Codex (simplify builder)
 
@@ -326,23 +326,23 @@ Bryan asked to hide rollback rows from the change log (`e74298b`) and to build t
 
 ### 6 December 2026 · Bryan / Mac, Codex (posting log)
 
-- Added a separate [posting log](plans/outreach-posting-log.md) with both verified Reddit permalinks and a row template. Linked it from the outreach checklist.
+- Added a separate [posting log](../plans/outreach-posting-log.md) with both verified Reddit permalinks and a row template. Linked it from the outreach checklist.
 
 ### 6 December 2026 · Bryan / Mac, Codex (tester outreach)
 
-- Created the [outreach checklist](plans/tester-outreach.md) with 120 distinct destinations in 12 batches of 10. Verified the linked tool routes in the live sitemap. Discord member-only rules and inaccessible destinations are flagged for checking.
+- Created the [outreach checklist](../plans/tester-outreach.md) with 120 distinct destinations in 12 batches of 10. Verified the linked tool routes in the live sitemap. Discord member-only rules and inaccessible destinations are flagged for checking.
 - Published and verified the [r/alphaandbetausers timing test](https://www.reddit.com/r/alphaandbetausers/comments/1yem4ww/web_can_you_hold_the_beat_when_the_metronome_goes/) and the [r/SideProject repeat-practice invitation](https://www.reddit.com/r/SideProject/comments/1yem8wg/i_built_a_browser_practice_lab_for_musicians_what/). No paid outreach or app changes.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude, side session) (docs reorganization)
 
-- `docs/` has one home per kind of doc ([index](README.md)): working rules in the new [rules.md](rules.md)
-  (with the unwritten 6 December practices), `handoff.md` → [setup.md](setup.md), `plans/rollback.md` →
-  [rollback.md](rollback.md), finished plans → [history/plans](history/README.md#finished-plans), `ideation/` →
-  `history/ideation/`, the roadmap archived at [history/roadmap.md](history/roadmap.md) (not updated since
-  3–5 December; the handoff and proposals replaced it). [Proposals](proposals/README.md) are one ranked list.
+- `docs/` has one home per kind of doc ([index](../README.md)): working rules in the new [rules.md](../rules.md)
+  (with the unwritten 6 December practices), `handoff.md` → [setup.md](../setup.md), `plans/rollback.md` →
+  [rollback.md](../rollback.md), finished plans → [history/plans](../history/README.md#finished-plans), `ideation/` →
+  `history/ideation/`, the roadmap archived at [history/roadmap.md](../history/roadmap.md) (not updated since
+  3–5 December; the handoff and proposals replaced it). [Proposals](../proposals/README.md) are one ranked list.
   `CLAUDE.md` is shorter and points at rules.md.
 - This file: log entries for 1–4 December and the old "Live site"/Worker/sandbox chains moved to
-  [history/session-log-2026-12-01-to-04.md](history/session-log-2026-12-01-to-04.md).
+  [history/session-log-2026-12-01-to-04.md](../history/session-log-2026-12-01-to-04.md).
 - Code paths only: `apps/worker/src/admin-docs.ts` bundles `rules.md`, `setup.md` and `proposals/README.md`
   (roadmap dropped), so the admin chat gets them on the next Worker deploy; deploy script messages, comments
   and one guide sentence point at the new paths. `node scripts/check-doc-links.mjs` checks every relative link
@@ -435,12 +435,12 @@ Four SDK and template tasks on branch `claude/sdk-wave-1-ef044c` (not merged to 
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude) (friction review)
 
-- New [friction review](plans/friction-review.md): live site walked signed out at desktop and phone; all 46 templates opened in Playwright (fake mic, no MIDI, no audio heard). Read-only; no app code, nothing deployed. Not checked: signed-in Library, real files in Song Chord Map / Transcribe, real pitch detection.
+- New [friction review](../plans/friction-review.md): live site walked signed out at desktop and phone; all 46 templates opened in Playwright (fake mic, no MIDI, no audio heard). Read-only; no app code, nothing deployed. Not checked: signed-in Library, real files in Song Chord Map / Transcribe, real pitch detection.
 - Found live: signed-out **Build tool** goes to `/new` and shows "Designing your tool…" indefinitely with no Worker request; the mic "Stop mic" pill covers Reset and Full screen on mic tools.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude) (Capacitor plan)
 
-- New [Capacitor app plan](plans/capacitor-app.md), linked from [mobile-app.md](plans/mobile-app.md) (decision 1 settled) and the [docs index](README.md). Planning only: no installs, no app code, no deploys. Bryan's scope of the day is in it: no AI in the app; Library, Community, Templates; the rest behind Beta features.
+- New [Capacitor app plan](../plans/capacitor-app.md), linked from [mobile-app.md](../plans/mobile-app.md) (decision 1 settled) and the [docs index](../README.md). Planning only: no installs, no app code, no deploys. Bryan's scope of the day is in it: no AI in the app; Library, Community, Templates; the rest behind Beta features.
 - Findings worth knowing before anyone builds:
   - **iOS bridge isolation.** Capacitor's iOS bridge handler doesn't check which frame sent a message, and Capacitor grants mic and camera to every frame. The plan patches both and makes them spike checks 2 and 3.
   - **`.well-known` files.** `firebase.json` ignores `**/.*`, so `.well-known` link files must be served by rewrites.
@@ -513,7 +513,7 @@ Read a Guitar Pro 7 file with alphaTab 1.9.0 into the `Excerpt` shape plus strin
 ### 5 December 2026 · Bryan / Mac, desktop app (Opus) (reload banner, dev environment plan)
 
 - Finished the Grok session's reload-banner work (`a0cd756`, `ab6eb7e`). The prod build writes the newest change the admin log shows into `deploy-meta.json` (`change`). The banner shows it under "A new version…" and has Dismiss, remembered per deploy in localStorage. `isHandoffNote` now also skips "session handoff" and "Record the …" commits, so the admin log hides them by default too. The banner pads its right side so the page's Share and ? buttons no longer cover it. Checked: typecheck and 307 web unit tests. In a local serve of the prod build, a faked new deploy showed the banner at 1024 px and 375 px, and Dismiss hid it. Deployed Hosting from a clean worktree of `ab6eb7e`: live `/deploy-meta.json` reads `ab6eb7e`, and home, templates and a practice page returned 200. Rollback row added. Not pushed.
-- New [plans/dev-environment.md](plans/dev-environment.md): a separate Firebase project, a `[env.dev]` Worker and D1, and a `dev` Pages branch, with Stripe test mode and a $5 OpenRouter key. Not started. It has open questions for the owner.
+- New [plans/dev-environment.md](../plans/dev-environment.md): a separate Firebase project, a `[env.dev]` Worker and D1, and a `dev` Pages branch, with Stripe test mode and a $5 OpenRouter key. Not started. It has open questions for the owner.
 
 ### 5 December 2026 · Bryan / Mac, T3 (Grok) (chord progressions by genre)
 
@@ -525,7 +525,7 @@ Read a Guitar Pro 7 file with alphaTab 1.9.0 into the `Excerpt` shape plus strin
 
 ### 5 December 2026 · Bryan / Mac, Cursor (Grok) (Open Music Theory proposal)
 
-- New proposal [open-music-theory.md](proposals/open-music-theory.md), from a crawl of OMT2's contents, workbook, and the chapters a checker would encode. Every chapter is mapped to a drill. Forty-seven fit today's SDK; six wait on an imported score. Indexed from the proposals README. Not committed. No app code.
+- New proposal [open-music-theory.md](../proposals/open-music-theory.md), from a crawl of OMT2's contents, workbook, and the chapters a checker would encode. Every chapter is mapped to a drill. Forty-seven fit today's SDK; six wait on an imported score. Indexed from the proposals README. Not committed. No app code.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Opus) (Basic Pitch for the musician's own file, worker)
 
@@ -536,7 +536,7 @@ Read a Guitar Pro 7 file with alphaTab 1.9.0 into the `Excerpt` shape plus strin
 
 ### 5 December 2026 · Bryan / Mac, desktop app (Opus) (Basic Pitch, rollback plan)
 
-- Started [plans/rollback.md](rollback.md) at the owner's request; `CLAUDE.md` now asks for a row before every deploy.
+- Started [plans/rollback.md](../rollback.md) at the owner's request; `CLAUDE.md` now asks for a row before every deploy.
 - Basic Pitch for takes and loops (see Current state). Checked: typecheck, 885 unit tests; browser tests for a synthesized chord and melody (all notes heard), the Looper hearing the test microphone's A4, templates, takes and media.
 - **Already failing before this work** (they fail the same way on a clean worktree of the commit before it): `media.spec.ts` "<lab-lanes source=\"media\"> follows the musician's file" (playhead stays on Bar 1) and `takes.spec.ts` "Sing-Back records each answer" (Hear me never appears). Not investigated.
 - Deployed from a clean worktree of `fd4320f`: sandbox (preview `15b3dfce.practice-lab-sandbox.pages.dev`) and hosting; live `/deploy-meta.json` reads `fd4320f`, and the model files load from `/models/basic-pitch/`.
@@ -551,14 +551,14 @@ Read a Guitar Pro 7 file with alphaTab 1.9.0 into the `Excerpt` shape plus strin
 ### 5 December 2026 · Bryan / Mac, desktop app (Opus) (tuner, Open Music Theory templates, lesson scores)
 
 - Compared our pitch detector with pitchy (McLeod) on synthetic tones with controlled noise: ours kept (equal or better; about 10x on inharmonic bass). Fixed YIN reading low pure tones sharp in noise; tuner shows whole cents. `f765686`, sandbox and hosting deployed.
-- From [open-music-theory.md](proposals/open-music-theory.md): Pop Progression Ear Trainer and Twelve-Tone Row Matrix (`3f380f8`, placeholder bars `96b86b2`), Scale Ear collections (`93e5ce9`). Hosting deployed after each.
+- From [open-music-theory.md](../proposals/open-music-theory.md): Pop Progression Ear Trainer and Twelve-Tone Row Matrix (`3f380f8`, placeholder bars `96b86b2`), Scale Ear collections (`93e5ce9`). Hosting deployed after each.
 - Lesson scores with OpenSheetMusicDisplay (`2679d3a`): sandbox `score.html`, `services/scores.ts`, `LessonScores`. Sandbox and hosting deployed; live `/deploy-meta.json` reads `2679d3a`. Score page CSP and script checked live.
-- Wrote [plans/score-player.md](plans/score-player.md) (Soundslice-like player; plan only, three decisions for the owner).
+- Wrote [plans/score-player.md](../plans/score-player.md) (Soundslice-like player; plan only, three decisions for the owner).
 - Checked: typecheck, 878 unit tests, lesson, excerpt, sandbox and template Playwright files. Not checked: tuner on a real instrument, a score on a phone or in the dark theme, a teacher's real `.mxl` export on the live site.
 
 ### 5 December 2026 · Bryan / Mac, desktop app (Opus) (FSRS and open-source research)
 
-- Researched open-source projects like Practice Lab; written up in [proposals/open-source-inspiration.md](proposals/open-source-inspiration.md) (licences: GPL/AGPL ones are ideas only).
+- Researched open-source projects like Practice Lab; written up in [proposals/open-source-inspiration.md](../proposals/open-source-inspiration.md) (licences: GPL/AGPL ones are ideas only).
 - Replaced the Leitner review schedule with FSRS (`ts-fsrs` 6.0.1, MIT) and added `lab.spaced`; the quiz template is v2. Committed `fc54af7`. Someone else's commit `71ed4b8` (handoff, `.gitignore`, exposure plan) landed on top and `main` was pushed with both.
 - Deployed sandbox from `fc54af7` (preview `67f83208.practice-lab-sandbox.pages.dev`) and hosting: `/deploy-meta.json` reads `71ed4b8` (6 December, 01:18 UTC). Worker not redeployed (unchanged).
 - Checked: typecheck, 870 unit tests, the template, today, resume and library Playwright files (two microphone tests failed only under parallel load and passed on rerun). Live: one card answered right on `/practice/music-theory-flashcards`.
@@ -724,7 +724,7 @@ Read a Guitar Pro 7 file with alphaTab 1.9.0 into the `Excerpt` shape plus strin
 ### 5 December 2026 · Bryan / Mac, desktop app (reuse-next)
 
 - Branch **`claude/reuse-next-52ea08`** (own worktree, not merged, pushed or deployed), one commit per item of
-  [reuse-next.md](plans/reuse-next.md), behaviour unchanged except where noted:
+  [reuse-next.md](../plans/reuse-next.md), behaviour unchanged except where noted:
   1. `866f484` one raw microphone (`services/raw-mic.ts`: constraints, the missing-microphone sentence,
      stopping tracks, `addWorklet`) for tool input, the looper, takes, `/audio` and live lessons. Visible: the
      looper and takes now show "This browser can't use the microphone here." on its own (it was a lower-case
@@ -753,7 +753,7 @@ Read a Guitar Pro 7 file with alphaTab 1.9.0 into the `Excerpt` shape plus strin
 ### 5 December 2026 · Bryan / Mac, desktop app (perf-next)
 
 - Branch **`claude/perf-next-54434d`** (own worktree, not merged, pushed or deployed), one commit per item of
-  [performance-next.md](plans/performance-next.md); numbers are in its Results section.
+  [performance-next.md](../plans/performance-next.md); numbers are in its Results section.
 - 1: the templates list shows 640 px WebP copies (`public/social/thumbs/`, `npm run card-thumbs`); all 47
   pictures 9.5 MB → 1.3 MB. 2: `firebase.json` caches `/social/**` for a day (drop that commit to keep
   `no-cache`). 3: `ToolFrame` loads the recorder, looper and media panels only for tools that ask
@@ -782,7 +782,7 @@ Read a Guitar Pro 7 file with alphaTab 1.9.0 into the `Excerpt` shape plus strin
 ### 5 December 2026 · Bryan / Mac, desktop app (easy wins 1–2)
 
 - **On branch `claude/easy-wins-1-2-16ee2a` as `165a495`**, not merged, pushed or deployed. Items 1 and 2 of
-  [easy leftovers](history/plans/easy-wins.md) are done there (the plan doc is untracked, so its status line was not
+  [easy leftovers](../history/plans/easy-wins.md) are done there (the plan doc is untracked, so its status line was not
   edited: items 1–2 can be marked done when it is committed).
 - Item 1: the generator prompt's "How to build a good tool" says new tools start easy (playable from the first
   press, slow tempo with the click on and only the notes the exercise is about, one guided-to-free setting);
@@ -819,7 +819,7 @@ Read a Guitar Pro 7 file with alphaTab 1.9.0 into the `Excerpt` shape plus strin
 
 ### 5 December 2026 · Bryan / Mac, T3 (easy tools)
 
-- Wrote the three practice tools from [easy leftovers](history/plans/easy-wins.md): Keyboard Note Finder can name the
+- Wrote the three practice tools from [easy leftovers](../history/plans/easy-wins.md): Keyboard Note Finder can name the
   lit key, Accidental Helper (`/practice/accidental-practice`) asks which sign a note takes in a key, and
   Echo a Phrase (`/practice/echo-a-phrase-by-ear`) plays a short phrase, scores the tapped rhythm, then asks
   for the notes on the keyboard. No SDK change. The new pages borrow an existing share picture, so
@@ -844,8 +844,8 @@ Read a Guitar Pro 7 file with alphaTab 1.9.0 into the `Excerpt` shape plus strin
 - Branch `claude/keen-wilbur-ba956d`, on top of `main` `02898b2`, merged into `main` the same day. Removed
   unused code; folded together the download, local-day, WAV, marker-id, count-in and profile tool-card copies;
   kept the practice pages' copy out of the first download (homepage JavaScript 332.2 → 327.0 KiB Brotli with a
-  stand-in config). Plans: [codebase survey](history/plans/codebase-survey.md), [faster loading](plans/performance-next.md),
-  [shared code](plans/reuse-next.md), [large modules](plans/large-modules.md). `packages/sdk` changed, so the next
+  stand-in config). Plans: [codebase survey](../history/plans/codebase-survey.md), [faster loading](../plans/performance-next.md),
+  [shared code](../plans/reuse-next.md), [large modules](../plans/large-modules.md). `packages/sdk` changed, so the next
   sandbox deploy carries it.
 - Checks: typecheck, 772 unit tests, 126 Worker tests. Full Playwright before the rebase: 230 passed, 3 skipped,
   5 failed. **All 5 also fail on unchanged `main` `02898b2`:** `calendar.spec.ts` "the planner proposes changes"
@@ -874,7 +874,7 @@ Read a Guitar Pro 7 file with alphaTab 1.9.0 into the `Excerpt` shape plus strin
 - Read the ideation folder against the templates and the proposals. The eight cheap Apple fixes and the
   mobile layout notes are already shipped. Rhythm Reading already has one-take sight-reading and Hear your
   timing. Chord Play-Along already moves a progression through the keys. Tap tempo is already on `<lab-tempo>`.
-- Chose five small items and wrote them up as [plans/easy-wins.md](history/plans/easy-wins.md), linked from the docs
+- Chose five small items and wrote them up as [plans/easy-wins.md](../history/plans/easy-wins.md), linked from the docs
   index and open task 21. The proposal lines for those three drills now say shipped. Nothing built, nothing deployed.
 
 ### 5 December 2026 · Bryan / Mac, desktop app (looper leftover)
@@ -887,11 +887,11 @@ Read a Guitar Pro 7 file with alphaTab 1.9.0 into the `Excerpt` shape plus strin
 
 ### 5 December 2026 · Bryan / Mac, Cursor (docs layout)
 
-- Reorganized `docs/` without folding the session handoff, the setup guide, and the roadmap into one file. The [index](README.md) now says which is which.
-- Moved the finished 1 December branch record and the finished autonomous-task list to [history](history/README.md). Moved the Reddit draft next to the exposure plan, the interview guide to `reference/`, and Bryan's notes from the misspelled `maintainance/` folder to `maintenance/`.
+- Reorganized `docs/` without folding the session handoff, the setup guide, and the roadmap into one file. The [index](../README.md) now says which is which.
+- Moved the finished 1 December branch record and the finished autonomous-task list to [history](../history/README.md). Moved the Reddit draft next to the exposure plan, the interview guide to `reference/`, and Bryan's notes from the misspelled `maintainance/` folder to `maintenance/`.
 - Setup (`setup.md`) is only how to get a machine running and publish. The November "where things stand" section was stale and is gone; deploy state stays in this file.
-- The security proposal no longer repeats the open-findings list. That list stays in [security work still open](security/remaining.md), and phase 21 stays the checklist. The proposal keeps the privacy rules for new SDK capabilities.
-- Ideas stay in [ideation](history/ideation/README.md) as written. Proposals stay the status list. No code, deploy, or product change.
+- The security proposal no longer repeats the open-findings list. That list stays in [security work still open](../security/remaining.md), and phase 21 stays the checklist. The proposal keeps the privacy rules for new SDK capabilities.
+- Ideas stay in [ideation](../history/ideation/README.md) as written. Proposals stay the status list. No code, deploy, or product change.
 
 ### 5 December 2026 · Bryan / Mac, Codex (template screenshots)
 

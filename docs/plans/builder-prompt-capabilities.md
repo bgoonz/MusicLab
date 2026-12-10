@@ -1,5 +1,7 @@
 # Builder prompt: does the AI know every capability, and how they combine?
 
+**Scope of the measurements.** This audit measured the full-template prompt. The capability descriptions and drift test are merged. The default now uses curated examples plus request-specific picks. See [the current prompt](../code-architecture/08-ai-generation.md#the-prompt).
+
 Bryan, 10 December: "look at the system prompt the ai gets to build tools that it's fully aware of all
 capabilities and how they could be used together". Branch `claude/builder-prompt-capabilities-3bb9d8`.
 No live AI builds were run.

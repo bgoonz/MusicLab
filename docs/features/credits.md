@@ -1,6 +1,6 @@
 # Paid generation credits: ledger rules
 
-Phase 17 groundwork, on branch `phase-17-credit-ledger`. Nothing is sold yet: the ledger exists, the Worker reports balances at `GET /free/credits`, and credits can only be added by code (grants). Phase 19 (`phase-19-payments`, built on this branch) adds Stripe purchases and spending:
+Credits are live on the website. Signed-in users buy packs through Stripe Checkout and see their balance through `GET /free/credits`. The Worker records purchases, reserves credit for paid AI requests and settles each request against the ledger.
 
 - `POST /free/checkout {pack}` → Stripe Checkout URL (only when `BILLING_LIVE` is `true` and both Stripe secrets are set).
 - `POST /stripe/webhook` → verified with `STRIPE_WEBHOOK_SECRET` (5-minute tolerance). `checkout.session.completed` (paid) adds the pack's credit with the payment intent as `ref`; `charge.refunded` (full or partial) takes back credit in proportion to the amount refunded so far, less earlier refunds and never more than is left; the `ref` is `payment_intent:cumulative_refunded_cents`, so each refund state applies once.
@@ -146,15 +146,14 @@ key's own limit (about $270 left). Fixed:
   daily alert email warns every day until it's set (alongside the low/out warning and the paid key's
   expiry reminder).
 
-**Bryan's step (only he can do it):** create a management key at openrouter.ai → Settings → Management
+**Account balance reporting was configured on 9 December.** If the management key needs replacing, Bryan can create one at openrouter.ai → Settings → Management
 keys, then paste it in your own terminal:
 
 ```bash
 cd apps/worker && npx wrangler secret put OPENROUTER_MANAGEMENT_KEY
 ```
 
-No redeploy is needed for a secret; the next check (cached a minute) reads the account balance. Also
-turn on OpenRouter's auto top-up with its threshold above `UPSTREAM_LOW_USD`.
+No redeploy is needed for a secret; the next check (cached a minute) reads the account balance. Auto top-up was on at the 9 December check. Keep its threshold above `UPSTREAM_LOW_USD`.
 
 ## Feedback rewards (6 December 2026)
 

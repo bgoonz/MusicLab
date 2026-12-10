@@ -1,6 +1,6 @@
 # Admin panel: organization, usability and new features
 
-Ideas only, written 6 December 2026 against `main` (`7b4bbcd`); nothing here is built. Code read:
+Original proposal, written 6 December against `7b4bbcd`. The grouped panel shipped and later added Docs. The [7 December decisions](#decisions-7-december) record which proposals Bryan accepted. Code read:
 `apps/web/src/admin/*`, the staff routes in `apps/worker/src/app.ts`, the D1 migrations, and the handoff's
 Open tasks. The older list of admin ideas is [admin-and-operations.md](admin-and-operations.md); this doc
 supersedes its "Admin page" section where they overlap.

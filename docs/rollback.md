@@ -9,7 +9,7 @@ the script needs `--rollback "<reason>"` (or use the dashboards below, which the
 
 ## How to roll back
 
-The site has two parts that deploy separately. Roll back only the part that broke, unless the entry
+The app, sandbox, Worker and Firestore rules deploy separately. Roll back only the part that broke, unless the entry
 says they must go together (an app change that needs a new sandbox page, for example).
 
 **Sandbox (Cloudflare Pages, tool frames and score page).** Fastest: Cloudflare dashboard → Workers &
@@ -28,9 +28,11 @@ worktree (never from the shared working folder, which may hold other sessions' e
 git worktree add --detach /tmp/rollback <commit>
 ```
 
-then copy `apps/web/.env.local` into it, link `node_modules`, and run `node scripts/deploy.mjs app`
-(and `sandbox` if needed) from that folder. Check `https://practicelabmusic.com/deploy-meta.json`
-afterwards: it names the commit that's live.
+Run `npm ci` in that checkout and provide the ignored web configuration as described in [setup](setup.md). For an approved rollback, use `scripts/heavy.sh node scripts/deploy.mjs app --rollback "<reason>"` and check the app’s `deploy-meta.json`.
+
+**Worker (Cloudflare Workers).** Use the previous Worker version in the release row. Verify `GET /deploy-meta` against its recorded commit. Rolling back code leaves applied D1 migrations in place. Check compatibility and coupling in the row before choosing a version.
+
+**Firestore rules.** Consult the row for the previous rules revision and the clients that depend on it. Rules have no deploy marker.
 
 **Code.** A rollback of the site doesn't change `main`. If the change itself is wrong, `git revert`
 its commit (named below) so the next deploy doesn't bring it back, and note it in the handoff.

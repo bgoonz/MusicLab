@@ -26,21 +26,23 @@ with a line saying how it ended.
 
 | Plan | Where it stands |
 |---|---|
-| [Band players](plans/band-players.md) | 10 Dec: how other tools generate bass and chord parts from a chart (pattern libraries, real-phrase matching, bass following the drummer), which free data is usable, and eight steps. Not built. Two decisions for Bryan. Branch `claude/band-sound-97355c`. |
-| [Template dedupe](plans/template-dedupe.md) | 10 Dec: inventory of all templates; Long Tones merged into Intonation Drone, Song Chord Map into Transcribe by Ear; what stayed apart and why (Fretboard Finder/Shapes is Bryan's call). Branch `claude/template-dedupe-3b8ed0`. |
-| [Builder prompt capabilities](plans/builder-prompt-capabilities.md) | Audit of what the AI builder's prompt says about the SDK: coverage table, untrue claims fixed, a "Combining capabilities" section, a drift test, prompt size, a proposed A/B. Branch `claude/builder-prompt-capabilities-3bb9d8`, not merged. |
-| [AI build failures](plans/build-reliability.md) | 29% of builds failed (30 days). Diagnosis plus retry, settle-on-disconnect, truncation and visitor-fix guards on branch `claude/build-reliability`, waiting for Bryan's review. Two paid-hold questions for Bryan. |
-| [Capacitor app](plans/capacitor-app.md) | The iOS and Android build plan. Being built on branch `capacitor-app` (open task 13). Background: [mobile apps](plans/mobile-app.md) (Capacitor or React Native, store rules) and its [research notes](plans/mobile-app-research.md). Offline: [mobile offline](plans/mobile-offline.md). |
+| [Band players](plans/band-players.md) | Eight proposed steps for generating bass and chord parts. Two musical decisions remain for Bryan. The recorded instruments and drummer grooves are already [live](features/band-sound.md). |
+| [Template dedupe](plans/template-dedupe.md) | Two consolidations shipped in `8b72c006`. The inventory explains the redirects and the remaining Fretboard Finder/Shapes decision. |
+| [Builder prompt capabilities](plans/builder-prompt-capabilities.md) | The capability audit and drift test are on main. The size measurements describe the original full prompt. See [AI generation](code-architecture/08-ai-generation.md#the-prompt) for the deployed example selection. |
+| [AI build failures](plans/build-reliability.md) | Guards shipped on 7 December. Compare production failures with the original 29% baseline and investigate paid calls with missing cost. |
+| [Capacitor app](plans/capacitor-app.md) | iOS and Android implementation and release plan. iOS 1.0 (11) was uploaded on 10 December. See [submission tasks](human-tasks.md#a24), [offline checks](plans/mobile-offline.md) and the [platform comparison](plans/mobile-app.md). |
 | [App Review risks](plans/app-review-risks.md) | The final pass before submitting the iPhone app (10 December): what was fixed, each guideline's risk, and the checks only a real iPhone can do. |
-| [iPhone mic and sound checklist](plans/iphone-mic-audio-checklist.md) | Why calibration heard 2 of 8 clicks and Gap Click Ramp went silent on 1.0 (2), what fixed it (one shared audio session, play-and-record while any mic is open), and the per-tool checks for 1.0 (3). |
-| [App Store listing](plans/app-store-listing.md) | Draft listing text, age rating, App Privacy answers, screenshots and review notes for the first iOS submission, and what's left before submitting. Terms and Privacy changes for the app: [legal draft](plans/app-store-legal-draft.md) (published in the pages 10 December). Age labels for Community tools (4.7.5): [proposal](plans/app-store-age-labels.md). |
+| [iPhone mic and sound checklist](plans/iphone-mic-audio-checklist.md) | Real-device checks arising from builds 2–5. Use the latest TestFlight build and the [Looper flow](features/looper-flow.md) for later overdub changes. |
+| [App Store listing](plans/app-store-listing.md) | Draft listing text, age rating, App Privacy answers, screenshots and review notes for the first iOS submission, and what's left before submitting. Terms and Privacy changes for the app: [legal draft](history/plans/app-store-legal-draft.md) (published in the pages 10 December). Age labels for Community tools (4.7.5): [decision](plans/app-store-age-labels.md). |
 | [iPhone review](plans/iphone-review.md) | How every page and tool looks in iPhone Safari (WebKit, 3 iPhones, light/dark, landscape): 26 findings, 16 fixed and live with the release in its rollback row; the rest explained. |
-| [Template competitor research](plans/template-competitor-research.md) | In review (branch `claude/template-competitors`): triage of all 41 templates, competitor and open-source research, and the 8 templates and 3 SDK pieces (`lab.tally`, `<lab-accuracy>`, editable `<lab-beats>`) improved from it. |
-| [musictheory.net gaps](plans/musictheory-net-gaps.md) | Every musictheory.net exercise, calculator and tool checked against the SDK (8 December): 12 SDK gaps ranked (grand staff, more clefs, Roman numeral analysis with N6 and augmented sixths, labels under notes, naming systems, printing/PDF, teacher-checkable results, settings links, instruments), plus exercises that only need a template. |
+| [Template competitor research](plans/template-competitor-research.md) | The SDK and template changes are merged. The report ends with real-instrument checks and possible follow-ups. |
 | [Friction review](plans/friction-review.md) | Ranked fixes for Library, Community, Templates and all tools. Page shell and the 33-template pass are live (`a8be41b`, `d5a60e5`); first screens, shared "More options" and per-tool items are left. |
-| [Score library](plans/score-library.md) | 107 free scores and tabs (MusicXML, Guitar Pro, text tab, MIDI, ABC; public domain, CC0, CC BY) served with the sandbox at `/scores/`, offered by the passage picker, `<lab-sheet picker>`, Play It as Written and `lab.library`. Sources compared and why. Branch `claude/score-library-31dcf2`, not merged. |
-| [Score Player](plans/score-player.md) | `<lab-sheet>` and the Score Player template are live; the score library, recording sync, tab views and sharing are not built. |
-| [Mobile performance](plans/mobile-performance.md) | The code is live; real-phone sign-in and PageSpeed checks are open (open task 12). |
+| [Score library](plans/score-library.md) | 107 bundled scores and tabs shipped in `8b72c006`. Open items include real-device offline checks, guitar fingerings and lesson-score integration. |
+| [Sight-reading by ear](plans/sight-reading-listen.md) | Play It as Written is live. Remaining checks cover real instruments, speakers and headphones. |
+| [Score Player](plans/score-player.md) | The template and bundled repertoire are live. The proposed personal score library, dedicated host page, recording sync and sharing are separate phases. |
+| [Tab Riff Trainer](plans/tab-riff-trainer.md) | Remaining checks and follow-ups for the public template. |
+| [Bug hunt follow-ups](plans/bug-hunt-2026-12-06.md) | Dated findings and fixes. The [handoff](session-handoff.md#open-tasks) identifies open decisions. |
+| [Mobile performance](plans/mobile-performance.md) | The performance changes shipped. Real-phone sign-in and PageSpeed checks remain. |
 | [Page help](plans/page-help-chat.md) | The "?" chat is built and deployed behind the `help` flag, off until Bryan approves the privacy sentence. |
 | [Faster loading](plans/performance-next.md) | Items 1–4 live (`4cd2d3f`); item 5 (`zod/mini`, Tone in the sandbox bundle) open. |
 | [Shared code](plans/reuse-next.md) | Items 1–6 live (`4cd2d3f`); item 7 (repeated template pieces) and `publish-check.ts` open. |
@@ -51,7 +53,7 @@ with a line saying how it ended.
 | Plan | What it is |
 |---|---|
 | [Routine editor and lesson context](plans/routine-editor-and-lesson-context.md) | A cleaner routine editor, and the lesson's notes beside a routine started from it. |
-| [Song Chord Map, more robust](plans/song-chord-map-robust.md) | Beats, key and tempo, and one tool with chord and note modes. (The harder-chords pass, `38ddcbf`, is live.) |
+| [Song Chord Map, more robust](plans/song-chord-map-robust.md) | Improve beat, key and tempo detection in Transcribe by Ear’s Find the chords mode. The two modes shipped together in the template dedupe. |
 | [Home page simplification](plans/home-page-simplification.md) | A friction pass over the Library without losing anything. |
 | [Splitting the large modules](plans/large-modules.md) | `AdminPage.tsx`, `LiveRoomPage.tsx` and others, one file per commit. |
 | [Dev environment](plans/dev-environment.md) | A second, complete copy of the site to deploy and test against. |
@@ -60,6 +62,8 @@ with a line saying how it ended.
 
 | Doc | What it is |
 |---|---|
+| [Mobile platform research](plans/mobile-app-research.md) | Original platform comparison behind the Capacitor decision. |
+| [Outreach posting log](plans/outreach-posting-log.md) | Published outreach and its URLs. The [Reddit draft](plans/reddit-post.md) is available for a future post. |
 | [Competition and monetization](plans/competition-and-monetization.md) | Similar products, proposed Pro and Teacher prices, margins. Billing status is in the [billing proposal](proposals/billing-and-plans.md). |
 
 ## Features and runbooks
@@ -68,6 +72,7 @@ with a line saying how it ended.
 |---|---|
 | [Credits](features/credits.md) | The credit ledger, packs, refunds, tax, App Check, feedback rewards, the paid TURN relay, and the two OpenRouter keys. |
 | [Live lessons](features/live-lessons.md) | The video lesson room: calls, transcripts, recording, relay, and who can start and pay. |
+| [Looper flow](features/looper-flow.md) | Layer recording, count-in, playback, overdub and the speaker echo checks. |
 | [Search and indexing](features/search-and-indexing.md) | Public pages, Search Console, Bing, sitemaps, and checking a deploy. |
 | [Admin alerts](features/admin-alerts.md) | The daily email when something needs Bryan: what it checks and the one-time Email Routing setup. |
 | [Welcome email](features/welcome-email.md) | The one welcome email to new accounts (Resend): when it sends, the once-only guard, the admin switch, why Resend, and Bryan's setup. |
@@ -81,14 +86,16 @@ with a line saying how it ended.
 
 | Doc | What it's for |
 |---|---|
-| [Security work still open](security/remaining.md) | What is left from the 1 December audit, GitHub issue 18, and the 4 December source pass. |
+| [Security work still open](security/remaining.md) | Follow-ups from both December audits and GitHub issue 18. |
 | [Security audit, 1 December 2026](security/audit-2026-12-01.md) | The original findings and how to verify each fix. |
+| [Security audit, 9 December](security/audit-2026-12-09.md) | Findings from the second source review and the status of each item. |
 | [Sandbox security model](security/sandbox-security.md) | How tools are isolated, input permissions, known gaps, and production header checks. |
 
 ## Reference
 
 | Doc | What it's for |
 |---|---|
+| [Design system](design-system.md) | Theme tokens, reusable components and tool styling. |
 | [Interview guide](reference/practice-lab-music-interview-guide.pdf) | A study guide to the product, code, services, billing and policies, with practice questions. Its GitHub links predate this reorganization. |
 | [Bryan's notes](reference/bryan-notes.md) | Console links (Firebase, Search Console). |
 
@@ -96,7 +103,9 @@ Business details stay in `docs/notes/`, which git ignores.
 
 ## Read by code
 
-Some docs are bundled into the Worker for the admin chat (`apps/worker/src/admin-docs.ts`): the handoff's
+Admin → Docs serves the Markdown, images and PDFs under `docs/` from the staff-only Worker. `apps/worker/src/docs-library.ts` also includes tracked repository Markdown such as the root README and SDK reference. A Worker deploy refreshes the library.
+
+A smaller set is bundled for the admin chat (`apps/worker/src/admin-docs.ts`): the handoff's
 current sections, `rules.md`, `setup.md`, this index, `proposals/README.md`, `code-architecture/*.md`,
 `features/credits.md`, `features/live-lessons.md`, `features/search-and-indexing.md` and
 `security/sandbox-security.md`. Moving or renaming one of those means editing that file. The admin page links to

@@ -2,9 +2,8 @@
 
 ```bash
 npm run typecheck     # tsc --noEmit over the whole monorepo
-npm test              # Vitest, node environment
-npm run test:e2e      # Playwright, Chromium
-npm run check         # all three
+scripts/heavy.sh npx vitest run --maxWorkers=4
+scripts/heavy.sh npx playwright test --workers=2
 ```
 
 First-time e2e setup: `npx playwright install chromium --only-shell`.
@@ -17,13 +16,10 @@ origins from `tests/e2e/origins.ts`, never a hard-coded port.
 
 ## Unit tests (Vitest)
 
-`vitest.config.ts` includes `packages/**/*.test.ts`, `apps/**/*.test.ts` and
-`templates/*.test.ts`, in the **node** environment — there is no jsdom. Anything needing a DOM is
+`vitest.config.ts` includes `packages/**/*.test.ts`, `apps/**/*.test.ts` `templates/*.test.ts` and `scripts/*.test.ts`, in the **node** environment — there is no jsdom. Anything needing a DOM is
 tested through Playwright instead.
 
-77 test files / 505 tests on 3 December 2026. That includes the Worker's 8 files (77 tests), which
-the handoff also runs on their own with `cd apps/worker && npx vitest run`. Grouped by what
-they protect:
+Run the Worker suite separately in `apps/worker` with `../../scripts/heavy.sh npx vitest run`. The table names representative tests.
 
 | Area | Files | What they pin down |
 |---|---|---|
@@ -47,7 +43,7 @@ Two patterns worth copying:
 
 A unit suite plus `templates.spec.ts`, because templates are *three* things at once: the starter
 tools users see, the AI's examples, and the SDK's integration tests. The suite asserts for each of
-the 34 files:
+the browser specs:
 
 - the manifest parses, and its `id` matches the file name;
 - no lint rule fires (no network, storage, dialogs, `eval`, external resources, `AudioContext`);

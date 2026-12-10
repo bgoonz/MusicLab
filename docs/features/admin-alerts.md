@@ -1,5 +1,7 @@
 # Admin alerts (daily email)
 
+**Enabled 9 December 2026.** The Worker email binding and verified destination are configured. The setup steps below are for restoring or recreating delivery.
+
 Bryan's decision of 7 December 2026: **one email a day, only when something needs him.** The Worker's cron
 (`[triggers] crons = ["0 13 * * *"]` in `apps/worker/wrangler.toml`, 13:00 UTC = 8 or 9 am New York) runs
 `runDailyAlert` in `apps/worker/src/alerts.ts`. On a quiet day nothing is sent.

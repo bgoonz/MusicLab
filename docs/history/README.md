@@ -5,6 +5,10 @@ Finished records, kept as written. Nothing here is a task list: open work is in 
 
 | Doc                                                                  | What it records                                                                                                                                                                  |
 | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Session log, 8 December](session-log-2026-12-08.md) | Original session reports for 8 December. |
+| [Handoff snapshot, 10 December](handoff-snapshot-2026-12-10.md) | Previous release summaries, branch notes, backups and numbered task list. |
+| [Completed owner tasks](completed-owner-tasks-2026-12-10.md) | Finished setup steps and decisions from Bryan’s checklist, with the original instructions. |
+| [Status brief written 9 December](status-2026-12-10.md) | Status prepared for 10 December before later releases and decisions. |
 | [Session log, 1–4 December](session-log-2026-12-01-to-04.md)         | Log entries moved out of the session handoff on 6 December, and the release-by-release "Live site", Worker and sandbox history that Current state used to carry.                 |
 | [Session log, up to 7 December](session-log-2026-12-05-to-07.md)     | Log entries from 7 December and earlier, moved out of the session handoff on 9 December to keep it (and the admin chat's docs bundle) small.                                     |
 | [Current state, releases of 6 December](current-state-2026-12-06.md) | The handoff's Current state entries for what went live on 6 December, moved out on 10 December when the admin chat's docs bundle ran past its budget.                            |
@@ -25,3 +29,5 @@ The finished parts of plans still in progress (and two plans finished 7 December
 | [Easy leftovers](plans/easy-wins.md)              | Five small items from ideation: all shipped (`4cd2d3f`, `641e2c0`).                                                                                                                                                                            |
 | [Codebase survey](plans/codebase-survey.md)       | The 5 December cleanup pass. Its follow-ups are the plans [faster loading](../plans/performance-next.md) and [shared code](../plans/reuse-next.md) (mostly done, leftovers open) and [large modules](../plans/large-modules.md) (not started). |
 | [Reusability audit](plans/reusability-audit.md)   | The 4 December audit; what's still open was carried into [shared code](../plans/reuse-next.md).                                                                                                                                                |
+| [musictheory.net gaps](plans/musictheory-net-gaps.md) | SDK gaps 1–11 shipped in December. Gap 12 was deliberately skipped. |
+| [App Store legal wording](plans/app-store-legal-draft.md) | Approved Terms and Privacy copy published on 10 December, including the adjustments made at publication. |

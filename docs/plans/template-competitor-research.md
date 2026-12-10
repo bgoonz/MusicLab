@@ -1,7 +1,6 @@
 # Template competitor research
 
-7 December 2026. Branch `claude/template-competitors` (worktree `.claude/worktrees/template-competitors`),
-for Bryan's review. Not merged, pushed or deployed.
+The 7 December research pass and its SDK and template improvements are merged. The final two sections list listening checks and follow-up ideas.
 
 The ask: for each practice template, look at competitors and open-source alternatives and use what they do
 well to improve our templates and the lab SDK. Bryan: "Don't do this for ones that you think are already
