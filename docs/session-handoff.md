@@ -110,6 +110,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Claude, token-spend pilot E19): `scripts/benchmark.ts`, `scripts/bench-fixtures.ts`, admin prompt comparison (`apps/web/src/admin/` new `PromptComparison*`, `bench-store.ts`, `AdminPage.tsx`), E19 in `docs/human-tasks.md`, `docs/proposals/reduce-ai-token-spend.md`. Branch `claude/token-pilot-admin-8fa9ba`.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
