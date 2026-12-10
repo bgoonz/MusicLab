@@ -108,8 +108,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 ## In flight
 
-- Bryan / Mac, Codex (sitemap refresh): checked Hosting sitemap for missing Community entries; `docs/rollback.md` and existing live app revision only.
-
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
@@ -440,6 +438,8 @@ id=<udid> DEVELOPMENT_TEAM=<team> -allowProvisioningUpdates -allowProvisioningDe
 They are in [rules.md](rules.md).
 
 ## Log
+
+- **10 December · Scheduled sitemap check:** the first live snapshot (`269ddaff`) had 66 URLs and no Community entries. The clean rebuild found 14 eligible Community pages. The concurrent app release `e5154b94` published all 14 with matching dates (80 URLs total). The deploy guard stopped the older refresh before upload. No independent Hosting release.
 
 - **10 December ~20:30, polyrhythm clap input live (sandbox `9b89ed0e`, Worker `878e3c71-8b4d-4036-990c-ea84131a3f4d`, app `e5154b94`, which differs only in handoff lines).** Merged `claude/polyrhythm-clap` (`adde70e9`): clap matching to either voice with early/late per hit, and a shared onset detector (top-band attack, noise floor, no double-firing) used by every clap tool. Checks: tsc, vitest 2167, Playwright 328 (friction-*, mic-*, gap-click, polyrhythm-clap, wait-mode-mic, clock-start-webkit, templates, phone-fit). Not tried with real claps or on a phone. Held: `claude/jam-clicks-2` and `claude/looper-overdub-button-2` until Bryan confirms Looper With a click on sound recovery; `claude/token-pilot-admin-8fa9ba` (smaller prompt default, D1 0017) until Bryan says yes himself.
 - **10 December ~19:40, Bryan's decisions (orchestrator):** (1) yes to saving and publishing the reworked YouTube Riff & Solo Looper (the YouTube tools chat pushes it); (2) confirmed the `docs/rules.md` rule that sessions copy `.env` and `apps/web/.env.local` into worktrees themselves, unread; (3) his device feedback on 1.0 (5) (Looper with a click, overdub, Improv Jam clicks, polyrhythm clap) counts as the 1.0 (5) test: the App Store version page stays on 1.0 (2) until 1.0 (6) carries the fixes.
