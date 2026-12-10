@@ -19,7 +19,14 @@ import {
 } from "@practice-lab/protocol";
 import { parseMidiMessage } from "@practice-lab/sdk/analysis";
 import { encodeWav as encodePcmWav } from "@practice-lab/sdk/wav";
-import { cleanTake, type CleanAnswer, type CleanJob } from "./looper-dsp";
+import {
+  cleanTake,
+  softClip,
+  speakerFeed,
+  type BleedReport,
+  type CleanAnswer,
+  type CleanJob,
+} from "./looper-dsp";
 import { bucketPeaks } from "../services/peaks";
 import {
   applyGain,
@@ -126,6 +133,8 @@ export interface LooperEnv {
       channel?: number;
       /** The input stopped by itself (iOS took it back, another app took it, it was unplugged). */
       onEnded?: () => void;
+      /** The device's own echo cancelling on (noise suppression and gain control stay off). */
+      systemCancel?: boolean;
     },
   ): Promise<MicCapture>;
   /** Audio inputs. `ask` opens the browser's microphone prompt so the names can be shown. */
@@ -192,6 +201,7 @@ interface Layer {
   /** What cleaning the take did (#clean). */
   trimmed?: boolean;
   bleedDb?: number;
+  bleed?: BleedReport & { systemCancel?: boolean };
   muted: boolean;
   volume: number;
   peak: number;
@@ -264,6 +274,10 @@ interface Recording {
   trim: boolean;
   /** Take the loop's bleed back out when it is kept (overdubs). */
   cancelBleed: boolean;
+  /** The loop's level at the speaker while it recorded (its volume, times the louder loop): the clipper's drive. */
+  drive: number;
+  /** The microphone opened with the device's own echo cancelling. */
+  systemCancel: boolean;
 }
 
 /** Minimum time between two recordings starting. */
@@ -291,17 +305,8 @@ const SILENCE_MIN_S = 0.5;
 const SILENCE_TAIL_S = 0.15;
 /** The soft clipper's input range: its curve covers ±this, so a louder loop rounds off instead of clipping. */
 const CLIP_RANGE = 8;
-const CLIP_KNEE = 0.8;
-const CLIP_CEILING = 0.995;
-/** The soft clipper's curve (the same as lab.sound's, packages/sdk/src/sound.ts): unchanged up to the knee. */
-export function softClip(x: number): number {
-  const size = Math.abs(x);
-  if (size <= CLIP_KNEE) return x;
-  const room = CLIP_CEILING - CLIP_KNEE;
-  return (
-    Math.sign(x) * (CLIP_KNEE + room * Math.tanh((size - CLIP_KNEE) / room))
-  );
-}
+/** The soft clipper's curve (looper-dsp.ts, the same as lab.sound's): unchanged up to its knee. */
+export { softClip };
 const TICK_MS = 50;
 /** A microphone that sends nothing for this long has stopped (iOS took it back, or it was unplugged). */
 const SILENT_INPUT_MS = 2_500;
@@ -455,6 +460,9 @@ export class LooperHost {
   #volume = 1;
   /** The loop played louder while an overdub records on a speaker (record's `louder`); 1 otherwise. */
   #lift = 1;
+  /** The last overdub cancelled, as recorded, with what the speaker played (saveCheck). */
+  #check: { take: Float32Array; reference: Float32Array; rate: number } | null =
+    null;
   #layers: Layer[] = [];
   #redo: Layer[] = [];
   #numbered = 0;
@@ -574,7 +582,9 @@ export class LooperHost {
       case "transcribe":
         return this.transcribe(request.id);
       case "save":
-        return this.save(request.name, request.passes);
+        return request.check
+          ? this.saveCheck(request.name)
+          : this.save(request.name, request.passes);
       case "keep":
         if (!activated)
           throw new Error("Keep the loop from a button the musician presses.");
@@ -626,6 +636,7 @@ export class LooperHost {
     trim?: boolean;
     cancelBleed?: boolean;
     louder?: number;
+    systemCancel?: boolean;
   }): Promise<{ id: string; startAt: number }> {
     const { env } = this.#o;
     if (this.#recording)
@@ -697,6 +708,8 @@ export class LooperHost {
       silence: null,
       trim: options.trim !== false,
       cancelBleed: !first && options.cancelBleed === true,
+      drive: this.#volume,
+      systemCancel: !first && options.systemCancel === true,
     };
     if (first) {
       this.#stopSources(ctx.currentTime);
@@ -734,6 +747,7 @@ export class LooperHost {
       // On a speaker the loop is played louder while the layer records, so it can be heard over the
       // playing (Bryan, 10 December), soft-clipped at the output.
       this.#lift = Math.min(4, Math.max(1, options.louder ?? 1));
+      recording.drive = this.#level();
       if (options.quietFrom !== undefined && startTime > ctx.currentTime + LEAD)
         this.#quiet(env.contextTime(ctx, options.quietFrom), startTime);
       else if (this.#lift !== 1) this.#raise(startTime);
@@ -784,6 +798,7 @@ export class LooperHost {
           mic = await env.openMic(ctx, hear, {
             deviceId: this.#deviceId || undefined,
             channel: this.#channel,
+            ...(recording.systemCancel ? { systemCancel: true } : {}),
             onEnded: () => {
               if (this.#recording === recording)
                 this.#abandon(recording, MIC_STOPPED);
@@ -1326,13 +1341,22 @@ export class LooperHost {
       recording.endFrame - recording.startFrame >= layer.data.length;
     let reference: Float32Array | null = null;
     if (recording.cancelBleed && !recording.first && whole) {
-      reference = new Float32Array(layer.data.length);
+      const mix = new Float32Array(layer.data.length);
       for (const other of this.#layers) {
         if (other.muted || !other.volume) continue;
         const data = other.data;
-        for (let i = 0; i < reference.length && i < data.length; i++)
-          reference[i] = reference[i]! + data[i]! * other.volume;
+        for (let i = 0; i < mix.length && i < data.length; i++)
+          mix[i] = mix[i]! + data[i]! * other.volume;
       }
+      // What the speaker was sent: through the output's soft clipper at the level it played (a louder
+      // loop clips, and the bleed in the take is the clipped sound).
+      reference = speakerFeed(mix, recording.drive);
+      // Kept for checking (save's `check`): the take as recorded, and that.
+      this.#check = {
+        take: layer.data.slice(),
+        reference,
+        rate: this.#rate(),
+      };
     }
     if (!reference && !recording.trim) return;
     const job: CleanJob = {
@@ -1342,8 +1366,9 @@ export class LooperHost {
       trim: recording.trim,
     };
     const { env } = this.#o;
+    const system = recording.systemCancel;
     if (!env.clean) {
-      this.#cleaned(layer, cleanTake(job));
+      this.#cleaned(layer, cleanTake(job), system);
       return;
     }
     const sent = layer.data;
@@ -1353,7 +1378,7 @@ export class LooperHost {
         // Undone, cleared or replaced meanwhile: nothing to swap.
         if (!answer || layer.data !== sent || !this.#layers.includes(layer))
           return;
-        this.#cleaned(layer, answer);
+        this.#cleaned(layer, answer, system);
         layer.peak = peakOf(layer.data);
         layer.forward = null;
         layer.reversed = null;
@@ -1365,10 +1390,18 @@ export class LooperHost {
       .catch(() => {});
   }
 
-  #cleaned(layer: Layer, answer: CleanAnswer) {
+  #cleaned(layer: Layer, answer: CleanAnswer, systemCancel: boolean) {
     layer.data = answer.data;
     if (answer.trimmed) layer.trimmed = true;
     if (answer.bleedDb !== undefined) layer.bleedDb = answer.bleedDb;
+    if (answer.bleed) {
+      layer.bleed = {
+        ...answer.bleed,
+        ...(systemCancel ? { systemCancel: true } : {}),
+      };
+      // Quietly, for checking on a phone through Web Inspector.
+      console.info(`[looper] layer ${layer.number} bleed`, layer.bleed);
+    }
   }
 
   #keepLayer(recording: Recording) {
@@ -1627,6 +1660,7 @@ export class LooperHost {
 
   clear() {
     this.#loud();
+    this.#check = null;
     if (this.#recording) {
       this.#recording.mic?.stop();
       this.#recording.layer.source?.stop();
@@ -1825,6 +1859,39 @@ export class LooperHost {
       name: name ?? "Loop",
       type: "wav",
       data: encodeWav(samples, sampleRate),
+    });
+    if (!prepared.ok) throw new Error(prepared.error);
+    this.#busy = true;
+    try {
+      const saved = await this.#o.saveFile(prepared.file);
+      return { saved, name: prepared.file.name };
+    } finally {
+      this.#busy = false;
+    }
+  }
+
+  /**
+   * The last overdub whose bleed was cancelled, for checking (save's `check`): a stereo WAV of the
+   * take as the microphone recorded it (left) and what the speaker played (right), lined up as the
+   * app lined them up. With it the clean-up can be measured, offline, on a real phone's sound.
+   */
+  async saveCheck(name?: string): Promise<{ saved: boolean; name: string }> {
+    const check = this.#check;
+    if (!check)
+      throw new Error(
+        "There's no overdub to check yet: record one on the speaker with the loop taken out.",
+      );
+    if (this.#busy) throw new Error("Already saving. Wait for an answer.");
+    const prepared = prepareExport({
+      name: name ?? "Overdub check",
+      type: "wav",
+      data: encodePcmWav({
+        numberOfChannels: 2,
+        sampleRate: check.rate,
+        length: check.take.length,
+        getChannelData: (channel) =>
+          channel === 0 ? check.take : check.reference,
+      }),
     });
     if (!prepared.ok) throw new Error(prepared.error);
     this.#busy = true;
@@ -2056,6 +2123,7 @@ export class LooperHost {
       peak: Math.min(1, Math.round(layer.peak * 1000) / 1000),
       ...(layer.trimmed ? { trimmed: true } : {}),
       ...(layer.bleedDb === undefined ? {} : { bleedDb: layer.bleedDb }),
+      ...(layer.bleed ? { bleed: layer.bleed } : {}),
     };
   }
 
@@ -2346,9 +2414,11 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
     },
     async openMic(context, onSamples, options) {
       const raw = context as unknown as AudioContext;
-      const stream = await mediaDevicesOrThrow().getUserMedia({
-        audio: inputConstraints(options?.deviceId, options?.channel ?? 0),
-      });
+      const audio = inputConstraints(options?.deviceId, options?.channel ?? 0);
+      // An overdub on the speaker may ask for the device's own echo cancelling (an iPhone's voice
+      // processing); noise suppression and gain control stay off, as they'd pump the instrument.
+      if (options?.systemCancel) audio.echoCancellation = true;
+      const stream = await mediaDevicesOrThrow().getUserMedia({ audio });
       try {
         if (!loaded.has(raw)) {
           await addWorklet(raw, WORKLET);

@@ -216,3 +216,131 @@ speaker and room with a 150 ms tail; `looper-dsp.test.ts`):
   still applies.
 - **Tempo changes in bar mode:** the tempo is locked once a loop exists, as before. By sound rounds
   to the tempo set when Record was pressed.
+
+## Round 3, 10 December (branch `claude/looper-echo`), after 1.0 (9)
+
+Bryan, on the speaker without headphones: the overdub still has the loop's echo in it. "Is there
+really no algorithm we can use to subtract it from subsequent overdubs?"
+
+**Why round 2 missed it** (found on a simulated phone, `looper-echo.test.ts`):
+- **The delay.** Round 2 looked for the echo only 1.5 ms early to 30 ms late of where the app thought
+  it would land: the speaker's latency plus the microphone's plus the calibration. WebKit doesn't
+  report the speaker's latency (`outputLatency`), so on an iPhone that guess can be tens of ms out.
+  With the echo 45 ms late, the fit found nothing and the take was left as recorded, every time.
+- **The clipper.** While overdubbing, the loop plays twice as loud through the soft clipper. Round 2
+  fitted the loop as mixed, before the clipper, so the clipped part could never be subtracted.
+- **The room and the speaker.** A 30 ms path leaves the room's ring, and a linear fit can't model a
+  small speaker's distortion.
+
+**Round 3** (`looper-dsp.ts`; each stage left out when it isn't sure, any failure keeps the take):
+1. **Where the echo lands** (`findDelay`): a cross-correlation of the take with what the speaker
+   played, both whitened with the loop's own predictor (so its notes' pitches don't smear the peak),
+   from 30 ms early to 250 ms late. It takes the earliest peak at least half as tall as the tallest,
+   since the direct sound comes first. It is "sure" when that peak stands 8× over the correlation's
+   median.
+2. **The reference is what the speaker played** (`speakerFeed`): the mix through the same soft
+   clipper at the level it played (the loop's volume × the louder loop).
+3. **The room's path, fitted and subtracted** (`cancelBleed`): as in round 2, but from the found delay
+   and trying three lengths, 30, 80 and 160 ms of the room. One Levinson solve gives all three. The
+   length is chosen by what's left on the half of the take each fit didn't see. The bleed's level is
+   judged by the 30 ms fit, because a longer one also fits a riff that repeats with the loop.
+4. **What's left, band by band** (`suppressResidual`): a residual echo suppressor, as a call's echo
+   canceller has after its filter, but learned from the take.
+   - A short-time spectrum: 21 ms frames, 5 ms apart, round the loop.
+   - The loop's expected sound in each band: its own power at the found delay, spread to the
+     neighbouring bands (distortion) and rung out for 0.3 s (the room).
+   - How much of it each band still carries: the take against the loop in the take's quietest frames
+     where the loop is loud in that band (the quietest tenth), smoothed across bands with a median,
+     so a held note can't pass for the room.
+   - The gain: a Wiener gain with a decision-directed estimate (as in a noise suppressor), the expected
+     leftover taken 1.5×, never below −26 dB. Where the playing stands well over the loop in a band,
+     the band is left alone.
+   - The parameters were chosen from a sweep of the trade-off between echo removed and the cost to the
+     playing.
+
+**The measurements** (simulated phone at 24 kHz, 4 s loop. The loop is played 2× through the clipper,
+to a speaker with no bass below 450 Hz that distorts. The direct sound lands 45 ms late, with early
+reflections and a room that rings for 0.4 s. The echo and the playing are measured apart, through
+the same subtraction and band gains):
+
+| Case | Round 2 | Round 3: echo removed | Round 3: cost to the playing |
+| --- | --- | --- | --- |
+| Musician silent | 5.8 dB | 26.2 dB | — |
+| Playing about as loud as the bleed (+2.7 dB) | 0 dB | 13.2 dB | −0.1 dB level, distortion 28 dB under it |
+| Playing 9 dB over the bleed | 0 dB | 9.4 dB | −0.8 dB, 15 dB under |
+| Playing 17 dB over the bleed | 0 dB | 7.0 dB | −0.2 dB, 24 dB under |
+| A live room (its ring louder than the direct sound) | 0 dB | 13.5 dB | 27 dB under |
+| The speaker driven harder | 0 dB | 12.9 dB | 27 dB under |
+| No delay error (well calibrated) | 9.0 dB | 11.1 dB | 23 dB under |
+| Headphones (no bleed) | as recorded | as recorded | — |
+
+- On round 2's own test room (`looper-dsp.test.ts`, no delay error), the fit alone now removes
+  26.2 dB with the musician silent (it was 15.3).
+- Cost: an 8 s take at 48 kHz takes 0.97 s, in the worker.
+- Still synthetic. A real phone may differ, and that's what the next two items are for.
+
+**Checking it on the phone** (Advanced, under "Take the loop out of overdubs"):
+- A line saying what happened to the last overdub. Either the loop's sound was taken out (how many
+  dB, and how late it reached the microphone), or it couldn't be told from the playing, or no clear
+  loop sound was found.
+- **Save the last overdub for checking:** a stereo WAV. On the left is the take as the microphone
+  recorded it, before any clean-up; on the right is what the speaker played, lined up as the app lined
+  them up. AirDrop it to the Mac, and the clean-up can be measured and tuned offline on a real
+  phone's sound.
+- The same report is in `state.layers[].bleed` and is logged with `console.info("[looper] …")` for
+  Web Inspector.
+
+**The phone's own echo cancelling** (Advanced, "The phone's own echo cancelling": Never by default;
+On the speaker; Always):
+- It opens the overdub's microphone with `echoCancellation: true`, with noise suppression and gain
+  control still off. On an iPhone that is Apple's voice processing, which is tuned to the phone's own
+  speaker and microphone.
+- **Not measured:** this needs the phone (the tests are silent, and the Simulator has no real
+  speaker).
+- Known risks: it is made for calls. It may turn the loop down while recording ("ducking"), colour
+  the instrument, and add a little latency. The report and the check WAV say what it left (with it
+  on, the app's own clean-up still runs on what's left).
+- So it stays off unless chosen. Try one overdub each way and compare the report line and the sound.
+
+**Why still not a library** (looked at again):
+- Speex's MDF and WebRTC's AEC3 do the same two stages (a partitioned frequency-domain adaptive
+  filter, then a residual echo suppressor), but online: they adapt as the sound comes. That is weakest
+  exactly when the musician plays over the loop. They also don't know the delay any better than a
+  phone reports it (AEC3 has its own delay estimator; MDF needs the alignment).
+- The Looper has the whole take and exactly what it played, so the fit (round 2) and the suppressor
+  (round 3) are both learned from the whole pass.
+- No WASM, no model.
+
+**Free stops by itself** (Bryan, same round: "stop after a period of more than 5 seconds of relative
+silence and then trim off the silence at the end"):
+- "Free: starts when I play" now passes `stopOn: "silence", silenceSeconds: 5` (the same quiet test
+  as By sound, against the room heard while waiting).
+- The loop ends just after the last loud moment (+150 ms of ring), so the 5 s of quiet isn't in the
+  loop, and the trim silences what's left of it.
+- Free's own behaviour stays: no rounding to any beat, it stops rather than plays when it closes,
+  and pressing the pedal still ends it sooner.
+- The chip, the hint while waiting and recording, and the tool's instructions say so.
+- Tests: `looper.test.ts` ("stops a free loop begun on sound after 5 s of quiet …") and
+  `tests/e2e/looper-round2.spec.ts` ("Free: … stops by itself after 5 s of quiet").
+
+**WebRTC's own audio processing** (Bryan asked about the standalone webrtc-audio-processing library,
+AEC3):
+- A current wasm build exists: `@ai-ecoverse/wasm-webrtc-audio-processing` 2.1.0-2. It is
+  freedesktop's webrtc-audio-processing 2.1 compiled with Emscripten; BSD-3 and Apache-2; about
+  600 KB unpacked; updated October 2026.
+- It instantiates synchronously, so it runs in a Worker, an AudioWorklet or Node. `cancel(mic,
+  reference)` takes any chunk length at 16 or 48 kHz. It reports AEC3's own delay estimate and echo
+  reduction (`stats()`), and adds 19 ms of latency at 48 kHz.
+- The older `@ennuicastr/webrtcaec3.js` (0.3.0, 2024, about 790 KB) is the same AEC3 with a more
+  awkward API ("basically, use 48000").
+- **How it would fit:** fed the loop as the far end, offline on the whole take in the clean-up
+  worker. Run it round the take twice, since AEC3 adapts as it goes and the loop repeats, and keep
+  the second pass. That would replace stages 1 and 3 (its delay estimator and its suppressor), with
+  our own fit as a fallback.
+- **Not measured yet:** measuring it means installing the package, which needs Bryan's OK first.
+  The test is the simulated phone in `looper-echo.test.ts`, which runs in Node as the package does.
+- **Known costs before measuring:**
+  - AEC3 enforces an 80 Hz high-pass on its output, which would cut a bass's or a guitar's low E
+    from every overdub.
+  - Its suppressor is tuned for speech. This wrapper exposes no setting to make it gentler on an
+    instrument.

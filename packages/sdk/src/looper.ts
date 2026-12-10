@@ -52,6 +52,11 @@ export interface LooperRecordOptions {
   cancelBleed?: boolean;
   /** Overdubs: play the loop this many times louder while recording (1–4), soft-clipped, for a speaker. */
   louder?: number;
+  /**
+   * Overdubs: open the microphone with the device's own echo cancelling (on an iPhone, Apple's voice
+   * processing) instead of a raw one (default false). Noise suppression and gain control stay off.
+   */
+  systemCancel?: boolean;
 }
 
 type LayerRef = string | { id: string };
@@ -189,6 +194,7 @@ export function createLooper(
         ...(!first && options.louder && options.louder > 1
           ? { louder: Math.min(4, options.louder) }
           : {}),
+        ...(!first && options.systemCancel ? { systemCancel: true } : {}),
       })) as { id: string; startAt: number };
       return { id: result.id, at: at ?? deps.fromWall(result.startAt) };
     },
@@ -308,9 +314,13 @@ export function createLooper(
       }
       return cached;
     },
-    /** Save the mixed loop (as heard: mutes, volumes, speed, direction) as a WAV; the app asks first. */
+    /**
+     * Save the mixed loop (as heard: mutes, volumes, speed, direction) as a WAV; the app asks first.
+     * With `check`, the last overdub instead, for checking its bleed: the take as recorded (left) and
+     * what the speaker played (right).
+     */
     async save(
-      options: { name?: string; passes?: number } = {},
+      options: { name?: string; passes?: number; check?: boolean } = {},
     ): Promise<{ saved: boolean; name: string }> {
       return (await send({ action: "save", ...options })) as {
         saved: boolean;

@@ -160,6 +160,20 @@ test("on the speaker an overdub asks for a louder loop and its bleed taken out; 
   expect(
     await toolRealm(page).evaluate(() => window.lab.looper.state.layers.length),
   ).toBe(2);
+  // Under Advanced: what happened to the loop's sound in that overdub (the clean-up's worker answers
+  // a moment later), and the button that saves it for checking.
+  await expect(frame.locator("#bleed-report")).toBeVisible({ timeout: 10_000 });
+  await expect(frame.locator("#bleed-report")).toContainText("Layer 2");
+  await expect(frame.locator("#save-check")).toBeVisible();
+  // The phone's own echo cancelling is off unless chosen; on the speaker when chosen.
+  await frame.locator("#system").selectOption("auto");
+  expect(await cleaning()).toEqual({
+    trim: true,
+    louder: 2,
+    cancelBleed: true,
+    systemCancel: true,
+  });
+  await frame.locator("#system").selectOption("off");
 
   await frame.locator("#headphones").setChecked(true);
   expect(await cleaning()).toEqual({ trim: true });
@@ -168,4 +182,40 @@ test("on the speaker an overdub asks for a louder loop and its bleed taken out; 
   await frame.locator("#louder").selectOption("off");
   await frame.locator("#unbleed").selectOption("off");
   expect(await cleaning()).toEqual({ trim: true });
+});
+
+test("Free: starts on the first note and stops by itself after 5 s of quiet, ending where the playing did", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.addInitScript(CONTROLLED_MIC);
+  const frame = await open(page, 120);
+  await frame.locator("#mode-free").check({ force: true });
+  await expect(frame.locator("#mode-free + span")).toContainText(
+    "stops after 5 s of quiet",
+  );
+  await frame.locator("#pedal").click();
+  await expect(frame.locator("#status")).toHaveText("Waiting for you to play", {
+    timeout: 10_000,
+  });
+  await page.waitForTimeout(1_000);
+  await setMic(page, 0.3);
+  await expect(frame.locator("#status")).toHaveText("Recording the loop", {
+    timeout: 5_000,
+  });
+  await expect(frame.locator("#hint")).toContainText("5 seconds of quiet");
+  await page.waitForTimeout(1_700);
+  await setMic(page, 0.0005);
+  // Three seconds of quiet: still recording (Free waits for five).
+  await page.waitForTimeout(3_000);
+  await expect(frame.locator("#status")).toHaveText("Recording the loop");
+  // Then it closes, stopped (Free doesn't play at once), the quiet at its end left out.
+  await expect(frame.locator("#status")).toHaveText("Stopped", {
+    timeout: 6_000,
+  });
+  const state = await toolRealm(page).evaluate(() => window.lab.looper.state);
+  expect(state.layers).toHaveLength(1);
+  expect(state.bars).toBeNull();
+  expect(state.length).toBeGreaterThan(1.6);
+  expect(state.length).toBeLessThan(2.3);
 });

@@ -7,11 +7,11 @@
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
     "category": "Play-along",
     "permissions": ["record"],
-    "instructions": "Press Record, play after the count-in, and the loop closes by itself and stops: press Play to hear it. Press Overdub to add a layer: it counts you in with the click alone, then plays the loop from the top while you record one pass, and carries on playing every layer. Or choose Free to loop from your first note, or By sound to start when you play and stop when you stop. Wear headphones so overdubs don't record the loop again, and say so under Advanced to keep the click on while you record. An audio interface, MIDI keyboard or audio file goes under Input.",
+    "instructions": "Press Record, play after the count-in, and the loop closes by itself and stops: press Play to hear it. Press Overdub to add a layer: it counts you in with the click alone, then plays the loop from the top while you record one pass, and carries on playing every layer. Or choose Free to loop from your first note (it stops by itself after 5 seconds of quiet, or press again), or By sound to start when you play and stop when you stop. Wear headphones so overdubs don't record the loop again, and say so under Advanced to keep the click on while you record. An audio interface, MIDI keyboard or audio file goes under Input.",
     "settings": [
       { "key": "bpm", "label": "Tempo", "type": "number", "default": 90, "min": 40, "max": 240, "unit": "BPM" },
       { "key": "bars", "label": "Loop length", "type": "select", "default": "2",
-        "options": [{ "value": "1", "label": "1 bar" }, { "value": "2", "label": "2 bars" }, { "value": "4", "label": "4 bars" }, { "value": "8", "label": "8 bars" }, { "value": "free", "label": "Free (starts when I play)" }, { "value": "sound", "label": "By sound (starts and stops when I do)" }] },
+        "options": [{ "value": "1", "label": "1 bar" }, { "value": "2", "label": "2 bars" }, { "value": "4", "label": "4 bars" }, { "value": "8", "label": "8 bars" }, { "value": "free", "label": "Free (starts when I play, stops after 5 s of quiet)" }, { "value": "sound", "label": "By sound (starts and stops when I do)" }] },
       { "key": "beats", "label": "Beats in a bar", "type": "number", "default": 4, "min": 2, "max": 7 },
       { "key": "passes", "label": "Overdub length", "type": "select", "default": "1",
         "options": [{ "value": "1", "label": "1 pass" }, { "value": "2", "label": "2 passes" }, { "value": "4", "label": "4 passes" }, { "value": "8", "label": "Until I press again" }] },
@@ -24,6 +24,8 @@
         "options": [{ "value": "auto", "label": "On the speaker" }, { "value": "on", "label": "Always" }, { "value": "off", "label": "Never" }] },
       { "key": "unbleed", "label": "Take the loop out of overdubs", "type": "select", "default": "auto",
         "options": [{ "value": "auto", "label": "On the speaker" }, { "value": "on", "label": "Always" }, { "value": "off", "label": "Never" }] },
+      { "key": "system", "label": "The phone's own echo cancelling while overdubbing", "type": "select", "default": "off",
+        "options": [{ "value": "off", "label": "Never" }, { "value": "auto", "label": "On the speaker" }, { "value": "on", "label": "Always" }] },
       { "key": "trim", "label": "Silence the quiet at either end of a take", "type": "boolean", "default": true }
     ]
   }
@@ -707,7 +709,7 @@
       >
       <label class="chip"
         ><input type="radio" name="mode" value="free" id="mode-free" /><span
-          >Free: starts when I play</span
+          >Free: starts when I play, stops after 5 s of quiet</span
         ></label
       >
       <label class="chip"
@@ -957,6 +959,20 @@
         >
       </label>
       <label
+        ><span class="lab-label">The phone's own echo cancelling</span>
+        <select id="system">
+          <option value="off">Never</option>
+          <option value="auto">On the speaker (not with headphones)</option>
+          <option value="on">Always</option>
+        </select>
+        <span class="lab-muted"
+          >Made for calls: it may turn the loop down and change your
+          instrument's sound. Try it if the loop still comes through.</span
+        >
+      </label>
+      <p class="lab-muted" id="bleed-report" hidden></p>
+      <button id="save-check" hidden>Save the last overdub for checking</button>
+      <label
         ><input type="checkbox" id="trim" /> Silence the quiet at either end of
         a take
         <span class="lab-muted">(it stays in time with the loop)</span></label
@@ -1001,6 +1017,8 @@
     // While overdubbing: the loop louder, and its bleed taken out of the take ("auto": on the speaker).
     louder: "auto",
     unbleed: "auto",
+    // The device's own echo cancelling for overdubs (an iPhone's voice processing): off unless chosen.
+    system: "off",
     trim: true,
   };
   const CHOICES = ["auto", "on", "off"];
@@ -1031,7 +1049,7 @@
       "trim",
     ])
       if (saved[key] !== undefined) values[key] = saved[key];
-    for (const key of ["louder", "unbleed"])
+    for (const key of ["louder", "unbleed", "system"])
       if (CHOICES.includes(saved[key])) values[key] = saved[key];
     if (
       chosen &&
@@ -1058,6 +1076,7 @@
     $("snap").checked = Boolean(values.snap);
     $("louder").value = values.louder;
     $("unbleed").value = values.unbleed;
+    $("system").value = values.system;
     $("trim").checked = Boolean(values.trim);
     $("bpm").value = values.bpm;
     $("beats-per-bar").value = values.beats;
@@ -1103,7 +1122,26 @@
       trim: options().trim,
       ...(on(values.louder) ? { louder: LOUDER } : {}),
       ...(on(values.unbleed) ? { cancelBleed: true } : {}),
+      ...(on(values.system) ? { systemCancel: true } : {}),
     };
+  };
+  /** Under Advanced: what happened to the loop's sound in the last overdub that tried to take it out. */
+  const showBleed = (state) => {
+    const layer = [...state.layers].reverse().find((each) => each.bleed);
+    const report = $("bleed-report");
+    $("save-check").hidden = !layer;
+    report.hidden = !layer;
+    if (!layer) return;
+    const b = layer.bleed;
+    const system = b.systemCancel ? " The phone's own echo cancelling was on." : "";
+    const late = b.sure ? ` It reached the microphone ${Math.round(b.delayMs)} ms after the beat.` : "";
+    const taken = (b.linearDb ?? 0) + (b.residualDb ?? 0);
+    report.textContent =
+      b.outcome === "cancelled"
+        ? `Layer ${layer.number}: the loop's sound was taken out (${taken.toFixed(1)} dB of the take).${late}${system}`
+        : b.outcome === "unsure"
+          ? `Layer ${layer.number}: the loop's sound couldn't be told from your playing, so the take was kept as recorded.${late}${system}`
+          : `Layer ${layer.number}: no clear loop sound was found in the take.${system}`;
   };
   /** How much louder the loop plays while an overdub records on a speaker: +6 dB, soft-clipped by the app. */
   const LOUDER = 2;
@@ -1114,6 +1152,7 @@
     snap: values.snap,
     louder: values.louder,
     unbleed: values.unbleed,
+    system: values.system,
     trim: values.trim,
     beats: options().beats,
     passes: String(options().passes),
@@ -1152,7 +1191,7 @@
     values.snap = $("snap").checked;
     changed();
   });
-  for (const id of ["louder", "unbleed"])
+  for (const id of ["louder", "unbleed", "system"])
     $(id).addEventListener("change", () => {
       values[id] = $(id).value;
       changed();
@@ -1763,6 +1802,8 @@
     await startFirst();
   }
 
+  /** A free loop that starts on the first note stops after this long (s) of quiet. */
+  const FREE_SILENCE_S = 5;
   async function startFirst() {
     const o = options();
     lab.clock.bpm = o.bpm;
@@ -1785,12 +1826,16 @@
       return;
     }
     if (o.onSound) {
-      // Free and on the first note: no click to follow, so the length isn't rounded to any beat.
+      // Free and on the first note: no click to follow, so the length isn't rounded to any beat. It
+      // stops by itself after 5 s of quiet (Bryan, 10 December), ending just after the last note's
+      // ring; the press still ends it sooner.
       const take = await lab.looper.record({
         at: "sound",
         bars: null,
         quantize: "none",
         playAfter: false,
+        stopOn: "silence",
+        silenceSeconds: FREE_SILENCE_S,
         trim: o.trim,
       });
       first = { at: take.at, seconds: null };
@@ -1983,6 +2028,13 @@
       message(saved ? `Saved ${name}.` : "Not saved.");
     }),
   );
+  // For checking the bleed on a phone: the last overdub as recorded, with what the speaker played.
+  $("save-check").addEventListener("click", () =>
+    press(async () => {
+      const { saved, name } = await lab.looper.save({ check: true });
+      message(saved ? `Saved ${name}.` : "Not saved.");
+    }),
+  );
   $("keep").addEventListener("click", () =>
     press(async () => {
       const { ids } = await lab.looper.keep({ layers: true });
@@ -2104,6 +2156,12 @@
       !(state.recording && state.recording.endsAt !== null)
     )
       return `Recording. Stop playing and it closes by itself after a moment of quiet${o.snap ? `, rounded to whole bars at ${o.bpm} BPM` : ""}, then plays. Or press the button at the end of your phrase.`;
+    if (
+      state.status === "recording" &&
+      o.onSound &&
+      !(state.recording && state.recording.endsAt !== null)
+    )
+      return "Recording. Press the button (or Space) at the end of your phrase, or stop playing: after 5 seconds of quiet it ends where you stopped.";
     if (state.status === "recording")
       return !state.recording || state.recording.endsAt === null
         ? "Recording. Press the button (or Space) at the end of your phrase: the loop starts playing straight away."
@@ -2123,7 +2181,7 @@
     if (o.bySound)
       return `Press Record, then just play: the loop begins on your first note and closes when you stop${o.snap ? `, rounded to whole bars at ${o.bpm} BPM` : ""}.`;
     if (o.onSound)
-      return "Press Record, then just start playing: the loop begins on your first note. Press again at the end of your phrase.";
+      return "Press Record, then just start playing: the loop begins on your first note. Press again at the end of your phrase, or stop playing: after 5 seconds of quiet it ends where you stopped.";
     if (o.free)
       return `Press Record${o.countIn ? ": after a bar of count-in, play your phrase" : " and play your phrase"}, then press again at its end.`;
     return `Press Record (or Space)${o.countIn ? ": after a bar of count-in" : ":"} it records ${o.bars} ${o.bars === 1 ? "bar" : "bars"} at ${o.bpm} BPM and starts looping.`;
@@ -2313,7 +2371,7 @@
     $("volume").value = state.volume;
     if (state.status === "empty" && !hasLoop && !state.redo) {
       $("numbers").textContent = o.onSound
-        ? "Free length · starts when you play"
+        ? "Free length · starts when you play, stops after 5 s of quiet"
         : o.free
           ? `Free length · ${o.bpm} BPM`
           : `${o.bars} ${o.bars === 1 ? "bar" : "bars"} of ${o.beats} · ${o.bpm} BPM`;
@@ -2470,6 +2528,7 @@
             `Layer ${layer.number}: the loop's sound from the speaker was taken out of it.`,
           );
       }
+    showBleed(state);
     if (values.headphones === null) showHeadphones();
     tellHeadphones();
     render(state);

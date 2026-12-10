@@ -366,7 +366,10 @@ lab.looper.onChange((state) => {
   loop that many times louder while the layer records (soft-clipped), and `cancelBleed: true` takes
   the loop's own sound back out of the take when the app can tell it from the playing (otherwise the
   take stays as recorded); a layer it did so for has `bleedDb` in its summary, and `trimmed: true`
-  when its ends were silenced.
+  when its ends were silenced. Every overdub that tried has `bleed` in its summary: `outcome`
+  ("cancelled", "unsure" or "unclear"), `delayMs` (how late the loop's sound reached the microphone)
+  and what each stage took out. `systemCancel: true` opens the overdub's microphone with the device's
+  own echo cancelling (an iPhone's voice processing), noise suppression and gain control still off.
   This device's measured microphone delay is taken off, so a layer lands where it was played. To keep
   a click going with the loop, start `lab.clock` and pass bar 1's downbeat time as `at`, as
   `templates/looper.html` does.
@@ -384,7 +387,9 @@ lab.looper.onChange((state) => {
   in one layer, or in the loop as it sounds (unmuted layers, forwards, normal speed) without one; times
   from the loop's start. As `lab.takes.transcribe`.
 - `save({ name, passes })` → `{ saved, name }`: the mix as heard (mutes, volumes, speed, direction) as
-  a WAV, `passes` times through (1–8); the app asks the musician first.
+  a WAV, `passes` times through (1–8); the app asks the musician first. `save({ check: true })` saves
+  the last overdub whose bleed was cancelled instead: a stereo WAV of the take as recorded (left) and
+  what the speaker played (right), for checking the clean-up.
 - `keep({ name, layers })` → `{ ids }`: keeps the mix, and with `layers: true` each layer, as takes on
   this device (they appear in `lab.takes.list()` and the takes list under the tool). From a press.
 - `sources({ ask })` → `{ permission, devices: [{ id, label }], midi, source, deviceId }`. `permission`
