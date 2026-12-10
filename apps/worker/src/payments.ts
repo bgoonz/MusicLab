@@ -13,6 +13,34 @@ export interface CheckoutRecord {
   paymentIntent: string | null;
 }
 
+/** Where a Buy button was. Anything else the app sends is stored as "other". */
+export const CHECKOUT_PLACEMENTS = ["settings", "free_builds_used"] as const;
+export type CheckoutPlacement = (typeof CHECKOUT_PLACEMENTS)[number] | "other";
+
+export function checkoutPlacement(value: unknown): CheckoutPlacement {
+  return (CHECKOUT_PLACEMENTS as readonly unknown[]).includes(value)
+    ? (value as CheckoutPlacement)
+    : "other";
+}
+
+/** An analytics order id: what the Worker makes, so anything else is refused before a lookup. */
+export const ANALYTICS_ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * A buyer's own order as the app may see it, for the confirmed GA4 `purchase` event
+ * (investigation 06). No Stripe ids: only the pack, its price and whether it settled.
+ */
+export interface BuyerOrder {
+  order: string;
+  pack: string;
+  priceCents: number;
+  currency: string;
+  /** paid: the webhook verified it and added the credit. pending: not (yet). */
+  status: "paid" | "pending";
+  /** The payment reference (PaymentIntent, else the session id) once paid; private to the Worker. */
+  paymentRef: string | null;
+}
+
 /** The Worker's own record of Stripe checkouts and events, for matching and reconciling payments. */
 export class PaymentRecords {
   constructor(
@@ -21,12 +49,15 @@ export class PaymentRecords {
   ) {}
 
   async recordCheckout(
-    checkout: Omit<CheckoutRecord, "paymentIntent">,
+    checkout: Omit<CheckoutRecord, "paymentIntent"> & {
+      analyticsId?: string | null;
+      placement?: CheckoutPlacement | null;
+    },
     now: number,
   ) {
     await this.db
       .prepare(
-        "INSERT INTO stripe_checkouts (id, uid, pack, credit_micro, price_cents, currency, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO stripe_checkouts (id, uid, pack, credit_micro, price_cents, currency, created_at, analytics_id, placement) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
       )
       .bind(
         checkout.id,
@@ -36,8 +67,41 @@ export class PaymentRecords {
         checkout.priceCents,
         checkout.currency,
         now,
+        checkout.analyticsId ?? null,
+        checkout.placement ?? null,
       )
       .run();
+  }
+
+  /**
+   * The signed-in buyer's order by its analytics id, or null when there is none or it is someone
+   * else's (the two look the same, so an id can't be probed across accounts).
+   */
+  async buyerOrder(uid: string, analyticsId: string): Promise<BuyerOrder | null> {
+    if (!ANALYTICS_ORDER_ID.test(analyticsId)) return null;
+    const row = await this.db
+      .prepare(
+        "SELECT analytics_id AS analyticsId, pack, price_cents AS priceCents, currency, payment_intent AS paymentIntent, paid_at AS paidAt FROM stripe_checkouts WHERE analytics_id = ? AND uid = ?",
+      )
+      .bind(analyticsId, uid)
+      .first<{
+        analyticsId: string;
+        pack: string;
+        priceCents: number;
+        currency: string;
+        paymentIntent: string | null;
+        paidAt: number | null;
+      }>();
+    if (!row) return null;
+    const paid = row.paidAt !== null && row.paymentIntent !== null;
+    return {
+      order: row.analyticsId,
+      pack: row.pack,
+      priceCents: row.priceCents,
+      currency: row.currency,
+      status: paid ? "paid" : "pending",
+      paymentRef: paid ? row.paymentIntent : null,
+    };
   }
 
   async checkout(id: string): Promise<CheckoutRecord | null> {
