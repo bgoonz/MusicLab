@@ -287,3 +287,49 @@ describe("OpenRouter usage detail", () => {
     expect(Object.values(result.detail!).every((v) => v === null)).toBe(true);
   });
 });
+
+describe("drafts and resuming (a paid build that ran short of credits)", () => {
+  it("reports each unusable answer, then carries on from one with a single correction call", async () => {
+    const drafts: { text: string; problems: string[]; model: string }[] = [];
+    const first = scripted("No file here.", new Error("stopped for credits"));
+    await expect(
+      generateTool(
+        {
+          mode: "create",
+          prompt: "a metronome",
+          model: "anthropic/claude-sonnet-5.5",
+        },
+        { chat: first.chat, sources, onDraft: (d) => drafts.push(d) },
+      ),
+    ).rejects.toThrow("stopped for credits");
+    expect(drafts).toEqual([
+      {
+        text: "No file here.",
+        problems: [expect.stringContaining("did not contain a tool file")],
+        model: "anthropic/claude-sonnet-5.5",
+      },
+    ]);
+
+    const seen: unknown[] = [];
+    const resumed = await generateTool(
+      { mode: "create", prompt: "a metronome", autoModel: true },
+      {
+        chat: {
+          complete: async (request) => {
+            seen.push(request);
+            return { text: toolReply(), finishReason: "stop" };
+          },
+        },
+        sources,
+        resumeFrom: drafts[0]!,
+      },
+    );
+    expect(resumed.tool.manifest.title).toBe("Pulse");
+    // One call, on the draft's model (Auto off), with the draft and its problems sent back.
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({ model: "anthropic/claude-sonnet-5.5" });
+    expect(JSON.stringify(seen[0])).toContain("No file here.");
+    expect(JSON.stringify(seen[0])).toContain("can't be used yet");
+    expect(resumed.attempts?.map((a) => a.role)).toEqual(["correction"]);
+  });
+});

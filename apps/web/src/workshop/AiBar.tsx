@@ -12,6 +12,9 @@ import type { LessonRecord } from "../services/lessons";
 import type { ToolRecord, ToolVersionRecord } from "../services/tools";
 import { PublishPanel } from "../community/PublishPanel";
 import { AiUsage } from "../app/free-ai";
+import { BuyCreditsButton } from "../app/BuyCredits";
+import { useFreeOffer } from "../app/ai";
+import { useWarmAppCheck } from "../app/useWarmAppCheck";
 import { RequestError } from "../app/RequestError";
 import { PromptPictures, type PromptImageControls } from "./PromptPictures";
 import { promptWithPictures } from "./prompt-images";
@@ -31,6 +34,8 @@ export interface GenerationState extends AiProgressState {
   usage?: GenerateUsage;
   /** What the finished build cost (hosted builds, from the Worker after settling). */
   cost?: RunCost;
+  /** Stopped for credits and kept: the bar offers Add credits and Continue. */
+  paused?: boolean;
 }
 
 interface AiBarProps {
@@ -54,6 +59,10 @@ interface AiBarProps {
   onCancel: () => void;
   /** Stop the free run that's already going and start this request. */
   onReplace?: () => void;
+  /** Carry on with the build that stopped for credits. */
+  onContinue?: () => void;
+  /** Forget the build that stopped for credits. */
+  onDiscardPaused?: () => void;
   /** The saved tool open in the workshop, so it can be published from this bar. */
   publish?: { record: ToolRecord; version: ToolVersionRecord } | null;
 }
@@ -240,7 +249,7 @@ export function AiBar(props: AiBarProps) {
         {state.pick && (
           <PickedModel pick={state.pick} onChoose={ai.openOptions} />
         )}
-        {!state.busy && state.error && (
+        {!state.busy && state.error && !state.paused && (
           <Notice tone="bad">
             <RequestError
               message={state.error}
@@ -248,6 +257,13 @@ export function AiBar(props: AiBarProps) {
               onReplace={props.onReplace}
             />
           </Notice>
+        )}
+        {!state.busy && state.paused && (
+          <PausedForCredits
+            message={state.error ?? "This build ran out of credits."}
+            onContinue={props.onContinue}
+            onDiscard={props.onDiscardPaused}
+          />
         )}
         {!state.busy && !state.error && state.summary && (
           <Notice tone="good">{state.summary}</Notice>
@@ -273,5 +289,43 @@ export function AiBar(props: AiBarProps) {
       </div>
       <AiUsage kind="build" />
     </Card>
+  );
+}
+
+/**
+ * A build that stopped for credits: Add credits opens Stripe Checkout from here, which comes back
+ * to this page; Continue carries on (from the saved draft when there is one). Kept across reloads.
+ */
+function PausedForCredits(props: {
+  message: string;
+  onContinue?: () => void;
+  onDiscard?: () => void;
+}) {
+  const offer = useFreeOffer();
+  // Checkout needs an App Check token.
+  useWarmAppCheck(true);
+  return (
+    <Notice tone="warn" data-testid="ai-paused">
+      <p>{props.message}</p>
+      <p className={c("row")}>
+        <BuyCreditsButton
+          offer={offer}
+          placement="credits_short"
+          returnTo={location.pathname}
+          label="Add credits"
+        />{" "}
+        <Button size="sm" data-testid="ai-continue" onClick={props.onContinue}>
+          Continue
+        </Button>{" "}
+        <Button
+          size="sm"
+          variant="link"
+          data-testid="ai-paused-discard"
+          onClick={props.onDiscard}
+        >
+          Not now
+        </Button>
+      </p>
+    </Notice>
   );
 }

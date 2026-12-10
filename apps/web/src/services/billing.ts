@@ -44,10 +44,12 @@ export async function startCheckout(
   idToken: string | null,
   pack: string,
   failed: (status: number) => string,
+  /** A Workshop page to come back to after paying (a build that ran short of credits). */
+  returnTo?: string,
 ): Promise<string> {
   const response = await workerFetch("/free/checkout", {
     idToken,
-    body: { pack },
+    body: { pack, ...(returnTo ? { returnTo } : {}) },
     appCheck: true,
   });
   const json = (await response.json()) as { url?: string; error?: string };

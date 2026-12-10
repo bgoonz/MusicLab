@@ -24,9 +24,15 @@ export function starterPack(offer: Pick<FreeOffer, "packs"> | null) {
 export function BuyCreditsButton({
   offer,
   placement,
+  returnTo,
+  label,
 }: {
   offer: FreeOffer | null;
   placement: string;
+  /** Come back to this Workshop page after paying, instead of Settings. */
+  returnTo?: string;
+  /** The button's first words ("Add credits": "Add credits: 500 for $5.00"). */
+  label?: string;
 }) {
   const { auth } = useServices();
   const [busy, setBusy] = useState(false);
@@ -45,6 +51,7 @@ export function BuyCreditsButton({
           await auth.idToken(),
           pack.id,
           (status) => `Checkout didn't open (the server answered ${status}).`,
+          returnTo,
         ),
       );
     } catch (e) {
@@ -65,7 +72,9 @@ export function BuyCreditsButton({
       >
         {busy
           ? "Opening checkout…"
-          : `Buy ${pack.priceCents.toLocaleString()} credits, ${money(pack.priceCents)}`}
+          : label
+            ? `${label}: ${pack.priceCents.toLocaleString()} for ${money(pack.priceCents)}`
+            : `Buy ${pack.priceCents.toLocaleString()} credits, ${money(pack.priceCents)}`}
       </Button>{" "}
       <span className="muted small">
         About {builds} more builds.{" "}
