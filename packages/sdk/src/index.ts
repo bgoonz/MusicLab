@@ -39,6 +39,7 @@ import {
 } from "./tuning";
 import { createExcerpt } from "./excerpt";
 import { createReading } from "./reading";
+import { defaultLibrary } from "./library";
 import { centsFrom, describePitch, scoreTiming } from "./input/analysis";
 import { matchPerformance, DEFAULT_WINDOWS } from "./input/match";
 import { createMic } from "./input/mic";
@@ -124,6 +125,7 @@ export type { Onset, PitchReading, TimingResult } from "./input/analysis";
 export type { CalibrationResult } from "./input/calibration";
 export type { LabExcerpt } from "./excerpt";
 export type { HeardNote, ReadingOptions, ReadingResult, WrittenNote } from "./reading";
+export type { LibraryEntry, LibraryFilter, LibraryFormat } from "./library";
 export type { YouTubeOptions } from "./youtube";
 export type { Chart, ChartBar, ChartChord } from "./charts";
 export type { DriftBeat, DriftResult } from "./input/drift";
@@ -528,6 +530,13 @@ function createLab(host: LabHost) {
      * as a melody (`open`, `abc`, `passage`) with the same helpers as `lab.excerpt`. See REFERENCE.md.
      */
     reading: createReading(mic),
+
+    /**
+     * The score library that comes with Practice Lab: free-licensed MusicXML, Guitar Pro, text tab,
+     * MIDI and ABC files (`list`, `open`), each with its licence and credit. [] when it can't be
+     * reached. See REFERENCE.md.
+     */
+    library: defaultLibrary(),
 
     /**
      * The tool's declared settings (manifest "settings"): the values a routine opened it with, or

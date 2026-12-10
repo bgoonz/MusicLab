@@ -8,6 +8,7 @@ import {
 } from "../../sheet";
 import type { Instrument } from "../../sound";
 import { LabElement, type Deps } from "./shared";
+import { defaultLibrary, type LibraryEntry } from "../../library";
 
 /**
  * The <lab-sheet> element: a whole MusicXML score that draws and plays, with a cursor on the notes.
@@ -404,6 +405,39 @@ export function sheet({
       }
     }
 
+    /** The picker's Library list: the score library's MusicXML, shown only once it has loaded. */
+    #offerLibrary(select: HTMLSelectElement) {
+      void defaultLibrary()
+        .list({ format: "musicxml" })
+        .then((entries: LibraryEntry[]) => {
+          if (!entries.length || !select.isConnected) return;
+          const groups = new Map<string, HTMLOptGroupElement>();
+          const names: Record<string, string> = { voice: "Voice and piano", piano: "Piano", strings: "Strings", violin: "Violin", viola: "Viola", cello: "Cello" };
+          for (const e of entries) {
+            const label = names[e.instrument] ?? "Other";
+            if (!groups.has(label)) {
+              const group = document.createElement("optgroup");
+              group.label = label;
+              groups.set(label, group);
+            }
+            groups.get(label)!.append(new Option(`${e.title} (${e.composer})`, e.id));
+          }
+          select.append(...groups.values());
+          select.hidden = false;
+          select.addEventListener("change", async () => {
+            const entry = entries.find((e) => e.id === select.value);
+            select.value = "";
+            if (!entry) return;
+            try {
+              await this.load(await defaultLibrary().open(entry), entry.file.split("/").pop());
+              this.#status.textContent = `${entry.title}, ${entry.composer}. ${entry.credit} (${entry.license}).`;
+            } catch {
+              // load() has already said what went wrong.
+            }
+          });
+        });
+    }
+
     #toolbar() {
       const bar = document.createElement("div");
       bar.className = "lab-sheet-bar";
@@ -412,7 +446,7 @@ export function sheet({
       // options, folded away on narrow screens so the score keeps most of the screen.
       bar.innerHTML = `
         <div class="lab-sheet-main">
-        ${this.hasAttribute("picker") ? `<button type="button" data-f="open">Open a score</button><input type="file" hidden data-f="file" accept=".musicxml,.xml,.mxl,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml">` : ""}
+        ${this.hasAttribute("picker") ? `<button type="button" data-f="open">Open a score</button><input type="file" hidden data-f="file" accept=".musicxml,.xml,.mxl,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml"><select data-f="library" hidden aria-label="Open a score from the library" title="Free scores that come with Practice Lab"><option value="">Library…</option></select>` : ""}
         ${
           controls
             ? `
@@ -451,6 +485,7 @@ export function sheet({
         if (file) void this.load(file).catch(() => undefined);
         f.file!.value = "";
       });
+      if (f.library) this.#offerLibrary(f.library as unknown as HTMLSelectElement);
       if (controls) {
         // Open on wide screens; folded on phones, where it would push the score off the screen.
         (f.more as unknown as HTMLDetailsElement).open =

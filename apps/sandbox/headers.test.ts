@@ -19,9 +19,9 @@ const directive = (name: string) =>
   csp.split("; ").find((part) => part.startsWith(`${name} `));
 
 describe("sandbox headers", () => {
-  it("blocks all network access except the sample library", () => {
+  it("blocks all network access except the sample and score libraries", () => {
     expect(directive("connect-src")).toBe(
-      "connect-src https://sandbox.example/sounds/",
+      "connect-src https://sandbox.example/sounds/ https://sandbox.example/scores/",
     );
     expect(directive("default-src")).toBe("default-src 'none'");
     expect(directive("form-action")).toBe("form-action 'none'");
@@ -57,6 +57,7 @@ describe("sandbox headers", () => {
       expect(block(path)).toContain("  Cache-Control: no-store");
     }
     expect(block("/sounds/*")).toContain("  Access-Control-Allow-Origin: *");
+    expect(block("/scores/*")).toContain("  Access-Control-Allow-Origin: *");
     expect(block("/assets/*")).toContain("immutable");
     const player = youtubeHeaders({
       sandboxOrigin: "https://sandbox.example",
@@ -128,6 +129,7 @@ describe("the sandbox inside the apps", () => {
     expect(shipsOffline("score.html")).toBe(true);
     expect(shipsOffline("assets/run-c-H3KK2X.js")).toBe(true);
     expect(shipsOffline("sounds/ms-basic/manifest.json")).toBe(true);
+    expect(shipsOffline("scores/manifest.json")).toBe(true);
     expect(shipsOffline("assets/run-c-H3KK2X.js.map")).toBe(false);
     expect(shipsOffline("youtube.html")).toBe(false);
     expect(shipsOffline("assets/youtube-BYhI6RHW.js")).toBe(false);
@@ -142,10 +144,11 @@ describe("the sandbox inside the apps", () => {
     const headers = offlineSandboxHeaders(origins);
     expect(headers["/run.html"]).toEqual(documentHeaders(origins));
     expect(headers["/run.html"]["Content-Security-Policy"]).toContain(
-      "connect-src plsandbox://sandbox/sounds/",
+      "connect-src plsandbox://sandbox/sounds/ plsandbox://sandbox/scores/",
     );
     expect(headers["/score.html"]).toEqual(scoreHeaders(origins));
     expect(headers["/sounds/"]["Access-Control-Allow-Origin"]).toBe("*");
+    expect(headers["/scores/"]["Access-Control-Allow-Origin"]).toBe("*");
     expect(headers["/assets/"]).toEqual(assetHeaders());
   });
 });

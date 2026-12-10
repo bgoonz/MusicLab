@@ -20,6 +20,7 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | **The notes in a recording** (chords too): a take, the loop, the musician's file, or a few seconds of the microphone; naming the chords | `transcribe` on `lab.takes`, `lab.looper`, `lab.media`; `lab.takes.listen`; `lab.theory.chordsIn`, `lab.theory.chordTimeline` | `"record"` or `"media"` |
 | Scoring timing and pitch; drift while the click is silent | `lab.score` | — |
 | Did they play what's written (any instrument or voice, a tolerance for pitch, timing and slips); opening MIDI, ABC or MusicXML as a melody | `lab.reading` | `"microphone"` to listen |
+| Free scores and tabs to offer as examples or defaults (MusicXML, Guitar Pro, text tab, MIDI, ABC; public domain or CC BY, with credits) | `lab.library` | — |
 | Reference pitch, temperaments, transposing instruments, solfège, instrument tunings | `lab.tuning` | — |
 | Pitch over time: steadiness, vibrato, range, and a drawn trace | `lab.analysis`, `<lab-pitch-trace>` | `"microphone"` for `pitchTrace` and `live` |
 | A passage of real music the musician imported | `lab.excerpt` | `"excerpt": true` |
@@ -1249,6 +1250,36 @@ lab.clock.on("stop", () => setTimeout(() => {
   score.highlight(result.results.filter((r) => r.verdict !== "right").map((r) => r.id), "bad");
   if (!result.passed) playItForThem();                 // then let them try again
 }, 600));
+```
+
+## `lab.library`: free scores and tabs that come with Practice Lab
+
+A small library of playable, correctly notated pieces, all public domain, CC0 or CC BY: guitar studies
+and tunes (Guitar Pro, text tab, MIDI), bass lines, piano pieces, songs for voice and piano (MusicXML),
+fiddle tunes, cello and viola lines in bass and alto clef, a string quartet opening, and simple
+melodies in ABC. Offer it wherever a tool lets the musician open a score, next to "Open a file".
+
+- `await lab.library.list({ format, instrument, level })` → entries, each filter one value or a list:
+  `format` `"musicxml"`, `"guitar-pro"`, `"text-tab"`, `"midi"` or `"abc"`; `instrument` `"guitar"`,
+  `"bass"`, `"piano"`, `"voice"`, `"melody"`, `"violin"`, `"viola"`, `"cello"` or `"strings"`; `level`
+  `"easy"`, `"medium"` or `"hard"`. An entry has `id`, `title`, `composer`, `instrument`, `level`,
+  `clef`, `format`, `license`, `licenseUrl`, `credit`, `source` and `sourceUrl`. **`[]` when the library
+  can't be reached** (offline, a downloaded copy): then just don't offer it.
+- `await lab.library.open(entryOrId)` → a `File`, for `lab.reading.open(file)` or `<lab-sheet>.load(file)`.
+- `lab.library.url(entry)` → the file's address (a download link).
+- `lab.library.creditLine(entry)` → "Title — Composer. Credit (licence)." Show it with the piece: CC BY
+  files must be credited.
+- `<lab-sheet picker>` already offers the library's MusicXML scores, and the app's passage picker
+  (`"excerpt": true`) offers its MusicXML, Guitar Pro and tab files.
+
+```js
+const tunes = await lab.library.list({ format: ["musicxml", "midi", "abc"], level: "easy" });
+for (const t of tunes) $("tune").append(new Option(`${t.title} (${t.composer})`, t.id));
+$("tune").addEventListener("change", async () => {
+  const entry = tunes.find((t) => t.id === $("tune").value);
+  const melody = await lab.reading.open(await lab.library.open(entry));
+  $("credit").textContent = lab.library.creditLine(entry);
+});
 ```
 
 ## `lab.excerpt`: a passage of real music

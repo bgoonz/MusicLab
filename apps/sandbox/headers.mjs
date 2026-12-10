@@ -15,9 +15,9 @@ export function documentHeaders({ sandboxOrigin, appOrigins }) {
     `img-src data: blob: ${sandboxOrigin}`,
     `font-src data: ${sandboxOrigin}`,
     `media-src data: blob: ${sandboxOrigin}`,
-    // No network except the SDK's own sample library on the sandbox origin: fetch, XHR,
-    // WebSocket, EventSource and sendBeacon to anywhere else are blocked.
-    `connect-src ${sandboxOrigin}/sounds/`,
+    // No network except the SDK's own sample library and score library on the sandbox origin:
+    // fetch, XHR, WebSocket, EventSource and sendBeacon to anywhere else are blocked.
+    `connect-src ${sandboxOrigin}/sounds/ ${sandboxOrigin}/scores/`,
     "worker-src blob:",
     "frame-src 'none'",
     "object-src 'none'",
@@ -153,6 +153,7 @@ export function cloudflareHeadersFile(origins) {
       "Cache-Control": "public, max-age=31536000, immutable",
     }),
     rule("/sounds/*", { ...assets, "Cache-Control": "public, max-age=604800" }),
+    rule("/scores/*", { ...assets, "Cache-Control": "public, max-age=86400" }),
     "",
   ].join("\n\n");
 }
@@ -165,7 +166,7 @@ export function cloudflareHeadersFile(origins) {
  */
 export function shipsOffline(path) {
   if (path === "run.html" || path === "score.html") return true;
-  if (path.startsWith("sounds/")) return true;
+  if (path.startsWith("sounds/") || path.startsWith("scores/")) return true;
   if (!path.startsWith("assets/") || path.endsWith(".map")) return false;
   return !PLAYERS.some((provider) => path.startsWith(`assets/${provider}-`));
 }
@@ -183,5 +184,6 @@ export function offlineSandboxHeaders(origins) {
     "/score.html": scoreHeaders(origins),
     "/assets/": assets,
     "/sounds/": assets,
+    "/scores/": assets,
   };
 }

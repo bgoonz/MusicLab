@@ -7,6 +7,7 @@ import { ToolFrame } from "../sandbox/ToolFrame";
 import { useTemplateTool } from "../library/useTemplate";
 import { PAGE_ART, SITE_NAME } from "../library/site-meta";
 import { ABOUT_FAQ } from "./public-faq";
+import { SANDBOX_ORIGIN } from "../config";
 import { classes } from "./classes";
 import styles from "./AboutPage.module.css";
 import { ButtonLink, PageHeader, Section } from "../ui";
@@ -249,6 +250,78 @@ export function AboutPage() {
         </ul>
         <p className={c("muted small")}>
           All are recorded samples, trimmed and re-encoded to load quickly.
+        </p>
+      </Section>
+
+      <Section id="score-credits" title="Score credits">
+        <p>
+          The scores and tabs in the library (Library… beside a tool's music,
+          and in tools that open scores) are public domain or free to share
+          with credit:
+        </p>
+        <ul data-testid="score-credits">
+          <li>
+            Songs for voice and piano: the{" "}
+            <a
+              href="https://github.com/OpenScore/Lieder"
+              target="_blank"
+              rel="noreferrer"
+            >
+              OpenScore Lieder Corpus
+            </a>{" "}
+            by its volunteer transcribers (CC0), from the{" "}
+            <a
+              href="https://github.com/MarkGotham/When-in-Rome"
+              target="_blank"
+              rel="noreferrer"
+            >
+              When in Rome
+            </a>{" "}
+            corpus.
+          </li>
+          <li>
+            Guitar, piano, cello, string and fiddle pieces: the{" "}
+            <a
+              href="https://www.mutopiaproject.org/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Mutopia Project
+            </a>
+            . Giuliani's Op. 50 typeset by Stephen Rhen; Carulli, Sor and Mertz
+            from the Guitar-Skole typeset by Louie van Bommel (
+            <a
+              href="https://creativecommons.org/licenses/by/3.0/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              CC BY 3.0
+            </a>{" "}
+            and{" "}
+            <a
+              href="https://creativecommons.org/licenses/by/4.0/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              4.0
+            </a>
+            ); the rest public domain. Practice Lab made the Guitar Pro, tab,
+            MusicXML and ABC versions from their files.
+          </li>
+          <li>
+            Simple melodies in ABC: written out by Practice Lab (CC0).
+          </li>
+        </ul>
+        <p className={c("muted small")}>
+          Every file, with its source and licence:{" "}
+          <a
+            href={`${SANDBOX_ORIGIN}/scores/CREDITS.md`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            the full list
+          </a>
+          .
         </p>
       </Section>
 
