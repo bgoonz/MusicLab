@@ -22,6 +22,25 @@ Bryan (10 December): now that the Looper records properly, it records its own me
 2. Advanced › Click while recording on: the click carries on while recording.
 3. On the speaker, after the first layer: the headphones tip under the tool. With headphones in (wired or AirPods): no tip. **Got it** hides it.
 
+## Every tool: the sound comes back after another app (lab.sound and lab.clock recovery)
+
+Bryan (10 December, Chrome on iPhone, the live site): Record worked once; after another app it did nothing, with no sentence. The first fix (`claude/looper-background-fix-2`) made the Looper say "The sound didn't start…" after 4 seconds. He wants Record simply to work.
+
+- **Cause (from the code; not reproduced on a phone).** The Looper's own fix above recovered the app's AudioContext, but the tool in its frame has its own (Tone's), for the click, notes, drones and `lab.clock`. After another app, WebKit can leave it suspended or "interrupted", with `resume()` never answering, and only a new context can play again.
+- **Fix, in the SDK, so every tool gets it** (`packages/sdk/src/sound-recovery.ts`; `lab.clock` in `clock.ts`, `rebind`):
+  - When the page comes back (`visibilitychange`, `pageshow`) the tool asks its context to resume. If it hasn't within a second, the next press (any `pointerdown`, `touchend`, `click` or key) makes a fresh context inside that press, which is when a phone lets one start; a context found "interrupted" is replaced at the press straight away.
+  - Starting sound (a press, or `lab.clock.start`) on a context that played before and doesn't resume within a second also makes a fresh one.
+  - `lab.sound` stays the same object for the tool: the volume, the effects buses, the loaded samples and any drones still sounding carry over to the fresh context. `lab.clock` moves to the fresh transport with its tempo, meter, swing and every `onBeat`/`every` callback; a clock that was playing starts again from the top.
+  - Only when even a fresh context won't start (1.5 seconds more) does `lab.clock.start` fail, and the Looper shows its sentence; the next press tries again.
+  - Before the tool's sound has ever run, nothing changes: the browser decides when it starts, as before.
+- **Tests:** `packages/sdk/src/sound-recovery.test.ts`; `tests/e2e/looper-background.spec.ts` (Record after the old context stops answering, waited for or pressed straight away; a playing clock beats again after a press; the sentence when no context can start). These are Chromium with a stand-in for WebKit's paused context; **not checked on a phone.**
+
+### Checks on 1.0 (5), any tool after another app (about 3 minutes)
+
+1. Looper Pedal: record a loop, Clear, go to another app that plays sound (a video) for 10 seconds, come back, press Record. Expected: the count-in, then it records. No reload.
+2. Metronome (or Gap Click Ramp): Start, go to another app for 10 seconds, come back, tap anywhere in the tool. Expected: the click again.
+3. Intonation Drone: start a drone, leave and come back, tap. Expected: the drone again.
+
 ## 1.0 (5): the Looper won't record after leaving the app
 
 Bryan (10 December, 1.0 (4)): "After I came back from this chat and clicked record, it wouldn't start recording again. But it did work the first time. I think the bug may be when I leave the app."
