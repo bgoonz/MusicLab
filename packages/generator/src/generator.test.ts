@@ -82,6 +82,14 @@ describe("prompt", () => {
     expect(system).toContain("Pictures attached to a request");
   });
 
+  it("points the model at the reference's capability list and how capabilities combine", () => {
+    const system = buildSystemPrompt(SOURCES);
+    expect(system).toContain('"What the SDK gives you"');
+    expect(system).toContain('"Combining capabilities"');
+    // Tuners show whole cents since 5 December (f7656867); the prompt once said tenths.
+    expect(system).not.toContain("tenths of a cent");
+  });
+
   it("tells the model that new tools start easy", () => {
     const system = buildSystemPrompt(SOURCES);
     const guidance = system.slice(

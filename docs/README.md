@@ -25,6 +25,7 @@ with a line saying how it ended.
 
 | Plan | Where it stands |
 |---|---|
+| [Builder prompt capabilities](plans/builder-prompt-capabilities.md) | Audit of what the AI builder's prompt says about the SDK: coverage table, untrue claims fixed, a "Combining capabilities" section, a drift test, prompt size, a proposed A/B. Branch `claude/builder-prompt-capabilities-3bb9d8`, not merged. |
 | [AI build failures](plans/build-reliability.md) | 29% of builds failed (30 days). Diagnosis plus retry, settle-on-disconnect, truncation and visitor-fix guards on branch `claude/build-reliability`, waiting for Bryan's review. Two paid-hold questions for Bryan. |
 | [Capacitor app](plans/capacitor-app.md) | The iOS and Android build plan. Being built on branch `capacitor-app` (open task 13). Background: [mobile apps](plans/mobile-app.md) (Capacitor or React Native, store rules) and its [research notes](plans/mobile-app-research.md). Offline: [mobile offline](plans/mobile-offline.md). |
 | [App Store listing](plans/app-store-listing.md) | Draft listing text, age rating, App Privacy answers, screenshots and review notes for the first iOS submission, and what's left before submitting. Terms and Privacy changes for the app: [legal draft](plans/app-store-legal-draft.md) (not merged into the pages). Age labels for Community tools (4.7.5): [proposal](plans/app-store-age-labels.md). |

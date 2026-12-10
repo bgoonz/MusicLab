@@ -12,11 +12,12 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | Need | Use | Permission |
 |---|---|---|
 | Musical time, tempo, count-ins, looping bars, tempo ramps | `lab.clock` | — |
-| Clicks, notes, chords, drums, drones, sampled instruments | `lab.sound` | — |
+| Clicks, notes, chords, drums (velocity picks a real drum layer), drones, sampled instruments | `lab.sound` | — |
 | Rhythms, grooves, comping and melodies; backing parts and a band that plays like players (styles, voicings, bass lines, fills, swing, chord charts with per-section styles); arrangements as data | `lab.patterns`, `lab.parts`, `lab.band`, `lab.music`, `lab.charts` | — |
 | Scales, chords, intervals, keys; Roman numeral analysis (figures, secondary chords, N6, augmented sixths); note names in any system (solfège, German, scale degrees…); twelve-tone rows; guitar and keyboard voicings | `lab.theory`, `lab.voicings` | — |
-| Staff notation, an interactive score, random exercises, a rolled progression or rhythm | `lab.notation`, `<lab-score>`, `lab.random`, `lab.randomizer` | — |
-| Hearing the player: pitch, note attacks, level; MIDI keyboards | `lab.mic`, `lab.midi` | `"microphone"`, `"midi"` |
+| Staff notation in any clef or on a grand staff, an interactive score, staff and tab the musician writes, random exercises, a rolled progression, rhythm or lick | `lab.notation`, `<lab-staff>`, `<lab-score>`, `<lab-staff-input>`, `<lab-tab>`, `lab.random`, `lab.randomizer` | — |
+| Hearing the player: pitch, note attacks, level, the notes of a chord; MIDI keyboards | `lab.mic`, `lab.midi` | `"microphone"`, `"midi"` |
+| **The notes in a recording** (chords too): a take, the loop, the musician's file, or a few seconds of the microphone; naming the chords | `transcribe` on `lab.takes`, `lab.looper`, `lab.media`; `lab.takes.listen`; `lab.theory.chordsIn`, `lab.theory.chordTimeline` | `"record"` or `"media"` |
 | Scoring timing and pitch; drift while the click is silent | `lab.score` | — |
 | Reference pitch, temperaments, transposing instruments, solfège, instrument tunings | `lab.tuning` | — |
 | Pitch over time: steadiness, vibrato, range, and a drawn trace | `lab.analysis`, `<lab-pitch-trace>` | `"microphone"` for `pitchTrace` and `live` |
@@ -29,14 +30,59 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | Saving progress | `lab.save`, `lab.load` | — |
 | **Keeping things the musician makes or opens** (saved riffs, scores, logs, their files), kept between visits and listed for them | `lab.memory`, `<lab-shelf>` | — |
 | **Giving the musician a file**: MIDI, WAV audio of a passage, MusicXML, ABC, SVG, PNG, a PDF to print, CSV, text | `lab.export`, `lab.notation.toMidi`, `lab.render.wav`, `lab.pdf` | `"export"` |
-| Ready-made controls: play button, tempo, beats, pads, keyboard, fretboard, staff, score, tuner, pitch trace | `<lab-*>` elements | — |
+| Ready-made controls: play button, tempo, slider, beats, pads, keyboard, fretboard, staff, score, tuner, pitch trace, falling notes over a keyboard or fretboard, timed lanes of chords or lyrics | `<lab-*>` elements, `<lab-note-highway>`, `<lab-lanes>` | — |
 | A musician's own MusicXML score (from MuseScore, Sibelius, Finale, Dorico) that draws whole and plays with a cursor | `<lab-sheet>` | — |
 | Showing the tool over the whole window (phones too), with the app's Exit bar on top | `lab.view` | — |
+| Telling screen readers what happened; opening a YouTube or TikTok search in a new tab | `lab.announce`, `lab.openLink` | `"video"` for `openLink` |
 
 Tools never fetch, download or embed media themselves (no network, no `<iframe>`): the app shows
 videos and files for them through `lab.video` and `lab.media`. `lab.youtube` and `lab.audio` are
 older, smaller versions of these two; they still work, but new tools use `lab.video` and
 `lab.media`.
+
+## Combining capabilities
+
+Most good tools join two or three of the pieces above on one clock. Patterns that work (the sections
+below give each call in full):
+
+- **Sing or play it back:** play the target with `lab.sound.note`/`sequence` (`sequence` returns its end
+  time) and show it on `<lab-staff notes clef>` (`clef="grand"` for piano); from the same Start press,
+  `lab.mic.start()`, then grade each `lab.mic.onPitch` reading with `lab.score.cents(hz, targetMidi)`,
+  draw it with `<lab-pitch-trace live targets>`, and judge a held note with
+  `lab.analysis.stability(trace.points(1))` on a `lab.analysis.pitchTrace()`. Ask for headphones, or the mic hears the speakers.
+- **Sight-reading in time:** roll a passage with `lab.randomizer.seeded(seed).prompt({ … }).melody.staff`
+  (or use `lab.excerpt`) into `<lab-score clock notes>`; `lab.clock.start({ countIn: 1 })`; gather
+  `lab.mic.onOnset`/`onPitch`, `lab.midi.onNote` or taps at `lab.clock.inputTime()`; then
+  `score.mark(lab.score.match(score.expected({ start, bpm }), played, { now: lab.clock.inputTime() }))`
+  colours each note. `hide="current"` makes the reader look ahead.
+- **Play-along:** `await lab.sound.load("cello", "drums")` at start; backing from
+  `lab.band({ chart: lab.charts.parse("| Dm7 | G7 |"), style })`, or your own part scheduled in
+  `lab.clock.onBeat`/`every` with `lab.sound.note(p, d, time, { instrument })` and
+  `lab.sound.drum(name, time, { velocity })` (about 0.3 ghost, 0.9 accent). `<lab-play-button clock
+  count-in="1">`, `<lab-tempo clock>`, `lab.clock.speed` for slow practice and
+  `lab.clock.setRange({ from, bars, repeat })` to loop hard bars. Falling notes:
+  `<lab-note-highway for="keys">` over `<lab-keyboard id="keys" midi sound>`.
+- **Quiz that remembers:** build questions with `lab.theory` (`numeral("V7/V", key)`, `chordNotes`,
+  `scaleNotes`, `intervalName`), play them with `lab.sound.chord`/`notes`, answer in `.lab-choices`.
+  `lab.tally(saved?.tally).pick(pool, key, previous)` asks weak items more and `<lab-accuracy>` shows
+  them; a deck kept for days schedules each card with `lab.spaced.review(memory, right)`; keep both with
+  `lab.save`. Report `lab.result({ missed, correctItems })` and set `"review": true` so routines bring
+  items back through `lab.review`; `lab.announce` each answer.
+- **Call and response:** in one click, play the call (`lab.sound.sequence` or `lab.band`) and
+  `lab.takes.record({ at: callEnd })`; `lab.takes.play(take, { at })` right after a replay of the call
+  compares them, and `lab.takes.transcribe(take)` gives notes to check with `lab.score.match`
+  (`pitch: "pitch-class"`, expected times from the take's start). "Play this chord" with nothing kept:
+  `lab.takes.listen({ seconds: 4 })` → `lab.theory.chordsIn(notes)` against `lab.theory.chordNotes(target)`.
+- **Learn from a recording:** `lab.media` or `lab.video` with markers and `loopBetween`, `setRate` or
+  `setTrainer` to speed up each pass; `lab.media.transcribe({ from, to })` →
+  `lab.theory.chordTimeline(notes)` → `<lab-lanes source="media">`; `lab.takes.record({ withReference:
+  true })` and `play(take, { withReference: true })` to hear yourself over it.
+- **Take it home or keep it:** `lab.notation.toMidi`, `lab.render.wav` (reuse the playback scheduling
+  code) or `lab.pdf` with `doc.svg(staff svg)`, each through `lab.export` from a click; things the
+  musician makes and reopens (riffs, transcriptions, setlists) go on a `lab.memory("riffs")` shelf shown
+  by `<lab-shelf>`.
+- **Ready for routines:** manifest `settings` read with `lab.settings.get(key)` (start from them when
+  `lab.settings.preset`), `lab.result` whenever the tally changes, settings in `.lab-settings`.
 
 ## Tool file format
 
@@ -515,7 +561,7 @@ Durations are Tone times (`"8n"`, `"2n"`) or seconds. `time` defaults to now.
 | `cancelScheduled()` | Silence the music now: drop notes queued ahead, release playing ones, fade tails and echoes. Drones carry on. `lab.clock`'s stop and pause call it. |
 | `stopAll()` | Silence everything: `cancelScheduled()` and stop every drone. |
 
-**Sampled instruments** (real recordings from MuseScore's SoundFont): `piano`, `electric-piano`,
+**Sampled instruments** (real recordings: the Salamander Grand Piano, the rest from MuseScore's SoundFont): `piano`, `electric-piano`,
 `organ`, `vibraphone`, `marimba`, `nylon-guitar`, `steel-guitar`, `electric-guitar`,
 `acoustic-bass`, `electric-bass`, `violin`, `cello`, `strings`, `choir`, `trumpet`, `trombone`,
 `alto-sax`, `clarinet`, `flute`, `piccolo`, `oboe`, `bassoon`, `soprano-sax`, `tenor-sax`,
@@ -525,7 +571,7 @@ reference tones use `drone`.
 
 **Synthesized instruments**, always instant: `keys`, `synth`, `bass`, `pad`.
 
-**Drums:** `kick`, `snare`, `rim`, `clap`, `hat`, `pedal-hat`, `openhat`, `tom-low`, `tom-mid`,
+**Drums** (kick, snare, hats, ride, crash and toms have three velocity layers, so `velocity` changes the sound, not just the level): `kick`, `snare`, `rim`, `clap`, `hat`, `pedal-hat`, `openhat`, `tom-low`, `tom-mid`,
 `tom-high`, `crash`, `ride`, `ride-bell`, `tambourine`, `cowbell`, `shaker`, `claves`,
 `woodblock-high`, `woodblock-low`.
 
@@ -1772,7 +1818,7 @@ endings play in order. Bars count from 1.
 <script>
   const sheet = document.getElementById("sheet");
   sheet.configure({ rate: 0.75, loop: true });
-  sheet.addEventListener("load", (e) => lab.log(`${e.detail.title}: ${e.detail.bars} bars`));
+  sheet.addEventListener("load", (e) => (status.textContent = `${e.detail.title}: ${e.detail.bars} bars`));
   sheet.addEventListener("move", (e) => { if (e.detail.pass >= 4) sheet.stop(); });
 </script>
 ```
