@@ -200,29 +200,35 @@ describe("prompt version", () => {
     const { chat } = scripted(toolReply(), toolReply());
     const one = await generateTool(
       { mode: "create", prompt: "a metronome" },
-      { chat, sources },
+      { chat, sources, promptVariant: "full" },
     );
     const two = await generateTool(
       { mode: "create", prompt: "something else entirely", about: "Cellist" },
-      { chat, sources },
+      { chat, sources, promptVariant: "full" },
     );
     expect(one.prompt).toEqual(two.prompt);
     expect(one.prompt).toMatchObject({
       variant: "full",
       sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
-      chars: buildSystemPrompt(sources).length,
+      chars: buildSystemPrompt(sources, "full").length,
       examples: ["a.html", "b.html"],
     });
   });
 
-  it("defaults every host to the full prompt", () => {
+  it("defaults every host to the curated prompt; full stays available", async () => {
     const request = { mode: "create" as const, prompt: "x" };
     expect(buildMessages(sources, request)).toEqual(
-      buildMessages(sources, request, "full"),
+      buildMessages(sources, request, "curated-v1"),
     );
-    expect(buildSystemPrompt(sources)).toContain(
+    expect(buildSystemPrompt(sources, "full")).toContain(
       "These are the current templates.",
     );
+    const { chat } = scripted(toolReply());
+    const result = await generateTool(
+      { mode: "create", prompt: "a metronome" },
+      { chat, sources },
+    );
+    expect(result.prompt?.variant).toBe("curated-v1");
   });
 });
 

@@ -47,7 +47,7 @@ describe("curated examples (arm B)", () => {
   });
 
   it("is a byte-stable prefix much smaller than the full one", async () => {
-    const full = buildSystemPrompt(sources);
+    const full = buildSystemPrompt(sources, "full");
     const curated = buildSystemPrompt(sources, "curated-v1");
     expect(
       buildSystemPrompt(

@@ -15,7 +15,10 @@ import {
   type GeneratorSources,
   autoCandidates,
   type AutoOptions,
+  type AttemptRecord,
+  DEFAULT_PROMPT_VARIANT,
 } from "@practice-lab/generator";
+import type { BuildCallStore } from "./build-calls";
 import {
   DigestLessonRequestSchema,
   GenerateRequestSchema,
@@ -157,6 +160,8 @@ export interface FreeAppDeps {
   rewardFeedback?: RewardFeedbackStore;
   /** Read-only D1 numbers for the admin page's Home and Money (staff only). */
   adminReports?: AdminReports;
+  /** Usage of every hosted build's upstream calls (build-calls.ts): no user id or text. */
+  buildCalls?: BuildCallStore;
   /** IndexNow: the public key (its file is served at /<key>.txt on the site). */
   indexNow?: { key: string; fetch?: typeof fetch };
   /** Which secrets and settings are in place, as yes/no only (never values), for the admin Setup list. */
@@ -1817,15 +1822,40 @@ export function createFreeApp(deps: FreeAppDeps) {
           // Only after the chosen model's service has failed three times in a row (generate.ts); a paid
           // build still stays within its hold (metered).
           const fallbackModel = config.buildFallbackModel;
-          const result = await generateTool(request, {
-            chat,
-            sources: deps.sources,
-            signal,
-            fallbackModel,
-            auto,
-            ...(deps.retrySleep ? { sleep: deps.retrySleep } : {}),
-            onEvent: (event) => void send(event),
-          });
+          // Each upstream call's usage, for the cache and cost numbers on Admin → System.
+          const attempts: AttemptRecord[] = [];
+          let variant: string = DEFAULT_PROMPT_VARIANT;
+          const record = () =>
+            deps.buildCalls?.record(
+              {
+                buildId: newId(),
+                at: at.getTime(),
+                mode: read.data.mode,
+                // Paid runs use the paid key's chat (paidChat); free ones the free key's.
+                paid: Boolean(deps.paidChat) && chat === deps.paidChat,
+                variant,
+              },
+              attempts,
+            );
+          const at = now();
+          let result: Awaited<ReturnType<typeof generateTool>>;
+          try {
+            result = await generateTool(request, {
+              chat,
+              sources: deps.sources,
+              signal,
+              fallbackModel,
+              auto,
+              ...(deps.retrySleep ? { sleep: deps.retrySleep } : {}),
+              onEvent: (event) => void send(event),
+              onAttempt: (attempt) => void attempts.push(attempt),
+            });
+          } catch (error) {
+            await record();
+            throw error;
+          }
+          variant = result.prompt?.variant ?? variant;
+          await record();
           await send({
             type: "tool",
             tool: result.tool,
@@ -2196,6 +2226,19 @@ export function createFreeApp(deps: FreeAppDeps) {
       enabled: true,
       creditsPerUsd: config.billing.creditsPerUsd,
       ...(await deps.adminReports.money()),
+    });
+  });
+
+  // Hosted builds' upstream usage by prompt variant: cache hit rate, gaps, cost (staff only).
+  app.get("/free/admin/build-calls", async (c) => {
+    c.header("Cache-Control", "no-store");
+    const refused = staffOnly(c);
+    if (refused) return refused;
+    if (!deps.buildCalls) return c.json({ enabled: false });
+    const days = Math.min(90, Math.max(1, Number(c.req.query("days")) || 7));
+    return c.json({
+      enabled: true,
+      ...(await deps.buildCalls.summary(now().getTime(), days)),
     });
   });
 

@@ -1,3 +1,4 @@
+import { BuildUsage } from "./BuildUsage";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import {
   collection,
@@ -224,6 +225,7 @@ export function AdminPage() {
           <Services />
           <ModelLab db={db} />
           <PromptComparison db={db} />
+          <BuildUsage />
           <AdminChat />
         </>
       )}
