@@ -6,13 +6,9 @@
     "indexes": "firestore.indexes.json"
   },
   "hosting": {
+    "appAssociation": "NONE",
     "public": "apps/web/dist",
-    "ignore": [
-      "**/.*",
-      "**/* [0-9].*",
-      "**/* [0-9]",
-      "**/* [0-9]/**"
-    ],
+    "ignore": ["**/.*", "**/* [0-9].*", "**/* [0-9]", "**/* [0-9]/**"],
     "trailingSlash": false,
     "redirects": [
       {

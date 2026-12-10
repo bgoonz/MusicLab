@@ -16,6 +16,7 @@ import {
 import { legacySettings } from "../services/user-settings";
 import { useServices } from "./services";
 import { IS_NATIVE } from "../platform";
+import { WEB_ONLY_BETA } from "./features";
 
 interface SettingsContextValue {
   settings: UserSettings;
@@ -119,6 +120,8 @@ export function useUserSettings(): SettingsContextValue {
  */
 export function useBetaShown(name: BetaFeature): boolean {
   const on = useUserSettings().settings.betaFeatures.includes(name);
+  if (IS_NATIVE && (WEB_ONLY_BETA as readonly string[]).includes(name))
+    return false;
   return !IS_NATIVE || on;
 }
 
