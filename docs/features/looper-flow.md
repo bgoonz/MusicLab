@@ -18,6 +18,8 @@ Tests:
 - `tests/e2e/looper-overdub.spec.ts` (every transition below, headless, muted, with Chromium's fake mic).
 - `tests/e2e/clock-start-webkit.spec.ts` (WebKit: the loop is silent in the count-in and heard while
   overdubbing).
+- `apps/web/src/sandbox/looper-dsp.test.ts` (trim and bleed cancelling, with measurements) and
+  `tests/e2e/looper-round2.spec.ts` (the ring, By sound, the speaker options).
 
 ## The flow
 
@@ -112,3 +114,105 @@ Checked and left as they were:
 - **"Until I press again"** (Overdub length) still records until the press, up to 8 passes.
 - **The native iPhone audio session can't be tested headless.** The context-resume fix is reasoned
   from the code.
+
+## Round 2, 10 December (branch `claude/looper-round2`), after 1.0 (8)
+
+Bryan asked to choose the loop's length on the main screen, for a loop that starts and stops with the
+playing, for silence trimmed off every take, for the ring to be full when recording stops, and on a
+speaker for the loop to play louder while overdubbing, with its bleed taken out of the overdub.
+
+**The main screen (no settings sidebar):**
+- **How to loop:** three chips: With a click, Free (starts when I play), and **By sound** (starts and
+  stops with me).
+- **With a click:** the tempo, then 1, 2, 4 or 8 bars, or **Other** (1–32 bars).
+- **By sound:** the tempo and **Round to whole bars**, on by default.
+  - The app listens to the room while it waits. That is the baseline, learned all through the wait,
+    not just the first 0.2 s.
+  - It starts on the first note (6× the room, between −40 and −28 dBFS).
+  - It closes after 2 s of quiet. "Quiet" means under that threshold, or 20 dB under the loudest
+    moment so far, so a ringing note counts as the end.
+  - The loop ends just after the last loud moment (+150 ms) and is rounded to whole bars at the tempo,
+    leaning a quarter bar short, so a ringing last note isn't another bar.
+  - Then it plays straight away, since your hands are on the instrument.
+- Meters and mixing stay in settings, as before.
+
+**Trimming every take** (`apps/web/src/sandbox/looper-dsp.ts`, `gateSilence`):
+- The quiet before the first note and after the last is set to silence, judged against the take's
+  own floor: 10 ms windows, the quiet one in ten as the floor, playing ≥ 4× the floor and ≥ 2% of the
+  peak.
+- It keeps 20 ms of pre-roll, a 5 ms fade in, 120 ms of ring and a 30 ms fade out.
+- The take keeps its length and its place in the loop, so a bar loop stays on its grid and an overdub
+  stays in time. Undo removes the trimmed layer as before.
+- It can be turned off under Advanced. MIDI takes aren't trimmed.
+
+**The ring** was short because, while the first layer of a bar loop recorded, the app didn't know the
+loop's length yet (`state.length` was 0). The ring then fell back to filling over a fixed 8 seconds:
+a 2-bar loop at 90 BPM (5.3 s) closed with the ring at 67%. Now:
+- The first layer is drawn from its start and length on the audio clock (`lab.clock.now()`), so the
+  ring is full as the loop closes.
+- An overdub of 1, 2 or 4 passes fills once over all its passes and is full as it finishes, with
+  "pass n of m" in the numbers.
+- A free loop has no end to count down to, so its ring goes round once a bar (By sound with rounding)
+  or once every 4 s, like a second hand.
+- Checked with `tests/e2e/looper-round2.spec.ts`: sampled every frame, the ring is past 97% at the
+  last frame before the loop closes and about half way at the middle.
+
+**On a speaker** (Advanced: "On the speaker", "Always" or "Never"; the default follows "I'm wearing
+headphones", which follows the output route):
+- **Loop louder while overdubbing:** the layers play 2× (+6 dB) from the overdub's top until it
+  ends. The app's output now goes through the same soft clipper as `lab.sound` (knee 0.8, ceiling
+  0.995), so it rounds off instead of crackling.
+- **Take the loop out of overdubs** (`cancelBleed`):
+  - The app knows exactly what it played (the unmuted layers × their volumes) and where, lined up by
+    the calibrated round trip.
+  - So it fits the speaker → room → microphone path to the whole take at once: least squares over
+    −1.5 ms to +30 ms (an FFT correlation and a Toeplitz solve). It then subtracts the echo that path
+    predicts.
+  - It only does so when it is sure:
+    - the fit, made on one half of the take, must take out at least half of the echo it predicts on
+      the other half (both ways round);
+    - the bleed must be no more than 10 dB under the take;
+    - the overdub must have recorded a whole pass.
+  - Otherwise the take stays as recorded. The pedal's message says when it was taken out.
+  - It runs in a Web Worker (`looper-clean-worker.ts`), as it takes 0.3–1.7 s for a 4–24 s take at
+    48 kHz. The cleaned take replaces the one playing a moment later.
+
+**Bleed cancelling: the measurements** (synthetic: a bass-and-chords loop through a made-up phone
+speaker and room with a 150 ms tail; `looper-dsp.test.ts`):
+
+| Case | Bleed removed |
+| --- | --- |
+| Musician silent | 15.3 dB (the reverb tail past 30 ms is what's left) |
+| Musician playing 4.5 dB over the bleed (4 s loop) | 8.0 dB, the playing intact |
+| Musician 14 dB over the bleed (8 s loop) | left as recorded (the fit made it 1.6 dB worse, so the 10 dB rule skips it) |
+| 2 s loop with playing | left as recorded |
+| Musician doubling the loop's own part, 15–40 ms late | left as recorded, never worse |
+| Headphones (no bleed) | left as recorded |
+
+- Not yet measured on a phone: the e2e tests check the options reach the app and the overdub
+  records, but the fake microphone doesn't hear the speaker.
+- On by default on the speaker, because it fails soft. Turn it off under Advanced if a take ever
+  sounds thin.
+
+**Why not a library:**
+- The earlier experiment (`claude/looper-echo-cancel-experiment`, d90ea63e) was an NLMS filter
+  adapting sample by sample on the page's thread. It removed 32 dB with the musician silent, but only
+  6–11 dB fresh while playing. A plain NLMS made an overdub 7 dB worse while the musician played. It
+  was never tried on a device. The whole-take fit replaces it: the playing averages out of a fit over
+  the whole pass, which a filter adapting as it goes can't manage.
+- WebRTC's AEC3 (`@ennuicastr/webrtcaec3.js`, BSD, WASM) is built for speech on a call. Its
+  nonlinear suppression gates and colours music, it is a lightly used port, and it has no AudioWorklet
+  build.
+- speexdsp's MDF echo canceller (BSD) is another adaptive filter of the NLMS family. It has no
+  maintained WASM build (`@sapphi-red/speex-preprocess-wasm` has the noise suppressor only).
+- Neither knows what the Looper knows: the exact reference and its alignment, and that it repeats
+  every pass. No WASM or model is added; the clean-up is about 300 lines of TypeScript.
+
+**Other considerations:**
+- **Count-in vs modes:** By sound and Free (on sound) have no count-in; With a click keeps it.
+- **Undo after trim or bleed cancelling** removes the whole layer, as before. A clean-up that finishes
+  after the layer was undone or cleared is dropped.
+- **MIDI:** never trimmed or bleed-cancelled (it is already clean). The louder loop on a speaker
+  still applies.
+- **Tempo changes in bar mode:** the tempo is locked once a loop exists, as before. By sound rounds
+  to the tempo set when Record was pressed.
