@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
   {
     "id": "looper",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Looper Pedal",
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
     "category": "Play-along",
     "permissions": ["record"],
-    "instructions": "Press Record, play after the count-in, and the loop closes by itself and plays; press the big button again to add a layer, or choose Free to loop from your first note. Wear headphones so overdubs don't record the loop again. An audio interface, MIDI keyboard or audio file goes under Input.",
+    "instructions": "Press Record, play after the count-in, and the loop closes by itself and plays. Press Overdub to add a layer: it counts you in and records from the top of the loop. Or choose Free to loop from your first note. Wear headphones so overdubs don't record the loop again, and say so under Advanced to keep the click on while you record. An audio interface, MIDI keyboard or audio file goes under Input.",
     "settings": [
       { "key": "bpm", "label": "Tempo", "type": "number", "default": 90, "min": 40, "max": 240, "unit": "BPM" },
       { "key": "bars", "label": "Loop length", "type": "select", "default": "2",
@@ -17,7 +17,7 @@
         "options": [{ "value": "1", "label": "1 pass" }, { "value": "2", "label": "2 passes" }, { "value": "4", "label": "4 passes" }, { "value": "8", "label": "Until I press again" }] },
       { "key": "countIn", "label": "Count in one bar", "type": "boolean", "default": true },
       { "key": "click", "label": "Click while looping", "type": "boolean", "default": true },
-      { "key": "clickRecording", "label": "Click while recording", "type": "boolean", "default": false },
+      { "key": "headphones", "label": "I'm wearing headphones", "type": "boolean", "default": false },
       { "key": "start", "label": "Free loops start", "type": "select", "default": "sound",
         "options": [{ "value": "sound", "label": "When I start playing" }, { "value": "now", "label": "As soon as I press Record" }] }
     ]
@@ -847,12 +847,17 @@
   <details class="lab-card" id="more-options" data-lab-settings>
     <summary>Advanced</summary>
     <div class="options lab-settings">
-      <label><input type="checkbox" id="countIn" /> Count in one bar</label>
       <label
-        ><input type="checkbox" id="clickRecording" /> Click while recording
+        ><input type="checkbox" id="countIn" /> Count in one bar
         <span class="lab-muted"
-          >(off: the click counts you in, then stops, so the microphone doesn't
-          record it)</span
+          >(before the first loop and each overdub)</span
+        ></label
+      >
+      <label
+        ><input type="checkbox" id="headphones" /> I'm wearing headphones
+        <span class="lab-muted" id="headphones-note"
+          >(the click keeps playing while you record; off, it counts you in,
+          then stops, so the microphone doesn't record it)</span
         ></label
       >
       <label
@@ -903,27 +908,33 @@
     passes: "1",
     countIn: true,
     click: true,
-    // The microphone hears the click through the speaker, so by default it only counts in.
-    clickRecording: false,
+    // Headphones: the click keeps playing while the microphone records. Through the speaker the
+    // microphone would record it, so then it only counts in. null: not chosen, so it follows where the
+    // app says the sound goes (state.route).
+    headphones: null,
     start: "sound",
   };
+  const wearingHeadphones = () =>
+    values.headphones ?? lab.looper.state.route === "headphones";
 
-  function apply(saved) {
+  /** `chosen`: these values say what the musician picked (a routine's, or saved), not just defaults. */
+  function apply(saved, chosen = true) {
     if (saved.bars !== undefined) {
       values.mode = String(saved.bars) === "free" ? "free" : "click";
       if (String(saved.bars) !== "free") values.length = String(saved.bars);
     }
     if (saved.length && ["1", "2", "4", "8"].includes(String(saved.length)))
       values.length = String(saved.length);
-    for (const key of [
-      "bpm",
-      "beats",
-      "countIn",
-      "click",
-      "clickRecording",
-      "start",
-    ])
+    for (const key of ["bpm", "beats", "countIn", "click", "start"])
       if (saved[key] !== undefined) values[key] = saved[key];
+    if (
+      chosen &&
+      saved.headphonesChosen !== false &&
+      typeof saved.headphones === "boolean"
+    )
+      values.headphones = saved.headphones;
+    // "Click while recording" was this setting before 10 December.
+    else if (saved.clickRecording === true) values.headphones = true;
     if (saved.passes !== undefined) values.passes = String(saved.passes);
     show();
   }
@@ -943,7 +954,8 @@
       );
     passes.value = values.passes;
     $("countIn").checked = Boolean(values.countIn);
-    $("clickRecording").checked = Boolean(values.clickRecording);
+    showHeadphones();
+    tellHeadphones();
     $("start").value = values.start === "now" ? "now" : "sound";
   }
 
@@ -970,7 +982,8 @@
     passes: String(options().passes),
     countIn: values.countIn,
     click: values.click,
-    clickRecording: values.clickRecording,
+    headphones: values.headphones === true,
+    headphonesChosen: values.headphones !== null,
     start: values.start,
     best,
   });
@@ -1009,22 +1022,48 @@
     values.countIn = $("countIn").checked;
     changed();
   });
-  $("clickRecording").addEventListener("change", () => {
-    values.clickRecording = $("clickRecording").checked;
+  $("headphones").addEventListener("change", () => {
+    values.headphones = $("headphones").checked;
     changed();
+    showHeadphones();
+    tellHeadphones();
   });
+
+  function showHeadphones() {
+    $("headphones").checked = wearingHeadphones();
+    const route = lab.looper.state.route;
+    $("headphones-note").textContent =
+      values.headphones === null && route === "headphones"
+        ? "(the app found headphones: the click keeps playing while you record)"
+        : values.headphones === null && route === "speaker"
+          ? "(the app found the speaker: the click counts you in, then stops, so the microphone doesn't record it)"
+          : "(the click keeps playing while you record; off, it counts you in, then stops, so the microphone doesn't record it)";
+  }
+  /** Tell the app, so it stops suggesting headphones to someone wearing them. Older apps don't know the request. */
+  let toldHeadphones = null;
+  function tellHeadphones() {
+    const on = wearingHeadphones();
+    if (on === toldHeadphones || typeof lab.looper.headphones !== "function")
+      return;
+    toldHeadphones = on;
+    lab.looper.headphones(on).catch(() => {});
+  }
   $("start").addEventListener("change", () => {
     values.start = $("start").value;
     changed();
   });
 
-  apply(lab.settings.values);
+  // The manifest's defaults aren't a choice: headphones then follow where the sound goes.
+  apply(lab.settings.values, lab.settings.preset);
   lab.load().then((saved) => {
     if (saved && typeof saved.best === "number")
       best = Math.max(best, saved.best);
     // A change made before the saved values arrived wins.
     if (!lab.settings.preset && saved && !touched)
-      apply({ ...lab.settings.values, ...saved });
+      apply(
+        { ...lab.settings.values, ...saved },
+        saved.headphonesChosen === true,
+      );
     render(lab.looper.state);
   });
 
@@ -1187,14 +1226,21 @@
   /**
    * Whether this beat clicks. The count-in always does (when the click or the count-in is on). While
    * the microphone records (a first layer after its count-in, or an overdub), the loop keeps time and
-   * the click would be recorded through the speaker, so it's silent unless "Click while recording" is
-   * on. The beat lights carry on either way.
+   * the click would be recorded through the speaker, so it's silent unless the musician wears
+   * headphones. An overdub's count-in plays its own clicks. The beat lights carry on either way.
    */
-  function clickSounds(bar) {
+  function clickSounds(bar, time) {
+    if (overdub && time >= overdub.countFrom - 0.02 && time < overdub.at - 0.02)
+      return false;
     if (clickMode === "off") return false;
     if (bar < 0) return true;
     if (clickMode !== "on") return false;
-    return values.clickRecording || !recordingNow(lab.looper.state);
+    return wearingHeadphones() || !micOpen(time);
+  }
+  /** Whether the microphone records at this beat: an overdub only from the top it waits for. */
+  function micOpen(time) {
+    if (overdub) return time >= overdub.at - 0.02;
+    return recordingNow(lab.looper.state);
   }
   /** The microphone is open for a layer: recording, overdubbing, or about to start one on the beat. */
   function recordingNow(state) {
@@ -1208,7 +1254,7 @@
   let countLeft = null;
   lab.clock.onBeat(
     ({ time, bar, beat, meter, ui }) => {
-      if (clickSounds(bar)) lab.sound.click(time, { accent: beat === 0 });
+      if (clickSounds(bar, time)) lab.sound.click(time, { accent: beat === 0 });
       ui(() => {
         lightBeat(beat, bar < 0);
         countLeft = bar < 0 ? meter.beats - beat : null;
@@ -1290,23 +1336,114 @@
     message("");
     try {
       busy = true;
-      if (state.status === "waiting") {
-        await lab.looper.undo();
-        stopClock();
+      if (
+        state.status === "waiting" ||
+        (overdub && state.status !== "overdubbing")
+      ) {
+        // Cancel: a first layer's count-in, or an overdub still counting in.
+        const counting = overdub;
+        cancelOverdub();
+        if (lab.looper.state.status === "waiting") await lab.looper.undo();
+        if (counting) message("Overdub cancelled.");
+        else stopClock();
         return;
       }
       if (state.status === "recording" || state.status === "overdubbing")
         return await lab.looper.finish();
       if (source === "file") return await addFile();
       if (state.status === "empty") return await recordFirst();
+      // A press meant to end the layer that just closed by itself doesn't start another.
+      if (performance.now() - closedAt < LATE_PRESS_MS) return;
       if (state.status === "stopped") await play();
-      await lab.looper.record({ passes: options().passes });
+      await armOverdub();
     } catch (error) {
       message(error.message);
     } finally {
       busy = false;
       render(lab.looper.state);
     }
+  }
+
+  // ---------- overdubs: a count-in, then from the top of the loop ----------
+
+  /** The overdub waiting for its start: { at, countFrom, timers, left, seen }; null otherwise. */
+  let overdub = null;
+  /** When a layer last finished, and how long after it a press is taken as meant for that layer. */
+  let closedAt = -Infinity;
+  const LATE_PRESS_MS = 700;
+
+  /** The count-in before an overdub: a bar of the loop's beats, or four even beats in a free loop. */
+  function overdubCount(state) {
+    if (!values.countIn) return null;
+    const tempo = tempoOf(state);
+    if (tempo) return { beats: state.beatsPerBar || 4, beat: 60 / tempo };
+    const parts = 4 * Math.max(1, Math.ceil(state.length / 4));
+    return { beats: 4, beat: state.length / parts };
+  }
+
+  /**
+   * Overdub from the press: count in (clicks even with the click off), then record from the loop's
+   * next top that leaves room for the count-in, one pass or as many as set. Pressing again cancels.
+   */
+  async function armOverdub() {
+    const state = lab.looper.state;
+    const count = overdubCount(state);
+    const now = lab.clock.now();
+    const lead = (count ? count.beats * count.beat : 0) + 0.15;
+    const pass = state.length / state.speed;
+    const next = lab.looper.nextLoopStart();
+    let at = next ?? now + lead;
+    if (next !== null) while (at - now < lead) at += pass;
+    // A long loop's next top can be too far off to schedule: then it begins after the count-in
+    // (the layer still lines up with the loop, it just doesn't start at its top).
+    if (at - now > 25) at = now + lead;
+    const plan = {
+      at,
+      countFrom: count ? at - count.beats * count.beat : at,
+      timers: [],
+      left: null,
+      seen: false,
+    };
+    overdub = plan;
+    Promise.resolve(lab.sound.unlock?.()).catch(() => {});
+    const later = (time, run) =>
+      plan.timers.push(
+        setTimeout(
+          () => {
+            if (overdub === plan) run();
+          },
+          Math.max(0, (time - lab.clock.now()) * 1000),
+        ),
+      );
+    if (count) {
+      if (!lab.clock.running) drawBeats(count.beats);
+      for (let k = 0; k < count.beats; k++) {
+        const time = plan.countFrom + k * count.beat;
+        // Scheduled a little ahead, so it's on time; the display changes as it sounds.
+        later(time - 0.15, () => lab.sound.click(time, { accent: k === 0 }));
+        later(time, () => {
+          plan.left = count.beats - k;
+          if (!lab.clock.running) lightBeat(k, true);
+          render(lab.looper.state);
+        });
+      }
+      later(at, () => {
+        if (!lab.clock.running) lightBeat(-1, false);
+      });
+    }
+    try {
+      await lab.looper.record({ at, passes: options().passes });
+    } catch (error) {
+      if (overdub === plan) cancelOverdub();
+      throw error;
+    }
+  }
+
+  function cancelOverdub() {
+    if (!overdub) return;
+    for (const timer of overdub.timers) clearTimeout(timer);
+    overdub = null;
+    if (!lab.clock.running) lightBeat(-1, false);
   }
 
   async function recordFirst() {
@@ -1387,6 +1524,7 @@
 
   /** Stop everything: a count-in or a wait for sound is cancelled, a recording is kept as a layer, the loop stops. */
   async function stop() {
+    cancelOverdub();
     const state = lab.looper.state;
     if (state.status === "waiting") await lab.looper.undo();
     else await lab.looper.stop();
@@ -1594,6 +1732,8 @@
   function hint(state, o) {
     if (listening(state))
       return "Listening. Start playing whenever you're ready: the loop begins on your first note. Press the button again to cancel.";
+    if (state.status === "waiting" && overdub)
+      return "Counting in: the overdub starts at the top of the loop. Press the button to cancel.";
     if (state.status === "waiting")
       return "Counting in. Play from the next downbeat. Press the button to cancel.";
     if (state.status === "recording")
@@ -1605,9 +1745,9 @@
         ? "Overdubbing. Press the button again to finish the layer."
         : `Overdubbing. It finishes by itself after ${o.passes === 1 ? "one pass" : `${o.passes} passes`}, or press the button.`;
     if (state.status === "playing")
-      return "Looping. Press the button (or Space) to add a layer. Undo takes the last one away.";
+      return `Looping. Press Overdub (or Space) to add a layer: ${o.countIn ? "it counts you in and records" : "it records"} from the top of the loop. Undo takes the last one away.`;
     if (state.status === "stopped")
-      return "Stopped. Play starts it again from the top; the big button plays it and adds a layer.";
+      return "Stopped. Play starts it again from the top; Overdub plays it and adds a layer.";
     if (source === "file")
       return "Press the button to choose an audio file: the first one sets the loop.";
     if (o.onSound)
@@ -1644,6 +1784,11 @@
       small = "Start playing · press to cancel";
       name = "Cancel";
       look = "listening";
+    } else if (overdub && state.status !== "overdubbing") {
+      big = overdub.left ? String(overdub.left) : "Get ready";
+      small = "Overdub · press to cancel";
+      name = "Cancel overdub";
+      look = "waiting";
     } else if (state.status === "waiting") {
       big = countLeft ? String(countLeft) : "Get ready";
       small = "Press to cancel";
@@ -1659,7 +1804,8 @@
       name = "Finish overdub";
     } else if (state.status === "playing") {
       big = "Overdub";
-      small = keyboard() ? "Add a layer · Space" : "Add a layer";
+      const what = o.countIn ? "Count in, add a layer" : "Add a layer";
+      small = keyboard() ? `${what} · Space` : what;
       name = "Overdub";
     } else if (state.status === "stopped") {
       big = "Overdub";
@@ -1674,7 +1820,9 @@
     $("pedal-big").textContent = big;
     $("pedal-big").classList.toggle(
       "count",
-      state.status === "waiting" && !listening(state) && Boolean(countLeft),
+      overdub && state.status !== "overdubbing"
+        ? Boolean(overdub.left)
+        : state.status === "waiting" && !listening(state) && Boolean(countLeft),
     );
     $("pedal-small").textContent = small;
     $("pedal").setAttribute("aria-label", name);
@@ -1690,7 +1838,11 @@
     const hasLoop = state.length > 0;
     $("status").textContent = listening(state)
       ? "Waiting for you to play"
-      : STATUS[state.status];
+      : overdub && state.status !== "overdubbing"
+        ? overdub.left
+          ? `Overdub in ${overdub.left}`
+          : "Overdub at the top of the loop"
+        : STATUS[state.status];
     $("hint").textContent = keyboard()
       ? hint(state, o)
       : hint(state, o).replace(/ \(or Space\)/g, "");
@@ -1869,6 +2021,15 @@
 
   let wasListening = false;
   lab.looper.onChange((state) => {
+    if (overdub) {
+      // The overdub began (waiting for its top, then recording); once it's over, or undone, it's done.
+      if (state.status === "waiting" || state.status === "overdubbing")
+        overdub.seen = true;
+      else if (overdub.seen) cancelOverdub();
+    }
+    if (state.finished) closedAt = performance.now();
+    if (values.headphones === null) showHeadphones();
+    tellHeadphones();
     render(state);
     if (
       state.input &&

@@ -130,6 +130,11 @@ export const LooperRequestSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("monitor"), on: z.boolean() }),
   /** Open an audio file and add it as a layer. From a press. The app shows the file picker. */
   z.object({ action: z.literal("file") }),
+  /**
+   * The musician says they're wearing headphones (or not): the app stops suggesting them. Sent back
+   * in state.headphones.
+   */
+  z.object({ action: z.literal("headphones"), on: z.boolean() }),
 ]);
 export type LooperRequest = z.infer<typeof LooperRequestSchema>;
 export type LooperAction = LooperRequest["action"];
@@ -216,6 +221,13 @@ export const LooperStateSchema = z.object({
       channel: 0,
       channels: 0,
     }),
+  /**
+   * Where the sound comes out, as far as the app can tell: "speaker" (the microphone hears the loop),
+   * "headphones", or "unknown" (most browsers don't say). Missing on older hosts.
+   */
+  route: z.enum(["speaker", "headphones", "unknown"]).optional(),
+  /** What the tool said with the "headphones" request; null until it says. Missing on older hosts. */
+  headphones: z.boolean().nullable().optional(),
   /** A layer that just finished recording (sent once). */
   finished: LooperLayerSchema.optional(),
   /** Why something stopped by itself, in plain words. */
