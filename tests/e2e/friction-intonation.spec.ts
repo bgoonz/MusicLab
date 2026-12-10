@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
 import { consolePanel, openCode, status, toolFrame } from "./helpers";
 
-// Friction pass (6 December 2026) on Long Tones: Intonation Map, Intonation Drone and the Vibrato and
+// Friction pass (6 December 2026) on Long Tones: Intonation Map (now Intonation Drone's Measure my notes), Intonation Drone and the Vibrato and
 // Range Coach: one Start near the top, a few settings, the rest under a closed Advanced section.
 
 type Frame = ReturnType<typeof toolFrame>;
@@ -68,81 +68,70 @@ async function sing(page: Page, notes: [number, number, number?, number?][]) {
   }, notes);
 }
 
-test("long tones' first screen is one Start, the key, the instrument and the drone, with Advanced closed", async ({
+// Long Tones: Intonation Map was merged into Intonation Drone on 10 December 2026: Measure my notes is its
+// microphone map. These replace its three tests here. Buttons in the tool frame are pressed by keyboard.
+test("measuring, the drone's one Start runs the microphone and the drone together, and Stop stops both", async ({
   page,
 }) => {
-  const frame = await openTool(page, "intonation-long-tones");
-  const start = frame.getByRole("button", { name: "Start", exact: true });
-  await expect(start).toBeVisible();
-  await expect(start).toHaveClass(/lab-primary/);
-  await expectOnFirstScreen(frame, "#listen");
-  // One Start: the tuner's own Start listening and the old drone button are gone.
+  const frame = await openTool(page, "intonation-drone");
+  const sandbox = sandboxFrame(page);
+  // Off by default: a plain drone, with no tuner, map or Drone switch.
+  await expect(frame.locator("#measure-panel")).toBeHidden();
+  await expect(frame.locator("#drone-toggle")).toBeHidden();
+  await frame.getByLabel("Measure my notes").check();
+  await expect(frame.locator("#measure-panel")).toBeVisible();
+  // One Start: the tuner's own Start listening stays out of the way.
   await expect(frame.locator("lab-tuner .lab-tuner-start")).toBeHidden();
-  await expect(frame.locator("lab-play-button")).toHaveCount(0);
-  await expect(frame.getByLabel("Key (concert)")).toBeVisible();
-  await expect(frame.getByLabel("Instrument")).toBeVisible();
-  await expect(frame.getByLabel("Drone", { exact: true })).toBeChecked();
-  await expect(frame.locator("#advanced")).not.toHaveAttribute("open", "");
-  await expect(frame.locator("#temperament")).toBeHidden();
-  await expect(frame.locator("#last")).toHaveText(/^\s*Press Start/);
   await expect(frame.locator("thead")).toHaveText(
     /Sharp or flat[\s\S]*Steady within/,
   );
-  await openAdvanced(frame);
-  await expect(frame.getByLabel("Tuning")).toBeVisible();
-  await expect(frame.locator("#temperament option[value=just]")).toHaveText(
-    "Pure against the drone (just)",
-  );
+  await expect(frame.getByLabel("Drone", { exact: true })).toBeChecked();
+  const play = frame.locator("#play button");
+  await expect(play).toHaveAttribute("aria-label", "Start");
+  await play.press("Enter");
+  await expect(page.getByTestId("listening")).toBeVisible();
+  await expect(play).toHaveAttribute("aria-label", "Stop");
+  await expect.poll(() => sandbox.evaluate("drones.length")).toBe(1);
+  await expect(frame.locator("#last")).toHaveText(/^Listening/);
+  await play.press("Enter");
+  await expect(page.getByTestId("listening")).toBeHidden();
+  await expect(play).toHaveAttribute("aria-label", "Start");
+  expect(await sandbox.evaluate("drones.length")).toBe(0);
+  // Without the drone, Start only listens; turning it on while listening starts it.
+  await frame.getByLabel("Drone", { exact: true }).uncheck();
+  await play.press("Enter");
+  await expect(page.getByTestId("listening")).toBeVisible();
+  expect(await sandbox.evaluate("drones.length")).toBe(0);
+  await frame.getByLabel("Drone", { exact: true }).check();
+  await expect.poll(() => sandbox.evaluate("drones.length")).toBe(1);
+  // Measuring off while it plays: the microphone stops and the drone keeps going.
+  await frame.getByLabel("Measure my notes").uncheck();
+  await expect(page.getByTestId("listening")).toBeHidden();
+  expect(await sandbox.evaluate("drones.length")).toBe(1);
+  await expect(play).toHaveAttribute("aria-label", "Stop drone");
+  await play.press("Enter");
+  expect(await sandbox.evaluate("drones.length")).toBe(0);
   await openCode(page);
   await expect(consolePanel(page).locator("li.error, li.warn")).toHaveCount(0);
 });
 
-test("long tones: Start starts the microphone and the drone together, and Stop stops both", async ({
+// From Long Tones: Intonation Map (templates.spec.ts "long tones over a drone map how sharp or flat each note sits").
+test("measuring over the drone maps how sharp or flat each note sits, named for the instrument", async ({
   page,
 }) => {
-  const frame = await openTool(page, "intonation-long-tones");
-  await frame.getByRole("button", { name: "Start", exact: true }).click();
-  await expect(page.getByTestId("listening")).toBeVisible();
-  const stop = frame.getByRole("button", { name: "Stop", exact: true });
-  await expect(stop).toBeVisible();
-  await expect
-    .poll(() => sandboxFrame(page).evaluate("drone !== null"))
-    .toBe(true);
-  await expect(frame.locator("#last")).toHaveText(/^Listening/);
-  await stop.click();
-  await expect(page.getByTestId("listening")).toBeHidden();
-  await expect(
-    frame.getByRole("button", { name: "Start", exact: true }),
-  ).toBeVisible();
-  expect(await sandboxFrame(page).evaluate("drone")).toBeNull();
-  // Without the drone, Start only listens.
-  await frame.getByLabel("Drone", { exact: true }).uncheck();
-  await frame.getByRole("button", { name: "Start", exact: true }).click();
-  await expect(page.getByTestId("listening")).toBeVisible();
-  expect(await sandboxFrame(page).evaluate("drone")).toBeNull();
-  // Turning it on while listening starts it.
-  await frame.getByLabel("Drone", { exact: true }).check();
-  await expect
-    .poll(() => sandboxFrame(page).evaluate("drone !== null"))
-    .toBe(true);
-  await frame.getByRole("button", { name: "Stop", exact: true }).click();
-  expect(await sandboxFrame(page).evaluate("drone")).toBeNull();
-});
-
-// Replaces templates.spec.ts "long tones over a drone map how sharp or flat each note sits, named for the instrument".
-test("long tones over a drone map how sharp or flat each note sits, named for the instrument", async ({
-  page,
-}) => {
-  const frame = await openTool(page, "intonation-long-tones");
+  const frame = await openTool(page, "intonation-drone");
   const sandbox = sandboxFrame(page);
   // Only the readings posted below: the fake microphone's own A4 stays out of it.
   await sandbox.evaluate("lab.mic.start = async () => {}");
-  await frame.getByRole("button", { name: "Start", exact: true }).click(); // the drone, which also starts the audio
-  await expect(
-    frame.getByRole("button", { name: "Stop", exact: true }),
-  ).toBeVisible();
+  await frame.locator("#root").selectOption("Bb");
+  await frame.getByLabel("Measure my notes").check();
+  await frame.locator("#play button").press("Enter");
+  await expect(frame.locator("#play button")).toHaveAttribute(
+    "aria-label",
+    "Stop",
+  );
   await sandbox.evaluate("document.getElementById('hold').value = 2");
-  // In B♭ with just tuning, an equal-tempered D (the major third) is 14 cents sharp.
+  // Over a B♭ drone with just tuning, an equal-tempered D (the major third) is 14 cents sharp.
   await sing(page, [[293.66, 2.6]]);
   await expect(frame.locator("#last")).toHaveText(
     /^D4: 14¢ sharp, steady within ±0¢, held 2\.\d s\.$/,
@@ -151,10 +140,10 @@ test("long tones over a drone map how sharp or flat each note sits, named for th
   await expect(frame.locator("#map tr td").nth(0)).toHaveText("D");
   await expect(frame.locator("#map tr td").nth(2)).toContainText("14¢ sharp");
   // A B♭ trumpet player reads that note as E; in equal temperament it's in tune.
+  await openAdvanced(frame);
   await frame.locator("#transpose").selectOption("Bb");
   await expect(frame.locator("#map tr td").nth(0)).toHaveText("E");
-  await openAdvanced(frame);
-  await frame.locator("#temperament").selectOption("equal");
+  await frame.locator("#tuning").selectOption("equal");
   await sing(page, [[293.66, 2.6]]);
   await expect(frame.locator("#last")).toHaveText(/^E4: in tune/, {
     timeout: 4_000,
@@ -162,6 +151,12 @@ test("long tones over a drone map how sharp or flat each note sits, named for th
   await expect(frame.locator("#session")).toContainText(
     "2 long tones, 1 within 5¢",
   );
+});
+
+test("Long Tones' old address opens Intonation Drone", async ({ page }) => {
+  const frame = await openTool(page, "intonation-long-tones");
+  await expect(frame.locator("#measure")).toBeVisible();
+  await expect(frame.locator("#orb")).toBeVisible();
 });
 
 test("the drone's first screen is Play near the top, with the long-tone timer off and Advanced closed", async ({
@@ -306,15 +301,11 @@ test("the vibrato coach plays the note, then judges the held note's vibrato and 
   );
 });
 
-test("all three fit a 390-pixel phone without sideways scrolling, Advanced open or closed", async ({
+test("both fit a 390-pixel phone without sideways scrolling, Advanced open or closed", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const file of [
-    "intonation-long-tones",
-    "intonation-drone",
-    "vibrato-range-coach",
-  ]) {
+  for (const file of ["intonation-drone", "vibrato-range-coach"]) {
     const frame = await openTool(page, file);
     await expect(
       frame.locator("button.lab-primary, lab-play-button button").first(),
@@ -330,4 +321,28 @@ test("all three fit a 390-pixel phone without sideways scrolling, Advanced open 
     expect(await fits(), `${file} with Advanced open`).toBe(true);
     await frame.getByRole("button", { name: "Done" }).press("Enter");
   }
+});
+
+test("measuring on a 375-pixel phone: Start, the tuner and the map fit without sideways scrolling", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const frame = await openTool(page, "intonation-drone");
+  // On a phone the drone's settings (Note, Octave, Add, the switches) are in the app's Settings panel.
+  await page.getByTestId("tool-panel").click();
+  await frame.getByLabel("Measure my notes").check();
+  await frame.getByRole("button", { name: "Done" }).press("Enter");
+  await expect(frame.locator("#measure-panel")).toBeVisible();
+  const sandbox = sandboxFrame(page);
+  expect(
+    await sandbox.evaluate(
+      "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+    ),
+  ).toBe(true);
+  // Start sits above the orb, on the first screen.
+  const play = (await frame.locator("#play button").boundingBox())!;
+  expect(play.y + play.height).toBeLessThanOrEqual(812);
+  expect((await frame.locator("#play button").boundingBox())!.y).toBeLessThan(
+    (await frame.locator("#orb").boundingBox())!.y,
+  );
 });

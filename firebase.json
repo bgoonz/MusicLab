@@ -142,6 +142,36 @@
         "type": 301
       },
       {
+        "source": "/practice/long-tones-intonation-tendencies",
+        "destination": "/practice/tuning-drone-intonation",
+        "type": 301
+      },
+      {
+        "source": "/templates/intonation-long-tones",
+        "destination": "/practice/tuning-drone-intonation",
+        "type": 301
+      },
+      {
+        "source": "/templates/intonation-long-tones/edit",
+        "destination": "/templates/intonation-drone/edit",
+        "type": 301
+      },
+      {
+        "source": "/practice/song-chord-map",
+        "destination": "/practice/transcribe-music-by-ear",
+        "type": 301
+      },
+      {
+        "source": "/templates/song-chord-map",
+        "destination": "/practice/transcribe-music-by-ear",
+        "type": 301
+      },
+      {
+        "source": "/templates/song-chord-map/edit",
+        "destination": "/templates/transcribe-helper/edit",
+        "type": 301
+      },
+      {
         "source": "/practice/slow-down-music-speed-trainer",
         "destination": "/practice/transcribe-music-by-ear",
         "type": 301

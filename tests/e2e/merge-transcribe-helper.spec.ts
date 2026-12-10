@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { status, toolFrame } from "./helpers";
+import { runTool, status, toolFile, toolFrame } from "./helpers";
 
 // Transcribe by Ear now also holds the Speed Trainer for Your Recordings (merged 6 December 2026).
 
@@ -160,7 +160,8 @@ test("the musician's own file plays in the app's player and speeds up each pass"
 });
 
 // Adapted from media.spec.ts "markers belong to the recording: a tool adds them, the panel shows, renames and loops them,
-// and another tool sees them" (the tool no longer renames: the player above does; Song Chord Map is the other tool).
+// and another tool sees them" (the tool no longer renames: the player above does; the other tool is a small media tool of its own,
+// since Song Chord Map was merged into Transcribe by Ear on 10 December 2026).
 test("markers belong to the recording: a tool adds them, the panel shows, renames and loops them, and another tool sees them", async ({
   page,
 }) => {
@@ -215,8 +216,17 @@ test("markers belong to the recording: a tool adds them, the panel shows, rename
     .toBeCloseTo(1, 1);
 
   // Another tool opening the same file finds the markers there.
-  const other = await openTemplate(page, "song-chord-map");
-  await other.getByRole("button", { name: "Open a recording" }).click();
+  await runTool(
+    page,
+    toolFile(
+      "other-media-tool",
+      `<button id="open">Open a recording</button><script>document.getElementById("open").onclick = () => lab.media.offer({ prompt: "Open", kind: "any" });</script>`,
+      { permissions: ["media"] },
+    ),
+  );
+  await toolFrame(page)
+    .getByRole("button", { name: "Open a recording" })
+    .press("Enter");
   await page
     .getByTestId("media-panel")
     .getByTestId("media-panel-file")

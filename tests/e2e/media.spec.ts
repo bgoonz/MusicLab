@@ -39,32 +39,42 @@ const TIKTOK_PLAYER = `<!doctype html><p>Mock TikTok player</p><button id="tap">
   parent.postMessage("[tea-sdk]ready", "*");
 </script>`;
 
-test("Song Chord Map hears a progression, follows a seek, and shifts the chart with the music", async ({
+// Song Chord Map's chart, merged into Transcribe by Ear on 10 December 2026.
+test("Transcribe by Ear finds the chords in a progression, follows a seek, and shifts the chart with the music", async ({
   page,
 }) => {
   test.setTimeout(150_000);
-  const frame = await openTemplate(page, "song-chord-map");
-  await frame.getByRole("button", { name: "Open a recording" }).click();
-  await page
-    .getByTestId("media-panel-file")
-    .setInputFiles({
-      name: "chorus.wav",
-      mimeType: "audio/wav",
-      buffer: songChordDemo(),
-    });
+  const frame = await openTemplate(page, "transcribe-helper");
+  await frame.getByRole("button", { name: "Open a recording" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles({
+    name: "chorus.wav",
+    mimeType: "audio/wav",
+    buffer: songChordDemo(),
+  });
   // The frame resizes as the file opens, so press the button from the keyboard.
-  await expect(frame.locator("#find")).toBeEnabled();
-  await frame.getByRole("button", { name: "Find chords" }).press("Enter");
-  await expect(frame.locator("#find")).toBeEnabled({ timeout: 120_000 });
-  await expect(frame.locator("#status")).toContainText("Play to follow");
+  const find = frame.getByRole("button", { name: "Find the chords" });
+  await expect(find).toBeEnabled();
+  await find.press("Enter");
+  await expect(find).toBeEnabled({ timeout: 120_000 });
+  await expect(frame.locator("#chord-status")).toContainText("play to follow");
   const changes = frame.locator("#changes button");
   await expect(changes).toHaveText([/^C0:/, /^Am0:/, /^F0:/, /^G0:/]);
-  await changes.nth(1).click();
+  await changes.nth(1).press("Enter");
   await expect(changes.nth(1)).toHaveAttribute("aria-current", "true");
   await toolRealm(page).evaluate("lab.media.setTranspose(2)");
   await expect(changes).toHaveText([/^D0:/, /^Bm0:/, /^G0:/, /^A0:/]);
   await toolRealm(page).evaluate("lab.media.setRange(4, 6)");
   await expect(changes).toHaveCount(0);
+});
+
+test("Song Chord Map's old address opens Transcribe by Ear", async ({
+  page,
+}) => {
+  const frame = await openTemplate(page, "song-chord-map");
+  await expect(
+    frame.getByRole("button", { name: "Open a recording" }),
+  ).toBeVisible();
+  await expect(frame.locator("#find-chords")).toBeAttached();
 });
 
 test("Transcribe by Ear guesses the notes in the open recording (Basic Pitch, in the app)", async ({
@@ -78,13 +88,11 @@ test("Transcribe by Ear guesses the notes in the open recording (Basic Pitch, in
   const wav = fileURLToPath(
     new URL("../../.cache/test-audio/a4-bursts.wav", import.meta.url),
   );
-  await panel
-    .getByTestId("media-panel-file")
-    .setInputFiles({
-      name: "solo.wav",
-      mimeType: "audio/wav",
-      buffer: readFileSync(wav),
-    });
+  await panel.getByTestId("media-panel-file").setInputFiles({
+    name: "solo.wav",
+    mimeType: "audio/wav",
+    buffer: readFileSync(wav),
+  });
   await expect(frame.locator("#file")).toHaveText("solo.wav");
   await frame.getByRole("button", { name: "Guess the notes" }).press("Enter");
   await expect(frame.locator("#guess-main")).toContainText("A4", {
@@ -224,13 +232,11 @@ test('<lab-lanes source="media"> follows the musician\'s file and seeks it on a 
   const wav = fileURLToPath(
     new URL("../../.cache/test-audio/a4-bursts.wav", import.meta.url),
   );
-  await panel
-    .getByTestId("media-panel-file")
-    .setInputFiles({
-      name: "song.wav",
-      mimeType: "audio/wav",
-      buffer: readFileSync(wav),
-    });
+  await panel.getByTestId("media-panel-file").setInputFiles({
+    name: "song.wav",
+    mimeType: "audio/wav",
+    buffer: readFileSync(wav),
+  });
   await expect
     .poll(() => toolRealm(page).evaluate("lab.media.state.loaded"))
     .toBe(true);

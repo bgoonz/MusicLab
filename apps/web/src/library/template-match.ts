@@ -216,7 +216,14 @@ const SYNONYMS: Record<string, string[]> = {
     "in tune",
     "hold a note",
   ],
-  "intonation-drone": ["drone", "reference pitch", "intonation"],
+  "intonation-drone": [
+    "drone",
+    "reference pitch",
+    "intonation",
+    "intonation map",
+    "sharp or flat",
+    "intonation tendencies",
+  ],
   "trade-fours": ["trade fours", "call and response", "trading", "echo"],
   "transcribe-helper": [
     "transcribe",
@@ -228,6 +235,10 @@ const SYNONYMS: Record<string, string[]> = {
     "my recording",
     "audio file",
     "loop the hard bit",
+    "chord chart",
+    "chords in a song",
+    "find the chords",
+    "chords of a song",
   ],
   "video-loop-practice": [
     "loop a video",

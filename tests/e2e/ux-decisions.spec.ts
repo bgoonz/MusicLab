@@ -7,9 +7,13 @@ test("on a phone, the listening sign floats over the tool: pressing Start moves 
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/practice/long-tones-intonation-tendencies");
+  // Long Tones: Intonation Map was here until it was merged into Intonation Drone (10 December 2026).
+  await page.goto("/practice/chromatic-tuner");
   const frame = toolFrame(page);
-  const start = frame.getByRole("button", { name: "Start", exact: true });
+  const start = frame.getByRole("button", {
+    name: "Start listening",
+    exact: true,
+  });
   await expect(start).toBeVisible({ timeout: 15_000 });
   const iframe = page.locator('iframe[data-testid="tool-iframe"]');
   const bar = page.getByTestId("tool-bar");
@@ -33,7 +37,7 @@ test("on a phone, the listening sign floats over the tool: pressing Start moves 
   expect(
     Math.abs(
       (await frame
-        .getByRole("button", { name: "Stop", exact: true })
+        .getByRole("button", { name: "Stop listening", exact: true })
         .boundingBox())!.y - before.start,
     ),
   ).toBeLessThanOrEqual(3);
@@ -51,11 +55,11 @@ test("on a phone, the listening sign floats over the tool: pressing Start moves 
 test("a practice page names the tool by its short name; the search title stays in <title>", async ({
   page,
 }) => {
-  await page.goto("/practice/long-tones-intonation-tendencies");
+  await page.goto("/practice/tuning-drone-intonation");
   await expect(page.getByTestId("practice-title")).toHaveText(
-    "Long Tones: Intonation Map",
+    "Intonation Drone",
   );
-  await expect(page).toHaveTitle(/^Long Tones Intonation Map · /);
+  await expect(page).toHaveTitle(/^Tuning Drone for Intonation Practice · /);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     "content",
     /.+/,

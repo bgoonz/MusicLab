@@ -76,23 +76,11 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     skills: ["focus", "timing"],
   },
   {
-    ...practiceRoute("song-chord-map"),
-    title: "Song Chord Map – Play Along With a Recording",
-    searchTitle: "Song Chord Map",
-    description:
-      "Find the chords in your own recording, sevenths and slash chords included. Follow the changes, slow the music down or shift it to another key.",
-    trains:
-      "Hearing where the harmony changes in a recording. Check each estimate by playing the chord along with the original.",
-    example:
-      "Open a chorus, select the passage and find its chords. Tap the second change to hear it again, then loop the chorus at a comfortable speed.",
-    skills: ["ear", "harmony"],
-  },
-  {
     ...practiceRoute("transcribe-helper"),
     title: "Transcribe Music by Ear – Loop, Slow Down, Mark",
     searchTitle: "Transcribe Music by Ear",
     description:
-      "Work out songs and solos from your own recordings: mark phrases, loop them slowed down, hear just the bass, and find the notes on a keyboard.",
+      "Work out songs and solos from your recordings: mark phrases, loop them slowed down, hear just the bass, find the notes on a keyboard and the chords.",
     trains:
       "Ear training with real music. Transcribing builds your ear, vocabulary and feel faster than drills alone.",
     example:
@@ -275,23 +263,11 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     title: "Tuning Drone for Intonation Practice and Long Tones",
     searchTitle: "Tuning Drone for Intonation Practice",
     description:
-      "A steady reference drone, optionally with a fifth, third or octave, for practicing intonation, long tones and scales against a pitch.",
+      "A steady drone, with a fifth, third or octave if you like, for intonation, long tones and scales. The microphone can map how sharp or flat you hold each note.",
     trains:
       "Playing in tune by listening, not looking. Against a drone you can hear the slow beating when you're slightly off and adjust until it disappears.",
     example:
       "Set a drone on D, play a slow D major scale and stop on each note until the beating disappears. Then breathe in time with the long-tone ring.",
-    skills: ["intonation", "pitch"],
-  },
-  {
-    ...practiceRoute("intonation-long-tones"),
-    title: "Long Tones Over a Drone: Map Your Intonation",
-    searchTitle: "Long Tones Intonation Map",
-    description:
-      "Hold long tones over a drone in just or equal temperament. Each note shows how sharp or flat you sit and how steady you are, for C, B♭, E♭ and F instruments.",
-    trains:
-      "Knowing your instrument's tendencies. Seeing which notes you play sharp or flat against a pure drone tells you where to adjust before it shows up in a band.",
-    example:
-      "Pick B♭ concert and just tuning, start the drone and hold each note of the scale for four seconds. If the third sits 12 cents sharp, lower it until the beats against the drone stop.",
     skills: ["intonation", "pitch"],
   },
   {

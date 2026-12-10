@@ -6,7 +6,6 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, expect, type Frame, type Page } from "@playwright/test";
-import { songChordDemo } from "./song-chord-demo";
 import { PRACTICE_PAGES } from "../apps/web/src/library/seo.ts";
 
 const origin = process.env.TEMPLATE_ART_ORIGIN ?? "http://localhost:5173";
@@ -19,7 +18,6 @@ const height = 630;
 // Each crop keeps the controls or feedback that explain the exercise at card size.
 const previews: Record<string, [headline: string, crop: string]> = {
   "video-loop-practice": ["Loop a short video passage", ".setup"],
-  "song-chord-map": ["Follow the changes in your recording", ".song-map"],
   "transcribe-helper": [
     "Mark phrases and play them by ear",
     "#markers, lab-keyboard",
@@ -57,10 +55,6 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "vocal-warm-ups": ["Warm up in your own range", ".now"],
   "chromatic-tuner": ["Tune any instrument", "#tuner, .controls"],
   "intonation-drone": ["Tune against a steady drone", "#orb, #phase, #play"],
-  "intonation-long-tones": [
-    "Track tuning across the notes you hold",
-    ".top, #map",
-  ],
   "note-reader": [
     "Find the written note on the keys",
     ".staff-card, lab-keyboard",
@@ -236,21 +230,6 @@ const prepare: Partial<
     await frame.locator("#start").fill("4");
     await frame.locator("#end").fill("11");
   },
-  "song-chord-map": async (page, frame) => {
-    await frame.locator("#open").press("Enter");
-    await page
-      .getByTestId("media-panel-file")
-      .setInputFiles({
-        name: "Chorus.wav",
-        mimeType: "audio/wav",
-        buffer: songChordDemo(),
-      });
-    await expect(frame.locator("#find")).toBeEnabled();
-    await frame.locator("#find").press("Enter");
-    await expect(frame.locator("#find")).toBeEnabled({ timeout: 120_000 });
-    await expect(frame.locator("#status")).toContainText("Play to follow");
-    await frame.locator("#changes button").first().click();
-  },
   "transcribe-helper": async (page, frame) => {
     await loadRecording(page, frame, "Melody sketch.wav");
     await frame.evaluate(
@@ -348,12 +327,6 @@ const prepare: Partial<
     await frame.locator("#voice").selectOption("alto");
     await frame.locator("#start").press("Enter");
     await expect(frame.locator("#phase")).toHaveText("Your turn: sing it.", {
-      timeout: 9000,
-    });
-  },
-  "intonation-long-tones": async (_, frame) => {
-    await frame.locator("#listen").press("Enter");
-    await expect(frame.locator(".lab-tuner-status")).toHaveText("In tune", {
       timeout: 9000,
     });
   },
