@@ -328,7 +328,10 @@ test("measuring on a 375-pixel phone: Start, the tuner and the map fit without s
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   const frame = await openTool(page, "intonation-drone");
+  // On a phone the drone's settings (Note, Octave, Add, the switches) are in the app's Settings panel.
+  await page.getByTestId("tool-panel").click();
   await frame.getByLabel("Measure my notes").check();
+  await frame.getByRole("button", { name: "Done" }).press("Enter");
   await expect(frame.locator("#measure-panel")).toBeVisible();
   const sandbox = sandboxFrame(page);
   expect(
