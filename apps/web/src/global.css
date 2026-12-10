@@ -1777,6 +1777,17 @@ dialog:modal::backdrop {
     top: calc(env(safe-area-inset-top) + 52px);
     right: calc(12px + env(safe-area-inset-right));
   }
+  /* The card now starts about 10px below the "?": this invisible strip under the "?" fills the gap, so a mouse
+     moving down onto the card stays on the tip and it doesn't close (the card's padding-top did this when the
+     card hung from the "?"). */
+  .page-tip.open::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 12px;
+  }
 }
 
 /* Page help (help/HelpPanel.tsx): wide screens make room for the panel; "Show me" pulses a control. */

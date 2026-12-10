@@ -91,19 +91,25 @@ for (const [name, viewport] of [
     test("Full screen shows only the tool; Exit, Escape and Back leave it, keeping the tool", async ({
       page,
     }) => {
+      // A phone is pressed with a finger. A click would leave the test's mouse where Exit was, on the page
+      // tip's "?" in the top bar, and a mouse resting there opens the tip, whose card covers the tool's bar.
+      const press = (id: string) =>
+        name === "phone"
+          ? page.getByTestId(id).tap()
+          : page.getByTestId(id).click();
       const frame = await openTool(page);
 
-      await page.getByTestId("tool-full-screen").click();
+      await press("tool-full-screen");
       await expectCoversWindow(page, frame);
-      await page.getByTestId("full-page-exit").click();
+      await press("full-page-exit");
       await expectBackToNormal(page, frame);
 
-      await page.getByTestId("tool-full-screen").click();
+      await press("tool-full-screen");
       await expectCoversWindow(page, frame);
       await page.keyboard.press("Escape");
       await expectBackToNormal(page, frame);
 
-      await page.getByTestId("tool-full-screen").click();
+      await press("tool-full-screen");
       await expectCoversWindow(page, frame);
       await page.goBack();
       await expectBackToNormal(page, frame);
