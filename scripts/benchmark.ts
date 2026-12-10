@@ -108,17 +108,25 @@ function fakeChat(delayMs: number): ChatModel {
   };
 }
 
-function apiKey(dry: boolean) {
+/**
+ * The OpenRouter key. The prompt suite uses the paid key (`OPENROUTER_PAID_KEY`, the Worker's paid-AI
+ * key) when it's set; the local `OPENROUTER_API_KEY` is usually the free key, which the paid-key check
+ * refuses anyway. Never printed.
+ */
+function apiKey(dry: boolean, preferPaid = false) {
   if (dry) return undefined;
   try {
     process.loadEnvFile(ENV_FILE);
   } catch {
     // no .env: the key may be in the environment
   }
-  const key = process.env.OPENROUTER_API_KEY?.trim();
+  const key = (
+    (preferPaid ? process.env.OPENROUTER_PAID_KEY : undefined) ??
+    process.env.OPENROUTER_API_KEY
+  )?.trim();
   if (!key)
     throw new Error(
-      "Set OPENROUTER_API_KEY in .env (or the environment), or use --dry.",
+      `Set ${preferPaid ? "OPENROUTER_PAID_KEY (or OPENROUTER_API_KEY)" : "OPENROUTER_API_KEY"} in .env (or the environment), or use --dry.`,
     );
   return key;
 }
@@ -284,7 +292,7 @@ async function promptSuite(dry: boolean) {
       "A paid prompt run needs --cap-usd <dollars> (approved by Bryan). Use --dry to plan.",
     );
   // Only after the cap check, so a run without an approved cap never reads the key.
-  const key = apiKey(dry);
+  const key = apiKey(dry, true);
   // The paid key only (one total limit), never the free key (resets monthly).
   const keyBefore = key ? await keyInfo(key) : null;
   if (keyBefore) {

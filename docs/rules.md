@@ -54,9 +54,15 @@ Change a rule only when Bryan decides one, and say so in the handoff log.
 - **Run `npm ci` in a new worktree.** Without its own `node_modules`, `@practice-lab/*` imports resolve to
   the main checkout's packages (uncommitted edits included), so tests, typecheck and builds quietly use the
   wrong code.
-- **A clean worktree has no `apps/web/.env.local`.** Build the app from the main checkout, or ask Bryan to
-  copy the file in (`cp apps/web/.env.local <worktree>/apps/web/`). Never open it. Without it,
-  `models.spec.ts` and `public.spec.ts` "posting asks you to sign in" fail; run those from the main checkout.
+- **A clean worktree has no `.env` or `apps/web/.env.local`: copy them in yourself, unread (Bryan, 10
+  December).** Bryan can't see worktrees in his editor, so don't ask him to. Copy with `cp` from the main
+  checkout and never open, print, grep or `cat` them:
+  `cp "/Users/bryan/Documents/Music Tool/.env" "<worktree>/.env"` and
+  `cp "/Users/bryan/Documents/Music Tool/apps/web/.env.local" "<worktree>/apps/web/"`. Both are
+  git-ignored; check with `git check-ignore`. Without `.env.local`, `models.spec.ts` and `public.spec.ts`
+  "posting asks you to sign in" fail. The local `.env`'s `OPENROUTER_API_KEY` is the **free** key, so a
+  paid `npm run bench` needs `OPENROUTER_PAID_KEY` in `.env`, and only Bryan can add it. The script
+  checks the key with OpenRouter and refuses the free one before spending anything.
 - **After someone adds a dependency, run `npm install` in the main checkout.** The shared folder can fall
   behind the lockfile, and the app won't build.
 - **Run e2e beside another session** on your own ports:
