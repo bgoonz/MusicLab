@@ -24,6 +24,8 @@
         "options": [{ "value": "auto", "label": "On the speaker" }, { "value": "on", "label": "Always" }, { "value": "off", "label": "Never" }] },
       { "key": "unbleed", "label": "Take the loop out of overdubs", "type": "select", "default": "auto",
         "options": [{ "value": "auto", "label": "On the speaker" }, { "value": "on", "label": "Always" }, { "value": "off", "label": "Never" }] },
+      { "key": "system", "label": "The phone's own echo cancelling while overdubbing", "type": "select", "default": "off",
+        "options": [{ "value": "off", "label": "Never" }, { "value": "auto", "label": "On the speaker" }, { "value": "on", "label": "Always" }] },
       { "key": "trim", "label": "Silence the quiet at either end of a take", "type": "boolean", "default": true }
     ]
   }
@@ -957,6 +959,20 @@
         >
       </label>
       <label
+        ><span class="lab-label">The phone's own echo cancelling</span>
+        <select id="system">
+          <option value="off">Never</option>
+          <option value="auto">On the speaker (not with headphones)</option>
+          <option value="on">Always</option>
+        </select>
+        <span class="lab-muted"
+          >Made for calls: it may turn the loop down and change your
+          instrument's sound. Try it if the loop still comes through.</span
+        >
+      </label>
+      <p class="lab-muted" id="bleed-report" hidden></p>
+      <button id="save-check" hidden>Save the last overdub for checking</button>
+      <label
         ><input type="checkbox" id="trim" /> Silence the quiet at either end of
         a take
         <span class="lab-muted">(it stays in time with the loop)</span></label
@@ -1001,6 +1017,8 @@
     // While overdubbing: the loop louder, and its bleed taken out of the take ("auto": on the speaker).
     louder: "auto",
     unbleed: "auto",
+    // The device's own echo cancelling for overdubs (an iPhone's voice processing): off unless chosen.
+    system: "off",
     trim: true,
   };
   const CHOICES = ["auto", "on", "off"];
@@ -1031,7 +1049,7 @@
       "trim",
     ])
       if (saved[key] !== undefined) values[key] = saved[key];
-    for (const key of ["louder", "unbleed"])
+    for (const key of ["louder", "unbleed", "system"])
       if (CHOICES.includes(saved[key])) values[key] = saved[key];
     if (
       chosen &&
@@ -1058,6 +1076,7 @@
     $("snap").checked = Boolean(values.snap);
     $("louder").value = values.louder;
     $("unbleed").value = values.unbleed;
+    $("system").value = values.system;
     $("trim").checked = Boolean(values.trim);
     $("bpm").value = values.bpm;
     $("beats-per-bar").value = values.beats;
@@ -1103,7 +1122,26 @@
       trim: options().trim,
       ...(on(values.louder) ? { louder: LOUDER } : {}),
       ...(on(values.unbleed) ? { cancelBleed: true } : {}),
+      ...(on(values.system) ? { systemCancel: true } : {}),
     };
+  };
+  /** Under Advanced: what happened to the loop's sound in the last overdub that tried to take it out. */
+  const showBleed = (state) => {
+    const layer = [...state.layers].reverse().find((each) => each.bleed);
+    const report = $("bleed-report");
+    $("save-check").hidden = !layer;
+    report.hidden = !layer;
+    if (!layer) return;
+    const b = layer.bleed;
+    const system = b.systemCancel ? " The phone's own echo cancelling was on." : "";
+    const late = b.sure ? ` It reached the microphone ${Math.round(b.delayMs)} ms after the beat.` : "";
+    const taken = (b.linearDb ?? 0) + (b.residualDb ?? 0);
+    report.textContent =
+      b.outcome === "cancelled"
+        ? `Layer ${layer.number}: the loop's sound was taken out (${taken.toFixed(1)} dB of the take).${late}${system}`
+        : b.outcome === "unsure"
+          ? `Layer ${layer.number}: the loop's sound couldn't be told from your playing, so the take was kept as recorded.${late}${system}`
+          : `Layer ${layer.number}: no clear loop sound was found in the take.${system}`;
   };
   /** How much louder the loop plays while an overdub records on a speaker: +6 dB, soft-clipped by the app. */
   const LOUDER = 2;
@@ -1114,6 +1152,7 @@
     snap: values.snap,
     louder: values.louder,
     unbleed: values.unbleed,
+    system: values.system,
     trim: values.trim,
     beats: options().beats,
     passes: String(options().passes),
@@ -1152,7 +1191,7 @@
     values.snap = $("snap").checked;
     changed();
   });
-  for (const id of ["louder", "unbleed"])
+  for (const id of ["louder", "unbleed", "system"])
     $(id).addEventListener("change", () => {
       values[id] = $(id).value;
       changed();
@@ -1983,6 +2022,13 @@
       message(saved ? `Saved ${name}.` : "Not saved.");
     }),
   );
+  // For checking the bleed on a phone: the last overdub as recorded, with what the speaker played.
+  $("save-check").addEventListener("click", () =>
+    press(async () => {
+      const { saved, name } = await lab.looper.save({ check: true });
+      message(saved ? `Saved ${name}.` : "Not saved.");
+    }),
+  );
   $("keep").addEventListener("click", () =>
     press(async () => {
       const { ids } = await lab.looper.keep({ layers: true });
@@ -2470,6 +2516,7 @@
             `Layer ${layer.number}: the loop's sound from the speaker was taken out of it.`,
           );
       }
+    showBleed(state);
     if (values.headphones === null) showHeadphones();
     tellHeadphones();
     render(state);

@@ -160,6 +160,20 @@ test("on the speaker an overdub asks for a louder loop and its bleed taken out; 
   expect(
     await toolRealm(page).evaluate(() => window.lab.looper.state.layers.length),
   ).toBe(2);
+  // Under Advanced: what happened to the loop's sound in that overdub (the clean-up's worker answers
+  // a moment later), and the button that saves it for checking.
+  await expect(frame.locator("#bleed-report")).toBeVisible({ timeout: 10_000 });
+  await expect(frame.locator("#bleed-report")).toContainText("Layer 2");
+  await expect(frame.locator("#save-check")).toBeVisible();
+  // The phone's own echo cancelling is off unless chosen; on the speaker when chosen.
+  await frame.locator("#system").selectOption("auto");
+  expect(await cleaning()).toEqual({
+    trim: true,
+    louder: 2,
+    cancelBleed: true,
+    systemCancel: true,
+  });
+  await frame.locator("#system").selectOption("off");
 
   await frame.locator("#headphones").setChecked(true);
   expect(await cleaning()).toEqual({ trim: true });

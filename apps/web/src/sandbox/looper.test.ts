@@ -77,6 +77,7 @@ function fakeEnv(signal: (heardFrame: number) => number = () => 0.25) {
     deviceId: "",
     channel: 0,
     kind: "mic" as "mic" | "midi",
+    systemCancel: false,
     file: null as { samples: Float32Array; sampleRate: number } | null,
   };
   const openCapture = (
@@ -197,6 +198,7 @@ function fakeEnv(signal: (heardFrame: number) => number = () => 0.25) {
       chosen.kind = "mic";
       chosen.deviceId = options?.deviceId ?? "";
       chosen.channel = options?.channel ?? 0;
+      chosen.systemCancel = options?.systemCancel === true;
       if (audio.micInterrupts) {
         audio.state = "interrupted";
         audio.nudge?.();
@@ -740,7 +742,7 @@ describe("the app's looper", () => {
         0.1 * noise((at - 9 + 2_000) % 2_000)
       );
     };
-    const { host, advance } = setup({ signal });
+    const { host, advance, chosen, files } = setup({ signal });
     await host.handle(
       {
         action: "record",
@@ -754,17 +756,42 @@ describe("the app's looper", () => {
     );
     advance(3_600);
     expect(host.state.start).toBe(BASE + 3_000);
+    expect(chosen.systemCancel).toBe(false);
     const top = BASE + 5_000;
     await host.handle(
-      { action: "record", startAt: top, passes: 1, cancelBleed: true },
+      {
+        action: "record",
+        startAt: top,
+        passes: 1,
+        cancelBleed: true,
+        systemCancel: true,
+      },
       true,
     );
+    // The microphone was asked for the device's own echo cancelling.
+    expect(chosen.systemCancel).toBe(true);
     advance(top - BASE - 3_600 + 2_300);
     const [, overdub] = host.state.layers;
     expect(overdub).toBeDefined();
     // All of the take was bleed: about as loud as the take, and taken out.
     expect(overdub!.bleedDb).toBeGreaterThan(-1);
     expect(overdub!.peak).toBeLessThan(0.01);
+    // What it did, for checking: found 2 frames late (2 ms at this rate), cancelled.
+    expect(overdub!.bleed).toMatchObject({
+      outcome: "cancelled",
+      sure: true,
+      delayMs: 2,
+      systemCancel: true,
+    });
+    // And the take as recorded, with what the speaker played, can be saved to check offline.
+    const saved = (await host.handle(
+      { action: "save", check: true },
+      true,
+    )) as { saved: boolean; name: string };
+    expect(saved).toEqual({ saved: true, name: "Overdub check.wav" });
+    const wav = files.at(-1)!.bytes;
+    // A stereo WAV: two channels.
+    expect(new DataView(wav.buffer, wav.byteOffset).getUint16(22, true)).toBe(2);
   });
 
   it("keeps the loop silent through an overdub's count-in (not before it), then brings it back at the top", async () => {

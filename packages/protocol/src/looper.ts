@@ -85,6 +85,12 @@ export const LooperRequestSchema = z.discriminatedUnion("action", [
     cancelBleed: z.boolean().optional(),
     /** Overdubs: the loop plays this many times louder while the layer records (a speaker), soft-clipped. 1–4, default 1. */
     louder: z.number().min(1).max(4).optional(),
+    /**
+     * Overdubs: open the microphone with the device's own echo cancelling (getUserMedia's
+     * echoCancellation; on an iPhone, Apple's voice processing), noise suppression and gain control
+     * still off. Default false: a raw microphone.
+     */
+    systemCancel: z.boolean().optional(),
   }),
   /** End the recording now and keep playing (closes a free-length loop). */
   z.object({ action: z.literal("finish") }),
@@ -124,6 +130,11 @@ export const LooperRequestSchema = z.discriminatedUnion("action", [
     action: z.literal("save"),
     name: name.optional(),
     passes: z.number().int().min(1).max(LOOPER_LIMITS.maxSavePasses).optional(),
+    /**
+     * Save the last overdub for checking instead of the loop: a stereo WAV, the take as the
+     * microphone recorded it on the left and what the speaker played on the right.
+     */
+    check: z.boolean().optional(),
   }),
   /** Keep the mixed loop (and with `layers`, each layer) as takes on this device (lab.takes). */
   z.object({
@@ -176,6 +187,20 @@ export const LooperLayerSchema = z.object({
   trimmed: z.boolean().optional(),
   /** How loud the loop's bleed taken out of this take was, dB relative to the take (cancelBleed). */
   bleedDb: z.number().optional(),
+  /** What cancelBleed did with this take, for checking (looper-dsp.ts's BleedReport). */
+  bleed: z
+    .object({
+      outcome: z.enum(["cancelled", "unclear", "unsure"]),
+      delayMs: z.number(),
+      sure: z.boolean(),
+      echoDb: z.number().optional(),
+      fit: z.number().optional(),
+      tailMs: z.number().optional(),
+      linearDb: z.number().optional(),
+      residualDb: z.number().optional(),
+      systemCancel: z.boolean().optional(),
+    })
+    .optional(),
 });
 export type LooperLayer = z.infer<typeof LooperLayerSchema>;
 
