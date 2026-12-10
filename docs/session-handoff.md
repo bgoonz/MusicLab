@@ -111,6 +111,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Claude, investigations 01+05, side session of investigations review), branch `claude/inv01-05-practice-measurement-79e251`: `apps/web/src/services/gap-click-measurement.ts` and a new practice-milestone module, `firebase.ts` (analytics init only, not checkout events), `PracticePage.tsx`, the three templates' result messages (Gap Click Ramp, Video Loop Practice, Interval Ear Trainer), `docs/investigations/01*`/`05*`, new study kit under `docs/investigations/`, `docs/human-tasks.md`.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
