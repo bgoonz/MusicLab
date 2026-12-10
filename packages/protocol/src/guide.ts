@@ -61,7 +61,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
           ai: true,
         },
         {
-          text: "Your tools sit beside the box: the five you use most, then the five newest. Show more opens every tool you've made.",
+          text: "Your five newest tools sit beside the box. Go to the rest of your tools opens every tool you've made.",
         },
       ],
       pairs: [
@@ -92,7 +92,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
       steps: [
         { text: "Search by name when the list is long." },
         {
-          text: "The Library shows the five you use most and the five newest. This page has every tool.",
+          text: "The Library shows your five newest tools. This page has every tool.",
         },
       ],
       pairs: [
@@ -298,9 +298,9 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     {
       id: "calendar",
       title: "Calendar: routines and your practice week",
-      body: "A routine is a list of drills (tools, each with a number of minutes). Make routines here, drag them onto days, and press Play to practice one start to finish with a timer. Or ask the planner to plan your week.",
+      body: "A routine is a list of drills (tools, each with a number of minutes). Make routines here, drag them onto days, and press Start to practice one start to finish with a timer. Or ask the planner to plan your week.",
       bodyNoAi:
-        "A routine is a list of drills (tools, each with a number of minutes). Make routines here, drag them onto days, and press Play to practice one start to finish with a timer.",
+        "A routine is a list of drills (tools, each with a number of minutes). Make routines here, drag them onto days, and press Start to practice one start to finish with a timer.",
       steps: [
         {
           text: "Make a routine, then add drills from your library and templates.",
@@ -327,7 +327,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
       id: "play-routine",
       collapsed: true,
       title: "Playing a routine",
-      body: "Each drill runs for its minutes and then moves on. Your session is logged, so the Calendar shows what you practiced.",
+      body: "Each drill has its minutes: a chime plays when time is up, and you decide when to move on. Your session is logged, so the Calendar shows what you practiced.",
       steps: [
         {
           text: "Pause, or skip a drill you can't do today; the log notes what you skipped.",
@@ -354,7 +354,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
         {
           text: "Keep a routine to one focus and 20–40 minutes; make several and spread them over the week.",
         },
-        { text: "Press Play to practice it start to finish." },
+        { text: "Press Start to practice it start to finish." },
         {
           text: "Use YouTube videos to paste a reference link or link a playlist for practice.",
         },
@@ -775,7 +775,7 @@ const WORKFLOWS: Workflow[] = [
       {
         to: "/calendar",
         label: "Play",
-        text: "Each day, press Play on today's routine. Your sessions are logged on the calendar.",
+        text: "Each day, press Start on today's routine. Your sessions are logged on the calendar.",
       },
     ],
   },

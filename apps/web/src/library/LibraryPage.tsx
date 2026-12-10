@@ -373,8 +373,8 @@ export function LibraryPage() {
           ) : mine.length === 0 ? (
             <EmptyState>
               {IS_NATIVE
-                ? "Tools you save are kept here, with every version."
-                : "Tools you build, customize or import are saved here, with every version."}
+                ? "Tools you save are kept here."
+                : "Tools you build, customize or import are saved here."}
             </EmptyState>
           ) : (
             <ToolList data-testid="my-tools" id="my-tools">
