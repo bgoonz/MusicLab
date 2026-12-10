@@ -108,6 +108,8 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 ## In flight
 
+- Bryan / Mac, Codex (sitemap refresh): checked Hosting sitemap for missing Community entries; `docs/rollback.md` and existing live app revision only.
+
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
