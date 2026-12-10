@@ -1,6 +1,6 @@
 # Reduce AI token spend while preserving tool quality
 
-**Status** · Proposed. Approve local preparation first, then decide whether to fund a capped benchmark. This proposal covers Practice Lab's AI tool builder, including create, refine and repair. The [investigation](../investigations/07-token-spend.md) covers the evidence and adjacent AI paths.
+**Status** · Local preparation built 10 December (stages 1 and 2 in code, behind a variant setting that defaults to today's prompt; the benchmark's dry run). The paid pilot below waits for Bryan. This proposal covers Practice Lab's AI tool builder, including create, refine and repair. The [investigation](../investigations/07-token-spend.md) covers the evidence and adjacent AI paths.
 
 ## Decision
 
@@ -37,6 +37,8 @@ Start with roughly 10–12 examples and select them by demonstrated behavior, in
 
 A local dry assembly with 12 examples produced 584,495 UTF-16 units, a 63.6% reduction from 1,604,066. This is a sizing candidate, with no output-quality result. It kept Gap Click Ramp, Chord Play-Along, Interval Ear Trainer, Sing-Back, Play It as Written, Tab Riff Trainer, Score Player, Looper, Transcribe Helper, Video Loop Practice, Roman Numeral Decoder and Spaced Repetition Quiz. Before freezing arm B, audit examples for missing capabilities and remove examples that duplicate the same behavior. The full SDK reference remains in both arms.
 
+**Re-audit, 10 December (main `4b759f8c`, 50 templates after the dedupe).** The 12 above left out every example of `lab.tuning`, `lab.analysis` and `<lab-tuner>`, of `lab.export`, `lab.render` and `<lab-pads>`, of `lab.notation`, `lab.voicings` and `<lab-staff-input>`. Score Player, Roman Numeral Decoder and Interval Ear Trainer duplicated behavior other picks show. Arm B is now **`curated-v1`, 13 examples**: Chord Play-Along, Functional Ear (replaces Interval Ear and adds `lab.voicings`), Gap Click Ramp, Groove Pads (export, render, notation), Intonation Drone (tuning, analysis, tuner), Key Signature Writer (staff input), Looper, Play It as Written, Sing-Back, Spaced Repetition Quiz, Tab Riff Trainer, Transcribe Helper and Video Loop Practice. Between them they use every lab namespace, `<lab-*>` element and permission any template uses except three that one template each uses: `lab.randomizer`, `<lab-sheet>` and `lab.pdf` (the reference documents all three). Size: **623,474 UTF-16 units, 61.1% less than the full 1,601,630.** A test fails if a listed template disappears or a template gains a capability no curated example shows ([list and reasons](../../packages/generator/src/prompt-variants.ts)).
+
 If pursuing C, cache a single stable core before adding variable examples. Select SDK sections and examples via checked-in capability mappings and API inspection first. Avoid an additional model call for retrieval until the deterministic baseline reaches its limit and the full end-to-end cost justifies it. When a source cannot be mapped reliably, select wider context. Measure image-only requests and cross-capability requests separately.
 
 ## Stage 3 · Evaluate the outputs and the invoice
@@ -56,6 +58,29 @@ An illustrative prefix comparison uses 100k input tokens purely as a unit of cal
 
 Also calculate the retry break-even point. If the baseline costs $1.00 per passing task and a candidate initially spends $0.60, a full $1.00 fallback in more than 40% of otherwise successful cases erases the initial savings, before counting missed tasks or longer waits. Use measured per-attempt outcomes in the real comparison.
 
+## Priced pilot plan (for Bryan's decision, not run)
+
+Built on 10 December; everything up to the paid call is in place and tested with a fake model. Reproduce the numbers with `npm run bench -- --dry` (no network, no spend).
+
+| | |
+| --- | --- |
+| Arms | `full` (today's prompt, 1,601,630 units, prefix `8e4dba6e…`) and `curated-v1` (623,474 units, prefix `20ee4fc1…`) |
+| Fixtures | The 12 pilot fixtures in [`scripts/bench-fixtures.ts`](../../scripts/bench-fixtures.ts): 7 create (incl. lesson notes and one rare feature arm B has no example of), 3 refine, 2 repair. 6 more are held out. |
+| Fixed | Claude Opus 5.5, medium effort, Auto off, no fallback model, 2 validation attempts, 1 transient retry, output ≤ 32,000 tokens (the hosted paid ceiling), one evaluation at a time, arm order alternated per fixture |
+| Calls | 24 evaluations; about 30 calls expected, 96 at most |
+| Estimate | **about $14** at the reference Opus 5.5 rates ($4 in, $20 out, $0.20 read, $8 one-hour write per M): one cold write per arm, then reads, ~12k output tokens, a quarter needing a correction |
+| Worst-case ceiling | $361 if every one of the 96 calls were a cold one-hour write of its whole input at 3 characters per token with the full output ceiling. Not a forecast, but why the run needs a cap. |
+| Cap | **Proposed: `--cap-usd 40`.** The runner stops before any call whose worst case would pass the cap, counts a call with no reported cost at its worst case, and writes every result as it goes. |
+
+**What Bryan decides:**
+1. Whether to run it, with which cap (proposed $40) and on which OpenRouter key. The script reads `OPENROUTER_API_KEY` from the local `.env`; it should be the paid key (**$300 in total, expires 31 May 2027**), never the free key (**$15 a month**). $40 is about 13% of the paid key.
+2. Check the routed endpoint's prices on OpenRouter's Opus 5.5 provider page the day of the run; if they differ from the reference rates, the estimate changes, the cap guard does not.
+3. Blind review afterwards (about 45 minutes): the 24 tools in shuffled, unlabelled pairs, rated on the fixture's checks, with Investigation 03's browser probes run first where they exist.
+
+**How to read it:** per result, `attempts` gives every call's role, cache reads and writes, reasoning and cost, and `prompt` the prefix hash. Compare cost per passing tool, first-pass and final pass rates, and cache write vs read tokens per arm. Twelve pairs can only catch a large regression or show the curated arm is not worse on the fixtures it covers; they can't prove equivalence (zero failures in 12 still allows a ~22% failure rate). If arm B is no worse and cheaper, the next step is the 60-fixture powered comparison or an internal canary behind the variant setting, not a rollout.
+
+**Command, once approved:** `npm run bench -- --cap-usd 40` (results in `bench/results/prompt/`).
+
 ## Stage 4 · Roll out or keep the baseline
 
 After quality and cost evidence support a candidate, deploy behind a server-side variant setting. Start with an isolated internal run, then a small cohort of eligible hosted traffic with stable assignment for the build and its follow-up attempts. Analyze free and paid separately. Leave the own-key default at the baseline until that path is evaluated across representative selected models. Keep routing, user permissions, content validation, charge calculation, repair limits and public UX constant during the prompt experiment. Use a stop switch that restores the baseline without altering saved tools, existing credits or in-progress runs.
@@ -73,4 +98,4 @@ Test these singly after the prompt comparison. Each adds a different failure mod
 
 ## Approval requested
 
-Approve implementation of the local measurement, fixture and comparison scaffolding as a follow-up. Then review the priced benchmark plan before authorizing paid calls. This proposal and its research used repository inspection and public sources. No paid benchmarks or production measurements were run.
+Approve implementation of the local measurement, fixture and comparison scaffolding as a follow-up. Then review the priced benchmark plan before authorizing paid calls. This proposal and its research used repository inspection and public sources. No paid benchmarks or production measurements were run. The local scaffolding was built on 10 December (see the [investigation's update](../investigations/07-token-spend.md#update-10-december-what-was-built)); the remaining approval is the [priced pilot](#priced-pilot-plan-for-bryans-decision-not-run).
