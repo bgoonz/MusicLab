@@ -7,6 +7,24 @@ On TestFlight 1.0 (2), Bryan found two problems:
 
 The audit is in [ios-mic-audio-inventory-2026-12-10.md](../investigations/ios-mic-audio-inventory-2026-12-10.md). This page covers what changed on branch `claude/app-final-review-9f4a59` and what to check on the phone.
 
+## 1.0 (5): the Looper won't record after leaving the app
+
+Bryan (10 December, 1.0 (4)): "After I came back from this chat and clicked record, it wouldn't start recording again. But it did work the first time. I think the bug may be when I leave the app."
+
+- **Cause (from the code; not reproduced on a phone).** The Looper keeps one AudioContext on the app page. When the app goes to the background, WebKit stops it ("suspended", or Safari's own "interrupted") and iOS takes the microphone back, and nothing in the Looper started it again. Its recordings run on that context's clock, so the next Record waited for a moment that never came: no samples, no layer, and "Already recording" for any later press. `lab.mic` already recovered (`keepRunning` in `sandbox/input.ts`), which is why the tuner wasn't affected.
+- **Fix:**
+  - Before every Record, Play or Check input, and when the page is shown again, the Looper resumes its context. If it doesn't run within a second, it makes a new one and the loop carries on playing from its start.
+  - Going to the background during a recording ends that layer, with "Recording stopped because Practice Lab went to the background. Press Record to record again."
+  - A microphone that ends (its track's "ended" event) or sends nothing for 2.5 seconds ends the recording with "The microphone stopped sending sound… Press Record to try again", so Record is never stuck.
+  - Native: `AudioSessionPlugin` makes the session active again when the app becomes active (`didBecomeActiveNotification`), besides after an interruption ends, a route change or a media services reset.
+- **Checked:** in the Simulator (debug build), record a layer, go to the home screen, come back, Overdub: 2 layers. The Simulator may not stop audio the way a phone does, so the phone check below still matters. Looper unit tests: background and back (the context resumed, then an overdub records), a context that won't resume (a new one, the loop plays, the overdub records), the background during a recording, a microphone that ends and one that goes quiet, then Record again. The other microphone paths: `lab.mic` has `keepRunning`; calibration resumes its context at the start; takes open a new microphone for each take; the takes' playback gain context resumes before playing.
+
+### Checks on 1.0 (5), leaving the app (about 2 minutes)
+
+1. Looper Pedal: record a layer. Go to the home screen (or another app) for 10 seconds, come back. Expected: press Record (overdub), it records.
+2. Same, but leave the app while a layer is recording. Expected: on return, the message says the recording stopped because the app went to the background; press Record and it records.
+3. Same, with a phone call or Siri in between.
+
 ## 1.0 (5): the Looper's quiet recordings
 
 Bryan (10 December), on 1.0 (4) and on his Mac with an SM57: the Looper "records and it picks up my voice extremely faintly, but in playback you basically can't hear it."

@@ -1,6 +1,7 @@
 import AVFoundation
 import Capacitor
 import Foundation
+import UIKit
 
 /// The app's AVAudioSession (apps/web/src/native/audio-session.ts, driven by
 /// apps/web/src/services/audio-session.ts, which counts the microphones open on the page).
@@ -15,8 +16,10 @@ import Foundation
 ///   clicks and notes aren't cancelled as echo), out of the speaker rather than the earpiece,
 ///   Bluetooth A2DP allowed, still mixing with others.
 ///
-/// After an interruption (a call, Siri, an alarm), a route change (headphones in or out) or a media
-/// services reset, the wanted setting is applied again. `describe()` reports the session for the
+/// After an interruption (a call, Siri, an alarm), a route change (headphones in or out), a media
+/// services reset, or the app coming back from the background, the wanted setting is applied again and
+/// the session made active. (1.0 (4): after a trip to another app the Looper's Record didn't start;
+/// iOS doesn't always send "interruption ended" for that.) `describe()` reports the session for the
 /// calibration details the musician can screenshot.
 @objc(AudioSessionPlugin)
 public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -46,6 +49,8 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
                            name: AVAudioSession.routeChangeNotification, object: session)
         center.addObserver(self, selector: #selector(servicesReset(_:)),
                            name: AVAudioSession.mediaServicesWereResetNotification, object: session)
+        center.addObserver(self, selector: #selector(becameActive(_:)),
+                           name: UIApplication.didBecomeActiveNotification, object: nil)
         queue.async { self.apply() }
     }
 
@@ -141,6 +146,10 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc private func servicesReset(_ notification: Notification) {
+        queue.async { self.apply() }
+    }
+
+    @objc private func becameActive(_ notification: Notification) {
         queue.async { self.apply() }
     }
 }

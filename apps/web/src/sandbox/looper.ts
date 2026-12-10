@@ -85,6 +85,12 @@ export interface LooperContext {
   createBufferSource(): SourceLike;
   createGain(): GainLike;
   close?(): Promise<void>;
+  /**
+   * "running", "suspended", "closed", or Safari's own "interrupted" (a call, Siri, or the app in the
+   * background). Missing in fakes that never stop.
+   */
+  readonly state?: string;
+  resume?(): Promise<void>;
 }
 export interface MicCapture {
   /**
@@ -109,7 +115,12 @@ export interface LooperEnv {
   openMic(
     context: LooperContext,
     onSamples: (frame: number, samples: Float32Array) => void,
-    options?: { deviceId?: string; channel?: number },
+    options?: {
+      deviceId?: string;
+      channel?: number;
+      /** The input stopped by itself (iOS took it back, another app took it, it was unplugged). */
+      onEnded?: () => void;
+    },
   ): Promise<MicCapture>;
   /** Audio inputs. `ask` opens the browser's microphone prompt so the names can be shown. */
   listInputs(
@@ -126,6 +137,11 @@ export interface LooperEnv {
   transcribe(samples: Float32Array, sampleRate: number): Promise<Transcription>;
   setInterval(fn: () => void, ms: number): number;
   clearInterval(id: number): void;
+  /**
+   * Calls `onChange(visible)` when the page is hidden (the app goes to the background) or shown again.
+   * Returns the cleanup. Missing in fakes.
+   */
+  watchPage?(onChange: (visible: boolean) => void): () => void;
 }
 
 export interface LooperHostOptions {
@@ -189,6 +205,8 @@ interface Recording {
    * until then; 1 for MIDI, which is already at its level.
    */
   boost: number | null;
+  /** When the input last sent samples (wall ms): a microphone that stops sending ends the recording. */
+  lastHeard: number;
   /**
    * Waiting to hear the input before the layer begins (startOn "sound"): the frame of the press, the
    * end of the quiet moment after it (a key's own click), when to give up, and the last few
@@ -225,6 +243,14 @@ const SOUND_IGNORE_S = 0.2;
 const SOUND_PREROLL_S = 0.03;
 const SOUND_WAIT_S = 30;
 const TICK_MS = 50;
+/** A microphone that sends nothing for this long has stopped (iOS took it back, or it was unplugged). */
+const SILENT_INPUT_MS = 2_500;
+/** How long to wait for a stopped context to start again before making a new one. */
+const RESUME_WAIT_MS = 1_000;
+const MIC_STOPPED =
+  "The microphone stopped sending sound (the phone may have paused it, or another app took it). Press Record to try again.";
+const LEFT_APP =
+  "Recording stopped because Practice Lab went to the background. Press Record to record again.";
 /** An input check stops by itself after this long. */
 const MONITOR_MS = 60_000;
 
@@ -385,6 +411,7 @@ export class LooperHost {
   #disposed = false;
   #state: LooperState = LOOPER_EMPTY;
   #source: "microphone" | "midi" = "microphone";
+  #unwatch: (() => void) | null = null;
   #deviceId = "";
   #deviceLabel = "Microphone";
   #permission: LooperSources["permission"] = "unknown";
@@ -403,6 +430,8 @@ export class LooperHost {
 
   constructor(options: LooperHostOptions) {
     this.#o = options;
+    this.#unwatch =
+      options.env.watchPage?.((visible) => this.#pageChanged(visible)) ?? null;
   }
 
   get state(): LooperState {
@@ -557,6 +586,7 @@ export class LooperHost {
       stopAfter: false,
       level: 0,
       boost: this.#source === "midi" ? 1 : null,
+      lastHeard: env.now(),
       sound: null,
     };
     if (first) {
@@ -619,6 +649,10 @@ export class LooperHost {
           mic = await env.openMic(ctx, hear, {
             deviceId: this.#deviceId || undefined,
             channel: this.#channel,
+            onEnded: () => {
+              if (this.#recording === recording)
+                this.#abandon(recording, MIC_STOPPED);
+            },
           });
           this.#permission = "granted";
           if (mic.channels) this.#channels = Math.min(32, mic.channels);
@@ -647,6 +681,7 @@ export class LooperHost {
       throw new Error("Recording was stopped.");
     }
     recording.mic = mic;
+    recording.lastHeard = env.now();
     recording.delayFrames = Math.round(mic.delay * rate);
     this.#tick();
     return { id: layer.id, startAt: env.wallTime(ctx, startTime) };
@@ -969,6 +1004,7 @@ export class LooperHost {
 
   #capture(recording: Recording, frame: number, samples: Float32Array) {
     if (this.#recording !== recording) return;
+    recording.lastHeard = this.#o.env.now();
     const from = frame - recording.delayFrames;
     if (recording.sound && !this.#hearStart(recording, from, samples)) {
       let peak = 0;
@@ -1556,6 +1592,8 @@ export class LooperHost {
 
   dispose() {
     this.#disposed = true;
+    this.#unwatch?.();
+    this.#unwatch = null;
     this.#monitor?.mic?.stop();
     this.#monitor = null;
     this.#recording?.mic?.stop();
@@ -1570,11 +1608,69 @@ export class LooperHost {
 
   /** The looper's one AudioContext; calls made while it's being created share it. */
   #context(): Promise<LooperContext> {
-    if (this.#ctx) return Promise.resolve(this.#ctx);
-    this.#creating ??= this.#createContext().finally(() => {
+    this.#creating ??= (
+      this.#ctx ? this.#awake(this.#ctx) : this.#createContext()
+    ).finally(() => {
       this.#creating = null;
     });
     return this.#creating;
+  }
+
+  /**
+   * The context, running. iOS stops it when the app goes to the background or a call comes in, and
+   * doesn't always start it again: 1.0 (4) recorded once, then after a trip to another app Record
+   * waited forever on a clock that didn't move. Resume it; if it won't run, start a new one (the
+   * loop keeps playing from its start).
+   */
+  async #awake(ctx: LooperContext): Promise<LooperContext> {
+    if (ctx.state === undefined || ctx.state === "running") return ctx;
+    if (ctx.state !== "closed" && ctx.resume) {
+      await this.#within(
+        ctx.resume().catch(() => {}),
+        RESUME_WAIT_MS,
+      );
+      if ((ctx.state as string) === "running") return ctx;
+    }
+    const playing = this.#play !== null;
+    this.#stopSources(ctx.currentTime);
+    for (const layer of [...this.#layers, ...this.#redo]) this.#release(layer);
+    this.#play = null;
+    this.#master?.disconnect();
+    this.#master = null;
+    this.#ctx = null;
+    void ctx.close?.()?.catch(() => {});
+    const fresh = await this.#createContext();
+    if (playing && this.#frames && this.#layers.length)
+      this.#startPlaying(fresh.currentTime + LEAD, 0);
+    return fresh;
+  }
+
+  /** `promise`, or nothing after `ms` (a resume that never answers). */
+  #within(promise: Promise<unknown>, ms: number): Promise<void> {
+    return new Promise<void>((resolve) => {
+      const timer = this.#o.env.setInterval(() => {
+        this.#o.env.clearInterval(timer);
+        resolve();
+      }, ms);
+      void promise.then(() => {
+        this.#o.env.clearInterval(timer);
+        resolve();
+      });
+    });
+  }
+
+  /** The app went to the background (or came back). */
+  #pageChanged(visible: boolean) {
+    if (!visible) {
+      // iOS takes the microphone away in the background: end the layer now, rather than keep one
+      // with a gap in it.
+      const recording = this.#recording;
+      if (recording && this.#source === "microphone")
+        this.#abandon(recording, LEFT_APP);
+      this.stopMonitor();
+      return;
+    }
+    if (this.#ctx && !this.#disposed) void this.#context().catch(() => {});
   }
 
   async #createContext(): Promise<LooperContext> {
@@ -1604,6 +1700,13 @@ export class LooperHost {
     this.#emit();
     if (this.#ticker !== null) return;
     this.#ticker = this.#o.env.setInterval(() => {
+      const recording = this.#recording;
+      if (
+        recording?.mic &&
+        this.#source === "microphone" &&
+        this.#o.env.now() - recording.lastHeard > SILENT_INPUT_MS
+      )
+        this.#abandon(recording, MIC_STOPPED);
       if (this.#recording && this.#ctx) this.#progress(this.#recording);
       if (
         this.#monitor &&
@@ -1876,6 +1979,8 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
         event: MessageEvent<{ frame: number; samples: Float32Array }>,
       ) => onSamples(event.data.frame, event.data.samples);
       const track = stream.getAudioTracks()[0];
+      const ended = () => options?.onEnded?.();
+      track?.addEventListener("ended", ended);
       const inputLatency =
         (track?.getSettings() as { latency?: number } | undefined)?.latency ??
         0.01;
@@ -1884,6 +1989,7 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
         delay: outputLatency + inputLatency + latencyMs() / 1000,
         channels,
         stop() {
+          track?.removeEventListener("ended", ended);
           node.port.onmessage = null;
           source.disconnect();
           node.disconnect();
@@ -2003,6 +2109,11 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
       });
     },
     setInterval: (fn, ms) => window.setInterval(fn, ms),
+    watchPage(onChange) {
+      const changed = () => onChange(document.visibilityState === "visible");
+      document.addEventListener("visibilitychange", changed);
+      return () => document.removeEventListener("visibilitychange", changed);
+    },
     clearInterval: (id) => window.clearInterval(id),
   };
 }

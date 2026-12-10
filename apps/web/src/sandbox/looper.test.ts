@@ -53,7 +53,18 @@ function fakeEnv(signal: (heardFrame: number) => number = () => 0.25) {
     onSamples: (frame: number, samples: Float32Array) => void;
     fed: number;
     open: boolean;
+    onEnded?: () => void;
   } | null = null;
+  /** The context's state as iOS leaves it, whether resume() works, and the page's visibility. */
+  const audio = {
+    state: "running",
+    resumeWorks: true,
+    resumed: 0,
+    made: 0,
+    silent: false,
+    page: null as ((visible: boolean) => void) | null,
+    endMic: () => mic?.onEnded?.(),
+  };
   const mics: { open: boolean }[] = [];
   const chosen = {
     deviceId: "",
@@ -63,8 +74,10 @@ function fakeEnv(signal: (heardFrame: number) => number = () => 0.25) {
   };
   const openCapture = (
     onSamples: (frame: number, samples: Float32Array) => void,
+    onEnded?: () => void,
   ) => {
     const state = {
+      onEnded,
       onSamples,
       fed: Math.round(context.currentTime * RATE),
       open: true,
@@ -85,6 +98,13 @@ function fakeEnv(signal: (heardFrame: number) => number = () => 0.25) {
     },
     sampleRate: RATE,
     destination: {},
+    get state() {
+      return audio.state;
+    },
+    async resume() {
+      audio.resumed += 1;
+      if (audio.resumeWorks) audio.state = "running";
+    },
     createBuffer(_channels, length, sampleRate): BufferLike {
       const data = new Float32Array(length);
       return {
@@ -141,14 +161,24 @@ function fakeEnv(signal: (heardFrame: number) => number = () => 0.25) {
   const transcribed: { samples: Float32Array; sampleRate: number }[] = [];
   const env: LooperEnv = {
     now: () => now,
-    context: async () => context,
+    context: async () => {
+      audio.made += 1;
+      audio.state = "running";
+      return context;
+    },
+    watchPage(onChange) {
+      audio.page = onChange;
+      return () => {
+        audio.page = null;
+      };
+    },
     contextTime: (_context, ms) => (ms - BASE) / 1000,
     wallTime: (_context, time) => BASE + time * 1000,
     async openMic(_context, onSamples, options) {
       chosen.kind = "mic";
       chosen.deviceId = options?.deviceId ?? "";
       chosen.channel = options?.channel ?? 0;
-      return openCapture(onSamples);
+      return openCapture(onSamples, options?.onEnded);
     },
     async listInputs() {
       return {
@@ -189,7 +219,7 @@ function fakeEnv(signal: (heardFrame: number) => number = () => 0.25) {
     const until = now + ms;
     while (now < until) {
       now = Math.min(until, now + 10);
-      if (mic?.open) {
+      if (mic?.open && !audio.silent) {
         const to = Math.round(context.currentTime * RATE);
         const samples = new Float32Array(to - mic.fed);
         for (let i = 0; i < samples.length; i++)
@@ -213,6 +243,7 @@ function fakeEnv(signal: (heardFrame: number) => number = () => 0.25) {
     mics,
     chosen,
     transcribed,
+    audio,
     now: () => now,
   };
 }
@@ -458,6 +489,90 @@ describe("the app's looper", () => {
       layers: [{ number: 1 }],
     });
     expect(host.state.length).toBeCloseTo(2.53, 2);
+  });
+
+  it("records again after the app was in the background and iOS stopped the sound (1.0 (4))", async () => {
+    const { host, advance, audio, states } = setup({ signal: () => 0.6 });
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4 },
+      true,
+    );
+    advance(2_600);
+    expect(host.state.layers).toHaveLength(1);
+    // To another app and back: WebKit leaves the context "interrupted".
+    audio.page!(false);
+    audio.state = "interrupted";
+    audio.page!(true);
+    await Promise.resolve();
+    expect(audio.resumed).toBe(1);
+    expect(audio.state).toBe("running");
+    advance(100);
+    await host.handle({ action: "record", passes: 1 }, true);
+    advance(600);
+    expect(host.state.status).toBe("overdubbing");
+    advance(2_500);
+    expect(host.state.layers).toHaveLength(2);
+    expect(audio.made).toBe(1);
+    // Going to the background mid-recording ends that layer and says why.
+    await host.handle({ action: "record", passes: 1 }, true);
+    advance(300);
+    audio.page!(false);
+    expect(host.state.status).not.toBe("overdubbing");
+    expect(states.at(-1)?.stopped).toMatch(/went to the background/);
+    expect(host.state.layers).toHaveLength(2);
+  });
+
+  it("makes a new context when the stopped one won't start, and keeps the loop playing", async () => {
+    const { host, advance, audio } = setup({ signal: () => 0.6 });
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4 },
+      true,
+    );
+    advance(2_600);
+    audio.state = "suspended";
+    audio.resumeWorks = false;
+    await host.handle({ action: "record", passes: 1 }, true);
+    expect(audio.resumed).toBe(1);
+    expect(audio.made).toBe(2);
+    advance(600);
+    expect(host.state.status).toBe("overdubbing");
+    advance(2_500);
+    expect(host.state).toMatchObject({ status: "playing" });
+    expect(host.state.layers).toHaveLength(2);
+  });
+
+  it("ends a recording when the microphone stops, by its own event or by going quiet, then records again", async () => {
+    const { host, advance, audio, states } = setup({ signal: () => 0.6 });
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4 },
+      true,
+    );
+    advance(300);
+    audio.endMic();
+    expect(host.state.status).toBe("empty");
+    expect(states.at(-1)?.stopped).toMatch(/microphone stopped sending/);
+    // A track that just stops sending, with no event.
+    advance(500);
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4 },
+      true,
+    );
+    advance(300);
+    audio.silent = true;
+    advance(3_000);
+    expect(host.state.status).toBe("empty");
+    expect(
+      states.filter((state) =>
+        state.stopped?.includes("microphone stopped sending"),
+      ),
+    ).toHaveLength(2);
+    audio.silent = false;
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4 },
+      true,
+    );
+    advance(2_600);
+    expect(host.state.layers).toHaveLength(1);
   });
 
   it("raises a quiet microphone layer to -6 dBFS, by at most +30 dB, as one gain", async () => {
