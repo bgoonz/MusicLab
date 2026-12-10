@@ -158,12 +158,10 @@ describe("lab.looper", () => {
     });
     await looper.monitor();
     await looper.monitor(false);
-    await looper.headphones(true);
-    expect(requests.slice(-4).map(([, p]) => p)).toEqual([
+    expect(requests.slice(-3).map(([, p]) => p)).toEqual([
       { action: "input", source: "microphone", deviceId: "iface", channel: 2 },
       { action: "monitor", on: true },
       { action: "monitor", on: false },
-      { action: "headphones", on: true },
     ]);
   });
 

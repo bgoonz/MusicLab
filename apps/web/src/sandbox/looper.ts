@@ -159,11 +159,6 @@ export interface LooperHostOptions {
   onTakes?(): void;
   /** The browser is asking for the microphone (and it wasn't already allowed). */
   onAsking?(asking: boolean): void;
-  /**
-   * Where the sound comes out (services/output-route.ts), sent in state.route so the tool can default
-   * its "I'm wearing headphones" setting. Asked at the start and when a recording begins; never throws.
-   */
-  outputRoute?(): Promise<"speaker" | "headphones" | "unknown">;
 }
 
 // ---------- the looper ----------
@@ -432,34 +427,11 @@ export class LooperHost {
   } | null = null;
   /** True until the microphone prompt this call opened has finished. */
   #asking = false;
-  /** Where the sound comes out, as far as outputRoute() could tell. */
-  #route: "speaker" | "headphones" | "unknown" = "unknown";
-  /** The tool's "I'm wearing headphones" setting; null until it says. */
-  #headphones: boolean | null = null;
 
   constructor(options: LooperHostOptions) {
     this.#o = options;
     this.#unwatch =
       options.env.watchPage?.((visible) => this.#pageChanged(visible)) ?? null;
-    this.#lookUpRoute();
-  }
-
-  /** Ask where the sound goes now (headphones may have gone in); a change is sent to the tool. */
-  #lookUpRoute() {
-    const lookup = this.#o.outputRoute;
-    if (!lookup) return;
-    Promise.resolve()
-      .then(lookup)
-      .then(
-        (route) => {
-          if (this.#disposed || route === this.#route) return;
-          this.#route = route;
-          this.#emit();
-        },
-        () => {
-          /* stays as it was */
-        },
-      );
   }
 
   get state(): LooperState {
@@ -537,12 +509,6 @@ export class LooperHost {
         if (!activated)
           throw new Error("Choose a file from a button the musician presses.");
         return this.loadFile();
-      case "headphones":
-        if (this.#headphones !== request.on) {
-          this.#headphones = request.on;
-          this.#emit();
-        }
-        return null;
     }
   }
 
@@ -591,7 +557,6 @@ export class LooperHost {
         "Only the first layer can wait for you to play; overdubs line up with the loop.",
       );
     this.#starts = [...this.#starts.filter((at) => now - at < 60_000), now];
-    this.#lookUpRoute();
     // The input check holds the input: let it go so the recording can open it.
     this.stopMonitor();
 
@@ -1826,8 +1791,6 @@ export class LooperHost {
         channel: this.#channel,
         channels: this.#channels,
       },
-      route: this.#route,
-      headphones: this.#headphones,
       ...extra,
     };
     this.#state = state;

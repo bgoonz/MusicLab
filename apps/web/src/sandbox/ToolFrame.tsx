@@ -410,7 +410,6 @@ export function ToolFrame({
         toolTitle: tool.manifest.title,
         env: kit.browserLooperEnv(() => loadLatency()?.latencyMs ?? 0),
         onAsking: (asking) => setAskingRecord(asking),
-        outputRoute: kit.currentOutputRoute,
         takes: kit.deviceTakeStore,
         saveFile: createExportGate({
           confirm: (file) =>

@@ -19,24 +19,8 @@ Bryan (10 December): now that the Looper records properly, it records its own me
 ### Checks on 1.0 (5), click and tip (about 2 minutes)
 
 1. Looper Pedal, With a click: press Record. Expected: four clicks of count-in, then no click while you play (the beat lights keep going), then the click again while the loop plays. Play the loop back: no click recorded in it.
-2. Advanced › I'm wearing headphones on (it replaced Click while recording, 10 December): the click carries on while recording.
+2. Advanced › Click while recording on: the click carries on while recording.
 3. On the speaker, after the first layer: the headphones tip under the tool. With headphones in (wired or AirPods): no tip. **Got it** hides it.
-
-## 1.0 (5): the Looper plays after the first layer, and Overdub counts in
-
-Bryan (10 December): "The second it finishes recording the baseline loop it immediately hops into overdub." He wants the loop to play after the first layer, an Overdub button that counts in with the metronome, and a way to say he wears headphones so the click keeps playing.
-
-- **After the first layer, it plays.** Nothing overdubbed by itself: the big button became Overdub as the loop closed, so a press meant for the end of the loop started an overdub. A press within 0.7 s after a layer closes is now ignored.
-- **Overdub counts in.** While the loop plays, the big button says Overdub (and "Count in, add a layer"). A press counts in one bar of the loop's beats (four even beats in a free loop), with clicks even when the click is off, then records from the top of the loop: "Overdub in 4, 3, 2, 1", then "Overdubbing". It records the passes set under Advanced (1 by default), or until pressed again. Pressing during the count-in cancels it. Count in one bar off: no clicks, it still starts at the top.
-- **Advanced › I'm wearing headphones** replaces Click while recording. On, the click keeps playing while recording and overdubbing, and the loop strip's headphones tip goes away. Until it's chosen it follows the app's output route (on in the iPhone app with headphones in; off on the speaker and in browsers that don't say).
-- **Tests:** `tests/e2e/looper-overdub.spec.ts`; `tests/e2e/looper-bleed.spec.ts` uses the new setting.
-
-### Checks on 1.0 (5), Overdub (about 2 minutes)
-
-1. Looper Pedal, 1 bar: Record. Expected: the count-in, the bar records, then it plays and keeps playing. Press nothing for a few passes: no overdub.
-2. Press Overdub. Expected: "Overdub in 4… 1" with four clicks, recording starts at the top of the loop, "Overdubbing", then it plays with two layers.
-3. Press Overdub, then again during the count-in. Expected: cancelled, the same layers, still playing.
-4. On the speaker: Advanced › I'm wearing headphones is off, the click stops while overdubbing. With AirPods in: it's on, the click carries on, no tip.
 
 ## Every tool: the sound comes back after another app (lab.sound and lab.clock recovery)
 

@@ -109,12 +109,7 @@ export function LooperPanel({
   if (!state.layers.length && state.status === "empty") return null;
   // Once there's a layer to overdub on, and only on the speaker: the tip goes at the end of the strip,
   // so nothing in the tool or the strip moves when it comes or goes.
-  // Not when the musician says (in the tool's settings) they're wearing headphones.
-  const tip =
-    route === "speaker" &&
-    state.headphones !== true &&
-    !dismissed &&
-    state.layers.length > 0;
+  const tip = route === "speaker" && !dismissed && state.layers.length > 0;
   const layers = state.layers.length;
   return (
     <div className={c("looper-strip")} data-testid="looper-panel">
