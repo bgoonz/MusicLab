@@ -1,3 +1,5 @@
+import { APP_MIC_SETTING } from "../services/mic-access";
+import { IS_NATIVE } from "../platform";
 import {
   LOOPER_EMPTY,
   LOOPER_LIMITS,
@@ -206,13 +208,20 @@ const newLayerId = () =>
   `layer-${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
 const mod = (value: number, n: number) => ((value % n) + n) % n;
 
+/** How to allow the microphone again, for this build (services/mic-access.ts). */
+function allowMicrophone(native = IS_NATIVE): string {
+  return native
+    ? `Turn on the microphone in ${APP_MIC_SETTING}`
+    : "Allow the microphone for this site in the browser";
+}
+
 /** Plain words for a failed microphone open. `refused` is a permission block, which pauses retries. */
 function micProblem(error: unknown): { text: string; refused: boolean } {
   const name = (error as { name?: string })?.name ?? "";
   const raw = error instanceof Error ? error.message : "refused";
   if (name === "NotAllowedError" || name === "SecurityError") {
     return {
-      text: "Allow the microphone for this site in the browser, then try again. Or use a MIDI keyboard or an audio file.",
+      text: `${allowMicrophone()}, then try again. Or use a MIDI keyboard or an audio file.`,
       refused: true,
     };
   }

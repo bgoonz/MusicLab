@@ -29,3 +29,22 @@
   display: inline-flex;
   gap: var(--space-2);
 }
+
+/* The details under a failed measurement: small, selectable, for a screenshot. */
+.details {
+  flex-basis: 100%;
+  margin: 0;
+  padding: var(--space-2);
+  max-height: 40vh;
+  overflow: auto;
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs, 11px);
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+  -webkit-user-select: text;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm, 6px);
+}

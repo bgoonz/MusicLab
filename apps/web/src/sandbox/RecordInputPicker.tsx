@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { APP_MIC_SETTING } from "../services/mic-access";
+import { IS_NATIVE } from "../platform";
 import { classes } from "../app/classes";
 import {
   DEFAULT_RECORD_INPUT,
@@ -86,7 +88,9 @@ export function RecordInputPicker({ busy }: { busy: boolean }) {
     const name = (e as { name?: string })?.name;
     setError(
       name === "NotAllowedError"
-        ? "Allow the microphone for this site in the browser, then try again."
+        ? IS_NATIVE
+          ? `Turn on the microphone in ${APP_MIC_SETTING}, then try again.`
+          : "Allow the microphone for this site in the browser, then try again."
         : name === "NotFoundError" || name === "OverconstrainedError"
           ? "That input isn't connected. Choose another one."
           : name === "NotReadableError"

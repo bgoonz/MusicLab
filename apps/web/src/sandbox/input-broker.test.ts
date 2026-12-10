@@ -1,0 +1,343 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { InputBroker, explain, keepRunning } from "./input";
+import { APP_MIC_SETTING } from "../services/mic-access";
+
+/**
+ * The microphone paths of the app's InputBroker, with a fake getUserMedia and Web Audio (vitest runs in
+ * Node): a refusal, a microphone unplugged or revoked mid-session, Stop, and closing the tool, plus the
+ * recovery after iOS interrupts audio (a call, Siri, the app in the background).
+ */
+
+class FakeTrack extends EventTarget {
+  stopped = false;
+  stop() {
+    this.stopped = true;
+  }
+  getSettings() {
+    return { latency: 0.01 };
+  }
+  /** The system ended the track: unplugged, or permission revoked mid-session. */
+  end() {
+    this.dispatchEvent(new Event("ended"));
+  }
+}
+
+class FakeStream {
+  track = new FakeTrack();
+  getTracks() {
+    return [this.track];
+  }
+  getAudioTracks() {
+    return [this.track];
+  }
+}
+
+class FakeContext extends EventTarget {
+  static last: FakeContext | null = null;
+  state: string = "running";
+  sampleRate = 48_000;
+  currentTime = 0;
+  resumes = 0;
+  closed = false;
+  destination = {};
+  audioWorklet = { addModule: async () => {} };
+  constructor() {
+    super();
+    FakeContext.last = this;
+  }
+  async resume() {
+    this.resumes += 1;
+    this.state = "running";
+  }
+  async close() {
+    this.closed = true;
+    this.state = "closed";
+  }
+  createMediaStreamSource() {
+    return { connect: (node: unknown) => node };
+  }
+  createGain() {
+    const gain = { gain: { value: 1 }, connect: (node: unknown) => node };
+    return gain;
+  }
+  /** iOS took the audio away (a call), or gave it back. */
+  set(state: string) {
+    this.state = state;
+    this.dispatchEvent(new Event("statechange"));
+  }
+}
+
+class FakeWorkletNode {
+  port: { onmessage: ((event: MessageEvent) => void) | null } = {
+    onmessage: null,
+  };
+  connect(node: unknown) {
+    return node;
+  }
+}
+
+const domError = (name: string) =>
+  Object.assign(new Error(`${name} from the browser`), { name });
+
+let doc: EventTarget & { visibilityState: string };
+
+function stubBrowser(getUserMedia: () => Promise<unknown>) {
+  doc = Object.assign(new EventTarget(), { visibilityState: "visible" });
+  vi.stubGlobal("navigator", {
+    mediaDevices: { getUserMedia: vi.fn(getUserMedia) },
+    permissions: { query: async () => ({ state: "prompt" }) },
+  });
+  vi.stubGlobal("document", doc);
+  vi.stubGlobal("window", {
+    clearInterval: () => {},
+    setInterval: () => 0,
+  });
+  vi.stubGlobal("AudioContext", FakeContext);
+  vi.stubGlobal("AudioWorkletNode", FakeWorkletNode);
+}
+
+function broker() {
+  const sent: { kind: string; reason?: string }[] = [];
+  const changes: [string, boolean][] = [];
+  const asking: boolean[] = [];
+  const blocked: string[] = [];
+  const instance = new InputBroker(
+    (event) => sent.push(event as { kind: string }),
+    (source, active) => changes.push([source, active]),
+    (_source, now) => asking.push(now),
+    (source) => blocked.push(source),
+  );
+  return { instance, sent, changes, asking, blocked };
+}
+
+beforeEach(() => {
+  FakeContext.last = null;
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe("opening the microphone for a tool", () => {
+  it("listens, and Stop releases the microphone (the iPhone's mic light goes out)", async () => {
+    const stream = new FakeStream();
+    stubBrowser(async () => stream);
+    const { instance, changes, sent } = broker();
+    await instance.start("microphone");
+    expect(instance.listening.microphone).toBe(true);
+    expect(changes).toEqual([["microphone", true]]);
+
+    instance.stop("microphone");
+    expect(stream.track.stopped).toBe(true);
+    expect(FakeContext.last?.closed).toBe(true);
+    expect(instance.listening.microphone).toBe(false);
+    expect(changes.at(-1)).toEqual(["microphone", false]);
+    expect(sent.at(-1)).toMatchObject({ kind: "stopped" });
+  });
+
+  it("closing the tool (dispose) releases the microphone too", async () => {
+    const stream = new FakeStream();
+    stubBrowser(async () => stream);
+    const { instance } = broker();
+    await instance.start("microphone");
+    instance.dispose();
+    expect(stream.track.stopped).toBe(true);
+    expect(instance.listening.microphone).toBe(false);
+  });
+
+  it("asks only once when a tool asks twice at the same time", async () => {
+    const stream = new FakeStream();
+    stubBrowser(async () => stream);
+    const { instance } = broker();
+    await Promise.all([
+      instance.start("microphone"),
+      instance.start("microphone"),
+    ]);
+    expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets go at once when the tool closed while the phone was still asking", async () => {
+    const stream = new FakeStream();
+    let answer!: (value: unknown) => void;
+    stubBrowser(() => new Promise((resolve) => (answer = resolve)));
+    const { instance } = broker();
+    const starting = instance.start("microphone");
+    instance.dispose();
+    answer(stream);
+    await expect(starting).rejects.toThrow("Listening was stopped.");
+    expect(stream.track.stopped).toBe(true);
+    expect(instance.listening.microphone).toBe(false);
+  });
+});
+
+describe("a refused microphone", () => {
+  it("tells the app (so it can show where to turn it back on) and gives the tool a clear reason", async () => {
+    stubBrowser(async () => {
+      throw domError("NotAllowedError");
+    });
+    const { instance, blocked, changes, asking } = broker();
+    await expect(instance.start("microphone")).rejects.toThrow(
+      /Microphone access was blocked|doesn't have permission/,
+    );
+    expect(blocked).toEqual(["microphone"]);
+    expect(changes).toEqual([]);
+    // The "why we ask" note is gone once the prompt is answered.
+    expect(asking.at(-1)).toBe(false);
+    expect(instance.listening.microphone).toBe(false);
+  });
+
+  it("doesn't call a busy microphone a refusal", async () => {
+    stubBrowser(async () => {
+      throw domError("NotReadableError");
+    });
+    const { instance, blocked } = broker();
+    await expect(instance.start("microphone")).rejects.toThrow(/in use/);
+    expect(blocked).toEqual([]);
+  });
+
+  it("can try again after the musician changes the setting", async () => {
+    const stream = new FakeStream();
+    let allowed = false;
+    stubBrowser(async () => {
+      if (!allowed) throw domError("NotAllowedError");
+      return stream;
+    });
+    const { instance } = broker();
+    await expect(instance.start("microphone")).rejects.toThrow();
+    allowed = true;
+    await instance.start("microphone");
+    expect(instance.listening.microphone).toBe(true);
+  });
+});
+
+describe("the microphone going away mid-session", () => {
+  it("stops listening and says why when the track ends (unplugged, or permission revoked)", async () => {
+    const stream = new FakeStream();
+    stubBrowser(async () => stream);
+    const { instance, sent, changes } = broker();
+    await instance.start("microphone");
+    stream.track.end();
+    expect(instance.listening.microphone).toBe(false);
+    expect(sent.at(-1)).toEqual({
+      kind: "stopped",
+      source: "microphone",
+      reason: "The microphone was disconnected.",
+    });
+    expect(changes.at(-1)).toEqual(["microphone", false]);
+    expect(FakeContext.last?.closed).toBe(true);
+  });
+
+  it("resumes the audio after a phone call or Siri interrupted it", async () => {
+    const stream = new FakeStream();
+    stubBrowser(async () => stream);
+    const { instance } = broker();
+    await instance.start("microphone");
+    const context = FakeContext.last!;
+    const before = context.resumes;
+    context.set("interrupted");
+    expect(context.resumes).toBe(before + 1);
+    expect(context.state).toBe("running");
+  });
+
+  it("waits for the app to come back to the front before resuming", async () => {
+    const stream = new FakeStream();
+    stubBrowser(async () => stream);
+    const { instance } = broker();
+    await instance.start("microphone");
+    const context = FakeContext.last!;
+    const before = context.resumes;
+    doc.visibilityState = "hidden";
+    context.set("suspended");
+    expect(context.resumes).toBe(before);
+    doc.visibilityState = "visible";
+    doc.dispatchEvent(new Event("visibilitychange"));
+    expect(context.resumes).toBe(before + 1);
+  });
+
+  it("stops watching once the tool stops listening", async () => {
+    const stream = new FakeStream();
+    stubBrowser(async () => stream);
+    const { instance } = broker();
+    await instance.start("microphone");
+    const context = FakeContext.last!;
+    instance.stop("microphone");
+    const before = context.resumes;
+    context.state = "suspended";
+    doc.dispatchEvent(new Event("visibilitychange"));
+    stream.track.dispatchEvent(new Event("unmute"));
+    expect(context.resumes).toBe(before);
+  });
+});
+
+describe("keepRunning", () => {
+  const setup = (state: string) => {
+    const context = Object.assign(new EventTarget(), {
+      state,
+      resume: vi.fn(async () => {}),
+    });
+    const track = new EventTarget();
+    const page = Object.assign(new EventTarget(), {
+      visibilityState: "visible" as DocumentVisibilityState,
+    });
+    const release = keepRunning(
+      context as unknown as Parameters<typeof keepRunning>[0],
+      track,
+      page,
+    );
+    return { context, track, page, release };
+  };
+
+  it("resumes when the track is unmuted after an interruption", () => {
+    const { context, track } = setup("suspended");
+    track.dispatchEvent(new Event("unmute"));
+    expect(context.resume).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a running or closed context alone", () => {
+    for (const state of ["running", "closed"]) {
+      const { context, track, page } = setup(state);
+      track.dispatchEvent(new Event("unmute"));
+      page.dispatchEvent(new Event("visibilitychange"));
+      context.dispatchEvent(new Event("statechange"));
+      expect(context.resume, state).not.toHaveBeenCalled();
+    }
+  });
+
+  it("never throws when resume is refused", async () => {
+    const { context, track } = setup("interrupted");
+    context.resume.mockRejectedValueOnce(new Error("not now"));
+    expect(() => track.dispatchEvent(new Event("unmute"))).not.toThrow();
+  });
+
+  it("removes every listener on release", () => {
+    const { context, track, page, release } = setup("suspended");
+    release();
+    track.dispatchEvent(new Event("unmute"));
+    page.dispatchEvent(new Event("visibilitychange"));
+    context.dispatchEvent(new Event("statechange"));
+    expect(context.resume).not.toHaveBeenCalled();
+  });
+});
+
+describe("the error a tool sees", () => {
+  it("points the app's musicians to the phone's Settings", () => {
+    vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: () => {} } });
+    expect(explain(domError("NotAllowedError"), true).message).toContain(
+      APP_MIC_SETTING,
+    );
+    expect(explain(domError("NotAllowedError"), false).message).toMatch(
+      /site settings/,
+    );
+  });
+
+  it("says the device can't record when there's no getUserMedia at all", () => {
+    vi.stubGlobal("navigator", {});
+    expect(explain(new Error("x"), true).message).toBe(
+      "The microphone can't be used on this device.",
+    );
+    expect(explain(new Error("x"), false).message).toMatch(/Safari/);
+  });
+
+  it("keeps an unknown error as it is", () => {
+    vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: () => {} } });
+    const error = new Error("Something odd");
+    expect(explain(error, true)).toBe(error);
+  });
+});

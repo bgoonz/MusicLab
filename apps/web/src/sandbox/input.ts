@@ -12,6 +12,8 @@ import {
   rawAudio,
   stopTracks,
 } from "../services/raw-mic";
+import { isMicBlocked, micProblem } from "../services/mic-access";
+import { IS_NATIVE } from "../platform";
 
 /**
  * Listens to the microphone and MIDI keyboards on behalf of one running tool. Sandboxed tools
@@ -58,32 +60,53 @@ class LabInput extends AudioWorkletProcessor {
 registerProcessor("lab-input", LabInput);`;
 }
 
-function explain(error: unknown): Error {
-  const name = (error as { name?: string })?.name;
-  if (name === "NotAllowedError" || name === "SecurityError")
-    return new Error(
-      "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again.",
-    );
-  if (name === "NotFoundError")
-    return new Error("No microphone was found. Connect one and try again.");
-  if (name === "NotReadableError" || name === "AbortError")
-    return new Error(
-      "The microphone is in use by another app. Close that app (or a call) and try again.",
-    );
-  if (name === "OverconstrainedError")
-    return new Error(
-      "That microphone isn't available. Choose another one and try again.",
-    );
+/** The error a tool sees when the microphone can't be opened: what happened and what to do. */
+export function explain(error: unknown, native = IS_NATIVE): Error {
   // No getUserMedia at all (an in-app browser, an old phone): its message is a bare "Not supported".
-  if (
-    name === "NotSupportedError" ||
-    typeof navigator === "undefined" ||
-    !navigator.mediaDevices?.getUserMedia
-  )
-    return new Error(
-      "This browser can't use the microphone here. Open the page in Safari, Chrome or Firefox and try again.",
-    );
-  return error instanceof Error ? error : new Error(String(error));
+  if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia)
+    return new Error(micProblem({ name: "NotSupportedError" }, native).text);
+  const problem = micProblem(error, native);
+  if (problem.kind === "other")
+    return error instanceof Error ? error : new Error(String(error));
+  return new Error(problem.text);
+}
+
+/**
+ * Brings a microphone's audio back after iOS interrupted it: a phone call, Siri, an alarm, or the app
+ * going to the background. WebKit suspends (or marks "interrupted") the AudioContext and mutes the
+ * track, and doesn't always resume it, so a tuner would sit silent after the call. Resumes when the
+ * track is unmuted, the page is visible again, or the context changes state while the page is visible.
+ * Returns the cleanup.
+ */
+export function keepRunning(
+  context: Pick<
+    AudioContext,
+    "state" | "resume" | "addEventListener" | "removeEventListener"
+  >,
+  track: Pick<
+    MediaStreamTrack,
+    "addEventListener" | "removeEventListener"
+  > | null,
+  doc: Pick<
+    Document,
+    "visibilityState" | "addEventListener" | "removeEventListener"
+  > = document,
+): () => void {
+  const recover = () => {
+    if (doc.visibilityState !== "visible") return;
+    // "interrupted" is Safari's own state, outside the TypeScript type.
+    const state = context.state as string;
+    if (state === "suspended" || state === "interrupted")
+      void context.resume().catch(() => {});
+  };
+  context.addEventListener("statechange", recover);
+  track?.addEventListener("unmute", recover);
+  doc.addEventListener("visibilitychange", recover);
+  return () => {
+    context.removeEventListener("statechange", recover);
+    track?.removeEventListener("unmute", recover);
+    doc.removeEventListener("visibilitychange", recover);
+  };
 }
 
 /** Whether this site already has the microphone (so the browser won't ask). Unknown counts as no. */
@@ -102,10 +125,12 @@ export class InputBroker {
   #send: (event: InputEvent) => void;
   #onChange: (source: InputSource, active: boolean) => void;
   #onAsking: (source: InputSource, asking: boolean) => void;
+  #onBlocked: (source: InputSource) => void;
   #mic: {
     stream: MediaStream;
     context: AudioContext;
     chordTimer?: number;
+    release: () => void;
   } | null = null;
   #midi: MIDIAccess | null = null;
   /** A start in progress per source, shared by repeated requests so only one device is opened. */
@@ -115,20 +140,61 @@ export class InputBroker {
 
   /**
    * `onAsking` is told while the browser is asking the musician for the microphone (and wasn't
-   * already allowed), so the app can say why underneath its prompt.
+   * already allowed), so the app can say why underneath its prompt. `onBlocked` is told when the
+   * musician (or the phone) refused the microphone, so the app can say where to turn it back on.
    */
   constructor(
     send: (event: InputEvent) => void,
     onChange: (source: InputSource, active: boolean) => void,
     onAsking: (source: InputSource, asking: boolean) => void = () => {},
+    onBlocked: (source: InputSource) => void = () => {},
   ) {
-    this.#send = send;
+    this.#send = (event) => {
+      send(event);
+      for (const tap of [...this.#taps]) tap(event);
+    };
     this.#onChange = onChange;
     this.#onAsking = onAsking;
+    this.#onBlocked = onBlocked;
   }
 
   get listening() {
     return { microphone: this.#mic !== null, midi: this.#midi !== null };
+  }
+
+  #taps = new Set<(event: InputEvent) => void>();
+
+  /**
+   * Every event this broker sends, before the tool's own filtering (calibration hears the attacks the
+   * controller holds back from the tool). Returns an unsubscribe function.
+   */
+  listen(listener: (event: InputEvent) => void) {
+    this.#taps.add(listener);
+    return () => {
+      this.#taps.delete(listener);
+    };
+  }
+
+  /** Whether the microphone is open and finding attacks (not in chord mode). */
+  get hearsOnsets() {
+    return this.#mic !== null && this.#mic.chordTimer === undefined;
+  }
+
+  /**
+   * The open microphone's audio context and track. The context is already running (iOS lets a page
+   * that is capturing play without a new tap), so calibration plays its clicks on it rather than a
+   * context of its own, on the same clock as the attacks.
+   */
+  get microphone(): {
+    context: AudioContext;
+    track: MediaStreamTrack | null;
+  } | null {
+    return this.#mic
+      ? {
+          context: this.#mic.context,
+          track: this.#mic.stream.getAudioTracks()[0] ?? null,
+        }
+      : null;
   }
 
   async start(source: InputSource, chords = false) {
@@ -150,6 +216,7 @@ export class InputBroker {
     delete this.#starting[source];
     if (source === "microphone" && this.#mic) {
       window.clearInterval(this.#mic.chordTimer);
+      this.#mic.release();
       stopTracks(this.#mic.stream);
       void this.#mic.context.close();
       this.#mic = null;
@@ -184,6 +251,7 @@ export class InputBroker {
     try {
       stream = await devices.getUserMedia({ audio: rawAudio() });
     } catch (error) {
+      if (isMicBlocked(error)) this.#onBlocked("microphone");
       throw explain(error);
     } finally {
       asking = false;
@@ -215,6 +283,7 @@ export class InputBroker {
       if (this.#mic?.stream === stream)
         this.stop("microphone", "The microphone was disconnected.");
     });
+    const release = keepRunning(context, track ?? null);
     if (chords) {
       const spectrum = context.createAnalyser();
       spectrum.fftSize = context.sampleRate > 60000 ? 16384 : 8192;
@@ -228,7 +297,7 @@ export class InputBroker {
           midi: chordPitches(db, context.sampleRate / spectrum.fftSize),
         });
       }, 80);
-      this.#mic = { stream, context, chordTimer };
+      this.#mic = { stream, context, chordTimer, release };
       this.#onChange("microphone", true);
       return;
     }
@@ -287,7 +356,7 @@ export class InputBroker {
       }
     };
 
-    this.#mic = { stream, context };
+    this.#mic = { stream, context, release };
     this.#onChange("microphone", true);
   }
 
@@ -296,7 +365,9 @@ export class InputBroker {
     const generation = this.#generation.midi;
     if (!navigator.requestMIDIAccess)
       throw new Error(
-        "This browser doesn't support MIDI keyboards. Try Chrome or Edge.",
+        IS_NATIVE
+          ? "MIDI keyboards don't work in the app yet. They work on practicelabmusic.com in Chrome or Edge."
+          : "This browser doesn't support MIDI keyboards. Try Chrome or Edge.",
       );
     let access: MIDIAccess;
     try {

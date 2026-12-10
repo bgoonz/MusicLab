@@ -1,3 +1,4 @@
+import * as Tone from "tone";
 import {
   LIMITS,
   SDK_VERSION,
@@ -77,6 +78,11 @@ import {
   voiceLead,
 } from "./voicings";
 import { createSound } from "./sound";
+import {
+  connectAudioSession,
+  createAudioSession,
+  type ContextLike,
+} from "./audio-session";
 import { createTheory } from "./theory";
 import { createYouTube } from "./youtube";
 import { createOpenLink } from "./open-link";
@@ -124,7 +130,12 @@ export type { Midi, TimedMidiNote } from "./input/midi";
 export type { Onset, PitchReading, TimingResult } from "./input/analysis";
 export type { CalibrationResult } from "./input/calibration";
 export type { LabExcerpt } from "./excerpt";
-export type { HeardNote, ReadingOptions, ReadingResult, WrittenNote } from "./reading";
+export type {
+  HeardNote,
+  ReadingOptions,
+  ReadingResult,
+  WrittenNote,
+} from "./reading";
 export type { LibraryEntry, LibraryFilter, LibraryFormat } from "./library";
 export type { YouTubeOptions } from "./youtube";
 export type { Chart, ChartBar, ChartChord } from "./charts";
@@ -236,7 +247,10 @@ const SOUNDING = [
 ] as const;
 
 function createLab(host: LabHost) {
-  const sound = createSound();
+  const session = createAudioSession({
+    context: () => Tone.getContext().rawContext as unknown as ContextLike,
+  });
+  const sound = createSound(session);
   const input = {
     permissions: host.manifest.permissions,
     request: host.request,
@@ -268,6 +282,7 @@ function createLab(host: LabHost) {
   );
   const toolTuning = createToolTuning();
   const mic = createMic(input, () => toolTuning.current);
+  connectAudioSession(session, { onInput: host.onInput, mic });
   return {
     version: SDK_VERSION,
     /** The running tool's manifest. */

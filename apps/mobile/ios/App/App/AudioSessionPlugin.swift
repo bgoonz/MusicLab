@@ -1,0 +1,146 @@
+import AVFoundation
+import Capacitor
+import Foundation
+
+/// The app's AVAudioSession (apps/web/src/native/audio-session.ts, driven by
+/// apps/web/src/services/audio-session.ts, which counts the microphones open on the page).
+///
+/// Before build 3 nothing set it: the web view's own choice and the tool frame's
+/// `navigator.audioSession.type = "playback"` fought over it, so calibration heard 2 of 8 clicks and
+/// Gap Click Ramp played no count-in while the microphone listened. Now:
+///
+/// - at launch, and whenever no microphone is open: `.playback`, mixing with other apps, so the
+///   metronome sounds even with the silent switch on and a podcast or Music keeps playing;
+/// - while a microphone is open: `.playAndRecord` in `.measurement` mode (no voice processing, so the
+///   clicks and notes aren't cancelled as echo), out of the speaker rather than the earpiece,
+///   Bluetooth A2DP allowed, still mixing with others.
+///
+/// After an interruption (a call, Siri, an alarm), a route change (headphones in or out) or a media
+/// services reset, the wanted setting is applied again. `describe()` reports the session for the
+/// calibration details the musician can screenshot.
+@objc(AudioSessionPlugin)
+public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "AudioSessionPlugin"
+    public let jsName = "AudioSession"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "setCapturing", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "describe", returnType: CAPPluginReturnPromise),
+    ]
+
+    /// AVAudioSession calls can take a moment; keep them off the main thread, in order.
+    private let queue = DispatchQueue(label: "com.practicelabmusic.audio-session")
+    private var capturing = false
+    private var lastError: String?
+
+    static let playbackOptions: AVAudioSession.CategoryOptions = [.mixWithOthers]
+    static let captureOptions: AVAudioSession.CategoryOptions = [
+        .defaultToSpeaker, .allowBluetoothA2DP, .mixWithOthers,
+    ]
+
+    public override func load() {
+        let center = NotificationCenter.default
+        let session = AVAudioSession.sharedInstance()
+        center.addObserver(self, selector: #selector(interrupted(_:)),
+                           name: AVAudioSession.interruptionNotification, object: session)
+        center.addObserver(self, selector: #selector(routeChanged(_:)),
+                           name: AVAudioSession.routeChangeNotification, object: session)
+        center.addObserver(self, selector: #selector(servicesReset(_:)),
+                           name: AVAudioSession.mediaServicesWereResetNotification, object: session)
+        queue.async { self.apply() }
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    /// Set the category this moment needs. Called on `queue` only.
+    private func apply() {
+        let session = AVAudioSession.sharedInstance()
+        do {
+            if capturing {
+                try session.setCategory(.playAndRecord, mode: .measurement, options: Self.captureOptions)
+            } else {
+                try session.setCategory(.playback, mode: .default, options: Self.playbackOptions)
+            }
+            try session.setActive(true)
+            lastError = nil
+        } catch {
+            lastError = error.localizedDescription
+        }
+    }
+
+    /// Whether the session is already what this moment needs (so a route change doesn't reset it for nothing).
+    private func isApplied() -> Bool {
+        let session = AVAudioSession.sharedInstance()
+        return capturing
+            ? session.category == .playAndRecord && session.mode == .measurement
+            : session.category == .playback
+    }
+
+    /// `{ capturing }`: whether a microphone is open on the page.
+    @objc func setCapturing(_ call: CAPPluginCall) {
+        let on = call.getBool("capturing") ?? false
+        queue.async {
+            self.capturing = on
+            self.apply()
+            call.resolve()
+        }
+    }
+
+    /// The session as it is now, for the calibration details.
+    @objc func describe(_ call: CAPPluginCall) {
+        queue.async {
+            let session = AVAudioSession.sharedInstance()
+            let route = session.currentRoute
+            var result: [String: Any] = [
+                "nativeWants": self.capturing ? "playAndRecord/measurement" : "playback",
+                "category": session.category.rawValue.replacingOccurrences(of: "AVAudioSessionCategory", with: ""),
+                "mode": session.mode.rawValue.replacingOccurrences(of: "AVAudioSessionMode", with: ""),
+                "options": Self.describe(session.categoryOptions),
+                "inputs": route.inputs.map { $0.portType.rawValue }.joined(separator: ", "),
+                "outputs": route.outputs.map { $0.portType.rawValue }.joined(separator: ", "),
+                "sampleRate": session.sampleRate,
+                "ioBufferMs": (session.ioBufferDuration * 10000).rounded() / 10,
+                "inputLatencyMs": (session.inputLatency * 10000).rounded() / 10,
+                "outputLatencyMs": (session.outputLatency * 10000).rounded() / 10,
+                "inputAvailable": session.isInputAvailable,
+                "otherAudioPlaying": session.isOtherAudioPlaying,
+                "outputVolume": (Double(session.outputVolume) * 100).rounded() / 100,
+            ]
+            if let error = self.lastError { result["nativeError"] = error }
+            call.resolve(result)
+        }
+    }
+
+    static func describe(_ options: AVAudioSession.CategoryOptions) -> String {
+        let names: [(AVAudioSession.CategoryOptions, String)] = [
+            (.mixWithOthers, "mixWithOthers"),
+            (.duckOthers, "duckOthers"),
+            (.defaultToSpeaker, "defaultToSpeaker"),
+            (.allowBluetoothHFP, "allowBluetoothHFP"),
+            (.allowBluetoothA2DP, "allowBluetoothA2DP"),
+            (.allowAirPlay, "allowAirPlay"),
+        ]
+        let set = names.filter { options.contains($0.0) }.map { $0.1 }
+        return set.isEmpty ? "none" : set.joined(separator: ", ")
+    }
+
+    @objc private func interrupted(_ notification: Notification) {
+        guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
+        queue.async { self.apply() }
+    }
+
+    /// Headphones in or out: put the wanted setting back if the change took it away. Not for a category
+    /// change (the web view's own, or ours), so the two never take turns setting it.
+    @objc private func routeChanged(_ notification: Notification) {
+        guard let raw = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+              let reason = AVAudioSession.RouteChangeReason(rawValue: raw),
+              reason != .categoryChange else { return }
+        queue.async { if !self.isApplied() { self.apply() } }
+    }
+
+    @objc private func servicesReset(_ notification: Notification) {
+        queue.async { self.apply() }
+    }
+}

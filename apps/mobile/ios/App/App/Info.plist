@@ -22,6 +22,10 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Practice Lab listens to you while a practice tool is open (for example to tune, hear the notes you play, or time your claps). The sound is processed on your device and is not recorded or sent anywhere unless you choose to record a take.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Practice Lab uses the camera only when you choose Take Video while opening a video for a practice tool. The video stays on your device.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Practice Lab saves a recording or video you export to your photo library only when you choose Save in the share sheet.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>

@@ -52,6 +52,7 @@ import {
 } from "@practice-lab/protocol";
 import type { ProgressRepository } from "../services/progress";
 import { loadLatency, onLatencyChange } from "../services/latency";
+import { isCapturing, onCaptureChange } from "../services/audio-session";
 import { measureLatency } from "./calibration";
 import { InputBroker } from "./input";
 import { IS_NATIVE } from "../platform";
@@ -86,6 +87,8 @@ export type SandboxEvent =
   | { kind: "input"; source: InputSource; active: boolean }
   /** The browser is asking the musician for the microphone on this tool's behalf, or stopped asking. */
   | { kind: "input-asking"; source: InputSource; asking: boolean }
+  /** The musician (or the phone) refused the microphone for this tool: only the settings turn it back on. */
+  | { kind: "input-blocked"; source: InputSource }
   /**
    * The tool started or stopped making music: its lab.clock or a lab.sound (reported by the SDK), or
    * the app listening to the microphone or MIDI for it (not while measuring latency). Sounds are only
@@ -230,6 +233,15 @@ export class SandboxController {
         type: "input",
         event: { kind: "latency", ms: latency?.latencyMs ?? 0 },
       });
+  });
+
+  /**
+   * Whether any microphone is open on the app page reaches the tool, whose SDK sets the iPhone's
+   * shared audio session to match and resumes its sound (services/audio-session.ts).
+   */
+  #stopCaptureWatch = onCaptureChange((on) => {
+    if (this.#ready && this.#status !== "stopped")
+      this.#post({ type: "input", event: { kind: "capture", on } });
   });
 
   constructor(options: SandboxOptions) {
@@ -424,6 +436,7 @@ export class SandboxController {
     // Closing a tool always stops listening for it.
     this.#calibrating?.abort();
     this.#stopLatencyWatch();
+    this.#stopCaptureWatch();
     this.#input?.dispose();
     this.#input = null;
     for (const waiting of this.#snapshots.values())
@@ -458,6 +471,7 @@ export class SandboxController {
     try {
       return await measureLatency({
         signal: calibrating.signal,
+        broker: this.#input,
         ...(onProgress ? { onProgress } : {}),
       });
     } finally {
@@ -623,6 +637,9 @@ export class SandboxController {
               }
             : {}),
         });
+        // A microphone already open on the page (another tool's, the tuner popup): play-and-record.
+        if (isCapturing())
+          this.#post({ type: "input", event: { kind: "capture", on: true } });
         this.#startWatchdog();
         break;
       case "loaded":
@@ -769,6 +786,7 @@ export class SandboxController {
       },
       (source, asking) =>
         this.#options.onEvent({ kind: "input-asking", source, asking }),
+      (source) => this.#options.onEvent({ kind: "input-blocked", source }),
     );
     return this.#input;
   }

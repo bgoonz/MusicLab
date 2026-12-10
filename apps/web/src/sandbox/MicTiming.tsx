@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { CALIBRATION_CLICKS } from "./calibration";
+import {
+  CALIBRATION_CLICKS,
+  lastCalibrationDetails,
+  type CalibrationDetails,
+} from "./calibration";
+import { describeAudioSession } from "../services/audio-session";
 import type { SandboxController } from "./controller";
 import { loadLatency, onLatencyChange } from "../services/latency";
 import { classes } from "../app/classes";
@@ -16,8 +21,49 @@ export const judgesTiming = (html: string) =>
 type State =
   | { kind: "idle" }
   | { kind: "measuring"; played: number }
-  | { kind: "failed"; message: string }
+  | { kind: "failed"; message: string; details?: string }
   | { kind: "done"; latencyMs: number };
+
+const round = (value: unknown) =>
+  typeof value === "number" ? Math.round(value * 1000) / 1000 : value;
+
+/**
+ * The details under a failed measurement, one fact per line, for a screenshot: the audio session
+ * (this page's type, and in the iPhone app the AVAudioSession category, mode, options and route),
+ * the audio context, the microphone's settings as the device applied them, and what was heard.
+ */
+export function calibrationDetailLines(
+  details: CalibrationDetails | null,
+  session: Record<string, unknown>,
+): string[] {
+  const lines = Object.entries(session).map(
+    ([key, value]) =>
+      `${key}: ${typeof value === "object" ? JSON.stringify(value) : String(value)}`,
+  );
+  if (!details) return [...lines, "No measurement yet."];
+  lines.push(
+    `microphone: ${details.sharedMicrophone ? "the tool's" : "opened for this"}`,
+    `context: ${details.contextState}, ${details.sampleRate} Hz, base ${round(details.baseLatency) ?? "?"} s, output ${round(details.outputLatency) ?? "?"} s`,
+    `attacks: ${details.attacks} (loudest ${round(details.loudestAttack)})`,
+  );
+  if (details.heard !== undefined)
+    lines.push(`heard: ${details.heard} of ${details.clicks}`);
+  if (details.error) lines.push(`error: ${details.error}`);
+  const track = details.track;
+  if (track) {
+    for (const key of [
+      "echoCancellation",
+      "noiseSuppression",
+      "autoGainControl",
+      "sampleRate",
+      "channelCount",
+      "latency",
+    ])
+      if (key in track)
+        lines.push(`track ${key}: ${String(round(track[key]))}`);
+  } else lines.push("track: none");
+  return lines;
+}
 
 /**
  * Microphone timing, for tools that judge timing by ear. Every device takes a little time to hear a
@@ -67,6 +113,20 @@ export function MicTiming({
     }
   }
 
+  /** What the audio session and the last measurement looked like (Bryan screenshots this). */
+  async function showDetails(message: string) {
+    const session = await describeAudioSession().catch(
+      (error: Error) => ({ session: error.message }) as Record<string, unknown>,
+    );
+    setState({
+      kind: "failed",
+      message,
+      details: calibrationDetailLines(lastCalibrationDetails(), session).join(
+        "\n",
+      ),
+    });
+  }
+
   function notNow() {
     localStorage.setItem(LATER, "1");
     setLater(true);
@@ -99,10 +159,24 @@ export function MicTiming({
         data-testid="mic-timing"
       >
         <span>{state.message}</span>
+        {state.details ? (
+          <pre className={c("details")} data-testid="mic-timing-details">
+            {state.details}
+          </pre>
+        ) : null}
         <span className={c("actions")}>
           <Button size="sm" variant="primary" onClick={() => void measure()}>
             Try again
           </Button>
+          {state.details ? null : (
+            <Button
+              size="sm"
+              data-testid="mic-timing-show-details"
+              onClick={() => void showDetails(state.message)}
+            >
+              Details
+            </Button>
+          )}
           <Button size="sm" onClick={() => setState({ kind: "idle" })}>
             Close
           </Button>

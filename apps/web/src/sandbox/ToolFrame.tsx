@@ -49,6 +49,8 @@ import { MediaPanel } from "./MediaPanel";
 import { createMediaTranscriber } from "./media-transcribe";
 import { monoSamples, transcribeSamples } from "./transcribe";
 import { MicTiming, judgesTiming } from "./MicTiming";
+import { MicBlocked } from "./MicBlocked";
+import { IS_NATIVE } from "../platform";
 import {
   addToolForHelp,
   noteToolError,
@@ -140,8 +142,11 @@ const MAX_CONTENT_HEIGHT = 3_000;
  * This note is the whole explanation: there is no separate "Allow microphone" screen before the
  * browser's prompt (Bryan, 7 December 2026), so it names the prompt and the button to press.
  */
-const MIC_PURPOSE =
-  "Your browser is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.";
+const MIC_PURPOSE = `${
+  IS_NATIVE
+    ? "Practice Lab is asking to use the microphone."
+    : "Your browser is asking to use the microphone."
+} Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.`;
 
 /** lab.memory for a frame shown outside the app's services (kept until the page reloads). */
 let pageMemory: MemoryBackend | null = null;
@@ -264,6 +269,8 @@ export function ToolFrame({
     midi: false,
   });
   const [askingMic, setAskingMic] = useState(false);
+  // The microphone was refused: say where to turn it back on (MicBlocked.tsx).
+  const [micBlocked, setMicBlocked] = useState(false);
   // Full tool stages use the reported height so scrolling stays on the page.
   const [contentHeight, setContentHeight] = useState<number | null>(null);
   // lab.video / lab.youtube: the video the tool offered, and its commands in order.
@@ -535,6 +542,14 @@ export function ToolFrame({
           }));
         if (event.kind === "input-asking" && event.source === "microphone")
           setAskingMic(event.asking);
+        if (event.kind === "input-blocked" && event.source === "microphone")
+          setMicBlocked(true);
+        if (
+          event.kind === "input" &&
+          event.source === "microphone" &&
+          event.active
+        )
+          setMicBlocked(false);
         if (event.kind === "status" && FAILURE_TITLES[event.status]) {
           setListening({ microphone: false, midi: false });
           // The recording signs are hidden while it's stopped, so nothing may go on recording or
@@ -850,6 +865,9 @@ export function ToolFrame({
           >
             {MIC_PURPOSE}
           </p>
+        )}
+        {micBlocked && !askingMic && !failure && (
+          <MicBlocked onClose={() => setMicBlocked(false)} />
         )}
         {askingRecord && !failure && (
           <p

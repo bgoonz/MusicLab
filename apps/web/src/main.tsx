@@ -10,6 +10,7 @@ import { App, preloadPage } from "./app/App";
 import { createPlatform } from "./app/services";
 import { IS_NATIVE } from "./platform";
 import { recoverFromStaleChunk } from "./app/chunk-recovery";
+import { installCaptureTracking } from "./services/audio-session";
 
 /** The longest the pre-rendered page waits for the app before the app draws anyway. */
 const START_WAIT_MS = 4000;
@@ -21,6 +22,10 @@ const START_WAIT_MS = 4000;
 window.addEventListener("vite:preloadError", () => {
   recoverFromStaleChunk();
 });
+
+// Count every microphone this page opens, so the iPhone's shared audio session can follow it
+// (services/audio-session.ts). Before anything can ask for one.
+installCaptureTracking();
 
 const platform = createPlatform();
 

@@ -57,8 +57,16 @@ export function SearchField({
         <input
           id={id}
           type="search"
+          // The phone keyboard's return key reads "search", and closes the keyboard: results filter as
+          // you type, so there is nothing to submit.
+          enterKeyHint="search"
           onChange={(event) => onChange(event.target.value)}
           {...rest}
+          onKeyDown={(event) => {
+            rest.onKeyDown?.(event);
+            if (event.key === "Enter" && !event.defaultPrevented)
+              event.currentTarget.blur();
+          }}
         />
       </span>
     </div>

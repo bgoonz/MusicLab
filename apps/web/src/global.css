@@ -205,6 +205,14 @@ html.native-app
   html.native-app body {
     padding-bottom: calc(62px + env(safe-area-inset-bottom));
   }
+  /* While the keyboard is up (native/shell.ts) the web view ends at the keyboard, so the tab bar would ride on
+     top of it: it steps aside, as tab bars do in iOS apps. */
+  html.native-app.keyboard-open [data-testid="tab-bar"] {
+    display: none;
+  }
+  html.native-app.keyboard-open body {
+    padding-bottom: 0;
+  }
 }
 button {
   font: inherit;

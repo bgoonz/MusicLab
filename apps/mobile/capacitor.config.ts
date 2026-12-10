@@ -1,4 +1,5 @@
 import type { CapacitorConfig } from "@capacitor/cli";
+import { KeyboardResize } from "@capacitor/keyboard";
 
 /**
  * The iOS and Android apps (docs/plans/capacitor-app.md). The app is the website's own bundle, built
@@ -28,6 +29,13 @@ const config: CapacitorConfig = {
       launchFadeOutDuration: 200,
       backgroundColor: "#16181d",
       showSpinner: false,
+    },
+    // The web view ends at the keyboard (so the sticky top bar never slides under the status bar), and
+    // the form bar (‹ › Done) that marks a web page stays hidden. native/shell.ts hides the tab bar
+    // while the keyboard is up and matches its colour to the theme.
+    Keyboard: {
+      resize: KeyboardResize.Native,
+      resizeOnFullScreen: true,
     },
   },
 };
