@@ -2115,6 +2115,47 @@ describe("buying and spending credits", () => {
     });
   });
 
+  it("still sends the tool, without a cost, when settling the charge fails", async () => {
+    const ledger = new CreditLedger(d1());
+    await ledger.credit({ uid: "ann", kind: "grant", amountMicro: 2_000_000, now: 1 });
+    ledger.settle = async () => {
+      throw new Error("D1 hiccup");
+    };
+    const t = setup({
+      ledger,
+      config: {
+        billing: {
+          live: true,
+          holdUsd: 1,
+          buildHoldUsd: 2,
+          automaticTax: false,
+          appCheck: false,
+          turnHourUsd: 1,
+          turnDailyHours: 4,
+          turnServiceDailyHours: 100,
+          paidModels: ["anthropic/claude-opus-5.5", "openai/gpt-6.2-sol"],
+          paidMaxTokens: 32_000,
+          upstreamLowUsd: 20,
+          upstreamStopUsd: 5,
+          packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }],
+          creditsPerUsd: 200,
+        },
+      },
+    });
+    const paid = await t
+      .build("ann", {
+        mode: "create",
+        prompt: "a drone",
+        model: "anthropic/claude-opus-5.5",
+        effort: "high",
+        payWith: "credits",
+      })
+      .catch(() => null);
+    const tool = paid?.events?.find((e) => e.type === "tool");
+    expect(tool).toBeTruthy();
+    expect(tool).not.toHaveProperty("cost");
+  });
+
   it("does not spend credits when the musician asked to use free AI and it is used up", async () => {
     const ledger = new CreditLedger(d1());
     await ledger.credit({

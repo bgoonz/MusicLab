@@ -1743,7 +1743,13 @@ export function createFreeApp(deps: FreeAppDeps) {
         const costMicro = paid ? knownMicro : upstreamMicro;
         const settled = settle(outcome, costMicro, upstreamMicro);
         deps.waitUntil?.(settled);
-        const settledWith = await settled;
+        // A settle that fails must not cost the musician their tool: it is sent without a cost line,
+        // then the failure goes on as before.
+        let settleFailure: unknown = null;
+        const settledWith = await settled.catch((error: unknown) => {
+          settleFailure = error ?? new Error("settle failed");
+          return undefined;
+        });
         if (outcome.ok && finalLater) {
           // What it really cost, read after settling; nothing when it couldn't be read (fail-soft).
           const cost = isRunCost(settledWith) ? settledWith : undefined;
@@ -1751,6 +1757,7 @@ export function createFreeApp(deps: FreeAppDeps) {
             () => {},
           );
         }
+        if (settleFailure) throw settleFailure;
         if (runId) {
           // Kept for the app to collect if its stream broke. A paid request is charged only when it worked.
           await store
