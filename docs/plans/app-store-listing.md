@@ -237,10 +237,9 @@ form in the app (Settings → About).
    on each Community tool page (linking to the Terms), and the Terms' Community rules say nothing beyond
    13+ may be published. Review notes above. If App Review asks for an age gate, option B in
    [app-store-age-labels.md](app-store-age-labels.md) is next.
-3. **Universal links and the index of tools (4.7.4). Half built** on `claude/app-review-ugc`: the website serves
-   `/.well-known/apple-app-site-association` (a rewrite to `app-links/apple-app-site-association.json`), and the
-   app sends a website link to React Router. Still needed: the Associated Domains capability in Xcode (A22), which
-   changes the App ID on developer.apple.com.
+3. **Universal links and the index of tools (4.7.4). Built:** the website serves
+   `/.well-known/apple-app-site-association` (Apple's CDN has it), the app sends a website link to React Router, and
+   `App.entitlements` has `applinks:practicelabmusic.com` (A22, 10 December).
 4. **Reports reach a person within 24 hours. Built** on `claude/app-review-ugc`: a report emails Bryan at once
    through the daily alert's Email Routing binding (`POST /free/report-alert`). Needs a Worker deploy.
 
