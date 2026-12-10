@@ -21,6 +21,12 @@ import { parseMidiMessage } from "@practice-lab/sdk/analysis";
 import { encodeWav as encodePcmWav } from "@practice-lab/sdk/wav";
 import { bucketPeaks } from "../services/peaks";
 import {
+  applyGain,
+  MAKEUP_TARGET,
+  makeupGain,
+  peakOf,
+} from "../services/makeup-gain";
+import {
   addWorklet,
   isNoMicrophone,
   mediaDevicesOrThrow,
@@ -178,6 +184,12 @@ interface Recording {
   stopAfter: boolean;
   level: number;
   /**
+   * Make-up gain for a quiet microphone (services/makeup-gain.ts): decided once most of the layer
+   * is in (when its preview starts, or when it's kept), then applied to every later sample. Null
+   * until then; 1 for MIDI, which is already at its level.
+   */
+  boost: number | null;
+  /**
    * Waiting to hear the input before the layer begins (startOn "sound"): the frame of the press, the
    * end of the quiet moment after it (a key's own click), when to give up, and the last few
    * milliseconds of input, so the layer can begin just before the first loud sample.
@@ -187,6 +199,9 @@ interface Recording {
     ignoreUntil: number;
     deadline: number;
     ring: Float32Array;
+    /** The quietest 10 ms of the quiet moment, so a faint input still counts as playing. */
+    quietest: number;
+    window: { peak: number; filled: number; frames: number };
   } | null;
 }
 
@@ -197,14 +212,30 @@ const REFUSED_PAUSE_MS = 10_000;
 const PREVIEW_AHEAD = 0.35;
 /** Changes land this far (s) after now, so every source starts together. */
 const LEAD = 0.04;
-/** Waiting for sound: how loud counts as playing (sample level), the quiet moment after the press, the input kept from before it, and how long to wait. */
+/**
+ * Waiting for sound: how loud counts as playing (sample level), the quiet moment after the press, the
+ * input kept from before it, and how long to wait. "Playing" is 6 times the quietest moment after
+ * the press, between 0.01 (-40 dBFS: a faint dynamic microphone) and 0.04 (-28 dBFS).
+ */
 const SOUND_THRESHOLD = 0.04;
+const SOUND_THRESHOLD_MIN = 0.01;
+const SOUND_OVER_NOISE = 6;
+const SOUND_WINDOW_S = 0.01;
 const SOUND_IGNORE_S = 0.2;
 const SOUND_PREROLL_S = 0.03;
 const SOUND_WAIT_S = 30;
 const TICK_MS = 50;
 /** An input check stops by itself after this long. */
 const MONITOR_MS = 60_000;
+
+/** How loud counts as playing, given the quietest moment after the press. */
+export function soundThreshold(quietest: number): number {
+  if (!Number.isFinite(quietest)) return SOUND_THRESHOLD;
+  return Math.min(
+    SOUND_THRESHOLD,
+    Math.max(SOUND_THRESHOLD_MIN, quietest * SOUND_OVER_NOISE),
+  );
+}
 
 const newLayerId = () =>
   `layer-${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
@@ -525,6 +556,7 @@ export class LooperHost {
       previewed: false,
       stopAfter: false,
       level: 0,
+      boost: this.#source === "midi" ? 1 : null,
       sound: null,
     };
     if (first) {
@@ -563,6 +595,12 @@ export class LooperHost {
         ignoreUntil: startFrame + Math.round(SOUND_IGNORE_S * rate),
         deadline: startFrame + Math.round(SOUND_WAIT_S * rate),
         ring: new Float32Array(Math.max(1, Math.round(SOUND_PREROLL_S * rate))),
+        quietest: Infinity,
+        window: {
+          peak: 0,
+          filled: 0,
+          frames: Math.max(1, Math.round(SOUND_WINDOW_S * rate)),
+        },
       };
       recording.startFrame = Number.MAX_SAFE_INTEGER;
       recording.anchorFrame = Number.MAX_SAFE_INTEGER;
@@ -864,6 +902,7 @@ export class LooperHost {
     data.set(recording.free!.subarray(0, n));
     recording.layer.data = data;
     recording.free = null;
+    this.#settleBoost(recording);
     recording.bars = length.bars;
     recording.endFrame = recording.startFrame + n;
     this.#setLength(n, length.bars, recording.bpm, recording.beatsPerBar);
@@ -896,7 +935,20 @@ export class LooperHost {
       const frame = from + i;
       if (frame < sound.pressFrame) continue;
       const sample = samples[i]!;
-      if (frame >= sound.ignoreUntil && Math.abs(sample) >= SOUND_THRESHOLD) {
+      if (frame < sound.ignoreUntil) {
+        // Measure the room: the quietest 10 ms (a key's click is louder, and short).
+        const w = sound.window;
+        w.peak = Math.max(w.peak, Math.abs(sample));
+        if (++w.filled >= w.frames) {
+          sound.quietest = Math.min(sound.quietest, w.peak);
+          w.peak = 0;
+          w.filled = 0;
+        }
+      }
+      if (
+        frame >= sound.ignoreUntil &&
+        Math.abs(sample) >= soundThreshold(sound.quietest)
+      ) {
         const start = Math.max(sound.pressFrame, frame - ring.length);
         recording.sound = null;
         recording.startFrame = start;
@@ -930,10 +982,12 @@ export class LooperHost {
       return;
     }
     let sum = 0;
+    const boost = recording.boost ?? 1;
     for (let i = 0; i < samples.length; i++) {
       const heard = from + i;
-      const sample = samples[i]!;
-      sum += sample * sample;
+      const raw = samples[i]!;
+      sum += raw * raw;
+      const sample = raw * boost;
       if (
         heard < recording.startFrame ||
         (recording.endFrame !== null && heard >= recording.endFrame)
@@ -989,6 +1043,7 @@ export class LooperHost {
       ctx.currentTime >= end - PREVIEW_AHEAD
     ) {
       recording.previewed = true;
+      this.#settleBoost(recording);
       if (recording.first) {
         this.#setLength(
           recording.layer.data.length,
@@ -1021,15 +1076,31 @@ export class LooperHost {
       this.#keepLayer(recording);
   }
 
+  /** Decide a quiet microphone layer's make-up gain from what's in, and apply it to that. */
+  #settleBoost(recording: Recording) {
+    if (recording.boost !== null) return;
+    const gain = makeupGain(peakOf(recording.layer.data));
+    applyGain(recording.layer.data, gain);
+    recording.boost = gain;
+  }
+
   #keepLayer(recording: Recording) {
     const ctx = this.#ctx!;
     recording.mic?.stop();
     this.#recording = null;
     const layer = recording.layer;
-    layer.peak = layer.data.reduce(
-      (peak, sample) => Math.max(peak, Math.abs(sample)),
-      0,
-    );
+    if (recording.boost === null) this.#settleBoost(recording);
+    else if (recording.boost > 1) {
+      // The last moment was louder than what came before: bring it down to the target (never
+      // below the level it was played at), so the layer can't clip.
+      const peak = peakOf(layer.data);
+      if (peak > MAKEUP_TARGET * 1.001)
+        applyGain(
+          layer.data,
+          Math.max(1 / recording.boost, MAKEUP_TARGET / peak),
+        );
+    }
+    layer.peak = peakOf(layer.data);
     layer.forward = null;
     layer.reversed = null;
     if (recording.first)
@@ -1350,6 +1421,9 @@ export class LooperHost {
       for (let i = 0; i < one.length; i++)
         one[i] = one[i]! + layer.data[i]! * gain;
     }
+    // Layers that add up past full scale: the whole loop comes down together, so the file can't clip.
+    const loudest = peakOf(one);
+    if (loudest > 0.99) applyGain(one, 0.99 / loudest);
     if (this.#reverse) one.reverse();
     const samples = new Float32Array(one.length * passes);
     for (let pass = 0; pass < passes; pass++)

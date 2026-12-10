@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ExportFile, LooperState } from "@practice-lab/protocol";
 import { memoryTakeStore } from "../services/tool-takes";
+import { MAKEUP_MAX, MAKEUP_TARGET } from "../services/makeup-gain";
 import {
   LooperHost,
   applyMidi,
@@ -9,6 +10,7 @@ import {
   layerPeaks,
   renderMidiVoices,
   resampleMono,
+  soundThreshold,
   type BufferLike,
   type GainLike,
   type LooperContext,
@@ -322,8 +324,9 @@ describe("the app's looper", () => {
 
   it("records a first layer of whole bars, lined up by this device's latency, and loops it on time", async () => {
     // Each heard frame carries its own number, so the layer shows exactly where every sample landed.
+    // Loud enough (up to 1) that no make-up gain is added.
     const { host, advance, sources, states, mics } = setup({
-      signal: (frame) => (frame - 1_000) / 10_000,
+      signal: (frame) => (frame - 1_000) / 2_000,
     });
     const started = (await host.handle(
       {
@@ -365,14 +368,14 @@ describe("the app's looper", () => {
     expect(playing(sources)).toHaveLength(1);
     expect(layer!.data()).toHaveLength(2_000);
     for (const i of [0, 1, 999, 1_999])
-      expect(layer!.data()[i]).toBeCloseTo(i / 10_000, 6);
+      expect(layer!.data()[i]).toBeCloseTo(i / 2_000, 6);
     expect(phase(layer!, 5, 2_000)).toBe(0);
     expect(host.state.start).toBe(BASE + 3_000);
     expect(host.state.pass).toBe(0);
   });
 
   it("overdubs in line with the loop, wrapping round its end, and keeps layers sample-aligned", async () => {
-    const { host, advance, sources } = setup({ signal: () => 0.1 });
+    const { host, advance, sources } = setup({ signal: () => 0.6 });
     await host.handle(
       { action: "record", bars: 1, bpm: 120, beatsPerBar: 4 },
       true,
@@ -398,8 +401,8 @@ describe("the app's looper", () => {
       live.find((s) => s.output !== live[0]!.output && s !== live[0]) ??
       live[1]!;
     // Every position of the overdub was recorded once.
-    expect(Math.min(...overdub.data())).toBeCloseTo(0.1, 6);
-    expect(Math.max(...overdub.data())).toBeCloseTo(0.1, 6);
+    expect(Math.min(...overdub.data())).toBeCloseTo(0.6, 6);
+    expect(Math.max(...overdub.data())).toBeCloseTo(0.6, 6);
   });
 
   it("closes a free loop on finish, rounded to the beat", async () => {
@@ -455,6 +458,73 @@ describe("the app's looper", () => {
       layers: [{ number: 1 }],
     });
     expect(host.state.length).toBeCloseTo(2.53, 2);
+  });
+
+  it("raises a quiet microphone layer to -6 dBFS, by at most +30 dB, as one gain", async () => {
+    const record = async (level: number) => {
+      const { host, advance, sources } = setup({ signal: () => level });
+      await host.handle(
+        { action: "record", bars: 1, bpm: 120, beatsPerBar: 4 },
+        true,
+      );
+      advance(2_600);
+      expect(host.state.status).toBe("playing");
+      return { data: playing(sources)[0]!.data(), host };
+    };
+    // A faint SM57 straight into an interface: about -26 dBFS.
+    const quiet = await record(0.05);
+    expect(Math.min(...quiet.data)).toBeCloseTo(MAKEUP_TARGET, 5);
+    expect(Math.max(...quiet.data)).toBeCloseTo(MAKEUP_TARGET, 5);
+    expect(quiet.host.state.layers[0]!.peak).toBeCloseTo(0.501, 3);
+    // Near silence comes up by +30 dB and no more, so the room's hiss stays quiet.
+    const silent = await record(0.001);
+    expect(Math.max(...silent.data)).toBeCloseTo(0.001 * MAKEUP_MAX, 5);
+    // Already loud: left as it was.
+    const loud = await record(0.8);
+    expect(Math.max(...loud.data)).toBeCloseTo(0.8, 5);
+  });
+
+  it("brings a boosted layer back down when its last moment was louder, never below what was played", async () => {
+    // Quiet until just after the preview starts (heard frame ~1 690), then loud.
+    const { host, advance, sources } = setup({
+      signal: (frame) => (frame >= 1_900 ? 0.4 : 0.05),
+    });
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4 },
+      true,
+    );
+    advance(2_600);
+    expect(host.state.status).toBe("playing");
+    const data = playing(sources)[0]!.data();
+    expect(Math.max(...data)).toBeLessThanOrEqual(MAKEUP_TARGET + 1e-6);
+    expect(Math.min(...data)).toBeGreaterThanOrEqual(0.05);
+    // Still one gain for the whole layer: loud and quiet keep their ratio.
+    expect(Math.max(...data) / Math.min(...data)).toBeCloseTo(8, 4);
+  });
+
+  it("hears a faint input start when the room is quiet", async () => {
+    // A dynamic microphone with no preamp: playing at -36 dBFS over a -60 dBFS room.
+    const signal = (frame: number) => (frame >= 3_000 ? 0.016 : 0.001);
+    const { host, advance } = setup({ signal });
+    await host.handle(
+      {
+        action: "record",
+        startOn: "sound",
+        bars: null,
+        bpm: 120,
+        beatsPerBar: 4,
+        quantize: "none",
+      },
+      true,
+    );
+    advance(2_000);
+    expect(host.state.status).toBe("waiting");
+    advance(1_500);
+    expect(host.state.status).toBe("recording");
+    expect(soundThreshold(Infinity)).toBe(0.04);
+    expect(soundThreshold(0.001)).toBe(0.01);
+    expect(soundThreshold(0.004)).toBeCloseTo(0.024, 6);
+    expect(soundThreshold(0.02)).toBe(0.04);
   });
 
   it("waits for sound before a loop set in bars, gives up after half a minute of quiet, and won't wait in an overdub", async () => {

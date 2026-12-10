@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MAKEUP_TARGET } from "../services/makeup-gain";
 import { TAKES_LIMITS, type TakesState } from "@practice-lab/protocol";
 import { memoryTakeStore, type StoredTake } from "../services/tool-takes";
 import {
@@ -19,7 +20,7 @@ function fakeEnv(options: { refuseMic?: boolean } = {}) {
   let nextTimer = 1;
   const tracks: { stopped: boolean }[] = [];
   const recorders: (MediaRecorderLike & { chunk(bytes: number): void })[] = [];
-  const audios: (AudioLike & { played: number[] })[] = [];
+  const audios: (AudioLike & { played: number[]; gain: number })[] = [];
   const transcribed: { from?: number; to?: number; offset?: number }[] = [];
   const env: TakeEnv = {
     now: () => now,
@@ -61,8 +62,9 @@ function fakeEnv(options: { refuseMic?: boolean } = {}) {
       recorders.push(recorder);
       return recorder;
     },
-    createAudio() {
+    createAudio(gain = 1) {
       const audio = {
+        gain,
         src: "",
         currentTime: 0,
         volume: 1,
@@ -240,6 +242,30 @@ describe("the app's take recorder", () => {
       count: 1,
       finished: { id },
     });
+  });
+
+  it("plays a quiet take louder, as one gain to -6 dBFS, and keeps its file as recorded", async () => {
+    const { host, env, advance, recorders, audios, store } = setup();
+    // A faint microphone: the loudest moment is -28 dBFS.
+    env.peaks = async () => [0.01, 0.04, 0.02];
+    const { id } = (await host.handle({ action: "record" }, true)) as {
+      id: string;
+    };
+    advance(500);
+    recorders[0]!.chunk(500);
+    advance(2_000);
+    await host.stop();
+    const saved = (await store.get(id))!;
+    expect(saved.gain! * 0.0405).toBeLessThanOrEqual(MAKEUP_TARGET + 1e-9);
+    expect(saved.gain).toBeCloseTo(MAKEUP_TARGET / 0.0405, 6);
+    await host.handle({ action: "play", id }, false);
+    expect(audios[0]!.gain).toBe(saved.gain);
+    // A take from before this change has no gain, and plays as it was.
+    const old = stored("take-old00001", "sing-back");
+    expect(old.gain).toBeUndefined();
+    const second = setup({ takes: [old] });
+    await second.host.handle({ action: "play", id: old.id }, false);
+    expect(second.audios[0]!.gain).toBe(1);
   });
 
   it("plays a take from a point in its music, lined up with the reference", async () => {

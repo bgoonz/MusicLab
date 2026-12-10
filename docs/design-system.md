@@ -30,6 +30,11 @@ quiet outline when disabled; buttons sink 1px when pressed (`translate`, not `tr
 `text-wrap: balance` and text uses `pretty`. Empty states carry a blank stave, the one drawn motif. Proposal and
 before/after screenshots: [proposals/ui-polish.md](proposals/ui-polish.md).
 
+Tool screens keep only what you play with, and the buttons stay put when you press Start. Level meters, input
+gain or trim, and mixing controls belong in the tool's settings, never on its main screen; anything that can be
+automatic (like the Looper's make-up gain) is, by default. Bryan's decisions:
+[UX decisions](archive/ux-decisions-2026-12-07.md).
+
 ## Components (`apps/web/src/ui/`)
 
 | Component                                                                                                | Use for                                                                                                                                                                                                                                                                                                      | Classes it emits                                                                                  |

@@ -1,4 +1,4 @@
-# iPhone microphone and sound: the fixes and the checks for 1.0 (3) and 1.0 (4) (10 December 2026)
+# iPhone microphone and sound: the fixes and the checks for 1.0 (3) to 1.0 (5) (10 December 2026)
 
 On TestFlight 1.0 (2), Bryan found two problems:
 
@@ -6,6 +6,26 @@ On TestFlight 1.0 (2), Bryan found two problems:
 - Gap Click Ramp in microphone mode played no count-in and no sound.
 
 The audit is in [ios-mic-audio-inventory-2026-12-10.md](../investigations/ios-mic-audio-inventory-2026-12-10.md). This page covers what changed on branch `claude/app-final-review-9f4a59` and what to check on the phone.
+
+## 1.0 (5): the Looper's quiet recordings
+
+Bryan (10 December), on 1.0 (4) and on his Mac with an SM57: the Looper "records and it picks up my voice extremely faintly, but in playback you basically can't hear it."
+
+- **Cause: the level that comes in, not the Looper.** The Looper keeps every sample exactly as heard (its tests check this sample by sample), and plays layers back at volume 1. What comes in is quiet on purpose: automatic gain is off for every tool (`services/raw-mic.ts`, so pitch and timing hear the real level), and on the iPhone the app records in `.measurement` mode, which gives a lower input level than voice memos or calls. A dynamic microphone like the SM57 into an interface with little preamp gain is quieter still (-30 to -40 dBFS). With "All inputs" chosen on a two-input interface and the microphone in one of them, the two are averaged, which costs another 6 dB.
+- **Not measured on a real microphone:** the Mac mini this session runs on has no microphone input, and the Simulator uses the Mac's. The level figures above are typical values, not Bryan's.
+- **Fix, automatic:** each microphone layer gets one make-up gain (`services/makeup-gain.ts`), up to its loudest sample at -6 dBFS, by at most +30 dB. It is never turned down, and it is the same gain for the whole layer, so nothing is compressed or clipped. -6 rather than -3 leaves room: two layers at -6 can't add up past full scale, and a saved loop that would is brought down as a whole. The gain is decided when the layer's preview starts (nearly all of it is in) and applied to the rest as it arrives; if the last moment was louder, the layer comes down to -6 again, never below the level it was played at. MIDI layers and audio files are left alone.
+- **Start on sound:** "Playing" used to mean a sample at 0.04 (-28 dBFS), which a faint microphone may never reach. It is now 6 times the quietest 10 ms after the press, between 0.01 (-40 dBFS) and 0.04.
+- **Takes (Sing-Back and every tool's takes):** a take stores a make-up gain worked out the same way, and plays through a gain on the app page's audio context (an audio element stops at full volume). If that context can't run, the take plays as recorded. The saved file stays as recorded. Older takes play as before.
+- **Not changed:** the iPhone's `.measurement` mode. `.default` would raise the level but adds Apple's input processing, which the pitch, onset and calibration tools are tuned without; with the make-up gain it isn't needed. If the Looper is still too quiet on 1.0 (5), the next step is the native input gain (`AVAudioSession.setInputGain`, where the route allows it). /audio (Beta features) records quiet takes too and isn't changed.
+- **Tests:** `services/makeup-gain.test.ts` (the gain, the cap, no clipping, one gain for every sample); `sandbox/looper.test.ts` (a quiet layer comes up to -6 dBFS, near silence by +30 dB only, a loud layer untouched, a louder last moment brought back down, a faint start heard); `sandbox/takes.test.ts` (a quiet take's gain, older takes at 1); `tests/e2e/looper-level.spec.ts` (a -30 dBFS microphone in Chromium comes back at -6 dBFS).
+
+### Checks on 1.0 (5) (about 3 minutes)
+
+1. **Looper Pedal, quiet:** speak or play softly, about an arm's length from the phone. Record 2 bars. Expected: the loop plays back clearly, about as loud as the click, without distortion.
+2. **Looper Pedal, loud:** play loudly and close. Expected: no crackle or distortion in the loop.
+3. **Two layers:** overdub over the loud layer. Expected: no crackle where they overlap.
+4. **Sing-Back:** sing softly, let the take finish, play it back. Expected: clearly audible.
+5. On the Mac with the SM57: the same, with the interface's gain where it usually is.
 
 ## 1.0 (4): the Looper's "error about using the microphone"
 
