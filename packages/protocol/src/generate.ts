@@ -122,8 +122,32 @@ export type GenerateEvent =
       tool: z.infer<typeof ToolSchema>;
       summary: string;
       usage?: GenerateUsage;
+      /** What the finished request cost the musician, once it's settled (hosted builds only). */
+      cost?: RunCost;
     }
   | { type: "error"; message: string };
+
+/**
+ * What a finished hosted request cost, read after it settled (never an estimate): credits charged
+ * from the ledger and the balance left, or, for free AI, how many free builds are left. Absent when
+ * the Worker couldn't tell; the app then shows nothing.
+ */
+export type RunCost =
+  | {
+      paid: true;
+      /** Credits as Settings › Plan & billing shows them (rounded). */
+      credits: number;
+      /** The exact charge in millionths of a dollar (credits round a tiny charge to 0). */
+      chargedMicro: number;
+      /** Credits left after this charge, when the balance could be read. */
+      balanceCredits?: number;
+    }
+  | {
+      paid: false;
+      kind: "build" | "repair" | "assist";
+      /** Free builds left after this one (builds only). */
+      buildsLeft?: number;
+    };
 
 /** Which model "Auto" chose for a request, and why in one line. `fellBack`: the pick failed, so the default ran. */
 export interface ModelPick {
@@ -215,4 +239,8 @@ export interface FreeStatus {
 
 /** Why a free build was refused. */
 export type FreeRefusal =
-  "used_up" | "busy" | "budget" | "failing" | "signed_out";
+  | "used_up"
+  | "busy"
+  | "budget"
+  | "failing"
+  | "signed_out";

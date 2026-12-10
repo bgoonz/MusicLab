@@ -2094,6 +2094,25 @@ describe("buying and spending credits", () => {
     expect((await ledger.balance("ann")).balanceMicro).toBe(
       2_000_000 - 100_000,
     );
+    // The tool arrives after the hold settled, with the real charge and the balance, in credits.
+    const tool = paid.events?.find((e) => e.type === "tool");
+    expect(tool).toMatchObject({
+      cost: {
+        paid: true,
+        credits: 20,
+        chargedMicro: 100_000,
+        balanceCredits: 380,
+      },
+    });
+    expect(paid.events?.at(-1)?.type).toBe("tool");
+  });
+
+  it("says how many free builds are left once a free build has settled", async () => {
+    const t = setup();
+    const first = await t.build("a");
+    expect(first.events?.find((e) => e.type === "tool")).toMatchObject({
+      cost: { paid: false, kind: "build", buildsLeft: 11 },
+    });
   });
 
   it("does not spend credits when the musician asked to use free AI and it is used up", async () => {

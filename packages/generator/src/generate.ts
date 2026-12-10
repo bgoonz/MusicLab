@@ -3,6 +3,7 @@ import type {
   GenerateEvent,
   GenerateRequest,
   GenerateUsage,
+  RunCost,
   Tool,
 } from "@practice-lab/protocol";
 import { extractToolFile, finalizeTool } from "./extract";
@@ -204,6 +205,8 @@ export interface GenerateResult {
   attempts?: AttemptRecord[];
   /** The system prompt it was sent, by hash and size; absent if hashing isn't available. */
   prompt?: PromptVersion;
+  /** What it cost the musician, from the Worker after settling (hosted builds only). */
+  cost?: RunCost;
 }
 
 export function addUsage(

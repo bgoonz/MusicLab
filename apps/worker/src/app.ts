@@ -36,6 +36,7 @@ import {
   type GenerateEvent,
   type HelpEvent,
   type RunStatus,
+  type RunCost,
   type PlannerEvent,
 } from "@practice-lab/protocol";
 import { Hono, type Context } from "hono";
@@ -182,6 +183,25 @@ export interface FreeAppDeps {
 }
 
 type Env = { Variables: { uid: string; user: VerifiedUser } };
+
+function isRunCost(value: unknown): value is RunCost {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as { paid?: unknown }).paid === "boolean"
+  );
+}
+
+/**
+ * What a request's work hands back. `final`, when given, is the request's last event (the tool):
+ * it's sent after the run has settled, with what it really cost added (RunCost).
+ */
+interface WorkResult<E> {
+  title: string;
+  outputHash?: string;
+  model?: string;
+  final?: E;
+}
 
 /** The iOS and Android apps' page origins (Capacitor: iOS, then Android). They're in APP_ORIGINS, but never buy. */
 export const NATIVE_APP_ORIGINS: readonly string[] = [
@@ -1152,7 +1172,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       signal: AbortSignal,
       send: (event: E) => Promise<unknown>,
       auto: AutoOptions,
-    ) => Promise<{ title: string; outputHash?: string; model?: string }>,
+    ) => Promise<WorkResult<E>>,
     failure: string,
     /** For a fix: the tier of the model that made the tool being fixed. */
     repairTier?: FreeTier,
@@ -1258,8 +1278,8 @@ export function createFreeApp(deps: FreeAppDeps) {
       work,
       failure,
       reserveMicro,
-      ({ reason, model, ...outcome }, costMicro) =>
-        store.finish({
+      async ({ reason, model, ...outcome }, costMicro) => {
+        await store.finish({
           id,
           uid,
           kind,
@@ -1272,7 +1292,21 @@ export function createFreeApp(deps: FreeAppDeps) {
             : {}),
           model: model ?? tier.model,
           now: now().getTime(),
-        }),
+        });
+        if (!outcome.ok) return undefined;
+        if (kind !== "build") return { paid: false, kind } satisfies RunCost;
+        const used = await store
+          .usage(uid)
+          .then((u) => u.builds)
+          .catch(() => null);
+        return {
+          paid: false,
+          kind,
+          ...(used === null
+            ? {}
+            : { buildsLeft: Math.max(0, config.limits.builds - used) }),
+        } satisfies RunCost;
+      },
       undefined,
       deps.chat,
       false,
@@ -1300,7 +1334,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       signal: AbortSignal,
       send: (event: E) => Promise<unknown>,
       auto: AutoOptions,
-    ) => Promise<{ title: string; outputHash?: string; model?: string }>,
+    ) => Promise<WorkResult<E>>,
     failure: string,
     requested:
       | { model?: string; effort?: Effort; autoModel?: boolean; runId?: string }
@@ -1434,7 +1468,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       async (outcome, costMicro, upstreamMicro) => {
         // `late`: if the hold expired meanwhile, a delivered result is still charged (capped at the hold).
         // The buyer pays only the known cost; `upstreamMicro` also counts calls whose cost wasn't reported.
-        await ledger.settle({
+        const settled = await ledger.settle({
           id: holdId,
           costMicro,
           upstreamMicro,
@@ -1443,6 +1477,18 @@ export function createFreeApp(deps: FreeAppDeps) {
           late: true,
           ...(outcome.reason ? { reason: outcome.reason } : {}),
         });
+        if (!outcome.ok || !settled) return undefined;
+        const balance = await ledger.balance(uid).catch(() => null);
+        const credits = (micro: number) =>
+          Math.round((micro / 1_000_000) * config.billing.creditsPerUsd);
+        return {
+          paid: true,
+          credits: credits(settled.chargedMicro),
+          chargedMicro: settled.chargedMicro,
+          ...(balance
+            ? { balanceCredits: credits(Math.max(0, balance.availableMicro)) }
+            : {}),
+        } satisfies RunCost;
       },
       {
         stopAtUsd: holdUsd / 2,
@@ -1467,7 +1513,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       signal: AbortSignal,
       send: (event: E) => Promise<unknown>,
       auto: AutoOptions,
-    ) => Promise<{ title: string; outputHash?: string; model?: string }>,
+    ) => Promise<WorkResult<E>>,
     failure: string,
     reserveMicro: number,
     /** `reason`: why it failed upstream (status, OpenRouter's code and message), for D1. */
@@ -1550,6 +1596,8 @@ export function createFreeApp(deps: FreeAppDeps) {
         model?: string;
       } = { ok: false, error: "Cancelled" };
       let replaced = false;
+      // The work's last event, held back until the run has settled so it can say what it cost.
+      let finalLater: E | undefined;
       const lostSlot = async () => {
         if (!slot || replaced || watchAbort.signal.aborted) return replaced;
         let mine = true;
@@ -1615,18 +1663,20 @@ export function createFreeApp(deps: FreeAppDeps) {
       });
       overdue.catch(() => {});
       try {
-        const { title, outputHash, model } = await Promise.race([
+        const { title, outputHash, model, final } = await Promise.race([
           work(tier, chat, controller.signal, send, auto),
           overdue,
         ]);
         if (await lostSlot()) await tellReplaced();
-        else
+        else {
           outcome = {
             ok: true,
             title,
             outputHash,
             ...(model ? { model } : {}),
           };
+          finalLater = final;
+        }
       } catch (error) {
         if (replaced || (!timedOut && (await lostSlot()))) {
           errorCode = "replaced";
@@ -1693,7 +1743,14 @@ export function createFreeApp(deps: FreeAppDeps) {
         const costMicro = paid ? knownMicro : upstreamMicro;
         const settled = settle(outcome, costMicro, upstreamMicro);
         deps.waitUntil?.(settled);
-        await settled;
+        const settledWith = await settled;
+        if (outcome.ok && finalLater) {
+          // What it really cost, read after settling; nothing when it couldn't be read (fail-soft).
+          const cost = isRunCost(settledWith) ? settledWith : undefined;
+          await send({ ...finalLater, ...(cost ? { cost } : {}) }).catch(
+            () => {},
+          );
+        }
         if (runId) {
           // Kept for the app to collect if its stream broke. A paid request is charged only when it worked.
           await store
@@ -1856,16 +1913,17 @@ export function createFreeApp(deps: FreeAppDeps) {
           }
           variant = result.prompt?.variant ?? variant;
           await record();
-          await send({
-            type: "tool",
-            tool: result.tool,
-            summary: result.summary,
-            usage: result.usage,
-          });
           return {
             title: result.tool.manifest.title,
             outputHash: await fingerprint(result.tool.html),
             ...(result.model ? { model: result.model } : {}),
+            // Sent once the run has settled, with what it cost.
+            final: {
+              type: "tool",
+              tool: result.tool,
+              summary: result.summary,
+              usage: result.usage,
+            },
           };
         },
         "Generation failed",

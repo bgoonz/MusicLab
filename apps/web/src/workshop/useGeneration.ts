@@ -289,6 +289,7 @@ export function useGeneration(deps: GenerationDeps) {
       busy: false,
       summary: `${result.summary || "Your tool is ready."}${linked ? " It's linked to your lesson plan." : ""}`,
       usage: result.usage,
+      ...(result.cost ? { cost: result.cost } : {}),
       ...(run.pick ? { pick: run.pick } : {}),
     });
     finishBuild(owner, run.historyId, {
@@ -493,6 +494,7 @@ function toolResult(event: unknown): GenerateResult | undefined {
         tool: e.tool,
         summary: e.summary ?? "",
         ...(e.usage ? { usage: e.usage } : {}),
+        ...(e.cost ? { cost: e.cost } : {}),
       }
     : undefined;
 }

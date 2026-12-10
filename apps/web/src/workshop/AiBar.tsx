@@ -1,7 +1,8 @@
 import { Notice } from "../ui/Notice";
 import { AiProgress, PickedModel } from "../app/AiProgress";
 import type { AiProgressState } from "../app/ai-progress";
-import type { GenerateUsage, ModelInfo } from "@practice-lab/protocol";
+import type { GenerateUsage, ModelInfo, RunCost } from "@practice-lab/protocol";
+import { describeCost } from "./run-cost";
 import { useState } from "react";
 
 import { Link } from "react-router";
@@ -28,6 +29,8 @@ export interface GenerationState extends AiProgressState {
   replaceable?: boolean;
   summary?: string;
   usage?: GenerateUsage;
+  /** What the finished build cost (hosted builds, from the Worker after settling). */
+  cost?: RunCost;
 }
 
 interface AiBarProps {
@@ -248,6 +251,11 @@ export function AiBar(props: AiBarProps) {
         )}
         {!state.busy && !state.error && state.summary && (
           <Notice tone="good">{state.summary}</Notice>
+        )}
+        {!state.busy && !state.error && describeCost(state.cost) && (
+          <span className={c("muted usage")} data-testid="ai-cost">
+            {describeCost(state.cost)}
+          </span>
         )}
 
         {!state.busy && state.usage && ownKey && (

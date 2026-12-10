@@ -155,6 +155,18 @@ export async function postStream<E extends { type: string }, R>(
   }
 }
 
+/** A build's result from its final stream event, with what it cost when the Worker said. */
+function toolDone(event: GenerateEvent): GenerateResult | undefined {
+  return event.type === "tool"
+    ? {
+        tool: event.tool,
+        summary: event.summary,
+        usage: event.usage,
+        ...(event.cost ? { cost: event.cost } : {}),
+      }
+    : undefined;
+}
+
 export function serverGenerator(): ToolGenerator {
   return {
     kind: "server",
@@ -178,10 +190,7 @@ export function serverGenerator(): ToolGenerator {
         options?.runId ? { ...request, runId: options.runId } : request,
         signal,
         onEvent,
-        (event) =>
-          event.type === "tool"
-            ? { tool: event.tool, summary: event.summary, usage: event.usage }
-            : undefined,
+        toolDone,
       ),
     plan: (request, onEvent, signal, options) =>
       postStream<PlannerEvent, { plan: PlannerReply; usage?: GenerateUsage }>(
@@ -311,10 +320,7 @@ export function freeGenerator(
         body(request, options?.runId),
         signal,
         onEvent,
-        (event) =>
-          event.type === "tool"
-            ? { tool: event.tool, summary: event.summary, usage: event.usage }
-            : undefined,
+        toolDone,
         await headers(options?.replace),
       ),
     digestLesson: async (request, onEvent, signal, options) =>
