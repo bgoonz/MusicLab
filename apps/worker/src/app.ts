@@ -354,6 +354,12 @@ interface RunLimits {
   balanceLimited?: boolean;
 }
 
+/**
+ * The chat models handed to paid runs. A run's work gets its own metered wrapper, never the paid
+ * key's chat itself, so "was this run paid?" can't be answered by comparing it with deps.paidChat.
+ */
+const paidRuns = new WeakSet<ChatModel>();
+
 function metered(chat: ChatModel, limits?: RunLimits) {
   const totals = { costUsd: 0, unknown: false, unknownCalls: 0 };
   // Why the cost became unknown (a call that failed part-way), to say so instead of "cost limit".
@@ -1639,6 +1645,7 @@ export function createFreeApp(deps: FreeAppDeps) {
   ) {
     c.header("X-Free-Model", tier.model);
     const { model: chat, totals } = metered(upstreamChat, limits);
+    if (paid) paidRuns.add(chat);
     c.header("Content-Type", "application/x-ndjson; charset=utf-8");
     c.header("Cache-Control", "no-store");
     // The whole run is kept alive with waitUntil, not only its settling: if the browser goes away
@@ -1986,10 +1993,16 @@ export function createFreeApp(deps: FreeAppDeps) {
       if (read.data.mode === "repair") {
         if (madeWith) {
           kind = "repair";
+          // A tool Auto built on one of FREE_AUTO_MODELS is fixed on that model too (at the build
+          // tier's effort, as it was built), not on the last tier's.
+          const lastTier = config.tiers.at(-1)!;
           repairTier =
             [...config.tiers, config.assists].find(
               (tier) => tier.model === madeWith,
-            ) ?? config.tiers.at(-1)!;
+            ) ??
+            (config.freeAutoModels.includes(madeWith)
+              ? { ...lastTier, model: madeWith }
+              : lastTier);
         }
       }
       // Carrying on from a paid build of yours that ran short of credits: its draft, if still kept.
@@ -2025,8 +2038,7 @@ export function createFreeApp(deps: FreeAppDeps) {
                 buildId: newId(),
                 at: at.getTime(),
                 mode: read.data.mode,
-                // Paid runs use the paid key's chat (paidChat); free ones the free key's.
-                paid: Boolean(deps.paidChat) && chat === deps.paidChat,
+                paid: paidRuns.has(chat),
                 variant,
               },
               attempts,
