@@ -15,3 +15,5 @@ Repository and public-site research from 9 December 2026. The reports describe t
 The [token-spend proposal](../proposals/reduce-ai-token-spend.md) turns the last investigation into a phased plan with an explicit quality gate, cost ceiling and rollback. The suggested studies are future work. The reports distinguish observed code and public behavior from results that require devices, participants, aggregate data or a paid benchmark.
 
 [Review, 10 December](review-2026-12-10.md): a second read against current `main`, verdicts and the order the investigation chats run in.
+
+Investigations 01 and 05 (10 December): [preflight of the three routes](01-05-preflight-2026-12-10.md), [study kit](01-05-study-kit.md) and [copy proposals](01-05-copy-proposals.md); the shared milestone is described at the end of each report.

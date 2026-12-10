@@ -6,7 +6,11 @@ import { IS_NATIVE } from "../platform";
 import { useAiOff } from "../app/settings";
 import { Link, useParams } from "react-router";
 import { rememberOpened } from "../services/recent";
-import { reportGapClickPractice } from "../services/firebase";
+import {
+  reportGapClickPractice,
+  reportPracticeOpen,
+  reportPracticeResult,
+} from "../services/firebase";
 import { useServices } from "../app/services";
 import { Ratings } from "../community/Ratings";
 import { templateKey } from "../services/community";
@@ -86,6 +90,11 @@ export function PracticePage() {
     if (page && manifest)
       rememberOpened(user.id, `/practice/${page.slug}`, manifest.title);
   }, [page, manifest, user.id]);
+  // Investigations 01/05: which arrival this is (direct landing or a link in the app), for its milestones.
+  const measuredFile = page && manifest ? page.file : null;
+  useEffect(() => {
+    if (measuredFile) reportPracticeOpen(measuredFile);
+  }, [measuredFile]);
 
   if (!page || !manifest || tool === null) {
     return (
@@ -149,6 +158,8 @@ export function PracticePage() {
             onEvent={(event) => {
               keepScore.onEvent(event);
               if (isGapClick) onGapClickResult(event);
+              if (event.kind === "result")
+                reportPracticeResult(page.file, event.result, manifest.version);
             }}
             onActivity={keepScore.onActivity}
           />
