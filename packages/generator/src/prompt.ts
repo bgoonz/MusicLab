@@ -6,10 +6,12 @@ import {
 } from "@practice-lab/protocol";
 import type { ChatMessage } from "./openrouter";
 import {
+  CURATED_EXAMPLES_V1,
   DEFAULT_PROMPT_VARIANT,
   examplesFor,
   type PromptVariant,
 } from "./prompt-variants";
+import { pickExamples } from "./example-picker";
 
 /** The documents the generator teaches the model with. Loaded from disk on the server, bundled in the browser. */
 export interface GeneratorSources {
@@ -153,13 +155,33 @@ export function buildUserContent(
   ];
 }
 
+/**
+ * The templates "curated-v1-picked" adds for this request: only for a new tool (a refine or repair
+ * already carries the tool it changes), matched on the request and any lesson notes.
+ */
+export function pickedExamplesFor(
+  sources: GeneratorSources,
+  request: GenerateRequest,
+  variant: PromptVariant = DEFAULT_PROMPT_VARIANT,
+): { file: string; source: string }[] {
+  if (variant !== "curated-v1-picked" || request.mode !== "create") return [];
+  return pickExamples(
+    `${request.prompt}\n${request.lesson ?? ""}`,
+    sources.templates,
+    CURATED_EXAMPLES_V1,
+  );
+}
+
 export function buildMessages(
   sources: GeneratorSources,
   request: GenerateRequest,
   variant: PromptVariant = DEFAULT_PROMPT_VARIANT,
 ): ChatMessage[] {
+  const picked = pickedExamplesFor(sources, request, variant);
   return [
-    // One cache breakpoint on the large, stable prefix. 1 hour suits a person iterating on a tool.
+    // A cache breakpoint on the large, stable prefix. 1 hour suits a person iterating on a tool.
+    // Examples picked for this request come after it, so the prefix stays shared by every request;
+    // their own 5-minute breakpoint covers this build's correction call.
     {
       role: "system",
       content: [
@@ -168,6 +190,23 @@ export function buildMessages(
           text: buildSystemPrompt(sources, variant),
           cache_control: { type: "ephemeral", ttl: "1h" },
         },
+        ...(picked.length
+          ? [
+              {
+                type: "text" as const,
+                text: `<more_examples>\nThese templates are close to what this musician asked for. Follow their patterns where they fit.\n\n${picked
+                  .map(
+                    (t) =>
+                      `<template file="${t.file}">\n${t.source.trim()}\n</template>`,
+                  )
+                  .join("\n\n")}\n</more_examples>`,
+                cache_control: {
+                  type: "ephemeral" as const,
+                  ttl: "5m" as const,
+                },
+              },
+            ]
+          : []),
       ],
     },
     { role: "user", content: buildUserContent(request) },

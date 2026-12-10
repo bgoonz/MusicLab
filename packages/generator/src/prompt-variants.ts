@@ -4,16 +4,24 @@
  * experiment keeps the SDK reference, the template guide and the instructions whole and changes only
  * this list.
  *
- * "curated-v1" is the default for every host since 10 December 2026 (Bryan's decision after the
+ * "curated-v1-picked" (curated-v1 plus up to two templates matched to a new tool's request, after the
+ * cached core; example-picker.ts) is the default since the evening of 10 December 2026. Before that,
+ * "curated-v1" was the default for every host from 10 December 2026 (Bryan's decision after the
  * pilot: in 24 blind pairs on Sonnet 5.5 and Haiku 5.5 it was no worse, at about half the cost;
  * docs/proposals/reduce-ai-token-spend.md#pilot-results-10-december). "full" (every listed template)
- * stays available: to roll back, set DEFAULT_PROMPT_VARIANT to "full" and deploy the Worker (hosted
+ * stays available: to roll back, set DEFAULT_PROMPT_VARIANT to "curated-v1" (no picks) or "full" and deploy the Worker (hosted
  * builds) and the app (own-key builds).
  */
 
-export const PROMPT_VARIANTS = ["full", "curated-v1"] as const;
+export const PROMPT_VARIANTS = [
+  "full",
+  "curated-v1",
+  // curated-v1's cached core, plus up to two templates matched to a new tool's request in a block
+  // after it (example-picker.ts).
+  "curated-v1-picked",
+] as const;
 export type PromptVariant = (typeof PROMPT_VARIANTS)[number];
-export const DEFAULT_PROMPT_VARIANT: PromptVariant = "curated-v1";
+export const DEFAULT_PROMPT_VARIANT: PromptVariant = "curated-v1-picked";
 
 export function isPromptVariant(value: unknown): value is PromptVariant {
   return (PROMPT_VARIANTS as readonly unknown[]).includes(value);
@@ -58,6 +66,7 @@ export function examplesFor(
     variant === "full"
       ? [...templates]
       : templates.filter((t) => CURATED_EXAMPLES_V1.includes(t.file));
+  // "curated-v1-picked" shares curated-v1's core; its per-request extras are in buildMessages.
   return chosen.sort((a, b) => a.file.localeCompare(b.file));
 }
 
@@ -116,6 +125,8 @@ export interface PromptVersion {
   bytes: number;
   /** The example files it carried, in prompt order. */
   examples: string[];
+  /** Extra examples matched to this request, after the cached core ("curated-v1-picked"). */
+  picked?: string[];
 }
 
 const lastVersion = new Map<
