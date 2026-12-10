@@ -305,6 +305,18 @@ describe("OpenRouter client", () => {
         cachedTokens: 8,
         cost: 0.003,
       },
+      // The same usage for measurement: what wasn't reported is null, not 0.
+      detail: {
+        resolvedModel: "anthropic/claude-opus-5.5",
+        provider: null,
+        generationId: null,
+        promptTokens: 10,
+        completionTokens: 2,
+        cacheReadTokens: 8,
+        cacheWriteTokens: null,
+        reasoningTokens: null,
+        cost: 0.003,
+      },
     });
     expect(progress).toEqual([6, 11]);
     const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];

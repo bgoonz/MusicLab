@@ -1,5 +1,6 @@
 export * from "./openrouter";
 export * from "./prompt";
+export * from "./prompt-variants";
 export * from "./extract";
 export * from "./generate";
 export * from "./lesson";

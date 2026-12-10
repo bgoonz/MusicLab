@@ -5,6 +5,11 @@ import {
   type GenerateRequest,
 } from "@practice-lab/protocol";
 import type { ChatMessage } from "./openrouter";
+import {
+  DEFAULT_PROMPT_VARIANT,
+  examplesFor,
+  type PromptVariant,
+} from "./prompt-variants";
 
 /** The documents the generator teaches the model with. Loaded from disk on the server, bundled in the browser. */
 export interface GeneratorSources {
@@ -18,11 +23,14 @@ export interface GeneratorSources {
 
 /**
  * The system prompt is identical for every request and placed first, so OpenRouter can cache it.
- * Nothing request-specific may go in here.
+ * Nothing request-specific may go in here. `variant` picks which templates go in as examples
+ * (prompt-variants.ts); every host sends "full", the default.
  */
-export function buildSystemPrompt(sources: GeneratorSources): string {
-  const templates = [...sources.templates]
-    .sort((a, b) => a.file.localeCompare(b.file))
+export function buildSystemPrompt(
+  sources: GeneratorSources,
+  variant: PromptVariant = DEFAULT_PROMPT_VARIANT,
+): string {
+  const templates = examplesFor(sources.templates, variant)
     .map((t) => `<template file="${t.file}">\n${t.source.trim()}\n</template>`)
     .join("\n\n");
 
@@ -69,7 +77,7 @@ Permissions are any of: ${PERMISSIONS.filter((p) => p !== "youtube" && p !== "au
 The category is one of: ${CATEGORIES.join(", ")}. The description is one or two sentences for the library; instructions say how to practice with the tool. Always return the whole file, never a diff or an excerpt.
 
 <examples>
-These are the current templates. Follow their patterns and their quality bar.
+${variant === "full" ? "These are the current templates." : "These are some of the current templates, chosen to show each kind of capability."} Follow their patterns and their quality bar.
 
 ${templates}
 </examples>`;
@@ -148,6 +156,7 @@ export function buildUserContent(
 export function buildMessages(
   sources: GeneratorSources,
   request: GenerateRequest,
+  variant: PromptVariant = DEFAULT_PROMPT_VARIANT,
 ): ChatMessage[] {
   return [
     // One cache breakpoint on the large, stable prefix. 1 hour suits a person iterating on a tool.
@@ -156,7 +165,7 @@ export function buildMessages(
       content: [
         {
           type: "text",
-          text: buildSystemPrompt(sources),
+          text: buildSystemPrompt(sources, variant),
           cache_control: { type: "ephemeral", ttl: "1h" },
         },
       ],

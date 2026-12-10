@@ -45,6 +45,50 @@ export interface CompletionResult {
   text: string;
   finishReason: string | null;
   usage?: GenerateUsage;
+  /**
+   * The same call's usage in full, for measurement (generate.ts AttemptRecord). Every count the
+   * provider didn't report is null, never 0. `usage` above stays what hosts, the meter and the
+   * credit settlement read.
+   */
+  detail?: CallUsage;
+}
+
+/** One call's usage as OpenRouter reported it. A field the final usage chunk left out is null. */
+export interface CallUsage {
+  /** The model OpenRouter says answered (it can differ from the one asked for). */
+  resolvedModel: string | null;
+  /** The upstream provider, when the stream names it. */
+  provider: string | null;
+  /** OpenRouter's generation id, for its generation metadata endpoint. */
+  generationId: string | null;
+  /** Prompt tokens, including cache reads and writes as OpenRouter counts them. */
+  promptTokens: number | null;
+  completionTokens: number | null;
+  cacheReadTokens: number | null;
+  cacheWriteTokens: number | null;
+  /** Reasoning tokens (already part of completionTokens on OpenRouter). */
+  reasoningTokens: number | null;
+  cost: number | null;
+}
+
+const num = (value: unknown): number | null =>
+  typeof value === "number" && Number.isFinite(value) ? value : null;
+const str = (value: unknown): string | null =>
+  typeof value === "string" && value ? value : null;
+
+/** A call whose usage never arrived: every count unknown. */
+export function unknownUsage(): CallUsage {
+  return {
+    resolvedModel: null,
+    provider: null,
+    generationId: null,
+    promptTokens: null,
+    completionTokens: null,
+    cacheReadTokens: null,
+    cacheWriteTokens: null,
+    reasoningTokens: null,
+    cost: null,
+  };
 }
 
 /** Anything that can complete a chat. OpenRouter in the app; a scripted fake in tests. */
@@ -141,9 +185,15 @@ interface StreamChunk {
     prompt_tokens?: number;
     completion_tokens?: number;
     cost?: number;
-    prompt_tokens_details?: { cached_tokens?: number };
+    prompt_tokens_details?: {
+      cached_tokens?: number;
+      cache_write_tokens?: number;
+    };
+    completion_tokens_details?: { reasoning_tokens?: number };
   };
   model?: string;
+  id?: string;
+  provider?: string;
 }
 
 export function createOpenRouterModel(options: {
@@ -203,6 +253,10 @@ export function createOpenRouterModel(options: {
       let finishReason: string | null = null;
       let finished = false;
       let usage: GenerateUsage | undefined;
+      let callUsage: CallUsage | undefined;
+      let resolvedModel: string | null = null;
+      let provider: string | null = null;
+      let generationId: string | null = null;
       let buffer = "";
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -230,6 +284,9 @@ export function createOpenRouterModel(options: {
             true,
             upstreamDetail(chunk.error),
           );
+        resolvedModel = str(chunk.model) ?? resolvedModel;
+        provider = str(chunk.provider) ?? provider;
+        generationId = str(chunk.id) ?? generationId;
         const choice = chunk.choices?.[0];
         if (choice?.delta?.content) {
           text += choice.delta.content;
@@ -243,6 +300,23 @@ export function createOpenRouterModel(options: {
             completionTokens: chunk.usage.completion_tokens ?? 0,
             cachedTokens: chunk.usage.prompt_tokens_details?.cached_tokens ?? 0,
             cost: chunk.usage.cost,
+          };
+          callUsage = {
+            resolvedModel,
+            provider,
+            generationId,
+            promptTokens: num(chunk.usage.prompt_tokens),
+            completionTokens: num(chunk.usage.completion_tokens),
+            cacheReadTokens: num(
+              chunk.usage.prompt_tokens_details?.cached_tokens,
+            ),
+            cacheWriteTokens: num(
+              chunk.usage.prompt_tokens_details?.cache_write_tokens,
+            ),
+            reasoningTokens: num(
+              chunk.usage.completion_tokens_details?.reasoning_tokens,
+            ),
+            cost: num(chunk.usage.cost),
           };
         }
       };
@@ -278,7 +352,17 @@ export function createOpenRouterModel(options: {
           undefined,
           true,
         );
-      return { text, finishReason, usage };
+      return {
+        text,
+        finishReason,
+        usage,
+        detail: callUsage ?? {
+          ...unknownUsage(),
+          resolvedModel,
+          provider,
+          generationId,
+        },
+      };
     },
   };
 }

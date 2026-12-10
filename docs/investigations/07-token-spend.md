@@ -2,6 +2,22 @@
 
 Reviewed 9 December 2026 against local commit `c05c0148`. This investigation covers the Practice Lab tool builder and its adjacent AI calls. It combines a local measurement of the real prompt, source inspection, public provider pricing and documentation, and published research. The separate [proposal](../proposals/reduce-ai-token-spend.md) turns these findings into an experiment and rollout plan. The measured values below are payload sizes. Provider token counts, cache behavior on this account, and output quality require empirical comparison. All model-call examples and cost calculations here are hypothetical.
 
+## Update, 10 December: what was built
+
+Branch `claude/inv07-token-spend-83fc56`, from main `4b759f8c`. Nothing paid was run and no host's behavior changed: the Worker, the local server and browser own-key builds still send the full prompt, and the hosted meter and credit settlement read the same `usage` as before.
+
+- **Numbers after the dedupe:** 50 templates; full system prompt 1,601,630 UTF-16 units (1,603,890 bytes), 208,766 without examples, so examples are still 87.0%. The default prompt is byte-identical to main's (checked against `main:prompt.ts`), prefix SHA-256 `8e4dba6e…`.
+- **Per-attempt usage** ([generate.ts](../../packages/generator/src/generate.ts)): `generateTool` records every model call as `picker`, `first`, `repair`, `correction` or `retry` (with a `fallback` flag for the backup model), with configured and resolved model, provider, generation id, prompt, completion, cache-read, cache-write and reasoning tokens, cost, finish reason, outcome (valid, invalid, truncated, transient-error, error, aborted) and duration. A count the provider didn't report is null, not 0; failed calls are recorded too. Hosts get them as `result.attempts` and through `onAttempt`. No request text, pictures or code are in a record.
+- **The usage parser** ([openrouter.ts](../../packages/generator/src/openrouter.ts)) now also reads `cache_write_tokens`, `reasoning_tokens`, the provider and the generation id into a separate `detail`; whether OpenRouter fills each field for each provider is still to be seen on a real call.
+- **Aggregate label fixed:** summed usage now names every model it paid for (`anthropic/claude-opus-5.5 + moonshotai/kimi-k3` after an Auto pick), not just the last. Only own-key builds show this line, and the lesson page's "Cleaned up with …".
+- **Prompt version:** `result.prompt` carries the system prefix's SHA-256, size and example list, hashed from public inputs only, once per prompt change.
+- **Arm B** `curated-v1`, behind `promptVariant` (default `full`): 13 examples, 623,474 units (61.1% smaller); the re-audit and the list are in the [proposal](../proposals/reduce-ai-token-spend.md#stage-2--test-one-smaller-prompt-at-the-same-model-and-effort). The SDK reference-coverage tests pass unchanged.
+- **Benchmark** ([benchmark.ts](../../scripts/benchmark.ts), [fixtures](../../scripts/bench-fixtures.ts), [plan](../../scripts/bench-plan.ts)): 18 synthetic fixtures (10 create, 4 refine, 4 repair; 12 pilot, 6 held out) with capability labels and checks; offline selection coverage (full 100%, curated 97.0%, 11 of 12 pilot fixtures fully covered, the miss is `lab.randomizer`); `npm run bench -- --dry` prints arm sizes, coverage, the call matrix (24 evaluations, ≤96 calls), an estimate (about $14) and a worst-case ceiling ($361); a paid run needs `--cap-usd` and stops before a call that could pass it. The priced pilot plan is in the [proposal](../proposals/reduce-ai-token-spend.md#priced-pilot-plan-for-bryans-decision-not-run).
+
+**Still open:**
+- **For Bryan:** approve (or not) the pilot's cap and key; do the blind review after it; say whether per-attempt records should be stored for hosted builds (where, how long, who can read them) before anyone wires `onAttempt` into the Worker.
+- **Code, next session:** a Worker setting (for example `PROMPT_VARIANT`, default `full`) for an internal canary once the pilot supports it; a log line on the local server; grading the pilot's tools with Investigation 03's probes; arm C only if the pilot leaves a gap.
+
 ## Findings
 
 1. **Work on the examples first.** The local builder sends 52 complete HTML tools, which account for 87% of the system prompt. Keeping the full SDK reference and conventions, and substituting three plausible examples for one timing request, cut system text from 1.60 million to 251,297 UTF-16 code units. That is an 84.3% size reduction before any instruction or API coverage changes.

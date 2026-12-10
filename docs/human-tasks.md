@@ -351,6 +351,9 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - add you to `admin/config.adminEmails` (a live Firestore write, so it needs your OK);
   - then remove the literal from the rules and the app.
   - Source: [audit finding 6](security/audit-2026-12-09.md#6-low-for-bryan-the-owners-email-address-is-in-the-code).
+- [ ] **E19. Token-spend pilot** (Investigation 07, 10 December). A smaller builder prompt (13 examples instead of 50, 61% less text) against today's, on 12 synthetic tools, same model. Estimate about $14, proposed hard cap **$40** (the runner stops before passing it), on the **paid** OpenRouter key ($300 total, expires 31 May 2027), never the free one ($15/month). Then about 45 minutes of blind review of 24 tools. Say yes with a cap, and a session runs `npm run bench -- --cap-usd <cap>`.
+  - Also decide: may per-build call records (model, tokens, cost; no prompts or code) be stored for hosted builds, and for how long?
+  - Source: [pilot plan](proposals/reduce-ai-token-spend.md#priced-pilot-plan-for-bryans-decision-not-run).
 
 ## F. Bigger pieces (hours to days): high impact, more effort
 

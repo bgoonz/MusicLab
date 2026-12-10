@@ -1,0 +1,83 @@
+// Arm B's example list against the real templates, so it can't quietly rot when templates are
+// renamed, removed or gain capabilities no curated example shows.
+import { readFileSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import {
+  buildSystemPrompt,
+  CURATED_EXAMPLES_V1,
+  examplesFor,
+  promptVersion,
+  selectionCoverage,
+  templateCapabilities,
+} from "./index";
+
+const root = fileURLToPath(new URL("../../../", import.meta.url));
+const templates = readdirSync(`${root}templates`)
+  .filter((file) => file.endsWith(".html"))
+  .map((file) => ({
+    file,
+    source: readFileSync(`${root}templates/${file}`, "utf8"),
+  }));
+const sources = { reference: "r", conventions: "c", templates };
+
+/** Shown by one template each and left to the reference (prompt-variants.ts says why). */
+const LEFT_TO_THE_REFERENCE = ["lab.randomizer", "lab-sheet", "lab.pdf"];
+
+describe("curated examples (arm B)", () => {
+  it("names templates that exist", () => {
+    const files = new Set(templates.map((t) => t.file));
+    expect(CURATED_EXAMPLES_V1.filter((f) => !files.has(f))).toEqual([]);
+    expect(examplesFor(templates, "curated-v1")).toHaveLength(
+      CURATED_EXAMPLES_V1.length,
+    );
+  });
+
+  it("shows every namespace, element and permission the templates use, but the three left out", () => {
+    const all = new Set(
+      templates.flatMap((t) => [...templateCapabilities(t.source)]),
+    );
+    // Top level only: lab.x, lab-*, perm:* (members like lab.clock.bpm are the reference's job).
+    const topLevel = [...all].filter((c) => c.split(".").length <= 2);
+    const { missing } = selectionCoverage(
+      topLevel,
+      examplesFor(templates, "curated-v1"),
+    );
+    expect(missing.sort()).toEqual([...LEFT_TO_THE_REFERENCE].sort());
+  });
+
+  it("is a byte-stable prefix much smaller than the full one", async () => {
+    const full = buildSystemPrompt(sources);
+    const curated = buildSystemPrompt(sources, "curated-v1");
+    expect(
+      buildSystemPrompt(
+        { ...sources, templates: [...templates].reverse() },
+        "curated-v1",
+      ),
+    ).toBe(curated);
+    expect(curated.length).toBeLessThan(full.length * 0.4);
+    const a = await promptVersion(curated, "curated-v1", CURATED_EXAMPLES_V1);
+    const b = await promptVersion(full, "full", []);
+    expect(a.sha256).not.toBe(b.sha256);
+    expect(a.bytes).toBe(Buffer.byteLength(curated));
+  });
+});
+
+describe("template capabilities", () => {
+  it("reads calls, elements and permissions", () => {
+    const caps = templateCapabilities(
+      `<script type="application/lab-manifest">{"permissions": ["microphone", "record"]}</script><lab-tuner></lab-tuner><script>lab.mic.start(); lab.takes.record()</script>`,
+    );
+    expect([...caps].sort()).toEqual(
+      [
+        "lab-tuner",
+        "lab.mic",
+        "lab.mic.start",
+        "lab.takes",
+        "lab.takes.record",
+        "perm:microphone",
+        "perm:record",
+      ].sort(),
+    );
+  });
+});

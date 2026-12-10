@@ -1,0 +1,148 @@
+/**
+ * Which template examples the builder's system prompt carries (Investigation 07,
+ * docs/investigations/07-token-spend.md). The examples are about 87% of the prompt, so the first
+ * experiment keeps the SDK reference, the template guide and the instructions whole and changes only
+ * this list. "full" is what every host sends today and stays the default; another variant is used
+ * only where a caller passes it (the benchmark, for now).
+ */
+
+export const PROMPT_VARIANTS = ["full", "curated-v1"] as const;
+export type PromptVariant = (typeof PROMPT_VARIANTS)[number];
+export const DEFAULT_PROMPT_VARIANT: PromptVariant = "full";
+
+export function isPromptVariant(value: unknown): value is PromptVariant {
+  return (PROMPT_VARIANTS as readonly unknown[]).includes(value);
+}
+
+/**
+ * Arm B: 13 templates chosen on 10 December 2026 (main `4b759f8c`, 50 templates) so that between
+ * them they use every lab namespace, <lab-*> element and permission the templates use, except three
+ * that only one template each uses (lab.randomizer, <lab-sheet>, lab.pdf; the reference still
+ * documents them). Near-duplicates were left out: one ear quiz, one sight-reading tool, one timing
+ * drill. Re-check with `npm run bench -- --dry` after templates change; it prints what the arm misses.
+ * The list is fixed so the prefix stays byte-stable; a template hidden at runtime simply drops out,
+ * and the prompt version records which examples were actually sent.
+ */
+export const CURATED_EXAMPLES_V1: readonly string[] = [
+  "chord-play-along.html", // lab.band + lab.charts + patterns: backing tracks
+  "functional-ear.html", // ear quiz with tally/accuracy/review, and lab.voicings
+  "gap-click-ramp.html", // audio clock, mic onsets, score, <lab-beats>, <lab-tempo>
+  "groove-pads.html", // lab.export after a click, lab.render, notation to MIDI, lab.parts, <lab-pads>
+  "intonation-drone.html", // lab.tuning, lab.analysis, <lab-tuner>, drone over mic pitch
+  "key-signature-writer.html", // <lab-staff-input>: writing answers on a staff
+  "looper.html", // lab.looper (record permission)
+  "sight-reading-listen.html", // lab.reading, lab.excerpt, score library, memory/shelf, MIDI + mic
+  "sing-back.html", // lab.takes recording, <lab-pitch-trace>, call and response
+  "spaced-repetition-quiz.html", // lab.spaced: a quiz that remembers
+  "tab-riff-trainer.html", // <lab-tab>, <lab-note-highway>, <lab-fretboard>
+  "transcribe-helper.html", // lab.media (a file the musician has), <lab-lanes>
+  "video-loop-practice.html", // lab.video, markers, lab.openLink
+];
+
+export interface TemplateSource {
+  file: string;
+  source: string;
+}
+
+/** The examples a variant sends, sorted by file name (the order the prompt uses). */
+export function examplesFor(
+  templates: readonly TemplateSource[],
+  variant: PromptVariant = DEFAULT_PROMPT_VARIANT,
+): TemplateSource[] {
+  const chosen =
+    variant === "full"
+      ? [...templates]
+      : templates.filter((t) => CURATED_EXAMPLES_V1.includes(t.file));
+  return chosen.sort((a, b) => a.file.localeCompare(b.file));
+}
+
+/**
+ * What a template demonstrates, as capability ids: `lab.x` and `lab.x.y` it calls, `lab-*` elements
+ * it uses and `perm:*` permissions it declares. Used to label benchmark fixtures and to score how
+ * much of what a request needs an arm's examples show.
+ */
+export function templateCapabilities(source: string): Set<string> {
+  const caps = new Set<string>();
+  for (const m of source.matchAll(/\blab\.([a-zA-Z]+)(?:\.([a-zA-Z]+))?/g)) {
+    caps.add(`lab.${m[1]}`);
+    if (m[2]) caps.add(`lab.${m[1]}.${m[2]}`);
+  }
+  for (const m of source.matchAll(/<(lab-[a-z-]+)/g)) caps.add(m[1]!);
+  const permissions = source.match(/"permissions"\s*:\s*\[([^\]]*)\]/);
+  if (permissions)
+    for (const m of permissions[1]!.matchAll(/"([a-z]+)"/g))
+      caps.add(`perm:${m[1]}`);
+  return caps;
+}
+
+export interface SelectionCoverage {
+  required: string[];
+  covered: string[];
+  missing: string[];
+  /** covered / required, 1 when nothing is required. */
+  recall: number;
+}
+
+/** How many of the capabilities a request needs at least one of the examples demonstrates. */
+export function selectionCoverage(
+  required: readonly string[],
+  examples: readonly TemplateSource[],
+): SelectionCoverage {
+  const shown = new Set(
+    examples.flatMap((t) => [...templateCapabilities(t.source)]),
+  );
+  const covered = required.filter((c) => shown.has(c));
+  const missing = required.filter((c) => !shown.has(c));
+  return {
+    required: [...required],
+    covered,
+    missing,
+    recall: required.length ? covered.length / required.length : 1,
+  };
+}
+
+/** Which prompt a call was sent: public inputs only (reference, guide, templates, instructions). */
+export interface PromptVersion {
+  variant: PromptVariant;
+  /** SHA-256 of the whole system text, hex. Changes with any template, reference or wording edit. */
+  sha256: string;
+  /** JavaScript string length (UTF-16 units) and UTF-8 bytes of the system text. */
+  chars: number;
+  bytes: number;
+  /** The example files it carried, in prompt order. */
+  examples: string[];
+}
+
+const lastVersion = new Map<
+  PromptVariant,
+  { text: string; version: PromptVersion }
+>();
+
+/**
+ * The version of a system prompt. The text is the cached static prefix, built from project files
+ * only (never a request, account or time), so its hash is safe to log and compare across hosts.
+ * The last result per variant is reused while the text is unchanged, so a host pays the hash once
+ * per prompt change, not once per request.
+ */
+export async function promptVersion(
+  systemText: string,
+  variant: PromptVariant,
+  examples: readonly string[],
+): Promise<PromptVersion> {
+  const last = lastVersion.get(variant);
+  if (last && last.text === systemText) return last.version;
+  const bytes = new TextEncoder().encode(systemText);
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+  const sha256 = [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  const version: PromptVersion = {
+    variant,
+    sha256,
+    chars: systemText.length,
+    bytes: bytes.byteLength,
+    examples: [...examples],
+  };
+  lastVersion.set(variant, { text: systemText, version });
+  return version;
+}
