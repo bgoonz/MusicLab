@@ -1230,7 +1230,13 @@
    * headphones. An overdub's count-in plays its own clicks. The beat lights carry on either way.
    */
   function clickSounds(bar, time) {
-    if (overdub && time >= overdub.countFrom - 0.02 && time < overdub.at - 0.02)
+    // From half a beat before: the tool's clock runs a few hundredths off the loop's grid, so its beat
+    // just before the count-in would sound as a flam with the count-in's first click.
+    if (
+      overdub &&
+      time >= overdub.countFrom - overdub.guard &&
+      time < overdub.at - 0.02
+    )
       return false;
     if (clickMode === "off") return false;
     if (bar < 0) return true;
@@ -1331,7 +1337,13 @@
   // ---------- the pedal ----------
 
   async function pedal() {
-    if (busy) return;
+    if (busy) {
+      // A press during an overdub's count-in cancels it, even while the app is still answering the
+      // press that armed it (on a busy phone the count-in can start before that answer arrives).
+      if (overdub && lab.looper.state.status !== "overdubbing")
+        cancelArmedOverdub();
+      return;
+    }
     const state = lab.looper.state;
     message("");
     try {
@@ -1366,7 +1378,7 @@
 
   // ---------- overdubs: a count-in, then from the top of the loop ----------
 
-  /** The overdub waiting for its start: { at, countFrom, timers, left, seen }; null otherwise. */
+  /** The overdub waiting for its start: { at, countFrom, guard, timers, left, seen }; null otherwise. */
   let overdub = null;
   /** When a layer last finished, and how long after it a press is taken as meant for that layer. */
   let closedAt = -Infinity;
@@ -1400,9 +1412,12 @@
     const plan = {
       at,
       countFrom: count ? at - count.beats * count.beat : at,
+      guard: count ? count.beat / 2 : 0.02,
       timers: [],
       left: null,
       seen: false,
+      cancelled: false,
+      undone: false,
     };
     overdub = plan;
     Promise.resolve(lab.sound.unlock?.()).catch(() => {});
@@ -1436,6 +1451,23 @@
     } catch (error) {
       if (overdub === plan) cancelOverdub();
       throw error;
+    }
+    // Cancelled while the app was answering: it has the recording now, so throw it away.
+    if (plan.cancelled && !plan.undone) await lab.looper.undo();
+  }
+
+  /** Cancel the overdub being armed or counting in, while the press that armed it is still going. */
+  function cancelArmedOverdub() {
+    const plan = overdub;
+    cancelOverdub();
+    plan.cancelled = true;
+    message("Overdub cancelled.");
+    render(lab.looper.state);
+    // The app already has it waiting for its top: throw it away now (otherwise armOverdub does, once
+    // the app has answered).
+    if (lab.looper.state.status === "waiting") {
+      plan.undone = true;
+      lab.looper.undo().catch((error) => message(error.message));
     }
   }
 
