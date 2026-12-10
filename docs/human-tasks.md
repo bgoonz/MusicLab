@@ -144,7 +144,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 - [ ] **A14. Close GitHub issue #12** (~5 min). The "$5 pack charged $5.33" report is the tax-inclusive price, which is now live. Reply and close.
 
-- [ ] **A15. Approve worktree and branch housekeeping** (~2 min). These worktrees hold only work that is merged into `main` and live, and no open chat uses them (checked 9 December ~21:00): `ai-auto-model-progress-a899f9`, `app-review-ugc`, `e2e-three`, `fretboard-two-octaves`, `music-gen-34b074`, `paid-hold`, `randomizer-musical`, `template-competitors`, `tool-memory`, `tools-page-polish`. Say "OK to clean up" and a session removes them with their branches.
+- [x] **A15. Approve worktree and branch housekeeping** (done 9 December: the 10 worktrees removed, their branches kept; backup in `~/Documents/Music-Tool-backups/worktrees-2026-12-09`) (~2 min). These worktrees hold only work that is merged into `main` and live, and no open chat uses them (checked 9 December ~21:00): `ai-auto-model-progress-a899f9`, `app-review-ugc`, `e2e-three`, `fretboard-two-octaves`, `music-gen-34b074`, `paid-hold`, `randomizer-musical`, `template-competitors`, `tool-memory`, `tools-page-polish`. Say "OK to clean up" and a session removes them with their branches.
   - A session backs them up to a bundle first, as on 6 and 7 December.
 
 ## B. Money and legal with fixed dates (short, but can't slip)
