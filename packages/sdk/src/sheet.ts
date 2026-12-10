@@ -7,12 +7,27 @@ import {
   type Step,
   type TimedStep,
 } from "./sheet-timing";
+import {
+  checkIsolation,
+  sameIsolation,
+  staveAt,
+  staveList,
+  staveShown,
+  stopFor,
+  type SheetIsolation,
+  type SheetStave,
+  type StaveBand,
+} from "./sheet-staves";
+
+export type { SheetIsolation, SheetStave } from "./sheet-staves";
+export { isolationFromKey, isolationKey } from "./sheet-staves";
 
 /**
  * A whole MusicXML score that draws and plays: OpenSheetMusicDisplay (BSD-3) draws it, a cursor
  * follows the notes, and the notes play through whatever `voice` the caller gives (the SDK's
  * instruments in a tool, a small synth on the sandbox's score page). Bars can be looped, slowed
- * down, counted in and clicked, and parts muted.
+ * down, counted in and clicked, and parts muted. One part or stave can be shown on its own (`isolate`)
+ * while every part still plays.
  *
  * OpenSheetMusicDisplay is about a megabyte, so it loads the first time a sheet is made.
  */
@@ -61,6 +76,8 @@ export interface SheetInfo {
   title: string;
   bars: number;
   parts: string[];
+  /** Every stave, part by part: a piano part has two (upper and lower), a guitar with tab two. */
+  staves: SheetStave[];
   /** Quarter notes a minute at the start, as marked (100 when the score has no mark). */
   bpm: number;
 }
@@ -119,6 +136,21 @@ export interface Sheet {
   mute(part: number, muted?: boolean): void;
   isMuted(part: number): boolean;
   /**
+   * Show only one part (`{ part }`) or one stave of it (`{ part, staff }`, staff from 0), or every stave
+   * again (null). Only the drawing changes: every part still plays, and playing, the cursor, the loop and
+   * the speed carry on. Returns what is shown (null for everything).
+   */
+  isolate(target: SheetIsolation | null): SheetIsolation | null;
+  /** What `isolate` shows: null while every stave is drawn. */
+  readonly isolated: SheetIsolation | null;
+  /** How many staves the first line of music has as drawn (all of them, or just the isolated ones). */
+  readonly drawnStaves: number;
+  /** The stave drawn at a point on the screen (client pixels), or null off the staves. */
+  staveAt(
+    clientX: number,
+    clientY: number,
+  ): { part: number; staff: number } | null;
+  /**
    * Wait mode: the cursor stops on each note until it's played (`played(midi)`), with no clock.
    * It waits for the parts in `parts` (indexes), or every part. Returns false without a score.
    */
@@ -170,6 +202,15 @@ export function createSheet(
   let layout: SheetLayout = "scroll";
   let drawnWidth = 0;
   const muted = new Set<number>();
+  let isolated: SheetIsolation | null = null;
+  /** The score's own visibility as loaded (a part or voice the file hides stays hidden). */
+  let shownAsLoaded: { voices: boolean[]; staves: boolean[] }[] = [];
+  /**
+   * Times (in whole notes, as steps' `at`) of the places the cursor stops. With every stave drawn they're
+   * the steps' own; with staves hidden the cursor skips moments only hidden staves have, so fewer.
+   */
+  let stops: number[] = [];
+  let stopIndex = 0;
 
   // Playback state.
   let playing = false;
@@ -300,7 +341,40 @@ export function createSheet(
     cursor.reset();
     cursor.hide();
     cursorIndex = 0;
+    stopIndex = 0;
+    stops = list.map((step) => step.at);
     return list;
+  }
+
+  /** Walk the cursor once to list where it stops now (after staves were hidden or shown). */
+  function walkStops(view: OpenSheetMusicDisplay) {
+    const cursor = view.cursor;
+    const list: number[] = [];
+    cursor.reset();
+    const iterator = cursor.Iterator;
+    while (!iterator.EndReached && list.length < MAX_STEPS) {
+      list.push(iterator.CurrentEnrolledTimestamp.RealValue);
+      cursor.next();
+    }
+    cursor.reset();
+    stopIndex = 0;
+    stops = list;
+  }
+
+  /** Hide every stave but the isolated ones (or show the score as loaded), as OpenSheetMusicDisplay draws it. */
+  function applyVisibility(view: OpenSheetMusicDisplay) {
+    view.Sheet.Instruments.forEach((instrument, part) => {
+      const loaded = shownAsLoaded[part];
+      const partShown = !isolated || isolated.part === part;
+      instrument.Voices.forEach((voice, v) => {
+        voice.Visible = partShown && (loaded?.voices[v] ?? true);
+      });
+      instrument.Staves.forEach((staff, s) => {
+        staff.Visible =
+          staveShown({ part, staff: s }, isolated) &&
+          (loaded?.staves[s] ?? true);
+      });
+    });
   }
 
   function measureLength(measure: number) {
@@ -336,14 +410,16 @@ export function createSheet(
   function moveCursor(index: number) {
     if (!osmd) return;
     const cursor = osmd.cursor;
-    if (index < cursorIndex) {
+    const target = stopFor(stops, steps[index]?.at ?? 0);
+    if (target < stopIndex) {
       cursor.reset();
-      cursorIndex = 0;
+      stopIndex = 0;
     }
-    while (cursorIndex < index) {
+    while (stopIndex < target) {
       cursor.next();
-      cursorIndex++;
+      stopIndex++;
     }
+    cursorIndex = index;
     const element = cursor.cursorElement;
     if (element && options.onMove) {
       const box = element.getBoundingClientRect();
@@ -378,10 +454,10 @@ export function createSheet(
     );
   }
 
-  function schedule() {
+  function schedule(ahead = LOOKAHEAD) {
     if (!playing || !range || !current) return;
     const now = voice.now();
-    const horizon = now + LOOKAHEAD;
+    const horizon = now + ahead;
     for (;;) {
       const segment = segments[segments.length - 1]!;
       const rate = segment.rate;
@@ -487,7 +563,7 @@ export function createSheet(
     osmd.cursor.show();
     moveCursor(range.first);
     schedule();
-    timer = setInterval(schedule, 25);
+    timer = setInterval(() => schedule(), 25);
     frame = requestAnimationFrame(follow);
   }
 
@@ -510,17 +586,27 @@ export function createSheet(
       const xml = await sheetText(input);
       const view = await ensure();
       await view.load(xml);
+      isolated = null;
+      shownAsLoaded = view.Sheet.Instruments.map((instrument) => ({
+        voices: instrument.Voices.map((voice) => voice.Visible),
+        staves: instrument.Staves.map((staff) => staff.Visible),
+      }));
       drawnWidth = container.clientWidth;
       view.zoom = zoom * sheetScale(layout, drawnWidth);
       view.render();
       const sheet = view.Sheet;
       steps = timeSteps(collect(view));
+      const parts = sheet.Instruments.map(
+        (instrument, i) => instrument.Name || `Part ${i + 1}`,
+      );
       const firstBpm = steps[0]?.bpm ?? (sheet.DefaultStartTempoInBpm || 100);
       info = {
         title: sheet.TitleString ?? "",
         bars: sheet.SourceMeasures.length,
-        parts: sheet.Instruments.map(
-          (instrument, i) => instrument.Name || `Part ${i + 1}`,
+        parts,
+        staves: staveList(
+          parts,
+          sheet.Instruments.map((instrument) => instrument.Staves.length),
         ),
         bpm: Math.round(firstBpm),
       };
@@ -563,6 +649,73 @@ export function createSheet(
       else muted.delete(part);
     },
     isMuted: (part) => muted.has(part),
+    get isolated() {
+      return isolated ? { ...isolated } : null;
+    },
+    get drawnStaves() {
+      return (
+        osmd?.GraphicSheet?.MusicPages[0]?.MusicSystems[0]?.StaffLines.length ??
+        0
+      );
+    },
+    isolate(target) {
+      if (!osmd || !info) return null;
+      const next = checkIsolation(target, info.staves);
+      if (sameIsolation(next, isolated))
+        return isolated ? { ...isolated } : null;
+      // Drawing a long score takes a moment: notes for the next second go to the audio clock first, so
+      // the music carries on through it.
+      schedule(1);
+      isolated = next;
+      applyVisibility(osmd);
+      drawnWidth = container.clientWidth;
+      osmd.zoom = zoom * sheetScale(layout, drawnWidth);
+      osmd.render();
+      const showing = playing || waitState !== null;
+      const at = cursorIndex;
+      walkStops(osmd);
+      cursorIndex = 0;
+      if (showing) {
+        osmd.cursor.show();
+        moveCursor(waitState ? waitState.index : at);
+      } else osmd.cursor.hide();
+      return isolated ? { ...isolated } : null;
+    },
+    staveAt(clientX, clientY) {
+      if (!osmd || !info) return null;
+      const unit = 10 * osmd.zoom;
+      const pages = osmd.GraphicSheet?.MusicPages ?? [];
+      const backends = osmd.Drawer?.Backends ?? [];
+      for (let p = 0; p < pages.length; p++) {
+        // The "svg" backend draws each page into its own <svg>.
+        const svg = (
+          backends[p] as { getSvgElement?(): SVGElement } | undefined
+        )?.getSvgElement?.();
+        if (!svg) continue;
+        const box = svg.getBoundingClientRect();
+        if (clientY < box.top || clientY > box.bottom) continue;
+        if (clientX < box.left || clientX > box.right) continue;
+        const y = clientY - box.top;
+        const bands: StaveBand[] = [];
+        for (const system of pages[p]!.MusicSystems) {
+          for (const line of system.StaffLines) {
+            const staff = line.ParentStaff;
+            const instrument = staff.ParentInstrument;
+            const part = osmd.Sheet.Instruments.indexOf(instrument);
+            if (part < 0) continue;
+            const top = line.PositionAndShape.AbsolutePosition.y * unit;
+            bands.push({
+              part,
+              staff: Math.max(0, instrument.Staves.indexOf(staff)),
+              top,
+              bottom: top + line.StaffHeight * unit,
+            });
+          }
+        }
+        return staveAt(bands, y, 2.5 * unit);
+      }
+      return null;
+    },
     wait(request = {}) {
       if (!osmd || !info || !steps.length) return false;
       stop();

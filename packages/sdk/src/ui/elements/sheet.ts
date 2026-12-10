@@ -3,12 +3,14 @@ import {
   sheetText,
   type Sheet,
   type SheetInfo,
+  type SheetIsolation,
   type SheetLayout,
   type SheetPlayOptions,
 } from "../../sheet";
 import type { Instrument } from "../../sound";
 import { LabElement, type Deps } from "./shared";
 import { defaultLibrary, type LibraryEntry } from "../../library";
+import { isolationFromKey, isolationKey } from "../../sheet-staves";
 
 /**
  * The <lab-sheet> element: a whole MusicXML score that draws and plays, with a cursor on the notes.
@@ -16,7 +18,8 @@ import { defaultLibrary, type LibraryEntry } from "../../library";
  * its own Play, bars, Loop, Speed, Count-in, Click, parts, zoom, Pages and Full page; without, the tool
  * drives it. It fits the width (smaller notes on a phone); `layout="pages"` shows printed pages instead.
  * Full page (the app covers its window with the tool) makes the score fill the screen and scroll with
- * the cursor.
+ * the cursor. In a score with several staves, tapping one shows it alone (every part still plays); a
+ * "Show all staves" button, a second tap or the Show list under Practice options brings the rest back.
  */
 export function sheet({
   clock,
@@ -30,6 +33,7 @@ export function sheet({
     #xml = "";
     #fileName = "";
     #view!: HTMLDivElement;
+    #showAll!: HTMLButtonElement;
     #status!: HTMLParagraphElement;
     #bar: HTMLDivElement | null = null;
     #fields: Record<string, HTMLInputElement> = {};
@@ -46,7 +50,82 @@ export function sheet({
           "Open a MusicXML file (.musicxml or .mxl) exported from MuseScore, Sibelius, Finale or Dorico.";
       this.#view = document.createElement("div");
       this.#view.className = "lab-sheet-view";
-      this.append(this.#status, this.#view);
+      // Over the top of the score, in no row of its own: showing it moves nothing.
+      const overlay = document.createElement("div");
+      overlay.className = "lab-sheet-isolate";
+      this.#showAll = document.createElement("button");
+      this.#showAll.type = "button";
+      this.#showAll.textContent = "Show all staves";
+      this.#showAll.hidden = true;
+      this.#showAll.addEventListener("click", () => this.isolate(null));
+      overlay.append(this.#showAll);
+      this.#view.addEventListener("click", (event) => this.#tapped(event));
+      this.append(this.#status, overlay, this.#view);
+    }
+
+    /** A tap on a stave (or its name) shows it alone; on the stave shown alone, shows them all again. */
+    #tapped(event: MouseEvent) {
+      const engine = this.#sheet;
+      if (!engine?.info || engine.info.staves.length < 2) return;
+      const hit = engine.staveAt(event.clientX, event.clientY);
+      if (!hit) return;
+      const shown = engine.isolated;
+      if (
+        shown &&
+        shown.part === hit.part &&
+        (shown.staff === undefined || shown.staff === hit.staff)
+      )
+        this.isolate(null);
+      else this.isolate(hit);
+    }
+
+    /**
+     * Show only one part (`{ part }`) or one stave of it (`{ part, staff }`: a piano's upper staff is 0,
+     * lower 1), or every stave again (null). Every part still plays, and playing carries on. Fires
+     * "isolate" with { isolated, name }.
+     */
+    isolate(target: SheetIsolation | null) {
+      const engine = this.#sheet;
+      if (!engine?.info) return null;
+      const before = isolationKey(engine.isolated);
+      const shown = engine.isolate(target);
+      this.#showIsolation();
+      if (isolationKey(shown) !== before)
+        this.dispatchEvent(
+          new CustomEvent("isolate", {
+            detail: { isolated: shown, name: this.#isolationName(shown) },
+          }),
+        );
+      return shown;
+    }
+    /** What isolate() shows: null while every stave is drawn. */
+    get isolated(): SheetIsolation | null {
+      return this.#sheet?.isolated ?? null;
+    }
+    set isolated(value: SheetIsolation | null) {
+      this.isolate(value);
+    }
+
+    #isolationName(shown: SheetIsolation | null) {
+      const info = this.#sheet?.info;
+      if (!shown || !info) return "";
+      return shown.staff === undefined
+        ? (info.parts[shown.part] ?? "")
+        : (info.staves.find(
+            (stave) => stave.part === shown.part && stave.staff === shown.staff,
+          )?.name ?? "");
+    }
+
+    #showIsolation() {
+      const shown = this.#sheet?.isolated ?? null;
+      this.#showAll.hidden = !shown;
+      this.#showAll.title = shown
+        ? `Showing only ${this.#isolationName(shown)}. Every part still plays.`
+        : "";
+      this.toggleAttribute("isolated", !!shown);
+      this.dataset.staves = String(this.#sheet?.drawnStaves ?? 0);
+      const select = this.#fields.show as unknown as HTMLSelectElement | undefined;
+      if (select) select.value = isolationKey(shown);
     }
 
     protected subscribe() {
@@ -362,6 +441,7 @@ export function sheet({
 
     #ready(info: SheetInfo) {
       const f = this.#fields;
+      this.#showIsolation();
       if (!this.#bar) return;
       this.#bar
         .querySelectorAll<HTMLElement>("[data-needs-score]")
@@ -385,6 +465,26 @@ export function sheet({
         );
       }
       if (f.tempo) f.tempo.textContent = `♩ = ${info.bpm}`;
+      const show = f.show as unknown as HTMLSelectElement | undefined;
+      if (show) {
+        const options = [new Option("All staves", "all")];
+        info.parts.forEach((name, part) => {
+          const own = info.staves.filter((stave) => stave.part === part);
+          if (own.length > 1 && info.parts.length > 1)
+            options.push(new Option(`${name} (both staves)`, String(part)));
+          for (const stave of own)
+            options.push(
+              new Option(
+                stave.name,
+                own.length > 1 ? `${part}.${stave.staff}` : String(part),
+              ),
+            );
+        });
+        show.replaceChildren(...options);
+        show.value = "all";
+        show.closest<HTMLElement>(".lab-sheet-group")!.hidden =
+          info.staves.length < 2;
+      }
       const parts = f.parts;
       if (parts) {
         parts.hidden = info.parts.length < 2;
@@ -472,6 +572,7 @@ export function sheet({
         <span class="lab-sheet-group"><label><input type="checkbox" data-f="count" checked> Count-in</label>
           <label><input type="checkbox" data-f="click"> Click</label>
           ${this.hasAttribute("wait") ? `<label title="The cursor waits until you play the notes on a MIDI keyboard. Untick a part to wait only for it."><input type="checkbox" data-f="wait"> Wait for me (MIDI)</label>` : ""}</span>
+        <span class="lab-sheet-group" hidden><label title="Tap a stave on the score to show it alone; every part still plays">Show <select data-f="show"></select></label></span>
         <span class="lab-sheet-group" data-f="parts" aria-label="Parts that play" hidden></span>
         </div></details>`
             : ""
@@ -510,6 +611,9 @@ export function sheet({
           "wait",
         ])
           f[key]?.addEventListener("change", restart);
+        f.show?.addEventListener("change", () => {
+          this.isolate(isolationFromKey(f.show!.value));
+        });
         f.speed!.addEventListener("input", () => {
           f.speedLabel!.textContent = `${f.speed!.value}%`;
         });

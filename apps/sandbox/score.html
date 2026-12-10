@@ -43,6 +43,14 @@
         <label><input id="count" type="checkbox" checked /> Count-in</label>
         <label><input id="click" type="checkbox" /> Click</label>
       </span>
+      <span class="group" id="show-group" hidden>
+        <label
+          for="show"
+          title="Tap a stave on the score to show it alone; every part still plays"
+          >Show</label
+        >
+        <select id="show"></select>
+      </span>
       <span class="group" id="parts" aria-label="Parts that play" hidden></span>
       <span id="where" class="muted" aria-live="off"></span>
       <span class="group zoom">
@@ -52,6 +60,10 @@
       </span>
     </div>
     <p id="status" role="status">Waiting for the score…</p>
+    <!-- Over the top of the score, in no row of its own: showing it moves nothing. -->
+    <div class="isolate">
+      <button id="show-all" type="button" hidden>Show all staves</button>
+    </div>
     <div id="score"></div>
   </body>
 </html>
