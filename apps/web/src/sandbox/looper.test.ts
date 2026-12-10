@@ -672,6 +672,41 @@ describe("the app's looper", () => {
     expect(host.state.bars).toBe(2);
   });
 
+  it("stops a free loop begun on sound after 5 s of quiet, just after the last note, unrounded and not playing", async () => {
+    // Quiet, playing from heard frame 2 000 to 4 700, then quiet (a free loop: no tempo to round to).
+    const signal = (frame: number) => {
+      const sign = frame % 2 ? 1 : -1;
+      return frame >= 2_000 && frame < 4_700 ? 0.3 * sign : 0.001 * sign;
+    };
+    const { host, advance } = setup({ signal });
+    await host.handle(
+      {
+        action: "record",
+        startOn: "sound",
+        bars: null,
+        quantize: "none",
+        playAfter: false,
+        stopOn: "silence",
+        silenceSeconds: 5,
+        trim: false,
+      },
+      true,
+    );
+    advance(5_000);
+    expect(host.state.status).toBe("recording");
+    // 4 s of quiet: still recording (it waits for 5).
+    advance(3_700);
+    expect(host.state.status).toBe("recording");
+    advance(1_800);
+    // Closed, as when Finish is pressed in Free: stopped, the layer kept.
+    expect(host.state.status).toBe("stopped");
+    expect(host.state.layers).toHaveLength(1);
+    // From the first note (less its 30 ms of pre-roll) to the last loud moment plus 150 ms of ring:
+    // not 5 s of quiet, and not rounded to any beat.
+    expect(host.state.length).toBeGreaterThan(2.8);
+    expect(host.state.length).toBeLessThan(2.95);
+  });
+
   it("silences the quiet either side of a take, keeping its length and place", async () => {
     // A bar of 2 000 frames heard from 1 000: room noise, playing from 1 600 to 2 400, noise again.
     const signal = (frame: number) => {

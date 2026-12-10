@@ -7,11 +7,11 @@
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
     "category": "Play-along",
     "permissions": ["record"],
-    "instructions": "Press Record, play after the count-in, and the loop closes by itself and stops: press Play to hear it. Press Overdub to add a layer: it counts you in with the click alone, then plays the loop from the top while you record one pass, and carries on playing every layer. Or choose Free to loop from your first note, or By sound to start when you play and stop when you stop. Wear headphones so overdubs don't record the loop again, and say so under Advanced to keep the click on while you record. An audio interface, MIDI keyboard or audio file goes under Input.",
+    "instructions": "Press Record, play after the count-in, and the loop closes by itself and stops: press Play to hear it. Press Overdub to add a layer: it counts you in with the click alone, then plays the loop from the top while you record one pass, and carries on playing every layer. Or choose Free to loop from your first note (it stops by itself after 5 seconds of quiet, or press again), or By sound to start when you play and stop when you stop. Wear headphones so overdubs don't record the loop again, and say so under Advanced to keep the click on while you record. An audio interface, MIDI keyboard or audio file goes under Input.",
     "settings": [
       { "key": "bpm", "label": "Tempo", "type": "number", "default": 90, "min": 40, "max": 240, "unit": "BPM" },
       { "key": "bars", "label": "Loop length", "type": "select", "default": "2",
-        "options": [{ "value": "1", "label": "1 bar" }, { "value": "2", "label": "2 bars" }, { "value": "4", "label": "4 bars" }, { "value": "8", "label": "8 bars" }, { "value": "free", "label": "Free (starts when I play)" }, { "value": "sound", "label": "By sound (starts and stops when I do)" }] },
+        "options": [{ "value": "1", "label": "1 bar" }, { "value": "2", "label": "2 bars" }, { "value": "4", "label": "4 bars" }, { "value": "8", "label": "8 bars" }, { "value": "free", "label": "Free (starts when I play, stops after 5 s of quiet)" }, { "value": "sound", "label": "By sound (starts and stops when I do)" }] },
       { "key": "beats", "label": "Beats in a bar", "type": "number", "default": 4, "min": 2, "max": 7 },
       { "key": "passes", "label": "Overdub length", "type": "select", "default": "1",
         "options": [{ "value": "1", "label": "1 pass" }, { "value": "2", "label": "2 passes" }, { "value": "4", "label": "4 passes" }, { "value": "8", "label": "Until I press again" }] },
@@ -709,7 +709,7 @@
       >
       <label class="chip"
         ><input type="radio" name="mode" value="free" id="mode-free" /><span
-          >Free: starts when I play</span
+          >Free: starts when I play, stops after 5 s of quiet</span
         ></label
       >
       <label class="chip"
@@ -1802,6 +1802,8 @@
     await startFirst();
   }
 
+  /** A free loop that starts on the first note stops after this long (s) of quiet. */
+  const FREE_SILENCE_S = 5;
   async function startFirst() {
     const o = options();
     lab.clock.bpm = o.bpm;
@@ -1824,12 +1826,16 @@
       return;
     }
     if (o.onSound) {
-      // Free and on the first note: no click to follow, so the length isn't rounded to any beat.
+      // Free and on the first note: no click to follow, so the length isn't rounded to any beat. It
+      // stops by itself after 5 s of quiet (Bryan, 10 December), ending just after the last note's
+      // ring; the press still ends it sooner.
       const take = await lab.looper.record({
         at: "sound",
         bars: null,
         quantize: "none",
         playAfter: false,
+        stopOn: "silence",
+        silenceSeconds: FREE_SILENCE_S,
         trim: o.trim,
       });
       first = { at: take.at, seconds: null };
@@ -2150,6 +2156,12 @@
       !(state.recording && state.recording.endsAt !== null)
     )
       return `Recording. Stop playing and it closes by itself after a moment of quiet${o.snap ? `, rounded to whole bars at ${o.bpm} BPM` : ""}, then plays. Or press the button at the end of your phrase.`;
+    if (
+      state.status === "recording" &&
+      o.onSound &&
+      !(state.recording && state.recording.endsAt !== null)
+    )
+      return "Recording. Press the button (or Space) at the end of your phrase, or stop playing: after 5 seconds of quiet it ends where you stopped.";
     if (state.status === "recording")
       return !state.recording || state.recording.endsAt === null
         ? "Recording. Press the button (or Space) at the end of your phrase: the loop starts playing straight away."
@@ -2169,7 +2181,7 @@
     if (o.bySound)
       return `Press Record, then just play: the loop begins on your first note and closes when you stop${o.snap ? `, rounded to whole bars at ${o.bpm} BPM` : ""}.`;
     if (o.onSound)
-      return "Press Record, then just start playing: the loop begins on your first note. Press again at the end of your phrase.";
+      return "Press Record, then just start playing: the loop begins on your first note. Press again at the end of your phrase, or stop playing: after 5 seconds of quiet it ends where you stopped.";
     if (o.free)
       return `Press Record${o.countIn ? ": after a bar of count-in, play your phrase" : " and play your phrase"}, then press again at its end.`;
     return `Press Record (or Space)${o.countIn ? ": after a bar of count-in" : ":"} it records ${o.bars} ${o.bars === 1 ? "bar" : "bars"} at ${o.bpm} BPM and starts looping.`;
@@ -2359,7 +2371,7 @@
     $("volume").value = state.volume;
     if (state.status === "empty" && !hasLoop && !state.redo) {
       $("numbers").textContent = o.onSound
-        ? "Free length · starts when you play"
+        ? "Free length · starts when you play, stops after 5 s of quiet"
         : o.free
           ? `Free length · ${o.bpm} BPM`
           : `${o.bars} ${o.bars === 1 ? "bar" : "bars"} of ${o.beats} · ${o.bpm} BPM`;

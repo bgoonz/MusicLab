@@ -310,3 +310,37 @@ On the speaker; Always):
 - The Looper has the whole take and exactly what it played, so the fit (round 2) and the suppressor
   (round 3) are both learned from the whole pass.
 - No WASM, no model.
+
+**Free stops by itself** (Bryan, same round: "stop after a period of more than 5 seconds of relative
+silence and then trim off the silence at the end"):
+- "Free: starts when I play" now passes `stopOn: "silence", silenceSeconds: 5` (the same quiet test
+  as By sound, against the room heard while waiting).
+- The loop ends just after the last loud moment (+150 ms of ring), so the 5 s of quiet isn't in the
+  loop, and the trim silences what's left of it.
+- Free's own behaviour stays: no rounding to any beat, it stops rather than plays when it closes,
+  and pressing the pedal still ends it sooner.
+- The chip, the hint while waiting and recording, and the tool's instructions say so.
+- Tests: `looper.test.ts` ("stops a free loop begun on sound after 5 s of quiet …") and
+  `tests/e2e/looper-round2.spec.ts` ("Free: … stops by itself after 5 s of quiet").
+
+**WebRTC's own audio processing** (Bryan asked about the standalone webrtc-audio-processing library,
+AEC3):
+- A current wasm build exists: `@ai-ecoverse/wasm-webrtc-audio-processing` 2.1.0-2. It is
+  freedesktop's webrtc-audio-processing 2.1 compiled with Emscripten; BSD-3 and Apache-2; about
+  600 KB unpacked; updated October 2026.
+- It instantiates synchronously, so it runs in a Worker, an AudioWorklet or Node. `cancel(mic,
+  reference)` takes any chunk length at 16 or 48 kHz. It reports AEC3's own delay estimate and echo
+  reduction (`stats()`), and adds 19 ms of latency at 48 kHz.
+- The older `@ennuicastr/webrtcaec3.js` (0.3.0, 2024, about 790 KB) is the same AEC3 with a more
+  awkward API ("basically, use 48000").
+- **How it would fit:** fed the loop as the far end, offline on the whole take in the clean-up
+  worker. Run it round the take twice, since AEC3 adapts as it goes and the loop repeats, and keep
+  the second pass. That would replace stages 1 and 3 (its delay estimator and its suppressor), with
+  our own fit as a fallback.
+- **Not measured yet:** measuring it means installing the package, which needs Bryan's OK first.
+  The test is the simulated phone in `looper-echo.test.ts`, which runs in Node as the package does.
+- **Known costs before measuring:**
+  - AEC3 enforces an 80 Hz high-pass on its output, which would cut a bass's or a guitar's low E
+    from every overdub.
+  - Its suppressor is tuned for speech. This wrapper exposes no setting to make it gentler on an
+    instrument.
