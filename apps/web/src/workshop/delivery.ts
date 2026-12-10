@@ -88,7 +88,8 @@ export function previewVerdict(
     case "stopped":
       return {
         delivered: false,
-        stage: outcome.status === "errors" ? "preview_errors" : "preview_stopped",
+        stage:
+          outcome.status === "errors" ? "preview_errors" : "preview_stopped",
         // Only runs with errors go back to the model, and only up to the limit (useGeneration.autoFix).
         next:
           outcome.errors.length > 0 && attempt < maxRepairs
@@ -107,10 +108,7 @@ export function previewVerdict(
  * automatic fix follows) also adds to the daily `gen_delivery_failed` counter; delivery adds to
  * `gen_delivered`.
  */
-export function deliveryReport(
-  context: DeliveryContext,
-  sinks: DeliverySinks,
-) {
+export function deliveryReport(context: DeliveryContext, sinks: DeliverySinks) {
   let reported = false;
   const once = (send: () => void) => {
     if (reported) return;

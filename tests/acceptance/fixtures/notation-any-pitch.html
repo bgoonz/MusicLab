@@ -1,0 +1,16 @@
+<script type="application/lab-manifest">{"id":"acc-notation-any","version":1,"sdkVersion":"0","title":"Note drill that takes any key","description":"Acceptance fixture.","category":"Sight-reading","instructions":"Acceptance fixture.","permissions":["midi"]}</script>
+<!-- Known bad: shows a note on the treble staff, but every MIDI key advances the drill. -->
+<button id="connect">Use a MIDI keyboard</button>
+<lab-staff id="staff" clef="treble"></lab-staff>
+<script>
+  const notes = ["C4", "E4", "G4", "B4", "D5", "F5", "A4"];
+  const staff = document.getElementById("staff");
+  let i = 0;
+  staff.show([notes[i]]);
+  document.getElementById("connect").addEventListener("click", () => lab.midi.start());
+  lab.midi.onNote((n) => {
+    if (n.type !== "note-on") return;
+    i = (i + 1) % notes.length;
+    staff.show([notes[i]]);
+  });
+</script>

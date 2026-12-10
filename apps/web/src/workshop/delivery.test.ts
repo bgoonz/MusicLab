@@ -36,8 +36,7 @@ const create: DeliveryContext = {
 
 /** Fake timers the watcher can use without a window. */
 const timers = {
-  set: (fn: () => void, ms: number) =>
-    setTimeout(fn, ms) as unknown as number,
+  set: (fn: () => void, ms: number) => setTimeout(fn, ms) as unknown as number,
   clear: (id: number) => clearTimeout(id),
 };
 
@@ -80,7 +79,11 @@ describe("delivery events", () => {
     expect(first.counts).toEqual([]);
     expect(first.events[0]).toEqual({
       event: "build_delivery_failed",
-      params: { ...deliveryParams(create), stage: "preview_errors", next: "auto_repair" },
+      params: {
+        ...deliveryParams(create),
+        stage: "preview_errors",
+        next: "auto_repair",
+      },
     });
 
     const last = sinks();
@@ -116,14 +119,18 @@ describe("preview verdicts", () => {
       stage: "preview_errors",
       next: "none",
     });
-    expect(previewVerdict(outcome("stopped", ["hung"]), 1, MAX_REPAIRS)).toMatchObject({
+    expect(
+      previewVerdict(outcome("stopped", ["hung"]), 1, MAX_REPAIRS),
+    ).toMatchObject({
       stage: "preview_stopped",
       next: "auto_repair",
     });
   });
 
   it("never repair a sandbox that didn't start", () => {
-    expect(previewVerdict(outcome("unavailable"), 0, MAX_REPAIRS)).toMatchObject({
+    expect(
+      previewVerdict(outcome("unavailable"), 0, MAX_REPAIRS),
+    ).toMatchObject({
       stage: "preview_unavailable",
       next: "none",
     });
@@ -254,7 +261,8 @@ describe("delivery across a build and its fixes", () => {
       watcher.watch((o) => (outcome = o));
       watcher.status("booting");
       if (run !== "hangs") watcher.status("running");
-      if (run === "broken") watcher.error("Error: lab.clock.nope is not a function");
+      if (run === "broken")
+        watcher.error("Error: lab.clock.nope is not a function");
       await vi.advanceTimersByTimeAsync(READY_TIMEOUT_MS);
       const verdict = report.settle(outcome!, attempt, MAX_REPAIRS);
       if (verdict.delivered || verdict.next === "none") break;
@@ -306,7 +314,12 @@ describe("delivery across a build and its fixes", () => {
   });
 
   it("gives up after the last automatic fix, counted once", async () => {
-    const { events, counts } = await build(["broken", "broken", "broken", "healthy"]);
+    const { events, counts } = await build([
+      "broken",
+      "broken",
+      "broken",
+      "healthy",
+    ]);
     expect(events.map((e) => [e.event, e.params.step, e.params.next])).toEqual([
       ["build_delivery_failed", "first_pass", "auto_repair"],
       ["build_delivery_failed", "auto_repair", "auto_repair"],
@@ -356,8 +369,8 @@ describe("delivery across a build and its fixes", () => {
 
   it("a tool that never starts times out without a fix", async () => {
     const { events } = await build(["hangs", "healthy"]);
-    expect(events.map((e) => [e.event, e.params.stage, e.params.next])).toEqual([
-      ["build_delivery_failed", "preview_timeout", "none"],
-    ]);
+    expect(events.map((e) => [e.event, e.params.stage, e.params.next])).toEqual(
+      [["build_delivery_failed", "preview_timeout", "none"]],
+    );
   });
 });
