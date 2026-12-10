@@ -90,7 +90,7 @@ service cloud.firestore {
     match /analytics/{day} {
       allow read: if isAdmin();
       allow create, update: if day.matches('^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$')
-        && request.resource.data.keys().hasOnly(['visits', 'visits_search', 'visits_social', 'visits_direct', 'visits_other', 'land_home', 'land_practice', 'land_community', 'land_other', 'tool_opened', 'routine_started', 'session_completed', 'gen_started', 'gen_completed', 'gen_failed', 'gen_ms', 'gen_cost_micro_usd', 'lesson_cleaned'])
+        && request.resource.data.keys().hasOnly(['visits', 'visits_search', 'visits_social', 'visits_direct', 'visits_other', 'land_home', 'land_practice', 'land_community', 'land_other', 'tool_opened', 'routine_started', 'session_completed', 'gen_started', 'gen_completed', 'gen_failed', 'gen_delivered', 'gen_delivery_failed', 'gen_ms', 'gen_cost_micro_usd', 'lesson_cleaned'])
         && counterOk('visits', 1)
         && counterOk('visits_search', 1)
         && counterOk('visits_social', 1)
@@ -106,6 +106,8 @@ service cloud.firestore {
         && counterOk('gen_started', 20)
         && counterOk('gen_completed', 20)
         && counterOk('gen_failed', 20)
+        && counterOk('gen_delivered', 20)
+        && counterOk('gen_delivery_failed', 20)
         && counterOk('gen_ms', 3600000)
         && counterOk('gen_cost_micro_usd', 20000000)
         && counterOk('lesson_cleaned', 20);

@@ -97,6 +97,20 @@ export function analyticsTotals(t: Record<Counter, number>): TotalRow[] {
       t.gen_failed,
       share(t.gen_failed, t.gen_started),
     ),
+    // Saved and running with no errors (workshop/delivery.ts); counted from 10 Dec 2026, so older days
+    // show 0. An automatic fix is its own start, so this is a share of starts, not of first requests.
+    row(
+      "AI generation",
+      "Delivered (saved and running)",
+      t.gen_delivered,
+      share(t.gen_delivered, t.gen_started),
+    ),
+    row(
+      "AI generation",
+      "Stopped before delivery",
+      t.gen_delivery_failed,
+      share(t.gen_delivery_failed, t.gen_started),
+    ),
     row(
       "AI generation",
       "Average time",
@@ -125,6 +139,7 @@ export const DAY_COLUMNS: [Counter, string][] = [
   ["gen_started", "Builds"],
   ["gen_completed", "Built"],
   ["gen_failed", "Failed"],
+  ["gen_delivered", "Delivered"],
 ];
 
 export type DayRow = { day: string } & Record<Counter, number>;

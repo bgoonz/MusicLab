@@ -25,6 +25,13 @@ import {
 } from "../services/run-recovery";
 import type { GenerateResult } from "@practice-lab/generator";
 import { failureReason, reportFunnel } from "../services/funnel";
+import {
+  deliveryReport,
+  stepFor,
+  type DeliveryPath,
+  type DeliveryStep,
+  type RunOutcome,
+} from "./delivery";
 import type { GenerationState } from "./AiBar";
 import { DEFAULT_MODEL } from "@practice-lab/generator";
 import {
@@ -50,8 +57,8 @@ interface GenerationDeps {
   ) => Promise<Tool>;
   /** Show and run a tool. */
   show: (tool: Tool) => void;
-  /** Hear the errors of the run just started, once it has had a moment. */
-  watch: (onSettled: (errors: string[]) => void) => void;
+  /** Hear how the run just started went (ready, errors, stopped…), once it has had a moment. */
+  watch: (onSettled: (outcome: RunOutcome) => void) => void;
   /** Link a newly built tool to the lesson it's for; true when it was. */
   linkCreated: (toolId: string) => Promise<boolean>;
 }
@@ -76,6 +83,7 @@ export function useGeneration(deps: GenerationDeps) {
     attempt: number;
     basedOn?: string;
     review: boolean;
+    step: DeliveryStep;
   } | null>(null);
 
   async function generate(
@@ -85,8 +93,9 @@ export function useGeneration(deps: GenerationDeps) {
     basedOn?: string,
     review = false,
     replace = false,
+    step: DeliveryStep = stepFor(request.mode, false),
   ) {
-    last.current = { request, label, attempt, basedOn, review };
+    last.current = { request, label, attempt, basedOn, review, step };
     const generator = ai.toolGenerator();
     if (!generator) {
       ai.askForAi();
@@ -128,7 +137,9 @@ export function useGeneration(deps: GenerationDeps) {
       prompt: "prompt" in request ? request.prompt : undefined,
       model: ai.model,
       baseToolId: "base" in request ? request.base.manifest.id : undefined,
-      ...(runId ? { run: { id: runId, label, attempt, basedOn, review } } : {}),
+      ...(runId
+        ? { run: { id: runId, label, attempt, basedOn, review, step } }
+        : {}),
     });
     if (runId) liveRuns.add(runId);
     running.current = runId
@@ -144,6 +155,8 @@ export function useGeneration(deps: GenerationDeps) {
       source: generator.kind === "free" ? ai.payer : generator.kind,
     };
     reportFunnel("build_start", funnel);
+    // Whether the result had to be collected after the stream broke (for the delivered stage).
+    let path: DeliveryPath = "direct";
     try {
       const result = await withRecovery(
         (signal) =>
@@ -171,8 +184,10 @@ export function useGeneration(deps: GenerationDeps) {
             : {}),
           result: toolResult,
           signal: controller.signal,
-          onReconnecting: () =>
-            setState((s) => ({ ...s, message: RECONNECTING })),
+          onReconnecting: () => {
+            path = "reconnect";
+            setState((s) => ({ ...s, message: RECONNECTING }));
+          },
         },
       );
       analytics.count("gen_completed");
@@ -190,6 +205,9 @@ export function useGeneration(deps: GenerationDeps) {
         prompt: "prompt" in request ? request.prompt : undefined,
         images: request.images,
         pick,
+        source: funnel.source,
+        path,
+        step,
       });
     } catch (error) {
       if (!controller.signal.aborted) {
@@ -237,20 +255,34 @@ export function useGeneration(deps: GenerationDeps) {
       prompt?: string;
       images?: string[];
       pick?: GenerationState["pick"];
+      source: string;
+      path: DeliveryPath;
+      step: DeliveryStep;
     },
   ) {
     const owner = user.id;
+    // The delivered stage: saved, then running with no errors (workshop/delivery.ts).
+    const report = deliveryReport(
+      { mode: run.mode, source: run.source, path: run.path, step: run.step },
+      { funnel: reportFunnel, count: (counter) => analytics.count(counter) },
+    );
     const kind: VersionKind =
       run.mode === "create"
         ? "created"
         : run.mode === "repair"
           ? "repaired"
           : "changed";
-    const saved = await deps.save(result.tool, run.label, kind, {
-      usage: result.usage,
-      basedOn: run.basedOn,
-      review: run.review,
-    });
+    let saved: Tool;
+    try {
+      saved = await deps.save(result.tool, run.label, kind, {
+        usage: result.usage,
+        basedOn: run.basedOn,
+        review: run.review,
+      });
+    } catch (error) {
+      report.failed("save", "none");
+      throw error;
+    }
     const linked =
       run.mode === "create" && (await deps.linkCreated(saved.manifest.id));
     setState({
@@ -265,15 +297,17 @@ export function useGeneration(deps: GenerationDeps) {
       title: saved.manifest.title,
     });
     deps.show(saved);
-    deps.watch((errors) =>
-      latest.current.autoFix(
-        errors,
-        run.prompt,
-        run.images,
-        run.attempt,
-        saved,
-      ),
-    );
+    deps.watch((outcome) => {
+      report.settle(outcome, run.attempt, MAX_REPAIRS);
+      if (outcome.errors.length > 0)
+        latest.current.autoFix(
+          outcome.errors,
+          run.prompt,
+          run.images,
+          run.attempt,
+          saved,
+        );
+    });
   }
 
   /**
@@ -309,6 +343,10 @@ export function useGeneration(deps: GenerationDeps) {
         ...entry.run,
         historyId: entry.id,
         ...(entry.prompt ? { prompt: entry.prompt } : {}),
+        source: generator.kind === "free" ? ai.payer : generator.kind,
+        path: "reconnect",
+        // Entries saved before the step was recorded: a fix is counted as automatic.
+        step: entry.run.step ?? stepFor(entry.mode, true),
       });
     } catch (error) {
       const message = friendlyError((error as Error).message);
@@ -348,6 +386,7 @@ export function useGeneration(deps: GenerationDeps) {
     attempt: number,
     { base, basedOn }: Editable,
     review = false,
+    automatic = false,
   ) {
     void generate(
       {
@@ -361,6 +400,8 @@ export function useGeneration(deps: GenerationDeps) {
       attempt,
       basedOn,
       review,
+      false,
+      stepFor("repair", automatic),
     );
   }
 
@@ -388,7 +429,7 @@ export function useGeneration(deps: GenerationDeps) {
       return;
     }
     setState((s) => ({ ...s, summary: undefined }));
-    repair(errors, prompt, images, attempt + 1, { base: tool });
+    repair(errors, prompt, images, attempt + 1, { base: tool }, false, true);
   }
 
   // The run is checked a few seconds after generation finished: use that render's AI settings.
@@ -438,6 +479,7 @@ export function useGeneration(deps: GenerationDeps) {
           saved.basedOn,
           saved.review,
           true,
+          saved.step,
         );
     },
   };

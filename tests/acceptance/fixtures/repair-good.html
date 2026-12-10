@@ -1,0 +1,13 @@
+<script type="application/lab-manifest">{"id":"acc-repair","version":1,"sdkVersion":"0","title":"Tempo Keeper","description":"Acceptance fixture.","category":"Rhythm","instructions":"Acceptance fixture.","permissions":[]}</script>
+<!-- The edit/repair case's starting tool. Known good repair: Stop calls lab.clock.stop(). Saved tempo must survive the fix. -->
+<label>Tempo <input id="bpm" type="number" min="40" max="220" value="100" /></label>
+<button id="start">Start</button> <button id="stop">Stop</button>
+<script>
+  const bpm = document.getElementById("bpm");
+  lab.load().then((saved) => { if (saved?.bpm) { bpm.value = saved.bpm; lab.clock.bpm = saved.bpm; } });
+  bpm.addEventListener("change", () => { lab.clock.bpm = Number(bpm.value); lab.save({ bpm: Number(bpm.value) }); });
+  lab.clock.bpm = Number(bpm.value);
+  lab.clock.onBeat(({ time, beat }) => lab.sound.click(time, { accent: beat === 0 }));
+  document.getElementById("start").addEventListener("click", () => lab.clock.start());
+  document.getElementById("stop").addEventListener("click", () => lab.clock.stop());
+</script>

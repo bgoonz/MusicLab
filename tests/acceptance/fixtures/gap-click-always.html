@@ -1,0 +1,9 @@
+<script type="application/lab-manifest">{"id":"acc-gap-always","version":1,"sdkVersion":"0","title":"Gap click that never goes silent","description":"Acceptance fixture.","category":"Rhythm","instructions":"Acceptance fixture.","permissions":[]}</script>
+<!-- Known bad: clicks every bar; the silent bars it was asked for never come. -->
+<lab-play-button clock count-in="1"></lab-play-button>
+<script>
+  lab.clock.bpm = 80;
+  lab.clock.onBeat(({ time, beat, countingIn }) => {
+    lab.sound.click(time, { accent: beat === 0 && !countingIn });
+  }, { duringCountIn: true });
+</script>

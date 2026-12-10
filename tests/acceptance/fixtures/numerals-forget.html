@@ -1,0 +1,24 @@
+<script type="application/lab-manifest">{"id":"acc-numerals-forget","version":1,"sdkVersion":"0","title":"Roman numeral quiz that forgets","description":"Acceptance fixture.","category":"Theory","instructions":"Acceptance fixture.","permissions":[]}</script>
+<!-- Known bad: a working quiz, but progress is never saved, so a reload starts from nothing. -->
+<p>Key of C. Which numeral is <strong id="chord"></strong>? Score: <span id="score">0</span></p>
+<div id="answers"></div>
+<script>
+  const items = [["G B D", "V"], ["F A C", "IV"], ["D F A", "ii"], ["A C E", "vi"]];
+  let k = 0, score = 0;
+  function ask() {
+    const [notes] = items[k % items.length];
+    document.getElementById("chord").textContent = notes;
+    const box = document.getElementById("answers");
+    box.replaceChildren(...["I", "ii", "IV", "V", "vi"].map((label) => {
+      const b = document.createElement("button");
+      b.textContent = label;
+      b.onclick = () => {
+        if (label === items[k % items.length][1]) score++;
+        document.getElementById("score").textContent = score;
+        k++; ask();
+      };
+      return b;
+    }));
+  }
+  ask();
+</script>

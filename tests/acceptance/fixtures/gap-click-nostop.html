@@ -1,0 +1,15 @@
+<script type="application/lab-manifest">{"id":"acc-gap-nostop","version":1,"sdkVersion":"0","title":"Gap click whose Stop does nothing","description":"Acceptance fixture.","category":"Rhythm","instructions":"Acceptance fixture.","permissions":[]}</script>
+<!-- Known bad: the silent bars are right, but Stop only changes its label; the clock keeps going. -->
+<button id="go">Start</button>
+<script>
+  lab.clock.bpm = 80;
+  const go = document.getElementById("go");
+  let started = false;
+  lab.clock.onBeat(({ time, bar, beat, countingIn }) => {
+    if (countingIn || bar % 4 < 2) lab.sound.click(time, { accent: beat === 0 });
+  }, { duringCountIn: true });
+  go.addEventListener("click", async () => {
+    if (!started) { started = true; go.textContent = "Stop"; await lab.clock.start({ countIn: 1 }); }
+    else go.textContent = "Start";
+  });
+</script>

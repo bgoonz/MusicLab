@@ -26,6 +26,9 @@ export const COUNTERS = {
   gen_started: 20,
   gen_completed: 20,
   gen_failed: 20,
+  // Saved and running with no errors, or stopped before that (workshop/delivery.ts).
+  gen_delivered: 20,
+  gen_delivery_failed: 20,
   gen_ms: 3_600_000,
   gen_cost_micro_usd: 20_000_000,
   lesson_cleaned: 20,

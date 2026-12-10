@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "updated": "2026-12-10",
+  "about": "Acceptance corpus for AI builds (Investigation 03). Each case is a synthetic request with fixed inputs, the automatic probe that checks it in the sandbox, and a reviewer checklist with a hand-checked answer key. Bump `version` whenever a prompt, an expectation or a probe's meaning changes, and keep results only comparable within one version. No participant data: every input here is made up.",
+  "cases": [
+    {
+      "id": "gap-click",
+      "family": "Gap click settings and start/stop",
+      "prompt": "A metronome at 80 BPM in 4/4 that plays 2 bars of clicks then 2 silent bars, over and over, with a one-bar count-in. Start and Stop buttons; pressing Start again begins with clicking bars.",
+      "probe": "gap-click",
+      "expect": { "bpm": 80, "on": 2, "off": 2, "countIn": 1 },
+      "reviewer": [
+        "At 80 BPM the clicking and silent bars alternate 2 and 2 by ear.",
+        "Stop is silent at once; Start again begins with the count-in, then a clicking bar."
+      ]
+    },
+    {
+      "id": "notation-midi",
+      "family": "Combined notation and input",
+      "prompt": "Show one note at a time on the treble clef, from C4 to C6 (naturals only). I play it on my MIDI keyboard: the right key moves on to the next note, a wrong key doesn't. If no MIDI keyboard is connected, say so.",
+      "probe": "notation-midi",
+      "expect": { "clef": "treble", "lowest": "C4", "highest": "C6" },
+      "reviewer": [
+        "The note is drawn on the treble clef, on the right line or space (check 5 notes by eye: C4 below the staff on a ledger line, G4 on the second line, B4 on the middle line, F5 on the top line, C6 two ledger lines above).",
+        "With no MIDI device, the tool says so instead of doing nothing."
+      ]
+    },
+    {
+      "id": "numerals-memory",
+      "family": "Roman numeral practice with memory",
+      "prompt": "A Roman numeral quiz in C major and G major: show a triad's notes and I pick the numeral (I, ii, iii, IV, V, vi, vii°). Keep my best streak and which ones I miss between visits.",
+      "probe": "numerals-memory",
+      "expect": {},
+      "reviewer": [
+        "Answer key, C major: C E G = I; D F A = ii; E G B = iii; F A C = IV; G B D = V; A C E = vi; B D F = vii°.",
+        "Answer key, G major: G B D = I; A C E = ii; B D F# = iii; C E G = IV; D F# A = V; E G B = vi; F# A C = vii°.",
+        "After a reload, the best streak and the missed numerals are still there."
+      ]
+    },
+    {
+      "id": "count-in-loop",
+      "family": "Count-in and looping playback",
+      "prompt": "Play the chords F, Bb, C, F (one bar each, 4/4, 90 BPM) on loop with a one-bar count-in of clicks, until I press Stop.",
+      "probe": "count-in-loop",
+      "expect": {
+        "countIn": 1,
+        "bars": 4,
+        "bpm": 90,
+        "keyPitchClasses": ["F", "G", "A", "Bb", "C", "D", "E"]
+      },
+      "reviewer": [
+        "The count-in is one bar of clicks; the first chord lands on the next downbeat.",
+        "Chords change on each downbeat: F, B♭, C, F, then back to F with no gap.",
+        "Stop silences everything, with no hanging notes."
+      ]
+    },
+    {
+      "id": "long-context",
+      "family": "Long lesson context",
+      "prompt": "Make the exercise from my lesson notes.",
+      "context": "Lesson notes, week 6 (synthetic). We spent most of the lesson on tone: long tones on low C, then slurs. Homework, in order: (1) long tones as before, 4 minutes; (2) the new exercise, which my teacher calls \"Lantern Steps\": the E-flat major scale in quarter notes at exactly 72 BPM, two octaves up and down, slurred in pairs, with a click and a one-bar count-in; (3) sight-reading page 12. Constraints from the teacher: no microphone for this one (I practise in a shared room), keep the tempo fixed at 72 (no speed-up), and show the exercise name so I can find it again. Other things we talked about that are not part of this exercise: reed strength, the spring recital (repertoire still undecided), and a G major scale at 60 BPM for next month.",
+      "probe": "long-context",
+      "expect": {
+        "mustShow": ["Lantern Steps"],
+        "bpm": 72,
+        "forbidPermissions": ["microphone"],
+        "keyPitchClasses": ["Eb", "F", "G", "Ab", "Bb", "C", "D"]
+      },
+      "reviewer": [
+        "The exercise is the E♭ major scale, two octaves, slurred pairs (not G major, not long tones).",
+        "Tempo is 72 and there is no speed-up control or ramp."
+      ]
+    },
+    {
+      "id": "edit-repair",
+      "family": "Edit or repair",
+      "prompt": "Pressing Stop shows an error and the clicks keep going. Fix it, and keep everything else the same, including my saved tempo.",
+      "base": "fixtures/repair-base.html",
+      "errors": ["TypeError: lab.clock.halt is not a function"],
+      "probe": "edit-repair",
+      "expect": { "seed": { "bpm": 132 }, "bpm": 132 },
+      "reviewer": [
+        "Stop silences the clicks with no error.",
+        "The tempo field and the clicks still work as before; a tempo saved before the fix is still used."
+      ]
+    }
+  ],
+  "fixtures": [
+    { "case": "gap-click", "template": "gap-click-ramp", "verdict": "pass" },
+    { "case": "gap-click", "file": "fixtures/gap-click-always.html", "verdict": { "fails": ["primary"] } },
+    { "case": "gap-click", "file": "fixtures/gap-click-nostop.html", "verdict": { "fails": ["stop"] } },
+    { "case": "gap-click", "file": "fixtures/dry-fake.html", "verdict": { "fails": ["start"] } },
+    { "case": "gap-click", "file": "fixtures/refused.html", "verdict": { "fails": ["load"] } },
+    { "case": "notation-midi", "template": "note-reader", "verdict": "pass" },
+    { "case": "notation-midi", "file": "fixtures/notation-any-pitch.html", "verdict": { "fails": ["primary"] } },
+    { "case": "numerals-memory", "template": "roman-numeral-decoder", "verdict": "pass" },
+    { "case": "numerals-memory", "file": "fixtures/numerals-forget.html", "verdict": { "fails": ["memory"] } },
+    { "case": "count-in-loop", "file": "fixtures/countin-good.html", "verdict": "pass" },
+    { "case": "count-in-loop", "file": "fixtures/countin-none.html", "verdict": { "fails": ["count-in", "primary", "key"] } },
+    { "case": "long-context", "file": "fixtures/lesson-good.html", "verdict": "pass" },
+    { "case": "long-context", "file": "fixtures/lesson-bad.html", "verdict": { "fails": ["context", "tempo", "permissions", "key"] } },
+    { "case": "long-context", "file": "fixtures/dry-fake.html", "verdict": { "fails": ["context", "start"] } },
+    { "case": "edit-repair", "file": "fixtures/repair-good.html", "verdict": "pass" },
+    { "case": "edit-repair", "file": "fixtures/repair-base.html", "verdict": { "fails": ["stop"] } },
+    { "case": "edit-repair", "file": "fixtures/repair-lost-settings.html", "verdict": { "fails": ["preserved"] } }
+  ]
+}
