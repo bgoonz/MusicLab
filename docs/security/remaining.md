@@ -57,8 +57,9 @@ These were left because they need a product decision, the person's account, a mi
 ### Code, left because a casual change would drop data or spend
 
 - **Cancelled paid builds** settle at $0 while the paid key has paid for the tokens, so someone can repeat
-  start-and-cancel to spend the key ([audit finding 2](audit-2026-12-09.md#2-medium-for-bryan-a-cancelled-paid-build-is-free-for-the-user-not-for-us)).
-  Decision E17 in [human-tasks](../human-tasks.md).
+  start-and-cancel to spend the key ([audit finding 2](audit-2026-12-09.md#2-medium-fixed-a-cancelled-paid-build-is-free-for-the-user-not-for-us)).
+  Decision E17 in [human-tasks](../human-tasks.md). **Built 10 December:** after 3 uncharged cancelled or failed paid
+  builds in a UTC day, paid builds pause until midnight UTC.
 - **The owner's email** is a literal in `firestore.rules` and in the app's JavaScript (`OWNER_EMAIL`). Moving it
   to `admin/config` or a uid needs a live data change first. Decision E18.
 

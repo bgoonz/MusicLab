@@ -117,11 +117,13 @@ export async function postStream<E extends { type: string }, R>(
       error?: string;
       code?: string;
       replaceable?: boolean;
+      resetsAt?: string;
     } | null;
     throw serverError(
       error?.error ?? `The server couldn't do that (${response.status}).`,
       error?.code,
       error?.replaceable === true,
+      error?.resetsAt,
     );
   }
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();

@@ -3847,6 +3847,117 @@ describe("paid hold decisions (Bryan, 7 December; docs/features/credits.md)", ()
     expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
   });
 
+  describe("uncharged cancelled or failed paid builds (E17, audit finding 2)", () => {
+    /** A paid model that fails the next `failures` calls outright, then answers at `cost`. */
+    const failingFirst = (failures: number, cost = 0.3): ChatModel => {
+      let left = failures;
+      return {
+        async complete(request: CompletionRequest) {
+          if (left > 0) {
+            left--;
+            throw new Error("The model gave up.");
+          }
+          return {
+            text: TOOL_REPLY,
+            finishReason: "stop",
+            usage: {
+              model: request.model,
+              promptTokens: 1,
+              completionTokens: 1,
+              cachedTokens: 0,
+              cost,
+            },
+          };
+        },
+      };
+    };
+    const funded = async (chat: ChatModel) => {
+      const t = paid(chat);
+      await t.ledger.credit({
+        uid: "a",
+        kind: "grant",
+        amountMicro: 20_000_000,
+        now: 1,
+      });
+      return t;
+    };
+    const failThree = async (t: Awaited<ReturnType<typeof funded>>) => {
+      for (let i = 0; i < 3; i++)
+        expect((await t.build("a")).events?.at(-1)).toMatchObject({
+          type: "error",
+        });
+    };
+
+    it("refuses the 4th paid build of the day after 3 uncharged failures, with when it resets", async () => {
+      const t = await funded(failingFirst(1_000));
+      await failThree(t);
+      expect(await t.holds()).toHaveLength(3);
+      expect((await t.holds()).every((h) => h.charged === 0)).toBe(true);
+      const refused = await t.build("a");
+      expect(refused.status).toBe(429);
+      expect(refused.json).toMatchObject({
+        code: "paid_uncharged_limit",
+        resetsAt: "2026-12-06T00:00:00.000Z",
+      });
+      expect(refused.json?.error).toMatch(/midnight UTC/);
+      expect(refused.json?.error).not.toMatch(/\$/);
+      // Refused before any hold or model call.
+      expect(await t.holds()).toHaveLength(3);
+      // Lesson notes and the planner share the paid slot, so they pause too.
+      expect((await t.assist("a", "/free/lesson")).json).toMatchObject({
+        code: "paid_uncharged_limit",
+      });
+      // Someone else is unaffected.
+      await t.ledger.credit({
+        uid: "b",
+        kind: "grant",
+        amountMicro: 5_000_000,
+        now: 1,
+      });
+      expect((await t.build("b")).json?.code).not.toBe("paid_uncharged_limit");
+    });
+
+    it("lets paid builds run again at midnight UTC", async () => {
+      const t = await funded(failingFirst(3));
+      await failThree(t);
+      t.setClock(new Date("2026-12-05T23:59:59Z"));
+      expect((await t.build("a")).status).toBe(429);
+      t.setClock(new Date("2026-12-06T00:00:00Z"));
+      expect((await t.build("a")).events?.at(-1)).toMatchObject({
+        type: "tool",
+      });
+    });
+
+    it("doesn't count successful, charged builds", async () => {
+      const t = await funded(failingFirst(2));
+      await t.build("a");
+      await t.build("a");
+      for (let i = 0; i < 4; i++)
+        expect((await t.build("a")).events?.at(-1)).toMatchObject({
+          type: "tool",
+        });
+      expect((await t.holds()).filter((h) => h.charged > 0)).toHaveLength(4);
+      // 2 failures so far: one more is still allowed.
+      expect((await t.build("a")).events?.at(-1)).toMatchObject({
+        type: "tool",
+      });
+    });
+
+    it("leaves free builds to their own limits", async () => {
+      const ledger = new CreditLedger(d1());
+      await ledger.credit({ uid: "ann", kind: "grant", amountMicro: 9_000_000, now: 1 });
+      const at = new Date("2026-12-05T12:00:00Z").getTime();
+      for (const id of ["x", "y", "z"]) {
+        await ledger.hold({ id, uid: "ann", amountMicro: 500_000, now: at });
+        await ledger.settle({ id, costMicro: 0, ok: false, now: at + 1 });
+      }
+      const t = setup({ ledger });
+      expect((await t.build("ann")).events?.at(-1)).toMatchObject({
+        type: "tool",
+      });
+    });
+  });
+
   it("still counts the whole reservation against the free budget when a free call's cost is unknown", async () => {
     const t = setup({ chat: answering(undefined) });
     await t.build("ann");

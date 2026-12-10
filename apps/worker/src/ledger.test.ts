@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CreditLedger, HOLD_TIMEOUT_MS } from "./ledger";
+import { CreditLedger, HOLD_TIMEOUT_MS, utcDay } from "./ledger";
 import { d1 } from "./test-d1";
 
 function ledger() {
@@ -681,5 +681,61 @@ describe("relay holds (task 32)", () => {
         serviceLimit: 1,
       }),
     ).rejects.toThrow();
+  });
+});
+
+describe("uncharged paid builds per UTC day (E17, audit finding 2)", () => {
+  const DAY = 86_400_000;
+  const noon = 20_000 * DAY + DAY / 2;
+
+  it("finds the UTC day's start and the next midnight", () => {
+    expect(utcDay(noon)).toEqual({ start: 20_000 * DAY, next: 20_001 * DAY });
+    expect(utcDay(20_001 * DAY)).toEqual({
+      start: 20_001 * DAY,
+      next: 20_002 * DAY,
+    });
+  });
+
+  it("counts cancelled, failed and expired builds without a charge, and nothing else", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "grant", amountMicro: 9_000_000, now: 1 });
+    const run = async (
+      id: string,
+      at: number,
+      ok: boolean,
+      costMicro = 100_000,
+    ) => {
+      await l.hold({ id, uid: "u", amountMicro: 500_000, now: at });
+      await l.settle({ id, costMicro, ok, now: at + 1 });
+    };
+    await run("cancelled", noon, false);
+    await run("failed", noon + 10, false);
+    await run("charged", noon + 20, true);
+    // A success that happened to cost nothing still delivered a tool.
+    await run("free-success", noon + 30, true, 0);
+    await l.hold({ id: "expired", uid: "u", amountMicro: 500_000, now: noon + 40 });
+    await l.expireStale(noon + 40 + HOLD_TIMEOUT_MS + 1);
+    // Still running: not counted yet.
+    await l.hold({ id: "open", uid: "u", amountMicro: 500_000, now: noon + 50 });
+    // Page help and relay holds have their own limits.
+    await run("help:x", noon + 60, false);
+    await l.credit({ uid: "other", kind: "grant", amountMicro: 9_000_000, now: 1 });
+    await l.hold({ id: "theirs", uid: "other", amountMicro: 500_000, now: noon });
+    await l.settle({ id: "theirs", costMicro: 0, ok: false, now: noon + 1 });
+
+    expect(await l.unchargedToday("u", utcDay(noon).start)).toBe(3);
+    expect(await l.unchargedToday("other", utcDay(noon).start)).toBe(1);
+  });
+
+  it("starts again at midnight UTC", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "grant", amountMicro: 9_000_000, now: 1 });
+    const lateEvening = 20_001 * DAY - 60_000;
+    for (const id of ["a", "b", "c"]) {
+      await l.hold({ id, uid: "u", amountMicro: 500_000, now: lateEvening });
+      await l.settle({ id, costMicro: 0, ok: false, now: lateEvening + 1 });
+    }
+    expect(await l.unchargedToday("u", utcDay(lateEvening).start)).toBe(3);
+    expect(await l.unchargedToday("u", utcDay(20_001 * DAY).start)).toBe(0);
   });
 });
