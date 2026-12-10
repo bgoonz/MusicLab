@@ -1,4 +1,8 @@
-# Terms and Privacy changes for the iOS app (draft, not merged)
+# Terms and Privacy changes for the iOS app
+
+**Published 10 December 2026.** Bryan approved this wording ("Yes, publish it", 10 December) and it is now in
+`apps/web/src/legal/messages.ts`, with three adjustments for facts that changed after the draft: see
+[Adjustments when published](#adjustments-when-published) at the end. The rest of this file is the draft as approved.
 
 Drafted 9 December 2026. **Not legal text yet:** nothing here is in `apps/web/src/legal/messages.ts`. The
 orchestrator shows it to Bryan; once he approves, a session copies the approved wording into
@@ -158,3 +162,21 @@ branch `claude/app-store-prep` (MainFrameGuard) in the app build. Publish them o
 2. Check the pages at `/terms` and `/privacy` on the website and in the app (Settings → About links).
 3. Deploy the website through the usual rules (rollback row first).
 4. Only then put `https://practicelabmusic.com/privacy` in App Store Connect.
+
+## Adjustments when published
+
+Made on 10 December 2026 when copying into `messages.ts`, for facts that changed after the draft:
+
+1. **Cookies and on-device storage:** the draft said links "(for example YouTube) open in an in-app Safari
+   view". The apps now open YouTube, TikTok and Instagram links in those apps when installed, otherwise the
+   browser (`apps/web/src/native/video-link.ts`); other sites open in an in-app browser view. Published:
+   "In the app, YouTube, TikTok and Instagram links open in those apps if you have them installed, and
+   otherwise in your browser; links to other websites open in an in-app browser view (Safari on iPhone and
+   iPad). Those sites' own policies and cookies apply there, the browser view keeps its cookies apart from
+   the app, …". "Safari view" became "browser view" because the Android app opens Chrome Custom Tabs.
+2. **Live lessons are website-only in the apps:** checked; no app-specific sentence mentions video calls or
+   chat, so nothing changed. (The general Credits and How long we keep it lines about live lessons stay,
+   as they describe the website.)
+3. **Android build:** "iPhone and iPad app" wording kept everywhere (no sentence becomes false: the Android
+   app also has no Google Analytics or usage counts, since its origin is `https://localhost`). Only the
+   Safari sentence in item 1 changed.

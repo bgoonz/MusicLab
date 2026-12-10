@@ -7,7 +7,7 @@ import type { Block } from "../app/rich-text";
  */
 
 /** Last changed date shown on both pages. Update it when the text changes. */
-export const LEGAL_UPDATED = "9 December 2026";
+export const LEGAL_UPDATED = "10 December 2026";
 
 export interface LegalSection {
   heading: string;
@@ -44,14 +44,14 @@ export const TERMS: LegalDocument = {
     {
       heading: "About Practice Lab",
       body: [
-        "Practice Lab is a web app for music practice. You can build small practice tools (with AI or by hand), keep lesson notes and practice routines, track your practice on a calendar, and optionally share tools with other people in the Community. By using the app you agree to these terms. If you don't agree, please don't use it.",
+        "Practice Lab is a music practice service: a website and an iPhone and iPad app. You can build small practice tools (with AI or by hand, on the website), keep lesson notes and practice routines, track your practice on a calendar, and optionally share tools with other people in the Community. By using the app you agree to these terms. If you don't agree, please don't use it.",
         "Practice Lab is still being developed. Features may change, and parts of the service may be unavailable from time to time.",
       ],
     },
     {
       heading: "Accounts",
       body: [
-        "You can use Practice Lab without an account; your data then stays in your browser. Signing in with Google saves your data to your account so it follows you across devices. You are responsible for keeping your Google account secure. You can delete your account and all its data at any time in Settings; tools you published to the Community stay up without your name (see The Community).",
+        "You can use Practice Lab without an account; your data then stays in your browser, or in the app on your device. Signing in with Apple or Google saves your data to your account so it follows you across devices. You are responsible for keeping your Apple or Google account secure. You can delete your account and all its data at any time in Settings, on the website or in the app; tools you published to the Community stay up without your name (see The Community).",
       ],
     },
     {
@@ -99,7 +99,7 @@ export const TERMS: LegalDocument = {
         {
           ul: [
             "try to break, overload or probe the service, the sandbox or other people's accounts;",
-            "scrape the site or use automated tools to collect data from it, beyond what a normal browser does;",
+            "scrape the site or the app or use automated tools to collect data from it, beyond what a normal browser does;",
             "use the AI features to produce content that is illegal or that targets a private person;",
             "interfere with other people's use of the Community.",
           ],
@@ -110,6 +110,23 @@ export const TERMS: LegalDocument = {
       heading: "Ending your use",
       body: [
         "You can stop using Practice Lab at any time, and delete your account in Settings. We may suspend or end access for people who break these terms or put the service at risk.",
+      ],
+    },
+    {
+      heading: "The iPhone and iPad app",
+      body: [
+        "If you got Practice Lab from Apple's App Store:",
+        {
+          ul: [
+            "These terms are between you and us, not Apple. We, not Apple, are responsible for the app and its content.",
+            "You may use the app on Apple devices you own or control, as Apple's App Store terms allow.",
+            "Apple has no duty to provide maintenance or support for the app. Contact us through the [feedback form](/feedback).",
+            "The app is provided as is, as the rest of these terms say. If the app fails to meet a warranty that applies by law, you may tell Apple, and Apple may refund the price you paid for it (the app is free, so there is nothing to refund). Apple has no other warranty obligation for the app.",
+            "We, not Apple, handle any claims about the app, including product liability, failing to meet legal or regulatory requirements, consumer protection, privacy, and claims that the app infringes someone else's intellectual property.",
+            "You confirm you are not in a country under a US government embargo or designated as supporting terrorism, and you are not on a US government list of prohibited or restricted parties.",
+            "Apple and its subsidiaries are third-party beneficiaries of these terms and may enforce them against you.",
+          ],
+        },
       ],
     },
     {
@@ -148,14 +165,15 @@ export const PRIVACY: LegalDocument = {
         "Where your data lives depends on whether you sign in.",
         {
           ul: [
-            "**Without an account (guest):** tools, lessons, routines, practice sessions, calendar, planner chats and settings are stored only in your browser (IndexedDB and local storage). They are not sent to us. Clearing your browser's site data deletes them.",
-            `**With a Google account:** your data is saved to our cloud database (Google Firestore), under your account. That includes your tools and their versions, lessons and their transcripts or notes, routines, practice sessions and results, your calendar and planner conversations, and your settings (instrument, the "about me" note, and your chosen AI model).`,
-            "**Your profile:** Google gives us your name and photo. The app keeps a small profile record (your account id, your name and a few timestamps: when you first joined, were last active, and last practiced). It doesn't keep a separate copy of your email address; Google Firebase Authentication holds the sign-in details it needs.",
-            "**Welcome email:** when you create an account, we send one welcome email to your Google account's address, through our email service (Resend). We record that it was sent, not your address. We don't send newsletters or marketing email.",
+            "**Without an account (guest):** tools, lessons, routines, practice sessions, calendar, planner chats and settings are stored only on your device: in your browser on the website (IndexedDB and local storage), or inside the app in the app. They are not sent to us. Clearing your browser's site data, or deleting the app, deletes them.",
+            `**With an Apple or Google account:** your data is saved to our cloud database (Google Firestore), under your account. That includes your tools and their versions, lessons and their transcripts or notes, routines, practice sessions and results, your calendar and planner conversations, and your settings (instrument, the "about me" note, and your chosen AI model).`,
+            "**Your profile:** when you sign in, Google gives us your name, email address and photo; Apple gives us your email address and, the first time only and if you choose to share it, your name. With Apple you can hide your email: we then get a private relay address that Apple forwards to you. The app keeps a small profile record (your account id, your name and a few timestamps: when you first joined, were last active, and last practiced). It doesn't keep a separate copy of your email address; Google Firebase Authentication holds the sign-in details it needs.",
+            "**Welcome email:** when you create an account, we send one welcome email to the address Apple or Google gave us (an Apple relay address if you chose to hide your email), through our email service (Resend). We record that it was sent, not your address. We don't send newsletters or marketing email.",
             "**Community:** if you publish a tool, its code, title and description, and your first name are public. Ratings and reviews are public too. If you delete your account, tools you published stay public, but your name and account ID are removed from them.",
             "**Feedback:** if you use the feedback form, your message and any email address you type are sent to our form service (Formspree) so we can reply. Messages from the Send feedback page (not your email) are also posted as public issues on Practice Lab's GitHub repository so requests can be tracked. A message that looks like a key or token is not posted there. Security reports belong on the [About page form](/about#contact), which is emailed and is not posted on GitHub.",
             "**Usage counts:** the live site records anonymous daily totals, such as how many visits came from search, how many tools were opened, and how many practice sessions were finished. These counts have no account ids, email addresses or text.",
-            "**Google Analytics:** the live web app uses Google Analytics for site measurement. It collects usage data such as pages viewed, referral information, and browser and device information. For the public silent-bar metronome, we also measure whether the drill starts and whether it completes a cycle with an audible and a silent part. When you buy a credit pack, we record that a pack was bought and its price, without your name, email or payment details. Google Analytics is linked to our Google Ads account so we can see which of our ads lead to practice or a purchase; we don't use it for personalized advertising.",
+            "**Google Analytics:** the live web app uses Google Analytics for site measurement. It collects usage data such as pages viewed, referral information, and browser and device information. For the public silent-bar metronome, we also measure whether the drill starts and whether it completes a cycle with an audible and a silent part. When you buy a credit pack, we record that a pack was bought and its price, without your name, email or payment details. Google Analytics is linked to our Google Ads account so we can see which of our ads lead to practice or a purchase; we don't use it for personalized advertising. The iPhone and iPad app doesn't use Google Analytics or our daily usage counts.",
+            "**Microphone and recordings:** tools that listen to you (a tuner, tap-along timing, takes) process the sound on your device. Recordings you make are saved only on your device. Neither is sent to us.",
           ],
         },
       ],
@@ -185,7 +203,8 @@ export const PRIVACY: LegalDocument = {
         "Some services process data for us, only to run Practice Lab:",
         {
           ul: [
-            "**Google:** sign-in, the database, hosting, site analytics, and reCAPTCHA (Firebase App Check), which checks that purchases and AI requests come from the app in a real browser.",
+            "**Google:** sign-in with Google, the database, hosting, website analytics, and reCAPTCHA (Firebase App Check), which checks that purchases and AI requests come from the app in a real browser.",
+            "**Apple:** Sign in with Apple, and App Store distribution of the iPhone and iPad app. When you delete your account, we ask Apple to end the app's access to your Apple ID.",
             "**Stripe:** payments for credit packs. Stripe collects your card details and billing address directly; we never see your card number.",
             "**Cloudflare:** runs the server that handles free AI, credits and payments.",
             "**OpenRouter** and the AI model providers it routes to: AI requests, as described above.",
@@ -200,7 +219,7 @@ export const PRIVACY: LegalDocument = {
     {
       heading: "How long we keep it",
       body: [
-        "We keep your account data while your account exists. Deleting your account in Settings deletes your account and everything in it, including your ratings and reviews. Tools you published to the Community stay published, shown as by a “Former member”, with your name and account ID removed (their web address keeps the short code it was published under, made from part of your old account ID); unpublish them first if you want them gone. Copies may remain for a short time in provider backups, and anonymous usage counts are kept.",
+        "We keep your account data while your account exists. Deleting your account in Settings deletes your account and everything in it, including your ratings and reviews. If you signed in with Apple, it also ends Practice Lab's access to your Apple ID; you can also do that yourself in your Apple ID settings under Sign in with Apple. Tools you published to the Community stay published, shown as by a “Former member”, with your name and account ID removed (their web address keeps the short code it was published under, made from part of your old account ID); unpublish them first if you want them gone. Copies may remain for a short time in provider backups, and anonymous usage counts are kept.",
         "Live lessons and their transcripts are deleted after 30 days. Save a transcript to Lessons to keep it. Recordings you make are saved only on your own device.",
       ],
     },
@@ -219,15 +238,15 @@ export const PRIVACY: LegalDocument = {
       ],
     },
     {
-      heading: "Cookies and browser storage",
+      heading: "Cookies and on-device storage",
       body: [
-        "The app uses browser storage for your sign-in state, theme, settings and guest data. Google Analytics may set cookies to measure site usage. Google sign-in, reCAPTCHA and Stripe Checkout may set cookies of their own.",
+        "The website uses browser storage for your sign-in state, theme, settings and guest data; the app keeps the same things in its own storage on your device, which is deleted when you delete the app. On the website, Google Analytics may set cookies to measure site usage, and Google sign-in, reCAPTCHA and Stripe Checkout may set cookies of their own. In the app, YouTube, TikTok and Instagram links open in those apps if you have them installed, and otherwise in your browser; links to other websites open in an in-app browser view (Safari on iPhone and iPad). Those sites' own policies and cookies apply there, the browser view keeps its cookies apart from the app, and the app can't see what you do on them.",
       ],
     },
     {
       heading: "Security",
       body: [
-        "Data is sent over encrypted connections. Each account can only read and write its own data, enforced by database rules. Tools run in a sandbox that cannot reach your account. No system is perfectly secure, so please use a strong Google account password and keep your browser up to date.",
+        "Data is sent over encrypted connections. Each account can only read and write its own data, enforced by database rules. Tools run in a sandbox that cannot reach your account. In the app, tools also can't reach the phone's features: only the app itself can ask for the microphone. No system is perfectly secure, so please keep your Apple or Google account secure and keep your browser or the app up to date.",
       ],
     },
     {
