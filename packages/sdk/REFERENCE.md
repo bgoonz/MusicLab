@@ -358,6 +358,15 @@ lab.looper.onChange((state) => {
   there, keeping the 30 ms before the first loud sound, so nobody has to press and play at once: the
   status is `"waiting"` with `recording.sound: true` until then, and it gives up after 30 s of quiet.
   For a free loop played to no click, pass `quantize: "none"` so its length isn't rounded to a beat.
+  With `at: "sound"`, `stopOn: "silence"` also closes the loop by itself when the musician stops: the
+  input quiet (judged against the room heard while waiting) for `silenceSeconds` (default 2), just
+  after the last note's ring, rounded by `quantize` (leaning short, so a ringing last note isn't
+  another bar). `trim` (default true) silences the quiet before a take's first note and after its
+  last, keeping its length and place in the loop. For overdubs on a speaker: `louder` (1–4) plays the
+  loop that many times louder while the layer records (soft-clipped), and `cancelBleed: true` takes
+  the loop's own sound back out of the take when the app can tell it from the playing (otherwise the
+  take stays as recorded); a layer it did so for has `bleedDb` in its summary, and `trimmed: true`
+  when its ends were silenced.
   This device's measured microphone delay is taken off, so a layer lands where it was played. To keep
   a click going with the loop, start `lab.clock` and pass bar 1's downbeat time as `at`, as
   `templates/looper.html` does.
