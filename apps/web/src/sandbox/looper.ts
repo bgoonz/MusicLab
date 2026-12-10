@@ -19,7 +19,7 @@ import {
 } from "@practice-lab/protocol";
 import { parseMidiMessage } from "@practice-lab/sdk/analysis";
 import { encodeWav as encodePcmWav } from "@practice-lab/sdk/wav";
-import { cancelBleed, gateSilence } from "./looper-dsp";
+import { cleanTake, type CleanAnswer, type CleanJob } from "./looper-dsp";
 import { bucketPeaks } from "../services/peaks";
 import {
   applyGain,
@@ -154,6 +154,11 @@ export interface LooperEnv {
    * Returns the cleanup. Missing in fakes.
    */
   watchContext?(context: LooperContext, nudge: () => void): () => void;
+  /**
+   * Clean a take off the page's thread (looper-clean-worker.ts); resolves to null when it can't
+   * (the take is then kept as recorded). Missing in fakes: the host cleans it there and then.
+   */
+  clean?(job: CleanJob): Promise<CleanAnswer | null>;
 }
 
 export interface LooperHostOptions {
@@ -1310,39 +1315,60 @@ export class LooperHost {
   /**
    * Clean a take as it is kept (looper-dsp.ts): the loop's bleed out of an overdub that recorded a
    * whole pass, then silence before the first note and after the last. Each is left out when it
-   * isn't sure; neither moves the take in the loop or changes its length.
+   * isn't sure; neither moves the take in the loop or changes its length. In the browser it runs in
+   * a worker and the cleaned take replaces the one playing when it's ready (a moment later).
    */
   #clean(recording: Recording) {
     const layer = recording.layer;
-    const rate = this.#rate();
+    if (this.#source === "midi") return;
     const whole =
       recording.endFrame !== null &&
       recording.endFrame - recording.startFrame >= layer.data.length;
-    if (
-      recording.cancelBleed &&
-      !recording.first &&
-      whole &&
-      this.#source !== "midi"
-    ) {
-      const played = new Float32Array(layer.data.length);
+    let reference: Float32Array | null = null;
+    if (recording.cancelBleed && !recording.first && whole) {
+      reference = new Float32Array(layer.data.length);
       for (const other of this.#layers) {
         if (other.muted || !other.volume) continue;
         const data = other.data;
-        for (let i = 0; i < played.length && i < data.length; i++)
-          played[i] = played[i]! + data[i]! * other.volume;
-      }
-      const result = cancelBleed(layer.data, played, rate);
-      if (result) {
-        layer.data = result.data;
-        layer.bleedDb = Math.round(result.echoDb * 10) / 10;
+        for (let i = 0; i < reference.length && i < data.length; i++)
+          reference[i] = reference[i]! + data[i]! * other.volume;
       }
     }
-    if (
-      recording.trim &&
-      this.#source !== "midi" &&
-      gateSilence(layer.data, rate)
-    )
-      layer.trimmed = true;
+    if (!reference && !recording.trim) return;
+    const job: CleanJob = {
+      take: layer.data,
+      rate: this.#rate(),
+      reference,
+      trim: recording.trim,
+    };
+    const { env } = this.#o;
+    if (!env.clean) {
+      this.#cleaned(layer, cleanTake(job));
+      return;
+    }
+    const sent = layer.data;
+    void env
+      .clean({ ...job, take: sent.slice() })
+      .then((answer) => {
+        // Undone, cleared or replaced meanwhile: nothing to swap.
+        if (!answer || layer.data !== sent || !this.#layers.includes(layer))
+          return;
+        this.#cleaned(layer, answer);
+        layer.peak = peakOf(layer.data);
+        layer.forward = null;
+        layer.reversed = null;
+        if (this.#play && this.#ctx)
+          this.#startSource(layer, this.#ctx.currentTime + LEAD);
+        // Not "finished" again: the layer's summary in state.layers carries what was cleaned.
+        this.#emit();
+      })
+      .catch(() => {});
+  }
+
+  #cleaned(layer: Layer, answer: CleanAnswer) {
+    layer.data = answer.data;
+    if (answer.trimmed) layer.trimmed = true;
+    if (answer.bleedDb !== undefined) layer.bleedDb = answer.bleedDb;
   }
 
   #keepLayer(recording: Recording) {
@@ -1351,7 +1377,6 @@ export class LooperHost {
     this.#recording = null;
     const layer = recording.layer;
     this.#lower();
-    this.#clean(recording);
     if (recording.boost === null) this.#settleBoost(recording);
     else if (recording.boost > 1) {
       // The last moment was louder than what came before: bring it down to the target (never
@@ -1363,6 +1388,7 @@ export class LooperHost {
           Math.max(1 / recording.boost, MAKEUP_TARGET / peak),
         );
     }
+    this.#clean(recording);
     layer.peak = peakOf(layer.data);
     layer.forward = null;
     layer.reversed = null;
@@ -2197,6 +2223,45 @@ registerProcessor("lab-looper-input", LabLooperInput);`;
 const wallClock = () => performance.timeOrigin + performance.now();
 
 /** The real browser: one AudioContext, the microphone without voice processing, an AudioWorklet. */
+/** The take clean-up's worker, started on the first take and kept; null once it failed to start. */
+let cleaner: Worker | null | undefined;
+let cleanJobs = 0;
+const cleaning = new Map<number, (answer: CleanAnswer | null) => void>();
+function cleanInWorker(job: CleanJob): Promise<CleanAnswer | null> {
+  if (cleaner === undefined) {
+    try {
+      cleaner = new Worker(
+        new URL("./looper-clean-worker.ts", import.meta.url),
+        { type: "module" },
+      );
+      cleaner.onmessage = (
+        event: MessageEvent<CleanAnswer & { id: number }>,
+      ) => {
+        const { id, ...answer } = event.data;
+        cleaning.get(id)?.(answer);
+        cleaning.delete(id);
+      };
+      cleaner.onerror = (event) => {
+        // The worker failed (its script didn't load): the waiting takes stay as recorded.
+        event.preventDefault();
+        for (const done of cleaning.values()) done(null);
+        cleaning.clear();
+        cleaner?.terminate();
+        cleaner = null;
+      };
+    } catch {
+      cleaner = null;
+    }
+  }
+  const worker = cleaner;
+  if (!worker) return Promise.resolve(null);
+  const id = ++cleanJobs;
+  return new Promise((resolve) => {
+    cleaning.set(id, resolve);
+    worker.postMessage({ id, ...job }, [job.take.buffer]);
+  });
+}
+
 export function browserLooperEnv(latencyMs: () => number): LooperEnv {
   const loaded = new WeakSet<object>();
   const stampOf = (context: AudioContext) => {
@@ -2386,6 +2451,7 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
         },
       };
     },
+    clean: cleanInWorker,
     transcribe(samples, sampleRate) {
       return transcribeSamples(
         resampleMono(

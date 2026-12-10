@@ -119,33 +119,30 @@ export function solveToeplitz(
 ): Float64Array | null {
   const n = y.length;
   const x = new Float64Array(n);
+  // The forward and backward vectors (the backward is the forward reversed, as T is symmetric).
   let f = new Float64Array(n);
-  let b = new Float64Array(n);
+  let next = new Float64Array(n);
   if (!(t[0]! > 0)) return null;
   f[0] = 1 / t[0]!;
-  b[0] = 1 / t[0]!;
   x[0] = y[0]! / t[0]!;
   for (let k = 1; k < n; k++) {
-    // Errors of the forward vector extended by a zero, and of x.
+    // The error of the forward vector extended by a zero.
     let ef = 0;
     for (let i = 0; i < k; i++) ef += t[k - i]! * f[i]!;
-    const eb = ef; // symmetric: the backward error equals the forward one
-    const denom = 1 - ef * eb;
+    const denom = 1 - ef * ef;
     if (!Number.isFinite(denom) || Math.abs(denom) < 1e-12) return null;
-    const nf = new Float64Array(n);
-    const nb = new Float64Array(n);
+    // f' = (f, 0)·a − (0, b)·c, with b[i] = f[k − 1 − i]; then b' is f' reversed.
     for (let i = 0; i <= k; i++) {
       const fi = i < k ? f[i]! : 0;
-      const bi = i > 0 ? b[i - 1]! : 0;
-      nf[i] = (fi - ef * bi) / denom;
-      nb[i] = (bi - eb * fi) / denom;
+      const bi = i > 0 ? f[k - i]! : 0;
+      next[i] = (fi - ef * bi) / denom;
     }
-    f = nf;
-    b = nb;
+    [f, next] = [next, f];
     let ex = 0;
     for (let i = 0; i < k; i++) ex += t[k - i]! * x[i]!;
     const step = y[k]! - ex;
-    for (let i = 0; i <= k; i++) x[i] = x[i]! + step * b[i]!;
+    // b'[i] = f'[k − i].
+    for (let i = 0; i <= k; i++) x[i] = x[i]! + step * f[k - i]!;
   }
   for (const value of x) if (!Number.isFinite(value)) return null;
   return x;
@@ -395,4 +392,35 @@ export function gateSilence(
   for (let i = 0; i < fadeOut && span.end - 1 - i >= 0; i++)
     data[span.end - 1 - i] = data[span.end - 1 - i]! * (i / fadeOut);
   return span;
+}
+
+// ---------- one take's whole clean-up ----------
+
+export interface CleanJob {
+  take: Float32Array;
+  rate: number;
+  /** What the loop played, one pass (cancel its bleed), or null. */
+  reference: Float32Array | null;
+  trim: boolean;
+}
+export interface CleanAnswer {
+  data: Float32Array;
+  trimmed: boolean;
+  /** Set when the bleed was taken out: how loud it was, dB relative to the take. */
+  bleedDb?: number;
+}
+
+/** The loop's bleed out (when sure), then the quiet at either end silenced (in place when no bleed was taken). */
+export function cleanTake(job: CleanJob): CleanAnswer {
+  let data = job.take;
+  let bleedDb: number | undefined;
+  if (job.reference) {
+    const result = cancelBleed(data, job.reference, job.rate);
+    if (result) {
+      data = result.data;
+      bleedDb = Math.round(result.echoDb * 10) / 10;
+    }
+  }
+  const trimmed = job.trim ? gateSilence(data, job.rate) !== null : false;
+  return { data, trimmed, ...(bleedDb === undefined ? {} : { bleedDb }) };
 }
