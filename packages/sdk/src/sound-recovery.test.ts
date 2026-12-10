@@ -1,0 +1,251 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("tone", () => ({}));
+vi.mock("./sound", () => ({
+  INSTRUMENTS: ["piano", "sine"],
+  createSound: () => {
+    throw new Error("tests make their own engines");
+  },
+}));
+
+const { createRecoverableSound, RESUME_WAIT_MS, FRESH_WAIT_MS } =
+  await import("./sound-recovery");
+const { createAudioSession } = await import("./audio-session");
+const { onSoundRenew } = await import("./sound-renew");
+
+/** A stand-in audio context: running, or paused with resume() answering or never answering. */
+interface FakeContext {
+  state: string;
+  stuck: boolean;
+  closed: boolean;
+}
+
+function world() {
+  const contexts: FakeContext[] = [
+    { state: "suspended", stuck: false, closed: false },
+  ];
+  /** New contexts are paused too. */
+  const options = { stuckNew: false };
+  const current = () => contexts[contexts.length - 1]!;
+  const resume = () => {
+    const context = current();
+    if (context.stuck) return new Promise<void>(() => {});
+    context.state = "running";
+    return Promise.resolve();
+  };
+  const engines: {
+    clicks: number;
+    volume: number;
+    effectsSet: Map<string, unknown>;
+    load: ReturnType<typeof vi.fn>;
+    drones: {
+      pitch: unknown;
+      options: Record<string, unknown>;
+      stopped: boolean;
+    }[];
+  }[] = [];
+  function engine() {
+    const made = {
+      context: current(),
+      volume: 1,
+      loaded: new Set<string>(),
+      effectsSet: new Map<string, unknown>(),
+      drones: [] as {
+        pitch: unknown;
+        options: Record<string, unknown>;
+        stopped: boolean;
+      }[],
+      clicks: 0,
+      unlock: vi.fn(() => resume()),
+      click: vi.fn(() => {
+        made.clicks += 1;
+      }),
+      isLoaded: (name: string) => made.loaded.has(name),
+      load: vi.fn(async (...names: string[]) => {
+        for (const name of names) made.loaded.add(name);
+      }),
+      effects: (bus: string, settings?: unknown) => {
+        if (settings !== undefined) made.effectsSet.set(bus, settings);
+        return (
+          made.effectsSet.get(bus) ?? {
+            eq: null,
+            reverb: 0,
+            delay: null,
+            drive: 0,
+          }
+        );
+      },
+      drone: (pitch: unknown, options: Record<string, unknown> = {}) => {
+        const drone = { pitch, options: { ...options }, stopped: false };
+        made.drones.push(drone);
+        return {
+          setPitch: (next: unknown) => void (drone.pitch = next),
+          setVolume: (volume: number) => void (drone.options.volume = volume),
+          stop: () => void (drone.stopped = true),
+        };
+      },
+      stopAll: () => {
+        for (const drone of made.drones) drone.stopped = true;
+      },
+      cancelScheduled: () => {},
+    };
+    engines.push(made);
+    return made;
+  }
+  const recovery = createRecoverableSound(
+    createAudioSession({ session: () => undefined }),
+    {
+      create: () => engine() as never,
+      state: () => current().state,
+      resume,
+      freshContext: () => {
+        const old = current();
+        contexts.push({
+          state: "suspended",
+          stuck: options.stuckNew,
+          closed: false,
+        });
+        return {
+          close: async () => {
+            old.closed = true;
+          },
+        };
+      },
+    },
+  );
+  /** The phone pauses the context and its resume() stops answering. */
+  const pause = (state = "suspended") => {
+    current().state = state;
+    current().stuck = true;
+  };
+  return {
+    contexts,
+    current,
+    engines,
+    recovery,
+    sound: recovery.sound,
+    pause,
+    options,
+  };
+}
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+describe("lab.sound after the phone paused it", () => {
+  it("before sound ever ran, unlock waits for the browser, and nothing is replaced", async () => {
+    const w = world();
+    w.pause();
+    let done = false;
+    void w.sound.unlock().then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(done).toBe(false);
+    expect(w.contexts).toHaveLength(1);
+  });
+
+  it("a context that played before and won't resume is replaced, carrying volume, effects, samples and drones", async () => {
+    const w = world();
+    await w.sound.unlock();
+    w.sound.volume = 0.5;
+    w.sound.effects("band", { reverb: 0.3 } as never);
+    await w.sound.load("piano" as never);
+    const drone = w.sound.drone("A3", { volume: 0.4 });
+    drone.setPitch("D3");
+    const rebound: string[] = [];
+    onSoundRenew(w.sound, () => {
+      rebound.push("before");
+      return () => rebound.push("after");
+    });
+
+    w.pause();
+    const started = w.sound.unlock();
+    await vi.advanceTimersByTimeAsync(RESUME_WAIT_MS);
+    await started;
+
+    expect(w.contexts).toHaveLength(2);
+    expect(w.contexts[0]!.closed).toBe(true);
+    expect(w.current().state).toBe("running");
+    expect(rebound).toEqual(["before", "after"]);
+    const now = w.engines[1]!;
+    expect(now.volume).toBe(0.5);
+    expect(now.effectsSet.get("band")).toEqual({ reverb: 0.3 });
+    expect(now.load).toHaveBeenCalledWith("piano");
+    expect(now.drones).toEqual([
+      { pitch: "D3", options: { volume: 0.4, fade: 0.05 }, stopped: false },
+    ]);
+    // The same handle and the same lab.sound drive the new engine.
+    drone.stop();
+    expect(now.drones[0]!.stopped).toBe(true);
+    w.sound.click();
+    expect(now.clicks).toBe(1);
+  });
+
+  it("after the page comes back without its sound, the next press replaces the context at once, inside the press", async () => {
+    const w = world();
+    await w.sound.unlock();
+    w.pause();
+    w.recovery.pageShown();
+    await vi.advanceTimersByTimeAsync(RESUME_WAIT_MS);
+    expect(w.contexts).toHaveLength(1);
+
+    const started = w.sound.unlock();
+    // Replaced and resumed before anything awaited: a phone only lets a press start a new context.
+    expect(w.contexts).toHaveLength(2);
+    expect(w.current().state).toBe("running");
+    await started;
+  });
+
+  it("an interrupted context is replaced by the next press", async () => {
+    const w = world();
+    await w.sound.unlock();
+    w.pause("interrupted");
+    const started = w.sound.unlock();
+    expect(w.contexts).toHaveLength(2);
+    await started;
+  });
+
+  it("a page that comes back with its sound running replaces nothing", async () => {
+    const w = world();
+    await w.sound.unlock();
+    w.recovery.pageShown();
+    await vi.advanceTimersByTimeAsync(RESUME_WAIT_MS * 3);
+    await w.sound.unlock();
+    expect(w.contexts).toHaveLength(1);
+  });
+
+  it("when even a fresh context won't start, unlock fails (the tool can say so) and the next press tries another", async () => {
+    const w = world();
+    await w.sound.unlock();
+    w.pause();
+    w.options.stuckNew = true;
+    const started = w.sound.unlock();
+    const failed = expect(started).rejects.toThrow("The sound didn't start");
+    await vi.advanceTimersByTimeAsync(RESUME_WAIT_MS + FRESH_WAIT_MS);
+    await failed;
+    expect(w.contexts).toHaveLength(2);
+
+    // The phone lets go: the next press makes another context, and it runs.
+    w.options.stuckNew = false;
+    const again = w.sound.unlock();
+    expect(w.contexts).toHaveLength(3);
+    await again;
+    expect(w.current().state).toBe("running");
+  });
+
+  it("keeps functions the SDK puts on lab.sound (the activity wrapper) across a replacement", async () => {
+    const w = world();
+    await w.sound.unlock();
+    const original = w.sound.click;
+    let wrapped = 0;
+    w.sound.click = ((...args: unknown[]) => {
+      wrapped += 1;
+      return (original as (...a: unknown[]) => unknown)(...args);
+    }) as never;
+    w.pause("interrupted");
+    await w.sound.unlock();
+    w.sound.click();
+    expect(wrapped).toBe(1);
+    expect(w.engines[1]!.clicks).toBe(1);
+    expect("click" in w.sound).toBe(true);
+  });
+});
