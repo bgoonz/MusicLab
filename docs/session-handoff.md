@@ -108,6 +108,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Claude, template dedupe, branch `claude/template-dedupe-3b8ed0`): merging duplicate templates (fretboard, intonation drone/long tones): those `templates/*.html`, `apps/web/src/library/{templates,practice-routes,seo,search-details,template-match}.ts`, `firebase.json` redirects, `scripts/template-images.ts`, related specs, `docs/plans/template-dedupe.md`.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
