@@ -54,6 +54,6 @@ test("without a press, or for other sites, nothing opens", async ({
   const refused = await toolRealm(page).evaluate(
     `lab.openLink("https://example.com/").then(() => "opened", (error) => error.message)`,
   );
-  expect(refused).toContain("only a YouTube or TikTok search");
+  expect(refused).toContain("only a YouTube, TikTok or Instagram search");
   expect(tabs).toBe(0);
 });

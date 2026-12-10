@@ -5,7 +5,7 @@
  * - The status bar's text follows the app's light or dark theme.
  * - Android's back button goes back a page, and leaves the app from the first page.
  * - Links to other sites, and to the website itself, open in an in-app browser sheet instead of
- *   replacing the app.
+ *   replacing the app. YouTube, TikTok and Instagram links go to those apps (video-link.ts).
  * - The splash screen stays up until the first page has drawn.
  * - The tab bar gives a light tap of haptic feedback.
  * - A link to the website (a universal link, once the app has the Associated Domains entitlement)
@@ -16,6 +16,8 @@ import { App } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { SplashScreen } from "@capacitor/splash-screen";
+import { isVideoSite } from "@practice-lab/protocol";
+import { openVideoLink } from "./video-link";
 
 export function startNativeShell(): void {
   document.documentElement.classList.add(
@@ -86,7 +88,8 @@ function openOtherSitesInBrowser() {
     if (!(anchor instanceof HTMLAnchorElement)) return;
     if (!leavesApp(anchor.href, location.origin)) return;
     event.preventDefault();
-    void Browser.open({ url: anchor.href, presentationStyle: "popover" });
+    if (isVideoSite(anchor.href)) void openVideoLink(anchor.href);
+    else void Browser.open({ url: anchor.href, presentationStyle: "popover" });
   });
 }
 

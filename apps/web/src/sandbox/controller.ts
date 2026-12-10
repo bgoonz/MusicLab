@@ -976,7 +976,7 @@ export class SandboxController {
           return respond(
             false,
             undefined,
-            "lab.openLink opens only a YouTube or TikTok search or video link.",
+            "lab.openLink opens only a YouTube, TikTok or Instagram search or video link.",
           );
         if (
           !mayOpenLink(this.#options.tool.manifest.permissions, link.provider)
@@ -995,9 +995,9 @@ export class SandboxController {
           document.activeElement === this.#iframe;
         if (!pressed) return respond(true, false);
         if (IS_NATIVE) {
-          // The apps' web view can't open tabs: the system browser sheet, as for other sites' links.
-          void import("@capacitor/browser").then(({ Browser }) =>
-            Browser.open({ url: link.url, presentationStyle: "popover" }),
+          // The apps' web view can't open tabs: the video site's own app, or else the browser.
+          void import("../native/video-link").then(({ openVideoLink }) =>
+            openVideoLink(link.url),
           );
         } else {
           // noopener: the new tab gets no handle on the app (window.open then returns null).

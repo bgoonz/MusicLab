@@ -33,7 +33,7 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | Ready-made controls: play button, tempo, slider, beats, pads, keyboard, fretboard, staff, score, tuner, pitch trace, falling notes over a keyboard or fretboard, timed lanes of chords or lyrics | `<lab-*>` elements, `<lab-note-highway>`, `<lab-lanes>` | — |
 | A musician's own MusicXML score (from MuseScore, Sibelius, Finale, Dorico) that draws whole and plays with a cursor | `<lab-sheet>` | — |
 | Showing the tool over the whole window (phones too), with the app's Exit bar on top | `lab.view` | — |
-| Telling screen readers what happened; opening a YouTube or TikTok search in a new tab | `lab.announce`, `lab.openLink` | `"video"` for `openLink` |
+| Telling screen readers what happened; opening a YouTube, TikTok or Instagram search in a new tab | `lab.announce`, `lab.openLink` | `"video"` for `openLink` |
 
 Tools never fetch, download or embed media themselves (no network, no `<iframe>`): the app shows
 videos and files for them through `lab.video` and `lab.media`. `lab.youtube` and `lab.audio` are
@@ -118,8 +118,8 @@ below give each call in full):
 - No `localStorage`, cookies or IndexedDB. Use `lab.save` / `lab.load` for progress and settings,
   and `lab.memory` for things the musician keeps (riffs, scores, files).
 - No `alert`, `confirm`, `prompt`, popups, forms that submit, or navigation. Show messages in
-  the page instead. The one exception: `lab.openLink` asks the app to open a YouTube or TikTok
-  search or video in a new tab (below).
+  the page instead. The one exception: `lab.openLink` asks the app to open a YouTube, TikTok or
+  Instagram search or video in a new tab (below).
 - No `eval` or `new Function`.
 - Audio starts after the first click or key press. Start sounds from a button.
 - It can't load videos or open files itself. Offer a video link with `lab.video` or ask the
@@ -1885,11 +1885,14 @@ lab.view.onChange((on) => { fullButton.textContent = on ? "Exit full page" : "Fu
 
 For tools with `"video"` (or `"youtube"`, for YouTube links) in their `permissions`. Called from a
 click, `await lab.openLink(url)` asks the app to open the link in a new tab (in the iPhone and
-Android apps, the system browser). Only these links work, anything else throws:
+Android apps, in the site's own app when it's installed, else the browser). Only these links work,
+anything else throws:
 
 - a YouTube search: `https://www.youtube.com/results?search_query=…`
 - a YouTube video: watch, youtu.be or Shorts links
 - a TikTok search (`https://www.tiktok.com/search?q=…`) or video (`tiktok.com/@name/video/…`)
+- an Instagram search (`https://www.instagram.com/explore/search/keyword/?q=…`), hashtag
+  (`instagram.com/explore/tags/…`) or video (`/reel/…`, `/p/…`)
 
 It resolves `true` when the app opened it, `false` without a click just before. A browser's pop-up
 blocker can still stop the tab, so keep the link on the page to copy as well.
