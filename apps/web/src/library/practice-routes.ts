@@ -4,6 +4,7 @@ import { isTemplateAvailable } from "../../../../templates/feature-flags";
 const slugs = {
   "video-loop-practice": "loop-tiktok-instagram-video",
   "transcribe-helper": "transcribe-music-by-ear",
+  "standard-metronome": "online-metronome",
   "gap-click-ramp": "metronome-with-silent-bars",
   "offbeat-click-ladder": "offbeat-click-metronome",
   "metric-modulation-metronome": "metric-modulation-metronome",

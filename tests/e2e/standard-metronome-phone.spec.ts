@@ -1,0 +1,39 @@
+import { devices, expect, test } from "@playwright/test";
+import { toolFrame } from "./helpers";
+
+/** Standard Metronome on an iPhone: the main controls stay on the first screen while it plays (phone-fit checks it stopped). */
+const { defaultBrowserType: _, ...iPhone } = devices["iPhone 15 Pro"];
+test.use({ ...iPhone, browserName: "webkit", launchOptions: {} });
+
+test("the main controls fit one screen while it plays, and the rest waits in Settings", async ({
+  page,
+}) => {
+  await page.goto("/templates/standard-metronome");
+  const view = toolFrame(page);
+  await expect(view.getByRole("button", { name: "Play" })).toBeVisible();
+  await view.locator("#signature").selectOption("7/8");
+  await view.getByRole("button", { name: "Play" }).click();
+  await expect(view.locator("#status")).toContainText("Bar 2", {
+    timeout: 10_000,
+  });
+  for (const control of [
+    "#signature",
+    "#subdivision",
+    "lab-beats",
+    "lab-tempo",
+    "lab-play-button",
+  ]) {
+    const box = await view.locator(control).boundingBox();
+    expect(box, control).not.toBeNull();
+    expect(box!.y + box!.height, control).toBeLessThanOrEqual(
+      page.viewportSize()!.height,
+    );
+  }
+  await expect(view.locator("#pattern")).toBeHidden();
+  await view.getByRole("button", { name: "Stop" }).click();
+  const frame = page.locator('iframe[data-testid="tool-iframe"]');
+  const bottom = await frame.evaluate(
+    (el) => el.getBoundingClientRect().bottom + scrollY - innerHeight,
+  );
+  expect(bottom).toBeLessThanOrEqual(0);
+});
