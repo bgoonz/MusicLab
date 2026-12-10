@@ -230,6 +230,7 @@ They are in [rules.md](rules.md).
 
 ## Log
 
+- 11 Dec ~00:40 (Claude, orchestrator): mobile app polish merged (`b19a3193`) and live on all surfaces at `e76a9725` (Worker `999dd95c`); iPhone 1.0 (12) uploaded 18:37 local by the orchestrator (worktree `ux-decisions-893fcf`). Checks: tsc, vitest 2297, Playwright 46 (full-screen, mobile, looper*, about, help-snapshot). Next upload needs 13.
 - **10 December, documentation refresh (Codex).** Reconciled the project README, operational guidance and active queues with main, updated the AI and mobile references, and indexed the dated records under [history](history/README.md). Admin Docs refreshes on the Worker release.
 
 - 10 Dec ~23:50 (Claude, orchestrator): band sound (`321f266e`) and bug hunt's two committed fixes (`9a663d5d`) merged and live on all surfaces at `d7a76ac5` (Worker `e20e9967`); iPhone 1.0 (11) uploaded 17:42 by the orchestrator (App Store chat archived; same steps, worktree `ux-decisions-893fcf` at `d7a76ac5`); next upload needs 12. Checks: tsc, vitest 2293, Playwright 72 (about, timing, sandbox, friction-playalong, jam-clicks, help-snapshot, looper*). Bug hunt's worktree still holds uncommitted work and its audit spec; mobile app improvements is all uncommitted with one failing phone test (full-screen.spec.ts:91).
