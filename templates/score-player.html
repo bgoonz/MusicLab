@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
   {
     "id": "score-player",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Score Player",
-    "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: a cursor follows the notes, and you can loop bars, slow it down, count in and mute parts.",
+    "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: a cursor follows the notes, and you can loop bars, slow it down, count in and mute parts, or show one stave on its own while every part plays.",
     "category": "Play-along",
     "permissions": ["midi"],
-    "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or Try a sample score. Press Play or the space bar; under Practice options, loop a few bars, slow them down and speed up each pass. Untick a part to play it yourself, or with a MIDI keyboard tick Wait for me so the cursor waits for your notes. Every score you open is kept under Your scores (on a phone, in Settings), with its own speed and loop, so next time it's one press away.",
+    "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or Try a sample score. Press Play or the space bar; under Practice options, loop a few bars, slow them down and speed up each pass. In a score with several staves, tap one (or its name) to show it alone while every part still plays; tap it again or press Show all staves to bring the rest back. Untick a part to play it yourself, or with a MIDI keyboard tick Wait for me so the cursor waits for your notes. Every score you open is kept under Your scores (on a phone, in Settings), with its own speed, loop and stave shown, so next time it's one press away.",
     "settings": [
       { "key": "speed", "label": "Speed", "type": "number", "default": 100, "min": 25, "max": 200, "unit": "%" },
       { "key": "loop", "label": "Loop", "type": "select", "default": "off",
@@ -132,9 +132,10 @@
       new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))]),
     );
   }
+  // A kept score's own practice: speed, loop, speed trainer, and the stave shown alone (or null).
   const practice = () => {
     const { rate, loop, ramp } = sheet.options;
-    return { rate, loop, ramp };
+    return { rate, loop, ramp, isolate: sheet.isolated };
   };
 
   list.addEventListener("change", (event) => {
@@ -172,6 +173,7 @@
     }
     current = item.id;
     list.current = item.id;
+    if (kept.data?.isolate) sheet.isolate(kept.data.isolate);
     if (fromLastTime)
       note.textContent = `${note.textContent} (${item.name}, from last time)`;
     persist();
@@ -185,6 +187,11 @@
     const same = (await shelf.list()).find(
       (item) => item.file?.name === fileName,
     );
+    // The same file opened again: show the stave it showed last time.
+    if (same) {
+      const kept = await shelf.get(same).catch(() => null);
+      if (kept?.data?.isolate) sheet.isolate(kept.data.isolate);
+    }
     const item = same
       ? await shelf.update(same, {
           name,
@@ -283,6 +290,8 @@
     }
   });
   sheet.addEventListener("layout", () => persist());
+  // A stave shown alone (or all of them again): kept with this score.
+  sheet.addEventListener("isolate", () => persist());
   // Speed, loop and speed trainer changed in the practice options: kept with this score.
   sheet.addEventListener("change", (event) => {
     if (event.target.type !== "file") persist();

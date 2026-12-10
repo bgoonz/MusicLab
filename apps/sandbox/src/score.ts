@@ -1,4 +1,11 @@
-import { createSheet, type SheetVoice } from "@practice-lab/sdk/sheet";
+import {
+  createSheet,
+  isolationFromKey,
+  isolationKey,
+  type SheetInfo,
+  type SheetIsolation,
+  type SheetVoice,
+} from "@practice-lab/sdk/sheet";
 
 declare const __APP_ORIGINS__: string[];
 
@@ -199,6 +206,59 @@ function showParts(names: string[]) {
   );
 }
 
+// ---------- one stave on its own: tap it (or its name); every part still plays ----------
+const showList = $<HTMLSelectElement>("show");
+const showAll = $<HTMLButtonElement>("show-all");
+
+function isolate(target: SheetIsolation | null) {
+  const shown = sheet.isolate(target);
+  showAll.hidden = !shown;
+  showList.value = isolationKey(shown);
+  document.body.dataset.isolated = isolationKey(shown);
+  document.body.dataset.staves = String(sheet.drawnStaves);
+  send({});
+}
+
+function showStaves(info: SheetInfo) {
+  const options = [new Option("All staves", "all")];
+  info.parts.forEach((name, part) => {
+    const own = info.staves.filter((stave) => stave.part === part);
+    if (own.length > 1 && info.parts.length > 1)
+      options.push(new Option(`${name} (both staves)`, String(part)));
+    for (const stave of own)
+      options.push(
+        new Option(
+          stave.name,
+          own.length > 1 ? `${part}.${stave.staff}` : String(part),
+        ),
+      );
+  });
+  showList.replaceChildren(...options);
+  $("show-group").hidden = info.staves.length < 2;
+  showAll.hidden = true;
+  showList.value = "all";
+  document.body.dataset.isolated = "all";
+  document.body.dataset.staves = String(sheet.drawnStaves);
+}
+
+showList.addEventListener("change", () =>
+  isolate(isolationFromKey(showList.value)),
+);
+showAll.addEventListener("click", () => isolate(null));
+container.addEventListener("click", (event) => {
+  if (!sheet.info || sheet.info.staves.length < 2) return;
+  const hit = sheet.staveAt(event.clientX, event.clientY);
+  if (!hit) return;
+  const shown = sheet.isolated;
+  isolate(
+    shown &&
+      shown.part === hit.part &&
+      (shown.staff === undefined || shown.staff === hit.staff)
+      ? null
+      : hit,
+  );
+});
+
 async function render(xml: string) {
   show("Drawing the score…");
   try {
@@ -210,6 +270,7 @@ async function render(xml: string) {
     to.value = String(info.bars);
     $("tempo").textContent = `♩ = ${info.bpm}`;
     showParts(info.parts);
+    showStaves(info);
     $("bar").hidden = false;
     send({ status: "shown", title: info.title });
   } catch {

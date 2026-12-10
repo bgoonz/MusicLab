@@ -385,6 +385,9 @@ lab-sheet input[type="number"] { width: 4em; }
 lab-sheet input[type="range"] { width: 110px; max-width: 40vw; }
 lab-sheet .lab-sheet-status:empty { display: none; }
 lab-sheet .lab-sheet-view { overflow-x: auto; overflow-y: hidden; }
+lab-sheet .lab-sheet-isolate { position: relative; z-index: 3; height: 0; display: flex; align-items: flex-start; justify-content: flex-end; pointer-events: none; }
+lab-sheet .lab-sheet-isolate button { pointer-events: auto; margin: 6px 6px 0 0; border-color: var(--lab-accent); background: var(--lab-surface, var(--lab-bg, #fff)); box-shadow: 0 1px 4px rgb(0 0 0 / 0.18); }
+lab-sheet .lab-sheet-isolate button[hidden] { display: none; }
 lab-sheet[layout="pages"] .lab-sheet-view { display: grid; gap: 16px; padding: 12px 0; }
 lab-sheet[layout="pages"] .lab-sheet-view svg { box-shadow: 0 1px 3px rgb(0 0 0 / 0.18), 0 6px 18px rgb(0 0 0 / 0.08); }
 /* Phones and tablets: fingers, not a mouse. 16px inputs stop iPhone Safari zooming in on focus. */

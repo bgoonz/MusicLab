@@ -58,6 +58,39 @@ body {
 .bar .zoom {
   margin-left: auto;
 }
+.bar select {
+  padding: 3px 4px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  max-width: 14em;
+}
+.isolate {
+  position: relative;
+  z-index: 1;
+  height: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+.isolate button {
+  pointer-events: auto;
+  margin: 6px 8px 0 0;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid #2f6bff;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
+}
+.isolate button[hidden] {
+  display: none;
+}
 .bar input[type="number"] {
   width: 4em;
   padding: 3px 4px;
