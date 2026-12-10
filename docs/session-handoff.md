@@ -111,6 +111,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Claude, investigation 06 credit funnel, worktree `inv06-credit-funnel-1710f6`, branch `claude/inv06-credit-funnel-1710f6`): checkout/purchase events (`apps/web/src/app/BuyCredits.tsx`, `Credits.tsx`, `services/funnel.ts`, `purchase-measurement.ts`), a Worker settled-order lookup (`apps/worker/src/app.ts`, `payments.ts`, a new migration), `docs/investigations/06-credit-funnel.md`.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
