@@ -32,6 +32,7 @@ const slugs = {
   "chord-change-minute": "one-minute-chord-changes",
   "improv-jam-tracks": "jam-tracks-all-12-keys",
   "sight-reading-placement": "sight-reading-level-test",
+  "sight-reading-listen": "sight-reading-practice",
   "spaced-repetition-quiz": "music-theory-flashcards",
   "wait-mode-play-along": "piano-wait-mode-play-along",
   "sing-back": "sing-back-intervals-melodies",

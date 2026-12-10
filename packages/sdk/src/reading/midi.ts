@@ -1,0 +1,178 @@
+import { clefFor, keyFromFifths, type MelodyInput, type MelodyNote, type Meter } from "./passage";
+
+/**
+ * Read the melody of a Standard MIDI File (format 0 or 1): the track (and channel) with the most
+ * notes, drums left out, one note at a time (the top one where several start together), placed on
+ * a sixteenth-note grid. Meter, key and tempo come from the file's first marks. Pure, so it's
+ * unit-tested.
+ */
+
+export interface MidiMelody extends MelodyInput {
+  dropped: string[];
+}
+
+class Reader {
+  pos = 0;
+  constructor(readonly bytes: Uint8Array) {}
+  get done() {
+    return this.pos >= this.bytes.length;
+  }
+  u8() {
+    if (this.pos >= this.bytes.length) throw new Error("This MIDI file ends too early.");
+    return this.bytes[this.pos++]!;
+  }
+  u16() {
+    return (this.u8() << 8) | this.u8();
+  }
+  u32() {
+    return ((this.u8() << 24) >>> 0) + (this.u8() << 16) + (this.u8() << 8) + this.u8();
+  }
+  vlq() {
+    let value = 0;
+    for (let k = 0; k < 4; k++) {
+      const b = this.u8();
+      value = (value << 7) | (b & 0x7f);
+      if (!(b & 0x80)) return value;
+    }
+    return value;
+  }
+  text(n: number) {
+    return String.fromCharCode(...this.bytes.subarray(this.pos, (this.pos += n)));
+  }
+}
+
+interface RawNote {
+  tick: number;
+  end: number;
+  midi: number;
+  channel: number;
+  track: number;
+}
+
+export function parseMidi(bytes: Uint8Array, name = "Untitled"): MidiMelody {
+  const r = new Reader(bytes);
+  if (bytes.length < 14 || r.text(4) !== "MThd")
+    throw new Error("This isn't a MIDI file (.mid).");
+  const headerLength = r.u32();
+  const format = r.u16();
+  const trackCount = r.u16();
+  const division = r.u16();
+  r.pos = 8 + headerLength;
+  if (division & 0x8000) throw new Error("This MIDI file counts time in SMPTE frames, which can't be read as a score.");
+  if (format > 1) throw new Error("This MIDI file holds separate songs (format 2); export it as format 0 or 1.");
+
+  const notes: RawNote[] = [];
+  let meter: Meter | null = null;
+  let fifths: number | null = null;
+  let minor = false;
+  let tempo: number | null = null;
+  let title = "";
+  const trackNames: string[] = [];
+
+  for (let t = 0; t < trackCount && !r.done; t++) {
+    if (r.text(4) !== "MTrk") throw new Error("This MIDI file is damaged.");
+    const length = r.u32();
+    const end = r.pos + length;
+    let tick = 0;
+    let status = 0;
+    const open = new Map<number, { tick: number }[]>();
+    while (r.pos < end) {
+      tick += r.vlq();
+      let byte = r.u8();
+      if (byte === 0xff) {
+        const type = r.u8();
+        const len = r.vlq();
+        const start = r.pos;
+        if (type === 0x51 && len === 3 && tempo === null) {
+          const us = (r.u8() << 16) | (r.u8() << 8) | r.u8();
+          tempo = Math.round(60_000_000 / us);
+        } else if (type === 0x58 && len >= 2 && meter === null) {
+          const beats = r.u8();
+          const unit = 2 ** r.u8();
+          if (beats >= 1 && beats <= 32 && [1, 2, 4, 8, 16, 32].includes(unit))
+            meter = { beats, unit: unit as Meter["unit"] };
+        } else if (type === 0x59 && len === 2 && fifths === null) {
+          const sf = r.u8();
+          fifths = sf > 127 ? sf - 256 : sf;
+          minor = r.u8() === 1;
+        } else if (type === 0x03) {
+          const text = r.text(len).trim();
+          if (t === 0 && !title) title = text;
+          trackNames[t] = text;
+        }
+        r.pos = start + len;
+        continue;
+      }
+      if (byte === 0xf0 || byte === 0xf7) {
+        r.pos += r.vlq();
+        continue;
+      }
+      if (byte & 0x80) status = byte;
+      else r.pos--; // running status
+      byte = status;
+      const kind = byte & 0xf0;
+      const channel = byte & 0x0f;
+      if (kind === 0xc0 || kind === 0xd0) {
+        r.u8();
+        continue;
+      }
+      const a = r.u8();
+      const b = r.u8();
+      const key = channel * 128 + a;
+      if (kind === 0x90 && b > 0) {
+        const list = open.get(key) ?? [];
+        list.push({ tick });
+        open.set(key, list);
+      } else if (kind === 0x80 || (kind === 0x90 && b === 0)) {
+        const started = open.get(key)?.shift();
+        if (started) notes.push({ tick: started.tick, end: tick, midi: a, channel, track: t });
+      }
+    }
+    r.pos = end;
+  }
+
+  // The melody: the track and channel with the most notes, drums (channel 10) left out.
+  const counts = new Map<string, number>();
+  for (const n of notes) {
+    if (n.channel === 9) continue;
+    const id = `${n.track}:${n.channel}`;
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  const best = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (!best) throw new Error("This MIDI file has no notes to play.");
+  const dropped: string[] = [];
+  if (counts.size > 1) dropped.push("other tracks (only the busiest one is read)");
+  const chosen = notes.filter((n) => `${n.track}:${n.channel}` === best);
+  const sixteenth = division / 4;
+  const snap = (tick: number) => Math.round(tick / sixteenth) / 4;
+  const melody: MelodyNote[] = [];
+  let chords = false;
+  for (const n of chosen.sort((a, b) => a.tick - b.tick || b.midi - a.midi)) {
+    const start = snap(n.tick);
+    const length = Math.max(0.25, snap(n.end) - start);
+    const last = melody.at(-1);
+    if (last && last.start === start) {
+      chords = true;
+      continue;
+    }
+    melody.push({ start, length, midi: n.midi });
+  }
+  if (chords) dropped.push("chords (the top note is kept)");
+  dropped.push("rhythms finer than a sixteenth note (rounded)");
+  const trackName = trackNames[Number(best.split(":")[0])];
+  // A melody that starts after silence keeps it as rests, unless it's a whole bar or more.
+  const m = meter ?? { beats: 4, unit: 4 };
+  const bar = (m.beats * 4) / m.unit;
+  const shift = Math.floor(melody[0]!.start / bar) * bar;
+  for (const n of melody) n.start -= shift;
+  return {
+    title: title || name.replace(/\.[^.]+$/, "") || "Untitled",
+    part: trackName || "Melody",
+    clef: clefFor(melody.map((n) => n.midi)),
+    meter: m,
+    key: fifths === null ? null : keyFromFifths(fifths, minor),
+    tempo,
+    notes: melody,
+    dropped,
+  };
+}

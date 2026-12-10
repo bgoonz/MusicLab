@@ -438,6 +438,18 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     skills: ["reading", "rhythm", "piano"],
   },
   {
+    ...practiceRoute("sight-reading-listen"),
+    title: "Sight-Reading Practice That Listens to You",
+    searchTitle: "Play It as Written: Sight-Reading",
+    description:
+      "Play a tune from the music on any instrument or your voice. It listens, marks each note right or wrong, and plays the passage for you after a miss.",
+    trains:
+      "Turning written notes into the right sounds on your own instrument, with feedback on every note and the music played back when you slip.",
+    example:
+      "Pick Lightly Row, read it through, and play it with the count-in. Below 85% it plays the tune for you; listen, then try again until it's green.",
+    skills: ["reading", "ear"],
+  },
+  {
     ...practiceRoute("spaced-repetition-quiz"),
     title: "Music Theory Flashcards with Spaced Repetition",
     searchTitle: "Spaced-Repetition Theory Flashcards",

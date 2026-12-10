@@ -19,6 +19,7 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | Hearing the player: pitch, note attacks, level, the notes of a chord; MIDI keyboards | `lab.mic`, `lab.midi` | `"microphone"`, `"midi"` |
 | **The notes in a recording** (chords too): a take, the loop, the musician's file, or a few seconds of the microphone; naming the chords | `transcribe` on `lab.takes`, `lab.looper`, `lab.media`; `lab.takes.listen`; `lab.theory.chordsIn`, `lab.theory.chordTimeline` | `"record"` or `"media"` |
 | Scoring timing and pitch; drift while the click is silent | `lab.score` | — |
+| Did they play what's written (any instrument or voice, a tolerance for pitch, timing and slips); opening MIDI, ABC or MusicXML as a melody | `lab.reading` | `"microphone"` to listen |
 | Reference pitch, temperaments, transposing instruments, solfège, instrument tunings | `lab.tuning` | — |
 | Pitch over time: steadiness, vibrato, range, and a drawn trace | `lab.analysis`, `<lab-pitch-trace>` | `"microphone"` for `pitchTrace` and `live` |
 | A passage of real music the musician imported | `lab.excerpt` | `"excerpt": true` |
@@ -1195,6 +1196,59 @@ lab.clock.on("stop", () => {
   const { score, bars, tendency } = lab.score.match(expected, played);   // final: unplayed notes are missed
   lab.result({ summary: `Score ${score}, ${tendency}`, measurements: { score } });
 });
+```
+
+## `lab.reading`: did they play what's written?
+
+For sight reading on any instrument or voice, at the player's own pace or with the beat. Where
+`lab.score.match` judges timing in milliseconds, this judges the notes the way a teacher listens: a
+wrong note in place of a written one is one wrong note, a stray note is an extra, a steady tuning
+offset and a performance that's steadily a little late are allowed for.
+
+- `lab.reading.listen({ ignoreOnset })` → a note list built from `lab.mic` (needs `"microphone"` and
+  `await lab.mic.start()` in a click). A note starts when the pitch settles on a new value (about 50 ms
+  at least 0.6 semitone from the last) or at an attack, and ends at a silence or a new attack on the same
+  pitch (repeated notes). Its pitch is the median of its readings, so vibrato and a scoop don't move it,
+  and stray readings or an octave slip at the start don't make notes. `.notes(now?)` → `[{ time, pitch,
+  duration }]` (`pitch` as fractional MIDI, 69.2 = A4 20 cents sharp; `now` ends a note that has gone
+  quiet), `.flush()` ends the one sounding, `.clear()`, `.onNote(cb)`, `.stop()`. `ignoreOnset(time)`
+  returns true for attacks that aren't the player's (the tool's own click).
+- `lab.reading.match(written, heard, options)` lines the two up (Needleman–Wunsch) and judges each
+  written note. `written`: `[{ pitch, start?, id? }]` (MIDI; `start` in quarters from the first beat).
+  `heard`: `[{ time, pitch }]` from `listen`, MIDI note-ons or `<lab-keyboard>` (`lab.clock.inputTime()`).
+  Options: `cents` (50), `octaves` (false: an octave off is marked `"octave"`), `start` and `bpm` (the
+  clock time of quarter 0 and the quarter-note BPM played; with both, timing counts), `window` (0.5
+  quarters either side), `tune` (true: take off a steady offset up to 40 cents), `shift` (true: line up a
+  performance steadily early or late by up to 1½ beats), `pass` (85), `maxExtra` (one per eight notes,
+  at least 2). Returns `{ results: [{ index, id, verdict, heard, cents, offset }], extras, total, right,
+  wrong, octave, missed, extra, early, late, percent, passed, tuningCents, shift, timed }`; `verdict` is
+  `"right"`, `"wrong"`, `"octave"`, `"early"`, `"late"` or `"missed"`; `percent` counts early, late and
+  octave as half. Without `start`/`bpm` only the order of notes matters.
+- `await lab.reading.open(file)` reads a score file the musician chose (`<input type="file">`): MusicXML
+  (`.musicxml`, `.xml`, `.mxl`), MIDI (`.mid`) or ABC text. It gives a **melody** with the same fields and
+  helpers as `lab.excerpt` (`title`, `clef`, `meter`, `key`, `tempo`, `measures`, `notes`, `toAbc()`,
+  `expected()`…), plus `composer`, `kind` and `dropped`: what a melody leaves out, to tell the musician
+  (chords keep their top note; first part, staff and voice; repeats played once; grace notes, chord
+  symbols and lyrics skipped; MIDI rounded to sixteenths). Errors are readable. For several parts or a
+  choice of bars, `"excerpt": true` and the app's passage picker read the whole score.
+- `lab.reading.abc(text)` does the same for ABC written into the tool (built-in tunes);
+  `lab.reading.passage({ title, meter: { beats, unit }, key, clef, tempo, notes: [{ start, length, midi }] })`
+  for a melody written as data.
+
+```js
+const listener = lab.reading.listen();
+const tune = lab.reading.abc("T:Lightly Row\nM:4/4\nL:1/4\nK:G\nd B B2 | c A A2 | G A B c | d d d2 |]");
+score.setAttribute("abc", tune.toAbc());              // <lab-score>: note i is tune.notes[i]
+const written = tune.notes.map((n, i) => ({ pitch: n.pitches.at(-1), start: n.start, id: i }));
+let first = 0, bpm = 0;
+lab.clock.onBeat(({ time, bar, beat, bpm: played }) => { if (bar === 0 && beat === 0) [first, bpm] = [time, played]; });
+lab.clock.on("stop", () => setTimeout(() => {
+  listener.flush();
+  const result = lab.reading.match(written, listener.notes(), { start: first, bpm });
+  score.highlight(result.results.filter((r) => r.verdict === "right").map((r) => r.id), "good");
+  score.highlight(result.results.filter((r) => r.verdict !== "right").map((r) => r.id), "bad");
+  if (!result.passed) playItForThem();                 // then let them try again
+}, 600));
 ```
 
 ## `lab.excerpt`: a passage of real music
