@@ -1,4 +1,4 @@
-import { readFile, readdir } from "node:fs/promises";
+import { readFile, readdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
@@ -7,50 +7,122 @@ import { templateManifests } from "./template-manifests.ts";
 import { changelog } from "./changelog-plugin.ts";
 import { repoFiles } from "../worker/repo-files-plugin.ts";
 import { templateAdded } from "./template-added-plugin.ts";
+import { armTotals, normalizePromptRun } from "./src/admin/prompt-bench.ts";
 
 const TEMPLATES = fileURLToPath(new URL("../../templates", import.meta.url));
 const BENCH_RESULTS = fileURLToPath(
   new URL("../../bench/results", import.meta.url),
 );
 
-/** Dev server only: lets the admin dashboard read runs from `npm run bench` (bench/results/*.json). */
+/** A rating or score from the local prompt comparison, merged into its run file. */
+function mergeRatings(run: Record<string, unknown>, body: unknown) {
+  const { ratings, scores } = (body ?? {}) as {
+    ratings?: Record<string, unknown>;
+    scores?: Record<string, number | null>;
+  };
+  if (ratings && typeof ratings === "object")
+    run.ratings = { ...(run.ratings as object | undefined), ...ratings };
+  if (scores && typeof scores === "object")
+    for (const result of (run.results ?? []) as Record<string, unknown>[]) {
+      const key = `${result.fixtureId}__${result.arm}__${result.rep}`;
+      if (key in scores) {
+        const score = scores[key];
+        if (typeof score === "number" && score >= 1 && score <= 10)
+          result.score = score;
+        else delete result.score;
+      }
+    }
+}
+
+/**
+ * Dev server only: lets the admin dashboard read runs from `npm run bench`: the model comparison's
+ * (bench/results/*.json at /__bench) and the prompt comparison's (bench/results/prompt/*.json at
+ * /__bench-prompt, listed with totals per arm).
+ */
 function benchFiles(): Plugin {
+  const serve = (
+    folder: string,
+    summary: (run: Record<string, unknown>) => Record<string, unknown>,
+    update?: (run: Record<string, unknown>, body: unknown) => void,
+  ) =>
+    async function (
+      request: { url?: string; method?: string },
+      response: {
+        statusCode: number;
+        setHeader(name: string, value: string): void;
+        end(body?: string): void;
+      },
+    ) {
+      try {
+        const name = decodeURIComponent(
+          (request.url ?? "/").replace(/^\//, "").split("?")[0]!,
+        );
+        if (!name) {
+          const files = (await readdir(folder).catch(() => [] as string[]))
+            .filter((f) => f.endsWith(".json"))
+            .sort()
+            .reverse();
+          const runs = await Promise.all(
+            files.map(async (f) =>
+              summary(
+                JSON.parse(await readFile(`${folder}/${f}`, "utf8")) as Record<
+                  string,
+                  unknown
+                >,
+              ),
+            ),
+          );
+          response.setHeader("Content-Type", "application/json");
+          response.end(JSON.stringify(runs));
+          return;
+        }
+        if (!/^[\w-]+$/.test(name)) throw new Error("bad name");
+        if (request.method === "POST" && update) {
+          const chunks: Buffer[] = [];
+          for await (const chunk of request as AsyncIterable<Buffer>)
+            chunks.push(chunk);
+          const file = `${folder}/${name}.json`;
+          const run = JSON.parse(await readFile(file, "utf8")) as Record<
+            string,
+            unknown
+          >;
+          update(run, JSON.parse(Buffer.concat(chunks).toString("utf8")));
+          await writeFile(file, JSON.stringify(run, null, 2));
+          response.setHeader("Content-Type", "application/json");
+          response.end("{}");
+          return;
+        }
+        response.setHeader("Content-Type", "application/json");
+        response.end(await readFile(`${folder}/${name}.json`, "utf8"));
+      } catch {
+        response.statusCode = 404;
+        response.end();
+      }
+    };
   return {
     name: "practice-lab:bench-files",
     apply: "serve",
     configureServer(server) {
-      server.middlewares.use("/__bench", async (request, response) => {
-        try {
-          const name = decodeURIComponent(
-            (request.url ?? "/").replace(/^\//, "").split("?")[0]!,
-          );
-          if (!name) {
-            const files = (
-              await readdir(BENCH_RESULTS).catch(() => [] as string[])
-            )
-              .filter((f) => f.endsWith(".json"))
-              .sort()
-              .reverse();
-            const runs = await Promise.all(
-              files.map(async (f) => {
-                const run = JSON.parse(
-                  await readFile(`${BENCH_RESULTS}/${f}`, "utf8"),
-                ) as Record<string, unknown>;
-                return { ...run, results: undefined };
-              }),
-            );
-            response.setHeader("Content-Type", "application/json");
-            response.end(JSON.stringify(runs));
-            return;
-          }
-          if (!/^[\w-]+$/.test(name)) throw new Error("bad name");
-          response.setHeader("Content-Type", "application/json");
-          response.end(await readFile(`${BENCH_RESULTS}/${name}.json`, "utf8"));
-        } catch {
-          response.statusCode = 404;
-          response.end();
-        }
-      });
+      server.middlewares.use(
+        "/__bench-prompt",
+        serve(
+          `${BENCH_RESULTS}/prompt`,
+          (run) => {
+            let totals: unknown;
+            try {
+              totals = armTotals(normalizePromptRun(run));
+            } catch {
+              totals = undefined;
+            }
+            return { ...run, results: undefined, totals };
+          },
+          mergeRatings,
+        ),
+      );
+      server.middlewares.use(
+        "/__bench",
+        serve(BENCH_RESULTS, (run) => ({ ...run, results: undefined })),
+      );
     },
   };
 }

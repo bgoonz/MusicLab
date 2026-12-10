@@ -87,6 +87,7 @@ import {
 import { FEATURE_FLAGS, UNFINISHED } from "../app/features";
 import { useIsAdmin } from "./access";
 import { ModelLab } from "./ModelLab";
+import { PromptComparison } from "./PromptComparison";
 import { AdminChat } from "./AdminChat";
 import { Advertising } from "./AdvertisingPanel";
 import { FeedbackRewards } from "./FeedbackRewards";
@@ -222,6 +223,7 @@ export function AdminPage() {
           <AdminLog db={db} />
           <Services />
           <ModelLab db={db} />
+          <PromptComparison db={db} />
           <AdminChat />
         </>
       )}

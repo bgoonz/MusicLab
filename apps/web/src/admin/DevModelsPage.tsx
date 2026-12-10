@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { useServices } from "../app/services";
 import { ModelLab } from "./ModelLab";
+import { PromptComparison } from "./PromptComparison";
 import { PageHeader } from "../ui";
 
 /**
@@ -13,7 +14,7 @@ export default function DevModelsPage() {
     <main className="page admin-page">
       <PageHeader
         size="small"
-        title="Model comparison (local)"
+        title="Model and prompt comparison (local)"
         lede={
           <>
             Development only. The same section is on the{" "}
@@ -29,6 +30,7 @@ export default function DevModelsPage() {
         </p>
       )}
       <ModelLab db={db ?? null} />
+      <PromptComparison db={db ?? null} />
     </main>
   );
 }

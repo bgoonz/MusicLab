@@ -1,0 +1,63 @@
+/* Admin → System → Prompt comparison: pairs of tools side by side. */
+.pairs {
+  display: grid;
+  gap: var(--space-4);
+}
+.pair {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.pair-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.pair-head ul {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+}
+/* Two tools side by side; stacked when there's no room for two. */
+.pair-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--space-3);
+}
+.side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1h);
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.side-stage {
+  height: 520px;
+  background: var(--surface);
+}
+.side-score {
+  font-size: var(--text-xs);
+  padding: var(--space-0) var(--space-1h);
+  border-radius: var(--radius-sm);
+}
+.side-publish {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+.pair-rate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.pair-rate input[type="text"] {
+  flex: 1 1 200px;
+}

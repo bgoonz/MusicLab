@@ -12,12 +12,24 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import { resultKey, type BenchResult, type BenchRun } from "./bench-config";
+import {
+  armTotals,
+  normalizePromptRun,
+  promptResultKey,
+  type PairRating,
+  type PromptBenchResult,
+  type PromptBenchRun,
+  type PromptRunSummary,
+} from "./prompt-bench";
 
 /**
  * Model comparison runs in Firestore (admin only): bench/{runId} holds the prompts and setups,
  * bench/{runId}/results/{promptId__setupId} one generated tool each (tools are too big to keep a
  * whole run in one document). On the dev server, runs from `npm run bench` are also read from
  * bench/results/*.json.
+ *
+ * Prompt comparison runs (Investigation 07) share the collection, marked `suite: "prompt"`, with
+ * results at bench/{runId}/results/{fixtureId__arm__rep} and pair ratings on the run document.
  */
 
 export type RunSummary = Omit<BenchRun, "results"> & {
@@ -32,10 +44,12 @@ export async function listRuns(db: Firestore): Promise<RunSummary[]> {
   const snapshot = await getDocs(
     query(runs(db), orderBy("startedAt", "desc"), limit(50)),
   );
-  return snapshot.docs.map((d) => ({
-    ...(d.data() as Omit<BenchRun, "results">),
-    where: "account" as const,
-  }));
+  return snapshot.docs
+    .filter((d) => d.get("suite") !== "prompt")
+    .map((d) => ({
+      ...(d.data() as Omit<BenchRun, "results">),
+      where: "account" as const,
+    }));
 }
 
 export async function loadRun(
@@ -150,3 +164,145 @@ export async function loadLocalRun(id: string): Promise<BenchRun | null> {
       )
     : null;
 }
+
+// ---------- prompt comparison (Investigation 07) ----------
+
+export async function listPromptRuns(
+  db: Firestore,
+): Promise<PromptRunSummary[]> {
+  // Few runs, so filter here rather than add a composite index.
+  const snapshot = await getDocs(
+    query(runs(db), orderBy("startedAt", "desc"), limit(100)),
+  );
+  return snapshot.docs
+    .filter((d) => d.get("suite") === "prompt")
+    .map((d) => ({
+      ...(d.data() as Omit<PromptRunSummary, "where">),
+      where: "account" as const,
+    }));
+}
+
+export async function loadPromptRun(
+  db: Firestore,
+  id: string,
+): Promise<PromptBenchRun | null> {
+  const [meta, list] = await Promise.all([
+    getDoc(doc(runs(db), id)),
+    getDocs(results(db, id)),
+  ]);
+  if (!meta.exists()) return null;
+  return normalizePromptRun({
+    ...meta.data(),
+    results: list.docs.map((d) => d.data() as PromptBenchResult),
+  });
+}
+
+/** The run document: everything but the tools, plus totals per arm for the list. */
+function promptMeta(run: PromptBenchRun) {
+  const { results: _results, ...meta } = run;
+  // Firestore refuses undefined; the run file is JSON, but a summary from the page may carry some.
+  return JSON.parse(
+    JSON.stringify({ ...meta, totals: armTotals(run) }),
+  ) as Record<string, unknown>;
+}
+
+/** Copy a run file from `npm run bench` into the account (admin only, synthetic fixtures only). */
+export async function importPromptRun(db: Firestore, run: PromptBenchRun) {
+  await setDoc(doc(runs(db), run.id), promptMeta(run));
+  for (let i = 0; i < run.results.length; i += 10) {
+    const batch = writeBatch(db);
+    for (const result of run.results.slice(i, i + 10))
+      batch.set(
+        doc(results(db, run.id), promptResultKey(result)),
+        JSON.parse(JSON.stringify(result)) as PromptBenchResult,
+      );
+    await batch.commit();
+  }
+}
+
+export async function savePromptScore(
+  db: Firestore,
+  run: PromptBenchRun,
+  result: PromptBenchResult,
+  score: number | null,
+) {
+  await updateDoc(doc(results(db, run.id), promptResultKey(result)), {
+    score: score ?? null,
+  });
+}
+
+/** A pair's rating, and the run's totals with it (wins per arm). */
+export async function savePairRating(
+  db: Firestore,
+  run: PromptBenchRun,
+  key: string,
+  rating: PairRating,
+) {
+  const next = { ...run, ratings: { ...run.ratings, [key]: rating } };
+  await updateDoc(doc(runs(db), run.id), {
+    [`ratings.${key}`]: JSON.parse(JSON.stringify(rating)) as PairRating,
+    totals: JSON.parse(JSON.stringify(armTotals(next))) as unknown,
+  });
+  return next;
+}
+
+export async function listLocalPromptRuns(): Promise<PromptRunSummary[]> {
+  if (!import.meta.env.DEV) return [];
+  try {
+    const response = await fetch("/__bench-prompt");
+    if (!response.ok) return [];
+    const files = (await response.json()) as Omit<PromptRunSummary, "where">[];
+    return files.map((f) => ({ ...f, where: "local" as const }));
+  } catch {
+    return [];
+  }
+}
+
+export async function loadLocalPromptRun(
+  id: string,
+): Promise<PromptBenchRun | null> {
+  const response = await fetch(`/__bench-prompt/${encodeURIComponent(id)}`);
+  return response.ok ? normalizePromptRun(await response.json()) : null;
+}
+
+/** Where a run's ratings and scores are saved: the admin account, or (dev server) the run file itself. */
+export interface PromptSaver {
+  rate(
+    run: PromptBenchRun,
+    key: string,
+    rating: PairRating,
+  ): Promise<PromptBenchRun>;
+  score(
+    run: PromptBenchRun,
+    result: PromptBenchResult,
+    score: number | null,
+  ): Promise<void>;
+}
+
+export const accountSaver = (db: Firestore): PromptSaver => ({
+  rate: (run, key, rating) => savePairRating(db, run, key, rating),
+  score: (run, result, score) => savePromptScore(db, run, result, score),
+});
+
+async function patchLocal(id: string, body: unknown) {
+  const response = await fetch(`/__bench-prompt/${encodeURIComponent(id)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`Couldn't save (${response.status}).`);
+}
+
+/**
+ * Dev server only: ratings and scores go into the run file in bench/results/prompt/, where the
+ * benchmark's analysis (and Claude Code) can read them.
+ */
+export const localSaver: PromptSaver = {
+  async rate(run, key, rating) {
+    await patchLocal(run.id, { ratings: { [key]: rating } });
+    return { ...run, ratings: { ...run.ratings, [key]: rating } };
+  },
+  async score(run, result, score) {
+    await patchLocal(run.id, { scores: { [promptResultKey(result)]: score } });
+  },
+};

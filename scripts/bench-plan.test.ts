@@ -15,6 +15,13 @@ import {
   unknownCapabilities,
   worstCallUsd,
   OPUS_55_RATES,
+  armsThatDontFit,
+  KNOWN_PRICES,
+  priceFromOpenRouter,
+  ratesFor,
+  readModelPrice,
+  keyInfoFrom,
+  paidKeyProblem,
 } from "./bench-plan";
 
 const sources = await loadSources();
@@ -134,5 +141,123 @@ describe("spend guard", () => {
     expect(asked).toBe(1_000);
     expect(state.unknownCalls).toBe(1);
     expect(state.spentUsd).toBeCloseTo(0.82);
+  });
+});
+
+describe("model prices", () => {
+  // Shaped like OpenRouter's model list entries (as read on 10 December 2026).
+  const haiku = {
+    id: "anthropic/claude-haiku-5.5",
+    context_length: 1_000_000,
+    pricing: {
+      prompt: "0.0000001",
+      completion: "0.0000005",
+      input_cache_read: "0.00000001",
+      input_cache_write: "0.000000125",
+      input_cache_write_1h: "0.0000002",
+      overrides: [
+        {
+          min_prompt_tokens: 100000,
+          prompt: "0.0000005",
+          completion: "0.0000025",
+          input_cache_read: "0.00000005",
+          input_cache_write: "0.000000625",
+          input_cache_write_1h: "0.000001",
+        },
+      ],
+    },
+  };
+
+  it("reads per-million prices and long-prompt tiers from OpenRouter's list", () => {
+    const price = priceFromOpenRouter(haiku, "2026-12-10");
+    expect(price.contextLength).toBe(1_000_000);
+    expect(price.rates.input).toBe(0.1);
+    expect(price.rates.cacheWrite1h).toBe(0.2);
+    expect(price.rates.tiers?.[0]?.minPromptTokens).toBe(100_000);
+    expect(ratesFor(price.rates, 99_999).output).toBe(0.5);
+    expect(ratesFor(price.rates, 100_000).output).toBe(2.5);
+    expect(ratesFor(price.rates, 400_000).cacheWrite1h).toBe(1);
+    // The table copy matches what was read.
+    expect(price.rates).toEqual(
+      KNOWN_PRICES["anthropic/claude-haiku-5.5"]!.rates,
+    );
+  });
+
+  it("assumes the dearest cache prices when OpenRouter lists none, and refuses a missing price", () => {
+    const price = priceFromOpenRouter({
+      id: "x/y",
+      context_length: 200_000,
+      pricing: { prompt: "0.000003", completion: "0.000015" },
+    });
+    expect(price.rates.cacheRead).toBe(3);
+    expect(price.rates.cacheWrite1h).toBe(6);
+    expect(() =>
+      priceFromOpenRouter({
+        id: "x/y",
+        context_length: 1,
+        pricing: { prompt: "0.1" },
+      }),
+    ).toThrow(/output/);
+  });
+
+  it("reads the live list (no key) and fails on an unknown model", async () => {
+    const fake = (async () =>
+      new Response(
+        JSON.stringify({ data: [haiku] }),
+      )) as unknown as typeof fetch;
+    expect(
+      (await readModelPrice("anthropic/claude-haiku-5.5", fake)).source,
+    ).toBe("openrouter");
+    await expect(readModelPrice("nope/none", fake)).rejects.toThrow(
+      /doesn't list/,
+    );
+  });
+
+  it("prices the worst call at the long-prompt tier and drops a model the full arm doesn't fit", async () => {
+    const rates = priceFromOpenRouter(haiku).rates;
+    // 600,000 chars at 3 per token = 200,000 tokens: the dear tier.
+    expect(worstCallUsd(600_000, PILOT_SETTINGS, rates)).toBeCloseTo(
+      (200_000 * 1 + 32_000 * 2.5) / 1e6,
+    );
+    const sizes = await armSizes(
+      sources,
+      ["full", "curated-v1"],
+      PILOT_SETTINGS,
+    );
+    expect(
+      armsThatDontFit(sizes, { contextLength: 1_000_000 }, PILOT_SETTINGS),
+    ).toEqual([]);
+    expect(
+      armsThatDontFit(sizes, { contextLength: 200_000 }, PILOT_SETTINGS).map(
+        (a) => a.variant,
+      ),
+    ).toContain("full");
+  });
+});
+
+describe("key check", () => {
+  it("takes the paid key (a total limit) and refuses the free one (monthly) or too little left", () => {
+    const paid = keyInfoFrom({
+      data: { limit: 300, limit_reset: null, usage: 40, limit_remaining: 260 },
+    });
+    expect(paid).toEqual({
+      limit: 300,
+      limitReset: null,
+      usage: 40,
+      limitRemaining: 260,
+    });
+    expect(paidKeyProblem(paid, 15)).toBeNull();
+    expect(
+      paidKeyProblem(
+        keyInfoFrom({ data: { limit: 15, limit_reset: "monthly", usage: 3 } }),
+        15,
+      ),
+    ).toMatch(/free key/);
+    expect(
+      paidKeyProblem(keyInfoFrom({ data: { limit: null, usage: 0 } }), 15),
+    ).toMatch(/no credit limit/);
+    expect(paidKeyProblem({ ...paid, limitRemaining: 10 }, 15)).toMatch(
+      /less than/,
+    );
   });
 });

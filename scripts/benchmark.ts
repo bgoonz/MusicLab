@@ -5,10 +5,15 @@
 //   npm run bench -- --dry                    no API calls: the report (arm sizes, selection coverage,
 //                                             call matrix, cost ceiling), then every fixture × arm
 //                                             through a fake model to check the plumbing
-//   npm run bench -- --cap-usd 40             the paid pilot (12 fixtures × 2 arms). Spends OpenRouter
+//   npm run bench -- --model anthropic/claude-sonnet-5.5 --cap-usd 15
+//                                             the paid pilot (12 fixtures × 2 arms). Spends OpenRouter
 //                                             credit: only with Bryan's OK for that cap. Stops before
 //                                             any call whose worst case would pass the cap.
-//   options: --arms full,curated-v1  --fixtures id,id | --all-fixtures  --reps 1  --parallel 1
+//   options: --model provider/id (default Opus 5.5)  --effort low|medium|high  --arms full,curated-v1
+//            --fixtures id,id | --all-fixtures  --reps 1  --parallel 1
+//   The model's prices and context length come from OpenRouter's public model list (no key, no spend);
+//   a paid run refuses a model whose context can't hold every arm. Results show in Admin → System →
+//   Prompt comparison (on the dev server straight away; import the file on the live site).
 //
 // Model comparison (the older suite, shown at /dev/models):
 //   npm run bench -- --suite models [--only opus-medium,kimi-k3] [--prompts 1,3] [--prompt "…"] [--dry]
@@ -36,20 +41,30 @@ import {
   type BenchRun,
 } from "../apps/web/src/admin/bench-config";
 import { ENV_FILE, loadSources } from "../apps/server/src/sources";
+import type {
+  PromptBenchFixture,
+  PromptBenchRun as SharedPromptRun,
+} from "../apps/web/src/admin/prompt-bench";
 import { BENCH_FIXTURES, PILOT, type BenchFixture } from "./bench-fixtures";
 import {
   armSizes,
+  armsThatDontFit,
   capChat,
   CapReached,
   costPlan,
   coverageRows,
   coverageSummary,
   fixtureRequest,
-  OPUS_55_RATES,
+  keyInfoFrom,
+  knownPrice,
+  paidKeyProblem,
   PILOT_SETTINGS,
+  ratesFor,
+  readModelPrice,
   unknownCapabilities,
   type ArmSize,
   type CostPlan,
+  type ModelPrice,
   type PilotSettings,
 } from "./bench-plan";
 
@@ -93,17 +108,26 @@ function fakeChat(delayMs: number): ChatModel {
   };
 }
 
-function apiKey(dry: boolean) {
+/**
+ * The OpenRouter key. The prompt suite uses the paid key (`OPENROUTER_PAID_KEY`, the Worker's paid-AI
+ * key) when it's set; the local `OPENROUTER_API_KEY` is usually the free key, which the paid-key check
+ * refuses anyway. Never printed.
+ */
+function apiKey(dry: boolean, preferPaid = false) {
   if (dry) return undefined;
   try {
     process.loadEnvFile(ENV_FILE);
   } catch {
     // no .env: the key may be in the environment
   }
-  const key = process.env.OPENROUTER_API_KEY?.trim();
+  const key = // An empty OPENROUTER_PAID_KEY= counts as unset.
+  (
+    (preferPaid ? process.env.OPENROUTER_PAID_KEY?.trim() : undefined) ||
+    process.env.OPENROUTER_API_KEY
+  )?.trim();
   if (!key)
     throw new Error(
-      "Set OPENROUTER_API_KEY in .env (or the environment), or use --dry.",
+      `Set ${preferPaid ? "OPENROUTER_PAID_KEY (or OPENROUTER_API_KEY)" : "OPENROUTER_API_KEY"} in .env (or the environment), or use --dry.`,
     );
   return key;
 }
@@ -134,19 +158,60 @@ export interface PromptBenchResult {
   tool?: GenerateResult["tool"];
 }
 
-export interface PromptBenchRun {
-  id: string;
-  suite: "prompt";
-  commit: string;
-  startedAt: string;
-  dry: boolean;
-  capUsd: number | null;
+export interface PromptBenchRun extends Omit<
+  SharedPromptRun,
+  "settings" | "arms" | "results" | "price"
+> {
   settings: PilotSettings;
   arms: ArmSize[];
-  fixtures: string[];
+  price: ModelPrice;
   plan: Omit<CostPlan, "rows">;
   results: PromptBenchResult[];
-  stoppedBecause?: string;
+  /** The key's usage after the run minus before, from OpenRouter. */
+  keySpendUsd?: number;
+}
+
+/** The key's limit and usage from OpenRouter (no spend). The key itself is never printed. */
+async function keyInfo(key: string) {
+  const response = await fetch("https://openrouter.ai/api/v1/key", {
+    headers: { Authorization: `Bearer ${key}` },
+  });
+  if (!response.ok)
+    throw new Error(
+      `OpenRouter wouldn't describe the key (${response.status}).`,
+    );
+  return keyInfoFrom(await response.json());
+}
+
+/** What the admin page shows about a fixture (synthetic text only). */
+function fixtureInfo(f: BenchFixture): PromptBenchFixture {
+  return {
+    id: f.id,
+    mode: f.mode,
+    family: f.family,
+    prompt: f.prompt,
+    ...(f.base ? { base: f.base } : {}),
+    ...(f.errors ? { errors: f.errors } : {}),
+    checks: f.checks,
+  };
+}
+
+/** The model's live price, or (dry runs only) the table copy when OpenRouter can't be reached. */
+async function modelPrice(model: string, dry: boolean): Promise<ModelPrice> {
+  try {
+    return await readModelPrice(model);
+  } catch (error) {
+    const known = knownPrice(model);
+    if (dry && known) {
+      console.log(
+        `(Couldn't read OpenRouter's prices: ${(error as Error).message} Using the copy from ${known.checkedAt}.)`,
+      );
+      return known;
+    }
+    throw new Error(
+      `Couldn't read ${model}'s price from OpenRouter, so the cap can't be checked: ${(error as Error).message}`,
+    );
+  }
 }
 
 const usd = (n: number) => `$${n.toFixed(2)}`;
@@ -159,6 +224,7 @@ function printReport(
   coverageMisses: { fixture: string; arm: string; missing: string[] }[],
   fixtures: readonly BenchFixture[],
   settings: PilotSettings,
+  price: ModelPrice,
 ) {
   const control = arms.find((a) => a.variant === "full");
   console.log(`\nPrompt arms (commit ${commit()})`);
@@ -192,9 +258,16 @@ function printReport(
   console.log(
     `  expected about ${Math.round(plan.evaluations * (1 + settings.typicalCorrectionRate))} calls; at most ${plan.maxCalls}`,
   );
+  const rateLine = (r: ReturnType<typeof ratesFor>) =>
+    `${r.input}/${r.output} $ per M in/out, ${r.cacheRead} read, ${r.cacheWrite1h} 1-hour write`;
   console.log(
-    `\nCost at ${OPUS_55_RATES.input}/${OPUS_55_RATES.output} $ per M in/out, ${OPUS_55_RATES.cacheRead} read, ${OPUS_55_RATES.cacheWrite1h} 1-hour write (check the routed endpoint before a paid run)`,
+    `\n${price.model}: context ${price.contextLength.toLocaleString("en-US")} tokens; prices from ${price.source === "openrouter" ? "OpenRouter's model list" : "the table copy"} (${price.checkedAt.slice(0, 10)})`,
   );
+  console.log(`  ${rateLine(price.rates)}`);
+  for (const t of price.rates.tiers ?? [])
+    console.log(
+      `  from ${t.minPromptTokens.toLocaleString("en-US")} prompt tokens: ${rateLine(t.rates)} (both arms' prompts are this long)`,
+    );
   console.log(
     `  estimate ${usd(plan.typicalUsd)}  (one cache write per arm, then reads; ~${k(settings.typicalOutputTokens)} output tokens; ${settings.typicalCorrectionRate * 100}% need a correction)`,
   );
@@ -220,7 +293,16 @@ async function promptSuite(dry: boolean) {
       "A paid prompt run needs --cap-usd <dollars> (approved by Bryan). Use --dry to plan.",
     );
   // Only after the cap check, so a run without an approved cap never reads the key.
-  const key = apiKey(dry);
+  const key = apiKey(dry, true);
+  // The paid key only (one total limit), never the free key (resets monthly).
+  const keyBefore = key ? await keyInfo(key) : null;
+  if (keyBefore) {
+    const problem = paidKeyProblem(keyBefore, capUsd!);
+    if (problem) throw new Error(`Not running: ${problem}.`);
+    console.log(
+      `Key: limit $${keyBefore.limit} (no reset), $${keyBefore.usage.toFixed(2)} used, $${keyBefore.limitRemaining?.toFixed(2) ?? "?"} left.`,
+    );
+  }
   const arms = (argument("arms")?.split(",") ?? ["full", "curated-v1"]).map(
     (a) => a.trim(),
   );
@@ -241,10 +323,17 @@ async function promptSuite(dry: boolean) {
     throw new Error(
       `No fixtures. Ids: ${BENCH_FIXTURES.map((f) => f.id).join(", ")}`,
     );
+  const effort = argument("effort") ?? PILOT_SETTINGS.effort;
+  if (!["low", "medium", "high"].includes(effort))
+    throw new Error(`Unknown effort ${effort}: low, medium or high.`);
+  // One model and effort for every arm, so the prompt is the only difference.
   const settings: PilotSettings = {
     ...PILOT_SETTINGS,
+    model: argument("model")?.trim() || PILOT_SETTINGS.model,
+    effort: effort as PilotSettings["effort"],
     repetitions: Number(argument("reps") ?? PILOT_SETTINGS.repetitions),
   };
+  const price = await modelPrice(settings.model, dry);
 
   const sources = await loadSources();
   const unknown = unknownCapabilities(fixtures, sources.templates);
@@ -254,7 +343,12 @@ async function promptSuite(dry: boolean) {
     );
   const variants = arms as PromptVariant[];
   const sizes = await armSizes(sources, variants, settings);
-  const plan = costPlan(fixtures, sizes, sources, settings);
+  const misfits = armsThatDontFit(sizes, price, settings);
+  if (misfits.length)
+    throw new Error(
+      `${settings.model} holds ${price.contextLength.toLocaleString("en-US")} tokens; ${misfits.map((a) => `${a.variant} needs up to ${(a.worstTokens + settings.maxTokens).toLocaleString("en-US")}`).join(", ")}. Both arms must run on the same model, so this model can't be compared.`,
+    );
+  const plan = costPlan(fixtures, sizes, sources, settings, price.rates);
   const coverage = coverageRows(fixtures, sources, variants);
   printReport(
     sizes,
@@ -263,6 +357,7 @@ async function promptSuite(dry: boolean) {
     coverage.filter((c) => c.missing.length),
     fixtures,
     settings,
+    price,
   );
   if (capUsd !== null && capUsd < plan.typicalUsd)
     console.log(
@@ -270,7 +365,11 @@ async function promptSuite(dry: boolean) {
     );
 
   const startedAt = new Date();
-  const id = runId(startedAt, dry ? "-prompt-dry" : "-prompt");
+  const modelSlug = settings.model
+    .split("/")
+    .pop()!
+    .replace(/[^a-z0-9]+/gi, "-");
+  const id = runId(startedAt, `-prompt-${modelSlug}${dry ? "-dry" : ""}`);
   const dir = join(RESULTS, "prompt");
   mkdirSync(dir, { recursive: true });
   const { rows, ...planTotals } = plan;
@@ -283,8 +382,10 @@ async function promptSuite(dry: boolean) {
     dry,
     capUsd,
     settings,
+    price,
     arms: sizes,
     fixtures: fixtures.map((f) => f.id),
+    fixtureInfo: fixtures.map(fixtureInfo),
     plan: planTotals,
     results: [],
   };
@@ -300,6 +401,7 @@ async function promptSuite(dry: boolean) {
   const guarded = capChat(raw, {
     capUsd: capUsd ?? Number.POSITIVE_INFINITY,
     settings,
+    rates: price.rates,
   });
 
   // Counterbalanced: odd fixtures run the arms in reverse, so neither arm always goes first.
@@ -375,9 +477,20 @@ async function promptSuite(dry: boolean) {
     Array.from({ length: Math.min(parallel, jobs.length) }, worker),
   );
   if (stop) run.stoppedBecause = stop;
+  if (key && keyBefore) {
+    // OpenRouter's own count of what this run spent (it can lag a few seconds behind the last call).
+    await new Promise((resolve) => setTimeout(resolve, 15_000));
+    const after = await keyInfo(key).catch(() => null);
+    if (after) {
+      run.keySpendUsd = after.usage - keyBefore.usage;
+      console.log(
+        `Key usage went from $${keyBefore.usage.toFixed(2)} to $${after.usage.toFixed(2)}: $${run.keySpendUsd.toFixed(2)} for this run (anything else using the key at the same time counts too).`,
+      );
+    }
+  }
   save();
   console.log(
-    `\n${stop ? `Stopped: ${stop}\n` : ""}Done. Counted spend ${usd(guarded.state.spentUsd)} over ${guarded.state.calls} calls (${guarded.state.unknownCalls} without a reported cost, counted at worst case). Results: bench/results/prompt/${id}.json`,
+    `\n${stop ? `Stopped: ${stop}\n` : ""}Done. Counted spend ${usd(guarded.state.spentUsd)} over ${guarded.state.calls} calls (${guarded.state.unknownCalls} without a reported cost, counted at worst case). Results: bench/results/prompt/${id}.json (Admin → System → Prompt comparison)`,
   );
 }
 
