@@ -10,6 +10,7 @@ import {
   type Feel,
   type Role,
 } from "./feel";
+import { recordedBar, type RecordedGroove } from "./recorded";
 import { voiceFor } from "./voicing";
 
 /**
@@ -72,6 +73,11 @@ export interface ArrangeBarInput {
   /** Swing to use instead of the feel's (lab.clock's, when a tool sets it). */
   swing?: number;
   groove: Pattern | null;
+  /**
+   * A real drummer's bars for this groove (see recorded.ts): played instead of `groove` in 4/4 when
+   * the feel is on (humanize ≥ 0.5) and no swing is forced; the bass and chords take the drummer's swing.
+   */
+  recorded?: RecordedGroove | null;
   comping: Pattern | null;
   /** The comping rhythm's name, so the arranger can vary it (see COMP_VARIANTS). */
   compingName?: string;
@@ -239,7 +245,15 @@ export function arrangeBar(
 ): { events: ArrangedEvent[]; state: ArrangeState } {
   const { bar, beats, feel, segments } = input;
   const amount = Math.min(1, Math.max(0, input.humanize ?? 1));
-  const swing = (input.swing ?? feel.swing) * amount;
+  const recorded =
+    input.recorded &&
+    input.groove &&
+    beats === 4 &&
+    amount >= 0.5 &&
+    input.swing === undefined
+      ? input.recorded
+      : null;
+  const swing = (input.swing ?? recorded?.swing ?? feel.swing) * amount;
   const random = mulberry32(seedNumber(`${input.seed ?? ""}:${bar}`));
   const events: ArrangedEvent[] = [];
   const place = (beat: number) => swingBeat(beat, swing, feel.swingStep);
@@ -249,8 +263,26 @@ export function arrangeBar(
     amount > 0 ? shapeVelocity(v, beat, beats, feel, random, amount) : v;
   const next = { ...state };
 
-  // Drums.
-  if (input.groove) {
+  // Drums: the recorded drummer as played (their own time and dynamics), else the pattern with a feel.
+  if (recorded) {
+    for (const hit of recordedBar(recorded, {
+      bar,
+      next: random,
+      crash: input.crash,
+    })) {
+      // A touch of spread so a bar never comes round exactly the same.
+      const spread = (random() * 2 - 1) * (hit.velocity <= 0.35 ? 0.015 : 0.03);
+      events.push({
+        role: "drums",
+        // Nothing sounds before the band's first downbeat.
+        beat: bar === 0 ? Math.max(0, hit.beat) : hit.beat,
+        nudge: 0,
+        duration: 0.25,
+        velocity: Math.min(1, Math.max(0.05, hit.velocity + spread)),
+        drum: hit.drum,
+      });
+    }
+  } else if (input.groove) {
     for (const hit of drumBar(input.groove, {
       beats,
       bar,

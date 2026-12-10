@@ -27,6 +27,8 @@
     "check": "npm run typecheck && npm test && npm run test:e2e",
     "sounds": "tsx scripts/render-sounds.ts",
     "sounds:acoustic": "tsx scripts/render-piano.ts && tsx scripts/render-drums.ts",
+    "sounds:band": "tsx scripts/render-band-samples.ts && tsx scripts/build-grooves.ts",
+    "band:render": "node scripts/band-render/render.mjs",
     "bench": "tsx scripts/benchmark.ts",
     "social-images": "tsx scripts/social-images.ts",
     "card-thumbs": "tsx scripts/card-thumbs.ts",

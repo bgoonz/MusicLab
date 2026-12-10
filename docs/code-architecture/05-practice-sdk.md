@@ -167,7 +167,11 @@ Piano (CC-BY 3.0, `scripts/render-piano.ts`) and the drum kit's pieces with Free
 three velocity layers (CC-BY 4.0, `scripts/render-drums.ts`; the manifest's `drumLayers`, picked by
 `drumHit` in `samples.ts`, loudness still proportional to velocity). Both need their sources in
 `.cache/soundfonts/` (see each script's header). The licence file, with all three attributions, must
-stay with the samples. Until samples arrive, a synth stand-in
+stay with the samples. The electric bass, upright bass and clean electric guitar have
+a soft and a loud layer and two takes per note (the manifest's `layers`, played by `LayeredSampler`),
+and eleven grooves have a real drummer's recorded bars (`grooves/*.json`, `music/recorded.ts`); both
+fall back to the plain samples and the programmed patterns ([band sound](../features/band-sound.md)).
+Until samples arrive, a synth stand-in
 plays (`STAND_IN` / `DRUM_STAND_IN` in `sound.ts`), so a tool is never silent on first click.
 `samples.ts` trims the ~25 ms of leading silence MP3 encoders add, otherwise every sampled note
 would be late.

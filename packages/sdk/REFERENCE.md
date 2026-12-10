@@ -700,7 +700,9 @@ fusion) and moves to the nearest voicing of the next chord; varies the comping r
 sometimes pushes the next chord in early; the bassist plays the style's line (pop, rock, funk with dead
 notes, bossa, Motown, boogie, reggae, disco, walking…) with approach notes into each change; the
 drummer plays dynamics, ghost notes and a fill at the end of every 4- and 8-bar phrase, with a crash
-on the next downbeat. Off-beats swing in swing styles (or by `lab.clock.setSwing`), each player sits a
+on the next downbeat (in 4/4 the rock, pop, ballad, funk, fusion, hip-hop, shuffle, 12/8 blues, gospel,
+disco and samba grooves are a real drummer's recorded bars and fills; `drummer: "pattern"` plays the
+groove exactly as written instead). Off-beats swing in swing styles (or by `lab.clock.setSwing`), each player sits a
 little ahead of or behind the beat, and the band gets a little room reverb. It's repeatable: the same
 bar always plays the same way.
 
