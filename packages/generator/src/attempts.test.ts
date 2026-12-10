@@ -215,10 +215,10 @@ describe("prompt version", () => {
     });
   });
 
-  it("defaults every host to the curated prompt; full stays available", async () => {
+  it("defaults every host to the curated prompt with picks; full stays available", async () => {
     const request = { mode: "create" as const, prompt: "x" };
     expect(buildMessages(sources, request)).toEqual(
-      buildMessages(sources, request, "curated-v1"),
+      buildMessages(sources, request, "curated-v1-picked"),
     );
     expect(buildSystemPrompt(sources, "full")).toContain(
       "These are the current templates.",
@@ -228,7 +228,7 @@ describe("prompt version", () => {
       { mode: "create", prompt: "a metronome" },
       { chat, sources },
     );
-    expect(result.prompt?.variant).toBe("curated-v1");
+    expect(result.prompt?.variant).toBe("curated-v1-picked");
   });
 });
 

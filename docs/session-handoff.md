@@ -441,6 +441,8 @@ They are in [rules.md](rules.md).
 
 ## Log
 
+- **10 December ~21:00, builder prompt picks examples per request (`curated-v1-picked`, default; branch `claude/token-pilot-admin-8fa9ba`).** Bryan: "Just do and deploy whatever you think is the best compromise". The cached core stays the 13 curated examples; a new tool's request adds up to two matching templates after it (5-minute cache). Paid check: Sonnet 5.5, 4 requests × 2 prompts, $1.30 (the E19 key is at $9.61 of its $15). Rollback: `DEFAULT_PROMPT_VARIANT` in `packages/generator/src/prompt-variants.ts`. Checks: tsc, vitest 2181, Worker 262.
+
 - **10 December ~21:00, soft clipper, Looper overdub and smaller prompt live (sandbox, Worker `b541fb5a-c601-43df-8f25-412503c4eb5f` with D1 0017 applied, app; main `6b415eeb`); build number 6.** Bryan: "deploy all of them". Merged `claude/jam-clicks-2`, `claude/looper-overdub-button-2` (cancel hardening, no flam before the count-in) and `claude/token-pilot-admin-8fa9ba` (curated-v1 is the default builder prompt for every host; `build_calls` usage table, 90 days, no user data; Admin → System → Build usage). Checks: tsc, vitest 2176, Worker 262, Playwright 225 + 2 known flakes passing 3/3 alone. Bryan to test: Looper With a click (count-in, record, Overdub, cancel), Improv Jam (no clicks), a build's quality on the smaller prompt. `CURRENT_PROJECT_VERSION` = 6 for 1.0 (6).
 - **10 December · Scheduled sitemap check:** the first live snapshot (`269ddaff`) had 66 URLs and no Community entries. The clean rebuild found 14 eligible Community pages. The concurrent app release `e5154b94` published all 14 with matching dates (80 URLs total). The deploy guard stopped the older refresh before upload. No independent Hosting release.
 
