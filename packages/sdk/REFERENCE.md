@@ -852,6 +852,45 @@ const symbol = lab.random.pick(lab.theory.numerals(key, { kinds: ["diatonic", "s
 lab.sound.notes(lab.theory.numeral(symbol, key).pitches);      // ask: which numeral was that?
 ```
 
+### Hints after a wrong answer
+
+`lab.theory.hint` makes the one line a quiz shows under its "That was X" feedback: what separates the
+pick from the right answer. Each function takes `(right, pick)` and returns a sentence, or `""` when
+they're the same answer. An answer with several parts (root, quality and inversion; tonic and scale
+type) gets a sentence for each part that's wrong. Notes come back with ♯ ♭ 𝄪 𝄫. Every pair the
+built-in quizzes can produce is tested; an input it can't read throws `RangeError`, so wrap it.
+
+| Call | Gives |
+|---|---|
+| `interval("M3", "m3")` (or semitones `4, 3`, or names `"major 3rd"`, `"tritone"`) | `A half step wider: major 3rd, not minor 3rd.` Spelled intervals add the letter count (`It spans 3 letter names, not 4.`); `("A4", "d5")` gives `Same sound, spelled differently: …` |
+| `quality("", "m")` (tonal chord-type suffixes) | `Only the 3rd differs: major has a major 3rd, minor a minor 3rd.` / `Major 7th adds a major 7th to major.` |
+| `chord("G7/B", "G7")`, or `{ root, quality, inversion }` each | `The 3rd (B) is in the bass: 1st inversion, not root position.` plus a root and a quality sentence when those differ |
+| `scale("dorian", "minor")`, or with tonics `"E lydian"` | `Only the 6th differs: dorian has 6, natural minor ♭6.` / `Blues adds ♭5 to minor pentatonic.`; a wrong tonic first: `The tonic, the note it starts and ends on, is E, not F.` |
+| `key("Eb", "Bb")` (`"c"`, `"C minor"`, `"Am"`) | `E♭ major has 3 flats; B♭ major has 2 flats, one step away on the circle of 5ths.` (also relative, parallel, enharmonic) |
+| `signature(-3, -2)` (sharps positive, flats negative) | `3 flats (B♭ E♭ A♭) is E♭ major; 2 flats is B♭ major.` |
+| `numeral("V", "IV", "C")` | `V is G major (G B D); IV is F major (F A C).` Same root: the quality, then the bass; same notes: `Same sound, spelled differently: …` |
+| `degree("♭3", "3", { mode: "minor" })` | `♭3 (me) is a half step lower than 3 (mi); ♭3 is a stable note.` With a mode, where it leans or that it's outside the scale |
+| `progression(["I","vi","IV","V"], ["I","V","vi","IV"])` | `Same chords in another order: …`, a rotation, or `Chord 3 is IV, not ii.` |
+| `note("E", "D")`, `note("E4", 62)` | `E is one letter name above D, a whole step higher.` With octaves, staff steps; `Same pitch, other name`; `Right letter, wrong octave` |
+| `keyboard(62, 60)` (MIDI or names) | `D is 2 keys to the right of C (a whole step higher), counting black keys.` |
+| `fretboard({ string, fret }, { string, fret }, { tuning, names })` | `2 frets higher: A is fret 5, G fret 3.` (`tuning`: open-string MIDI numbers; `names`: what to call each string) |
+| `spelling(["F#","A","C","D"], ["Gb","A","C","D"])` | `Same sound, spelled differently: F♯, not G♭.` |
+| `accidental("natural", "none", { note: "F", key: "G" })` (`"sharp"`, `"flat"`, `"natural"`, `"none"`) | `No sign gives F♯ from the key signature; you want F.` |
+| `noteInKey("E", "D", "C")` | `E is the 3rd of C major; D is the 2nd.` |
+
+Put the line in a `<p class="lab-hint">` under the feedback: muted, centred, and gone while empty.
+
+```js
+// after a wrong pick
+$("feedback").textContent = `That was a ${right.name}.`;
+try {
+  $("hint").textContent = lab.theory.hint.interval(right.semitones, picked.semitones);
+} catch {
+  $("hint").textContent = "";
+}
+// <p class="lab-hint" id="hint" role="status"></p>; clear it with the next question
+```
+
 ### Twelve-tone rows
 
 - `toneRow(row, { labels = "relative", flats })`: `row` is 12 different pitch classes, as names
@@ -1592,6 +1631,7 @@ feedback so nothing grows while it runs.
 - `.lab-settings`: a grid of `<label>`s, each the label text then its `select`/`input` (checkbox labels sit inline; `.lab-wide` spans the row; `--lab-settings-min` sets the column width).
 - `<details class="lab-card" id="advanced"><summary>Advanced</summary>…</details>`: the folded settings card; the summary is styled and spaced for you. On a phone it goes into the Settings panel, open.
 - `.lab-feedback`: the line that says right or wrong, centred and bold, keeping its height while empty (add `lab-good`/`lab-bad` for colour; `lab-feedback-start` aligns it left inside a left-aligned card; `lab-quiet` makes it a plain muted status line).
+- `.lab-hint`: a muted line under `.lab-feedback` for `lab.theory.hint` after a wrong answer; hidden while empty.
 - `.lab-stats`: a row of numbers, each `<div><span class="lab-label">Streak</span><strong>4</strong></div>`.
 - `.lab-readout`: one big note, numeral or time (`.lab-readout-md`, `.lab-readout-sm` or `--lab-readout-size` for smaller).
 - `.lab-choices`: a grid of answer buttons, four to a row on a phone, each at least 72px wide (`--lab-choice-min` and `--lab-choice-min-phone` set the column width). Keys 1–9 press the n-th visible answer, and with a mouse each shows its number; keep answers as direct `<button>` children (hide unused ones with `hidden`).

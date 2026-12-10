@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "spaced-repetition-quiz",
-    "version": 3,
+    "version": 4,
     "sdkVersion": "0",
     "title": "Spaced-Repetition Theory Quiz",
     "description": "Flashcards for key signatures, intervals, chord spelling and scale degrees that come back on a schedule: cards you miss return the same day, cards you know wait days or weeks.",
@@ -165,6 +165,7 @@
     <div class="prompt" id="prompt">Press Start session.</div>
     <div class="lab-choices" id="choices"></div>
     <div class="lab-feedback" id="feedback" role="status"></div>
+    <p class="lab-hint" id="pairHint" role="status"></p>
     <div class="lab-row" style="justify-content: center">
       <button class="lab-primary" id="start">Start session</button>
       <button id="hear" hidden>Hear it</button>
@@ -195,6 +196,31 @@
 </div>
 
 <script>
+  // The line under the feedback after a wrong answer: what separates the pick from the right answer
+  // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
+  // (the next question). A hint that can't be made is left out.
+  let pairHintFor = null;
+  function showPairHint(make) {
+    let text = "";
+    try {
+      text = make() || "";
+    } catch {
+      text = "";
+    }
+    document.getElementById("pairHint").textContent = text;
+    pairHintFor = text ? document.getElementById("feedback").textContent : null;
+  }
+  new MutationObserver(() => {
+    if (
+      pairHintFor !== null &&
+      document.getElementById("feedback").textContent !== pairHintFor
+    )
+      showPairHint(() => "");
+  }).observe(document.getElementById("feedback"), {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
   const $ = (id) => document.getElementById(id);
   const { Note, Interval, Chord, Scale } = lab.theory;
   const SHOW = (text) =>
@@ -331,6 +357,10 @@
           id: `chord-${symbol}`,
           prompt: `Spell ${SHOW(root)} ${name}`,
           answer: spell(symbol),
+          // Each spelling's chord symbol, for the hint after a wrong pick.
+          symbols: Object.fromEntries(
+            QUALITIES.map(([s]) => [spell(`${root}${s}`), `${root}${s}`]),
+          ),
           pool,
           sound: lab.theory.chordNotes(symbol, 3),
         });
@@ -347,6 +377,7 @@
       for (let degree = 2; degree <= 7; degree++) {
         cards.push({
           id: `deg-${key}-${degree}`,
+          key,
           prompt: `The ${ORDINAL[degree]} of ${SHOW(key)} major?`,
           answer: SHOW(scale[degree - 1]),
           pool: scale.map(SHOW),
@@ -530,6 +561,30 @@
     $("hear").hidden = !card.sound;
   }
 
+  /** What separates a wrong pick from the card's answer, by deck. */
+  const COUNTS = new Map(
+    Array.from({ length: 15 }, (_, i) => [signature(i - 7), i - 7]),
+  );
+  function cardHint(card, choice) {
+    const kind = card.id.split("-")[0];
+    if (kind === "sig" || kind === "rel")
+      return lab.theory.hint.key(card.answer, choice);
+    if (kind === "key")
+      return lab.theory.hint.signature(
+        COUNTS.get(card.answer),
+        COUNTS.get(choice),
+      );
+    if (kind === "int") return lab.theory.hint.interval(card.answer, choice);
+    if (kind === "chord")
+      return lab.theory.hint.chord(
+        card.symbols[card.answer],
+        card.symbols[choice],
+      );
+    if (kind === "deg")
+      return lab.theory.hint.noteInKey(card.answer, choice, card.key);
+    return "";
+  }
+
   function answer(choice, button) {
     if (answered) return;
     answered = true;
@@ -564,6 +619,7 @@
       ? `Correct: back ${wait === 1 ? "tomorrow" : `in ${wait} days`}.`
       : `It's ${card.answer}. You'll see it again this session.`;
     $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
+    showPairHint(() => (right ? "" : cardHint(card, choice)));
     $("card-box").textContent = LEVELS[box] ?? "";
     $("start").disabled = false;
     $("start").focus();

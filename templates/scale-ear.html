@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "scale-ear",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Scale & Mode Ear Trainer",
     "description": "Hear a scale played from a random root and name it, from major and minor up to modes, pentatonics, the blues scale and the symmetric collections: whole tone, octatonic and hexatonic.",
@@ -133,6 +133,7 @@
     >
   </div>
   <div class="lab-feedback" id="feedback" role="status"></div>
+  <p class="lab-hint" id="pairHint" role="status"></p>
   <div class="notes" id="notes"></div>
   <div class="lab-choices" id="choices"></div>
   <details class="lab-card" id="progress" data-lab-settings>
@@ -160,6 +161,31 @@
 </div>
 
 <script>
+  // The line under the feedback after a wrong answer: what separates the pick from the right answer
+  // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
+  // (the next question). A hint that can't be made is left out.
+  let pairHintFor = null;
+  function showPairHint(make) {
+    let text = "";
+    try {
+      text = make() || "";
+    } catch {
+      text = "";
+    }
+    document.getElementById("pairHint").textContent = text;
+    pairHintFor = text ? document.getElementById("feedback").textContent : null;
+  }
+  new MutationObserver(() => {
+    if (
+      pairHintFor !== null &&
+      document.getElementById("feedback").textContent !== pairHintFor
+    )
+      showPairHint(() => "");
+  }).observe(document.getElementById("feedback"), {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
   const SCALES = [
     { name: "Major", scale: "major", on: true },
     { name: "Natural minor", scale: "minor", on: false },
@@ -361,6 +387,7 @@
     buildChoices();
     $("feedback").textContent = "Which scale was that?";
     $("feedback").className = "lab-feedback";
+    showPairHint(() => "");
     $("notes").textContent = "";
     $("start").textContent = "Next";
     $("start").disabled = true;
@@ -395,6 +422,9 @@
       ? `Correct: ${current.root} ${current.scale.name.toLowerCase()}.`
       : `That was ${current.root} ${current.scale.name.toLowerCase()}. Tap your answer to hear the difference.`;
     $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
+    showPairHint(() =>
+      right ? "" : lab.theory.hint.scale(current.scale.scale, scale.scale),
+    );
     $("notes").textContent = lab.theory
       .scaleNotes(`${current.root} ${current.scale.scale}`, 3)
       .map((n) => lab.theory.Note.pitchClass(n))

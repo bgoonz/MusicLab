@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "pop-schema-ear",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Chord Progression Ear Trainer",
     "description": "A band loops a chord progression in a random key. Name it: pop, rock, jazz, blues, classical, country, Latin, gospel, film, and groove.",
@@ -145,6 +145,7 @@
   <div class="lab-feedback" id="feedback" role="status">
     Press Play, listen to the loop, and name it.
   </div>
+  <p class="lab-hint" id="pairHint" role="status"></p>
   <div class="lab-choices" id="choices"></div>
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
@@ -184,6 +185,31 @@
 </div>
 
 <script>
+  // The line under the feedback after a wrong answer: what separates the pick from the right answer
+  // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
+  // (the next question). A hint that can't be made is left out.
+  let pairHintFor = null;
+  function showPairHint(make) {
+    let text = "";
+    try {
+      text = make() || "";
+    } catch {
+      text = "";
+    }
+    document.getElementById("pairHint").textContent = text;
+    pairHintFor = text ? document.getElementById("feedback").textContent : null;
+  }
+  new MutationObserver(() => {
+    if (
+      pairHintFor !== null &&
+      document.getElementById("feedback").textContent !== pairHintFor
+    )
+      showPairHint(() => "");
+  }).observe(document.getElementById("feedback"), {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
   // One group per genre. `rotate` is only set when starting on another chord is still this
   // progression and not a different one in the list (a plagal vamp turned around is a train beat).
   // `show` is the spelling on the button when it differs from the numeral that is played.
@@ -631,6 +657,7 @@
     );
     $("feedback").textContent = "Which progression is this?";
     $("feedback").className = "lab-feedback";
+    showPairHint(() => "");
     $("next").textContent = "Next";
     $("next").disabled = true;
     play();
@@ -674,6 +701,11 @@
     const text = `${ok ? "Correct" : "That was " + current.schema.name}: ${loop} in ${keyName}${extra ? ", " + extra : ""}.`;
     $("feedback").textContent = text;
     $("feedback").className = `lab-feedback ${ok ? "lab-good" : "lab-bad"}`;
+    showPairHint(() =>
+      ok
+        ? ""
+        : lab.theory.hint.progression(current.schema.numerals, schema.numerals),
+    );
     lab.announce(text);
     $("next").disabled = false;
     drawBars(

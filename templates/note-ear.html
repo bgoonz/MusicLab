@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "note-ear",
-    "version": 1,
+    "version": 2,
     "sdkVersion": "0",
     "title": "Note Ear Trainer",
     "description": "Hear a note on piano, guitar, violin, sax or one of 30 instruments and name it, or find it on the keyboard. Start with a reference note or the key's chord to hear it against, or none at all for perfect pitch.",
@@ -172,6 +172,7 @@
     <strong class="lab-readout" id="readout">?</strong>
   </div>
   <div class="lab-feedback" id="feedback" role="status"></div>
+  <p class="lab-hint" id="pairHint" role="status"></p>
   <div class="lab-choices" id="choices" role="group" aria-label="Note"></div>
   <div class="lab-row actions">
     <button class="lab-primary" id="start">Start</button>
@@ -226,6 +227,31 @@
 </div>
 
 <script>
+  // The line under the feedback after a wrong answer: what separates the pick from the right answer
+  // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
+  // (the next question). A hint that can't be made is left out.
+  let pairHintFor = null;
+  function showPairHint(make) {
+    let text = "";
+    try {
+      text = make() || "";
+    } catch {
+      text = "";
+    }
+    document.getElementById("pairHint").textContent = text;
+    pairHintFor = text ? document.getElementById("feedback").textContent : null;
+  }
+  new MutationObserver(() => {
+    if (
+      pairHintFor !== null &&
+      document.getElementById("feedback").textContent !== pairHintFor
+    )
+      showPairHint(() => "");
+  }).observe(document.getElementById("feedback"), {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
   const { Note } = lab.theory;
   const $ = (id) => document.getElementById(id);
 
@@ -651,6 +677,9 @@
         ? `Yes: ${fullName(current.midi)}.`
         : `It was ${fullName(current.midi)}, not ${nameIn(spell(pc))}.${hint(nearer(pc))}`,
     );
+    // Hints name notes by letter: only with letter names on.
+    if (!right && ($("names").value || "letter") === "letter")
+      showPairHint(() => lab.theory.hint.note(spell(current.pc), spell(pc)));
   }
 
   /** How far off a wrong note was, to hear next time: "2 half steps too low" (a named note: the nearer way). */
@@ -682,6 +711,8 @@
     else
       message = `It was ${fullName(current.midi)}, not ${fullName(midi)}.${hint(midi - current.midi)}`;
     settle(right, message);
+    if (!right && !pcRight && ($("names").value || "letter") === "letter")
+      showPairHint(() => lab.theory.hint.keyboard(current.midi, midi));
   }
 
   // ---------- Scoring ----------

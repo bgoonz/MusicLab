@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "functional-ear",
-    "version": 3,
+    "version": 4,
     "sdkVersion": "0",
     "title": "Functional Ear Trainer",
     "description": "A cadence sets the key, then one note plays. Name its scale degree, then hear it resolve to the tonic, the way you'd hear a note's pull inside a song. Move on to two- and three-note melodies; it keeps your accuracy per degree and asks the weak ones more often.",
@@ -162,6 +162,7 @@
   <div class="lab-feedback" id="feedback" role="status">
     A few chords set the key, then one note plays. Which degree is it?
   </div>
+  <p class="lab-hint" id="pairHint" role="status"></p>
   <div class="lab-choices" id="choices"></div>
   <details class="lab-card" id="progress" data-lab-settings>
     <summary>Your degrees <span class="lab-muted" id="weak"></span></summary>
@@ -210,6 +211,31 @@
 </div>
 
 <script>
+  // The line under the feedback after a wrong answer: what separates the pick from the right answer
+  // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
+  // (the next question). A hint that can't be made is left out.
+  let pairHintFor = null;
+  function showPairHint(make) {
+    let text = "";
+    try {
+      text = make() || "";
+    } catch {
+      text = "";
+    }
+    document.getElementById("pairHint").textContent = text;
+    pairHintFor = text ? document.getElementById("feedback").textContent : null;
+  }
+  new MutationObserver(() => {
+    if (
+      pairHintFor !== null &&
+      document.getElementById("feedback").textContent !== pairHintFor
+    )
+      showPairHint(() => "");
+  }).observe(document.getElementById("feedback"), {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
   const $ = (id) => document.getElementById(id);
   // Degrees by semitones above the tonic, named against the major scale (minor's third is ♭3).
   const DEGREES = [
@@ -484,6 +510,7 @@
         ? "Which degree is this note?"
         : `Name the ${degrees.length} notes in order.`;
     $("feedback").className = "lab-feedback";
+    showPairHint(() => "");
     $("start").textContent = "Next";
     $("start").disabled = true;
     $("replay").disabled = false;
@@ -492,11 +519,15 @@
     play({ withCadence });
   }
 
+  let wrongHint = "";
   function answer(degree, button) {
     if (answered) return;
     const expected = current.degrees[current.step];
     const right = degree === expected;
     tally.add(label(expected), right);
+    wrongHint = right
+      ? ""
+      : lab.theory.hint.degree(expected.name, degree.name, { mode: mode() });
     if (!right) {
       button.classList.add("lab-wrong");
       const name = label(expected);
@@ -566,6 +597,7 @@
     $("feedback").textContent =
       (right ? `Correct: ${answerText}.` : `That was ${answerText}.`) + walk;
     $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
+    showPairHint(() => (right ? "" : wrongHint));
     $("start").disabled = false;
     render();
   }

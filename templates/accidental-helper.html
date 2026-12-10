@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "accidental-helper",
-    "version": 2,
+    "version": 3,
     "sdkVersion": "0",
     "title": "Accidental Helper",
     "description": "Given a note and a key, say whether you write a sharp, a flat, a natural, or no sign at all.",
@@ -92,6 +92,7 @@
   </div>
   <div class="lab-choices" id="answers"></div>
   <div class="lab-feedback" id="feedback" role="status"></div>
+  <p class="lab-hint" id="pairHint" role="status"></p>
   <div class="lab-card staff-card">
     <lab-staff id="staff" clef="treble" scale="1.6" hidden></lab-staff>
   </div>
@@ -102,6 +103,31 @@
 </div>
 
 <script>
+  // The line under the feedback after a wrong answer: what separates the pick from the right answer
+  // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
+  // (the next question). A hint that can't be made is left out.
+  let pairHintFor = null;
+  function showPairHint(make) {
+    let text = "";
+    try {
+      text = make() || "";
+    } catch {
+      text = "";
+    }
+    document.getElementById("pairHint").textContent = text;
+    pairHintFor = text ? document.getElementById("feedback").textContent : null;
+  }
+  new MutationObserver(() => {
+    if (
+      pairHintFor !== null &&
+      document.getElementById("feedback").textContent !== pairHintFor
+    )
+      showPairHint(() => "");
+  }).observe(document.getElementById("feedback"), {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
   // Phones only: a smaller staff, so the answer fits under the buttons without scrolling.
   {
     const phone = matchMedia("(max-width: 520px)");
@@ -281,6 +307,12 @@
       $("feedback").textContent =
         `✗ ${pretty(current.written)} in ${current.label} takes ${WORDS[current.answer]}.`;
       $("feedback").className = "lab-feedback lab-bad";
+      showPairHint(() =>
+        lab.theory.hint.accidental(current.answer, value, {
+          note: current.written,
+          key: `${current.tonic} ${current.mode}`,
+        }),
+      );
       missed.set(itemLabel(current), (missed.get(itemLabel(current)) ?? 0) + 1);
     }
     lab.announce($("feedback").textContent);
