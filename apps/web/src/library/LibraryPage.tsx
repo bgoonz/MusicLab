@@ -32,7 +32,7 @@ import {
   HOME_TITLE,
   PAGE_ART,
 } from "./site-meta";
-import { REMOVED_TEMPLATES, TEMPLATES } from "./templates";
+import { TEMPLATE_IDS, TEMPLATES } from "./templates";
 import { templatePath } from "./TemplatesPage";
 import { matchTemplate } from "./template-match";
 import { useListedTemplates } from "./useTemplateStatus";
@@ -60,10 +60,6 @@ const HomeIntro = lazyChunk(
   (m) => m.HomeIntro,
 );
 
-const TEMPLATE_IDS = new Set([
-  ...TEMPLATES.flatMap((t) => (t.tool ? [t.tool.manifest.id] : [])),
-  ...REMOVED_TEMPLATES,
-]);
 const PREVIEW_COUNT = 5;
 
 /** Home: start a new tool, open one of yours, or browse templates. */

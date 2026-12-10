@@ -106,7 +106,7 @@ export async function downloadAllTools(
 export async function importToolFile(
   file: File,
   tools: ToolRepository,
-  templateIds: Set<string>,
+  templateIds: ReadonlySet<string>,
 ): Promise<ToolRecord> {
   if (file.size > EXPORTED_TOOL_BYTES)
     throw new Error("That file is too large to be a tool file.");
@@ -140,6 +140,8 @@ export function timeAgo(timestamp: number) {
   if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
   if (seconds < 86_400) return `${Math.floor(seconds / 3600)} h ago`;
   if (seconds < 7 * 86_400)
-    return `${Math.floor(seconds / 86_400)} day${seconds < 2 * 86_400 ? "" : "s"} ago`;
+    return `${Math.floor(seconds / 86_400)} day${
+      seconds < 2 * 86_400 ? "" : "s"
+    } ago`;
   return new Date(timestamp).toLocaleDateString();
 }

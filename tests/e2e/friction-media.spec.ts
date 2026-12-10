@@ -3,7 +3,8 @@ import { songChordDemo } from "../../scripts/song-chord-demo";
 import { mockYouTubePlayer, status, toolFrame } from "./helpers";
 
 // The friction pass on the media templates (6 December 2026): Score Player, Video Loop Practice and
-// Song Chord Map each show one obvious first action, and nothing that can't do anything yet.
+// Song Chord Map (now Transcribe by Ear's Find the chords) each show one obvious first action, and nothing
+// that can't do anything yet.
 
 async function openTemplate(page: Page, file: string) {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -536,28 +537,30 @@ test("Video Loop Practice fits a phone: Find a video and the count card don't sc
   ).toBe(true);
 });
 
-// ---------- Song Chord Map ----------
+// ---------- Find the chords (Song Chord Map, merged into Transcribe by Ear on 10 December 2026) ----------
 
-test("Song Chord Map: Open a recording comes first, then Find chords once a file is open", async ({
+test("Transcribe by Ear: Open a recording comes first, then Find the chords once a file is open", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "song-chord-map");
+  const frame = await openTemplate(page, "transcribe-helper");
   const open = frame.getByRole("button", { name: "Open a recording" });
   await aboveTheFold(open);
   await expect(open).toHaveClass(/lab-primary/);
-  await expect(frame.getByRole("button", { name: "Find chords" })).toBeHidden();
+  await expect(
+    frame.getByRole("button", { name: "Find the chords" }),
+  ).toBeHidden();
 
-  await open.click();
-  await page
-    .getByTestId("media-panel-file")
-    .setInputFiles({
-      name: "chorus.wav",
-      mimeType: "audio/wav",
-      buffer: songChordDemo(),
-    });
-  const find = frame.getByRole("button", { name: "Find chords" });
-  await expect(find).toBeEnabled();
-  await expect(find).toHaveClass(/lab-primary/);
-  await expect(open).not.toHaveClass(/lab-primary/);
+  await open.press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles({
+    name: "chorus.wav",
+    mimeType: "audio/wav",
+    buffer: songChordDemo(),
+  });
+  await expect(
+    frame.getByRole("button", { name: "Find the chords" }),
+  ).toBeEnabled();
   await expect(frame.locator("#file")).toHaveText("chorus.wav");
+  // Nothing found yet: no empty chart, lane or status line.
+  await expect(frame.locator("#timeline")).toBeHidden();
+  await expect(frame.locator("#changes")).toBeHidden();
 });

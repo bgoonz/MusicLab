@@ -3,7 +3,6 @@ import { isTemplateAvailable } from "../../../../templates/feature-flags";
 /** Public practice URLs shared by the router, template cards and pre-rendered pages. */
 const slugs = {
   "video-loop-practice": "loop-tiktok-instagram-video",
-  "song-chord-map": "song-chord-map",
   "transcribe-helper": "transcribe-music-by-ear",
   "gap-click-ramp": "metronome-with-silent-bars",
   "offbeat-click-ladder": "offbeat-click-metronome",
@@ -20,7 +19,6 @@ const slugs = {
   "vocal-warm-ups": "vocal-warm-ups-in-your-range",
   "chromatic-tuner": "chromatic-tuner",
   "intonation-drone": "tuning-drone-intonation",
-  "intonation-long-tones": "long-tones-intonation-tendencies",
   "note-reader": "note-reading-practice",
   "keyboard-note-finder": "piano-keyboard-notes",
   "fretboard-finder": "guitar-fretboard-notes",

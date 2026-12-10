@@ -12,7 +12,7 @@ import { sweepOrphansOnce } from "../services/community";
 import type { ToolRecord } from "../services/tools";
 import { downloadAllTools, importToolFile } from "./files";
 import { matchesQuery } from "./TemplatesPage";
-import { REMOVED_TEMPLATES, TEMPLATES } from "./templates";
+import { TEMPLATE_IDS } from "./templates";
 import { byNewest, toolSource } from "./shelf";
 import { ToolCard, ToolGrid } from "./ToolCard";
 import { RecentlyDeleted } from "./RecentlyDeleted";
@@ -21,11 +21,6 @@ import { SearchField } from "./SearchField";
 import styles from "./YourToolsPage.module.css";
 
 const c = classes(styles);
-
-const TEMPLATE_IDS = new Set([
-  ...TEMPLATES.flatMap((t) => (t.tool ? [t.tool.manifest.id] : [])),
-  ...REMOVED_TEMPLATES,
-]);
 
 /** Every tool you've made, newest first. The Library shows a short preview of this list. */
 export function YourToolsPage() {

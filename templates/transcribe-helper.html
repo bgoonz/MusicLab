@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
   {
     "id": "transcribe-helper",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Transcribe by Ear",
-    "description": "Work on a passage of your own recording: loop it slowed down, let it speed up a little each pass until you're at full speed, mark the phrases, and find the notes on a keyboard.",
+    "description": "Work on a passage of your own recording: loop it slowed down, let it speed up a little each pass until you're at full speed, mark the phrases, and find the notes on a keyboard. Find the chords builds a chord chart of the passage that follows the music as it plays.",
     "category": "Ear training",
-    "instructions": "Open a recording, drag across the passage you want (or add a marker at each phrase and pick one), and press Play to loop it slowed down. Turn on Speed up each pass to get a little faster every time round. Find the notes on the keyboard, or let Guess the notes have a go and check it by ear.",
+    "instructions": "Open a recording, drag across the passage you want (or add a marker at each phrase and pick one), and press Play to loop it slowed down. Turn on Speed up each pass to get a little faster every time round. Find the notes on the keyboard, or let Guess the notes have a go and check it by ear. Find the chords estimates the chord changes in the passage (up to 90 seconds): follow them as it plays, or tap a chord to jump back to that change. The chord names move with Transpose.",
     "permissions": ["media"],
     "settings": [
       { "key": "speed", "label": "Loop speed", "type": "number", "default": 75, "min": 25, "max": 100, "step": 5, "unit": "%" },
@@ -51,6 +51,31 @@
     font-weight: 600;
     overflow-wrap: anywhere;
   }
+  /* The chord chart: a lane that follows the playhead, and one button per change to jump back to it. */
+  .chords lab-lanes {
+    min-width: 0;
+  }
+  #changes {
+    display: flex;
+    gap: var(--lab-space-1h);
+    flex-wrap: wrap;
+  }
+  #changes:empty,
+  #chord-status:empty {
+    display: none;
+  }
+  #changes button {
+    display: grid;
+    gap: var(--lab-space-0);
+    min-width: 64px;
+  }
+  #changes small {
+    color: var(--lab-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  #changes [aria-current="true"] {
+    border-color: var(--lab-accent);
+  }
   .markers {
     list-style: none;
     margin: 0;
@@ -92,7 +117,7 @@
     .layout {
       gap: 8px;
       grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-areas: "work work" "flabel guess" "keys keys" "guessed guessed" "adv adv" "notes notes";
+      grid-template-areas: "work work" "flabel guess" "keys keys" "guessed guessed" "chords chords" "adv adv" "notes notes";
     }
     #start,
     #work {
@@ -176,6 +201,22 @@
     #guessed {
       grid-area: guessed;
     }
+    #chords {
+      grid-area: chords;
+    }
+    /* The changes are one row that scrolls sideways (following the one playing) instead of a wall of buttons. */
+    #changes {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: thin;
+      padding-bottom: 2px;
+    }
+    #changes button {
+      flex: none;
+      min-width: 56px;
+      padding: 4px 10px;
+    }
     /* Only while it's in the tool: in the Settings panel it takes the panel's single column. */
     .layout > #advanced {
       grid-area: adv;
@@ -253,6 +294,14 @@
       <p id="guess-main"></p>
       <p class="lab-muted" id="guess-detail"></p>
     </div>
+    <div class="chords lab-stack" id="chords">
+      <div class="lab-row">
+        <button id="find-chords" type="button">Find the chords</button>
+      </div>
+      <p class="lab-muted" id="chord-status" role="status"></p>
+      <lab-lanes source="media" id="timeline" hidden></lab-lanes>
+      <div id="changes" role="group" aria-label="Chord changes"></div>
+    </div>
     <label class="lab-stack"
       >Notes on this recording
       <textarea id="notes" placeholder="Phrase 1: E G A B D…"></textarea>
@@ -293,6 +342,9 @@
   let selection = null; // { start, end } being dragged on the waveform
   let guessing = false;
   let guessText = ""; // the last guess, for Add to my notes
+  let chart = []; // the passage's chord changes: { time, end, root, quality, bass } from lab.theory.chordTimeline
+  let finding = 0; // the chord request running (a newer passage makes an older answer stale), or 0
+  let playingChord = -1; // the change sounding now, highlighted
 
   const time = (seconds) =>
     `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, "0")}`;
@@ -484,13 +536,24 @@
     );
     const here = entry()?.looped ?? 0;
     const markers = state.markers.length;
+    const chords = chart.length
+      ? `; chords ${chart
+          .slice(0, 12)
+          .map((item) => chordName(item))
+          .join(" ")}`
+      : "";
     lab.result({
-      summary: `${here} passes on this recording${best ? `, up to ${best}%` : ""}, ${markers} phrases marked`,
+      summary:
+        `${here} passes on this recording${best ? `, up to ${best}%` : ""}, ${markers} phrases marked${chords}`.slice(
+          0,
+          200,
+        ),
       attempts: here,
       measurements: {
         phrases: markers,
         "loops all files": looped,
         ...(best ? { "best speed %": best } : {}),
+        ...(chart.length ? { "chord changes": chart.length } : {}),
       },
     });
   }
@@ -505,12 +568,10 @@
     // One request for all of them.
     lab.media
       .set({
-        markers: old
-          .slice(0, 100)
-          .map((m, i) => ({
-            time: m.at,
-            name: (m.label || `Phrase ${i + 1}`).slice(0, 60),
-          })),
+        markers: old.slice(0, 100).map((m, i) => ({
+          time: m.at,
+          name: (m.label || `Phrase ${i + 1}`).slice(0, 60),
+        })),
       })
       .catch(() => {});
   }
@@ -519,6 +580,7 @@
     const opened = next.loaded && next.name !== current;
     const before = state;
     state = next;
+    chordsChanged(before, next);
     $("start").hidden = next.loaded;
     for (const id of ["work", "find", "advanced"]) $(id).hidden = !next.loaded;
     $("guess").disabled = !next.loaded || guessing;
@@ -629,6 +691,126 @@
     const at = Math.round(state.time * 10) / 10;
     await lab.media.addMarker(`Phrase ${state.markers.length + 1}`, at);
     lab.announce(`Marker at ${time(at)}`);
+  });
+
+  // ---------- the chord chart (merged from Song Chord Map, 10 December 2026) ----------
+  const CHORD_ROOTS = [
+    "C",
+    "Db",
+    "D",
+    "Eb",
+    "E",
+    "F",
+    "F#",
+    "G",
+    "Ab",
+    "A",
+    "Bb",
+    "B",
+  ];
+  /** A change's symbol in the player's key: chordTimeline gives the root, quality and bass apart. */
+  function chordName(item) {
+    const shift = (pc) =>
+      CHORD_ROOTS[(((pc + (state.transpose || 0)) % 12) + 12) % 12];
+    return (
+      shift(item.root) +
+      item.quality +
+      (item.bass === null ? "" : "/" + shift(item.bass))
+    );
+  }
+  function drawChords() {
+    playingChord = -1;
+    const items = chart.map((item) => ({ ...item, text: chordName(item) }));
+    $("timeline").hidden = !items.length;
+    $("timeline").show([{ name: "Chords", items }]);
+    $("changes").replaceChildren(
+      ...items.map((item) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        const at = document.createElement("small");
+        at.textContent = time(item.time);
+        button.append(item.text, at);
+        button.addEventListener("click", () =>
+          lab.media.seek(item.time).catch(showError),
+        );
+        return button;
+      }),
+    );
+    followChords();
+  }
+  /** Highlight the change sounding now; on a phone, bring it into the sideways row (the row only, not the page). */
+  function followChords() {
+    const index = chart.findIndex(
+      (item) => item.time <= state.time && state.time < item.end,
+    );
+    if (index === playingChord) return;
+    $("changes").children[playingChord]?.removeAttribute("aria-current");
+    $("changes").children[index]?.setAttribute("aria-current", "true");
+    playingChord = index;
+    const row = $("changes"),
+      now = row.children[index];
+    if (now && row.scrollWidth > row.clientWidth) {
+      const left = now.offsetLeft - row.offsetLeft;
+      if (
+        left < row.scrollLeft ||
+        left + now.offsetWidth > row.scrollLeft + row.clientWidth
+      )
+        row.scrollTo({ left: Math.max(0, left - 8), behavior: "smooth" });
+    }
+  }
+  /** A new recording or passage clears the chart; a new key renames it; otherwise it follows the playhead. */
+  function chordsChanged(before, next) {
+    const moved =
+      next.loaded !== before.loaded ||
+      next.name !== before.name ||
+      next.duration !== before.duration ||
+      next.start !== before.start ||
+      next.end !== before.end;
+    if (moved && (chart.length || finding)) {
+      chart = [];
+      finding = 0;
+      $("chord-status").textContent = "";
+      drawChords();
+    } else if (next.transpose !== before.transpose && chart.length)
+      drawChords();
+    else if (chart.length) followChords();
+    $("find-chords").disabled = !next.loaded || finding > 0;
+  }
+  let chordRequests = 0;
+  $("find-chords").addEventListener("click", async () => {
+    if (finding || !state.loaded) return;
+    if (state.end - state.start > 90) {
+      $("chord-status").textContent =
+        "Choose a passage of 90 seconds or less: drag across the waveform, or pick a phrase.";
+      return;
+    }
+    const request = (finding = ++chordRequests);
+    $("find-chords").disabled = true;
+    $("chord-status").textContent =
+      "Finding the chords in the passage… the first time takes a few seconds.";
+    try {
+      const result = await lab.media.transcribe({
+        from: state.start,
+        to: state.end,
+      });
+      if (request !== finding) return;
+      chart = lab.theory.chordTimeline(result.notes);
+      drawChords();
+      $("chord-status").textContent = chart.length
+        ? "Chord estimates: play to follow them, or tap a change to jump there. Check them by ear."
+        : "No clear chords here. Try a passage with sustained guitar or keys.";
+      if (chart.length) {
+        lab.announce(`Found ${chart.length} chord changes.`);
+        report();
+      }
+    } catch (error) {
+      if (request === finding) $("chord-status").textContent = error.message;
+    } finally {
+      if (request === finding) {
+        finding = 0;
+        $("find-chords").disabled = !state.loaded;
+      }
+    }
   });
 
   // ---------- the app's guess (Basic Pitch hears the loop; the tool gets only notes) ----------

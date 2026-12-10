@@ -167,6 +167,26 @@ describe("routines", () => {
         }),
       ),
     ).toEqual({ link: "https://youtu.be/abc", start: 12, end: 28 });
+    // Merged 10 December 2026: Long Tones opens the drone measuring, on its own key and tuning.
+    expect(
+      drillSettings(
+        newDrill(
+          { kind: "template", file: "intonation-long-tones" },
+          "Long tones",
+          5,
+          {
+            key: "Eb",
+            temperament: "equal",
+            hold: 6,
+          },
+        ),
+      ),
+    ).toEqual({ measure: true, root: "Eb", tuning: "equal", hold: 6 });
+    expect(
+      drillSettings(
+        newDrill({ kind: "template", file: "song-chord-map" }, "Chords"),
+      ),
+    ).toEqual({ speed: 100 });
     expect(
       drillSettings(
         newDrill({ kind: "template", file: "note-reader" }, "Notes", 5, null),

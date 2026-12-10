@@ -63,8 +63,8 @@ const loading = new Map<string, Promise<Tool | null>>();
 const loaded = new Map<string, Tool | null>();
 
 /**
- * Templates merged into another one (6 December 2026). Saved routines, lesson plans and links that name
- * the old file open the tool it became.
+ * Templates merged into another one (6 and 10 December 2026). Saved routines, lesson plans and links that
+ * name the old file open the tool it became.
  */
 export const RETIRED_TEMPLATES: Readonly<Record<string, string>> = {
   "youtube-practice": "video-loop-practice",
@@ -74,6 +74,9 @@ export const RETIRED_TEMPLATES: Readonly<Record<string, string>> = {
   "tuner-long-tones": "chromatic-tuner",
   "pitch-match": "sing-back",
   "media-speed-trainer": "transcribe-helper",
+  // 10 December 2026 (docs/plans/template-dedupe.md)
+  "intonation-long-tones": "intonation-drone",
+  "song-chord-map": "transcribe-helper",
 };
 
 /**
@@ -92,6 +95,8 @@ export const RETIRED_PRESETS: Readonly<
   "note-reading-race": { mode: "race" },
   "tuner-long-tones": { hold: true },
   "chart-play-along": { drums: "swing", bass: "walking" },
+  "intonation-long-tones": { measure: true, root: "Bb", hold: 4 },
+  "song-chord-map": { speed: 100 },
 };
 
 /** Settings a retired template named differently from the one it was merged into: old key to new key. */
@@ -100,7 +105,18 @@ export const RETIRED_KEYS: Readonly<
 > = {
   "chart-play-along": { chart: "progression", groove: "drums" },
   "youtube-practice": { video: "link" },
+  "intonation-long-tones": { key: "root", temperament: "tuning" },
 };
+
+/**
+ * Every id a saved tool's `basedOn` may name for a template: today's, merged ones and removed ones. A copy
+ * keeps its own HTML and still runs; this keeps its card saying it came from a template.
+ */
+export const TEMPLATE_IDS: ReadonlySet<string> = new Set([
+  ...TEMPLATES.flatMap((t) => (t.tool ? [t.tool.manifest.id] : [])),
+  ...Object.keys(RETIRED_TEMPLATES),
+  ...REMOVED_TEMPLATES,
+]);
 
 /** The template a file name means now: itself, or the one it was merged into. */
 export const currentTemplate = (file: string) =>
