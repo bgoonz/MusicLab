@@ -198,42 +198,6 @@ const clamp01 = (value: number | undefined, fallback: number) =>
     ? fallback
     : Math.min(1, Math.max(0, value));
 
-/** How long a drum sample cut short fades out (seconds): long enough not to click, short enough to choke. */
-export const SAMPLE_STOP_FADE = 0.008;
-
-/** Up to this level the soft clipper passes the sound untouched. */
-export const SOFT_CLIP_KNEE = 0.8;
-/** The level it bends towards and never passes, just under full scale. */
-export const SOFT_CLIP_CEILING = 0.995;
-/** The loudest input the soft clipper's curve covers (louder input stays at its ceiling). */
-const SOFT_CLIP_RANGE = 8;
-
-/**
- * The soft clipper's curve: unchanged up to SOFT_CLIP_KNEE, then bending smoothly (with the same slope
- * at the knee) towards SOFT_CLIP_CEILING, so the sum of many voices rounds off instead of hard-clipping
- * at the speakers, which crackles.
- */
-export function softClip(x: number): number {
-  const size = Math.abs(x);
-  if (size <= SOFT_CLIP_KNEE) return x;
-  const room = SOFT_CLIP_CEILING - SOFT_CLIP_KNEE;
-  return (
-    Math.sign(x) *
-    (SOFT_CLIP_KNEE + room * Math.tanh((size - SOFT_CLIP_KNEE) / room))
-  );
-}
-
-/** A WaveShaper only shapes -1..1, so the input is scaled down first and the curve covers ±8. No delay. */
-function softClipper(): [Tone.Gain, Tone.WaveShaper] {
-  return [
-    new Tone.Gain(1 / SOFT_CLIP_RANGE),
-    new Tone.WaveShaper(
-      (x) => softClip(x * SOFT_CLIP_RANGE),
-      8192 * SOFT_CLIP_RANGE + 1,
-    ),
-  ];
-}
-
 /**
  * Round-robin voices: Tone rejects two notes on one monophonic voice at the same instant,
  * which happens whenever a tool layers sounds on a beat.
@@ -259,16 +223,8 @@ export function createSound(
   }),
 ) {
   let output: Tone.Volume | null = null;
-  /**
-   * Master volume, then the speakers through a soft clipper (Bryan, 10 December: Improv Jam's band,
-   * drums, bass and a four-note chord together, reached 1.37 and the speakers clipped it hard). Drones
-   * play here.
-   */
-  const master = () =>
-    (output ??= new Tone.Volume(0).chain(
-      ...softClipper(),
-      Tone.getDestination(),
-    ));
+  /** Master volume, straight to the speakers. Drones play here. */
+  const master = () => (output ??= new Tone.Volume(0).toDestination());
   let musicBus: Tone.Gain | null = null;
   /** Everything else plays through this, so Stop can silence what's already sounding or on its way. */
   const out = () => (musicBus ??= new Tone.Gain(1).connect(master()));
@@ -446,8 +402,6 @@ export function createSound(
       drumBus();
     const source = new Tone.ToneBufferSource({
       url: hit.buffer,
-      // A hit cut short (an open hi-hat choked by the closed one) fades instead of stopping dead.
-      fadeOut: SAMPLE_STOP_FADE,
       onended: () => {
         openHats.delete(source);
         source.dispose();
