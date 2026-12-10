@@ -84,6 +84,8 @@ others' conversations. This file is how they know where things stand.
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, Codex: documentation refresh on `codex/docs-refresh-dec10`. Updating the indexes, setup and architecture guidance, and archiving completed plans and dated handoff material.
+
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude, bug hunt 10 Dec): branch `claude/bug-hunt-cbb5c4` (worktree `.claude/worktrees/claude-tool-edit-6be938`). Reading the code merged since 8 December (Worker, rules, looper, SDK, app); small, certain fixes with tests only, the rest written up in `docs/plans/bug-hunt-2026-12-10.md` (new).
 
