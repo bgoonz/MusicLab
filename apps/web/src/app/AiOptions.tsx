@@ -150,7 +150,10 @@ export function AiOptions({
         onClick={() => (open ? close() : setOpen(true))}
       >
         Options
-        <span className={c("options-current")}>{PAYER_LABEL[ai.payer]}</span>
+        {/* Only once the account is loaded: before then the default isn't known yet. */}
+        {ai.ready && (
+          <span className={c("options-current")}>{PAYER_LABEL[ai.payer]}</span>
+        )}
       </button>
       {open && (
         <div

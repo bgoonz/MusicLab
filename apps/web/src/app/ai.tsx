@@ -1,4 +1,5 @@
 import { DEFAULT_EFFORT } from "@practice-lab/generator";
+import { effectivePayer, type Payer } from "./ai-payer";
 import { AUTO_MODEL, isAuto } from "./ai-progress";
 import {
   EFFORTS,
@@ -52,7 +53,7 @@ import { useUserSettings } from "./settings";
 
 export type KeySource = "browser" | "server" | "none";
 /** How an AI request is paid for: the musician's key, the one-time free allowance, or paid credits. */
-export type AiPayer = "key" | "free" | "credits";
+export type AiPayer = Payer;
 /** How a request runs right now, or "none" when the chosen way to pay can't. */
 export type ToolSource = KeySource | "free" | "credits";
 
@@ -75,7 +76,7 @@ interface AiContextValue {
   needModels: () => void;
   setModel: (model: string) => void;
   setEffort: (effort: Effort) => void;
-  /** Who pays for the next request. A saved choice, or the first way that can run. */
+  /** Who pays for the next request: the saved choice, or the default (see effectivePayer). */
   payer: AiPayer;
   setPayer: (payer: AiPayer) => void;
   /** Which ways of paying can run a tool build, and a lesson or planner request. */
@@ -264,15 +265,11 @@ export function AiProvider({ children }: { children: ReactNode }) {
       credits: Boolean(!user.isGuest && free?.credits?.ready && !free.paused),
     },
   };
-  const payer: AiPayer =
-    settings.aiPayer ??
-    (canPay.build.key
-      ? "key"
-      : canPay.build.free
-        ? "free"
-        : canPay.build.credits
-          ? "credits"
-          : "key");
+  const payer: AiPayer = effectivePayer(
+    settings.aiPayer ?? null,
+    canPay,
+    ready && loaded && freeLoaded,
+  );
   const sourceFor = (kind: "build" | "assist"): ToolSource => {
     const can = canPay[kind];
     if (payer === "key" && can.key) return keySource;
