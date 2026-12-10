@@ -49,7 +49,8 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
     3. **App Store Connect › Pricing and Availability › Set Up Availability.** Suggested: every country except **China mainland** (it needs a security assessment and an AI-services declaration we haven't done) and, unless you declare yourself an EU trader (the EU then shows your address and phone on the store page), the **EU countries**. This is your call.
     4. **App Store Connect › iOS App 1.0:** check the Build section shows the newest build, then **Add for Review**, answer Apple's last questions, and **Submit**.
     5. Review usually takes a day or two. Tell a session what Apple says; a rejection usually means a small fix and a new build. After approval, press **Release this version** (release is manual).
-  - For sessions: the next upload must be build 3 or higher. `project.pbxproj` still says 1; build 2 was set on the command line (`CURRENT_PROJECT_VERSION=2`).
+  - On 1.0 (3), also run the seven phone checks in [app-review-risks.md](plans/app-review-risks.md#checks-only-a-real-iphone-can-do) (~10 min): the microphone prompt, turning it off in Settings, a call, headphones, the mute switch, the orange dot, and Export.
+  - For sessions: `project.pbxproj` says build 3 (branch `claude/app-final-review-9f4a59`); the next upload after that must be 4 or higher.
   - Source: [app-store-listing.md](plans/app-store-listing.md#before-submitting-whats-left).
 
 
