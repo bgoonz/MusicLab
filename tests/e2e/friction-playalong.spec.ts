@@ -518,6 +518,10 @@ test("the wait-mode play-along's Start becomes Stop, and Resume carries on from 
   const melody = (await sandbox.evaluate(
     "steps.map((s) => s.pitches[0])",
   )) as number[];
+  // Played on a MIDI keyboard here (the microphone is the default; wait-mode-mic.spec.ts covers it).
+  await frame.locator("#advanced summary").click();
+  await frame.locator("#input").selectOption("keys");
+  await frame.locator("#advanced summary").click();
   await frame.locator("#go").click();
   await expect(frame.locator("#go")).toBeHidden();
   await expect(frame.locator("#stop")).toBeVisible();
@@ -538,7 +542,7 @@ test("the wait-mode play-along's Start becomes Stop, and Resume carries on from 
   await expect(frame.locator("#phase")).toHaveText(/^Play /);
   await playMidi(page, melody.slice(3));
   await expect(frame.locator("#verdict")).toHaveText(
-    /^15 of 15 steps clean \(100%\), 0 wrong notes, \d+ s\./,
+    /^15 of 15 right first try \(100%\), 0 wrong notes, \d+ s\./,
   );
   await expect(frame.locator("#go")).toHaveText("Start");
   await expect(frame.locator("#stop")).toBeHidden();

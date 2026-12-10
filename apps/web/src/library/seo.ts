@@ -466,7 +466,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     title: "Wait-Mode Piano Play-Along – Learn Note by Note",
     searchTitle: "Wait-Mode Piano Play-Along",
     description:
-      "The music waits until you play the right note or chord on a MIDI keyboard or the keys on screen. Learn each hand, then both, then play in time for a score.",
+      "Play on your own instrument: the microphone listens and the music waits for the right note. Learn each hand, then both, then play in time for a score.",
     trains:
       "Learning a new passage accurately before speed: the notes stay put until you find them, so you learn the right notes and fingers first, then the timing.",
     example:
