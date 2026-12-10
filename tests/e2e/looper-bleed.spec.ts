@@ -30,7 +30,7 @@ const clicks = (page: Page) =>
     () => (window as unknown as { __clicks: string[] }).__clicks,
   );
 
-async function recordOneBar(page: Page, clickWhileRecording: boolean) {
+async function recordOneBar(page: Page, headphones: boolean) {
   await page.setViewportSize({ width: 1280, height: 2000 });
   await page.goto("/templates/looper/edit");
   await expect(status(page)).toHaveText("running");
@@ -39,9 +39,9 @@ async function recordOneBar(page: Page, clickWhileRecording: boolean) {
   await frame.locator('input[name="length"][value="1"]').check({ force: true });
   await frame.locator("#bpm").fill("180");
   await frame.locator("#bpm").press("Tab");
-  if (clickWhileRecording) {
+  if (headphones) {
     await frame.locator("#more-options summary").click();
-    await frame.locator("#clickRecording").check();
+    await frame.locator("#headphones").check();
   }
   await countClicks(page);
   await frame.locator("#pedal").click();
@@ -67,7 +67,7 @@ test("the click counts in, stops while the first layer records, and comes back w
   expect(heard.filter((s) => s === "playing").length).toBeGreaterThan(0);
 });
 
-test("Click while recording, in settings, keeps the click on throughout", async ({
+test("I'm wearing headphones, in settings, keeps the click on throughout", async ({
   page,
 }) => {
   test.setTimeout(45_000);
