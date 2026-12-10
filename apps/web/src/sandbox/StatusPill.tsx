@@ -48,3 +48,11 @@ export function StatusPillButton({
     </button>
   );
 }
+
+/**
+ * The sign's words ("Listening to the microphone"). On phones, in the tool bar, they're kept for screen
+ * readers but not shown, so the sign fits in the bar's row (ToolFrame.module.css).
+ */
+export function StatusPillLabel({ children }: { children: ReactNode }) {
+  return <span className="status-pill-label">{children}</span>;
+}

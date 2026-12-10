@@ -134,31 +134,56 @@
     width: 20px;
     height: 20px;
   }
-  /* While listening or recording, the sign floats over the top of the tool, just under the bar, so
-     pressing Start moves nothing: the bar keeps one row and the tool stays where it was (Bryan,
-     7 December 2026; matches UX batch 2's "buttons stay put"). Never over Reset or Full screen. */
-  .tool-bar {
-    position: relative;
-  }
+  /* While listening or recording, the sign takes the tool's name's place in the bar's one row, short
+     (dot, level, Stop; the words stay for screen readers), so it never covers the tool and pressing
+     Start moves nothing: the bar keeps its height and its buttons stay where they were (Bryan,
+     10 December 2026: "This listening shouldn't obstruct the tool"; 7 December: buttons stay put). */
   .tool-bar-status {
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
+    align-items: center;
     gap: var(--space-1);
-    position: absolute;
-    top: calc(100% + var(--space-1h));
-    right: var(--space-2);
-    z-index: 3;
-    max-width: calc(100% - 2 * var(--space-2));
-    pointer-events: none;
+    min-width: 0;
+    overflow: hidden;
   }
   .tool-bar-status:empty {
     display: none;
   }
+  /* Elsewhere (lessons, routines): between the gap and Reset, so the gap shrinks and nothing moves. */
+  .tool-bar:not(.tool-bar-full-page) .tool-bar-gap {
+    order: 1;
+  }
+  .tool-bar:not(.tool-bar-full-page) .tool-bar-status {
+    order: 2;
+  }
+  .tool-bar:not(.tool-bar-full-page)
+    :is([data-testid="tool-reset"], [data-testid="tool-full-screen"]) {
+    order: 3;
+  }
+  /* On a tool page: in the name's place, which it hides while it shows. */
+  :global(.tool-page)
+    .tool-bar:not(.tool-bar-full-page):has(.tool-bar-title-phone)
+    .tool-bar-status {
+    order: -1;
+    flex: 1 1 0;
+  }
+  :global(.tool-page)
+    .tool-bar:has(.tool-bar-status > *)
+    .tool-bar-title-phone {
+    display: none;
+  }
   .tool-bar-status > * {
-    pointer-events: auto;
+    flex: none;
     max-width: 100%;
-    box-shadow: var(--shadow-pop) !important;
+    padding-left: var(--space-2) !important;
+    gap: var(--space-1h) !important;
+  }
+  .tool-bar-status :global(.status-pill-label) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 /* The box, shadow and backdrop are every dialog's (global.css); this sets only its size. */

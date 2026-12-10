@@ -4,7 +4,7 @@ import { classes } from "../app/classes";
 import { formatTime } from "../services/takes";
 import type { TakeHost } from "./takes";
 import { Button } from "../ui";
-import { StatusPill, StatusPillButton } from "./StatusPill";
+import { StatusPill, StatusPillButton, StatusPillLabel } from "./StatusPill";
 import styles from "./TakesPanel.module.css";
 
 const c = classes(styles);
@@ -169,11 +169,16 @@ export function RecordingIndicator({
   if (state.status !== "recording" && state.status !== "waiting") return null;
   return (
     <StatusPill place="takes" testId="recording">
-      {state.status === "waiting"
-        ? "Recording starts in a moment"
-        : state.take === null
-          ? "Listening (not kept)"
-          : `Recording a take ${formatTime(Math.max(0, state.time)).replace(/\.\d$/, "")}`}
+      {state.status === "waiting" ? (
+        <StatusPillLabel>Recording starts in a moment</StatusPillLabel>
+      ) : state.take === null ? (
+        <StatusPillLabel>Listening (not kept)</StatusPillLabel>
+      ) : (
+        <>
+          <StatusPillLabel>Recording a take</StatusPillLabel>{" "}
+          {formatTime(Math.max(0, state.time)).replace(/\.\d$/, "")}
+        </>
+      )}
       <StatusPillButton onClick={onStop}>Stop</StatusPillButton>
     </StatusPill>
   );

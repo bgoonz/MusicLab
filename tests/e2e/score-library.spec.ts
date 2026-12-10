@@ -29,23 +29,23 @@ test("the passage picker opens a library song (MusicXML) and a library tab in Rh
   await openFromLibrary(page, "schubert-wandrers-nachtlied");
   // The picker starts at the first bar with notes: the song's piano introduction is skipped.
   await expect(page.getByTestId("excerpt-summary")).toContainText(
-    /Voice · bars \d+–\d+/
+    /Voice · bars \d+–\d+/,
   );
   await expect(
-    page.getByTestId("excerpt-select").locator("option:checked")
+    page.getByTestId("excerpt-select").locator("option:checked"),
   ).toContainText("Wandrers Nachtlied");
   await expect(toolFrame(page).locator("#excerpt-name")).toContainText(
     "Wandrers Nachtlied",
-    { timeout: 10_000 }
+    { timeout: 10_000 },
   );
 
   await openFromLibrary(page, "carulli-waltz-op241-1-guitar-tab");
   await expect(
-    page.getByTestId("excerpt-select").locator("option:checked")
+    page.getByTestId("excerpt-select").locator("option:checked"),
   ).toContainText("Waltz");
   await expect(toolFrame(page).locator("#excerpt-name")).toContainText(
     "Waltz",
-    { timeout: 10_000 }
+    { timeout: 10_000 },
   );
 });
 
@@ -72,8 +72,8 @@ test("Play It as Written lists library melodies and opens one", async ({
   const tune = frame.locator("#tune");
   await expect(
     tune.locator(
-      'optgroup[label="Library"] option[value="lib:soldiers-joy-fiddle-xml"]'
-    )
+      'optgroup[label="Library"] option[value="lib:soldiers-joy-fiddle-xml"]',
+    ),
   ).toHaveCount(1, {
     timeout: 10_000,
   });
@@ -97,17 +97,17 @@ test("every library melody in Play It as Written draws one score note per writte
   const options = frame.locator('#tune optgroup[label="Library"] option');
   await expect(options.first()).toBeAttached({ timeout: 10_000 });
   const ids = await options.evaluateAll((list) =>
-    list.map((o) => (o as HTMLOptionElement).value)
+    list.map((o) => (o as HTMLOptionElement).value),
   );
   expect(ids.length).toBeGreaterThanOrEqual(20);
   for (const id of ids) {
     await frame.locator("#tune").selectOption(id);
     await expect(frame.locator("#feedback"), id).toHaveText(
       "Read it through, then press Start.",
-      { timeout: 10_000 }
+      { timeout: 10_000 },
     );
     const [drawn, notes] = (await sandbox.evaluate(
-      "[score.notes.length, written.length]"
+      "[score.notes.length, written.length]",
     )) as [number, number];
     expect(notes, id).toBeGreaterThan(4);
     expect(drawn, id).toBe(notes);
@@ -121,13 +121,14 @@ test.describe("on a phone", () => {
     isMobile: true,
   });
 
-  test("Library… fits beside Import and Paste, and its list fits the screen", async ({
+  test("the library opens from the Music menu (one row of buttons), and its list fits the screen", async ({
     page,
   }) => {
     await page.goto("/templates/rhythm-reading");
-    const button = page.getByTestId("excerpt-library");
-    await expect(button).toBeInViewport();
-    await button.press("Enter");
+    // The button is hidden on phones so Music, Import and Paste tab keep one row.
+    await expect(page.getByTestId("excerpt-library")).toBeHidden();
+    await page.getByTestId("excerpt-select").selectOption("__library");
+    await expect(page.getByTestId("excerpt-select")).toHaveValue("");
     const select = page.getByTestId("excerpt-library-select");
     await expect(select).toBeVisible({ timeout: 10_000 });
     const box = await select.boundingBox();
@@ -135,7 +136,7 @@ test.describe("on a phone", () => {
     const overflow = await page.evaluate(
       () =>
         document.documentElement.scrollWidth -
-        document.documentElement.clientWidth
+        document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
   });

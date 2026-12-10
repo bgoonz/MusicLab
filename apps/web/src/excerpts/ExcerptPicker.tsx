@@ -23,6 +23,9 @@ import { Button, Card, Field } from "../ui";
 
 const c = classes(styles);
 
+/** The Music menu's last choice: open the score library. */
+const LIBRARY_OPTION = "__library";
+
 type Editing =
   | {
       mode: "new";
@@ -183,7 +186,11 @@ export function ExcerptPicker({
     setError(null);
     if (next && library === null)
       void loadLibrary().then((files) =>
-        setLibrary(files.filter((f) => ["musicxml", "guitar-pro", "text-tab"].includes(f.format))),
+        setLibrary(
+          files.filter((f) =>
+            ["musicxml", "guitar-pro", "text-tab"].includes(f.format),
+          ),
+        ),
       );
   }
 
@@ -195,7 +202,10 @@ export function ExcerptPicker({
     try {
       const score = await readScoreFile(await fetchLibraryFile(entry));
       // The library's title: a song's file is often titled by its set ("4 Lieder, Op. 96").
-      startEditing({ ...score, title: entry.title }, entry.file.split("/").pop()!);
+      startEditing(
+        { ...score, title: entry.title },
+        entry.file.split("/").pop()!,
+      );
       setBrowsing(false);
     } catch (e) {
       setError(`Couldn't open ${entry.title}: ${(e as Error).message}`);
@@ -289,7 +299,14 @@ export function ExcerptPicker({
           <select
             value={current ? selected : ""}
             data-testid="excerpt-select"
-            onChange={(event) => choose(event.target.value)}
+            onChange={(event) => {
+              // The last choice opens the score library (on phones its button is hidden to keep one row).
+              if (event.target.value === LIBRARY_OPTION) {
+                if (!browsing) openLibrary();
+                return;
+              }
+              choose(event.target.value);
+            }}
             disabled={records === null}
           >
             <option value="">The tool's own</option>
@@ -298,6 +315,7 @@ export function ExcerptPicker({
                 {record.title}
               </option>
             ))}
+            <option value={LIBRARY_OPTION}>Free scores and tabs…</option>
           </select>
         </label>
         {current && (
@@ -380,7 +398,8 @@ export function ExcerptPicker({
             <p className={c("muted small")}>Loading the library…</p>
           ) : library.length === 0 ? (
             <p className={c("muted small")}>
-              The library isn't available right now. You can still import a file.
+              The library isn't available right now. You can still import a
+              file.
             </p>
           ) : (
             <>
@@ -403,9 +422,16 @@ export function ExcerptPicker({
                 </select>
               </Field>
               {libraryEntry && (
-                <p className={c("muted small")} data-testid="excerpt-library-credit">
+                <p
+                  className={c("muted small")}
+                  data-testid="excerpt-library-credit"
+                >
                   {libraryEntry.composer}. {libraryEntry.credit} (
-                  <a href={libraryEntry.licenseUrl} target="_blank" rel="noreferrer">
+                  <a
+                    href={libraryEntry.licenseUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
                     {libraryEntry.license}
                   </a>
                   ), level: {libraryEntry.level}.

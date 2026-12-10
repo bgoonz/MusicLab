@@ -394,7 +394,9 @@ test("choose a part from a multi-part score, read .mxl, change bars, and delete"
   await inTool(page, "lab.excerpt").toBeNull();
   // Both saved passages from before are still there to choose.
   await expect(
-    page.getByTestId("excerpt-select").locator("option"),
+    page
+      .getByTestId("excerpt-select")
+      .locator("option:not([value='__library'])"),
   ).toHaveCount(2);
 });
 

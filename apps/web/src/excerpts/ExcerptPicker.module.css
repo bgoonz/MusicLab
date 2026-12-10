@@ -118,4 +118,9 @@
   .excerpt-picker [data-testid="excerpt-hint"] {
     display: none;
   }
+  /* The library opens from the Music menu's last choice instead, so the row stays one row (10 December
+     2026: the button had put four tools a row past the first phone screen). */
+  .excerpt-row > [data-testid="excerpt-library"] {
+    display: none;
+  }
 }
