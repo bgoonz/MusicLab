@@ -1,3 +1,9 @@
+import type { SessionResult } from "@practice-lab/protocol";
+import {
+  createPracticeMilestones,
+  isMeasuredFile,
+  landedDirectly,
+} from "./practice-milestone";
 import {
   initializeApp,
   type FirebaseApp,
@@ -7,12 +13,6 @@ import { setAppCheckApp } from "./app-check";
 import type { Firestore } from "firebase/firestore";
 import { connectFunnel } from "./funnel";
 import { createGapClickMeasurement } from "./gap-click-measurement";
-import type { SessionResult } from "@practice-lab/protocol";
-import {
-  createPracticeMilestones,
-  isMeasuredFile,
-  landedDirectly,
-} from "./practice-milestone";
 import {
   purchaseEventParams,
   type PurchaseReturn,
