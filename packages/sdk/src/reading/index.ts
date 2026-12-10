@@ -1,3 +1,4 @@
+import type { Onset } from "../input/analysis";
 import type { Mic } from "../input/mic";
 import { musicXmlFromMxl, xmlText } from "../zip";
 import { parseAbc } from "./abc";
@@ -62,12 +63,22 @@ export function createReading(mic: Mic) {
      * microphone yourself (`await lab.mic.start()` in a click). `.notes(now?)` gives them so far,
      * `.clear()` forgets them, `.stop()` stops following the microphone, `onNote(cb)` hears each one.
      */
-    listen(options: TrackerOptions & { ignoreOnset?: (time: number) => boolean } = {}) {
+    listen(
+      options: TrackerOptions & {
+        ignoreOnset?: (time: number, onset: Onset) => boolean;
+        ignorePitch?: (time: number, pitch: number) => boolean;
+      } = {},
+    ) {
       const tracker = new NoteTracker(options);
-      const offPitch = mic.onPitch((r) => tracker.pitch(r.time, r.midi + r.cents / 100));
-      // `ignoreOnset` skips attacks that aren't the player's, such as the tool's own click.
+      // `ignorePitch` skips readings that aren't the player's, such as the tool's own click ringing.
+      const offPitch = mic.onPitch((r) => {
+        const pitch = r.midi + r.cents / 100;
+        if (!options.ignorePitch?.(r.time, pitch)) tracker.pitch(r.time, pitch);
+      });
+      // `ignoreOnset` skips attacks that aren't the player's, such as the tool's own click; it gets
+      // the attack's `level` and `bright` too, to tell a quiet echo from a real attack on the beat.
       const offOnset = mic.onOnset((o) => {
-        if (!options.ignoreOnset?.(o.time)) tracker.onset(o.time);
+        if (!options.ignoreOnset?.(o.time, o)) tracker.onset(o.time);
       });
       return {
         notes: (now?: number) => tracker.notes(now),

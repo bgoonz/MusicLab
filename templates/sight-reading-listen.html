@@ -1,14 +1,14 @@
 <script type="application/lab-manifest">
   {
     "id": "sight-reading-listen",
-    "version": 1,
+    "version": 2,
     "sdkVersion": "0",
     "title": "Play It as Written",
-    "description": "Play a short tune from the music on your own instrument or voice. It listens, shows which notes were right, and if something went wrong plays the passage for you so you can try again. Twenty public-domain tunes built in, or open your own MusicXML, MIDI or ABC file.",
+    "description": "Play a short tune from the music on your instrument or voice, with a metronome. Each note turns green as you play it right; after a slip it plays the passage for you, then you try again. Twenty public-domain tunes, or your own MusicXML, MIDI or ABC file.",
     "category": "Sight-reading",
     "permissions": ["microphone", "midi"],
     "excerpt": true,
-    "instructions": "Pick a tune and read it through. Press Start: after a bar of count-in, play it once while the line moves along (or choose My own pace and play when ready). Green notes were right, amber were right but early, late or in another octave, red were wrong or missed. Below the pass mark it plays the passage for you; listen, then Try again. Notes within half a semitone count, a steady out-of-tune instrument is allowed for, and a stray note or two doesn't fail you. Use headphones if you turn the click on, so the microphone only hears you.",
+    "instructions": "Pick a tune and read it through. Press Start: after a bar of count-in, play it with the metronome. Each note turns green as you play it right, amber when it's early, late or in another octave, red when it's wrong or missed; the blue note is the one to play now. Below the pass mark it plays the passage for you, then Try again. Notes within half a semitone count, a steady out-of-tune instrument is allowed for, and a stray note or two doesn't fail you. The metronome is kept out of the judging; headphones are still best. Turn it off, or play at your own pace, in Settings.",
     "settings": [
       { "key": "tune", "label": "Tune", "type": "select", "default": "ode-to-joy",
         "options": [
@@ -42,7 +42,7 @@
       { "key": "cents", "label": "Pitch tolerance", "type": "select", "default": "50",
         "options": [{ "value": "50", "label": "Half a semitone (50 cents)" }, { "value": "35", "label": "Tighter (35 cents)" }, { "value": "25", "label": "Strict (25 cents)" }] },
       { "key": "octaves", "label": "Any octave counts", "type": "boolean", "default": false },
-      { "key": "click", "label": "Click while I play", "type": "boolean", "default": false }
+      { "key": "metronome", "label": "Metronome while I play", "type": "boolean", "default": true }
     ]
   }
 </script>
@@ -82,9 +82,17 @@
     text-overflow: ellipsis;
     min-width: 0;
   }
+  .about > #tempo-info {
+    flex: none;
+  }
   lab-score {
     display: block;
     min-height: 150px;
+  }
+  /* The note to play now (and the one sounding in Hear it): blue, apart from the ink, green, amber, red. */
+  #score .lab-score-active,
+  #score .lab-score-active * {
+    fill: var(--lab-key-lit);
   }
   .result-row {
     display: grid;
@@ -99,29 +107,12 @@
   .actions button {
     flex: 1 1 0;
     min-width: 0;
+    min-height: 48px;
   }
-  .legend {
-    display: flex;
-    gap: var(--lab-space-3);
-    flex-wrap: wrap;
-    font-size: var(--lab-text-xs);
-  }
-  .legend i {
-    display: inline-block;
-    width: 0.8em;
-    height: 0.8em;
-    border-radius: 50%;
-    margin-inline-end: 4px;
-    vertical-align: -1px;
-  }
-  .legend .g {
-    background: var(--lab-good);
-  }
-  .legend .o {
-    background: var(--lab-warn);
-  }
-  .legend .b {
-    background: var(--lab-bad);
+  /* Start (Stop, Done, Try again) is the one thing to press: big, first, and it never moves. */
+  .actions #start {
+    flex: 2 1 0;
+    font-size: var(--lab-text-lg, 1.15rem);
   }
   .bars-row {
     display: flex;
@@ -151,9 +142,6 @@
     .result-row {
       min-height: 84px;
     }
-    .legend {
-      display: none;
-    }
   }
 </style>
 
@@ -164,25 +152,21 @@
         ><span class="lab-label">Tune</span>
         <select id="tune" aria-label="Tune"></select>
       </label>
-      <button class="lab-primary" id="start">Start</button>
+      <button id="next">Next tune</button>
     </div>
     <div class="about">
       <span id="about"></span><span class="lab-muted lab-num" id="tempo-info"></span>
     </div>
-    <lab-score id="score" clock start-bar="0"></lab-score>
+    <!-- No clock attribute: the tool lights the note to play itself, so a note's green shows at once. -->
+    <lab-score id="score" start-bar="0"></lab-score>
     <div class="result-row">
       <div class="lab-feedback" id="feedback" role="status">
         Read it through, then press Start.
       </div>
       <div class="actions">
+        <button class="lab-primary" id="start">Start</button>
         <button id="hear">Hear it</button>
-        <button id="again" hidden>Try again</button>
-        <button id="next">Next tune</button>
       </div>
-    </div>
-    <div class="legend lab-muted" aria-hidden="true">
-      <span><i class="g"></i>right</span><span><i class="o"></i>early, late or another octave</span
-      ><span><i class="b"></i>wrong or missed</span>
     </div>
   </div>
   <lab-keyboard id="keys" from="C3" to="C6" sound labels="c" hidden></lab-keyboard>
@@ -235,7 +219,7 @@
         </select></label
       >
       <label><input type="checkbox" id="octaves" /> Any octave counts</label>
-      <label><input type="checkbox" id="click" /> Click while I play (use headphones)</label>
+      <label><input type="checkbox" id="metronome" checked /> Metronome while I play and in Hear it</label>
     </div>
     <div class="bars-row" id="bars-row" hidden>
       <label
@@ -314,12 +298,85 @@
   let firstBeat = 0,
     playedBpm = 0,
     reachedEnd = false,
-    clickTimes = [];
-  let freeTimer = 0;
+    clicks = []; // { time, accent, velocity }: every click sounded while listening
+  let freeTimer = 0,
+    liveTimer = 0;
   let lastResult = null; // the last judgement, for anyone inspecting the tool
-  // The click's own sound isn't an attack of yours (headphones are still better).
+  let echo = null; // how loud the click comes back through the microphone, per unit of velocity
+
+  /* live-marks:start */
+  // Pure helpers (tested in sight-reading-listen.test.ts): the metronome kept out of the judging, and
+  // the marks shown while you play.
+
+  /** The click (count-in or metronome, { time, accent, velocity }) whose sound could be heard at `time`. */
+  function clickNear(time, clicks) {
+    return clicks.find((c) => time >= c.time - 0.03 && time <= c.time + 0.15) ?? null;
+  }
+  /**
+   * Whether an attack the microphone heard is the click coming back through the speaker rather than
+   * the player. In the count-in only the click sounds; after it an attack at a click is the player's
+   * when it is clearly louder than the click's echo (an attack right on the beat still counts), or
+   * when the click was never heard (headphones).
+   */
+  function isClickEcho(onset, clicks, echo, firstBeat) {
+    const click = clickNear(onset.time, clicks);
+    if (!click) return false;
+    if (!firstBeat || onset.time < firstBeat - 0.1) return true;
+    if (echo === null) return false;
+    return onset.level <= 2 * echo * click.velocity;
+  }
+  /** The click's echo level per unit of velocity, learned from attacks heard at count-in clicks. */
+  function learnEcho(echo, onset, click) {
+    const level = onset.level / click.velocity;
+    return echo === null ? level : echo * 0.7 + level * 0.3;
+  }
+  /** A pitch reading of the click itself: the beep's own pitch (A6 accent, D6 otherwise) just after it. */
+  function isClickPitch(time, pitch, clicks) {
+    const click = clickNear(time, clicks);
+    return !!click && Math.abs(pitch - (click.accent ? 93 : 86)) < 0.7;
+  }
+  /** The score mark for a verdict. */
+  const markOf = (verdict) => (verdict === "right" ? "good" : verdict === "wrong" || verdict === "missed" ? "bad" : "ok");
+  /**
+   * Marks while you play: match what's been heard so far against the notes due so far. `elapsed` is
+   * quarters since the first beat (with the beat) or null (own pace). A note is marked as soon as it's
+   * heard; a missed one only once it is well past (two beats, with the beat; once a later note is
+   * played, at your own pace), so a note isn't called missed while you're still on your way to it.
+   * Returns { marks: [{ result, mark }], next } where `next` is the index of the note to play now.
+   */
+  function liveMarks(written, heard, { match, options, elapsed }) {
+    const timed = elapsed !== null && elapsed !== undefined;
+    let due = 0;
+    if (timed) while (due < written.length && written[due].start <= elapsed + 0.5) due++;
+    else due = Math.min(written.length, heard.length + 3);
+    const marks = [];
+    let last = -1;
+    if (due) {
+      const result = match(written.slice(0, due), heard, options);
+      for (const r of result.results) if (r.verdict !== "missed") last = r.index;
+      for (const r of result.results) {
+        if (r.verdict !== "missed") marks.push({ result: r, mark: markOf(r.verdict) });
+        else if (timed ? written[r.index].start < elapsed - 2 : r.index < last) marks.push({ result: r, mark: "bad" });
+      }
+    }
+    let next = -1;
+    if (timed) {
+      for (let i = 0; i < written.length; i++) if (written[i].start <= elapsed + 0.05) next = i;
+      if (next >= 0 && marks.some((m) => m.result.index === next)) next = -1;
+    } else next = last + 1 < written.length ? last + 1 : -1;
+    return { marks, next };
+  }
+  /* live-marks:end */
+
+  // The metronome's own sound isn't the player (headphones are still best): its attacks are told from
+  // the player's by loudness, and its ringing pitch is left out.
   const listener = lab.reading.listen({
-    ignoreOnset: (time) => clickTimes.some((click) => Math.abs(click - time) < 0.04),
+    ignoreOnset: (time, onset) => {
+      const click = clickNear(time, clicks);
+      if (click && (!firstBeat || time < firstBeat - 0.1)) echo = learnEcho(echo, onset, click);
+      return isClickEcho(onset, clicks, echo, firstBeat);
+    },
+    ignorePitch: (time, pitch) => isClickPitch(time, pitch, clicks),
   });
 
   for (const tune of TUNES) $("tune").append(new Option(tune.abc.match(/^T:(.*)$/m)[1], tune.id));
@@ -358,7 +415,7 @@
     tune: $("tune").value === "mine" ? "ode-to-joy" : $("tune").value,
     ...Object.fromEntries(Object.entries(setting).map(([key, el]) => [key, el.value])),
     octaves: $("octaves").checked,
-    click: $("click").checked,
+    metronome: $("metronome").checked,
   });
 
   lab.load().then((saved) => {
@@ -368,7 +425,8 @@
       if (!el.value) el.value = String(lab.settings.values[key]);
     }
     $("octaves").checked = Boolean(start.octaves);
-    $("click").checked = Boolean(start.click);
+    // On unless turned off (the old "click" setting, off by default, no longer applies).
+    $("metronome").checked = start.metronome !== false;
     const wanted = lab.excerpt ? "excerpt" : start.tune;
     $("tune").value = TUNES.some((t) => t.id === wanted) || wanted === "excerpt" ? wanted : "ode-to-joy";
     if (String(wanted).startsWith("lib:")) wantedLibrary = wanted;
@@ -382,7 +440,7 @@
       if (key === "speed") showTempo();
       lab.save(preferences());
     });
-  for (const id of ["octaves", "click"]) $(id).addEventListener("change", () => lab.save(preferences()));
+  for (const id of ["octaves", "metronome"]) $(id).addEventListener("change", () => lab.save(preferences()));
   $("tune").addEventListener("change", () => {
     choose();
     lab.save(preferences());
@@ -467,7 +525,6 @@
     showTempo();
     $("feedback").textContent = "Read it through, then press Start.";
     $("feedback").className = "lab-feedback";
-    $("again").hidden = true;
     $("start").textContent = "Start";
   }
 
@@ -494,6 +551,18 @@
     const t0 = lab.clock.now() + 0.15;
     const offset = passage.measures[from].start;
     const instrument = passage.clef === "bass" ? "cello" : "piano";
+    if ($("metronome").checked) {
+      // The metronome under it too, on the meter's beats, accented on each bar's first (a pickup bar's
+      // beats are counted back from the next bar).
+      const beatQ = 4 / passage.meter.unit,
+        beats = passage.meter.beats;
+      const anchor = (passage.measures[from + 1]?.start ?? offset) - offset;
+      const totalQ = Math.max(...written.map((w) => w.start + passage.notes[w.index].length));
+      for (let q = anchor - Math.floor(anchor / beatQ + 1e-6) * beatQ; q < totalQ - 1e-6; q += beatQ) {
+        const k = Math.round((q - anchor) / beatQ);
+        lab.sound.click(t0 + q * beat, { accent: ((k % beats) + beats) % beats === 0 });
+      }
+    }
     let end = t0;
     for (const w of written) {
       const note = passage.notes[w.index];
@@ -547,16 +616,19 @@
       return;
     }
     heard = [];
-    clickTimes = [];
+    clicks = [];
+    echo = null;
+    firstBeat = 0;
+    lastResult = null;
+    shownLive = "";
     listener.clear();
     score.clear();
     tries += 1;
     listening = true;
     reachedEnd = false;
-    $("again").hidden = true;
     $("feedback").className = "lab-feedback";
+    liveTimer = setInterval(showLive, 100);
     if (setting.timing.value === "free") {
-      firstBeat = 0;
       $("feedback").textContent = "Listening: play it at your own pace.";
       $("start").textContent = "Done";
       lab.announce("Listening. Play it at your own pace.");
@@ -568,24 +640,60 @@
     await lab.clock.start({ countIn: 1 });
   }
   $("start").addEventListener("click", start);
-  $("again").addEventListener("click", start);
 
-  lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, ui }) => {
-    if (countingIn) {
-      ui(() => ($("feedback").textContent = `Count-in: ${beat + 1}`));
-      return;
-    }
-    if (bar === 0 && beat === 0) {
-      firstBeat = time;
-      playedBpm = bpm;
-    }
-    if ($("click").checked) {
-      lab.sound.click(time, { accent: beat === 0 });
-      clickTimes.push(time);
-    }
-    if (bar === to - from && beat === lab.clock.meter.beats - 1) reachedEnd = true;
-    ui(() => ($("feedback").textContent = `Bar ${bar + 1} of ${to - from + 1}`));
+  lab.clock.onBeat(
+    ({ time, bar, beat, bpm, countingIn, ui }) => {
+      if (!listening) return;
+      const accent = beat === 0;
+      if (countingIn) {
+        // The clock plays the count-in's clicks; remember them, so their echo is learned.
+        clicks.push({ time, accent, velocity: accent ? 1 : 0.6 });
+        ui(() => ($("feedback").textContent = `Count-in: ${beat + 1}`));
+        return;
+      }
+      if (bar === 0 && beat === 0) {
+        firstBeat = time;
+        playedBpm = bpm;
+      }
+      // The metronome keeps going the whole time you play (Settings turns it off).
+      if ($("metronome").checked) {
+        lab.sound.click(time, { accent });
+        clicks.push({ time, accent, velocity: accent ? 1 : 0.6 });
+      }
+      if (bar === to - from && beat === lab.clock.meter.beats - 1) reachedEnd = true;
+      ui(() => ($("feedback").textContent = `Bar ${bar + 1} of ${to - from + 1}`));
+    },
+    { duringCountIn: true },
+  );
+
+  // ---- Marks while you play ----------------------------------------------------------------
+
+  let shownLive = "";
+  const matchOptions = (timed) => ({
+    cents: Number(setting.cents.value),
+    octaves: $("octaves").checked,
+    pass: Number(setting.pass.value),
+    ...(timed ? { start: firstBeat, bpm: playedBpm } : {}),
   });
+  /** Light each note as it's played: green when right, the note to play now in the accent colour. */
+  function showLive() {
+    if (!listening) return;
+    const timed = setting.timing.value === "beat";
+    if (timed && !firstBeat) return;
+    const now = lab.clock.inputTime();
+    const elapsed = timed ? (now - firstBeat) / (60 / playedBpm) : null;
+    const { marks, next } = liveMarks(written, currentNotes(now), {
+      match: lab.reading.match,
+      options: matchOptions(timed),
+      elapsed: timed ? Math.max(-1, elapsed) : null,
+    });
+    const key = `${marks.map((m) => `${m.result.index}${m.result.verdict}`).join()}|${next}`;
+    if (key === shownLive) return;
+    shownLive = key;
+    score.clear();
+    for (const { result, mark } of marks) score.highlight([written[result.index].id], mark, tip(result));
+    if (next >= 0) score.highlight([written[next].id], "active");
+  }
   lab.clock.on("stop", () => {
     if (!listening || setting.timing.value === "free") return;
     if (!reachedEnd) {
@@ -620,6 +728,7 @@
 
   function stopListening() {
     clearInterval(freeTimer);
+    clearInterval(liveTimer);
     const was = listening;
     listening = false;
     if (lab.clock.running) lab.clock.stop();
@@ -639,12 +748,7 @@
     const notes = currentNotes(lab.clock.inputTime() + 1);
     stopListening();
     const timed = setting.timing.value === "beat" && firstBeat > 0;
-    const result = lab.reading.match(timed ? written : written.map(({ pitch, id }) => ({ pitch, id })), notes, {
-      cents: Number(setting.cents.value),
-      octaves: $("octaves").checked,
-      pass: Number(setting.pass.value),
-      ...(timed ? { start: firstBeat, bpm: playedBpm } : {}),
-    });
+    const result = lab.reading.match(written, notes, matchOptions(timed));
     lastResult = result;
     mark(result);
     rounds += 1;
@@ -676,29 +780,26 @@
       if (!missedTunes.includes(title)) missedTunes.push(title);
     }
     lab.announce($("feedback").textContent);
-    $("again").hidden = false;
-    $("again").focus();
+    $("start").textContent = "Try again";
+    $("start").focus();
     // Wrong: play the passage for them, then let them try again.
     if (!result.passed && notes.length) setTimeout(hear, 700);
     report(result);
   }
 
+  const tip = (r) =>
+    r.verdict === "missed"
+      ? "Missed"
+      : r.verdict === "wrong"
+        ? `Played ${named(r.heard.pitch)}`
+        : r.verdict === "octave"
+          ? `Another octave (${named(r.heard.pitch)})`
+          : r.verdict === "early" || r.verdict === "late"
+            ? `${Math.abs(r.offset)} beat ${r.verdict}`
+            : "Right";
   function mark(result) {
     score.clear();
-    const group = (verdicts) => result.results.filter((r) => verdicts.includes(r.verdict)).map((r) => written[r.index].id);
-    const tip = (r) =>
-      r.verdict === "missed"
-        ? "Missed"
-        : r.verdict === "wrong"
-          ? `Played ${named(r.heard.pitch)}`
-          : r.verdict === "octave"
-            ? `Another octave (${named(r.heard.pitch)})`
-            : r.verdict === "early" || r.verdict === "late"
-              ? `${Math.abs(r.offset)} beat ${r.verdict}`
-              : "Right";
-    score.highlight(group(["right"]), "good", "Right");
-    for (const r of result.results)
-      if (r.verdict !== "right") score.highlight([written[r.index].id], r.verdict === "wrong" || r.verdict === "missed" ? "bad" : "ok", tip(r));
+    for (const r of result.results) score.highlight([written[r.index].id], markOf(r.verdict), tip(r));
   }
 
   function report(result) {
