@@ -1221,14 +1221,17 @@ For sight reading on any instrument or voice, at the player's own pace or with t
 wrong note in place of a written one is one wrong note, a stray note is an extra, a steady tuning
 offset and a performance that's steadily a little late are allowed for.
 
-- `lab.reading.listen({ ignoreOnset })` → a note list built from `lab.mic` (needs `"microphone"` and
+- `lab.reading.listen({ ignoreOnset, ignorePitch })` → a note list built from `lab.mic` (needs `"microphone"` and
   `await lab.mic.start()` in a click). A note starts when the pitch settles on a new value (about 50 ms
   at least 0.6 semitone from the last) or at an attack, and ends at a silence or a new attack on the same
   pitch (repeated notes). Its pitch is the median of its readings, so vibrato and a scoop don't move it,
   and stray readings or an octave slip at the start don't make notes. `.notes(now?)` → `[{ time, pitch,
   duration }]` (`pitch` as fractional MIDI, 69.2 = A4 20 cents sharp; `now` ends a note that has gone
-  quiet), `.flush()` ends the one sounding, `.clear()`, `.onNote(cb)`, `.stop()`. `ignoreOnset(time)`
-  returns true for attacks that aren't the player's (the tool's own click).
+  quiet), `.flush()` ends the one sounding, `.clear()`, `.onNote(cb)`, `.stop()`. `ignoreOnset(time, { level, bright })`
+  returns true for attacks that aren't the player's (the tool's own click: compare `level` with the
+  click's echo heard during the count-in, so a real attack on the beat still counts), and
+  `ignorePitch(time, pitch)` for pitch readings that aren't (the click ringing just after it sounds).
+  Sight-Reading Practice (`sight-reading-listen`) shows both with a metronome that plays throughout.
 - `lab.reading.match(written, heard, options)` lines the two up (Needleman–Wunsch) and judges each
   written note. `written`: `[{ pitch, start?, id? }]` (MIDI; `start` in quarters from the first beat).
   `heard`: `[{ time, pitch }]` from `listen`, MIDI note-ons or `<lab-keyboard>` (`lab.clock.inputTime()`).

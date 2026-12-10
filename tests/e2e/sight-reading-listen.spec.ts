@@ -92,7 +92,7 @@ test("played right at your own pace: every note green and a pass", async ({ page
   await play(page, ODE.map((m) => [m + 0.2, 0.2]));
   await expect(frame.locator("#feedback")).toHaveText(/^Well played: 100%\. 30 of 30 right\./, { timeout: 8_000 });
   await expect(frame.locator("#feedback")).toHaveClass(/lab-good/);
-  await expect(frame.locator("#again")).toBeVisible();
+  await expect(frame.locator("#start")).toHaveText("Try again");
 });
 
 test("wrong and missed notes are marked, the passage plays for you, and you can try again", async ({ page }) => {
@@ -120,13 +120,13 @@ test("wrong and missed notes are marked, the passage plays for you, and you can 
   expect(before[1]).toBeGreaterThan(0);
   // It plays the passage for you (Hear it becomes Stop while it plays), and Try again has the focus.
   await expect(frame.locator("#hear")).toHaveText("Stop", { timeout: 3_000 });
-  await expect(frame.locator("#again")).toBeFocused();
+  await expect(frame.locator("#start")).toBeFocused();
   await frame.locator("#hear").press("Enter");
   await expect(frame.locator("#hear")).toHaveText("Hear it");
   // Lighting notes as they play doesn't wipe the marks.
   expect(await sandbox.evaluate(marks)).toEqual(before);
 
-  await frame.locator("#again").press("Enter");
+  await frame.locator("#start").press("Enter");
   await expect(frame.locator("#feedback")).toHaveText("Listening: play it at your own pace.");
   await play(page, ODE.map((m) => [m, 0.2]));
   await expect(frame.locator("#feedback")).toHaveText(/^Well played: 100%/, { timeout: 8_000 });
