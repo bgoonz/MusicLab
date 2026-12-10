@@ -4,6 +4,7 @@ import {
   holdCapture,
   installCaptureTracking,
   isCapturing,
+  isSessionRefusal,
   onCaptureChange,
   resetAudioSessionForTests,
   setNativeAudioSession,
@@ -197,5 +198,119 @@ describe("which microphones are open on the page", () => {
       describe: () => Promise.reject(new Error("gone")),
     });
     expect((await describeAudioSession()).native).toMatch(/unavailable/);
+  });
+});
+
+/**
+ * WebKit's own rule, as a stand-in: on a page whose audioSession is "playback" (or "ambient") a
+ * microphone can't open at all. The Looper hit this on 1.0 (3): its permission check opened and
+ * closed the microphone, the page went back to playback, and Record was refused.
+ */
+function webkitDevices(track = () => new FakeTrack()) {
+  const calls: string[] = [];
+  const devices = {
+    getUserMedia: vi.fn(async (constraints?: MediaStreamConstraints) => {
+      calls.push(session.type);
+      if (
+        constraints?.audio &&
+        (session.type === "playback" || session.type === "ambient")
+      )
+        throw Object.assign(
+          new Error(
+            "AudioSession category is not compatible with audio capture.",
+          ),
+          { name: "InvalidStateError" },
+        );
+      return fakeStream([track()]);
+    }),
+  };
+  return { devices: devices as unknown as MediaDevices, calls };
+}
+
+describe("opening a microphone on a page set to playback", () => {
+  it("switches to play-and-record before WebKit looks, every time (the Looper's second open)", async () => {
+    const { devices, calls } = webkitDevices();
+    installCaptureTracking(devices);
+    // The Looper's "ask permission": open and close at once.
+    const asked = await devices.getUserMedia({ audio: true });
+    asked.getAudioTracks()[0]!.stop();
+    expect(session.type).toBe("playback");
+    // Record.
+    const recording = await devices.getUserMedia({ audio: true });
+    expect(calls).toEqual(["play-and-record", "play-and-record"]);
+    expect(isCapturing()).toBe(true);
+    recording.getAudioTracks()[0]!.stop();
+    expect(session.type).toBe("playback");
+  });
+
+  it("goes back to playback when the open fails and nothing else is listening", async () => {
+    const refused = {
+      getUserMedia: vi.fn(async () => {
+        throw Object.assign(new Error("denied"), { name: "NotAllowedError" });
+      }),
+    } as unknown as MediaDevices;
+    session.type = "playback";
+    installCaptureTracking(refused);
+    await expect(refused.getUserMedia({ audio: true })).rejects.toThrow(
+      "denied",
+    );
+    expect(session.type).toBe("playback");
+    expect(isCapturing()).toBe(false);
+  });
+
+  it("stays play-and-record when the open fails but another microphone is open", async () => {
+    const release = holdCapture();
+    const refused = {
+      getUserMedia: vi.fn(async () => {
+        throw Object.assign(new Error("busy"), { name: "NotReadableError" });
+      }),
+    } as unknown as MediaDevices;
+    installCaptureTracking(refused);
+    await expect(refused.getUserMedia({ audio: true })).rejects.toThrow("busy");
+    expect(session.type).toBe("play-and-record");
+    release();
+  });
+
+  it("tries once more if something set playback in between, then gives up with WebKit's error", async () => {
+    let flips = 1;
+    const { devices } = webkitDevices();
+    const inner = devices.getUserMedia;
+    (devices as unknown as { getUserMedia: unknown }).getUserMedia = async (
+      constraints?: MediaStreamConstraints,
+    ) => {
+      // Another frame resets the category just as the call goes out.
+      if (flips-- > 0) session.type = "playback";
+      return inner(constraints);
+    };
+    installCaptureTracking(devices);
+    await expect(devices.getUserMedia({ audio: true })).resolves.toBeTruthy();
+
+    flips = 2;
+    await expect(devices.getUserMedia({ audio: true })).rejects.toThrow(
+      /AudioSession category/,
+    );
+  });
+
+  it("leaves a camera-only request alone", async () => {
+    const { devices, calls } = webkitDevices();
+    session.type = "playback";
+    installCaptureTracking(devices);
+    await devices.getUserMedia({ video: true });
+    expect(calls).toEqual(["playback"]);
+  });
+
+  it("knows WebKit's refusal by its words, whatever its name", () => {
+    expect(
+      isSessionRefusal(
+        Object.assign(
+          new Error(
+            "AudioSession category is not compatible with audio capture.",
+          ),
+          { name: "NotAllowedError" },
+        ),
+      ),
+    ).toBe(true);
+    expect(isSessionRefusal(new Error("Permission denied"))).toBe(false);
+    expect(isSessionRefusal(null)).toBe(false);
   });
 });

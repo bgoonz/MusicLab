@@ -1,4 +1,5 @@
 import { IS_NATIVE } from "../platform";
+import { isSessionRefusal } from "./audio-session";
 
 /**
  * What to tell the musician when the microphone can't be opened, in one place for tools, the looper,
@@ -21,6 +22,12 @@ export type MicProblemKind =
   | "unavailable"
   /** This browser or web view has no getUserMedia at all. */
   | "unsupported"
+  /**
+   * The page's audio session was set to playback only ("AudioSession category is not compatible
+   * with audio capture"). services/audio-session.ts switches it before every open, so this should
+   * not reach anyone; if it does, starting over resets it.
+   */
+  | "session"
   | "other";
 
 export interface MicProblem {
@@ -37,6 +44,8 @@ function errorName(error: unknown): string {
 /** The kind of failure, from the error getUserMedia threw. */
 export function micProblemKind(error: unknown): MicProblemKind {
   const name = errorName(error);
+  // Before the name: WebKit reports it as an InvalidStateError on some versions, NotAllowedError on others.
+  if (isSessionRefusal(error)) return "session";
   if (name === "NotAllowedError" || name === "SecurityError") return "blocked";
   if (name === "NotFoundError") return "missing";
   if (name === "NotReadableError" || name === "AbortError") return "busy";
@@ -71,23 +80,49 @@ export function micProblem(error: unknown, native = IS_NATIVE): MicProblem {
           : "The microphone is in use by another app. Close that app (or a call) and try again.",
       };
     case "unavailable":
+      // The chosen input (an exact deviceId) is gone, or it can't do what was asked of it.
       return {
         kind,
-        text: "That microphone isn't available. Choose another one and try again.",
+        text: "The chosen input isn't connected any more. Choose another input (or the built-in microphone) and try again.",
       };
     case "unsupported":
       return {
         kind,
         text: native
-          ? "The microphone can't be used on this device."
+          ? "This version of iOS can't give Practice Lab the microphone. Update it in Settings › General › Software Update, then try again."
           : "This browser can't use the microphone here. Open the page in Safari, Chrome or Firefox and try again.",
       };
-    default:
+    case "session":
       return {
         kind,
-        text: error instanceof Error ? error.message : String(error),
+        text: native
+          ? "The microphone couldn't start because the phone's sound was set for playback only. Close Practice Lab (swipe it away), open it again and try again."
+          : "The microphone couldn't start because the page's sound was set for playback only. Reload the page and try again.",
       };
+    default: {
+      const detail = errorDetail(error);
+      return {
+        kind,
+        text: native
+          ? `The microphone didn't start${detail}. Close other apps that use it, then try again; if it keeps happening, restart Practice Lab.`
+          : `The microphone didn't start${detail}. Close other apps or tabs that use it, then try again; if it keeps happening, reload the page.`,
+      };
+    }
   }
+}
+
+/** The browser's own words, in brackets, for the rare failure the kinds above don't cover. */
+function errorDetail(error: unknown): string {
+  const raw = (
+    error instanceof Error
+      ? error.message
+      : typeof error === "string"
+        ? error
+        : ""
+  )
+    .trim()
+    .replace(/\.+$/, "");
+  return raw ? ` (${raw.slice(0, 160)})` : "";
 }
 
 /**

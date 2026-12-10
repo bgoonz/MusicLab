@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { APP_MIC_SETTING } from "../services/mic-access";
-import { IS_NATIVE } from "../platform";
+import { micProblem, micProblemKind } from "../services/mic-access";
+import { isNoMicrophone } from "../services/raw-mic";
 import { classes } from "../app/classes";
 import {
   DEFAULT_RECORD_INPUT,
@@ -85,19 +85,14 @@ export function RecordInputPicker({ busy }: { busy: boolean }) {
     setChannels(0);
   };
   const problem = (e: unknown) => {
-    const name = (e as { name?: string })?.name;
+    // A missing input here is the chosen one, unplugged: say so rather than "no microphone".
+    const kind = micProblemKind(e);
     setError(
-      name === "NotAllowedError"
-        ? IS_NATIVE
-          ? `Turn on the microphone in ${APP_MIC_SETTING}, then try again.`
-          : "Allow the microphone for this site in the browser, then try again."
-        : name === "NotFoundError" || name === "OverconstrainedError"
-          ? "That input isn't connected. Choose another one."
-          : name === "NotReadableError"
-            ? "That input is in use by another app."
-            : e instanceof Error
-              ? e.message
-              : "That didn't work.",
+      kind === "missing" || kind === "unavailable"
+        ? "That input isn't connected. Choose another one (or the built-in microphone) and try again."
+        : isNoMicrophone(e)
+          ? (e as Error).message
+          : micProblem(e).text,
     );
   };
   const showInputs = async () => {

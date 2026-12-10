@@ -65,10 +65,7 @@ export function explain(error: unknown, native = IS_NATIVE): Error {
   // No getUserMedia at all (an in-app browser, an old phone): its message is a bare "Not supported".
   if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia)
     return new Error(micProblem({ name: "NotSupportedError" }, native).text);
-  const problem = micProblem(error, native);
-  if (problem.kind === "other")
-    return error instanceof Error ? error : new Error(String(error));
-  return new Error(problem.text);
+  return new Error(micProblem(error, native).text);
 }
 
 /**

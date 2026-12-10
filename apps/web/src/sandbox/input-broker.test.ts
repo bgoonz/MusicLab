@@ -329,15 +329,25 @@ describe("the error a tool sees", () => {
 
   it("says the device can't record when there's no getUserMedia at all", () => {
     vi.stubGlobal("navigator", {});
-    expect(explain(new Error("x"), true).message).toBe(
-      "The microphone can't be used on this device.",
+    expect(explain(new Error("x"), true).message).toMatch(
+      /This version of iOS can't give Practice Lab the microphone/,
     );
     expect(explain(new Error("x"), false).message).toMatch(/Safari/);
   });
 
-  it("keeps an unknown error as it is", () => {
+  it("keeps an unknown error's words, and says what to do", () => {
     vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: () => {} } });
-    const error = new Error("Something odd");
-    expect(explain(error, true)).toBe(error);
+    const text = explain(new Error("Something odd"), true).message;
+    expect(text).toContain("(Something odd)");
+    expect(text).toMatch(/try again/);
+  });
+
+  it("explains the playback-only refusal the Looper hit on 1.0 (3)", () => {
+    vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: () => {} } });
+    const refusal = Object.assign(
+      new Error("AudioSession category is not compatible with audio capture."),
+      { name: "InvalidStateError" },
+    );
+    expect(explain(refusal, true).message).toMatch(/playback only/);
   });
 });

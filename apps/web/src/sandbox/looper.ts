@@ -1,5 +1,7 @@
-import { APP_MIC_SETTING } from "../services/mic-access";
-import { IS_NATIVE } from "../platform";
+import {
+  micBlockedText,
+  micProblem as describeMicProblem,
+} from "../services/mic-access";
 import {
   LOOPER_EMPTY,
   LOOPER_LIMITS,
@@ -208,43 +210,24 @@ const newLayerId = () =>
   `layer-${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
 const mod = (value: number, n: number) => ((value % n) + n) % n;
 
-/** How to allow the microphone again, for this build (services/mic-access.ts). */
-function allowMicrophone(native = IS_NATIVE): string {
-  return native
-    ? `Turn on the microphone in ${APP_MIC_SETTING}`
-    : "Allow the microphone for this site in the browser";
-}
-
-/** Plain words for a failed microphone open. `refused` is a permission block, which pauses retries. */
+/**
+ * Plain words for a failed microphone open (services/mic-access.ts), plus the looper's other inputs
+ * where they help. `refused` is a permission block, which pauses retries.
+ */
 function micProblem(error: unknown): { text: string; refused: boolean } {
-  const name = (error as { name?: string })?.name ?? "";
-  const raw = error instanceof Error ? error.message : "refused";
-  if (name === "NotAllowedError" || name === "SecurityError") {
+  if (isNoMicrophone(error))
     return {
-      text: `${allowMicrophone()}, then try again. Or use a MIDI keyboard or an audio file.`,
-      refused: true,
-    };
-  }
-  if (name === "NotFoundError") {
-    return {
-      text: "No microphone was found. Connect one, choose an audio interface, or use a MIDI keyboard or an audio file.",
+      text: `${(error as Error).message} Use a MIDI keyboard or an audio file instead.`,
       refused: false,
     };
-  }
-  if (name === "NotReadableError") {
-    return {
-      text: "That input is in use by another app. Choose a different input.",
-      refused: false,
-    };
-  }
-  if (name === "OverconstrainedError") {
-    return {
-      text: "That input isn't available. Choose another one.",
-      refused: false,
-    };
-  }
-  if (isNoMicrophone(error)) return { text: raw, refused: false };
-  return { text: `Couldn't open the microphone: ${raw}.`, refused: false };
+  const problem = describeMicProblem(error);
+  const instead =
+    problem.kind === "blocked" ||
+    problem.kind === "missing" ||
+    problem.kind === "unsupported"
+      ? " Or use a MIDI keyboard or an audio file."
+      : "";
+  return { text: problem.text + instead, refused: problem.kind === "blocked" };
 }
 
 function microphoneGranted(): Promise<boolean> {
@@ -499,7 +482,7 @@ export class LooperHost {
       throw new Error("Too many recordings in a minute. Wait a little.");
     if (now - this.#refusedAt < REFUSED_PAUSE_MS)
       throw new Error(
-        "The microphone was refused. Allow it in the browser, then try again.",
+        `The microphone was refused a moment ago. ${micBlockedText()}`,
       );
     const startAt = options.startAt ?? now;
     if (startAt < now - 1_000 || startAt > now + LOOPER_LIMITS.maxLeadMs)
@@ -724,7 +707,7 @@ export class LooperHost {
     const { env } = this.#o;
     if (env.now() - this.#refusedAt < REFUSED_PAUSE_MS)
       throw new Error(
-        "The microphone was refused. Allow it in the browser, then try again.",
+        `The microphone was refused a moment ago. ${micBlockedText()}`,
       );
     if (this.#monitor) {
       this.#monitor.startedAt = env.now();

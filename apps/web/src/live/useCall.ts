@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IS_NATIVE } from "../platform";
 import type { Firestore } from "firebase/firestore";
+import { micProblem, micProblemKind } from "../services/mic-access";
 import { rawAudio } from "../services/raw-mic";
 import {
   addSignal,
@@ -924,19 +925,21 @@ const sameDevices = (a: MediaDeviceInfo[], b: MediaDeviceInfo[]) =>
 
 /** What went wrong opening the camera and microphone, in words that say what to do. */
 export function mediaProblem(error: unknown, native = IS_NATIVE): string {
-  const name = (error as Error)?.name;
-  if (native) {
-    // In the app there's no address bar and nothing to reload: the switches are in the phone's Settings.
-    if (name === "NotAllowedError" || name === "SecurityError")
-      return "Practice Lab doesn't have permission to use the microphone or camera. Turn them on in Settings › Practice Lab, then try again.";
-    if (name === "NotReadableError" || name === "AbortError")
-      return "The microphone or camera is in use by another app or a call. Finish it, then try again.";
-  }
-  if (name === "NotFoundError" || name === "OverconstrainedError")
-    return "No microphone was found. Plug one in, then reload.";
-  if (name === "NotReadableError" || name === "AbortError")
-    return "Your microphone is busy in another app (a DAW, Zoom or another tab). Close it there, then reload.";
-  return `Couldn't open your microphone: ${(error as Error)?.message ?? "unknown error"}. Allow it in the browser's address bar and reload.`;
+  const kind = micProblemKind(error);
+  if (kind === "blocked")
+    return native
+      ? "Practice Lab doesn't have permission to use the microphone or camera. Turn them on in Settings › Practice Lab, then try again."
+      : "The microphone or camera was blocked. Allow both in the site settings (the icon left of the address), then reload.";
+  if (kind === "busy")
+    return native
+      ? "The microphone or camera is in use by another app or a call. Finish it, then try again."
+      : "Your microphone is busy in another app (a DAW, Zoom or another tab). Close it there, then reload.";
+  if (kind === "missing" || kind === "unavailable")
+    return native
+      ? "No microphone was found. Connect one, then try again."
+      : "No microphone was found. Plug one in, then reload.";
+  // The rest (no getUserMedia, the page's sound set for playback, anything unexpected) as for tools.
+  return micProblem(error, native).text;
 }
 
 /** Browsers send far less than the negotiated maximum unless asked; ask for full music quality. */

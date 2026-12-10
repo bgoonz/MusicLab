@@ -23,6 +23,14 @@ describe("why the microphone didn't open", () => {
       "unavailable",
     );
     expect(micProblemKind(domError("NotSupportedError"))).toBe("unsupported");
+    expect(
+      micProblemKind(
+        domError(
+          "InvalidStateError",
+          "AudioSession category is not compatible with audio capture.",
+        ),
+      ),
+    ).toBe("session");
     expect(micProblemKind(new Error("boom"))).toBe("other");
     expect(micProblemKind(null)).toBe("other");
     expect(micProblemKind("text")).toBe("other");
@@ -52,6 +60,8 @@ describe("in the iPhone and iPad app", () => {
       "AbortError",
       "OverconstrainedError",
       "NotSupportedError",
+      "InvalidStateError",
+      "TypeError",
     ]) {
       const { text } = micProblem(domError(name), true);
       expect(text, name).not.toMatch(/browser|Safari|Chrome|Firefox|address/);
@@ -60,9 +70,7 @@ describe("in the iPhone and iPad app", () => {
   });
 
   it("mentions a call when the microphone is busy", () => {
-    expect(micProblem(domError("NotReadableError"), true).text).toMatch(
-      /call/,
-    );
+    expect(micProblem(domError("NotReadableError"), true).text).toMatch(/call/);
   });
 });
 
@@ -80,10 +88,56 @@ describe("on the website", () => {
     );
   });
 
-  it("passes an unknown error's own message through", () => {
-    expect(micProblem(new Error("Device exploded"), false)).toEqual({
-      kind: "other",
-      text: "Device exploded",
-    });
+  it("keeps an unknown error's own words, and says what to do", () => {
+    const problem = micProblem(new Error("Device exploded"), false);
+    expect(problem.kind).toBe("other");
+    expect(problem.text).toContain("(Device exploded)");
+    expect(problem.text).toMatch(/reload the page/);
+  });
+});
+
+describe("every message says what happened and what to do", () => {
+  const cases: [string, string?][] = [
+    ["NotAllowedError"],
+    ["SecurityError"],
+    ["NotFoundError"],
+    ["NotReadableError"],
+    ["AbortError"],
+    ["OverconstrainedError", "deviceId"],
+    ["NotSupportedError"],
+    [
+      "InvalidStateError",
+      "AudioSession category is not compatible with audio capture.",
+    ],
+    ["TypeError", "Something odd"],
+    ["", ""],
+  ];
+  for (const native of [true, false]) {
+    for (const [name, message] of cases) {
+      it(`${name || "a bare error"} ${native ? "in the app" : "on the website"}`, () => {
+        const { text } = micProblem(domError(name, message), native);
+        expect(text).toMatch(/try again|reload|Settings/);
+        expect(text).not.toMatch(/^Couldn't open the microphone/);
+        if (native) expect(text).not.toMatch(/browser|address|site settings/);
+      });
+    }
+  }
+
+  it("keeps the browser's words for an unexpected failure, in brackets", () => {
+    expect(micProblem(new Error("Something odd."), true).text).toContain(
+      "(Something odd)",
+    );
+  });
+
+  it("tells the app's musicians to restart the app when the sound setting was wrong", () => {
+    const text = micProblem(
+      domError(
+        "InvalidStateError",
+        "AudioSession category is not compatible with audio capture.",
+      ),
+      true,
+    ).text;
+    expect(text).toMatch(/playback only/);
+    expect(text).toMatch(/open it again/);
   });
 });

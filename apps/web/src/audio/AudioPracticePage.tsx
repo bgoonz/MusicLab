@@ -8,6 +8,7 @@ import {
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import { loadLatency } from "../services/latency";
+import { micProblem } from "../services/mic-access";
 import { rawAudio, stopTracks } from "../services/raw-mic";
 import { RecordingSession } from "./recording-session";
 import { decodeAudio } from "../services/decode-audio";
@@ -311,7 +312,7 @@ export function AudioPracticePage() {
       closeContext();
       session.current.end();
       setRecording("idle");
-      setError(`Couldn't open the microphone: ${(e as Error).message}`);
+      setError(micProblem(e).text);
       return;
     }
     // Stopped, or the page left, while the browser asked.
