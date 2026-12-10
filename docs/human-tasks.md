@@ -321,7 +321,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Sources: [performance-next.md](plans/performance-next.md), [02-repository-map.md](code-architecture/02-repository-map.md).
 - [ ] **E16. Open Music Theory proposal (Cursor):** commit it or drop it once it's written.
 
-- [ ] **E17. Cancelled paid builds** (security audit, 9 December). Cancelling or dropping a paid build charges
+- [x] **E17. Cancelled paid builds** (decided 9 December: (b), a daily limit, default 3 uncharged cancelled or failed paid builds per account; not built yet) (security audit, 9 December). Cancelling or dropping a paid build charges
   the user nothing, but the paid OpenRouter key has paid for the tokens used. Someone can repeat that to spend the
   key. Pick one:
   - (a) charge what a cancelled run cost, capped at the hold, and say so on the cancel button;
