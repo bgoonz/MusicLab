@@ -16,7 +16,7 @@
     padding: var(--space-1h) max(var(--space-2), env(safe-area-inset-right))
       max(var(--space-1h), env(safe-area-inset-bottom))
       max(var(--space-2), env(safe-area-inset-left));
-    background: color-mix(in srgb, var(--side-bg) 88%, transparent);
+    background: color-mix(in srgb, var(--side-bg) 94%, transparent);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
     backdrop-filter: saturate(180%) blur(20px);
     border-top: 1px solid var(--side-line);
@@ -40,7 +40,7 @@
   .tab:hover {
     color: var(--side-ink);
   }
-  .tab[aria-current="page"] {
+  .tab[aria-current] {
     color: var(--accent);
   }
   .tab:active svg {

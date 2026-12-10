@@ -49,9 +49,10 @@ export const SETTINGS = {
     title: "Beta features",
     intro:
       "Pages that are still being finished. Turn one on and it appears in the sidebar under More.",
-    /** The iOS and Android app, where the sidebar is the menu behind the top bar's ☰ button. */
+    /** The iOS and Android app, whose phone layout has tabs and no sidebar: the pages open from here. */
     introApp:
-      "Pages that are still being finished. Turn one on and it appears in the menu (☰) under More.",
+      "Pages that are still being finished. Turn one on, then open it from here.",
+    open: (page: string) => `Open ${page}`,
     features: {
       lessons: {
         label: "Lessons",

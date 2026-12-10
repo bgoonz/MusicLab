@@ -444,7 +444,7 @@
       grid-template-columns: 1fr;
     }
   }
-  /* Phones: the two ways to loop are equal full-width choices; the four lengths fit on one row. */
+  /* Phones: the two ways to loop are equal full-width choices; the four lengths and Other fit on one row. */
   @media (max-width: 520px) {
     .modes {
       display: grid;
@@ -456,13 +456,46 @@
     }
     .lengths {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       width: 100%;
     }
     .lengths .chip {
       justify-content: center;
       padding: var(--lab-space-2) var(--lab-space-1);
       white-space: nowrap;
+    }
+    /* Other is a chip the size of the rest: the word sits over the empty field and steps aside for a number. */
+    .lengths .other {
+      padding: 0;
+    }
+    .lengths .other > span {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+    }
+    .lengths .other:focus-within > span,
+    .lengths .other:has(> input:not(:placeholder-shown)) > span {
+      display: none;
+    }
+    .lengths .other input {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      background: transparent;
+      text-align: center;
+      border-radius: inherit;
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+    .lengths .other input::placeholder {
+      color: transparent;
+    }
+    .lengths .other input::-webkit-inner-spin-button,
+    .lengths .other input::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
     }
   }
   /* Phones: the looper on one screen. The pedal on the left with what you press next beside it (how to
@@ -1133,8 +1166,12 @@
     report.hidden = !layer;
     if (!layer) return;
     const b = layer.bleed;
-    const system = b.systemCancel ? " The phone's own echo cancelling was on." : "";
-    const late = b.sure ? ` It reached the microphone ${Math.round(b.delayMs)} ms after the beat.` : "";
+    const system = b.systemCancel
+      ? " The phone's own echo cancelling was on."
+      : "";
+    const late = b.sure
+      ? ` It reached the microphone ${Math.round(b.delayMs)} ms after the beat.`
+      : "";
     const taken = (b.linearDb ?? 0) + (b.residualDb ?? 0);
     report.textContent =
       b.outcome === "cancelled"

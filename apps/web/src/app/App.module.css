@@ -38,8 +38,24 @@
   flex-direction: column;
 }
 @media (max-width: 960px), (max-height: 500px) {
+  /* The bar on top, then the page filling the rest of the screen: a short page ends at the bottom edge
+     instead of scrolling by the bar's height. */
   .app {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  .app-main {
+    min-height: 0;
+    align-self: stretch;
+  }
+  /* The app's page ends above its tab bar (the body's padding, global.css). */
+  :global(html.native-app) .app {
+    min-height: calc(100dvh - 62px - env(safe-area-inset-bottom));
+  }
+  :global(html.native-app.keyboard-open) .app {
+    min-height: 100dvh;
   }
 }
 /* Landscape phones: the top bar isn't sticky, so Back, Share and ? are placed in its row against the whole

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Popover } from "./Popover";
 import { usePublicPage } from "./page-meta";
+import { IS_NATIVE } from "../platform";
 
 /** What to share: a title, the link, and optionally a sentence to send with it (messages and email). */
 export type SharedLink = { title: string; url: string; text?: string };
@@ -144,6 +145,12 @@ export function ShareMenu({
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => {
+          // The app goes straight to the phone's own share sheet, as other apps do (Android's web view has
+          // none, so it keeps the menu).
+          if (IS_NATIVE && typeof navigator.share === "function") {
+            void sharePage(page);
+            return;
+          }
           setMessage("");
           setAlign(
             (trigger.current?.getBoundingClientRect().right ?? Infinity) < 240

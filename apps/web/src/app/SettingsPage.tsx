@@ -38,9 +38,10 @@ import { SETTINGS as T } from "./SettingsPage.messages";
 import { Text } from "./RichText";
 import { APP_BUILD, APP_BUILT_AT, IS_NATIVE } from "../platform";
 import { WEB_ONLY_BETA } from "./features";
+import { MORE_NAV } from "./nav";
 import { FEEDBACK_FORM } from "./ContactForm";
 import { SignInButton } from "./SignInButton";
-import { Button, Card, Field, Notice, PageHeader } from "../ui";
+import { Button, ButtonLink, Card, Field, Notice, PageHeader } from "../ui";
 
 const c = classes(styles);
 
@@ -57,6 +58,16 @@ export function SettingsPage() {
   const services = useServices();
   const { user, auth } = services;
   const { settings, update } = useUserSettings();
+  // The app's phone layout has no sidebar, so the beta pages that are on open from here. Not Live lessons,
+  // which the app leaves out (it can still be on from the website).
+  const betaPages = IS_NATIVE
+    ? MORE_NAV.filter(
+        (item) =>
+          item.beta &&
+          settings.betaFeatures.includes(item.beta) &&
+          !(WEB_ONLY_BETA as readonly string[]).includes(item.beta),
+      )
+    : [];
   const ai = useAi();
   const freeOffer = useFreeOffer();
   const models = useModels();
@@ -295,6 +306,15 @@ export function SettingsPage() {
                     </label>
                   ))}
                 </div>
+                {betaPages.length > 0 && (
+                  <div className="row" data-testid="beta-open">
+                    {betaPages.map((item) => (
+                      <ButtonLink key={item.to} to={item.to}>
+                        {T.beta.open(item.label)}
+                      </ButtonLink>
+                    ))}
+                  </div>
+                )}
               </Card>
 
               <Card

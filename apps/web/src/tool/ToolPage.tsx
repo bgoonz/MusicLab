@@ -23,6 +23,7 @@ import { useDeleteTool } from "./useDeleteTool";
 import { Button, ButtonLink, PageHeader } from "../ui";
 import { useSettingsLink } from "./SettingsLink";
 import { TemplateUpdateBar } from "./TemplateUpdateBar";
+import { ToolAbout } from "./ToolAbout";
 
 type Loaded =
   | { kind: "loading" }
@@ -210,6 +211,85 @@ export function ToolPage() {
     if (await deleteTool(loaded.record)) navigate("/tools");
   }
 
+  const stage = (
+    <div className="tool-stage">
+      {(!tool.manifest.excerpt || excerpt !== undefined) && (
+        <ToolFrame
+          tool={tool}
+          theme={theme}
+          progress={progress}
+          settings={settingsLink.settings}
+          excerpt={excerpt ?? null}
+          onSnapshot={snapshot}
+          onFullPageSlot={passage.onFullPageSlot}
+        />
+      )}
+    </div>
+  );
+  const kind =
+    loaded.kind === "template"
+      ? `${tool.manifest.category} · Template`
+      : `${tool.manifest.category} · saved ${timeAgo(loaded.version.createdAt)}`;
+
+  // The app: the tool is the whole screen; what the website shows around it opens from "About this tool".
+  if (IS_NATIVE) {
+    return (
+      <main className="page tool-page tool-screen">
+        {dialog}
+        <h1 className="sr-only" data-testid="tool-title">
+          {tool.manifest.title}
+        </h1>
+        {loaded.kind === "saved" && (
+          <TemplateUpdateBar
+            key={loaded.record.id}
+            record={loaded.record}
+            tool={tool}
+            onUpdated={() => setReload((n) => n + 1)}
+          />
+        )}
+        {passage.home}
+        {settingsLink.notice}
+        {stage}
+        <ToolAbout title={tool.manifest.title} summary={kind}>
+          <p className="muted">{tool.manifest.description}</p>
+          <p className="muted small">
+            {kind} <PermissionBadges permissions={tool.manifest.permissions} />
+          </p>
+          <div className="row">
+            {/* The app has no builder: changing a tool happens on the website (BuildOnWebsite.tsx says why). */}
+            <ButtonLink
+              href={siteUrl(editPath, true)}
+              data-testid="edit-on-website"
+            >
+              {loaded.kind === "template"
+                ? "Customize on the website"
+                : "Change on the website"}
+            </ButtonLink>
+            {settingsLink.button}
+            <Button onClick={() => downloadTool(tool)}>Export</Button>
+            {loaded.kind === "saved" && (
+              <Button
+                variant="danger"
+                data-testid="delete-tool"
+                onClick={() => void remove()}
+              >
+                Delete
+              </Button>
+            )}
+          </div>
+          {settingsLink.panel}
+          <ToolIntro
+            permissions={tool.manifest.permissions}
+            instructions={tool.manifest.instructions}
+          />
+          {loaded.kind === "template" && (
+            <Ratings toolKey={templateKey(loaded.file)} />
+          )}
+        </ToolAbout>
+      </main>
+    );
+  }
+
   return (
     <main className="page tool-page">
       {dialog}
@@ -226,35 +306,17 @@ export function ToolPage() {
           <h1 data-testid="tool-title">{tool.manifest.title}</h1>
           <p className="muted">{tool.manifest.description}</p>
           <p className="muted small">
-            {loaded.kind === "template"
-              ? `${tool.manifest.category} · Template`
-              : `${tool.manifest.category} · saved ${timeAgo(
-                  loaded.version.createdAt,
-                )}`}{" "}
-            <PermissionBadges permissions={tool.manifest.permissions} />
+            {kind} <PermissionBadges permissions={tool.manifest.permissions} />
           </p>
         </div>
         <div className="row">
-          {!IS_NATIVE && (
-            <ButtonLink to={editPath} variant="primary" data-testid="edit-tool">
-              {loaded.kind === "template"
-                ? "Customize"
-                : aiOff
-                  ? "Edit"
-                  : "Change with AI"}
-            </ButtonLink>
-          )}
-          {/* The app has no builder: changing a tool happens on the website (BuildOnWebsite.tsx says why). */}
-          {IS_NATIVE && (
-            <ButtonLink
-              href={siteUrl(editPath, true)}
-              data-testid="edit-on-website"
-            >
-              {loaded.kind === "template"
-                ? "Customize on the website"
-                : "Change on the website"}
-            </ButtonLink>
-          )}
+          <ButtonLink to={editPath} variant="primary" data-testid="edit-tool">
+            {loaded.kind === "template"
+              ? "Customize"
+              : aiOff
+                ? "Edit"
+                : "Change with AI"}
+          </ButtonLink>
           {settingsLink.button}
           <Button onClick={() => downloadTool(tool)}>Export</Button>
           {loaded.kind === "saved" && (
@@ -277,7 +339,7 @@ export function ToolPage() {
           onUpdated={() => setReload((n) => n + 1)}
         />
       )}
-      {!IS_NATIVE && loaded.kind === "saved" && (
+      {loaded.kind === "saved" && (
         <PublishPanel record={loaded.record} version={loaded.version} />
       )}
       <ToolIntro
@@ -286,19 +348,7 @@ export function ToolPage() {
       />
       {passage.home}
       {settingsLink.notice}
-      <div className="tool-stage">
-        {(!tool.manifest.excerpt || excerpt !== undefined) && (
-          <ToolFrame
-            tool={tool}
-            theme={theme}
-            progress={progress}
-            settings={settingsLink.settings}
-            excerpt={excerpt ?? null}
-            onSnapshot={snapshot}
-            onFullPageSlot={passage.onFullPageSlot}
-          />
-        )}
-      </div>
+      {stage}
       {loaded.kind === "template" && (
         <Ratings toolKey={templateKey(loaded.file)} />
       )}

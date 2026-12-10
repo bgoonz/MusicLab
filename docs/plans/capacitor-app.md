@@ -115,6 +115,26 @@ beta features in settings."_
 | **Admin, Model Lab, `/dev/models`**                                                                         | **Left out**                                                    | Staff use the website                                                                                                            |
 | **Unfinished flags** (`/audio`, profiles, help)                                                             | As on the web: off                                              | `app/features.ts`; profiles' posts are more UGC, so keep them off in the app until they pass the same 1.2 checks                 |
 
+### The phone layout (10 December)
+
+On a phone the app looks and moves like a phone app, not the website in a frame:
+
+- **Tabs are the whole navigation.** Library, Community, Templates and Settings along the bottom
+  (`app/TabBar.tsx`). A tab stays lit on the pages under it (`tabFor`): a template open from Templates keeps
+  Templates lit, your own tools and routines are under Library, About and Guides under Settings. The top bar
+  has no menu button (`Sidebar.module.css`, `html.native-app`); what the website's drawer alone held is on the
+  Settings tab: theme, account, feedback, and an **Open** button for each beta page that is turned on.
+  Tablets keep the sidebar.
+- **A tool is one screen.** A tool's page (`/templates/…`, `/t/…`, `/practice/…`) is the tool and one row,
+  **About this tool** (`tool/ToolAbout.tsx`), which opens a sheet with everything the website puts around
+  the tool: description, what it uses, Customize on the website, Link with settings, Export, Delete, How to
+  practice, the practice page's words, and ratings. The page doesn't scroll, so a thumb on a pad never
+  moves it. Community tool pages keep the website's layout (Add a copy, Report and Block stay in view).
+- **Short pages don't scroll.** The page area fills the screen between the top bar and the tabs
+  (`App.module.css`); the phone website gets the same rule.
+- **Share opens the phone's share sheet** straight away where the web view has one (iOS); Android keeps
+  the menu (`app/PageShare.tsx`).
+
 ### How the build leaves things out
 
 - **One switch, set at build time.** `scripts/build-prod.mjs` gains a `native` target that sets
