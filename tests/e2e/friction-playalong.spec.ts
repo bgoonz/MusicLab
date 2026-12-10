@@ -367,12 +367,19 @@ test("Looper Pedal records a loop in bars, overdubs, mutes, undoes, saves a WAV 
   );
   await expect(frame.locator("#status")).toHaveText("Recording the loop");
   await expect(frame.getByRole("button", { name: "Stop early" })).toBeVisible();
-  await expect(frame.locator("#status")).toHaveText("Playing", {
+  // The loop closes and waits for Play.
+  await expect(frame.locator("#status")).toHaveText("Stopped", {
     timeout: 6_000,
   });
   await expect(page.getByTestId("looper-recording")).toHaveCount(0);
-  // Stop and Play, separate buttons.
-  await expect(frame.getByRole("button", { name: "Play" })).toBeDisabled();
+  await expect(
+    frame.getByRole("button", { name: "Stop", exact: true }),
+  ).toBeDisabled();
+  // Play, then Pause on the same button; Stop apart.
+  await frame.getByRole("button", { name: "Play" }).click();
+  await expect(frame.locator("#status")).toHaveText("Playing");
+  await frame.getByRole("button", { name: "Pause" }).click();
+  await expect(frame.locator("#status")).toHaveText("Paused");
   await frame.getByRole("button", { name: "Stop", exact: true }).click();
   await expect(frame.locator("#status")).toHaveText("Stopped");
   await expect(
@@ -391,7 +398,9 @@ test("Looper Pedal records a loop in bars, overdubs, mutes, undoes, saves a WAV 
     frame.getByRole("img", { name: "Layer 1 waveform" }),
   ).toBeVisible();
 
-  // An overdub records one pass over the playing loop.
+  // An overdub records one pass over the playing loop. (The app answers at most 10 requests a second:
+  // let Play, Pause, Stop and Play clear first.)
+  await page.waitForTimeout(1_100);
   await frame.getByRole("button", { name: "Overdub" }).click();
   await expect(page.getByTestId("looper-recording")).toContainText(
     "overdubbing layer 2",

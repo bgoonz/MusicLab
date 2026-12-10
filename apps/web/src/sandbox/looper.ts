@@ -193,6 +193,8 @@ interface Layer {
 interface Recording {
   layer: Layer;
   first: boolean;
+  /** An overdub pressed while the loop was stopped: it started the loop (at its own start). */
+  startedLoop?: boolean;
   /** Heard-aligned frames: the first frame recorded, and the end (exclusive; null until "finish" for a free loop). */
   startFrame: number;
   endFrame: number | null;
@@ -495,7 +497,7 @@ export class LooperHost {
         this.finish();
         return null;
       case "play":
-        await this.play(request.startAt);
+        await this.play(request.startAt, request.from);
         return null;
       case "stop":
         this.stop();
@@ -572,6 +574,7 @@ export class LooperHost {
     passes?: number;
     startOn?: "sound";
     quietFrom?: number;
+    playAfter?: boolean;
   }): Promise<{ id: string; startAt: number }> {
     const { env } = this.#o;
     if (this.#recording)
@@ -634,7 +637,8 @@ export class LooperHost {
       beatsPerBar: options.beatsPerBar ?? null,
       quantize: options.quantize,
       previewed: false,
-      stopAfter: false,
+      // A first layer asked not to play after it closes: as if Stop had been pressed at its end.
+      stopAfter: first && options.playAfter === false,
       level: 0,
       boost: this.#source === "midi" ? 1 : null,
       lastHeard: env.now(),
@@ -665,7 +669,10 @@ export class LooperHost {
       }
     } else {
       // An overdub plays the loop from its start if it was stopped, and lines up with it if it's playing.
-      if (!this.#play) this.#startPlaying(startTime, 0);
+      if (!this.#play) {
+        this.#startPlaying(startTime, 0);
+        recording.startedLoop = true;
+      }
       recording.anchorFrame = Math.round(this.#anchorTime() * rate);
       // Its count-in has the click alone: the loop drops out until the layer begins, then is heard
       // where it would have been.
@@ -1229,14 +1236,20 @@ export class LooperHost {
     this.#loud();
     if (recording.layer.source) recording.layer.source.stop();
     this.#release(recording.layer);
-    if (!this.#layers.length) this.#stopPlaying();
+    // An overdub from a stopped loop, cancelled before it began: the loop stays stopped, as it was.
+    const ctx = this.#ctx;
+    const before =
+      ctx !== null && ctx.currentTime < recording.startFrame / ctx.sampleRate;
+    if (!this.#layers.length || (recording.startedLoop && before))
+      this.#stopPlaying();
     if (!this.#layers.length && !this.#redo.length) this.#reset();
     this.#emit({ stopped: reason });
   }
 
   // ---------- playing ----------
 
-  async play(startAt?: number) {
+  /** Play from the loop's start, or `from` seconds into it (after a pause). */
+  async play(startAt?: number, from = 0) {
     if (!this.#frames || !this.#layers.length)
       throw new Error("There's no loop to play yet. Record a layer first.");
     const ctx = await this.#context();
@@ -1245,9 +1258,10 @@ export class LooperHost {
       now + LOOPER_LIMITS.maxLeadMs,
       Math.max(now, startAt ?? now),
     );
+    const offset = mod(Math.round(from * ctx.sampleRate), this.#frames);
     this.#startPlaying(
       Math.max(ctx.currentTime + LEAD, this.#o.env.contextTime(ctx, at)),
-      this.#reverse ? this.#frames : 0,
+      this.#reverse ? this.#frames - offset : offset,
     );
     this.#tick();
   }

@@ -691,6 +691,95 @@ describe("the app's looper", () => {
     expect(master.schedule.length).toBe(count);
   });
 
+  it("stops when the first layer closes if asked (playAfter false), then plays on Play", async () => {
+    const { host, advance, sources } = setup({ signal: () => 0.6 });
+    await host.handle(
+      {
+        action: "record",
+        bars: 1,
+        bpm: 120,
+        beatsPerBar: 4,
+        playAfter: false,
+      },
+      true,
+    );
+    advance(2_600);
+    expect(host.state.layers).toHaveLength(1);
+    expect(host.state.status).toBe("stopped");
+    expect(playing(sources)).toHaveLength(0);
+    // A free first layer closed by a press stops too.
+    host.clear();
+    advance(1_000);
+    await host.handle({ action: "record", playAfter: false }, true);
+    advance(1_500);
+    host.finish();
+    advance(200);
+    expect(host.state.layers).toHaveLength(1);
+    expect(host.state.status).toBe("stopped");
+    expect(playing(sources)).toHaveLength(0);
+    await host.handle({ action: "play" }, true);
+    expect(host.state.status).toBe("playing");
+  });
+
+  it("plays from a point in the loop (after a pause)", async () => {
+    const { host, advance, sources } = setup({ signal: () => 0.6 });
+    await host.handle(
+      {
+        action: "record",
+        bars: 1,
+        bpm: 120,
+        beatsPerBar: 4,
+        playAfter: false,
+      },
+      true,
+    );
+    advance(2_600);
+    await host.handle({ action: "play", from: 1 }, true);
+    const source = playing(sources)[0]!;
+    expect(source.started!.offset).toBeCloseTo(1, 3);
+    advance(100);
+    expect(host.state.position).toBeGreaterThan(1);
+    expect(host.state.position).toBeLessThan(1.2);
+  });
+
+  it("an overdub pressed on a stopped loop starts it at the top; cancelled before it begins, the loop stays stopped", async () => {
+    const { host, advance, sources } = setup({ signal: () => 0.6 });
+    await host.handle(
+      {
+        action: "record",
+        bars: 1,
+        bpm: 120,
+        beatsPerBar: 4,
+        playAfter: false,
+      },
+      true,
+    );
+    advance(2_600);
+    expect(host.state.status).toBe("stopped");
+    // Counting in for 2 s, then the loop plays from its top while the layer records one pass.
+    const at = host.state.start ?? BASE + 2_600 + 2_000;
+    await host.handle({ action: "record", startAt: at, passes: 1 }, true);
+    expect(host.state.status).toBe("waiting");
+    host.undo();
+    expect(host.state.status).toBe("stopped");
+    expect(playing(sources)).toHaveLength(0);
+    expect(host.state.layers).toHaveLength(1);
+    advance(1_000);
+    const top = BASE + 3_600 + 2_000;
+    await host.handle({ action: "record", startAt: top, passes: 1 }, true);
+    advance(2_100);
+    expect(host.state.status).toBe("overdubbing");
+    // It began at the loop's top.
+    expect(host.state.position).toBeLessThan(0.2);
+    advance(2_100);
+    // One pass, then the loop plays on with both layers.
+    expect(host.state.layers).toHaveLength(2);
+    expect(host.state.status).toBe("playing");
+    advance(4_000);
+    expect(host.state.layers).toHaveLength(2);
+    expect(host.state.status).toBe("playing");
+  });
+
   it("ends a recording when the microphone stops, by its own event or by going quiet, then records again", async () => {
     const { host, advance, audio, states } = setup({ signal: () => 0.6 });
     await host.handle(
