@@ -207,10 +207,16 @@ export class OnsetDetector {
       else if (this.envelope < threshold * 0.5) this.armed = true;
       if (this.envelopeHigh > thresholdHigh) this.armedHigh = false;
       else if (this.envelopeHigh < thresholdHigh * 0.5) this.armedHigh = true;
+      // A clap landing just after a dull note (the tool's marimba on a shared beat) is its own
+      // attack: the top band jumps far above the note's, so it fires again before the refractory ends.
+      const since = time - this.lastOnset;
+      const jump =
+        since > 0.008 &&
+        this.envelopeHigh > thresholdHigh &&
+        this.envelopeHigh > this.lastPeakHigh * 3;
       if (
-        rose &&
+        ((rose && since > this.refractory) || jump) &&
         !this.pending &&
-        time - this.lastOnset > this.refractory &&
         time - this.began >= 0.1
       ) {
         this.pending = { time, peak: level, peakHigh: levelHigh, hops: 0 };

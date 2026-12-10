@@ -454,22 +454,33 @@
   }
 
   /**
-   * Whether `time` is when one of the tool's own sounds (a note of the other voice, the quiet guide,
-   * a count-in click) would come back through the microphone: from 30 ms before it (mic timing is
-   * corrected for the round trip) to 120 ms after (for a device whose timing isn't measured).
+   * The tool's own sound (a note of the other voice, the quiet guide, a count-in click) that could be
+   * coming back through the microphone at `time`, the loudest if several: from 30 ms before it (mic
+   * timing is corrected for the round trip) to 120 ms after (a device whose timing isn't measured).
+   * `sounds` are { time, velocity, click }.
    */
-  function nearSound(sounds, time) {
-    return sounds.some((at) => time >= at - 0.03 && time <= at + 0.12);
+  function soundAt(sounds, time) {
+    let loudest = null;
+    for (const sound of sounds)
+      if (
+        time >= sound.time - 0.03 &&
+        time <= sound.time + 0.12 &&
+        (!loudest || sound.velocity > loudest.velocity)
+      )
+        loudest = sound;
+    return loudest;
   }
 
   /**
-   * What one microphone onset was. `mine` are the voices the player plays; `echo` the typical level
-   * of the tool's own notes as the microphone hears them (null until heard).
-   *   { kind: "clap", voices, offset }  for the nearest note of yours (both voices on a shared beat)
-   *   { kind: "echo", learn }           the tool's own sound; learn: its level, to tell claps from it
+   * What one microphone onset was. `mine` are the voices the player plays; `echo` how the tool's
+   * notes come back through the microphone, { level (per unit of velocity), bright }, null until heard.
+   *   { kind: "clap", voices, offset, at }  for the nearest note of yours, at `at` (both voices on a
+   *                                     shared beat)
+   *   { kind: "echo", learn }           the tool's own sound; learn: { level, bright } to learn from
    *   { kind: "other", voice }          a clap on the other voice's note
    *   { kind: "extra" }                 a clap near no note
-   * A clap at the same moment as the tool's sound counts only when clearly louder than its echo.
+   * A clap at the same moment as the tool's sound counts when it's clearly louder than that note's
+   * echo, overall or above about 1 kHz (a clap is noise up to several kHz; a marimba note isn't).
    */
   function judgeClap(onset, { groups, sounds, mine, echo }) {
     const i = nearestGroup(groups, onset.time);
@@ -481,21 +492,43 @@
           mine.includes(v),
         )
       : [];
-    if (nearSound(sounds, onset.time)) {
+    const sound = soundAt(sounds, onset.time);
+    if (sound) {
+      const learn = sound.click
+        ? null
+        : { level: onset.level / sound.velocity, bright: onset.bright ?? null };
+      const expected = echo ? echo.level * sound.velocity : null;
+      // Loudness above about 1 kHz: a clap has plenty there, the marimba little.
+      const bright =
+        echo !== null &&
+        echo.bright !== null &&
+        typeof onset.bright === "number" &&
+        onset.level * onset.bright >
+          2 * echo.level * echo.bright * sound.velocity;
+      if (sound.click && !voices.length) return { kind: "echo", learn: null };
       if (!voices.length) {
-        if (echo === null || onset.level <= echo * 2)
-          return { kind: "echo", learn: onset.level };
-      } else if (echo !== null && onset.level <= echo * 1.5)
+        if (echo === null || (!bright && onset.level <= expected * 2))
+          return { kind: "echo", learn };
+      } else if (echo !== null && !bright && onset.level <= expected * 1.5)
         return { kind: "echo", learn: null };
     }
-    if (voices.length) return { kind: "clap", voices, offset };
+    if (voices.length) return { kind: "clap", voices, offset, at: group.time };
     if (aimed) return { kind: "other", voice: group.hits[0].voice };
     return { kind: "extra" };
   }
 
-  /** The echo level after hearing one more of the tool's sounds: a running average. */
-  function learnEcho(echo, level) {
-    return echo === null ? level : echo * 0.7 + level * 0.3;
+  /** How the tool's notes come back, after hearing one more: running averages. */
+  function learnEcho(echo, heard) {
+    if (echo === null) return { ...heard };
+    return {
+      level: echo.level * 0.7 + heard.level * 0.3,
+      bright:
+        heard.bright === null
+          ? echo.bright
+          : echo.bright === null
+            ? heard.bright
+            : echo.bright * 0.7 + heard.bright * 0.3,
+    };
   }
   /* clap-math:end */
 
@@ -536,6 +569,7 @@
   let sounds = [];
   let echo = null;
   const starts = new Map(); // cycle → { start, length }, for placing a clap's mark
+  const credited = new Map(); // "voice@note time" → the clap counted for it: { time, bright, mark }
   // Session totals, across every time play is pressed: for the practice recap.
   const scores = [];
   let best = {};
@@ -722,11 +756,12 @@
     mark.style.left = `${4 + Math.min(1, Math.max(0, phase)) * 92}%`;
     mark.title = signed(Math.round(note.offsetMs));
     $(`track-${voice}`).append(mark);
+    return mark;
   }
 
-  /** A tap, clap or key for one voice. Scored straight away against that voice's notes. */
+  /** A tap, clap or key for one voice. Scored straight away against that voice's notes; returns its mark. */
   function tap(time = lab.clock.inputTime(), voice = yours()[0], say = null) {
-    if (!lab.clock.running || !voice) return;
+    if (!lab.clock.running || !voice) return null;
     played[voice].push(time);
     $(`pad-${voice}`).animate(
       [{ transform: "scale(0.97)" }, { transform: "none" }],
@@ -735,7 +770,7 @@
     if (listening && cycle <= 0) {
       $("last").textContent =
         "Just listen this cycle: you play from the next one.";
-      return;
+      return null;
     }
     const result = lab.score.match(expected[voice], played[voice], {
       missMs: missMs(),
@@ -746,12 +781,12 @@
     );
     const who =
       yours().length === 2 ? (voice === "a" ? "High: " : "Low: ") : "";
-    if (note) markHit(voice, note);
     $("last").textContent =
       say ??
       (note
         ? `${who}${signed(Math.round(note.offsetMs))}`
         : `${who}no note there`);
+    return note ? markHit(voice, note) : null;
   }
 
   for (const voice of ["a", "b"]) {
@@ -791,12 +826,25 @@
       echo,
     });
     if (heard.kind === "echo") {
-      if (heard.learn !== null) echo = learnEcho(echo, heard.learn);
+      if (heard.learn) echo = learnEcho(echo, heard.learn);
       return;
     }
     if (cycle < 0) return; // a clap during the count-in
     if (heard.kind === "clap") {
-      for (const voice of heard.voices) tap(onset.time, voice);
+      for (const voice of heard.voices) {
+        // One clap per note: two attacks on one note within 60 ms (a clap just after the speaker's
+        // soft note on the shared beat, before its echo is known, or a flam) keep the brighter.
+        const key = `${voice}@${heard.at.toFixed(3)}`;
+        const before = credited.get(key);
+        if (before && onset.time - before.time < 0.06) {
+          if ((onset.bright ?? 0) <= (before.bright ?? 0)) continue;
+          const index = played[voice].indexOf(before.time);
+          if (index >= 0) played[voice].splice(index, 1);
+          before.mark?.remove();
+        }
+        const mark = tap(onset.time, voice);
+        credited.set(key, { time: onset.time, bright: onset.bright, mark });
+      }
       return;
     }
     // Counted as an extra note of your voice, as a tap in the wrong place is.
@@ -882,6 +930,7 @@
     hits = [];
     sounds = [];
     starts.clear();
+    credited.clear();
     $("last").textContent = "";
     $("cycle").textContent = "";
     $("poly").classList.add("running");
@@ -898,7 +947,7 @@
   lab.clock.onBeat(
     ({ time, bar, beat, bpm, countingIn, ui }) => {
       if (countingIn) {
-        sounds.push(time);
+        sounds.push({ time, velocity: 1, click: true });
         ui(() => {
           $("state").textContent = `Count-in: ${beat + 1}`;
         });
@@ -913,7 +962,7 @@
         starts.set(bar, current);
         // For the microphone: this cycle's notes in both voices, and the next one's as far as it can be
         // known now (a clap a little early for the next downbeat arrives before its beat does).
-        sounds = sounds.filter((at) => at > time - 2);
+        sounds = sounds.filter((sound) => sound.time > time - 2);
         hits = hits.filter((hit) => hit.pass >= bar - 1 && hit.pass < bar);
         for (const pass of [bar, bar + 1])
           for (const voice of ["a", "b"])
@@ -934,6 +983,9 @@
               (t) => t >= time - missMs() / 1000,
             );
         const mine = listen ? [] : yours();
+        // Clapping by microphone, your clap carries the shared downbeat and the other voice plays it
+        // softly: a clap and a loud note at the same moment can't be told apart by ear or microphone.
+        const clapping = inputSelect.value === "mic" && mine.length > 0;
         for (const voice of ["a", "b"]) {
           const n = count(voice);
           for (let k = 0; k < n; k++) {
@@ -941,10 +993,13 @@
             const isYours = mine.includes(voice);
             if (isYours) expected[voice].push({ time: at, pass: bar, id: k });
             if (!isYours || guide.checked) {
-              sounds.push(at);
+              const velocity =
+                (k === 0 ? (clapping ? 0.25 : 0.95) : 0.7) *
+                (isYours ? 0.3 : 1);
+              sounds.push({ time: at, velocity, click: false });
               lab.sound.note(PITCH[voice], "16n", at, {
                 instrument: "marimba",
-                velocity: (k === 0 ? 0.95 : 0.7) * (isYours ? 0.3 : 1),
+                velocity,
               });
             }
           }
