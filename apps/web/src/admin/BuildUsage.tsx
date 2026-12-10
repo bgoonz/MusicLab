@@ -1,0 +1,185 @@
+import { useEffect, useState } from "react";
+import { useServices } from "../app/services";
+import { classes } from "../app/classes";
+import { FREE_API } from "../services/generation";
+import { workerFetch } from "../services/worker-request";
+import { Card } from "../ui";
+import { usd } from "./home";
+import styles from "./AdminPage.module.css";
+
+const c = classes(styles);
+
+/** What GET /free/admin/build-calls answers (apps/worker/src/build-calls.ts). */
+export interface BuildUsageSummary {
+  days: number;
+  builds: number;
+  calls: number;
+  costMicro: number;
+  byVariant: {
+    variant: string;
+    builds: number;
+    calls: number;
+    costMicro: number;
+    unknownCost: number;
+    promptTokens: number;
+    cacheReadTokens: number;
+    cacheWriteTokens: number;
+    completionTokens: number;
+    writes: number;
+  }[];
+  medianGapMinutes: number | null;
+  within5m: number | null;
+  within1h: number | null;
+  cacheCostRatio: number | null;
+}
+
+const pct = (share: number | null) =>
+  share === null ? "–" : `${Math.round(share * 100)}%`;
+const tokens = (n: number) =>
+  n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1000)}k`;
+
+/** One line on what the cache numbers mean, for Bryan. */
+export function cacheVerdict(summary: BuildUsageSummary): string {
+  if (summary.cacheCostRatio === null)
+    return "No cache activity yet: builds will show here as they happen.";
+  if (summary.cacheCostRatio > 1)
+    return `Caching cost more than it saved (${summary.cacheCostRatio.toFixed(2)}× the uncached price): builds are too far apart for the 1-hour cache.`;
+  return `Caching paid ${Math.round(summary.cacheCostRatio * 100)}% of the uncached price for the prompt.`;
+}
+
+/**
+ * Hosted builds' real usage by prompt variant (Investigation 07, stage 1): the cache hit rate, how far
+ * apart builds are and cost per build, which the benchmark can't show. Staff only, no user data.
+ */
+export function BuildUsage() {
+  const { auth } = useServices();
+  const [days, setDays] = useState(7);
+  const [data, setData] = useState<
+    BuildUsageSummary | "loading" | "staff" | "none"
+  >("loading");
+  useEffect(() => {
+    if (!FREE_API) {
+      setData("none");
+      return;
+    }
+    let live = true;
+    void auth
+      .idToken()
+      .then(async (token) => {
+        const response = await workerFetch(
+          `/free/admin/build-calls?days=${days}`,
+          { idToken: token, appCheck: false },
+        );
+        if (!live) return;
+        if (response.status === 403) return setData("staff");
+        const json = response.ok
+          ? ((await response.json()) as BuildUsageSummary & {
+              enabled: boolean;
+            })
+          : null;
+        setData(json?.enabled ? json : "none");
+      })
+      .catch(() => live && setData("none"));
+    return () => {
+      live = false;
+    };
+  }, [auth, days]);
+
+  return (
+    <Card
+      as="section"
+      pad="lg"
+      className={c("admin-card")}
+      id="build-usage"
+      data-testid="build-usage"
+    >
+      <h2>Build usage</h2>
+      <p className={c("muted small")}>
+        Every hosted build's AI calls: tokens, cache and cost by builder prompt.
+        No user ids or request text are kept.{" "}
+        <label>
+          Last{" "}
+          <select
+            value={days}
+            onChange={(event) => setDays(Number(event.target.value))}
+          >
+            {[1, 7, 30, 90].map((n) => (
+              <option key={n} value={n}>
+                {n === 1 ? "day" : `${n} days`}
+              </option>
+            ))}
+          </select>
+        </label>
+      </p>
+      {data === "loading" && <p className={c("muted small")}>Loading…</p>}
+      {data === "staff" && (
+        <p className={c("muted small")}>Only staff accounts can see this.</p>
+      )}
+      {data === "none" && (
+        <p className={c("muted small")}>
+          Not available here (no Worker, or it isn't recording yet).
+        </p>
+      )}
+      {typeof data === "object" && (
+        <>
+          <p>
+            {data.builds} builds, {data.calls} calls, {usd(data.costMicro)}.{" "}
+            {cacheVerdict(data)}
+          </p>
+          <p className={c("muted small")}>
+            Median gap between builds on the same model:{" "}
+            {data.medianGapMinutes === null
+              ? "–"
+              : `${Math.round(data.medianGapMinutes)} min`}
+            ; within 5 min: {pct(data.within5m)}; within 1 hour:{" "}
+            {pct(data.within1h)}.
+          </p>
+          {data.byVariant.length > 0 && (
+            <table className={c("small")}>
+              <thead>
+                <tr>
+                  <th>Prompt</th>
+                  <th>Builds</th>
+                  <th>Calls</th>
+                  <th>Cost per build</th>
+                  <th>Cache read</th>
+                  <th>Cache written</th>
+                  <th>Uncached in</th>
+                  <th>Out</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.byVariant.map((v) => (
+                  <tr key={v.variant}>
+                    <td>{v.variant}</td>
+                    <td>{v.builds}</td>
+                    <td>{v.calls}</td>
+                    <td>
+                      {usd(v.builds ? v.costMicro / v.builds : 0)}
+                      {v.unknownCost ? ` (+${v.unknownCost} unpriced)` : ""}
+                    </td>
+                    <td>{tokens(v.cacheReadTokens)}</td>
+                    <td>
+                      {tokens(v.cacheWriteTokens)} ({v.writes} writes)
+                    </td>
+                    <td>
+                      {tokens(
+                        Math.max(
+                          0,
+                          v.promptTokens -
+                            v.cacheReadTokens -
+                            v.cacheWriteTokens,
+                        ),
+                      )}
+                    </td>
+                    <td>{tokens(v.completionTokens)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
+      )}
+    </Card>
+  );
+}
