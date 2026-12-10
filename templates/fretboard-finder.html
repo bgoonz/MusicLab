@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "fretboard-finder",
-    "version": 3,
+    "version": 4,
     "sdkVersion": "0",
     "title": "Fretboard Finder",
     "description": "Learn the notes on the neck of a guitar, bass or ukulele: name the marked fret, or find a named note by tapping it or playing it on your instrument. Practise the strings you choose, and see how you're doing on each one.",
@@ -149,6 +149,7 @@
     <div class="lab-feedback" id="feedback" role="status">
       What note is this?
     </div>
+    <p class="lab-hint" id="pairHint" role="status"></p>
     <button type="button" id="reveal" hidden>Show me</button>
     <button class="lab-primary" id="next" hidden>Next</button>
   </div>
@@ -204,6 +205,31 @@
 </div>
 
 <script>
+  // The line under the feedback after a wrong answer: what separates the pick from the right answer
+  // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
+  // (the next question). A hint that can't be made is left out.
+  let pairHintFor = null;
+  function showPairHint(make) {
+    let text = "";
+    try {
+      text = make() || "";
+    } catch {
+      text = "";
+    }
+    document.getElementById("pairHint").textContent = text;
+    pairHintFor = text ? document.getElementById("feedback").textContent : null;
+  }
+  new MutationObserver(() => {
+    if (
+      pairHintFor !== null &&
+      document.getElementById("feedback").textContent !== pairHintFor
+    )
+      showPairHint(() => "");
+  }).observe(document.getElementById("feedback"), {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
   const NAMES = [
     "C",
     "C#",
@@ -477,6 +503,7 @@
         .find((b) => b.textContent === correctName)
         .classList.add("lab-correct");
     settle(right, right ? `Yes, ${correctName}.` : `That was ${correctName}.`);
+    if (!right) showPairHint(() => lab.theory.hint.note(correctName, name));
   }
 
   /** Find it: a tap on the asked string counts; a tap on another string only says which string it was. */
@@ -499,6 +526,17 @@
         ? `Yes, ${name} is fret ${fret} on the ${stringName(string)}.`
         : `That's ${NAMES[midi % 12]}; ${name} is fret ${current.fret}.`,
     );
+    if (!right)
+      showPairHint(() =>
+        lab.theory.hint.fretboard(
+          current,
+          { string, fret },
+          {
+            tuning,
+            names: tuning.map((_, i) => stringName(i)),
+          },
+        ),
+      );
   }
 
   // Find it by playing: a note counts once it's held steady for three readings (about 75 ms). The right

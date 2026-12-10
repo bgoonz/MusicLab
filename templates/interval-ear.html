@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "interval-ear",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Interval Ear Trainer",
     "description": "Hear two notes and name the distance between them, up to two octaves. Choose ascending, descending, mixed or both notes together; it keeps your accuracy per interval and asks the weak ones more often.",
@@ -140,6 +140,7 @@
     <div id="pick-list"></div>
   </fieldset>
   <div class="lab-feedback" id="feedback" role="status"></div>
+  <p class="lab-hint" id="pairHint" role="status"></p>
   <div class="lab-choices" id="choices"></div>
   <details class="lab-card" id="progress">
     <summary>Your intervals <span class="lab-muted" id="weak"></span></summary>
@@ -162,6 +163,31 @@
 </div>
 
 <script>
+  // The line under the feedback after a wrong answer: what separates the pick from the right answer
+  // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
+  // (the next question). A hint that can't be made is left out.
+  let pairHintFor = null;
+  function showPairHint(make) {
+    let text = "";
+    try {
+      text = make() || "";
+    } catch {
+      text = "";
+    }
+    document.getElementById("pairHint").textContent = text;
+    pairHintFor = text ? document.getElementById("feedback").textContent : null;
+  }
+  new MutationObserver(() => {
+    if (
+      pairHintFor !== null &&
+      document.getElementById("feedback").textContent !== pairHintFor
+    )
+      showPairHint(() => "");
+  }).observe(document.getElementById("feedback"), {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
   // Past the octave, the names musicians use (a minor 9th, not "minor 2nd + 1 octave").
   const COMPOUND_NAMES = {
     13: "minor 9th",
@@ -413,6 +439,7 @@
         ? `Which interval was that (${DIRECTION_NAMES[direction]})?`
         : "Which interval was that?";
     $("feedback").className = "lab-feedback";
+    showPairHint(() => "");
     for (const button of $("choices").children) {
       button.disabled = false;
       button.classList.remove("lab-correct", "lab-wrong");
@@ -455,6 +482,14 @@
       : `That was ${/^[aeiou]/i.test(current.interval.name) ? "an" : "a"} ${current.interval.name}. Tap your answer to hear the difference.`;
     $("feedback").className =
       `lab-feedback ${isRight ? "lab-good" : "lab-bad"}`;
+    showPairHint(() =>
+      isRight
+        ? ""
+        : lab.theory.hint.interval(
+            current.interval.semitones,
+            interval.semitones,
+          ),
+    );
     // The choices stay live: each now plays its own interval from the same note.
     $("start").disabled = false;
     render();

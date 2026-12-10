@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "roman-numeral-decoder",
-    "version": 3,
+    "version": 4,
     "sdkVersion": "0",
     "title": "Roman Numeral Decoder",
     "description": "Turn Roman numerals into chords in any key, or name the numeral for a chord, with triads or sevenths. The Chromatic level adds secondary dominants, borrowed chords, the Neapolitan sixth and the Italian, French and German augmented sixths, spelled note by note.",
@@ -199,6 +199,7 @@
   </div>
   <div class="lab-choices" id="answers"></div>
   <div class="lab-feedback" id="feedback" role="status"></div>
+  <p class="lab-hint" id="pairHint" role="status"></p>
   <p class="lab-muted why" id="why"></p>
   <div
     class="lab-row next-row"
@@ -210,6 +211,31 @@
 </div>
 
 <script>
+  // The line under the feedback after a wrong answer: what separates the pick from the right answer
+  // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
+  // (the next question). A hint that can't be made is left out.
+  let pairHintFor = null;
+  function showPairHint(make) {
+    let text = "";
+    try {
+      text = make() || "";
+    } catch {
+      text = "";
+    }
+    document.getElementById("pairHint").textContent = text;
+    pairHintFor = text ? document.getElementById("feedback").textContent : null;
+  }
+  new MutationObserver(() => {
+    if (
+      pairHintFor !== null &&
+      document.getElementById("feedback").textContent !== pairHintFor
+    )
+      showPairHint(() => "");
+  }).observe(document.getElementById("feedback"), {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
   const $ = (id) => document.getElementById(id);
   const { Key } = lab.theory;
   lab.sound.load("piano");
@@ -588,6 +614,17 @@
         sounds(button.dataset.value) === sounds(current.notes);
       $("feedback").textContent =
         `✗ ${sameSound ? "Right sound, wrong spelling. " : ""}It's ${rightAnswer}: ${current.numeral} in ${keyShown(current)} is ${spelledAs}.`;
+      showPairHint(() => {
+        const pick = button.dataset.value;
+        if (options.direction !== "numeral")
+          return lab.theory.hint.numeral(rightAnswer, pick, theoryKey(current));
+        if (chromatic)
+          return lab.theory.hint.spelling(
+            rightAnswer.split(" "),
+            pick.split(" "),
+          );
+        return lab.theory.hint.chord(rightAnswer, pick);
+      });
       missed.set(itemLabel(current), (missed.get(itemLabel(current)) ?? 0) + 1);
     }
     if (chromatic) {

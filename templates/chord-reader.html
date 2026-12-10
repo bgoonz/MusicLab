@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-reader",
-    "version": 1,
+    "version": 2,
     "sdkVersion": "0",
     "title": "Chord Reader",
     "description": "A chord appears on the staff and you name its root and quality: triads, seventh chords and suspended chords, and if you like, the inversion (with figured-bass names). Any clef or the grand staff, untimed or as a challenge.",
@@ -192,6 +192,7 @@
     <lab-staff id="staff" clef="treble" scale="2"></lab-staff>
   </div>
   <div class="lab-feedback" id="feedback" role="status"></div>
+  <p class="lab-hint" id="pairHint" role="status"></p>
 
   <div class="answers">
     <div id="rowRoot">
@@ -301,6 +302,31 @@
 </div>
 
 <script>
+  // The line under the feedback after a wrong answer: what separates the pick from the right answer
+  // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
+  // (the next question). A hint that can't be made is left out.
+  let pairHintFor = null;
+  function showPairHint(make) {
+    let text = "";
+    try {
+      text = make() || "";
+    } catch {
+      text = "";
+    }
+    document.getElementById("pairHint").textContent = text;
+    pairHintFor = text ? document.getElementById("feedback").textContent : null;
+  }
+  new MutationObserver(() => {
+    if (
+      pairHintFor !== null &&
+      document.getElementById("feedback").textContent !== pairHintFor
+    )
+      showPairHint(() => "");
+  }).observe(document.getElementById("feedback"), {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
   const $ = (id) => document.getElementById(id);
   const { Note, Chord } = lab.theory;
   const staff = $("staff");
@@ -868,6 +894,23 @@
       : `It's ${name}${where}.${hint}`;
     $("feedback").className =
       `lab-feedback ${isRight ? "lab-good" : "lab-bad"}`;
+    // One sentence for each part that's wrong (root, quality, inversion).
+    showPairHint(() =>
+      isRight
+        ? ""
+        : lab.theory.hint.chord(
+            { root: q.root, quality: q.type.symbol, inversion: q.inversion },
+            {
+              root: picks.root,
+              quality: picks.quality,
+              inversion: askInversion()
+                ? $("figures").checked
+                  ? FIGURES[kindOf(q.type)].indexOf(picks.inversion)
+                  : Number(picks.inversion)
+                : q.inversion,
+            },
+          ),
+    );
     if ($("hearAfter").checked) play();
     showStats();
     showProgress();

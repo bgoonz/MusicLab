@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-quality-ear",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Chord Quality Ear Trainer",
     "description": "Hear a chord and name its quality: major, minor, diminished, augmented, suspended, sixths and sevenths, in root position or inverted. It keeps your accuracy per chord type and asks the weak ones more often.",
@@ -138,6 +138,7 @@
     </label>
   </div>
   <div class="lab-feedback" id="feedback" role="status"></div>
+  <p class="lab-hint" id="pairHint" role="status"></p>
   <div class="lab-choices" id="choices"></div>
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
@@ -172,6 +173,31 @@
 </div>
 
 <script>
+  // The line under the feedback after a wrong answer: what separates the pick from the right answer
+  // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
+  // (the next question). A hint that can't be made is left out.
+  let pairHintFor = null;
+  function showPairHint(make) {
+    let text = "";
+    try {
+      text = make() || "";
+    } catch {
+      text = "";
+    }
+    document.getElementById("pairHint").textContent = text;
+    pairHintFor = text ? document.getElementById("feedback").textContent : null;
+  }
+  new MutationObserver(() => {
+    if (
+      pairHintFor !== null &&
+      document.getElementById("feedback").textContent !== pairHintFor
+    )
+      showPairHint(() => "");
+  }).observe(document.getElementById("feedback"), {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
   const QUALITIES = [
     { name: "Major", symbol: "M", on: true },
     { name: "Minor", symbol: "m", on: true },
@@ -388,6 +414,7 @@
     buildChoices();
     $("feedback").textContent = "What kind of chord is this?";
     $("feedback").className = "lab-feedback";
+    showPairHint(() => "");
     $("start").textContent = "Next";
     $("start").disabled = true;
     $("replay").hidden = false;
@@ -428,6 +455,11 @@
       ? `Correct: ${chordName}.`
       : `That was ${chordName}. Tap your answer to hear the difference.`;
     $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
+    showPairHint(() =>
+      right
+        ? ""
+        : lab.theory.hint.quality(current.quality.symbol, quality.symbol),
+    );
     $("start").disabled = false;
     render();
     if (right && $("auto").checked) autoNext = window.setTimeout(next, 1800);

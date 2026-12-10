@@ -1,5 +1,6 @@
 import * as Tonal from "tonal";
 import { chordTimeline } from "./chord-timeline";
+import { hint } from "./hints";
 import { NAMING_SYSTEMS, noteLabel, octaveName } from "./note-names";
 import { analyze, numeral, numerals } from "./numerals";
 import { spellMidi } from "./spelling";
@@ -41,6 +42,12 @@ export function createTheory() {
     analyze,
     /** Every numeral analyze can return in a key, for quizzes: numerals("c", { sevenths: false }). */
     numerals,
+
+    /**
+     * One-line hints after a wrong quiz answer, saying what separates the pick from the right answer:
+     * hint.interval("M3", "m3") → "A half step wider: major 3rd, not minor 3rd." See REFERENCE.md.
+     */
+    hint,
 
     /** A twelve-tone row's matrix, labels and every P, R, I and RI form. */
     toneRow,
