@@ -67,7 +67,8 @@ const ODE = [...PHRASE, 64, 62, 62, ...PHRASE, 62, 60, 60];
 test("every built-in tune draws one score note per written note", async ({ page }) => {
   const frame = await open(page);
   const sandbox = sandboxFrame(page);
-  const ids = await frame.locator("#tune option").evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value));
+  // Built-in tunes only: the score library's melodies come in an optgroup (score-library.spec.ts).
+  const ids = await frame.locator("#tune > option").evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value));
   expect(ids).toHaveLength(20);
   for (const id of ids) {
     await frame.locator("#tune").selectOption(id);

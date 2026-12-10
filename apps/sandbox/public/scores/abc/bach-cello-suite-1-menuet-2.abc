@@ -1,0 +1,14 @@
+X:1
+T:Cello Suite No. 1: Menuet II, BWV 1007
+C:Johann Sebastian Bach
+S:Mutopia Project, typeset by Andreas Scherer (Public domain)
+M:3/4
+L:1/16
+Q:1/4=120
+K:Dm clef=bass
+B,2 A,2 B,2 D,2 _E,2 G,,2 | F,,4 A,4 D,4 | G,2 _G,2 =G,2 B,,2 C,2 _E,,2 | D,,2 A,,2 D,2 G,2 _G,2 A,2 |
+B,2 A,2 B,2 D,2 _E,2 G,,2 | F,,4 A,4 D,4 | G,2 _G,2 =G,2 B,,2 C,2 _E,,2 | D,,2 G,2 _G,8 |
+D,2 _G,2 A,2 C2 _E2 D2 | C2 B,2 A,2 B,2 G,4 | C,2 E,2 G,2 B,2 D2 C2 | B,2 A,2 G,2 A,2 F,2 _E,2 |
+D,2 F,2 B,2 A,2 B,2 D,2 | _E,2 G,2 B,2 A,2 B,2 D2 | C2 _E2 D2 B,2 F,2 A,2 | B,2 F,2 D,2 F,2 B,,4 |
+=B,,2 D,2 F,2 _A,2 G,2 F,2 | _E,2 G,2 C2 D2 _E4 | A,,2 C,2 _E,2 G,2 F,2 E,2 | D,2 F,2 B,2 C2 D4 |
+_G,,2 A,,2 C,2 _E,2 D,2 C,2 | B,,2 D,2 G,2 A,2 B,2 G,2 | C,2 B,2 A,2 G,2 D,2 _G,2 | G,,12 |]

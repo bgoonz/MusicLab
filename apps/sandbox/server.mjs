@@ -26,6 +26,14 @@ const TYPES = {
   ".mp3": "audio/mpeg",
   ".ogg": "audio/ogg",
   ".wav": "audio/wav",
+  // The score library (public/scores/).
+  ".mid": "audio/midi",
+  ".mxl": "application/vnd.recordare.musicxml",
+  ".musicxml": "application/vnd.recordare.musicxml+xml",
+  ".abc": "text/vnd.abc; charset=utf-8",
+  ".gp": "application/octet-stream",
+  ".txt": "text/plain; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
 };
 
 const url = new URL(SANDBOX_ORIGIN);

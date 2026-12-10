@@ -332,6 +332,28 @@
     }),
   );
 
+  // The score library's melodies (lab.library): songs, fiddle tunes, cello and viola lines. Added when
+  // it loads; without it the built-in tunes are all there is.
+  let library = [];
+  let wantedLibrary = null;
+  lab.library.list({ format: ["musicxml", "midi", "abc"], instrument: ["voice", "violin", "viola", "cello", "strings", "melody"] }).then((entries) => {
+    library = entries.filter((e) => !e.builtIn);
+    if (!library.length) return;
+    const group = document.createElement("optgroup");
+    group.label = "Library";
+    for (const e of library) group.append(new Option(`${e.title} (${e.composer.replace(/\s*\(.*\)$/, "")})`, `lib:${e.id}`));
+    $("tune").append(group);
+    for (const e of library) {
+      const item = document.createElement("li");
+      item.textContent = `${e.title}: ${e.composer}. ${e.credit} (${e.license}).`;
+      $("credits").append(item);
+    }
+    if (wantedLibrary && library.some((e) => `lib:${e.id}` === wantedLibrary)) {
+      $("tune").value = wantedLibrary;
+      choose();
+    }
+  });
+
   const preferences = () => ({
     tune: $("tune").value === "mine" ? "ode-to-joy" : $("tune").value,
     ...Object.fromEntries(Object.entries(setting).map(([key, el]) => [key, el.value])),
@@ -349,6 +371,7 @@
     $("click").checked = Boolean(start.click);
     const wanted = lab.excerpt ? "excerpt" : start.tune;
     $("tune").value = TUNES.some((t) => t.id === wanted) || wanted === "excerpt" ? wanted : "ode-to-joy";
+    if (String(wanted).startsWith("lib:")) wantedLibrary = wanted;
     showInput();
     choose();
   });
@@ -379,7 +402,25 @@
     $("dropped").textContent = "";
     if (id === "excerpt" && lab.excerpt) passage = lab.excerpt;
     else if (id === "mine" && mineOpened) passage = mineOpened.passage;
+    else if (id.startsWith("lib:")) return void chooseLibrary(id);
     else passage = lab.reading.abc(TUNES.find((t) => t.id === id)?.abc ?? TUNES[0].abc);
+    ready();
+  }
+
+  async function chooseLibrary(id) {
+    const entry = library.find((e) => `lib:${e.id}` === id);
+    $("feedback").textContent = "Opening…";
+    try {
+      const opened = await lab.reading.open(await lab.library.open(entry));
+      if ($("tune").value !== id) return; // chose another meanwhile
+      passage = opened;
+      ready();
+    } catch (error) {
+      $("feedback").textContent = `Couldn't open ${entry?.title ?? "that piece"}. Choose another.`;
+    }
+  }
+
+  function ready() {
     if (passage.dropped?.length) $("dropped").textContent = `Melody only. Left out: ${passage.dropped.join("; ")}.`;
     from = 0;
     to = Math.min(passage.bars, MAX_BARS) - 1;
@@ -417,8 +458,11 @@
     lab.clock.setMeter(meter.beats, meter.unit);
     lab.clock.bpm = passage.tempo ?? 90;
     const tune = TUNES.find((t) => t.id === $("tune").value);
+    const fromLibrary = library.find((e) => `lib:${e.id}` === $("tune").value);
     $("about").textContent = tune
       ? `${tune.level} · ${tune.by}`
+      : fromLibrary
+      ? `${fromLibrary.level[0].toUpperCase()}${fromLibrary.level.slice(1)} · ${fromLibrary.composer}`
       : `${passage.part || "Melody"}${passage.bars > MAX_BARS ? ` · bars ${from + 1}–${to + 1}` : ""}`;
     showTempo();
     $("feedback").textContent = "Read it through, then press Start.";

@@ -10,6 +10,13 @@ import {
 } from "../services/excerpts";
 import type { ParsedPart, ParsedScore } from "./musicxml";
 import { readPastedTab, readScoreFile } from "./read-score";
+import {
+  fetchLibraryFile,
+  groupLibrary,
+  libraryLabel,
+  loadLibrary,
+  type LibraryEntry,
+} from "./score-library";
 import styles from "./ExcerptPicker.module.css";
 import { useConfirm } from "../app/ConfirmDialog";
 import { Button, Card, Field } from "../ui";
@@ -63,7 +70,8 @@ E|---------|---------|`;
 
 /**
  * Pick the passage of real music a tool works with (tools with "excerpt": true): one of your
- * imported excerpts, or import a file (MusicXML, Guitar Pro or text tab) or paste text tab, and
+ * imported excerpts, or import a file (MusicXML, Guitar Pro or text tab), paste text tab or open
+ * one from the score library (score-library.ts), and
  * choose a part and bars. The choice is remembered for the tool on this device.
  */
 export function ExcerptPicker({
@@ -84,6 +92,9 @@ export function ExcerptPicker({
   const [busy, setBusy] = useState(false);
   const [pasting, setPasting] = useState(false);
   const [pasted, setPasted] = useState("");
+  const [browsing, setBrowsing] = useState(false);
+  const [library, setLibrary] = useState<LibraryEntry[] | null>(null);
+  const [libraryPick, setLibraryPick] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const latest = useRef(onChange);
   latest.current = onChange;
@@ -164,6 +175,36 @@ export function ExcerptPicker({
           (n) => n.measure >= editing.from && n.measure <= editing.to,
         ).length
       : 0;
+
+  function openLibrary() {
+    const next = !browsing;
+    setBrowsing(next);
+    setPasting(false);
+    setError(null);
+    if (next && library === null)
+      void loadLibrary().then((files) =>
+        setLibrary(files.filter((f) => ["musicxml", "guitar-pro", "text-tab"].includes(f.format))),
+      );
+  }
+
+  async function readLibraryFile() {
+    const entry = library?.find((e) => e.id === libraryPick);
+    if (!entry) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const score = await readScoreFile(await fetchLibraryFile(entry));
+      // The library's title: a song's file is often titled by its set ("4 Lieder, Op. 96").
+      startEditing({ ...score, title: entry.title }, entry.file.split("/").pop()!);
+      setBrowsing(false);
+    } catch (e) {
+      setError(`Couldn't open ${entry.title}: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const libraryEntry = library?.find((e) => e.id === libraryPick) ?? null;
 
   function readPasted() {
     setError(null);
@@ -307,10 +348,21 @@ export function ExcerptPicker({
           disabled={busy}
           onClick={() => {
             setPasting(!pasting);
+            setBrowsing(false);
             setError(null);
           }}
         >
           Paste tab
+        </Button>
+        <Button
+          size="sm"
+          data-testid="excerpt-library"
+          aria-expanded={browsing}
+          disabled={busy}
+          onClick={openLibrary}
+          title="Free scores and tabs that come with Practice Lab"
+        >
+          Library…
         </Button>
         <input
           ref={fileInput}
@@ -321,6 +373,59 @@ export function ExcerptPicker({
           onChange={(event) => void onFile(event.target.files?.[0])}
         />
       </div>
+
+      {browsing && (
+        <div className={c("excerpt-paste")} data-testid="excerpt-library-panel">
+          {library === null ? (
+            <p className={c("muted small")}>Loading the library…</p>
+          ) : library.length === 0 ? (
+            <p className={c("muted small")}>
+              The library isn't available right now. You can still import a file.
+            </p>
+          ) : (
+            <>
+              <Field label="Free scores and tabs (public domain or Creative Commons)">
+                <select
+                  data-testid="excerpt-library-select"
+                  value={libraryPick}
+                  onChange={(event) => setLibraryPick(event.target.value)}
+                >
+                  <option value="">Choose a piece…</option>
+                  {groupLibrary(library).map(([group, entries]) => (
+                    <optgroup key={group} label={group}>
+                      {entries.map((e) => (
+                        <option key={e.id} value={e.id}>
+                          {libraryLabel(e)}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </Field>
+              {libraryEntry && (
+                <p className={c("muted small")} data-testid="excerpt-library-credit">
+                  {libraryEntry.composer}. {libraryEntry.credit} (
+                  <a href={libraryEntry.licenseUrl} target="_blank" rel="noreferrer">
+                    {libraryEntry.license}
+                  </a>
+                  ), level: {libraryEntry.level}.
+                </p>
+              )}
+              <div className={c("row")}>
+                <Button
+                  variant="primary"
+                  data-testid="excerpt-library-open"
+                  disabled={!libraryEntry || busy}
+                  onClick={() => void readLibraryFile()}
+                >
+                  Open
+                </Button>
+                <Button onClick={() => setBrowsing(false)}>Cancel</Button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       {pasting && (
         <div className={c("excerpt-paste")}>
