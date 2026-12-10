@@ -110,6 +110,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Claude / Mac (`claude/polyrhythm-clap`, worktree `.claude/worktrees/standard-metronome`): Polyrhythm Trainer clap input: `templates/polyrhythm-trainer.html`, shared onset code in `packages/sdk/src/input/`, tests.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
