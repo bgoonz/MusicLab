@@ -109,6 +109,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Bryan / Mac, desktop app (Claude, score library; worktree qwerty-piano-1d0e5d, branch claude/score-library-31dcf2): `apps/sandbox/public/scores/` (new), `docs/plans/score-library.md` (new), the passage picker's Library choice (`apps/web/src/excerpts/`), small additive Library lists in the score/tab templates, sandbox `connect-src` for `/scores/`, `/about` credits.
 
 ## Work in progress
 
