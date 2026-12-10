@@ -135,14 +135,38 @@ const LessonPage = lazyRoute(
   () => import("../lessons/LessonPage"),
   (m) => m.LessonPage,
 );
-const LivePage = lazyRoute(
-  () => import("../live/LivePage"),
-  (m) => m.LivePage,
-);
-const LiveRoomPage = lazyRoute(
-  () => import("../live/LiveRoomPage"),
-  (m) => m.LiveRoomPage,
-);
+/** Live lessons (a video call with chat) are left out of the apps (Bryan, 10 December 2026). */
+function LiveOnWebsitePage() {
+  usePageMeta("On the website | Practice Lab", "", { index: false });
+  return (
+    <main className={c("page narrow")}>
+      <PageHeader
+        title="On the website"
+        lede={
+          <>
+            Live lessons are on the website, practicelabmusic.com.{" "}
+            <Link to="/">Back to the library</Link>.
+          </>
+        }
+      />
+    </main>
+  );
+}
+const LIVE_ON_WEBSITE: LazyRoute = Object.assign(LiveOnWebsitePage, {
+  preload: () => Promise.resolve(),
+});
+const LivePage = IS_NATIVE
+  ? LIVE_ON_WEBSITE
+  : lazyRoute(
+      () => import("../live/LivePage"),
+      (m) => m.LivePage,
+    );
+const LiveRoomPage = IS_NATIVE
+  ? LIVE_ON_WEBSITE
+  : lazyRoute(
+      () => import("../live/LiveRoomPage"),
+      (m) => m.LiveRoomPage,
+    );
 const AudioPracticePage = lazyRoute(
   () => import("../audio/AudioPracticePage"),
   (m) => m.AudioPracticePage,

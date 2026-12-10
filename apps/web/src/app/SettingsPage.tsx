@@ -37,6 +37,7 @@ import styles from "./SettingsPage.module.css";
 import { SETTINGS as T } from "./SettingsPage.messages";
 import { Text } from "./RichText";
 import { APP_BUILD, APP_BUILT_AT, IS_NATIVE } from "../platform";
+import { WEB_ONLY_BETA } from "./features";
 import { FEEDBACK_FORM } from "./ContactForm";
 import { SignInButton } from "./SignInButton";
 import { Button, Card, Field, Notice, PageHeader } from "../ui";
@@ -262,7 +263,11 @@ export function SettingsPage() {
                   {IS_NATIVE ? T.beta.introApp : T.beta.intro}
                 </p>
                 <div className={c("settings-grid")}>
-                  {BETA_FEATURES.map((name) => (
+                  {BETA_FEATURES.filter(
+                    (name) =>
+                      !IS_NATIVE ||
+                      !(WEB_ONLY_BETA as readonly string[]).includes(name),
+                  ).map((name) => (
                     <label key={name} className={c("inline")}>
                       <input
                         type="checkbox"

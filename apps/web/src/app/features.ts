@@ -56,8 +56,14 @@ export function useFeature(name: UnfinishedFeature): boolean {
   return !IS_NATIVE && on;
 }
 
-/** Pages the iOS and Android apps leave out (App.tsx shows "On the website" there instead). */
-const WEB_ONLY_PATHS = ["/new", "/admin"];
+/**
+ * Pages the iOS and Android apps leave out (App.tsx shows "On the website" there instead). Live lessons
+ * is a video call with chat, left out of the store builds (Bryan, 10 December 2026; app-store-listing.md).
+ */
+const WEB_ONLY_PATHS = ["/new", "/admin", "/live"];
+
+/** Beta features the apps don't offer at all: their switch isn't shown in Settings there. */
+export const WEB_ONLY_BETA = ["live"] as const;
 
 /** The app addresses hidden right now. */
 export function useHiddenPaths(): string[] {
