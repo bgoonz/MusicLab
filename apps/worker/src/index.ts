@@ -1,3 +1,4 @@
+import { BuildCallStore } from "./build-calls";
 import { AdminReports } from "./admin-reports";
 import { createOpenRouterModel } from "@practice-lab/generator";
 import { createFreeApp } from "./app";
@@ -98,6 +99,7 @@ export default {
       ledger: new CreditLedger(env.DB),
       rewardFeedback: new RewardFeedbackStore(env.DB),
       adminReports: new AdminReports(env.DB),
+      buildCalls: new BuildCallStore(env.DB),
       ...(env.INDEXNOW_KEY
         ? { indexNow: { key: String(env.INDEXNOW_KEY) } }
         : {}),

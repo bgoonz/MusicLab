@@ -1,3 +1,4 @@
+import { BuildCallStore, type BuildCallSummary } from "./build-calls";
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { ChatModel, CompletionRequest } from "@practice-lab/generator";
@@ -99,6 +100,7 @@ function setup(
     paidChat?: ChatModel;
     chat?: ChatModel;
     adminReports?: boolean;
+    buildCalls?: boolean;
     runDeadlineMs?: number;
     indexNow?: { key: string; fetch?: typeof fetch };
     waitUntil?: (promise: Promise<unknown>) => void;
@@ -172,6 +174,7 @@ function setup(
           setup: { paidKey: true, relay: false },
         }
       : {}),
+    ...(options.buildCalls ? { buildCalls: new BuildCallStore(db) } : {}),
     ...(options.runDeadlineMs ? { runDeadlineMs: options.runDeadlineMs } : {}),
     ...(options.indexNow ? { indexNow: options.indexNow } : {}),
     ...(options.waitUntil ? { waitUntil: options.waitUntil } : {}),
@@ -335,7 +338,8 @@ describe("free builds", () => {
     const result = await t.build("ann");
     spy.mockRestore();
     const last = result.events?.at(-1) as
-      { code?: string; message?: string } | undefined;
+      | { code?: string; message?: string }
+      | undefined;
     expect(last?.code).toBeUndefined();
     expect(last?.message).toContain("out of credits");
   });
@@ -2132,8 +2136,12 @@ describe("buying and spending credits", () => {
     expect(checkout.status).toBe(413);
     // An ordinary checkout and its signed event still go through.
     expect(
-      (await t.request("/free/checkout", { user: "a", body: { pack: "small" } }))
-        .status,
+      (
+        await t.request("/free/checkout", {
+          user: "a",
+          body: { pack: "small" },
+        })
+      ).status,
     ).toBe(200);
     expect((await webhook(t.app, paid())).status).toBe(200);
     expect((await ledger.balance("a")).availableMicro).toBe(2_500_000);
@@ -3349,6 +3357,23 @@ describe("admin overview and money (staff only, read only)", () => {
     );
   });
 
+  it("records each hosted build's calls (usage only) and shows staff the summary", async () => {
+    const t = setup({ staff: ["bryan"], buildCalls: true });
+    expect((await t.build("a")).status).toBe(200);
+    expect((await t.build("b")).status).toBe(200);
+    expect(
+      (await t.request("/free/admin/build-calls", { user: "a" })).status,
+    ).toBe(403);
+    const body = (await (
+      await t.request("/free/admin/build-calls?days=7", { user: "bryan" })
+    ).json()) as BuildCallSummary & { enabled: boolean };
+    expect(body).toMatchObject({ enabled: true, days: 7, builds: 2 });
+    expect(body.byVariant).toEqual([
+      expect.objectContaining({ variant: "curated-v1", builds: 2 }),
+    ]);
+    expect(body.costMicro).toBeGreaterThan(0);
+  });
+
   it("gives staff the budget, the paid key's limits, setup flags and the D1 counts", async () => {
     const t = setup({ staff: ["bryan"], adminReports: true });
     const body = (await (
@@ -3945,7 +3970,12 @@ describe("paid hold decisions (Bryan, 7 December; docs/features/credits.md)", ()
 
     it("leaves free builds to their own limits", async () => {
       const ledger = new CreditLedger(d1());
-      await ledger.credit({ uid: "ann", kind: "grant", amountMicro: 9_000_000, now: 1 });
+      await ledger.credit({
+        uid: "ann",
+        kind: "grant",
+        amountMicro: 9_000_000,
+        now: 1,
+      });
       const at = new Date("2026-12-05T12:00:00Z").getTime();
       for (const id of ["x", "y", "z"]) {
         await ledger.hold({ id, uid: "ann", amountMicro: 500_000, now: at });
