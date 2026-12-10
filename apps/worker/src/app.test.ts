@@ -1624,13 +1624,19 @@ describe("buying and spending credits", () => {
         user: "a",
         body: { pack: "small", returnTo },
       });
-    const success = forms.map((f) => new URLSearchParams(f).get("success_url"));
+    // Each carries its own analytics order id (investigation 06); the rest of the address is fixed.
+    const success = forms.map((f) =>
+      (new URLSearchParams(f).get("success_url") ?? "").replace(
+        /order=[0-9a-f-]{36}&/,
+        "order=ID&",
+      ),
+    );
     expect(success[0]).toBe(
-      `${APP}/t/abc123/edit?credits=bought&pack=small&cents=500`,
+      `${APP}/t/abc123/edit?credits=bought&order=ID&pack=small&cents=500`,
     );
     for (const url of success.slice(1))
       expect(url).toBe(
-        `${APP}/settings?credits=bought&pack=small&cents=500#billing`,
+        `${APP}/settings?credits=bought&order=ID&pack=small&cents=500#billing`,
       );
   });
 
