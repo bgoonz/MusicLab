@@ -2,13 +2,18 @@
  * Which template examples the builder's system prompt carries (Investigation 07,
  * docs/investigations/07-token-spend.md). The examples are about 87% of the prompt, so the first
  * experiment keeps the SDK reference, the template guide and the instructions whole and changes only
- * this list. "full" is what every host sends today and stays the default; another variant is used
- * only where a caller passes it (the benchmark, for now).
+ * this list.
+ *
+ * "curated-v1" is the default for every host since 10 December 2026 (Bryan's decision after the
+ * pilot: in 24 blind pairs on Sonnet 5.5 and Haiku 5.5 it was no worse, at about half the cost;
+ * docs/proposals/reduce-ai-token-spend.md#pilot-results-10-december). "full" (every listed template)
+ * stays available: to roll back, set DEFAULT_PROMPT_VARIANT to "full" and deploy the Worker (hosted
+ * builds) and the app (own-key builds).
  */
 
 export const PROMPT_VARIANTS = ["full", "curated-v1"] as const;
 export type PromptVariant = (typeof PROMPT_VARIANTS)[number];
-export const DEFAULT_PROMPT_VARIANT: PromptVariant = "full";
+export const DEFAULT_PROMPT_VARIANT: PromptVariant = "curated-v1";
 
 export function isPromptVariant(value: unknown): value is PromptVariant {
   return (PROMPT_VARIANTS as readonly unknown[]).includes(value);

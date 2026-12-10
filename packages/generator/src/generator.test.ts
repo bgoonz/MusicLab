@@ -63,16 +63,19 @@ function scripted(...replies: string[]) {
 
 describe("prompt", () => {
   it("puts the reference and every template in a stable, cached system prompt", () => {
-    const system = buildSystemPrompt(SOURCES);
+    const system = buildSystemPrompt(SOURCES, "full");
     expect(system).toContain("# SDK reference");
     expect(system.indexOf('file="a.html"')).toBeLessThan(
       system.indexOf('file="b.html"'),
     );
     expect(
-      buildSystemPrompt({
-        ...SOURCES,
-        templates: [...SOURCES.templates].reverse(),
-      }),
+      buildSystemPrompt(
+        {
+          ...SOURCES,
+          templates: [...SOURCES.templates].reverse(),
+        },
+        "full",
+      ),
     ).toBe(system);
     const [first] = buildMessages(SOURCES, { mode: "create", prompt: "x" });
     expect(first).toMatchObject({
