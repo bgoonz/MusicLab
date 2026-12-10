@@ -309,8 +309,6 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Source: [audit finding 6](security/audit-2026-12-09.md#6-low-for-bryan-the-owners-email-address-is-in-the-code).
 
 
-- [ ] **Hosted build usage retention.** The Worker records per-call metadata in D1. Decide how long to retain these records. The paid benchmark result is in [E19](#e19).
-
 ## F. Bigger pieces (hours to days): high impact, more effort
 
 - [ ] **F1. Email the three drum educators** (~45 min; the notes are drafted): That Swedish Drummer, Confident Drummer and Drum Ambition. Start with a teacher you know, if there is one.
@@ -431,7 +429,7 @@ The original setup instructions and decisions are in [completed owner tasks](his
 - <a id="a21"></a>**A21.** Welcome email sender registered for Apple relay.
 - <a id="a22"></a>**A22.** Universal links configured.
 - <a id="e17"></a>**E17.** Daily cap on uncharged paid runs chosen.
-- <a id="e19"></a>**E19.** Paid prompt pilot completed.
+- <a id="e19"></a>**E19.** Paid prompt pilot completed. Hosted per-call records have a 90-day retention window.
 
 Earlier completions:
 

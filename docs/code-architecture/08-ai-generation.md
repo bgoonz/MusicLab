@@ -74,7 +74,7 @@ Output format: at most two sentences, then the whole file in one ```html block
 <examples>           ← 13 curated templates in the default variant
 ```
 
-All three hosts default to `curated-v1-picked`. A create request can add up to two matching templates in a separate system content block after the cached prefix. The extra block has a five-minute cache lifetime. Refine and repair use the curated core and the current tool. Hosted builds record prompt and usage details in D1 `build_calls`, visible under Admin → System → Build usage.
+All three hosts default to `curated-v1-picked`. A create request can add up to two matching templates in a separate system content block after the cached prefix. The extra block has a five-minute cache lifetime. Refine and repair use the curated core and the current tool. Hosted builds record prompt and usage details in D1 `build_calls`, visible under Admin → System → Build usage. When writing a batch, the Worker deletes records older than 90 days (`BUILD_CALLS_KEEP_MS` in `build-calls.ts`).
 
 `buildUserMessage(request)` differs per mode:
 
