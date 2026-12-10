@@ -19,6 +19,7 @@ import {
 } from "@practice-lab/protocol";
 import { parseMidiMessage } from "@practice-lab/sdk/analysis";
 import { encodeWav as encodePcmWav } from "@practice-lab/sdk/wav";
+import { cancelBleed, gateSilence } from "./looper-dsp";
 import { bucketPeaks } from "../services/peaks";
 import {
   applyGain,
@@ -87,6 +88,8 @@ export interface LooperContext {
   ): BufferLike;
   createBufferSource(): SourceLike;
   createGain(): GainLike;
+  /** For the soft clipper on the loop's output (a louder loop while overdubbing). Missing in fakes. */
+  createWaveShaper?(): { curve: Float32Array | null } & NodeLike;
   close?(): Promise<void>;
   /**
    * "running", "suspended", "closed", or Safari's own "interrupted" (a call, Siri, or the app in the
@@ -181,6 +184,9 @@ interface Layer {
   id: string;
   number: number;
   data: Float32Array;
+  /** What cleaning the take did (#clean). */
+  trimmed?: boolean;
+  bleedDb?: number;
   muted: boolean;
   volume: number;
   peak: number;
@@ -237,6 +243,22 @@ interface Recording {
     quietest: number;
     window: { peak: number; filled: number; frames: number };
   } | null;
+  /**
+   * Stop on silence (a first layer begun on sound): the input level that counts as quiet, how long
+   * it must stay so, the end of the last loud 10 ms, and the 10 ms being measured. Null otherwise.
+   */
+  silence: {
+    threshold: number;
+    frames: number;
+    lastLoud: number;
+    /** The loudest 10 ms so far: a note's ring 20 dB under it is the end, not more playing. */
+    loudest: number;
+    window: { peak: number; filled: number; frames: number };
+  } | null;
+  /** Silence the quiet at either end when it is kept. */
+  trim: boolean;
+  /** Take the loop's bleed back out when it is kept (overdubs). */
+  cancelBleed: boolean;
 }
 
 /** Minimum time between two recordings starting. */
@@ -258,6 +280,23 @@ const SOUND_WINDOW_S = 0.01;
 const SOUND_IGNORE_S = 0.2;
 const SOUND_PREROLL_S = 0.03;
 const SOUND_WAIT_S = 30;
+/** Stop on silence: quiet for this long (s) by default; never before this much has been recorded; and the ring kept after the last note. */
+const SILENCE_S = 2;
+const SILENCE_MIN_S = 0.5;
+const SILENCE_TAIL_S = 0.15;
+/** The soft clipper's input range: its curve covers ±this, so a louder loop rounds off instead of clipping. */
+const CLIP_RANGE = 8;
+const CLIP_KNEE = 0.8;
+const CLIP_CEILING = 0.995;
+/** The soft clipper's curve (the same as lab.sound's, packages/sdk/src/sound.ts): unchanged up to the knee. */
+export function softClip(x: number): number {
+  const size = Math.abs(x);
+  if (size <= CLIP_KNEE) return x;
+  const room = CLIP_CEILING - CLIP_KNEE;
+  return (
+    Math.sign(x) * (CLIP_KNEE + room * Math.tanh((size - CLIP_KNEE) / room))
+  );
+}
 const TICK_MS = 50;
 /** A microphone that sends nothing for this long has stopped (iOS took it back, or it was unplugged). */
 const SILENT_INPUT_MS = 2_500;
@@ -409,6 +448,8 @@ export class LooperHost {
   #creating: Promise<LooperContext> | null = null;
   #master: GainLike | null = null;
   #volume = 1;
+  /** The loop played louder while an overdub records on a speaker (record's `louder`); 1 otherwise. */
+  #lift = 1;
   #layers: Layer[] = [];
   #redo: Layer[] = [];
   #numbered = 0;
@@ -575,6 +616,11 @@ export class LooperHost {
     startOn?: "sound";
     quietFrom?: number;
     playAfter?: boolean;
+    stopOn?: "silence";
+    silenceSeconds?: number;
+    trim?: boolean;
+    cancelBleed?: boolean;
+    louder?: number;
   }): Promise<{ id: string; startAt: number }> {
     const { env } = this.#o;
     if (this.#recording)
@@ -643,6 +689,9 @@ export class LooperHost {
       boost: this.#source === "midi" ? 1 : null,
       lastHeard: env.now(),
       sound: null,
+      silence: null,
+      trim: options.trim !== false,
+      cancelBleed: !first && options.cancelBleed === true,
     };
     if (first) {
       this.#stopSources(ctx.currentTime);
@@ -675,10 +724,14 @@ export class LooperHost {
       }
       recording.anchorFrame = Math.round(this.#anchorTime() * rate);
       // Its count-in has the click alone: the loop drops out until the layer begins, then is heard
-      // where it would have been.
+      // where it would have been (below).
+      recording.endFrame = startFrame + (options.passes ?? 1) * this.#frames;
+      // On a speaker the loop is played louder while the layer records, so it can be heard over the
+      // playing (Bryan, 10 December), soft-clipped at the output.
+      this.#lift = Math.min(4, Math.max(1, options.louder ?? 1));
       if (options.quietFrom !== undefined && startTime > ctx.currentTime + LEAD)
         this.#quiet(env.contextTime(ctx, options.quietFrom), startTime);
-      recording.endFrame = startFrame + (options.passes ?? 1) * this.#frames;
+      else if (this.#lift !== 1) this.#raise(startTime);
     }
     if (options.startOn === "sound") {
       // Begins when the input is first heard (#hearStart); until then nothing is kept and it can't end.
@@ -697,6 +750,21 @@ export class LooperHost {
       recording.startFrame = Number.MAX_SAFE_INTEGER;
       recording.anchorFrame = Number.MAX_SAFE_INTEGER;
       recording.endFrame = null;
+      if (options.stopOn === "silence" && recording.free)
+        recording.silence = {
+          threshold: 0,
+          frames: Math.round(
+            Math.min(8, Math.max(0.5, options.silenceSeconds ?? SILENCE_S)) *
+              rate,
+          ),
+          lastLoud: 0,
+          loudest: 0,
+          window: {
+            peak: 0,
+            filled: 0,
+            frames: Math.max(1, Math.round(SOUND_WINDOW_S * rate)),
+          },
+        };
     }
     this.#recording = recording;
     let mic: MicCapture;
@@ -1035,8 +1103,9 @@ export class LooperHost {
       const frame = from + i;
       if (frame < sound.pressFrame) continue;
       const sample = samples[i]!;
-      if (frame < sound.ignoreUntil) {
-        // Measure the room: the quietest 10 ms (a key's click is louder, and short).
+      if (frame < sound.ignoreUntil || recording.silence) {
+        // Measure the room: the quietest 10 ms (a key's click is louder, and short). To stop on
+        // silence it carries on all through the wait, the baseline that silence is judged by.
         const w = sound.window;
         w.peak = Math.max(w.peak, Math.abs(sample));
         if (++w.filled >= w.frames) {
@@ -1050,6 +1119,10 @@ export class LooperHost {
         Math.abs(sample) >= soundThreshold(sound.quietest)
       ) {
         const start = Math.max(sound.pressFrame, frame - ring.length);
+        if (recording.silence) {
+          recording.silence.threshold = soundThreshold(sound.quietest);
+          recording.silence.lastLoud = frame;
+        }
         recording.sound = null;
         recording.startFrame = start;
         recording.anchorFrame = start;
@@ -1097,6 +1170,18 @@ export class LooperHost {
       if (recording.free) {
         const index = heard - recording.startFrame;
         if (index < recording.free.length) recording.free[index] = sample;
+        const quiet = recording.silence;
+        if (quiet) {
+          const w = quiet.window;
+          w.peak = Math.max(w.peak, Math.abs(raw));
+          if (++w.filled >= w.frames) {
+            quiet.loudest = Math.max(quiet.loudest, w.peak);
+            if (w.peak >= Math.max(quiet.threshold, quiet.loudest * 0.1))
+              quiet.lastLoud = heard + 1;
+            w.peak = 0;
+            w.filled = 0;
+          }
+        }
       } else if (recording.first) {
         recording.layer.data[heard - recording.startFrame] = sample;
       } else {
@@ -1112,6 +1197,43 @@ export class LooperHost {
       Math.sqrt(sum / Math.max(1, samples.length)) * 4,
     );
     recording.heardUpTo = from + samples.length;
+    // Stop on silence: quiet long enough after something was played closes the loop just after the
+    // last note's ring.
+    const quiet = recording.silence;
+    if (
+      quiet &&
+      recording.free &&
+      !recording.sound &&
+      recording.heardUpTo - quiet.lastLoud >= quiet.frames &&
+      quiet.lastLoud - recording.startFrame >= SILENCE_MIN_S * this.#rate()
+    ) {
+      const rate = this.#rate();
+      const played =
+        quiet.lastLoud +
+        Math.round(SILENCE_TAIL_S * rate) -
+        recording.startFrame;
+      // Rounded to the beat or bar, leaning short by a quarter of one: a last note left ringing
+      // isn't another bar. The loop already came round while the silence was heard, so it joins
+      // where it is now (#closeFree), and is kept on the next tick: its samples are all in.
+      const mode = recording.quantize ?? (recording.bpm ? "beat" : "none");
+      const unit =
+        mode === "none" || !recording.bpm
+          ? 0
+          : (60 / recording.bpm) *
+            (mode === "bar" ? (recording.beatsPerBar ?? 4) : 1) *
+            rate;
+      this.#closeFree(
+        recording,
+        Math.min(
+          recording.free.length,
+          Math.max(Math.round(unit * 0.75), played - Math.round(unit / 4)),
+        ),
+      );
+    }
+  }
+
+  #rate() {
+    return this.#ctx?.sampleRate ?? 48_000;
   }
 
   /** Called on every tick while recording: preview the layer before it ends, keep it once every sample is in. */
@@ -1185,11 +1307,51 @@ export class LooperHost {
     recording.boost = gain;
   }
 
+  /**
+   * Clean a take as it is kept (looper-dsp.ts): the loop's bleed out of an overdub that recorded a
+   * whole pass, then silence before the first note and after the last. Each is left out when it
+   * isn't sure; neither moves the take in the loop or changes its length.
+   */
+  #clean(recording: Recording) {
+    const layer = recording.layer;
+    const rate = this.#rate();
+    const whole =
+      recording.endFrame !== null &&
+      recording.endFrame - recording.startFrame >= layer.data.length;
+    if (
+      recording.cancelBleed &&
+      !recording.first &&
+      whole &&
+      this.#source !== "midi"
+    ) {
+      const played = new Float32Array(layer.data.length);
+      for (const other of this.#layers) {
+        if (other.muted || !other.volume) continue;
+        const data = other.data;
+        for (let i = 0; i < played.length && i < data.length; i++)
+          played[i] = played[i]! + data[i]! * other.volume;
+      }
+      const result = cancelBleed(layer.data, played, rate);
+      if (result) {
+        layer.data = result.data;
+        layer.bleedDb = Math.round(result.echoDb * 10) / 10;
+      }
+    }
+    if (
+      recording.trim &&
+      this.#source !== "midi" &&
+      gateSilence(layer.data, rate)
+    )
+      layer.trimmed = true;
+  }
+
   #keepLayer(recording: Recording) {
     const ctx = this.#ctx!;
     recording.mic?.stop();
     this.#recording = null;
     const layer = recording.layer;
+    this.#lower();
+    this.#clean(recording);
     if (recording.boost === null) this.#settleBoost(recording);
     else if (recording.boost > 1) {
       // The last moment was louder than what came before: bring it down to the target (never
@@ -1234,6 +1396,7 @@ export class LooperHost {
     recording.mic?.stop();
     this.#recording = null;
     this.#loud();
+    this.#lower();
     if (recording.layer.source) recording.layer.source.stop();
     this.#release(recording.layer);
     // An overdub from a stopped loop, cancelled before it began: the loop stays stopped, as it was.
@@ -1458,9 +1621,36 @@ export class LooperHost {
     if (this.#master && ctx) {
       if (this.#quiet_ && this.#quiet_.until > ctx.currentTime)
         this.#quiet(this.#quiet_.from, this.#quiet_.until);
-      else this.#master.gain.setTargetAtTime(volume, ctx.currentTime, 0.01);
+      else
+        this.#master.gain.setTargetAtTime(this.#level(), ctx.currentTime, 0.01);
     }
     this.#emit();
+  }
+
+  /** The loop's output level now: its volume, lifted while a layer records on a speaker. */
+  #level() {
+    return this.#volume * this.#lift;
+  }
+
+  /** Play the loop louder (#lift) from `at` (a context time). */
+  #raise(at: number) {
+    const ctx = this.#ctx;
+    const gain = this.#master?.gain;
+    if (!ctx || !gain) return;
+    gain.cancelScheduledValues?.(ctx.currentTime);
+    gain.setTargetAtTime(this.#volume, ctx.currentTime, 0.01);
+    gain.setTargetAtTime(this.#level(), Math.max(ctx.currentTime, at), 0.02);
+  }
+
+  /** Back to the loop's own level after a louder overdub. */
+  #lower() {
+    if (this.#lift === 1) return;
+    this.#lift = 1;
+    const ctx = this.#ctx;
+    const gain = this.#master?.gain;
+    if (!ctx || !gain) return;
+    gain.cancelScheduledValues?.(ctx.currentTime);
+    gain.setTargetAtTime(this.#volume, ctx.currentTime, 0.05);
   }
 
   /** Silence the loop from `from` (a quick fade; now if that has passed) and bring it back at `until` (context times). */
@@ -1473,7 +1663,7 @@ export class LooperHost {
     gain.cancelScheduledValues?.(ctx.currentTime);
     gain.setTargetAtTime(this.#volume, ctx.currentTime, 0.01);
     gain.setTargetAtTime(0, down, 0.015);
-    gain.setTargetAtTime(this.#volume, Math.max(down, until - 0.004), 0.002);
+    gain.setTargetAtTime(this.#level(), Math.max(down, until - 0.004), 0.002);
   }
 
   /** Back to full loudness now, if the loop was silenced for a count-in that won't happen. */
@@ -1789,7 +1979,20 @@ export class LooperHost {
     this.#ctx = ctx;
     this.#master = ctx.createGain();
     this.#master.gain.value = this.#volume;
-    this.#master.connect(ctx.destination);
+    // Through a soft clipper, so a loop played louder for an overdub rounds off instead of crackling.
+    const shaper = ctx.createWaveShaper?.();
+    if (shaper) {
+      const into = ctx.createGain();
+      into.gain.value = 1 / CLIP_RANGE;
+      const size = 8192 * CLIP_RANGE + 1;
+      const curve = new Float32Array(size);
+      for (let i = 0; i < size; i++)
+        curve[i] = softClip(((i / (size - 1)) * 2 - 1) * CLIP_RANGE);
+      shaper.curve = curve;
+      this.#master.connect(into);
+      into.connect(shaper);
+      shaper.connect(ctx.destination);
+    } else this.#master.connect(ctx.destination);
     this.#unwatchContext =
       this.#o.env.watchContext?.(ctx, () => this.#resumeSoon()) ?? null;
     return ctx;
@@ -1825,6 +2028,8 @@ export class LooperHost {
       muted: layer.muted,
       volume: layer.volume,
       peak: Math.min(1, Math.round(layer.peak * 1000) / 1000),
+      ...(layer.trimmed ? { trimmed: true } : {}),
+      ...(layer.bleedDb === undefined ? {} : { bleedDb: layer.bleedDb }),
     };
   }
 

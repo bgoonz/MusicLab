@@ -39,6 +39,19 @@ export interface LooperRecordOptions {
   quietFrom?: number;
   /** First layer: false to stop when the loop closes, so the musician presses Play to hear it (default true: it plays). */
   playAfter?: boolean;
+  /**
+   * First layer with at "sound": "silence" closes the loop by itself when the musician stops (the
+   * input quiet, against the room heard while waiting, for `silenceSeconds`, default 2), rounded by
+   * `quantize` when a tempo is given.
+   */
+  stopOn?: "silence";
+  silenceSeconds?: number;
+  /** Silence the quiet before the first note and after the last (default true); the take keeps its length. */
+  trim?: boolean;
+  /** Overdubs: take the loop's own sound (from a speaker) back out of the take when sure of it (default false). */
+  cancelBleed?: boolean;
+  /** Overdubs: play the loop this many times louder while recording (1–4), soft-clipped, for a speaker. */
+  louder?: number;
 }
 
 type LayerRef = string | { id: string };
@@ -163,6 +176,19 @@ export function createLooper(
           ? { quietFrom: deps.toWall(options.quietFrom) }
           : {}),
         ...(sound ? { startOn: "sound" } : {}),
+        ...(sound && first && options.stopOn === "silence"
+          ? {
+              stopOn: "silence",
+              ...(options.silenceSeconds === undefined
+                ? {}
+                : { silenceSeconds: options.silenceSeconds }),
+            }
+          : {}),
+        ...(options.trim === undefined ? {} : { trim: options.trim }),
+        ...(!first && options.cancelBleed ? { cancelBleed: true } : {}),
+        ...(!first && options.louder && options.louder > 1
+          ? { louder: Math.min(4, options.louder) }
+          : {}),
       })) as { id: string; startAt: number };
       return { id: result.id, at: at ?? deps.fromWall(result.startAt) };
     },

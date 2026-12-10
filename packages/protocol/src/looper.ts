@@ -69,6 +69,22 @@ export const LooperRequestSchema = z.discriminatedUnion("action", [
      * instead of at `startAt`. While it waits the status is "waiting" and `recording.sound` is true.
      */
     startOn: z.literal("sound").optional(),
+    /**
+     * A free-length first layer begun on sound: close it when the input has been quiet (against the
+     * room heard while waiting) for `silenceSeconds` (default 2), just after the last note's ring,
+     * rounded by `quantize` when a tempo is given.
+     */
+    stopOn: z.literal("silence").optional(),
+    silenceSeconds: z.number().min(0.5).max(8).optional(),
+    /** Silence the quiet before the first note and after the last (default true). The take keeps its length. */
+    trim: z.boolean().optional(),
+    /**
+     * Overdubs: take the loop's own sound back out of the take (it bleeds into the microphone from
+     * a speaker). Only when the fit is sure; otherwise the take stays as recorded. Default false.
+     */
+    cancelBleed: z.boolean().optional(),
+    /** Overdubs: the loop plays this many times louder while the layer records (a speaker), soft-clipped. 1–4, default 1. */
+    louder: z.number().min(1).max(4).optional(),
   }),
   /** End the recording now and keep playing (closes a free-length loop). */
   z.object({ action: z.literal("finish") }),
@@ -156,6 +172,10 @@ export const LooperLayerSchema = z.object({
   volume,
   /** The loudest moment, 0–1. */
   peak: z.number().min(0).max(1),
+  /** The quiet before the first note or after the last was silenced. */
+  trimmed: z.boolean().optional(),
+  /** How loud the loop's bleed taken out of this take was, dB relative to the take (cancelBleed). */
+  bleedDb: z.number().optional(),
 });
 export type LooperLayer = z.infer<typeof LooperLayerSchema>;
 

@@ -427,6 +427,7 @@ describe("the app's looper", () => {
         bars: 1,
         bpm: 120,
         beatsPerBar: 4,
+        trim: false,
       },
       true,
     )) as { id: string; startAt: number };
@@ -631,6 +632,139 @@ describe("the app's looper", () => {
     audio.nudge!();
     await Promise.resolve();
     expect(audio.state).toBe("running");
+  });
+
+  it("stops a loop begun on sound when the playing stops, rounded to whole bars, the last note's ring no extra bar", async () => {
+    // A quiet room, then two bars of playing from heard frame 3 000 (a bar is 2 000 frames at 120),
+    // a ring 23 dB under the playing for 0.4 s, then quiet.
+    const signal = (frame: number) => {
+      const sign = frame % 2 ? 1 : -1;
+      if (frame >= 3_000 && frame < 7_000) return 0.3 * sign;
+      if (frame >= 7_000 && frame < 7_400) return 0.02 * sign;
+      return 0.001 * sign;
+    };
+    const { host, advance } = setup({ signal });
+    await host.handle(
+      {
+        action: "record",
+        startOn: "sound",
+        stopOn: "silence",
+        silenceSeconds: 1,
+        bars: null,
+        bpm: 120,
+        beatsPerBar: 4,
+        quantize: "bar",
+        trim: false,
+      },
+      true,
+    );
+    advance(3_500);
+    expect(host.state.status).toBe("recording");
+    advance(3_500);
+    // Still playing, and the ring.
+    expect(host.state.status).toBe("recording");
+    advance(2_000);
+    expect(host.state.status).toBe("playing");
+    expect(host.state.layers).toHaveLength(1);
+    expect(host.state.length).toBeCloseTo(4, 6);
+    expect(host.state.bars).toBe(2);
+  });
+
+  it("silences the quiet either side of a take, keeping its length and place", async () => {
+    // A bar of 2 000 frames heard from 1 000: room noise, playing from 1 600 to 2 400, noise again.
+    const signal = (frame: number) => {
+      const sign = frame % 2 ? 1 : -1;
+      return frame >= 1_600 && frame < 2_400 ? 0.5 * sign : 0.004 * sign;
+    };
+    const { host, advance, states } = setup({ signal });
+    await host.handle(
+      {
+        action: "record",
+        startAt: BASE + 1_000,
+        bars: 1,
+        bpm: 120,
+        beatsPerBar: 4,
+      },
+      true,
+    );
+    advance(3_600);
+    const finished = states.find((state) => state.finished)!.finished!;
+    expect(finished.trimmed).toBe(true);
+    const layers = host.mix().samples;
+    expect(layers.length).toBe(2_000);
+    // Before the playing (less 20 ms of pre-roll) and after its ring: silence.
+    expect(Math.max(...layers.subarray(0, 570).map(Math.abs))).toBe(0);
+    expect(Math.max(...layers.subarray(1_600).map(Math.abs))).toBe(0);
+    expect(
+      Math.max(...layers.subarray(620, 1_380).map(Math.abs)),
+    ).toBeGreaterThan(0.3);
+  });
+
+  it("plays the loop louder while an overdub records (a speaker), then back to its level", async () => {
+    const { host, advance, gains } = setup({ signal: () => 0.6 });
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4 },
+      true,
+    );
+    advance(2_600);
+    const master = gains[0]!;
+    const top = host.state.start! + 2 * 2_000;
+    await host.handle(
+      { action: "record", startAt: top, passes: 1, louder: 2 },
+      true,
+    );
+    expect(master.schedule.at(-1)).toMatchObject({
+      value: 2,
+      time: (top - BASE) / 1000,
+    });
+    advance(top - BASE - 2_600 + 2_300);
+    expect(host.state.layers).toHaveLength(2);
+    expect(master.schedule.at(-1)!.value).toBe(1);
+    // A first layer is never lifted (nothing plays).
+    expect(master.schedule.some((step) => step.value > 2)).toBe(false);
+  });
+
+  it("takes the loop's bleed out of an overdub when it is sure, and says how loud it was", async () => {
+    // The first layer is noise heard from 1 000 to 3 000; from 3 000 the loop plays (position 0 at
+    // 3 000) and the microphone hears only its echo: 0.3 of it, 2 frames late, and a reflection.
+    const noise = (i: number) => {
+      const x = Math.sin(i * 12.9898) * 43758.5453;
+      return (x - Math.floor(x) - 0.5) * 1.2;
+    };
+    const signal = (frame: number) => {
+      if (frame < 1_000) return 0;
+      if (frame < 3_000) return noise(frame - 1_000);
+      const at = (frame - 3_000) % 2_000;
+      return (
+        0.3 * noise((at - 2 + 2_000) % 2_000) +
+        0.1 * noise((at - 9 + 2_000) % 2_000)
+      );
+    };
+    const { host, advance } = setup({ signal });
+    await host.handle(
+      {
+        action: "record",
+        startAt: BASE + 1_000,
+        bars: 1,
+        bpm: 120,
+        beatsPerBar: 4,
+        trim: false,
+      },
+      true,
+    );
+    advance(3_600);
+    expect(host.state.start).toBe(BASE + 3_000);
+    const top = BASE + 5_000;
+    await host.handle(
+      { action: "record", startAt: top, passes: 1, cancelBleed: true },
+      true,
+    );
+    advance(top - BASE - 3_600 + 2_300);
+    const [, overdub] = host.state.layers;
+    expect(overdub).toBeDefined();
+    // All of the take was bleed: about as loud as the take, and taken out.
+    expect(overdub!.bleedDb).toBeGreaterThan(-1);
+    expect(overdub!.peak).toBeLessThan(0.01);
   });
 
   it("keeps the loop silent through an overdub's count-in (not before it), then brings it back at the top", async () => {
@@ -844,7 +978,7 @@ describe("the app's looper", () => {
       signal: (frame) => (frame >= 1_900 ? 0.4 : 0.05),
     });
     await host.handle(
-      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4 },
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4, trim: false },
       true,
     );
     advance(2_600);
@@ -966,7 +1100,10 @@ describe("the app's looper", () => {
     const { host, advance, sources } = setup({
       signal: (frame) => (frame - 0) / 10_000,
     });
-    await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, trim: false },
+      true,
+    );
     advance(2_600);
     await host.handle({ action: "playback", speed: 0.5, reverse: true }, false);
     const [source] = playing(sources);
