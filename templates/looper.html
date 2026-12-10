@@ -1194,20 +1194,38 @@
   );
 
   /** Start the clock (with a bar of count-in when asked) and resolve to the audio time of bar 1's downbeat. */
+  // After the phone was in another app its sound can stay paused: the clock then never beats. Waiting
+  // forever would leave the pedal busy (every press ignored, no sentence), so give up and say so.
+  const SOUND_DIDNT_START =
+    "The sound didn't start: the phone may still be pausing it after another app. Press Record again. If it keeps happening, reload the page.";
+  const FIRST_BEAT_MS = 4000;
   function startClock(countIn) {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       let done = false;
+      const finish = (callback) => {
+        if (done) return;
+        done = true;
+        stop();
+        clearTimeout(timer);
+        callback();
+      };
+      const fail = () =>
+        finish(() => {
+          stopClock();
+          reject(new Error(SOUND_DIDNT_START));
+        });
       const stop = lab.clock.onBeat(
-        ({ time, bar, beat, bpm }) => {
-          if (done) return;
-          done = true;
-          stop();
+        ({ time, bar, beat, bpm }) =>
           // Callbacks come a little ahead of time; bar is negative during the count-in.
-          resolve(time + (-bar * lab.clock.meter.beats - beat) * (60 / bpm));
-        },
+          finish(() =>
+            resolve(time + (-bar * lab.clock.meter.beats - beat) * (60 / bpm)),
+          ),
         { duringCountIn: true },
       );
-      lab.clock.start({ countIn: countIn ? 1 : 0 });
+      const timer = setTimeout(fail, FIRST_BEAT_MS);
+      Promise.resolve(lab.clock.start({ countIn: countIn ? 1 : 0 })).catch(
+        fail,
+      );
     });
   }
 
@@ -1279,7 +1297,10 @@
       } catch (error) {
         // Answering the browser took a while, so the press no longer counts: one more press starts it.
         stopClock();
-        if (/press/i.test(error.message)) {
+        if (
+          error.message !== SOUND_DIDNT_START &&
+          /press/i.test(error.message)
+        ) {
           message("Microphone allowed. Press Record again to start.");
           return;
         }
