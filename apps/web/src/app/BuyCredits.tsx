@@ -4,6 +4,11 @@ import { Link } from "react-router";
 import { IS_NATIVE } from "../platform";
 import { startCheckout } from "../services/billing";
 import { checkoutParams, reportFunnel } from "../services/funnel";
+import {
+  checkoutCreated,
+  checkoutFailed,
+} from "../services/checkout-measurement";
+import { checkoutMeasurement } from "./checkout-measurement-deps";
 import { Button } from "../ui";
 import { estimatedBuilds, money } from "./credit-math";
 import { useServices } from "./services";
@@ -40,14 +45,16 @@ export function BuyCreditsButton({
     setError("");
     reportFunnel("begin_checkout", checkoutParams(pack, placement));
     try {
-      location.assign(
-        await startCheckout(
-          await auth.idToken(),
-          pack.id,
-          (status) => `Checkout didn't open (the server answered ${status}).`,
-        ),
+      const { url, order } = await startCheckout(
+        await auth.idToken(),
+        pack.id,
+        (status) => `Checkout didn't open (the server answered ${status}).`,
+        placement,
       );
+      checkoutCreated(checkoutMeasurement(), order, pack.id, placement);
+      location.assign(url);
     } catch (e) {
+      checkoutFailed(checkoutMeasurement(), pack.id, placement, e);
       setError((e as Error).message);
       setBusy(false);
     }
