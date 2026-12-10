@@ -29,8 +29,8 @@ export default function DevModelsPage() {
           show; starting, saving and scoring runs need the admin dashboard.
         </p>
       )}
-      <ModelLab db={db ?? null} />
       <PromptComparison db={db ?? null} />
+      <ModelLab db={db ?? null} />
     </main>
   );
 }
