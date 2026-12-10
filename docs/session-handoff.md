@@ -110,6 +110,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Claude, Investigation 03 build quality, wave 1): branch `claude/inv03-build-quality-6a7432` (worktree `admin-template-hide-b28871`): `apps/web/src/workshop/` delivery events, funnel events, new probes under `tests/`, `docs/investigations/03-build-quality.md`. Not `packages/generator` or `scripts/benchmark.ts` (Investigation 07).
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
