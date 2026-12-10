@@ -329,6 +329,13 @@ export function createLooper(
         trimmed: boolean;
       } | null;
     },
+    /**
+     * Tell the app whether the musician wears headphones (a setting in the tool): it then stops
+     * suggesting them. `state.route` is where the app thinks the sound goes, to default the setting.
+     */
+    async headphones(on: boolean): Promise<void> {
+      await send({ action: "headphones", on });
+    },
     /** Seconds into the loop now, as heard (0 when it isn't playing). */
     position(): number {
       if (state.start === null || !state.length) return 0;

@@ -249,7 +249,11 @@ function fakeEnv(signal: (heardFrame: number) => number = () => 0.25) {
 }
 
 function setup(
-  options: { signal?: (heardFrame: number) => number; save?: boolean } = {},
+  options: {
+    signal?: (heardFrame: number) => number;
+    save?: boolean;
+    outputRoute?: () => Promise<"speaker" | "headphones" | "unknown">;
+  } = {},
 ) {
   const fake = fakeEnv(options.signal);
   const takes = memoryTakeStore();
@@ -269,6 +273,7 @@ function setup(
     onTakes: () => {
       takesChanged += 1;
     },
+    ...(options.outputRoute ? { outputRoute: options.outputRoute } : {}),
   });
   return {
     ...fake,
@@ -291,6 +296,39 @@ const playing = (sources: FakeSource[]) =>
   sources.filter((s) => s.started && s.stoppedAt === null);
 
 describe("the app's looper", () => {
+  it("tells the tool where the sound goes, and hears whether the musician wears headphones", async () => {
+    let route: "speaker" | "headphones" | "unknown" = "speaker";
+    const lookups: string[] = [];
+    const { host, states } = setup({
+      signal: () => 0.25,
+      outputRoute: async () => {
+        lookups.push(route);
+        return route;
+      },
+    });
+    await flush();
+    expect(states.at(-1)).toMatchObject({ route: "speaker", headphones: null });
+    await host.handle({ action: "headphones", on: true }, false);
+    expect(states.at(-1)).toMatchObject({ headphones: true });
+    // Headphones plugged in later: looked up again when a recording begins.
+    route = "headphones";
+    await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+    await flush();
+    expect(lookups).toEqual(["speaker", "headphones"]);
+    expect(host.state.route).toBe("headphones");
+    host.dispose();
+  });
+
+  it("says the route is unknown when nobody can tell, and never fails over it", async () => {
+    const { host, states } = setup({
+      outputRoute: () => Promise.reject(new Error("no")),
+    });
+    await flush();
+    expect(host.state.route ?? "unknown").toBe("unknown");
+    expect(states).toEqual([]);
+    host.dispose();
+  });
+
   it("makes one AudioContext when two actions start at once", async () => {
     const { env, context, host, chosen } = setup();
     const made: { closed: number }[] = [];
