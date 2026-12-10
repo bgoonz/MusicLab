@@ -7,6 +7,7 @@ import type {
 } from "@practice-lab/protocol";
 import { extractToolFile, finalizeTool } from "./extract";
 import type {
+  CallUsage,
   ChatMessage,
   ChatModel,
   CompletionRequest,
@@ -16,9 +17,17 @@ import {
   DEFAULT_MODEL,
   OpenRouterError,
   progressCallbacks,
+  unknownUsage,
 } from "./openrouter";
 import { chooseModel, toolTask, type AutoOptions } from "./pick-model";
 import { buildMessages, type GeneratorSources } from "./prompt";
+import {
+  DEFAULT_PROMPT_VARIANT,
+  examplesFor,
+  promptVersion,
+  type PromptVariant,
+  type PromptVersion,
+} from "./prompt-variants";
 
 export class GenerationError extends Error {
   override name = "GenerationError";
@@ -44,6 +53,72 @@ export interface GenerateOptions {
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   /** What "Auto" (request.autoModel) may pick from, or false to ignore it. Default: every Auto candidate. */
   auto?: AutoOptions;
+  /** Which examples the system prompt carries (prompt-variants.ts). Default "full", today's prompt. */
+  promptVariant?: PromptVariant;
+  /**
+   * Called once per model call when its record is complete (after validation for a call that
+   * answered), failed calls included. For measurement; it never changes what the build does.
+   */
+  onAttempt?: (attempt: AttemptRecord) => void;
+}
+
+/**
+ * Why a model call was made. `picker`: Auto choosing a model. `first`: the build or change itself.
+ * `repair`: the first call of a repair request (a tool that failed in the sandbox). `correction`:
+ * asking again after an unusable or cut-off file. `retry`: the same call again after a transient
+ * error (with `fallback` set when it went to the backup model).
+ */
+export type AttemptRole =
+  | "picker"
+  | "first"
+  | "retry"
+  | "correction"
+  | "repair";
+
+/**
+ * One model call within a request, for measuring spend per build (Investigation 07). Counts the
+ * provider didn't report are null, never 0. Holds no request text, pictures or generated code.
+ */
+export interface AttemptRecord {
+  /** Order of the call within the request, from 1. */
+  seq: number;
+  role: AttemptRole;
+  /** Which validation attempt it belongs to (1 = first answer); null for the picker. */
+  attempt: number | null;
+  /** The model asked for. `usage.resolvedModel` is the one that answered, when reported. */
+  configuredModel: string;
+  fallback: boolean;
+  effort: Effort;
+  /**
+   * `valid`, `invalid` or `truncated` for a build call that answered (`answered` for the picker);
+   * `transient-error`, `error` or `aborted` for one that threw.
+   */
+  outcome:
+    | "answered"
+    | "valid"
+    | "invalid"
+    | "truncated"
+    | "transient-error"
+    | "error"
+    | "aborted";
+  finishReason: string | null;
+  durationMs: number;
+  usage: CallUsage;
+}
+
+/** A call's full usage, from `detail` when the chat model gives it, else from `usage`. */
+export function callUsageOf(result: CompletionResult): CallUsage {
+  if (result.detail) return result.detail;
+  const u = result.usage;
+  if (!u) return unknownUsage();
+  return {
+    ...unknownUsage(),
+    resolvedModel: u.model || null,
+    promptTokens: u.promptTokens,
+    completionTokens: u.completionTokens,
+    cacheReadTokens: u.cachedTokens,
+    cost: u.cost ?? null,
+  };
 }
 
 /** How long to wait before each retry of a transient error. */
@@ -81,7 +156,8 @@ export async function completeWithRetry(
     retries?: number;
     fallbackModel?: string;
     sleep?: GenerateOptions["sleep"];
-    onRetry?: (message: string) => void;
+    /** Before each retry; `fallback` when this one goes to the backup model. */
+    onRetry?: (message: string, info: { fallback: boolean }) => void;
   },
 ): Promise<CompletionResult & { model: string }> {
   const retries = options.retries ?? 2;
@@ -97,6 +173,7 @@ export async function completeWithRetry(
         model !== request.model
           ? "The model service is having trouble; trying a backup model…"
           : "The model service hiccuped; trying again…",
+        { fallback: model !== request.model },
       );
       await sleep(
         RETRY_DELAYS_MS[Math.min(i - 1, RETRY_DELAYS_MS.length - 1)]!,
@@ -119,6 +196,10 @@ export interface GenerateResult {
   usage?: GenerateUsage;
   /** The model the request ran on (Auto's pick, when it chose). */
   model?: string;
+  /** Every model call the request made, in order (AttemptRecord). */
+  attempts?: AttemptRecord[];
+  /** The system prompt it was sent, by hash and size; absent if hashing isn't available. */
+  prompt?: PromptVersion;
 }
 
 export function addUsage(
@@ -127,8 +208,12 @@ export function addUsage(
 ): GenerateUsage | undefined {
   if (!next) return total;
   if (!total) return next;
+  // Every model that contributed, in order (the picker's, a fallback's), not just the last one.
+  const models = total.model.split(" + ");
   return {
-    model: next.model,
+    model: models.includes(next.model)
+      ? total.model
+      : [...models, next.model].join(" + "),
     promptTokens: total.promptTokens + next.promptTokens,
     completionTokens: total.completionTokens + next.completionTokens,
     cachedTokens: total.cachedTokens + next.cachedTokens,
@@ -137,6 +222,30 @@ export function addUsage(
         ? (total.cost ?? 0) + (next.cost ?? 0)
         : undefined,
   };
+}
+
+/** The system prompt's version, or undefined where Web Crypto is missing (it never blocks a build). */
+async function versionOf(
+  messages: ChatMessage[],
+  variant: PromptVariant,
+  sources: GeneratorSources,
+): Promise<PromptVersion | undefined> {
+  const content = messages[0]?.content;
+  const text =
+    typeof content === "string"
+      ? content
+      : content?.[0]?.type === "text"
+        ? content[0].text
+        : "";
+  try {
+    return await promptVersion(
+      text,
+      variant,
+      examplesFor(sources.templates, variant).map((t) => t.file),
+    );
+  } catch {
+    return undefined;
+  }
 }
 
 const STATUS: Record<GenerateRequest["mode"], string> = {
@@ -157,7 +266,54 @@ export async function generateTool(
   const effort = request.effort ?? options.defaultEffort ?? "medium";
   const maxAttempts = options.maxAttempts ?? 2;
   const base = request.mode === "create" ? undefined : request.base;
-  const messages: ChatMessage[] = buildMessages(options.sources, request);
+  const variant = options.promptVariant ?? DEFAULT_PROMPT_VARIANT;
+  const messages: ChatMessage[] = buildMessages(
+    options.sources,
+    request,
+    variant,
+  );
+  const prompt = await versionOf(messages, variant, options.sources);
+  const attempts: AttemptRecord[] = [];
+  const report = (record: AttemptRecord) => options.onAttempt?.(record);
+  // Who the next call is for; set before each call (and by completeWithRetry's onRetry).
+  let role: AttemptRole = "picker";
+  let attemptNo: number | null = null;
+  let fallback = false;
+  const recorded: ChatModel = {
+    async complete(call) {
+      const started = Date.now();
+      const record: AttemptRecord = {
+        seq: attempts.length + 1,
+        role,
+        attempt: attemptNo,
+        configuredModel: call.model,
+        fallback,
+        effort: call.effort,
+        outcome: "answered",
+        finishReason: null,
+        durationMs: 0,
+        usage: unknownUsage(),
+      };
+      attempts.push(record);
+      try {
+        const result = await options.chat.complete(call);
+        record.durationMs = Date.now() - started;
+        record.finishReason = result.finishReason;
+        record.usage = callUsageOf(result);
+        if (record.role === "picker") report(record);
+        return result;
+      } catch (error) {
+        record.durationMs = Date.now() - started;
+        record.outcome = call.signal?.aborted
+          ? "aborted"
+          : isTransient(error)
+            ? "transient-error"
+            : "error";
+        report(record);
+        throw error;
+      }
+    },
+  };
   if (request.autoModel && options.auto !== false)
     emit({ type: "status", message: "Choosing a model…" });
   const chosen = await chooseModel({
@@ -165,7 +321,7 @@ export async function generateTool(
     model: request.model,
     defaultModel: options.defaultModel ?? DEFAULT_MODEL,
     auto: options.auto,
-    chat: options.chat,
+    chat: recorded,
     signal: options.signal,
     task: () => toolTask(request),
     onPick: (pick) => emit({ type: "model", pick }),
@@ -182,8 +338,16 @@ export async function generateTool(
           ? STATUS[request.mode]
           : "Fixing problems in the generated file…",
     });
+    role =
+      attempt > 1
+        ? "correction"
+        : request.mode === "repair"
+          ? "repair"
+          : "first";
+    attemptNo = attempt;
+    fallback = false;
     const result = await completeWithRetry(
-      options.chat,
+      recorded,
       {
         model,
         effort,
@@ -195,12 +359,19 @@ export async function generateTool(
         retries: options.transientRetries,
         fallbackModel: options.fallbackModel,
         sleep: options.sleep,
-        onRetry: (message) => emit({ type: "status", message }),
+        onRetry: (message, info) => {
+          role = "retry";
+          fallback = info.fallback;
+          emit({ type: "status", message });
+        },
       },
     );
     usage = addUsage(usage, result.usage);
+    const answered = attempts.at(-1)!;
 
     if (result.finishReason === "length") {
+      answered.outcome = "truncated";
+      report(answered);
       // Cut off at the output limit: ask once more for a tighter file, without sending the long
       // reply back (that would only cost more and leave less room).
       if (attempt === maxAttempts) {
@@ -235,12 +406,16 @@ export async function generateTool(
           ],
         };
 
+    answered.outcome = finalized.ok ? "valid" : "invalid";
+    report(answered);
     if (finalized.ok)
       return {
         tool: finalized.tool,
         summary: extracted?.summary ?? "",
         usage,
         model,
+        attempts,
+        ...(prompt ? { prompt } : {}),
       };
 
     lastProblems = finalized.problems;

@@ -248,7 +248,10 @@ describe("Auto model choice", () => {
     });
     expect(result.model).toBe("openai/gpt-6.2-sol");
     expect(result.usage?.cost).toBeCloseTo(0.054);
-    expect(result.usage?.model).toBe("openai/gpt-6.2-sol");
+    // The summed usage names both models that were paid for: the picker's and the build's.
+    expect(result.usage?.model).toBe(
+      "anthropic/claude-opus-5.5 + openai/gpt-6.2-sol",
+    );
   });
 
   it("uses the request's model as the fallback, and skips Auto where the host fixes the model", async () => {
