@@ -109,6 +109,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Claude / Mac (music engine, branch `claude/music-engine-34b074`, worktree `.claude/worktrees/music-engine-34b074`): research + revised `docs/proposals/music-intelligence-plan.md`; SDK sound/voicing/comping/humanize (`packages/sdk/src/sound.ts`, `samples.ts`, `sound-catalog.ts`, `band.ts`, `bass.ts`, `patterns.ts`, `voicings.ts`, new `packages/sdk/src/music/*`), `packages/sdk/REFERENCE.md` music section, a few backing-track templates. Localhost demo only: NOT to be merged or deployed (Bryan's exception).
+- Claude / Mac (sight reading by ear, side session of the orchestrator; branch `claude/sight-reading-listen-6336d5`, worktree `.claude/worktrees/admin-template-hide-b28871`): new `templates/sight-reading-listen.html`, new `packages/sdk/src/reading/*` (additive `lab.reading`), a section in `packages/sdk/REFERENCE.md`, `docs/plans/sight-reading-listen.md`, templates/README.md entry, new tests.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
