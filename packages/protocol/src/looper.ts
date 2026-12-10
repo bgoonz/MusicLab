@@ -60,6 +60,8 @@ export const LooperRequestSchema = z.discriminatedUnion("action", [
     quantize: z.enum(["beat", "bar", "none"]).optional(),
     /** Overdubs: passes to record before stopping by itself (default 1). */
     passes: z.number().int().min(1).max(LOOPER_LIMITS.maxPasses).optional(),
+    /** Overdubs: the loop is silent from this moment (wall-clock ms, its count-in) until the layer begins. */
+    quietFrom: wallMs.optional(),
     /**
      * First layer: wait for the input to be heard and begin there (with a few milliseconds before it),
      * instead of at `startAt`. While it waits the status is "waiting" and `recording.sound` is true.
