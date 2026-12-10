@@ -155,7 +155,7 @@ clip, suggest the musician use a file they're allowed to use with `lab.media` in
 | API | |
 |---|---|
 | `lab.video.read(link)` | Check a link without showing anything: `{ ok: true, provider, name, capabilities, source }` or `{ ok: false, error }` (a sentence to show the musician). |
-| `await lab.video.show(link, { start?, end?, loop?, rate?, gap? })` | Offer the video, optionally with a passage (seconds), repeat, starting speed (0.25–2) and a gap of 0–10 s before each repeat. Resolves to the same info as `read`; throws a `TypeError` with the reason for a bad link. |
+| `await lab.video.show(link, { start?, end?, loop?, rate?, gap?, load? })` | Offer the video, optionally with a passage (seconds), repeat, starting speed (0.25–2) and a gap of 0–10 s before each repeat. Resolves to the same info as `read`, plus `loading` (true when the app is loading the player now); throws a `TypeError` with the reason for a bad link. `load: true` loads the player at once, with no "Load … video" press: use it when the musician has just pasted or typed the link (the app only allows it right after typing or a press in the tool; otherwise its Load button shows as usual). |
 | `await lab.video.hide()` | Remove it. |
 | `play()`, `pause()`, `seek(seconds)` | Control playback (needs `control`). `play()` starts from the passage start when outside it. Commands sent before the musician loads the player are ignored. |
 | `setRange(start, end \| null)`, `setLoop(on)`, `setGap(seconds)`, `setRate(0.25–2)` | The passage (null end = to the end of the video), repeat, the gap, and speed (YouTube only). |
@@ -165,6 +165,21 @@ clip, suggest the musician use a file they're allowed to use with `lab.media` in
 | `provider` | The site of the video currently offered, or `null`. |
 | `capabilities` | The table above as data: `lab.video.capabilities.tiktok.rate === false`. |
 | `onChange(listener)` | Called when the player loads, plays or pauses, the passage changes, a pass finishes, and a few times a second while playing. Returns an unsubscribe function. |
+
+A pasted link should load by itself, with no Load button: listen for `input` (a paste is one), wait about
+350 ms after typing stops, and show with `load: true`. Every YouTube form is read: `watch?v=`, `youtu.be/`,
+`/shorts/`, `/live/`, `/embed/`, `m.` and `music.` links, with `t=`, `si=` or any other parameters.
+
+```js
+let timer = 0;
+linkInput.addEventListener("input", () => {
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    if (lab.video.read(linkInput.value).ok)
+      await lab.video.show(linkInput.value, { loop: true, load: true });
+  }, 350);
+});
+```
 
 ```js
 const info = lab.video.read(linkInput.value);
@@ -1971,9 +1986,10 @@ lab.view.onChange((on) => { fullButton.textContent = on ? "Exit full page" : "Fu
 ## `lab.openLink(url)`: a video search in a new tab
 
 For tools with `"video"` (or `"youtube"`, for YouTube links) in their `permissions`. Called from a
-click, `await lab.openLink(url)` asks the app to open the link in a new tab (in the iPhone and
-Android apps, in the site's own app when it's installed, else the browser). Only these links work,
-anything else throws:
+click, `await lab.openLink(url)` asks the app to open the link in a new tab. In the iPhone and
+Android apps the app hands it to the phone itself: the site's own app opens when it's installed (else
+the browser), and the iPhone shows "◀ Practice Lab" at the top left to come back. Only these links
+work, anything else throws:
 
 - a YouTube search: `https://www.youtube.com/results?search_query=…`
 - a YouTube video: watch, youtu.be or Shorts links
@@ -1981,13 +1997,15 @@ anything else throws:
 - an Instagram search (`https://www.instagram.com/explore/search/keyword/?q=…`), hashtag
   (`instagram.com/explore/tags/…`) or video (`/reel/…`, `/p/…`)
 
-It resolves `true` when the app opened it, `false` without a click just before. A browser's pop-up
-blocker can still stop the tab, so keep the link on the page to copy as well.
+It resolves `true` when the app opened it, `false` without a click just before (or in an older app).
+Make the search one press: a search box and one "Search YouTube" button that opens it. Show the link
+to copy only when `openLink` resolved `false`, not as extra steps on the main screen.
 
 ```js
-const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(query + " guitar lesson")}`;
-link.value = url;
-openButton.addEventListener("click", () => lab.openLink(url));
+searchButton.addEventListener("click", async () => {
+  const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(query.value + " guitar lesson")}`;
+  if (!(await lab.openLink(url))) { copyRow.hidden = false; copyField.value = url; }
+});
 ```
 
 ## `lab.tool`

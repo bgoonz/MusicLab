@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
   {
     "id": "video-loop-practice",
-    "version": 3,
+    "version": 4,
     "sdkVersion": "0",
     "title": "Video Loop Practice",
     "description": "Loop a passage of a YouTube, TikTok or Facebook video and count clean reps toward a goal. Find a video with a YouTube or TikTok search, climb a speed ladder on YouTube, and save passages for next time. Instagram reels can be shown alongside.",
     "category": "Play-along",
-    "instructions": "Paste a YouTube, TikTok or Facebook link and load the video above (no link yet? Find a video makes a YouTube or TikTok search to open in a new tab). Set the passage with Mark start and Mark end under the video, play along, and press Clean rep (or Space) each time you get it right until you reach 10. On YouTube, choose a starting speed under Advanced and the speed ladder moves you up after a few clean reps until you play it at 1×. Save passages to reopen them in one click.",
+    "instructions": "Paste a YouTube, TikTok or Facebook link: the video loads above by itself. No link yet? Type a song or artist beside Search YouTube and press it: YouTube opens (in its app on a phone); copy a video's link there and paste it here. Search TikTok instead, and what kind of video to look for, are under Advanced. Set the passage with Mark start and Mark end under the video, play along, and press Clean rep (or Space) each time you get it right until you reach 10. On YouTube, choose a starting speed under Advanced and the speed ladder moves you up after a few clean reps until you play it at 1×. Save passages to reopen them in one click.",
     "permissions": ["video"],
     "settings": [
       { "key": "link", "label": "Video link", "type": "text", "default": "", "maxLength": 200 },
@@ -102,19 +102,10 @@
     justify-items: center;
     gap: var(--lab-space-1);
   }
-  .find {
-    display: grid;
-    gap: var(--lab-space-3);
-  }
-  .find-row {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
-    gap: var(--lab-space-2);
-    align-items: end;
-  }
+  .find-row,
   .find-result {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--lab-space-2);
     align-items: center;
   }
@@ -149,8 +140,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  #message,
-  #search-status {
+  #message {
     margin: 0;
   }
   #message:empty,
@@ -158,18 +148,10 @@
   #why:empty {
     display: none;
   }
-  /* Phones: Show video beside the link, the count card tighter, so Clean rep stays on screen under the video. */
+  /* Phones: the setup card and the count card tighter, so Clean rep stays on screen under the video. */
   @media (max-width: 520px) {
     .setup {
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 8px 10px;
-      align-items: end;
-    }
-    .setup > :not(label, .lab-row) {
-      grid-column: 1 / -1;
-    }
-    #show {
-      padding-inline: 14px;
+      gap: 8px;
     }
     .count {
       gap: 6px;
@@ -179,21 +161,6 @@
     }
     #keys {
       display: none;
-    }
-    .find-row {
-      grid-template-columns: 1fr 1fr;
-    }
-    .find-row > label:first-child {
-      grid-column: 1 / -1;
-    }
-    .find-row > button {
-      grid-column: 1 / -1;
-    }
-    .find-result {
-      grid-template-columns: 1fr 1fr;
-    }
-    #search-link {
-      grid-column: 1 / -1;
     }
   }
 </style>
@@ -213,59 +180,25 @@
       />
     </label>
     <div class="site" id="site" aria-live="polite"></div>
-    <div class="lab-row">
-      <button id="show" class="lab-primary" type="button">Show video</button>
+    <div class="find-row">
+      <input
+        id="search"
+        type="search"
+        maxlength="120"
+        placeholder="No link? Song or artist"
+        aria-label="Find a video: song, artist or technique"
+        spellcheck="false"
+        autocomplete="off"
+        enterkeyhint="search"
+      />
+      <button id="search-go" type="button">Search YouTube</button>
     </div>
-    <p id="message" role="status">Paste a link to start.</p>
+    <div class="find-result" id="search-result" hidden>
+      <input id="search-link" type="text" readonly aria-label="Search link" />
+      <button id="copy-search" type="button">Copy</button>
+    </div>
+    <p id="message" role="status">Paste a video's link to start.</p>
   </div>
-
-  <details class="lab-card" id="find">
-    <summary>Find a video</summary>
-    <div class="find">
-      <div class="find-row">
-        <label
-          >Song, artist or technique
-          <input
-            id="search"
-            type="search"
-            maxlength="120"
-            placeholder="e.g. Superstition riff"
-            spellcheck="false"
-            autocomplete="off"
-        /></label>
-        <label
-          >Search on
-          <select id="search-site">
-            <option value="youtube">YouTube</option>
-            <option value="tiktok">TikTok</option>
-          </select></label
-        >
-        <label
-          >Looking for
-          <select id="kind">
-            <option value="lesson">A lesson</option>
-            <option value="slow">A slow tutorial</option>
-            <option value="playalong">A play-along</option>
-            <option value="cover">A cover</option>
-            <option value="backing">A backing track</option>
-            <option value="any">Anything</option>
-          </select></label
-        >
-        <button id="make-search" type="button">Make search link</button>
-      </div>
-      <div class="find-result" id="search-result" hidden>
-        <input id="search-link" type="text" readonly aria-label="Search link" />
-        <button id="open-search" class="lab-primary" type="button">
-          Open in new tab
-        </button>
-        <button id="copy-search" type="button">Copy</button>
-      </div>
-      <p id="search-status" class="lab-muted" role="status">
-        Make a search link, open it in a new tab, then paste the video you pick
-        above.
-      </p>
-    </div>
-  </details>
 
   <div class="lab-card count">
     <span class="lab-label">Clean reps</span>
@@ -345,6 +278,24 @@
         >Clean reps per speed step
         <input id="repsPerStep" type="number" min="1" max="10" value="3"
       /></label>
+      <label
+        >Search on
+        <select id="search-site">
+          <option value="youtube">YouTube</option>
+          <option value="tiktok">TikTok</option>
+        </select></label
+      >
+      <label
+        >Looking for
+        <select id="kind">
+          <option value="lesson">A lesson</option>
+          <option value="slow">A slow tutorial</option>
+          <option value="playalong">A play-along</option>
+          <option value="cover">A cover</option>
+          <option value="backing">A backing track</option>
+          <option value="any">Anything</option>
+        </select></label
+      >
     </div>
   </details>
 </div>
@@ -413,7 +364,7 @@
     any: "",
   };
   const canOpen = typeof lab.openLink === "function";
-  $("open-search").hidden = !canOpen;
+  const SITE_NAMES = { youtube: "YouTube", tiktok: "TikTok" };
 
   function searchUrl() {
     const words = $("search").value.trim().replace(/\s+/g, " ");
@@ -429,20 +380,9 @@
     };
   }
 
-  function makeSearch() {
-    const made = searchUrl();
-    if (!made) {
-      $("search-status").textContent =
-        "Type a song, artist or technique to search for.";
-      $("search").focus();
-      return;
-    }
-    $("search-link").value = made.url;
-    $("search-result").hidden = false;
-    $("search-status").textContent = canOpen
-      ? `Search for "${made.text}" is ready: open it in a new tab (or copy it), pick a video and paste its link above.`
-      : `Search for "${made.text}" is ready: copy it into your browser, pick a video and paste its link above.`;
-    saveSoon();
+  // The button says where it searches (Search on is under Advanced).
+  function searchLabel() {
+    $("search-go").textContent = `Search ${SITE_NAMES[$("search-site").value]}`;
   }
 
   async function openLink(url) {
@@ -452,6 +392,28 @@
     } catch {
       return false;
     }
+  }
+
+  // One press: the search opens in a new tab (in the site's app on a phone). Only if that can't happen
+  // here does the link show, to copy.
+  async function search() {
+    const made = searchUrl();
+    $("search-result").hidden = true;
+    if (!made) {
+      $("message").textContent =
+        "Type a song, artist or technique, then press Search.";
+      $("search").focus();
+      return;
+    }
+    saveSoon();
+    const site = SITE_NAMES[$("search-site").value];
+    if (await openLink(made.url)) {
+      $("message").textContent = `${site} is open. Pick a video, copy its link and paste it above.`;
+      return;
+    }
+    $("search-link").value = made.url;
+    $("search-result").hidden = false;
+    $("message").textContent = `Copy this ${site} search into your browser, pick a video and paste its link above.`;
   }
 
   async function copySearch() {
@@ -469,7 +431,7 @@
         copied = false;
       }
     }
-    $("search-status").textContent = copied
+    $("message").textContent = copied
       ? "Copied. Paste it into your browser, pick a video, then paste that video's link above."
       : "Your browser didn't let the tool copy it: the link is selected, so press Ctrl+C (⌘C on a Mac).";
   }
@@ -543,8 +505,9 @@
     saveTimer = setTimeout(saveNow, 600);
   }
 
-  // The tool offers the video; the player the app draws under it has the passage, repeat, speed and marker controls.
-  async function show(save) {
+  // The tool offers the video; the player the app draws under it has the passage, repeat, speed and marker
+  // controls. `load`: the musician just pasted or typed the link, so the app loads it with no Load press.
+  async function show(save, load = false) {
     clearTimeout(autoShow);
     const link = $("link").value.trim();
     const site = searchSite(link);
@@ -557,19 +520,38 @@
     }
     const read = describe(link);
     if (!read.ok) throw new Error(read.error);
-    info = await lab.video.show(link, options(read));
+    const passage = options(read);
+    // The player echoes this range back: that echo mustn't overwrite fields changed since.
+    lastRange = `${passage.start}|${passage.end ?? null}|${passage.gap}`;
+    info = await lab.video.show(link, { ...passage, load });
     loaded = false;
     if (canSpeed(info)) topSpeed = Math.max(topSpeed, currentSpeed());
     render();
     const can = info.capabilities;
-    $("message").textContent = can.control
-      ? `Press "Load ${info.name} video" above${
+    $("message").textContent = !can.control
+      ? `${info.name} doesn't let tools loop its videos: use its own controls, and count reps with Clean rep.`
+      : info.loading
+      ? `Loading the ${info.name} video${
+          info.provider === "tiktok"
+            ? ": press ▶ in it once (TikTok asks for that)"
+            : "…"
+        }`
+      : `Press "Load ${info.name} video" above${
           info.provider === "tiktok"
             ? ", then ▶ in the video once (TikTok asks for that)"
             : ""
-        }.`
-      : `${info.name} doesn't let tools loop its videos: use its own controls, and count reps with Clean rep.`;
+        }.`;
     if (save) await saveNow();
+  }
+
+  // The video already offered (same site and id): a second paste of it changes nothing.
+  function offered(read) {
+    return Boolean(
+      read.ok &&
+        info &&
+        info.provider === read.provider &&
+        info.source.id === read.source.id,
+    );
   }
 
   function updateButtons() {
@@ -665,10 +647,12 @@
     if (loaded && info?.capabilities.loop && range !== lastRange) {
       lastRange = range;
       const end = state.end === null ? "" : String(round(state.end));
+      const editing = document.activeElement;
       if (
-        Number($("start").value) !== round(state.start) ||
-        $("end").value !== end ||
-        Number($("gap").value) !== state.gap
+        ![$("start"), $("end"), $("gap")].includes(editing) &&
+        (Number($("start").value) !== round(state.start) ||
+          $("end").value !== end ||
+          Number($("gap").value) !== state.gap)
       ) {
         $("start").value = round(state.start);
         $("end").value = end;
@@ -678,7 +662,8 @@
     }
   });
 
-  $("link").addEventListener("input", () => {
+  // A pasted link loads the video at once; typed, once typing stops. No Load button (Bryan, 10 December).
+  $("link").addEventListener("input", (event) => {
     clearTimeout(autoShow);
     const link = $("link").value.trim();
     const site = searchSite(link);
@@ -686,28 +671,31 @@
       $("site").textContent = "";
       $(
         "message",
-      ).textContent = `That's a ${site} search, not a video: press Show video to open it in a new tab, then paste the video you pick.`;
+      ).textContent = `That's a ${site} search, not a video: press Enter to open it, then paste the link of the video you pick.`;
       return;
     }
     const read = describe(link);
-    // A pasted link shows the video without another click.
-    if (read.ok)
-      autoShow = setTimeout(
-        () =>
-          show(true).catch((error) => {
-            $("message").textContent = error.message;
-          }),
-        500,
-      );
+    if (!read.ok) {
+      if (link) $("message").textContent = read.error;
+      return;
+    }
+    if (offered(read) && (loaded || info.loading)) return;
+    const pasted = event.inputType === "insertFromPaste";
+    autoShow = setTimeout(
+      () =>
+        show(true, true).catch((error) => {
+          $("message").textContent = error.message;
+        }),
+      pasted ? 0 : 350,
+    );
   });
   $("link").addEventListener("keydown", (event) => {
-    if (event.key === "Enter") $("show").click();
-  });
-  $("show").addEventListener("click", () =>
-    show(true).catch((error) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    show(true, true).catch((error) => {
       $("message").textContent = error.message;
-    }),
-  );
+    });
+  });
   for (const id of ["start", "end", "gap"]) {
     $(id).addEventListener("change", async () => {
       const { start, end, gap } = options(null);
@@ -717,6 +705,7 @@
       }
       // The player drops changes sent before it loads, so offer the video again with the new passage.
       if (info?.capabilities.loop) {
+        lastRange = `${start}|${end ?? null}|${gap}`;
         if (loaded) await lab.video.set({ start, end: end ?? null, gap });
         else await show(false);
       }
@@ -776,24 +765,19 @@
     $("clean").click();
   });
 
-  $("make-search").addEventListener("click", makeSearch);
+  $("search-go").addEventListener("click", search);
   $("search").addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
-      makeSearch();
+      search();
     }
   });
   for (const id of ["search-site", "kind"])
     $(id).addEventListener("change", () => {
-      if (!$("search-result").hidden) makeSearch();
-      else saveSoon();
+      searchLabel();
+      $("search-result").hidden = true;
+      saveSoon();
     });
-  $("open-search").addEventListener("click", async () => {
-    const opened = await openLink($("search-link").value);
-    $("search-status").textContent = opened
-      ? "Opened in a new tab. Pick a video, copy its address, then paste it above."
-      : "The new tab didn't open here: copy the link and open it in your browser instead.";
-  });
   $("copy-search").addEventListener("click", copySearch);
 
   // ---- Saved passages: name, link and times, reopened with one click ----
@@ -865,7 +849,7 @@
       $("message").textContent = `Looping "${p.name}".`;
       render();
       await saveNow();
-    } else await show(true);
+    } else await show(true, true);
   }
   $("save").addEventListener("click", () => {
     const link = $("link").value.trim();
@@ -905,6 +889,7 @@
       stored?.searchSite === "tiktok" ? "tiktok" : "youtube";
     $("kind").value =
       KINDS[stored?.kind] !== undefined ? stored.kind : "lesson";
+    searchLabel();
     renderSaved();
     render();
     if ($("link").value) await show(false);

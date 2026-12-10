@@ -241,6 +241,47 @@ describe("lab.video", () => {
     );
   });
 
+  // Bryan, 10 December: a pasted link loads with no Load button.
+  it("asks the app to load the player now with load: true, and says whether it does", async () => {
+    const requests: [string, unknown][] = [];
+    let answer: unknown = true;
+    const api = createVideo(
+      true,
+      async (method, params) => {
+        requests.push([method, params]);
+        return answer;
+      },
+      () => {},
+    );
+    const link = "https://youtube.com/shorts/dQw4w9WgXcQ?si=AbCdEfGhIjKlMnOp";
+    const info = await api.show(link, { start: 3, loop: true, load: true });
+    expect(info).toMatchObject({ ok: true, provider: "youtube", loading: true });
+    expect(requests[0]).toEqual([
+      "video.player",
+      {
+        action: "show",
+        load: true,
+        video: {
+          start: 3,
+          loop: true,
+          source: { provider: "youtube", id: "dQw4w9WgXcQ" },
+        },
+      },
+    ]);
+    // The app refused (no typing or press just before), or an older app: the Load button shows.
+    answer = false;
+    expect(await api.show(link, { load: true })).toMatchObject({
+      loading: false,
+    });
+    answer = undefined;
+    expect(await api.show(link)).toMatchObject({ loading: false });
+    // Without load: true, nothing asks to load.
+    expect(requests[2]).toEqual([
+      "video.player",
+      { action: "show", video: { source: { provider: "youtube", id: "dQw4w9WgXcQ" } } },
+    ]);
+  });
+
   it("hears the player's state", () => {
     const { api, emit } = setup<ReturnType<typeof createVideo>>(createVideo);
     const passes: number[] = [];

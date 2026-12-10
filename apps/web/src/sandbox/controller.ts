@@ -98,7 +98,12 @@ export type SandboxEvent =
   /** The tool reported how the session is going (lab.result). */
   | { kind: "result"; result: SessionResult }
   /** The tool offered a video (lab.video or lab.youtube) for the musician to load in the app, or removed it. */
-  | { kind: "video"; video: Video | null }
+  | {
+      kind: "video";
+      video: Video | null;
+      /** Load the player now: the tool asked, right after the musician pasted or typed its link. */
+      load?: boolean;
+    }
   /** The tool asked the embedded video player to do something (lab.video). */
   | { kind: "video-control"; command: VideoControl }
   /** The tool offered the app's media player (lab.media, or lab.audio for audio files only), or removed it. */
@@ -495,6 +500,21 @@ export class SandboxController {
     this.#setStatus(status, reason);
   }
 
+  /**
+   * The musician just pressed or typed in the tool: the press or key activates this page too (user
+   * activation v2) and leaves focus in the tool's frame. A press on the app itself (opening the tool)
+   * doesn't count, so a tool can't open tabs, take recordings or load a video site by itself.
+   */
+  #pressedInTool() {
+    const activation = (
+      navigator as Navigator & { userActivation?: { isActive: boolean } }
+    ).userActivation;
+    return (
+      (activation ? activation.isActive : true) &&
+      document.activeElement === this.#iframe
+    );
+  }
+
   #post(message: HostToSandbox) {
     // An opaque-origin frame can only be addressed with "*". We halt the frame as soon as it
     // navigates, so messages never go to a page other than the sandbox.
@@ -842,11 +862,15 @@ export class SandboxController {
           const parsed = VideoRequestSchema.safeParse(params);
           if (!parsed.success)
             return respond(false, undefined, "Invalid video player request.");
+          const show = parsed.data.action === "show" ? parsed.data : null;
+          // Loading connects to the video site, so only for a link the musician just pasted or typed.
+          const load = Boolean(show?.load) && this.#pressedInTool();
           this.#options.onEvent({
             kind: "video",
-            video: parsed.data.action === "show" ? parsed.data.video : null,
+            video: show ? show.video : null,
+            ...(load ? { load } : {}),
           });
-          return respond(true);
+          return respond(true, load);
         }
         const parsed = VideoControlSchema.safeParse(params);
         if (!parsed.success)
@@ -978,12 +1002,7 @@ export class SandboxController {
           );
         // A press inside the tool activates this page too (user activation v2) and leaves focus in the
         // tool's frame; a press on the app itself (opening the tool) doesn't count.
-        const activation = (
-          navigator as Navigator & { userActivation?: { isActive: boolean } }
-        ).userActivation;
-        const pressed =
-          (activation ? activation.isActive : true) &&
-          document.activeElement === this.#iframe;
+        const pressed = this.#pressedInTool();
         const result = await this.#options.takes.handle(parsed.data, pressed);
         return respond(true, result ?? null);
       }
@@ -1005,12 +1024,7 @@ export class SandboxController {
             'This tool needs "video" (or "youtube", for YouTube) in its manifest permissions to use lab.openLink.',
           );
         // Only after a press in the tool, so a tool can't open tabs by itself.
-        const activation = (
-          navigator as Navigator & { userActivation?: { isActive: boolean } }
-        ).userActivation;
-        const pressed =
-          (activation ? activation.isActive : true) &&
-          document.activeElement === this.#iframe;
+        const pressed = this.#pressedInTool();
         if (!pressed) return respond(true, false);
         if (IS_NATIVE) {
           // The apps' web view can't open tabs: the video site's own app, or else the browser.
@@ -1031,12 +1045,7 @@ export class SandboxController {
         if (!parsed.data.fullPage)
           return respond(true, this.#options.fullPage(false));
         // Only after a press in the tool, so a tool can't take over the window by itself.
-        const activation = (
-          navigator as Navigator & { userActivation?: { isActive: boolean } }
-        ).userActivation;
-        const pressed =
-          (activation ? activation.isActive : true) &&
-          document.activeElement === this.#iframe;
+        const pressed = this.#pressedInTool();
         return respond(true, pressed ? this.#options.fullPage(true) : false);
       }
       if (method === "looper") {
@@ -1053,12 +1062,7 @@ export class SandboxController {
         if (!this.#options.looper)
           return respond(false, undefined, "The looper isn't available here.");
         // As for takes: a press inside the tool, with focus still in its frame.
-        const activation = (
-          navigator as Navigator & { userActivation?: { isActive: boolean } }
-        ).userActivation;
-        const pressed =
-          (activation ? activation.isActive : true) &&
-          document.activeElement === this.#iframe;
+        const pressed = this.#pressedInTool();
         const result = await this.#options.looper.handle(parsed.data, pressed);
         return respond(true, result ?? null);
       }

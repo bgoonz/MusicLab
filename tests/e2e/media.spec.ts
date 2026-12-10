@@ -118,8 +118,9 @@ test("video markers are kept per video, set before loading, and loop through the
   );
   const link = "https://www.tiktok.com/@scout2015/video/6718335390845095173";
   let frame = await openTemplate(page, "video-loop-practice");
-  await frame.getByLabel("Video link").fill(link);
-  await frame.getByRole("button", { name: "Show video" }).click();
+  // Offered without typing in the tool, so the app waits for its Load button (a pasted link would load
+  // straight away).
+  await toolRealm(page).evaluate(`lab.video.show(${JSON.stringify(link)})`);
   const panel = page.getByTestId("video-panel");
   await expect(
     page.getByRole("button", { name: "Load TikTok video" }),
@@ -201,7 +202,6 @@ test("video markers are kept per video, set before loading, and loop through the
   // The same video, opened again later, still has them.
   frame = await openTemplate(page, "video-loop-practice");
   await frame.getByLabel("Video link").fill(link);
-  await frame.getByRole("button", { name: "Show video" }).click();
   await expect
     .poll(() =>
       toolRealm(page).evaluate("lab.video.markers.map((m) => m.name)"),

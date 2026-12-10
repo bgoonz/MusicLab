@@ -116,7 +116,16 @@ export const VideoSchema = VideoOptionsSchema.extend({
 export type Video = z.infer<typeof VideoSchema>;
 
 export const VideoRequestSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("show"), video: VideoSchema }),
+  z.object({
+    action: z.literal("show"),
+    video: VideoSchema,
+    /**
+     * Load the player now, without the musician pressing "Load … video": the tool asks this when the
+     * musician has just pasted or typed a link. The app honours it only right after a press or typing
+     * in the tool (as for lab.openLink); otherwise the Load button is shown as usual.
+     */
+    load: z.boolean().optional(),
+  }),
   z.object({ action: z.literal("hide") }),
 ]);
 
@@ -232,7 +241,10 @@ export function readVideoLink(link: string): VideoLinkResult {
       "Paste a link to a YouTube, TikTok, Facebook or Instagram video.",
     );
   if (link.length > 2048) return fail("That link is too long.");
-  const value = link.trim();
+  // A share sheet may copy words around the link ("Watch this! https://youtu.be/…"): use the link alone.
+  const value = /\s/.test(link.trim())
+    ? (/https?:\/\/\S+/i.exec(link)?.[0] ?? link.trim())
+    : link.trim();
   const youtube = youtubeVideoId(value);
   if (youtube)
     return { ok: true, source: { provider: "youtube", id: youtube } };

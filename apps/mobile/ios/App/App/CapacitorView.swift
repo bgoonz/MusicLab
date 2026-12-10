@@ -40,6 +40,8 @@ class PracticeLabViewController: CAPBridgeViewController {
         // Saving files through the share sheet (SaveFilePlugin.swift): a blob: download does nothing in a web view.
         bridge?.registerPluginInstance(SaveFilePlugin())
         bridge?.registerPluginInstance(AudioSessionPlugin())
+        // Video links go straight to iOS, so the YouTube app opens with "◀ Practice Lab" (OpenLinkPlugin.swift).
+        bridge?.registerPluginInstance(OpenLinkPlugin())
         // Swiping in from the screen's left edge goes back a page, like other iOS apps.
         webView?.allowsBackForwardNavigationGestures = true
         // No link-preview pop-up on a long press of a link: it would offer to open the page in Safari.

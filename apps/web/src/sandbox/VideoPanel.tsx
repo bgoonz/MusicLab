@@ -45,6 +45,7 @@ export function VideoPanel({
   onState,
   onClose,
   loadImmediately = false,
+  connect = false,
   embed = false,
 }: {
   video: Video;
@@ -56,13 +57,22 @@ export function VideoPanel({
   embed?: boolean;
   /** True when the musician has just chosen to open a saved video. */
   loadImmediately?: boolean;
+  /**
+   * Load the player without the Load button and without playing: the musician has just pasted or
+   * typed this video's link in the tool, which is their choice to connect to the site.
+   */
+  connect?: boolean;
 }) {
   const name = VIDEO_PROVIDER_NAMES[video.source.provider];
   const portrait =
     video.source.provider !== "youtube" && video.source.provider !== "facebook";
   const [player, setPlayer] = useState<string | null>(() =>
-    loadImmediately || embed ? playerUrl(video, theme) : null,
+    loadImmediately || connect || embed ? playerUrl(video, theme) : null,
   );
+  // The same video asked to load after it was offered (the musician pasted its link again).
+  useEffect(() => {
+    if (connect) setPlayer((current) => current ?? playerUrl(video, theme));
+  }, [connect]); // eslint-disable-line react-hooks/exhaustive-deps
   const [size, setSize] = useState(35);
   const [fullPage, setFullPage] = useState(false);
   const section = useRef<HTMLElement>(null);

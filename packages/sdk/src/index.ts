@@ -154,7 +154,7 @@ export type { NamingSystem, NoteLabelOptions } from "./note-names";
 export type { Numeral, NumeralKind } from "./numerals";
 export type { ToneRow } from "./tone-row";
 export type { TunerCourse, TunerInstrument } from "./tuner-instruments";
-export type { VideoLinkInfo, VideoOptions } from "./video";
+export type { VideoLinkInfo, VideoOptions, VideoShowOptions } from "./video";
 export type {
   MidiNotes,
   MidiOptions,

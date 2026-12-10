@@ -21,6 +21,11 @@ import {
   type MarkerInput,
 } from "./markers";
 
+/**
+ * lab.video.show options: the passage, repeat, speed and gap, and `load: true` to load the player
+ * straight away for a link the musician has just pasted or typed (no "Load … video" press).
+ */
+export type VideoShowOptions = VideoOptions & { load?: boolean };
 export type { VideoOptions };
 
 /** What lab.video.read() returns for a link. */
@@ -114,18 +119,20 @@ export function createVideo(
     capabilities: VIDEO_CAPABILITIES,
     /**
      * Offer a video. The app shows it once the musician chooses to load it (that connects to the
-     * site). Throws a TypeError with a plain-language reason when the link can't be used.
+     * site); with `load: true`, right after the musician pasted or typed the link in the tool, the app
+     * loads it at once. Throws a TypeError with a plain-language reason when the link can't be used.
      */
     async show(
       link: string,
-      options: VideoOptions = {},
-    ): Promise<VideoLinkInfo & { ok: true }> {
+      options: VideoShowOptions = {},
+    ): Promise<VideoLinkInfo & { ok: true; loading: boolean }> {
       check();
       const info = read(link);
       if (!info.ok) throw new TypeError(info.error);
-      const checked = VideoOptionsSchema.safeParse(options);
+      const { load, ...passage } = options ?? {};
+      const checked = VideoOptionsSchema.safeParse(passage);
       const video = VideoSchema.safeParse({
-        ...(checked.success ? checked.data : options),
+        ...(checked.success ? checked.data : passage),
         source: info.source,
       });
       if (!checked.success || !video.success) {
@@ -133,7 +140,13 @@ export function createVideo(
           "Use seconds from 0 to 86400 with end after start, a rate from 0.25 to 2 and a gap of 0 to 10 seconds.",
         );
       }
-      await request("video.player", { action: "show", video: video.data });
+      // The app answers true when it loads the player now (load: true, right after typing or a press).
+      const loading =
+        (await request("video.player", {
+          action: "show",
+          video: video.data,
+          ...(load === true ? { load: true } : {}),
+        })) === true;
       offered = info.provider;
       state = Object.freeze({
         ...NONE,
@@ -143,7 +156,7 @@ export function createVideo(
         loop: video.data.loop ?? false,
         gap: video.data.gap ?? 0,
       });
-      return info;
+      return Object.freeze({ ...info, loading });
     },
     /** Remove the video. */
     async hide(): Promise<void> {
