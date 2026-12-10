@@ -77,7 +77,7 @@ import {
   nearest,
   voiceLead,
 } from "./voicings";
-import { createRecoverableSound } from "./sound-recovery";
+import { createSound } from "./sound";
 import {
   connectAudioSession,
   createAudioSession,
@@ -250,9 +250,7 @@ function createLab(host: LabHost) {
   const session = createAudioSession({
     context: () => Tone.getContext().rawContext as unknown as ContextLike,
   });
-  // The same lab.sound throughout, even when the phone's paused context is replaced (sound-recovery.ts).
-  const recovery = createRecoverableSound(session);
-  const sound = recovery.sound;
+  const sound = createSound(session);
   const input = {
     permissions: host.manifest.permissions,
     request: host.request,
@@ -285,7 +283,7 @@ function createLab(host: LabHost) {
   const toolTuning = createToolTuning();
   const mic = createMic(input, () => toolTuning.current);
   connectAudioSession(session, { onInput: host.onInput, mic });
-  const lab = {
+  return {
     version: SDK_VERSION,
     /** The running tool's manifest. */
     tool: Object.freeze({ ...host.manifest }),
@@ -661,14 +659,9 @@ function createLab(host: LabHost) {
       return ((await host.request("storage.load")) ?? null) as T | null;
     },
   };
-  pageShownFor.set(lab, recovery.pageShown);
-  return lab;
 }
 
 export type Lab = ReturnType<typeof createLab>;
-
-/** Each lab's "the page is back" handler (sound-recovery.ts), for installLab's listeners. */
-const pageShownFor = new WeakMap<object, () => void>();
 
 declare global {
   interface Window {
@@ -704,11 +697,5 @@ export function installLab(host: LabHost): Lab {
   ]) {
     document.addEventListener(type, unlock, { capture: true });
   }
-  // Back from another app: get the sound going again before the next press needs it.
-  const pageShown = () => {
-    if (document.visibilityState === "visible") pageShownFor.get(lab)?.();
-  };
-  document.addEventListener("visibilitychange", pageShown);
-  window.addEventListener("pageshow", pageShown);
   return lab;
 }

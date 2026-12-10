@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { runTool, status, toolFile, toolFrame } from "./helpers";
+import { status, toolFrame } from "./helpers";
 
 // Bryan, 10 December, Chrome on iPhone, the live site: Record worked, he switched apps, came back,
 // and Record did nothing, with no sentence. After another app, WebKit can leave the tool's sound
@@ -19,20 +19,13 @@ const STUCK_RESUME = `
     window.__stuck = false;
     AudioContext.prototype.resume = function () {
       window.__contexts.add(this);
-      if (!window.__stuck) return resume.call(this);
-      // Chromium starts a context made after a press on its own: hold it paused, like the phone.
-      void this.suspend();
-      return new Promise(() => {});
+      return window.__stuck ? new Promise(() => {}) : resume.call(this);
     };
   }
 `;
 
-/**
- * The page goes to another app and back; meanwhile the tool's sound is paused and won't resume.
- * `everything`: every context the tool makes from now on is stuck too (the phone won't let sound
- * start at all); otherwise only the ones it had, so a fresh context works (what the SDK makes).
- */
-async function leaveAndComeBack(page: Page, everything = true) {
+/** The page goes to another app and back; meanwhile the tool's sound is paused and won't resume. */
+async function leaveAndComeBack(page: Page) {
   const visibility = (state: "hidden" | "visible") =>
     Promise.all(
       page.frames().map((frame) =>
@@ -52,21 +45,21 @@ async function leaveAndComeBack(page: Page, everything = true) {
       ),
     );
   await visibility("hidden");
-  await toolRealm(page).evaluate(async (all) => {
+  await toolRealm(page).evaluate(async () => {
     const w = window as unknown as {
       __contexts: Set<AudioContext>;
       __stuck: boolean;
     };
-    if (all) w.__stuck = true;
-    for (const context of w.__contexts) {
-      context.resume = () => new Promise(() => {});
-      await context.suspend();
-    }
-  }, everything);
+    w.__stuck = true;
+    for (const context of w.__contexts) await context.suspend();
+  });
   await visibility("visible");
 }
 
-async function openLooper(page: Page) {
+test("after another app paused the sound, Record says so instead of doing nothing, then records again", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
   await page.addInitScript(STUCK_RESUME);
   await page.setViewportSize({ width: 1280, height: 2000 });
   await page.goto("/templates/looper/edit");
@@ -76,116 +69,6 @@ async function openLooper(page: Page) {
   await frame.locator('input[name="length"][value="1"]').check({ force: true });
   await frame.locator("#bpm").fill("180");
   await frame.locator("#bpm").press("Tab");
-  return frame;
-}
-
-test("after another app paused the sound for good, Record records again on a fresh sound context, with no reload", async ({
-  page,
-}) => {
-  test.setTimeout(60_000);
-  const frame = await openLooper(page);
-  await frame.locator("#pedal").click();
-  await expect(frame.locator("#status")).toHaveText("Playing", {
-    timeout: 10_000,
-  });
-  await frame.locator("#clear").click();
-  await expect(frame.locator("#status")).toHaveText("Ready to record");
-
-  await leaveAndComeBack(page, false);
-  // The page asked its old context to resume when it came back; it never answers.
-  await page.waitForTimeout(1_500);
-
-  await frame.locator("#pedal").click();
-  await expect(frame.locator("#status")).toHaveText("Playing", {
-    timeout: 10_000,
-  });
-  await expect(frame.locator("#message")).toHaveText("");
-  // The loop has a layer, and the tool's sound now runs on a new context.
-  expect(
-    await toolRealm(page).evaluate(() => ({
-      layers: window.lab.looper.state.layers.length,
-      contexts: (window as unknown as { __contexts: Set<AudioContext> })
-        .__contexts.size,
-    })),
-  ).toEqual({ layers: 1, contexts: 2 });
-});
-
-test("pressed straight after coming back, Record still records: the old context gets a second, then a fresh one", async ({
-  page,
-}) => {
-  test.setTimeout(60_000);
-  const frame = await openLooper(page);
-  await frame.locator("#pedal").click();
-  await expect(frame.locator("#status")).toHaveText("Playing", {
-    timeout: 10_000,
-  });
-  await frame.locator("#clear").click();
-  await leaveAndComeBack(page, false);
-  await frame.locator("#pedal").click();
-  await expect(frame.locator("#status")).toHaveText("Playing", {
-    timeout: 10_000,
-  });
-  await expect(frame.locator("#message")).toHaveText("");
-});
-
-// Every tool's clock and sound go through the same SDK path: a bare tool with a clock and a drone.
-const CLOCK_AND_DRONE = toolFile(
-  "clock-and-drone",
-  `
-  <button id="start">Start</button>
-  <button id="drone">Drone</button>
-  <pre id="out"></pre>
-  <script>
-    let beats = 0;
-    lab.clock.bpm = 240;
-    lab.clock.onBeat(() => { beats += 1; });
-    window.__beats = () => beats;
-    document.getElementById("start").onclick = () =>
-      lab.clock.start().then(() => (document.getElementById("out").textContent = "started"),
-        (error) => (document.getElementById("out").textContent = "error: " + error.message));
-    document.getElementById("drone").onclick = () => { window.__drone = lab.sound.drone("A3"); };
-  </script>`,
-);
-
-test("a metronome that was playing keeps beating after the sound context is replaced, with a drone sounding", async ({
-  page,
-}) => {
-  test.setTimeout(60_000);
-  await page.addInitScript(STUCK_RESUME);
-  await runTool(page, CLOCK_AND_DRONE);
-  const frame = toolFrame(page);
-  await frame.getByRole("button", { name: "Start" }).click();
-  await expect(frame.locator("#out")).toHaveText("started");
-  await frame.getByRole("button", { name: "Drone" }).click();
-  const beats = () =>
-    toolRealm(page).evaluate(() =>
-      (window as unknown as { __beats: () => number }).__beats(),
-    );
-  await expect.poll(beats).toBeGreaterThan(2);
-
-  await leaveAndComeBack(page, false);
-  await page.waitForTimeout(1_500);
-  const paused = await beats();
-  await page.waitForTimeout(500);
-  expect(await beats()).toBe(paused); // the old context is stuck: no beats
-
-  // Any press brings the sound back on a fresh context; the clock goes on beating.
-  await frame.locator("#out").click();
-  await expect.poll(beats, { timeout: 5_000 }).toBeGreaterThan(paused + 2);
-  expect(
-    await toolRealm(page).evaluate(() => ({
-      running: window.lab.clock.running,
-      contexts: (window as unknown as { __contexts: Set<AudioContext> })
-        .__contexts.size,
-    })),
-  ).toEqual({ running: true, contexts: 2 });
-});
-
-test("when the phone won't let sound start at all, Record says so instead of doing nothing, then records once it does", async ({
-  page,
-}) => {
-  test.setTimeout(60_000);
-  const frame = await openLooper(page);
 
   // Record works the first time.
   await frame.locator("#pedal").click();

@@ -17,7 +17,6 @@ import {
   type TickRange,
 } from "./position";
 import type { Sound } from "./sound";
-import { onSoundRenew } from "./sound-renew";
 
 export interface BeatInfo extends Position {
   /** Audio-clock time of this event. Pass it to lab.sound calls so they land exactly on time. */
@@ -57,9 +56,8 @@ function rethrowLater(error: unknown) {
 }
 
 export function createClock(sound: Sound) {
-  // Both change when lab.sound moves to a fresh audio context (sound-recovery.ts): see rebind below.
-  let transport = Tone.getTransport();
-  let draw = Tone.getDraw();
+  const transport = Tone.getTransport();
+  const draw = Tone.getDraw();
   const listeners = new Map<ClockEvent, Set<() => void>>();
   let meter: Meter = { beats: 4, unit: 4 };
   let countInBars = 0;
@@ -80,12 +78,6 @@ export function createClock(sound: Sound) {
   const beatSubscriptions = new Set<{
     id: number | null;
     step: number;
-    run: (time: number) => void;
-  }>();
-  // lab.clock.every callbacks, kept so a fresh transport can take them over.
-  const everySubscriptions = new Set<{
-    id: number;
-    interval: string;
     run: (time: number) => void;
   }>();
   // Our own flag: the transport only reports "started" once its scheduled start time arrives,
@@ -479,24 +471,21 @@ export function createClock(sound: Sound) {
       const stepTicks = Tone.Time(interval).toTicks();
       if (!(stepTicks > 0))
         throw new RangeError(`Invalid interval "${interval}"`);
-      const run = (time: number) => {
-        const info = infoAt(time, stepTicks, scheduledTick(time, stepTicks));
-        if (info.done || (info.countingIn && !options.duringCountIn)) return;
-        try {
-          callback(info);
-        } catch (error) {
-          rethrowLater(error);
-        }
-      };
-      const subscription = {
-        id: transport.scheduleRepeat(run, interval, 0),
+      const id = transport.scheduleRepeat(
+        (time) => {
+          const info = infoAt(time, stepTicks, scheduledTick(time, stepTicks));
+          if (info.done || (info.countingIn && !options.duringCountIn)) return;
+          try {
+            callback(info);
+          } catch (error) {
+            rethrowLater(error);
+          }
+        },
         interval,
-        run,
-      };
-      everySubscriptions.add(subscription);
+        0,
+      );
       return () => {
-        everySubscriptions.delete(subscription);
-        transport.clear(subscription.id);
+        transport.clear(id);
       };
     },
 
@@ -614,50 +603,6 @@ export function createClock(sound: Sound) {
       if (subscription.id !== null) transport.clear(subscription.id);
     };
   }
-
-  /**
-   * lab.sound is moving to a fresh audio context (the old one wouldn't resume after the phone was in
-   * another app): leave the old transport, and once the new context is in place carry the tempo,
-   * meter, swing and every callback over to its transport. A clock that was playing starts again
-   * from the top; one that was starting (Record's count-in) just goes on starting.
-   */
-  function rebind() {
-    const playing = running && transport.state === "started";
-    if (playing) clock.stop();
-    const saved = {
-      bpm: transport.bpm.value,
-      timeSignature: transport.timeSignature,
-      swing: transport.swing,
-      swingSubdivision: transport.swingSubdivision,
-    };
-    try {
-      transport.stop();
-      transport.cancel(0);
-      draw.cancel(0);
-    } catch {
-      /* the old context may already be closed */
-    }
-    return () => {
-      transport = Tone.getTransport();
-      draw = Tone.getDraw();
-      transport.bpm.value = saved.bpm;
-      transport.timeSignature = saved.timeSignature;
-      transport.swing = saved.swing;
-      transport.swingSubdivision = saved.swingSubdivision;
-      for (const subscription of beatSubscriptions) {
-        subscription.id = null;
-        scheduleBeats(subscription);
-      }
-      for (const subscription of everySubscriptions)
-        subscription.id = transport.scheduleRepeat(
-          subscription.run,
-          subscription.interval,
-          0,
-        );
-      if (playing) void clock.start(lastStart).catch(() => undefined);
-    };
-  }
-  onSoundRenew(sound, rebind);
 
   return clock;
 }
