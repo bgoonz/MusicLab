@@ -172,7 +172,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     trains:
       "Playing in the pocket with a groove instead of a bare click, and hearing how kick, snare and hi-hat patterns shape a feel.",
     example:
-      "Load a preset, add swing, and loop it while you practice a riff or bass line. Drop the hi-hat out to make the time feel harder to hold.",
+      "Load a preset, add swing, and loop it while you practice a riff or bass line. Have the band drop out for a few bars to test whether your time holds.",
     skills: ["rhythm", "timing"],
   },
   {
@@ -315,7 +315,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     trains:
       "Knowing the notes on every string and fret, which makes scales, chord shapes and soloing positions make sense.",
     example:
-      "Limit the trainer to frets 0–5 on all strings. When you can answer quickly, move up to frets 5–9.",
+      "Limit the trainer to frets 0–5 on all strings. When you can answer quickly, raise Up to fret to 9, then 12.",
     skills: ["guitar", "reading"],
   },
   {

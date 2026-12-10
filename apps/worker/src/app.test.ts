@@ -2600,12 +2600,14 @@ describe("paid requests stay within bounds", () => {
     extra: {
       upstream?: () => Promise<UpstreamCredit>;
       billing?: Partial<FreeConfig["billing"]>;
+      buildCalls?: boolean;
     } = {},
   ) => {
     const ledgerDb = d1();
     const ledger = new CreditLedger(ledgerDb);
     const t = setup({
       ledger,
+      ...(extra.buildCalls ? { buildCalls: true } : {}),
       cost,
       ...(reply ? { reply } : {}),
       ...(paidChat ? { paidChat } : {}),
@@ -2729,6 +2731,30 @@ describe("paid requests stay within bounds", () => {
     expect(text).toContain("connection to the model dropped");
     expect(text).not.toContain("cost limit");
     expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
+  });
+
+  it("records a paid build's calls as paid and a free build's as free", async () => {
+    const paidOf = async (t: Pick<ReturnType<typeof setup>, "db">) =>
+      (
+        await t.db
+          .prepare("SELECT paid FROM build_calls")
+          .all<{ paid: number }>()
+      ).results.map((row) => row.paid);
+    const t = paidSetup(0.1, undefined, undefined, { buildCalls: true });
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
+    expect((await t.build("a")).status).toBe(200);
+    const paid = await paidOf(t);
+    expect(paid.length).toBeGreaterThan(0);
+    expect(new Set(paid)).toEqual(new Set([1]));
+
+    const free = setup({ buildCalls: true });
+    expect((await free.build("ann")).status).toBe(200);
+    expect(new Set(await paidOf(free))).toEqual(new Set([0]));
   });
 
   it("sends paid requests through the paid key and free ones through the free key", async () => {
@@ -4446,6 +4472,38 @@ describe("Auto and free AI", () => {
       .prepare("SELECT model, cost_micro FROM free_runs WHERE uid = 'ann'")
       .first<{ model: string; cost_micro: number }>();
     expect(run).toEqual({ model: "openai/gpt-6.2-sol", cost_micro: 100_000 });
+  });
+
+  it("fixes a tool Auto built on a cheaper model with that model, not the last tier's", async () => {
+    const isPick = (request: CompletionRequest) =>
+      request.effort === "low" &&
+      String(request.messages[0]?.content).startsWith(
+        "You choose which AI model",
+      );
+    const t = setup({
+      config: {
+        tiers: parseTiers("anthropic/claude-opus-5.5:high:2"),
+        freeAutoModels: ["anthropic/claude-opus-5.5", "openai/gpt-6.2-sol"],
+      },
+      reply: (request) =>
+        isPick(request)
+          ? '{"model":"openai/gpt-6.2-sol","reason":"Quick and simple."}'
+          : TOOL_REPLY,
+      cost: 0.05,
+    });
+    const made = toolOf(
+      await t.build("ann", {
+        mode: "create",
+        prompt: "a drone",
+        autoModel: true,
+        payWith: "free",
+      }),
+    );
+    t.calls.length = 0;
+    expect((await t.build("ann", fix(made))).status).toBe(200);
+    expect(t.calls.map((c) => [c.model, c.effort])).toEqual([
+      ["openai/gpt-6.2-sol", "high"],
+    ]);
   });
 });
 

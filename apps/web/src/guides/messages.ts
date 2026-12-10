@@ -51,7 +51,7 @@ export const GUIDES: readonly Guide[] = [
       {
         ol: [
           `On the [Library](/), answer *What do you want to practice?* in a sentence: "a metronome that drops out every fourth bar", "flashcards for notes on the bass clef up to two ledger lines", "trade fours with me over a blues in F".`,
-          "Press **Build tool**. Free AI tool builds need an account: sign in to use the free hosted AI allowance when available. Without signing in, add your own OpenRouter key. You can buy credits in [Plan & billing](/settings#billing) or add your own OpenRouter key in [AI settings](/settings#ai). Under *Advanced* you can pick the model and how hard it thinks.",
+          "Press **Build tool**. Free AI tool builds need an account: sign in to use the free hosted AI allowance when available. Without signing in, add your own OpenRouter key. You can buy credits in [Plan & billing](/settings#billing) or add your own OpenRouter key in [AI settings](/settings#ai). Under *Options* you can pick the model and how hard it thinks, when you pay with your own key or credits.",
           `The tool opens in the Workshop. Try it. If it isn't right, describe the change ("make the clicks louder, add a tempo slider") and press **Change this tool**. Every result is kept as a version you can switch back to.`,
           "If a tool shows an error, it goes back to the AI for up to two automatic fixes, or press **Fix with AI** in its console.",
         ],
@@ -90,23 +90,23 @@ export const GUIDES: readonly Guide[] = [
       { h2: "How can I tell if I rushed or slowed down?" },
       "Listen for the first click after the gap. If you expected the downbeat before it sounded, you rushed. If it sounded before you expected it, you slowed down. Keep counting through the gap and try again with the same settings.",
       { h2: "Can I do this in two minutes?" },
-      "Set **80 BPM**, **Clicks on** to two bars, **Silent** to two bars, and **Speed up by** to 0 BPM. Press play. After the count-in, tap or play quarter notes for the two bars of clicks and keep going through the two silent bars. Check where you land when the click returns. Repeat three times, then try the same drill with a short phrase from a song you're learning.",
+      "Set **80 BPM**, **Clicks on** to two bars, **Silent** to two bars, and **Speed up each cycle by** to 0 BPM. Press play. After the count-in, tap or play quarter notes for the two bars of clicks and keep going through the two silent bars. Check where you land when the click returns. Repeat three times, then try the same drill with a short phrase from a song you're learning.",
       "To measure how early or late you land, tap the beat on the pad (or press Space) while it plays. After each cycle the tool shows whether you rushed or dragged. Under **Advanced** you can clap into the microphone instead.",
       { h2: "When should I make it harder?" },
-      "Once you land with the click three times in a row, add a silent bar or shorten the audible section. When you can hold the pulse through several silent bars, try setting **Speed up by** to 2 BPM to build up to your target tempo.",
+      "Once you land with the click three times in a row, add a silent bar or shorten the audible section. When you can hold the pulse through several silent bars, try setting **Speed up each cycle by** to 2 BPM to build up to your target tempo.",
     ],
   },
   {
     slug: "save-and-share",
     title: "Save, export and share your tools",
-    summary: "Versions, files, the community library, and ratings.",
+    summary: "Files, the community library, and ratings.",
     audience: "musicians",
     body: [
       {
         ul: [
-          "**Saved automatically.** Every tool and every version is saved in this browser, or in your account when you're signed in, so it's on every device.",
-          "**Export** a tool as one `.html` file to keep or send it. Importing a file for a tool you already have adds it as a new version.",
-          "**Publish** a version to the [community](/community) under a name you choose. Anyone can use it, rate it out of 10, or add a copy to their own library to change. Your saved progress and other versions stay private. You can publish a newer version or unpublish at any time.",
+          "**Saved automatically.** Every tool is saved in this browser, or in your account when you're signed in, so it's on every device.",
+          "**Export** a tool as one `.html` file to keep or send it. Importing a file for a tool you already have replaces that tool with the file's version.",
+          "**Publish** a tool to the [community](/community) under a name you choose. Anyone can use it, rate it out of 10, or add a copy to their own library to change. Your saved progress stays private. After you change the tool you can publish it again, or unpublish at any time.",
           "**Everything at once:** Settings → Your data exports every tool, lesson, routine and setting as one file you can import later.",
         ],
       },
