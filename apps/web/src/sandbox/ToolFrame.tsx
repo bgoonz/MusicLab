@@ -275,6 +275,8 @@ export function ToolFrame({
   const [contentHeight, setContentHeight] = useState<number | null>(null);
   // lab.video / lab.youtube: the video the tool offered, and its commands in order.
   const [video, setVideo] = useState<Video | null>(null);
+  // The tool asked to load the player now (a link the musician just pasted or typed): no Load button.
+  const [videoLoad, setVideoLoad] = useState(false);
   const [videoCommands, setVideoCommands] = useState<
     { id: number; command: VideoControl }[]
   >([]);
@@ -565,6 +567,7 @@ export function ToolFrame({
         }
         if (event.kind === "video") {
           setVideo(event.video);
+          setVideoLoad(Boolean(event.load));
           if (!event.video) setPlaying("video", false);
           return;
         }
@@ -741,6 +744,7 @@ export function ToolFrame({
           key={JSON.stringify(video)}
           video={video}
           theme={theme}
+          connect={videoLoad}
           commands={videoCommands}
           onState={(state) => {
             setPlaying("video", state.playing);

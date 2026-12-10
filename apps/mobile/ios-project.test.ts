@@ -78,6 +78,7 @@ describe("the Xcode project", () => {
       "NativeSignInPlugin.swift",
       "SaveFilePlugin.swift",
       "AudioSessionPlugin.swift",
+      "OpenLinkPlugin.swift",
     ])
       expect(project, file).toContain(`/* ${file} in Sources */`);
   });
@@ -87,8 +88,20 @@ describe("the Xcode project", () => {
     expect(view).toContain("registerPluginInstance(NativeSignInPlugin())");
     expect(view).toContain("registerPluginInstance(SaveFilePlugin())");
     expect(view).toContain("registerPluginInstance(AudioSessionPlugin())");
+    expect(view).toContain("registerPluginInstance(OpenLinkPlugin())");
     // Tools in frames never get the bridge or a device (4.7.2).
     expect(view).toContain("MainFrameGuard");
+  });
+
+  // Bryan, 10 December: the YouTube app opened from a tool, but iOS didn't offer "◀ Practice Lab".
+  it("hands video links to iOS itself: the site's app first, then youtube://, then Safari", () => {
+    const plugin = read("./ios/App/App/OpenLinkPlugin.swift");
+    expect(plugin).toContain('jsName = "OpenLink"');
+    expect(plugin).toContain("options: [.universalLinksOnly: true]");
+    expect(plugin).toContain('parts.scheme = "youtube"');
+    // Only https addresses; never the in-app browser sheet (that stays on the web page).
+    expect(plugin).toContain('url.scheme == "https"');
+    expect(plugin).not.toContain("SFSafariViewController");
   });
 
   it("sets the audio session for playing and for listening (calibration, Gap Click Ramp)", () => {

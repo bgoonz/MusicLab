@@ -24,6 +24,43 @@ describe("readVideoLink", () => {
     });
   });
 
+  // Bryan's iPhone (10 December): a Shorts link with si= from the YouTube app's Share › Copy link.
+  it("reads every YouTube link form a phone or browser copies", () => {
+    const id = "dQw4w9WgXcQ";
+    for (const link of [
+      `https://youtube.com/shorts/${id}?si=AbCdEfGhIjKlMnOp`,
+      `https://www.youtube.com/shorts/${id}?feature=share`,
+      `https://m.youtube.com/shorts/${id}`,
+      `youtube.com/shorts/${id}`,
+      `https://youtu.be/${id}?si=xyz&t=42`,
+      `https://www.youtube.com/watch?v=${id}&t=1m30s&si=abc`,
+      `https://www.youtube.com/watch?app=desktop&v=${id}`,
+      `https://m.youtube.com/watch?v=${id}&feature=youtu.be`,
+      `https://music.youtube.com/watch?v=${id}&list=RD`,
+      `https://www.youtube.com/live/${id}?si=abc`,
+      `https://www.youtube.com/embed/${id}?start=30`,
+      `https://www.youtube-nocookie.com/embed/${id}`,
+      `https://www.youtube.com/v/${id}`,
+      `http://www.youtube.com/watch?v=${id}`,
+      `  https://youtu.be/${id}  `,
+      `https://youtu.be/${id}\n`,
+      // Words a share sheet copies around the link.
+      `Check out this solo! https://youtu.be/${id}?si=abc`,
+      `https://www.youtube.com/shorts/${id} via the YouTube app`,
+    ])
+      expect(source(link), link).toEqual({ provider: "youtube", id });
+    // Not one video: a search, a channel, a playlist, a look-alike host.
+    for (const link of [
+      "https://www.youtube.com/results?search_query=solo",
+      "https://www.youtube.com/@someone",
+      "https://www.youtube.com/playlist?list=PL123",
+      `https://youtube.com.example/watch?v=${id}`,
+      `https://www.youtube.com/shorts/${id}x`,
+      "Check out this solo! no link here",
+    ])
+      expect(readVideoLink(link).ok, link).toBe(false);
+  });
+
   it("reads TikTok video links", () => {
     const id = "6718335390845095173";
     for (const link of [
