@@ -7,6 +7,21 @@ On TestFlight 1.0 (2), Bryan found two problems:
 
 The audit is in [ios-mic-audio-inventory-2026-12-10.md](../investigations/ios-mic-audio-inventory-2026-12-10.md). This page covers what changed on branch `claude/app-final-review-9f4a59` and what to check on the phone.
 
+## 1.0 (5): the Looper records its own click, and the loop bleeds into overdubs
+
+Bryan (10 December): now that the Looper records properly, it records its own metronome, and earlier layers come back into overdubs through the speaker. His plan: "do one and three", with two (cancelling the loop out of the microphone) prepared separately as future work.
+
+- **1. The click counts in, then stops while recording.** `templates/looper.html`: the count-in bar always clicks (when the click or the count-in is on); after it, while the microphone records a layer (the first one or an overdub), the click is silent and the beat lights carry on. When the loop just plays, the Click switch works as before. **Advanced › Click while recording** (off by default) keeps the click on throughout. A free loop that starts on the first note never had a click and still doesn't; a free loop that starts on the press counts in, then records without the click. Tempo and bars are unchanged: the count-in sets them.
+- **3. Headphones tip.** When there's a loop to overdub on and the sound comes out of the speaker, the app's loop strip under the tool says "Use headphones for clean overdubs: the speaker's sound gets into the microphone." with **Got it**, which hides it for good on this device. In the app the route comes from the native session (`AudioSessionPlugin.describe()`, output port `Speaker` or `Receiver`); in a browser only Chromium names its output, so elsewhere there's no tip. It's the last line of the strip, under the tool, so nothing in the tool or the strip moves.
+- **2. Cancelling the loop out of the microphone:** future work, on its own branch (see the handoff's open tasks).
+- **Tests:** `tests/e2e/looper-bleed.spec.ts` (the click counts in, is silent while the first layer records and comes back while it plays; the setting keeps it; the tip on the speaker, not with headphones, and the tool and the strip don't move when it goes); `services/output-route.test.ts`.
+
+### Checks on 1.0 (5), click and tip (about 2 minutes)
+
+1. Looper Pedal, With a click: press Record. Expected: four clicks of count-in, then no click while you play (the beat lights keep going), then the click again while the loop plays. Play the loop back: no click recorded in it.
+2. Advanced › Click while recording on: the click carries on while recording.
+3. On the speaker, after the first layer: the headphones tip under the tool. With headphones in (wired or AirPods): no tip. **Got it** hides it.
+
 ## 1.0 (5): the Looper won't record after leaving the app
 
 Bryan (10 December, 1.0 (4)): "After I came back from this chat and clicked record, it wouldn't start recording again. But it did work the first time. I think the bug may be when I leave the app."
