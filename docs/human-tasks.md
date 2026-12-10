@@ -25,6 +25,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 | By                            | What                                                                                                  | Item      |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------- | --------- |
 | **now, campaign ends 30 Dec** | Google Ads: check settings, approval and payments while the $50 is still spending                     | [A5](#a5) |
+| **by ~17 Dec**                | Submit the iPhone app for App Review (Apple's review slows 18–25 Dec)                                  | [A24](#a24) |
 | **before 21 Dec**             | Search Console: which page brand searches land on (two weeks after the domain move)                   | [D3](#d3) |
 | **31 Dec 2026**               | Free AI launch period ends; the cap becomes $15/month automatically (no action expected, just glance) | [G9](#g9) |
 | **1 Jan 2027**                | Download the NJ Business Registration and Sales Tax Certificate (not mailed)                          | [A3](#a3) |
@@ -37,6 +38,20 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 ---
 
 ## A. Quick and high impact (15 minutes or less each): do these first
+
+<a id="a24"></a>
+
+- [ ] **A24. Submit the iPhone app for App Review** (~20 min, free; submit by about 17 December, because Apple's review slows from 18 to 25 December).
+  - Where it stands (9 December, evening): App Store Connect is filled in except **availability**. Done there: listing text, screenshots, subtitle, categories, content rights, age rating 13+, App Privacy (published), price Free, review notes, review contact, copyright, manual release. Build **1.0 (2)** (`d62350f1`, adds the microphone permission) is uploaded and goes on the version page in place of 1.0 (1). TestFlight's internal group "Me" gets every new build automatically. Nothing is submitted.
+  - Steps:
+    1. **Test 1.0 (2) on your iPhone** (TestFlight app › Practice Lab Music › Update). Open Gap Click Ramp: iOS should ask "Allow microphone?", and after you allow it the tool should hear claps. Also check that a template plays, that Sign in with Apple works, that a Community tool page shows "Rated 13+" with Report and Block, and that a practicelabmusic.com link sent to yourself opens in the app. If the microphone still fails, tell the orchestrator (it wants the Safari Web Inspector console from the phone).
+    2. **Wait for the final review pass** that the orchestrator started on 9 December (functionality, speed, looks, tests, especially the microphone). If it changes the app, a session uploads 1.0 (3) and selects it on the version page; repeat step 1 on that build.
+    3. **App Store Connect › Pricing and Availability › Set Up Availability.** Suggested: every country except **China mainland** (it needs a security assessment and an AI-services declaration we haven't done) and, unless you declare yourself an EU trader (the EU then shows your address and phone on the store page), the **EU countries**. This is your call.
+    4. **App Store Connect › iOS App 1.0:** check the Build section shows the newest build, then **Add for Review**, answer Apple's last questions, and **Submit**.
+    5. Review usually takes a day or two. Tell a session what Apple says; a rejection usually means a small fix and a new build. After approval, press **Release this version** (release is manual).
+  - For sessions: the next upload must be build 3 or higher. `project.pbxproj` still says 1; build 2 was set on the command line (`CURRENT_PROJECT_VERSION=2`).
+  - Source: [app-store-listing.md](plans/app-store-listing.md#before-submitting-whats-left).
+
 
 <a id="a1"></a>
 

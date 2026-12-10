@@ -256,6 +256,10 @@ form in the app (Settings → About).
   `app_name`); "Practice Lab Music" stays the App Store name.
 - **Live lessons (decided 10 December):** left out of the apps (`/live` is web-only in `app/features.ts`, and
   its Beta features switch isn't shown there), so "Messaging and chat" is No.
-- Create the App Store Connect record, the TestFlight build, the demo account and the review contact.
+- ~~Create the App Store Connect record, the TestFlight build, the demo account and the review contact.~~
+  Done 9 December: the record, listing, age rating 13+, App Privacy, price Free, review notes and contact
+  are in App Store Connect; build 1.0 (2) is on TestFlight (group "Me") and on the version page. No demo
+  account: sign-in is optional, and the notes point the reviewer to Sign in with Apple. Left for Bryan:
+  test 1.0 (2), availability (countries), then Submit ([A24](../human-tasks.md#a24)).
 - Publish the Terms and Privacy changes ([draft](app-store-legal-draft.md)) before the privacy policy URL
   goes in the listing.
