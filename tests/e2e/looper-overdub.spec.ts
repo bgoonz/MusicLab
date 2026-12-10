@@ -82,6 +82,7 @@ const looper = (page: Page) =>
   toolRealm(page).evaluate(() => ({
     status: window.lab.looper.state.status,
     pass: window.lab.looper.state.pass,
+    position: window.lab.looper.position(),
   }));
 
 async function open(page: Page, headphones?: boolean, bpm = 180) {
@@ -101,30 +102,223 @@ async function open(page: Page, headphones?: boolean, bpm = 180) {
   return frame;
 }
 
-/** Record the one-bar loop (180 BPM: 1.33 s) and wait for it to play. */
-async function firstLayer(page: Page) {
+/** Record the one-bar loop (180 BPM: 1.33 s): it stops when it closes. */
+async function recordStopped(page: Page) {
   const frame = toolFrame(page);
   await frame.locator("#pedal").click();
+  await expect(frame.locator("#status")).toHaveText("Stopped", {
+    timeout: 10_000,
+  });
+  return frame;
+}
+
+/** Record the one-bar loop, then press Play and wait for it to play. */
+async function firstLayer(page: Page) {
+  const frame = await recordStopped(page);
+  await frame.locator("#play").click();
   await expect(frame.locator("#status")).toHaveText("Playing", {
     timeout: 10_000,
   });
   return frame;
 }
 
-test("after the first layer the loop just plays: no overdub until Overdub is pressed", async ({
+// Bryan, 10 December (1.0 (7)): "After recording my first loop everything should pause and I should
+// be able to click play to hear it. The circle that normally says record should now say Overdub but
+// it should not be active."
+test("after the first layer everything stops: Overdub waits, not armed, and Play plays the loop", async ({
   page,
 }) => {
   test.setTimeout(45_000);
   await open(page);
-  const frame = await firstLayer(page);
-  await expect(frame.locator("#pedal")).toHaveAccessibleName("Overdub");
-  // Two passes later it is still only playing.
+  const frame = await recordStopped(page);
+  const pedal = frame.locator("#pedal");
+  await expect(pedal).toHaveAccessibleName("Overdub");
+  await expect(pedal).toHaveAttribute("data-state", "ready");
+  await expect(frame.locator("#play")).toBeEnabled();
+  // Two passes' time later nothing has started: no playing, no overdub, no click.
+  const clicksBefore = (await log(page)).clicks.length;
   await page.waitForTimeout(3_000);
-  await expect(frame.locator("#status")).toHaveText("Playing");
-  const { statuses } = await log(page);
+  await expect(frame.locator("#status")).toHaveText("Stopped");
+  const { statuses, clicks } = await log(page);
   expect(statuses).not.toContain("overdubbing");
-  expect(statuses.at(-1)).toBe("playing");
+  expect(statuses).not.toContain("playing");
+  expect(clicks.length).toBe(clicksBefore);
   expect(await frame.locator("#layers > *").count()).toBe(1);
+  // Play plays it; the pedal still only waits.
+  await frame.locator("#play").click();
+  await expect(frame.locator("#status")).toHaveText("Playing");
+  await expect(pedal).toHaveAttribute("data-state", "ready");
+  await expect(frame.locator("#play")).toHaveAccessibleName("Pause");
+});
+
+test("Pause stops the loop where it is and Play carries on from that bar; Stop goes back to the top", async ({
+  page,
+}) => {
+  test.setTimeout(45_000);
+  await open(page, undefined, 120);
+  // 2 bars at 120 BPM: a 4-second loop.
+  await toolFrame(page)
+    .locator('input[name="length"][value="2"]')
+    .check({ force: true });
+  const frame = await firstLayer(page);
+  // Into the second bar.
+  await expect
+    .poll(async () => (await looper(page)).position, { timeout: 10_000 })
+    .toBeGreaterThan(2.3);
+  await frame.locator("#play").click();
+  await expect(frame.locator("#status")).toHaveText("Paused");
+  await expect(frame.locator("#stop")).toBeEnabled();
+  await frame.locator("#play").click();
+  await expect(frame.locator("#status")).toHaveText("Playing");
+  // From the start of bar 2 (once it has begun: just before, the position still reads the loop's end).
+  await expect
+    .poll(
+      async () => {
+        const { position } = await looper(page);
+        return position >= 1.95 && position < 3.4;
+      },
+      { timeout: 5_000 },
+    )
+    .toBe(true);
+  await frame.locator("#play").click();
+  await expect(frame.locator("#status")).toHaveText("Paused");
+  await frame.locator("#stop").click();
+  await expect(frame.locator("#status")).toHaveText("Stopped");
+  await expect(frame.locator("#stop")).toBeDisabled();
+  await frame.locator("#play").click();
+  await expect(frame.locator("#status")).toHaveText("Playing");
+  // From the top.
+  await expect
+    .poll(async () => (await looper(page)).position, { timeout: 5_000 })
+    .toBeLessThan(1.5);
+});
+
+test("Overdub on the stopped loop: a bar of clicks alone, then the loop from its top under one recorded pass, then both layers play on without the click", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await open(page, false);
+  const frame = await recordStopped(page);
+  await page.waitForTimeout(800);
+  await frame.locator("#pedal").click();
+  await expect(frame.locator("#status")).toHaveText(/Overdub in [1-4]/, {
+    timeout: 5_000,
+  });
+  await expect(frame.locator("#pedal")).toHaveAccessibleName("Cancel overdub");
+  await expect(frame.locator("#play")).toBeDisabled();
+  await expect(frame.locator("#status")).toHaveText("Overdubbing", {
+    timeout: 6_000,
+  });
+  await expect(frame.locator("#status")).toHaveText("Playing", {
+    timeout: 6_000,
+  });
+  await expect(frame.locator("#layers > *")).toHaveCount(2);
+  await expect(frame.locator("#pedal")).toHaveAccessibleName("Overdub");
+  await expect(frame.locator("#pedal")).toHaveAttribute("data-state", "ready");
+  const { clicks, overdub, statuses } = await log(page);
+  expect(overdub).not.toBeNull();
+  const { at, length } = overdub!;
+  // The loop wasn't playing before: "waiting" came straight from "stopped".
+  expect(statuses.slice(0, statuses.indexOf("waiting"))).not.toContain(
+    "playing",
+  );
+  const beat = 60 / 180;
+  const countIn = clicks.filter(
+    (c) => c.time >= at - 4.5 * beat && c.time < at - 0.03,
+  );
+  expect(countIn.map((c) => Math.round((at - c.time) / beat))).toEqual([
+    4, 3, 2, 1,
+  ]);
+  // None while it records (no headphones), and none after: the click stops.
+  expect(clicks.filter((c) => c.time >= at + 0.03)).toEqual([]);
+  // It starts from the loop's top.
+  const into =
+    ((((overdub!.start - overdub!.loopStart) / 1000) % length) + length) %
+    length;
+  expect(Math.min(into, length - into)).toBeLessThan(0.03);
+  // Two more passes: still two layers, still only playing (no second overdub without a press).
+  const pass = (await looper(page)).pass;
+  await expect
+    .poll(async () => (await looper(page)).pass, { timeout: 20_000 })
+    .toBeGreaterThanOrEqual(pass + 2);
+  const after = await log(page);
+  expect(after.most).toBe(2);
+  expect(after.statuses.at(-1)).toBe("playing");
+  expect(after.clicks.filter((c) => c.time >= at + 0.03)).toEqual([]);
+});
+
+test("Overdub on the stopped loop, cancelled in its count-in: the loop stays stopped with one layer", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await open(page, undefined, 90);
+  const frame = await recordStopped(page);
+  await page.waitForTimeout(800);
+  await frame.locator("#pedal").click();
+  await expect(frame.locator("#status")).toHaveText(/Overdub in [1-4]/, {
+    timeout: 5_000,
+  });
+  await frame.locator("#pedal").click();
+  await expect(frame.locator("#status")).toHaveText("Stopped", {
+    timeout: 5_000,
+  });
+  await expect(frame.locator("#message")).toHaveText("Overdub cancelled.");
+  await page.waitForTimeout(3_500);
+  await expect(frame.locator("#status")).toHaveText("Stopped");
+  const { most, statuses } = await log(page);
+  expect(most).toBe(1);
+  expect(statuses).not.toContain("overdubbing");
+  expect(await frame.locator("#layers > *").count()).toBe(1);
+});
+
+test("Undo during an overdub's count-in cancels the overdub, never the first layer", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await open(page, undefined, 90);
+  const frame = await firstLayer(page);
+  await expect
+    .poll(async () => (await looper(page)).pass, { timeout: 15_000 })
+    .toBeGreaterThanOrEqual(1);
+  await frame.locator("#pedal").click();
+  // Once it shows as armed (the hint above changes then, and the buttons move with it).
+  await expect(frame.locator("#pedal")).toHaveAccessibleName("Cancel overdub");
+  await frame.locator("#undo").click();
+  await expect(frame.locator("#message")).toHaveText("Overdub cancelled.");
+  await expect(frame.locator("#status")).toHaveText("Playing", {
+    timeout: 5_000,
+  });
+  await page.waitForTimeout(3_500);
+  await expect(frame.locator("#layers > *")).toHaveCount(1);
+  expect((await log(page)).most).toBe(1);
+});
+
+test("Stop while overdubbing keeps the layer and stops; muting a layer during it is fine", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  // 4 passes: plenty of time to press during it.
+  await open(page, undefined, 120);
+  await toolFrame(page).locator("#more-options summary").click();
+  await toolFrame(page).locator("#passes").selectOption("4");
+  const frame = await recordStopped(page);
+  await page.waitForTimeout(800);
+  await frame.locator("#pedal").click();
+  await expect(frame.locator("#status")).toHaveText("Overdubbing", {
+    timeout: 8_000,
+  });
+  await frame.getByRole("button", { name: "Mute Layer 1" }).click();
+  await expect(
+    frame.getByRole("button", { name: "Mute Layer 1" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(frame.locator("#status")).toHaveText("Overdubbing");
+  await page.waitForTimeout(600);
+  await frame.locator("#stop").click();
+  await expect(frame.locator("#status")).toHaveText("Stopped", {
+    timeout: 5_000,
+  });
+  await expect(frame.locator("#layers > *")).toHaveCount(2);
+  await expect(frame.locator("#pedal")).toHaveAccessibleName("Overdub");
 });
 
 test("Overdub counts in a bar, then records from the top of the loop; the click stops while it records", async ({

@@ -128,8 +128,8 @@ test('the Looper\'s "With a click" Record counts in and records in WebKit', asyn
     }
     await expect(status).toHaveText(started, { timeout: 2_000 });
   }).toPass({ timeout: 15_000 });
-  await expect(status).toHaveText(/Recording|Playing/, { timeout: 10_000 });
-  await expect(status).toHaveText("Playing", { timeout: 15_000 });
+  await expect(status).toHaveText(/Recording|Stopped/, { timeout: 10_000 });
+  await expect(status).toHaveText("Stopped", { timeout: 15_000 });
 });
 
 /**
@@ -199,8 +199,11 @@ test("the Looper's overdub counts in with the loop silent, then the loop is hear
     }
     await expect(status).toHaveText(/Get ready|Recording/, { timeout: 2_000 });
   }).toPass({ timeout: 15_000 });
-  await expect(status).toHaveText("Playing", { timeout: 30_000 });
+  await expect(status).toHaveText("Stopped", { timeout: 30_000 });
   await expect(pedal).toHaveAccessibleName("Overdub");
+  // Play, then overdub over the playing loop.
+  await view.locator("#play").click();
+  await expect(status).toHaveText("Playing", { timeout: 10_000 });
   // Once the loop has come round (a press just after the layer closes is taken as meant for it).
   await expect
     .poll(() => realm(page).evaluate(() => window.lab.looper.state.pass), {

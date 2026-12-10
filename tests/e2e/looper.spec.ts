@@ -98,7 +98,8 @@ test("Looper Pedal's free loop waits for the musician to play, and has no tempo 
   });
   await page.waitForTimeout(1_600);
   await frame.getByRole("button", { name: "Finish loop" }).click();
-  await expect(frame.locator("#status")).toHaveText("Playing", {
+  // The loop closes and waits for Play (Bryan, 10 December).
+  await expect(frame.locator("#status")).toHaveText("Stopped", {
     timeout: 4_000,
   });
   const state = await looperState(page);
