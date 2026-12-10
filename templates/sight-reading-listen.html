@@ -1,0 +1,710 @@
+<script type="application/lab-manifest">
+  {
+    "id": "sight-reading-listen",
+    "version": 1,
+    "sdkVersion": "0",
+    "title": "Play It as Written",
+    "description": "Play a short tune from the music on your own instrument or voice. It listens, shows which notes were right, and if something went wrong plays the passage for you so you can try again. Twenty public-domain tunes built in, or open your own MusicXML, MIDI or ABC file.",
+    "category": "Sight-reading",
+    "permissions": ["microphone", "midi"],
+    "excerpt": true,
+    "instructions": "Pick a tune and read it through. Press Start: after a bar of count-in, play it once while the line moves along (or choose My own pace and play when ready). Green notes were right, amber were right but early, late or in another octave, red were wrong or missed. Below the pass mark it plays the passage for you; listen, then Try again. Notes within half a semitone count, a steady out-of-tune instrument is allowed for, and a stray note or two doesn't fail you. Use headphones if you turn the click on, so the microphone only hears you.",
+    "settings": [
+      { "key": "tune", "label": "Tune", "type": "select", "default": "ode-to-joy",
+        "options": [
+          { "value": "ode-to-joy", "label": "Ode to Joy" },
+          { "value": "frere-jacques", "label": "Frère Jacques" },
+          { "value": "au-clair", "label": "Au clair de la lune" },
+          { "value": "lightly-row", "label": "Lightly Row" },
+          { "value": "mary", "label": "Mary Had a Little Lamb" },
+          { "value": "row-your-boat", "label": "Row, Row, Row Your Boat" },
+          { "value": "london-bridge", "label": "London Bridge" },
+          { "value": "yankee-doodle", "label": "Yankee Doodle" },
+          { "value": "old-macdonald", "label": "Old MacDonald" },
+          { "value": "amazing-grace", "label": "Amazing Grace" },
+          { "value": "auld-lang-syne", "label": "Auld Lang Syne" },
+          { "value": "oh-susanna", "label": "Oh! Susanna" },
+          { "value": "minuet-in-g", "label": "Minuet in G" },
+          { "value": "greensleeves", "label": "Greensleeves" },
+          { "value": "eine-kleine", "label": "Eine kleine Nachtmusik" },
+          { "value": "fur-elise", "label": "Für Elise" },
+          { "value": "ode-bass", "label": "Ode to Joy (bass clef)" },
+          { "value": "lightly-row-bass", "label": "Lightly Row (bass clef)" },
+          { "value": "amazing-grace-bass", "label": "Amazing Grace (bass clef)" },
+          { "value": "twinkle-alto", "label": "Twinkle, Twinkle (alto clef)" }
+        ] },
+      { "key": "input", "label": "How you play", "type": "select", "default": "mic",
+        "options": [{ "value": "mic", "label": "My instrument or voice (microphone)" }, { "value": "midi", "label": "MIDI keyboard" }, { "value": "keys", "label": "Keys on screen" }] },
+      { "key": "timing", "label": "Timing", "type": "select", "default": "beat",
+        "options": [{ "value": "beat", "label": "With the beat (count-in)" }, { "value": "free", "label": "My own pace (notes only)" }] },
+      { "key": "speed", "label": "Speed", "type": "number", "default": 100, "min": 40, "max": 150, "step": 5, "unit": "%" },
+      { "key": "pass", "label": "Pass mark", "type": "number", "default": 85, "min": 50, "max": 100, "step": 5, "unit": "%" },
+      { "key": "cents", "label": "Pitch tolerance", "type": "select", "default": "50",
+        "options": [{ "value": "50", "label": "Half a semitone (50 cents)" }, { "value": "35", "label": "Tighter (35 cents)" }, { "value": "25", "label": "Strict (25 cents)" }] },
+      { "key": "octaves", "label": "Any octave counts", "type": "boolean", "default": false },
+      { "key": "click", "label": "Click while I play", "type": "boolean", "default": false }
+    ]
+  }
+</script>
+
+<style>
+  .reader {
+    display: grid;
+    gap: var(--lab-space-4);
+  }
+  .reader > * {
+    min-width: 0;
+  }
+  .top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--lab-space-3);
+    align-items: end;
+  }
+  .top label {
+    display: grid;
+    gap: var(--lab-space-1);
+    min-width: 0;
+  }
+  .top select {
+    width: 100%;
+  }
+  .about {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--lab-space-3);
+    font-size: var(--lab-text-sm);
+    min-height: 1.4em;
+  }
+  .about > span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  lab-score {
+    display: block;
+    min-height: 150px;
+  }
+  .result-row {
+    display: grid;
+    gap: var(--lab-space-2);
+    min-height: 92px;
+  }
+  .actions {
+    display: flex;
+    gap: var(--lab-space-2);
+    flex-wrap: nowrap;
+  }
+  .actions button {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .legend {
+    display: flex;
+    gap: var(--lab-space-3);
+    flex-wrap: wrap;
+    font-size: var(--lab-text-xs);
+  }
+  .legend i {
+    display: inline-block;
+    width: 0.8em;
+    height: 0.8em;
+    border-radius: 50%;
+    margin-inline-end: 4px;
+    vertical-align: -1px;
+  }
+  .legend .g {
+    background: var(--lab-good);
+  }
+  .legend .o {
+    background: var(--lab-warn);
+  }
+  .legend .b {
+    background: var(--lab-bad);
+  }
+  .bars-row {
+    display: flex;
+    gap: var(--lab-space-2);
+    align-items: end;
+  }
+  .bars-row label {
+    display: grid;
+    gap: var(--lab-space-1);
+  }
+  .bars-row input {
+    width: 5em;
+  }
+  .credits {
+    font-size: var(--lab-text-xs);
+  }
+  .credits li {
+    margin-block: 2px;
+  }
+  @media (max-width: 520px) {
+    .reader {
+      gap: var(--lab-space-2);
+    }
+    lab-score {
+      min-height: 120px;
+    }
+    .result-row {
+      min-height: 84px;
+    }
+    .legend {
+      display: none;
+    }
+  }
+</style>
+
+<div class="reader">
+  <div class="lab-card lab-stack">
+    <div class="top">
+      <label
+        ><span class="lab-label">Tune</span>
+        <select id="tune" aria-label="Tune"></select>
+      </label>
+      <button class="lab-primary" id="start">Start</button>
+    </div>
+    <div class="about">
+      <span id="about"></span><span class="lab-muted lab-num" id="tempo-info"></span>
+    </div>
+    <lab-score id="score" clock start-bar="0"></lab-score>
+    <div class="result-row">
+      <div class="lab-feedback" id="feedback" role="status">
+        Read it through, then press Start.
+      </div>
+      <div class="actions">
+        <button id="hear">Hear it</button>
+        <button id="again" hidden>Try again</button>
+        <button id="next">Next tune</button>
+      </div>
+    </div>
+    <div class="legend lab-muted" aria-hidden="true">
+      <span><i class="g"></i>right</span><span><i class="o"></i>early, late or another octave</span
+      ><span><i class="b"></i>wrong or missed</span>
+    </div>
+  </div>
+  <lab-keyboard id="keys" from="C3" to="C6" sound labels="c" hidden></lab-keyboard>
+  <div class="lab-bad" id="error" role="status"></div>
+
+  <details class="lab-card" id="advanced">
+    <summary>Settings and your own scores</summary>
+    <div class="lab-settings">
+      <label
+        ><span class="lab-label">How you play</span>
+        <select id="input">
+          <option value="mic">Instrument or voice (microphone)</option>
+          <option value="midi">MIDI keyboard</option>
+          <option value="keys">Keys on screen</option>
+        </select></label
+      >
+      <label
+        ><span class="lab-label">Timing</span>
+        <select id="timing">
+          <option value="beat">With the beat (count-in)</option>
+          <option value="free">My own pace (notes only)</option>
+        </select></label
+      >
+      <label
+        ><span class="lab-label">Speed</span>
+        <select id="speed">
+          <option value="50">50%</option>
+          <option value="70">70%</option>
+          <option value="85">85%</option>
+          <option value="100">100%</option>
+          <option value="120">120%</option>
+        </select></label
+      >
+      <label
+        ><span class="lab-label">Pass mark</span>
+        <select id="pass">
+          <option value="70">70%</option>
+          <option value="80">80%</option>
+          <option value="85">85%</option>
+          <option value="90">90%</option>
+          <option value="100">100%</option>
+        </select></label
+      >
+      <label
+        ><span class="lab-label">Pitch tolerance</span>
+        <select id="cents">
+          <option value="50">Half a semitone</option>
+          <option value="35">Tighter (35 cents)</option>
+          <option value="25">Strict (25 cents)</option>
+        </select></label
+      >
+      <label><input type="checkbox" id="octaves" /> Any octave counts</label>
+      <label><input type="checkbox" id="click" /> Click while I play (use headphones)</label>
+    </div>
+    <div class="bars-row" id="bars-row" hidden>
+      <label
+        ><span class="lab-label">From bar</span><input id="from" type="number" min="1" step="1"
+      /></label>
+      <label
+        ><span class="lab-label">To bar</span><input id="to" type="number" min="1" step="1"
+      /></label>
+      <span class="lab-muted" id="bars-info"></span>
+    </div>
+    <h2 class="lab-label">Your own scores</h2>
+    <p class="lab-muted">
+      Open a MusicXML (.musicxml, .mxl), MIDI (.mid) or ABC (.abc) file. The melody is read: the top
+      note of chords and the first part, voice and staff.
+    </p>
+    <button id="open">Open a score file</button>
+    <input type="file" id="file" hidden accept=".musicxml,.xml,.mxl,.mid,.midi,.abc,.txt" />
+    <p class="lab-muted" id="dropped"></p>
+    <lab-shelf id="mine" shelf="scores" empty="Scores you open are kept here."></lab-shelf>
+    <h2 class="lab-label">Where the tunes come from</h2>
+    <ul class="credits lab-muted" id="credits"></ul>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  // Built-in tunes: public-domain melodies (traditional, or composers who died long ago), written out
+  // in ABC for this tool. Easy ones first, then medium, then other clefs.
+  const TUNES = [
+    { id: "ode-to-joy", level: "Easy", by: "Ludwig van Beethoven, Symphony No. 9 (1824)", abc: "T:Ode to Joy\nM:4/4\nL:1/4\nQ:1/4=90\nK:C\nE E F G | G F E D | C C D E | E3/2 D/ D2 | E E F G | G F E D | C C D E | D3/2 C/ C2 |]" },
+    { id: "frere-jacques", level: "Easy", by: "Traditional, France", abc: "T:Frère Jacques\nM:4/4\nL:1/4\nQ:1/4=96\nK:C\nC D E C | C D E C | E F G2 | E F G2 | G/A/ G/F/ E C | G/A/ G/F/ E C | C G, C2 | C G, C2 |]" },
+    { id: "au-clair", level: "Easy", by: "Traditional, France", abc: "T:Au clair de la lune\nM:4/4\nL:1/4\nQ:1/4=92\nK:G\nG G G A | B2 A2 | G B A A | G4 | G G G A | B2 A2 | G B A A | G4 |]" },
+    { id: "lightly-row", level: "Easy", by: "Traditional, Germany (Hänschen klein)", abc: "T:Lightly Row\nM:4/4\nL:1/4\nQ:1/4=100\nK:G\nd B B2 | c A A2 | G A B c | d d d2 | d B B2 | c A A2 | G B d d | G4 |]" },
+    { id: "mary", level: "Easy", by: "Lowell Mason (1830s)", abc: "T:Mary Had a Little Lamb\nM:4/4\nL:1/4\nQ:1/4=100\nK:C\nE D C D | E E E2 | D D D2 | E G G2 | E D C D | E E E E | D D E D | C4 |]" },
+    { id: "row-your-boat", level: "Easy", by: "Traditional", abc: "T:Row, Row, Row Your Boat\nM:6/8\nL:1/8\nQ:3/8=60\nK:C\nC3 C3 | C2 D E3 | E2 D E2 F | G6 | c c c G G G | E E E C C C | G2 F E2 D | C6 |]" },
+    { id: "london-bridge", level: "Easy", by: "Traditional, England", abc: "T:London Bridge\nM:2/4\nL:1/8\nQ:1/4=100\nK:C\nG3/2 A/ G F | E F G2 | D E F2 | E F G2 | G3/2 A/ G F | E F G2 | D2 G2 | E2 C2 |]" },
+    { id: "yankee-doodle", level: "Easy", by: "Traditional, America", abc: "T:Yankee Doodle\nM:2/4\nL:1/8\nQ:1/4=96\nK:G\nG G A B | G B A D | G G A B | G2 F2 | G G A B | c B A G | F D E F | G2 G2 |]" },
+    { id: "old-macdonald", level: "Easy", by: "Traditional", abc: "T:Old MacDonald\nM:4/4\nL:1/4\nQ:1/4=110\nK:G\nG G G D | E E D2 | B B A A | G3 D | G G G D | E E D2 | B B A A | G4 |]" },
+    { id: "amazing-grace", level: "Medium", by: "Traditional, America (New Britain, 1829)", abc: "T:Amazing Grace\nM:3/4\nL:1/4\nQ:1/4=84\nK:G\nD | G2 B/G/ | B2 A | G2 E | D2 D | G2 B/G/ | B2 A/B/ | d3- | d2 B | d3/2 B/ d/B/ | G2 D | E3/2 G/ G/E/ | D2 D | G2 B/G/ | B2 A | G3- | G2 |]" },
+    { id: "auld-lang-syne", level: "Medium", by: "Traditional, Scotland", abc: "T:Auld Lang Syne\nM:4/4\nL:1/8\nQ:1/4=80\nK:F\nC2 | F3 F F2 A2 | G3 F G2 A2 | F3 F A2 c2 | d6 d2 | c3 A A2 F2 | G3 F G2 A2 | F3 D D2 C2 | F6 |]" },
+    { id: "oh-susanna", level: "Medium", by: "Stephen Foster (1848)", abc: "T:Oh! Susanna\nM:4/4\nL:1/8\nQ:1/4=100\nK:C\nC D | E G G3/2 A/ G E C3/2 D/ | E E D C D2 C D | E G G3/2 A/ G E C3/2 D/ | E E D D C2 |]" },
+    { id: "minuet-in-g", level: "Medium", by: "Christian Petzold, Minuet in G, BWV Anh. 114 (1725)", abc: "T:Minuet in G\nM:3/4\nL:1/8\nQ:1/4=100\nK:G\nd2 G A B c | d2 G2 G2 | e2 c d e f | g2 G2 G2 | c2 d c B A | B2 c B A G | F2 G A B G | A6 |]" },
+    { id: "greensleeves", level: "Medium", by: "Traditional, England (16th century)", abc: "T:Greensleeves\nM:6/8\nL:1/8\nQ:3/8=50\nK:Am\nA | c2 d e>f e | d2 B G>A B | c2 A A>^G A | B2 ^G E2 A | c2 d e>f e | d2 B G>A B | c>B A ^G>^F ^G | A3 A2 |]" },
+    { id: "eine-kleine", level: "Medium", by: "Wolfgang Amadeus Mozart, Eine kleine Nachtmusik (1787)", abc: "T:Eine kleine Nachtmusik\nM:4/4\nL:1/8\nQ:1/4=90\nK:G\nG2 z D G2 z D | G D G B d4 | c2 z A c2 z A | c A F A D4 |]" },
+    { id: "fur-elise", level: "Medium", by: "Ludwig van Beethoven, Für Elise (1810)", abc: "T:Für Elise\nM:3/8\nL:1/16\nQ:1/8=120\nK:Am\ne^d | e^d e B =d c | A2 z C E A | B2 z E ^G B | c2 z E e^d | e^d e B =d c | A2 z C E A | B2 z E c B | A4 |]" },
+    { id: "ode-bass", level: "Easy", by: "Ludwig van Beethoven, Symphony No. 9 (1824)", abc: "T:Ode to Joy (bass clef)\nM:4/4\nL:1/4\nQ:1/4=90\nK:C clef=bass\nE, E, F, G, | G, F, E, D, | C, C, D, E, | E,3/2 D,/ D,2 | E, E, F, G, | G, F, E, D, | C, C, D, E, | D,3/2 C,/ C,2 |]" },
+    { id: "lightly-row-bass", level: "Easy", by: "Traditional, Germany (Hänschen klein)", abc: "T:Lightly Row (bass clef)\nM:4/4\nL:1/4\nQ:1/4=100\nK:G clef=bass\nD, B,, B,,2 | C, A,, A,,2 | G,, A,, B,, C, | D, D, D,2 | D, B,, B,,2 | C, A,, A,,2 | G,, B,, D, D, | G,,4 |]" },
+    { id: "amazing-grace-bass", level: "Medium", by: "Traditional, America (New Britain, 1829)", abc: "T:Amazing Grace (bass clef)\nM:3/4\nL:1/4\nQ:1/4=84\nK:F clef=bass\nC, | F,2 A,/F,/ | A,2 G, | F,2 D, | C,2 C, | F,2 A,/F,/ | A,2 G,/A,/ | C3- | C2 A, | C3/2 A,/ C/A,/ | F,2 C, | D,3/2 F,/ F,/D,/ | C,2 C, | F,2 A,/F,/ | A,2 G, | F,3- | F,2 |]" },
+    { id: "twinkle-alto", level: "Easy", by: "Traditional, France (Ah! vous dirai-je, maman, 1761)", abc: "T:Twinkle, Twinkle (alto clef)\nM:4/4\nL:1/4\nQ:1/4=96\nK:C clef=alto\nC C G G | A A G2 | F F E E | D D C2 | G G F F | E E D2 | G G F F | E E D2 | C C G G | A A G2 | F F E E | D D C2 |]" },
+  ];
+  // Passages longer than this many bars are played a section at a time.
+  const MAX_BARS = 16;
+
+  const score = $("score"),
+    keys = $("keys");
+  const shelf = lab.memory("scores");
+  const setting = {
+    input: $("input"),
+    timing: $("timing"),
+    speed: $("speed"),
+    pass: $("pass"),
+    cents: $("cents"),
+  };
+  // Every passage to choose from: built-in tunes, the passage chosen in the app, scores opened here.
+  let mineOpened = null; // { id, passage }
+  let passage = null; // the passage being read (lab.excerpt shape)
+  let from = 0,
+    to = 0; // measures shown (indexes)
+  let written = []; // { pitch, start (quarters from bar `from`), id (note index) }
+  let tries = 0,
+    rounds = 0,
+    passes = 0,
+    missedTunes = [];
+  let listening = false;
+  let heard = []; // MIDI and on-screen keys
+  let firstBeat = 0,
+    playedBpm = 0,
+    reachedEnd = false,
+    clickTimes = [];
+  let freeTimer = 0;
+  let lastResult = null; // the last judgement, for anyone inspecting the tool
+  // The click's own sound isn't an attack of yours (headphones are still better).
+  const listener = lab.reading.listen({
+    ignoreOnset: (time) => clickTimes.some((click) => Math.abs(click - time) < 0.04),
+  });
+
+  for (const tune of TUNES) $("tune").append(new Option(tune.abc.match(/^T:(.*)$/m)[1], tune.id));
+  if (lab.excerpt) $("tune").prepend(new Option(`Your passage: ${lab.excerpt.title}`, "excerpt"));
+  $("credits").replaceChildren(
+    ...TUNES.map((tune) => {
+      const item = document.createElement("li");
+      item.textContent = `${tune.abc.match(/^T:(.*)$/m)[1]}: ${tune.by}. Public domain; written out for Practice Lab.`;
+      return item;
+    }),
+  );
+
+  const preferences = () => ({
+    tune: $("tune").value === "mine" ? "ode-to-joy" : $("tune").value,
+    ...Object.fromEntries(Object.entries(setting).map(([key, el]) => [key, el.value])),
+    octaves: $("octaves").checked,
+    click: $("click").checked,
+  });
+
+  lab.load().then((saved) => {
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    for (const [key, el] of Object.entries(setting)) {
+      el.value = String(start[key]);
+      if (!el.value) el.value = String(lab.settings.values[key]);
+    }
+    $("octaves").checked = Boolean(start.octaves);
+    $("click").checked = Boolean(start.click);
+    const wanted = lab.excerpt ? "excerpt" : start.tune;
+    $("tune").value = TUNES.some((t) => t.id === wanted) || wanted === "excerpt" ? wanted : "ode-to-joy";
+    showInput();
+    choose();
+  });
+
+  for (const [key, el] of Object.entries(setting))
+    el.addEventListener("change", () => {
+      if (key === "input") showInput();
+      if (key === "speed") showTempo();
+      lab.save(preferences());
+    });
+  for (const id of ["octaves", "click"]) $(id).addEventListener("change", () => lab.save(preferences()));
+  $("tune").addEventListener("change", () => {
+    choose();
+    lab.save(preferences());
+  });
+
+  function showInput() {
+    keys.hidden = setting.input.value !== "keys";
+    $("error").textContent = "";
+    if (setting.input.value !== "mic") lab.mic.stop();
+  }
+
+  // ---- Choosing a passage --------------------------------------------------------------------
+
+  function choose() {
+    stopListening();
+    const id = $("tune").value;
+    $("dropped").textContent = "";
+    if (id === "excerpt" && lab.excerpt) passage = lab.excerpt;
+    else if (id === "mine" && mineOpened) passage = mineOpened.passage;
+    else passage = lab.reading.abc(TUNES.find((t) => t.id === id)?.abc ?? TUNES[0].abc);
+    if (passage.dropped?.length) $("dropped").textContent = `Melody only. Left out: ${passage.dropped.join("; ")}.`;
+    from = 0;
+    to = Math.min(passage.bars, MAX_BARS) - 1;
+    $("bars-row").hidden = passage.bars <= MAX_BARS;
+    $("from").max = $("to").max = String(passage.bars);
+    $("from").value = "1";
+    $("to").value = String(to + 1);
+    $("bars-info").textContent = `of ${passage.bars}`;
+    show();
+  }
+
+  function setBars() {
+    const a = Math.max(1, Math.min(passage.bars, Number($("from").value) || 1));
+    const b = Math.max(a, Math.min(passage.bars, a + MAX_BARS - 1, Number($("to").value) || a));
+    $("from").value = String(a);
+    $("to").value = String(b);
+    from = a - 1;
+    to = b - 1;
+    show();
+  }
+  $("from").addEventListener("change", setBars);
+  $("to").addEventListener("change", setBars);
+
+  function show() {
+    tries = 0;
+    lastResult = null;
+    score.setAttribute("abc", passage.toAbc({ from, to }));
+    score.clear();
+    const offset = passage.measures[from].start;
+    written = passage.notes
+      .map((note, index) => ({ note, index }))
+      .filter(({ note }) => note.measure >= from && note.measure <= to)
+      .map(({ note, index }, i) => ({ pitch: note.pitches.at(-1), start: note.start - offset, id: i, index }));
+    const meter = passage.meter;
+    lab.clock.setMeter(meter.beats, meter.unit);
+    lab.clock.bpm = passage.tempo ?? 90;
+    const tune = TUNES.find((t) => t.id === $("tune").value);
+    $("about").textContent = tune
+      ? `${tune.level} · ${tune.by}`
+      : `${passage.part || "Melody"}${passage.bars > MAX_BARS ? ` · bars ${from + 1}–${to + 1}` : ""}`;
+    showTempo();
+    $("feedback").textContent = "Read it through, then press Start.";
+    $("feedback").className = "lab-feedback";
+    $("again").hidden = true;
+    $("start").textContent = "Start";
+  }
+
+  function showTempo() {
+    lab.clock.speed = Number(setting.speed.value) / 100;
+    $("tempo-info").textContent = `${Math.round(lab.clock.bpm * lab.clock.speed)} BPM`;
+  }
+
+  $("next").addEventListener("click", () => {
+    const options = [...$("tune").options].map((o) => o.value);
+    $("tune").value = options[(options.indexOf($("tune").value) + 1) % options.length];
+    choose();
+    lab.save(preferences());
+  });
+
+  // ---- Playing it for you ------------------------------------------------------------------
+
+  let replayTimers = [];
+  function hear() {
+    stopListening();
+    stopReplay();
+    const bpm = lab.clock.bpm * lab.clock.speed;
+    const beat = 60 / bpm;
+    const t0 = lab.clock.now() + 0.15;
+    const offset = passage.measures[from].start;
+    const instrument = passage.clef === "bass" ? "cello" : "piano";
+    let end = t0;
+    for (const w of written) {
+      const note = passage.notes[w.index];
+      const at = t0 + (note.start - offset) * beat;
+      lab.sound.note(w.pitch, Math.max(0.12, note.length * beat * 0.95), at, { instrument });
+      end = Math.max(end, at + note.length * beat);
+      replayTimers.push(
+        setTimeout(() => score.highlight([w.id], "active"), (at - lab.clock.now()) * 1000),
+      );
+    }
+    replayTimers.push(
+      setTimeout(() => {
+        replayTimers = [];
+        restoreMarks();
+        $("hear").textContent = "Hear it";
+      }, (end - lab.clock.now()) * 1000 + 100),
+    );
+    $("hear").textContent = "Stop";
+  }
+  function stopReplay() {
+    if (!replayTimers.length) return false;
+    replayTimers.forEach(clearTimeout);
+    replayTimers = [];
+    lab.sound.cancelScheduled();
+    restoreMarks();
+    $("hear").textContent = "Hear it";
+    return true;
+  }
+  // Lighting a note as it plays replaces its mark, so put the last result's marks back afterwards.
+  function restoreMarks() {
+    score.clear("active");
+    if (lastResult && !listening) mark(lastResult);
+  }
+  $("hear").addEventListener("click", () => {
+    if (!stopReplay()) hear();
+  });
+
+  // ---- Listening ---------------------------------------------------------------------------
+
+  async function start() {
+    // While listening the button is Done (own pace: score what was played) or Stop (with the beat:
+    // not scored, as a passage stopped halfway says little).
+    if (listening) return setting.timing.value === "free" ? finish() : lab.clock.stop();
+    stopReplay();
+    $("error").textContent = "";
+    try {
+      if (setting.input.value === "mic") await lab.mic.start();
+      if (setting.input.value === "midi") await lab.midi.start();
+    } catch (error) {
+      $("error").textContent = `${error.message} Choose Keys on screen in Settings to try it without.`;
+      return;
+    }
+    heard = [];
+    clickTimes = [];
+    listener.clear();
+    score.clear();
+    tries += 1;
+    listening = true;
+    reachedEnd = false;
+    $("again").hidden = true;
+    $("feedback").className = "lab-feedback";
+    if (setting.timing.value === "free") {
+      firstBeat = 0;
+      $("feedback").textContent = "Listening: play it at your own pace.";
+      $("start").textContent = "Done";
+      lab.announce("Listening. Play it at your own pace.");
+      freeTimer = setInterval(checkFreeEnd, 250);
+      return;
+    }
+    $("start").textContent = "Stop";
+    lab.clock.setRange({ from: 0, bars: to - from + 1, repeat: 1 });
+    await lab.clock.start({ countIn: 1 });
+  }
+  $("start").addEventListener("click", start);
+  $("again").addEventListener("click", start);
+
+  lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, ui }) => {
+    if (countingIn) {
+      ui(() => ($("feedback").textContent = `Count-in: ${beat + 1}`));
+      return;
+    }
+    if (bar === 0 && beat === 0) {
+      firstBeat = time;
+      playedBpm = bpm;
+    }
+    if ($("click").checked) {
+      lab.sound.click(time, { accent: beat === 0 });
+      clickTimes.push(time);
+    }
+    if (bar === to - from && beat === lab.clock.meter.beats - 1) reachedEnd = true;
+    ui(() => ($("feedback").textContent = `Bar ${bar + 1} of ${to - from + 1}`));
+  });
+  lab.clock.on("stop", () => {
+    if (!listening || setting.timing.value === "free") return;
+    if (!reachedEnd) {
+      stopListening();
+      $("feedback").textContent = "Stopped before the end, so it isn't scored.";
+      return;
+    }
+    // Let the last note ring a moment, then score.
+    $("start").disabled = true;
+    setTimeout(finish, 600);
+  });
+
+  // In your own time it ends when every note has had its turn and you've stopped, or with Done.
+  let lastHeardAt = 0;
+  function checkFreeEnd() {
+    const now = lab.clock.inputTime();
+    const notes = currentNotes(now);
+    if (notes.length) lastHeardAt = Math.max(lastHeardAt, notes.at(-1).time + (notes.at(-1).duration ?? 0));
+    if (notes.length >= written.length && now - lastHeardAt > 1.5) finish();
+  }
+
+  function currentNotes(now) {
+    return setting.input.value === "mic" ? listener.notes(now) : heard;
+  }
+
+  keys.addEventListener("note", ({ detail }) => {
+    if (listening && setting.input.value === "keys") heard.push({ time: lab.clock.inputTime(), pitch: detail.midi });
+  });
+  lab.midi.onNote((note) => {
+    if (listening && note.type === "note-on" && setting.input.value === "midi") heard.push({ time: note.time, pitch: note.midi });
+  });
+
+  function stopListening() {
+    clearInterval(freeTimer);
+    const was = listening;
+    listening = false;
+    if (lab.clock.running) lab.clock.stop();
+    $("start").disabled = false;
+    $("start").textContent = "Start";
+    return was;
+  }
+
+  // ---- Scoring -----------------------------------------------------------------------------
+
+  const NAMES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
+  const named = (midi) => `${NAMES[((Math.round(midi) % 12) + 12) % 12]}${Math.floor(Math.round(midi) / 12) - 1}`;
+
+  function finish() {
+    if (!listening) return;
+    listener.flush();
+    const notes = currentNotes(lab.clock.inputTime() + 1);
+    stopListening();
+    const timed = setting.timing.value === "beat" && firstBeat > 0;
+    const result = lab.reading.match(timed ? written : written.map(({ pitch, id }) => ({ pitch, id })), notes, {
+      cents: Number(setting.cents.value),
+      octaves: $("octaves").checked,
+      pass: Number(setting.pass.value),
+      ...(timed ? { start: firstBeat, bpm: playedBpm } : {}),
+    });
+    lastResult = result;
+    mark(result);
+    rounds += 1;
+    const title = passage.title;
+    const parts = [
+      `${result.right} of ${result.total} right`,
+      result.wrong && `${result.wrong} wrong`,
+      result.missed && `${result.missed} missed`,
+      result.early + result.late && `${result.early + result.late} off the beat`,
+      result.octave && `${result.octave} in another octave`,
+      result.extra && `${result.extra} extra`,
+    ].filter(Boolean);
+    const firstWrong = result.results.find((r) => r.verdict === "wrong");
+    const hint = firstWrong ? ` First slip: ${named(firstWrong.heard.pitch)} for ${named(written[firstWrong.index].pitch)}.` : "";
+    const tuning = Math.abs(result.tuningCents) >= 15 ? ` (Your tuning was ${Math.abs(result.tuningCents)} cents ${result.tuningCents > 0 ? "sharp" : "flat"}; allowed for.)` : "";
+    if (!notes.length) {
+      $("feedback").textContent =
+        setting.input.value === "mic"
+          ? "Nothing was heard. Check the microphone and play a little louder, then Try again."
+          : "No notes came in. Try again.";
+      $("feedback").className = "lab-feedback lab-bad";
+    } else if (result.passed) {
+      passes += 1;
+      $("feedback").textContent = `Well played: ${result.percent}%. ${parts.join(", ")}.${tuning}`;
+      $("feedback").className = "lab-feedback lab-good";
+    } else {
+      $("feedback").textContent = `${result.percent}%: ${parts.join(", ")}.${hint} Here's how it goes.`;
+      $("feedback").className = "lab-feedback lab-bad";
+      if (!missedTunes.includes(title)) missedTunes.push(title);
+    }
+    lab.announce($("feedback").textContent);
+    $("again").hidden = false;
+    $("again").focus();
+    // Wrong: play the passage for them, then let them try again.
+    if (!result.passed && notes.length) setTimeout(hear, 700);
+    report(result);
+  }
+
+  function mark(result) {
+    score.clear();
+    const group = (verdicts) => result.results.filter((r) => verdicts.includes(r.verdict)).map((r) => written[r.index].id);
+    const tip = (r) =>
+      r.verdict === "missed"
+        ? "Missed"
+        : r.verdict === "wrong"
+          ? `Played ${named(r.heard.pitch)}`
+          : r.verdict === "octave"
+            ? `Another octave (${named(r.heard.pitch)})`
+            : r.verdict === "early" || r.verdict === "late"
+              ? `${Math.abs(r.offset)} beat ${r.verdict}`
+              : "Right";
+    score.highlight(group(["right"]), "good", "Right");
+    for (const r of result.results)
+      if (r.verdict !== "right") score.highlight([written[r.index].id], r.verdict === "wrong" || r.verdict === "missed" ? "bad" : "ok", tip(r));
+  }
+
+  function report(result) {
+    lab.result({
+      summary: `Played ${rounds} ${rounds === 1 ? "passage" : "passages"} as written, ${passes} passed (last: ${passage.title}, ${result.percent}%)`,
+      attempts: rounds,
+      correct: passes,
+      measurements: { "last score": result.percent, "notes right": result.right, tries },
+    });
+  }
+
+  // ---- Your own scores ---------------------------------------------------------------------
+
+  $("open").addEventListener("click", () => $("file").click());
+  $("file").addEventListener("change", async () => {
+    const file = $("file").files?.[0];
+    $("file").value = "";
+    if (!file) return;
+    $("error").textContent = "";
+    try {
+      const opened = await lab.reading.open(file);
+      const item = await shelf.add({ name: opened.title, data: { kind: opened.kind }, file });
+      useOpened(item.id, opened);
+    } catch (error) {
+      $("error").textContent = error.message;
+    }
+  });
+  $("mine").addEventListener("open", async ({ detail }) => {
+    $("error").textContent = "";
+    try {
+      const file = await shelf.file(detail.item);
+      if (!file) {
+        $("error").textContent = "This score's file is on another device. Open the file here to keep it on this device too.";
+        return;
+      }
+      useOpened(detail.item.id ?? detail.item, await lab.reading.open(file));
+    } catch (error) {
+      $("error").textContent = error.message;
+    }
+  });
+  function useOpened(id, opened) {
+    mineOpened = { id, passage: opened };
+    $("mine").current = id;
+    let option = [...$("tune").options].find((o) => o.value === "mine");
+    if (!option) {
+      option = new Option("", "mine");
+      $("tune").prepend(option);
+    }
+    option.textContent = `Yours: ${opened.title}`;
+    $("tune").value = "mine";
+    choose();
+  }
+</script>

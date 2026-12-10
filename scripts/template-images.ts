@@ -97,6 +97,10 @@ const previews: Record<string, [headline: string, crop: string]> = {
     "Test your sight-reading level",
     ".head, #score, #phase",
   ],
+  "sight-reading-listen": [
+    "Play it as written: every note checked",
+    ".top, #score, .result-row",
+  ],
   "spaced-repetition-quiz": [
     "Review the music theory cards due today",
     "#boxes, .card",
@@ -401,6 +405,39 @@ const prepare: Partial<
       .getByRole("button", { name: label, exact: true })
       .press("Enter");
     await expect(frame.locator("#staff")).toBeVisible();
+  },
+  "sight-reading-listen": async (page, frame) => {
+    // A real result on the music: Ode to Joy played at its own pace with five slips (so it plays back), the notes posted as
+    // the app's microphone readings (as tests/e2e/sight-reading-listen.spec.ts does).
+    await frame.evaluate("lab.mic.start = async () => {}");
+    await frame.locator("#timing").evaluate((select: HTMLSelectElement) => {
+      select.value = "free";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await frame.locator("#start").press("Enter");
+    // A string, not a function: tsx's helpers aren't defined in the page.
+    await page.evaluate(`(async () => {
+      const tool = document.querySelector('iframe[data-testid="tool-iframe"]').contentWindow;
+      const phrase = [64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64];
+      const notes = [...phrase, 64, 62, 62, ...phrase, 62, 60, 60];
+      const at = () => performance.timeOrigin + performance.now();
+      const send = (event) => tool.postMessage({ type: "input", event }, "*");
+      for (const [i, midi] of notes.entries()) {
+        const played = [3, 6, 13, 20, 26].includes(i) ? midi + 2 : midi;
+        send({ kind: "onset", level: 0.5, at: at() });
+        for (let k = 0; k < 7; k++) {
+          send({ kind: "pitch", hz: 440 * 2 ** ((played - 69) / 12), clarity: 0.95, at: at() });
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+        send({ kind: "silence", at: at() });
+        await new Promise((resolve) => setTimeout(resolve, 60));
+      }
+    })()`);
+    await expect(frame.locator("#feedback")).toHaveText(/%/, { timeout: 15_000 });
+    // It starts playing the passage back after a miss; stop that so the marks show.
+    await expect(frame.locator("#hear")).toHaveText("Stop");
+    await frame.locator("#hear").press("Enter");
+    await expect(frame.locator("#hear")).toHaveText("Hear it");
   },
 };
 

@@ -1,0 +1,322 @@
+import { describe, expect, it } from "vitest";
+import { toMidi } from "../midi-file";
+import { parseAbc, parseAbcKey } from "./abc";
+import { matchReading, type HeardNote, type WrittenNote } from "./match";
+import { parseMidi } from "./midi";
+import { parseMusicXml } from "./musicxml";
+import { melodyPassage } from "./passage";
+import { NoteTracker } from "./tracker";
+import { readMelody, scoreKind } from "./index";
+
+// "Ode to Joy", first phrase: E E F G | G F E D | C C D E | E. D D2
+const ODE: WrittenNote[] = [64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 64, 62, 62].map(
+  (pitch, i) => ({ pitch, start: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13.5, 14][i]!, id: i }),
+);
+const BPM = 60; // a quarter a second, so starts are seconds
+const played = (notes: WrittenNote[], change: (h: HeardNote, i: number) => HeardNote | null = (h) => h) =>
+  notes
+    .map((w, i) => change({ time: 10 + w.start!, pitch: w.pitch }, i))
+    .filter((h): h is HeardNote => h !== null);
+
+describe("matchReading", () => {
+  it("passes a clean performance", () => {
+    const r = matchReading(ODE, played(ODE), { start: 10, bpm: BPM });
+    expect(r.right).toBe(15);
+    expect(r.percent).toBe(100);
+    expect(r.passed).toBe(true);
+    expect(r.extra).toBe(0);
+  });
+
+  it("allows pitch within ±50 cents and calls more a wrong note", () => {
+    const r = matchReading(
+      ODE,
+      played(ODE, (h, i) => (i === 2 ? { ...h, pitch: h.pitch + 0.45 } : i === 5 ? { ...h, pitch: h.pitch + 1 } : h)),
+      { start: 10, bpm: BPM, tune: false },
+    );
+    expect(r.results[2]!.verdict).toBe("right");
+    expect(r.results[2]!.cents).toBe(45);
+    expect(r.results[5]!.verdict).toBe("wrong");
+    expect(r.wrong).toBe(1);
+    expect(r.extra).toBe(0); // a wrong note in place of a written one isn't also an extra
+  });
+
+  it("takes off a steady tuning offset", () => {
+    const sharp = played(ODE, (h) => ({ ...h, pitch: h.pitch + 0.3 }));
+    const r = matchReading(ODE, sharp, { start: 10, bpm: BPM, cents: 25 });
+    expect(r.tuningCents).toBe(30);
+    expect(r.right).toBe(15);
+    expect(matchReading(ODE, sharp, { start: 10, bpm: BPM, cents: 25, tune: false }).right).toBe(0);
+  });
+
+  it("marks octave slips, or counts them when asked", () => {
+    const low = played(ODE, (h, i) => (i < 3 ? { ...h, pitch: h.pitch - 12 } : h));
+    const strict = matchReading(ODE, low, { start: 10, bpm: BPM });
+    expect(strict.octave).toBe(3);
+    expect(strict.results[0]!.verdict).toBe("octave");
+    const loose = matchReading(ODE, low, { start: 10, bpm: BPM, octaves: true });
+    expect(loose.right).toBe(15);
+  });
+
+  it("counts missed and extra notes and allows a few extras", () => {
+    const heard = played(ODE, (h, i) => (i === 4 || i === 9 ? null : h));
+    heard.push({ time: 12.5, pitch: 72 }); // a stray C5
+    const r = matchReading(ODE, heard, { start: 10, bpm: BPM });
+    expect(r.missed).toBe(2);
+    expect(r.results[4]!.verdict).toBe("missed");
+    expect(r.extra).toBe(1);
+    expect(r.extras[0]!.pitch).toBe(72);
+    expect(r.percent).toBe(87);
+    expect(r.passed).toBe(true);
+    const noisy = [...heard, { time: 13.2, pitch: 40 }, { time: 15.2, pitch: 41 }, { time: 17.7, pitch: 42 }];
+    expect(matchReading(ODE, noisy, { start: 10, bpm: BPM, maxExtra: 2 }).passed).toBe(false);
+  });
+
+  it("judges timing within a forgiving window", () => {
+    const r = matchReading(
+      ODE,
+      played(ODE, (h, i) => (i === 3 ? { ...h, time: h.time + 0.4 } : i === 7 ? { ...h, time: h.time + 0.8 } : h)),
+      { start: 10, bpm: BPM },
+    );
+    expect(r.results[3]!.verdict).toBe("right");
+    expect(r.results[3]!.offset).toBeCloseTo(0.4);
+    expect(r.results[7]!.verdict).toBe("late");
+    expect(r.late).toBe(1);
+  });
+
+  it("lines up a performance that is a beat late throughout", () => {
+    const r = matchReading(ODE, played(ODE, (h) => ({ ...h, time: h.time + 0.9 })), { start: 10, bpm: BPM });
+    expect(r.shift).toBeCloseTo(0.9);
+    expect(r.right).toBe(15);
+    expect(matchReading(ODE, played(ODE, (h) => ({ ...h, time: h.time + 0.9 })), { start: 10, bpm: BPM, shift: false }).late).toBe(15);
+  });
+
+  it("ignores timing in free time, matching notes in order", () => {
+    const written = ODE.map(({ pitch, id }) => ({ pitch, id }));
+    const heard = ODE.map((w, i) => ({ time: i * 1.7 + Math.random() * 0.3, pitch: w.pitch }));
+    const r = matchReading(written, heard);
+    expect(r.timed).toBe(false);
+    expect(r.right).toBe(15);
+  });
+
+  it("does not match a note to one far away in time", () => {
+    // A D at the very start: a wrong note for the first E, not a right one for a D written later.
+    const r = matchReading(ODE, [{ time: 10, pitch: 62 }], { start: 10, bpm: BPM });
+    expect(r.results[0]!.verdict).toBe("wrong");
+    expect(r.results[7]!.verdict).toBe("missed");
+    expect(r.results[14]!.verdict).toBe("missed");
+    expect(r.right).toBe(0);
+    // Two beats away from anything written as D, and nowhere near the C5 written nowhere: extra.
+    const far = matchReading(ODE, [{ time: 25.5, pitch: 72 }], { start: 10, bpm: BPM });
+    expect(far.extra).toBe(1);
+    expect(far.missed).toBe(15);
+  });
+
+  it("handles nothing played and nothing written", () => {
+    const none = matchReading(ODE, [], { start: 10, bpm: BPM });
+    expect(none.missed).toBe(15);
+    expect(none.passed).toBe(false);
+    expect(matchReading([], [{ time: 1, pitch: 60 }]).passed).toBe(false);
+  });
+});
+
+describe("NoteTracker", () => {
+  /** Feed readings every 25 ms for each [pitch, seconds] segment (null = silence). */
+  function feed(tracker: NoteTracker, segments: [number | null, number][], onsets: number[] = []) {
+    let t = 0;
+    const pending = [...onsets];
+    for (const [pitch, seconds] of segments) {
+      const end = t + seconds;
+      for (; t < end - 1e-9; t += 0.025) {
+        while (pending.length && pending[0]! <= t) tracker.onset(pending.shift()!);
+        if (pitch !== null) tracker.pitch(t, pitch);
+      }
+    }
+    tracker.flush();
+    return tracker.notes();
+  }
+
+  it("makes notes from steady pitches, split at pitch changes", () => {
+    const notes = feed(new NoteTracker(), [[60, 0.4], [62.1, 0.4], [64, 0.4]]);
+    expect(notes.map((n) => Math.round(n.pitch))).toEqual([60, 62, 64]);
+    expect(notes[1]!.time).toBeCloseTo(0.4, 1);
+    expect(notes[1]!.pitch).toBeCloseTo(62.1);
+  });
+
+  it("ignores a single stray reading or octave slip", () => {
+    const tracker = new NoteTracker();
+    for (let i = 0; i < 20; i++) tracker.pitch(i * 0.025, i === 8 ? 72 : 60);
+    tracker.flush();
+    expect(tracker.notes().map((n) => Math.round(n.pitch))).toEqual([60]);
+  });
+
+  it("splits a repeated note at its attack, and at a silence", () => {
+    expect(feed(new NoteTracker(), [[67, 0.5], [67, 0.5]], [0, 0.5]).length).toBe(2);
+    expect(feed(new NoteTracker(), [[67, 0.4], [null, 0.2], [67, 0.4]]).length).toBe(2);
+    // A long note with no attack in it stays one note.
+    expect(feed(new NoteTracker(), [[67, 1]]).length).toBe(1);
+  });
+
+  it("dates a note from the attack before it", () => {
+    const notes = feed(new NoteTracker(), [[null, 0.5], [60, 0.4]], [0.46]);
+    expect(notes[0]!.time).toBeCloseTo(0.46, 2);
+  });
+
+  it("keeps the median through vibrato", () => {
+    const tracker = new NoteTracker();
+    for (let i = 0; i < 40; i++) tracker.pitch(i * 0.025, 69 + 0.3 * Math.sin(i / 2));
+    tracker.flush();
+    const notes = tracker.notes();
+    expect(notes).toHaveLength(1);
+    expect(Math.abs(notes[0]!.pitch - 69)).toBeLessThan(0.1);
+  });
+
+  it("drops blips too short to be notes", () => {
+    const tracker = new NoteTracker();
+    tracker.pitch(0, 60);
+    tracker.pitch(0.025, 60);
+    tracker.tick(1);
+    expect(tracker.notes()).toEqual([]);
+  });
+});
+
+describe("parseAbc", () => {
+  it("reads a folk tune: key, meter, lengths, octaves and bars", () => {
+    const tune = parseAbc(`X:1
+T:Test Tune
+C:Trad.
+M:3/4
+L:1/8
+Q:1/4=96
+K:G
+D2 | G2 B2 d2 | c2 A2 F2 | G6 |]`);
+    expect(tune.title).toBe("Test Tune");
+    expect(tune.composer).toBe("Trad.");
+    expect(tune.meter).toEqual({ beats: 3, unit: 4 });
+    expect(tune.key).toBe("G");
+    expect(tune.tempo).toBe(96);
+    expect(tune.notes.map((n) => n.midi)).toEqual([62, 67, 71, 74, 72, 69, 66, 67]); // F is F#
+    expect(tune.notes[0]).toMatchObject({ start: 0, length: 1 });
+    expect(tune.notes.at(-1)).toMatchObject({ start: 7, length: 3 });
+    expect(tune.barStarts).toEqual([1, 4, 7]);
+    const passage = melodyPassage(tune);
+    expect(passage.measures[0]!.length).toBe(1); // the pickup
+    expect(passage.measures).toHaveLength(4);
+    expect(passage.notes.map((n) => n.measure)).toEqual([0, 1, 1, 1, 2, 2, 2, 3]);
+  });
+
+  it("keeps accidentals to the end of the bar, and ties, dots, broken rhythm and rests", () => {
+    const tune = parseAbc(`X:1\nM:4/4\nL:1/4\nK:C\n^F F =F z | A>B c2- | c4 |]`);
+    expect(tune.notes.map((n) => n.midi)).toEqual([66, 66, 65, 69, 71, 72]);
+    expect(tune.notes.map((n) => n.length)).toEqual([1, 1, 1, 1.5, 0.5, 6]);
+    expect(tune.notes[3]!.start).toBe(4);
+  });
+
+  it("reads modes, clefs, chords, triplets and skips decorations", () => {
+    expect(parseAbcKey("A dor").key).toBe("G");
+    expect(parseAbcKey("Em").key).toBe("Em");
+    expect(parseAbcKey("D mix").fifths).toBe(1);
+    expect(parseAbcKey("F clef=bass").clef).toBe("bass");
+    const tune = parseAbc(`X:1\nM:2/4\nL:1/8\nK:C clef=bass\n"C"!f![C,E,]2 (3C,D,E, | ~F,4 |]`);
+    expect(tune.clef).toBe("bass");
+    expect(tune.notes.map((n) => n.midi)).toEqual([52, 48, 50, 52, 53]);
+    expect(tune.notes[2]!.length).toBeCloseTo(1 / 3);
+    expect(tune.dropped).toEqual(expect.arrayContaining(["chord symbols", "chords (the top note is kept)"]));
+  });
+
+  it("plays repeats once, taking the last ending", () => {
+    const tune = parseAbc(`X:1\nM:2/4\nL:1/4\nK:C\n|: C D |1 E E :|2 G G |]`);
+    expect(tune.notes.map((n) => n.midi)).toEqual([60, 62, 67, 67]);
+    expect(tune.dropped).toContain("repeats (played once)");
+  });
+
+  it("explains text that isn't ABC", () => {
+    expect(() => parseAbc("hello there")).toThrow(/K:/);
+  });
+});
+
+describe("parseMidi", () => {
+  it("reads a melody, meter, tempo and a key", () => {
+    const bytes = toMidi(["G4", "A4:1/2", "B4:1/2", "|", ["C5", "E5", "G5:2"], "z"], { bpm: 100, meter: "3/4", title: "Waltz" });
+    const tune = parseMidi(bytes, "waltz.mid");
+    expect(tune.title).toBe("Waltz");
+    expect(tune.meter).toEqual({ beats: 3, unit: 4 });
+    expect(tune.tempo).toBe(100);
+    expect(tune.notes.map((n) => n.midi)).toEqual([67, 69, 71, 79]); // top of the chord
+    expect(tune.notes.map((n) => n.length)).toEqual([1, 0.5, 0.5, 2]);
+    expect(tune.dropped).toContain("chords (the top note is kept)");
+  });
+
+  it("refuses files that aren't MIDI", () => {
+    expect(() => parseMidi(new TextEncoder().encode("not midi at all"))).toThrow(/MIDI/);
+  });
+});
+
+const XML = `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <work><work-title>Little Song</work-title></work>
+  <identification><creator type="composer">Anon.</creator></identification>
+  <part-list><score-part id="P1"><part-name>Flute</part-name></score-part><score-part id="P2"><part-name>Piano</part-name></score-part></part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes><divisions>2</divisions><key><fifths>-1</fifths></key><time><beats>2</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>
+      <direction><sound tempo="72"/></direction>
+      <note><pitch><step>F</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice></note>
+      <note><grace/><pitch><step>C</step><octave>5</octave></pitch><voice>1</voice></note>
+      <note><pitch><step>B</step><alter>-1</alter><octave>4</octave></pitch><duration>1</duration><voice>1</voice></note>
+      <note><chord/><pitch><step>D</step><octave>5</octave></pitch><duration>1</duration><voice>1</voice></note>
+      <note><pitch><step>A</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><tie type="start"/></note>
+    </measure>
+    <measure number="2">
+      <note><pitch><step>A</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><tie type="stop"/></note>
+      <note><rest/><duration>2</duration><voice>1</voice></note>
+    </measure>
+  </part>
+  <part id="P2"><measure number="1"><note><rest/><duration>4</duration></note></measure></part>
+</score-partwise>`;
+
+describe("parseMusicXml", () => {
+  it("reads the first part's melody: ties joined, chords to the top note, grace notes skipped", () => {
+    const tune = parseMusicXml(XML);
+    expect(tune.title).toBe("Little Song");
+    expect(tune.composer).toBe("Anon.");
+    expect(tune.part).toBe("Flute");
+    expect(tune.key).toBe("F");
+    expect(tune.tempo).toBe(72);
+    expect(tune.meter).toEqual({ beats: 2, unit: 4 });
+    expect(tune.notes).toEqual([
+      { start: 0, length: 1, midi: 65 },
+      { start: 1, length: 0.5, midi: 74 },
+      { start: 1.5, length: 1.5, midi: 69 },
+    ]);
+    expect(tune.barStarts).toEqual([0, 2]);
+    expect(tune.dropped).toEqual(expect.arrayContaining(["grace notes", "chords (the top note is kept)"]));
+    expect(tune.dropped.some((d) => d.startsWith("other parts"))).toBe(true);
+    // As a passage, the tied note crosses the bar line.
+    const passage = melodyPassage(tune);
+    expect(passage.toAbc()).toContain("A2-");
+  });
+
+  it("explains files that aren't MusicXML scores", () => {
+    expect(() => parseMusicXml("<html></html>")).toThrow(/MusicXML/);
+  });
+});
+
+describe("reading files", () => {
+  it("tells the kinds apart by content, then name", () => {
+    const enc = (s: string) => new TextEncoder().encode(s);
+    expect(scoreKind("x.mid", toMidi(["C4"]))).toBe("midi");
+    expect(scoreKind("song", enc(XML))).toBe("musicxml");
+    expect(scoreKind("tune.abc", enc("X:1\nK:C\nCDE"))).toBe("abc");
+    expect(scoreKind("notes", enc("T:Hi\nK:G\nGAB"))).toBe("abc");
+    expect(scoreKind("photo.png", enc("\x89PNG"))).toBeNull();
+  });
+
+  it("reads a file to a melody, or explains", async () => {
+    const midi = await readMelody({ name: "a.mid", bytes: toMidi(["C4", "D4"]) });
+    expect(midi.kind).toBe("midi");
+    expect(midi.notes).toHaveLength(2);
+    const abc = await readMelody(new Blob(["X:1\nK:D\nDEF"]));
+    expect(abc.notes.map((n) => n.midi)).toEqual([62, 64, 66]);
+    await expect(readMelody({ name: "photo.png", bytes: new Uint8Array([1, 2, 3]) })).rejects.toThrow(/MusicXML/);
+  });
+});

@@ -38,6 +38,7 @@ import {
   type TuningOptions,
 } from "./tuning";
 import { createExcerpt } from "./excerpt";
+import { createReading } from "./reading";
 import { centsFrom, describePitch, scoreTiming } from "./input/analysis";
 import { matchPerformance, DEFAULT_WINDOWS } from "./input/match";
 import { createMic } from "./input/mic";
@@ -122,6 +123,7 @@ export type { Midi, TimedMidiNote } from "./input/midi";
 export type { Onset, PitchReading, TimingResult } from "./input/analysis";
 export type { CalibrationResult } from "./input/calibration";
 export type { LabExcerpt } from "./excerpt";
+export type { HeardNote, ReadingOptions, ReadingResult, WrittenNote } from "./reading";
 export type { YouTubeOptions } from "./youtube";
 export type { Chart, ChartBar, ChartChord } from "./charts";
 export type { DriftBeat, DriftResult } from "./input/drift";
@@ -519,6 +521,13 @@ function createLab(host: LabHost) {
        */
       drift,
     },
+
+    /**
+     * Sight reading by ear: notes heard on the microphone (`listen`), lined up with the written ones
+     * and judged with a forgiving tolerance (`match`), and score files (MusicXML, MIDI, ABC) read
+     * as a melody (`open`, `abc`, `passage`) with the same helpers as `lab.excerpt`. See REFERENCE.md.
+     */
+    reading: createReading(mic),
 
     /**
      * The tool's declared settings (manifest "settings"): the values a routine opened it with, or
