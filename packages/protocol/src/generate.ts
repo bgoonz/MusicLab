@@ -26,6 +26,8 @@ export interface RunStatus {
   /** Paid with credits, and whether any were charged (only a finished request is charged). */
   paid?: boolean;
   charged?: boolean;
+  /** A paid build that ran short of credits (`credits_short`) kept its draft: `resume` can carry on. */
+  resumable?: boolean;
 }
 
 /** An OpenRouter model id such as "anthropic/claude-opus-5.5". */
@@ -78,6 +80,8 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     /** No model chosen ("Auto"): a short call picks one for this request first (model is then ignored). */
     autoModel: z.boolean().optional(),
     runId: RunIdSchema.optional(),
+    /** Carry on from a paid request of yours that ran out of credits partway (its run id). */
+    resume: RunIdSchema.optional(),
   }),
   z.object({
     mode: z.literal("refine"),
@@ -92,6 +96,8 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     /** No model chosen ("Auto"): a short call picks one for this request first (model is then ignored). */
     autoModel: z.boolean().optional(),
     runId: RunIdSchema.optional(),
+    /** Carry on from a paid request of yours that ran out of credits partway (its run id). */
+    resume: RunIdSchema.optional(),
   }),
   z.object({
     mode: z.literal("repair"),
@@ -108,9 +114,19 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     /** No model chosen ("Auto"): a short call picks one for this request first (model is then ignored). */
     autoModel: z.boolean().optional(),
     runId: RunIdSchema.optional(),
+    /** Carry on from a paid request of yours that ran out of credits partway (its run id). */
+    resume: RunIdSchema.optional(),
   }),
 ]);
 export type GenerateRequest = z.infer<typeof GenerateRequestSchema>;
+
+/**
+ * A paid build ran out of credits partway: it stopped before its next call, kept its draft on the
+ * Worker under its run id, and can carry on (`resume`) once credits are added. Not charged.
+ */
+export const CREDITS_SHORT_CODE = "credits_short";
+/** The request couldn't start: not enough credits for its hold. Nothing ran. */
+export const NO_CREDITS_CODE = "no_credits";
 
 /** The server streams newline-delimited JSON events. */
 export type GenerateEvent =

@@ -65,6 +65,26 @@ export interface GenerateOptions {
    * answered), failed calls included. For measurement; it never changes what the build does.
    */
   onAttempt?: (attempt: AttemptRecord) => void;
+  /**
+   * Called with each answer that couldn't be used yet (its text and what's wrong with it), before
+   * asking for a correction. The Worker keeps the last one when a paid build runs out of credits,
+   * so the build can carry on from it (`resumeFrom`) instead of starting again.
+   */
+  onDraft?: (draft: BuildDraft) => void;
+  /**
+   * Carry on from a draft an earlier request left: the conversation picks up at the correction
+   * step (one call, on `draft.model` with Auto off), so only the remaining work is paid for.
+   */
+  resumeFrom?: BuildDraft;
+}
+
+/** An answer that couldn't be used yet, and why: the progress a stopped build keeps. */
+export interface BuildDraft {
+  /** The model's reply, as sent back to it in the correction. */
+  text: string;
+  problems: string[];
+  /** The model that wrote it. */
+  model: string;
 }
 
 /**
@@ -209,6 +229,17 @@ export interface GenerateResult {
   cost?: RunCost;
 }
 
+/** The model's unusable reply and the request to correct it. */
+function correctionMessages(text: string, problems: string[]): ChatMessage[] {
+  return [
+    { role: "assistant", content: text || "(empty reply)" },
+    {
+      role: "user",
+      content: `The file you returned can't be used yet:\n${problems.map((p) => `- ${p}`).join("\n")}\n\nReturn the complete corrected file in one \`\`\`html block.`,
+    },
+  ];
+}
+
 export function addUsage(
   total: GenerateUsage | undefined,
   next: GenerateUsage | undefined,
@@ -326,11 +357,12 @@ export async function generateTool(
       }
     },
   };
-  if (request.autoModel && options.auto !== false)
+  const resume = options.resumeFrom;
+  if (request.autoModel && options.auto !== false && !resume)
     emit({ type: "status", message: "Choosing a model…" });
   const chosen = await chooseModel({
-    autoModel: request.autoModel,
-    model: request.model,
+    autoModel: resume ? false : request.autoModel,
+    model: resume ? resume.model : request.model,
     defaultModel: options.defaultModel ?? DEFAULT_MODEL,
     auto: options.auto,
     chat: recorded,
@@ -341,8 +373,15 @@ export async function generateTool(
   const model = chosen.model;
   let usage: GenerateUsage | undefined = chosen.usage;
   let lastProblems: string[] = [];
+  let firstAttempt = 1;
+  if (resume) {
+    // Picks up where the stopped request was: its draft and the correction it was about to ask for.
+    lastProblems = resume.problems;
+    messages.push(...correctionMessages(resume.text, resume.problems));
+    firstAttempt = Math.min(2, maxAttempts);
+  }
 
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+  for (let attempt = firstAttempt; attempt <= maxAttempts; attempt++) {
     emit({
       type: "status",
       message:
@@ -431,13 +470,8 @@ export async function generateTool(
       };
 
     lastProblems = finalized.problems;
-    messages.push(
-      { role: "assistant", content: result.text || "(empty reply)" },
-      {
-        role: "user",
-        content: `The file you returned can't be used yet:\n${lastProblems.map((p) => `- ${p}`).join("\n")}\n\nReturn the complete corrected file in one \`\`\`html block.`,
-      },
-    );
+    options.onDraft?.({ text: result.text, problems: lastProblems, model });
+    messages.push(...correctionMessages(result.text, lastProblems));
   }
   throw new GenerationError(
     `The model's tool still had problems after ${maxAttempts} attempts: ${lastProblems.join(" ")}`,

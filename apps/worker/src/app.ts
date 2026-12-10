@@ -16,6 +16,7 @@ import {
   autoCandidates,
   type AutoOptions,
   type AttemptRecord,
+  type BuildDraft,
   DEFAULT_PROMPT_VARIANT,
 } from "@practice-lab/generator";
 import type { BuildCallStore } from "./build-calls";
@@ -26,6 +27,7 @@ import {
   HelpRequestSchema,
   PlannerRequestSchema,
   RunIdSchema,
+  CREDITS_SHORT_CODE,
   describeIssues,
   type FreeOffer,
   type FreeRefusal,
@@ -184,6 +186,22 @@ export interface FreeAppDeps {
 
 type Env = { Variables: { uid: string; user: VerifiedUser } };
 
+/** The draft a run that ran short of credit kept (run_results.result), or null. */
+function pausedDraft(result: string | null): BuildDraft | null {
+  if (!result) return null;
+  try {
+    const draft = (JSON.parse(result) as { paused?: BuildDraft }).paused;
+    return draft &&
+      typeof draft.text === "string" &&
+      typeof draft.model === "string" &&
+      Array.isArray(draft.problems)
+      ? draft
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 function isRunCost(value: unknown): value is RunCost {
   return (
     typeof value === "object" &&
@@ -311,10 +329,32 @@ export function refundCredit(
  * connection while the hold still covers it (Bryan, 7 December: "Yes, within the hold"). What the
  * buyer is charged is only the known cost (`costUsd`); see respond().
  */
-function metered(
-  chat: ChatModel,
-  limits?: { stopAtUsd: number; maxTokens: number; unknownCallUsd: number },
-) {
+/**
+ * A paid request stopped before its next call so it can't cost more than it holds. `draft`, when the
+ * build had one, is the progress it keeps (the generate route adds it).
+ */
+export class CostLimitError extends Error {
+  override name = "CostLimitError";
+  draft?: BuildDraft;
+}
+
+/** Workshop pages Stripe Checkout may return to (POST /free/checkout `returnTo`). */
+export const WORKSHOP_RETURN =
+  /^\/(new|t\/[A-Za-z0-9_-]{1,100}\/edit|templates\/[A-Za-z0-9_-]{1,100}\.html\/edit)$/;
+
+/** Said when a paid build stopped because the credit it could hold ran out partway. */
+export const CREDITS_SHORT =
+  "You ran out of credits partway through. Add credits, then Continue: it carries on from where it stopped, and nothing was charged for this part.";
+
+interface RunLimits {
+  stopAtUsd: number;
+  maxTokens: number;
+  unknownCallUsd: number;
+  /** The hold was cut to the person's balance: running into stopAtUsd means they ran short of credit. */
+  balanceLimited?: boolean;
+}
+
+function metered(chat: ChatModel, limits?: RunLimits) {
   const totals = { costUsd: 0, unknown: false, unknownCalls: 0 };
   // Why the cost became unknown (a call that failed part-way), to say so instead of "cost limit".
   let unknownBecause = "";
@@ -326,10 +366,10 @@ function metered(
           limits.stopAtUsd
       ) {
         if (unknownBecause)
-          throw new Error(
+          throw new CostLimitError(
             `${unknownBecause} This paid request stopped there, so it can't cost more than it holds. Try again.`,
           );
-        throw new Error(
+        throw new CostLimitError(
           "This request reached its cost limit. Try a smaller change, or a lower effort.",
         );
       }
@@ -1121,7 +1161,15 @@ export function createFreeApp(deps: FreeAppDeps) {
       );
     const input = (await c.req.json().catch(() => null)) as {
       pack?: unknown;
+      returnTo?: unknown;
     } | null;
+    // Bought from a build that ran short of credits: Stripe sends the buyer back to that Workshop
+    // page (one of these paths only, so it can't send anyone elsewhere), which offers Continue.
+    const back =
+      typeof input?.returnTo === "string" &&
+      WORKSHOP_RETURN.test(input.returnTo)
+        ? input.returnTo
+        : null;
     const pack = config.billing.packs.find((p) => p.id === input?.pack);
     if (!(await appChecked(c)))
       return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
@@ -1135,8 +1183,12 @@ export function createFreeApp(deps: FreeAppDeps) {
         pack,
         automaticTax: config.billing.automaticTax,
         // The pack and its price ride along for the app's Google Analytics `purchase` event (purchase-measurement.ts).
-        successUrl: `${origin}/settings?credits=bought&pack=${encodeURIComponent(pack.id)}&cents=${pack.priceCents}#billing`,
-        cancelUrl: `${origin}/settings?credits=cancelled#billing`,
+        successUrl: back
+          ? `${origin}${back}?credits=bought&pack=${encodeURIComponent(pack.id)}&cents=${pack.priceCents}`
+          : `${origin}/settings?credits=bought&pack=${encodeURIComponent(pack.id)}&cents=${pack.priceCents}#billing`,
+        cancelUrl: back
+          ? `${origin}${back}?credits=cancelled`
+          : `${origin}/settings?credits=cancelled#billing`,
       });
       // What was sold, so the payment can be checked against it when Stripe reports it paid.
       await deps.payments!.recordCheckout(
@@ -1494,6 +1546,9 @@ export function createFreeApp(deps: FreeAppDeps) {
         stopAtUsd: holdUsd / 2,
         unknownCallUsd: holdUsd / 4,
         maxTokens: options.maxTokens ?? config.billing.paidMaxTokens,
+        balanceLimited: Boolean(
+          options.holdUpToUsd && holdMicro < toMicro(options.holdUpToUsd),
+        ),
       },
       deps.paidChat ?? deps.chat,
       true,
@@ -1529,7 +1584,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       costMicro: number,
       upstreamMicro: number,
     ) => Promise<unknown>,
-    limits?: { stopAtUsd: number; maxTokens: number; unknownCallUsd: number },
+    limits?: RunLimits,
     upstreamChat: ChatModel = deps.chat,
     paid = false,
     /** Set for a free run, so a newer request can take the slot and this one stops. */
@@ -1576,6 +1631,8 @@ export function createFreeApp(deps: FreeAppDeps) {
       // The request's final event (the tool, the notes, the plan), kept for the app to collect.
       let finalEvent: E | undefined;
       let errorCode: string | undefined;
+      // A paid build that ran short of credit partway keeps its draft here, for `resume`.
+      let paused: BuildDraft | undefined;
       const send = (event: E): Promise<unknown> => {
         if (!["status", "progress", "model", "error"].includes(event.type))
           finalEvent = event;
@@ -1684,6 +1741,22 @@ export function createFreeApp(deps: FreeAppDeps) {
         } else if (cancelled) {
           errorCode = "cancelled";
           outcome = { ok: false, error: "Cancelled" };
+        } else if (
+          paid &&
+          limits?.balanceLimited &&
+          error instanceof CostLimitError &&
+          !controller.signal.aborted
+        ) {
+          // Ran short of the credit it could hold: stop here, keep the draft, say how to carry on.
+          errorCode = CREDITS_SHORT_CODE;
+          paused = error.draft;
+          outcome = { ok: false, error: CREDITS_SHORT, reason: "credits_short" };
+          await send({
+            type: "error",
+            message: CREDITS_SHORT,
+            code: CREDITS_SHORT_CODE,
+            resumable: Boolean(paused && runId),
+          } as unknown as E).catch(() => {});
         } else if (timedOut) {
           errorCode = "timed_out";
           // Settled like any stopped request; the call that was cut off may still be billed upstream.
@@ -1762,6 +1835,8 @@ export function createFreeApp(deps: FreeAppDeps) {
                 ...(outcome.ok && finalEvent
                   ? { result: JSON.stringify(finalEvent) }
                   : {}),
+                // Kept for `resume` only; GET /free/run/:id never returns it.
+                ...(paused ? { result: JSON.stringify({ paused }) } : {}),
                 ...(outcome.error ? { error: outcome.error } : {}),
                 ...(errorCode ? { errorCode } : {}),
                 chargedMicro: paid && outcome.ok ? costMicro : 0,
@@ -1827,6 +1902,9 @@ export function createFreeApp(deps: FreeAppDeps) {
       status: "failed",
       error: row.error ?? "The request failed.",
       ...(row.errorCode ? { code: row.errorCode } : {}),
+      ...(row.errorCode === CREDITS_SHORT_CODE
+        ? { resumable: pausedDraft(row.result) !== null }
+        : {}),
       paid,
       charged: false,
     } satisfies RunStatus);
@@ -1867,6 +1945,18 @@ export function createFreeApp(deps: FreeAppDeps) {
             ) ?? config.tiers.at(-1)!;
         }
       }
+      // Carrying on from a paid build of yours that ran short of credits: its draft, if still kept.
+      const resumeFrom =
+        read.data.resume && read.data.payWith === "credits"
+          ? pausedDraft(
+              (await store
+                .runResult(c.get("uid"), read.data.resume)
+                .catch(() => null)
+                .then((row) =>
+                  row?.errorCode === CREDITS_SHORT_CODE ? row.result : null,
+                )) ?? null,
+            )
+          : null;
       return run<GenerateEvent>(
         c,
         kind,
@@ -1896,6 +1986,13 @@ export function createFreeApp(deps: FreeAppDeps) {
             );
           const at = now();
           let result: Awaited<ReturnType<typeof generateTool>>;
+          // The last answer that couldn't be used yet: kept if this build runs short of credits.
+          let draft: BuildDraft | undefined;
+          // Only a model this run may use (a paid draft's model came from the same list).
+          const resume =
+            resumeFrom && config.billing.paidModels.includes(resumeFrom.model)
+              ? resumeFrom
+              : undefined;
           try {
             result = await generateTool(request, {
               chat,
@@ -1906,9 +2003,14 @@ export function createFreeApp(deps: FreeAppDeps) {
               ...(deps.retrySleep ? { sleep: deps.retrySleep } : {}),
               onEvent: (event) => void send(event),
               onAttempt: (attempt) => void attempts.push(attempt),
+              onDraft: (next) => {
+                draft = next;
+              },
+              ...(resume ? { resumeFrom: resume } : {}),
             });
           } catch (error) {
             await record();
+            if (error instanceof CostLimitError) error.draft = draft ?? resume;
             throw error;
           }
           variant = result.prompt?.variant ?? variant;

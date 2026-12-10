@@ -24,6 +24,20 @@ import {
   withRecovery,
 } from "../services/run-recovery";
 import type { GenerateResult } from "@practice-lab/generator";
+import {
+  clearPausedBuild,
+  isCreditsStop,
+  forgetRunningBuild,
+  loadPausedBuild,
+  rememberRunningBuild,
+  runningBuild,
+  savePausedBuild,
+  type PausedBuild,
+} from "../services/paused-build";
+import { reportCreditPurchase } from "../services/firebase";
+import { reportFunnelOnce } from "../services/funnel";
+import { purchaseFromReturn } from "../services/purchase-measurement";
+import { CREDITS_SHORT_CODE } from "@practice-lab/protocol";
 import { failureReason, reportFunnel } from "../services/funnel";
 import {
   deliveryReport,
@@ -94,6 +108,8 @@ export function useGeneration(deps: GenerationDeps) {
     review = false,
     replace = false,
     step: DeliveryStep = stepFor(request.mode, false),
+    /** Carry on from this run's saved draft (a build that ran short of credits). */
+    resume?: string,
   ) {
     last.current = { request, label, attempt, basedOn, review, step };
     const generator = ai.toolGenerator();
@@ -141,7 +157,17 @@ export function useGeneration(deps: GenerationDeps) {
         ? { run: { id: runId, label, attempt, basedOn, review, step } }
         : {}),
     });
-    if (runId) liveRuns.add(runId);
+    if (runId) {
+      liveRuns.add(runId);
+      rememberRunningBuild(
+        owner,
+        pausedFrom(
+          { request, label, attempt, basedOn, review, step },
+          runId,
+          CREDITS_SHORT_CODE,
+        ),
+      );
+    }
     running.current = runId
       ? {
           runId,
@@ -163,6 +189,7 @@ export function useGeneration(deps: GenerationDeps) {
           generator.generate(
             {
               ...request,
+              ...(resume ? { resume } : {}),
               ...modelFields(ai.model, DEFAULT_MODEL),
               effort: ai.effort,
               ...(ai.about ? { about: ai.about } : {}),
@@ -225,6 +252,18 @@ export function useGeneration(deps: GenerationDeps) {
           ? { status: "cancelled" }
           : { status: "failed", error: message },
       );
+      // Out of credits, partway or before it could start: keep the build so it can carry on.
+      const stopped =
+        !controller.signal.aborted &&
+        error instanceof ServerError &&
+        isCreditsStop(error.code)
+          ? pausedFrom(
+              { request, label, attempt, basedOn, review, step },
+              error.code === CREDITS_SHORT_CODE ? (runId ?? resume) : resume,
+              error.code as PausedBuild["code"],
+            )
+          : null;
+      if (stopped) savePausedBuild(owner, stopped);
       setState({
         busy: false,
         error: controller.signal.aborted ? "Cancelled." : message,
@@ -232,12 +271,15 @@ export function useGeneration(deps: GenerationDeps) {
           !controller.signal.aborted &&
           error instanceof ServerError &&
           error.replaceable,
+        ...(stopped ? { paused: true } : {}),
         ...(pick ? { pick } : {}),
       });
     } finally {
       if (abort.current === controller) abort.current = null;
       if (running.current?.runId === runId) running.current = null;
       if (runId) liveRuns.delete(runId);
+      // Kept only while the run might still be collected after a reload (when this never runs).
+      if (runId) forgetRunningBuild(owner);
       if (generator.kind === "free") ai.refreshFree();
     }
   }
@@ -285,6 +327,7 @@ export function useGeneration(deps: GenerationDeps) {
     }
     const linked =
       run.mode === "create" && (await deps.linkCreated(saved.manifest.id));
+    clearPausedBuild(owner);
     setState({
       busy: false,
       summary: `${result.summary || "Your tool is ready."}${linked ? " It's linked to your lesson plan." : ""}`,
@@ -358,16 +401,61 @@ export function useGeneration(deps: GenerationDeps) {
           ? { status: "cancelled" }
           : { status: "failed", error: message },
       );
+      // Ran short of credits while the page was away: keep it so it can carry on.
+      const kept =
+        !controller.signal.aborted &&
+        error instanceof ServerError &&
+        error.code === CREDITS_SHORT_CODE
+          ? runningBuild(user.id, entry.run.id)
+          : null;
+      if (kept) savePausedBuild(user.id, { ...kept, pausedAt: Date.now() });
       setState({
         busy: false,
         error: controller.signal.aborted ? "Cancelled." : message,
+        ...(kept ? { paused: true } : {}),
       });
     } finally {
       if (abort.current === controller) abort.current = null;
       if (running.current?.runId === entry.run.id) running.current = null;
       liveRuns.delete(entry.run.id);
+      forgetRunningBuild(user.id);
     }
   }
+
+  // Back from Stripe Checkout (a build that ran short of credits sends the buyer back here): count
+  // the purchase once, as Settings does, and tidy the address. Then offer the paused build again.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.has("credits")) {
+      if (params.get("credits") === "cancelled")
+        reportFunnelOnce("checkout_cancelled");
+      const purchase = purchaseFromReturn(location.search);
+      if (purchase) reportCreditPurchase(purchase);
+      params.delete("credits");
+      params.delete("pack");
+      params.delete("cents");
+      const rest = params.toString();
+      history.replaceState(
+        history.state,
+        "",
+        `${location.pathname}${rest ? `?${rest}` : ""}${location.hash}`,
+      );
+    }
+    const paused = loadPausedBuild(user.id, location.pathname);
+    if (paused)
+      setState((s) =>
+        s.busy
+          ? s
+          : {
+              busy: false,
+              paused: true,
+              error:
+                paused.code === CREDITS_SHORT_CODE
+                  ? "This build ran out of credits partway. Add credits, then Continue: it carries on from where it stopped."
+                  : "This build needs more credits than you have. Add credits, then Continue.",
+            },
+      );
+  }, [user.id]);
 
   // Once AI is ready: anything left to collect from before a reload (only Worker requests have one).
   const collected = useRef(false);
@@ -469,6 +557,30 @@ export function useGeneration(deps: GenerationDeps) {
       const run = running.current;
       if (run?.cancel) void run.cancel(run.runId);
     },
+    /**
+     * Carry on with the build that ran short of credits: from its saved draft when the Worker still
+     * has it, else the same request again (what was typed is kept either way).
+     */
+    continuePaused: () => {
+      const paused = loadPausedBuild(user.id, location.pathname);
+      if (!paused) return;
+      clearPausedBuild(user.id);
+      void generate(
+        paused.request,
+        paused.label,
+        paused.attempt,
+        paused.basedOn,
+        paused.review,
+        false,
+        paused.step ?? stepFor(paused.request.mode, false),
+        paused.resumeRunId,
+      );
+    },
+    /** Forget the paused build. */
+    discardPaused: () => {
+      clearPausedBuild(user.id);
+      setState({ busy: false });
+    },
     /** Stop the free run that's already going and start the request that was just refused. */
     replaceRunning: () => {
       const saved = last.current;
@@ -497,4 +609,31 @@ function toolResult(event: unknown): GenerateResult | undefined {
         ...(e.cost ? { cost: e.cost } : {}),
       }
     : undefined;
+}
+
+/** What a build that stopped for credits needs to carry on (services/paused-build.ts). */
+function pausedFrom(
+  run: {
+    request: GenerateRequest;
+    label: string;
+    attempt: number;
+    basedOn?: string;
+    review: boolean;
+    step: DeliveryStep;
+  },
+  resumeRunId: string | undefined,
+  code: PausedBuild["code"],
+): PausedBuild {
+  return {
+    request: run.request,
+    label: run.label,
+    attempt: run.attempt,
+    ...(run.basedOn ? { basedOn: run.basedOn } : {}),
+    review: run.review,
+    step: run.step,
+    path: location.pathname,
+    ...(resumeRunId ? { resumeRunId } : {}),
+    code,
+    pausedAt: Date.now(),
+  };
 }

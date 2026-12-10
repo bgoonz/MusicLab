@@ -1,4 +1,5 @@
-import type { RunStatus } from "@practice-lab/protocol";
+import { CREDITS_SHORT_CODE, type RunStatus } from "@practice-lab/protocol";
+import { ServerError } from "./paid-limit";
 
 /**
  * When the stream of an AI request breaks (9 December: iOS drops it while Safari is in the
@@ -99,6 +100,13 @@ export async function waitForRun<T>(options: {
     }
     if (status?.status === "failed") {
       if (status.code === "cancelled") throw new Error("Cancelled.");
+      // Ran short of credits: its message already says nothing was charged, and its code lets the
+      // Workshop offer Add credits and Continue.
+      if (status.code === CREDITS_SHORT_CODE)
+        throw new ServerError(
+          friendlyError(status.error ?? "The request failed."),
+          status.code,
+        );
       throw new Error(
         `${friendlyError(status.error ?? "The request failed.")}${chargeNote(status)}`,
       );
