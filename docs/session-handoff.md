@@ -112,6 +112,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Bryan / Mac, desktop app (Claude, mobile app polish), branch `claude/mobile-app-improvements-235617` (worktree `.claude/worktrees/music-engine-34b074`): the phone app's shell and tool screen: `apps/web/src/app/` (TabBar, Sidebar, PageShare, App.module.css, SettingsPage beta section), `global.css` phone rules, `tool/ToolPage.tsx`, `library/PracticePage.tsx`, `community/CommunityToolPage.tsx`, `templates/looper.html`.
 
 ## Work in progress
 
