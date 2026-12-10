@@ -9,6 +9,7 @@ import {
   type TakesState,
   type Transcription,
 } from "@practice-lab/protocol";
+import { makeupGain } from "../services/makeup-gain";
 import { bucketPeaks, roundPeak } from "../services/peaks";
 import {
   isMicBlocked,
@@ -47,7 +48,8 @@ export interface TakeEnv {
   /** Open the musician's chosen input (record-input.ts) as one channel. */
   openInput(): Promise<{ stream: MediaStream; stop(): void }>;
   createRecorder(stream: MediaStream): MediaRecorderLike;
-  createAudio(): AudioLike;
+  /** An audio element; `gain` above 1 raises a quiet take past the element's own full volume. */
+  createAudio(gain?: number): AudioLike;
   objectUrl(blob: Blob): string;
   revokeUrl(url: string): void;
   peaks(blob: Blob): Promise<number[]>;
@@ -497,6 +499,8 @@ export class TakeHost {
       bytes: blob.size,
       blob,
       peaks: trimPeaks(peaks, offset, duration),
+      // Stored peaks are rounded to 0.001, so allow half of that.
+      gain: makeupGain(peaks.length ? Math.max(...peaks) : 0, 0.0005),
       data: null,
     };
     try {
@@ -542,7 +546,7 @@ export class TakeHost {
       now + TAKES_LIMITS.maxLeadMs,
       Math.max(now, options.startAt ?? now),
     );
-    const audio = env.createAudio();
+    const audio = env.createAudio(take.gain ?? 1);
     const url = env.objectUrl(take.blob);
     audio.src = url;
     audio.volume = options.volume ?? 1;
@@ -820,7 +824,8 @@ export function browserTakeEnv(
         mimeType ? { mimeType } : undefined,
       ) as unknown as MediaRecorderLike;
     },
-    createAudio: () => new Audio() as unknown as AudioLike,
+    createAudio: (gain = 1) =>
+      gain > 1.01 ? boostedAudio(gain) : (new Audio() as unknown as AudioLike),
     objectUrl: (blob) => URL.createObjectURL(blob),
     revokeUrl: (url) => URL.revokeObjectURL(url),
     async peaks(blob) {
@@ -839,5 +844,74 @@ export function browserTakeEnv(
     clearTimeout: (id) => window.clearTimeout(id),
     setInterval: (fn, ms) => window.setInterval(fn, ms),
     clearInterval: (id) => window.clearInterval(id),
+  };
+}
+
+let boostContext: AudioContext | null = null;
+
+/**
+ * An audio element played through a gain on the app page's own context, for a quiet take (an
+ * element's volume stops at 1). If that context can't run (no tap yet in a browser that needs one),
+ * the take plays as recorded rather than not at all.
+ */
+function boostedAudio(gain: number): AudioLike {
+  const audio = new Audio();
+  let node: GainNode | null = null;
+  let volume = 1;
+  return {
+    get src() {
+      return audio.src;
+    },
+    set src(value) {
+      audio.src = value;
+    },
+    get currentTime() {
+      return audio.currentTime;
+    },
+    set currentTime(value) {
+      audio.currentTime = value;
+    },
+    get volume() {
+      return volume;
+    },
+    set volume(value) {
+      volume = value;
+      if (node) node.gain.value = gain * value;
+      else audio.volume = value;
+    },
+    get paused() {
+      return audio.paused;
+    },
+    get onended() {
+      return audio.onended as (() => void) | null;
+    },
+    set onended(fn) {
+      audio.onended = fn;
+    },
+    async play() {
+      try {
+        boostContext ??= new AudioContext();
+        if (boostContext.state !== "running")
+          await Promise.race([
+            boostContext.resume(),
+            new Promise((resolve) => setTimeout(resolve, 300)),
+          ]);
+        if (!node && boostContext.state === "running") {
+          node = boostContext.createGain();
+          node.gain.value = gain * volume;
+          audio.volume = 1;
+          boostContext
+            .createMediaElementSource(audio)
+            .connect(node)
+            .connect(boostContext.destination);
+        }
+      } catch {
+        /* plays at its recorded level */
+      }
+      return audio.play();
+    },
+    pause() {
+      audio.pause();
+    },
   };
 }

@@ -112,6 +112,8 @@ describe("the Xcode project", () => {
     // Put back after a call or headphones, never in answer to a category change (no tug of war).
     expect(plugin).toContain("interruptionNotification");
     expect(plugin).toContain("routeChangeNotification");
+    // And made active again when the app comes back from the background (the Looper, 1.0 (4)).
+    expect(plugin).toContain("didBecomeActiveNotification");
     expect(plugin).toContain("reason != .categoryChange");
   });
 

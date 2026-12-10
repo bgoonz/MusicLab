@@ -31,6 +31,11 @@ export interface StoredTake {
   blob: Blob;
   /** Loudness 0–1 in TAKES_LIMITS.peaks slices. */
   peaks: number[];
+  /**
+   * Make-up gain for playing a quiet take (services/makeup-gain.ts): its loudest moment plays at
+   * -6 dBFS, by at most +30 dB. The file itself stays as recorded. Missing on older takes (1).
+   */
+  gain?: number;
   /** The tool's own data (lab.takes.setData). */
   data: unknown;
 }

@@ -21,6 +21,12 @@ import { parseMidiMessage } from "@practice-lab/sdk/analysis";
 import { encodeWav as encodePcmWav } from "@practice-lab/sdk/wav";
 import { bucketPeaks } from "../services/peaks";
 import {
+  applyGain,
+  MAKEUP_TARGET,
+  makeupGain,
+  peakOf,
+} from "../services/makeup-gain";
+import {
   addWorklet,
   isNoMicrophone,
   mediaDevicesOrThrow,
@@ -79,6 +85,12 @@ export interface LooperContext {
   createBufferSource(): SourceLike;
   createGain(): GainLike;
   close?(): Promise<void>;
+  /**
+   * "running", "suspended", "closed", or Safari's own "interrupted" (a call, Siri, or the app in the
+   * background). Missing in fakes that never stop.
+   */
+  readonly state?: string;
+  resume?(): Promise<void>;
 }
 export interface MicCapture {
   /**
@@ -103,7 +115,12 @@ export interface LooperEnv {
   openMic(
     context: LooperContext,
     onSamples: (frame: number, samples: Float32Array) => void,
-    options?: { deviceId?: string; channel?: number },
+    options?: {
+      deviceId?: string;
+      channel?: number;
+      /** The input stopped by itself (iOS took it back, another app took it, it was unplugged). */
+      onEnded?: () => void;
+    },
   ): Promise<MicCapture>;
   /** Audio inputs. `ask` opens the browser's microphone prompt so the names can be shown. */
   listInputs(
@@ -120,6 +137,11 @@ export interface LooperEnv {
   transcribe(samples: Float32Array, sampleRate: number): Promise<Transcription>;
   setInterval(fn: () => void, ms: number): number;
   clearInterval(id: number): void;
+  /**
+   * Calls `onChange(visible)` when the page is hidden (the app goes to the background) or shown again.
+   * Returns the cleanup. Missing in fakes.
+   */
+  watchPage?(onChange: (visible: boolean) => void): () => void;
 }
 
 export interface LooperHostOptions {
@@ -178,6 +200,14 @@ interface Recording {
   stopAfter: boolean;
   level: number;
   /**
+   * Make-up gain for a quiet microphone (services/makeup-gain.ts): decided once most of the layer
+   * is in (when its preview starts, or when it's kept), then applied to every later sample. Null
+   * until then; 1 for MIDI, which is already at its level.
+   */
+  boost: number | null;
+  /** When the input last sent samples (wall ms): a microphone that stops sending ends the recording. */
+  lastHeard: number;
+  /**
    * Waiting to hear the input before the layer begins (startOn "sound"): the frame of the press, the
    * end of the quiet moment after it (a key's own click), when to give up, and the last few
    * milliseconds of input, so the layer can begin just before the first loud sample.
@@ -187,6 +217,9 @@ interface Recording {
     ignoreUntil: number;
     deadline: number;
     ring: Float32Array;
+    /** The quietest 10 ms of the quiet moment, so a faint input still counts as playing. */
+    quietest: number;
+    window: { peak: number; filled: number; frames: number };
   } | null;
 }
 
@@ -197,14 +230,38 @@ const REFUSED_PAUSE_MS = 10_000;
 const PREVIEW_AHEAD = 0.35;
 /** Changes land this far (s) after now, so every source starts together. */
 const LEAD = 0.04;
-/** Waiting for sound: how loud counts as playing (sample level), the quiet moment after the press, the input kept from before it, and how long to wait. */
+/**
+ * Waiting for sound: how loud counts as playing (sample level), the quiet moment after the press, the
+ * input kept from before it, and how long to wait. "Playing" is 6 times the quietest moment after
+ * the press, between 0.01 (-40 dBFS: a faint dynamic microphone) and 0.04 (-28 dBFS).
+ */
 const SOUND_THRESHOLD = 0.04;
+const SOUND_THRESHOLD_MIN = 0.01;
+const SOUND_OVER_NOISE = 6;
+const SOUND_WINDOW_S = 0.01;
 const SOUND_IGNORE_S = 0.2;
 const SOUND_PREROLL_S = 0.03;
 const SOUND_WAIT_S = 30;
 const TICK_MS = 50;
+/** A microphone that sends nothing for this long has stopped (iOS took it back, or it was unplugged). */
+const SILENT_INPUT_MS = 2_500;
+/** How long to wait for a stopped context to start again before making a new one. */
+const RESUME_WAIT_MS = 1_000;
+const MIC_STOPPED =
+  "The microphone stopped sending sound (the phone may have paused it, or another app took it). Press Record to try again.";
+const LEFT_APP =
+  "Recording stopped because Practice Lab went to the background. Press Record to record again.";
 /** An input check stops by itself after this long. */
 const MONITOR_MS = 60_000;
+
+/** How loud counts as playing, given the quietest moment after the press. */
+export function soundThreshold(quietest: number): number {
+  if (!Number.isFinite(quietest)) return SOUND_THRESHOLD;
+  return Math.min(
+    SOUND_THRESHOLD,
+    Math.max(SOUND_THRESHOLD_MIN, quietest * SOUND_OVER_NOISE),
+  );
+}
 
 const newLayerId = () =>
   `layer-${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
@@ -354,6 +411,7 @@ export class LooperHost {
   #disposed = false;
   #state: LooperState = LOOPER_EMPTY;
   #source: "microphone" | "midi" = "microphone";
+  #unwatch: (() => void) | null = null;
   #deviceId = "";
   #deviceLabel = "Microphone";
   #permission: LooperSources["permission"] = "unknown";
@@ -372,6 +430,8 @@ export class LooperHost {
 
   constructor(options: LooperHostOptions) {
     this.#o = options;
+    this.#unwatch =
+      options.env.watchPage?.((visible) => this.#pageChanged(visible)) ?? null;
   }
 
   get state(): LooperState {
@@ -525,6 +585,8 @@ export class LooperHost {
       previewed: false,
       stopAfter: false,
       level: 0,
+      boost: this.#source === "midi" ? 1 : null,
+      lastHeard: env.now(),
       sound: null,
     };
     if (first) {
@@ -563,6 +625,12 @@ export class LooperHost {
         ignoreUntil: startFrame + Math.round(SOUND_IGNORE_S * rate),
         deadline: startFrame + Math.round(SOUND_WAIT_S * rate),
         ring: new Float32Array(Math.max(1, Math.round(SOUND_PREROLL_S * rate))),
+        quietest: Infinity,
+        window: {
+          peak: 0,
+          filled: 0,
+          frames: Math.max(1, Math.round(SOUND_WINDOW_S * rate)),
+        },
       };
       recording.startFrame = Number.MAX_SAFE_INTEGER;
       recording.anchorFrame = Number.MAX_SAFE_INTEGER;
@@ -581,6 +649,10 @@ export class LooperHost {
           mic = await env.openMic(ctx, hear, {
             deviceId: this.#deviceId || undefined,
             channel: this.#channel,
+            onEnded: () => {
+              if (this.#recording === recording)
+                this.#abandon(recording, MIC_STOPPED);
+            },
           });
           this.#permission = "granted";
           if (mic.channels) this.#channels = Math.min(32, mic.channels);
@@ -609,6 +681,7 @@ export class LooperHost {
       throw new Error("Recording was stopped.");
     }
     recording.mic = mic;
+    recording.lastHeard = env.now();
     recording.delayFrames = Math.round(mic.delay * rate);
     this.#tick();
     return { id: layer.id, startAt: env.wallTime(ctx, startTime) };
@@ -864,6 +937,7 @@ export class LooperHost {
     data.set(recording.free!.subarray(0, n));
     recording.layer.data = data;
     recording.free = null;
+    this.#settleBoost(recording);
     recording.bars = length.bars;
     recording.endFrame = recording.startFrame + n;
     this.#setLength(n, length.bars, recording.bpm, recording.beatsPerBar);
@@ -896,7 +970,20 @@ export class LooperHost {
       const frame = from + i;
       if (frame < sound.pressFrame) continue;
       const sample = samples[i]!;
-      if (frame >= sound.ignoreUntil && Math.abs(sample) >= SOUND_THRESHOLD) {
+      if (frame < sound.ignoreUntil) {
+        // Measure the room: the quietest 10 ms (a key's click is louder, and short).
+        const w = sound.window;
+        w.peak = Math.max(w.peak, Math.abs(sample));
+        if (++w.filled >= w.frames) {
+          sound.quietest = Math.min(sound.quietest, w.peak);
+          w.peak = 0;
+          w.filled = 0;
+        }
+      }
+      if (
+        frame >= sound.ignoreUntil &&
+        Math.abs(sample) >= soundThreshold(sound.quietest)
+      ) {
         const start = Math.max(sound.pressFrame, frame - ring.length);
         recording.sound = null;
         recording.startFrame = start;
@@ -917,6 +1004,7 @@ export class LooperHost {
 
   #capture(recording: Recording, frame: number, samples: Float32Array) {
     if (this.#recording !== recording) return;
+    recording.lastHeard = this.#o.env.now();
     const from = frame - recording.delayFrames;
     if (recording.sound && !this.#hearStart(recording, from, samples)) {
       let peak = 0;
@@ -930,10 +1018,12 @@ export class LooperHost {
       return;
     }
     let sum = 0;
+    const boost = recording.boost ?? 1;
     for (let i = 0; i < samples.length; i++) {
       const heard = from + i;
-      const sample = samples[i]!;
-      sum += sample * sample;
+      const raw = samples[i]!;
+      sum += raw * raw;
+      const sample = raw * boost;
       if (
         heard < recording.startFrame ||
         (recording.endFrame !== null && heard >= recording.endFrame)
@@ -989,6 +1079,7 @@ export class LooperHost {
       ctx.currentTime >= end - PREVIEW_AHEAD
     ) {
       recording.previewed = true;
+      this.#settleBoost(recording);
       if (recording.first) {
         this.#setLength(
           recording.layer.data.length,
@@ -1021,15 +1112,31 @@ export class LooperHost {
       this.#keepLayer(recording);
   }
 
+  /** Decide a quiet microphone layer's make-up gain from what's in, and apply it to that. */
+  #settleBoost(recording: Recording) {
+    if (recording.boost !== null) return;
+    const gain = makeupGain(peakOf(recording.layer.data));
+    applyGain(recording.layer.data, gain);
+    recording.boost = gain;
+  }
+
   #keepLayer(recording: Recording) {
     const ctx = this.#ctx!;
     recording.mic?.stop();
     this.#recording = null;
     const layer = recording.layer;
-    layer.peak = layer.data.reduce(
-      (peak, sample) => Math.max(peak, Math.abs(sample)),
-      0,
-    );
+    if (recording.boost === null) this.#settleBoost(recording);
+    else if (recording.boost > 1) {
+      // The last moment was louder than what came before: bring it down to the target (never
+      // below the level it was played at), so the layer can't clip.
+      const peak = peakOf(layer.data);
+      if (peak > MAKEUP_TARGET * 1.001)
+        applyGain(
+          layer.data,
+          Math.max(1 / recording.boost, MAKEUP_TARGET / peak),
+        );
+    }
+    layer.peak = peakOf(layer.data);
     layer.forward = null;
     layer.reversed = null;
     if (recording.first)
@@ -1350,6 +1457,9 @@ export class LooperHost {
       for (let i = 0; i < one.length; i++)
         one[i] = one[i]! + layer.data[i]! * gain;
     }
+    // Layers that add up past full scale: the whole loop comes down together, so the file can't clip.
+    const loudest = peakOf(one);
+    if (loudest > 0.99) applyGain(one, 0.99 / loudest);
     if (this.#reverse) one.reverse();
     const samples = new Float32Array(one.length * passes);
     for (let pass = 0; pass < passes; pass++)
@@ -1482,6 +1592,8 @@ export class LooperHost {
 
   dispose() {
     this.#disposed = true;
+    this.#unwatch?.();
+    this.#unwatch = null;
     this.#monitor?.mic?.stop();
     this.#monitor = null;
     this.#recording?.mic?.stop();
@@ -1496,11 +1608,69 @@ export class LooperHost {
 
   /** The looper's one AudioContext; calls made while it's being created share it. */
   #context(): Promise<LooperContext> {
-    if (this.#ctx) return Promise.resolve(this.#ctx);
-    this.#creating ??= this.#createContext().finally(() => {
+    this.#creating ??= (
+      this.#ctx ? this.#awake(this.#ctx) : this.#createContext()
+    ).finally(() => {
       this.#creating = null;
     });
     return this.#creating;
+  }
+
+  /**
+   * The context, running. iOS stops it when the app goes to the background or a call comes in, and
+   * doesn't always start it again: 1.0 (4) recorded once, then after a trip to another app Record
+   * waited forever on a clock that didn't move. Resume it; if it won't run, start a new one (the
+   * loop keeps playing from its start).
+   */
+  async #awake(ctx: LooperContext): Promise<LooperContext> {
+    if (ctx.state === undefined || ctx.state === "running") return ctx;
+    if (ctx.state !== "closed" && ctx.resume) {
+      await this.#within(
+        ctx.resume().catch(() => {}),
+        RESUME_WAIT_MS,
+      );
+      if ((ctx.state as string) === "running") return ctx;
+    }
+    const playing = this.#play !== null;
+    this.#stopSources(ctx.currentTime);
+    for (const layer of [...this.#layers, ...this.#redo]) this.#release(layer);
+    this.#play = null;
+    this.#master?.disconnect();
+    this.#master = null;
+    this.#ctx = null;
+    void ctx.close?.()?.catch(() => {});
+    const fresh = await this.#createContext();
+    if (playing && this.#frames && this.#layers.length)
+      this.#startPlaying(fresh.currentTime + LEAD, 0);
+    return fresh;
+  }
+
+  /** `promise`, or nothing after `ms` (a resume that never answers). */
+  #within(promise: Promise<unknown>, ms: number): Promise<void> {
+    return new Promise<void>((resolve) => {
+      const timer = this.#o.env.setInterval(() => {
+        this.#o.env.clearInterval(timer);
+        resolve();
+      }, ms);
+      void promise.then(() => {
+        this.#o.env.clearInterval(timer);
+        resolve();
+      });
+    });
+  }
+
+  /** The app went to the background (or came back). */
+  #pageChanged(visible: boolean) {
+    if (!visible) {
+      // iOS takes the microphone away in the background: end the layer now, rather than keep one
+      // with a gap in it.
+      const recording = this.#recording;
+      if (recording && this.#source === "microphone")
+        this.#abandon(recording, LEFT_APP);
+      this.stopMonitor();
+      return;
+    }
+    if (this.#ctx && !this.#disposed) void this.#context().catch(() => {});
   }
 
   async #createContext(): Promise<LooperContext> {
@@ -1530,6 +1700,13 @@ export class LooperHost {
     this.#emit();
     if (this.#ticker !== null) return;
     this.#ticker = this.#o.env.setInterval(() => {
+      const recording = this.#recording;
+      if (
+        recording?.mic &&
+        this.#source === "microphone" &&
+        this.#o.env.now() - recording.lastHeard > SILENT_INPUT_MS
+      )
+        this.#abandon(recording, MIC_STOPPED);
       if (this.#recording && this.#ctx) this.#progress(this.#recording);
       if (
         this.#monitor &&
@@ -1802,6 +1979,8 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
         event: MessageEvent<{ frame: number; samples: Float32Array }>,
       ) => onSamples(event.data.frame, event.data.samples);
       const track = stream.getAudioTracks()[0];
+      const ended = () => options?.onEnded?.();
+      track?.addEventListener("ended", ended);
       const inputLatency =
         (track?.getSettings() as { latency?: number } | undefined)?.latency ??
         0.01;
@@ -1810,6 +1989,7 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
         delay: outputLatency + inputLatency + latencyMs() / 1000,
         channels,
         stop() {
+          track?.removeEventListener("ended", ended);
           node.port.onmessage = null;
           source.disconnect();
           node.disconnect();
@@ -1929,6 +2109,11 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
       });
     },
     setInterval: (fn, ms) => window.setInterval(fn, ms),
+    watchPage(onChange) {
+      const changed = () => onChange(document.visibilityState === "visible");
+      document.addEventListener("visibilitychange", changed);
+      return () => document.removeEventListener("visibilitychange", changed);
+    },
     clearInterval: (id) => window.clearInterval(id),
   };
 }
