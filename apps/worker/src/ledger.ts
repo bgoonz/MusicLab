@@ -17,6 +17,9 @@ import type { D1Database } from "./store";
  *   one still settles after its hold expired, a settle with `late` charges it then, once, capped at
  *   the hold and at the credit available at that moment.
  * - Balances can't go below zero (a CHECK constraint); an adjustment that would is refused.
+ * - Uncharged failures are capped (security audit finding 2, E17): an account whose paid requests
+ *   ended cancelled, failed or expired without a charge PAID_UNCHARGED_DAILY_LIMIT times in a UTC day
+ *   gets no new paid build until the next UTC day (`unchargedToday`, checked in app.ts `paidRun`).
  */
 
 export const HOLD_TIMEOUT_MS = 15 * 60_000;
@@ -63,6 +66,20 @@ export const RELAY_WINDOW_MS = 86_400_000;
  */
 const relayCounted = (since: string) =>
   `substr(id, 1, 5) = 'turn:' AND created_at >= ${since} AND (outcome IS NULL OR substr(outcome, 1, 2) = 'ok')`;
+
+/**
+ * How many paid builds a day may end cancelled or failed without a charge before the account's
+ * paid builds pause until the next UTC day (Bryan, E17, 9 December). Normal use never gets near it.
+ * Counts holds without a prefix (builds, fixes, lesson notes, the planner: the one-at-a-time paid
+ * slot); relay (`turn:`) and page help (`help:`) holds don't count.
+ */
+export const PAID_UNCHARGED_DAILY_LIMIT = 3;
+
+/** Midnight UTC at the start of `now`'s day, and the next one (when the daily count resets). */
+export function utcDay(now: number): { start: number; next: number } {
+  const start = Math.floor(now / 86_400_000) * 86_400_000;
+  return { start, next: start + 86_400_000 };
+}
 
 const isUniqueViolation = (error: unknown) =>
   /UNIQUE|constraint/i.test(String((error as Error)?.message ?? error));
@@ -587,6 +604,26 @@ export class CreditLedger {
         outcome: string | null;
         chargedMicro: number | null;
       }>();
+  }
+
+  /**
+   * How many of this person's paid build holds made since `since` ended without a charge and without
+   * a result: cancelled, failed or expired. Open holds, successes and charged holds don't count. While
+   * a hold is being settled its outcome carries a token, so outcomes are compared by prefix. One D1
+   * read on the (uid, created_at) index.
+   */
+  async unchargedToday(uid: string, since: number): Promise<number> {
+    const row = await this.db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM credit_holds
+         WHERE uid = ? AND created_at >= ? AND settled_at IS NOT NULL
+           AND substr(id, 1, 5) NOT IN ('turn:', 'help:')
+           AND (outcome IS NULL OR substr(outcome, 1, 2) <> 'ok')
+           AND COALESCE(charged_micro, 0) = 0`,
+      )
+      .bind(uid, since)
+      .first<{ n: number }>();
+    return row?.n ?? 0;
   }
 
   /** How many of this person's holds with ids starting `prefix` were made since `since`. */

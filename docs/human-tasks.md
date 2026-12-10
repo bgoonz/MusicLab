@@ -321,13 +321,13 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Sources: [performance-next.md](plans/performance-next.md), [02-repository-map.md](code-architecture/02-repository-map.md).
 - [ ] **E16. Open Music Theory proposal (Cursor):** commit it or drop it once it's written.
 
-- [x] **E17. Cancelled paid builds** (decided 9 December: (b), a daily limit, default 3 uncharged cancelled or failed paid builds per account; not built yet) (security audit, 9 December). Cancelling or dropping a paid build charges
+- [x] **E17. Cancelled paid builds** (decided 9 December: (b), a daily limit, 3 uncharged cancelled or failed paid builds per account; **built 10 December** on `claude/e17-cancelled-build-cap-980dc2`, goes live with the next Worker and app deploy) (security audit, 9 December). Cancelling or dropping a paid build charges
   the user nothing, but the paid OpenRouter key has paid for the tokens used. Someone can repeat that to spend the
   key. Pick one:
   - (a) charge what a cancelled run cost, capped at the hold, and say so on the cancel button;
   - (b, suggested) allow a few uncharged failed or cancelled paid runs per account a day, then refuse until
     tomorrow. Normal use doesn't change.
-  - Source: [audit finding 2](security/audit-2026-12-09.md#2-medium-for-bryan-a-cancelled-paid-build-is-free-for-the-user-not-for-us).
+  - Source: [audit finding 2](security/audit-2026-12-09.md#2-medium-fixed-a-cancelled-paid-build-is-free-for-the-user-not-for-us).
 - [ ] **E18. Take your email out of the code** (security audit, 9 December). Your Google address is written into
   `firestore.rules` and the app's JavaScript (the admin check). Anyone reading the site's code can see it. It isn't a
   way in, but it is a phishing target. Say yes, and a session will:

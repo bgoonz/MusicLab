@@ -48,7 +48,12 @@ import {
 } from "./welcome-email";
 import { budgetPeriod, tierFor, toMicro, type FreeConfig } from "./config";
 import type { FreeStore, RunKind } from "./store";
-import { RELAY_PREFIX, type CreditLedger } from "./ledger";
+import {
+  PAID_UNCHARGED_DAILY_LIMIT,
+  RELAY_PREFIX,
+  utcDay,
+  type CreditLedger,
+} from "./ledger";
 import type { PaymentRecords } from "./payments";
 import { ACCOUNT_UNKNOWN_MESSAGE, type UpstreamCredit } from "./upstream";
 import { CONTENT_REFUSED, classifyRefusal, upstreamReason } from "./refusals";
@@ -226,6 +231,13 @@ const REFUSALS: Record<
  */
 const PAID_LIMIT =
   "Practice Lab is still in testing, so its AI spending has set limits, and paid AI just reached one. This request didn't use any of your credits. You can get your unused credits refunded, or report it and we'll add $5 of credits to your account.";
+
+/**
+ * E17: paid AI paused for the rest of the UTC day after PAID_UNCHARGED_DAILY_LIMIT ended
+ * cancelled or failed without a charge. The app swaps "midnight UTC" for the person's own clock.
+ */
+export const PAID_UNCHARGED_LIMIT_CODE = "paid_uncharged_limit";
+const PAID_UNCHARGED_LIMIT = `Paid AI is paused on your account for now. ${PAID_UNCHARGED_DAILY_LIMIT} of your paid requests today were cancelled or didn't finish. Those aren't charged, so that's as many as we allow in a day. Your credits haven't been touched. Paid AI starts again at midnight UTC.`;
 
 /** OpenRouter refusing for money reasons: out of credit (402) or the key's spending limit (403, not moderation). */
 function isSpendingLimit(error: unknown) {
@@ -1307,6 +1319,24 @@ export function createFreeApp(deps: FreeAppDeps) {
     const uid = c.get("uid");
     if (!(await appChecked(c)))
       return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
+    // E17 (security audit finding 2): cancelled and failed paid builds aren't charged, but the paid
+    // key still paid for them. After PAID_UNCHARGED_DAILY_LIMIT of those in a UTC day, paid builds
+    // pause until the next one. Page help (its own prefix, small fixed hold) isn't counted or paused.
+    if (!options.prefix) {
+      const day = utcDay(now().getTime());
+      if (
+        (await ledger.unchargedToday(uid, day.start)) >=
+        PAID_UNCHARGED_DAILY_LIMIT
+      )
+        return c.json(
+          {
+            error: PAID_UNCHARGED_LIMIT,
+            code: PAID_UNCHARGED_LIMIT_CODE,
+            resetsAt: new Date(day.next).toISOString(),
+          },
+          429,
+        );
+    }
     // Pause before failing: out, or a known balance below what this request may cost (its hold or
     // the stop line, whichever is higher). On 8 December the account had $2.82 and every paid
     // request failed upstream instead.
