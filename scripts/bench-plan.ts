@@ -24,11 +24,24 @@ export interface Rates {
   cacheRead: number;
   cacheWrite5m: number;
   cacheWrite1h: number;
+  /**
+   * Dearer rates for long prompts (Haiku 5.5 on OpenRouter: from 100,000 prompt tokens). The tier is
+   * chosen by a call's whole prompt, so a large cached prefix puts every call in it.
+   */
+  tiers?: { minPromptTokens: number; rates: Omit<Rates, "tiers"> }[];
+}
+
+/** The rates a call with this many prompt tokens pays: the highest tier it reaches. */
+export function ratesFor(rates: Rates, promptTokens: number): Rates {
+  const tier = [...(rates.tiers ?? [])]
+    .sort((a, b) => b.minPromptTokens - a.minPromptTokens)
+    .find((t) => promptTokens >= t.minPromptTokens);
+  return tier ? tier.rates : rates;
 }
 
 /**
  * Claude Opus 5.5's published standard rates, as Investigation 07 used them. A routed OpenRouter
- * endpoint can differ: check its provider page the day of the run and pass --rates if it does.
+ * endpoint can differ: the runner reads the model's live prices from OpenRouter before a paid run.
  */
 export const OPUS_55_RATES: Rates = {
   input: 4,
@@ -37,6 +50,173 @@ export const OPUS_55_RATES: Rates = {
   cacheWrite5m: 5,
   cacheWrite1h: 8,
 };
+
+export interface ModelPrice {
+  model: string;
+  contextLength: number;
+  rates: Rates;
+  /** "openrouter" when read from OpenRouter's model list just now; "table" for the copy below. */
+  source: "openrouter" | "table";
+  checkedAt: string;
+}
+
+/**
+ * OpenRouter's prices and context lengths, as read from its model list on 10 December 2026. Only a
+ * fallback for --dry without a network: a paid run reads the live list (readModelPrice).
+ */
+export const KNOWN_PRICES: Record<
+  string,
+  Omit<ModelPrice, "model" | "source">
+> = {
+  "anthropic/claude-opus-5.5": {
+    contextLength: 1_000_000,
+    checkedAt: "2026-12-10",
+    rates: OPUS_55_RATES,
+  },
+  "anthropic/claude-sonnet-5.5": {
+    contextLength: 1_000_000,
+    checkedAt: "2026-12-10",
+    rates: {
+      input: 2,
+      output: 10,
+      cacheRead: 0.1,
+      cacheWrite5m: 2.5,
+      cacheWrite1h: 4,
+    },
+  },
+  "anthropic/claude-haiku-5.5": {
+    contextLength: 1_000_000,
+    checkedAt: "2026-12-10",
+    rates: {
+      input: 0.1,
+      output: 0.5,
+      cacheRead: 0.01,
+      cacheWrite5m: 0.125,
+      cacheWrite1h: 0.2,
+      tiers: [
+        {
+          minPromptTokens: 100_000,
+          rates: {
+            input: 0.5,
+            output: 2.5,
+            cacheRead: 0.05,
+            cacheWrite5m: 0.625,
+            cacheWrite1h: 1,
+          },
+        },
+      ],
+    },
+  },
+};
+
+interface OpenRouterPricing {
+  prompt?: string;
+  completion?: string;
+  input_cache_read?: string;
+  input_cache_write?: string;
+  input_cache_write_1h?: string;
+  overrides?: (Omit<OpenRouterPricing, "overrides"> & {
+    min_prompt_tokens?: number;
+  })[];
+}
+
+/** OpenRouter's model list entry → prices per million tokens. Throws if a needed price is missing. */
+export function priceFromOpenRouter(
+  entry: { id: string; context_length?: number; pricing?: OpenRouterPricing },
+  checkedAt = new Date().toISOString(),
+): ModelPrice {
+  const perM = (value: string | undefined, name: string) => {
+    const n = Number(value);
+    if (value === undefined || !Number.isFinite(n) || n < 0)
+      throw new Error(`OpenRouter lists no ${name} price for ${entry.id}.`);
+    return Math.round(n * 1e6 * 1e6) / 1e6;
+  };
+  const rates = (
+    p: Omit<OpenRouterPricing, "overrides">,
+    base?: Rates,
+  ): Omit<Rates, "tiers"> => {
+    const input =
+      p.prompt !== undefined ? perM(p.prompt, "input") : base!.input;
+    return {
+      input,
+      output:
+        p.completion !== undefined
+          ? perM(p.completion, "output")
+          : base!.output,
+      // Missing cache prices: assume the dearest plausible (no read discount, Anthropic's 2× write).
+      cacheRead:
+        p.input_cache_read !== undefined
+          ? perM(p.input_cache_read, "cache read")
+          : input,
+      cacheWrite5m:
+        p.input_cache_write !== undefined
+          ? perM(p.input_cache_write, "cache write")
+          : input * 1.25,
+      cacheWrite1h:
+        p.input_cache_write_1h !== undefined
+          ? perM(p.input_cache_write_1h, "1-hour cache write")
+          : input * 2,
+    };
+  };
+  if (!entry.pricing)
+    throw new Error(`OpenRouter lists no prices for ${entry.id}.`);
+  const base: Rates = rates(entry.pricing);
+  const tiers = (entry.pricing.overrides ?? [])
+    .filter((o) => typeof o.min_prompt_tokens === "number")
+    .map((o) => ({
+      minPromptTokens: o.min_prompt_tokens!,
+      rates: rates(o, base),
+    }));
+  if (!entry.context_length)
+    throw new Error(`OpenRouter lists no context length for ${entry.id}.`);
+  return {
+    model: entry.id,
+    contextLength: entry.context_length,
+    rates: tiers.length ? { ...base, tiers } : base,
+    source: "openrouter",
+    checkedAt,
+  };
+}
+
+/** The model's live price and context length from OpenRouter's public model list (no key, no spend). */
+export async function readModelPrice(
+  model: string,
+  doFetch: typeof fetch = fetch,
+): Promise<ModelPrice> {
+  const response = await doFetch("https://openrouter.ai/api/v1/models");
+  if (!response.ok)
+    throw new Error(`OpenRouter's model list answered ${response.status}.`);
+  const list = (await response.json()) as {
+    data: {
+      id: string;
+      context_length?: number;
+      pricing?: OpenRouterPricing;
+    }[];
+  };
+  const entry = list.data.find((m) => m.id === model);
+  if (!entry) throw new Error(`OpenRouter doesn't list ${model}.`);
+  return priceFromOpenRouter(entry);
+}
+
+/** The table copy, for a dry run without a network. */
+export function knownPrice(model: string): ModelPrice | null {
+  const known = KNOWN_PRICES[model];
+  return known ? { model, source: "table", ...known } : null;
+}
+
+/**
+ * Arms whose worst-case prompt plus the output ceiling won't fit the model's context window. Both arms
+ * must run on the same model, so any misfit means the model can't be used for the comparison.
+ */
+export function armsThatDontFit(
+  sizes: readonly ArmSize[],
+  price: Pick<ModelPrice, "contextLength">,
+  settings: Pick<PilotSettings, "maxTokens">,
+) {
+  return sizes.filter(
+    (s) => s.worstTokens + settings.maxTokens > price.contextLength,
+  );
+}
 
 export interface PilotSettings {
   model: string;
@@ -168,7 +348,8 @@ export function worstCallUsd(
   rates: Rates,
 ) {
   const input = inputChars / settings.worstCharsPerToken;
-  return (input * rates.cacheWrite1h + settings.maxTokens * rates.output) / 1e6;
+  const r = ratesFor(rates, input);
+  return (input * r.cacheWrite1h + settings.maxTokens * r.output) / 1e6;
 }
 
 /**
@@ -203,14 +384,12 @@ export function costPlan(
       const prefix = size.typicalTokens;
       const tail = suffix / settings.typicalCharsPerToken;
       const out = settings.typicalOutputTokens;
+      const r = ratesFor(rates, prefix + tail);
       const call = (prefixRate: number, extra = 0) =>
-        (prefix * prefixRate +
-          (tail + extra) * rates.input +
-          out * rates.output) /
-        1e6;
+        (prefix * prefixRate + (tail + extra) * r.input + out * r.output) / 1e6;
       const typicalEval =
-        call(rates.cacheRead) +
-        settings.typicalCorrectionRate * call(rates.cacheRead, out);
+        call(r.cacheRead) +
+        settings.typicalCorrectionRate * call(r.cacheRead, out);
       rows.push({
         fixture: fixture.id,
         mode: fixture.mode,
@@ -225,11 +404,10 @@ export function costPlan(
     }
   }
   // One cold 1-hour write per arm (more if the run outlasts the hour or the provider changes).
-  const writes = sizes.reduce(
-    (sum, s) =>
-      sum + (s.typicalTokens * (rates.cacheWrite1h - rates.cacheRead)) / 1e6,
-    0,
-  );
+  const writes = sizes.reduce((sum, s) => {
+    const r = ratesFor(rates, s.typicalTokens);
+    return sum + (s.typicalTokens * (r.cacheWrite1h - r.cacheRead)) / 1e6;
+  }, 0);
   return {
     rows,
     evaluations: rows.reduce((n, r) => n + r.repetitions, 0),

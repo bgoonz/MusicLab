@@ -7,50 +7,82 @@ import { templateManifests } from "./template-manifests.ts";
 import { changelog } from "./changelog-plugin.ts";
 import { repoFiles } from "../worker/repo-files-plugin.ts";
 import { templateAdded } from "./template-added-plugin.ts";
+import { armTotals, normalizePromptRun } from "./src/admin/prompt-bench.ts";
 
 const TEMPLATES = fileURLToPath(new URL("../../templates", import.meta.url));
 const BENCH_RESULTS = fileURLToPath(
   new URL("../../bench/results", import.meta.url),
 );
 
-/** Dev server only: lets the admin dashboard read runs from `npm run bench` (bench/results/*.json). */
+/**
+ * Dev server only: lets the admin dashboard read runs from `npm run bench`: the model comparison's
+ * (bench/results/*.json at /__bench) and the prompt comparison's (bench/results/prompt/*.json at
+ * /__bench-prompt, listed with totals per arm).
+ */
 function benchFiles(): Plugin {
+  const serve = (
+    folder: string,
+    summary: (run: Record<string, unknown>) => Record<string, unknown>,
+  ) =>
+    async function (
+      request: { url?: string },
+      response: {
+        statusCode: number;
+        setHeader(name: string, value: string): void;
+        end(body?: string): void;
+      },
+    ) {
+      try {
+        const name = decodeURIComponent(
+          (request.url ?? "/").replace(/^\//, "").split("?")[0]!,
+        );
+        if (!name) {
+          const files = (await readdir(folder).catch(() => [] as string[]))
+            .filter((f) => f.endsWith(".json"))
+            .sort()
+            .reverse();
+          const runs = await Promise.all(
+            files.map(async (f) =>
+              summary(
+                JSON.parse(await readFile(`${folder}/${f}`, "utf8")) as Record<
+                  string,
+                  unknown
+                >,
+              ),
+            ),
+          );
+          response.setHeader("Content-Type", "application/json");
+          response.end(JSON.stringify(runs));
+          return;
+        }
+        if (!/^[\w-]+$/.test(name)) throw new Error("bad name");
+        response.setHeader("Content-Type", "application/json");
+        response.end(await readFile(`${folder}/${name}.json`, "utf8"));
+      } catch {
+        response.statusCode = 404;
+        response.end();
+      }
+    };
   return {
     name: "practice-lab:bench-files",
     apply: "serve",
     configureServer(server) {
-      server.middlewares.use("/__bench", async (request, response) => {
-        try {
-          const name = decodeURIComponent(
-            (request.url ?? "/").replace(/^\//, "").split("?")[0]!,
-          );
-          if (!name) {
-            const files = (
-              await readdir(BENCH_RESULTS).catch(() => [] as string[])
-            )
-              .filter((f) => f.endsWith(".json"))
-              .sort()
-              .reverse();
-            const runs = await Promise.all(
-              files.map(async (f) => {
-                const run = JSON.parse(
-                  await readFile(`${BENCH_RESULTS}/${f}`, "utf8"),
-                ) as Record<string, unknown>;
-                return { ...run, results: undefined };
-              }),
-            );
-            response.setHeader("Content-Type", "application/json");
-            response.end(JSON.stringify(runs));
-            return;
+      server.middlewares.use(
+        "/__bench-prompt",
+        serve(`${BENCH_RESULTS}/prompt`, (run) => {
+          let totals: unknown;
+          try {
+            totals = armTotals(normalizePromptRun(run));
+          } catch {
+            totals = undefined;
           }
-          if (!/^[\w-]+$/.test(name)) throw new Error("bad name");
-          response.setHeader("Content-Type", "application/json");
-          response.end(await readFile(`${BENCH_RESULTS}/${name}.json`, "utf8"));
-        } catch {
-          response.statusCode = 404;
-          response.end();
-        }
-      });
+          return { ...run, results: undefined, totals };
+        }),
+      );
+      server.middlewares.use(
+        "/__bench",
+        serve(BENCH_RESULTS, (run) => ({ ...run, results: undefined })),
+      );
     },
   };
 }
