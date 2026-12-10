@@ -60,7 +60,7 @@ import {
   utcDay,
   type CreditLedger,
 } from "./ledger";
-import type { PaymentRecords } from "./payments";
+import { checkoutPlacement, type PaymentRecords } from "./payments";
 import { ACCOUNT_UNKNOWN_MESSAGE, type UpstreamCredit } from "./upstream";
 import { CONTENT_REFUSED, classifyRefusal, upstreamReason } from "./refusals";
 import {
@@ -1162,6 +1162,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     const input = (await c.req.json().catch(() => null)) as {
       pack?: unknown;
       returnTo?: unknown;
+      placement?: unknown;
     } | null;
     // Bought from a build that ran short of credits: Stripe sends the buyer back to that Workshop
     // page (one of these paths only, so it can't send anyone elsewhere), which offers Continue.
@@ -1175,6 +1176,10 @@ export function createFreeApp(deps: FreeAppDeps) {
       return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
     if (!pack) return c.json({ error: "Choose one of the credit packs." }, 400);
     const origin = c.req.header("origin")!;
+    // One random analytics order id per checkout (investigation 06): the app looks the order up by it
+    // when Stripe sends the buyer back, and sends it as GA4's transaction id once the order is paid.
+    // Not a Stripe id; Stripe never sees it.
+    const order = crypto.randomUUID();
     try {
       const session = await createCheckoutSession({
         fetch: deps.stripe!.fetch ?? fetch,
@@ -1182,13 +1187,15 @@ export function createFreeApp(deps: FreeAppDeps) {
         uid: c.get("uid"),
         pack,
         automaticTax: config.billing.automaticTax,
-        // The pack and its price ride along for the app's Google Analytics `purchase` event (purchase-measurement.ts).
+        // `order` lets the app confirm the order (GET /free/checkout/order) before its GA4 `purchase`
+        // event. The pack and price are still there for app builds from before that (purchase-measurement.ts).
+        // Bought from a build that ran short of credits: back to that Workshop page instead of Settings.
         successUrl: back
-          ? `${origin}${back}?credits=bought&pack=${encodeURIComponent(pack.id)}&cents=${pack.priceCents}`
-          : `${origin}/settings?credits=bought&pack=${encodeURIComponent(pack.id)}&cents=${pack.priceCents}#billing`,
+          ? `${origin}${back}?credits=bought&order=${order}&pack=${encodeURIComponent(pack.id)}&cents=${pack.priceCents}`
+          : `${origin}/settings?credits=bought&order=${order}&pack=${encodeURIComponent(pack.id)}&cents=${pack.priceCents}#billing`,
         cancelUrl: back
-          ? `${origin}${back}?credits=cancelled`
-          : `${origin}/settings?credits=cancelled#billing`,
+          ? `${origin}${back}?credits=cancelled&order=${order}`
+          : `${origin}/settings?credits=cancelled&order=${order}#billing`,
       });
       // What was sold, so the payment can be checked against it when Stripe reports it paid.
       await deps.payments!.recordCheckout(
@@ -1199,16 +1206,49 @@ export function createFreeApp(deps: FreeAppDeps) {
           creditMicro: pack.creditMicro,
           priceCents: pack.priceCents,
           currency: "usd",
+          analyticsId: order,
+          placement: checkoutPlacement(input?.placement),
         },
         now().getTime(),
       );
-      return c.json({ url: session.url });
+      return c.json({ url: session.url, order });
     } catch (error) {
       return c.json(
         { error: `Couldn't start the payment: ${(error as Error).message}` },
         502,
       );
     }
+  });
+
+  /**
+   * The signed-in buyer's own order, by the analytics order id from Stripe's return address
+   * (investigation 06). `paid` only once the verified webhook has added the credit; `refunded` when any
+   * of it was refunded or disputed since. Someone else's order, or an unknown id, is a 404 either way.
+   * No Stripe ids in the answer. The app sends GA4's `purchase` only on `paid`.
+   */
+  app.get("/free/checkout/order", async (c) => {
+    c.header("Cache-Control", "no-store");
+    if (!deps.payments || !deps.ledger)
+      return c.json({ error: "Billing isn't set up.", code: "billing_off" }, 503);
+    const found = await deps.payments.buyerOrder(
+      c.get("uid"),
+      c.req.query("order") ?? "",
+    );
+    if (!found) return c.json({ error: "No such order.", code: "no_order" }, 404);
+    let status: "paid" | "pending" | "refunded" = found.status;
+    if (found.paymentRef) {
+      const credited = await deps.ledger.purchase(found.paymentRef);
+      if (!credited) status = "pending";
+      else if ((await deps.ledger.refundedFor(found.paymentRef)) > 0)
+        status = "refunded";
+    }
+    return c.json({
+      order: found.order,
+      status,
+      pack: found.pack,
+      priceCents: found.priceCents,
+      currency: found.currency,
+    });
   });
 
   /**

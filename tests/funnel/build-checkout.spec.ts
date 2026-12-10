@@ -158,7 +158,20 @@ funnelTest.describe("with no free builds left", () => {
       await expect(buy).toBeVisible();
       await buy.click();
       await expect(page).toHaveURL(checkoutUrl);
-      expect(checkoutPacks).toEqual([{ pack: "starter" }]);
+      expect(checkoutPacks).toEqual([
+        { pack: "starter", placement: "free_builds_used" },
+      ]);
+      // Investigation 06: the session's creation is its own event; begin_checkout keeps its meaning.
+      expect(events.filter(({ event }) => event === "checkout_created")).toEqual([
+        {
+          event: "checkout_created",
+          params: {
+            pack: "starter",
+            placement: "free_builds_used",
+            release: "checkout-v1",
+          },
+        },
+      ]);
       expect(
         events.filter(({ event }) => event === "free_builds_used"),
       ).toHaveLength(1);

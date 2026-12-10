@@ -13,8 +13,12 @@
  *                         (both in workshop/delivery.ts; build_done still means "the model returned a tool")
  *   free_builds_used      a signed-in person met the end of their free builds (once a tab)
  *   begin_checkout        a credit pack's checkout was opened     { currency, value, items, placement }
- *   checkout_cancelled    Stripe sent the buyer back without paying
- *   purchase              (purchase-measurement.ts) a pack was bought
+ *   checkout_cancelled    Stripe sent the buyer back without paying (once a tab)
+ *   checkout_created      the Worker made the Stripe session      { pack, placement, release }
+ *   checkout_failed       it refused or couldn't be reached       { pack, placement, outcome, release }
+ *   checkout_returned     Stripe sent the buyer back              { pack, placement, outcome, release }
+ *   purchase              the Worker confirmed the order paid     (GA4's purchase parameters)
+ *                         (the last four: checkout-measurement.ts, investigation 06)
  */
 export type FunnelEvent =
   | "sign_up"
@@ -26,7 +30,11 @@ export type FunnelEvent =
   | "build_delivery_failed"
   | "free_builds_used"
   | "begin_checkout"
-  | "checkout_cancelled";
+  | "checkout_cancelled"
+  | "checkout_created"
+  | "checkout_failed"
+  | "checkout_returned"
+  | "purchase";
 
 export type FunnelParams = Record<
   string,
@@ -49,6 +57,11 @@ export function reportFunnel(event: FunnelEvent, params: FunnelParams = {}) {
   } catch {
     // Measurement never gets in the way.
   }
+}
+
+/** Whether events can go anywhere on this page (the live site, with Analytics set up). */
+export function funnelConnected() {
+  return sender !== null;
 }
 
 /** The same event at most once per tab (sessionStorage), e.g. reaching the end of the free builds. */

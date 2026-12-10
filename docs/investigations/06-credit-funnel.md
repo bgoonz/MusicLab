@@ -49,3 +49,72 @@ Run four to six short moderated sessions with adults who have already tried or n
 Cover these fixtures before any live verification: session creation fails after click, successful session with no return, cancelled or expired session, successful return before webhook, duplicate webhook and multiple returns, same order across browser tabs, unavailable analytics, correct isolation across accounts, mismatched price or currency, and refunded or disputed order. Include native navigation checks so web-only checkout measurement and purchase entry stay in the intended surface. Acceptance means each valid paid order grants its expected credits once, failed or unverified returns create zero confirmed purchase events, repeated confirmed browser events (if adopted) use one order ID, and consent behavior leaves payments functional. Existing coverage includes [Worker payment tests](../../apps/worker/src/app.test.ts), [purchase parser tests](../../apps/web/src/services/purchase-measurement.test.ts), and [Pricing browser tests](../../tests/e2e/pricing.spec.ts).
 
 This desk investigation made no live orders, refunds, reads of private billing records, or analytics changes. The [working rules](../rules.md#secrets-money-and-live-data) require Bryan's approval for real purchases, refunds, spend and live data changes. Use local fixtures first. Owner-approved access and separate authorization for any live financial actions are prerequisites for a live validation pass.
+
+## Built, 10 December 2026 (branch `claude/inv06-credit-funnel-1710f6`, not merged or deployed)
+
+Work done from the [review](review-2026-12-10.md) (wave 2a). **`begin_checkout` is unchanged**: same moment
+(before the Worker is asked for a session), same parameters. Bryan is starring it as a GA4 key event.
+
+**New events** ([checkout-measurement.ts](../../apps/web/src/services/checkout-measurement.ts)). Each has
+only a pack id, a fixed placement word, a fixed outcome word and `release: "checkout-v1"`:
+
+| Event | When | Parameters |
+| --- | --- | --- |
+| `checkout_created` | the Worker made the Stripe session; sent just before the redirect | pack, placement, release |
+| `checkout_failed` | the Worker refused (`http_<status>`) or couldn't be reached (`network`) | pack, placement, outcome, release |
+| `checkout_returned` | Stripe sent the buyer back; once per order per browser | pack, placement, outcome `bought`/`cancelled`, release |
+| `purchase` | **changed:** only after the Worker confirms this account's order is paid and credited | GA4's purchase shape; `transaction_id` is the Worker's analytics order id |
+
+`checkout_cancelled` (once a tab) is kept as it was. `checkout_created` can still be lost to a fast
+redirect. The Worker's `stripe_checkouts` row is the count to trust for sessions created.
+
+**Confirmed purchase.** The Worker gives each checkout one random analytics order id (`crypto.randomUUID()`,
+migration `0018_checkout_analytics.sql`: `stripe_checkouts.analytics_id` and `placement`). It puts it in
+the success and cancel addresses (`order=`), and nowhere else Stripe sees. The new
+`GET /free/checkout/order?order=<id>` (signed in, no App Check: it only reads) answers `paid` only when the
+webhook marked the checkout paid **and** the ledger has its purchase entry. It answers `refunded` when any of
+it was refunded or disputed. Another account's order, an unknown id and a malformed id all get the same 404.
+The answer has no Stripe ids. On Plan & billing the app looks the returned order up: now, then after 2, 4,
+8 and 16 s while it is pending. On `paid` it sends one `purchase`, with pack, price and currency taken from
+the Worker's record and never from the address. The browser remembers the orders it started for 7 days in
+localStorage, so a paid order whose return was lost is confirmed the next time Plan & billing opens (at
+most 5 lookups a visit). Tabs share that storage, so two tabs returning to one order send it once. GA4
+also drops a repeated transaction id. The success address keeps `pack` and `cents` only so app builds from
+before this release still work. The new app ignores them and removes `order`, `pack` and `cents` from the
+address.
+
+**What changes in GA4 and Ads (Bryan should know).** `purchase` is a primary Google Ads conversion. After
+this release it fires only for a confirmed paid order, with a stable id. A return address typed by hand,
+a return whose payment was rejected, and a refunded order no longer count. A return that arrives before
+the webhook counts when the webhook lands (within about 30 s, or on the next billing visit). The GA4 and
+Ads configuration needs no change. The three new events can be marked as key events later if wanted.
+
+**Deploy order: Worker first, then app.** The Worker change (migration plus `order` in the addresses) is
+safe with the old app, which still reads `pack` and `cents`. An app deployed before the Worker would get no
+order ids and send **no** `purchase` until the Worker follows.
+
+**Fixtures covered.** Worker ([app.test.ts](../../apps/worker/src/app.test.ts), "confirmed orders for
+Analytics"): session creation fails, no return or a return before the webhook (pending, then paid),
+cancel or expire, duplicate webhooks and repeated returns, cross-account isolation (and unknown or malformed
+ids), price and currency mismatch, refund, dispute and dispute won, unknown placements, no Stripe ids in the
+answer. Web ([checkout-measurement.test.ts](../../apps/web/src/services/checkout-measurement.test.ts)):
+the same list from the browser's side, plus cross-tab, analytics or storage unavailable, signed out, the
+Worker's price used over the address's, and an older return with no order id. Request headers:
+[protected-requests.test.ts](../../apps/web/src/services/protected-requests.test.ts). The funnel browser
+test ([build-checkout.spec.ts](../../tests/funnel/build-checkout.spec.ts)) now expects `placement` in the
+checkout request and one `checkout_created`. Native: the apps never show a Buy button (`IS_NATIVE`), and
+the Worker refuses checkout from app origins as before. Not checked on a phone.
+
+**Reconciliation.** [06-reconciliation-plan.md](06-reconciliation-plan.md) is a read-only query plan
+(D1, Stripe exports, GA4 aggregates). It was not run.
+
+### For Bryan (only he can do these)
+
+1. **Run the reconciliation** in [06-reconciliation-plan.md](06-reconciliation-plan.md) when he wants the
+   answer to "drop-off or lost measurement". It reads live billing records.
+2. **After the deploy**, check one real purchase: GA4 DebugView or Realtime should show `checkout_created`,
+   `checkout_returned` and one `purchase` whose `transaction_id` is a UUID. That is a real payment, so it
+   needs his OK (refund it afterwards if he likes).
+3. **Optional, his call:** star `checkout_created` or `checkout_returned` as GA4 key events. Leave
+   `begin_checkout` as it is.
+4. **The user study** above (4–6 participants) still needs participants. Nothing in this branch replaces it.

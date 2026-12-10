@@ -34,9 +34,15 @@ import {
   savePausedBuild,
   type PausedBuild,
 } from "../services/paused-build";
-import { reportCreditPurchase } from "../services/firebase";
 import { reportFunnelOnce } from "../services/funnel";
-import { purchaseFromReturn } from "../services/purchase-measurement";
+import {
+  measureCheckoutReturn,
+  withoutOrderDetails,
+} from "../services/checkout-measurement";
+import { checkoutMeasurement } from "../app/checkout-measurement-deps";
+import { lookUpOrder } from "../services/billing";
+import { FREE_API } from "../services/generation";
+import { funnelConnected } from "../services/funnel";
 import { CREDITS_SHORT_CODE } from "@practice-lab/protocol";
 import { failureReason, reportFunnel } from "../services/funnel";
 import {
@@ -83,7 +89,7 @@ interface GenerationDeps {
  */
 export function useGeneration(deps: GenerationDeps) {
   const ai = useAi();
-  const { analytics, user } = useServices();
+  const { analytics, user, auth } = useServices();
   const [state, setState] = useState<GenerationState>({ busy: false });
   const abort = useRef<AbortController | null>(null);
   // The Worker request that's running, so Cancel also stops it there after its stream broke.
@@ -422,23 +428,37 @@ export function useGeneration(deps: GenerationDeps) {
     }
   }
 
-  // Back from Stripe Checkout (a build that ran short of credits sends the buyer back here): count
-  // the purchase once, as Settings does, and tidy the address. Then offer the paused build again.
+  // Back from Stripe Checkout (a build that ran short of credits sends the buyer back here): as in
+  // Settings, GA4's `purchase` only once the Worker confirms this account's order was paid
+  // (investigation 06), and the order details leave the address. Then offer the paused build again.
+  const returnSearch = useRef(location.search);
+  const measured = useRef(false);
+  useEffect(() => {
+    const search = returnSearch.current;
+    if (!new URLSearchParams(search).has("credits")) return;
+    if (measured.current || user.isGuest || !funnelConnected()) return;
+    measured.current = true;
+    void measureCheckoutReturn(
+      checkoutMeasurement(async (order) =>
+        lookUpOrder(await auth.idToken(), order),
+      ),
+      search,
+      Boolean(FREE_API),
+    );
+  }, [auth, user.isGuest]);
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     if (params.has("credits")) {
       if (params.get("credits") === "cancelled")
         reportFunnelOnce("checkout_cancelled");
-      const purchase = purchaseFromReturn(location.search);
-      if (purchase) reportCreditPurchase(purchase);
-      params.delete("credits");
-      params.delete("pack");
-      params.delete("cents");
-      const rest = params.toString();
+      // The Workshop has no "bought" notice of its own (the paused build's bar says it), so `credits` goes too.
+      const rest = new URLSearchParams(withoutOrderDetails(location.search));
+      rest.delete("credits");
+      const cleaned = rest.toString();
       history.replaceState(
         history.state,
         "",
-        `${location.pathname}${rest ? `?${rest}` : ""}${location.hash}`,
+        `${location.pathname}${cleaned ? `?${cleaned}` : ""}${location.hash}`,
       );
     }
     const paused = loadPausedBuild(user.id, location.pathname);

@@ -107,7 +107,7 @@ describe("requests the Worker checks with App Check", () => {
         "credits-500",
         (status) => `failed ${status}`,
       ),
-    ).toBe("https://checkout.stripe.test/pay");
+    ).toEqual({ url: "https://checkout.stripe.test/pay" });
     expectAppCheck("/free/checkout");
     reply = () =>
       Response.json({
@@ -130,6 +130,38 @@ describe("requests the Worker checks with App Check", () => {
     await expect(
       startCheckout("id-token", "credits-500", (status) => `failed ${status}`),
     ).rejects.toThrow("Reload the page");
+    await expect(
+      startCheckout("id-token", "credits-500", (status) => `failed ${status}`),
+    ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("looking up your own order needs only the sign-in, and maps the Worker's answers", async () => {
+    const { lookUpOrder } = await import("./billing");
+    const order = "6f1c2a9e-1b2c-4d3e-8f4a-5b6c7d8e9f00";
+    reply = () =>
+      Response.json({ order, status: "paid", pack: "small", priceCents: 500, currency: "usd" });
+    expect(await lookUpOrder("id-token", order)).toEqual({
+      status: "paid",
+      pack: "small",
+      priceCents: 500,
+      currency: "usd",
+    });
+    const sent = sentTo(`/free/checkout/order?order=${order}`);
+    expect(sent.method).toBeUndefined();
+    expect(sent.headers).toEqual({ Authorization: "Bearer id-token" });
+    reply = () =>
+      Response.json({ error: "No such order.", code: "no_order" }, { status: 404 });
+    expect(await lookUpOrder("id-token", order)).toEqual({ status: "unknown" });
+    // A Worker without the route: asked again later, not dropped.
+    reply = () => new Response("404 Not Found", { status: 404 });
+    expect(await lookUpOrder("id-token", order)).toEqual({ status: "error" });
+    reply = () => Response.json({ status: "weird" });
+    expect(await lookUpOrder("id-token", order)).toEqual({ status: "error" });
+    fetchMock.mockImplementationOnce(async () => {
+      throw new TypeError("offline");
+    });
+    expect(await lookUpOrder("id-token", order)).toEqual({ status: "error" });
+    expect(await lookUpOrder(null, order)).toEqual({ status: "error" });
   });
 
   it("publishing to the community (the moderation check)", async () => {

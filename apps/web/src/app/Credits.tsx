@@ -1,16 +1,19 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FREE_API } from "../services/generation";
 import { workerFetch } from "../services/worker-request";
-import { reportCreditPurchase } from "../services/firebase";
 import {
   checkoutParams,
+  funnelConnected,
   reportFunnel,
   reportFunnelOnce,
 } from "../services/funnel";
 import {
-  purchaseFromReturn,
-  withoutPurchaseDetails,
-} from "../services/purchase-measurement";
+  checkoutCreated,
+  checkoutFailed,
+  measureCheckoutReturn,
+  withoutOrderDetails,
+} from "../services/checkout-measurement";
+import { checkoutMeasurement } from "./checkout-measurement-deps";
 import { useAi, useFreeOffer } from "./ai";
 import { useConfirm } from "./ConfirmDialog";
 import { explainFree } from "./free-ai";
@@ -58,6 +61,7 @@ export function toCredits(micro: number, creditsPerUsd = 100) {
 
 export { requestCreditRefund, type RefundResult } from "../services/billing";
 import {
+  lookUpOrder,
   requestCreditRefund,
   startCheckout,
   type RefundResult,
@@ -105,20 +109,35 @@ export function BillingPanel() {
   const { confirm, dialog } = useConfirm();
   const returned = new URLSearchParams(location.search).get("credits");
 
-  // Back from Stripe with a pack bought: count it once for Google Analytics (and the Google Ads conversion),
-  // then drop the pack and price from the address so a reload or a copied link doesn't count it again.
+  // Back from Stripe: say so once (checkout_returned), then send GA4's `purchase` (a Google Ads conversion)
+  // only once the Worker confirms this account's order was paid, with its one analytics order id
+  // (investigation 06). The order, pack and price leave the address so a reload or copied link carries none.
+  const [returnSearch] = useState(() => location.search);
+  const measured = useRef(false);
   useEffect(() => {
-    if (new URLSearchParams(location.search).get("credits") === "cancelled")
+    if (returnSearch !== location.search) return;
+    if (new URLSearchParams(returnSearch).get("credits") === "cancelled")
       reportFunnelOnce("checkout_cancelled");
-    const purchase = purchaseFromReturn(location.search);
-    if (!purchase) return;
-    reportCreditPurchase(purchase);
-    history.replaceState(
-      history.state,
-      "",
-      `${location.pathname}${withoutPurchaseDetails(location.search)}${location.hash}`,
+    const cleaned = withoutOrderDetails(returnSearch);
+    if (cleaned !== returnSearch)
+      history.replaceState(
+        history.state,
+        "",
+        `${location.pathname}${cleaned}${location.hash}`,
+      );
+  }, [returnSearch]);
+  useEffect(() => {
+    // Wait for the sign-in to be restored: only a signed-in buyer's own orders can be looked up.
+    if (measured.current || user.isGuest || !funnelConnected()) return;
+    measured.current = true;
+    void measureCheckoutReturn(
+      checkoutMeasurement(async (order) =>
+        lookUpOrder(await auth.idToken(), order),
+      ),
+      returnSearch,
+      Boolean(FREE_API),
     );
-  }, []);
+  }, [auth, user.isGuest, returnSearch]);
 
   useEffect(() => {
     if (!FREE_API || user.isGuest) {
@@ -229,10 +248,16 @@ export function BillingPanel() {
     if (priced)
       reportFunnel("begin_checkout", checkoutParams(priced, "settings"));
     try {
-      location.assign(
-        await startCheckout(await auth.idToken(), pack, T.buy.failed),
+      const { url, order } = await startCheckout(
+        await auth.idToken(),
+        pack,
+        T.buy.failed,
+        "settings",
       );
+      checkoutCreated(checkoutMeasurement(), order, pack, "settings");
+      location.assign(url);
     } catch (e) {
+      checkoutFailed(checkoutMeasurement(), pack, "settings", e);
       setError((e as Error).message);
       setBusy("");
     }

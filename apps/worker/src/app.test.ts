@@ -1584,7 +1584,7 @@ describe("buying and spending credits", () => {
             body: { pack: "small" },
           })
         ).json(),
-      ).toEqual({ url: "https://checkout.stripe.com/pay" });
+      ).toMatchObject({ url: "https://checkout.stripe.com/pay" });
     },
   );
 
@@ -1599,7 +1599,7 @@ describe("buying and spending credits", () => {
       user: "a",
       body: { pack: "small" },
     });
-    expect(await response.json()).toEqual({
+    expect(await response.json()).toMatchObject({
       url: "https://checkout.stripe.com/pay",
     });
   });
@@ -1774,6 +1774,209 @@ describe("buying and spending credits", () => {
     await webhook(t.app, paid());
     expect((await webhook(t.app, refund)).status).toBe(200);
     expect((await ledger.balance("a")).balanceMicro).toBe(0);
+  });
+
+  describe("confirmed orders for Analytics (investigation 06)", () => {
+    const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    /** Stripe as checkoutFetch, remembering the return addresses the Worker asked for. */
+    const recordingStripe = () => {
+      const sent: URLSearchParams[] = [];
+      const fetcher = (async (_url: string, init?: RequestInit) => {
+        sent.push(new URLSearchParams(String(init?.body)));
+        return Response.json({ id: "cs_1", url: "https://checkout.stripe.com/pay" });
+      }) as unknown as typeof fetch;
+      return { sent, fetcher };
+    };
+    const start = async (
+      t: ReturnType<typeof live>,
+      user = "a",
+      placement: unknown = "free_builds_used",
+    ) =>
+      (await (
+        await t.request("/free/checkout", {
+          user,
+          body: { pack: "small", placement },
+        })
+      ).json()) as { url: string; order: string };
+    const lookup = async (
+      t: ReturnType<typeof live>,
+      order: string,
+      user = "a",
+    ) => {
+      const response = await t.request(
+        `/free/checkout/order?order=${encodeURIComponent(order)}`,
+        { user },
+      );
+      return {
+        status: response.status,
+        text: await response.text(),
+        cache: response.headers.get("cache-control"),
+      };
+    };
+    const body = (r: { text: string }) => JSON.parse(r.text) as Record<string, unknown>;
+
+    it("gives each checkout one random order id, in both return addresses and the private record", async () => {
+      const { ledger, payments } = books();
+      const stripe = recordingStripe();
+      const t = live(ledger, stripe.fetcher, payments);
+      const { order } = await start(t);
+      expect(order).toMatch(UUID);
+      const sentToStripe = stripe.sent[0]!;
+      expect(sentToStripe.get("success_url")).toContain(`order=${order}`);
+      expect(sentToStripe.get("cancel_url")).toContain(`order=${order}`);
+      // Stripe doesn't get the order id anywhere else, and Analytics never gets a Stripe id.
+      expect(
+        [...sentToStripe.entries()].filter(([, v]) => v.includes(order)).map(([k]) => k),
+      ).toEqual(["success_url", "cancel_url"]);
+      // A second checkout gets another id.
+      expect((await start(t)).order).not.toBe(order);
+    });
+
+    it("stores only known placements", async () => {
+      const db = d1();
+      const ledger = new CreditLedger(db);
+      const payments = new PaymentRecords(db);
+      const ids = ["cs_1", "cs_2", "cs_3"];
+      const fetcher = (async () =>
+        Response.json({ id: ids.shift(), url: "https://checkout.stripe.com/pay" })) as unknown as typeof fetch;
+      const t = live(ledger, fetcher, payments);
+      await start(t, "a", "settings");
+      await start(t, "a", "<script>");
+      await start(t, "a", null);
+      const rows = await db
+        .prepare("SELECT id, placement FROM stripe_checkouts ORDER BY id")
+        .all<{ id: string; placement: string }>();
+      expect(rows.results.map((r) => r.placement)).toEqual(["settings", "other", "other"]);
+    });
+
+    it("records no order when Stripe refuses to create the session", async () => {
+      const db = d1();
+      const t = live(
+        new CreditLedger(db),
+        (async () =>
+          Response.json({ error: { message: "down" } }, { status: 500 })) as unknown as typeof fetch,
+        new PaymentRecords(db),
+      );
+      const response = await t.request("/free/checkout", {
+        user: "a",
+        body: { pack: "small", placement: "settings" },
+      });
+      expect(response.status).toBe(502);
+      expect(await response.json()).not.toHaveProperty("order");
+      const rows = await db.prepare("SELECT COUNT(*) AS n FROM stripe_checkouts").first<{ n: number }>();
+      expect(rows?.n).toBe(0);
+    });
+
+    it("says pending until the webhook settles it (a return before the webhook, or no return), then paid", async () => {
+      const { ledger, payments } = books();
+      const t = live(ledger, checkoutFetch, payments);
+      const { order } = await start(t);
+      const before = await lookup(t, order);
+      expect(before.status).toBe(200);
+      expect(before.cache).toBe("no-store");
+      expect(body(before)).toEqual({
+        order,
+        status: "pending",
+        pack: "small",
+        priceCents: 500,
+        currency: "usd",
+      });
+      await webhook(t.app, paid());
+      const after = await lookup(t, order);
+      expect(body(after)).toMatchObject({ order, status: "paid", pack: "small", priceCents: 500 });
+      // Never a Stripe id.
+      expect(after.text).not.toMatch(/cs_|pi_/);
+    });
+
+    it("a cancelled or expired checkout stays pending and adds no credit", async () => {
+      const { ledger, payments } = books();
+      const t = live(ledger, checkoutFetch, payments);
+      const { order } = await start(t);
+      const expired = {
+        id: "evt_x",
+        type: "checkout.session.expired",
+        data: { object: { id: "cs_1", payment_status: "unpaid" } },
+      };
+      expect((await webhook(t.app, expired)).status).toBe(200);
+      expect(body(await lookup(t, order)).status).toBe("pending");
+      expect((await ledger.balance("a")).balanceMicro).toBe(0);
+    });
+
+    it("duplicate webhooks and repeated returns: credit once, the same order id every time", async () => {
+      const { ledger, payments } = books();
+      const t = live(ledger, checkoutFetch, payments);
+      const { order } = await start(t);
+      await webhook(t.app, paid("evt_1"));
+      await webhook(t.app, paid("evt_1"));
+      // Stripe may send both events for one session; a second event id is still one purchase.
+      await webhook(t.app, { ...paid("evt_2"), type: "checkout.session.async_payment_succeeded" });
+      const answers = await Promise.all([lookup(t, order), lookup(t, order), lookup(t, order)]);
+      for (const answer of answers) expect(body(answer)).toMatchObject({ order, status: "paid" });
+      expect((await ledger.balance("a")).balanceMicro).toBe(2_500_000);
+    });
+
+    it("never shows one account's order to another, and an unknown or malformed id looks the same", async () => {
+      const { ledger, payments } = books();
+      const t = live(ledger, checkoutFetch, payments);
+      const { order } = await start(t, "a");
+      await webhook(t.app, paid());
+      const other = await lookup(t, order, "b");
+      const unknown = await lookup(t, "00000000-0000-4000-8000-000000000000", "a");
+      const malformed = await lookup(t, "cs_1", "a");
+      const empty = await lookup(t, "", "a");
+      for (const r of [other, unknown, malformed, empty]) {
+        expect(r.status).toBe(404);
+        expect(r.text).toBe(other.text);
+      }
+      // Signed out: refused before any lookup.
+      const signedOut = await t.request(`/free/checkout/order?order=${order}`);
+      expect(signedOut.status).toBe(401);
+    });
+
+    it("a price or currency mismatch never becomes paid", async () => {
+      const { ledger, payments } = books();
+      const t = live(ledger, checkoutFetch, payments);
+      const { order } = await start(t);
+      await webhook(t.app, paid("evt_1", { subtotal: 400, total: 400 }));
+      const eur = paid("evt_2");
+      (eur.data.object as Record<string, unknown>).currency = "eur";
+      await webhook(t.app, eur);
+      expect(body(await lookup(t, order)).status).toBe("pending");
+      expect((await ledger.balance("a")).balanceMicro).toBe(0);
+    });
+
+    it("says refunded after a refund or a dispute, and paid again when a dispute is won", async () => {
+      const { ledger, payments } = books();
+      const t = live(ledger, checkoutFetch, payments);
+      const { order } = await start(t);
+      await webhook(t.app, paid());
+      await webhook(t.app, {
+        id: "evt_d",
+        type: "charge.dispute.created",
+        data: { object: { payment_intent: "pi_1", amount: 500 } },
+      });
+      expect(body(await lookup(t, order)).status).toBe("refunded");
+      await webhook(t.app, {
+        id: "evt_w",
+        type: "charge.dispute.closed",
+        data: { object: { payment_intent: "pi_1", status: "won" } },
+      });
+      expect(body(await lookup(t, order)).status).toBe("paid");
+      await webhook(t.app, {
+        id: "evt_r",
+        type: "charge.refunded",
+        data: { object: { payment_intent: "pi_1", amount: 500, amount_refunded: 500 } },
+      });
+      expect(body(await lookup(t, order)).status).toBe("refunded");
+    });
+
+    it("answers billing_off without payment records", async () => {
+      const response = await setup({ ledger: new CreditLedger(d1()) }).request(
+        "/free/checkout/order?order=00000000-0000-4000-8000-000000000000",
+        { user: "a" },
+      );
+      expect(response.status).toBe(503);
+    });
   });
 
   /** Stripe for refunds: refunds succeed unless `refuse`. */
