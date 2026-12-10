@@ -111,6 +111,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Bryan / Mac, desktop app (Claude, iPhone app final pass, branch `claude/app-final-review-9f4a59`): `apps/mobile/ios` (Info.plist, new `SaveFilePlugin.swift`, `CapacitorView.swift`, build number 3), `apps/web/src/native/`, mic error wording (`sandbox/input.ts`, `sandbox/looper.ts`, new `services/mic-access.ts`), `services/download.ts`, new tests, `docs/plans/app-review-risks.md`. Not the listening banner (`StatusPill`).
 
 ## Work in progress
 
