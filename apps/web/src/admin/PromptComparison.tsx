@@ -429,6 +429,10 @@ function RunView({
 
   return (
     <div className={c("bench-run")}>
+      <h3 data-testid="prompt-run-heading">
+        {modelLabel(run.settings.model)} run: {rated} of {pairs.length} pairs
+        rated
+      </h3>
       <p className={c("muted small")} data-testid="prompt-run-meta">
         {modelLabel(run.settings.model)} at {run.settings.effort} effort ·{" "}
         {run.results.length} tools · commit <code>{run.commit}</code>
