@@ -111,6 +111,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Bryan / Mac, desktop app (Claude, YouTube tools on the phone; branch `claude/youtube-tools-phone-9ca849`): `templates/video-loop-practice.html`, `packages/protocol/src/video.ts`, `packages/sdk` (lab.video `load`), `apps/web/src/sandbox/{controller.ts,ToolFrame.tsx,VideoPanel.tsx}`, `apps/web/src/native/{video-link,shell}.ts`, new `apps/mobile/ios/App/App/OpenLinkPlugin.swift` + `CapacitorView.swift`, Bryan's Looper in `.tool-edits/` (not pushed).
 
 ## Work in progress
 
