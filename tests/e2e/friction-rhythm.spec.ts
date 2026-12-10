@@ -160,14 +160,20 @@ test("the polyrhythm trainer lays out 3 against 2 and scores the voice you play"
   await expect(frame.locator("#grid .cell.both")).toHaveCount(1);
   await expect(frame.locator("#grid .cell.a")).toHaveCount(2);
   await expect(frame.locator("#grid .cell.b")).toHaveCount(1);
-  // Two hands can't come through one microphone.
+  // Both voices can be clapped into the microphone (each clap counts for the nearest note); the
+  // pads give way to it, with mic timing under Advanced. Back to the pads for this test.
   await openAdvanced(frame);
   await frame.locator("#play").selectOption("both");
   await frame.locator("#input").selectOption("mic");
-  await expect(frame.locator("#error")).toContainText(
-    "can't tell your hands apart",
-  );
-  await expect(frame.locator("#input")).toHaveValue("tap");
+  await expect(frame.locator("#input")).toHaveValue("mic");
+  await expect(frame.locator("#error")).toHaveText("");
+  await expect(frame.locator("#pads")).toBeHidden();
+  await expect(frame.locator("#mic-timing")).toBeVisible();
+  await expect(page.getByTestId("listening")).toBeVisible();
+  await frame.locator("#input").selectOption("tap");
+  await expect(frame.locator("#mic-timing")).toBeHidden();
+  // The app's listening bar closes with the microphone; wait, so the page doesn't move under a click.
+  await expect(page.getByTestId("listening")).toHaveCount(0);
   await expect(frame.locator("#pad-a")).toHaveText("High voice (F)");
 
   // Straight in, without the listening cycle.

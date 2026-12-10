@@ -85,10 +85,12 @@ export function createMic(
         latest = null;
         break;
       case "onset": {
-        const onset = {
+        const onset: Onset = {
           time: wallClockToAudioTime(event.at) - latency,
           level: event.level,
         };
+        // From an app older than 10 December 2026 there's no brightness.
+        if (typeof event.bright === "number") onset.bright = event.bright;
         for (const listener of onsetListeners) listener(onset);
         break;
       }
