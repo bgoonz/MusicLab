@@ -337,10 +337,34 @@ AEC3):
   worker. Run it round the take twice, since AEC3 adapts as it goes and the loop repeats, and keep
   the second pass. That would replace stages 1 and 3 (its delay estimator and its suppressor), with
   our own fit as a fallback.
-- **Not measured yet:** measuring it means installing the package, which needs Bryan's OK first.
-  The test is the simulated phone in `looper-echo.test.ts`, which runs in Node as the package does.
-- **Known costs before measuring:**
-  - AEC3 enforces an 80 Hz high-pass on its output, which would cut a bass's or a guitar's low E
-    from every overdub.
-  - Its suppressor is tuned for speech. This wrapper exposes no setting to make it gentler on an
-    instrument.
+- **Measured** (10 December, with Bryan's OK to download it; the package was kept out of the repo,
+  and the comparison script is not committed). It ran in Node on the same simulated phone at
+  48 kHz, fed the loop as the far end, round the take three times with the middle pass kept (it
+  adapts as it goes). One number counts both the echo left and any harm to the playing: how much
+  smaller the error from the playing alone got, in dB (higher is better; below 0 is worse than doing
+  nothing).
+
+  | Case | AEC3 | Round 3 |
+  | --- | --- | --- |
+  | Musician silent | 26.4 dB | 28.1 dB |
+  | Playing about as loud as the bleed | −0.5 dB (worse) | 12.5 dB |
+  | Playing 9 dB over the bleed | −6.8 dB | 4.1 dB |
+  | Playing 17 dB over the bleed | −14.0 dB | 4.0 dB |
+
+  - The playing alone, with the loop as the far end, measured level in 50 ms windows: AEC3 turned
+    it down 12–18 dB on average, and 35–53 dB in the worst tenth. Round 3 left it untouched.
+  - **Verdict:** AEC3 is a voice canceller. Its filter finds the echo as well as ours (and its
+    delay, 40 ms of the true 45), but its suppressor treats an instrument as echo and gates it. It
+    also high-passes at 80 Hz, and this wrapper offers no setting for music. It is not used.
+- **Nothing better for instruments off the shelf:**
+  - speexdsp's MDF is the same family (an online adaptive filter, then a speech-tuned suppressor).
+    Its own author notes the reference must be sample-aligned, and that a linear filter can't model
+    distortion.
+  - Music-tuned echo cancelling exists only in research, without code (e.g. Neural Harmonium).
+- The Looper's approach (the exact reference, the whole take, a check on the unseen half, a gentle
+  per-band stage) is already what a music canceller needs.
+- The remaining gains are acoustic rather than algorithmic:
+  - Use the iPhone microphone farthest from the speaker, which the app could pick natively
+    (AVAudioSession's data sources).
+  - Play the loop less loud while overdubbing; at +6 dB the speaker distorts.
+  - Wear headphones.
