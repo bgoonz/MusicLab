@@ -26,6 +26,7 @@ with a line saying how it ended.
 
 | Plan | Where it stands |
 |---|---|
+| [Band players](plans/band-players.md) | 10 Dec: how other tools generate bass and chord parts from a chart (pattern libraries, real-phrase matching, bass following the drummer), which free data is usable, and eight steps. Not built. Two decisions for Bryan. Branch `claude/band-sound-97355c`. |
 | [Template dedupe](plans/template-dedupe.md) | 10 Dec: inventory of all templates; Long Tones merged into Intonation Drone, Song Chord Map into Transcribe by Ear; what stayed apart and why (Fretboard Finder/Shapes is Bryan's call). Branch `claude/template-dedupe-3b8ed0`. |
 | [Builder prompt capabilities](plans/builder-prompt-capabilities.md) | Audit of what the AI builder's prompt says about the SDK: coverage table, untrue claims fixed, a "Combining capabilities" section, a drift test, prompt size, a proposed A/B. Branch `claude/builder-prompt-capabilities-3bb9d8`, not merged. |
 | [AI build failures](plans/build-reliability.md) | 29% of builds failed (30 days). Diagnosis plus retry, settle-on-disconnect, truncation and visitor-fix guards on branch `claude/build-reliability`, waiting for Bryan's review. Two paid-hold questions for Bryan. |
