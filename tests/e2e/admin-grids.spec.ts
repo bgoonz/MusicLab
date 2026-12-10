@@ -28,7 +28,8 @@ test("admin grids sort, link, and their buttons act on the right row", async ({
   const totals = page.getByTestId("analytics-totals");
   await expect(totals).toContainText("Sessions finished");
   await totals.getByRole("searchbox").fill("AI generation");
-  await expect(rowsOf(page, "analytics-totals")).toHaveCount(6);
+  // Started, finished, failed, delivered, stopped before delivery, time, cost, lessons cleaned.
+  await expect(rowsOf(page, "analytics-totals")).toHaveCount(8);
   await expect(page.getByTestId("analytics-days")).toContainText(
     "Tools opened",
   );
