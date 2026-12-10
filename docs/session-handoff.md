@@ -111,6 +111,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Claude, band sound; side session of the orchestrator; branch `claude/band-sound-97355c`, worktree `.claude/worktrees/inv01-05-practice-measurement-79e251`): real drummers' grooves and better free samples for `lab.band`: `packages/sdk/src/music/` (drummer, arrange, new groove data), `packages/sdk/src/samples.ts`, `sound.ts`, `sound-catalog.ts`, `parts.ts` (band only), `apps/sandbox/public/sounds/`, new `scripts/render-*.ts` and `scripts/band-render/`, Sound credits on /about.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
