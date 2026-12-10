@@ -1,4 +1,4 @@
-# iPhone microphone and sound: the fix and the checks for 1.0 (3) (10 December 2026)
+# iPhone microphone and sound: the fixes and the checks for 1.0 (3) and 1.0 (4) (10 December 2026)
 
 On TestFlight 1.0 (2), Bryan found two problems:
 
@@ -7,7 +7,40 @@ On TestFlight 1.0 (2), Bryan found two problems:
 
 The audit is in [ios-mic-audio-inventory-2026-12-10.md](../investigations/ios-mic-audio-inventory-2026-12-10.md). This page covers what changed on branch `claude/app-final-review-9f4a59` and what to check on the phone.
 
-## What was wrong
+## 1.0 (4): the Looper's "error about using the microphone"
+
+Bryan (10 December): "I was not able to use loop pedal in the app … Got an error about using the microphone." Reproduced in the Simulator on main `61b157c0`, which is what 1.0 (3) was built from: Record showed **"Couldn't open the microphone: AudioSession category is not compatible with audio capture.."**
+
+- **Cause: the 1.0 (3) fix below, so this is build 3, not 2.** When the last microphone closed, `services/audio-session.ts` set the app page's `navigator.audioSession.type` back to `"playback"`. On a page set to playback, WebKit refuses any new microphone outright. The Looper opens and closes the microphone to ask permission and to list inputs, so its Record (and every overdub) was the second open, and failed. Any other tool that opened the microphone a second time (the tuner after Stop mic, a take after listening, calibration after a stop) could fail the same way. 1.0 (2) never set the app page's type, so it didn't have this.
+- **Fix:** the getUserMedia wrapper sets `play-and-record` synchronously, just before every open that asks for audio (so the tap still counts). If the open fails and nothing else is listening, it goes back to playback. If WebKit still says the category is wrong, it sets it again and tries once more.
+- **Messages:** every microphone path now uses one set of sentences (`services/mic-access.ts`): the Looper, takes, the record-input picker, `lab.mic`, /audio and live lessons. Each says what happened and what to do, in the app without "browser" or "address bar". Before, the Looper, takes and /audio printed "Couldn't open the microphone: " plus WebKit's own words. A busy or missing input no longer blocks takes for 10 seconds (only a refusal does). The Looper template's input text no longer says "the browser picks".
+- **Checked in the Simulator (iPhone 18 Pro, debug build of this branch):** Looper: Record, the first layer loops, an overdub makes 2 layers, Check input shows a level. The tuner popup: Start listening, Stop mic, Start again, it shows the note. Sing-Back: the live mic and a take together. No microphone errors in the app log.
+- **Tests:** `tests/e2e/mic-errors-phone.spec.ts`, 23 Playwright tests at 375 px: `lab.mic`, the Looper and takes, each against NotAllowedError, NotFoundError, NotReadableError, AbortError, OverconstrainedError, WebKit's session refusal and an unknown error. Two more play WebKit's playback rule: the Looper records then overdubs, and a tool's microphone opens, stops and opens again with a take. Both fail without the fix. vitest: the wrapper (`services/audio-session.test.ts`), every kind and message (`services/mic-access.test.ts`), takes and the Looper.
+
+### Every path that opens a microphone or camera
+
+| Path                                          | Opens with                                                                    | On an iPhone                                    | Errors                                                |
+| --------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------- |
+| `lab.mic` (tools), `sandbox/input.ts`         | raw audio, no device                                                          | Simulator: Gap Click Ramp, tuner                | `micProblem`                                          |
+| Looper, `sandbox/looper.ts`                   | raw audio, saved device (`exact`), `channelCount` ideal 2                     | Simulator: record, overdub, Check input         | `micProblem`, plus "use MIDI or an audio file"        |
+| Takes, `sandbox/takes.ts` + `record-input.ts` | the same as the Looper                                                        | Simulator: Sing-Back                            | `micProblem`; only a refusal pauses retries           |
+| Record-input picker                           | the same                                                                      | not run (needs an interface)                    | the chosen input "isn't connected", else `micProblem` |
+| Calibration                                   | the tool's open microphone, else its own                                      | Simulator (1.0 (3) checks)                      | Details screen                                        |
+| Tuner popup                                   | `lab.mic`                                                                     | Simulator: start, stop, start                   | `micProblem`                                          |
+| /audio                                        | raw audio                                                                     | not run (Beta features)                         | `micProblem`                                          |
+| Live lessons, `live/useCall.ts`               | ideal 48 kHz stereo or voice, camera ideal 720p, saved devices with fallbacks | not run (Beta features)                         | `mediaProblem`, which now uses the same kinds         |
+| Video pickers (Take Video)                    | the system camera, not getUserMedia                                           | covered by `NSCameraUsageDescription` (1.0 (3)) | iOS's own                                             |
+
+Every constraint is `ideal` except a saved device, which is `exact`: if it's gone (an unplugged interface, or iOS gave it a new id) the message says to choose another input. No path fixes a context sample rate before the microphone opens.
+
+### More checks on 1.0 (4) (about 5 minutes)
+
+1. **Looper Pedal:** Record, play something for the 2 bars, let it loop. Press Overdub and play again: 2 layers. Open settings (sliders) › Check input: the bar moves. Expected: no error at any point.
+2. **Takes recorder (Sing-Back):** Start, sing the note, let the take finish; tap Stop mic, then Start again. Expected: the take plays back, no error.
+3. **Tuner popup:** open it over a tool, Start listening, Stop mic, Start listening again: the note shows each time.
+4. If any of these shows an error, screenshot it: the sentence now says what kind of failure it was.
+
+## What was wrong (1.0 (2))
 
 On an iPhone, the app page and the tool's frame share **one audio session**.
 

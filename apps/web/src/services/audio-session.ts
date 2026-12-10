@@ -12,7 +12,11 @@
  * - while any is open, this page asks for play-and-record, the native app sets its AVAudioSession
  *   to match (native/audio-session.ts), and listeners hear about it, so the sandbox controller can
  *   tell the tool's SDK (the "capture" input event);
- * - when the last one closes, back to playback.
+ * - when the last one closes, back to playback;
+ * - and just before any getUserMedia with audio, play-and-record: on a page set to "playback" WebKit
+ *   refuses the microphone outright. 1.0 (3) didn't, so the second microphone a page opened (the
+ *   Looper's Record after its permission check) failed with "AudioSession category is not
+ *   compatible with audio capture".
  */
 
 type SessionLike = { type: string };
@@ -111,6 +115,17 @@ export function trackStream<S extends MediaStream>(stream: S): S {
   return stream;
 }
 
+/**
+ * WebKit's refusal when the page's audio session can't record (its `audioSession.type` is "playback"
+ * or "ambient"): an InvalidStateError, or on some versions a NotAllowedError with the same message.
+ */
+export function isSessionRefusal(error: unknown): boolean {
+  const message = String(
+    (error as { message?: unknown } | null)?.message ?? "",
+  );
+  return /audio ?session category/i.test(message);
+}
+
 const WRAPPED = Symbol.for("practice-lab.capture-tracking");
 
 /**
@@ -139,7 +154,29 @@ export function installCaptureTracking(
     this: MediaDevices | undefined,
     constraints?: MediaStreamConstraints,
   ) {
-    return trackStream(await original.call(this ?? devices, constraints));
+    const self = this ?? devices;
+    if (!constraints?.audio)
+      return trackStream(await original.call(self, constraints));
+    // Before WebKit looks: a page whose audioSession is "playback" can't open a microphone at all
+    // ("AudioSession category is not compatible with audio capture"). Synchronous, so a tap that
+    // asked for the microphone still counts as one.
+    applyType(true);
+    try {
+      return trackStream(await original.call(self, constraints));
+    } catch (error) {
+      if (!isSessionRefusal(error)) {
+        if (open === 0) applyType(false);
+        throw error;
+      }
+      // Something set the category back between the two lines above: once more, on purpose.
+      applyType(true);
+      try {
+        return trackStream(await original.call(self, constraints));
+      } catch (again) {
+        if (open === 0) applyType(false);
+        throw again;
+      }
+    }
   };
   try {
     Object.defineProperty(target, "getUserMedia", {

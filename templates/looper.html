@@ -1071,10 +1071,10 @@
     $("check-row").hidden = !granted;
     $("mic-help").textContent = granted
       ? devices.length
-        ? "Choose the input your instrument is plugged into. Default is the one the browser picks."
+        ? "Choose the input your instrument is plugged into. Default is the device's usual microphone."
         : "No input was found. Plug in an audio interface, then open this menu again. Or use MIDI or an audio file."
       : info.permission === "denied"
-        ? "The microphone is blocked for this page. Allow it in the browser's site settings, or use MIDI or an audio file."
+        ? "The microphone is blocked. Turn it back on in the settings (in the app: Settings › Practice Lab › Microphone; in a browser: the site settings), or use MIDI or an audio file."
         : "Record asks for the microphone the first time. The sound stays on this device. If your guitar is plugged into an audio interface, allow the microphone and choose that input.";
     if (granted) fillDevices(info.deviceId || "");
     if (current && info.source === "midi") source = "midi";

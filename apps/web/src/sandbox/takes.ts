@@ -10,6 +10,11 @@ import {
   type Transcription,
 } from "@practice-lab/protocol";
 import { bucketPeaks, roundPeak } from "../services/peaks";
+import {
+  isMicBlocked,
+  micBlockedText,
+  micProblem,
+} from "../services/mic-access";
 import { isNoMicrophone } from "../services/raw-mic";
 import { loadRecordInput, openRecordInput } from "../services/record-input";
 import {
@@ -267,7 +272,7 @@ export class TakeHost {
       throw new Error("Wait a moment before starting another take.");
     if (now - this.#refusedAt < REFUSED_PAUSE_MS)
       throw new Error(
-        "The microphone was refused. Allow it in the browser, then try again.",
+        `The microphone was refused a moment ago. ${micBlockedText()}`,
       );
     const startAt = options.startAt ?? now;
     if (startAt < now - 1_000 || startAt > now + TAKES_LIMITS.maxLeadMs)
@@ -284,11 +289,10 @@ export class TakeHost {
     try {
       input = await env.openInput();
     } catch (error) {
-      this.#refusedAt = env.now();
       if (isNoMicrophone(error)) throw error;
-      throw new Error(
-        `Couldn't open the microphone: ${error instanceof Error ? error.message : "refused"}.`,
-      );
+      // Only a refusal pauses retries: a busy or missing input can be fixed and tried at once.
+      if (isMicBlocked(error)) this.#refusedAt = env.now();
+      throw new Error(micProblem(error).text);
     }
     if (this.#disposed) {
       input.stop();
@@ -356,7 +360,7 @@ export class TakeHost {
       throw new Error("Wait a moment before listening again.");
     if (now - this.#refusedAt < REFUSED_PAUSE_MS)
       throw new Error(
-        "The microphone was refused. Allow it in the browser, then try again.",
+        `The microphone was refused a moment ago. ${micBlockedText()}`,
       );
     const length = Math.max(
       TAKES_LIMITS.listenMin,
@@ -369,11 +373,10 @@ export class TakeHost {
     try {
       input = await env.openInput();
     } catch (error) {
-      this.#refusedAt = env.now();
       if (isNoMicrophone(error)) throw error;
-      throw new Error(
-        `Couldn't open the microphone: ${error instanceof Error ? error.message : "refused"}.`,
-      );
+      // Only a refusal pauses retries: a busy or missing input can be fixed and tried at once.
+      if (isMicBlocked(error)) this.#refusedAt = env.now();
+      throw new Error(micProblem(error).text);
     }
     if (this.#disposed) {
       input.stop();

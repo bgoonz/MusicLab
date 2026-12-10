@@ -24,7 +24,10 @@ function fakeEnv(options: { refuseMic?: boolean } = {}) {
   const env: TakeEnv = {
     now: () => now,
     async openInput() {
-      if (options.refuseMic) throw new Error("Permission denied");
+      if (options.refuseMic)
+        throw Object.assign(new Error("Permission denied"), {
+          name: "NotAllowedError",
+        });
       const track = {
         stopped: false,
         stop() {
@@ -327,11 +330,31 @@ describe("the app's take recorder", () => {
     const refused = setup({ refuseMic: true });
     await expect(
       refused.host.handle({ action: "record" }, true),
-    ).rejects.toThrow(/Couldn't open the microphone/);
+    ).rejects.toThrow(/permission|blocked/);
     refused.advance(2_000);
     await expect(
       refused.host.handle({ action: "record" }, true),
-    ).rejects.toThrow(/was refused/);
+    ).rejects.toThrow(/was refused a moment ago/);
+  });
+
+  it("doesn't pause after a busy microphone: it can be tried again at once", async () => {
+    const { host, env, advance } = setup();
+    let busy = true;
+    const open = env.openInput;
+    env.openInput = async () => {
+      if (busy)
+        throw Object.assign(new Error("Could not start audio source"), {
+          name: "NotReadableError",
+        });
+      return open();
+    };
+    await expect(host.handle({ action: "record" }, true)).rejects.toThrow(
+      /in use by another app/,
+    );
+    busy = false;
+    // Past the ordinary spacing between starts, well short of the refusal pause.
+    advance(1_200);
+    await expect(host.handle({ action: "record" }, true)).resolves.toBeTruthy();
   });
 
   it("refuses to record when the device holds too many takes", async () => {
@@ -494,9 +517,7 @@ describe("the app's take recorder", () => {
 
   it("doesn't listen when the microphone is refused", async () => {
     const { host } = setup({ refuseMic: true });
-    await expect(host.listen(2)).rejects.toThrow(
-      /Couldn't open the microphone/,
-    );
+    await expect(host.listen(2)).rejects.toThrow(/permission|blocked/);
     expect(host.state.status).toBe("idle");
   });
 });

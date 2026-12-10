@@ -748,9 +748,9 @@ describe("the app's looper", () => {
       });
     };
     advance(300);
-    await expect(record()).rejects.toThrow(/Allow the microphone/);
+    await expect(record()).rejects.toThrow(/blocked|permission/);
     advance(300);
-    await expect(record()).rejects.toThrow(/was refused/);
+    await expect(record()).rejects.toThrow(/was refused a moment ago/);
   });
 
   it("adds an audio file as the loop, then a shorter file as another layer", async () => {
