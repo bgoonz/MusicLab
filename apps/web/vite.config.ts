@@ -1,4 +1,4 @@
-import { readFile, readdir } from "node:fs/promises";
+import { readFile, readdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
@@ -14,6 +14,26 @@ const BENCH_RESULTS = fileURLToPath(
   new URL("../../bench/results", import.meta.url),
 );
 
+/** A rating or score from the local prompt comparison, merged into its run file. */
+function mergeRatings(run: Record<string, unknown>, body: unknown) {
+  const { ratings, scores } = (body ?? {}) as {
+    ratings?: Record<string, unknown>;
+    scores?: Record<string, number | null>;
+  };
+  if (ratings && typeof ratings === "object")
+    run.ratings = { ...(run.ratings as object | undefined), ...ratings };
+  if (scores && typeof scores === "object")
+    for (const result of (run.results ?? []) as Record<string, unknown>[]) {
+      const key = `${result.fixtureId}__${result.arm}__${result.rep}`;
+      if (key in scores) {
+        const score = scores[key];
+        if (typeof score === "number" && score >= 1 && score <= 10)
+          result.score = score;
+        else delete result.score;
+      }
+    }
+}
+
 /**
  * Dev server only: lets the admin dashboard read runs from `npm run bench`: the model comparison's
  * (bench/results/*.json at /__bench) and the prompt comparison's (bench/results/prompt/*.json at
@@ -23,9 +43,10 @@ function benchFiles(): Plugin {
   const serve = (
     folder: string,
     summary: (run: Record<string, unknown>) => Record<string, unknown>,
+    update?: (run: Record<string, unknown>, body: unknown) => void,
   ) =>
     async function (
-      request: { url?: string },
+      request: { url?: string; method?: string },
       response: {
         statusCode: number;
         setHeader(name: string, value: string): void;
@@ -56,6 +77,21 @@ function benchFiles(): Plugin {
           return;
         }
         if (!/^[\w-]+$/.test(name)) throw new Error("bad name");
+        if (request.method === "POST" && update) {
+          const chunks: Buffer[] = [];
+          for await (const chunk of request as AsyncIterable<Buffer>)
+            chunks.push(chunk);
+          const file = `${folder}/${name}.json`;
+          const run = JSON.parse(await readFile(file, "utf8")) as Record<
+            string,
+            unknown
+          >;
+          update(run, JSON.parse(Buffer.concat(chunks).toString("utf8")));
+          await writeFile(file, JSON.stringify(run, null, 2));
+          response.setHeader("Content-Type", "application/json");
+          response.end("{}");
+          return;
+        }
         response.setHeader("Content-Type", "application/json");
         response.end(await readFile(`${folder}/${name}.json`, "utf8"));
       } catch {
@@ -69,15 +105,19 @@ function benchFiles(): Plugin {
     configureServer(server) {
       server.middlewares.use(
         "/__bench-prompt",
-        serve(`${BENCH_RESULTS}/prompt`, (run) => {
-          let totals: unknown;
-          try {
-            totals = armTotals(normalizePromptRun(run));
-          } catch {
-            totals = undefined;
-          }
-          return { ...run, results: undefined, totals };
-        }),
+        serve(
+          `${BENCH_RESULTS}/prompt`,
+          (run) => {
+            let totals: unknown;
+            try {
+              totals = armTotals(normalizePromptRun(run));
+            } catch {
+              totals = undefined;
+            }
+            return { ...run, results: undefined, totals };
+          },
+          mergeRatings,
+        ),
       );
       server.middlewares.use(
         "/__bench",

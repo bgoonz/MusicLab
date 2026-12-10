@@ -20,8 +20,9 @@ import {
   listPromptRuns,
   loadLocalPromptRun,
   loadPromptRun,
-  savePairRating,
-  savePromptScore,
+  accountSaver,
+  localSaver,
+  type PromptSaver,
 } from "./bench-store";
 import {
   armTotals,
@@ -94,10 +95,14 @@ export function PromptComparison({ db }: { db: Firestore | null }) {
       db ? listPromptRuns(db).catch(() => []) : [],
       listLocalPromptRuns(),
     ]);
-    const all = [
+    const merged = [
       ...account,
       ...local.filter((l) => !account.some((a) => a.id === l.id)),
     ];
+    // Dry runs (fake model) only show while there's no real run.
+    const all = merged.some((r) => !r.dry)
+      ? merged.filter((r) => !r.dry)
+      : merged;
     setRuns(all);
     const next =
       select ??
@@ -154,7 +159,16 @@ export function PromptComparison({ db }: { db: Firestore | null }) {
     }
   }
 
-  const ratable = !!db && selected?.where === "account";
+  // The account on the live site; on the dev server a local run saves into its own file.
+  const saver: PromptSaver | null = useMemo(
+    () =>
+      selected?.where === "account" && db
+        ? accountSaver(db)
+        : selected?.where === "local" && import.meta.env.DEV
+          ? localSaver
+          : null,
+    [db, selected?.where],
+  );
 
   return (
     <Card
@@ -240,7 +254,7 @@ export function PromptComparison({ db }: { db: Firestore | null }) {
           db={db}
           run={run}
           blind={blind}
-          ratable={ratable}
+          saver={saver}
           onChange={(next) => {
             setRun(next);
             setRuns(
@@ -394,13 +408,13 @@ function RunView({
   db,
   run,
   blind,
-  ratable,
+  saver,
   onChange,
 }: {
   db: Firestore | null;
   run: PromptBenchRun;
   blind: boolean;
-  ratable: boolean;
+  saver: PromptSaver | null;
   onChange: (run: PromptBenchRun) => void;
 }) {
   const pairs = useMemo(() => pairsOf(run, blind), [run, blind]);
@@ -426,12 +440,13 @@ function RunView({
         {run.stoppedBecause ? ` · stopped early: ${run.stoppedBecause}` : ""}
         {` · ${rated} of ${pairs.length} pairs rated`}
       </p>
-      {!ratable && (
+      {!saver && (
         <p className={c("muted small")}>
           This run is a file on this computer. Save it to the account to rate
           pairs and score tools.
         </p>
       )}
+      <CopyRatings run={run} />
 
       <h3>Totals for this run</h3>
       {showTotals ? (
@@ -458,7 +473,7 @@ function RunView({
             run={run}
             pair={pair}
             blind={blind}
-            ratable={ratable}
+            saver={saver}
             onChange={onChange}
           />
         ))}
@@ -472,14 +487,14 @@ function PairView({
   run,
   pair,
   blind,
-  ratable,
+  saver,
   onChange,
 }: {
   db: Firestore | null;
   run: PromptBenchRun;
   pair: Pair;
   blind: boolean;
-  ratable: boolean;
+  saver: PromptSaver | null;
   onChange: (run: PromptBenchRun) => void;
 }) {
   const rating = run.ratings?.[pair.key];
@@ -495,7 +510,7 @@ function PairView({
   const fixture = pair.fixture;
 
   async function rate() {
-    if (!db || !choice) return;
+    if (!saver || !choice) return;
     // Choices name the shown position; the rating keeps the arm, so it survives a reshuffle.
     const winner =
       choice === "same" || choice === "neither"
@@ -505,7 +520,7 @@ function PairView({
     setBusy(true);
     setError("");
     try {
-      const next = await savePairRating(db, run, pair.key, {
+      const next = await saver.rate(run, pair.key, {
         winner,
         ...(note.trim() ? { note: note.trim().slice(0, 300) } : {}),
         at: Date.now(),
@@ -559,7 +574,7 @@ function PairView({
             result={result}
             name={name(i)}
             hidden={hidden}
-            ratable={ratable}
+            saver={saver}
             onChange={onChange}
           />
         ))}
@@ -578,7 +593,7 @@ function PairView({
           {rating.note ? ` · ${rating.note}` : ""}
         </p>
       ) : (
-        <fieldset className={c("pair-rate")} disabled={!ratable || busy}>
+        <fieldset className={c("pair-rate")} disabled={!saver || busy}>
           <legend className={c("small")}>Which is better?</legend>
           {pair.results.map((_, i) => (
             <label key={i} className={c("inline small")}>
@@ -640,7 +655,7 @@ function ToolSide({
   result,
   name,
   hidden,
-  ratable,
+  saver,
   onChange,
 }: {
   db: Firestore | null;
@@ -648,7 +663,7 @@ function ToolSide({
   result: PromptBenchResult | undefined;
   name: string;
   hidden: boolean;
-  ratable: boolean;
+  saver: PromptSaver | null;
   onChange: (run: PromptBenchRun) => void;
 }) {
   const { progress } = useServices();
@@ -707,10 +722,10 @@ function ToolSide({
             </Button>
             <Score
               result={result}
-              disabled={!ratable}
+              disabled={!saver}
               onSave={async (score) => {
-                if (!db) return;
-                await savePromptScore(db, run, result, score);
+                if (!saver) return;
+                await saver.score(run, result, score);
                 onChange({
                   ...run,
                   results: run.results.map((r) =>
@@ -867,5 +882,51 @@ function PublishFromComparison({
         </span>
       )}
     </div>
+  );
+}
+
+/**
+ * Every rating and score of a run as plain text, to paste into a chat with Claude Code for analysis
+ * (the live site's ratings are in the admin account, which Claude can't read).
+ */
+function CopyRatings({ run }: { run: PromptBenchRun }) {
+  const [copied, setCopied] = useState("");
+  const rated = Object.keys(run.ratings ?? {}).length;
+  const scored = run.results.filter((r) => typeof r.score === "number").length;
+  if (!rated && !scored) return null;
+
+  async function copy() {
+    const lines = [
+      `Prompt comparison ratings: ${run.id} (${promptRunTitle(run)})`,
+      ...pairsOf(run, false).map((pair) => {
+        const rating = run.ratings?.[pair.key];
+        const scores = pair.results
+          .map((r) =>
+            r
+              ? `${r.arm} ${typeof r.score === "number" ? `${r.score}/10` : "–"}`
+              : "",
+          )
+          .filter(Boolean)
+          .join(", ");
+        return `${pair.fixtureId}: ${rating ? `winner ${rating.winner}` : "not rated"}; scores ${scores}${rating?.note ? `; note: ${rating.note}` : ""}`;
+      }),
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      setCopied("Copied. Paste it into the chat.");
+    } catch {
+      setCopied("Couldn't copy here.");
+    }
+  }
+
+  return (
+    <p className={c("row small")}>
+      <Button size="sm" data-testid="prompt-copy" onClick={() => void copy()}>
+        Copy ratings
+      </Button>
+      <span className={c("muted")}>
+        {rated} pairs rated, {scored} tools scored{copied ? ` · ${copied}` : ""}
+      </span>
+    </p>
   );
 }

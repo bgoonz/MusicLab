@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { toolFrame } from "./helpers";
@@ -208,7 +208,7 @@ test.describe("prompt comparison", () => {
     ]);
     await expect(pair.getByTestId("prompt-side-cost")).toHaveCount(0);
     await expect(page.getByTestId("prompt-totals-hidden")).toBeVisible();
-    // A file on this computer can't be rated until it's saved to the account.
+    // Nothing chosen yet, so Rate waits.
     await expect(pair.getByTestId("prompt-rate")).toBeDisabled();
 
     await pair.getByTestId("prompt-play").first().click();
@@ -223,7 +223,30 @@ test.describe("prompt comparison", () => {
         return frame.locator("#ok").textContent();
       }),
     );
-    expect(texts.sort()).toEqual(["Curated Tool plays", "Full Tool plays"]);
+    expect([...texts].sort()).toEqual(["Curated Tool plays", "Full Tool plays"]);
+
+    // On the dev server a local run is rated straight into its file: score Tool A, pick it, reveal.
+    const firstArm = texts[0]!.startsWith("Full") ? "full" : "curated-v1";
+    await pair.getByLabel("Your score").first().selectOption("8");
+    await pair.getByRole("radio", { name: "Tool A" }).check();
+    await pair.getByLabel("Note").fill("steadier click");
+    await pair.getByTestId("prompt-rate").click();
+    await expect(pair.getByTestId("prompt-rating")).toContainText(
+      `${firstArm} better · steadier click`,
+    );
+    await expect(pair.getByTestId("prompt-side-name").first()).toHaveText(
+      firstArm,
+    );
+    const saved = JSON.parse(readFileSync(PROMPT_FILE, "utf8")) as {
+      ratings: Record<string, { winner: string; note: string }>;
+      results: { arm: string; score?: number }[];
+    };
+    expect(saved.ratings["f1__1"]).toMatchObject({
+      winner: firstArm,
+      note: "steadier click",
+    });
+    expect(saved.results.find((r) => r.arm === firstArm)?.score).toBe(8);
+    await expect(page.getByTestId("prompt-copy")).toBeVisible();
 
     // Not blind: arms named, cost and cache shown, totals per prompt.
     await page.getByTestId("prompt-blind").uncheck();

@@ -264,3 +264,45 @@ export async function loadLocalPromptRun(
   const response = await fetch(`/__bench-prompt/${encodeURIComponent(id)}`);
   return response.ok ? normalizePromptRun(await response.json()) : null;
 }
+
+/** Where a run's ratings and scores are saved: the admin account, or (dev server) the run file itself. */
+export interface PromptSaver {
+  rate(
+    run: PromptBenchRun,
+    key: string,
+    rating: PairRating,
+  ): Promise<PromptBenchRun>;
+  score(
+    run: PromptBenchRun,
+    result: PromptBenchResult,
+    score: number | null,
+  ): Promise<void>;
+}
+
+export const accountSaver = (db: Firestore): PromptSaver => ({
+  rate: (run, key, rating) => savePairRating(db, run, key, rating),
+  score: (run, result, score) => savePromptScore(db, run, result, score),
+});
+
+async function patchLocal(id: string, body: unknown) {
+  const response = await fetch(`/__bench-prompt/${encodeURIComponent(id)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`Couldn't save (${response.status}).`);
+}
+
+/**
+ * Dev server only: ratings and scores go into the run file in bench/results/prompt/, where the
+ * benchmark's analysis (and Claude Code) can read them.
+ */
+export const localSaver: PromptSaver = {
+  async rate(run, key, rating) {
+    await patchLocal(run.id, { ratings: { [key]: rating } });
+    return { ...run, ratings: { ...run.ratings, [key]: rating } };
+  },
+  async score(run, result, score) {
+    await patchLocal(run.id, { scores: { [promptResultKey(result)]: score } });
+  },
+};

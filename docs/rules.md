@@ -61,7 +61,9 @@ Change a rule only when Bryan decides one, and say so in the handoff log.
   `cp "/Users/bryan/Documents/Music Tool/apps/web/.env.local" "<worktree>/apps/web/"`. Both are
   git-ignored; check with `git check-ignore`. Without `.env.local`, `models.spec.ts` and `public.spec.ts`
   "posting asks you to sign in" fail. The local `.env`'s `OPENROUTER_API_KEY` is the **free** key, so a
-  paid `npm run bench` needs `OPENROUTER_PAID_KEY` in `.env`, and only Bryan can add it. The script
+  paid `npm run bench` needs `OPENROUTER_PAID_KEY` in `.env`, and only Bryan can add it: start
+  `scripts/add-paid-key.sh "<worktree>"` in his Terminal panel. It asks for the key with input hidden
+  and copies `.env` into the worktree. A `!` command in the chat can't read input, so don't use one. The script
   checks the key with OpenRouter and refuses the free one before spending anything.
 - **After someone adds a dependency, run `npm install` in the main checkout.** The shared folder can fall
   behind the lockfile, and the app won't build.
