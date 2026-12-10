@@ -309,6 +309,8 @@ id=<udid> DEVELOPMENT_TEAM=<team> -allowProvisioningUpdates -allowProvisioningDe
   server at the live Firebase project, so big screenshot sweeps or e2e runs spend the live site's
   Firestore quota (ratings load on every tool page). Keep sweeps small, or run them from a clean worktree
   (no `.env.local`, so no Firestore).
+  Since 9 December `playwright.config.ts` runs e2e without Firebase and blocks Firestore's host in Chromium;
+  hand-run dev servers and screenshot scripts still use the live project.
 
 - **Phones (7 Dec):** phone layout changes go in `@media (max-width: 720px)` (app) or `(max-width: 520px)` /
   `(pointer: coarse)` (tools). Full page's bar is the tool bar itself (`tool-bar.tsx`, `fullPage` prop: title,

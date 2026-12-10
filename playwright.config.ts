@@ -52,6 +52,9 @@ export default defineConfig({
         "--autoplay-policy=no-user-gesture-required",
         // No sound from test runs (tests/mute.ts).
         CHROMIUM_MUTE,
+        // Test runs never reach the live database, even through a dev server that is already running
+        // with apps/web/.env.local: their reads would spend the site's free daily Firestore quota.
+        "--host-resolver-rules=MAP firestore.googleapis.com ~NOTFOUND",
         "--site-per-process",
         // A fake microphone that plays a known file, and no permission prompt.
         "--use-fake-ui-for-media-stream",
@@ -75,7 +78,14 @@ export default defineConfig({
     {
       command: `npm run dev -w @practice-lab/web -- --port ${APP_PORT}${SPARE_PORTS ? " --bypass-lock" : ""}`,
       url: APP_ORIGIN,
-      env: { VITE_SANDBOX_ORIGIN: SANDBOX_ORIGIN },
+      // Variables set here win over apps/web/.env.local. Without a Firebase config the app runs fully
+      // local, in every browser (the host rule above is Chromium's only).
+      env: {
+        VITE_SANDBOX_ORIGIN: SANDBOX_ORIGIN,
+        VITE_FIREBASE_API_KEY: "",
+        VITE_FIREBASE_PROJECT_ID: "",
+        VITE_FIREBASE_APP_ID: "",
+      },
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },

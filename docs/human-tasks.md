@@ -76,9 +76,8 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 <a id="a2"></a>
 
-- [ ] **A2. Check the paid OpenRouter key's headroom, and replace the key** (~15 min).
+- [ ] **A2. Check the paid OpenRouter key's headroom** (~5 min). Checked 9 December: $49.69 of $300 used, balance $86.95, auto top-up on.
   - Check usage: OpenRouter › Keys › "MusicLabPaidAutoTopUp". The docs disagree on whether $276 is used or left.
-  - Replace the key: it was pasted into a chat on 2 December. Make a new key with a higher limit, then run `wrangler secret put OPENROUTER_PAID_KEY`.
   - Make sure auto top-up is on, with its threshold above `UPSTREAM_LOW_USD`.
   - Why: when the limit runs out (31 May 2027 at the latest), paid AI stops for paying customers.
   - Sources: [credits.md](features/credits.md), [build-reliability.md](plans/build-reliability.md), notes/maintenance.md.
