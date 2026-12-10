@@ -120,8 +120,9 @@ function apiKey(dry: boolean, preferPaid = false) {
   } catch {
     // no .env: the key may be in the environment
   }
-  const key = (
-    (preferPaid ? process.env.OPENROUTER_PAID_KEY : undefined) ??
+  const key = // An empty OPENROUTER_PAID_KEY= counts as unset.
+  (
+    (preferPaid ? process.env.OPENROUTER_PAID_KEY?.trim() : undefined) ||
     process.env.OPENROUTER_API_KEY
   )?.trim();
   if (!key)
