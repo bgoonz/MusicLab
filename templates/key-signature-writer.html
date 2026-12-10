@@ -76,12 +76,12 @@
   </div>
   <lab-staff-input id="entry" key-signature clef="treble"></lab-staff-input>
   <div class="lab-feedback" id="feedback" role="status"></div>
-  <p class="lab-hint" id="pairHint" role="status"></p>
   <div class="lab-row">
     <button class="lab-primary" id="check">Check</button>
     <button id="show">Show me</button>
     <button id="next" hidden>Next key</button>
   </div>
+  <p class="lab-hint" id="pairHint" role="status"></p>
   <div class="lab-settings">
     <label
       ><span class="lab-label">Clef</span>
@@ -119,7 +119,7 @@
 </div>
 
 <script>
-  // The line under the feedback after a wrong answer: what separates the pick from the right answer
+  // The line after the quiz's last control (so no button moves) after a wrong answer: what separates the pick from the right answer
   // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
   // (the next question). A hint that can't be made is left out.
   let pairHintFor = null;
