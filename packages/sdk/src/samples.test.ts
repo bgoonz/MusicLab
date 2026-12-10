@@ -86,3 +86,14 @@ describe("drum velocity layers", () => {
     expect(hit.gain).toBe(0.3);
   });
 });
+
+describe("pickLayer", () => {
+  const layers = [{ velocity: 0.5 }, { velocity: 0.9 }];
+  it("picks the layer nearest the velocity and keeps loudness proportional", async () => {
+    const { pickLayer } = await import("./samples");
+    expect(pickLayer(layers, 0.3)).toEqual({ layer: layers[0], gain: 0.6 });
+    expect(pickLayer(layers, 0.8)!.layer).toBe(layers[1]);
+    expect(pickLayer(layers, 0.9)!.gain).toBeCloseTo(1);
+    expect(pickLayer([], 0.5)).toBeUndefined();
+  });
+});

@@ -494,3 +494,55 @@ The piano samples (piano/*.mp3) are from the **Salamander Grand Piano V3** by **
 (https://creativecommons.org/licenses/by/3.0/). Source: the per-minor-third set published with Tone.js
 (https://tonejs.github.io/audio/salamander/); original at https://archive.org/details/SalamanderGrandPianoV3.
 Changes: mixed to mono, shortened to at most 6 s with a fade, normalized, re-encoded as MP3.
+
+---
+
+# Drum grooves: Groove MIDI Dataset
+
+The drum grooves and fills in grooves/*.json are excerpts (eight bars and a few fills each) of
+performances from the **Groove MIDI Dataset** by Jon Gillick, Adam Roberts, Jesse Engel, Douglas Eck
+and David Bamman (Google Magenta, https://magenta.tensorflow.org/datasets/groove; "Learning to Groove
+with Inverse Sequence Transformations", ICML 2019), licensed under **Creative Commons Attribution 4.0
+International** (https://creativecommons.org/licenses/by/4.0/). Changes: cut to the bars used, moved
+onto the click, loudness set per drum, crashes removed, stored as JSON. Takes used:
+
+- rock: drummer9/session1/14_rock_120_beat_4-4.mid
+- pop: drummer1/session3/18_rock_128_beat_4-4.mid
+- ballad: drummer1/eval_session/4_soul-groove4_80_beat_4-4.mid (fills: drummer7/session3/11_pop-soft_83_beat_4-4.mid)
+- funk: drummer7/eval_session/2_funk-groove2_105_beat_4-4.mid (fills: drummer7/session3/65_funk_112_beat_4-4.mid)
+- fusion: drummer1/session3/16_funk_117_beat_4-4.mid
+- hip-hop: drummer8/session2/9_hiphop_86_beat_4-4.mid
+- shuffle: drummer8/session2/22_rock_96_beat_4-4.mid
+- 12/8 blues: drummer1/session2/180_rock_50_beat_4-4.mid
+- gospel: drummer1/session2/180_rock_50_beat_4-4.mid
+- disco: drummer1/session3/6_dance-disco_120_beat_4-4.mid
+- samba: drummer1/session1/28_latin-samba_116_beat_4-4.mid
+
+
+---
+
+# Electric bass: Growlybass
+
+The electric bass samples (electric-bass/) are from **Growlybass** by **Karoryfer Samples** (a Squier
+Jazz Bass, recorded direct; https://github.com/sfzinstruments/karoryfer.growlybass), released under
+**CC0 1.0** (public domain; no credit required, given anyway). Changes: a soft and a loud layer and two
+takes of every minor third, shortened with a fade, levelled, encoded as mono MP3.
+
+---
+
+# Upright bass: D. Smolken's double bass
+
+The upright bass samples (acoustic-bass/) are pizzicato notes of a 1958 Otto Rubner double bass played
+and recorded by **D. Smolken** (https://github.com/sfzinstruments/dsmolken.double-bass), released under
+**CC0 1.0** (public domain; no credit required, given anyway). Changes: a soft and a loud layer and two
+takes of each sampled note, shortened with a fade, levelled, encoded as mono MP3.
+
+---
+
+# Clean electric guitar: Black And Green Guitars
+
+The clean electric guitar samples (electric-guitar/) are the green Gretsch Anniversary from **Black And
+Green Guitars** by **Karoryfer Samples**, recorded by Brian Wood
+(https://github.com/sfzinstruments/karoryfer.black-and-green-guitars), released under **CC0 1.0**
+(public domain; no credit required, given anyway). Changes: two layers of every minor third (two takes
+of the softer one), shortened with a fade, levelled, encoded as mono MP3.

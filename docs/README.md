@@ -26,6 +26,7 @@ with a line saying how it ended.
 
 | Plan | Where it stands |
 |---|---|
+| [Band players](plans/band-players.md) | 10 Dec: how other tools generate bass and chord parts from a chart (pattern libraries, real-phrase matching, bass following the drummer), which free data is usable, and eight steps. Not built. Two decisions for Bryan. Branch `claude/band-sound-97355c`. |
 | [Template dedupe](plans/template-dedupe.md) | 10 Dec: inventory of all templates; Long Tones merged into Intonation Drone, Song Chord Map into Transcribe by Ear; what stayed apart and why (Fretboard Finder/Shapes is Bryan's call). Branch `claude/template-dedupe-3b8ed0`. |
 | [Builder prompt capabilities](plans/builder-prompt-capabilities.md) | Audit of what the AI builder's prompt says about the SDK: coverage table, untrue claims fixed, a "Combining capabilities" section, a drift test, prompt size, a proposed A/B. Branch `claude/builder-prompt-capabilities-3bb9d8`, not merged. |
 | [AI build failures](plans/build-reliability.md) | 29% of builds failed (30 days). Diagnosis plus retry, settle-on-disconnect, truncation and visitor-fix guards on branch `claude/build-reliability`, waiting for Bryan's review. Two paid-hold questions for Bryan. |
@@ -70,6 +71,7 @@ with a line saying how it ended.
 | [Search and indexing](features/search-and-indexing.md) | Public pages, Search Console, Bing, sitemaps, and checking a deploy. |
 | [Admin alerts](features/admin-alerts.md) | The daily email when something needs Bryan: what it checks and the one-time Email Routing setup. |
 | [Welcome email](features/welcome-email.md) | The one welcome email to new accounts (Resend): when it sends, the once-only guard, the admin switch, why Resend, and Bryan's setup. |
+| [Band sound](features/band-sound.md) | The band's recorded drummers and sampled basses and guitar: sources, licences, how it falls back, how to rebuild and render it. |
 | [Google Ads](features/google-ads.md) | Dated notes for the $50 Practice Lab Campaign: status, billing, and what to check before it spends. |
 | [Fix Bryan's tools with Claude Code](features/edit-tools-with-claude-code.md) | Pull, edit and push one of Bryan's tools by hand from a Claude Code session, with no AI credits. Each push needs Bryan's OK naming the tool. |
 | [Tool memory](features/tool-memory.md) | `lab.memory` and `<lab-shelf>`: what tools keep between visits (riffs, scores, files), where it's stored, limits, and Score Player v3. |

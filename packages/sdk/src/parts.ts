@@ -21,6 +21,8 @@ import {
   type ArrangeState,
 } from "./music/arrange";
 import { feelFor, type BassStyle, type Feel } from "./music/feel";
+import type { RecordedGroove } from "./music/recorded";
+import { loadRecordedGroove } from "./samples";
 
 /**
  * Backing parts: named layers (chords, bass, drums, click, or any a tool makes) that play on the
@@ -319,6 +321,12 @@ export interface BandOptions extends BandStyle {
   feel?: "human" | "strict";
   /** How much timing and dynamics feel to use with feel "human": 0 (on the grid) to 1 (default). */
   humanize?: number;
+  /**
+   * "recorded" (default): with feel "human" in 4/4, a named groove that has a real drummer's bars
+   * (rock, pop, ballad, funk, fusion, hip-hop, shuffle, 12/8 blues, gospel, disco, samba) plays them,
+   * with the drummer's own timing, ghost notes and fills. "pattern": always the groove as written.
+   */
+  drummer?: "recorded" | "pattern";
   /** Room reverb on the band with feel "human" (0–1; default the style's, about 0.15–0.25; 0 for dry). */
   room?: number;
 }
@@ -417,6 +425,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
       crash: boolean;
       feel: "human" | "strict";
       humanize: number;
+      drummer: "recorded" | "pattern";
       room: number | undefined;
     } = {
       chords: ["C"],
@@ -432,6 +441,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
       sections: null,
       feel: "human",
       humanize: 1,
+      drummer: "recorded",
       room: undefined,
     };
     let arrangeState: ArrangeState = initialArrangeState();
@@ -442,6 +452,9 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
     let sectionSettings: Record<string, Omit<BandStyle, "style">> = {};
     let barSections: (string | undefined)[] = [];
     let lastBass: number | undefined;
+    /** Real drummers' bars by groove name, as they arrive; a groove without any plays its pattern. */
+    const recordedGrooves = new Map<string, RecordedGroove>();
+    const requestedGrooves = new Set<string>();
     const named = {
       chords: parts.create("chords"),
       bass: parts.create("bass"),
@@ -520,6 +533,14 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
         ...(next.humanize !== undefined && Number.isFinite(next.humanize)
           ? { humanize: Math.min(1, Math.max(0, next.humanize)) }
           : {}),
+        ...(next.drummer !== undefined
+          ? {
+              drummer:
+                next.drummer === "pattern"
+                  ? ("pattern" as const)
+                  : ("recorded" as const),
+            }
+          : {}),
         ...(next.room !== undefined && Number.isFinite(next.room)
           ? { room: Math.min(1, Math.max(0, next.room)) }
           : {}),
@@ -537,6 +558,16 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
         )
       )
         void sound.load("drums");
+      for (const settings of all) {
+        const name = settings.groove;
+        if (typeof name !== "string" || name === "off") continue;
+        if (requestedGrooves.has(name)) continue;
+        requestedGrooves.add(name);
+        void loadRecordedGroove(name).then((found) => {
+          if (found) recordedGrooves.set(name, found);
+          else requestedGrooves.delete(name);
+        });
+      }
       void sound.load(
         ...new Set(
           all
@@ -694,6 +725,11 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
                   ? clockSwing
                   : undefined,
               groove,
+              recorded:
+                options.drummer !== "pattern" &&
+                typeof settings.groove === "string"
+                  ? recordedGrooves.get(settings.groove)
+                  : undefined,
               comping,
               compingName:
                 typeof settings.comping === "string"

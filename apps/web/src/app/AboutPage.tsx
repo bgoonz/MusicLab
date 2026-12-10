@@ -244,6 +244,63 @@ export function AboutPage() {
             ).
           </li>
           <li>
+            Drum grooves (the band's drummer in rock, pop, ballad, funk, fusion,
+            hip-hop, shuffle, 12/8 blues, gospel, disco and samba): played by
+            the drummers of the{" "}
+            <a
+              href="https://magenta.tensorflow.org/datasets/groove"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Groove MIDI Dataset
+            </a>{" "}
+            by Jon Gillick, Adam Roberts, Jesse Engel, Douglas Eck and David
+            Bamman, Google Magenta (
+            <a
+              href="https://creativecommons.org/licenses/by/4.0/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              CC BY 4.0
+            </a>
+            ); a few bars of each, moved onto the click.
+          </li>
+          <li>
+            Electric bass:{" "}
+            <a
+              href="https://github.com/sfzinstruments/karoryfer.growlybass"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Growlybass
+            </a>{" "}
+            by Karoryfer Samples. Upright bass: the{" "}
+            <a
+              href="https://github.com/sfzinstruments/dsmolken.double-bass"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Rubner double bass
+            </a>{" "}
+            by D. Smolken. Clean electric guitar:{" "}
+            <a
+              href="https://github.com/sfzinstruments/karoryfer.black-and-green-guitars"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Black And Green Guitars
+            </a>{" "}
+            by Karoryfer Samples. All three are public domain (
+            <a
+              href="https://creativecommons.org/publicdomain/zero/1.0/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              CC0
+            </a>
+            ).
+          </li>
+          <li>
             Other instruments and percussion: MuseScore's MS Basic SoundFont,
             from FluidR3 by Frank Wen (MIT).
           </li>
@@ -256,8 +313,8 @@ export function AboutPage() {
       <Section id="score-credits" title="Score credits">
         <p>
           The scores and tabs in the library (Library… beside a tool's music,
-          and in tools that open scores) are public domain or free to share
-          with credit:
+          and in tools that open scores) are public domain or free to share with
+          credit:
         </p>
         <ul data-testid="score-credits">
           <li>
@@ -308,9 +365,7 @@ export function AboutPage() {
             ); the rest public domain. Practice Lab made the Guitar Pro, tab,
             MusicXML and ABC versions from their files.
           </li>
-          <li>
-            Simple melodies in ABC: written out by Practice Lab (CC0).
-          </li>
+          <li>Simple melodies in ABC: written out by Practice Lab (CC0).</li>
         </ul>
         <p className={c("muted small")}>
           Every file, with its source and licence:{" "}
