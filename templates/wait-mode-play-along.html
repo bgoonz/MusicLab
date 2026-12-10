@@ -1,14 +1,14 @@
 <script type="application/lab-manifest">
   {
     "id": "wait-mode-play-along",
-    "version": 2,
+    "version": 3,
     "sdkVersion": "0",
     "title": "Wait-Mode Play-Along",
-    "description": "Learn a short piano passage note by note: the music waits until you play the right note or chord, one hand at a time or both. Then play it in time at your tempo and get a score.",
+    "description": "Learn a short passage note by note on your own instrument: the microphone listens and the music waits until you play the right note, one hand at a time or both. Then play it in time at your tempo and get a score for your reading.",
     "category": "Play-along",
-    "permissions": ["midi"],
+    "permissions": ["microphone", "midi"],
     "excerpt": true,
-    "instructions": "Press Start and play each highlighted note (every note of a chord) on a MIDI keyboard or the keys on screen: the music waits for you while the other hand plays itself. When a hand is clean, try both hands, then set Mode to Play in time for a scored run at your tempo. An excerpt from a score you imported can be the passage.",
+    "instructions": "Press Start and play each highlighted note on your instrument: the microphone listens, and the music waits until it hears the right note while the other hand plays itself. Headphones keep the music the tool plays out of the microphone (without them, the tool ignores its own notes as best it can). The microphone hears one note at a time, so for a chord any one of its notes counts; a note in another octave counts too unless you turn that off under Advanced. When a hand is clean, try both hands, then set Mode to Play in time for a scored run at your tempo: notes right, wrong notes and how evenly you kept time. To play on a MIDI keyboard or the keys on screen instead (every note of a chord then counts), choose it under Advanced; if the microphone isn't allowed, the keys on screen take over. An excerpt from a score you imported can be the passage.",
     "settings": [
       { "key": "passage", "label": "Passage", "type": "select", "default": "five-finger",
         "options": [{ "value": "five-finger", "label": "Five-finger warm-up (C)" }, { "value": "ode", "label": "Ode to Joy (Beethoven)" }, { "value": "chorale", "label": "Little chorale in G (3/4)" }] },
@@ -18,7 +18,10 @@
         "options": [{ "value": "wait", "label": "Wait for me" }, { "value": "time", "label": "Play in time" }] },
       { "key": "bpm", "label": "Tempo for playing in time", "type": "number", "default": 72, "min": 40, "max": 160, "unit": "BPM" },
       { "key": "accompany", "label": "Play the other hand for me", "type": "boolean", "default": true },
-      { "key": "hints", "label": "Show the keys to play", "type": "boolean", "default": true }
+      { "key": "hints", "label": "Show the keys to play", "type": "boolean", "default": true },
+      { "key": "input", "label": "Play on", "type": "select", "default": "mic",
+        "options": [{ "value": "mic", "label": "Your instrument (microphone)" }, { "value": "keys", "label": "A MIDI keyboard or the keys on screen" }] },
+      { "key": "octaves", "label": "With the microphone, a note in another octave counts", "type": "boolean", "default": true }
     ]
   }
 </script>
@@ -421,6 +424,17 @@
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
     <div class="options lab-settings">
+      <label
+        ><span class="lab-label">Play on</span>
+        <select id="input">
+          <option value="mic">Your instrument (microphone)</option>
+          <option value="keys">A MIDI keyboard or the keys on screen</option>
+        </select>
+      </label>
+      <label id="octaves-row"
+        ><input type="checkbox" id="octaves" checked /> A note in another octave
+        counts (microphone)</label
+      >
       <label id="accompany-row"
         ><input type="checkbox" id="accompany" checked /> Play the other hand
         for me</label
@@ -465,6 +479,72 @@
       left: "G2+D3:3 | E2+B2:3 | D3:2 D2 | G2+D3:3",
     },
   };
+  /* mic-math:start */
+  // Hearing the player through the microphone: pure (no lab, no DOM), so it's tested on its own.
+  const pitchClass = (midi) => ((Math.round(midi) % 12) + 12) % 12;
+  /** A heard pitch (fractional MIDI) against a step's notes: "right", "octave" (one of them in another octave) or "wrong". */
+  function judgeHeard(pitch, pitches) {
+    const near = Math.round(pitch);
+    if (pitches.includes(near)) return "right";
+    if (pitches.some((p) => pitchClass(p) === pitchClass(near)))
+      return "octave";
+    return "wrong";
+  }
+  /**
+   * Whether a heard note is the tool's own sound through the speaker rather than the player: a note of the
+   * same name as one the tool is sounding then (from just before its start to a little after it ends). A
+   * note the player is meant to play then still counts, unless it began within `attack` seconds of the
+   * tool's note (in wait mode the other hand starts right after the player's note, so that attack is the
+   * tool's).
+   */
+  function isBleed(note, sounding, expectedPitches, attack) {
+    const heard = pitchClass(note.pitch);
+    const wanted = expectedPitches.map(pitchClass);
+    for (const s of sounding) {
+      if (note.time < s.start - 0.05 || note.time > s.end + 0.3) continue;
+      if (!s.pitches.some((p) => pitchClass(p) === heard)) continue;
+      if (!wanted.includes(heard)) return true;
+      if (Math.abs(note.time - s.start) < attack) return true;
+    }
+    return false;
+  }
+  /** An attack the microphone heard at `time` that is the tool's own note starting. */
+  const bleedOnset = (time, sounding) =>
+    sounding.some((s) => Math.abs(s.start - time) < 0.05);
+  /** The tool's notes still worth remembering at `now`. */
+  const prune = (sounding, now) => sounding.filter((s) => s.end + 1 > now);
+  /** The step whose time is nearest `time`, within `window` seconds, or null. */
+  function nearestStep(time, times, window) {
+    let best = null;
+    for (let i = 0; i < times.length; i++)
+      if (
+        Math.abs(times[i] - time) <= window &&
+        (best === null ||
+          Math.abs(times[i] - time) < Math.abs(times[best] - time))
+      )
+        best = i;
+    return best;
+  }
+  /**
+   * In time, the note a heard pitch counts as for scoring: the step's top note when it is any note of the
+   * step (in another octave too, with `octaves`), otherwise its own nearest semitone (a wrong note).
+   */
+  function heardAs(pitch, pitches, octaves) {
+    const verdict = judgeHeard(pitch, pitches);
+    return verdict === "right" || (verdict === "octave" && octaves)
+      ? Math.max(...pitches)
+      : Math.round(pitch);
+  }
+  /** Timing spread: the standard deviation of the offsets (ms), whole ms; 0 with fewer than two. */
+  function spread(offsets) {
+    if (offsets.length < 2) return 0;
+    const mean = offsets.reduce((a, b) => a + b, 0) / offsets.length;
+    const variance =
+      offsets.reduce((a, b) => a + (b - mean) ** 2, 0) / (offsets.length - 1);
+    return Math.round(Math.sqrt(variance));
+  }
+  /* mic-math:end */
+
   const rh = $("rh"),
     lh = $("lh"),
     highway = $("highway");
@@ -479,11 +559,17 @@
   if (phone.matches) sizeStaves();
   phone.addEventListener("change", sizeStaves);
   let keys = $("keys");
-  const select = { passage: $("passage"), hand: $("hand"), mode: $("mode") };
+  const select = {
+    passage: $("passage"),
+    hand: $("hand"),
+    mode: $("mode"),
+    input: $("input"),
+  };
   const checks = {
     accompany: $("accompany"),
     hints: $("hints"),
     midiSound: $("midiSound"),
+    octaves: $("octaves"),
   };
   const pretty = (midi) =>
     lab.theory.Note.fromMidiSharps(midi).replace("#", "♯");
@@ -514,6 +600,7 @@
   // Play in time: expected notes for lab.score.match, which note each one is, and what was played.
   let expected = [],
     refs = [],
+    stepTimes = [],
     played = [],
     listening = false,
     reachedEnd = false,
@@ -545,11 +632,18 @@
     }
     for (const [key, element] of Object.entries(checks))
       element.checked = start[key] ?? element.checked;
+    showInput();
     load(start.bpm);
   });
 
   for (const [key, element] of Object.entries(select))
     element.addEventListener("change", () => {
+      if (key === "input") {
+        micRefused = false;
+        if (element.value !== "mic") lab.mic.stop();
+        stopAll();
+        showInput();
+      }
       if (key === "passage") load();
       else reset();
       lab.save(preferences());
@@ -737,9 +831,99 @@
         : "No MIDI keyboard found: plug one in, or play the keys on screen.";
   });
 
+  // ---- The microphone ---------------------------------------------------------------------------
+
+  // The tool's own sound (the other hand, Hear it, the count-in, a key tapped on screen) reaches the
+  // microphone through the speaker: what it played and when, so those notes aren't taken for yours.
+  let sounding = [],
+    clicks = [];
+  let micRefused = false; // the microphone wasn't allowed: the keys on screen take over until Play on changes
+  let micFrom = 0; // notes heard before this (clock time) belong to before Start
+  const judged = new Set(); // start times of heard notes already judged
+  const listener = lab.reading.listen({
+    ignoreOnset: (time) =>
+      bleedOnset(time, sounding) ||
+      clicks.some((click) => Math.abs(click - time) < 0.05),
+  });
+  const micInput = () => select.input.value === "mic" && !micRefused;
+
+  function showInput() {
+    $("octaves-row").hidden = select.input.value !== "mic";
+    $("midiSound").closest("label").hidden = select.input.value === "mic";
+    $("midi-status").textContent = "";
+  }
+
+  /** What the tool plays from now on, for telling it apart from the player. */
+  function sounds(pitches, start, seconds) {
+    sounding = prune(sounding, lab.clock.now());
+    sounding.push({ pitches, start, end: start + seconds });
+  }
+
+  async function connectInput() {
+    if (micInput()) {
+      try {
+        await lab.mic.start();
+        listener.clear();
+        judged.clear();
+        sounding = [];
+        clicks = [];
+        micFrom = lab.clock.inputTime();
+        $("midi-status").textContent =
+          "Listening: play on your instrument. Headphones help.";
+        return;
+      } catch (error) {
+        micRefused = true;
+        await connectMidi(); // a MIDI keyboard works too
+        $("midi-status").textContent =
+          `${error.message} Play the keys on screen instead (or choose under Advanced).`;
+        return;
+      }
+    }
+    await connectMidi();
+  }
+
+  // Each note the microphone hears, judged once it has settled (about 75 ms), while it still sounds.
+  lab.mic.onPitch(() => {
+    if (!micInput() || (!running && !listening)) return;
+    for (const note of listener.notes()) {
+      if (judged.has(note.time) || note.time < micFrom) continue;
+      judged.add(note.time);
+      heard(note);
+    }
+  });
+
+  function heard(note) {
+    sounding = prune(sounding, note.time);
+    if (running) {
+      const step = steps[index];
+      // In wait mode the other hand starts right after your note: its attack is never yours.
+      if (isBleed(note, sounding, step.pitches, 0.12)) return;
+      const verdict = judgeHeard(note.pitch, step.pitches);
+      if (
+        verdict === "right" ||
+        (verdict === "octave" && checks.octaves.checked)
+      ) {
+        for (const pitch of step.pitches) got.add(pitch);
+        return advance();
+      }
+      return wrongNote(Math.round(note.pitch), verdict === "octave");
+    }
+    if (listening) {
+      const at = nearestStep(note.time, stepTimes, missMs() / 1000 + 0.1);
+      const pitches = at === null ? [] : steps[at].pitches;
+      if (isBleed(note, sounding, pitches, 0)) return;
+      press(
+        at === null
+          ? Math.round(note.pitch)
+          : heardAs(note.pitch, pitches, checks.octaves.checked),
+        note.time,
+      );
+    }
+  }
+
   async function start() {
     if (lab.clock.running) return;
-    await connectMidi();
+    await connectInput();
     running = false;
     reset();
     if (!steps.length) {
@@ -766,6 +950,7 @@
     running = false;
     listening = false;
     if (lab.clock.running) lab.clock.stop();
+    if (micInput()) lab.mic.stop();
     transport(false);
   }
 
@@ -777,7 +962,8 @@
   }
 
   /** Wait mode, stopped part-way: carry on from the same step. */
-  function resume() {
+  async function resume() {
+    await connectInput();
     paused = false;
     running = true;
     startedAt = performance.now();
@@ -795,9 +981,11 @@
       scoreFor(ref.hand).highlight(ref.index, "active");
     $("step").textContent = `${index + 1} / ${steps.length}`;
     $("phase").textContent =
-      step.pitches.length > 1
-        ? `Play ${chordName(step.pitches)} together`
-        : `Play ${pretty(step.pitches[0])}`;
+      step.pitches.length === 1
+        ? `Play ${pretty(step.pitches[0])}`
+        : micInput()
+          ? `Play ${pretty(step.pitches.at(-1))} (or any note of ${chordName(step.pitches)})`
+          : `Play ${chordName(step.pitches)} together`;
     showHints();
   }
 
@@ -843,11 +1031,17 @@
       showHints();
       return;
     }
+    wrongNote(midi);
+  }
+
+  function wrongNote(midi, octave = false) {
+    const step = steps[index];
     stepWrong += 1;
     wrongTotal += 1;
     $("wrong").textContent = String(wrongTotal);
-    $("last").textContent =
-      `Not ${pretty(midi)}: this one is ${chordName(step.pitches)}`;
+    $("last").textContent = octave
+      ? `${pretty(midi)} is another octave: this one is ${chordName(step.pitches)}`
+      : `Not ${pretty(midi)}: this one is ${chordName(step.pitches)}`;
     keys.highlight([midi], "bad");
     setTimeout(() => keys.clear("bad"), 300);
   }
@@ -884,17 +1078,20 @@
     const perBeat = 60 / lab.clock.bpm;
     const base = Number.isFinite(from) ? from : notes[0].beat;
     const now = lab.clock.now() + 0.03;
-    for (const note of notes)
-      lab.sound.notes(
-        note.pitches,
-        Math.max(0.2, Math.min(note.beats, to - note.beat) * perBeat),
-        now + (note.beat - base) * perBeat,
-        { instrument: "piano" },
+    for (const note of notes) {
+      const seconds = Math.max(
+        0.2,
+        Math.min(note.beats, to - note.beat) * perBeat,
       );
+      const at = now + (note.beat - base) * perBeat;
+      lab.sound.notes(note.pitches, seconds, at, { instrument: "piano" });
+      sounds(note.pitches, at, seconds);
+    }
   }
 
   function finishWait() {
     running = false;
+    if (micInput()) lab.mic.stop();
     transport(false);
     keys.clear();
     for (const hand of ["right", "left"]) scoreFor(hand).clear("active");
@@ -917,7 +1114,7 @@
           : " Try both hands next, or play it in time."
         : " Go again: the notes in yellow are the ones to slow down for.";
     $("verdict").textContent =
-      `${cleanSteps} of ${steps.length} steps clean (${percent}%), ${wrongTotal} wrong ${wrongTotal === 1 ? "note" : "notes"}, ${seconds} s.${best ? " A new best!" : ""}${advice}`;
+      `${cleanSteps} of ${steps.length} right first try (${percent}%), ${wrongTotal} wrong ${wrongTotal === 1 ? "note" : "notes"}, ${seconds} s.${best ? " A new best!" : ""}${advice}`;
     $("phase").textContent = "Done. Press Start to go again.";
     lab.announce($("verdict").textContent);
     showBest();
@@ -934,59 +1131,78 @@
   const signed = (ms) =>
     ms > 0 ? `${ms} ms late` : ms < 0 ? `${-ms} ms early` : "dead on";
 
-  lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, ui }) => {
-    if (countingIn) {
-      ui(() => {
-        $("phase").textContent = `Count-in: ${beat + 1}`;
-      });
-      return;
-    }
-    if (bar === 0 && beat === 0) {
-      const perBeat = 60 / bpm;
-      expected = [];
-      refs = [];
-      for (const step of steps)
-        for (const ref of step.refs) {
-          const note = scoreFor(ref.hand).notes[ref.index];
-          for (const pitch of note.pitches) {
-            refs.push(ref);
+  lab.clock.onBeat(
+    ({ time, bar, beat, bpm, countingIn, ui }) => {
+      if (countingIn) {
+        clicks.push(time);
+        ui(() => {
+          $("phase").textContent = `Count-in: ${beat + 1}`;
+        });
+        return;
+      }
+      if (bar === 0 && beat === 0) {
+        const perBeat = 60 / bpm;
+        expected = [];
+        refs = [];
+        stepTimes = steps.map((step) => time + step.beat * perBeat);
+        for (const [i, step] of steps.entries()) {
+          if (micInput()) {
+            // The microphone hears one note at a time: one note a step (its top note; any note of it counts).
+            const first = scoreFor(step.refs[0].hand).notes[step.refs[0].index];
+            refs.push(step.refs);
             expected.push({
-              time: time + step.beat * perBeat,
-              pitch,
-              bar: note.measure,
+              time: stepTimes[i],
+              pitch: step.pitches.at(-1),
+              bar: first.measure,
               id: expected.length,
-              duration: note.beats * perBeat,
+              duration: Math.max(...step.refs.map((r) => r.beats)) * perBeat,
             });
+            continue;
+          }
+          for (const ref of step.refs) {
+            const note = scoreFor(ref.hand).notes[ref.index];
+            for (const pitch of note.pitches) {
+              refs.push([ref]);
+              expected.push({
+                time: stepTimes[i],
+                pitch,
+                bar: note.measure,
+                id: expected.length,
+                duration: note.beats * perBeat,
+              });
+            }
           }
         }
-      if (checks.accompany.checked && select.passage.value !== "excerpt") {
-        for (const note of accompaniment)
-          lab.sound.notes(
-            note.pitches,
-            note.beats * perBeat * 0.95,
-            time + note.beat * perBeat,
-            { instrument: "piano" },
-          );
+        if (checks.accompany.checked && select.passage.value !== "excerpt") {
+          for (const note of accompaniment) {
+            const at = time + note.beat * perBeat;
+            lab.sound.notes(note.pitches, note.beats * perBeat * 0.95, at, {
+              instrument: "piano",
+            });
+            sounds(note.pitches, at, note.beats * perBeat);
+          }
+        }
+        passageEnd = time + measures * lab.clock.meter.beats * perBeat;
+        listening = true;
+        ui(() =>
+          highway.show(
+            expected.map((e) => ({
+              time: e.time,
+              pitch: e.pitch,
+              duration: e.duration,
+              id: e.id,
+            })),
+          ),
+        );
       }
-      passageEnd = time + measures * lab.clock.meter.beats * perBeat;
-      listening = true;
-      ui(() =>
-        highway.show(
-          expected.map((e) => ({
-            time: e.time,
-            pitch: e.pitch,
-            duration: e.duration,
-            id: e.id,
-          })),
-        ),
-      );
-    }
-    if (bar === measures - 1 && beat === lab.clock.meter.beats - 1)
-      reachedEnd = true;
-    ui(() => {
-      $("phase").textContent = `Bar ${bar + 1} of ${measures}`;
-    });
-  });
+      if (bar === measures - 1 && beat === lab.clock.meter.beats - 1)
+        reachedEnd = true;
+      ui(() => {
+        $("phase").textContent = `Bar ${bar + 1} of ${measures}`;
+      });
+    },
+    { duringCountIn: true },
+  );
 
   lab.clock.on("stop", () => {
     transport(false);
@@ -1002,23 +1218,31 @@
 
   function finishTime() {
     listening = false;
+    if (micInput()) lab.mic.stop();
     const result = lab.score.match(expected, played, { missMs: missMs() });
     highway.mark(result);
     // Colour each written note by its worst-played pitch (a chord is only as good as its weakest note).
     const order = { good: 0, ok: 1, off: 2, missed: 3 };
     const worst = new Map();
     result.results.forEach((r, i) => {
-      const ref = refs[i];
-      const id = `${ref.hand}:${ref.index}`;
-      const rating = r.pitchOk === false ? "missed" : r.rating;
-      if (!worst.has(id) || order[rating] > order[worst.get(id).rating])
-        worst.set(id, {
-          ref,
-          rating,
-          offsetMs: r.offsetMs,
-          pitchOk: r.pitchOk,
-        });
+      for (const ref of refs[i]) {
+        const id = `${ref.hand}:${ref.index}`;
+        const rating = r.pitchOk === false ? "missed" : r.rating;
+        if (!worst.has(id) || order[rating] > order[worst.get(id).rating])
+          worst.set(id, {
+            ref,
+            rating,
+            offsetMs: r.offsetMs,
+            pitchOk: r.pitchOk,
+          });
+      }
     });
+    // How evenly the notes were placed: the spread of the right notes' timing.
+    const evenness = spread(
+      result.results
+        .filter((r) => r.offsetMs !== null && r.pitchOk !== false)
+        .map((r) => r.offsetMs),
+    );
     for (const { ref, rating, offsetMs, pitchOk } of worst.values()) {
       const title =
         pitchOk === false
@@ -1045,6 +1269,7 @@
       missed: result.missed,
       wrong: result.wrongPitch,
       offset: Math.round(result.meanAbsOffsetMs ?? 0),
+      spread: evenness,
     };
     const tendency =
       result.tendency === "early"
@@ -1053,7 +1278,7 @@
           ? ", dragging a little"
           : "";
     $("verdict").textContent =
-      `Score ${result.score}: ${result.matched - result.wrongPitch} of ${result.notes} notes right${result.missed ? `, ${result.missed} missed` : ""}${result.wrongPitch ? `, ${result.wrongPitch} wrong` : ""}${result.matched ? `, ${Math.round(result.meanAbsOffsetMs)} ms off on average${tendency}` : ""}.${best ? " A new best!" : ""}`;
+      `Score ${result.score}: ${result.matched - result.wrongPitch} of ${result.notes} notes right${result.missed ? `, ${result.missed} missed` : ""}${result.wrongPitch ? `, ${result.wrongPitch} wrong` : ""}${result.matched ? `, ${Math.round(result.meanAbsOffsetMs)} ms off on average${tendency}, timing spread ±${evenness} ms` : ""}.${best ? " A new best!" : ""}`;
     $("phase").textContent =
       "Your notes are marked on the music: green on time, yellow a little off, red missed or wrong.";
     lab.announce($("verdict").textContent);
@@ -1085,6 +1310,7 @@
               "missed notes": lastRun.missed,
               "wrong notes": lastRun.wrong,
               "average ms off": lastRun.offset,
+              "timing spread ms": lastRun.spread,
               BPM: Math.round(lab.clock.bpm * lab.clock.speed),
             },
           },
@@ -1094,11 +1320,13 @@
   // ---- Input ------------------------------------------------------------------------------------
 
   function onScreenKey({ detail }) {
+    // With the microphone, a key tapped on screen just sounds (and isn't taken for you).
+    if (micInput()) return sounds([detail.midi], lab.clock.now(), 1);
     press(detail.midi, lab.clock.inputTime());
   }
   keys.addEventListener("note", onScreenKey);
   lab.midi.onNote((note) => {
-    if (note.type !== "note-on") return;
+    if (note.type !== "note-on" || micInput()) return;
     if (checks.midiSound.checked)
       lab.sound.note(note.midi, "4n", undefined, {
         instrument: "piano",
@@ -1132,12 +1360,14 @@
     const now = lab.clock.now() + 0.1;
     const shown = select.passage.value === "excerpt" ? [rh] : [rh, lh];
     for (const score of shown)
-      for (const note of score.notes)
+      for (const note of score.notes) {
         lab.sound.notes(
           note.pitches,
           note.beats * perBeat * 0.95,
           now + note.beat * perBeat,
           { instrument: "piano" },
         );
+        sounds(note.pitches, now + note.beat * perBeat, note.beats * perBeat);
+      }
   });
 </script>

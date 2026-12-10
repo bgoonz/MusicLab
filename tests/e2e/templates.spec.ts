@@ -850,6 +850,10 @@ test("the wait-mode play-along waits for each note and chord, then scores playin
   await expect
     .poll(() => sandbox.evaluate("steps.length"), { timeout: 8_000 })
     .toBe(15);
+  // Played on MIDI and the keys on screen here (the microphone is the default: wait-mode-mic.spec.ts).
+  await frame.locator("#advanced summary").click();
+  await frame.locator("#input").selectOption("keys");
+  await frame.locator("#advanced summary").click();
   await frame.locator("#go").click();
   await expect(frame.locator("#phase")).toHaveText("Play E4");
   await expect(frame.locator("lab-keyboard .lab-key.hint")).toHaveCount(1);
@@ -864,7 +868,7 @@ test("the wait-mode play-along waits for each note and chord, then scores playin
   )) as number[];
   await playMidi(page, melody);
   await expect(frame.locator("#verdict")).toHaveText(
-    /^14 of 15 steps clean \(93%\), 1 wrong note, \d+ s\. A new best! Try both hands next, or play it in time\.$/,
+    /^14 of 15 right first try \(93%\), 1 wrong note, \d+ s\. A new best! Try both hands next, or play it in time\.$/,
   );
   await expect(frame.locator("#rh .lab-score-good")).not.toHaveCount(0);
   await expect(frame.locator("#best")).toHaveText("93% clean");

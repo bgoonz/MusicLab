@@ -41,6 +41,7 @@ The 34 tools that don't use the microphone are unaffected.
 | Chromatic Tuner (and the tuner popup) | reference tone | degrades |
 | Fretboard Finder | note hints | degrades |
 | Note Reader | keyboard sounds | degrades (minor) |
+| Wait-Mode Play-Along (listens by default since 10 December, later) | the other hand, Hear it, count-in | blocks |
 
 The tuner popup (`tuner-offer.ts`) opens a second microphone over any tool that is playing. That is a risk for the drone, the looper and the backing tracks.
 
