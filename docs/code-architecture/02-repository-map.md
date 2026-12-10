@@ -123,6 +123,7 @@ apps/web/
 | `announcement.ts` | The one site-wide banner (`announcements/current`) |
 | `review.ts` | FSRS schedule replayed from the session history; what `lab.review` gets |
 | `gap-click-measurement.ts` | The exposure funnel's `practice_start` / `practice_activated` GA4 events |
+| `practice-milestone.ts` | `practice_begin` / `practice_qualified`: qualified first use of Gap Click, Video Loop and Interval Ear, direct vs internal (investigations 01/05) |
 
 Every `services/*.ts` file is either an interface with two implementations (guest and account), a
 pure module with a Vitest suite beside it, or a thin wrapper over one Worker route. Nothing in

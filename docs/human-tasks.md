@@ -246,6 +246,7 @@ pay for or land on.
   - a tool's **Open in new tab** (YouTube search) opens the browser sheet;
   - haptics.
   - Source: [audit finding 1](security/audit-2026-12-09.md#1-medium-fixed-in-the-iphone-app-a-tool-could-call-any-native-plugin).
+- [ ] **C8. First-practice study sessions** (8 × 10–15 min, investigations 01 and 05; added 10 Dec). Adult musicians new to Practice Lab, on their own iPhone or Android phone, signed out: four start on the homepage, four on the Gap Click link, plus Video Loop and Interval Ear for anyone with time left. Everything you need (links, word-for-word script, worksheet, a notes template with nothing identifying) is in the [study kit](investigations/01-05-study-kit.md). Only you can recruit and run them. Also covers the real-device checks the preflight couldn't: hearing the click on a phone speaker, mic allow and deny with the tap pad still working, and a real YouTube or TikTok clip in Video Loop. Then a session reads the worksheet against the [copy proposals](investigations/01-05-copy-proposals.md).
 
 ## D. Short dashboard and setup work (15–60 minutes, medium impact)
 
@@ -280,6 +281,11 @@ pay for or land on.
   - Source: [growth-and-search.md](proposals/growth-and-search.md).
 - [ ] **D8. Ask the three "Fretboard Intervals" publishers** to make their tools distinct or merge them (~15 min). The duplicates hurt search.
   - Source: [search-and-indexing.md](features/search-and-indexing.md).
+- [ ] **D9. Practice-page exports for investigations 01 and 05** (~30 min; added 10 Dec). Aggregate only, customer details removed:
+  - **Search Console**, last 28 days, for `/practice/metronome-with-silent-bars`, `/practice/loop-tiktok-instagram-video` and `/practice/interval-ear-training`: page × date × device clicks and impressions, then the queries for each page. In particular: do Instagram-loop searches land on the Video Loop page (its title doesn't say Instagram)?
+  - **GA4**, same 28 days: sessions by landing page, date, source/medium and device, plus `practice_start` / `practice_activated` counts.
+  - **After the investigation 01/05 branch is deployed:** register `exercise`, `entry` and `template_version` as event-scoped custom dimensions, and check one `practice_begin` / `practice_qualified` arrives in DebugView or Realtime (a tagged study or QA visit). Don't mark them key events yet.
+  - Source: [investigation 05, measurement plan](investigations/05-practice-discovery.md#measurement-plan).
 
 ## E. Decisions: one sitting each (5–30 minutes), product and risk
 
