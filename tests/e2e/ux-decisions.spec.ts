@@ -3,7 +3,7 @@ import { toolFrame } from "./helpers";
 
 // Bryan's UX decisions of 7 December 2026 (docs/plans/ux-decisions-2026-12-07.md).
 
-test("on a phone, the listening sign floats over the tool: pressing Start moves nothing", async ({
+test("on a phone, the listening sign sits in the tool bar, never over the tool: pressing Start moves nothing", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -17,10 +17,17 @@ test("on a phone, the listening sign floats over the tool: pressing Start moves 
   await expect(start).toBeVisible({ timeout: 15_000 });
   const iframe = page.locator('iframe[data-testid="tool-iframe"]');
   const bar = page.getByTestId("tool-bar");
+  const buttonX = async () =>
+    Promise.all(
+      ["tool-reset", "tool-full-screen"].map(
+        async (id) => (await page.getByTestId(id).boundingBox())!.x,
+      ),
+    );
   const before = {
     iframe: (await iframe.boundingBox())!.y,
     bar: (await bar.boundingBox())!.height,
     start: (await start.boundingBox())!.y,
+    buttons: await buttonX(),
   };
 
   await start.click();
@@ -41,12 +48,22 @@ test("on a phone, the listening sign floats over the tool: pressing Start moves 
         .boundingBox())!.y - before.start,
     ),
   ).toBeLessThanOrEqual(3);
-  // Over the tool, under the bar: never over Reset or Full screen, and inside the screen.
+  // In the bar's row (Bryan, 10 December 2026: "This listening shouldn't obstruct the tool"): inside the
+  // bar, above the tool, left of Reset and Full screen, which stay where they were; its words stay for
+  // screen readers.
   const box = (await sign.boundingBox())!;
   const barBox = (await bar.boundingBox())!;
-  expect(box.y).toBeGreaterThanOrEqual(barBox.y + barBox.height);
+  expect(box.y).toBeGreaterThanOrEqual(barBox.y - 1);
+  expect(box.y + box.height).toBeLessThanOrEqual(barBox.y + barBox.height + 1);
+  expect(box.y + box.height).toBeLessThanOrEqual(
+    (await iframe.boundingBox())!.y + 1,
+  );
   expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.x + box.width).toBeLessThanOrEqual(390);
+  expect(box.x + box.width).toBeLessThanOrEqual(
+    (await page.getByTestId("tool-reset").boundingBox())!.x,
+  );
+  expect(await buttonX()).toEqual(before.buttons);
+  await expect(sign).toContainText("Listening to the microphone");
 
   await sign.getByRole("button", { name: "Stop mic" }).click();
   await expect(sign).toBeHidden();

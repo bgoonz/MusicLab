@@ -2,7 +2,7 @@ import type { LooperState } from "@practice-lab/protocol";
 import { classes } from "../app/classes";
 import { formatTime } from "../services/takes";
 import { Button } from "../ui";
-import { StatusPill, StatusPillButton } from "./StatusPill";
+import { StatusPill, StatusPillButton, StatusPillLabel } from "./StatusPill";
 import styles from "./LooperPanel.module.css";
 
 const c = classes(styles);
@@ -26,7 +26,7 @@ export function LooperRecordingIndicator({
     // Checking the input: the microphone is open, though nothing is kept.
     return (
       <StatusPill place="looper" testId="looper-recording">
-        Looper checking the input
+        <StatusPillLabel>Looper checking the input</StatusPillLabel>
         <StatusPillButton onClick={onStopCheck}>Stop</StatusPillButton>
       </StatusPill>
     );
@@ -45,7 +45,7 @@ export function LooperRecordingIndicator({
         : `Looper overdubbing layer ${state.layers.length + 1}`;
   return (
     <StatusPill place="looper" testId="looper-recording">
-      {label}
+      <StatusPillLabel>{label}</StatusPillLabel>
       <StatusPillButton onClick={onStop}>Stop</StatusPillButton>
     </StatusPill>
   );

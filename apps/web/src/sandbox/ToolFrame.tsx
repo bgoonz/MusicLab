@@ -67,7 +67,7 @@ import { offersTuner } from "./tuner-offer";
 import { TunerDialog } from "./TunerDialog";
 import { useFullPage } from "./full-page";
 import { ToolBar, useBackLeavesFullPage } from "./tool-bar";
-import { StatusPill, StatusPillButton } from "./StatusPill";
+import { StatusPill, StatusPillButton, StatusPillLabel } from "./StatusPill";
 import { LevelMeter } from "./LevelMeter";
 import { Button } from "../ui";
 
@@ -662,11 +662,13 @@ export function ToolFrame({
     <>
       {(listening.microphone || listening.midi) && (
         <StatusPill place="listening" testId="listening" dot="sm">
-          {listening.microphone && listening.midi
-            ? "Listening to the microphone and MIDI"
-            : listening.microphone
-              ? "Listening to the microphone"
-              : "Listening to MIDI"}
+          <StatusPillLabel>
+            {listening.microphone && listening.midi
+              ? "Listening to the microphone and MIDI"
+              : listening.microphone
+                ? "Listening to the microphone"
+                : "Listening to MIDI"}
+          </StatusPillLabel>
           {listening.microphone && <LevelMeter subscribe={subscribeLevel} />}
           {listening.microphone && (
             <StatusPillButton
