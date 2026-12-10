@@ -110,6 +110,8 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
+- Bryan / Mac, Codex: reports in `docs/investigations/` and token-spend proposal.
+
 ## Work in progress
 
 - **Merged into `main` 10 Dec (website part deploys with the next app deploy; phones need a new build):** `claude/native-video-links` (worktree `.claude/worktrees/native-video-links`): in the phone apps, YouTube, TikTok and Instagram links open that site's app (else the browser), and `lab.openLink` also takes Instagram videos and searches (Log, 9 Dec). Next: review, merge, `npm install` in the main checkout (new `@capacitor/app-launcher`), deploy sandbox → Worker (REFERENCE.md) → app; then a new phone build (`npx cap sync` first) and a check on real devices. `cap sync` rewrites the `capacitor-ios` path in `Package.swift` to a local `symlinks/` one; leave that out of commits.
@@ -410,6 +412,7 @@ They are in [rules.md](rules.md).
 
 ## Log
 
+- **10 December ~04:30, Play It as Written live (sandbox, Worker `cfcba018-de8a-47cf-9f26-c8db7fd66981`, app; main `c05c0148`).** Merge of `claude/sight-reading-listen-6336d5` ([plan](plans/sight-reading-listen.md)): sight reading that listens (YIN + onsets, new `lab.reading` note tracker and alignment matcher, no new model), 20 public-domain tunes, your own MusicXML/MIDI/ABC. Checks: tsc, vitest 1678, Playwright 197 + chord-checker flake 3/3 alone. Live: /practice/sight-reading-practice loads on the new sandbox. Not checked with a real instrument.
 - **10 December ~03:30, big deploy (sandbox, Worker `3b72b76a-ecde-47af-a35e-5dc54d53707f`, app; main `a3f52c8e`).** Theory quiz hints (`lab.theory.hint`, ~445,000 answer pairs tested; hint after each quiz's last control so nothing moves, layout check on all 17), builder prompt Combining capabilities + drift test, App Store A20 ("Practice Lab" under the icon; Live lessons web-only in the apps), universal links (`appAssociation: "NONE"`: the live file now lists `9DN5X6UGGU.com.practicelabmusic.app`, so A22 can go ahead), native YouTube/TikTok/Instagram links, and the App Store Terms and Privacy (dated 10 December, three adjustments listed in the draft doc). Checks: tsc, vitest 1628, Playwright subsets (theory-hints 34 layout tests, flashcards-webkit, ux-batch-2, templates, public, open-link, settings, iphone); open-mic chord checker flaked once, 3/3 alone. Live: a quiz loads on the new sandbox; Firestore still 429 (quota). Phones need a new build for A20, video links and offline.
 - **9 December, website and repository research review (Codex).** Compared the public Library, Templates, Gap Click Ramp, lesson-to-routine guide, Community and Pricing with the code and existing plans. Priorities reported in chat: first completed drill, teacher-to-student repeat use, build-to-play reliability and model quality, and real-device audio/offline behavior. Public signed-out review only. No product code or deployment changes.
 
