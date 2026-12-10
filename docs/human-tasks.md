@@ -16,7 +16,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 ## Growth inputs AI needs from Bryan
 
-- **Now.** Recheck the enabled Google Ads campaign's actual delivery, spend, networks and Page views goal under [A5](#a5). Approve any campaign changes or additional spend separately.
+- **Paused (10 Dec).** Bryan paused the Google Ads campaign until the product is better. Nothing to check while it's paused; [A5](#a5) waits until he turns it back on.
 - **This week.** Supply aggregate Search Console landing page/query/device data, GA4 funnel and acquisition data, Ads delivery, and Stripe totals from the windows in the [first-week queue](plans/exposure-plan.md#phased-execution). Use an authorized session or exports with customer details removed. These inputs let AI reconcile the baseline without running a paid build or transaction.
 - **At the first organic pilot.** Play the timing drill on an iPhone and Android handset, and approve the first three teacher invitations and tutorial separately. When a real participant tries the assignment, ask about the next lesson and request publishing permission separately if their words would help explain the workflow. [Teacher pilot](plans/tester-outreach.md#first-30-days-assignments-and-testimonials)
 
@@ -24,7 +24,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 | By                            | What                                                                                                  | Item      |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------- | --------- |
-| **now, campaign ends 30 Dec** | Google Ads: check settings, approval and payments while the $50 is still spending                     | [A5](#a5) |
+| **paused 10 Dec** | Google Ads: paused by Bryan until the product is better; recheck when he turns it back on                     | [A5](#a5) |
 | **by ~17 Dec**                | Submit the iPhone app for App Review (Apple's review slows 18–25 Dec)                                  | [A24](#a24) |
 | **before 21 Dec**             | Search Console: which page brand searches land on (two weeks after the domain move)                   | [D3](#d3) |
 | **31 Dec 2026**               | Free AI launch period ends; the cap becomes $15/month automatically (no action expected, just glance) | [G9](#g9) |
@@ -122,7 +122,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 <a id="a5"></a>
 
-- [ ] **A5. Google Ads: check before the campaign ends 30 Dec** (~20 min). Account 541-016-8637, "Practice Lab Campaign", $50 for 5–30 Dec.
+- [ ] **A5. Google Ads: check before restarting the campaign** (~20 min). **Paused by Bryan on 10 December until the product is better.** Account 541-016-8637, "Practice Lab Campaign", $50 for 5–30 Dec.
   - Is the ad approved and serving?
   - What networks, AI Max, bidding and conversion goals are actually serving? Compare them with the narrower proposal before deciding whether to change the running campaign. The $1.25 CPC in the pilot is an illustration, based on a $5 learning target and assumed 25% activation.
   - Is the backup payment method assigned?
