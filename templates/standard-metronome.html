@@ -1,0 +1,923 @@
+<script type="application/lab-manifest">
+  {
+    "id": "standard-metronome",
+    "version": 1,
+    "sdkVersion": "0",
+    "title": "Standard Metronome",
+    "description": "A plain, everyday metronome. Pick a tempo and a time signature from 1/4 to 12/8 (with 5/8 and 7/8 groupings), add eighths, triplets or sixteenths, tap a beat to accent or silence it, and load a groove pattern or save your own.",
+    "category": "Metronome",
+    "instructions": "Set the tempo with − / +, the slider, the number or Tap tempo, then press Play. Choose the time signature and subdivision above the dots. Tap a dot to make that beat an accent, silent or normal. In 6/8, 9/8 and 12/8 the tempo counts dotted quarters; in 3/8, 5/8 and 7/8 it counts eighths. Patterns, your own pattern, sounds, the flash, the count-in and the speed trainer are in Settings. For bars of silence, use Gap Click Ramp.",
+    "settings": [
+      { "key": "bpm", "label": "Tempo", "type": "number", "default": 100, "min": 20, "max": 400, "unit": "BPM" },
+      { "key": "signature", "label": "Time signature", "type": "select", "default": "4/4",
+        "options": ["1/4", "2/4", "3/4", "4/4", "5/4", "6/4", "3/8", "5/8", "6/8", "7/8", "9/8", "12/8"] },
+      { "key": "grouping", "label": "5/8 and 7/8 grouping", "type": "select", "default": "2+2+3",
+        "options": ["2+3", "3+2", "2+2+3", "3+2+2", "2+3+2"] },
+      { "key": "subdivision", "label": "Subdivision", "type": "select", "default": "1",
+        "options": [{ "value": "1", "label": "Beats only" }, { "value": "2", "label": "Eighths" }, { "value": "3", "label": "Triplets" }, { "value": "4", "label": "Sixteenths" }] },
+      { "key": "accent", "label": "Accent the first beat", "type": "boolean", "default": true },
+      { "key": "pattern", "label": "Pattern", "type": "select", "default": "standard",
+        "options": [
+          { "value": "standard", "label": "Standard" },
+          { "value": "two-beat-march", "label": "Two-beat: march" },
+          { "value": "two-beat-cut", "label": "Two-beat: cut time" },
+          { "value": "eight-beat", "label": "Eight-beat: straight" },
+          { "value": "eight-beat-back", "label": "Eight-beat: backbeat" },
+          { "value": "sixteen-beat", "label": "Sixteen-beat: straight" },
+          { "value": "sixteen-beat-back", "label": "Sixteen-beat: backbeat" },
+          { "value": "swing", "label": "Swing" },
+          { "value": "waltz", "label": "Waltz" },
+          { "value": "shuffle", "label": "Shuffle" },
+          { "value": "bossa", "label": "Bossa nova clave" },
+          { "value": "latin", "label": "Latin: son clave 3-2" }
+        ] },
+      { "key": "sound", "label": "Click sound", "type": "select", "default": "beep",
+        "options": [{ "value": "beep", "label": "Beep" }, { "value": "wood", "label": "Wood" }, { "value": "woodblock", "label": "Woodblock" }, { "value": "claves", "label": "Claves" }, { "value": "rim", "label": "Rim click" }] },
+      { "key": "flash", "label": "Flash", "type": "select", "default": "beat",
+        "options": [{ "value": "off", "label": "Off" }, { "value": "bar", "label": "First beat only" }, { "value": "beat", "label": "Every beat" }] },
+      { "key": "countIn", "label": "Count-in", "type": "number", "default": 0, "min": 0, "max": 2, "unit": "bars" },
+      { "key": "trainer", "label": "Speed trainer", "type": "boolean", "default": false },
+      { "key": "trainerStep", "label": "Speed up by", "type": "number", "default": 4, "min": 1, "max": 20, "unit": "BPM" },
+      { "key": "trainerEvery", "label": "Every", "type": "number", "default": 4, "min": 1, "max": 16, "unit": "bars" },
+      { "key": "trainerTop", "label": "Up to", "type": "number", "default": 160, "min": 20, "max": 400, "unit": "BPM" }
+    ]
+  }
+</script>
+
+<style>
+  .metro {
+    display: grid;
+    gap: var(--lab-space-4);
+    border-radius: var(--lab-radius-lg);
+    padding-block: var(--lab-space-2);
+    transition: background-color 60ms;
+  }
+  .meter-row {
+    display: flex;
+    gap: var(--lab-space-2);
+    justify-content: center;
+  }
+  .meter-row select {
+    flex: 0 1 11rem;
+    min-width: 0;
+  }
+  .dots {
+    display: grid;
+    justify-items: center;
+    gap: var(--lab-space-1);
+  }
+  #feel {
+    margin: 0;
+    font-size: var(--lab-text-sm);
+    text-align: center;
+  }
+  .metro lab-tempo .lab-tempo-number {
+    font-size: 3.25rem;
+    width: 4ch;
+  }
+  .metro > lab-play-button {
+    justify-self: center;
+  }
+  #status {
+    margin: 0;
+    min-height: 1.4em;
+  }
+  /* The flash: a short glow behind the whole metronome on each beat. */
+  .metro.flash {
+    background: color-mix(in srgb, var(--lab-accent) 14%, transparent);
+  }
+  .metro.flash.strong {
+    background: color-mix(in srgb, var(--lab-accent) 26%, transparent);
+  }
+  /* The custom pattern: one button per step, the bar's beats spaced apart. */
+  .steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lab-space-1);
+    margin-block: var(--lab-space-1);
+  }
+  .steps .beat-gap {
+    width: var(--lab-space-2);
+  }
+  .steps button {
+    width: 2.25rem;
+    min-height: 2.25rem;
+    padding: 0;
+    font-family: var(--lab-mono);
+  }
+  .steps button[data-level="3"] {
+    background: var(--lab-accent);
+    color: var(--lab-surface);
+  }
+  .steps button[data-level="1"] {
+    color: var(--lab-muted);
+  }
+  .steps button[data-level="0"] {
+    border-style: dashed;
+    color: var(--lab-muted);
+  }
+  .settings {
+    --lab-settings-min: 180px;
+  }
+  @media (max-width: 520px) {
+    .metro {
+      gap: 10px;
+    }
+    .metro lab-tempo .lab-tempo-number {
+      font-size: 2.75rem;
+    }
+  }
+</style>
+
+<div class="metro" id="metro">
+  <div class="meter-row">
+    <select id="signature" aria-label="Time signature">
+      <option>1/4</option>
+      <option>2/4</option>
+      <option>3/4</option>
+      <option selected>4/4</option>
+      <option>5/4</option>
+      <option>6/4</option>
+      <option>3/8</option>
+      <option>5/8</option>
+      <option>6/8</option>
+      <option>7/8</option>
+      <option>9/8</option>
+      <option>12/8</option>
+    </select>
+    <select id="subdivision" aria-label="Subdivision"></select>
+  </div>
+
+  <div class="dots">
+    <lab-beats id="beats" beats="4" editable></lab-beats>
+    <p class="lab-muted" id="feel">BPM counts quarter notes</p>
+  </div>
+
+  <lab-tempo clock min="20" max="400" value="100"></lab-tempo>
+  <lab-play-button clock count-in="0"></lab-play-button>
+  <p class="lab-feedback lab-quiet lab-num" id="status" role="status"></p>
+
+  <details class="lab-card" id="advanced">
+    <summary>Settings</summary>
+    <div class="settings lab-settings">
+      <label class="lab-wide"
+        ><input type="checkbox" id="accent" checked /> Accent the first
+        beat</label
+      >
+      <label id="groupingField"
+        ><span class="lab-label">Grouping</span>
+        <select id="grouping"></select>
+      </label>
+      <label
+        ><span class="lab-label">Pattern</span>
+        <select id="pattern"></select>
+      </label>
+      <label
+        ><span class="lab-label">Swing</span>
+        <select id="swing">
+          <option value="0">Straight</option>
+          <option value="0.5">Light</option>
+          <option value="1">Full (triplet)</option>
+        </select>
+      </label>
+      <div class="lab-wide">
+        <span class="lab-label"
+          >Your pattern: tap a step for accent, normal, soft or silent</span
+        >
+        <div
+          class="steps"
+          id="steps"
+          role="group"
+          aria-label="Steps of the bar"
+        ></div>
+        <div class="lab-row">
+          <button type="button" id="saveCustom">Save as my pattern</button>
+          <span class="lab-muted" id="customNote"></span>
+        </div>
+      </div>
+      <label
+        ><span class="lab-label">Click sound</span>
+        <select id="sound">
+          <option value="beep">Beep</option>
+          <option value="wood">Wood</option>
+          <option value="woodblock">Woodblock</option>
+          <option value="claves">Claves</option>
+          <option value="rim">Rim click</option>
+        </select>
+      </label>
+      <label
+        ><span class="lab-label">Flash</span>
+        <select id="flash">
+          <option value="off">Off</option>
+          <option value="bar">First beat only</option>
+          <option value="beat">Every beat</option>
+        </select>
+      </label>
+      <label
+        ><span class="lab-label">Count-in</span>
+        <select id="countIn">
+          <option value="0">None</option>
+          <option value="1">1 bar</option>
+          <option value="2">2 bars</option>
+        </select>
+      </label>
+      <label class="lab-wide"
+        ><input type="checkbox" id="trainer" /> Speed trainer: speed up as you
+        play</label
+      >
+      <lab-slider
+        id="trainerStep"
+        label="Speed up by"
+        min="1"
+        max="20"
+        value="4"
+        unit="BPM"
+      ></lab-slider>
+      <lab-slider
+        id="trainerEvery"
+        label="Every"
+        min="1"
+        max="16"
+        value="4"
+        unit="bars"
+      ></lab-slider>
+      <lab-slider
+        id="trainerTop"
+        label="Up to"
+        min="20"
+        max="400"
+        value="160"
+        unit="BPM"
+      ></lab-slider>
+      <p class="lab-muted lab-wide">
+        More metronome drills in the library: Gap Click Ramp (silent bars),
+        Offbeat Click Ladder, Metric Modulation Metronome and Tempo Switch
+        Practice.
+      </p>
+    </div>
+  </details>
+</div>
+
+<script>
+  /* pattern-math:start */
+  // Pure maths for meters, groupings, subdivisions and patterns (unit-tested in standard-metronome.test.ts).
+  // The clock's beat is the beat the tempo counts: a quarter in x/4, a dotted quarter in 6/8, 9/8 and 12/8,
+  // an eighth in 3/8, 5/8 and 7/8. A bar is a list of pulses (the dots), each so many clock beats long.
+  const SIGNATURES = {
+    "1/4": { kind: "simple", beats: 1 },
+    "2/4": { kind: "simple", beats: 2 },
+    "3/4": { kind: "simple", beats: 3 },
+    "4/4": { kind: "simple", beats: 4 },
+    "5/4": { kind: "simple", beats: 5 },
+    "6/4": { kind: "simple", beats: 6 },
+    "3/8": { kind: "eighths", groupings: ["1+1+1"] },
+    "5/8": { kind: "eighths", groupings: ["2+3", "3+2"] },
+    "6/8": { kind: "compound", beats: 2 },
+    "7/8": { kind: "eighths", groupings: ["2+2+3", "3+2+2", "2+3+2"] },
+    "9/8": { kind: "compound", beats: 3 },
+    "12/8": { kind: "compound", beats: 4 },
+  };
+
+  /** The bar of `signature`: its pulses (dots, in clock beats), clock beats, what the tempo counts. */
+  function meterPlan(signature, grouping) {
+    const name = SIGNATURES[signature] ? signature : "4/4";
+    const meter = SIGNATURES[name];
+    if (meter.kind !== "eighths")
+      return {
+        signature: name,
+        kind: meter.kind,
+        pulses: Array(meter.beats).fill(1),
+        clockBeats: meter.beats,
+        grouping:
+          meter.kind === "compound"
+            ? Array(meter.beats).fill(3).join("+")
+            : null,
+        counts:
+          meter.kind === "compound" ? "dotted quarter notes" : "quarter notes",
+      };
+    const chosen = meter.groupings.includes(grouping)
+      ? grouping
+      : meter.groupings[0];
+    const pulses = chosen.split("+").map(Number);
+    return {
+      signature: name,
+      kind: "eighths",
+      pulses,
+      clockBeats: pulses.reduce((sum, n) => sum + n, 0),
+      grouping: pulses.some((n) => n > 1) ? chosen : null,
+      counts: "eighth notes",
+    };
+  }
+
+  /** Steps per clock beat for a subdivision ("1" beats, "2" eighths, "3" triplets, "4" sixteenths); 0 = pulse starts only; null = not offered. */
+  function perBeat(plan, subdivision) {
+    const table = {
+      simple: { 1: 1, 2: 2, 3: 3, 4: 4 },
+      compound: { 1: 1, 2: 3, 4: 6 },
+      eighths: plan.grouping ? { 1: 0, 2: 1, 4: 2 } : { 2: 1, 4: 2 },
+    }[plan.kind];
+    return table[subdivision] ?? null;
+  }
+
+  /** The subdivisions offered for this bar, with names that say what they mean in it. */
+  function subdivisionsFor(plan) {
+    if (plan.kind === "simple")
+      return [
+        ["1", "Quarter notes"],
+        ["2", "Eighths"],
+        ["3", "Triplets"],
+        ["4", "Sixteenths"],
+      ];
+    if (plan.kind === "compound")
+      return [
+        ["1", "Dotted quarters"],
+        ["2", "Eighths"],
+        ["4", "Sixteenths"],
+      ];
+    return [
+      ...(plan.grouping
+        ? [["1", `Groups (${plan.grouping.replaceAll("+", " + ")})`]]
+        : []),
+      ["2", "Eighths"],
+      ["4", "Sixteenths"],
+    ];
+  }
+
+  /** A subdivision this bar offers: the one asked for, else the nearest (triplets become eighths). */
+  function fitSubdivision(plan, subdivision) {
+    const offered = subdivisionsFor(plan).map(([value]) => value);
+    if (offered.includes(String(subdivision))) return String(subdivision);
+    if (String(subdivision) === "3" && offered.includes("2")) return "2";
+    return offered[0];
+  }
+
+  /**
+   * One bar's steps: `at` in clock beats from the downbeat, `pulse` the dot it starts (or -1 between).
+   * Swing (0 straight, 1 a full triplet feel) delays every second step when a beat splits evenly.
+   */
+  function barSteps(plan, subdivision, swing = 0) {
+    const per = perBeat(plan, fitSubdivision(plan, subdivision));
+    const steps = [];
+    let start = 0;
+    plan.pulses.forEach((length, pulse) => {
+      if (per === 0) steps.push({ at: start, pulse });
+      else
+        for (let k = 0; k < length * per; k += 1) {
+          let at = start + k / per;
+          if (
+            swing > 0 &&
+            plan.kind === "simple" &&
+            per % 2 === 0 &&
+            k % 2 === 1
+          )
+            at += swing / (3 * per);
+          steps.push({ at, pulse: k === 0 ? pulse : -1 });
+        }
+      start += length;
+    });
+    return steps;
+  }
+
+  /** Whether swing means anything for this bar (simple time, beats split in two or four). */
+  const canSwing = (plan, subdivision) =>
+    plan.kind === "simple" &&
+    perBeat(plan, fitSubdivision(plan, subdivision)) % 2 === 0;
+
+  /** Step levels: 3 accent, 2 normal, 1 soft (between beats), 0 silent. Dots use 2/1/0 (accent/normal/silent). */
+  const fromDot = (level) => (level === 2 ? 3 : level === 0 ? 0 : 2);
+  const toDot = (level) => (level === 3 ? 2 : level === 0 ? 0 : 1);
+
+  /** The standard bar: each dot's own level on its pulse, soft clicks between. */
+  function standardLevels(steps, dots, accentFirst = true) {
+    return steps.map((step) => {
+      if (step.pulse < 0) return 1;
+      const dot = dots?.[step.pulse];
+      if (dot === 0 || dot === 1 || dot === 2) return fromDot(dot);
+      return step.pulse === 0 && accentFirst ? 3 : 2;
+    });
+  }
+
+  /** The levels of the steps that start a dot, as dot levels. */
+  function dotLevels(steps, levels) {
+    const dots = [];
+    steps.forEach((step, i) => {
+      if (step.pulse >= 0) dots[step.pulse] = toDot(levels[i] ?? 2);
+    });
+    return dots;
+  }
+
+  /** "X" accent, "x" normal, "." soft, "-" silent; spaces and bar lines are ignored. */
+  function parsePattern(text) {
+    const map = { X: 3, x: 2, ".": 1, "-": 0 };
+    return [...String(text).replace(/[\s|]/g, "")].map((c) => map[c] ?? 2);
+  }
+  const formatPattern = (levels) =>
+    levels.map((l) => "-.xX"[l] ?? "x").join("");
+
+  const PRESETS = [
+    {
+      id: "two-beat-march",
+      name: "Two-beat: march",
+      signature: "2/4",
+      subdivision: "2",
+      pattern: "X.x.",
+    },
+    {
+      id: "two-beat-cut",
+      name: "Two-beat: cut time",
+      signature: "4/4",
+      subdivision: "1",
+      pattern: "X-x-",
+    },
+    {
+      id: "eight-beat",
+      name: "Eight-beat: straight",
+      signature: "4/4",
+      subdivision: "2",
+      pattern: "X.x.x.x.",
+    },
+    {
+      id: "eight-beat-back",
+      name: "Eight-beat: backbeat",
+      signature: "4/4",
+      subdivision: "2",
+      pattern: "x.X.x.X.",
+    },
+    {
+      id: "sixteen-beat",
+      name: "Sixteen-beat: straight",
+      signature: "4/4",
+      subdivision: "4",
+      pattern: "X...x...x...x...",
+    },
+    {
+      id: "sixteen-beat-back",
+      name: "Sixteen-beat: backbeat",
+      signature: "4/4",
+      subdivision: "4",
+      pattern: "x...X...x...X...",
+    },
+    {
+      id: "swing",
+      name: "Swing",
+      signature: "4/4",
+      subdivision: "2",
+      swing: 1,
+      pattern: "x.X.x.X.",
+    },
+    {
+      id: "waltz",
+      name: "Waltz",
+      signature: "3/4",
+      subdivision: "1",
+      pattern: "Xxx",
+    },
+    {
+      id: "shuffle",
+      name: "Shuffle",
+      signature: "4/4",
+      subdivision: "3",
+      pattern: "X-.x-.x-.x-.",
+    },
+    {
+      id: "bossa",
+      name: "Bossa nova clave",
+      signature: "4/4",
+      subdivision: "4",
+      pattern: "X--x.-x-.-x-.x--",
+    },
+    {
+      id: "latin",
+      name: "Latin: son clave 3-2",
+      signature: "4/4",
+      subdivision: "4",
+      pattern: "X--x.-x-.-x-x---",
+    },
+  ];
+
+  /** Next level when a step of the pattern is tapped: normal → accent → soft → silent → normal. */
+  const nextStepLevel = (level) => ({ 2: 3, 3: 1, 1: 0, 0: 2 })[level] ?? 2;
+
+  /** Speed trainer: the tempo to set on the downbeat of `bar` (from 0), or null to keep it. */
+  function trainerTempo(bar, bpm, { step, every, top }) {
+    if (bar <= 0 || bar % every !== 0 || bpm >= top) return null;
+    return Math.min(top, Math.round(bpm + step));
+  }
+  /* pattern-math:end */
+
+  const $ = (id) => document.getElementById(id);
+  const signature = $("signature"),
+    subdivision = $("subdivision"),
+    grouping = $("grouping"),
+    beats = $("beats"),
+    feel = $("feel"),
+    status = $("status"),
+    metro = $("metro"),
+    accent = $("accent"),
+    pattern = $("pattern"),
+    swing = $("swing"),
+    stepsBox = $("steps"),
+    sound = $("sound"),
+    flash = $("flash"),
+    countIn = $("countIn"),
+    trainer = $("trainer"),
+    trainerStep = $("trainerStep"),
+    trainerEvery = $("trainerEvery"),
+    trainerTop = $("trainerTop");
+  const playButton = document.querySelector("lab-play-button");
+
+  // What plays: the bar's plan, its steps (grouped by clock beat for scheduling) and each step's level.
+  let plan = meterPlan("4/4");
+  let steps = barSteps(plan, "1");
+  let levels = standardLevels(steps, null);
+  let byBeat = [];
+  let custom = null; // the musician's saved pattern
+  // This run and the session, for the result.
+  let startBpm = lab.clock.bpm,
+    reached = startBpm,
+    sessionBars = 0;
+
+  const SOFT = 0.35;
+
+  /**
+   * Rebuild the bar from the controls. `keep` carries the dots' levels over (same number of dots);
+   * `from` gives a pattern's grouping, subdivision and step levels.
+   */
+  function rebuild({ keep = true, from = null } = {}) {
+    const wantedGroup = from?.grouping ?? grouping.value;
+    plan = meterPlan(signature.value, wantedGroup);
+    const meter = SIGNATURES[plan.signature];
+    // The grouping choice shows only where there is one to make.
+    $("groupingField").hidden = !(meter.groupings?.length > 1);
+    grouping.replaceChildren(
+      ...(meter.groupings ?? []).map(
+        (g) => new Option(g.replaceAll("+", " + "), g),
+      ),
+    );
+    if (meter.groupings)
+      grouping.value = meter.groupings.includes(wantedGroup)
+        ? wantedGroup
+        : meter.groupings[0];
+    const wantedSub = from?.subdivision ?? subdivision.value;
+    subdivision.replaceChildren(
+      ...subdivisionsFor(plan).map(
+        ([value, label]) => new Option(label, value),
+      ),
+    );
+    subdivision.value = fitSubdivision(plan, wantedSub);
+    swing.disabled = !canSwing(plan, subdivision.value);
+    const dots = keep ? beats.levels : null;
+    steps = barSteps(
+      plan,
+      subdivision.value,
+      swing.disabled ? 0 : Number(swing.value),
+    );
+    levels =
+      from?.levels?.length === steps.length
+        ? [...from.levels]
+        : standardLevels(
+            steps,
+            dots?.length === plan.pulses.length ? dots : null,
+            accent.checked,
+          );
+    byBeat = Array.from({ length: plan.clockBeats }, () => []);
+    steps.forEach((step, i) => byBeat[Math.floor(step.at + 1e-9)]?.push(i));
+    if (lab.clock.meter.beats !== plan.clockBeats || lab.clock.meter.unit !== 4)
+      lab.clock.setMeter(plan.clockBeats);
+    showBar();
+  }
+
+  /** Dots, the accent box, the pattern editor and the line under the dots, from `levels`. */
+  function showBar() {
+    beats.setAttribute("beats", String(plan.pulses.length));
+    beats.levels = dotLevels(steps, levels);
+    accent.checked = levels[0] === 3;
+    feel.textContent =
+      (plan.kind === "eighths" && plan.grouping
+        ? `Groups ${plan.grouping.replaceAll("+", " + ")} · `
+        : plan.kind === "compound"
+          ? `${plan.pulses.length} beats of three eighths · `
+          : "") + `BPM counts ${plan.counts}`;
+    stepsBox.replaceChildren();
+    steps.forEach((step, i) => {
+      if (step.pulse > 0) {
+        const gap = document.createElement("span");
+        gap.className = "beat-gap";
+        stepsBox.append(gap);
+      }
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.step = String(i);
+      paintStep(button, i);
+      stepsBox.append(button);
+    });
+  }
+  const STEP_NAMES = ["silent", "soft", "normal", "accent"];
+  function paintStep(button, i) {
+    const level = levels[i];
+    button.dataset.level = String(level);
+    button.textContent = "–·xX"[level];
+    button.setAttribute("aria-label", `Step ${i + 1}: ${STEP_NAMES[level]}`);
+  }
+
+  function fillPatterns() {
+    pattern.replaceChildren(
+      new Option("Standard", "standard"),
+      ...PRESETS.map((p) => new Option(p.name, p.id)),
+      ...(custom ? [new Option("My pattern", "custom")] : []),
+    );
+  }
+
+  /** Load a preset, "custom" (the saved pattern) or the standard bar. */
+  function usePattern(id) {
+    const chosen = id === "custom" ? custom : PRESETS.find((p) => p.id === id);
+    if (!chosen) {
+      pattern.value = "standard";
+      rebuild({ keep: false });
+      return;
+    }
+    signature.value = chosen.signature;
+    swing.value = String(chosen.swing ?? 0);
+    rebuild({
+      from: {
+        grouping: chosen.grouping,
+        subdivision: chosen.subdivision,
+        levels: chosen.levels ?? parsePattern(chosen.pattern),
+      },
+    });
+    pattern.value = id;
+  }
+
+  const preferences = () => ({
+    bpm: lab.clock.running ? startBpm : lab.clock.bpm,
+    signature: plan.signature,
+    grouping: grouping.value || undefined,
+    subdivision: subdivision.value,
+    accent: accent.checked,
+    pattern: pattern.value,
+    swing: Number(swing.value),
+    levels,
+    custom,
+    sound: sound.value,
+    flash: flash.value,
+    countIn: Number(countIn.value),
+    trainer: trainer.checked,
+    trainerStep: trainerStep.value,
+    trainerEvery: trainerEvery.value,
+    trainerTop: trainerTop.value,
+  });
+  const save = () => lab.save(preferences());
+
+  // The sampled clicks come from the drum kit; load it when one is chosen.
+  const useSound = () => {
+    if (["woodblock", "claves", "rim"].includes(sound.value))
+      lab.sound.load("drums");
+  };
+  const useCountIn = () => playButton.setAttribute("count-in", countIn.value);
+  const barsWord = (n) => (n === 1 ? "bar" : "bars");
+
+  function idle() {
+    status.textContent = trainer.checked
+      ? `Speed trainer: +${trainerStep.value} BPM every ${trainerEvery.value} ${barsWord(trainerEvery.value)}, up to ${trainerTop.value}.`
+      : "";
+  }
+
+  // A routine opens it with its own settings; otherwise the musician's last ones come back.
+  lab.load().then((saved) => {
+    const start = lab.settings.preset
+      ? lab.settings.values
+      : { ...lab.settings.values, ...saved };
+    custom =
+      !lab.settings.preset && Array.isArray(saved?.custom?.levels)
+        ? saved.custom
+        : null;
+    fillPatterns();
+    lab.clock.bpm = start.bpm;
+    signature.value = SIGNATURES[start.signature] ? start.signature : "4/4";
+    accent.checked = start.accent !== false;
+    swing.value = ["0", "0.5", "1"].includes(String(start.swing))
+      ? String(start.swing)
+      : "0";
+    sound.value = ["beep", "wood", "woodblock", "claves", "rim"].includes(
+      start.sound,
+    )
+      ? start.sound
+      : "beep";
+    flash.value = ["off", "bar", "beat"].includes(start.flash)
+      ? start.flash
+      : "beat";
+    countIn.value = String(
+      Math.min(2, Math.max(0, Math.round(Number(start.countIn) || 0))),
+    );
+    trainer.checked = start.trainer === true;
+    trainerStep.value = start.trainerStep;
+    trainerEvery.value = start.trainerEvery;
+    trainerTop.value = start.trainerTop;
+    const mine = lab.settings.preset ? null : saved?.levels;
+    const id = String(start.pattern ?? "standard");
+    if (id === "custom" ? custom : PRESETS.some((p) => p.id === id)) {
+      usePattern(id);
+      // A pattern changed by tapping since it was loaded comes back as it was left.
+      if (Array.isArray(mine) && mine.length === steps.length) {
+        levels = [...mine];
+        showBar();
+      }
+    } else {
+      fillPatterns();
+      pattern.value = "standard";
+      rebuild({
+        keep: false,
+        from: {
+          grouping: start.grouping,
+          subdivision: start.subdivision,
+          levels: mine,
+        },
+      });
+    }
+    $("customNote").textContent = custom
+      ? "Choose My pattern under Pattern."
+      : "";
+    useSound();
+    useCountIn();
+    idle();
+  });
+
+  // ---------- Controls ----------
+  for (const field of [signature, subdivision, grouping, swing])
+    field.addEventListener("change", () => {
+      // A new bar starts from the next Play, so the one playing isn't cut short.
+      if (lab.clock.running) lab.clock.stop();
+      if (field !== swing) pattern.value = "standard";
+      rebuild({ keep: field !== signature });
+      save();
+    });
+  pattern.addEventListener("change", () => {
+    if (lab.clock.running) lab.clock.stop();
+    usePattern(pattern.value);
+    save();
+  });
+  beats.addEventListener("change", ({ detail }) => {
+    const i = steps.findIndex((step) => step.pulse === detail.beat);
+    if (i >= 0) levels[i] = fromDot(detail.levels[detail.beat]);
+    showBar();
+    save();
+  });
+  accent.addEventListener("change", () => {
+    levels[0] = accent.checked ? 3 : 2;
+    showBar();
+    save();
+  });
+  stepsBox.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-step]");
+    if (!button) return;
+    const i = Number(button.dataset.step);
+    levels[i] = nextStepLevel(levels[i]);
+    paintStep(button, i);
+    beats.levels = dotLevels(steps, levels);
+    accent.checked = levels[0] === 3;
+    save();
+  });
+  $("saveCustom").addEventListener("click", () => {
+    custom = {
+      signature: plan.signature,
+      grouping: grouping.value || undefined,
+      subdivision: subdivision.value,
+      swing: swing.disabled ? 0 : Number(swing.value),
+      levels: [...levels],
+    };
+    fillPatterns();
+    pattern.value = "custom";
+    $("customNote").textContent =
+      `Saved as My pattern (${formatPattern(levels)}).`;
+    save();
+  });
+  sound.addEventListener("change", () => {
+    useSound();
+    save();
+  });
+  flash.addEventListener("change", save);
+  countIn.addEventListener("change", () => {
+    useCountIn();
+    save();
+  });
+  trainer.addEventListener("change", () => {
+    if (!lab.clock.running) idle();
+    save();
+  });
+  for (const slider of [trainerStep, trainerEvery, trainerTop])
+    slider.addEventListener("change", () => {
+      if (!lab.clock.running) idle();
+      save();
+    });
+  // A tempo change is saved once the − / + hold settles, so a reload keeps it.
+  let tempoSave = 0;
+  document.querySelector("lab-tempo").addEventListener("change", () => {
+    window.clearTimeout(tempoSave);
+    tempoSave = window.setTimeout(() => {
+      if (!lab.clock.running) save();
+    }, 400);
+  });
+
+  // ---------- Playing ----------
+  function report() {
+    const trained = reached > startBpm;
+    lab.result({
+      summary:
+        `${sessionBars} ${barsWord(sessionBars)} of ${plan.signature}` +
+        (trained
+          ? `, ${startBpm} up to ${reached} BPM`
+          : ` at ${startBpm} BPM`),
+      reps: sessionBars,
+      measurements: { BPM: startBpm, "top BPM": reached, bars: sessionBars },
+    });
+  }
+
+  let flashTimer = 0;
+  function flashNow(strong) {
+    metro.classList.add("flash");
+    metro.classList.toggle("strong", strong);
+    window.clearTimeout(flashTimer);
+    flashTimer = window.setTimeout(
+      () => metro.classList.remove("flash", "strong"),
+      110,
+    );
+  }
+
+  lab.clock.on("start", () => {
+    startBpm = lab.clock.bpm;
+    reached = startBpm;
+    status.textContent = "";
+  });
+
+  lab.clock.onBeat(
+    ({ time, bar, beat, bpm, writtenBpm, countingIn, ui }) => {
+      if (countingIn) {
+        ui(() => {
+          beats.clear();
+          status.textContent = `Count-in: ${beat + 1}`;
+        });
+        return;
+      }
+      // Speed trainer: the new tempo lands exactly on the downbeat it starts.
+      if (beat === 0 && trainer.checked) {
+        const next = trainerTempo(bar, Math.round(writtenBpm), {
+          step: trainerStep.value,
+          every: trainerEvery.value,
+          top: trainerTop.value,
+        });
+        if (next !== null) {
+          lab.clock.setBpm(next, time);
+          reached = next;
+          bpm = next * lab.clock.speed;
+        }
+      }
+      const seconds = 60 / bpm;
+      for (const i of byBeat[beat] ?? []) {
+        const level = levels[i];
+        if (!level) continue;
+        const at = time + (steps[i].at - beat) * seconds;
+        if (level === 1)
+          lab.sound.click(at, { volume: SOFT, sound: sound.value });
+        else lab.sound.click(at, { accent: level === 3, sound: sound.value });
+      }
+      const pulseStart = steps.findIndex(
+        (step) => step.pulse >= 0 && step.at === beat,
+      );
+      const tempoNow = Math.round(bpm / lab.clock.speed);
+      ui(() => {
+        if (pulseStart >= 0) {
+          const pulse = steps[pulseStart].pulse;
+          beats.highlight(pulse);
+          if (
+            levels[pulseStart] > 0 &&
+            (flash.value === "beat" || (flash.value === "bar" && pulse === 0))
+          )
+            flashNow(pulse === 0);
+        }
+        if (beat !== 0) return;
+        sessionBars += 1;
+        const left = trainerEvery.value - (bar % trainerEvery.value);
+        status.textContent = trainer.checked
+          ? `Bar ${bar + 1} · ${tempoNow} BPM · ` +
+            (tempoNow < trainerTop.value
+              ? `+${trainerStep.value} in ${left} ${barsWord(left)}`
+              : "top speed")
+          : `Bar ${bar + 1}`;
+        if (bar === 0) report();
+      });
+    },
+    { duringCountIn: true },
+  );
+
+  lab.clock.on("stop", () => {
+    beats.clear();
+    metro.classList.remove("flash", "strong");
+    if (sessionBars) report();
+    // After a speed-trainer run, the tempo goes back to where it started.
+    if (reached > startBpm) {
+      status.textContent = `You went from ${startBpm} to ${reached} BPM.`;
+      lab.clock.bpm = startBpm;
+    } else idle();
+    save();
+  });
+</script>

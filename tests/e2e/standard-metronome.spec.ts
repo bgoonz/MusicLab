@@ -1,0 +1,276 @@
+import { expect, test, type Frame, type Page } from "@playwright/test";
+import type {} from "../../packages/sdk/src/index"; // window.lab typing
+import { toolFrame } from "./helpers";
+
+/**
+ * Standard Metronome (Bryan, 10 December: "a normal Metronome template that literally just says standard
+ * Metronome"). The clicks are recorded where the tool asks for them, with their audio-clock times, so the
+ * spacing of beats, groups and subdivisions is checked exactly; nothing is heard.
+ */
+
+interface Click {
+  time: number;
+  accent: boolean;
+  volume: number;
+}
+
+const toolPage = (page: Page): Frame =>
+  page
+    .frames()
+    .find((f) => f !== page.mainFrame() && f.url().includes("/run"))!;
+
+/** Open the metronome's public page and record every click it schedules. */
+async function openMetronome(page: Page) {
+  await page.goto("/practice/online-metronome");
+  const view = toolFrame(page);
+  await expect(view.getByRole("button", { name: "Play" })).toBeVisible();
+  await expect(view.locator("#subdivision option")).not.toHaveCount(0);
+  const frame = toolPage(page);
+  await frame.evaluate(() => {
+    const recorded: { time: number; accent: boolean; volume: number }[] = [];
+    Object.assign(window, { metronomeClicks: recorded });
+    const click = window.lab.sound.click;
+    window.lab.sound.click = (time, options) => {
+      if (time !== undefined)
+        recorded.push({
+          time,
+          accent: options?.accent ?? false,
+          volume: options?.volume ?? 1,
+        });
+      click(time, { ...options, volume: 0 });
+    };
+  });
+  return {
+    view,
+    frame,
+    clicks: () => frame.evaluate<Click[]>("window.metronomeClicks"),
+    setTempo: async (bpm: number) => {
+      const field = view.getByLabel("Tempo in BPM");
+      await field.fill(String(bpm));
+      await field.press("Enter");
+      await expect
+        .poll(() => frame.evaluate(() => window.lab.clock.bpm))
+        .toBe(bpm);
+    },
+    /** Play until the status says `bar`, then stop. */
+    playUntil: async (bar: string) => {
+      await view.getByRole("button", { name: "Play" }).press("Enter");
+      await expect(view.locator("#status")).toContainText(bar, {
+        timeout: 10_000,
+      });
+      await view.getByRole("button", { name: "Stop" }).press("Enter");
+    },
+  };
+}
+
+/** Open the Settings card and wait for the tool's frame to finish growing around it. */
+async function openSettings(page: Page) {
+  const view = toolFrame(page);
+  // Right after the page opens the frame may still be moving under the click: click until it's open.
+  await expect(async () => {
+    if ((await view.locator("#advanced").getAttribute("open")) === null)
+      await view.locator("summary", { hasText: "Settings" }).click();
+    await expect(view.locator("#advanced")).toHaveAttribute("open", "", {
+      timeout: 1000,
+    });
+  }).toPass();
+  const frame = page.locator('iframe[data-testid="tool-iframe"]');
+  let last = -1;
+  await expect
+    .poll(
+      async () => {
+        const height = Math.round((await frame.boundingBox())?.height ?? 0);
+        const settled = height === last;
+        last = height;
+        return settled;
+      },
+      { intervals: [300] },
+    )
+    .toBe(true);
+}
+
+const gaps = (clicks: Click[]) =>
+  clicks
+    .slice(1)
+    .map((c, i) => Math.round((c.time - clicks[i]!.time) * 1000) / 1000);
+const kinds = (clicks: Click[]) =>
+  clicks.map((c) => (c.accent ? "X" : c.volume < 1 ? "." : "x")).join("");
+
+test("4/4 quarter notes by default: an accent, then three beats a beat apart", async ({
+  page,
+}) => {
+  const { view, clicks, setTempo, playUntil } = await openMetronome(page);
+  await expect(view.locator("#signature")).toHaveValue("4/4");
+  await expect(view.locator("#feel")).toHaveText("BPM counts quarter notes");
+  await setTempo(240);
+  await playUntil("Bar 2");
+  const heard = (await clicks()).slice(0, 5);
+  expect(kinds(heard)).toBe("Xxxx" + "X");
+  for (const gap of gaps(heard)) expect(gap).toBeCloseTo(0.25, 3);
+});
+
+test("7/8 grouped 2+2+3 clicks the group starts, uneven, and the grouping can be changed", async ({
+  page,
+}) => {
+  const { view, clicks, setTempo, playUntil } = await openMetronome(page);
+  await view.locator("#signature").selectOption("7/8");
+  await expect(view.locator("#feel")).toHaveText(
+    "Groups 2 + 2 + 3 · BPM counts eighth notes",
+  );
+  await expect(view.locator("lab-beats .lab-beat")).toHaveCount(3);
+  await view.locator("#subdivision").selectOption("1"); // Groups
+  await setTempo(300); // an eighth every 0.2 s
+  await playUntil("Bar 2");
+  const bar = (await clicks()).slice(0, 4);
+  expect(kinds(bar)).toBe("XxxX");
+  expect(gaps(bar)).toEqual([0.4, 0.4, 0.6]);
+
+  // 3 + 2 + 2: the long group first.
+  await openSettings(page);
+  await view.locator("#grouping").selectOption("3+2+2");
+  await expect(view.locator("#feel")).toHaveText(
+    "Groups 3 + 2 + 2 · BPM counts eighth notes",
+  );
+  const before = (await clicks()).length;
+  await playUntil("Bar 2");
+  expect(gaps((await clicks()).slice(before, before + 4))).toEqual([
+    0.6, 0.4, 0.4,
+  ]);
+});
+
+test("6/8 counts dotted quarters, three eighths to a beat, softer between", async ({
+  page,
+}) => {
+  const { view, clicks, setTempo, playUntil } = await openMetronome(page);
+  await view.locator("#signature").selectOption("6/8");
+  await expect(view.locator("#feel")).toHaveText(
+    "2 beats of three eighths · BPM counts dotted quarter notes",
+  );
+  await expect(view.locator("lab-beats .lab-beat")).toHaveCount(2);
+  await expect(view.locator("#subdivision option")).toHaveText([
+    "Dotted quarters",
+    "Eighths",
+    "Sixteenths",
+  ]);
+  await view.locator("#subdivision").selectOption("2");
+  await setTempo(120); // a dotted quarter every 0.5 s
+  await playUntil("Bar 2");
+  const bar = (await clicks()).slice(0, 7);
+  expect(kinds(bar)).toBe("X..x.." + "X");
+  for (const gap of gaps(bar)) expect(gap).toBeCloseTo(1 / 6, 3);
+});
+
+test("tapping a dot silences that beat, and the accent can be turned off", async ({
+  page,
+}) => {
+  const { view, clicks, setTempo, playUntil } = await openMetronome(page);
+  const second = view.getByRole("button", { name: /^Beat 2,/ });
+  await second.click(); // normal → accent
+  await second.click(); // accent → silent
+  await expect(second).toHaveAttribute("aria-label", "Beat 2, silent");
+  await openSettings(page);
+  await view.getByLabel("Accent the first beat").uncheck();
+  await expect(view.getByRole("button", { name: /^Beat 1,/ })).toHaveAttribute(
+    "aria-label",
+    "Beat 1, normal",
+  );
+  await setTempo(240);
+  await playUntil("Bar 2");
+  const heard = (await clicks()).slice(0, 4);
+  expect(kinds(heard)).toBe("xxx" + "x");
+  expect(gaps(heard)).toEqual([0.5, 0.25, 0.25]);
+});
+
+test("a preset loads its bar, and a pattern of your own is saved and comes back", async ({
+  page,
+}) => {
+  const { view, clicks, setTempo, playUntil } = await openMetronome(page);
+  await openSettings(page);
+  await view.locator("#pattern").selectOption("bossa");
+  await expect(view.locator("#signature")).toHaveValue("4/4");
+  await expect(view.locator("#subdivision")).toHaveValue("4");
+  await expect(view.locator("#steps button")).toHaveCount(16);
+  await setTempo(120); // a sixteenth every 0.125 s
+  await playUntil("Bar 2");
+  const bar = (await clicks()).filter(
+    (c, _, all) => c.time < all[0]!.time + 1.999,
+  );
+  const hits = bar
+    .filter((c) => c.volume === 1)
+    .map((c) => Math.round((c.time - bar[0]!.time) / 0.125));
+  expect(hits).toEqual([0, 3, 6, 10, 13]);
+
+  // Shuffle: the first and last note of each triplet.
+  await view.locator("#pattern").selectOption("shuffle");
+  await expect(view.locator("#subdivision")).toHaveValue("3");
+  await expect(view.locator("#steps button")).toHaveCount(12);
+
+  // Make the third step an accent and save it as My pattern; a reload brings it back.
+  await view.locator("#steps button").nth(2).click(); // soft → silent
+  await view.locator("#steps button").nth(2).click(); // silent → normal
+  await view.locator("#steps button").nth(2).click(); // normal → accent
+  await expect(view.locator("#steps button").nth(2)).toHaveAttribute(
+    "aria-label",
+    "Step 3: accent",
+  );
+  await view.getByRole("button", { name: "Save as my pattern" }).click();
+  await expect(view.locator("#pattern")).toHaveValue("custom");
+  await page.reload();
+  const again = toolFrame(page);
+  await expect(again.locator("#pattern")).toHaveValue("custom");
+  await expect(again.locator("#steps button").nth(2)).toHaveAttribute(
+    "aria-label",
+    "Step 3: accent",
+  );
+  await expect(again.locator("#subdivision")).toHaveValue("3");
+});
+
+test("swing moves every second eighth to the last triplet", async ({
+  page,
+}) => {
+  const { view, clicks, setTempo, playUntil } = await openMetronome(page);
+  await view.locator("#subdivision").selectOption("2");
+  await openSettings(page);
+  await view.locator("#swing").selectOption("1");
+  await setTempo(120);
+  await playUntil("Bar 2");
+  const heard = (await clicks()).slice(0, 3);
+  expect(heard[1]!.time - heard[0]!.time).toBeCloseTo(1 / 3, 3);
+  expect(heard[2]!.time - heard[0]!.time).toBeCloseTo(0.5, 3);
+});
+
+test("the speed trainer speeds up on the downbeat and puts the tempo back after", async ({
+  page,
+}) => {
+  const { view, frame, clicks, setTempo, playUntil } =
+    await openMetronome(page);
+  await openSettings(page);
+  await view.getByLabel("Speed trainer: speed up as you play").check();
+  await frame.evaluate(() => {
+    for (const [id, value] of [
+      ["trainerStep", 20],
+      ["trainerEvery", 1],
+      ["trainerTop", 260],
+    ] as const) {
+      const slider = document.getElementById(id) as HTMLElement & {
+        value: number;
+      };
+      slider.value = value;
+      slider.dispatchEvent(new Event("change"));
+    }
+  });
+  await expect(view.locator("#status")).toHaveText(
+    "Speed trainer: +20 BPM every 1 bar, up to 260.",
+  );
+  await setTempo(240);
+  await playUntil("Bar 3");
+  const heard = await clicks();
+  const downbeats = heard.filter((c) => c.accent).slice(0, 3);
+  // Bar 1 at 240 (four 0.25 s beats), bar 2 at 260.
+  expect(downbeats[1]!.time - downbeats[0]!.time).toBeCloseTo(1, 3);
+  expect(downbeats[2]!.time - downbeats[1]!.time).toBeCloseTo(240 / 260, 3);
+  await expect(view.locator("#status")).toHaveText(
+    "You went from 240 to 260 BPM.",
+  );
+  expect(await frame.evaluate(() => window.lab.clock.bpm)).toBe(240);
+});

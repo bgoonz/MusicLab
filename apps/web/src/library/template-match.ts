@@ -5,6 +5,20 @@ import type { Template } from "./templates";
  * only needs to be good enough to offer the template: "Build my own anyway" is always one click away.
  */
 const SYNONYMS: Record<string, string[]> = {
+  "standard-metronome": [
+    "metronome",
+    "click track",
+    "tap tempo",
+    "time signature",
+    "odd meter",
+    "7/8",
+    "6/8",
+    "subdivision",
+    "accent",
+    "beat",
+    "bpm",
+    "speed trainer",
+  ],
   "gap-click-ramp": [
     "metronome",
     "click",

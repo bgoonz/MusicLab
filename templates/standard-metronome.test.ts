@@ -1,0 +1,323 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { parseToolFile } from "../packages/protocol/src/index";
+import { optionValue } from "../packages/protocol/src/settings";
+
+/**
+ * The Standard Metronome's meter, grouping and pattern maths, run from the template itself: the block
+ * between `pattern-math:start` and `pattern-math:end` is pure (no `lab`, no DOM), so it runs here as is.
+ */
+const source = readFileSync(
+  new URL("./standard-metronome.html", import.meta.url),
+  "utf8",
+);
+const block =
+  /\/\* pattern-math:start \*\/([\s\S]*?)\/\* pattern-math:end \*\//.exec(
+    source,
+  )![1]!;
+
+interface Plan {
+  signature: string;
+  kind: "simple" | "compound" | "eighths";
+  pulses: number[];
+  clockBeats: number;
+  grouping: string | null;
+  counts: string;
+}
+interface Step {
+  at: number;
+  pulse: number;
+}
+interface Preset {
+  id: string;
+  name: string;
+  signature: string;
+  subdivision: string;
+  swing?: number;
+  pattern: string;
+  grouping?: string;
+}
+const math = new Function(
+  `${block}; return { SIGNATURES, meterPlan, perBeat, subdivisionsFor, fitSubdivision, barSteps, canSwing, standardLevels, dotLevels, parsePattern, formatPattern, PRESETS, nextStepLevel, trainerTempo };`,
+)() as {
+  SIGNATURES: Record<
+    string,
+    { kind: string; beats?: number; groupings?: string[] }
+  >;
+  meterPlan: (signature: string, grouping?: string) => Plan;
+  perBeat: (plan: Plan, subdivision: string) => number | null;
+  subdivisionsFor: (plan: Plan) => [string, string][];
+  fitSubdivision: (plan: Plan, subdivision: string) => string;
+  barSteps: (plan: Plan, subdivision: string, swing?: number) => Step[];
+  canSwing: (plan: Plan, subdivision: string) => boolean;
+  standardLevels: (
+    steps: Step[],
+    dots: number[] | null,
+    accentFirst?: boolean,
+  ) => number[];
+  dotLevels: (steps: Step[], levels: number[]) => number[];
+  parsePattern: (text: string) => number[];
+  formatPattern: (levels: number[]) => string;
+  PRESETS: Preset[];
+  nextStepLevel: (level: number) => number;
+  trainerTempo: (
+    bar: number,
+    bpm: number,
+    o: { step: number; every: number; top: number },
+  ) => number | null;
+};
+const manifest = parseToolFile(source).manifest;
+const setting = (key: string) => {
+  const field = manifest.settings!.find((s) => s.key === key)!;
+  return field.type === "select" ? field.options.map(optionValue) : [];
+};
+
+describe("Standard Metronome meters", () => {
+  it("offers every time signature asked for, and the manifest and the page list the same ones", () => {
+    const wanted = [
+      "1/4",
+      "2/4",
+      "3/4",
+      "4/4",
+      "5/4",
+      "6/4",
+      "3/8",
+      "5/8",
+      "6/8",
+      "7/8",
+      "9/8",
+      "12/8",
+    ];
+    expect(Object.keys(math.SIGNATURES).sort()).toEqual([...wanted].sort());
+    expect(setting("signature")).toEqual(wanted);
+    const onPage = [
+      ...source.matchAll(/<option(?: selected)?>(\d+\/\d+)<\/option>/g),
+    ].map((m) => m[1]);
+    expect(onPage).toEqual(wanted);
+  });
+
+  it("counts x/4 in quarter notes, one dot a beat", () => {
+    for (let beats = 1; beats <= 6; beats += 1) {
+      const plan = math.meterPlan(`${beats}/4`);
+      expect(plan).toMatchObject({
+        kind: "simple",
+        clockBeats: beats,
+        counts: "quarter notes",
+        grouping: null,
+      });
+      expect(plan.pulses).toEqual(Array(beats).fill(1));
+    }
+  });
+
+  it("counts 6/8, 9/8 and 12/8 in dotted quarters, each beat three eighths", () => {
+    for (const [signature, beats] of [
+      ["6/8", 2],
+      ["9/8", 3],
+      ["12/8", 4],
+    ] as const) {
+      const plan = math.meterPlan(signature);
+      expect(plan).toMatchObject({
+        kind: "compound",
+        clockBeats: beats,
+        counts: "dotted quarter notes",
+      });
+      expect(plan.grouping).toBe(Array(beats).fill(3).join("+"));
+      // Eighths are three to a dot: 6/8 has six of them, 12/8 twelve.
+      const eighths = math.barSteps(plan, "2");
+      expect(eighths).toHaveLength(beats * 3);
+      expect(eighths.filter((s) => s.pulse >= 0).map((s) => s.at)).toEqual(
+        Array.from({ length: beats }, (_, i) => i),
+      );
+      expect(math.barSteps(plan, "4")).toHaveLength(beats * 6);
+    }
+  });
+
+  it("groups 5/8 and 7/8 in eighths, and the grouping is chosen", () => {
+    expect(math.meterPlan("7/8").pulses).toEqual([2, 2, 3]);
+    expect(math.meterPlan("7/8", "3+2+2").pulses).toEqual([3, 2, 2]);
+    expect(math.meterPlan("7/8", "2+3+2").pulses).toEqual([2, 3, 2]);
+    expect(math.meterPlan("5/8", "3+2").pulses).toEqual([3, 2]);
+    // A grouping that doesn't fit the meter falls back to its first one.
+    expect(math.meterPlan("5/8", "2+2+3").pulses).toEqual([2, 3]);
+    for (const signature of ["5/8", "7/8"]) {
+      const plan = math.meterPlan(signature);
+      expect(plan.clockBeats).toBe(Number(signature.split("/")[0]));
+      expect(plan.counts).toBe("eighth notes");
+    }
+    // Every grouping in the meters is a choice in the manifest's grouping setting.
+    const groupings = Object.values(math.SIGNATURES)
+      .flatMap((m) => m.groupings ?? [])
+      .filter((g) => g !== "1+1+1");
+    expect(setting("grouping").sort()).toEqual([...groupings].sort());
+  });
+
+  it("clicks only the group starts in 7/8 'Groups', at uneven spacing, and every eighth with Eighths", () => {
+    const plan = math.meterPlan("7/8", "2+2+3");
+    expect(math.barSteps(plan, "1")).toEqual([
+      { at: 0, pulse: 0 },
+      { at: 2, pulse: 1 },
+      { at: 4, pulse: 2 },
+    ]);
+    const eighths = math.barSteps(plan, "2");
+    expect(eighths.map((s) => s.at)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(eighths.map((s) => s.pulse)).toEqual([0, -1, 1, -1, 2, -1, -1]);
+    expect(math.barSteps(plan, "4")).toHaveLength(14);
+  });
+
+  it("counts 3/8 as three eighths, with no grouping to choose", () => {
+    const plan = math.meterPlan("3/8");
+    expect(plan).toMatchObject({
+      kind: "eighths",
+      pulses: [1, 1, 1],
+      clockBeats: 3,
+      grouping: null,
+    });
+    expect(math.subdivisionsFor(plan).map(([v]) => v)).toEqual(["2", "4"]);
+    expect(math.barSteps(plan, "1")).toHaveLength(3); // "Beats" fits to eighths here
+  });
+});
+
+describe("Standard Metronome subdivisions", () => {
+  it("splits a 4/4 beat in 1, 2, 3 or 4, evenly", () => {
+    const plan = math.meterPlan("4/4");
+    for (const [sub, per] of [
+      ["1", 1],
+      ["2", 2],
+      ["3", 3],
+      ["4", 4],
+    ] as const) {
+      const steps = math.barSteps(plan, sub);
+      expect(steps).toHaveLength(4 * per);
+      steps.forEach((step, i) => expect(step.at).toBeCloseTo(i / per, 9));
+    }
+  });
+
+  it("offers triplets only where a beat splits in two, and moves them to eighths elsewhere", () => {
+    expect(math.subdivisionsFor(math.meterPlan("4/4")).map(([v]) => v)).toEqual(
+      ["1", "2", "3", "4"],
+    );
+    expect(math.subdivisionsFor(math.meterPlan("6/8")).map(([v]) => v)).toEqual(
+      ["1", "2", "4"],
+    );
+    expect(math.subdivisionsFor(math.meterPlan("7/8")).map(([v]) => v)).toEqual(
+      ["1", "2", "4"],
+    );
+    expect(math.fitSubdivision(math.meterPlan("6/8"), "3")).toBe("2");
+    expect(math.fitSubdivision(math.meterPlan("7/8"), "3")).toBe("2");
+    expect(math.perBeat(math.meterPlan("6/8"), "3")).toBeNull();
+  });
+
+  it("swings every second eighth to the last triplet, and every second sixteenth by a third of one", () => {
+    const plan = math.meterPlan("4/4");
+    const eighths = math.barSteps(plan, "2", 1);
+    expect(eighths[1]!.at).toBeCloseTo(2 / 3, 9);
+    expect(eighths[2]!.at).toBe(1);
+    expect(math.barSteps(plan, "2", 0.5)[1]!.at).toBeCloseTo(0.5 + 1 / 12, 9);
+    expect(math.barSteps(plan, "4", 1)[1]!.at).toBeCloseTo(0.25 + 1 / 12, 9);
+    // No swing on triplets or in compound time.
+    expect(math.canSwing(plan, "3")).toBe(false);
+    expect(math.canSwing(math.meterPlan("6/8"), "2")).toBe(false);
+    expect(math.barSteps(math.meterPlan("6/8"), "2", 1)[1]!.at).toBeCloseTo(
+      1 / 3,
+      9,
+    );
+  });
+
+  it("keeps every step inside the bar, in order", () => {
+    for (const signature of Object.keys(math.SIGNATURES))
+      for (const sub of ["1", "2", "3", "4"])
+        for (const swing of [0, 1]) {
+          const plan = math.meterPlan(signature);
+          const steps = math.barSteps(plan, sub, swing);
+          expect(steps[0]).toEqual({ at: 0, pulse: 0 });
+          for (let i = 1; i < steps.length; i += 1)
+            expect(steps[i]!.at).toBeGreaterThan(steps[i - 1]!.at);
+          expect(steps.at(-1)!.at).toBeLessThan(plan.clockBeats);
+          expect(steps.filter((s) => s.pulse >= 0)).toHaveLength(
+            plan.pulses.length,
+          );
+        }
+  });
+});
+
+describe("Standard Metronome patterns", () => {
+  it("accents the first beat by default, plays the other dots normally and the in-betweens softly", () => {
+    const steps = math.barSteps(math.meterPlan("3/4"), "2");
+    expect(math.formatPattern(math.standardLevels(steps, null))).toBe("X.x.x.");
+    expect(math.formatPattern(math.standardLevels(steps, null, false))).toBe(
+      "x.x.x.",
+    );
+    // Dots tapped to accent (2), normal (1) or silent (0) carry onto their steps.
+    expect(math.formatPattern(math.standardLevels(steps, [1, 2, 0]))).toBe(
+      "x.X.-.",
+    );
+    expect(math.dotLevels(steps, math.parsePattern("x.X.-."))).toEqual([
+      1, 2, 0,
+    ]);
+  });
+
+  it("reads and writes pattern text", () => {
+    expect(math.parsePattern("X.x- | x")).toEqual([3, 1, 2, 0, 2]);
+    expect(math.formatPattern([3, 1, 2, 0])).toBe("X.x-");
+  });
+
+  it("cycles a tapped step normal → accent → soft → silent → normal", () => {
+    expect([2, 3, 1, 0].map(math.nextStepLevel)).toEqual([3, 1, 0, 2]);
+  });
+
+  it("has every preset asked for, each a whole bar of its meter, starting on a heard downbeat", () => {
+    const ids = math.PRESETS.map((p) => p.id);
+    expect(ids).toEqual([
+      "two-beat-march",
+      "two-beat-cut",
+      "eight-beat",
+      "eight-beat-back",
+      "sixteen-beat",
+      "sixteen-beat-back",
+      "swing",
+      "waltz",
+      "shuffle",
+      "bossa",
+      "latin",
+    ]);
+    expect(setting("pattern")).toEqual(["standard", ...ids]);
+    for (const preset of math.PRESETS) {
+      const plan = math.meterPlan(preset.signature, preset.grouping);
+      expect(math.fitSubdivision(plan, preset.subdivision), preset.id).toBe(
+        preset.subdivision,
+      );
+      const steps = math.barSteps(plan, preset.subdivision, preset.swing ?? 0);
+      expect(math.parsePattern(preset.pattern), preset.id).toHaveLength(
+        steps.length,
+      );
+      expect(math.parsePattern(preset.pattern)[0], preset.id).toBeGreaterThan(
+        0,
+      );
+    }
+  });
+
+  it("plays the clave hits where the claves go", () => {
+    const hits = (id: string) =>
+      math
+        .parsePattern(math.PRESETS.find((p) => p.id === id)!.pattern)
+        .flatMap((l, i) => (l >= 2 ? [i] : []));
+    expect(hits("bossa")).toEqual([0, 3, 6, 10, 13]);
+    expect(hits("latin")).toEqual([0, 3, 6, 10, 12]);
+    // Shuffle: the first and last of each triplet.
+    expect(hits("shuffle")).toEqual([0, 3, 6, 9]);
+    expect(
+      math.parsePattern("X-.x-.x-.x-.").filter((l) => l === 1),
+    ).toHaveLength(4);
+  });
+});
+
+describe("Standard Metronome speed trainer", () => {
+  const plan = { step: 4, every: 4, top: 100 };
+  it("speeds up on the downbeat of every Nth bar, never past the top", () => {
+    expect(math.trainerTempo(0, 80, plan)).toBeNull();
+    expect(math.trainerTempo(3, 80, plan)).toBeNull();
+    expect(math.trainerTempo(4, 80, plan)).toBe(84);
+    expect(math.trainerTempo(8, 98, plan)).toBe(100);
+    expect(math.trainerTempo(12, 100, plan)).toBeNull();
+  });
+});

@@ -88,6 +88,18 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     skills: ["ear", "pitch"],
   },
   {
+    ...practiceRoute("standard-metronome"),
+    title: "Online Metronome – Any Time Signature, Free",
+    searchTitle: "Online Metronome",
+    description:
+      "A free online metronome with tap tempo, 1/4 to 12/8, 5/8 and 7/8 groupings, subdivisions, accents, groove patterns and a speed trainer. No account needed.",
+    trains:
+      "Steady time at any tempo and in any meter. Hear the beat you count, with the subdivisions between, and accent or silence beats to practise feeling the bar rather than hearing every click.",
+    example:
+      "Set 7/8 grouped 2+2+3 at 200 eighth notes per minute with eighths on. Play a scale in the groups for two minutes, then silence the second group's beat and keep it steady.",
+    skills: ["timing", "rhythm"],
+  },
+  {
     ...practiceRoute("gap-click-ramp"),
     title: "Metronome with Silent Bars – Gap Click Trainer",
     searchTitle: "Metronome with Silent Bars",

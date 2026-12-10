@@ -22,6 +22,10 @@ const previews: Record<string, [headline: string, crop: string]> = {
     "Mark phrases and play them by ear",
     "#markers, lab-keyboard",
   ],
+  "standard-metronome": [
+    "A metronome for any time signature",
+    ".meter-row, .dots, lab-tempo, lab-play-button",
+  ],
   "gap-click-ramp": [
     "Keep the beat when the click drops out",
     ".ramp > .lab-center, #pad",
@@ -212,6 +216,14 @@ const startBacking = (chord: string) => async (_: Page, frame: Frame) => {
 const prepare: Partial<
   Record<string, (page: Page, frame: Frame) => Promise<void>>
 > = {
+  "standard-metronome": async (_, frame) => {
+    await frame.locator("#signature").selectOption("7/8");
+    await frame.locator("#subdivision").selectOption("2");
+    await frame.locator("lab-play-button button").press("Enter");
+    await expect(frame.locator("#status")).toHaveText("Bar 2", {
+      timeout: 9_000,
+    });
+  },
   "offbeat-click-ladder": async (_, frame) => {
     await frame.locator("lab-play-button button").press("Enter");
     await expect(frame.locator("#phase")).toHaveText("Click on &", {
