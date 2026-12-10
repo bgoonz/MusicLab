@@ -111,6 +111,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Claude / Mac, `claude/standard-metronome` (worktree `.claude/worktrees/standard-metronome`): Standard Metronome template (`templates/standard-metronome.html`, new), its unit and e2e tests, catalog entries (practice route, SEO, search details, synonyms, template picture), templates/README.md row.
 
 ## Work in progress
 
