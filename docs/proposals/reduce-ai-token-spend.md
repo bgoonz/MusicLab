@@ -1,6 +1,6 @@
 # Reduce AI token spend while preserving tool quality
 
-**Status** · Stages 1 and 2 built 10 December (behind a variant setting that defaults to today's prompt). The paid pilot ran on 10 December on Sonnet 5.5 and Haiku 5.5 for $8.22 of a $15 cap ([results](#pilot-results-10-december)). Quality waits on Bryan's blind rating. This proposal covers Practice Lab's AI tool builder, including create, refine and repair. The [investigation](../investigations/07-token-spend.md) covers the evidence and adjacent AI paths.
+**Status** · Stages 1 and 2 built 10 December (behind a variant setting that defaults to today's prompt). The paid pilot ran on 10 December on Sonnet 5.5 and Haiku 5.5 for $8.22 of a $15 cap. In Bryan's blind rating the smaller prompt wasn't worse (5 better, 6 worse, 13 the same) at about half the cost ([results](#pilot-results-10-december)). Next: the larger comparison or an internal canary. This proposal covers Practice Lab's AI tool builder, including create, refine and repair. The [investigation](../investigations/07-token-spend.md) covers the evidence and adjacent AI paths.
 
 ## Decision
 
@@ -96,7 +96,21 @@ The run used a separate OpenRouter key with a $15 total limit; the runner checks
 
 **What it shows so far.** On both models every tool built, and all but one on the first try (Haiku, full arm, one correction call). The smaller prompt **halved the cost** on both models: on Sonnet, $2.10 against $4.18. Most of the gap is the first call's cache write ($1.05 against $2.69); once the cache is warm, each build costs about a third less ($0.09 against $0.13). Each arm wrote its cache about once and read it after, as planned. Sonnet built in about 35 seconds a tool with either prompt. On Haiku the curated arm wrote more output (133k against 83k tokens) and took longer (42 s against 25 s). The tools were about the same size (11–12k characters).
 
-**Not known yet: quality.** Building and passing validation isn't the same as being good. Bryan rates the pairs blind in **Admin → System → Prompt comparison** (`/dev/models` locally, where ratings save into the run file for analysis). The run files are in `bench/results/prompt/` (git-ignored); import them on the live admin page with **Import a run file**. Twelve pairs per model can only show a large regression. If the curated arm isn't worse, the next step is the larger comparison or an internal canary (stage 4), not a rollout.
+**Bryan's blind rating (10 December, all 24 pairs).** He played each pair in the admin comparison with the arms hidden. Arm order was shuffled per pair.
+
+| | Smaller prompt better | Full better | About the same |
+| --- | --- | --- | --- |
+| Sonnet 5.5 | 1 (silent bars) | 3 (MIDI sight-reading, ii–V–I lesson, randomizer) | 8 |
+| Haiku 5.5 | 4 (silent bars, groove builder, ii–V–I lesson, randomizer) | 3 (MIDI sight-reading, loop file, drone) | 5 |
+| **Both** | **5** | **6** | **13** |
+
+- **Edits and repairs (10 pairs): no difference.** All were rated the same; four came back identical character for character. Here the smaller prompt is about 20–40% cheaper per call for the same result.
+- **New tools (14 pairs): a split, no clear winner.** 5 to 6, with 3 the same. The model changed the verdict on the same request (the ii–V–I lesson and the randomizer went one way on Sonnet and the other on Haiku), which looks like noise rather than a prompt effect.
+- **One consistent loss: MIDI sight-reading.** The full prompt won on both models. On Haiku, Bryan noted the smaller prompt's tool didn't show which computer keys to play. That's worth checking against the curated examples (`<lab-score>` plus MIDI input) before a canary.
+- **The randomizer** is the one fixture whose capability (`lab.randomizer`) no curated example shows. It went to the full prompt on Sonnet and the smaller one on Haiku, so there's no evidence yet that the missing example hurts.
+- Bryan's notes also flagged errors in some tools on both arms (Haiku groove builder; a Haiku MIDI tool that didn't work). Those count against the model, not the prompt.
+
+**Reading.** On these 24 pairs the smaller prompt is **not worse** and costs **about half**. With 24 pairs that's not proof of equivalence: zero net difference still allows a real loss of a few pairs in 20. As planned, the next step is not a rollout but either the larger comparison (60 fixtures, roughly $15–20 on Sonnet at these prices) or an internal canary behind the variant setting, after a look at the MIDI sight-reading gap. The run files are in `bench/results/prompt/` of the branch's worktree (git-ignored); import them on the live admin page with **Import a run file**.
 
 ## Stage 4 · Roll out or keep the baseline
 
