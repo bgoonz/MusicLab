@@ -167,7 +167,9 @@ describe("onsets", () => {
 
   it("ignores a steady sustained note after its attack", () => {
     const detector = new OnsetDetector({ sampleRate: RATE });
-    const note = tone(220, 1.5);
+    // After a moment of silence: the detector listens to the room for its first 100 ms.
+    const note = new Float32Array(Math.round(1.7 * RATE));
+    note.set(tone(220, 1.5), Math.round(0.2 * RATE));
     let count = 0;
     for (let i = 0; i < note.length; i += 128)
       count += detector.process(note.subarray(i, i + 128), i / RATE).length;

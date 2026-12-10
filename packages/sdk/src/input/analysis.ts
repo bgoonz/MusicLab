@@ -63,13 +63,25 @@ export { detectPitch } from "./pitch";
 export interface Onset {
   /** Audio-clock time of the attack. */
   time: number;
-  /** Loudness of the attack, 0–1 (RMS). */
+  /** Loudness of the attack, 0–1 (RMS at its peak, the first 5 ms). */
   level: number;
+  /**
+   * How much of the attack is above about 1 kHz, 0–1: a clap or a click is bright (0.5 and up), a
+   * marimba, piano or bass note dull. Tells a clap from the tool's own note through the speaker.
+   */
+  bright?: number;
 }
 
 /**
  * Finds note attacks (claps, plucks, taps, tongued notes) in a stream of audio blocks: a jump in
- * short-term energy well above the recent average. Self-contained so it can be copied into an
+ * short-term energy well above the recent average, in the whole signal or in its top end.
+ *
+ * The top end (above about 1 kHz, where a clap's energy is and a marimba, piano or bass note's
+ * mostly isn't) finds a clap while the tool's own notes ring through the speaker, which hid the clap
+ * from the whole-signal average. Both bands also need to clear a noise floor that follows the
+ * quietest recent level, so a noisy room doesn't trigger by itself; each fires once as it rises and
+ * re-arms only well under its threshold, on an envelope that rises at once and falls over 10 ms, so
+ * the ragged tail of a clap doesn't fire again. Self-contained so it can be copied into an
  * AudioWorklet as source text.
  */
 export class OnsetDetector {
@@ -77,42 +89,145 @@ export class OnsetDetector {
   ratio: number;
   minLevel: number;
   refractory: number;
+  /** How far above the noise floor an attack must be. */
+  floorRatio: number;
+  /** The top band: its cutoff (Hz) and how far above its recent average an attack must be. */
+  highCut: number;
+  highRatio: number;
+  highFloorRatio: number;
   slow = 0;
+  slowHigh = 0;
+  floor = 0;
+  floorHigh = 0;
+  envelope = 0;
+  envelopeHigh = 0;
+  /** Two one-pole high-pass stages (about 1.2 kHz): their last input and output samples. */
+  highPass = [0, 0, 0, 0];
+  armed = true;
+  armedHigh = true;
   lastOnset = -Infinity;
+  /** The last attack's peak in each band, for telling its tail from a new attack. */
+  lastPeak = 0;
+  lastPeakHigh = 0;
+  /** An attack being measured: its peak over the first 5 ms is its level. */
+  pending: { time: number; peak: number; peakHigh: number; hops: number } | null =
+    null;
+  /** When the first block arrived: the averages need about 100 ms of the room before they mean anything. */
+  began: number | null = null;
 
   constructor(options: {
     sampleRate: number;
     ratio?: number;
     minLevel?: number;
     refractory?: number;
+    floorRatio?: number;
+    highCut?: number;
+    highRatio?: number;
+    highFloorRatio?: number;
   }) {
     this.sampleRate = options.sampleRate;
     this.ratio = options.ratio ?? 2.5;
     this.minLevel = options.minLevel ?? 0.02;
-    this.refractory = options.refractory ?? 0.07;
+    // Long enough for a clap's two palms (a flam), short enough for a clap 50 ms after the tool's note.
+    this.refractory = options.refractory ?? 0.04;
+    this.floorRatio = options.floorRatio ?? 4;
+    this.highFloorRatio = options.highFloorRatio ?? 2;
+    this.highCut = options.highCut ?? 2000;
+    this.highRatio = options.highRatio ?? 2;
   }
 
   /** Feed one block of samples starting at `startTime`; returns any attacks in it. */
   process(block: Float32Array, startTime: number): Onset[] {
     const onsets: Onset[] = [];
     const hop = 64;
+    if (this.began === null) this.began = startTime;
+    const a = 1 / (1 + (2 * Math.PI * this.highCut) / this.sampleRate);
+    const state = this.highPass;
     for (let offset = 0; offset < block.length; offset += hop) {
       let sum = 0;
+      let sumHigh = 0;
       const end = Math.min(block.length, offset + hop);
-      for (let i = offset; i < end; i++) sum += block[i]! * block[i]!;
+      for (let i = offset; i < end; i++) {
+        const sample = block[i]!;
+        const first = a * (state[1]! + sample - state[0]!);
+        const second = a * (state[3]! + first - state[2]!);
+        state[0] = sample;
+        state[1] = first;
+        state[2] = first;
+        state[3] = second;
+        sum += sample * sample;
+        sumHigh += second * second;
+      }
       const level = Math.sqrt(sum / (end - offset));
+      const levelHigh = Math.sqrt(sumHigh / (end - offset));
       const time = startTime + offset / this.sampleRate;
+      const seconds = (end - offset) / this.sampleRate;
+      const release = Math.exp(-seconds / 0.01);
+      this.envelope = Math.max(level, this.envelope * release);
+      this.envelopeHigh = Math.max(levelHigh, this.envelopeHigh * release);
+
+      if (this.pending) {
+        this.pending.peak = Math.max(this.pending.peak, level);
+        this.pending.peakHigh = Math.max(this.pending.peakHigh, levelHigh);
+        if (++this.pending.hops >= 4) {
+          const { peak, peakHigh } = this.pending;
+          this.lastPeak = peak;
+          this.lastPeakHigh = peakHigh;
+          onsets.push({
+            time: this.pending.time,
+            level: peak,
+            bright: peak > 0 ? Math.min(1, peakHigh / peak) : 0,
+          });
+          this.pending = null;
+        }
+      }
+
+      const threshold = Math.max(
+        this.minLevel,
+        this.slow * this.ratio,
+        this.floor * this.floorRatio,
+      );
+      const thresholdHigh = Math.max(
+        this.minLevel * 0.5,
+        this.slowHigh * this.highRatio,
+        this.floorHigh * this.highFloorRatio,
+      );
+      // Soon after an attack, a new one has to stand well above where the last one's tail would be
+      // (a 30 ms decay), so a clap's ragged tail isn't taken for another.
+      const fade = Math.exp(-(time - this.lastOnset) / 0.03) * 2;
+      const rose =
+        (this.armed &&
+          this.envelope > threshold &&
+          this.envelope > this.lastPeak * fade) ||
+        (this.armedHigh &&
+          this.envelopeHigh > thresholdHigh &&
+          this.envelopeHigh > this.lastPeakHigh * fade);
+      // Re-armed only well under the threshold, so a decaying note hovering at it doesn't chatter.
+      if (this.envelope > threshold) this.armed = false;
+      else if (this.envelope < threshold * 0.5) this.armed = true;
+      if (this.envelopeHigh > thresholdHigh) this.armedHigh = false;
+      else if (this.envelopeHigh < thresholdHigh * 0.5) this.armedHigh = true;
       if (
-        level > this.minLevel &&
-        level > this.slow * this.ratio &&
-        time - this.lastOnset > this.refractory
+        rose &&
+        !this.pending &&
+        time - this.lastOnset > this.refractory &&
+        time - this.began >= 0.1
       ) {
-        onsets.push({ time, level });
+        this.pending = { time, peak: level, peakHigh: levelHigh, hops: 0 };
         this.lastOnset = time;
       }
+
       // Slow-moving average of the recent level (about 100 ms).
-      const alpha = 1 - Math.exp(-(end - offset) / (0.1 * this.sampleRate));
+      const alpha = 1 - Math.exp(-seconds / 0.1);
       this.slow += (level - this.slow) * alpha;
+      this.slowHigh += (levelHigh - this.slowHigh) * alpha;
+      // The noise floor drops to a quiet moment within 50 ms and creeps up over about 3 s; while it
+      // settles, it follows the room both ways.
+      const down = 1 - Math.exp(-seconds / 0.05);
+      const up = 1 - Math.exp(-seconds / (time - this.began < 0.1 ? 0.03 : 3));
+      this.floor += (level - this.floor) * (level < this.floor ? down : up);
+      this.floorHigh +=
+        (levelHigh - this.floorHigh) * (levelHigh < this.floorHigh ? down : up);
     }
     return onsets;
   }

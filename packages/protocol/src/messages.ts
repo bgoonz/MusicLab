@@ -90,6 +90,8 @@ export const InputEventSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("onset"),
     level: z.number().min(0).max(1),
+    /** How much of the attack is above about 1 kHz (a clap is bright, a marimba note dull). */
+    bright: z.number().min(0).max(1).optional(),
     at: z.number(),
   }),
   z.object({ kind: z.literal("level"), value: z.number().min(0).max(1) }),

@@ -45,7 +45,7 @@ class LabInput extends AudioWorkletProcessor {
     const channel = inputs[0] && inputs[0][0];
     if (!channel) return true;
     for (const onset of this.detector.process(channel, currentTime)) {
-      this.port.postMessage({ type: "onset", time: onset.time, level: onset.level });
+      this.port.postMessage({ type: "onset", time: onset.time, level: onset.level, bright: onset.bright });
     }
     this.frame.copyWithin(0, channel.length);
     this.frame.set(channel, this.frame.length - channel.length);
@@ -321,6 +321,7 @@ export class InputBroker {
         type: "onset" | "frame";
         time: number;
         level?: number;
+        bright?: number;
         samples?: Float32Array;
       }>,
     ) => {
@@ -329,6 +330,9 @@ export class InputBroker {
         this.#send({
           kind: "onset",
           level: Math.min(1, message.level ?? 0),
+          ...(typeof message.bright === "number"
+            ? { bright: Math.min(1, Math.max(0, message.bright)) }
+            : {}),
           at: toWallClock(message.time),
         });
         return;
