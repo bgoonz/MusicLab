@@ -57,7 +57,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 <a id="a18"></a>
 
-- [ ] **A18. Name the app on Google's sign-in page** (~5 min, free). Google's sign-in screen in the app says "to continue to project-138237056136" because the OAuth consent screen has no app name. Google Cloud console (project practice-lab-dev-9d0aa3, your second Google account) › APIs & Services › OAuth consent screen › Branding: set the app name to **Practice Lab** (and optionally the logo and practicelabmusic.com links), then Save. Or tell the mobile app session it may do it.
+- [x] **A18. Name the app on Google's sign-in page** (done 9 December: "Practice Lab" and the metronome logo, verified and published) (~5 min, free). Google's sign-in screen in the app says "to continue to project-138237056136" because the OAuth consent screen has no app name. Google Cloud console (project practice-lab-dev-9d0aa3, your second Google account) › APIs & Services › OAuth consent screen › Branding: set the app name to **Practice Lab** (and optionally the logo and practicelabmusic.com links), then Save. Or tell the mobile app session it may do it.
 
 <a id="a16"></a>
 
