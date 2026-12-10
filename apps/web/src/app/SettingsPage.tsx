@@ -38,9 +38,10 @@ import { SETTINGS as T } from "./SettingsPage.messages";
 import { Text } from "./RichText";
 import { APP_BUILD, APP_BUILT_AT, IS_NATIVE } from "../platform";
 import { WEB_ONLY_BETA } from "./features";
+import { MORE_NAV } from "./nav";
 import { FEEDBACK_FORM } from "./ContactForm";
 import { SignInButton } from "./SignInButton";
-import { Button, Card, Field, Notice, PageHeader } from "../ui";
+import { Button, ButtonLink, Card, Field, Notice, PageHeader } from "../ui";
 
 const c = classes(styles);
 
@@ -295,6 +296,23 @@ export function SettingsPage() {
                     </label>
                   ))}
                 </div>
+                {IS_NATIVE &&
+                  MORE_NAV.some(
+                    (item) =>
+                      item.beta && settings.betaFeatures.includes(item.beta),
+                  ) && (
+                    <div className="row" data-testid="beta-open">
+                      {MORE_NAV.filter(
+                        (item) =>
+                          item.beta &&
+                          settings.betaFeatures.includes(item.beta),
+                      ).map((item) => (
+                        <ButtonLink key={item.to} to={item.to}>
+                          {T.beta.open(item.label)}
+                        </ButtonLink>
+                      ))}
+                    </div>
+                  )}
               </Card>
 
               <Card

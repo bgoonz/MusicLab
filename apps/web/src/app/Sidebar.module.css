@@ -285,3 +285,17 @@
     inset: -7px -4px;
   }
 }
+
+/* The iOS and Android app on phones: the tab bar is the navigation (TabBar.tsx), so there is no menu button
+   or drawer; what the drawer alone held (theme, account, feedback, beta pages) is on the Settings tab. The
+   bar keeps the height the 44px button gave it. */
+@media (max-width: 960px), (max-height: 500px) {
+  :global(html.native-app) .menu-button,
+  :global(html.native-app) .menu,
+  :global(html.native-app) .scrim {
+    display: none;
+  }
+  :global(html.native-app) .top {
+    min-height: 44px;
+  }
+}

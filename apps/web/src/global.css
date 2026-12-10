@@ -848,6 +848,17 @@ a.button.disabled {
     font-size: clamp(28px, 7.4vw, 34px);
   }
 }
+/* The app's tool screen (ToolPage.tsx, PracticePage.tsx in the app's build): the tool, then one row that opens
+   everything else (tool/ToolAbout.tsx), in the order they're written, with less air so the tool has the room. */
+.tool-page.tool-screen > * {
+  order: 0;
+}
+@media (max-width: 720px) {
+  .tool-page.tool-screen {
+    padding: var(--space-3) var(--space-3) var(--space-4);
+    gap: var(--space-3);
+  }
+}
 /* Phones: dialogs come up from the bottom as sheets, within thumb reach, and never taller than the
    visible screen (in-app browsers and Chrome's bottom bar leave less of it). */
 /* Phones held sideways (about 340px of height): a dialog scrolls inside the screen instead of running
@@ -1747,9 +1758,24 @@ dialog:modal::backdrop {
     align-items: center;
   }
 }
+/* The app has no menu button there (Sidebar.module.css), so Share and ? sit at the bar's right edge. */
+@media (max-width: 960px), (max-height: 500px) {
+  html.native-app .page-actions {
+    right: calc(var(--space-3) + env(safe-area-inset-right));
+  }
+}
 @media (max-height: 500px) {
   .page-actions {
     position: absolute;
+  }
+}
+/* Phones: the tip card hangs from the top bar against the screen's right edge, not from the "?" (which has
+   the menu button to its right, so a card that wide ran off the left edge of a 393px screen). */
+@media (max-width: 640px) and (min-height: 501px) {
+  .page-tip-body {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 52px);
+    right: calc(12px + env(safe-area-inset-right));
   }
 }
 

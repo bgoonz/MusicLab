@@ -40,6 +40,9 @@ website:
   is always true), and Plan & billing.
 - **Unfinished feature flags stay off.** The admin page can't switch a feature on in the app after review.
 - **No reload banner, pre-rendered pages or analytics.**
+- **Phone layout:** tabs along the bottom and no menu button, a tool's page is the tool plus an **About this
+  tool** sheet, and Share opens the phone's share sheet. See
+  [the plan](../../docs/plans/capacitor-app.md#the-phone-layout-10-december).
 - **Shared links** (live-lesson invites, shared routines) use `https://practicelabmusic.com`, not the app's
   own origin.
 

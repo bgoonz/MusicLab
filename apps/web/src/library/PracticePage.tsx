@@ -34,6 +34,7 @@ import { TEMPLATES } from "./templates";
 import { useTemplateTool } from "./useTemplate";
 import { useListedTemplates } from "./useTemplateStatus";
 import { classes } from "../app/classes";
+import { ToolAbout } from "../tool/ToolAbout";
 import { ButtonLink, PageHeader } from "../ui";
 import styles from "./PracticePage.module.css";
 
@@ -114,6 +115,99 @@ export function PracticePage() {
 
   const isGapClick = page.file === "gap-click-ramp";
 
+  const stage = (
+    <div className={c("tool-stage")}>
+      {tool &&
+      (!manifest.excerpt || excerpt !== undefined) &&
+      keepScore.ready ? (
+        <ToolFrame
+          tool={tool}
+          theme={theme}
+          progress={progress}
+          settings={settingsLink.settings}
+          excerpt={excerpt ?? null}
+          onFullPageSlot={passage.onFullPageSlot}
+          onEvent={(event) => {
+            keepScore.onEvent(event);
+            if (isGapClick) onGapClickResult(event);
+            if (event.kind === "result")
+              reportPracticeResult(page.file, event.result, manifest.version);
+          }}
+          onActivity={keepScore.onActivity}
+        />
+      ) : (
+        <LoadingStatus>Loading the tool…</LoadingStatus>
+      )}
+    </div>
+  );
+  const copy = (
+    <div className={c("practice-copy")}>
+      <section>
+        <h2>What it trains</h2>
+        <p>{page.trains}</p>
+      </section>
+      <section>
+        <h2>Try this</h2>
+        <p>{page.example}</p>
+        {page.guide && (
+          <p>
+            <Link to={`/guides/${page.guide.slug}`}>{page.guide.label}</Link>
+          </p>
+        )}
+      </section>
+      <section>
+        <h2>Related practice</h2>
+        <ul>
+          {relatedPages(page, 3, listed).map((other) => (
+            <li key={other.slug}>
+              <Link to={`/practice/${other.slug}`}>{other.title}</Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {!aiOff && (
+        <section>
+          <h2>Need something different?</h2>
+          <p>
+            Describe what you want to practice, or paste notes from a lesson,
+            and Practice Lab builds a tool for it.{" "}
+            <Link to="/">Build your own</Link>.
+          </p>
+        </section>
+      )}
+    </div>
+  );
+
+  // The app: the tool is the whole screen; the page's words and ratings open from "About this tool".
+  if (IS_NATIVE) {
+    return (
+      <main className={c("page tool-page practice-page tool-screen")}>
+        <h1 className={c("sr-only")} data-testid="practice-title">
+          {manifest.title}
+        </h1>
+        {passage.home}
+        {settingsLink.notice}
+        {stage}
+        {keepScore.prompt}
+        <ToolAbout
+          title={manifest.title}
+          summary={page.skills.map((s) => SKILL_NAMES[s]).join(" · ")}
+        >
+          <p className={c("muted")}>{page.description}</p>
+          <PermissionBadges permissions={manifest.permissions} />
+          <div className={c("row")}>{settingsLink.button}</div>
+          {settingsLink.panel}
+          <ToolIntro
+            permissions={manifest.permissions}
+            instructions={manifest.instructions}
+          />
+          {copy}
+          <Ratings toolKey={templateKey(page.file)} />
+        </ToolAbout>
+      </main>
+    );
+  }
+
   return (
     <main className={c("page tool-page practice-page")}>
       <div className={c("tool-head", "practice-head")}>
@@ -130,11 +224,9 @@ export function PracticePage() {
         <div className={c("row")}>
           {/* Secondary: the tool's own Start is the page's main action. */}
           {settingsLink.button}
-          {!IS_NATIVE && (
-            <ButtonLink to={`/templates/${page.file}/edit`}>
-              {aiOff ? "Customize" : "Customize with AI"}
-            </ButtonLink>
-          )}
+          <ButtonLink to={`/templates/${page.file}/edit`}>
+            {aiOff ? "Customize" : "Customize with AI"}
+          </ButtonLink>
         </div>
       </div>
       {settingsLink.panel}
@@ -144,65 +236,9 @@ export function PracticePage() {
       />
       {passage.home}
       {settingsLink.notice}
-      <div className={c("tool-stage")}>
-        {tool &&
-        (!manifest.excerpt || excerpt !== undefined) &&
-        keepScore.ready ? (
-          <ToolFrame
-            tool={tool}
-            theme={theme}
-            progress={progress}
-            settings={settingsLink.settings}
-            excerpt={excerpt ?? null}
-            onFullPageSlot={passage.onFullPageSlot}
-            onEvent={(event) => {
-              keepScore.onEvent(event);
-              if (isGapClick) onGapClickResult(event);
-              if (event.kind === "result")
-                reportPracticeResult(page.file, event.result, manifest.version);
-            }}
-            onActivity={keepScore.onActivity}
-          />
-        ) : (
-          <LoadingStatus>Loading the tool…</LoadingStatus>
-        )}
-      </div>
+      {stage}
       {keepScore.prompt}
-      <div className={c("practice-copy")}>
-        <section>
-          <h2>What it trains</h2>
-          <p>{page.trains}</p>
-        </section>
-        <section>
-          <h2>Try this</h2>
-          <p>{page.example}</p>
-          {page.guide && (
-            <p>
-              <Link to={`/guides/${page.guide.slug}`}>{page.guide.label}</Link>
-            </p>
-          )}
-        </section>
-        <section>
-          <h2>Related practice</h2>
-          <ul>
-            {relatedPages(page, 3, listed).map((other) => (
-              <li key={other.slug}>
-                <Link to={`/practice/${other.slug}`}>{other.title}</Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-        {!aiOff && (
-          <section>
-            <h2>Need something different?</h2>
-            <p>
-              Describe what you want to practice, or paste notes from a lesson,
-              and Practice Lab builds a tool for it.{" "}
-              <Link to="/">Build your own</Link>.
-            </p>
-          </section>
-        )}
-      </div>
+      {copy}
       <Ratings toolKey={templateKey(page.file)} />
     </main>
   );
