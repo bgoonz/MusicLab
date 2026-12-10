@@ -41,7 +41,12 @@ async function recordOneBar(page: Page, headphones: boolean) {
   await frame.locator("#bpm").press("Tab");
   if (headphones) {
     await frame.locator("#more-options summary").click();
-    await frame.locator("#headphones").check();
+    // Opening Advanced makes the tool's frame taller. For a moment Chromium still sends a click in
+    // the new part to the app's <iframe> element, not into the tool (it runs in another process),
+    // so the tick can miss under load: tick until it holds.
+    await expect(async () => {
+      await frame.locator("#headphones").check({ timeout: 2_000 });
+    }).toPass({ timeout: 10_000 });
   }
   await countClicks(page);
   await frame.locator("#pedal").click();
