@@ -35,6 +35,8 @@ export interface LooperRecordOptions {
   quantize?: "beat" | "bar" | "none";
   /** Overdubs: passes to record before stopping by itself (1–8, default 1). */
   passes?: number;
+  /** Overdubs: silence the loop from this audio-clock time (a count-in's first beat) until the layer begins, so the count-in is heard with the click alone. */
+  quietFrom?: number;
 }
 
 type LayerRef = string | { id: string };
@@ -154,6 +156,9 @@ export function createLooper(
             }
           : {}),
         ...(options.passes === undefined ? {} : { passes: options.passes }),
+        ...(typeof options.quietFrom === "number" && !first
+          ? { quietFrom: deps.toWall(options.quietFrom) }
+          : {}),
         ...(sound ? { startOn: "sound" } : {}),
       })) as { id: string; startAt: number };
       return { id: result.id, at: at ?? deps.fromWall(result.startAt) };

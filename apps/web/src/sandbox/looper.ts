@@ -33,6 +33,7 @@ import {
   rawAudio,
   stopTracks,
 } from "../services/raw-mic";
+import { onCaptureChange } from "../services/audio-session";
 import { inputConstraints } from "../services/record-input";
 import type { StoredTake, TakeStore } from "../services/tool-takes";
 import {
@@ -53,6 +54,8 @@ import {
 export interface ParamLike {
   value: number;
   setTargetAtTime(value: number, time: number, constant: number): unknown;
+  /** Missing in fakes. */
+  cancelScheduledValues?(time: number): unknown;
 }
 export interface NodeLike {
   connect(node: NodeLike | unknown): unknown;
@@ -142,6 +145,12 @@ export interface LooperEnv {
    * Returns the cleanup. Missing in fakes.
    */
   watchPage?(onChange: (visible: boolean) => void): () => void;
+  /**
+   * Calls `nudge` when `context` changes state and when a microphone opens or closes on the page
+   * (on an iPhone the audio session then changes, which can interrupt or suspend the context).
+   * Returns the cleanup. Missing in fakes.
+   */
+  watchContext?(context: LooperContext, nudge: () => void): () => void;
 }
 
 export interface LooperHostOptions {
@@ -252,6 +261,8 @@ const TICK_MS = 50;
 const SILENT_INPUT_MS = 2_500;
 /** How long to wait for a stopped context to start again before making a new one. */
 const RESUME_WAIT_MS = 1_000;
+/** After the context stops: resume again this long after, as iOS settles the audio session. */
+const RESUME_RETRIES_MS = [250, 1_000] as const;
 const MIC_STOPPED =
   "The microphone stopped sending sound (the phone may have paused it, or another app took it). Press Record to try again.";
 const LEFT_APP =
@@ -417,6 +428,10 @@ export class LooperHost {
   #state: LooperState = LOOPER_EMPTY;
   #source: "microphone" | "midi" = "microphone";
   #unwatch: (() => void) | null = null;
+  /** Stops watching the current context (#watchContext). */
+  #unwatchContext: (() => void) | null = null;
+  /** The loop is silent between these context times: an overdub's count-in (record's quietFrom). */
+  #quiet_: { from: number; until: number } | null = null;
   #deviceId = "";
   #deviceLabel = "Microphone";
   #permission: LooperSources["permission"] = "unknown";
@@ -556,6 +571,7 @@ export class LooperHost {
     quantize?: "beat" | "bar" | "none";
     passes?: number;
     startOn?: "sound";
+    quietFrom?: number;
   }): Promise<{ id: string; startAt: number }> {
     const { env } = this.#o;
     if (this.#recording)
@@ -651,6 +667,10 @@ export class LooperHost {
       // An overdub plays the loop from its start if it was stopped, and lines up with it if it's playing.
       if (!this.#play) this.#startPlaying(startTime, 0);
       recording.anchorFrame = Math.round(this.#anchorTime() * rate);
+      // Its count-in has the click alone: the loop drops out until the layer begins, then is heard
+      // where it would have been.
+      if (options.quietFrom !== undefined && startTime > ctx.currentTime + LEAD)
+        this.#quiet(env.contextTime(ctx, options.quietFrom), startTime);
       recording.endFrame = startFrame + (options.passes ?? 1) * this.#frames;
     }
     if (options.startOn === "sound") {
@@ -718,6 +738,9 @@ export class LooperHost {
     recording.mic = mic;
     recording.lastHeard = env.now();
     recording.delayFrames = Math.round(mic.delay * rate);
+    // Opening the microphone changes an iPhone's audio session, which can stop this context: an
+    // overdub's loop then went silent and stayed so (1.0 (6)).
+    this.#resumeSoon();
     this.#tick();
     return { id: layer.id, startAt: env.wallTime(ctx, startTime) };
   }
@@ -1203,6 +1226,7 @@ export class LooperHost {
   #abandon(recording: Recording, reason: string) {
     recording.mic?.stop();
     this.#recording = null;
+    this.#loud();
     if (recording.layer.source) recording.layer.source.stop();
     this.#release(recording.layer);
     if (!this.#layers.length) this.#stopPlaying();
@@ -1230,6 +1254,7 @@ export class LooperHost {
 
   /** Stop playing; a recording in progress ends now and is kept. */
   stop() {
+    this.#loud();
     if (this.#recording) this.finish(true);
     this.#stopPlaying();
     this.#emit();
@@ -1398,6 +1423,7 @@ export class LooperHost {
   }
 
   clear() {
+    this.#loud();
     if (this.#recording) {
       this.#recording.mic?.stop();
       this.#recording.layer.source?.stop();
@@ -1415,9 +1441,36 @@ export class LooperHost {
   setVolume(volume: number) {
     this.#volume = volume;
     const ctx = this.#ctx;
-    if (this.#master && ctx)
-      this.#master.gain.setTargetAtTime(volume, ctx.currentTime, 0.01);
+    if (this.#master && ctx) {
+      if (this.#quiet_ && this.#quiet_.until > ctx.currentTime)
+        this.#quiet(this.#quiet_.from, this.#quiet_.until);
+      else this.#master.gain.setTargetAtTime(volume, ctx.currentTime, 0.01);
+    }
     this.#emit();
+  }
+
+  /** Silence the loop from `from` (a quick fade; now if that has passed) and bring it back at `until` (context times). */
+  #quiet(from: number, until: number) {
+    const ctx = this.#ctx;
+    const gain = this.#master?.gain;
+    if (!ctx || !gain) return;
+    this.#quiet_ = { from, until };
+    const down = Math.min(Math.max(ctx.currentTime, from), until);
+    gain.cancelScheduledValues?.(ctx.currentTime);
+    gain.setTargetAtTime(this.#volume, ctx.currentTime, 0.01);
+    gain.setTargetAtTime(0, down, 0.015);
+    gain.setTargetAtTime(this.#volume, Math.max(down, until - 0.004), 0.002);
+  }
+
+  /** Back to full loudness now, if the loop was silenced for a count-in that won't happen. */
+  #loud() {
+    const ctx = this.#ctx;
+    const gain = this.#master?.gain;
+    if (this.#quiet_ === null) return;
+    this.#quiet_ = null;
+    if (!ctx || !gain) return;
+    gain.cancelScheduledValues?.(ctx.currentTime);
+    gain.setTargetAtTime(this.#volume, ctx.currentTime, 0.01);
   }
 
   #afterRemoving() {
@@ -1629,6 +1682,8 @@ export class LooperHost {
     this.#disposed = true;
     this.#unwatch?.();
     this.#unwatch = null;
+    this.#unwatchContext?.();
+    this.#unwatchContext = null;
     this.#monitor?.mic?.stop();
     this.#monitor = null;
     this.#recording?.mic?.stop();
@@ -1672,6 +1727,9 @@ export class LooperHost {
     this.#play = null;
     this.#master?.disconnect();
     this.#master = null;
+    this.#quiet_ = null;
+    this.#unwatchContext?.();
+    this.#unwatchContext = null;
     this.#ctx = null;
     void ctx.close?.()?.catch(() => {});
     const fresh = await this.#createContext();
@@ -1718,7 +1776,32 @@ export class LooperHost {
     this.#master = ctx.createGain();
     this.#master.gain.value = this.#volume;
     this.#master.connect(ctx.destination);
+    this.#unwatchContext =
+      this.#o.env.watchContext?.(ctx, () => this.#resumeSoon()) ?? null;
     return ctx;
+  }
+
+  /**
+   * The context stopped (iOS interrupts or suspends it when the audio session changes: a microphone
+   * opening or closing, a route change): resume it now and twice more as iOS settles, as lab.sound
+   * does for the tool's own (packages/sdk/src/audio-session.ts). Without this the loop went silent
+   * for an overdub while the tool's count-in clicks carried on.
+   */
+  #resumeSoon() {
+    const ctx = this.#ctx;
+    if (!ctx?.resume) return;
+    const resume = () => {
+      if (this.#disposed || this.#ctx !== ctx) return;
+      if (ctx.state === "interrupted" || ctx.state === "suspended")
+        void ctx.resume?.().catch(() => {});
+    };
+    resume();
+    for (const ms of RESUME_RETRIES_MS) {
+      const timer = this.#o.env.setInterval(() => {
+        this.#o.env.clearInterval(timer);
+        resume();
+      }, ms);
+    }
   }
 
   #summary(layer: Layer): LooperLayer {
@@ -2150,6 +2233,15 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
       const changed = () => onChange(document.visibilityState === "visible");
       document.addEventListener("visibilitychange", changed);
       return () => document.removeEventListener("visibilitychange", changed);
+    },
+    watchContext(context, nudge) {
+      const raw = context as unknown as AudioContext;
+      raw.addEventListener("statechange", nudge);
+      const stop = onCaptureChange(() => nudge());
+      return () => {
+        raw.removeEventListener("statechange", nudge);
+        stop();
+      };
     },
     clearInterval: (id) => window.clearInterval(id),
   };

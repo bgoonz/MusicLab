@@ -7,7 +7,7 @@
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
     "category": "Play-along",
     "permissions": ["record"],
-    "instructions": "Press Record, play after the count-in, and the loop closes by itself and plays. Press Overdub to add a layer: it counts you in and records from the top of the loop. Or choose Free to loop from your first note. Wear headphones so overdubs don't record the loop again, and say so under Advanced to keep the click on while you record. An audio interface, MIDI keyboard or audio file goes under Input.",
+    "instructions": "Press Record, play after the count-in, and the loop closes by itself and plays. Press Overdub to add a layer: it counts you in with the click alone, then the loop comes back and it records from the top. Or choose Free to loop from your first note. Wear headphones so overdubs don't record the loop again, and say so under Advanced to keep the click on while you record. An audio interface, MIDI keyboard or audio file goes under Input.",
     "settings": [
       { "key": "bpm", "label": "Tempo", "type": "number", "default": 90, "min": 40, "max": 240, "unit": "BPM" },
       { "key": "bars", "label": "Loop length", "type": "select", "default": "2",
@@ -1447,7 +1447,12 @@
       });
     }
     try {
-      await lab.looper.record({ at, passes: options().passes });
+      // The count-in is the click alone; the loop comes back at the top as the overdub begins.
+      await lab.looper.record({
+        at,
+        passes: options().passes,
+        ...(count ? { quietFrom: plan.countFrom } : {}),
+      });
     } catch (error) {
       if (overdub === plan) cancelOverdub();
       throw error;

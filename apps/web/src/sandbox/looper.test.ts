@@ -33,6 +33,9 @@ interface FakeSource extends SourceLike {
 }
 interface FakeGain extends GainLike {
   targets: number[];
+  /** Every setTargetAtTime: the value and the context time it heads there from. */
+  schedule: { value: number; time: number }[];
+  cancelled: number;
 }
 
 /**
@@ -64,6 +67,10 @@ function fakeEnv(signal: (heardFrame: number) => number = () => 0.25) {
     silent: false,
     page: null as ((visible: boolean) => void) | null,
     endMic: () => mic?.onEnded?.(),
+    /** The host's nudge for a context state change (watchContext). */
+    nudge: null as (() => void) | null,
+    /** Opening the microphone interrupts the context, as an iPhone's session change can. */
+    micInterrupts: false,
   };
   const mics: { open: boolean }[] = [];
   const chosen = {
@@ -145,12 +152,18 @@ function fakeEnv(signal: (heardFrame: number) => number = () => 0.25) {
       const gain: FakeGain = {
         gain: {
           value: 1,
-          setTargetAtTime(value) {
+          setTargetAtTime(value, time) {
             gain.targets.push(value);
+            gain.schedule.push({ value, time });
             gain.gain.value = value;
+          },
+          cancelScheduledValues() {
+            gain.cancelled += 1;
           },
         },
         targets: [],
+        schedule: [],
+        cancelled: 0,
         connect: (node) => node,
         disconnect() {},
       };
@@ -166,6 +179,12 @@ function fakeEnv(signal: (heardFrame: number) => number = () => 0.25) {
       audio.state = "running";
       return context;
     },
+    watchContext(_context, nudge) {
+      audio.nudge = nudge;
+      return () => {
+        audio.nudge = null;
+      };
+    },
     watchPage(onChange) {
       audio.page = onChange;
       return () => {
@@ -178,6 +197,10 @@ function fakeEnv(signal: (heardFrame: number) => number = () => 0.25) {
       chosen.kind = "mic";
       chosen.deviceId = options?.deviceId ?? "";
       chosen.channel = options?.channel ?? 0;
+      if (audio.micInterrupts) {
+        audio.state = "interrupted";
+        audio.nudge?.();
+      }
       return openCapture(onSamples, options?.onEnded);
     },
     async listInputs() {
@@ -577,6 +600,95 @@ describe("the app's looper", () => {
     advance(2_500);
     expect(host.state).toMatchObject({ status: "playing" });
     expect(host.state.layers).toHaveLength(2);
+  });
+
+  it("resumes the loop's context when the overdub's microphone stops it (1.0 (6): the loop went silent)", async () => {
+    const { host, advance, audio, sources } = setup({ signal: () => 0.6 });
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4 },
+      true,
+    );
+    advance(2_600);
+    expect(host.state.status).toBe("playing");
+    // iOS interrupts the context when the microphone opens, and a first resume doesn't take.
+    audio.micInterrupts = true;
+    audio.resumeWorks = false;
+    const resumedBefore = audio.resumed;
+    await host.handle({ action: "record", passes: 1 }, true);
+    expect(audio.state).toBe("interrupted");
+    expect(audio.resumed).toBeGreaterThan(resumedBefore);
+    // The session settles: the retry resumes it, and the loop plays on under the overdub.
+    audio.resumeWorks = true;
+    advance(1_100);
+    expect(audio.state).toBe("running");
+    expect(audio.made).toBe(1);
+    expect(host.state.status).toBe("overdubbing");
+    expect(playing(sources).length).toBeGreaterThanOrEqual(1);
+    advance(2_500);
+    expect(host.state.layers).toHaveLength(2);
+    // A state change on its own (statechange) is resumed too.
+    audio.state = "suspended";
+    audio.nudge!();
+    await Promise.resolve();
+    expect(audio.state).toBe("running");
+  });
+
+  it("keeps the loop silent through an overdub's count-in (not before it), then brings it back at the top", async () => {
+    const { host, advance, gains, sources } = setup({ signal: () => 0.6 });
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4 },
+      true,
+    );
+    advance(2_600);
+    const master = gains[0]!;
+    const top = host.state.start! + 2 * 2_000;
+    await host.handle(
+      {
+        action: "record",
+        startAt: top,
+        passes: 1,
+        quietFrom: top - 1_000,
+      },
+      true,
+    );
+    const startTime = (top - BASE) / 1000;
+    // Down from the count-in's first beat (not the press), back to full at the top (a few ms
+    // before, so the downbeat is whole).
+    const down = master.schedule.at(-2)!;
+    const back = master.schedule.at(-1)!;
+    expect(down.value).toBe(0);
+    expect(down.time).toBeCloseTo(startTime - 1, 6);
+    expect(back.value).toBe(1);
+    expect(back.time).toBeCloseTo(startTime - 0.004, 6);
+    // The layers keep playing underneath, in time: nothing to restart at the top.
+    expect(playing(sources).length).toBeGreaterThanOrEqual(1);
+    advance(top - BASE - 2_600 + 2_200);
+    expect(host.state.layers).toHaveLength(2);
+
+    // Undone during a count-in: the loop is heard again at once.
+    const next = host.state.start! + 4 * 2_000;
+    await host.handle(
+      {
+        action: "record",
+        startAt: next,
+        passes: 1,
+        quietFrom: next - 1_000,
+      },
+      true,
+    );
+    expect(master.schedule.at(-2)!.value).toBe(0);
+    host.undo();
+    expect(master.schedule.at(-1)).toMatchObject({ value: 1 });
+    expect(master.schedule.at(-1)!.time).toBeLessThan((next - BASE) / 1000 - 1);
+
+    // Without the option an overdub leaves the loop as it is.
+    advance(1_000);
+    const count = master.schedule.length;
+    await host.handle(
+      { action: "record", startAt: host.state.start! + 6 * 2_000, passes: 1 },
+      true,
+    );
+    expect(master.schedule.length).toBe(count);
   });
 
   it("ends a recording when the microphone stops, by its own event or by going quiet, then records again", async () => {
