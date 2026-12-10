@@ -11,7 +11,13 @@
  * builds) and the app (own-key builds).
  */
 
-export const PROMPT_VARIANTS = ["full", "curated-v1"] as const;
+export const PROMPT_VARIANTS = [
+  "full",
+  "curated-v1",
+  // curated-v1's cached core, plus up to two templates matched to a new tool's request in a block
+  // after it (example-picker.ts).
+  "curated-v1-picked",
+] as const;
 export type PromptVariant = (typeof PROMPT_VARIANTS)[number];
 export const DEFAULT_PROMPT_VARIANT: PromptVariant = "curated-v1";
 
@@ -58,6 +64,7 @@ export function examplesFor(
     variant === "full"
       ? [...templates]
       : templates.filter((t) => CURATED_EXAMPLES_V1.includes(t.file));
+  // "curated-v1-picked" shares curated-v1's core; its per-request extras are in buildMessages.
   return chosen.sort((a, b) => a.file.localeCompare(b.file));
 }
 
@@ -116,6 +123,8 @@ export interface PromptVersion {
   bytes: number;
   /** The example files it carried, in prompt order. */
   examples: string[];
+  /** Extra examples matched to this request, after the cached core ("curated-v1-picked"). */
+  picked?: string[];
 }
 
 const lastVersion = new Map<

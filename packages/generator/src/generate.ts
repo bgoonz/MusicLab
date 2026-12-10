@@ -20,7 +20,11 @@ import {
   unknownUsage,
 } from "./openrouter";
 import { chooseModel, toolTask, type AutoOptions } from "./pick-model";
-import { buildMessages, type GeneratorSources } from "./prompt";
+import {
+  buildMessages,
+  pickedExamplesFor,
+  type GeneratorSources,
+} from "./prompt";
 import {
   DEFAULT_PROMPT_VARIANT,
   examplesFor,
@@ -272,7 +276,12 @@ export async function generateTool(
     request,
     variant,
   );
-  const prompt = await versionOf(messages, variant, options.sources);
+  const picked = pickedExamplesFor(options.sources, request, variant);
+  const version = await versionOf(messages, variant, options.sources);
+  const prompt =
+    version && picked.length
+      ? { ...version, picked: picked.map((t) => t.file) }
+      : version;
   const attempts: AttemptRecord[] = [];
   const report = (record: AttemptRecord) => options.onAttempt?.(record);
   // Who the next call is for; set before each call (and by completeWithRetry's onRetry).
