@@ -1,6 +1,6 @@
 /**
- * The 15 tools that play sound while the microphone listens (docs/investigations/
- * ios-mic-audio-inventory-2026-12-10.md). On TestFlight 1.0 (2) Gap Click Ramp played no count-in in
+ * The tools that play sound while the microphone listens (docs/investigations/
+ * ios-mic-audio-inventory-2026-12-10.md, and Wait-Mode Play-Along since it listens by default). On TestFlight 1.0 (2) Gap Click Ramp played no count-in in
  * microphone mode and calibration heard 2 of 8 clicks: every tap in the tool set the iPhone's shared
  * audio session to "playback", which turns the app page's microphone off, and nothing resumed the
  * tool's sound after the microphone opened.
@@ -40,6 +40,7 @@ const AT_RISK = [
   ["chromatic-tuner", "Chromatic Tuner"],
   ["fretboard-finder", "Fretboard Finder"],
   ["note-reader", "Note Reader"],
+  ["wait-mode-play-along", "Wait-Mode Play-Along"],
 ] as const;
 
 const read = (id: string) =>
