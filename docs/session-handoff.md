@@ -108,6 +108,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Claude / Mac (phone app links, side session): worktree `.claude/worktrees/native-video-links` (`claude/native-video-links`): `apps/mobile`, `apps/web/src/native/`, the `link.open` branch of `sandbox/controller.ts`, `packages/protocol/src/open-link.ts`, `packages/sdk` openLink and its REFERENCE.md section.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
