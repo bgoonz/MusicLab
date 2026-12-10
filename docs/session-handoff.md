@@ -111,6 +111,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Bryan / Mac, desktop app (Claude, Investigation 07 token spend, wave 1): branch `claude/inv07-token-spend-83fc56` (worktree `.claude/worktrees/ag-grid-tables-fe8e7a`): `packages/generator`, `scripts/benchmark.ts`, `docs/investigations/07-token-spend.md`, `docs/proposals/reduce-ai-token-spend.md`. No paid runs.
 
 ## Work in progress
 
