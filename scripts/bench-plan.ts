@@ -541,3 +541,40 @@ export function capChat(
   };
   return { model, state };
 }
+
+/** What OpenRouter says about the key in use (GET /api/v1/key): no spend, and never the key itself. */
+export interface KeyInfo {
+  /** Total credit limit in dollars, or null for none. */
+  limit: number | null;
+  /** "daily", "weekly", "monthly" or null (a total that never resets). */
+  limitReset: string | null;
+  /** Dollars spent on the key so far (all time). */
+  usage: number;
+  limitRemaining: number | null;
+}
+
+export function keyInfoFrom(body: unknown): KeyInfo {
+  const d = (body as { data?: Record<string, unknown> })?.data ?? {};
+  const num = (v: unknown) =>
+    typeof v === "number" && Number.isFinite(v) ? v : null;
+  return {
+    limit: num(d.limit),
+    limitReset: typeof d.limit_reset === "string" ? d.limit_reset : null,
+    usage: num(d.usage) ?? 0,
+    limitRemaining: num(d.limit_remaining),
+  };
+}
+
+/**
+ * The paid key has one total limit ($300, no reset); the free key resets monthly ($15). A paid run
+ * refuses a key with a resetting limit, one with no limit, or one with less left than the cap.
+ */
+export function paidKeyProblem(info: KeyInfo, capUsd: number): string | null {
+  if (info.limitReset)
+    return `this key's limit resets ${info.limitReset}: it looks like the free key, which the benchmark must never use`;
+  if (info.limit === null)
+    return "this key has no credit limit, so it isn't the paid key";
+  if (info.limitRemaining !== null && info.limitRemaining < capUsd)
+    return `this key has $${info.limitRemaining.toFixed(2)} left, less than the $${capUsd} cap`;
+  return null;
+}

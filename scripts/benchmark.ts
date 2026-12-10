@@ -55,7 +55,9 @@ import {
   coverageRows,
   coverageSummary,
   fixtureRequest,
+  keyInfoFrom,
   knownPrice,
+  paidKeyProblem,
   PILOT_SETTINGS,
   ratesFor,
   readModelPrice,
@@ -156,6 +158,20 @@ export interface PromptBenchRun extends Omit<
   price: ModelPrice;
   plan: Omit<CostPlan, "rows">;
   results: PromptBenchResult[];
+  /** The key's usage after the run minus before, from OpenRouter. */
+  keySpendUsd?: number;
+}
+
+/** The key's limit and usage from OpenRouter (no spend). The key itself is never printed. */
+async function keyInfo(key: string) {
+  const response = await fetch("https://openrouter.ai/api/v1/key", {
+    headers: { Authorization: `Bearer ${key}` },
+  });
+  if (!response.ok)
+    throw new Error(
+      `OpenRouter wouldn't describe the key (${response.status}).`,
+    );
+  return keyInfoFrom(await response.json());
 }
 
 /** What the admin page shows about a fixture (synthetic text only). */
@@ -269,6 +285,15 @@ async function promptSuite(dry: boolean) {
     );
   // Only after the cap check, so a run without an approved cap never reads the key.
   const key = apiKey(dry);
+  // The paid key only (one total limit), never the free key (resets monthly).
+  const keyBefore = key ? await keyInfo(key) : null;
+  if (keyBefore) {
+    const problem = paidKeyProblem(keyBefore, capUsd!);
+    if (problem) throw new Error(`Not running: ${problem}.`);
+    console.log(
+      `Key: limit $${keyBefore.limit} (no reset), $${keyBefore.usage.toFixed(2)} used, $${keyBefore.limitRemaining?.toFixed(2) ?? "?"} left.`,
+    );
+  }
   const arms = (argument("arms")?.split(",") ?? ["full", "curated-v1"]).map(
     (a) => a.trim(),
   );
@@ -443,6 +468,17 @@ async function promptSuite(dry: boolean) {
     Array.from({ length: Math.min(parallel, jobs.length) }, worker),
   );
   if (stop) run.stoppedBecause = stop;
+  if (key && keyBefore) {
+    // OpenRouter's own count of what this run spent (it can lag a few seconds behind the last call).
+    await new Promise((resolve) => setTimeout(resolve, 15_000));
+    const after = await keyInfo(key).catch(() => null);
+    if (after) {
+      run.keySpendUsd = after.usage - keyBefore.usage;
+      console.log(
+        `Key usage went from $${keyBefore.usage.toFixed(2)} to $${after.usage.toFixed(2)}: $${run.keySpendUsd.toFixed(2)} for this run (anything else using the key at the same time counts too).`,
+      );
+    }
+  }
   save();
   console.log(
     `\n${stop ? `Stopped: ${stop}\n` : ""}Done. Counted spend ${usd(guarded.state.spentUsd)} over ${guarded.state.calls} calls (${guarded.state.unknownCalls} without a reported cost, counted at worst case). Results: bench/results/prompt/${id}.json (Admin → System → Prompt comparison)`,

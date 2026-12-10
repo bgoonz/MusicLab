@@ -419,6 +419,9 @@ function RunView({
         {modelLabel(run.settings.model)} at {run.settings.effort} effort ·{" "}
         {run.results.length} tools · commit <code>{run.commit}</code>
         {run.capUsd !== null ? ` · cap $${run.capUsd}` : ""}
+        {run.keySpendUsd !== undefined
+          ? ` · OpenRouter counted ${money(run.keySpendUsd)}`
+          : ""}
         {run.dry ? " · dry run (fake model, no spend)" : ""}
         {run.stoppedBecause ? ` · stopped early: ${run.stoppedBecause}` : ""}
         {` · ${rated} of ${pairs.length} pairs rated`}

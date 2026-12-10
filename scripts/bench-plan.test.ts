@@ -20,6 +20,8 @@ import {
   priceFromOpenRouter,
   ratesFor,
   readModelPrice,
+  keyInfoFrom,
+  paidKeyProblem,
 } from "./bench-plan";
 
 const sources = await loadSources();
@@ -230,5 +232,32 @@ describe("model prices", () => {
         (a) => a.variant,
       ),
     ).toContain("full");
+  });
+});
+
+describe("key check", () => {
+  it("takes the paid key (a total limit) and refuses the free one (monthly) or too little left", () => {
+    const paid = keyInfoFrom({
+      data: { limit: 300, limit_reset: null, usage: 40, limit_remaining: 260 },
+    });
+    expect(paid).toEqual({
+      limit: 300,
+      limitReset: null,
+      usage: 40,
+      limitRemaining: 260,
+    });
+    expect(paidKeyProblem(paid, 15)).toBeNull();
+    expect(
+      paidKeyProblem(
+        keyInfoFrom({ data: { limit: 15, limit_reset: "monthly", usage: 3 } }),
+        15,
+      ),
+    ).toMatch(/free key/);
+    expect(
+      paidKeyProblem(keyInfoFrom({ data: { limit: null, usage: 0 } }), 15),
+    ).toMatch(/no credit limit/);
+    expect(paidKeyProblem({ ...paid, limitRemaining: 10 }, 15)).toMatch(
+      /less than/,
+    );
   });
 });

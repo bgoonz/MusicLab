@@ -92,6 +92,8 @@ export interface PromptBenchRun {
   fixtureInfo?: PromptBenchFixture[];
   results: PromptBenchResult[];
   stoppedBecause?: string;
+  /** What OpenRouter counted on the key over the run (usage after minus before). */
+  keySpendUsd?: number;
   /** Pair ratings by pairKey (fixture and repetition). */
   ratings?: Record<string, PairRating>;
 }
