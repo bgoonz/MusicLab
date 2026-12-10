@@ -51,7 +51,7 @@
     .finder {
       gap: 8px;
       grid-template-columns: repeat(6, minmax(0, 1fr));
-      grid-template-areas: "ask ask ask sprint sprint sprint" "acc acc acc lab lab lab" "streak streak target target best best" "fb fb fb fb next next" "names names names names names names" "keys keys keys keys keys keys";
+      grid-template-areas: "ask ask ask sprint sprint sprint" "acc acc acc lab lab lab" "streak streak target target best best" "fb fb fb fb next next" "names names names names names names" "keys keys keys keys keys keys" "hint hint hint hint hint hint";
     }
     .top,
     .top > .lab-row {
@@ -123,6 +123,10 @@
     #keys-host {
       grid-area: keys;
     }
+    /* Its own last row: placed automatically, it would fill the empty names row and move the keys. */
+    #pairHint {
+      grid-area: hint;
+    }
     #keys-host .lab-keys-nav {
       display: none;
     }
@@ -136,7 +140,7 @@
     /* Ask, Sharps & flats and Show C labels wait in the Settings panel (Ask's name above its menu); the
        sprint takes their line, centred. */
     .finder:not(:has(#direction)) {
-      grid-template-areas: "sprint sprint sprint sprint sprint sprint" "streak streak target target best best" "fb fb fb fb next next" "names names names names names names" "keys keys keys keys keys keys";
+      grid-template-areas: "sprint sprint sprint sprint sprint sprint" "streak streak target target best best" "fb fb fb fb next next" "names names names names names names" "keys keys keys keys keys keys" "hint hint hint hint hint hint";
     }
     .finder:not(:has(#direction)) #sprint {
       justify-self: center;
@@ -189,16 +193,16 @@
   <div class="lab-feedback" id="feedback" role="status">
     Press any matching key.
   </div>
-  <p class="lab-hint" id="pairHint" role="status"></p>
   <div class="lab-choices" id="names" hidden></div>
   <div class="lab-center">
     <button class="lab-primary" id="next" hidden>Next</button>
   </div>
   <div id="keys-host"></div>
+  <p class="lab-hint" id="pairHint" role="status"></p>
 </div>
 
 <script>
-  // The line under the feedback after a wrong answer: what separates the pick from the right answer
+  // The line after the quiz's last control (so no button moves) after a wrong answer: what separates the pick from the right answer
   // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
   // (the next question). A hint that can't be made is left out.
   let pairHintFor = null;

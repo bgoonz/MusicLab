@@ -156,7 +156,7 @@ label:has(> :is(input, select, textarea):disabled) { color: var(--lab-muted); cu
 .lab-feedback { min-height: 1.55em; margin: 0; font-weight: 600; text-align: center; }
 .lab-feedback.lab-feedback-start { text-align: start; }
 .lab-feedback.lab-quiet { font-weight: 400; color: var(--lab-muted); }
-/* Under the feedback after a wrong answer: what separates the pick from the right answer (lab.theory.hint). Gone when empty. */
+/* After a wrong answer, below the quiz's last control (so no button moves): what separates the pick from the right answer (lab.theory.hint). Gone when empty. */
 .lab-hint { margin: 0; text-align: center; color: var(--lab-muted); font-size: var(--lab-text-md); line-height: 1.35; }
 .lab-hint:empty { display: none; }
 

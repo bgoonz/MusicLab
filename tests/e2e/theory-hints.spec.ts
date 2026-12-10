@@ -2,8 +2,9 @@ import { expect, test, type FrameLocator, type Page } from "@playwright/test";
 import { toolFrame } from "./helpers";
 
 /**
- * Theory quizzes: after a wrong answer, the line under the feedback (lab.theory.hint) says what separates
- * the pick from the right answer, and on a phone it doesn't push the answers or Next off the screen.
+ * Theory quizzes: after a wrong answer, a line (lab.theory.hint) says what separates the pick from the
+ * right answer. It sits after the quiz's last control, so when it appears no button moves (the app's
+ * "buttons don't move" rule), and on a phone the answers and Next stay on the first screen.
  * Buttons are pressed by keyboard: the frame can move under a mouse click while the tool resizes.
  */
 
@@ -18,6 +19,115 @@ async function lowestControl(page: Page, frame: FrameLocator) {
       buttons.map((b) => b.getBoundingClientRect().bottom),
     );
   return (handle?.y ?? 0) + Math.max(...bottoms);
+}
+
+/**
+ * How far each quiz control moves when the hint line is filled with `text` (or, with no text, emptied
+ * from what it shows now): the largest shift in px, and which control. Settings and folded cards are
+ * left out; they come after the quiz and may move.
+ */
+async function hintShift(frame: FrameLocator, text?: string) {
+  return frame.locator("body").evaluate(async (body, text) => {
+    const hint = document.getElementById("pairHint")!;
+    const controls = [
+      ...body.querySelectorAll<HTMLElement>(
+        "button, lab-keyboard, lab-fretboard, lab-staff-input",
+      ),
+    ].filter(
+      (el) =>
+        el.getClientRects().length > 0 &&
+        !el.closest("details, .lab-settings, [data-lab-settings], #pairHint"),
+    );
+    const frame = () => new Promise((r) => requestAnimationFrame(() => r(0)));
+    const measure = () =>
+      controls.map((el) => {
+        const r = el.getBoundingClientRect();
+        return [r.left, r.top] as const;
+      });
+    const shown = hint.textContent;
+    if (text === undefined) {
+      const withHint = measure();
+      hint.textContent = "";
+      await frame();
+      const without = measure();
+      hint.textContent = shown;
+      return worst(withHint, without);
+    }
+    hint.textContent = "";
+    await frame();
+    const without = measure();
+    hint.textContent = text;
+    await frame();
+    const withHint = measure();
+    hint.textContent = shown;
+    return worst(withHint, without);
+    function worst(
+      a: (readonly [number, number])[],
+      b: (readonly [number, number])[],
+    ) {
+      let px = 0;
+      let which = "";
+      a.forEach(([x, y], i) => {
+        const d = Math.max(Math.abs(x - b[i]![0]), Math.abs(y - b[i]![1]));
+        if (d > px) {
+          px = d;
+          const el = controls[i]!;
+          which = `${el.tagName.toLowerCase()}#${el.id} "${el.textContent?.trim().slice(0, 20)}"`;
+        }
+      });
+      return { px: Math.round(px * 10) / 10, which, controls: controls.length };
+    }
+  }, text);
+}
+
+const ALL = [
+  "interval-ear",
+  "chord-quality-ear",
+  "scale-ear",
+  "functional-ear",
+  "pop-schema-ear",
+  "note-ear",
+  "spaced-repetition-quiz",
+  "fretboard-finder",
+  "keyboard-note-finder",
+  "note-reader",
+  "accidental-helper",
+  "roman-numeral-decoder",
+  "key-signature-writer",
+  "interval-reader",
+  "chord-reader",
+  "scale-reader",
+  "key-signature-reader",
+];
+// A long hint: two lines at phone width.
+const LONG_HINT =
+  "The root is F♯, not B♭. Only the 3rd differs: minor has a minor 3rd, major a major 3rd.";
+
+for (const width of [375, 1280]) {
+  for (const file of ALL) {
+    test(`${file}: no control moves when the hint line appears (${width}px)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+      await page.goto(`/templates/${file}`);
+      const frame = toolFrame(page);
+      await expect(frame.locator("#pairHint")).toBeAttached({
+        timeout: 15_000,
+      });
+      // Start a question where the quiz has a Start (or Play): its answers are then on screen.
+      for (const id of ["#start", "#next"]) {
+        const button = frame.locator(`${id}.lab-primary:visible`);
+        if ((await button.count()) && (await button.isEnabled())) {
+          await button.press("Enter");
+          break;
+        }
+      }
+      await page.waitForTimeout(400);
+      const shift = await hintShift(frame, LONG_HINT);
+      expect(shift.controls, "controls measured").toBeGreaterThan(0);
+      expect(shift.px, `moved: ${shift.which}`).toBeLessThanOrEqual(3);
+    });
+  }
 }
 
 const QUIZZES: {
@@ -86,7 +196,7 @@ for (const quiz of QUIZZES) {
     const hint = frame.locator("#pairHint");
     await expect(hint).toBeHidden();
     let shown = false;
-    for (let attempt = 0; attempt < 6 && !shown; attempt++) {
+    for (let attempt = 0; attempt < 12 && !shown; attempt++) {
       await quiz.start?.(frame);
       const before = await lowestControl(page, frame);
       await quiz.pick(frame, attempt);
@@ -111,6 +221,9 @@ for (const quiz of QUIZZES) {
         console.log(
           `${quiz.file}: "${await hint.textContent()}" lowest control ${Math.round(before)} → ${Math.round(after)} of ${PHONE.height}`,
         );
+        // Nothing moved for it.
+        const shift = await hintShift(frame);
+        expect(shift.px, `moved: ${shift.which}`).toBeLessThanOrEqual(3);
         // The next question clears it.
         await quiz.next(frame);
         await quiz.start?.(frame);

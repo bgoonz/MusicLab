@@ -878,7 +878,9 @@ built-in quizzes can produce is tested; an input it can't read throws `RangeErro
 | `accidental("natural", "none", { note: "F", key: "G" })` (`"sharp"`, `"flat"`, `"natural"`, `"none"`) | `No sign gives F♯ from the key signature; you want F.` |
 | `noteInKey("E", "D", "C")` | `E is the 3rd of C major; D is the 2nd.` |
 
-Put the line in a `<p class="lab-hint">` under the feedback: muted, centred, and gone while empty.
+Put the line in a `<p class="lab-hint">` after the quiz's last control (the answers and the Start/Next row,
+or the keyboard or neck when that comes last), never between the feedback and a button: it appears and
+disappears, and nothing a player presses may move when it does. Muted, centred, gone while empty.
 
 ```js
 // after a wrong pick
@@ -888,7 +890,7 @@ try {
 } catch {
   $("hint").textContent = "";
 }
-// <p class="lab-hint" id="hint" role="status"></p>; clear it with the next question
+// <p class="lab-hint" id="hint" role="status"></p> after the answers and Next; clear it with the next question
 ```
 
 ### Twelve-tone rows
@@ -1631,7 +1633,7 @@ feedback so nothing grows while it runs.
 - `.lab-settings`: a grid of `<label>`s, each the label text then its `select`/`input` (checkbox labels sit inline; `.lab-wide` spans the row; `--lab-settings-min` sets the column width).
 - `<details class="lab-card" id="advanced"><summary>Advanced</summary>…</details>`: the folded settings card; the summary is styled and spaced for you. On a phone it goes into the Settings panel, open.
 - `.lab-feedback`: the line that says right or wrong, centred and bold, keeping its height while empty (add `lab-good`/`lab-bad` for colour; `lab-feedback-start` aligns it left inside a left-aligned card; `lab-quiet` makes it a plain muted status line).
-- `.lab-hint`: a muted line under `.lab-feedback` for `lab.theory.hint` after a wrong answer; hidden while empty.
+- `.lab-hint`: a muted line for `lab.theory.hint` after a wrong answer, placed after the quiz's last control so no button moves when it shows; hidden while empty.
 - `.lab-stats`: a row of numbers, each `<div><span class="lab-label">Streak</span><strong>4</strong></div>`.
 - `.lab-readout`: one big note, numeral or time (`.lab-readout-md`, `.lab-readout-sm` or `--lab-readout-size` for smaller).
 - `.lab-choices`: a grid of answer buttons, four to a row on a phone, each at least 72px wide (`--lab-choice-min` and `--lab-choice-min-phone` set the column width). Keys 1–9 press the n-th visible answer, and with a mouse each shows its number; keep answers as direct `<button>` children (hide unused ones with `hidden`).

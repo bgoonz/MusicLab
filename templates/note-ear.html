@@ -172,7 +172,6 @@
     <strong class="lab-readout" id="readout">?</strong>
   </div>
   <div class="lab-feedback" id="feedback" role="status"></div>
-  <p class="lab-hint" id="pairHint" role="status"></p>
   <div class="lab-choices" id="choices" role="group" aria-label="Note"></div>
   <div class="lab-row actions">
     <button class="lab-primary" id="start">Start</button>
@@ -183,6 +182,7 @@
     </button>
   </div>
   <div id="keys-host"></div>
+  <p class="lab-hint" id="pairHint" role="status"></p>
   <details class="lab-card" id="progress" data-lab-settings>
     <summary>Your notes <span class="lab-muted" id="weak"></span></summary>
     <lab-accuracy id="accuracy"></lab-accuracy>
@@ -227,7 +227,7 @@
 </div>
 
 <script>
-  // The line under the feedback after a wrong answer: what separates the pick from the right answer
+  // The line after the quiz's last control (so no button moves) after a wrong answer: what separates the pick from the right answer
   // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
   // (the next question). A hint that can't be made is left out.
   let pairHintFor = null;
