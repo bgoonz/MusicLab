@@ -37,6 +37,8 @@ export interface LooperRecordOptions {
   passes?: number;
   /** Overdubs: silence the loop from this audio-clock time (a count-in's first beat) until the layer begins, so the count-in is heard with the click alone. */
   quietFrom?: number;
+  /** First layer: false to stop when the loop closes, so the musician presses Play to hear it (default true: it plays). */
+  playAfter?: boolean;
 }
 
 type LayerRef = string | { id: string };
@@ -156,6 +158,7 @@ export function createLooper(
             }
           : {}),
         ...(options.passes === undefined ? {} : { passes: options.passes }),
+        ...(first && options.playAfter === false ? { playAfter: false } : {}),
         ...(typeof options.quietFrom === "number" && !first
           ? { quietFrom: deps.toWall(options.quietFrom) }
           : {}),
@@ -167,12 +170,20 @@ export function createLooper(
     async finish(): Promise<void> {
       await send({ action: "finish" });
     },
-    /** Play the loop from its start, now or at an audio-clock time ("bar" for the clock's next downbeat). */
-    async play(options: { at?: number | "bar" } = {}): Promise<void> {
+    /**
+     * Play the loop from its start (or `from` seconds into it, to carry on after a pause), now or at an
+     * audio-clock time ("bar" for the clock's next downbeat).
+     */
+    async play(
+      options: { at?: number | "bar"; from?: number } = {},
+    ): Promise<void> {
       const at = options.at === "bar" ? deps.nextDownbeat() : options.at;
       await send({
         action: "play",
         ...(typeof at === "number" ? { startAt: deps.toWall(at) } : {}),
+        ...(typeof options.from === "number" && options.from > 0
+          ? { from: options.from }
+          : {}),
       });
     },
     /** Stop playing (a recording in progress is kept as a layer). */

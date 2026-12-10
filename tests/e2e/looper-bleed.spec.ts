@@ -45,6 +45,10 @@ async function recordOneBar(page: Page, headphones: boolean) {
   }
   await countClicks(page);
   await frame.locator("#pedal").click();
+  await expect(frame.locator("#status")).toHaveText("Stopped", {
+    timeout: 10_000,
+  });
+  await frame.locator("#play").click();
   await expect(frame.locator("#status")).toHaveText("Playing", {
     timeout: 10_000,
   });
@@ -60,9 +64,12 @@ test("the click counts in, stops while the first layer records, and comes back w
   const heard = await recordOneBar(page, false);
   // The count-in clicks (the looper is waiting for its start then), none while it records.
   const firstPlaying = heard.indexOf("playing");
+  // Exactly a bar of them: lab.clock clicks its own count-in, and the tool no longer adds a second
+  // click on each of those beats (the first may come before the app has answered: "empty").
   expect(
-    heard.slice(0, firstPlaying).filter((s) => s === "waiting").length,
-  ).toBeGreaterThanOrEqual(4);
+    heard.slice(0, firstPlaying).filter((s) => s === "waiting" || s === "empty")
+      .length,
+  ).toBe(4);
   expect(heard.filter((s) => s === "recording")).toEqual([]);
   expect(heard.filter((s) => s === "playing").length).toBeGreaterThan(0);
 });

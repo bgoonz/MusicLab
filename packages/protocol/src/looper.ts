@@ -62,6 +62,8 @@ export const LooperRequestSchema = z.discriminatedUnion("action", [
     passes: z.number().int().min(1).max(LOOPER_LIMITS.maxPasses).optional(),
     /** Overdubs: the loop is silent from this moment (wall-clock ms, its count-in) until the layer begins. */
     quietFrom: wallMs.optional(),
+    /** First layer: false to stop when it closes instead of starting to play (default true). */
+    playAfter: z.boolean().optional(),
     /**
      * First layer: wait for the input to be heard and begin there (with a few milliseconds before it),
      * instead of at `startAt`. While it waits the status is "waiting" and `recording.sound` is true.
@@ -71,7 +73,12 @@ export const LooperRequestSchema = z.discriminatedUnion("action", [
   /** End the recording now and keep playing (closes a free-length loop). */
   z.object({ action: z.literal("finish") }),
   /** Play the loop from its start at `startAt` (wall-clock ms; now when left out). */
-  z.object({ action: z.literal("play"), startAt: wallMs.optional() }),
+  z.object({
+    action: z.literal("play"),
+    startAt: wallMs.optional(),
+    /** Seconds into the loop to play from (default its start): to carry on after a pause. */
+    from: z.number().min(0).max(LOOPER_LIMITS.maxSeconds).optional(),
+  }),
   /** Stop playing (a recording in progress is kept as a layer). */
   z.object({ action: z.literal("stop") }),
   z.object({

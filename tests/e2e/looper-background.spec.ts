@@ -85,7 +85,7 @@ test("after another app paused the sound for good, Record records again on a fre
   test.setTimeout(60_000);
   const frame = await openLooper(page);
   await frame.locator("#pedal").click();
-  await expect(frame.locator("#status")).toHaveText("Playing", {
+  await expect(frame.locator("#status")).toHaveText("Stopped", {
     timeout: 10_000,
   });
   await frame.locator("#clear").click();
@@ -96,7 +96,7 @@ test("after another app paused the sound for good, Record records again on a fre
   await page.waitForTimeout(1_500);
 
   await frame.locator("#pedal").click();
-  await expect(frame.locator("#status")).toHaveText("Playing", {
+  await expect(frame.locator("#status")).toHaveText("Stopped", {
     timeout: 10_000,
   });
   await expect(frame.locator("#message")).toHaveText("");
@@ -116,13 +116,13 @@ test("pressed straight after coming back, Record still records: the old context 
   test.setTimeout(60_000);
   const frame = await openLooper(page);
   await frame.locator("#pedal").click();
-  await expect(frame.locator("#status")).toHaveText("Playing", {
+  await expect(frame.locator("#status")).toHaveText("Stopped", {
     timeout: 10_000,
   });
   await frame.locator("#clear").click();
   await leaveAndComeBack(page, false);
   await frame.locator("#pedal").click();
-  await expect(frame.locator("#status")).toHaveText("Playing", {
+  await expect(frame.locator("#status")).toHaveText("Stopped", {
     timeout: 10_000,
   });
   await expect(frame.locator("#message")).toHaveText("");
@@ -189,7 +189,7 @@ test("when the phone won't let sound start at all, Record says so instead of doi
 
   // Record works the first time.
   await frame.locator("#pedal").click();
-  await expect(frame.locator("#status")).toHaveText("Playing", {
+  await expect(frame.locator("#status")).toHaveText("Stopped", {
     timeout: 10_000,
   });
   await frame.locator("#clear").click();
@@ -216,7 +216,7 @@ test("when the phone won't let sound start at all, Record says so instead of doi
     (window as unknown as { __stuck: boolean }).__stuck = false;
   });
   await frame.locator("#pedal").click();
-  await expect(frame.locator("#status")).toHaveText("Playing", {
+  await expect(frame.locator("#status")).toHaveText("Stopped", {
     timeout: 10_000,
   });
   await expect(frame.locator("#message")).toHaveText("");

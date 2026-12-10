@@ -1604,6 +1604,137 @@ describe("buying and spending credits", () => {
     });
   });
 
+  it("sends the buyer back to a Workshop page only when asked, and never elsewhere", async () => {
+    const forms: string[] = [];
+    const fetcher = (async (_url: string, init?: RequestInit) => {
+      forms.push(String(init?.body));
+      return Response.json({
+        id: "cs_1",
+        url: "https://checkout.stripe.com/pay",
+      });
+    }) as unknown as typeof fetch;
+    const t = live(new CreditLedger(d1()), fetcher);
+    for (const returnTo of [
+      "/t/abc123/edit",
+      "https://evil.example/",
+      "//evil.example",
+      "/settings",
+    ])
+      await t.request("/free/checkout", {
+        user: "a",
+        body: { pack: "small", returnTo },
+      });
+    const success = forms.map((f) => new URLSearchParams(f).get("success_url"));
+    expect(success[0]).toBe(
+      `${APP}/t/abc123/edit?credits=bought&pack=small&cents=500`,
+    );
+    for (const url of success.slice(1))
+      expect(url).toBe(
+        `${APP}/settings?credits=bought&pack=small&cents=500#billing`,
+      );
+  });
+
+  it("pauses a paid build that runs short of credit partway, keeps its draft, and resumes it charging only the rest", async () => {
+    const ledger = new CreditLedger(d1());
+    // $0.60 of credit: the build holds all of it (less than the $2 a build may hold), so it stops at $0.30.
+    await ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 600_000,
+      now: 1,
+    });
+    const t = setup({
+      ledger,
+      config: { billing: { ...BILLING, holdUsd: 0.5 } },
+      cost: 0.35,
+      // The first answer can't be used; the correction is what makes the tool.
+      reply: (request) =>
+        JSON.stringify(request.messages).includes("can't be used yet")
+          ? TOOL_REPLY
+          : "Here it is, without a file.",
+    });
+    const body = {
+      mode: "create",
+      prompt: "a drone",
+      payWith: "credits",
+      runId: "run-short-1",
+    };
+    const stopped = await t.build("a", body);
+    expect(stopped.status).toBe(200);
+    expect(stopped.events?.at(-1)).toMatchObject({
+      type: "error",
+      code: "credits_short",
+      resumable: true,
+    });
+    expect(t.calls).toHaveLength(1);
+    // Nothing charged for the stopped part; the run says it can carry on.
+    expect((await ledger.balance("a")).balanceMicro).toBe(600_000);
+    const status = await (
+      await t.request("/free/run/run-short-1", { user: "a" })
+    ).json();
+    expect(status).toMatchObject({
+      status: "failed",
+      code: "credits_short",
+      resumable: true,
+    });
+    expect(JSON.stringify(status)).not.toContain("without a file");
+
+    // Someone else can't resume it: their build starts from scratch (a first call, then a correction).
+    await ledger.credit({
+      uid: "b",
+      kind: "grant",
+      amountMicro: 9_000_000,
+      now: 1,
+    });
+    const callsBefore = t.calls.length;
+    const other = await t.build("b", {
+      ...body,
+      resume: "run-short-1",
+      runId: "run-other-1",
+    });
+    expect(other.events?.at(-1)).toMatchObject({ type: "tool" });
+    expect(t.calls.length - callsBefore).toBe(2);
+
+    const before = t.calls.length;
+    const resumed = await t.build("a", {
+      ...body,
+      runId: "run-short-2",
+      resume: "run-short-1",
+    });
+    expect(resumed.events?.at(-1)).toMatchObject({
+      type: "tool",
+      cost: { paid: true, chargedMicro: 350_000 },
+    });
+    expect(t.calls.length - before).toBe(1);
+    expect(JSON.stringify(t.calls.at(-1)?.messages)).toContain(
+      "Here it is, without a file.",
+    );
+    expect((await ledger.balance("a")).balanceMicro).toBe(250_000);
+  });
+
+  it("says a cost limit, not credits, when the build held all it may", async () => {
+    const ledger = new CreditLedger(d1());
+    await ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 9_000_000,
+      now: 1,
+    });
+    const t = setup({
+      ledger,
+      config: { billing: BILLING },
+      cost: 1.5,
+      reply: () => "No file here.",
+    });
+    const stopped = await t.build("a", {
+      mode: "create",
+      prompt: "a drone",
+      payWith: "credits",
+    });
+    expect(stopped.events?.at(-1)).toMatchObject({ type: "error" });
+    expect(stopped.events?.at(-1)).not.toMatchObject({ code: "credits_short" });
+  });
+
   it("adds credit for a recorded checkout exactly once, and ignores bad signatures", async () => {
     const { ledger, payments } = books();
     const t = live(ledger, checkoutFetch, payments);
