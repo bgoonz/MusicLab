@@ -1,6 +1,13 @@
 // Per-attempt usage (Investigation 07): every model call a request makes is recorded by role, with
 // counts the provider didn't report kept as null, and the hosted meter's `usage` left as it was.
 import { describe, expect, it, vi } from "vitest";
+
+// These tests script each model call in order, so they run without the brief (brief.test.ts covers it;
+// it is on by default since 11 December).
+vi.mock("./brief", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./brief")>()),
+  BRIEF_ENABLED: false,
+}));
 import { parseToolFile } from "@practice-lab/protocol";
 import {
   addUsage,

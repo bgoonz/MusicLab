@@ -152,6 +152,8 @@ export interface FreeAppDeps {
   newId?: () => string;
   /** Keeps the Worker alive until a run has finished and settled, even if the browser has gone. */
   waitUntil?: (promise: Promise<unknown>) => void;
+  /** Plan new tools with a brief first (brief.ts); unset means BRIEF_ENABLED. Tests turn it off. */
+  brief?: boolean;
   /** The pause between retries of a provider error (tests make it instant). */
   retrySleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   /**
@@ -2066,6 +2068,7 @@ export function createFreeApp(deps: FreeAppDeps) {
               fallbackModel,
               auto,
               ...(deps.retrySleep ? { sleep: deps.retrySleep } : {}),
+              ...(deps.brief !== undefined ? { brief: deps.brief } : {}),
               onEvent: (event) => void send(event),
               onAttempt: (attempt) => void attempts.push(attempt),
               onDraft: (next) => {

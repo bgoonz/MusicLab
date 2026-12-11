@@ -1,4 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// These tests script each model call in order, so they run without the brief (brief.test.ts covers it;
+// it is on by default since 11 December).
+vi.mock("./brief", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./brief")>()),
+  BRIEF_ENABLED: false,
+}));
 import { generateTool } from "./generate";
 import { digestLesson } from "./lesson";
 import {

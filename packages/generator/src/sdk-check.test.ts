@@ -2,7 +2,13 @@
 // nothing a working template does is ever flagged.
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// These tests script each model call in order, so they run without the brief (brief.test.ts covers it).
+vi.mock("./brief", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./brief")>()),
+  BRIEF_ENABLED: false,
+}));
 import { parseToolFile, type Tool } from "@practice-lab/protocol";
 import { runtimeErrorKind, runtimeErrorKinds } from "./error-kinds";
 import { generateTool } from "./generate";
