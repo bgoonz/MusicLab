@@ -14,6 +14,7 @@ import {
   loadDrillTool,
   missingDrillMessage,
   newSession,
+  routineSessions,
   suggestPickUp,
   type DrillOutcome,
   type RoutineRecord,
@@ -141,7 +142,7 @@ export function PlayRoutinePage() {
       setReviews(
         found.drills.map((d, i) =>
           loadedTools[i]?.manifest.review && d.review !== false
-            ? dueReview(history, d.source)
+            ? dueReview(routineSessions(history), d.source)
             : [],
         ),
       );

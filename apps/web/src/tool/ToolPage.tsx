@@ -18,6 +18,7 @@ import { templateKey } from "../services/community";
 import { ToolIntro } from "./ToolIntro";
 import { PermissionBadges } from "./PermissionBadges";
 import { useCountOpened } from "./useCountOpened";
+import { useFreePlay } from "./use-free-play";
 import { usePageMeta } from "../app/page-meta";
 import { rememberOpened } from "../services/recent";
 import { useDeleteTool } from "./useDeleteTool";
@@ -155,6 +156,14 @@ export function ToolPage() {
     loaded.kind === "saved" || loaded.kind === "template",
     analytics,
   );
+  // Time the tool sounds is kept as practice (a session record, signed in or not).
+  const freePlay = useFreePlay(
+    loaded.kind === "saved"
+      ? { key: `tool:${loaded.record.id}`, title: loaded.record.title }
+      : loaded.kind === "template"
+        ? { key: `template:${loaded.file}`, title: loaded.tool.manifest.title }
+        : null,
+  );
 
   if (loaded.kind === "loading") return <main className="page" />;
   if (loaded.kind === "deleted") {
@@ -222,6 +231,7 @@ export function ToolPage() {
           settings={settingsLink.settings}
           excerpt={excerpt ?? null}
           onSnapshot={snapshot}
+          onActivity={freePlay}
           onFullPageSlot={passage.onFullPageSlot}
           {...(loaded.kind === "template"
             ? { openTool: templateOpener("template", loaded.file, navigate) }

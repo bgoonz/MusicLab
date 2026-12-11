@@ -27,6 +27,7 @@ import {
   loadDrillTool,
   newDrill,
   newRoutine,
+  routineSessions,
   type Drill,
   type DrillSource,
   type RoutineRecord,
@@ -98,7 +99,7 @@ export function buildPlannerContext(data: PlannerData): string {
         settings: d.settings ?? undefined,
       })),
     })),
-    recentSessions: data.sessions
+    recentSessions: routineSessions(data.sessions)
       .filter((s) => toDateKey(new Date(s.endedAt)) >= recentFrom)
       .sort((a, b) => b.endedAt - a.endedAt)
       .slice(0, 30)

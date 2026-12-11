@@ -5,6 +5,7 @@ import { useServices } from "../app/services";
 import { timeAgo } from "../library/files";
 import {
   newRoutine,
+  routineSessions,
   starterRoutine,
   totalMinutes,
   type RoutineRecord,
@@ -58,7 +59,9 @@ export function RoutinesSection({
     void sessions
       .list()
       .then((all) =>
-        setLast(all.sort((a, b) => b.endedAt - a.endedAt)[0] ?? null),
+        setLast(
+          routineSessions(all).sort((a, b) => b.endedAt - a.endedAt)[0] ?? null,
+        ),
       );
   }, [routines, sessions, refreshKey]);
 

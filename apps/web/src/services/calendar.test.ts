@@ -206,6 +206,50 @@ describe("planner proposals", () => {
     expect(json.musician.instrument).toBe("cello");
     expect(json.templates.map((t) => t.file)).toContain("interval-ear");
   });
+
+  it("does not send free play (practice outside a routine) to the planner", () => {
+    const at = new Date("2026-11-30T12:00:00").getTime();
+    const session = (id: string, extra: Partial<SessionRecord>) =>
+      ({
+        id,
+        ownerId: "u",
+        routineId: "routine-1",
+        routineTitle: "Morning",
+        startedAt: at,
+        endedAt: at,
+        drills: [],
+        pickUp: "",
+        updatedAt: at,
+        ...extra,
+      }) as SessionRecord;
+    const json = JSON.parse(
+      buildPlannerContext({
+        today: "2026-12-01",
+        settings: {
+          instrument: "cello",
+          generationInstructions: "",
+          defaultTempo: null,
+        },
+        routines: [],
+        sessions: [
+          session("a", {}),
+          session("b", {
+            routineId: "",
+            routineTitle: "Standard Metronome",
+            freePlay: {
+              tool: "template:standard-metronome",
+              title: "Standard Metronome",
+              seconds: 1800,
+            },
+          }),
+        ],
+        lessons: [],
+        tools: [],
+        weeks: [],
+      }),
+    ) as { recentSessions: { routine: string }[] };
+    expect(json.recentSessions.map((s) => s.routine)).toEqual(["Morning"]);
+  });
 });
 
 describe("replaceSlot", () => {
