@@ -64,16 +64,29 @@ describe("Trade Fours: matchPhrase", () => {
     ]);
   });
 
-  it("counts notes a quarter of a beat late, not a whole beat late", () => {
+  it("counts notes a quarter of a beat late, and a whole phrase started up to a beat late", () => {
     expect(
       matchPhrase(PHRASE, shift(PHRASE, { time: BEAT / 4 }), { beat: BEAT })
         .score,
     ).toBe(1);
-    // A beat late, each note lands where the next one should be, two or more semitones away.
-    const late = matchPhrase(PHRASE, shift(PHRASE, { time: BEAT }), {
-      beat: BEAT,
-    });
-    expect(late).toEqual({ matched: [false, false, false, false], score: 0 });
+    // Started a beat late but in time with itself: still the phrase (Bryan: scored liberally).
+    expect(
+      matchPhrase(PHRASE, shift(PHRASE, { time: BEAT }), { beat: BEAT }).score,
+    ).toBe(1);
+    // Two beats late is too late.
+    expect(
+      matchPhrase(PHRASE, shift(PHRASE, { time: 2 * BEAT }), { beat: BEAT })
+        .score,
+    ).toBeLessThan(1);
+  });
+
+  it("doesn't count the right notes in the wrong order", () => {
+    const backwards = [...PHRASE]
+      .reverse()
+      .map((n, i) => ({ midi: n.midi, time: PHRASE[i]!.time }));
+    expect(
+      matchPhrase(PHRASE, backwards, { beat: BEAT }).score,
+    ).toBeLessThanOrEqual(0.5);
   });
 
   it("scores half the notes missing as a half", () => {

@@ -371,7 +371,9 @@
    * Playing the notes back, scored generously. `phrase` and `played` are { midi, time } (seconds, the
    * phrase already shifted to where the answer should be); `beat` is seconds a beat. Each phrase note, in
    * order, takes the first played note after the last one taken that is the same note in any octave, or a
-   * semitone either side, within a quarter of a beat plus 120 ms. Extra notes cost nothing.
+   * semitone either side, within a quarter of a beat plus 120 ms. Extra notes cost nothing. Starting
+   * up to a beat early or late is fine: the phrase is also tried from where a played note near its
+   * first note began, and the best fit counts (Bryan: "scoring should be pretty liberal").
    */
   function matchPhrase(phrase, played, { beat }) {
     const window = beat / 4 + 0.12;
@@ -380,21 +382,38 @@
       const apart = (((Math.round(a) - Math.round(b)) % 12) + 12) % 12;
       return Math.min(apart, 12 - apart) <= 1;
     };
-    let from = 0;
-    const matched = phrase.map((note) => {
-      for (let i = from; i < heard.length; i++) {
-        const take = heard[i];
-        if (take.time > note.time + window) break;
-        if (take.time < note.time - window || !near(take.midi, note.midi))
-          continue;
-        from = i + 1;
-        return true;
+    const tryFrom = (offset) => {
+      let from = 0;
+      return phrase.map((note) => {
+        const at = note.time + offset;
+        for (let i = from; i < heard.length; i++) {
+          const take = heard[i];
+          if (take.time > at + window) break;
+          if (take.time < at - window || !near(take.midi, note.midi)) continue;
+          from = i + 1;
+          return true;
+        }
+        return false;
+      });
+    };
+    const offsets = [0];
+    if (phrase.length)
+      for (const take of heard) {
+        const shift = take.time - phrase[0].time;
+        if (Math.abs(shift) <= beat && near(take.midi, phrase[0].midi))
+          offsets.push(shift);
       }
-      return false;
-    });
-    const score = phrase.length
-      ? matched.filter(Boolean).length / phrase.length
-      : 0;
+    let matched = [];
+    let best = -1;
+    for (const offset of offsets) {
+      const fit = tryFrom(offset);
+      const count = fit.filter(Boolean).length;
+      if (count > best) {
+        best = count;
+        matched = fit;
+      }
+    }
+    const score = phrase.length ? Math.max(0, best) / phrase.length : 0;
     return { matched, score };
   }
   /* phrase-math:end */
@@ -408,6 +427,18 @@
   };
   const SCALE = ["C4", "Eb4", "F4", "G4", "Bb4", "C5", "D5"]; // C minor pentatonic and a 9th
   const CHORDS = ["Cm7", "Cm7", "F7", "F7"];
+  // Playing the notes: the melody is in the starting note's major key, so the band plays I, I, ii, V
+  // there (the C minor vamp would clash with it).
+  const NOTES_CHORDS = ["Cmaj7", "Cmaj7", "Dm7", "G7"];
+  const bandChords = () =>
+    notesMode()
+      ? NOTES_CHORDS.map((chord) =>
+          lab.patterns.transposeChord(
+            chord,
+            lab.theory.Note.chroma(startNote()),
+          ),
+        )
+      : CHORDS;
   const band = lab.band({
     chords: CHORDS,
     groove: "swing",
@@ -536,8 +567,9 @@
     const yourTurn = inTrade >= bars;
     if (beat !== 0) return;
     if (inTrade === 0 && notesMode()) {
-      // Playing the notes: the bandmate plays a melody; you'll play it back a turn later.
-      if (trade > 0) ui(() => scoreTrade(trade - 1));
+      // Playing the notes: the bandmate plays a melody; you'll play it back a turn later. The last
+      // trade is scored half a second on, so a last note on the final sixteenth has been heard.
+      if (trade > 0) ui(() => setTimeout(() => scoreTrade(trade - 1), 500));
       current = trade;
       const secondsPerBeat = 60 / bpm;
       const notes = makeMelody(bars);
@@ -614,7 +646,7 @@
     const phrase = melodies[trade];
     if (!phrase?.length || trades.some((t) => t.trade === trade)) return;
     const beat = 60 / (lab.clock.bpm * lab.clock.speed);
-    const slack = beat / 4 + 0.12;
+    const slack = beat + beat / 4 + 0.12;
     const from = phrase[0].time - slack;
     const to = phrase.at(-1).time + slack;
     const result = matchPhrase(
@@ -723,9 +755,15 @@
   // Echoing by microphone: wear headphones so it hears you, not the band.
   lab.mic.onOnset((onset) => {
     if ($("input").value === "mic" && !notesMode()) tap(onset.time);
+    // Playing the notes: a new attack is a new note, even on the same pitch.
+    if (notesMode()) {
+      lastHeard = null;
+      held = null;
+    }
   });
   // Playing the notes: a new note is a pitch held within 60 cents of one semitone for 80 ms. The same
-  // note again counts once the sound has stopped (no reading for 150 ms) or moved to another note.
+  // note again counts after a new attack (an onset), or once the sound has stopped (no reading for
+  // 150 ms) or moved to another note.
   let held = null; // { midi, since }
   let lastHeard = null,
     lastReading = 0;
@@ -850,6 +888,7 @@
   // The two ways to trade, on screen: Tap the rhythm (Echo or Answer, as set) or Play the notes.
   function showKind() {
     const notes = notesMode();
+    band.set({ chords: bandChords() });
     if (!notes) rhythmMode = $("mode").value;
     $("startsOn").textContent = `Starts on ${pretty(startNote())}`;
     document.querySelector(".trade").classList.toggle("notes", notes);

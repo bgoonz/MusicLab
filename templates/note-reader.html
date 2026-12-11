@@ -2557,9 +2557,12 @@
     const rightItems = new Set();
     let challenge = null;
 
-    // Chord qualities missed in recent sessions come back about half the time.
+    // Chord qualities missed in recent sessions come back about half the time. They're reported as
+    // "major 7th chord", so they don't share review items with Intervals' "major 7th".
+    const CHORD_ITEM = " chord";
     const REVIEW = lab.review
-      .map((item) => typeByName.get(item))
+      .filter((item) => item.endsWith(CHORD_ITEM))
+      .map((item) => typeByName.get(item.slice(0, -CHORD_ITEM.length)))
       .filter(Boolean);
 
     const preferences = () => ({
@@ -2603,10 +2606,11 @@
         missed: [...missed.entries()]
           .sort((a, b) => b[1] - a[1])
           .slice(0, 30)
-          .map(([name]) => name),
+          .map(([name]) => name + CHORD_ITEM),
         correctItems: [...rightItems]
           .filter((name) => !missed.has(name))
-          .slice(-60),
+          .slice(-60)
+          .map((name) => name + CHORD_ITEM),
       });
     }
     function showProgress() {
