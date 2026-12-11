@@ -86,7 +86,8 @@ const ALL = [
   "scale-ear",
   "pop-schema-ear",
   "spaced-repetition-quiz",
-  "fretboard-finder",
+  // Fretboard Shapes' Find notes (Fretboard Finder until 11 December 2026).
+  "fretboard-shapes:finder",
   "note-reader",
   // Key Signatures in Write (Key Signature Writer until 10 December 2026).
   "key-signature-reader:write",
@@ -99,7 +100,7 @@ const ALL = [
 /** Presses one of a merged tool's mode buttons (Note Reader, Key Signatures) and waits for that mode's question. */
 async function chooseRead(frame: FrameLocator, read: string) {
   const button = frame.locator(
-    `#read-switch button[data-read="${read}"], #task-switch button[data-task="${read}"]`,
+    `#read-switch button[data-read="${read}"], #task-switch button[data-task="${read}"], [data-switch="${read}"]`,
   );
   await button.press("Enter");
   await expect(button).toHaveAttribute("aria-pressed", "true");
@@ -119,10 +120,12 @@ for (const width of [375, 1280]) {
       await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
       await page.goto(`/templates/${file}`);
       const frame = toolFrame(page);
-      await expect(frame.locator("#pairHint")).toBeAttached({
-        timeout: 15_000,
-      });
+      // A merged tool's first mode may have no hint line: choose the mode first.
+      await expect(
+        frame.locator(read ? '[id$="-switch"]' : "#pairHint"),
+      ).toBeAttached({ timeout: 15_000 });
       if (read) await chooseRead(frame, read);
+      await expect(frame.locator("#pairHint")).toBeAttached();
       // Start a question where the quiz has a Start (or Play): its answers are then on screen.
       for (const id of ["#start", "#next"]) {
         const button = frame.locator(`${id}.lab-primary:visible`);

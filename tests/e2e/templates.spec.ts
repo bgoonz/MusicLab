@@ -241,7 +241,9 @@ test("the chord voicing lab voices a progression smoothly and shows each shape",
 test("the fretboard numbers strings like players do, draws inlays, and plays from the keyboard", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "Fretboard Finder");
+  // Fretboard Shapes' Find notes (Fretboard Finder until 11 December 2026).
+  const frame = await openTemplate(page, "Fretboard Shapes");
+  await frame.locator('[data-switch="finder"]').press("Enter");
   const board = frame.locator("lab-fretboard").first();
   // High E is string 1 and low E string 6. A quiz board doesn't name the note.
   await expect(board.locator(".lab-fret").first()).toHaveAttribute(

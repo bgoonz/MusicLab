@@ -125,7 +125,7 @@ const SYNONYMS: Record<string, string[]> = {
     "roll a progression",
     "practice randomizer",
   ],
-  "fretboard-finder": [
+  "fretboard-shapes": [
     "fretboard",
     "guitar neck",
     "notes on the guitar",

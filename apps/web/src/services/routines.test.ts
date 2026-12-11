@@ -247,6 +247,29 @@ describe("routines", () => {
       ),
     ).toBeNull();
   });
+
+  // Template reduction round 2, 11 December 2026: a retired tool's drill opens its mode of the merged
+  // tool, with its own settings renamed where the merged tool names them differently.
+  it("opens a template retired on 11 December in its own mode, with its settings", () => {
+    const drill = (file: string, settings: Record<string, unknown> | null) =>
+      drillSettings(
+        newDrill(
+          { kind: "template", file },
+          "Drill",
+          5,
+          settings as Parameters<typeof newDrill>[3],
+        ),
+      );
+    expect(
+      drill("fretboard-finder", { mode: "find", maxFret: 9, play: false }),
+    ).toEqual({
+      tool: "finder",
+      finderMode: "find",
+      finderFrets: 9,
+      finderPlay: false,
+    });
+    expect(drill("fretboard-finder", null)).toEqual({ tool: "finder" });
+  });
 });
 
 describe("a drill whose template was removed", () => {

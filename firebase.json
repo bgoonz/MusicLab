@@ -395,6 +395,21 @@
         "source": "/templates/key-signature-writer/edit",
         "destination": "/templates/key-signature-reader/edit",
         "type": 301
+      },
+      {
+        "source": "/practice/guitar-fretboard-notes",
+        "destination": "/practice/guitar-fretboard-intervals-chords?settings=eyJ0b29sIjoiZmluZGVyIn0",
+        "type": 301
+      },
+      {
+        "source": "/templates/fretboard-finder",
+        "destination": "/templates/fretboard-shapes?settings=eyJ0b29sIjoiZmluZGVyIn0",
+        "type": 301
+      },
+      {
+        "source": "/templates/fretboard-finder/edit",
+        "destination": "/templates/fretboard-shapes/edit",
+        "type": 301
       }
     ],
     "rewrites": [

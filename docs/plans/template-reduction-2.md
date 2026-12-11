@@ -347,7 +347,7 @@ Commit for A: `Staff Reader and Staff Writer link to each other on the same subj
 - [x] Task 1: saved progress follows a retired tool
 - [ ] Task 2: AI builder examples outside the template list
 - [ ] Task 3: Ear Trainer
-- [ ] Task 4: Fretboard Finder into Fretboard Shapes
+- [x] Task 4: Fretboard Finder into Fretboard Shapes
 - [ ] Task 5: Timing Trainer
 - [ ] Task 6: Wait-Mode into Play It as Written
 - [ ] Task 7: Loop a Passage (after round 1's Task 11)
@@ -393,3 +393,44 @@ this plan, and what wasn't checked._
   them (only the survivors `interval-ear` and `sight-reading-listen` do), so nothing to carry.
 - Needs the sandbox deployed with the app (SDK change). On an older sandbox `lab.carried` is missing
   and the wrappers skip it.
+
+### The merge scripts (for Tasks 3 to 8)
+
+- `scripts/merges/merge_template.py` builds a merged template from the old files as they were at a
+  commit (`git show`), so a spec can be run again after the old files are gone. One spec per merged
+  template in `scripts/merges/` (`fretboard_shapes.py` first). Its docstring says what the wrapper does.
+  Differences from round 1's throwaway scripts: the harness parameter is `__mode` (an old script may
+  declare its own `mode`), `lab.clock`/`video`/`media`/`audio` listeners and `lab.clock.every` are tracked
+  too, leaving a mode stops the clock and all sound, and MutationObservers an old script makes are
+  disconnected with it. Saved data is `{ <attr>, slots: { mode: data } }`.
+- `scripts/merges/retire.py` does the checklist for one retired file, including moving its search words to
+  the survivor, pointing templates retired into it at the survivor, and redirects that carry the old
+  tool's preset as `?settings=` (tool/settings-link.ts), so an old address opens the right mode.
+- Mode buttons carry `data-switch="<mode>"` for tests.
+
+### Task 4 (done)
+
+- Built differently from the plan, nothing lost: the top switch is **Shapes · Find notes**, each a whole
+  tool. Find notes is Fretboard Finder unchanged, with its own Name it / Find it switch. Shapes keeps its
+  Notes / Intervals / Chords. So "Name it" exists twice (Find notes, and Shapes' Notes). **For Bryan**:
+  once tried, one of them could go; nothing was dropped here.
+- Settings (16): `tool`; Shapes' 12 (labels start "Shapes:", instrument and note names shared);
+  `finderMode`, `finderFrets` (Finder's own 3–12, default 5) and `finderPlay`. Instrument is shared; Find
+  notes has no banjo, so banjo means guitar there.
+- `RETIRED_PRESETS`: `{ tool: "finder" }`. `RETIRED_KEYS`: `{ mode: "finderMode", maxFret: "finderFrets",
+play: "finderPlay" }` (routines.test.ts).
+- Phone: the switch row cost 57 px and Shapes had none to spare (phone-fit). On a phone, in Shapes, the
+  switch is in the Settings panel beside Shapes' own "What to practise" (which was already there); in
+  Find notes it's on screen. `merge-round-2-phone.spec.ts` covers it.
+- Title kept ("Fretboard Shapes", decision 6 didn't list it). Its public page now reads "Learn the Guitar
+  Fretboard – Notes, Intervals, Chords"; the old `guitar-fretboard-notes` address redirects to it in Find
+  notes. Decision 2 (which address survives) was taken as the plan's default: Shapes' address.
+- Manifest gains `microphone` (asked only when Find it listens). The tuner offer follows the permission,
+  as Finder had it.
+- Nothing is lost list: every Finder control (`#mode-name`, `#mode-find`, `#listen`, `#reveal`, `#next`,
+  `#names`, `#accuracy`, `#weighted`, `#instrument`, `#strings`, `#maxFret`, `#play`, `#pairHint`) is the
+  same markup in Find notes; its saved fields (`best`, `tally`, `weighted`, `strings`, settings) are its
+  slot, carried from `fretboard-finder`. Tests moved: competitor-templates (Find it, strings, bass and
+  ukulele), friction-reading (opens on the question; fits a phone; waits for Next), theory-hints (hint
+  line), templates.spec (strings numbered, inlays, keys), mic-audio-session. New: merge-round-2.spec.ts
+  (switching, carried progress, old address) and the phone spec.

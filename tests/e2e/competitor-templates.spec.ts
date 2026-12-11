@@ -116,7 +116,9 @@ test("scale ear: accuracy per scale", async ({ page }) => {
 test("fretboard finder: Find it by tapping or playing, strings to practise, bass and ukulele", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "fretboard-finder");
+  // Fretboard Shapes' Find notes (Fretboard Finder until 11 December 2026).
+  const frame = await openTemplate(page, "fretboard-shapes");
+  await frame.locator('[data-switch="finder"]').press("Enter");
   const sandbox = sandboxFrame(page);
   await expect(frame.locator("#names")).toBeVisible();
   await frame.locator("#mode-find").click();

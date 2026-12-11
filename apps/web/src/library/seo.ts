@@ -259,18 +259,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     skills: ["reading", "piano"],
   },
   {
-    ...practiceRoute("fretboard-finder"),
-    title: "Learn the Guitar Fretboard Notes – Fretboard Trainer",
-    searchTitle: "Guitar Fretboard Note Trainer",
-    description:
-      "Name the marked note on the guitar neck, then see every place that note appears. Focus on a range of frets.",
-    trains:
-      "Knowing the notes on every string and fret, which makes scales, chord shapes and soloing positions make sense.",
-    example:
-      "Limit the trainer to frets 0–5 on all strings. When you can answer quickly, raise Up to fret to 9, then 12.",
-    skills: ["guitar", "reading"],
-  },
-  {
     ...practiceRoute("tab-riff-trainer"),
     title: "Guitar and Bass Tab Riff Trainer",
     description:
@@ -462,15 +450,15 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
   },
   {
     ...practiceRoute("fretboard-shapes"),
-    title: "Fretboard Intervals and Chords – Name the Shape",
-    searchTitle: "Fretboard Interval and Chord Shapes",
+    title: "Learn the Guitar Fretboard – Notes, Intervals, Chords",
+    searchTitle: "Guitar Fretboard Notes and Shapes",
     description:
-      "Name the note, interval or chord marked on a guitar, bass, ukulele or banjo neck. Intervals up to two octaves; pick which ones, and misses come back.",
+      "Name the note, interval or chord marked on a guitar, bass, ukulele or banjo neck, or find a named note string by string. Misses come back.",
     trains:
-      "Turning the shapes under your fingers into intervals and chords you can name, on the instrument you actually play.",
+      "Knowing the notes on every string and fret, and turning the shapes under your fingers into intervals and chords you can name.",
     example:
-      "On guitar, name interval shapes on neighbouring strings up to the 7th fret. Then switch to chord shapes and name the root and quality.",
-    skills: ["guitar", "harmony"],
+      "In Find notes, learn frets 0–5 on two strings, then add strings. In Shapes, name interval shapes on neighbouring strings, then chord shapes.",
+    skills: ["guitar", "harmony", "reading"],
   },
   {
     ...practiceRoute("staff-paper"),

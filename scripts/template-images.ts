@@ -51,10 +51,6 @@ const previews: Record<string, [headline: string, crop: string]> = {
     "Read notes, intervals and chords",
     ".staff-card, lab-keyboard",
   ],
-  "fretboard-finder": [
-    "Name the marked note on the fretboard",
-    "#neck, #names",
-  ],
   "tab-riff-trainer": ["Read a riff in guitar tab", "#tab, #neck"],
   "trade-fours": ["Hear a rhythm and play your answer", "#turn, #pad"],
   "chord-voicing-lab": ["Try different fingerings for a chord", ".detail"],

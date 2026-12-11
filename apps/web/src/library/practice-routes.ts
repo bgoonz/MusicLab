@@ -18,7 +18,6 @@ const slugs = {
   "chromatic-tuner": "chromatic-tuner",
   "intonation-drone": "tuning-drone-intonation",
   "note-reader": "note-reading-practice",
-  "fretboard-finder": "guitar-fretboard-notes",
   "trade-fours": "trade-fours-rhythm-call-and-response",
   "chord-voicing-lab": "chord-voicings-guitar-ukulele-piano",
   "polyrhythm-trainer": "polyrhythm-trainer",

@@ -82,6 +82,8 @@ export const RETIRED_TEMPLATES: Readonly<Record<string, string>> = {
   "interval-reader": "note-reader",
   "chord-reader": "note-reader",
   "key-signature-writer": "key-signature-reader",
+  // 11 December 2026, Bryan (docs/plans/template-reduction-2.md)
+  "fretboard-finder": "fretboard-shapes",
 };
 
 /**
@@ -123,6 +125,8 @@ export const RETIRED_PRESETS: Readonly<
   "interval-reader": { read: "intervals" },
   "chord-reader": { read: "chords" },
   "key-signature-writer": { task: "write" },
+  // 11 December 2026, Bryan (docs/plans/template-reduction-2.md)
+  "fretboard-finder": { tool: "finder" },
 };
 
 /** Settings a retired template named differently from the one it was merged into: old key to new key. */
@@ -137,6 +141,12 @@ export const RETIRED_KEYS: Readonly<
   "interval-reader": { challenge: "race" },
   "chord-reader": { challenge: "race" },
   "key-signature-writer": { most: "writeMost" },
+  // 11 December 2026, Bryan (docs/plans/template-reduction-2.md)
+  "fretboard-finder": {
+    mode: "finderMode",
+    maxFret: "finderFrets",
+    play: "finderPlay",
+  },
 };
 
 /**

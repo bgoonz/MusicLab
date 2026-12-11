@@ -1,0 +1,89 @@
+import { expect, test, type Page } from "@playwright/test";
+import { consolePanel, openCode, status, toolFrame } from "./helpers";
+
+// Template reduction round 2 (docs/plans/template-reduction-2.md): tools merged into one, each old tool a
+// mode behind a switch at the top. For each merge: every mode is one press away, switching leaves no
+// errors and no sound running, an old tool's saved progress comes into its mode, and the old public
+// address (and an old routine's settings) open the right mode.
+
+/** Opens a template in the workshop and waits for it to run. */
+async function open(page: Page, file: string) {
+  await page.goto(`/templates/${file}/edit`);
+  await expect(status(page)).toHaveText("running", { timeout: 20_000 });
+  return toolFrame(page);
+}
+
+/** The mode switch's button for `mode`. */
+const modeButton = (page: Page, mode: string) =>
+  toolFrame(page).locator(`[data-switch="${mode}"]`);
+
+async function choose(page: Page, mode: string) {
+  await modeButton(page, mode).press("Enter");
+  await expect(modeButton(page, mode)).toHaveAttribute("aria-pressed", "true");
+}
+
+/** Settings as a shared link carries them (tool/settings-link.ts), the way the old addresses redirect. */
+const settingsParam = (values: Record<string, unknown>) =>
+  Buffer.from(JSON.stringify(values))
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+
+async function noErrors(page: Page) {
+  await openCode(page);
+  await expect(consolePanel(page).locator("li.error")).toHaveCount(0);
+}
+
+test.describe("Fretboard Shapes with Find notes (Fretboard Finder until 11 December 2026)", () => {
+  test("both modes are one press away, and switching back and forth leaves no errors", async ({
+    page,
+  }) => {
+    const frame = await open(page, "fretboard-shapes");
+    await expect(modeButton(page, "shapes")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(frame.locator("lab-fretboard .lab-fret.active")).toHaveCount(
+      2,
+    );
+    await choose(page, "finder");
+    await expect(frame.locator("#feedback")).toHaveText("What note is this?");
+    await expect(frame.locator("#names button")).toHaveCount(12);
+    await expect(frame.locator("#mode-find")).toBeVisible();
+    await choose(page, "shapes");
+    await expect(frame.locator("#qualities")).toBeVisible();
+    await expect(frame.locator("#mode-find")).toHaveCount(0);
+    await choose(page, "finder");
+    await expect(frame.locator("#names button")).toHaveCount(12);
+    await noErrors(page);
+  });
+
+  test("Fretboard Finder's saved progress comes into Find notes", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.evaluate(() =>
+      localStorage.setItem(
+        "practice-lab:progress:fretboard-finder",
+        JSON.stringify({ best: 11 }),
+      ),
+    );
+    const frame = await open(page, "fretboard-shapes");
+    await choose(page, "finder");
+    await expect(frame.locator("#best")).toHaveText("11");
+  });
+
+  test("the old address opens Find notes", async ({ page }) => {
+    await page.goto(
+      `/practice/guitar-fretboard-intervals-chords?settings=${settingsParam({ tool: "finder", finderFrets: 7 })}`,
+    );
+    const frame = toolFrame(page);
+    await expect(modeButton(page, "finder")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+      { timeout: 20_000 },
+    );
+    await expect(frame.locator("#names button")).toHaveCount(12);
+  });
+});

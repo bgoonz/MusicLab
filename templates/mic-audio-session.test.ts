@@ -36,7 +36,8 @@ const AT_RISK = [
   ["looper", "Looper Pedal"],
   ["chord-change-minute", "Chord-Change Minute"],
   ["chromatic-tuner", "Chromatic Tuner"],
-  ["fretboard-finder", "Fretboard Finder"],
+  // Find notes (Fretboard Finder until 11 December 2026).
+  ["fretboard-shapes", "Fretboard Shapes"],
   ["note-reader", "Note, Interval and Chord Reader"],
   ["wait-mode-play-along", "Wait-Mode Play-Along"],
 ] as const;

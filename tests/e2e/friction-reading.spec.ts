@@ -18,6 +18,10 @@ async function openTemplate(page: Page, file: string, title: string) {
   return toolFrame(page);
 }
 
+/** Fretboard Shapes in Find notes (Fretboard Finder until 11 December 2026), as its old address opens it. */
+const FINDER =
+  "guitar-fretboard-intervals-chords?settings=eyJ0b29sIjoiZmluZGVyIn0";
+
 /** Open a tool's public page, the way a visitor lands on it. */
 async function openPractice(page: Page, slug: string) {
   await page.goto(`/practice/${slug}`);
@@ -56,7 +60,9 @@ test.describe("first screens at 1280x800", () => {
   test("the fretboard finder opens on the question, the neck and the answers", async ({
     page,
   }) => {
-    const frame = await openPractice(page, "guitar-fretboard-notes");
+    const frame =
+      await // The old address, guitar-fretboard-notes, redirects here (firebase.json).
+      openPractice(page, FINDER);
     await expect(frame.locator("#feedback")).toHaveText("What note is this?");
     await expect(frame.locator("#feedback")).toBeInViewport();
     await expect(frame.locator("#names button")).toHaveCount(12);
@@ -95,7 +101,9 @@ test("the fretboard finder fits a phone: the whole neck, the question and no sid
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const frame = await openPractice(page, "guitar-fretboard-notes");
+  const frame =
+    await // The old address, guitar-fretboard-notes, redirects here (firebase.json).
+    openPractice(page, FINDER);
   const neck = frame.locator("#neck");
   await expect(neck.locator(".lab-fret")).toHaveCount(78);
   expect(
@@ -121,9 +129,10 @@ test("the fretboard finder waits for Next after a wrong answer", async ({
 }) => {
   const frame = await openTemplate(
     page,
-    "fretboard-finder",
-    "Fretboard Finder",
+    "fretboard-shapes",
+    "Fretboard Shapes",
   );
+  await frame.locator('[data-switch="finder"]').press("Enter");
   const sandbox = sandboxFrame(page);
   await expect(frame.locator("#feedback")).toHaveText("What note is this?");
   const right = (await sandbox.evaluate("NAMES[current.midi % 12]")) as string;
