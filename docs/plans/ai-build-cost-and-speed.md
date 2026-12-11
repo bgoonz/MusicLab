@@ -1,12 +1,72 @@
 # Cheaper and faster AI builds, without losing quality
 
-**Not started. Written 11 December 2026 for Bryan to review. Nothing here is built.**
+**In progress (11 December).** Bryan answered the decisions in a form; step 1 and the SDK-name check are
+built and switched on; steps 2 to 4 are built and switched off until their test runs and his blind rating.
+[Status](#status-11-december). Written 11 December 2026.
 It follows the [token-spend proposal](../proposals/reduce-ai-token-spend.md), which cut the prompt from 52
 examples to 13 and is live. This plan covers what that work left: the price of a build when the cache is
 cold, the time a build and a change take, and how to check that tools still work the first time.
 
 **Money reminder.** Paid AI runs on a key with $300 in total that expires on 31 May 2027. Free AI is capped
 at $15 a month. Every paid test below needs Bryan's OK and its own cap.
+
+## Status, 11 December
+
+**Bryan's decisions** (a question form, 11 December): build steps 1 to 4 now with 2 to 4 switched off, and
+switch each on after its test run and his rating; once a step passes every check, switch it on and deploy
+without asking again. Read the live build records: yes. Auto gives tool builds Sonnet 5.5 or Opus 5.5 only.
+Free builds use Opus ("Free builds only happen twice per user and we want to funnel new users into using the
+website"). The SDK-name check goes on for everyone once no template trips it. The brief's title and one-line
+plan show while building; a template is offered only when it's a close match and never in the way; while a
+build runs, the closest template is offered, and opening it says the build carries on. Tests: under $20 in
+all, Sonnet only, on the 10 December test key with its limit raised; he rates the new tools plus five changes
+or fixes per run; the test requests are new ones drawn from research, and he can add tools he likes to his own.
+
+**Step 0, the live records** (read-only D1 queries, 11 December):
+
+- `build_calls` since 10 December holds **one** hosted build: 10 December 16:51 UTC, Opus 5.5, cold (273k
+  tokens written to the cache, none read), 30k output tokens of which 16.7k reasoning, **257 seconds,
+  $2.74**. No change or fix followed it.
+- `free_runs` since 3 December: 10 free builds (4 on the 3rd, 3 on the 4th, 1 on the 6th, 2 on the 8th, the
+  last two $5.10 together), none since. `run_results`: 3 paid runs on 9 and 10 December.
+- So builds are hours or days apart and every one pays the cold price. The 1-hour cache's double-price
+  write was never read: the cache is 5 minutes now (step 1.3). A free Opus build at high effort costs about
+  $2.70, so the $15 a month covers about five; that question is [E21](../human-tasks.md#e21).
+
+**What's built** (branch `claude/ai-build-cost-speed`):
+
+| Part | State | Switch |
+| --- | --- | --- |
+| 1.1 `session_id` from the prompt's version on every build call | On | `buildSessionId` |
+| 1.2 Auto for tool builds: Sonnet 5.5 or Opus 5.5 | On | `TOOL_AUTO_MODELS` |
+| Free builds always Opus 5.5 at high effort, no pick first | On | Worker `run()` |
+| 1.3 Prompt cache 5 minutes instead of an hour | On | `PROMPT_CACHE_TTL` |
+| SDK-name check (no template trips it) | On | `SDK_NAME_CHECK` |
+| Corrections and fixes counted by kind, D1 migration 0019 | On | — |
+| While you wait: the closest template, and the notice on its page | On | — |
+| 2. `lean-v1`, the smaller prompt: 136k–204k characters against 716k–757k | Off | `DEFAULT_PROMPT_VARIANT` |
+| 3. The brief (Sonnet 5.5, low effort, 8 s at most) | Off | `BRIEF_ENABLED` |
+| 4. Edits for changes, fixes and corrections | Off | `EDITS_ENABLED` |
+| Bench: 13 new requests (`set: "novel"`), arms with `+brief` / `+edits`, first-run check, Add to my tools | Ready | — |
+
+The smaller prompt's examples show as much of what the 21 test requests need as today's prompt does (96.4%
+selection coverage each, `npm run bench -- --dry`).
+
+**Next**, in order:
+
+1. Bryan: [A26](../human-tasks.md#a26), the test key.
+2. Run 1, step 2 (cap $9): `npm run bench -- --model anthropic/claude-sonnet-5.5 --set novel+changes --arms curated-v1-picked,lean-v1 --cap-usd 9`,
+   then the first-run check (`FIRST_RUN_BENCH=bench/results/prompt/<run>.json scripts/heavy.sh npx playwright test -c playwright.acceptance.config.ts first-run --workers=2`),
+   then Bryan's blind rating ([C9](../human-tasks.md#c9)).
+3. Run 2, step 3 (cap $6): `--set novel --arms lean-v1,lean-v1+brief`.
+4. Run 3, step 4 (cap $4): `--set changes --arms lean-v1,lean-v1+edits`.
+5. After each: the gates below; a step that passes is switched on and deployed (Bryan's standing OK for
+   this plan), the Worker first, then the app's own-key path.
+
+**Reading the runs.** The bench sends calls seconds apart, so the control arm's cache stays warm and its
+per-build cost looks lower than live, where nearly every build is cold. The 40% gate is about the cold
+cache, so work it out from each call's token counts at the cold price (cache reads and writes repriced as a
+5-minute write), not from the run's total.
 
 ## The short version
 
@@ -239,12 +299,9 @@ write). Three runs, one for each of steps 2 to 4, come to about $40 from a separ
 
 ## Decisions for Bryan
 
-1. OK to read `build_calls` (read-only), or send a screenshot of Admin → System → Build usage?
-2. Limit Auto to Sonnet 5.5 and Opus 5.5 for tool builds (step 1.2)?
-3. Should free builds stay on Opus at high effort, or follow the brief (Sonnet by default, Opus when hard)?
-   I'd decide this from a blind Opus-against-Sonnet rating, which doesn't exist yet.
-4. A test budget of about $40 on a capped key, one OK per run.
-5. Offer a matching template before building (step 3)?
+Answered on 11 December ([status](#status-11-december)): 1 yes; 2 yes; 3 Opus for free builds; 4 under
+$20, Sonnet only, on the 10 December test key; 5 yes, a close match only, never in the way. New:
+[E21](../human-tasks.md#e21), Opus at high or medium effort for free builds.
 
 ## Order and size
 
