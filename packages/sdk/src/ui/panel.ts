@@ -232,6 +232,20 @@ export function installPanel(options: {
     }
     setOpen(event.open);
   });
+  // Settings a tool draws later go in as they appear (a merged tool's mode, opened after the tool starts),
+  // so a phone never shows them on the screen until the panel is first opened. Entries the tool took out
+  // (a mode it left) are forgotten.
+  new MutationObserver(() => {
+    if (!phone.matches) return;
+    for (let i = moved.length - 1; i >= 0; i -= 1)
+      if (!moved[i]!.node.isConnected) moved.splice(i, 1);
+    const before = moved.length;
+    moveIn();
+    for (const { node } of moved.slice(before))
+      if (open && node instanceof HTMLDetailsElement) node.open = true;
+    if (open) fit();
+    report();
+  }).observe(document.body, { childList: true, subtree: true });
   // After the tool's scripts have drawn their controls; again once everything has loaded, for slower ones.
   sync();
   if (document.readyState !== "complete")
