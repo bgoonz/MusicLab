@@ -206,6 +206,56 @@ test("trade fours: Start in words, three settings in view, and one trade counted
   await expect(play).toHaveAccessibleName("Start");
 });
 
+test("trade fours: Play the notes starts every phrase on the same note and scores the notes played back", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    // Requests to the app's API fail in tests (no Worker runs); only the tool's own errors count.
+    if (
+      message.type() === "error" &&
+      !message.text().startsWith("Failed to load resource")
+    )
+      errors.push(message.text());
+  });
+  page.on("pageerror", (error) => errors.push(error.message));
+  const frame = await openTemplate(page, "trade-fours");
+  const rhythm = frame.getByRole("button", { name: "Tap the rhythm" });
+  const notes = frame.getByRole("button", { name: "Play the notes" });
+  await expect(rhythm).toBeVisible();
+  await expect(notes).toBeVisible();
+  await expect(rhythm).toHaveAttribute("aria-pressed", "true");
+  // The app's microphone itself stays off in this test.
+  await sandboxFrame(page).evaluate("lab.mic.start = async () => {}");
+  await notes.press("Enter");
+  await expect(notes).toHaveAttribute("aria-pressed", "true");
+  await expect(frame.locator("#startsOn")).toHaveText("Starts on C");
+  await expect(frame.locator("#pad")).toBeHidden();
+  await frame.locator("lab-tempo input[type=range]").fill("160");
+  const play = frame.locator("#play button");
+  await play.press("Enter");
+  await expect(frame.locator("#what")).toHaveText("Play it back", {
+    timeout: 10_000,
+  });
+  // The bandmate's phrase started on C; play it back an octave low, as a cello might.
+  const first = (await sandboxFrame(page).evaluate(
+    "melodies[0][0].note",
+  )) as string;
+  expect(first).toMatch(/^C\d$/);
+  await sandboxFrame(page).evaluate(
+    "for (const n of melodies[0]) heardNotes.push({ midi: n.midi - 12, time: n.time + 0.03 })",
+  );
+  await expect(frame.locator("#trades li").first()).toContainText("Got it", {
+    timeout: 8_000,
+  });
+  await play.press("Enter");
+  // Back to tapping: the pad returns and Echo is still the mode.
+  await rhythm.press("Enter");
+  await expect(frame.locator("#pad")).toBeVisible();
+  await expect(frame.locator("#mode")).toHaveValue("echo");
+  expect(errors).toEqual([]);
+});
+
 test("trade fours: the rhythms' level changes from the next call, playing on (batch 9)", async ({
   page,
 }) => {

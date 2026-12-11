@@ -690,7 +690,7 @@ Model: cheap for the lists; the orchestrator reviews and deploys.
 - [x] Task 4: one key signature tool
 - [x] Task 5: Score Player hint, Staff Paper name
 - [x] Task 6: Rhythm Reading warm-up bar
-- [ ] Task 7: Trade Fours notes mode
+- [x] Task 7: Trade Fours notes mode
 - [ ] Task 8: Intonation Drone instruments
 - [ ] Task 9: Tab Riff Trainer phone centering
 - [ ] Task 10: harmony rules for random progressions
@@ -910,3 +910,21 @@ What was done, and what differs from the plan:
   warm-up.
 - Checks: `friction-rhythm` (with the new test), `ux-batch-2`, `phone-fit` passed. The polyrhythm
   trainer test in `friction-rhythm` failed once under load and passed alone (not this task's file).
+
+### Task 7
+
+- Trade Fours (version 4): mode `notes` "Echo the notes (it listens)", setting `startNote` (C D E F G
+  A B♭, default C), and an on-screen "Tap the rhythm" / "Play the notes" row. "Starts on C" sits in
+  the turn card the whole time in notes mode.
+- The melody comes from `lab.randomizer.seeded(seed).melody(...)` with the level's rolled rhythm, in
+  MIDI 57–74; its first note is moved to the starting note nearest the middle of that range.
+- Notes are heard with `lab.mic.onPitch`: a new note is a pitch held within 60 cents for 80 ms (the
+  same note again after 150 ms of silence).
+- `matchPhrase` is pure, between `/* phrase-math:start */` and `/* phrase-math:end */`;
+  `templates/trade-fours.test.ts` runs it (8 cases, the plan's six plus "a beat late scores 0" and
+  "one played note counts once").
+- **No MIDI input:** Sing-Back has none, so per the plan none was added. The manifest asks only for
+  the microphone.
+- `tuner-offer.ts`: Trade Fours left `NO_TUNER`, so the app now offers a tuner there.
+- Checks: the unit test; `friction-timing` (new test: both buttons, "Starts on C", a phrase played
+  back an octave low scores "Got it", no console errors from the tool) and `phone-fit` passed.
