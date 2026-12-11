@@ -62,9 +62,14 @@ test("staff writer: the challenge length is locked during a challenge, so a best
   await frame.locator("#challenge-button").click();
   await expect(frame.locator("#challenge-button")).toHaveText("Stop challenge");
   await expect(frame.locator("#challenge")).toBeDisabled();
+  await expect(frame.locator('[data-mode="chord"]')).toBeDisabled();
+  // A note beside the challenge length says why (step 3).
+  await expect(frame.locator("#locked")).toHaveJSProperty("hidden", false);
   await frame.locator("#challenge-button").click();
   await expect(frame.locator("#challenge-button")).toHaveText("Challenge");
   await expect(frame.locator("#challenge")).toBeEnabled();
+  await expect(frame.locator('[data-mode="chord"]')).toBeEnabled();
+  await expect(frame.locator("#locked")).toHaveJSProperty("hidden", true);
 });
 
 test("theory calculator: typed notes are named as a chord and a Roman numeral in the key", async ({

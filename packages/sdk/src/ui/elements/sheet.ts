@@ -600,17 +600,15 @@ export function sheet({
             void this.play();
           }
         };
-        for (const key of [
-          "from",
-          "to",
-          "loop",
-          "ramp",
-          "count",
-          "click",
-          "speed",
-          "wait",
-        ])
+        // The bars and wait mode start again; the rest change while it plays (Sheet.adjust).
+        for (const key of ["from", "to", "wait"])
           f[key]?.addEventListener("change", restart);
+        const adjust = () => {
+          if (this.#sheet?.waiting) return restart();
+          if (this.#sheet?.playing) this.#sheet.adjust(this.#controlValues());
+        };
+        for (const key of ["loop", "ramp", "count", "click", "speed"])
+          f[key]?.addEventListener("change", adjust);
         f.show?.addEventListener("change", () => {
           this.isolate(isolationFromKey(f.show!.value));
         });

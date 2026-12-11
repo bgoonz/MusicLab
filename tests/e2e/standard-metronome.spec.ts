@@ -267,6 +267,54 @@ test("swing changes while it plays, from the next beat, without stopping (batch 
   expect(gaps).toContain(0.333);
 });
 
+test("signature, subdivision and pattern change while it plays, each from the next downbeat (batch 9 step 2)", async ({
+  page,
+}) => {
+  const { view, frame, clicks, setTempo } = await openMetronome(page);
+  await openSettings(page);
+  await setTempo(240); // a beat every 0.25 s
+  await view.getByRole("button", { name: "Play" }).press("Enter");
+  await expect(view.locator("#status")).toContainText("Bar 2", {
+    timeout: 10_000,
+  });
+  await view.locator("#signature").selectOption("3/4");
+  await expect(view.locator("#status")).toContainText("Bar 5", {
+    timeout: 10_000,
+  });
+  await view.locator("#subdivision").selectOption("2");
+  await expect(view.locator("#status")).toContainText("Bar 8", {
+    timeout: 10_000,
+  });
+  await view.locator("#pattern").selectOption("two-beat-march"); // 2/4, eighths: X.x.
+  await expect(view.locator("#status")).toContainText("Bar 11", {
+    timeout: 10_000,
+  });
+  // It never stopped, and the bars counted on through each change.
+  expect(await frame.evaluate(() => window.lab.clock.running)).toBe(true);
+  await view.getByRole("button", { name: "Stop" }).press("Enter");
+
+  // Split the clicks into bars at each accent; the last bar may be cut by Stop.
+  const heard = await clicks();
+  const bars: Click[][] = [];
+  for (const click of heard)
+    if (click.accent || !bars.length) bars.push([click]);
+    else bars.at(-1)!.push(click);
+  bars.pop();
+  // Whole bars only, each change from a downbeat: 4/4, then 3/4, then 3/4 in eighths, then the march.
+  expect(bars.map(kinds).join(" ")).toMatch(
+    /^(Xxxx )+(Xxx )+(X\.x\.x\. )+(X\.x\.)( X\.x\.)*$/,
+  );
+  // And no beat cut short or doubled: every click is one step after the one before.
+  const flat = bars.flat();
+  bars.forEach((bar) => {
+    const step = kinds(bar).includes(".") ? 0.125 : 0.25;
+    for (const click of bar) {
+      const next = flat[flat.indexOf(click) + 1];
+      if (next) expect(next.time - click.time).toBeCloseTo(step, 3);
+    }
+  });
+});
+
 test("the speed trainer speeds up on the downbeat and puts the tempo back after", async ({
   page,
 }) => {

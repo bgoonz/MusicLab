@@ -120,6 +120,55 @@ test("tempo switch shuffles three speeds, accepts retries, and leaves an aborted
   expect([first, second, third].sort()).toEqual([180, 185, 190]);
 });
 
+test("tempo switch: settings changed during a take apply from the next take (batch 9 step 2)", async ({
+  page,
+}) => {
+  const { view, clicks } = await openMetronome(page, "tempo-switch-practice");
+  await view.getByLabel("Target tempo (BPM)").fill("60");
+  await view.getByLabel("How far apart (± BPM)").fill("5");
+  await view.getByLabel("Phrase length (bars)").fill("1");
+  await view
+    .getByRole("combobox", { name: /^Clicks/ })
+    .selectOption("count-in");
+  await view
+    .getByRole("button", { name: "Start attempt", exact: true })
+    .press("Enter");
+  await expect(view.locator("#phase")).toHaveText(/^Count-in/);
+  // Mid-take: faster tempos, a longer phrase, clicks through it. The take keeps going as it started.
+  await view.getByLabel("Target tempo (BPM)").fill("185");
+  await view.getByLabel("Target tempo (BPM)").press("Tab");
+  await view.getByLabel("Phrase length (bars)").fill("2");
+  await view.getByLabel("Phrase length (bars)").press("Tab");
+  await view
+    .getByRole("combobox", { name: /^Clicks/ })
+    .selectOption("throughout");
+  await expect(
+    view.getByRole("button", { name: "Stop attempt", exact: true }),
+  ).toBeVisible();
+  await expect(view.locator("#tempos dt")).toHaveText([
+    "180 BPM",
+    "185 BPM",
+    "190 BPM",
+  ]);
+  await expect(view.locator("#phase")).toHaveText(
+    /^How was (55|60|65) BPM\?$/,
+    { timeout: 15_000 },
+  );
+  expect(await clicks()).toHaveLength(4); // the count-in only, one bar
+  await view.getByRole("button", { name: "Clean", exact: true }).press("Enter");
+  // The old tempo isn't offered again; the next take uses the new settings.
+  await expect(view.locator("#retry")).toBeHidden();
+  await view
+    .getByRole("button", { name: "Start attempt", exact: true })
+    .press("Enter");
+  await expect(view.locator("#phase")).toHaveText(
+    /^How was (180|185|190) BPM\?$/,
+    { timeout: 10_000 },
+  );
+  // Count-in, then clicks through both bars of the phrase.
+  expect(await clicks()).toHaveLength(4 + 4 + 8);
+});
+
 test("trade fours: Start in words, three settings in view, and one trade counted as one", async ({
   page,
 }) => {

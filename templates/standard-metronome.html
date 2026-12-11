@@ -530,6 +530,11 @@
   let steps = barSteps(plan, "1");
   let levels = standardLevels(steps, null);
   let byBeat = [];
+  // While it plays, a changed bar waits for the next downbeat so the one being heard isn't cut short:
+  // `held` keeps the bar being heard until then. A new meter goes in as a tempo-map meter mark on that
+  // downbeat, so the bars count on from there (setMeter would re-count them all from bar 0).
+  let held = null;
+  let meterMarks = [];
   let custom = null; // the musician's saved pattern
   // This run and the session, for the result.
   let startBpm = lab.clock.bpm,
@@ -543,6 +548,7 @@
    * `from` gives a pattern's grouping, subdivision and step levels.
    */
   function rebuild({ keep = true, from = null } = {}) {
+    if (lab.clock.running && !held) held = { plan, steps, levels, byBeat };
     const wantedGroup = from?.grouping ?? grouping.value;
     plan = meterPlan(signature.value, wantedGroup);
     const meter = SIGNATURES[plan.signature];
@@ -581,9 +587,23 @@
           );
     byBeat = Array.from({ length: plan.clockBeats }, () => []);
     steps.forEach((step, i) => byBeat[Math.floor(step.at + 1e-9)]?.push(i));
+    if (!held) useMeter();
+    showBar();
+  }
+
+  /** The clock's meter for this bar (while stopped). */
+  function useMeter() {
     if (lab.clock.meter.beats !== plan.clockBeats || lab.clock.meter.unit !== 4)
       lab.clock.setMeter(plan.clockBeats);
-    showBar();
+  }
+
+  /** On a downbeat: the waiting bar takes over from here, its meter from this bar on. */
+  function takeWaitingBar(bar) {
+    if (held.plan.clockBeats !== plan.clockBeats) {
+      meterMarks.push({ bar, meter: [plan.clockBeats, 4] });
+      lab.clock.setTempoMap(meterMarks);
+    }
+    held = null;
   }
 
   /** Dots, the accent box, the pattern editor and the line under the dots, from `levels`. */
@@ -751,16 +771,14 @@
     );
     save();
   });
+  // While it plays, a new bar or pattern starts on the next downbeat (rebuild holds the old one).
   for (const field of [signature, subdivision, grouping])
     field.addEventListener("change", () => {
-      // A new bar starts from the next Play, so the one playing isn't cut short.
-      if (lab.clock.running) lab.clock.stop();
       pattern.value = "standard";
       rebuild({ keep: field !== signature });
       save();
     });
   pattern.addEventListener("change", () => {
-    if (lab.clock.running) lab.clock.stop();
     usePattern(pattern.value);
     save();
   });
@@ -866,6 +884,15 @@
         });
         return;
       }
+      // A bar changed while it plays starts here. A new meter waits past the first bar: the count-in
+      // was counted in the old one, and a meter mark on the first bar would re-count it.
+      if (
+        beat === 0 &&
+        held &&
+        (bar > 0 || held.plan.clockBeats === plan.clockBeats)
+      )
+        takeWaitingBar(bar);
+      const heard = held ?? { steps, levels, byBeat };
       // Speed trainer: the new tempo lands exactly on the downbeat it starts.
       if (beat === 0 && trainer.checked) {
         const next = trainerTempo(bar, Math.round(writtenBpm), {
@@ -880,24 +907,26 @@
         }
       }
       const seconds = 60 / bpm;
-      for (const i of byBeat[beat] ?? []) {
-        const level = levels[i];
+      for (const i of heard.byBeat[beat] ?? []) {
+        const level = heard.levels[i];
         if (!level) continue;
-        const at = time + (steps[i].at - beat) * seconds;
+        const at = time + (heard.steps[i].at - beat) * seconds;
         if (level === 1)
           lab.sound.click(at, { volume: SOFT, sound: sound.value });
         else lab.sound.click(at, { accent: level === 3, sound: sound.value });
       }
-      const pulseStart = steps.findIndex(
-        (step) => step.pulse >= 0 && step.at === beat,
-      );
+      // The dots show the waiting bar, if there is one: light them from its downbeat.
+      const pulseStart = held
+        ? -1
+        : steps.findIndex((step) => step.pulse >= 0 && step.at === beat);
+      const pulse = pulseStart >= 0 ? steps[pulseStart].pulse : -1;
+      const sounded = pulseStart >= 0 && levels[pulseStart] > 0;
       const tempoNow = Math.round(bpm / lab.clock.speed);
       ui(() => {
-        if (pulseStart >= 0) {
-          const pulse = steps[pulseStart].pulse;
+        if (pulse >= 0) {
           beats.highlight(pulse);
           if (
-            levels[pulseStart] > 0 &&
+            sounded &&
             (flash.value === "beat" || (flash.value === "bar" && pulse === 0))
           )
             flashNow(pulse === 0);
@@ -918,6 +947,13 @@
   );
 
   lab.clock.on("stop", () => {
+    // A bar still waiting for its downbeat is the one the next Play starts with, from bar 1.
+    held = null;
+    if (meterMarks.length) {
+      meterMarks = [];
+      lab.clock.setTempoMap(null);
+    }
+    useMeter();
     beats.clear();
     metro.classList.remove("flash", "strong");
     if (sessionBars) report();

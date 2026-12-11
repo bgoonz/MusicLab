@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "keyboard-shapes",
-    "version": 2,
+    "version": 3,
     "sdkVersion": "0",
     "title": "Keyboard Shapes",
     "description": "Keys light up on the piano and you name what they make: an interval, a scale or a chord. Or turn it round and build the interval or chord on the keys yourself, by tapping or on a MIDI keyboard.",
@@ -191,6 +191,9 @@
       </button>
     </div>
     <select id="set" aria-label="Which ones" data-lab-settings></select>
+    <span class="lab-muted" id="locked" hidden data-lab-settings
+      >Stop to change these.</span
+    >
   </div>
   <div class="pick" id="pick" hidden data-lab-settings>
     <span class="lab-label">Practise these (at least two)</span>
@@ -1178,6 +1181,7 @@
   // ---------- Challenge ----------
   function startChallenge() {
     challenge = { endsAt: performance.now() + 60_000, score: 0 };
+    lockChallengeOptions(true);
     $("challenge").textContent = "Stop";
     $("challenge").setAttribute("aria-pressed", "true");
     $("clock-box").hidden = false;
@@ -1199,6 +1203,7 @@
     window.clearTimeout(autoNext);
     const score = challenge.score;
     challenge = null;
+    lockChallengeOptions(false);
     $("challenge").textContent = "60-second challenge";
     $("challenge").setAttribute("aria-pressed", "false");
     $("clock-box").hidden = true;
@@ -1227,6 +1232,14 @@
   }
 
   // ---------- Modes and options ----------
+  /** During a challenge, what the best is filed under (mode, name it or build it) is locked. */
+  function lockChallengeOptions(on) {
+    for (const button of document.querySelectorAll(
+      "[data-mode], [data-direction]",
+    ))
+      button.disabled = on;
+    $("locked").hidden = !on;
+  }
   function setMode(next_) {
     if (challenge) endChallenge(true);
     mode = next_;

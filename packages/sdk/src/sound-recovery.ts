@@ -30,7 +30,8 @@ import { SOUND_RENEW, type RenewListener } from "./sound-renew";
  *   fails, so the tool can say so (the Looper's sentence), and the next press tries again.
  *
  * Before the context has ever run, unlock waits as long as the browser makes it (a tool may start
- * its clock before the first tap), exactly as before.
+ * its clock before the first tap), but each later press asks the context to resume again: on an
+ * iPhone the first ask may have come from a finger going down, which isn't a press there.
  */
 
 /** How long a context that played before gets to resume before it is replaced. */
@@ -186,9 +187,16 @@ export function createRecoverableSound(
     for (const after of afters) safely(after, undefined);
   }
 
+  /** Ends a first start that is still waiting, once a later press got the context running. */
+  let firstStarted: (() => void) | null = null;
+
   async function start(fresh: boolean) {
     if (!ran) {
-      await engine.unlock();
+      await Promise.race([
+        engine.unlock(),
+        new Promise<void>((done) => (firstStarted = done)),
+      ]);
+      firstStarted = null;
       ran = state() === "running";
       return;
     }
@@ -219,6 +227,18 @@ export function createRecoverableSound(
         if (starting === current) starting = null;
       });
       starting = current;
+    } else if (!ran && firstStarted) {
+      // Sound hasn't run yet and an earlier start is still waiting. On an iPhone the first may have
+      // come from a finger going down (the start of a scroll), which isn't a press there, and its
+      // resume() can wait for ever: ask again inside this press (Bryan, 10 December: Play did
+      // nothing on the metronome).
+      const waiting = firstStarted;
+      void engine
+        .unlock()
+        .then(() => {
+          if (state() === "running") waiting();
+        })
+        .catch(() => undefined);
     }
     return starting!;
   }

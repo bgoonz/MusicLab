@@ -40,6 +40,24 @@ test("the score player opens an .mxl, plays bars with a cursor, mutes parts, and
   await expect(sheet.locator('[data-f="where"]')).toContainText("pass 2", {
     timeout: 15_000,
   });
+  // Speed and click change while it plays, from the next bar line, without starting again (batch 9).
+  // Starting again would clear the readout and drop "pass" until the loop came round.
+  const readouts = sheet.evaluate(async (el) => {
+    const where = el.querySelector('[data-f="where"]')!;
+    const seen: string[] = [];
+    for (let i = 0; i < 75; i++) {
+      seen.push(where.textContent ?? "");
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    return seen;
+  });
+  await sheet.locator('[data-f="speed"]').fill("80");
+  await sheet.getByRole("checkbox", { name: "Click" }).press("Space");
+  for (const text of await readouts) expect(text).toContain("pass");
+  await expect(sheet).toHaveAttribute("playing", "");
+  await expect(sheet.locator('[data-f="where"]')).toContainText("80%", {
+    timeout: 15_000,
+  });
   await sheet.getByRole("button", { name: "Stop" }).press("Enter");
   await expect(sheet).not.toHaveAttribute("playing", "");
 

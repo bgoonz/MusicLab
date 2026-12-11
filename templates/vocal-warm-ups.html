@@ -386,6 +386,7 @@
   let running = false;
   let timers = [];
   let slide = null; // the drone that sings a siren
+  let replanning = false; // the exercise or range changed while it runs: plan again at the next key
   let completed = 0; // steps finished this session
   let topKey = null; // the highest key sung this session
 
@@ -400,6 +401,25 @@
     upSteps = up.length;
     keys = [...up, ...up.slice(0, -1).reverse()];
     index = Math.min(index, Math.max(0, keys.length - 1));
+  }
+
+  /**
+   * Plan again for a changed exercise or range, keeping the place: `index` becomes the step at the key
+   * just sung, going the same way, so the next step carries on from there. Above the new top, the next
+   * step is the top; coming down below the new bottom, the warm-up is done.
+   */
+  function replan() {
+    replanning = false;
+    const tonic = keys[index];
+    const goingUp = index < upSteps;
+    plan();
+    if (!keys.length || tonic === undefined) return;
+    const low = keys[0],
+      top = keys[upSteps - 1];
+    if (tonic > top) index = upSteps - 2;
+    else if (goingUp) index = Math.max(-1, tonic - low);
+    else if (tonic < low) index = keys.length - 1;
+    else index = 2 * upSteps - 2 - (tonic - low);
   }
 
   // ---------- What's on screen ----------
@@ -568,6 +588,14 @@
       setPhase("Press Next for the next key, or Start to carry on from here.");
       return;
     }
+    if (replanning) {
+      replan();
+      if (!keys.length) {
+        stop();
+        render(); // says the pattern doesn't fit
+        return;
+      }
+    }
     if (index < keys.length - 1) {
       index += 1;
       playStep();
@@ -592,10 +620,20 @@
     $("start").textContent = "Start";
     cancel();
     setPhase("Stopped. Press Start to carry on from this key.");
+    if (replanning) {
+      replan();
+      index = Math.max(0, index);
+      render();
+    }
   }
   $("start").addEventListener("click", () => (running ? stop() : start()));
   function move(by) {
-    if (!keys.length) return;
+    if (replanning) replan();
+    if (!keys.length) {
+      if (running) stop();
+      render(); // says the pattern doesn't fit
+      return;
+    }
     index = Math.max(0, Math.min(keys.length - 1, index + by));
     if (finding) stopFinding();
     playStep(); // stopped: plays this key once; running: carries on from it
@@ -623,9 +661,13 @@
   }
 
   // ---------- Changing the exercise or the range ----------
+  // While it runs, the new exercise or range starts at the next key, carrying on from the key just sung.
   function restart() {
-    if (running) stop();
-    else cancel();
+    if (running) {
+      replanning = true;
+      return;
+    }
+    cancel();
     index = 0;
     plan();
     if (keys.length)

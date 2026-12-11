@@ -240,6 +240,52 @@ test("polyrhythm Space presses receive timing scores without stopping playback",
   expect(await sandbox.evaluate("lab.clock.running")).toBe(true);
 });
 
+test("polyrhythm: a new ratio while it plays starts on the next downbeat, playing on (batch 9 step 2)", async ({
+  page,
+}) => {
+  const frame = await openTemplate(
+    page,
+    "polyrhythm-trainer",
+    "Polyrhythm Trainer",
+  );
+  const sandbox = sandboxFrame(page);
+  await frame.locator("lab-tempo input[type=range]").fill("120");
+  await frame.locator("lab-play-button button").press("Enter");
+  await expect
+    .poll(() => sandbox.evaluate("cycle"), { timeout: 10_000 })
+    .toBeGreaterThanOrEqual(1);
+  await frame.locator("#ratio").selectOption("4:3");
+  await expect
+    .poll(
+      () =>
+        sandbox.evaluate(
+          "[...starts.values()].filter((c) => c.ratio === '4:3').length",
+        ),
+      { timeout: 10_000 },
+    )
+    .toBeGreaterThanOrEqual(2);
+  // Still playing, and the screen shows 4 against 3.
+  expect(await sandbox.evaluate("lab.clock.running")).toBe(true);
+  await expect(frame.locator("#grid .cell")).toHaveCount(12);
+  await expect(frame.locator("#name-a")).toHaveText("High: 4");
+  const cycles = (await sandbox.evaluate(
+    "[...starts.entries()].map(([bar, c]) => ({ bar, start: c.start, length: c.length, ratio: c.ratio }))",
+  )) as { bar: number; start: number; length: number; ratio: string }[];
+  await frame.locator("lab-play-button button").press("Enter");
+  // Whole cycles of 3:2 (two beats at 120: 1 s), then of 4:3 (three beats: 1.5 s), each starting
+  // where the one before ended, and counted on without a gap.
+  expect(cycles.map((c) => c.ratio).join(" ")).toMatch(/^(3:2 )+4:3( 4:3)+$/);
+  cycles.forEach((cycle, i) => {
+    expect(cycle.length).toBeCloseTo(cycle.ratio === "3:2" ? 1 : 1.5, 3);
+    if (!i) return;
+    expect(cycle.bar).toBe(cycles[i - 1]!.bar + 1);
+    expect(cycle.start - cycles[i - 1]!.start).toBeCloseTo(
+      cycles[i - 1]!.length,
+      3,
+    );
+  });
+});
+
 test("polyrhythm has no horizontal overflow at 390px", async ({ page }) => {
   await noOverflowAt390(page, "polyrhythm-trainer", "Polyrhythm Trainer");
 });

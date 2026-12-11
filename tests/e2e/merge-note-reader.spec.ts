@@ -143,12 +143,15 @@ test("a race takes keys on screen, can be stopped, and keeps a best", async ({
     "Race stopped. Back to practice.",
   );
   await expect(frame.locator("#clef")).toBeEnabled();
+  await expect(frame.locator("#locked")).toHaveJSProperty("hidden", true);
 
   await race.click();
   await expect(frame.locator("#feedback")).toHaveText("Play each note.", {
     timeout: 4_000,
   });
   await expect(frame.locator("#clef")).toBeDisabled();
+  // The note under Advanced says why (batch 9).
+  await expect(frame.locator("#locked")).toHaveJSProperty("hidden", false);
   const midi = (await sandbox.evaluate(
     "lab.theory.Note.midi(target)",
   )) as number;

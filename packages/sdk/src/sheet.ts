@@ -132,6 +132,17 @@ export interface Sheet {
   zoom: number;
   readonly playing: boolean;
   play(options?: SheetPlayOptions): Promise<void>;
+  /**
+   * While it plays, change the click, loop, speed trainer or speed without starting again: the click
+   * and speed change from the next bar line, the loop and speed trainer at the end of the pass, and
+   * the count-in at the next play().
+   */
+  adjust(
+    options: Pick<
+      SheetPlayOptions,
+      "loop" | "click" | "rate" | "ramp" | "rampTo" | "countIn"
+    >,
+  ): void;
   stop(): void;
   mute(part: number, muted?: boolean): void;
   isMuted(part: number): boolean;
@@ -219,6 +230,8 @@ export function createSheet(
   let cursorIndex = 0;
   let range: NonNullable<ReturnType<typeof stepRange>> | null = null;
   let current: Required<SheetPlayOptions> | null = null;
+  /** A speed chosen while playing, waiting for the next bar line. */
+  let pendingRate: number | null = null;
   let next = 0;
   let pass = 0;
   // Wait mode.
@@ -483,12 +496,17 @@ export function createSheet(
         continue;
       }
       const step = steps[next]!;
-      const at = segment.ctx + (step.time - segment.p) / rate;
+      let at = segment.ctx + (step.time - segment.p) / rate;
       if (at > horizon) return;
-      if (
-        current.click &&
-        (next === range.first || step.measure !== steps[next - 1]!.measure)
-      ) {
+      const barStart =
+        next === range.first || step.measure !== steps[next - 1]!.measure;
+      if (barStart && pendingRate !== null) {
+        // A new speed starts on this bar line: what's scheduled already keeps the old one.
+        segments.push({ ctx: at, p: step.time, pass, rate: pendingRate });
+        pendingRate = null;
+        continue;
+      }
+      if (current.click && barStart) {
         const beat = secondsPerBeat(step.measure, step.bpm) / rate;
         const beats = beatsIn(step.measure);
         for (let b = 0; b < beats; b++) voice.click(at + b * beat, b === 0);
@@ -527,6 +545,7 @@ export function createSheet(
     if (!osmd || !info || !steps.length) return;
     stop();
     waitState = null;
+    pendingRate = null;
     const bars = info.bars;
     const from = clampInt(request.from ?? 1, 1, bars);
     const to = clampInt(request.to ?? bars, from, bars);
@@ -636,6 +655,21 @@ export function createSheet(
       return playing;
     },
     play,
+    adjust(request) {
+      if (!current) return;
+      if (request.loop !== undefined) current.loop = request.loop;
+      if (request.click !== undefined) current.click = request.click;
+      if (request.countIn !== undefined)
+        current.countIn = clampInt(request.countIn, 0, 4);
+      if (request.ramp !== undefined)
+        current.ramp = Math.min(0.5, Math.max(0, request.ramp));
+      if (request.rampTo !== undefined)
+        current.rampTo = Math.min(2, Math.max(0.25, request.rampTo));
+      if (request.rate !== undefined) {
+        current.rate = Math.min(2, Math.max(0.25, request.rate));
+        if (playing) pendingRate = current.rate;
+      }
+    },
     stop() {
       stop();
       if (waitState) {

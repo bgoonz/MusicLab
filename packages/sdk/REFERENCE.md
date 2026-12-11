@@ -1985,7 +1985,9 @@ endings play in order. Bars count from 1.
 - `move` fires as the cursor moves: `{ bar, pass, rate, notes }`, where `notes` are the MIDI notes
   starting there, so `<lab-keyboard>.highlight(notes)` can light them.
 - Set the controls from settings with `.configure({ from, to, loop, countIn, click, rate })` before or
-  after loading; `.options` reads them back.
+  after loading; `.options` reads them back. While it plays, changing the speed or the click in the controls applies
+  from the next bar line, the loop and speed trainer at the end of the pass; the bars and Wait for me
+  start it again.
 - Keep the scores a musician opens with `lab.memory`: the file (gzip `.xml` with `CompressionStream`
   to save room) and that score's `.options` as data, listed with `<lab-shelf>`. The Score Player
   template does this.

@@ -147,3 +147,48 @@ test("fretboard intervals go to two octaves, ask only the ticked ones, and ask a
   expect(await asked()).toBe(missed);
   await noErrors(page);
 });
+
+test("fretboard shapes: a challenge locks what its best is filed under and says why; other options keep it going (batch 9)", async ({
+  page,
+}) => {
+  const { frame, sandbox } = await open(
+    page,
+    "fretboard-shapes",
+    "Fretboard Shapes",
+  );
+  const note = frame.getByText("Stop to change these.");
+  await expect(note).toBeHidden();
+  await frame.locator("#challenge").press("Enter");
+  await expect(frame.locator("#challenge")).toHaveText("Stop");
+  await expect(note).toBeVisible();
+  await expect(frame.locator('[data-mode="notes"]')).toBeDisabled();
+  await expect(frame.locator("#instrument")).toBeDisabled();
+  // A change to the labels used to end the challenge: now it asks on.
+  await frame.locator("#labels").evaluate((box) => {
+    (box as HTMLInputElement).checked = !(box as HTMLInputElement).checked;
+    box.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await expect(frame.locator("#challenge")).toHaveText("Stop");
+  expect(await sandbox.evaluate("challenge !== null")).toBe(true);
+  await frame.locator("#challenge").press("Enter");
+  await expect(frame.locator("#challenge")).toHaveText("60-second challenge");
+  await expect(note).toBeHidden();
+  await expect(frame.locator('[data-mode="notes"]')).toBeEnabled();
+  await expect(frame.locator("#instrument")).toBeEnabled();
+});
+
+test("keyboard shapes: a challenge locks the mode and Name it / Build it, and says why (batch 9)", async ({
+  page,
+}) => {
+  const { frame } = await open(page, "keyboard-shapes", "Keyboard Shapes");
+  const note = frame.getByText("Stop to change these.");
+  await frame.locator("#challenge").press("Enter");
+  await expect(frame.locator("#challenge")).toHaveText("Stop");
+  await expect(note).toBeVisible();
+  await expect(frame.locator('[data-direction="build"]')).toBeDisabled();
+  await expect(frame.locator('[data-mode="scales"]')).toBeDisabled();
+  await frame.locator("#challenge").press("Enter");
+  await expect(frame.locator("#challenge")).toHaveText("60-second challenge");
+  await expect(note).toBeHidden();
+  await expect(frame.locator('[data-direction="build"]')).toBeEnabled();
+});

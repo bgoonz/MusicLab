@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "note-reader",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Note, Interval and Chord Reader",
     "description": "Read the staff three ways: find single notes on the keyboard, a MIDI keyboard or your instrument; name the interval between two notes; or name a chord's root, quality and inversion. Any clef, untimed or against the clock.",
@@ -525,6 +525,9 @@
         <label class="check"
           ><input type="checkbox" id="accidentals" /> Sharps &amp; flats</label
         >
+        <p class="lab-muted lab-wide" id="locked" hidden>
+          Stop to change these.
+        </p>
       </div>
     </details>
   </div>
@@ -1228,6 +1231,7 @@
     const lockOptions = (locked) => {
       for (const element of [...Object.values(select), $("accidentals")])
         element.disabled = locked;
+      $("locked").hidden = !locked;
     };
 
     async function startRace() {

@@ -480,6 +480,49 @@ test("vocal warm-ups find the singer's range and step a lip trill up through it 
   );
 });
 
+test("vocal warm-ups: a new exercise while it runs starts at the next key, carrying on up (batch 9 step 2)", async ({
+  page,
+}) => {
+  const frame = await openTemplate(page, "Vocal Warm-Ups in Your Range");
+  const sandbox = sandboxFrame(page);
+  await frame.locator("#voice").selectOption("tenor"); // C3–G4
+  await frame.locator("#exercise").selectOption("trill");
+  await frame.locator("#mode").selectOption("together");
+  await sandbox.evaluate("document.getElementById('bpm').value = 160");
+  // A lip trill spans a fifth: C up to C4, 13 keys, and back down.
+  await expect(frame.locator("#step")).toHaveText("Step 1 of 25 · going up");
+  await frame.locator("#start").press("Enter");
+  await expect(frame.locator("#step")).toHaveText("Step 2 of 25 · going up", {
+    timeout: 8_000,
+  });
+  await expect(frame.locator("#key")).toHaveText("D♭ major");
+  // A siren needs an octave: C up to G, 8 keys. It starts at the next key, D, without stopping.
+  await frame.locator("#exercise").selectOption("siren");
+  await expect(frame.locator("#start")).toHaveText("Stop");
+  await expect(frame.locator("#notes li[data-i]")).toHaveText([
+    "D♭3",
+    "F3",
+    "A♭3",
+    "F3",
+    "D♭3",
+  ]);
+  await expect(frame.locator("#step")).toHaveText("Step 3 of 15 · going up", {
+    timeout: 8_000,
+  });
+  await expect(frame.locator("#key")).toHaveText("D major");
+  await expect(frame.locator("#notes li[data-i]")).toHaveText([
+    "D3",
+    "D4",
+    "D3",
+  ]);
+  await expect(frame.locator("#start")).toHaveText("Stop");
+  await frame.locator("#start").press("Enter");
+  await expect(frame.locator("#start")).toHaveText("Start");
+  await expect(frame.locator("#session")).toHaveText(
+    "2 steps sung this session.",
+  );
+});
+
 test("polyrhythm keyboard hits work immediately after choosing a voice", async ({
   page,
 }) => {

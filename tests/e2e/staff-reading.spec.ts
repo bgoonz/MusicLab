@@ -187,3 +187,20 @@ test("key signature reader: names the key, and explains a miss", async ({
   await expect(frame.locator("#hear")).toBeVisible();
   await noConsoleErrors(page);
 });
+
+for (const id of ["scale-reader", "key-signature-reader"])
+  test(`${id}: a challenge locks its options and says why (batch 9)`, async ({
+    page,
+  }) => {
+    const { frame } = await open(page, id);
+    const note = frame.getByText("Stop to change these.");
+    await expect(note).toBeHidden();
+    await press(frame.locator("#challenge"));
+    await expect(frame.locator("#challenge")).toHaveText("Stop challenge");
+    await expect(frame.locator("#clef")).toBeDisabled();
+    await expect(note).toBeVisible();
+    await press(frame.locator("#challenge"));
+    await expect(frame.locator("#challenge")).toHaveText("Challenge");
+    await expect(frame.locator("#clef")).toBeEnabled();
+    await expect(note).toBeHidden();
+  });
