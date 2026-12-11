@@ -113,6 +113,13 @@ function splitLength(sixteenths: number): number[] {
   }
   return parts.length ? parts : [Math.max(0.25, sixteenths)];
 }
+/**
+ * A triplet length (2/3, 4/3, 8/3 of a sixteenth…): not a single note as written, but one inside a
+ * "(3:2" tuplet, where notes play at 2/3 of their written length.
+ */
+const isTriplet = (sixteenths: number) =>
+  !PIECES.some((p) => Math.abs(p - sixteenths) < 1e-3) &&
+  PIECES.some((p) => Math.abs(p - sixteenths * 1.5) < 1e-3);
 const lengthText = (sixteenths: number) => {
   if (sixteenths === 1) return "";
   if (Number.isInteger(sixteenths)) return String(sixteenths);
@@ -191,26 +198,49 @@ export function excerptToAbc(
       inBar[where] = accidental;
       return mark + abcOctave(letter, octave);
     };
+    const body = (pitches: number[]) => {
+      const unique = options.rhythmOnly ? [pitches[0]!] : pitches;
+      return unique.length > 1
+        ? `[${unique.map(spell).join("")}]`
+        : spell(unique[0]!);
+    };
+    // Triplet notes gather here, written at 3/2 of their length, until they fill a whole beat
+    // (bug hunt S; the same "(3:2:n" form lab.notation writes).
+    let tuplet: string[] = [];
+    let tupletLength = 0;
+    const endTuplet = () => {
+      if (tuplet.length)
+        tokens.push(`(3:2:${tuplet.length} ${tuplet.join(" ")}`);
+      tuplet = [];
+      tupletLength = 0;
+    };
     const write = (
       pitches: number[],
       sixteenths: number,
       tieAfter: boolean,
       isRest: boolean,
     ) => {
+      if (isTriplet(sixteenths)) {
+        const written = lengthText(Math.round(sixteenths * 1.5 * 1000) / 1000);
+        tuplet.push(
+          isRest
+            ? `z${written}`
+            : `${body(pitches)}${written}${tieAfter ? "-" : ""}`,
+        );
+        tupletLength += sixteenths;
+        if (Math.abs(tupletLength / 4 - Math.round(tupletLength / 4)) < 1e-3)
+          endTuplet();
+        return;
+      }
+      endTuplet();
       const pieces = splitLength(sixteenths);
       pieces.forEach((piece, k) => {
         const last = k === pieces.length - 1;
         if (isRest) tokens.push(`z${lengthText(piece)}`);
-        else {
-          const unique = options.rhythmOnly ? [pitches[0]!] : pitches;
-          const body =
-            unique.length > 1
-              ? `[${unique.map(spell).join("")}]`
-              : spell(unique[0]!);
+        else
           tokens.push(
-            `${body}${lengthText(piece)}${!last || tieAfter ? "-" : ""}`,
+            `${body(pitches)}${lengthText(piece)}${!last || tieAfter ? "-" : ""}`,
           );
-        }
       });
     };
     const end = measure.start + measure.length;
@@ -243,6 +273,7 @@ export function excerptToAbc(
       cursor = Math.max(cursor, note.start + inside);
     });
     if (cursor < end - 1e-6) write([], (end - cursor) * 4, false, true);
+    endTuplet();
     bars.push(tokens.join(" "));
   });
   return `${lines.join("\n")}\n${bars.join(" | ")} |]`;
