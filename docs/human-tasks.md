@@ -252,6 +252,11 @@ pay for or land on.
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
 
+<a id="e22"></a>
+
+- [ ] **E22. Professional tool plan: nine decisions** (~30 min, one sitting; added 11 December). The plan you asked for, to make Practice Lab something people depend on instead of a novelty. Each decision has a recommendation: who it is for, the daily five tools held to a measured bar, the home page leading with "start practicing now" (this changes your 10 December call that the homepage copy stays), where practice history lives, two small counters, the phone app after approval (sound with the screen locked, a reminder, MIDI), fewer and better sounds, the circle of ten ([F15](#f15)), and the gate for turning ads back on. Nothing in it is built.
+  - Source: [professional-tool.md](plans/professional-tool.md#decisions-for-bryan).
+
 <a id="e21"></a>
 
 - [x] **E21. Free builds: Opus at high or medium effort?** Done 11 December: **medium** (Bryan). (5 min.) You chose Opus for free builds on 11 December. The one free-tier-style build in the records took 4 min 17 s at high effort (16.7k of its 30k output tokens were reasoning) and cost $2.74 with a cold cache, so the $15 a month covers about five free builds today, and about fifteen once the smaller prompt is live. Opus at medium effort took about 67 s a tool when it was last measured (30 November, four tools), and writes less reasoning, which is most of the output cost. The test runs don't cover Opus (Sonnet only, your budget), so this is a judgment call: how fast a new person's first tool arrives against the last bit of quality. [Plan](plans/ai-build-cost-and-speed.md#status-11-december)
@@ -408,6 +413,9 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Source: [dev-environment.md](plans/dev-environment.md).
 - [ ] **F14. Credit economics, later:** grow the free pool with revenue, and pay OpenRouter from the Stripe balance (a Stripe Issuing card).
   - Source: [credits.md](features/credits.md).
+    <a id="f15"></a>
+- [ ] **F15. The circle of ten** (asking them, then ~15 min a week for three weeks; added 11 December; only if you say yes in [E22](#e22)). Ten players and teachers you know use Practice Lab for their real practice. One short check-in a week; sessions fix what they report within days. Start asking while the trust work runs, so they arrive when the finish work lands. It is the plan's proof step and the only part no session can do.
+  - Source: [professional-tool.md](plans/professional-tool.md#phase-6-proof-then-reach).
 
 ## G. Recurring (put these on a calendar)
 

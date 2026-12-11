@@ -52,6 +52,7 @@ with a line saying how it ended.
 
 | Plan | What it is |
 |---|---|
+| [Professional tool plan](plans/professional-tool.md) | Plan only (11 December), waiting for Bryan's nine decisions. Why the product reads as a novelty, a measured bar for "professional", and the order of work: a listening bench so sessions can check music without ears, a daily five held to the bar, professional behaviour built into the frame, setups and a practice log, then proof from ten real players. It sets the order of the ranked proposals; ads stay paused until its scoreboard is green. |
 | [Cheaper and faster AI builds](plans/ai-build-cost-and-speed.md) | In progress: step 1 and the SDK-name check live; steps 2–4 built and off until three Sonnet test runs and Bryan's blind rating ([status](plans/ai-build-cost-and-speed.md#status-11-december)). |
 | [Routine editor and lesson context](plans/routine-editor-and-lesson-context.md) | A cleaner routine editor, and the lesson's notes beside a routine started from it. |
 | [Song Chord Map, more robust](plans/song-chord-map-robust.md) | Improve beat, key and tempo detection in Transcribe by Ear’s Find the chords mode. The two modes shipped together in the template dedupe. |
