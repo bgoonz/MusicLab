@@ -103,7 +103,7 @@ export function Usage({ db }: { db: Firestore }) {
           load={countOf(collectionGroup(db, "routines"))}
         />
         <Stat
-          label="Practice sessions"
+          label="Practice sessions (routines and free play)"
           load={countOf(collectionGroup(db, "sessions"))}
         />
         <Stat

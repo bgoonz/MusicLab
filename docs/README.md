@@ -81,6 +81,7 @@ with a line saying how it ended.
 | [Band sound](features/band-sound.md) | The band's recorded drummers and sampled basses and guitar: sources, licences, how it falls back, how to rebuild and render it. |
 | [Google Ads](features/google-ads.md) | Dated notes for the $50 Practice Lab Campaign: status, billing, and what to check before it spends. |
 | [Fix Bryan's tools with Claude Code](features/edit-tools-with-claude-code.md) | Pull, edit and push one of Bryan's tools by hand from a Claude Code session, with no AI credits. Each push needs Bryan's OK naming the tool. |
+| [Practice time](features/practice-time.md) | Free-play practice time for any tool: what counts, the 60-second minimum, pauses, hidden tabs, why a routine drill isn't counted twice, and the record's shape. |
 | [Tool memory](features/tool-memory.md) | `lab.memory` and `<lab-shelf>`: what tools keep between visits (riffs, scores, files), where it's stored, limits, and Score Player v3. |
 | [Template updates](features/template-updates.md) | Saved copies of a template offer "Update to the latest version" when the template's `version` goes up: keep-both or replace, settings kept, Not now remembered. |
 

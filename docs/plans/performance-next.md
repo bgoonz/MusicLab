@@ -4,18 +4,59 @@
 
 Written 5 December 2026. Continues the [mobile performance plan](mobile-performance.md), which owns the
 open fallback-font LCP on `/` and loading Firestore on demand. Sizes below are from local builds with a
-stand-in Firebase config; re-measure before and after each step with:
+stand-in Firebase config.
+
+## Speed as a test (11 December, task 0.9 of the [professional tool plan](professional-tool.md))
+
+Two checks fail when a budget is passed. Both use a production build with a stand-in Firebase config and refuse
+every host but this machine, so nothing is contacted. The builds go into their own folders
+(`apps/web/dist-e2e-speed`, `apps/sandbox/dist-e2e-speed`), so the `apps/web/dist` that deploys and other checks use
+is never replaced. Run the build and the timing through `scripts/heavy.sh`.
 
 ```bash
-VITE_FIREBASE_API_KEY=x VITE_FIREBASE_PROJECT_ID=x VITE_FIREBASE_APP_ID=x npm run build -w @practice-lab/web
+scripts/heavy.sh npm run speed:ready   # builds the app and the sandbox, then times the daily five
+npm run speed:home                      # reads that app build (apps/web/dist-e2e-speed); also prints the entry chunk alone
 ```
 
-```bash
-node scripts/measure-home-js.mjs
-```
+- **`npm run speed:home`** (`scripts/measure-home-js.mjs`): every script the homepage loads, idle loads included,
+  in Brotli bytes, against the **300 KiB** budget. It exits 1 over the budget (`--report-only` never fails;
+  `--budget-kib N` tries another). The budget is on the total, as this plan has always defined it; the entry chunk
+  alone is printed beside it.
+- **`npm run speed:ready`** (`scripts/measure-ready.ts`): time from opening a daily-five page to its first action
+  being enabled (Play, Start drone, Start listening, Record, Search YouTube, Open a recording), on a Pixel 7
+  screen with Lighthouse's Slow 4G (1.6 Mbps, 150 ms) and a 4x slower processor, a cold cache and a new browser
+  for every run, the median of three against **2.5 s**. Chromium runs muted (`tests/mute.ts`) and with site
+  isolation off, as Chrome on a phone runs the tool's frame in the page's own process, so the slowdown covers
+  the tool as well. It leaves out what a real visit also loads (reCAPTCHA, Google Analytics), so real visits are
+  slower than these figures. `--runs N`, `--page <part of the path>`, `--no-build`, `--report-only`,
+  `--no-throttle` (for comparison; the verdict is meaningless then).
+- Neither is in `scripts/deploy.mjs` yet: both fail today, which would stop every deploy. Wire them in when
+  task 2.5 (meet the speed budget) brings them under, or into the golden-path check (0.6).
 
-Homepage JavaScript after this pass: **327 KiB Brotli**, including what loads when idle. The budget is
-300 KiB. The two large pieces are the entry chunk (about 188 KiB) and Firestore (about 142 KiB).
+**Today (11 December, `main` `7b000e8e` plus this branch, one Mac, so read it as a baseline, not as a phone):**
+
+| Check                                      | Result          | Budget  |
+| ------------------------------------------ | --------------- | ------- |
+| Homepage JavaScript, everything it loads   | **358.5 KiB**   | 300 KiB |
+| of which the entry chunk                   | 202.4 KiB       |         |
+| of which Firestore (loaded when idle)      | about 142.4 KiB |         |
+| Standard Metronome ready                   | 5,514 ms        | 2,500   |
+| Chromatic Tuner ready                      | 5,493 ms        | 2,500   |
+| Intonation Drone ready                     | 5,537 ms        | 2,500   |
+| Chord Play-Along ready                     | 5,657 ms        | 2,500   |
+| Video Loop Practice ready (Search YouTube) | 5,486 ms        | 2,500   |
+| Transcribe by Ear ready (Open a recording) | 5,510 ms        | 2,500   |
+| Looper Pedal ready (Record)                | 5,702 ms        | 2,500   |
+
+The seven pages sit within 220 ms of each other, so the time is the shared start-up, not the tool: a page moves
+about **900 KiB** over the wire (Brotli) before its button works, which is about 4.4 s of Slow 4G by itself.
+The same load with no slowdown is ready in about 0.2 s, so it is bytes and the slow processor, not logic.
+First paint on the Looper page was 2.8 s. To reach 2.5 s a daily-five page needs to move about 400 KiB or less
+before it is ready: the app's entry (202 KiB) and the sandbox's runtime together are already past that. Where the
+bytes go (the entry, `run-*.js`, the sound samples a tool loads first) is task 2.5's first step; it should be
+measured with this script before and after. Not measured: sound within 0.5 s of the press (that belongs to the
+golden-path check, 0.6), a warm cache, a real phone, and the pre-rendered pages' paint (the build used here
+has no pre-render step).
 
 Suggested order: 1, 2, 3, then 4.
 

@@ -95,9 +95,10 @@ interface ToolFrameProps {
   /**
    * The tool started making music (its clock, a sound, the mic or MIDI it listens to, or the media or
    * video player it opened), or everything stopped. "start" can repeat (each sound); "stop" follows only
-   * a clock, listening or player that was running.
+   * a clock, listening or player that was running. A "start" for a sound carries `"sound"` as its
+   * second argument: those repeat while sounds go on and are never followed by a "stop".
    */
-  onActivity?: (change: "start" | "stop") => void;
+  onActivity?: (change: "start" | "stop", source?: "sound") => void;
   /**
    * Given, the frame asks the tool for a picture of its page a moment after it starts (the card image
    * of a tool built with AI) and hands it over as a JPEG data: URL. Nothing happens if it can't be drawn.
@@ -589,7 +590,8 @@ export function ToolFrame({
           stopPlaying();
         }
         if (event.kind === "activity") {
-          if (event.source === "sound") latest.current.onActivity?.("start");
+          if (event.source === "sound")
+            latest.current.onActivity?.("start", "sound");
           else setPlaying(event.source, event.active);
           return;
         }
