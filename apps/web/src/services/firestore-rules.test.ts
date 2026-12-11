@@ -32,6 +32,7 @@ import {
   publishedId,
 } from "./community";
 import { deleteEverything } from "./data";
+import { freePlayRecord } from "./free-play";
 import { addComment } from "./public-profiles";
 import { createAccountStorage } from "./firestore";
 
@@ -513,6 +514,24 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
           json: "x".repeat(100_001),
         }),
       );
+    });
+
+    it("free play is a session like any other: its owner writes it, nobody else reads or writes it", async () => {
+      const record = freePlayRecord(
+        OWNER,
+        { id: "session-free1", startedAt: 1, endedAt: 61_000, seconds: 60 },
+        { key: "template:standard-metronome", title: "Standard Metronome" },
+      );
+      const path = ["users", OWNER, "sessions", record.id] as const;
+      await setDoc(doc(alice, ...path), record);
+      expect((await getDoc(doc(alice, ...path))).data()?.freePlay).toEqual({
+        tool: "template:standard-metronome",
+        title: "Standard Metronome",
+        seconds: 60,
+      });
+      await denied(getDoc(doc(bob, ...path)));
+      await denied(setDoc(doc(bob, ...path), record));
+      await denied(getDoc(doc(guest, ...path)));
     });
 
     it("settings keep their one document and size limit", async () => {
