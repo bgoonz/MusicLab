@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 import { parseToolFile } from "../packages/protocol/src/index";
 
 /**
- * Wait-Mode Play-Along's microphone maths, run from the template itself: the block between
- * `mic-math:start` and `mic-math:end` is pure (no `lab`, no DOM), so it runs here as is.
+ * Play It as Written's Wait for me (Wait-Mode Play-Along until 11 December 2026): its microphone maths, run
+ * from the template itself. The block between `mic-math:start` and `mic-math:end` is pure (no `lab`, no
+ * DOM), so it runs here as is.
  */
 const source = readFileSync(
-  new URL("./wait-mode-play-along.html", import.meta.url),
+  new URL("./sight-reading-listen.html", import.meta.url),
   "utf8",
 );
 const block = /\/\* mic-math:start \*\/([\s\S]*?)\/\* mic-math:end \*\//.exec(
@@ -47,9 +48,11 @@ describe("the manifest", () => {
     expect(manifest.permissions).toEqual(["microphone", "midi"]);
     const input = manifest.settings!.find((s) => s.key === "input")!;
     expect(input.default).toBe("mic");
+    // Shared with Tunes; Wait for me takes "midi" and "keys" as its "keys" (a MIDI keyboard or the keys on screen).
     expect(
       (input as { options: { value: string }[] }).options.map((o) => o.value),
-    ).toEqual(["mic", "keys"]);
+    ).toEqual(["mic", "midi", "keys"]);
+    expect(source).toContain('input: v.input === "mic" ? "mic" : "keys"');
     expect(manifest.instructions).toMatch(/headphones/i);
     expect(manifest.instructions).toMatch(/one note at a time/);
   });

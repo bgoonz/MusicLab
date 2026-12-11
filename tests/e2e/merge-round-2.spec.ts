@@ -370,6 +370,84 @@ test.describe("Timing Trainer (Gap Click Ramp, Offbeat Click Ladder and Tempo Sw
   });
 });
 
+test.describe("Play It as Written with Wait for me (Wait-Mode Play-Along until 11 December 2026)", () => {
+  const sandbox = (page: Page) =>
+    page.frames().find((f) => f.url().includes("/run"))!;
+
+  test("both are one press away, and switching back and forth leaves no errors", async ({
+    page,
+  }) => {
+    const frame = await open(page, "sight-reading-listen");
+    await expect(modeButton(page, "tunes")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(frame.locator("#score svg").first()).toBeVisible();
+    await expect(frame.locator("#start")).toBeVisible();
+    await choose(page, "wait");
+    await expect(frame.locator("#go")).toHaveText("Start");
+    await expect(frame.locator("#phase")).toHaveText(
+      /^\d+ steps, each waiting for you\.$/,
+    );
+    await choose(page, "tunes");
+    await expect(frame.locator("#score svg").first()).toBeVisible();
+    await choose(page, "wait");
+    await expect(frame.locator("#go")).toBeVisible();
+    await noErrors(page);
+  });
+
+  test("leaving Tunes while it plays stops the metronome", async ({ page }) => {
+    const frame = await open(page, "sight-reading-listen");
+    await expect(frame.locator("#score svg").first()).toBeVisible();
+    await sandbox(page).evaluate("lab.mic.start = async () => {}");
+    await frame.locator("#start").press("Enter");
+    await expect(frame.locator("#start")).toHaveText("Stop");
+    await expect
+      .poll(() => sandbox(page).evaluate("lab.clock.running"))
+      .toBe(true);
+    await choose(page, "wait");
+    await expect
+      .poll(() => sandbox(page).evaluate("lab.clock.running"))
+      .toBe(false);
+    await expect(frame.locator("#go")).toHaveText("Start");
+  });
+
+  test("Wait-Mode Play-Along's saved progress comes into Wait for me", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.evaluate(() =>
+      localStorage.setItem(
+        "practice-lab:progress:wait-mode-play-along",
+        JSON.stringify({
+          passage: "ode",
+          hand: "left",
+          mode: "wait",
+          input: "keys",
+          bests: { "ode:left:wait": 87 },
+        }),
+      ),
+    );
+    const frame = await open(page, "sight-reading-listen");
+    await choose(page, "wait");
+    await expect(frame.locator("#hand")).toHaveValue("left");
+    await expect(frame.locator("#best")).toHaveText("87% clean");
+  });
+
+  test("the old address opens Wait for me", async ({ page }) => {
+    // Where /practice/piano-wait-mode-play-along now redirects (firebase.json).
+    await page.goto(
+      `/practice/sight-reading-practice?settings=${settingsParam({ play: "wait" })}`,
+    );
+    await expect(modeButton(page, "wait")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+      { timeout: 20_000 },
+    );
+    await expect(toolFrame(page).locator("#go")).toHaveText("Start");
+  });
+});
+
 // Task 9: the two stay apart, and each opens the other on the same subject and clef.
 test.describe("Staff Reader and Staff Writer open each other", () => {
   test("from the Reader's page, Write scales opens the Writer on scales in bass clef", async ({

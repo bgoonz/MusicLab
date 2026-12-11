@@ -449,6 +449,37 @@ this plan, and what wasn't checked._
   curated example whose template still exists.
 - If a later merge makes another curated example longer, put its old version in the same folder.
 
+### Task 6 (done)
+
+- Built by `scripts/merges/play_as_written.py`. Switch **Tunes · Wait for me**, setting `play`, default
+  `tunes`. 16 settings as planned; Wait for me's labels start "Wait for me:", Tunes' "Tunes:".
+- The shared `input`: Wait for me listens to a MIDI keyboard only when it isn't using the microphone,
+  so Tunes' `midi` and `keys` both become its `keys` (a MIDI keyboard or the keys on screen), as before.
+- Switching stops what the mode left running: both listen through `lab.reading.listen`, which the
+  harness doesn't track, so each mode stops its listener when left. Wait for me's phone check (smaller
+  staves on a phone) is dropped with its mode too.
+- **On a phone the switch is at the top of the Settings panel**, as Fretboard Shapes' is: both old tools
+  filled a phone screen exactly, and a switch row of its own put Tunes 9 px and Wait for me 27 px past
+  it. Putting the switch at the start of a row they already have was tried and dropped: it squeezed
+  the tune's name out of sight in Tunes and pushed Hear it onto a second row in Wait for me. Wider
+  screens keep the switch on its own row. **For Bryan:** on a phone, Wait for me is one tap further
+  (Settings, then Wait for me); the old address still opens it directly.
+- Inside Wait for me, its own Mode setting still reads "Wait for me · Play in time", the old tool's
+  words. Left as it was; a rename is a small follow-up if it reads oddly next to the switch.
+- Size: 104,300 bytes (the plan guessed 86,000), under the 256,000 limit. The AI builder's curated
+  example is the one-tool `sight-reading-listen.html` in `packages/generator/examples/`.
+- Wait-Mode's unit test is now `templates/wait-for-me.test.ts`, reading the merged file. Prettier
+  wraps the built-in tunes over several lines in the merged file, so `sight-reading-listen.test.ts`
+  and `sight-reading-live.test.ts` read them either way; the first now checks the tune setting's
+  options by parsing the manifest.
+- Its public page text moved into Play It as Written's (search details 1,164 characters; its
+  `trains` line names Wait for me). Redirects: `/practice/piano-wait-mode-play-along` and the old
+  `/templates/…` addresses open Wait for me.
+- Tests moved: friction-playalong, wait-mode-mic, templates.spec, mic-audio-session (Play It as Written
+  was already listed). New in merge-round-2.spec.ts: both one press away, leaving Tunes while it plays
+  stops the metronome, Wait-Mode's saved progress, the old address; phone-fit checks Wait for me, and
+  merge-round-2-phone.spec.ts switches both ways from the phone's Settings panel.
+
 ### Task 5 (done)
 
 - Built by `scripts/merges/timing_trainer.py`. Title "Timing Trainer" (decision 6). Switch **Silent

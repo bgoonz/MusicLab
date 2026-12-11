@@ -276,7 +276,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     description:
       "Play a tune from the music on any instrument or your voice. It listens, marks each note right or wrong, and plays the passage for you after a miss.",
     trains:
-      "Turning written notes into the right sounds on your own instrument, with feedback on every note and the music played back when you slip.",
+      "Turning written notes into the right sounds on your own instrument, with feedback on every note and the music played back when you slip. Wait for me holds each note until you find it, one hand or both, before you play it in time.",
     example:
       "Pick Lightly Row, read it through, and play it with the count-in. Below 85% it plays the tune for you; listen, then try again until it's green.",
     skills: ["reading", "ear"],
@@ -292,18 +292,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example:
       "Do the key signature deck for five minutes a day with five new cards each time. In a couple of weeks most cards sit in box 4 or 5.",
     skills: ["harmony", "reading"],
-  },
-  {
-    ...practiceRoute("wait-mode-play-along"),
-    title: "Wait-Mode Piano Play-Along – Learn Note by Note",
-    searchTitle: "Wait-Mode Piano Play-Along",
-    description:
-      "Play on your own instrument: the microphone listens and the music waits for the right note. Learn each hand, then both, then play in time for a score.",
-    trains:
-      "Learning a new passage accurately before speed: the notes stay put until you find them, so you learn the right notes and fingers first, then the timing.",
-    example:
-      "Learn Ode to Joy with the right hand in wait mode until every step is clean, then the left, then both. Finish with Play in time at 60 BPM and raise it as your score passes 90.",
-    skills: ["piano", "reading"],
   },
   {
     ...practiceRoute("sing-back"),

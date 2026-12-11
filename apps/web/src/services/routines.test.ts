@@ -335,6 +335,23 @@ describe("routines", () => {
       switchBars: 3,
       click: "count-in",
     });
+    // Play It as Written's Wait for me: its own mode and octave settings.
+    expect(
+      drill("wait-mode-play-along", {
+        passage: "ode",
+        hand: "left",
+        mode: "time",
+        octaves: false,
+        input: "keys",
+      }),
+    ).toEqual({
+      play: "wait",
+      passage: "ode",
+      hand: "left",
+      waitMode: "time",
+      waitOctaves: false,
+      input: "keys",
+    });
   });
 });
 

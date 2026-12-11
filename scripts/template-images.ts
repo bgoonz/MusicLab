@@ -63,10 +63,6 @@ const previews: Record<string, [headline: string, crop: string]> = {
     "Review the music theory cards due today",
     "#boxes, .card",
   ],
-  "wait-mode-play-along": [
-    "Play the next note when you’re ready",
-    ".head, #rh, #lh, #phase",
-  ],
   "sing-back": [
     "Sing back an interval and check each note",
     "#notes, #staff, #verdict",

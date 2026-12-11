@@ -50,7 +50,7 @@ const live = new Function(
 };
 
 const odeAbc = JSON.parse(
-  `"${/id: "ode-to-joy", [^\n]*abc: "((?:[^"\\]|\\.)*)"/.exec(source)![1]}"`,
+  `"${/id: "ode-to-joy",[\s\S]*?abc: "((?:[^"\\]|\\.)*)"/.exec(source)![1]}"`,
 ) as string;
 const ode = melodyPassage(parseAbc(odeAbc));
 const odeWritten: Written[] = ode.notes.map((n, i) => ({

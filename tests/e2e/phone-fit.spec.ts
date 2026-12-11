@@ -103,6 +103,7 @@ const MERGED_MODES: [string, string][] = [
   ["note-reader", "chords"],
   ["gap-click-ramp", "offbeats"],
   ["gap-click-ramp", "switch"],
+  ["sight-reading-listen", "wait"],
 ];
 /**
  * Modes that don't fit yet, as STILL_TOO_TALL above: each number only goes down. The Reader's Chords (round 1,

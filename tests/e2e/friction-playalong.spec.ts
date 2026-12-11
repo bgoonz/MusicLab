@@ -8,7 +8,8 @@ import {
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
 import { status, toolFrame } from "./helpers";
 
-// Friction pass, play-along group: Chord Play-Along (once Improv Jam Tracks), Looper Pedal and Wait-Mode Play-Along open on one
+// Friction pass, play-along group: Chord Play-Along (once Improv Jam Tracks), Looper Pedal and Wait-Mode Play-Along (Play It
+// as Written's Wait for me since 11 December 2026) open on one
 // obvious primary action near the top, with the rest of their settings under one closed section.
 
 /** The tool's own frame (where its scripts run), to read and call its globals. */
@@ -31,11 +32,19 @@ const looperState = (page: Page) =>
     };
   });
 
-async function openTemplate(page: Page, file: string, title: string) {
+/** Open a template; "file:mode" then presses that mode's switch button. */
+async function openTemplate(page: Page, entry: string, title: string) {
+  const [file, mode] = entry.split(":");
   await page.goto(`/templates/${file}/edit`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   await expect(status(page)).toHaveText("running");
-  return toolFrame(page);
+  const frame = toolFrame(page);
+  if (mode) {
+    const button = frame.locator(`[data-switch="${mode}"]`);
+    await button.press("Enter");
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+  }
+  return frame;
 }
 
 /** Open a closed <details> section (retrying, in case the tool was still starting when first clicked). */
@@ -455,7 +464,7 @@ test("Looper Pedal records a loop in bars, overdubs, mutes, undoes, saves a WAV 
   await expect(page.getByTestId("looper-panel")).toHaveCount(0);
 });
 
-// ---- Wait-Mode Play-Along ---------------------------------------------------------------------------
+// ---- Wait-Mode Play-Along (Play It as Written's Wait for me) ------------------------------------------
 
 test("the wait-mode play-along opens on Start above the music, with the extras under Advanced", async ({
   page,
@@ -463,8 +472,8 @@ test("the wait-mode play-along opens on Start above the music, with the extras u
   await page.setViewportSize({ width: 1280, height: 800 });
   const frame = await openTemplate(
     page,
-    "wait-mode-play-along",
-    "Wait-Mode Play-Along",
+    "sight-reading-listen:wait",
+    "Play It as Written",
   );
   await expectAboveFold(page, frame.locator("#go"));
   await expect(frame.locator("#go")).toHaveText("Start");
@@ -490,8 +499,8 @@ test("the wait-mode play-along's Start becomes Stop, and Resume carries on from 
 }) => {
   const frame = await openTemplate(
     page,
-    "wait-mode-play-along",
-    "Wait-Mode Play-Along",
+    "sight-reading-listen:wait",
+    "Play It as Written",
   );
   const sandbox = sandboxFrame(page);
   await frame.locator("#passage").selectOption("ode");
@@ -503,10 +512,12 @@ test("the wait-mode play-along's Start becomes Stop, and Resume carries on from 
     "steps.map((s) => s.pitches[0])",
   )) as number[];
   // Played on a MIDI keyboard here (the microphone is the default; wait-mode-mic.spec.ts covers it).
-  await frame.locator("#advanced summary").click();
+  // Pressed, not clicked: the frame shrinks as Advanced closes, and a click can miss.
+  await frame.locator("#advanced summary").press("Enter");
   await frame.locator("#input").selectOption("keys");
-  await frame.locator("#advanced summary").click();
-  await frame.locator("#go").click();
+  await frame.locator("#advanced summary").press("Enter");
+  await expect(frame.locator("#advanced")).not.toHaveAttribute("open", "");
+  await frame.locator("#go").press("Enter");
   await expect(frame.locator("#go")).toBeHidden();
   await expect(frame.locator("#stop")).toBeVisible();
   await expect(frame.locator("#phase")).toHaveText("Play E4");

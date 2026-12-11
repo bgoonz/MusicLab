@@ -739,7 +739,11 @@ async function playMidi(page: Page, notes: number[], gapMs = 30) {
 test("the wait-mode play-along waits for each note and chord, then scores playing in time", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "Wait-Mode Play-Along");
+  // Play It as Written's Wait for me (Wait-Mode Play-Along until 11 December 2026).
+  const frame = await openTemplate(page, "Play It as Written");
+  const wait = frame.locator('[data-switch="wait"]');
+  await wait.press("Enter");
+  await expect(wait).toHaveAttribute("aria-pressed", "true");
   const sandbox = sandboxFrame(page);
   await frame.locator("#passage").selectOption("ode");
   await frame.locator("#hand").selectOption("right");
@@ -748,10 +752,12 @@ test("the wait-mode play-along waits for each note and chord, then scores playin
     .poll(() => sandbox.evaluate("steps.length"), { timeout: 8_000 })
     .toBe(15);
   // Played on MIDI and the keys on screen here (the microphone is the default: wait-mode-mic.spec.ts).
-  await frame.locator("#advanced summary").click();
+  // Pressed, not clicked: the frame shrinks as Advanced closes, and a click can miss.
+  await frame.locator("#advanced summary").press("Enter");
   await frame.locator("#input").selectOption("keys");
-  await frame.locator("#advanced summary").click();
-  await frame.locator("#go").click();
+  await frame.locator("#advanced summary").press("Enter");
+  await expect(frame.locator("#advanced")).not.toHaveAttribute("open", "");
+  await frame.locator("#go").press("Enter");
   await expect(frame.locator("#phase")).toHaveText("Play E4");
   await expect(frame.locator("lab-keyboard .lab-key.hint")).toHaveCount(1);
   // A wrong key from the MIDI keyboard doesn't move on.

@@ -500,6 +500,21 @@
         "source": "/templates/tempo-switch-practice/edit",
         "destination": "/templates/gap-click-ramp/edit",
         "type": 301
+      },
+      {
+        "source": "/practice/piano-wait-mode-play-along",
+        "destination": "/practice/sight-reading-practice?settings=eyJwbGF5Ijoid2FpdCJ9",
+        "type": 301
+      },
+      {
+        "source": "/templates/wait-mode-play-along",
+        "destination": "/templates/sight-reading-listen?settings=eyJwbGF5Ijoid2FpdCJ9",
+        "type": 301
+      },
+      {
+        "source": "/templates/wait-mode-play-along/edit",
+        "destination": "/templates/sight-reading-listen/edit",
+        "type": 301
       }
     ],
     "rewrites": [
