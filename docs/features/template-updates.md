@@ -2,7 +2,7 @@
 
 Someone who changed a template (Customize, Change with AI, or an edit by hand) has their own copy in
 Your tools. When the template improves, their copy doesn't change by itself. Built 9 December 2026
-(Bryan noticed it with Polyrhythm Trainer); branch `claude/update-prompt-b99b73`.
+(Bryan noticed it with Polyrhythm Trainer).
 
 ## What the musician sees
 

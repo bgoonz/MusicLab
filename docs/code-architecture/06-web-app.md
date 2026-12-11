@@ -162,6 +162,10 @@ restores the home page's tags, so navigating never leaves stale metadata behind.
 
 ## Page by page
 
+In the iPhone and Android apps, `app/TabBar.tsx` is the whole navigation on a phone and a tool's page is
+the tool plus an **About this tool** sheet (`tool/ToolAbout.tsx`); see the
+[phone layout](../plans/capacitor-app.md#the-phone-layout-10-december).
+
 ### `LibraryPage`
 
 The prompt box (Enter submits, Shift+Enter newlines) navigates to `/new` with the prompt in router

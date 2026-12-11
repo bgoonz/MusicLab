@@ -15,7 +15,7 @@ Which file to open for what. Every kind of document has one home.
 | Research findings and study designs | [Investigations](investigations/README.md) |
 | How a feature works, or a runbook | [features/](#features-and-runbooks), below |
 | Security | [security/](#security), below |
-| What happened before | [history/](history/README.md): old log entries, the archived roadmap, finished plans, the original idea docs; [archive/](archive/README.md): the finished parts of plans still in progress |
+| What happened before | [history/](history/README.md): old log entries and retired gotchas, the archived roadmap, finished plans, the original idea docs; [archive/](archive/README.md): the finished parts of plans still in progress |
 
 ## Plans
 
@@ -26,14 +26,13 @@ with a line saying how it ended.
 
 | Plan | Where it stands |
 |---|---|
-| [Band players](plans/band-players.md) | Eight proposed steps for generating bass and chord parts. Two musical decisions remain for Bryan. The recorded instruments and drummer grooves are already [live](features/band-sound.md). |
+| [Band players](plans/band-players.md) | Eight proposed steps for generating bass and chord parts. Two musical decisions remain for Bryan. Being worked on, on an unmerged branch. The recorded instruments and drummer grooves are already [live](features/band-sound.md). |
 | [Template dedupe](plans/template-dedupe.md) | Two consolidations shipped in `8b72c006`. The inventory explains the redirects and the remaining Fretboard Finder/Shapes decision. |
-| [Builder prompt capabilities](plans/builder-prompt-capabilities.md) | The capability audit and drift test are on main. The size measurements describe the original full prompt. See [AI generation](code-architecture/08-ai-generation.md#the-prompt) for the deployed example selection. |
 | [AI build failures](plans/build-reliability.md) | Guards shipped on 7 December. Compare production failures with the original 29% baseline and investigate paid calls with missing cost. |
-| [Capacitor app](plans/capacitor-app.md) | iOS and Android implementation and release plan. iOS 1.0 (11) was uploaded on 10 December. See [submission tasks](human-tasks.md#a24), [offline checks](plans/mobile-offline.md) and the [platform comparison](plans/mobile-app.md). |
+| [Capacitor app](plans/capacitor-app.md) | iOS and Android implementation and release plan. The iPhone app is on TestFlight (build in the [handoff](session-handoff.md#current-state)). See [submission tasks](human-tasks.md#a24), [offline checks](plans/mobile-offline.md) and the [platform comparison](plans/mobile-app.md). |
 | [App Review risks](plans/app-review-risks.md) | The final pass before submitting the iPhone app (10 December): what was fixed, each guideline's risk, and the checks only a real iPhone can do. |
 | [iPhone mic and sound checklist](plans/iphone-mic-audio-checklist.md) | Real-device checks arising from builds 2–5. Use the latest TestFlight build and the [Looper flow](features/looper-flow.md) for later overdub changes. |
-| [App Store listing](plans/app-store-listing.md) | Draft listing text, age rating, App Privacy answers, screenshots and review notes for the first iOS submission, and what's left before submitting. Terms and Privacy changes for the app: [legal draft](history/plans/app-store-legal-draft.md) (published in the pages 10 December). Age labels for Community tools (4.7.5): [decision](plans/app-store-age-labels.md). |
+| [App Store listing](plans/app-store-listing.md) | Listing text as entered in App Store Connect, age rating, App Privacy answers, screenshots and review notes for the first iOS submission, and what's left before submitting. Terms and Privacy changes for the app: [legal draft](history/plans/app-store-legal-draft.md) (published in the pages 10 December). Age labels for Community tools (4.7.5): [decision](plans/app-store-age-labels.md). |
 | [iPhone review](plans/iphone-review.md) | How every page and tool looks in iPhone Safari (WebKit, 3 iPhones, light/dark, landscape): 26 findings, 16 fixed and live with the release in its rollback row; the rest explained. |
 | [Template competitor research](plans/template-competitor-research.md) | The SDK and template changes are merged. The report ends with real-instrument checks and possible follow-ups. |
 | [Friction review](plans/friction-review.md) | Ranked fixes for Library, Community, Templates and all tools. Page shell and the 33-template pass are live (`a8be41b`, `d5a60e5`); first screens, shared "More options" and per-tool items are left. |
@@ -42,7 +41,7 @@ with a line saying how it ended.
 | [Score Player](plans/score-player.md) | The template and bundled repertoire are live. The proposed personal score library, dedicated host page, recording sync and sharing are separate phases. |
 | [Tab Riff Trainer](plans/tab-riff-trainer.md) | Remaining checks and follow-ups for the public template. |
 | [Bug hunt follow-ups](plans/bug-hunt-2026-12-06.md) | Dated findings and fixes. The [handoff](session-handoff.md#open-tasks) identifies open decisions. |
-| [Improvement round, 10 December](plans/bug-hunt-2026-12-10.md) | Bugs, usability and wrong wording across the app: 14 fixes and 21 findings (A–U) for Bryan to decide. |
+| [Improvement round, 10 December](plans/bug-hunt-2026-12-10.md) | Bugs, usability and wrong wording across the app: 14 fixes are on `main`; 21 findings (A–U) are for Bryan to decide ([E20](human-tasks.md#e20)). |
 | [Mobile performance](plans/mobile-performance.md) | The performance changes shipped. Real-phone sign-in and PageSpeed checks remain. |
 | [Page help](plans/page-help-chat.md) | The "?" chat is built and deployed behind the `help` flag, off until Bryan approves the privacy sentence. |
 | [Faster loading](plans/performance-next.md) | Items 1–4 live (`4cd2d3f`); item 5 (`zod/mini`, Tone in the sandbox bundle) open. |

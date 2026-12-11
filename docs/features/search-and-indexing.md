@@ -75,18 +75,14 @@ tool entries omit `lastmod` until the build can use a reliable publication or up
   duplicates before changing URLs. Keep titles, descriptions, headings and structured data aligned
   with what users can see. Keep important instructions in HTML and give informative images meaningful
   alt text. Use `lastmod` for material content changes.
-- **IndexNow button (branch `claude/admin-decisions`, 7 December, not live yet).** The key file is
-  `apps/web/public/<key>.txt` (the key is public by design; it is `INDEXNOW_KEY` in `apps/worker/wrangler.toml`).
-  Admin › Growth › Search engines › **Tell search engines** has the Worker (`POST /free/admin/indexnow`) read
-  the live sitemap and send its same-site URLs to `api.indexnow.org` (200 or 202 is accepted). Deploy the app
-  (so the key file is served) before the Worker, then press it after releases that add or change public pages.
-- **IndexNow setup is pending.** It is separate from the working sitemap. Use the
+- **IndexNow.** The key file is `apps/web/public/<key>.txt` (the key is public by design; it is
+  `INDEXNOW_KEY` in `apps/worker/wrangler.toml`). Admin › Growth › Search engines › **Tell search engines**
+  has the Worker (`POST /free/admin/indexnow`) read the live sitemap and send its same-site URLs to
+  `api.indexnow.org` (200 or 202 is accepted). Deploy the app (so the key file is served) before the Worker,
+  then press it after releases that add or change public pages. Check the
   [IndexNow report](https://www.bing.com/webmasters/indexnow?siteUrl=https%3A%2F%2Fpracticelabmusic.com)
-  to start setup. Publish the IndexNow ownership file at the canonical host and check that it serves
-  the expected plain text. Keep submission configuration out of the client and repository. After
-  deployment, notify IndexNow only about public canonical pages that were added, materially changed,
-  or removed. Check Bing's IndexNow report after the first submission. An accepted notification
-  means the URL was received. Use URL Inspection for indexing status.
+  after a submission: accepted means the URL was received; use URL Inspection for indexing status. The
+  first press is still to do ([human tasks, C5](../human-tasks.md#c-test-sittings-batch-these-real-phones-two-devices-ears)).
   [IndexNow protocol](https://www.indexnow.org/documentation)
 
 [Bing Webmaster Guidelines](https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a)
@@ -117,7 +113,7 @@ Everything else is kept out of results:
 - Community tools published after the last deploy are served from `shell.html` (indexable); the app
   sets their title and canonical link.
 
-### Community tools in web and AI search (branch `claude/community-seo`, 7 December)
+### Community tools in web and AI search (7 December)
 
 - **Quality gate.** `searchIndexable` in `apps/web/src/services/community.ts`: a tool needs a description
   of at least 8 words and at least 30 words across title, description and practice instructions. A
@@ -158,7 +154,7 @@ Everything else is kept out of results:
   change that can upset Firebase's certificate renewal); neither is worth it at today's publishing
   volume. Revisit if tools are published faster than deploys pick them up.
 
-### Thumbnails in search results (branch `claude/search-images-ff66df`, 7 December)
+### Thumbnails in search results (7 December)
 
 Bryan asked for both on 7 December ("Yes, send it") so Google can show a page's picture beside its result.
 

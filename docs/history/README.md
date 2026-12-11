@@ -5,6 +5,7 @@ Finished records, kept as written. Nothing here is a task list: open work is in 
 
 | Doc                                                                  | What it records                                                                                                                                                                  |
 | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Session log, 9–10 December](session-log-2026-12-09-to-10.md) | Log entries moved out of the handoff on 10 December, and gotchas retired as duplicates or out of date. |
 | [Session log, 8 December](session-log-2026-12-08.md) | Original session reports for 8 December. |
 | [Handoff snapshot, 10 December](handoff-snapshot-2026-12-10.md) | Previous release summaries, branch notes, backups and numbered task list. |
 | [Completed owner tasks](completed-owner-tasks-2026-12-10.md) | Finished setup steps and decisions from Bryan’s checklist, with the original instructions. |
@@ -30,4 +31,5 @@ The finished parts of plans still in progress (and two plans finished 7 December
 | [Codebase survey](plans/codebase-survey.md)       | The 5 December cleanup pass. Its follow-ups are the plans [faster loading](../plans/performance-next.md) and [shared code](../plans/reuse-next.md) (mostly done, leftovers open) and [large modules](../plans/large-modules.md) (not started). |
 | [Reusability audit](plans/reusability-audit.md)   | The 4 December audit; what's still open was carried into [shared code](../plans/reuse-next.md).                                                                                                                                                |
 | [musictheory.net gaps](plans/musictheory-net-gaps.md) | SDK gaps 1–11 shipped in December. Gap 12 was deliberately skipped. |
+| [Builder prompt capabilities](plans/builder-prompt-capabilities.md) | Capability audit and drift test: on `main` 10 December. The prompt itself was then settled by the paid pilot. |
 | [App Store legal wording](plans/app-store-legal-draft.md) | Approved Terms and Privacy copy published on 10 December, including the adjustments made at publication. |

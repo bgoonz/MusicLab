@@ -25,7 +25,8 @@ Tests:
 
 1. **Record** (the big circle, filled when the loop is empty):
    - With a click, a bar of count-in (if Count in is on) leads into the loop's length in bars.
-   - On a Free loop, Record starts it and a press closes it, or it starts on your first note.
+   - On a Free loop, Record starts it and a press closes it. **Free: starts when I play** starts on your
+     first note and also closes by itself after 5 seconds of quiet ([round 3](#round-3-10-december-branch-claudelooper-echo-after-10-9)).
    - **When the loop closes, everything stops:** no playback, no click, no overdub. The tool sends
      `playAfter: false`.
 2. **Stopped, with a loop:**
