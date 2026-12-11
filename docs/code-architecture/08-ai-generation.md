@@ -88,7 +88,7 @@ adds the sections its features need (`WORD_CAPABILITIES` for a new tool's words,
 (`leanExamples`). Measured: 136k–204k characters against 716k–757k for `curated-v1-picked`. Tests check
 nothing in the reference is lost or unreachable (`lean-prompt.test.ts`).
 
-**The brief** (`brief.ts`, built 11 December, off until tested; step 3, Bryan's plan-then-write idea): before
+**The brief** (`brief.ts`, built 11 December, on since run 2 that day; step 3, Bryan's plan-then-write idea): before
 a new tool is written, one Sonnet 5.5 low-effort call (8 s at most) reads the request, the capability list
 and a line per template, and answers with a title and one line for the musician (the `brief` event, shown as
 "Building: …"), the SDK parts and example templates the lean prompt should carry, a short design for the
@@ -96,7 +96,7 @@ writer (`<brief>` at the end of its request), whether the build is hard (Opus) o
 template that already does it. On Auto it replaces the model pick. If it fails or is slow, the build goes on
 without it, on the default model, with no second wait.
 
-**Edits for changes and fixes** (`edits.ts`, built 11 December, off until tested; step 4): with
+**Edits for changes and fixes** (`edits.ts`, built 11 December, on since run 3 that day; step 4): with
 `EDITS_ENABLED`, a change or fix (and a correction of a whole file) answers with
 `<<<<<<< SEARCH` / `=======` / `>>>>>>> REPLACE` blocks. They are applied strictly, in order, each to
 exactly one place in the file as the blocks before left it; anything else (no match, two matches, a block cut
