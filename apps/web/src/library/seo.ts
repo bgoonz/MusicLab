@@ -248,14 +248,14 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
   },
   {
     ...practiceRoute("note-reader"),
-    title: "Note Reading Practice – Treble and Bass Clef",
-    searchTitle: "Treble and Bass Clef Note Reading",
+    title: "Note, Interval and Chord Reading Practice",
+    searchTitle: "Note, Interval and Chord Reading",
     description:
-      "A note appears on the staff and you find it on the keyboard. Treble or bass clef, sharps and flats, and MIDI keyboard support.",
+      "Read the staff three ways: find a note on the keyboard, name the interval between two notes, or name a chord and its inversion. Any clef.",
     trains:
-      "Reading notes on the staff quickly and connecting them to the keyboard, the base of sight-reading.",
+      "Reading notes, intervals and chords on the staff quickly, the base of sight-reading and of harmony on the page.",
     example:
-      "Start in treble clef without accidentals and watch your average time. When it's steady, switch to bass clef or add sharps and flats.",
+      "Start with Notes in treble clef and watch your average time. When it's steady, switch to Intervals, then Chords with inversions.",
     skills: ["reading", "piano"],
   },
   {
@@ -435,30 +435,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example:
       "Set three-chord songs in G at 80 BPM and roll until one sits well under your fingers. Lock the IV, roll the other chords again, then play it four times. Move on to every chord in the key once the changes are clean.",
     skills: ["harmony", "rhythm", "guitar", "piano"],
-  },
-  {
-    ...practiceRoute("interval-reader"),
-    title: "Interval Identification – Name Intervals on the Staff",
-    searchTitle: "Interval Identification Practice",
-    description:
-      "Name the interval between two written notes: quality and number, melodic or harmonic, in any clef including the grand staff. Missed intervals come back.",
-    trains:
-      "Reading intervals at sight: counting letter names for the number and half steps for the quality, with accidentals and key signatures in play.",
-    example:
-      "Start with perfect, major and minor intervals up to an octave in treble clef. When you get ten right in a row, add augmented and diminished, then your second clef.",
-    skills: ["reading", "harmony"],
-  },
-  {
-    ...practiceRoute("chord-reader"),
-    title: "Chord Identification – Name Chords on the Staff",
-    searchTitle: "Chord Identification Practice",
-    description:
-      "Name a written chord's root and quality, and its inversion at harder settings. Triads and seventh chords, one staff or spread over the grand staff.",
-    trains:
-      "Finding a chord's root by stacking it in thirds, telling the triad and seventh-chord qualities apart, and reading inversions and figured bass.",
-    example:
-      "Start with major and minor triads in root position. Add diminished and augmented, then turn on inversions, then seventh chords spread over the grand staff.",
-    skills: ["reading", "harmony"],
   },
   {
     ...practiceRoute("scale-reader"),

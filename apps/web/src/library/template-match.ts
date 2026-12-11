@@ -86,6 +86,13 @@ const SYNONYMS: Record<string, string[]> = {
     "flashcards",
     "note race",
     "against the clock",
+    "interval reading",
+    "name the interval",
+    "interval identification",
+    "chord reading",
+    "name the chord",
+    "chord identification",
+    "figured bass",
   ],
   "pop-schema-ear": [
     "doo-wop",

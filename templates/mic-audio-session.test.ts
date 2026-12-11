@@ -37,7 +37,7 @@ const AT_RISK = [
   ["chord-change-minute", "Chord-Change Minute"],
   ["chromatic-tuner", "Chromatic Tuner"],
   ["fretboard-finder", "Fretboard Finder"],
-  ["note-reader", "Note Reader"],
+  ["note-reader", "Note, Interval and Chord Reader"],
   ["wait-mode-play-along", "Wait-Mode Play-Along"],
 ] as const;
 

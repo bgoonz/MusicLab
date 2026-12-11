@@ -204,6 +204,25 @@ describe("routines", () => {
       scale: "fretboard",
       bpm: 120,
     });
+    // Merged 10 December 2026: the two readers open Note Reader in their own mode.
+    expect(
+      drillSettings(
+        newDrill(
+          { kind: "template", file: "interval-reader" },
+          "Intervals",
+          5,
+          {
+            challenge: "20q",
+            clef: "bass",
+          },
+        ),
+      ),
+    ).toEqual({ read: "intervals", race: "20q", clef: "bass" });
+    expect(
+      drillSettings(
+        newDrill({ kind: "template", file: "chord-reader" }, "Chords", 5, null),
+      ),
+    ).toEqual({ read: "chords" });
     expect(
       drillSettings(
         newDrill({ kind: "template", file: "note-reader" }, "Notes", 5, null),

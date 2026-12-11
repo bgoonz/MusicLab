@@ -350,6 +350,36 @@
         "source": "/templates/improv-jam-tracks/edit",
         "destination": "/templates/chord-play-along/edit",
         "type": 301
+      },
+      {
+        "source": "/practice/interval-identification-practice",
+        "destination": "/practice/note-reading-practice",
+        "type": 301
+      },
+      {
+        "source": "/templates/interval-reader",
+        "destination": "/practice/note-reading-practice",
+        "type": 301
+      },
+      {
+        "source": "/templates/interval-reader/edit",
+        "destination": "/templates/note-reader/edit",
+        "type": 301
+      },
+      {
+        "source": "/practice/chord-identification-practice",
+        "destination": "/practice/note-reading-practice",
+        "type": 301
+      },
+      {
+        "source": "/templates/chord-reader",
+        "destination": "/practice/note-reading-practice",
+        "type": 301
+      },
+      {
+        "source": "/templates/chord-reader/edit",
+        "destination": "/templates/note-reader/edit",
+        "type": 301
       }
     ],
     "rewrites": [

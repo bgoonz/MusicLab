@@ -33,8 +33,6 @@ const slugs = {
   "practice-randomizer": "random-chord-progression",
   "pop-schema-ear": "pop-chord-progression-ear-training",
   "score-player": "musicxml-score-player",
-  "interval-reader": "interval-identification-practice",
-  "chord-reader": "chord-identification-practice",
   "scale-reader": "scale-identification-practice",
   "key-signature-reader": "key-signature-identification",
   "keyboard-shapes": "piano-interval-chord-identification",

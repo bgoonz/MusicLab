@@ -79,6 +79,8 @@ export const RETIRED_TEMPLATES: Readonly<Record<string, string>> = {
   "song-chord-map": "transcribe-helper",
   // 10 December 2026, Bryan (docs/plans/template-reduction.md)
   "improv-jam-tracks": "chord-play-along",
+  "interval-reader": "note-reader",
+  "chord-reader": "note-reader",
 };
 
 /**
@@ -117,6 +119,8 @@ export const RETIRED_PRESETS: Readonly<
     keys: "5",
     scale: "keyboard",
   },
+  "interval-reader": { read: "intervals" },
+  "chord-reader": { read: "chords" },
 };
 
 /** Settings a retired template named differently from the one it was merged into: old key to new key. */
@@ -127,6 +131,9 @@ export const RETIRED_KEYS: Readonly<
   "youtube-practice": { video: "link" },
   "intonation-long-tones": { key: "root", temperament: "tuning" },
   "improv-jam-tracks": { show: "scale" },
+  // The two readers' challenge length is the reader's race setting now ("20q" falls back to "20").
+  "interval-reader": { challenge: "race" },
+  "chord-reader": { challenge: "race" },
 };
 
 /**

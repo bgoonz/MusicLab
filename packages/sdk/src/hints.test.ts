@@ -141,10 +141,10 @@ const fromTemplate = (name: string, field: string) => {
     ),
   ];
 };
-// Every chord type the chord reader and chord quality ear ask about.
+// Every chord type the reader (Chords) and chord quality ear ask about.
 const QUALITIES = [
   ...new Set([
-    ...fromTemplate("chord-reader", "symbol"),
+    ...fromTemplate("note-reader", "symbol"),
     ...fromTemplate("chord-quality-ear", "symbol"),
   ]),
 ];

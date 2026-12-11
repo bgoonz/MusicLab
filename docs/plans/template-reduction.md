@@ -686,7 +686,7 @@ Model: cheap for the lists; the orchestrator reviews and deploys.
 
 - [x] Task 1: remove ten templates
 - [x] Task 2: Jam Tracks into Chord Play-Along
-- [ ] Task 3: one reader (notes, intervals, chords)
+- [x] Task 3: one reader (notes, intervals, chords)
 - [ ] Task 4: one key signature tool
 - [ ] Task 5: Score Player hint, Staff Paper name
 - [ ] Task 6: Rhythm Reading warm-up bar
@@ -782,3 +782,65 @@ branch named at the top; it started from `claude/templates-chat-reduction-5e1661
   clock-start-webkit, generate, ux-batch-2, phone-fit: 116 passed (the pentatonic tick missed once as
   the frame grew; it now presses Space, two runs clean).
 
+
+### Task 3
+
+Settings of the three readers before the merge (key: type, default; options):
+
+- **note-reader** (version 3): `clef` select, treble (treble, bass, alto); `accidentals` boolean, false;
+  `mode` select, practice (practice, race); `range` select, one (staff, one, ledger); `race` select, 20
+  (20, 60s); `input` select, keys (keys, midi, mic); `octave` select, any (any, exact).
+- **interval-reader** (version 2): `clef` select, treble (12 clefs); `numbers` text, "2 3 4 5 6 7 8";
+  `compound` boolean, false; `qualities` select, basic (basic, all); `direction` select, up (up, down,
+  melodic, harmonic, any); `keysig` boolean, false; `keyMost` number, 4 (1 to 7); `answer` select, auto
+  (auto, single, split); `mode` select, practice (practice, challenge); `challenge` select, 60s (60s, 20q).
+- **chord-reader** (version 2): `clef` select, treble (12 clefs); `types` select, triads (triads,
+  major-minor, sevenths, common, suspended, all; the screen also offers custom); `inversions` boolean,
+  false; `figures` boolean, false; `keysig` boolean, false; `keyMost` number, 4; `voicing` select, close
+  (close, spread, mixed); `names` select, letter (letter, german, solfege, solfege-ti); `mode` select,
+  practice (practice, challenge); `challenge` select, 60s (60s, 20q).
+
+What was done, and what differs from the plan:
+
+- **There is no `lab.settings.set`.** The mode buttons start the chosen mode and remember it in the
+  tool's saved data (`read`), so the tool opens where you left it. A routine or lesson opens the mode its
+  `read` setting names.
+- **16 settings at most, 21 wanted.** The manifest has `read`, `clef`, `mode`, `race`, four `Notes:`
+  settings (`accidentals`, `range`, `input`, `octave`), four `Intervals:` ones (`numbers`, `compound`,
+  `qualities`, `direction`), three `Chords:` ones (`types`, `inversions`, `figures`) and `keysig`.
+  **Left the manifest** (still on screen under Advanced and saved per mode): "Most sharps or flats in
+  the key" (`keyMost`), interval "Answer with" (`answer`), chord "Grand staff voicing" (`voicing`) and
+  "Note names" (`names`). A routine that set them for the old tools now gets the defaults.
+- **One timed-length setting.** The readers' `challenge` (60s, 20q) and Notes' `race` (20, 60s) are one
+  setting, `race` ("Race or challenge": 20 questions or 60 seconds, default 20). `RETIRED_KEYS` maps
+  the old tools' `challenge` to `race`; "20q" isn't an option, so it falls back to the default "20",
+  which means the same. **Change:** Intervals and Chords now start at 20 questions, not 60 seconds,
+  for someone with no saved choice. `mode` keeps practice, race and challenge; anything but practice
+  starts timed.
+- **Clefs.** `clef` has the 12 clefs; Notes has only treble, bass and alto, so it uses alto for tenor
+  and baritone C, bass for baritone F and sub-bass, and treble for the rest.
+- **Structure.** Each old tool's markup is in a `<template>` and is put on the page only while its mode
+  runs, so ids stay as they were (no prefixes needed, and the tests' selectors still work). Each old
+  script runs in its own function with a `lab` of its own: saved data in its own slot
+  (`{ read, notes, intervals, chords }`), the settings it understands, and its listeners, timers and
+  microphone dropped when another mode starts. Each mode's CSS applies only while it shows. Note
+  Reader's saved data from before (no `read`/`notes` keys) is read as the Notes slot.
+- **Saved progress of Interval Reader and Chord Reader is not carried over** (best streaks, challenge
+  bests, per-interval accuracy, custom chord set): it is stored under the old tool ids, and a tool can
+  read only its own. Review items from recent sessions are per tool too.
+- The session result (`lab.result`) is the current mode's: switching modes starts a new count.
+- `seo.ts`: title "Note, Interval and Chord Reading Practice", description, trains and example rewritten.
+  Search details gained the intervals and chords sentence; template-match gained interval and chord words.
+- **Where the switch sits.** On a phone it is a row of its own at the top. On a wider screen it sits at the
+  start of each mode's own top row (beside Race or Challenge and the counts): as a row of its own it
+  pushed Note Reader's keyboard 28 px below the first screen at 1280 × 800 (`merge-note-reader` checks
+  that the keys are on the first screen).
+- Tests: `staff-reading`'s interval and chord tests open Note Reader and press the mode button; two new
+  tests (the three buttons on screen, each shows its own question; the buttons fit one row at 375 px).
+  `theory-hints` checks Note Reader's Intervals and Chords in place of the old tools.
+  `merge-note-reader` reads the Notes slot of the saved data. `hints.test.ts` reads chord symbols from
+  `note-reader.html`.
+- Checks: typecheck; the standard vitest set (713 in the run of `templates`, `library`, `services`, the
+  SDK hints and the protocol); `staff-reading`, `theory-hints`, `merge-note-reader`, `settings` and
+  `phone-fit`: 126 passed (after the switch moved into the top row; `staff-reading`, `merge-note-reader`
+  and the Note Reader rows of the others run again after that change).
