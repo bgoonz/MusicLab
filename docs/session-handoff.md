@@ -33,6 +33,7 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Bryan / Mac, desktop app (Claude, listening bench 0.2 + 0.3; branch `claude/gallant-gates-e31af6`): new `tests/bench/` (tuner and clock benches), new `docs/features/listening-bench.md`, a row in `docs/README.md`, the Scoreboard rows of `docs/plans/professional-tool.md`. Measures only; no tool, SDK or app change.
 
 ## Work in progress
 
