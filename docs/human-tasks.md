@@ -45,7 +45,8 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
   - **Latest upload recorded on 10 December:** 1.0 (18), built from `e4f0fe6a`. The listing, screenshots, age rating, App Privacy, free price and review contact were entered on 9 December. Availability and submission remain Bryan’s steps.
   1. Install the latest available build in TestFlight. Check audio, microphone permissions, calibration, app switching, headphones and overdubbing on the phone. Also check sign-in, universal links, Report and Block, and export. [Audio checks](plans/iphone-mic-audio-checklist.md) · [App Review checks](plans/app-review-risks.md#checks-only-a-real-iphone-can-do) · [Looper changes](features/looper-flow.md)
   2. Confirm the countries under Pricing and Availability, then select the tested build on the version page. The listing plan records the availability decisions and prerequisites. [App Store listing](plans/app-store-listing.md#before-submitting-whats-left)
-  3. Choose **Add for Review** and **Submit** once those checks pass. Release is manual after approval.
+  3. Before submitting, ask a session to put back the Terms' first sentence ("a music practice service: a website and an iPhone and iPad app"; it was changed to the website-only wording on 10 December, bug hunt C) and deploy it, so App Review reads terms that name the app.
+  4. Choose **Add for Review** and **Submit** once those checks pass. Release is manual after approval.
 
 - [ ] **A23. Turn on 2-Step Verification for the Google account that owns Google Ads and Firebase** (~5 min, free; Google Ads 541-016-8637 suggested it, 10 December). Go to https://myaccount.google.com/security › 2-Step Verification › Get started, and pick a passkey or the Google prompt on your phone; save the backup codes somewhere safe. If it's already on, tick this. A session can't do it: it changes your account's security and needs your password and phone.
 
