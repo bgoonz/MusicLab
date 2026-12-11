@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ToolManifestSchema } from "./manifest";
 import { SandboxToHostSchema } from "./messages";
 import {
+  MAX_SETTINGS,
   SessionResultSchema,
   SettingsSchema,
   resolveSettings,
@@ -69,6 +70,19 @@ describe("tool settings", () => {
         { key: "bad key", label: "x", type: "boolean", default: true },
       ]).success,
     ).toBe(false);
+  });
+
+  it("allows up to 24 settings (a merged template keeps every setting of the tools it replaced)", () => {
+    const many = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        key: `s${i}`,
+        label: `Setting ${i}`,
+        type: "boolean" as const,
+        default: false,
+      }));
+    expect(MAX_SETTINGS).toBe(24);
+    expect(SettingsSchema.safeParse(many(24)).success).toBe(true);
+    expect(SettingsSchema.safeParse(many(25)).success).toBe(false);
   });
 
   it("accepts session results and rejects oversized ones", () => {

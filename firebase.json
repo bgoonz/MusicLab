@@ -410,6 +410,21 @@
         "source": "/templates/fretboard-finder/edit",
         "destination": "/templates/fretboard-shapes/edit",
         "type": 301
+      },
+      {
+        "source": "/practice/scale-identification-practice",
+        "destination": "/practice/note-reading-practice?settings=eyJyZWFkIjoic2NhbGVzIiwicmFjZSI6IjYwcyJ9",
+        "type": 301
+      },
+      {
+        "source": "/templates/scale-reader",
+        "destination": "/templates/note-reader?settings=eyJyZWFkIjoic2NhbGVzIiwicmFjZSI6IjYwcyJ9",
+        "type": 301
+      },
+      {
+        "source": "/templates/scale-reader/edit",
+        "destination": "/templates/note-reader/edit",
+        "type": 301
       }
     ],
     "rewrites": [

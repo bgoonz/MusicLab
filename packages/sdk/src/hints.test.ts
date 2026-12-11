@@ -148,11 +148,11 @@ const QUALITIES = [
     ...fromTemplate("chord-quality-ear", "symbol"),
   ]),
 ];
-// Every scale the scale ear and scale reader ask about.
+// Every scale the scale ear and the reader (Scales) ask about.
 const SCALE_TYPES = [
   ...new Set([
     ...fromTemplate("scale-ear", "scale"),
-    ...fromTemplate("scale-reader", "scale"),
+    ...fromTemplate("note-reader", "scale"),
   ]),
 ];
 const toneSet = (suffix: string) => Chord.get(`C${suffix || "M"}`).intervals;

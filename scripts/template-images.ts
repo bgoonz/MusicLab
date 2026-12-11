@@ -85,7 +85,6 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "practice-randomizer": ["Roll a progression and play it", ".shot"],
   "score-player": ["Play your own score, bar by bar", "lab-sheet"],
   "pop-schema-ear": ["Name the chord progression by ear", "#bars, #choices"],
-  "scale-reader": ["Name the scale on the staff", ".staff-card, .answers"],
   "key-signature-reader": [
     "Read and write key signatures",
     ".staff-card, .answers",

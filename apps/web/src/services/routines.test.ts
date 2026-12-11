@@ -269,6 +269,25 @@ describe("routines", () => {
       finderPlay: false,
     });
     expect(drill("fretboard-finder", null)).toEqual({ tool: "finder" });
+    // Scale Reader: its 60-second challenge stays the default; a routine's "20q" falls back to "20".
+    expect(
+      drill("scale-reader", {
+        types: "modes",
+        direction: "down",
+        challenge: "20q",
+        clef: "bass",
+      }),
+    ).toEqual({
+      read: "scales",
+      race: "20q",
+      scaleTypes: "modes",
+      scaleDirection: "down",
+      clef: "bass",
+    });
+    expect(drill("scale-reader", null)).toEqual({
+      read: "scales",
+      race: "60s",
+    });
   });
 });
 

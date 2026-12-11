@@ -351,7 +351,7 @@ Commit for A: `Staff Reader and Staff Writer link to each other on the same subj
 - [ ] Task 5: Timing Trainer
 - [ ] Task 6: Wait-Mode into Play It as Written
 - [ ] Task 7: Loop a Passage (after round 1's Task 11)
-- [ ] Task 8: settings limit to 24, Scale Reader into the Reader
+- [x] Task 8: settings limit to 24, Scale Reader into the Reader
 - [ ] Task 9: Staff Writer (A or B, Bryan decides)
 - [ ] Task 10: pictures, docs, full checks, handoff
 
@@ -434,3 +434,31 @@ play: "finderPlay" }` (routines.test.ts).
   ukulele), friction-reading (opens on the question; fits a phone; waits for Next), theory-hints (hint
   line), templates.spec (strings numbered, inlays, keys), mic-audio-session. New: merge-round-2.spec.ts
   (switching, carried progress, old address) and the phone spec.
+
+### Task 8 (done)
+
+- Settings limit 24 (`MAX_SETTINGS` in `packages/protocol/src/settings.ts`, with a test). For every
+  tool, AI-built ones too (decision 4 at its default). REFERENCE.md says "up to 24". The share link's
+  length cap grew to match (`settings-link.ts`, 9,000 characters). The Worker checks manifests with the
+  same package: **deploy the Worker with the app**, or an AI-built tool with 17 to 24 settings is
+  refused by the old Worker.
+- Built by `scripts/merges/staff_reader.py`: it adds Scales to the round 1 Reader (its own harness,
+  `#read-switch`, `data-read`) instead of rebuilding with `merge_template.py`. Scales is Scale Reader
+  whole, with its own slot, carried from `scale-reader`.
+- Title "Staff Reader" (decision 6). Switch **Notes · Intervals · Scales · Chords**. The buttons are a
+  little narrower so the switch, the buttons and the stats keep one row at 1280 px (the "keys on the
+  first screen" test was 1.4 px over) and the switch fits one row at 375 px.
+- Settings (22): the Reader's 16, `scaleTypes`, `scaleDirection`, and back from round 1 `keyMost`
+  (Scales can use 0, the others start at 1), `names` (Scales and Chords), `answer` (Intervals),
+  `voicing` (Chords). Labels start with the mode they belong to. On a phone the form is long but
+  reads in order.
+- `RETIRED_PRESETS`: `{ read: "scales", race: "60s" }`. `RETIRED_KEYS`: `{ types: "scaleTypes",
+direction: "scaleDirection", challenge: "race" }`. A routine's `20q` is not a Reader value and falls
+  back to `20` (20 questions), as round 1 did for the other two readers.
+- Redirects: `/practice/scale-identification-practice` and `/templates/scale-reader` open the Reader
+  in Scales.
+- Nothing lost: every Scale Reader control (tonic and type rows, keys, Hear it, Challenge, degrees,
+  more clefs, hear after, auto next, weighted, custom set) is the same markup in Scales; its saved
+  fields are its slot. Tests moved to Scales: staff-reading (letter keys; batch 9's challenge lock),
+  theory-hints, hints.test (scale names read from the Reader). New in merge-round-2.spec.ts: carried
+  progress and settings, switching all four with no errors, the old address.

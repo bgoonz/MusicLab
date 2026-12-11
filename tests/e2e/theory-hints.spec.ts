@@ -94,7 +94,8 @@ const ALL = [
   // Note Reader's other modes (Interval Reader and Chord Reader until 10 December 2026).
   "note-reader:intervals",
   "note-reader:chords",
-  "scale-reader",
+  // The Staff Reader's Scales (Scale Reader until 11 December 2026).
+  "note-reader:scales",
   "key-signature-reader",
 ];
 /** Presses one of a merged tool's mode buttons (Note Reader, Key Signatures) and waits for that mode's question. */

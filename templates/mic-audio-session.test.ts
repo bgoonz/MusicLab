@@ -38,7 +38,7 @@ const AT_RISK = [
   ["chromatic-tuner", "Chromatic Tuner"],
   // Find notes (Fretboard Finder until 11 December 2026).
   ["fretboard-shapes", "Fretboard Shapes"],
-  ["note-reader", "Note, Interval and Chord Reader"],
+  ["note-reader", "Staff Reader"],
   ["wait-mode-play-along", "Wait-Mode Play-Along"],
 ] as const;
 

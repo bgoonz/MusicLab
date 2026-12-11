@@ -87,3 +87,45 @@ test.describe("Fretboard Shapes with Find notes (Fretboard Finder until 11 Decem
     await expect(frame.locator("#names button")).toHaveCount(12);
   });
 });
+
+test.describe("Staff Reader with Scales (Scale Reader until 11 December 2026)", () => {
+  const read = (page: Page, mode: string) =>
+    toolFrame(page).locator(`#read-switch [data-read="${mode}"]`);
+
+  test("Scale Reader's saved progress comes into Scales, and switching leaves no errors", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.evaluate(() =>
+      localStorage.setItem(
+        "practice-lab:progress:scale-reader",
+        JSON.stringify({ best: 7, types: "modes" }),
+      ),
+    );
+    const frame = await open(page, "note-reader");
+    await read(page, "scales").press("Enter");
+    await expect(read(page, "scales")).toHaveAttribute("aria-pressed", "true");
+    await expect(frame.locator("#best")).toHaveText("7");
+    await expect(frame.locator("#types")).toHaveValue("modes");
+    for (const mode of ["chords", "notes", "scales"]) {
+      await read(page, mode).press("Enter");
+      await expect(read(page, mode)).toHaveAttribute("aria-pressed", "true");
+    }
+    await expect(frame.locator("#rowType button").first()).toBeVisible();
+    await noErrors(page);
+  });
+
+  test("the old address opens Scales, with the old tool's settings", async ({
+    page,
+  }) => {
+    await page.goto(
+      `/practice/note-reading-practice?settings=${settingsParam({ read: "scales", race: "60s", scaleTypes: "pentatonic" })}`,
+    );
+    const frame = toolFrame(page);
+    await expect(read(page, "scales")).toHaveAttribute("aria-pressed", "true", {
+      timeout: 20_000,
+    });
+    await expect(frame.locator("#types")).toHaveValue("pentatonic");
+    await expect(frame.locator("#challengeKind")).toHaveValue("60s");
+  });
+});

@@ -248,15 +248,15 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
   },
   {
     ...practiceRoute("note-reader"),
-    title: "Note, Interval and Chord Reading Practice",
-    searchTitle: "Note, Interval and Chord Reading",
+    title: "Staff Reader – Notes, Intervals, Scales and Chords",
+    searchTitle: "Note, Interval, Scale and Chord Reading",
     description:
-      "Read the staff three ways: find a note on the keyboard, name the interval between two notes, or name a chord and its inversion. Any clef.",
+      "Read the staff four ways: find a note on the keyboard, name an interval, name a written scale, or name a chord and its inversion. Any clef.",
     trains:
-      "Reading notes, intervals and chords on the staff quickly, the base of sight-reading and of harmony on the page.",
+      "Reading notes, intervals, scales and chords on the staff quickly, the base of sight-reading and of harmony on the page.",
     example:
-      "Start with Notes in treble clef and watch your average time. When it's steady, switch to Intervals, then Chords with inversions.",
-    skills: ["reading", "piano"],
+      "Start with Notes in treble clef and watch your average time. When it's steady, try Intervals, then Scales, then Chords with inversions.",
+    skills: ["reading", "piano", "harmony"],
   },
   {
     ...practiceRoute("tab-riff-trainer"),
@@ -411,18 +411,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example:
       "Set three-chord songs in G at 80 BPM and roll until one sits well under your fingers. Lock the IV, roll the other chords again, then play it four times. Move on to every chord in the key once the changes are clean.",
     skills: ["harmony", "rhythm", "guitar", "piano"],
-  },
-  {
-    ...practiceRoute("scale-reader"),
-    title: "Scale Identification – Name Scales on the Staff",
-    searchTitle: "Scale Identification Practice",
-    description:
-      "Name a written scale by tonic and type: major, the three minors, the modes and pentatonics. With or without a key signature, in any clef.",
-    trains:
-      "Spotting where the half steps fall and which notes are raised or lowered, so you can tell major, minor and the modes apart from the page.",
-    example:
-      "Start with major and natural minor with no key signature. Add harmonic and melodic minor, then the modes, then turn the key signature on.",
-    skills: ["reading", "harmony"],
   },
   {
     ...practiceRoute("key-signature-reader"),

@@ -1,22 +1,25 @@
 <script type="application/lab-manifest">
   {
     "id": "note-reader",
-    "version": 6,
+    "version": 7,
     "sdkVersion": "0",
-    "title": "Note, Interval and Chord Reader",
-    "description": "Read the staff three ways: find single notes on the keyboard, a MIDI keyboard or your instrument; name the interval between two notes; or name a chord's root, quality and inversion. Any clef, untimed or against the clock.",
+    "title": "Staff Reader",
+    "description": "Read the staff four ways: find single notes on the keyboard, a MIDI keyboard or your instrument; name an interval; name a written scale's tonic and type; or name a chord's root, quality and inversion. Any clef, untimed or against the clock.",
     "category": "Sight-reading",
     "permissions": [
       "midi",
       "microphone"
     ],
-    "instructions": "Pick Notes, Intervals or Chords at the top. Notes: play the key that matches the note; any octave counts. Intervals: count the letter names from the lower note to the upper one for the number, then the half steps for the quality. Chords: stack the notes in thirds to find the root, then pick the root, the quality and (if asked) the inversion. Keys 1–9 answer the rows. Hear it plays what's on the staff. Race (Notes) and Challenge (Intervals, Chords) time you and keep your best. Advanced has the microphone, more clefs and more options.",
+    "instructions": "Pick Notes, Intervals, Scales or Chords at the top. Notes: play the key that matches the note; any octave counts. Intervals: count the letter names for the number, then the half steps for the quality. Scales: the first note is the tonic; where the half steps fall gives the type. Chords: stack the notes in thirds to find the root, then pick the root, quality and inversion. Keys 1–9 answer the rows. Hear plays what's on the staff. Race and Challenge time you and keep your best. Advanced has the microphone, more clefs and more options.",
     "review": true,
     "settings": [
-        {"key": "read", "label": "Read", "type": "select", "default": "notes", "options": [{"value": "notes", "label": "Notes"}, {"value": "intervals", "label": "Intervals"}, {"value": "chords", "label": "Chords"}]},
+        {"key": "read", "label": "Read", "type": "select", "default": "notes", "options": [{"value": "notes", "label": "Notes"}, {"value": "intervals", "label": "Intervals"}, {"value": "scales", "label": "Scales"}, {"value": "chords", "label": "Chords"}]},
         {"key": "clef", "label": "Clef", "type": "select", "default": "treble", "options": [{"value": "treble", "label": "Treble"}, {"value": "bass", "label": "Bass"}, {"value": "alto", "label": "Alto"}, {"value": "tenor", "label": "Tenor"}, {"value": "grand", "label": "Grand staff"}, {"value": "treble-8", "label": "Treble 8vb (guitar)"}, {"value": "soprano", "label": "Soprano (C clef, line 1)"}, {"value": "mezzo-soprano", "label": "Mezzo-soprano (C clef, line 2)"}, {"value": "baritone-c", "label": "Baritone (C clef, line 5)"}, {"value": "baritone", "label": "Baritone (F clef, line 3)"}, {"value": "sub-bass", "label": "Sub-bass (F clef, line 5)"}, {"value": "french-violin", "label": "French violin (G clef, line 1)"}], "help": "Notes has treble, bass and alto; other clefs use the nearest of those"},
-        {"key": "mode", "label": "Start with", "type": "select", "default": "practice", "options": [{"value": "practice", "label": "Untimed practice"}, {"value": "race", "label": "A race (press Race)"}, {"value": "challenge", "label": "A challenge (press Challenge)"}]},
+        {"key": "mode", "label": "Start with", "type": "select", "default": "practice", "options": [{"value": "practice", "label": "Untimed practice"}, {"value": "race", "label": "A race (press Race)"}, {"value": "challenge", "label": "A challenge (press Challenge)"}], "help": "Race for Notes; Challenge for the others"},
         {"key": "race", "label": "Race or challenge", "type": "select", "default": "20", "options": [{"value": "20", "label": "20 questions"}, {"value": "60s", "label": "60 seconds"}]},
+        {"key": "keysig", "label": "Intervals, scales and chords: key signature", "type": "boolean", "default": false},
+        {"key": "keyMost", "label": "Intervals, scales and chords: most sharps or flats", "type": "number", "default": 4, "min": 0, "max": 7, "help": "Scales can use 0: scales with no sharps or flats in their key. Intervals and chords start at 1"},
+        {"key": "names", "label": "Scales and chords: note names", "type": "select", "default": "letter", "options": [{"value": "letter", "label": "Letters (C D E)"}, {"value": "german", "label": "German (H for B)"}, {"value": "solfege", "label": "Fixed do (Do Re Mi … Si)"}, {"value": "solfege-ti", "label": "Fixed do (… Ti)"}]},
         {"key": "accidentals", "label": "Notes: sharps and flats", "type": "boolean", "default": false},
         {"key": "range", "label": "Notes: how far off the staff", "type": "select", "default": "one", "options": [{"value": "staff", "label": "On the staff"}, {"value": "one", "label": "With one ledger line"}, {"value": "ledger", "label": "With two ledger lines"}]},
         {"key": "input", "label": "Notes: answer with", "type": "select", "default": "keys", "options": [{"value": "keys", "label": "Keys on screen or MIDI keyboard"}, {"value": "midi", "label": "MIDI keyboard"}, {"value": "mic", "label": "My instrument or voice (microphone)"}]},
@@ -25,10 +28,13 @@
         {"key": "compound", "label": "Intervals: also compound (9ths to two octaves)", "type": "boolean", "default": false},
         {"key": "qualities", "label": "Intervals: qualities", "type": "select", "default": "basic", "options": [{"value": "basic", "label": "Perfect, major and minor"}, {"value": "all", "label": "Also augmented and diminished"}]},
         {"key": "direction", "label": "Intervals: notes", "type": "select", "default": "up", "options": [{"value": "up", "label": "Melodic, going up"}, {"value": "down", "label": "Melodic, going down"}, {"value": "melodic", "label": "Melodic, up or down"}, {"value": "harmonic", "label": "Harmonic (together)"}, {"value": "any", "label": "Any of these"}]},
+        {"key": "answer", "label": "Intervals: answer with", "type": "select", "default": "auto", "options": [{"value": "auto", "label": "One button each, or quality and number for big sets"}, {"value": "single", "label": "One button per interval"}, {"value": "split", "label": "Quality and number"}]},
+        {"key": "scaleTypes", "label": "Scales: which scales", "type": "select", "default": "minors", "options": [{"value": "major-minor", "label": "Major and natural minor"}, {"value": "minors", "label": "Major and the three minors"}, {"value": "modes", "label": "The seven modes"}, {"value": "pentatonic", "label": "Major, minor and pentatonics"}, {"value": "all", "label": "Every scale"}]},
+        {"key": "scaleDirection", "label": "Scales: written", "type": "select", "default": "up", "options": [{"value": "up", "label": "Going up"}, {"value": "down", "label": "Going down"}, {"value": "updown", "label": "Up and back down"}, {"value": "any", "label": "Any of these"}]},
         {"key": "types", "label": "Chords: which chords", "type": "select", "default": "triads", "options": [{"value": "triads", "label": "Triads: major, minor, diminished, augmented"}, {"value": "major-minor", "label": "Major and minor triads"}, {"value": "sevenths", "label": "Seventh chords"}, {"value": "common", "label": "Triads and the five common sevenths"}, {"value": "suspended", "label": "Major, minor and suspended"}, {"value": "all", "label": "Every chord"}]},
         {"key": "inversions", "label": "Chords: name the inversion too", "type": "boolean", "default": false},
         {"key": "figures", "label": "Chords: inversions as figured bass (6, 6/4, 6/5…)", "type": "boolean", "default": false},
-        {"key": "keysig", "label": "Intervals and chords: key signature", "type": "boolean", "default": false}
+        {"key": "voicing", "label": "Chords: on the grand staff", "type": "select", "default": "close", "options": [{"value": "close", "label": "Close (on one staff)"}, {"value": "spread", "label": "Spread (bass note and chord above)"}, {"value": "mixed", "label": "Either"}]}
     ]
   }
 </script>
@@ -44,7 +50,7 @@
     flex-wrap: nowrap;
   }
   #read-switch > button {
-    padding-inline: var(--lab-space-3);
+    padding-inline: var(--lab-space-1);
   }
   .top > .read-bar {
     margin: 0;
@@ -407,6 +413,147 @@
       flex: none;
     }
   }
+  /* Scales (scale-reader until 11 December 2026). */
+  :root[data-read="scales"] .reader {
+    display: grid;
+    gap: var(--lab-space-4);
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  :root[data-read="scales"] .reader > * {
+    min-width: 0;
+  }
+  :root[data-read="scales"] .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--lab-space-2) var(--lab-space-4);
+    flex-wrap: wrap;
+  }
+  :root[data-read="scales"] .staff-card {
+    display: grid;
+    place-items: center;
+    padding: var(--lab-space-2) var(--lab-space-3);
+  }
+  :root[data-read="scales"] #staff,
+  :root[data-read="scales"] #staffDown {
+    width: min(620px, 100%);
+  }
+  :root[data-read="scales"] .degrees {
+    margin: 0 0 var(--lab-space-2);
+    font-family: var(--lab-mono);
+    color: var(--lab-muted);
+    word-spacing: 0.3em;
+    text-align: center;
+  }
+  :root[data-read="scales"] .answers {
+    display: grid;
+    gap: var(--lab-space-3);
+  }
+  :root[data-read="scales"] .answers .lab-label {
+    display: block;
+    margin-bottom: var(--lab-space-1h);
+  }
+  :root[data-read="scales"] .answers .lab-choices > button small {
+    font-family: var(--lab-mono);
+  }
+  :root[data-read="scales"] #rowTonic .lab-choices {
+    --lab-choice-min: 60px;
+    --lab-choice-min-phone: 17%;
+  }
+  :root[data-read="scales"] #rowTonic .lab-choices > button {
+    padding-inline: var(--lab-space-1);
+  }
+  :root[data-read="scales"] #rowTonic .lab-choices > button::after {
+    content: none;
+  }
+  :root[data-read="scales"] #rowType .lab-choices {
+    --lab-choice-min: 130px;
+    --lab-choice-min-phone: 40%;
+  }
+  :root[data-read="scales"]
+    .lab-choices
+    > button[aria-pressed="true"]:not(.lab-correct, .lab-wrong) {
+    background: var(--lab-accent-soft);
+    border-color: var(--lab-accent);
+  }
+  :root[data-read="scales"] .actions {
+    justify-content: center;
+  }
+  :root[data-read="scales"] .pick {
+    display: grid;
+    gap: var(--lab-space-2);
+  }
+  :root[data-read="scales"] #progress summary .lab-muted {
+    font-weight: 400;
+  }
+  :root[data-read="scales"] #progress lab-accuracy {
+    margin-top: var(--lab-space-3);
+  }
+  :root[data-read="scales"] .options {
+    display: grid;
+    gap: var(--lab-space-2);
+    margin-top: var(--lab-space-3);
+  }
+  :root[data-read="scales"] .options label {
+    display: flex;
+    gap: var(--lab-space-1h);
+    align-items: center;
+  }
+  @media (max-width: 520px) {
+    :root[data-read="scales"] .reader {
+      gap: var(--lab-space-3);
+    }
+    :root[data-read="scales"] .lab-settings {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    :root[data-read="scales"] .top .lab-stats {
+      column-gap: var(--lab-space-4);
+    }
+    :root[data-read="scales"] #rowTonic .lab-choices > button {
+      min-height: 44px;
+    }
+    :root[data-read="scales"] #rowTonic .lab-choices {
+      --lab-choice-min-phone: 14%;
+    }
+    :root[data-read="scales"] .answers {
+      gap: var(--lab-space-2);
+    }
+    :root[data-read="scales"] .answers .lab-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+    :root[data-read="scales"] .answers .lab-choices > button small {
+      display: inline;
+      margin-left: 0.4em;
+    }
+    :root[data-read="scales"] #rowType .lab-choices {
+      --lab-choice-min-phone: 22%;
+    }
+    :root[data-read="scales"] #rowType .lab-choices > button {
+      padding: 4px 2px;
+      font-size: 14px;
+      line-height: 1.15;
+    }
+    :root[data-read="scales"] .staff-card {
+      padding-block: 0;
+    }
+    :root[data-read="scales"] .degrees {
+      margin-bottom: 4px;
+    }
+    :root[data-read="scales"] .reader {
+      gap: var(--lab-space-2);
+    }
+    :root[data-read="scales"] #feedback {
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.3;
+    }
+  }
 </style>
 
 <div class="read-bar">
@@ -414,6 +561,9 @@
     <button type="button" data-read="notes" aria-pressed="false">Notes</button>
     <button type="button" data-read="intervals" aria-pressed="false">
       Intervals
+    </button>
+    <button type="button" data-read="scales" aria-pressed="false">
+      Scales
     </button>
     <button type="button" data-read="chords" aria-pressed="false">
       Chords
@@ -807,6 +957,149 @@
         >
         <label
           ><input type="checkbox" id="hearAfter" checked /> Play the chord after
+          each answer</label
+        >
+        <label
+          ><input type="checkbox" id="autoNext" /> Go on by itself after a right
+          answer</label
+        >
+        <label
+          ><input type="checkbox" id="weighted" checked /> Ask the ones I miss
+          more often</label
+        >
+      </div>
+    </details>
+  </div>
+</template>
+
+<template id="tpl-scales">
+  <div class="reader">
+    <div class="top">
+      <div class="lab-stats lab-num" id="practiceStats">
+        <div>
+          <span class="lab-label">Score</span><strong id="score">0 / 0</strong>
+        </div>
+        <div>
+          <span class="lab-label">Streak</span><strong id="streak">0</strong>
+        </div>
+        <div>
+          <span class="lab-label">Best streak</span><strong id="best">0</strong>
+        </div>
+      </div>
+      <div class="lab-stats lab-num" id="challengeStats" hidden>
+        <div>
+          <span class="lab-label">Right</span><strong id="cRight">0</strong>
+        </div>
+        <div>
+          <span class="lab-label" id="cTimeLabel">Time left</span
+          ><strong id="cTime">60</strong>
+        </div>
+        <div>
+          <span class="lab-label">Best</span><strong id="cBest">–</strong>
+        </div>
+      </div>
+      <button id="challenge">Challenge</button>
+    </div>
+
+    <div class="lab-card staff-card">
+      <lab-staff id="staff" clef="treble" scale="1.6"></lab-staff>
+      <lab-staff id="staffDown" clef="treble" scale="1.6" hidden></lab-staff>
+      <p class="degrees lab-num" id="degreeLine" hidden></p>
+    </div>
+    <div class="lab-feedback" id="feedback" role="status"></div>
+
+    <div class="answers">
+      <div id="rowTonic">
+        <span class="lab-label">Tonic</span>
+        <div class="lab-choices" aria-label="Tonic"></div>
+      </div>
+      <div id="rowType">
+        <span class="lab-label">Scale</span>
+        <div class="lab-choices" aria-label="Scale"></div>
+      </div>
+    </div>
+    <div class="lab-row actions">
+      <button id="hear">Hear it</button>
+      <button class="lab-primary" id="next" hidden>Next</button>
+    </div>
+    <p class="lab-hint" id="pairHint" role="status"></p>
+
+    <div class="lab-settings">
+      <label
+        ><span class="lab-label">Clef</span
+        ><select id="clef"></select
+      ></label>
+      <label
+        ><span class="lab-label">Scales</span>
+        <select id="types">
+          <option value="major-minor">Major and natural minor</option>
+          <option value="minors">Major and three minors</option>
+          <option value="modes">The seven modes</option>
+          <option value="pentatonic">With pentatonics</option>
+          <option value="all">Every scale</option>
+          <option value="custom">Choose your own…</option>
+        </select>
+      </label>
+      <label
+        ><span class="lab-label">Written</span>
+        <select id="direction">
+          <option value="up">Going up</option>
+          <option value="down">Going down</option>
+          <option value="updown">Up and back down</option>
+          <option value="any">Any of these</option>
+        </select>
+      </label>
+      <label
+        ><input type="checkbox" id="keysig" /> With the key signature</label
+      >
+      <fieldset class="lab-wide pick" id="pick" hidden>
+        <legend class="lab-label">Practice these scales</legend>
+        <div class="lab-chips" id="pickList"></div>
+      </fieldset>
+      <p class="lab-muted lab-wide" id="locked" hidden>Stop to change these.</p>
+    </div>
+
+    <details class="lab-card" id="progress" data-lab-settings>
+      <summary>Your scales <span class="lab-muted" id="weak"></span></summary>
+      <lab-accuracy
+        id="accuracy"
+        empty="Answer a few to see how each scale is going."
+      ></lab-accuracy>
+    </details>
+
+    <details class="lab-card" id="advanced">
+      <summary>Advanced</summary>
+      <div class="lab-settings">
+        <lab-slider
+          id="keyMost"
+          label="Most sharps or flats in the key"
+          min="0"
+          max="7"
+          value="4"
+        ></lab-slider>
+        <label
+          ><span class="lab-label">Note names</span
+          ><select id="names"></select
+        ></label>
+        <label
+          ><span class="lab-label">Challenge</span>
+          <select id="challengeKind">
+            <option value="60s">60 seconds</option>
+            <option value="20q">20 scales</option>
+          </select>
+        </label>
+      </div>
+      <div class="options">
+        <label
+          ><input type="checkbox" id="degrees" checked /> Show scale degrees
+          under the notes after each answer</label
+        >
+        <label
+          ><input type="checkbox" id="moreClefs" /> More clefs (soprano,
+          mezzo-soprano, baritone, sub-bass, French violin, guitar)</label
+        >
+        <label
+          ><input type="checkbox" id="hearAfter" checked /> Play the scale after
           each answer</label
         >
         <label
@@ -2980,13 +3273,918 @@
     mode.expose = { current: () => current, next: () => next };
   }
 
-  // ---------- One reader, three modes ----------
+  function scalesMode(
+    lab,
+    __mode,
+    setTimeout,
+    setInterval,
+    clearTimeout,
+    clearInterval,
+  ) {
+    // The line after the quiz's last control (so no button moves) after a wrong answer: what separates the pick from the right answer
+    // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
+    // (the next question). A hint that can't be made is left out.
+    let pairHintFor = null;
+    function showPairHint(make) {
+      let text = "";
+      try {
+        text = make() || "";
+      } catch {
+        text = "";
+      }
+      document.getElementById("pairHint").textContent = text;
+      pairHintFor = text
+        ? document.getElementById("feedback").textContent
+        : null;
+    }
+    new MutationObserver(() => {
+      if (
+        pairHintFor !== null &&
+        document.getElementById("feedback").textContent !== pairHintFor
+      )
+        showPairHint(() => "");
+    }).observe(document.getElementById("feedback"), {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    const $ = (id) => document.getElementById(id);
+    const { Note, Scale, Interval, Key } = lab.theory;
+    const staff = $("staff");
+    lab.sound.load("piano");
+
+    // ---------- Clefs and staff positions ----------
+    const CLEFS = [
+      ["treble", "Treble"],
+      ["bass", "Bass"],
+      ["alto", "Alto"],
+      ["tenor", "Tenor"],
+      ["grand", "Grand staff"],
+    ];
+    const MORE_CLEFS = [
+      ["treble-8", "Treble 8vb (guitar)"],
+      ["soprano", "Soprano (C, line 1)"],
+      ["mezzo-soprano", "Mezzo-soprano (C, line 2)"],
+      ["baritone-c", "Baritone (C, line 5)"],
+      ["baritone", "Baritone (F, line 3)"],
+      ["sub-bass", "Sub-bass (F, line 5)"],
+      ["french-violin", "French violin (G, line 1)"],
+    ];
+    function fillClefs(selected) {
+      const more =
+        $("moreClefs").checked || MORE_CLEFS.some(([id]) => id === selected);
+      $("moreClefs").checked = more;
+      const option = ([value, label]) =>
+        Object.assign(document.createElement("option"), {
+          value,
+          textContent: label,
+        });
+      const items = CLEFS.map(option);
+      if (more) {
+        const group = document.createElement("optgroup");
+        group.label = "More clefs";
+        group.append(...MORE_CLEFS.map(option));
+        items.push(group);
+      }
+      $("clef").replaceChildren(...items);
+      $("clef").value = selected;
+      if (!$("clef").value) $("clef").value = "treble";
+    }
+    // Notes are placed by staff position: letter steps counted from C0.
+    // The drawn key signature is only placed right on these clefs; on the rarer ones the notes carry their own accidentals.
+    const SIGNATURE_CLEFS = [
+      "treble",
+      "treble-8",
+      "bass",
+      "alto",
+      "tenor",
+      "grand",
+    ];
+    const signatureOn = (key) =>
+      SIGNATURE_CLEFS.includes($("clef").value) ? key : "C";
+    const stepOf = (note) => {
+      const n = Note.get(note);
+      return n.oct * 7 + n.step;
+    };
+    /** Lowest and highest staff positions: one ledger line either side, or two when one isn't enough. */
+    function range(clef, ledgers) {
+      if (clef === "grand") return [stepOf("E2"), stepOf("A5")];
+      const top = stepOf(lab.notation.clefTopLine(clef));
+      return [top - 8 - 2 * ledgers, top + 2 * ledgers];
+    }
+    // Guitar music is written an octave above where it sounds.
+    const sounding = (note) =>
+      Note.midi(note) - ($("clef").value === "treble-8" ? 12 : 0);
+
+    // ---------- Scales ----------
+    // scale: tonal's name; parent: from the tonic to the major key whose signature it uses.
+    const TYPES = [
+      {
+        scale: "major",
+        name: "major",
+        small: "Ionian",
+        parent: "1P",
+        hint: "half steps between 3–4 and 7–8",
+      },
+      {
+        scale: "aeolian",
+        name: "natural minor",
+        small: "Aeolian",
+        parent: "3m",
+        hint: "a minor 3rd, 6th and 7th; half steps 2–3 and 5–6",
+      },
+      {
+        scale: "harmonic minor",
+        name: "harmonic minor",
+        parent: "3m",
+        hint: "natural minor with a raised 7th: a step and a half from 6 to 7",
+      },
+      {
+        scale: "melodic minor",
+        name: "melodic minor",
+        parent: "3m",
+        hint: "natural minor with the 6th and 7th raised going up (and lowered again coming down)",
+      },
+      {
+        scale: "dorian",
+        name: "Dorian",
+        parent: "-2M",
+        hint: "natural minor with a raised 6th",
+      },
+      {
+        scale: "phrygian",
+        name: "Phrygian",
+        parent: "-3M",
+        hint: "natural minor with a lowered 2nd",
+      },
+      {
+        scale: "lydian",
+        name: "Lydian",
+        parent: "-4P",
+        hint: "major with a raised 4th",
+      },
+      {
+        scale: "mixolydian",
+        name: "Mixolydian",
+        parent: "-5P",
+        hint: "major with a lowered 7th",
+      },
+      {
+        scale: "locrian",
+        name: "Locrian",
+        parent: "2m",
+        hint: "lowered 2nd and 5th: the only mode with a diminished 5th",
+      },
+      {
+        scale: "major pentatonic",
+        name: "major pentatonic",
+        parent: "1P",
+        hint: "five notes: 1 2 3 5 6, no 4th or 7th",
+      },
+      {
+        scale: "minor pentatonic",
+        name: "minor pentatonic",
+        parent: "3m",
+        hint: "five notes: 1 ♭3 4 5 ♭7, no 2nd or 6th",
+      },
+    ];
+    const MODES = [
+      "major",
+      "dorian",
+      "phrygian",
+      "lydian",
+      "mixolydian",
+      "aeolian",
+      "locrian",
+    ];
+    const PRESETS = {
+      "major-minor": ["major", "aeolian"],
+      minors: ["major", "aeolian", "harmonic minor", "melodic minor"],
+      modes: MODES,
+      pentatonic: ["major", "aeolian", "major pentatonic", "minor pentatonic"],
+      all: TYPES.map((t) => t.scale),
+    };
+    let custom = ["major", "aeolian", "harmonic minor"];
+    const pool = () => {
+      const scales =
+        $("types").value === "custom"
+          ? custom
+          : (PRESETS[$("types").value] ?? PRESETS.minors);
+      return TYPES.filter((t) => scales.includes(t.scale));
+    };
+    const typeByName = new Map(TYPES.map((t) => [t.name, t]));
+    // With the modes in the set, major and natural minor also go by their mode names.
+    const showsModes = () =>
+      pool().some(
+        (t) =>
+          MODES.includes(t.scale) &&
+          t.scale !== "major" &&
+          t.scale !== "aeolian",
+      );
+
+    // ---------- Tonics and key signatures ----------
+    const LETTER_NAMES = [
+      "C",
+      "C#",
+      "Db",
+      "D",
+      "D#",
+      "Eb",
+      "E",
+      "E#",
+      "Fb",
+      "F",
+      "F#",
+      "Gb",
+      "G",
+      "G#",
+      "Ab",
+      "A",
+      "A#",
+      "Bb",
+      "B",
+      "B#",
+      "Cb",
+    ];
+    const COMMON = [
+      "C",
+      "C#",
+      "Db",
+      "D",
+      "D#",
+      "Eb",
+      "E",
+      "F",
+      "F#",
+      "Gb",
+      "G",
+      "G#",
+      "Ab",
+      "A",
+      "A#",
+      "Bb",
+      "B",
+    ];
+    /** The major key whose signature this scale is written with ("Bb" for G harmonic minor), or null if it needs double sharps or flats. */
+    function parentKey(tonic, type) {
+      const parent = Note.pitchClass(Note.transpose(tonic, type.parent));
+      const alteration = Key.majorKey(parent).alteration;
+      return Math.abs(alteration) <= 7 && Math.abs(Note.get(parent).alt) <= 1
+        ? { key: parent, count: Math.abs(alteration) }
+        : null;
+    }
+    const tonicsFor = (type) =>
+      LETTER_NAMES.filter((tonic) => {
+        const parent = parentKey(tonic, type);
+        return parent && parent.count <= Number($("keyMost").value);
+      });
+    /** The tonic buttons: the usual 17 names, plus E♯, B♯, F♭ or C♭ when a scale in the set can start there. */
+    function tonicButtons() {
+      const possible = new Set(pool().flatMap(tonicsFor));
+      if (current) possible.add(current.tonic);
+      return LETTER_NAMES.filter(
+        (name) => COMMON.includes(name) || possible.has(name),
+      );
+    }
+
+    // ---------- Names ----------
+    const NAME_SYSTEMS = ["letter", "german", "solfege", "solfege-ti"];
+    const noteText = (pc) =>
+      lab.theory.noteLabel(pc, { names: $("names").value, octave: "none" });
+    const typeText = (type) =>
+      showsModes() && type.small ? `${type.name} (${type.small})` : type.name;
+    /** "♭3", "♯4", "5": each note's degree against the major scale on the tonic. */
+    function degree(tonic, note) {
+      const ivl = Interval.get(Interval.distance(tonic, Note.pitchClass(note)));
+      const number = ((ivl.num - 1) % 7) + 1;
+      if (number === 1 && Note.pitchClass(note) === Note.pitchClass(tonic))
+        return "1";
+      const sign =
+        ivl.q === "m" || ivl.q === "d" ? "♭" : ivl.q === "A" ? "♯" : "";
+      return `${sign}${number}`;
+    }
+
+    /** A new scale: tonic, type, direction, and its notes placed on the staff. */
+    function makeQuestion(type) {
+      const clef = $("clef").value;
+      const tonics = tonicsFor(type);
+      if (!tonics.length) return null;
+      const chosen = $("direction").value;
+      for (let tries = 0; tries < 60; tries++) {
+        const tonic = lab.random.pick(tonics);
+        const pcs = Scale.get(`${tonic} ${type.scale}`).notes;
+        if (!pcs.length) continue;
+        let way =
+          chosen === "any" ? lab.random.pick(["up", "down", "updown"]) : chosen;
+        // Melodic minor comes down as natural minor, so going down on its own it can't be told apart: show it up and back down.
+        if (way === "down" && type.scale === "melodic minor") way = "updown";
+        const up = placeUp(pcs, clef);
+        if (!up) continue;
+        let notes = up;
+        if (way === "down") notes = [...up].reverse();
+        if (way === "updown") {
+          let down = up.slice(0, -1).reverse();
+          if (type.scale === "melodic minor") {
+            // Classical melodic minor: natural minor on the way down.
+            const natural = Scale.get(`${tonic} aeolian`).notes;
+            down = down.map((note) => {
+              const pc = natural.find((n) => n[0] === note[0]);
+              return `${pc}${Note.get(note).oct}`;
+            });
+          }
+          notes = [...up, "|", ...down];
+        }
+        return {
+          type,
+          tonic,
+          pcs,
+          way,
+          notes,
+          key: $("keysig").checked ? parentKey(tonic, type).key : "C",
+        };
+      }
+      return null;
+    }
+    /** The scale going up from its tonic to the tonic an octave higher, in an octave that fits the staff. */
+    function placeUp(pcs, clef) {
+      for (const ledgers of [1, 2]) {
+        const [low, high] = range(clef, ledgers);
+        const fits = [];
+        for (let oct = 1; oct <= 6; oct++) {
+          const notes = [];
+          for (const pc of [...pcs, pcs[0]]) {
+            let o = oct;
+            while (notes.length && stepOf(`${pc}${o}`) <= stepOf(notes.at(-1)))
+              o += 1;
+            notes.push(`${pc}${o}`);
+          }
+          if (stepOf(notes[0]) < low || stepOf(notes.at(-1)) > high) continue;
+          // On the grand staff a scale stays on one staff.
+          if (
+            clef === "grand" &&
+            new Set(notes.map((n) => Note.midi(n) >= 60)).size > 1
+          )
+            continue;
+          fits.push(notes);
+        }
+        if (fits.length) return lab.random.pick(fits);
+      }
+      return null;
+    }
+
+    // ---------- Answer rows ----------
+    const rows = { tonic: $("rowTonic"), type: $("rowType") };
+    const picks = {};
+    const choiceList = (row) => rows[row].querySelector(".lab-choices");
+    function button(row, value, label, small) {
+      const b = document.createElement("button");
+      b.dataset.value = value;
+      b.textContent = label;
+      if (small) {
+        const s = document.createElement("small");
+        s.textContent = small;
+        b.append(s);
+      }
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", () => pick(row, value));
+      return b;
+    }
+    function buildAnswers() {
+      choiceList("tonic").replaceChildren(
+        ...tonicButtons().map((pc) => button("tonic", pc, noteText(pc))),
+      );
+      const types = pool();
+      if (current && !types.includes(current.type)) types.push(current.type);
+      const modes = showsModes();
+      // With the modes in the set, they come in mode order: Ionian, Dorian … Aeolian, Locrian.
+      const order = modes
+        ? [...TYPES].sort(
+            (a, b) =>
+              (MODES.indexOf(a.scale) + 1 || 99) -
+              (MODES.indexOf(b.scale) + 1 || 99),
+          )
+        : TYPES;
+      choiceList("type").replaceChildren(
+        ...order
+          .filter((t) => types.includes(t))
+          .map((t) =>
+            button("type", t.scale, t.name, modes ? t.small : undefined),
+          ),
+      );
+    }
+    const rowButtons = (row) => [
+      ...choiceList(row).querySelectorAll(":scope > button"),
+    ];
+    function pick(row, value) {
+      if (answered || !current) return;
+      picks[row] = value;
+      for (const b of rowButtons(row))
+        b.setAttribute("aria-pressed", String(b.dataset.value === value));
+      if (picks.tonic !== undefined && picks.type !== undefined) check();
+    }
+    function resetRows() {
+      for (const row of Object.keys(rows)) {
+        delete picks[row];
+        for (const b of rowButtons(row)) {
+          b.disabled = false;
+          b.setAttribute("aria-pressed", "false");
+          b.classList.remove("lab-correct", "lab-wrong");
+        }
+      }
+    }
+    // Keys: a letter picks that tonic, # or - sharpens or flattens it; 1–9 pick the scale type.
+    __mode.on(document, "keydown", (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.repeat)
+        return;
+      if (
+        event.target instanceof Element &&
+        event.target.closest("input, select, textarea")
+      )
+        return;
+      const key = event.key;
+      const shown = rowButtons("tonic").map((b) => b.dataset.value);
+      if (!answered && current && /^[a-g]$/i.test(key)) {
+        event.preventDefault();
+        pick("tonic", key.toUpperCase());
+      } else if (
+        !answered &&
+        current &&
+        (key === "#" || key === "-") &&
+        picks.tonic
+      ) {
+        event.preventDefault();
+        const letter = picks.tonic[0],
+          alt = picks.tonic.slice(1);
+        const next =
+          key === "#"
+            ? alt === "b"
+              ? letter
+              : `${letter}#`
+            : alt === "#"
+              ? letter
+              : `${letter}b`;
+        if (shown.includes(next)) pick("tonic", next);
+      } else if (/^[1-9]$/.test(key) && !answered && current) {
+        event.preventDefault();
+        rowButtons("type")[Number(key) - 1]?.click();
+      } else if (
+        key === "Enter" &&
+        answered &&
+        !challenge &&
+        !(
+          event.target instanceof Element &&
+          event.target.closest("button, summary")
+        )
+      ) {
+        event.preventDefault();
+        next();
+      }
+    });
+
+    // ---------- State ----------
+    let tally = lab.tally();
+    let current = null,
+      answered = true,
+      pending = 0;
+    let streak = 0,
+      best = 0,
+      bests = {};
+    let attempts = 0,
+      correct = 0,
+      sessionBest = 0,
+      challengeBest = null;
+    const missed = new Map();
+    const rightItems = new Set();
+    let challenge = null;
+
+    // Scale types missed in recent sessions come back about half the time.
+    const REVIEW = lab.review
+      .map((item) => typeByName.get(item))
+      .filter(Boolean);
+
+    const preferences = () => ({
+      best,
+      bests,
+      custom,
+      tally: tally.toJSON(),
+      clef: $("clef").value,
+      types: $("types").value,
+      direction: $("direction").value,
+      keysig: $("keysig").checked,
+      keyMost: Number($("keyMost").value),
+      names: $("names").value,
+      challenge: $("challengeKind").value,
+      degrees: $("degrees").checked,
+      moreClefs: $("moreClefs").checked,
+      hearAfter: $("hearAfter").checked,
+      autoNext: $("autoNext").checked,
+      weighted: $("weighted").checked,
+    });
+    const persist = () => lab.save(preferences());
+
+    function report() {
+      const parts = [
+        `${correct} of ${attempts} scales right`,
+        `best streak ${sessionBest}`,
+      ];
+      if (challengeBest !== null)
+        parts.push(`best challenge ${challengeBest} right`);
+      lab.result({
+        summary: parts.join(", "),
+        attempts,
+        correct,
+        measurements: {
+          "best streak": sessionBest,
+          ...(challengeBest !== null
+            ? { "challenge right": challengeBest }
+            : {}),
+        },
+        missed: [...missed.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 30)
+          .map(([name]) => name),
+        correctItems: [...rightItems]
+          .filter((name) => !missed.has(name))
+          .slice(-60),
+      });
+    }
+    function showProgress() {
+      const names = pool().map((t) => t.name);
+      $("accuracy").show(tally.entries(names));
+      const weak = tally.weakest(2, names);
+      $("weak").textContent = weak.length
+        ? `· work on ${weak.join(" and ")}`
+        : "";
+    }
+    function showStats() {
+      $("score").textContent = `${correct} / ${attempts}`;
+      $("streak").textContent = streak;
+      $("best").textContent = best;
+    }
+
+    // ---------- Questions ----------
+    function next() {
+      clearTimeout(pending);
+      $("next").textContent = "Next";
+      const types = pool().filter((t) => tonicsFor(t).length);
+      if (!types.length) {
+        $("feedback").textContent =
+          "No scale fits these settings: allow more sharps or flats under Advanced.";
+        $("feedback").className = "lab-feedback lab-bad";
+        return;
+      }
+      const review = REVIEW.filter((t) => types.includes(t));
+      let type =
+        review.length && lab.random.chance(0.5)
+          ? lab.random.pickNew(review, current?.type)
+          : $("weighted").checked
+            ? tally.pick(types, (t) => t.name, current?.type)
+            : lab.random.pickNew(types, current?.type);
+      let question = makeQuestion(type);
+      for (let tries = 0; !question && tries < 20; tries++)
+        question = makeQuestion((type = lab.random.pick(types)));
+      if (!question) return;
+      current = question;
+      answered = false;
+      buildAnswers();
+      resetRows();
+      draw(false);
+      const shownWay =
+        question.way === "down"
+          ? "It's written going down: the tonic is the first and last note."
+          : "Name the tonic and the scale.";
+      $("feedback").textContent = shownWay;
+      $("feedback").className = "lab-feedback";
+      $("next").hidden = true;
+    }
+
+    function draw(withDegrees) {
+      // On a phone the degrees don't fit under the notes: they go on a line of their own.
+      const narrow = staff.clientWidth < 480;
+      const labelled = withDegrees && $("degrees").checked && !narrow;
+      const scale = narrow ? "1.25" : "1.6";
+      $("degreeLine").hidden = !(withDegrees && $("degrees").checked && narrow);
+      $("degreeLine").textContent =
+        `Degrees: ${current.notes.map((n) => (n === "|" ? "·" : degree(current.tonic, n))).join(" ")}`;
+      const show = (el, notes) => {
+        if (el.getAttribute("scale") !== scale) el.setAttribute("scale", scale);
+        el.setAttribute("clef", $("clef").value);
+        el.setAttribute("key", signatureOn(current.key));
+        el.show(
+          notes.map((n) => (n === "|" ? n : `${n}:4`)),
+          labelled
+            ? notes
+                .filter((n) => n !== "|")
+                .map((n) => degree(current.tonic, n))
+            : [],
+        );
+      };
+      // Up and back down is 15 notes: on a phone the way down goes on a second line.
+      const split = current.way === "updown" && narrow;
+      const bar = current.notes.indexOf("|");
+      show(staff, split ? current.notes.slice(0, bar) : current.notes);
+      if (split) show($("staffDown"), current.notes.slice(bar + 1));
+      $("staffDown").hidden = !split;
+    }
+    function play() {
+      if (!current) return;
+      lab.sound.sequence(current.notes.filter((n) => n !== "|").map(sounding), {
+        gap: 0.32,
+        duration: 0.4,
+      });
+    }
+
+    function check() {
+      answered = true;
+      const q = current;
+      // Spelling counts: a scale on D♯ isn't one on E♭.
+      const tonicRight = picks.tonic === q.tonic;
+      const typeRight = picks.type === q.type.scale;
+      const isRight = tonicRight && typeRight;
+      attempts += 1;
+      tally.add(q.type.name, typeRight);
+      if (isRight) {
+        correct += 1;
+        streak += 1;
+        rightItems.add(q.type.name);
+        sessionBest = Math.max(sessionBest, streak);
+        if (streak > best) best = streak;
+      } else {
+        streak = 0;
+        missed.set(q.type.name, (missed.get(q.type.name) ?? 0) + 1);
+      }
+      const want = { tonic: q.tonic, type: q.type.scale };
+      for (const row of Object.keys(rows)) {
+        for (const b of rowButtons(row)) {
+          b.disabled = true;
+          if (b.dataset.value === want[row]) b.classList.add("lab-correct");
+          else if (picks[row] === b.dataset.value) b.classList.add("lab-wrong");
+        }
+      }
+      draw(true);
+      const name = `${noteText(q.tonic)} ${typeText(q.type)}`;
+      const spelled = [...q.pcs, q.pcs[0]].map(noteText).join(" ");
+      let message = isRight ? `Right: ${name}.` : `It's ${name}: ${spelled}.`;
+      if (!typeRight)
+        message += ` ${q.type.name[0].toUpperCase()}${q.type.name.slice(1)}: ${q.type.hint}.`;
+      else if (!tonicRight)
+        message += " The tonic is the note it starts and ends on.";
+      $("feedback").textContent = message;
+      $("feedback").className =
+        `lab-feedback ${isRight ? "lab-good" : "lab-bad"}`;
+      // The tonic and the scale type: a sentence for each that's wrong (its own hint above stays).
+      showPairHint(() =>
+        isRight
+          ? ""
+          : lab.theory.hint.scale(
+              `${q.tonic} ${q.type.scale}`,
+              `${picks.tonic} ${picks.type}`,
+            ),
+      );
+      if ($("hearAfter").checked) play();
+      showStats();
+      showProgress();
+      report();
+      persist();
+      if (challenge) return challengeAnswered(isRight);
+      $("next").hidden = false;
+      $("next").focus({ preventScroll: true });
+      if (isRight && $("autoNext").checked) pending = setTimeout(next, 1600);
+    }
+
+    // ---------- Challenge: 60 seconds or 20 scales, best kept per set of options ----------
+    const challengeKey = () =>
+      [
+        $("challengeKind").value,
+        $("clef").value,
+        pool()
+          .map((t) => t.scale)
+          .join("."),
+        $("direction").value,
+        $("keysig").checked ? "k" : "",
+        $("keyMost").value,
+      ].join("|");
+    const formatBest = (record) =>
+      record
+        ? record.seconds
+          ? `${record.right}/20 · ${record.seconds}s`
+          : `${record.right}`
+        : "–";
+    const lockOptions = (locked) => {
+      for (const el of document.querySelectorAll(
+        ".lab-settings select, .lab-settings input, #pickList input, .options input",
+      ))
+        el.disabled = locked;
+      $("locked").hidden = !locked;
+    };
+    function startChallenge() {
+      const kind = $("challengeKind").value;
+      challenge = {
+        kind,
+        key: challengeKey(),
+        startedAt: performance.now(),
+        right: 0,
+        asked: 0,
+        timer: 0,
+      };
+      lockOptions(true);
+      $("challenge").textContent = "Stop challenge";
+      $("practiceStats").hidden = true;
+      $("challengeStats").hidden = false;
+      $("cTimeLabel").textContent = kind === "60s" ? "Time left" : "Scale";
+      $("cRight").textContent = "0";
+      $("cBest").textContent = formatBest(bests[challenge.key]);
+      challenge.timer = setInterval(tick, 100);
+      tick();
+      next();
+    }
+    function tick() {
+      if (!challenge) return;
+      const seconds = (performance.now() - challenge.startedAt) / 1000;
+      if (challenge.kind === "60s") {
+        if (seconds >= 60) return endChallenge(true);
+        $("cTime").textContent = Math.ceil(60 - seconds);
+      } else {
+        $("cTime").textContent = `${Math.min(challenge.asked + 1, 20)} / 20`;
+      }
+    }
+    function challengeAnswered(isRight) {
+      challenge.asked += 1;
+      if (isRight) challenge.right += 1;
+      $("cRight").textContent = challenge.right;
+      if (challenge.kind === "20q" && challenge.asked >= 20)
+        return void (pending = setTimeout(() => endChallenge(true), 700));
+      pending = setTimeout(next, isRight ? 500 : 2200);
+      tick();
+    }
+    function endChallenge(finished) {
+      if (!challenge) return;
+      clearInterval(challenge.timer);
+      clearTimeout(pending);
+      const { kind, key, right, asked, startedAt } = challenge;
+      challenge = null;
+      lockOptions(false);
+      $("challenge").textContent = "Challenge";
+      $("practiceStats").hidden = false;
+      $("challengeStats").hidden = true;
+      if (!finished) {
+        $("feedback").textContent = "Challenge stopped. Back to practice.";
+        $("feedback").className = "lab-feedback";
+        next();
+        return;
+      }
+      const seconds = Math.round((performance.now() - startedAt) / 100) / 10;
+      const old = bests[key];
+      const better =
+        asked > 0 &&
+        (!old ||
+          right > old.right ||
+          (kind === "20q" && right === old.right && seconds < old.seconds));
+      if (better) bests[key] = kind === "20q" ? { right, seconds } : { right };
+      challengeBest = Math.max(challengeBest ?? 0, right);
+      persist();
+      report();
+      answered = true;
+      for (const b of document.querySelectorAll(".answers button"))
+        b.disabled = true;
+      $("feedback").textContent =
+        kind === "60s"
+          ? `Time! ${right} right out of ${asked} in 60 seconds.${better ? " A new best!" : ""}`
+          : `${right} of 20 right in ${seconds} seconds.${better ? " A new best!" : ""}`;
+      $("feedback").className = "lab-feedback";
+      $("next").hidden = false;
+      $("next").textContent = "Practice";
+      $("next").focus({ preventScroll: true });
+    }
+
+    // ---------- Controls ----------
+    function buildPicker() {
+      $("pickList").replaceChildren(
+        ...TYPES.map((t) => {
+          const label = document.createElement("label");
+          const box = document.createElement("input");
+          box.type = "checkbox";
+          box.checked = custom.includes(t.scale);
+          box.addEventListener("change", () => {
+            const chosen = TYPES.map((x) => x.scale).filter((s) =>
+              s === t.scale ? box.checked : custom.includes(s),
+            );
+            // Keep at least two, so there's a choice to make.
+            if (chosen.length < 2) {
+              box.checked = true;
+              return;
+            }
+            custom = chosen;
+            optionsChanged();
+          });
+          label.append(box, t.name);
+          return label;
+        }),
+      );
+    }
+    function optionsChanged() {
+      $("pick").hidden = $("types").value !== "custom";
+      persist();
+      showProgress();
+      next();
+    }
+    $("names").replaceChildren(
+      ...lab.theory.namingSystems
+        .filter((s) => NAME_SYSTEMS.includes(s.id))
+        .map((s) =>
+          Object.assign(document.createElement("option"), {
+            value: s.id,
+            textContent: s.label,
+          }),
+        ),
+    );
+    for (const id of [
+      "clef",
+      "types",
+      "direction",
+      "keysig",
+      "names",
+      "weighted",
+    ])
+      $(id).addEventListener("change", optionsChanged);
+    $("keyMost").addEventListener("change", optionsChanged);
+    $("moreClefs").addEventListener("change", () => {
+      fillClefs($("clef").value);
+      persist();
+    });
+    for (const id of ["hearAfter", "autoNext", "challengeKind", "degrees"])
+      $(id).addEventListener("change", persist);
+    $("hear").addEventListener("click", play);
+    $("next").addEventListener("click", next);
+    $("challenge").addEventListener("click", () =>
+      challenge ? endChallenge(false) : startChallenge(),
+    );
+
+    // A routine opens the reader with its own settings; otherwise use the player's last choices.
+    // Phones draw the staff a size smaller, so the scale and every answer share one screen.
+    const phone = matchMedia("(max-width: 520px)");
+    function fitPhone() {
+      for (const id of ["staff", "staffDown"])
+        $(id).setAttribute("scale", phone.matches ? "1.2" : "1.6");
+    }
+    fitPhone();
+    __mode.on(phone, "change", fitPhone);
+
+    lab.load().then((saved) => {
+      best = saved?.best ?? 0;
+      bests =
+        saved?.bests && typeof saved.bests === "object" ? saved.bests : {};
+      tally = lab.tally(saved?.tally);
+      if (Array.isArray(saved?.custom))
+        custom = saved.custom.filter((s) => TYPES.some((t) => t.scale === s));
+      if (custom.length < 2) custom = ["major", "aeolian", "harmonic minor"];
+      const start = lab.settings.preset
+        ? lab.settings.values
+        : { ...lab.settings.values, ...saved };
+      $("moreClefs").checked = saved?.moreClefs === true;
+      fillClefs(start.clef);
+      $("types").value = start.types;
+      $("direction").value = start.direction;
+      $("keysig").checked = Boolean(start.keysig);
+      $("keyMost").value = Number.isFinite(Number(start.keyMost))
+        ? Number(start.keyMost)
+        : 4;
+      $("names").value = start.names;
+      $("challengeKind").value = start.challenge;
+      for (const id of ["types", "direction", "names", "challengeKind"])
+        if (!$(id).value) $(id).selectedIndex = 0;
+      $("degrees").checked = saved?.degrees !== false;
+      $("hearAfter").checked = saved?.hearAfter !== false;
+      $("autoNext").checked = saved?.autoNext === true;
+      $("weighted").checked = saved?.weighted !== false;
+      $("pick").hidden = $("types").value !== "custom";
+      buildPicker();
+      showStats();
+      showProgress();
+      next();
+      if (lab.settings.values.mode === "challenge") {
+        $("feedback").textContent =
+          `Press Challenge when you're ready: ${$("challengeKind").value === "60s" ? "60 seconds" : "20 scales"}.`;
+      }
+    });
+
+    // Leaving Scales: no question waiting to come, no challenge clock.
+    __mode.stop = () => {
+      clearTimeout(pending);
+      if (challenge) clearInterval(challenge.timer);
+      challenge = null;
+    };
+    __mode.expose = { current: () => current, next: () => next };
+  }
+
+  // ---------- One reader, four modes ----------
   // Each mode is the old tool's script, run inside its own function with a lab of its own: its saved data in
   // its own slot, its settings, and its listeners and timers, all dropped when another mode takes over.
   const realLab = lab;
   const READS = {
     notes: notesMode,
     intervals: intervalsMode,
+    scales: scalesMode,
     chords: chordsMode,
   };
   const NOTE_CLEFS = {
@@ -3009,16 +4207,21 @@
   wide.addEventListener("change", placeBar);
   const PANEL_PARTS = "[data-lab-settings], .lab-settings, details#advanced";
 
-  // Saved data: { read, notes, intervals, chords }. Note Reader's data from before 10 December is the notes slot.
+  // Saved data: { read, notes, intervals, scales, chords }. Note Reader's data from before 10 December is the notes slot.
   let store = {};
-  const CARRIED = { intervals: "interval-reader", chords: "chord-reader" };
+  const CARRIED = {
+    intervals: "interval-reader",
+    chords: "chord-reader",
+    scales: "scale-reader",
+  };
   const loaded = realLab.load().then(async (saved) => {
     if (saved && typeof saved === "object") {
       store =
         "read" in saved ||
         "notes" in saved ||
         "intervals" in saved ||
-        "chords" in saved
+        "chords" in saved ||
+        "scales" in saved
           ? { ...saved }
           : { notes: saved };
     }
@@ -3057,24 +4260,30 @@
         : {
             clef: v.clef,
             keysig: v.keysig,
-            keyMost: 4,
+            keyMost: read === "scales" ? v.keyMost : Math.max(1, v.keyMost),
             mode: timed ? "challenge" : "practice",
             challenge: v.race === "60s" ? "60s" : "20q",
-            ...(read === "intervals"
+            ...(read === "scales"
               ? {
-                  numbers: v.numbers,
-                  compound: v.compound,
-                  qualities: v.qualities,
-                  direction: v.direction,
-                  answer: "auto",
+                  types: v.scaleTypes,
+                  direction: v.scaleDirection,
+                  names: v.names,
                 }
-              : {
-                  types: v.types,
-                  inversions: v.inversions,
-                  figures: v.figures,
-                  voicing: "close",
-                  names: "letter",
-                }),
+              : read === "intervals"
+                ? {
+                    numbers: v.numbers,
+                    compound: v.compound,
+                    qualities: v.qualities,
+                    direction: v.direction,
+                    answer: v.answer,
+                  }
+                : {
+                    types: v.types,
+                    inversions: v.inversions,
+                    figures: v.figures,
+                    voicing: v.voicing,
+                    names: v.names,
+                  }),
           };
     const frozen = Object.freeze(values);
     return Object.freeze({

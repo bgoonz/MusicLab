@@ -84,6 +84,7 @@ export const RETIRED_TEMPLATES: Readonly<Record<string, string>> = {
   "key-signature-writer": "key-signature-reader",
   // 11 December 2026, Bryan (docs/plans/template-reduction-2.md)
   "fretboard-finder": "fretboard-shapes",
+  "scale-reader": "note-reader",
 };
 
 /**
@@ -127,6 +128,7 @@ export const RETIRED_PRESETS: Readonly<
   "key-signature-writer": { task: "write" },
   // 11 December 2026, Bryan (docs/plans/template-reduction-2.md)
   "fretboard-finder": { tool: "finder" },
+  "scale-reader": { read: "scales", race: "60s" },
 };
 
 /** Settings a retired template named differently from the one it was merged into: old key to new key. */
@@ -146,6 +148,11 @@ export const RETIRED_KEYS: Readonly<
     mode: "finderMode",
     maxFret: "finderFrets",
     play: "finderPlay",
+  },
+  "scale-reader": {
+    types: "scaleTypes",
+    direction: "scaleDirection",
+    challenge: "race",
   },
 };
 

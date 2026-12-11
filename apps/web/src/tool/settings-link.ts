@@ -14,8 +14,8 @@ import {
 
 export const SETTINGS_PARAM = "settings";
 
-/** Longer than any link this page makes (16 settings of at most 200 characters each). */
-const MAX_PARAM = 6000;
+/** Longer than any link this page makes (24 settings of at most 200 characters each, in base64). */
+const MAX_PARAM = 9000;
 
 function toBase64Url(text: string): string {
   let binary = "";
