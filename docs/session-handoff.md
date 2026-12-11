@@ -32,7 +32,6 @@ Earlier release notes and the former numbered queue are in the [dated handoff sn
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (Claude, band players, side session of the orchestrator): branch `claude/band-sound-97355c` (worktree `.claude/worktrees/inv01-05-practice-measurement-79e251`). Building [band players](plans/band-players.md): `packages/sdk/src/music/` (arranger, bass lines, new files), `packages/sdk/src/parts.ts` and `samples.ts` (band only), `scripts/band-render/`, new build scripts, `apps/sandbox/public/sounds/ms-basic/` (new small JSON), docs. Not merged or deployed.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude, bug hunt 10 Dec): branch `claude/bug-hunt-cbb5c4` (worktree `.claude/worktrees/claude-tool-edit-6be938`). Reading the code merged since 8 December (Worker, rules, looper, SDK, app); small, certain fixes with tests only, the rest written up in `docs/plans/bug-hunt-2026-12-10.md` (new).
 
@@ -42,6 +41,7 @@ Local branch inventory checked against `main` on 10 December. Use `git branch --
 
 | Branch or checkout | Next step |
 | --- | --- |
+| `claude/band-sound-97355c` (worktree `inv01-05-practice-measurement-79e251`) | Band players built and committed (not merged): bass on the drummer's kick, walking lines tuned to real playing, weighted pattern choice, GuitarSet guitar strumming, energy by form, swing by tempo. Bryan listens to the `*-players-before/after.m4a` clips in `~/.cache/practice-lab-band-sound/renders/` first; then the orchestrator reviews, merges and deploys. Open decisions in [band players](plans/band-players.md#for-bryan-to-decide). |
 | `claude/mobile-app-improvements-235617` (worktree `music-engine-34b074`) | Done: merged (`b19a3193`), live, and in iPhone 1.0 (12). Nothing is left on it; remove the worktree and branch once Bryan says so. |
 | `claude/bug-hunt-cbb5c4` | Two committed fixes shipped. The worktree still has local edits and an audit spec. Its owner should finish reviewing them. |
 | `claude/looper-echo-cancel-experiment`, `claude/overdub-test-hardening`, `claude/zen-shannon-e63314` | Compare these experimental and test commits with the shipped Looper before resuming. |
@@ -231,6 +231,7 @@ They are in [rules.md](rules.md).
 
 ## Log
 
+- 11 Dec (Claude, band players, side session of the orchestrator; branch `claude/band-sound-97355c`, not merged): what the bass and chords play is now chosen as they go (`music/players.ts`): pop, ballad, funk, hip-hop and Motown bass on the recorded drummer's kick; walking lines with approach and shape drawn by weight from FiloBass numbers and a two feel on a swing band's first pass; bass cells and comping rhythms picked by weight, never twice running; a guitar strums twelve bars of a GuitarSet guitarist (CC BY 4.0, 10 KB, credited on /about); energy rises through the form; swing evens out with tempo. `players: "written"` or any failure plays the written parts. Checks: vitest 2313 passed; Playwright about, timing, sandbox, friction-playalong, jam-clicks, help-snapshot passed after the timing test's funk bass count was relaxed (the bass now leaves room under a fill). Not checked: on a phone, by ear.
 - 11 Dec ~00:40 (Claude, orchestrator): mobile app polish merged (`b19a3193`) and live on all surfaces at `e76a9725` (Worker `999dd95c`); iPhone 1.0 (12) uploaded 18:37 local by the orchestrator (worktree `ux-decisions-893fcf`). Checks: tsc, vitest 2297, Playwright 46 (full-screen, mobile, looper*, about, help-snapshot). Next upload needs 13.
 - **10 December, documentation refresh (Codex).** Reconciled the project README, operational guidance and active queues with main, updated the AI and mobile references, and indexed the dated records under [history](history/README.md). Admin Docs refreshes on the Worker release.
 
