@@ -118,6 +118,9 @@ export function useGeneration(deps: GenerationDeps) {
     resume?: string,
   ) {
     last.current = { request, label, attempt, basedOn, review, step };
+    // Where the build was started. It can end after the musician has gone to another page, and a
+    // paused build is offered again only on the page it belongs to.
+    const startedOn = location.pathname;
     const generator = ai.toolGenerator();
     if (!generator) {
       ai.askForAi();
@@ -171,6 +174,7 @@ export function useGeneration(deps: GenerationDeps) {
           { request, label, attempt, basedOn, review, step },
           runId,
           CREDITS_SHORT_CODE,
+          startedOn,
         ),
       );
     }
@@ -267,6 +271,7 @@ export function useGeneration(deps: GenerationDeps) {
               { request, label, attempt, basedOn, review, step },
               error.code === CREDITS_SHORT_CODE ? (runId ?? resume) : resume,
               error.code as PausedBuild["code"],
+              startedOn,
             )
           : null;
       if (stopped) savePausedBuild(owner, stopped);
@@ -584,6 +589,12 @@ export function useGeneration(deps: GenerationDeps) {
     continuePaused: () => {
       const paused = loadPausedBuild(user.id, location.pathname);
       if (!paused) return;
+      // Nothing can run yet (the AI status is still loading, or no way to pay is set up): ask, and
+      // keep the paused build for the next press instead of throwing it away.
+      if (!ai.toolGenerator()) {
+        ai.askForAi();
+        return;
+      }
       clearPausedBuild(user.id);
       void generate(
         paused.request,
@@ -643,6 +654,7 @@ function pausedFrom(
   },
   resumeRunId: string | undefined,
   code: PausedBuild["code"],
+  path: string,
 ): PausedBuild {
   return {
     request: run.request,
@@ -651,7 +663,7 @@ function pausedFrom(
     ...(run.basedOn ? { basedOn: run.basedOn } : {}),
     review: run.review,
     step: run.step,
-    path: location.pathname,
+    path,
     ...(resumeRunId ? { resumeRunId } : {}),
     code,
     pausedAt: Date.now(),

@@ -33,7 +33,7 @@ const tool = {
 const SHORT =
   "You ran out of credits partway through. Add credits, then Continue: it carries on from where it stopped, and nothing was charged for this part.";
 
-async function mockServer(page: Page) {
+async function mockServer(page: Page, delayMs = 0) {
   const bodies: Record<string, unknown>[] = [];
   await page.route("**/api/status", (route) =>
     route.fulfill({
@@ -45,9 +45,11 @@ async function mockServer(page: Page) {
     }),
   );
   await page.route("**/api/models", (route) => route.fulfill({ json: MODELS }));
-  await page.route("**/api/generate", (route) => {
+  await page.route("**/api/generate", async (route) => {
     const body = route.request().postDataJSON() as Record<string, unknown>;
     bodies.push(body);
+    if (delayMs && !body.resume)
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
     // The first build runs short of credits; carrying on from it finishes the tool.
     const lines = body.resume
       ? [
@@ -120,4 +122,31 @@ test("Not now forgets the paused build", async ({ page }) => {
   await page.reload();
   await expect(page.getByTestId("ai-prompt")).toBeVisible();
   await expect(page.getByTestId("ai-paused")).toHaveCount(0);
+});
+
+test("a build that runs out of credits after you left the Workshop is still offered there (bug hunt, 10 December)", async ({
+  page,
+}) => {
+  const bodies = await mockServer(page, 1500);
+  await page.goto("/new");
+  await page.getByTestId("ai-prompt").fill("a tapping game");
+  await page.getByTestId("ai-create").click();
+  await expect.poll(() => bodies.length).toBe(1);
+  // Off to another page while it builds; the build stops for credits while we're there.
+  await page
+    .getByRole("link", { name: "Templates", exact: true })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/templates$/);
+  await page.waitForTimeout(2500);
+
+  await page.goto("/new");
+  await expect(page.getByTestId("ai-paused")).toContainText(
+    "ran out of credits partway",
+  );
+  await page.getByTestId("ai-continue").click();
+  await expect(toolFrame(page).locator("#ok")).toHaveText("Tap Trainer works", {
+    timeout: 15_000,
+  });
+  expect(bodies[1]).toMatchObject({ prompt: "a tapping game" });
 });
