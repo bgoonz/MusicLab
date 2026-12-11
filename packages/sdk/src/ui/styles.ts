@@ -476,6 +476,7 @@ lab-tab .lab-tab-bend text, lab-tab .lab-tab-hammer text, lab-tab .lab-tab-pull 
 lab-tab .lab-tab-vibrato path { fill: none; stroke: currentColor; stroke-width: 1; }
 lab-tab .lab-tab-pm { font-size: 7px; font-weight: 600; opacity: 0.8; }
 lab-tab .lab-tab-number { font-size: 8px; font-weight: 600; text-anchor: start; fill: var(--lab-muted); }
+lab-tab .lab-tab-playing { fill: var(--lab-surface-2); }
 lab-tab .lab-tab-loop { fill: var(--lab-accent-soft); }
 lab-tab .lab-tab-column { fill: color-mix(in srgb, var(--lab-accent) 10%, transparent); }
 lab-tab .lab-tab-cursor { fill: none; stroke: var(--lab-accent); stroke-width: 1.5; }

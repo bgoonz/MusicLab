@@ -692,7 +692,7 @@ Model: cheap for the lists; the orchestrator reviews and deploys.
 - [x] Task 6: Rhythm Reading warm-up bar
 - [x] Task 7: Trade Fours notes mode
 - [x] Task 8: Intonation Drone instruments
-- [ ] Task 9: Tab Riff Trainer phone centering
+- [x] Task 9: Tab Riff Trainer phone centering
 - [ ] Task 10: harmony rules for random progressions
 - [ ] Task 11: Transcribe by Ear chord chart (strong model; may ship later)
 - [ ] Task 12: pictures, docs, full checks, handoff
@@ -947,5 +947,21 @@ What was done, and what differs from the plan:
 - **Not heard by anyone yet** (tests are muted). **For Bryan:** listen once for a seam every ~2.7 s
   where the copies cross; if one is audible, a longer overlap is a one-number change in `loopPlan`.
 - Checks: typecheck; vitest `packages/sdk` and `templates` (821 passed); `friction-intonation` with the
-  new test (16 of 16 over two runs; it failed once on the first run after the SDK change, then not
-  again in 20 runs).
+  new test (it failed once on the first run after the SDK change, then passed 7 times in a row,
+  alone and with the whole spec).
+
+### Task 9
+
+- `<lab-tab>` had no way to mark a bar, so it gained `.playing(bar)` (a soft `--lab-surface-2` band
+  drawn under the loop's shading) and `.barElement(bar)` (that band). Documented in `REFERENCE.md`.
+- Tab Riff Trainer (version 6) follows the bar, not the note. When the tab scrolls in its own box (a
+  phone), the bar's band is centered with `scrollTo` on the box (not `scrollIntoView`, so the page
+  never moves), smooth unless reduced motion is on. Wider screens, where the tab doesn't scroll in
+  a box, keep the old "nearest" behaviour. A touch, wheel or press on the tab pauses this for 3 s.
+  A loop jumping back changes the bar, so its first bar is centered again.
+- The phone box stays 180 px: at 375 × 667 Start and the tab are both on screen and the current
+  line shows whole.
+- **Mismatch:** the plan's test waits for bar 3, but the built-in riff has two bars (one per line on a
+  phone). The new `tests/e2e/tab-riff-phone.spec.ts` waits for bar 2, on the second line.
+- Checks: typecheck; reference coverage; the new test 5 runs in a row; Tab Riff rows of
+  `friction-chords`, `excerpts`, `excerpts-mobile`, `quick-wins`, `phone-fit` (11 passed).
