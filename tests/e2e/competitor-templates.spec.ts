@@ -177,22 +177,25 @@ test("fretboard finder: Find it by tapping or playing, strings to practise, bass
   await frame.locator("#listen").click();
 
   // Strings to practise, and the per-string accuracy.
-  await frame.locator("details#advanced > summary").click();
+  await frame.locator("details#advanced > summary").press("Enter");
   await expect(frame.locator("#strings label")).toHaveCount(6);
   await expect(frame.locator("#strings label").first()).toHaveText(/high E/);
   await frame.locator("details#progress > summary").press("Enter");
   await expect(frame.locator("#accuracy [role=listitem]")).toHaveCount(6);
-  for (const name of ["high E", "B", "G", "D", "A"])
-    await frame
+  // Pressed, not clicked: the frame resizes as the accuracy list shrinks, and a click can miss.
+  for (const name of ["high E", "B", "G", "D", "A"]) {
+    const box = frame
       .locator("#strings label", { hasText: new RegExp(`^ ${name}$`) })
-      .locator("input")
-      .uncheck();
+      .locator("input");
+    await box.press("Space");
+    await expect(box).not.toBeChecked();
+  }
   await expect(frame.locator("#accuracy [role=listitem]")).toHaveCount(1);
   // The last string can't be turned off.
   await frame
     .locator("#strings label", { hasText: "low E" })
     .locator("input")
-    .click();
+    .press("Space");
   await expect(
     frame.locator("#strings label", { hasText: "low E" }).locator("input"),
   ).toBeChecked();

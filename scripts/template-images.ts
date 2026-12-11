@@ -30,8 +30,6 @@ const previews: Record<string, [headline: string, crop: string]> = {
     "Keep the beat when the click drops out",
     ".ramp > .lab-center, #pad",
   ],
-  "offbeat-click-ladder": ["Hold the beat against an offbeat click", ".stage"],
-  "tempo-switch-practice": ["Find your cleanest tempo", ".stage, #summary"],
   "chord-play-along": ["Play along with a chord progression", ".now, #grid"],
   "groove-pads": ["Build a beat on a 16-step grid", ".controls, #pads"],
   "rhythm-reading": ["Read a rhythm, then tap it", ".score-card, #pad"],
@@ -165,19 +163,6 @@ const prepare: Partial<
     await expect(frame.locator("#status")).toHaveText("Bar 2", {
       timeout: 9_000,
     });
-  },
-  "offbeat-click-ladder": async (_, frame) => {
-    await frame.locator("lab-play-button button").press("Enter");
-    await expect(frame.locator("#phase")).toHaveText("Click on &", {
-      timeout: 9_000,
-    });
-  },
-  "tempo-switch-practice": async (_, frame) => {
-    await frame.locator("#bars").fill("1");
-    await frame.locator("#bars").press("Tab");
-    await frame.locator("#next").press("Enter");
-    await expect(frame.locator("#clean")).toBeVisible({ timeout: 9_000 });
-    await frame.locator("#clean").press("Enter");
   },
   "video-loop-practice": async (_, frame) => {
     await frame.locator("#advanced summary").click();

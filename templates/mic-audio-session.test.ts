@@ -25,7 +25,7 @@ import { createMic } from "../packages/sdk/src/input/mic";
 
 /** Inventory order; Play It as Written is sight-reading-listen. */
 const AT_RISK = [
-  ["gap-click-ramp", "Gap Click Ramp"],
+  ["gap-click-ramp", "Timing Trainer"],
   ["rhythm-reading", "Rhythm Reading"],
   ["polyrhythm-trainer", "Polyrhythm Trainer"],
   ["trade-fours", "Trade Fours"],

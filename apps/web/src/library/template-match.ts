@@ -32,15 +32,11 @@ const SYNONYMS: Record<string, string[]> = {
     "speeds up",
     "tempo ramp",
     "gap",
-  ],
-  "offbeat-click-ladder": [
     "offbeat click",
     "displaced click",
     "click displacement",
     "click on the and",
     "offbeat click metronome",
-  ],
-  "tempo-switch-practice": [
     "random tempo",
     "shuffled tempos",
     "switch tempos",

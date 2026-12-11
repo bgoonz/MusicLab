@@ -175,14 +175,14 @@ test("a template copy is labelled, and tools with the same title show when each 
   await runTool(
     page,
     toolFile("other-click-abc123", `<p>b</p>`, {
-      title: "Gap Click Ramp",
+      title: "Timing Trainer",
       category: "Rhythm",
     }),
   );
   await page.goto("/");
   const cards = page
     .getByTestId("tool-card")
-    .filter({ hasText: "Gap Click Ramp" });
+    .filter({ hasText: "Timing Trainer" });
   await expect(cards).toHaveCount(2);
   await expect(cards.getByTestId("card-source")).toHaveText(["Template copy"]);
   await expect(cards.first()).toContainText("Made ");

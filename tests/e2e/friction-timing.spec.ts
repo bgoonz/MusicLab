@@ -5,17 +5,28 @@ import { status, toolFrame } from "./helpers";
 const sandboxFrame = (page: Page) =>
   page.frames().find((f) => f.url().includes("/run"))!;
 
-async function openTemplate(page: Page, file: string) {
+/** Opens a template in the workshop; "file:mode" then presses that mode of a merged tool. */
+async function openTemplate(page: Page, entry: string) {
+  const [file, mode] = entry.split(":");
   await page.goto(`/templates/${file}/edit`);
   await expect(status(page)).toHaveText("running");
-  return toolFrame(page);
+  const frame = toolFrame(page);
+  if (mode) await choose(frame, mode);
+  return frame;
+}
+
+async function choose(frame: ReturnType<typeof toolFrame>, mode: string) {
+  const button = frame.locator(`[data-switch="${mode}"]`);
+  await button.press("Enter");
+  await expect(button).toHaveAttribute("aria-pressed", "true");
 }
 
 /** The first screen of each tool: its Start must be visible without scrolling. */
 const FIRST_SCREENS: { file: string; primary: string }[] = [
-  { file: "tempo-switch-practice", primary: "#next" },
+  // The Timing Trainer's Tempo switch and Offbeats (separate tools until 11 December 2026).
+  { file: "gap-click-ramp:switch", primary: "#next" },
   { file: "trade-fours", primary: "#play button" },
-  { file: "offbeat-click-ladder", primary: "lab-play-button button" },
+  { file: "gap-click-ramp:offbeats", primary: "lab-play-button button" },
 ];
 
 for (const { file, primary } of FIRST_SCREENS) {
@@ -23,8 +34,10 @@ for (const { file, primary } of FIRST_SCREENS) {
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto(`/templates/${file}`);
+    const [name, mode] = file.split(":");
+    await page.goto(`/templates/${name}`);
     const frame = toolFrame(page);
+    if (mode) await choose(frame, mode);
     const target = frame.locator(primary);
     await expect(target).toBeVisible({ timeout: 15_000 });
     const box = (await target.boundingBox())!;
@@ -48,9 +61,16 @@ interface Click {
   sound: string;
 }
 
-async function openMetronome(page: Page, slug: string) {
+/** Opens a public page; "slug:mode" then presses that mode of a merged tool (the Timing Trainer's). */
+async function openMetronome(page: Page, entry: string) {
+  const [slug, mode] = entry.split(":");
   await page.goto(`/practice/${slug}`);
   const view = toolFrame(page);
+  if (mode) {
+    const button = view.locator(`[data-switch="${mode}"]`);
+    await button.press("Enter");
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+  }
   await expect(
     view.getByRole("group", { name: "Metronome settings" }),
   ).toBeEnabled();
@@ -80,7 +100,10 @@ async function openMetronome(page: Page, slug: string) {
 test("tempo switch shuffles three speeds, accepts retries, and leaves an aborted take unscored", async ({
   page,
 }) => {
-  const { view, clicks } = await openMetronome(page, "tempo-switch-practice");
+  const { view, clicks } = await openMetronome(
+    page,
+    "metronome-with-silent-bars:switch",
+  );
   await expect(view.locator("#phase")).toHaveText("Ready to start");
   await view.getByLabel("Target tempo (BPM)").fill("185");
   await view.getByLabel("How far apart (± BPM)").fill("5");
@@ -123,7 +146,10 @@ test("tempo switch shuffles three speeds, accepts retries, and leaves an aborted
 test("tempo switch: settings changed during a take apply from the next take (batch 9 step 2)", async ({
   page,
 }) => {
-  const { view, clicks } = await openMetronome(page, "tempo-switch-practice");
+  const { view, clicks } = await openMetronome(
+    page,
+    "metronome-with-silent-bars:switch",
+  );
   await view.getByLabel("Target tempo (BPM)").fill("60");
   await view.getByLabel("How far apart (± BPM)").fill("5");
   await view.getByLabel("Phrase length (bars)").fill("1");

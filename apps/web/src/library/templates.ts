@@ -88,6 +88,8 @@ export const RETIRED_TEMPLATES: Readonly<Record<string, string>> = {
   "chord-quality-ear": "interval-ear",
   "scale-ear": "interval-ear",
   "pop-schema-ear": "interval-ear",
+  "offbeat-click-ladder": "gap-click-ramp",
+  "tempo-switch-practice": "gap-click-ramp",
 };
 
 /**
@@ -135,6 +137,8 @@ export const RETIRED_PRESETS: Readonly<
   "chord-quality-ear": { hear: "chords" },
   "scale-ear": { hear: "scales" },
   "pop-schema-ear": { hear: "progressions" },
+  "offbeat-click-ladder": { drill: "offbeats" },
+  "tempo-switch-practice": { drill: "switch" },
 };
 
 /** Settings a retired template named differently from the one it was merged into: old key to new key. */
@@ -161,6 +165,8 @@ export const RETIRED_KEYS: Readonly<
     challenge: "race",
   },
   "chord-quality-ear": { mode: "chordPlay" },
+  "offbeat-click-ladder": { bpm: "offbeatBpm", bars: "offbeatBars" },
+  "tempo-switch-practice": { bars: "switchBars" },
 };
 
 /**

@@ -470,6 +470,36 @@
         "source": "/templates/pop-schema-ear/edit",
         "destination": "/templates/interval-ear/edit",
         "type": 301
+      },
+      {
+        "source": "/practice/offbeat-click-metronome",
+        "destination": "/practice/metronome-with-silent-bars?settings=eyJkcmlsbCI6Im9mZmJlYXRzIn0",
+        "type": 301
+      },
+      {
+        "source": "/templates/offbeat-click-ladder",
+        "destination": "/templates/gap-click-ramp?settings=eyJkcmlsbCI6Im9mZmJlYXRzIn0",
+        "type": 301
+      },
+      {
+        "source": "/templates/offbeat-click-ladder/edit",
+        "destination": "/templates/gap-click-ramp/edit",
+        "type": 301
+      },
+      {
+        "source": "/practice/tempo-switch-practice",
+        "destination": "/practice/metronome-with-silent-bars?settings=eyJkcmlsbCI6InN3aXRjaCJ9",
+        "type": 301
+      },
+      {
+        "source": "/templates/tempo-switch-practice",
+        "destination": "/templates/gap-click-ramp?settings=eyJkcmlsbCI6InN3aXRjaCJ9",
+        "type": 301
+      },
+      {
+        "source": "/templates/tempo-switch-practice/edit",
+        "destination": "/templates/gap-click-ramp/edit",
+        "type": 301
       }
     ],
     "rewrites": [

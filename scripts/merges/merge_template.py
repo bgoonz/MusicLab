@@ -234,6 +234,10 @@ __SETTINGS_FOR__
             return off;
           };
         },
+        // An assignment (lab.clock.bpm = 90) reaches the real object.
+        set(value) {
+          real[key] = value;
+        },
       });
     return out;
   }

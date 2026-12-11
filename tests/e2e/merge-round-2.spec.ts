@@ -244,6 +244,132 @@ test.describe("Ear Trainer (Chord Quality, Scale & Mode and Chord Progression Ea
   });
 });
 
+test.describe("Timing Trainer (Gap Click Ramp, Offbeat Click Ladder and Tempo Switch Practice until 11 December 2026)", () => {
+  const sandbox = (page: Page) =>
+    page.frames().find((f) => f.url().includes("/run"))!;
+  const running = (page: Page) => sandbox(page).evaluate("lab.clock.running");
+
+  test("all three drills are one press away, and switching leaves no errors", async ({
+    page,
+  }) => {
+    const frame = await open(page, "gap-click-ramp");
+    await expect(modeButton(page, "gaps")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(frame.locator("#state")).toHaveText(/Press play/);
+    await choose(page, "offbeats");
+    await expect(frame.locator("#phase")).toHaveText("Ready for count-in");
+    await expect(frame.locator("lab-play-button button")).toBeVisible();
+    await choose(page, "switch");
+    await expect(frame.locator("#phase")).toHaveText("Ready to start");
+    await expect(frame.locator("#next")).toBeEnabled();
+    await choose(page, "gaps");
+    await expect(frame.locator("#pad")).toBeVisible();
+    await noErrors(page);
+  });
+
+  test("leaving a drill while it plays stops the click", async ({ page }) => {
+    const frame = await open(page, "gap-click-ramp");
+    await frame.locator("lab-play-button button").press("Enter");
+    await expect.poll(() => running(page)).toBe(true);
+    await choose(page, "offbeats");
+    await expect.poll(() => running(page)).toBe(false);
+    await expect(frame.locator("#phase")).toHaveText("Ready for count-in");
+    await frame.locator("lab-play-button button").press("Enter");
+    await expect.poll(() => running(page)).toBe(true);
+    await choose(page, "switch");
+    await expect.poll(() => running(page)).toBe(false);
+  });
+
+  test("each drill keeps its own tempo and meter", async ({ page }) => {
+    const frame = await open(page, "gap-click-ramp");
+    // Silent bars in 3; Offbeats and Tempo switch count in 4.
+    await frame.locator("#advanced summary").press("Enter");
+    await frame.locator("#meter").selectOption("3");
+    await expect
+      .poll(() => sandbox(page).evaluate("lab.clock.meter.beats"))
+      .toBe(3);
+    await choose(page, "offbeats");
+    await expect
+      .poll(() => sandbox(page).evaluate("lab.clock.meter.beats"))
+      .toBe(4);
+    await frame.locator("#bpm").fill("132");
+    await frame.locator("#bpm").press("Tab");
+    // The clock can read a tempo back a hair off (131.99999999999997).
+    await expect
+      .poll(() => sandbox(page).evaluate("Math.round(lab.clock.bpm)"))
+      .toBe(132);
+    await choose(page, "gaps");
+    await expect
+      .poll(() => sandbox(page).evaluate("Math.round(lab.clock.bpm)"))
+      .toBe(80);
+    await expect(frame.locator("#meter")).toHaveValue("3");
+    await choose(page, "offbeats");
+    await expect(frame.locator("#bpm")).toHaveValue("132");
+  });
+
+  test("the old tools' saved settings come into their drills", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.evaluate(() => {
+      const save = (id: string, data: unknown) =>
+        localStorage.setItem(
+          `practice-lab:progress:${id}`,
+          JSON.stringify(data),
+        );
+      save("offbeat-click-ladder", {
+        bpm: 104,
+        bars: 4,
+        position: "e",
+        guide: "off",
+      });
+      save("tempo-switch-practice", {
+        target: 100,
+        spread: 8,
+        bars: 3,
+        click: "count-in",
+      });
+    });
+    const frame = await open(page, "gap-click-ramp");
+    await choose(page, "offbeats");
+    await expect(frame.locator("#bpm")).toHaveValue("104");
+    await expect(frame.locator("#bars")).toHaveValue("4");
+    await expect(frame.locator("#position")).toHaveValue("e");
+    await choose(page, "switch");
+    await expect(frame.locator("#target")).toHaveValue("100");
+    await expect(frame.locator("#bars")).toHaveValue("3");
+    await expect(frame.locator("#click")).toHaveValue("count-in");
+  });
+
+  test("an old address opens its drill, with an old routine's settings", async ({
+    page,
+  }) => {
+    // Where /practice/tempo-switch-practice now redirects (firebase.json), with an old routine's tempo.
+    await page.goto(
+      `/practice/metronome-with-silent-bars?settings=${settingsParam({ drill: "switch", target: 120, switchBars: 4 })}`,
+    );
+    await expect(modeButton(page, "switch")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+      { timeout: 20_000 },
+    );
+    const frame = toolFrame(page);
+    await expect(frame.locator("#target")).toHaveValue("120");
+    await expect(frame.locator("#bars")).toHaveValue("4");
+    await page.goto(
+      `/practice/metronome-with-silent-bars?settings=${settingsParam({ drill: "offbeats" })}`,
+    );
+    await expect(modeButton(page, "offbeats")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+      { timeout: 20_000 },
+    );
+    await expect(frame.locator("#bpm")).toHaveValue("80");
+  });
+});
+
 // Task 9: the two stay apart, and each opens the other on the same subject and clef.
 test.describe("Staff Reader and Staff Writer open each other", () => {
   test("from the Reader's page, Write scales opens the Writer on scales in bass clef", async ({

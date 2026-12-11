@@ -449,6 +449,45 @@ this plan, and what wasn't checked._
   curated example whose template still exists.
 - If a later merge makes another curated example longer, put its old version in the same folder.
 
+### Task 5 (done)
+
+- Built by `scripts/merges/timing_trainer.py`. Title "Timing Trainer" (decision 6). Switch **Silent
+  bars · Offbeats · Tempo switch**, setting `drill`, default `gaps`. Each drill is the old tool whole,
+  with its own saved slot; Offbeats and Tempo switch start from what their old tools saved. Standard
+  Metronome stays apart; its Advanced card now names the Timing Trainer (version 4).
+- **Built differently from the plan, nothing lost: 19 settings, not 16.** The plan shared Offbeats'
+  tempo and Tempo switch's target with `bpm`, and the two `bars`, only to fit the old limit of 16. With
+  24 (Task 8) each drill keeps its own, so no value is clamped and each keeps its default: Offbeats'
+  tempo (40–200) is `offbeatBpm` and its bars per offbeat `offbeatBars`; Tempo switch keeps `target`
+  (55–185, default 90) and its phrase length is `switchBars`. Labels start with the drill.
+  `RETIRED_KEYS`: `offbeat-click-ladder` `{ bpm: "offbeatBpm", bars: "offbeatBars" }`,
+  `tempo-switch-practice` `{ bars: "switchBars" }`. `RETIRED_PRESETS`: `{ drill: "offbeats" }`,
+  `{ drill: "switch" }` (no `bpm: 90`: Tempo switch's own default is kept).
+- Each drill keeps its own tempo: each sets the clock from its own slot when opened. Silent bars can set
+  2 to 7 beats a bar; Offbeats and Tempo switch set the clock back to 4 when opened (the old tools
+  assumed it).
+- Size: 57,500 bytes (the plan guessed 43,000), under the 256,000 limit. The AI builder's curated
+  example is the one-tool `gap-click-ramp.html` in `packages/generator/examples/` (Task 2's folder).
+- The measured landing page stays `/practice/metronome-with-silent-bars`. Its title is now "Metronome
+  with Silent Bars – Timing Trainer"; its text adds a line on the other two drills; its search words
+  include both old tools'. The pilot's `practice_start`/`practice_activated` and
+  `practice_begin`/`practice_qualified` read only Silent bars' "silent-bar cycle", so the other drills
+  can't trigger them. **For Bryan:** the Ear Trainer's milestone (five answers) now counts answers in
+  any of its modes; `template_version` 7 tells old from new.
+- Redirects: `/practice/offbeat-click-metronome`, `/practice/tempo-switch-practice` and the old
+  `/templates/…` addresses open the right drill.
+- Nothing lost: every control of the two (tempo, bars, click position, reference beat; target, how far
+  apart, phrase length, clicks, Clean / Needs work, Repeat) is the same markup in its drill. Tests moved:
+  friction-timing (first screens, Tempo switch), metronomes (Offbeats), offline (opens Offbeats the way
+  the old address does), templates.spec, library, mic-audio-session. New in merge-round-2.spec.ts: the
+  three drills, leaving a drill while it plays stops the click, each keeps its own tempo and meter,
+  carried settings, the old addresses; phone-fit checks both other drills.
+- `packages/generator/src/structure.test.ts` checked "more than 30 templates" to know the folder was
+  read; now "more than 20".
+- The merge harness now passes an assignment such as `lab.clock.bpm = 90` on to the real clock. Before,
+  a mode's assignment was lost, so Offbeats and Tempo switch never set their tempo. None of the tools
+  merged earlier assigns one (checked), so they are unchanged.
+
 ### Task 4 (done)
 
 - Built differently from the plan, nothing lost: the top switch is **Shapes · Find notes**, each a whole

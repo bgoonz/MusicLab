@@ -17,7 +17,8 @@ const inlineScripts = (html: string) =>
 
 describe("structureProblems", () => {
   it("finds nothing wrong in any template (no false alarms)", () => {
-    expect(templates.length).toBeGreaterThan(30);
+    // The folder was read (28 templates after template reduction round 2, 11 December 2026).
+    expect(templates.length).toBeGreaterThan(20);
     const flagged = templates.flatMap(({ file, html }) =>
       structureProblems(html).map((problem) => `${file}: ${problem}`),
     );

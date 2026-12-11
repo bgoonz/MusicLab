@@ -44,7 +44,7 @@ for (const title of TITLES) {
 }
 
 test("the metronome clock runs and counts in", async ({ page }) => {
-  const frame = await openTemplate(page, "Gap Click Ramp");
+  const frame = await openTemplate(page, "Timing Trainer");
   const play = frame.locator("lab-play-button button");
   await play.click();
   await expect(play).toHaveAttribute("data-playing", "true");
@@ -285,7 +285,7 @@ test("the fretboard numbers strings like players do, draws inlays, and plays fro
 test("sliders are named for screen readers, with their units", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "Gap Click Ramp");
+  const frame = await openTemplate(page, "Timing Trainer");
   await expect(frame.getByRole("slider", { name: "Tempo" })).toHaveAttribute(
     "aria-valuetext",
     /^\d+ BPM$/,

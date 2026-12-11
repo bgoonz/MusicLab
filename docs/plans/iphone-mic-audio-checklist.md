@@ -54,7 +54,7 @@ Bryan (10 December, Chrome on iPhone, the live site): Record worked once; after 
 ### Checks on 1.0 (5), any tool after another app (about 3 minutes)
 
 1. Looper Pedal: record a loop, Clear, go to another app that plays sound (a video) for 10 seconds, come back, press Record. Expected: the count-in, then it records. No reload.
-2. Metronome (or Gap Click Ramp): Start, go to another app for 10 seconds, come back, tap anywhere in the tool. Expected: the click again.
+2. Metronome (or the Timing Trainer): Start, go to another app for 10 seconds, come back, tap anywhere in the tool. Expected: the click again.
 3. Intonation Drone: start a drone, leave and come back, tap. Expected: the drone again.
 
 ## 1.0 (5): the Looper won't record after leaving the app
@@ -176,7 +176,7 @@ If something fails, open **Details** (on a failed calibration) and screenshot it
 
 ### A. Calibration first (it shows whether the fix took)
 
-1. Open **Gap Click Ramp** and choose "Clap or play (microphone)". Allow the microphone if asked.
+1. Open the **Timing Trainer** (Gap Click Ramp until 11 December; Silent bars) and choose "Clap or play (microphone)". Allow the microphone if asked.
 2. Calibrate. Expected: 8 loud clicks, then "Measured: N ms". N is usually 0–150.
 3. If it fails, tap **Details** and screenshot it. The lines to look at:
    - `category` should be `PlayAndRecord`;
@@ -186,7 +186,7 @@ If something fails, open **Details** (on a failed calibration) and screenshot it
    - `attacks` should be about 8.
 4. Turn the **silent switch on** and calibrate again. Expected: still clicks, still measured.
 
-### B. Gap Click Ramp, the reported tool
+### B. Timing Trainer's Silent bars (Gap Click Ramp), the reported tool
 
 1. Microphone mode, then Start. Expected: a count-in you can hear, then clicks.
 2. Clap along. Expected: the claps are scored, and the clicks keep going while you tap the screen.

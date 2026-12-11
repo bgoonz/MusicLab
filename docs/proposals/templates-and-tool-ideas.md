@@ -2,14 +2,15 @@
 
 Ideas for practice tools: new built-in templates, upgrades to existing ones, and community starters.
 These are tools built **with** the SDK; anything a tool can't do yet is in the SDK docs and linked
-below. Templates today: 32, listed in the [template README](../../templates/README.md). The
+below. Templates today: 30, listed in the [template README](../../templates/README.md). The
 [template reduction](../plans/template-reduction.md) of 10 December 2026 removed Keyboard Note Finder,
 Practice Timer, Roman Numeral Decoder, Functional Ear, Echo a Phrase, Vibrato & Range Coach and four
 others, folded Jam Tracks into Chord Play-Along, and merged the readers (Note, Interval and Chord
 Reader) and the key signature tools (Key Signatures: Read and Write). [Round 2](../plans/template-reduction-2.md)
 (11 December, in progress) folded Fretboard Finder into Fretboard Shapes (Find notes) and Scale Reader
 into the Staff Reader, and the Chord Quality, Scale & Mode and Chord Progression Ear Trainers into
-the Ear Trainer (once Interval Ear Trainer). Names below are as they were
+the Ear Trainer (once Interval Ear Trainer), and Offbeat Click Ladder and Tempo Switch Practice into the
+Timing Trainer (once Gap Click Ramp). Names below are as they were
 when each idea was written.
 
 Sources: [custom tool ideas](../history/ideation/custom-tool-ideas.md) (C),

@@ -6,8 +6,6 @@ const slugs = {
   "transcribe-helper": "transcribe-music-by-ear",
   "standard-metronome": "online-metronome",
   "gap-click-ramp": "metronome-with-silent-bars",
-  "offbeat-click-ladder": "offbeat-click-metronome",
-  "tempo-switch-practice": "tempo-switch-practice",
   "chord-play-along": "chord-progression-play-along",
   "groove-pads": "online-drum-machine",
   "rhythm-reading": "rhythm-reading-practice",

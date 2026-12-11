@@ -8,9 +8,16 @@ interface Click {
   sound: string;
 }
 
-async function openMetronome(page: Page, slug: string) {
+/** Opens a public page; "slug:mode" then presses that mode of a merged tool (the Timing Trainer's). */
+async function openMetronome(page: Page, entry: string) {
+  const [slug, mode] = entry.split(":");
   await page.goto(`/practice/${slug}`);
   const view = toolFrame(page);
+  if (mode) {
+    const button = view.locator(`[data-switch="${mode}"]`);
+    await button.press("Enter");
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+  }
   await expect(
     view.getByRole("group", { name: "Metronome settings" }),
   ).toBeEnabled();
@@ -42,7 +49,7 @@ test("the offbeat ladder's tempo changes while it plays, on the next downbeat (b
 }) => {
   const { view, frame, clicks } = await openMetronome(
     page,
-    "offbeat-click-metronome",
+    "metronome-with-silent-bars:offbeats",
   );
   await view.getByLabel("Tempo (BPM)").fill("200");
   await view.getByLabel("Tempo (BPM)").press("Tab");
@@ -78,7 +85,10 @@ test("the offbeat ladder's tempo changes while it plays, on the next downbeat (b
 test("the offbeat ladder's bars, position and reference beat change while it plays, from the next round (batch 9 step 2)", async ({
   page,
 }) => {
-  const { view, clicks } = await openMetronome(page, "offbeat-click-metronome");
+  const { view, clicks } = await openMetronome(
+    page,
+    "metronome-with-silent-bars:offbeats",
+  );
   await view.getByLabel("Tempo (BPM)").fill("200"); // a sixteenth every 0.075 s, a bar every 1.2 s
   await view.getByLabel("Click position").selectOption("and");
   await view.getByLabel("Reference beat").selectOption("fade");
@@ -125,7 +135,10 @@ test("the offbeat ladder's bars, position and reference beat change while it pla
 test("offbeat click places the guide and offbeat on different subdivisions, then removes the guide", async ({
   page,
 }) => {
-  const { view, clicks } = await openMetronome(page, "offbeat-click-metronome");
+  const { view, clicks } = await openMetronome(
+    page,
+    "metronome-with-silent-bars:offbeats",
+  );
   await view.getByLabel("Tempo (BPM)").fill("200");
   await view.getByLabel("Click position").selectOption("and");
   await view.getByRole("button", { name: "Play" }).press("Enter");

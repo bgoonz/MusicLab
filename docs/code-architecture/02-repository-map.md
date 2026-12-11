@@ -279,7 +279,7 @@ Runs **unchanged in three environments**: the browser (user's key), Node (`apps/
 Cloudflare Workers (`apps/worker`). That is why it only uses `fetch` and takes its documents as
 arguments rather than reading them from disk.
 
-## `templates/` — 32 starter tools
+## `templates/` — 30 starter tools
 
 Each is a complete tool file. They are simultaneously library starters, AI few-shot examples and
 integration tests for the SDK. `templates.test.ts` enforces the manifest, the sandbox lint rules,
@@ -288,7 +288,7 @@ says what each one shows, and `templates.spec.ts` loads every one in a real brow
 
 | Category | Templates |
 |---|---|
-| Metronome | `gap-click-ramp`, `offbeat-click-ladder`, `standard-metronome`, `tempo-switch-practice` |
+| Metronome | `gap-click-ramp`, `standard-metronome` |
 | Play-along | `chord-play-along`, `groove-pads`, `looper`, `score-player`, `video-loop-practice`, `wait-mode-play-along` |
 | Rhythm | `polyrhythm-trainer`, `rhythm-reading`, `trade-fours` |
 | Ear training | `interval-ear`, `sing-back`, `transcribe-helper` |

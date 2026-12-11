@@ -101,12 +101,12 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
   },
   {
     ...practiceRoute("gap-click-ramp"),
-    title: "Metronome with Silent Bars – Gap Click Trainer",
+    title: "Metronome with Silent Bars – Timing Trainer",
     searchTitle: "Metronome with Silent Bars",
     description:
-      "Keep time through two bars of silence and see where you land when the click comes back. Tap along to see if you rush or drag. Free, no account needed.",
+      "Keep time through two bars of silence and see where you land when the click comes back. Offbeat and three-tempo drills too. Free, no account needed.",
     trains:
-      "Steady internal time. When the click drops out, keep playing and listen for whether you arrive early, late or in time when it returns. An optional tempo ramp helps you work up to a target speed.",
+      "Steady internal time. When the click drops out, keep playing and listen for whether you arrive early, late or in time when it returns. An optional tempo ramp helps you work up to a target speed. Two more drills: hold the beat while the click moves to the offbeats, and play one phrase at three shuffled tempos.",
     example:
       "Start at 80 BPM with two bars of clicks and two silent bars. Tap quarter notes through the silence and listen for where you land when the click returns. Once you land with it three times, add a silent bar or try a 2 BPM speed increase.",
     guide: {
@@ -114,30 +114,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       label: "How to practice with a metronome that drops out",
     },
     skills: ["timing", "rhythm"],
-  },
-  {
-    ...practiceRoute("offbeat-click-ladder"),
-    title: "Offbeat Click Ladder – Displaced Click Metronome",
-    searchTitle: "Offbeat Click Metronome",
-    description:
-      "Keep playing on the beat while the click moves to the &, e, and a. Hear a quiet reference beat, then hold your pulse without it.",
-    trains:
-      "Steady quarter notes against a displaced click. A quiet wood click shows where your notes go for the first bar at each position. When the regular click returns, hear whether you stayed on the beat.",
-    example:
-      "Play quarter notes at 80 BPM with the click on & only. Keep tapping when the quiet reference drops out. Once you can land with the returning quarter-note click, try the full ladder.",
-    skills: ["timing", "rhythm"],
-  },
-  {
-    ...practiceRoute("tempo-switch-practice"),
-    title: "Tempo Switch Practice – Three-Tempo Metronome",
-    searchTitle: "Three-Tempo Practice Metronome",
-    description:
-      "Rehearse one phrase at three shuffled speeds, mark clean takes, and see which tempo needs another pass.",
-    trains:
-      "Starting a phrase in time at several speeds. Each take gets a fresh count-in. Rate its timing and accuracy to find out which tempo needs more work.",
-    example:
-      "Set a two-bar phrase at 90 BPM with a 12 BPM difference. Try it at 78, 90, and 102 BPM in shuffled order. Repeat an uneven take, or use Count-in only to see if you can finish without the click.",
-    skills: ["timing", "focus"],
   },
   {
     ...practiceRoute("chord-play-along"),

@@ -314,6 +314,27 @@ describe("routines", () => {
       set: "jazz",
       bpm: 90,
     });
+    // The Timing Trainer: each drill keeps its own tempo and bar counts.
+    expect(
+      drill("offbeat-click-ladder", { bpm: 100, bars: 4, position: "e" }),
+    ).toEqual({
+      drill: "offbeats",
+      offbeatBpm: 100,
+      offbeatBars: 4,
+      position: "e",
+    });
+    expect(
+      drill("tempo-switch-practice", {
+        target: 120,
+        bars: 3,
+        click: "count-in",
+      }),
+    ).toEqual({
+      drill: "switch",
+      target: 120,
+      switchBars: 3,
+      click: "count-in",
+    });
   });
 });
 
