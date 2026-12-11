@@ -33,6 +33,7 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Template reduction (planned 10 Dec, handed to the orchestrator to assign): [plan](plans/template-reduction.md) on `claude/templates-chat-reduction-5e1661` (worktree `admin-template-hide-b28871`). One worker at a time. Touches `templates/*.html`, `apps/web/src/library/` (templates, practice-routes, seo, search-details, template-match), `firebase.json`, `scripts/template-images.ts`, `packages/sdk/src/randomizer.ts` and `sound.ts`, `packages/generator/src/prompt-variants.ts`, their tests and docs. Whoever takes it puts their label here.
+- Claude bug hunt (`claude/bug-hunt-cbb5c4`, worktree `claude-tool-edit-6be938`): batch 7 legal wording, `apps/web/src/legal/messages.ts`, its tests, `docs/human-tasks.md` A24 (one line).
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
