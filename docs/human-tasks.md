@@ -152,7 +152,7 @@ pay for or land on.
 
 <a id="c9"></a>
 
-- [ ] **C9. Blind-rate the AI build tests** (~45 min a run, three runs; after each paid run of [A26](#a26)'s tests). Admin › System › Prompt comparison, blind mode: the 13 new-tool pairs and five of the eight change or fix pairs, as you chose on 11 December. **Add to my tools** keeps any tool you like. A step goes live only if you rate it no worse ([the gates](plans/ai-build-cost-and-speed.md#how-quality-is-protected)).
+- [x] **C9. Blind-rate the AI build tests** (done 11 December: Bryan rated runs 1 and 2; run 3 was rated by the test session at his request in its chat. The smaller prompt, the brief and edits are all switched on. Tools kept in [the archive](archive/ai-build-tests-2026-12-11/README.md).) (~45 min a run, three runs; after each paid run of [A26](#a26)'s tests). Admin › System › Prompt comparison, blind mode: the 13 new-tool pairs and five of the eight change or fix pairs, as you chose on 11 December. **Add to my tools** keeps any tool you like. A step goes live only if you rate it no worse ([the gates](plans/ai-build-cost-and-speed.md#how-quality-is-protected)).
 
 - [ ] **C1. Phone sitting, about 1 hour, with an iPhone (Safari) and an Android phone (Chrome).** Use the live site, signed out first, then signed in.
   - The silent-bar drill, opened the way the ads open it: hear the click drop out and come back, then stop and start again. Note the phone model and browser.
