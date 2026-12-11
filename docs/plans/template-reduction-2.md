@@ -477,6 +477,12 @@ this plan, and what wasn't checked._
   `canOpenTool`): `UPDATE_SDK_NAMES=1 npx vitest run packages/sdk/src/reference-coverage.test.ts`, then
   `npx prettier --write packages/generator/src/sdk-names.ts`. Listing them there only lets an AI-built
   tool's call pass the made-up-name check; the app still refuses it outside built-in templates.
+- **Also at the merge: T3's lean prompt.** Its `LEAN_DEFAULT_EXAMPLES` are `gap-click-ramp.html` and
+  `interval-ear.html`, read from the template folder, which now holds the merged files (57,700 and
+  89,400 bytes; the one-tool versions are 23,500 and 17,100). With its 100,000-character cap it would
+  send the Timing Trainer alone. In `lean-prompt.ts`, give `leanExamples` the one-tool versions, as
+  `examplesFor` does for the curated arm:
+  `leanExamples(text, caps, sources.templates.map((t) => sources.examples?.find((e) => e.file === t.file) ?? t), brief?.examples)`.
 
 ### Task 6 (done)
 
@@ -532,7 +538,7 @@ this plan, and what wasn't checked._
 - Each drill keeps its own tempo: each sets the clock from its own slot when opened. Silent bars can set
   2 to 7 beats a bar; Offbeats and Tempo switch set the clock back to 4 when opened (the old tools
   assumed it).
-- Size: 57,500 bytes (the plan guessed 43,000), under the 256,000 limit. The AI builder's curated
+- Size: 57,700 bytes (the plan guessed 43,000), under the 256,000 limit. The AI builder's curated
   example is the one-tool `gap-click-ramp.html` in `packages/generator/examples/` (Task 2's folder).
 - The measured landing page stays `/practice/metronome-with-silent-bars`. Its title is now "Metronome
   with Silent Bars – Timing Trainer"; its text adds a line on the other two drills; its search words
