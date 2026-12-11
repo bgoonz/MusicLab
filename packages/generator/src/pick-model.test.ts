@@ -257,7 +257,7 @@ describe("Auto model choice", () => {
     // The build call keeps to the provider holding the prompt's cache; the picker's prompt is tiny.
     expect(calls[0]!.sessionId).toBeUndefined();
     expect(calls[1]!.sessionId).toMatch(
-      /^practice-lab-build:curated-v1-picked:[0-9a-f]{16}$/,
+      /^practice-lab-build:lean-v1:[0-9a-f]{16}$/,
     );
   });
 

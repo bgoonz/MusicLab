@@ -33,7 +33,7 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
-- Bryan / Mac, T3 (Claude, cheaper and faster AI builds; branch `claude/ai-build-cost-speed`, worktree `.claude/worktrees/ai-build-cost`): `packages/generator/src/`, `packages/protocol/src/generate.ts`, `apps/worker/src/` (app, config, build-calls), `apps/worker/wrangler.toml`, a new `apps/worker/migrations/` file, `apps/web/src/workshop/`, `apps/web/src/app/AiProgress.tsx`, `apps/web/src/services/` (generation), `scripts/benchmark.ts`, `scripts/bench-*.ts`, `apps/web/src/admin/prompt-bench*`, `docs/plans/ai-build-cost-and-speed.md`, `docs/code-architecture/08-ai-generation.md`.
+- Bryan / Mac, desktop app (Claude, AI build test runs; branch `claude/ai-build-tests-bb7827`, worktree `.claude/worktrees/qwerty-piano-1d0e5d`; takes over from T3): the three paid bench runs of [the plan](plans/ai-build-cost-and-speed.md#status-11-december), `bench/results/`, switching on `DEFAULT_PROMPT_VARIANT` / `BRIEF_ENABLED` / `EDITS_ENABLED` in `packages/generator/src/` and `apps/worker/src/` if their steps pass, `docs/plans/ai-build-cost-and-speed.md`, `docs/code-architecture/08-ai-generation.md`.
 
 ## Work in progress
 
@@ -76,6 +76,7 @@ Mark one as yours in **In flight** before starting it. Tasks only Bryan can do a
 
 ## Decisions and gotchas
 
+- `admin-panel.spec.ts`'s change-log test reads this checkout's git history and needs a commit with a message body among the newest 25. A long run of body-less commits (one per moved file) fails it.
 Grouped by area. Add yours under the closest heading.
 
 ### Testing
@@ -199,6 +200,7 @@ They are in [rules.md](rules.md).
 
 ## Log
 
+- 11 Dec (Claude, refactor group A; branch `claude/refactor-a-group-25ec62`, awaiting the orchestrator's review, merge and deploy; nothing deployed): tasks A1 to A6 of the [refactor plan](plans/refactor-plan.md). `AdminPage`, `CalendarPage` and `LiveRoomPage` split by moves (`TranscriptLines` stays: `private-areas.test.ts` pins it to the page); `noUnusedLocals`; the Worker no longer bundles the App Store screenshots (14.5 to 7.3 MB); `npm run lint` (hooks rules), and one stale-closure save fixed on routine pages. After the merge run `npm install` in the main checkout. Not checked: no spec outside the live suite opens a lesson room; `/admin` signed in.
 - 11 Dec (Claude, refactor planning; branch `claude/refactor-planning-a7e2fc`, merged with Bryan's OK): plan only, no code, nothing to deploy. [Refactor plan](plans/refactor-plan.md) checks a written code review against `main` `31011f0d`. Found: the Worker script is 14.4 MB (6.66 MB gzip) and 8.4 MB of it is 22 inlined pictures from `docs/`, 12 of them App Store screenshots; the sandbox's `run-*.js` went from 543 KB on 5 December to 820 KB; the homepage entry is 204.5 KiB Brotli; `noUnusedLocals` finds 6 things; 31 `eslint-disable` comments and no lint tool. Sizes read from the main checkout's 11 December builds; nothing was built. Not checked: the Worker's Cloudflare plan limit and start-up time, and where the new bundle bytes come from. Four decisions for Bryan are at the end of the plan.
 - 11 Dec ~10:05 (Claude, orchestrator): finished T3's deploy of cheaper AI builds steps 1-4 (T3 ran out of usage after the Worker deploy): app live at `bcc42cc3`; iPhone 1.0 (25) uploaded from `0afe32c2`. The paid test runs, ratings and switch-on continue in a new session (`ai-build-tests`).
 - 11 Dec ~09:35 (Claude, orchestrator): cello, bowed double bass and clarinet are now real recordings from VSCO 2 CE (CC0; Bryan asked, he heard them as sine-like), `scripts/render-orchestra-samples.ts` (sources in `.cache/soundfonts/vsco2/`, not committed; MuseScore General also downloaded to `.cache/soundfonts/general/` but uses the same FluidR3 samples, so unused). 36 notes, pitch-checked (clarinet F#5 left out, 1.2 semitones off), 4.8 s, levelled to the old renders; /about credit. Live on all surfaces at `ffcbb408` (Worker `d630d61f`); iPhone 1.0 (24) uploaded. Checks: typecheck, vitest 2341, Playwright about, intonation, help-snapshot, sandbox, play-along, jam-clicks, timing 59. Bryan listened (11 Dec): "This is working properly."

@@ -72,7 +72,8 @@ export function VideoPanel({
   // The same video asked to load after it was offered (the musician pasted its link again).
   useEffect(() => {
     if (connect) setPlayer((current) => current ?? playerUrl(video, theme));
-  }, [connect]); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new request to connect; a loaded player keeps its address
+  }, [connect]);
   const [size, setSize] = useState(35);
   const [fullPage, setFullPage] = useState(false);
   const section = useRef<HTMLElement>(null);
@@ -117,7 +118,7 @@ export function VideoPanel({
   // Before the musician loads it, the tool hears that it isn't loaded yet; and whenever markers change.
   useEffect(() => {
     tell();
-  }, [video, markers]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [video, markers]);
 
   useEffect(() => {
     if (!player) return;
@@ -217,7 +218,8 @@ export function VideoPanel({
       }
     }
     if (list !== marks.current) changeMarkers(list);
-  }, [commands, player]); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run each command once, when it arrives or the player loads
+  }, [commands, player]);
 
   // The frame's width decides whether the video fits beside the tool (VideoPanel sits inside it).
   useEffect(() => {
@@ -257,6 +259,7 @@ export function VideoPanel({
     return () => {
       html.style.overflow = before;
       window.removeEventListener("keydown", onKey, true);
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- read late on purpose: focus the button that is on screen after leaving full page
       fullPageButton.current?.focus();
     };
   }, [fullPage]);

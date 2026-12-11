@@ -100,12 +100,15 @@ function RoutineDetail({ routineId }: { routineId: string }) {
     writes.current = write;
     return write;
   }
+  // Leaving uses the newest flush: `routines` changes once a signed-in account has loaded.
+  const flushRef = useRef(flush);
+  flushRef.current = flush;
   useEffect(
     () => () => {
-      void flush();
+      void flushRef.current();
     },
     [],
-  ); // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   function update(change: (r: RoutineRecord) => RoutineRecord) {
     setRoutine((current) => {

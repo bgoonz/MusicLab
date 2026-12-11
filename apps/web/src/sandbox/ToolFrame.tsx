@@ -651,6 +651,7 @@ export function ToolFrame({
       controller.current = null;
       setPanel(null);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- adding these would rebuild the sandbox and restart the tool; memory changes with progress
   }, [
     tool,
     progress,

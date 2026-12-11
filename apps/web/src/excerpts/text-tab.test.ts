@@ -7,7 +7,6 @@ const only = (text: string) => parseTextTab(text).parts[0]!;
 /** [start, pitches, frets] of each note. */
 const notes = (part: ParsedPart) =>
   part.notes.map((n) => [n.start, n.pitches, n.frets]);
-const frets = (part: ParsedPart) => part.notes.map((n) => n.frets);
 
 describe("finding tab", () => {
   it("knows tab lines from lyrics, chord names and headers", () => {

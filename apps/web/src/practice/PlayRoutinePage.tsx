@@ -147,6 +147,7 @@ export function PlayRoutinePage() {
       );
       setDrillTools(loadedTools);
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- adding user.isGuest would load again at sign-in and count the start twice
   }, [routineId, routines, tools, sessions]);
 
   // Practicing one of your tools counts as using it, the same as opening its page.

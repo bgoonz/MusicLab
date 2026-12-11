@@ -151,7 +151,6 @@ export function ToolPage() {
       );
   }, [loaded, user.id]);
 
-  // eslint-disable-next-line react-hooks/rules-of-hooks
   useCountOpened(
     loaded.kind === "saved" || loaded.kind === "template",
     analytics,

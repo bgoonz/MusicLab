@@ -3877,7 +3877,7 @@ describe("admin overview and money (staff only, read only)", () => {
     ).json()) as BuildCallSummary & { enabled: boolean };
     expect(body).toMatchObject({ enabled: true, days: 7, builds: 2 });
     expect(body.byVariant).toEqual([
-      expect.objectContaining({ variant: "curated-v1-picked", builds: 2 }),
+      expect.objectContaining({ variant: "lean-v1", builds: 2 }),
     ]);
     expect(body.costMicro).toBeGreaterThan(0);
   });

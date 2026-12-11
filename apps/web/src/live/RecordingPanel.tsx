@@ -1,0 +1,167 @@
+import { LoadingStatus } from "../ui/LoadingStatus";
+import { useCallback, useEffect, useState } from "react";
+import { classes } from "../app/classes";
+import {
+  deleteRecording,
+  extensionFor,
+  recordingBlob,
+  recordingsForRoom,
+  safeFileName,
+  type RecordingInfo,
+} from "../services/recordings";
+import { downloadBlob } from "../services/download";
+import { canRecord, canSaveToFolder, useRecorder } from "./useRecorder";
+import { Button, Card } from "../ui";
+import styles from "./Live.module.css";
+import { useNow } from "./useNow";
+
+const c = classes(styles);
+
+const formatBytes = (bytes: number) =>
+  bytes > 1e9
+    ? `${(bytes / 1e9).toFixed(2)} GB`
+    : `${Math.round(bytes / 1e6)} MB`;
+const formatElapsed = (ms: number) => {
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+
+export function RecordingPanel({
+  recorder,
+  roomId,
+  active,
+  start: startRecording,
+  error: recordError,
+}: {
+  recorder: ReturnType<typeof useRecorder>;
+  roomId: string;
+  active: boolean;
+  start: (mode: "folder" | "browser") => Promise<void>;
+  error: string;
+}) {
+  const now = useNow(recorder.recording);
+  const [stored, setStored] = useState<RecordingInfo[]>([]);
+  const refresh = useCallback(
+    () =>
+      void recordingsForRoom(roomId)
+        .then(setStored)
+        .catch(() => {}),
+    [roomId]
+  );
+  useEffect(refresh, [refresh, recorder.recording, recorder.saved]);
+
+  if (!canRecord()) return null;
+
+  async function download(info: RecordingInfo) {
+    const blob = await recordingBlob(info.id);
+    if (blob)
+      downloadBlob(
+        `${safeFileName(
+          `${new Date(info.startedAt).toISOString().slice(0, 10)} ${info.title}`
+        )}.${extensionFor(info.mimeType)}`,
+        blob
+      );
+  }
+
+  return (
+    <Card
+      as="section"
+      pad="sm"
+      className={c("recording")}
+      aria-labelledby="recording-heading"
+    >
+      <h2 id="recording-heading">Recording</h2>
+      {recorder.recording ? (
+        <div className={c("row")}>
+          <span className={c("rec-dot")} aria-hidden="true" />
+          <span data-testid="recording-status">
+            Recording{" "}
+            {recorder.startedAt ? formatElapsed(now - recorder.startedAt) : ""}{" "}
+            · {formatBytes(recorder.bytes)} saved
+          </span>
+          <button type="button" onClick={() => void recorder.stop()}>
+            Stop recording
+          </button>
+        </div>
+      ) : active ? (
+        <>
+          <div className={c("row")}>
+            {canSaveToFolder() && (
+              <button
+                type="button"
+                disabled={recorder.busy}
+                data-testid="record-folder"
+                onClick={() => void startRecording("folder")}
+              >
+                Record to a folder…
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={recorder.busy}
+              data-testid="record-browser"
+              onClick={() => void startRecording("browser")}
+            >
+              {canSaveToFolder() ? "Record in the browser" : "Record"}
+            </button>
+          </div>
+          <p className={c("muted small")}>
+            {canSaveToFolder()
+              ? "Records both of you into one video. With a folder, every few seconds of video is written to your computer as you go, so nothing is lost if the browser closes."
+              : "Records both of you into one video, saved in this browser every few seconds and downloaded when you stop."}{" "}
+            The other person sees that you're recording; check that they're OK
+            with it.
+          </p>
+        </>
+      ) : (
+        <p className={c("muted small")}>
+          Recording is available during the call.
+        </p>
+      )}
+      {recorder.busy && (
+        <LoadingStatus>Finishing the video file…</LoadingStatus>
+      )}
+      {recorder.saved && (
+        <p className={c("small")} role="status">
+          {recorder.saved}
+        </p>
+      )}
+      {recordError && (
+        <p className={c("error small")} role="alert">
+          {recordError}
+        </p>
+      )}
+      {recorder.error && (
+        <p className={c("error small")} role="alert">
+          {recorder.error}
+        </p>
+      )}
+      {!recorder.recording && stored.length > 0 && (
+        <ul className={c("live-list")}>
+          {stored.map((info) => (
+            <li key={info.id}>
+              <span className={c("small")}>
+                {new Date(info.startedAt).toLocaleTimeString(undefined, {
+                  timeStyle: "short",
+                })}{" "}
+                · {formatBytes(info.bytes)}
+                {info.finishedAt ? "" : " · didn't finish (recovered)"}
+              </span>
+              <span className={c("row")}>
+                <Button size="sm" onClick={() => void download(info)}>
+                  Download
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => void deleteRecording(info.id).then(refresh)}
+                >
+                  Delete from browser
+                </Button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}

@@ -63,6 +63,7 @@ export function RecentlyDeleted({
     return () => {
       live = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- memory and memoryFiles are rebuilt together with progress
   }, [tools, progress, version]);
 
   async function restore(record: ToolRecord) {

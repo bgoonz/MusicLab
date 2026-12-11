@@ -4,8 +4,12 @@
  * experiment keeps the SDK reference, the template guide and the instructions whole and changes only
  * this list.
  *
+ * "lean-v1" (lean-prompt.ts) is the default since 11 December 2026: Bryan's call after run 1 of
+ * docs/plans/ai-build-cost-and-speed.md (equal validity and first runs, about 67% cheaper with a cold
+ * cache, blind rating 5 wins, 6 losses, 7 the same, which he took as a tie). To roll back, set it to
+ * "curated-v1-picked" and deploy the Worker (hosted builds) and the app (own-key builds).
  * "curated-v1-picked" (curated-v1 plus up to two templates matched to a new tool's request, after the
- * cached core; example-picker.ts) is the default since the evening of 10 December 2026. Before that,
+ * cached core; example-picker.ts) was the default from the evening of 10 December 2026. Before that,
  * "curated-v1" was the default for every host from 10 December 2026 (Bryan's decision after the
  * pilot: in 24 blind pairs on Sonnet 5.5 and Haiku 5.5 it was no worse, at about half the cost;
  * docs/proposals/reduce-ai-token-spend.md#pilot-results-10-december). "full" (every listed template)
@@ -19,13 +23,13 @@ export const PROMPT_VARIANTS = [
   // curated-v1's cached core, plus up to two templates matched to a new tool's request in a block
   // after it (example-picker.ts).
   "curated-v1-picked",
-  // Step 2 of docs/plans/ai-build-cost-and-speed.md (11 December, off until tested): the reference's
+  // Step 2 of docs/plans/ai-build-cost-and-speed.md (11 December, the default since run 1): the reference's
   // core and the instructions cached, then only the sections and two or three examples a request
   // needs (lean-prompt.ts). About 80,000 tokens instead of 285,000.
   "lean-v1",
 ] as const;
 export type PromptVariant = (typeof PROMPT_VARIANTS)[number];
-export const DEFAULT_PROMPT_VARIANT: PromptVariant = "curated-v1-picked";
+export const DEFAULT_PROMPT_VARIANT: PromptVariant = "lean-v1";
 
 export function isPromptVariant(value: unknown): value is PromptVariant {
   return (PROMPT_VARIANTS as readonly unknown[]).includes(value);
