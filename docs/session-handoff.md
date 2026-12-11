@@ -32,7 +32,6 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (Claude, Looper G–J, branch `claude/frosty-sanderson-7e8c2b`): `templates/looper.html`, `apps/web/src/sandbox/looper.ts`, `packages/{protocol,sdk}/src/looper.ts`, `packages/sdk/REFERENCE.md` (looper section), `tests/e2e/looper*`, `docs/features/looper-flow.md`.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
@@ -42,6 +41,7 @@ Checked 10 December with `git branch --no-merged main` and `git worktree list`; 
 | Unmerged branch | State and next step |
 | --- | --- |
 | `claude/band-sound-97355c` (worktree `inv01-05-practice-measurement-79e251`) | **Being worked on:** band players (bass and chord parts, [plan](plans/band-players.md)), with uncommitted edits. Bryan hears renders before any merge. |
+| `claude/frosty-sanderson-7e8c2b` (worktree `music-engine-34b074`) | **Ready for review:** Looper bug hunt G–J (`3cedec8f`). SDK and protocol change (`passes: null`): ships sandbox + app + Worker. The orchestrator merges and deploys. |
 | `claude/looper-echo-cancel-experiment` | Experiment, off by default. Not for merge or deploy until Bryan decides. |
 | `claude/overdub-test-hardening`, `claude/zen-shannon-e63314` | Unfinished Looper overdub-cancel test work (the second contains the first). Compare with the shipped test before resuming. |
 | `claude/music-gen-c13cb4` | Parked: AI-generated jam tracks ("Band for now"). |
@@ -88,6 +88,8 @@ Grouped by area. Add yours under the closest heading.
 - **Acceptance probes watch tools through the SDK, not their markup** (10 December, `tests/acceptance`): they wrap `lab.sound`'s sounding methods (the object is mutable; `lab` itself is frozen) and add a `lab.clock.onBeat` listener in the tool frame. A notation probe reads the shown note from `<lab-staff notes>` / `<lab-score notes>`; a tool that draws with `lab.notation.staff()` only is left to the reviewer. `build_done` is unchanged: it still means the model returned a tool.
 - **Motion (7 Dec, UI polish branch):** dialogs animate in (`dialog-in`, phone `sheet-in`), so specs that measure a dialog's box must `expect.poll` it (see `iphone.spec.ts` sheets). Buttons press with `translate`, not `transform`, so a module's own `transform` survives `:active`.
 - **Run `npm ci` in a new worktree.** Without its own `node_modules`, `@practice-lab/*` resolves to the main checkout's packages (uncommitted edits included): typecheck, tests and builds use the wrong SDK or protocol, and `packages/protocol/src/secrets.test.ts` fails there.
+
+- **A clicked button matches `:focus-visible` once any key is pressed, in Chrome** (10 Dec): don't use it to tell a mouse-focused control from a Tab-focused one in a keydown handler; track the pointer press (`templates/looper.html`). And `appendChild` on an element that is already in place still moves it, which takes the focus off anything inside it.
 
 ### Phone apps
 
@@ -184,6 +186,7 @@ They are in [rules.md](rules.md).
 
 ## Log
 
+- 11 Dec (Claude, Looper G–J, side session of the orchestrator; branch `claude/frosty-sanderson-7e8c2b`, not merged): `3cedec8f`. G: the hints say the first loop stops and waits for Play. H: `passes: null` overdubs until pressed (protocol, SDK, host, REFERENCE.md), sent for "Until I press again". I: keys work after a mouse click, Space/Enter go to the pedal and Play, not the clicked button; layer rows no longer lose focus on every render. J: Other already fixed by `b19a3193`; Play's min-width overlapped Stop on a phone. [Notes](features/looper-flow.md#bug-hunt-gj-10-december-branch-claudefrosty-sanderson-7e8c2b). Checks: typecheck, vitest 2,305, Worker `admin-chat.test.ts`, all 35 `tests/e2e/looper*` (new `looper-bug-hunt.spec.ts` fails on the old template). Not checked: WebKit and a real iPhone, Firefox's focus behaviour.
 - 11 Dec ~01:45 (Claude, orchestrator): bug hunt round 2 merged (`0eefc831`), live on all surfaces at `738ae5a5` (Worker `f44b5aa3`); iPhone 1.0 (13) uploaded 20:43 local. Checks: tsc, vitest 2304, Playwright 27 (credits-resume, library, memory, full-screen, mobile, help-snapshot). Docs refresh finished and merged (`c078f111`); Worker redeployed for Admin Docs. Band players (`claude/band-sound-97355c`) waits for Bryan to listen.
 - **10 December, documentation refresh finished (side session of the orchestrator; branch `claude/docs-refresh-finish-8d7871`, docs only).** Current state, Work in progress and Open tasks rewritten from git and the live markers; gotchas grouped by area; older log entries and 21 duplicate or stale gotchas moved to [history](history/session-log-2026-12-09-to-10.md); the finished builder-prompt audit archived; stale facts fixed in the app, feature and architecture docs, REFERENCE.md and Bryan's list (new [E20](human-tasks.md#e20)). Checks: doc links, `admin-chat.test.ts`, `reference-coverage.test.ts`. Left for Bryan: [rules.md](rules.md#the-shared-checkout-and-worktrees) still says two e2e specs fail without `.env.local`, which later fixes appear to have changed.
 - 11 Dec (Claude, bug hunt / improvement round): a fresh round over the whole app, in [bug-hunt-2026-12-10.md](plans/bug-hunt-2026-12-10.md): three code reviews (Worker, app and SDK, words against code) and a headless, muted sweep of all 50 templates and 27 pages on desktop and phone. 14 fixes, each with a test that fails before. Already live: the docs bundle back under budget, a free fix keeping Auto's model, `build_calls.paid`, stale wording (`0da8efba`, `9d079f6a`, `d90437c7`). On the branch, not merged: `c4d77ecc`, `90b0cca6`, `a02e05cc` (see Work in progress). Checks: typecheck, vitest 2,304, Worker 279, 77 Playwright tests. Not done: nothing was listened to; 21 findings (A–U) are left for Bryan, among them the homepage selling the hidden lessons and calendar, two gaps in the privacy policy, and the Looper's hints.
