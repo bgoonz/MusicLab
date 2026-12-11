@@ -57,9 +57,12 @@ service cloud.firestore {
     // Model comparison runs (admin dashboard): one document per run, one per generated tool.
     match /bench/{runId} {
       allow read, write: if isAdmin();
+      // Reads and deletes carry no request.resource, so the size check is for create and update only
+      // (checking it on a read made every read of a run's results fail: 11 December).
       match /results/{resultId} {
-        allow read, write: if isAdmin()
-          && (request.resource == null || request.resource.data.get('tool', {}).get('html', '').size() <= 256000);
+        allow read, delete: if isAdmin();
+        allow create, update: if isAdmin()
+          && request.resource.data.get('tool', {}).get('html', '').size() <= 256000;
       }
     }
 

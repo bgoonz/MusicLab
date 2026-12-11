@@ -535,6 +535,33 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
       expect((await getDocs(collectionGroup(admin, "tools"))).size).toBe(1);
     });
 
+    it("bench runs: admins import, read, rate and delete them; others can't", async () => {
+      const admin = await listedAdmin();
+      const run = (db: Firestore) => doc(db, "bench", "run-1");
+      const result = (db: Firestore, id = "r1") =>
+        doc(db, "bench", "run-1", "results", id);
+      await setDoc(run(admin), { suite: "prompt", startedAt: "2026-12-11" });
+      await setDoc(result(admin), {
+        fixtureId: "n-1",
+        tool: { manifest: {}, html: "<p>hi</p>" },
+      });
+      // A result the run stopped before has no tool.
+      await setDoc(result(admin, "r2"), { fixtureId: "n-2", ok: false });
+      // Reading the results back is what the comparison page does after an import.
+      expect((await getDocs(collection(admin, "bench", "run-1", "results"))).size).toBe(2);
+      expect((await getDoc(result(admin))).exists()).toBe(true);
+      await updateDoc(result(admin), { score: 3 });
+      await denied(
+        setDoc(result(admin, "big"), {
+          tool: { manifest: {}, html: "x".repeat(256_001) },
+        }),
+      );
+      await denied(getDoc(run(alice)));
+      await denied(getDocs(collection(alice, "bench", "run-1", "results")));
+      await denied(setDoc(result(alice, "r3"), { fixtureId: "n-3" }));
+      await deleteDoc(result(admin, "r2"));
+    });
+
     it("Community is readable by everyone; a guest can't publish", async () => {
       expect((await getDocs(collection(guest, "community"))).size).toBe(0);
       await denied(setDoc(doc(guest, "community", "x-tool"), { id: "x-tool" }));
