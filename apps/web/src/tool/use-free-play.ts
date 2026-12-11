@@ -15,7 +15,8 @@ import {
  * has its own session, so the routine player never calls this.
  *
  * `tool.key` names the tool (`template:<file>`, `tool:<id>` or `community:<id>`). Saving never gets
- * in the musician's way: a failure is dropped, and the next save of the same sitting tries again.
+ * in the musician's way: a failed save is dropped without a word, and the sitting counts as unsaved,
+ * so the next save (every three minutes, a stop, hiding the tab) tries again.
  */
 export function useFreePlay(tool: { key: string; title: string } | null) {
   const { sessions, user } = useServices();
@@ -33,7 +34,8 @@ export function useFreePlay(tool: { key: string; title: string } | null) {
       visible: document.visibilityState !== "hidden",
       save(sitting) {
         const { sessions: store, user: who } = latest.current;
-        void store.save(freePlayRecord(who.id, sitting, named)).catch(() => {});
+        // The tracker takes a rejection as "not saved yet" and tries again at the next flush.
+        return store.save(freePlayRecord(who.id, sitting, named));
       },
     });
     tracker.current = made;

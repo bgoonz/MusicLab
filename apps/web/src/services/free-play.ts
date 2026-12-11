@@ -16,6 +16,9 @@ import type { SessionRecord } from "./routines";
  * - A tool that only makes sounds (a keyboard, a quiz) counts the gaps between its sounds up to
  *   {@link FREE_PLAY_SOUND_GAP_SECONDS}; a longer silence starts a new burst, and nothing is counted for it.
  * - A quiet stretch of {@link FREE_PLAY_SITTING_GAP_SECONDS} ends the sitting; the next sound starts a new record.
+ * - A sitting counts at most {@link FREE_PLAY_SITTING_MAX_SECONDS}: a metronome left running overnight in a
+ *   tab that stays open is not eight hours of practice. At the cap the count stops and the record is
+ *   saved as it is; a clock that is stopped and played again starts a new sitting.
  * - A routine drill never comes through here: only the three free tool pages use it (use-free-play.ts),
  *   so a drill is counted once, in its routine's session.
  */
@@ -23,6 +26,8 @@ export const FREE_PLAY_MIN_SECONDS = 60;
 export const FREE_PLAY_HIDDEN_LIMIT_SECONDS = 600;
 export const FREE_PLAY_SOUND_GAP_SECONDS = 30;
 export const FREE_PLAY_SITTING_GAP_SECONDS = 900;
+/** The most one sitting counts (three hours). */
+export const FREE_PLAY_SITTING_MAX_SECONDS = 10_800;
 /** While a tool plays on, the sitting is saved again this often (and at every stop, hide and close). */
 export const FREE_PLAY_SAVE_EVERY_MS = 180_000;
 
@@ -51,7 +56,11 @@ export interface FreePlayTracker {
 }
 
 export interface FreePlayOptions {
-  save: (sitting: Sitting) => void;
+  /**
+   * Keeps the sitting. When it returns a promise, the sitting counts as saved only once that
+   * resolves; a rejection leaves it unsaved, so the next flush tries again even if no time was added.
+   */
+  save: (sitting: Sitting) => void | Promise<unknown>;
   now?: () => number;
   newId?: () => string;
   /** False when the tab opens in the background. */
@@ -67,7 +76,7 @@ export function createFreePlayTracker({
   newId = newSessionId,
   visible = true,
 }: FreePlayOptions): FreePlayTracker {
-  let current: (Sitting & { saved: number }) | null = null;
+  let current: (Sitting & { saved: number; sending: number }) | null = null;
   let sustained = false;
   /** Where the running time has been counted up to. */
   let since = 0;
@@ -77,38 +86,81 @@ export function createFreePlayTracker({
 
   /** Count the time since `since`, if a clock, listening or player is running. */
   function accrue(at: number) {
-    if (current && sustained) {
+    if (current && sustained && !capped()) {
       const end =
         hiddenAt === null
           ? at
           : Math.min(at, hiddenAt + ms(FREE_PLAY_HIDDEN_LIMIT_SECONDS));
       if (end > since) {
-        current.seconds += (end - since) / 1000;
-        current.endedAt = end;
+        const add = Math.min(
+          (end - since) / 1000,
+          FREE_PLAY_SITTING_MAX_SECONDS - current.seconds,
+        );
+        current.seconds += add;
+        current.endedAt = since + add * 1000;
       }
     }
     since = at;
   }
 
+  /** The sitting has counted all it may. */
+  function capped() {
+    return current !== null && current.seconds >= FREE_PLAY_SITTING_MAX_SECONDS;
+  }
+
   function saveCurrent() {
     if (!current) return;
-    const rounded = Math.round(current.seconds);
-    if (rounded < FREE_PLAY_MIN_SECONDS || rounded <= current.saved) return;
-    current.saved = rounded;
-    save({
-      id: current.id,
-      startedAt: current.startedAt,
-      endedAt: current.endedAt,
-      seconds: rounded,
-    });
+    const sitting = current;
+    const rounded = Math.round(sitting.seconds);
+    if (
+      rounded < FREE_PLAY_MIN_SECONDS ||
+      rounded <= Math.max(sitting.saved, sitting.sending)
+    )
+      return;
+    // Counted as saved only once the store says so: a failed save is tried again at the next flush.
+    sitting.sending = rounded;
+    const done = () => {
+      sitting.saved = Math.max(sitting.saved, rounded);
+    };
+    const failed = () => {
+      if (sitting.sending === rounded) sitting.sending = sitting.saved;
+    };
+    let result: void | Promise<unknown>;
+    try {
+      result = save({
+        id: sitting.id,
+        startedAt: sitting.startedAt,
+        endedAt: sitting.endedAt,
+        seconds: rounded,
+      });
+    } catch {
+      failed();
+      return;
+    }
+    if (result && typeof result.then === "function") {
+      void result.then(done, failed);
+    } else {
+      done();
+    }
   }
 
   /** A new sitting, after the old one has been quiet for too long (its last state is saved first). */
   function startSittingIfNeeded(at: number) {
-    if (current && at - current.endedAt <= ms(FREE_PLAY_SITTING_GAP_SECONDS))
+    if (
+      current &&
+      !capped() &&
+      at - current.endedAt <= ms(FREE_PLAY_SITTING_GAP_SECONDS)
+    )
       return;
     saveCurrent();
-    current = { id: newId(), startedAt: at, endedAt: at, seconds: 0, saved: 0 };
+    current = {
+      id: newId(),
+      startedAt: at,
+      endedAt: at,
+      seconds: 0,
+      saved: 0,
+      sending: 0,
+    };
     lastSound = null;
   }
 
@@ -122,6 +174,8 @@ export function createFreePlayTracker({
         saveCurrent();
         return;
       }
+      // A clock that has counted its three hours is still running: its sounds are not a new sitting.
+      if (source === "sound" && sustained && capped()) return;
       startSittingIfNeeded(at);
       if (source === "sustained") {
         sustained = true;
@@ -132,7 +186,12 @@ export function createFreePlayTracker({
       if (!sustained) {
         if (lastSound !== null) {
           const gap = (at - lastSound) / 1000;
-          if (gap <= FREE_PLAY_SOUND_GAP_SECONDS) current!.seconds += gap;
+          if (gap <= FREE_PLAY_SOUND_GAP_SECONDS) {
+            current!.seconds = Math.min(
+              FREE_PLAY_SITTING_MAX_SECONDS,
+              current!.seconds + gap,
+            );
+          }
         }
         current!.endedAt = at;
         lastSound = at;
@@ -143,7 +202,7 @@ export function createFreePlayTracker({
       accrue(at);
       hiddenAt = isVisible ? null : at;
       // Back after a long time away with a clock still marked as running: that is a new sitting.
-      if (isVisible && sustained && current) {
+      if (isVisible && sustained && current && !capped()) {
         const quietFor = at - current.endedAt;
         if (quietFor > ms(FREE_PLAY_SITTING_GAP_SECONDS)) {
           saveCurrent();
