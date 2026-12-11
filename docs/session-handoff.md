@@ -32,6 +32,7 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Claude, Looper G–J, branch `claude/frosty-sanderson-7e8c2b`): `templates/looper.html`, `apps/web/src/sandbox/looper.ts`, `packages/{protocol,sdk}/src/looper.ts`, `packages/sdk/REFERENCE.md` (looper section), `tests/e2e/looper*`, `docs/features/looper-flow.md`.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
