@@ -158,7 +158,7 @@ export const SETTINGS = {
     title: "Your data",
     exportTitle: "Export everything",
     exportBody:
-      "One JSON file with every tool and version, saved progress, lessons, YouTube videos and playlists, routines, practice history and settings.",
+      "One JSON file with every tool and version, saved progress, lessons and their scores, YouTube videos and playlists, routines, practice history and settings.",
     exportButton: "Export",
     exporting: "Exporting…",
     exported: "Your export is downloading.",
