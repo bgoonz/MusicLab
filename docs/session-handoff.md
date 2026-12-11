@@ -33,6 +33,7 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Bryan / Mac, Claude (professional tool Phase 0, tasks 0.7 to 0.9; branch `claude/bold-allen-7144a4`): free-play practice sessions (`apps/web/src/services/`, `sandbox/ToolFrame.tsx`, `practice/`), first-party counters (`services/analytics.ts`, `firestore.rules`, Admin → Growth, `legal/` check), speed check (`scripts/measure-home-js.mjs`, a new time-to-ready script). Not touching `tests/` clock or tuner bench or `packages/sdk/src/input`.
 
 ## Work in progress
 
