@@ -58,8 +58,14 @@ export const LooperRequestSchema = z.discriminatedUnion("action", [
     beatsPerBar: z.number().int().min(1).max(16).optional(),
     /** For a free-length first layer: round its length to whole beats, whole bars, or not at all (default "beat" when bpm is given). */
     quantize: z.enum(["beat", "bar", "none"]).optional(),
-    /** Overdubs: passes to record before stopping by itself (default 1). */
-    passes: z.number().int().min(1).max(LOOPER_LIMITS.maxPasses).optional(),
+    /** Overdubs: passes to record before stopping by itself (default 1); null to record until "finish". */
+    passes: z
+      .number()
+      .int()
+      .min(1)
+      .max(LOOPER_LIMITS.maxPasses)
+      .nullable()
+      .optional(),
     /** Overdubs: the loop is silent from this moment (wall-clock ms, its count-in) until the layer begins. */
     quietFrom: wallMs.optional(),
     /** First layer: false to stop when it closes instead of starting to play (default true). */

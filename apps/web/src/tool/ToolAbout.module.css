@@ -38,14 +38,14 @@
 
 /* The sheet: the box and backdrop come from global.css (dialog:modal, a bottom sheet on phones). The heading
    stays put while the rest scrolls inside the sheet. */
-.about-sheet {
+.about-sheet:modal {
   width: min(560px, calc(100% - var(--space-10)));
   max-width: none;
   padding: 0;
   max-height: calc(100dvh - 40px);
   overflow: hidden;
 }
-.about-sheet[open] {
+.about-sheet:modal[open] {
   display: flex;
   flex-direction: column;
 }
@@ -76,7 +76,8 @@
   margin: 0;
 }
 @media (max-width: 640px) {
-  .about-sheet {
+  /* :modal so this outranks global.css's phone sheet (dialog:modal), which otherwise sets the height. */
+  .about-sheet:modal {
     width: 100%;
     max-height: calc(100dvh - env(safe-area-inset-top) - 24px);
     padding-bottom: 0;

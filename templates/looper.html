@@ -614,7 +614,10 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 6px;
     }
-    .transport button {
+    .transport button,
+    .transport #play {
+      /* #play's own min-width (one width for Play and Pause) overflowed its column into Stop (bug hunt J);
+         the grid's equal columns keep it steady here. */
       min-width: 0;
       min-height: 44px;
       padding-inline: 6px;
@@ -1719,7 +1722,7 @@
       // The count-in is the click alone; the loop comes back at the top as the overdub begins.
       await lab.looper.record({
         at,
-        passes: options().passes,
+        passes: overdubPasses(),
         ...(count ? { quietFrom: plan.countFrom } : {}),
         ...overdubCleaning(),
       });
@@ -1776,7 +1779,7 @@
     try {
       await lab.looper.record({
         at,
-        passes: options().passes,
+        passes: overdubPasses(),
         ...overdubCleaning(),
       });
     } catch (error) {
@@ -1787,6 +1790,12 @@
     if (plan.cancelled && !plan.undone) await lab.looper.undo();
     if (plan.cancelled && plan.stopAfter) await lab.looper.stop();
   }
+
+  /**
+   * The overdub's passes for lab.looper.record: "Until I press again" (8) records until the pedal is
+   * pressed (null), not 8 passes (bug hunt H, 10 December).
+   */
+  const overdubPasses = () => (options().passes >= 8 ? null : options().passes);
 
   /** Cancel the overdub being armed or counting in, while the press that armed it is still going. */
   function cancelArmedOverdub() {
@@ -2080,14 +2089,59 @@
       );
     }),
   );
-  // Keys, as on a pedal board, except while typing in a field or on a focused control.
+  // Keys, as on a pedal board, except while typing in a field. A button (or a switch, chip or slider)
+  // keeps focus after a mouse click in Chrome and Firefox: the letters and numbers still work there,
+  // and Space and Enter go to the pedal and Play instead of pressing that button again. Only a
+  // control reached with the keyboard keeps Space and Enter for itself (bug hunt I).
+  const NOT_TYPING = ["checkbox", "radio", "range", "button", "submit", "reset"];
+  const typingIn = (target) =>
+    target.closest &&
+    (target.closest("select, textarea, [contenteditable]") ||
+      (target.closest("input") &&
+        !NOT_TYPING.includes(target.closest("input").type)));
+  // How the focused control got its focus: from a pointer's press on it (or its label), or otherwise
+  // (Tab). Not :focus-visible, which Chrome turns on for a clicked button as soon as any key is pressed.
+  let pressedOn = null;
+  let focusedBy = "key";
+  const pressedInside = (target) =>
+    Boolean(target) &&
+    pressedOn !== null &&
+    (target.contains(pressedOn) ||
+      (pressedOn.closest && pressedOn.closest("label")?.control === target));
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      pressedOn = event.target;
+      // A press on the control that already has the focus: it's the pointer's now.
+      if (pressedInside(document.activeElement)) focusedBy = "pointer";
+    },
+    true,
+  );
+  document.addEventListener("keydown", () => (pressedOn = null), true);
+  document.addEventListener(
+    "focusin",
+    (event) => (focusedBy = pressedInside(event.target) ? "pointer" : "key"),
+    true,
+  );
+  const keyboardFocused = (target) =>
+    target === document.activeElement && focusedBy === "key";
   document.addEventListener("keydown", (event) => {
-    if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (typingIn(event.target)) return;
+    const control =
+      event.target.closest && event.target.closest("button, summary, input");
     if (
-      event.target.closest &&
-      event.target.closest("input, select, textarea, button, summary")
+      control &&
+      (event.code === "Space" || event.key === "Enter") &&
+      keyboardFocused(control)
     )
       return;
+    if (event.repeat) {
+      // A held Space or Enter mustn't press the clicked button either.
+      if (event.code === "Space" || event.key === "Enter")
+        event.preventDefault();
+      return;
+    }
     if (event.code === "Space") {
       event.preventDefault();
       pedal();
@@ -2201,8 +2255,8 @@
       return "Recording. Press the button (or Space) at the end of your phrase, or stop playing: after 5 seconds of quiet it ends where you stopped.";
     if (state.status === "recording")
       return !state.recording || state.recording.endsAt === null
-        ? "Recording. Press the button (or Space) at the end of your phrase: the loop starts playing straight away."
-        : "Recording the first layer. It closes by itself at the end and starts looping.";
+        ? "Recording. Press the button (or Space) at the end of your phrase: the loop closes and stops. Press Play to hear it."
+        : "Recording the first layer. It closes by itself at the end and stops: press Play to hear it.";
     if (state.status === "overdubbing")
       return o.passes >= 8
         ? "Overdubbing. Press the button again to finish the layer."
@@ -2218,10 +2272,10 @@
     if (o.bySound)
       return `Press Record, then just play: the loop begins on your first note and closes when you stop${o.snap ? `, rounded to whole bars at ${o.bpm} BPM` : ""}.`;
     if (o.onSound)
-      return "Press Record, then just start playing: the loop begins on your first note. Press again at the end of your phrase, or stop playing: after 5 seconds of quiet it ends where you stopped.";
+      return "Press Record, then just start playing: the loop begins on your first note. Press again at the end of your phrase, or stop playing: after 5 seconds of quiet it ends where you stopped. Then press Play to hear it.";
     if (o.free)
-      return `Press Record${o.countIn ? ": after a bar of count-in, play your phrase" : " and play your phrase"}, then press again at its end.`;
-    return `Press Record (or Space)${o.countIn ? ": after a bar of count-in" : ":"} it records ${o.bars} ${o.bars === 1 ? "bar" : "bars"} at ${o.bpm} BPM and starts looping.`;
+      return `Press Record${o.countIn ? ": after a bar of count-in, play your phrase" : " and play your phrase"}, then press again at its end. The loop stops there: press Play to hear it.`;
+    return `Press Record (or Space)${o.countIn ? ": after a bar of count-in" : ":"} it records ${o.bars} ${o.bars === 1 ? "bar" : "bars"} at ${o.bpm} BPM, then stops. Press Play to hear it.`;
   }
 
   const STATUS = {
@@ -2421,7 +2475,7 @@
         row.remove();
         rows.delete(id);
       }
-    for (const layer of state.layers) {
+    state.layers.forEach((layer, index) => {
       const row = layerRow(layer);
       row.classList.toggle("muted", layer.muted);
       const mute = row.querySelector(".mute");
@@ -2429,8 +2483,10 @@
       mute.textContent = layer.muted ? "Unmute" : "Mute";
       const volume = row.querySelector("input");
       if (document.activeElement !== volume) volume.value = layer.volume;
-      list.appendChild(row);
-    }
+      // Moved only when out of place: moving a row takes the focus off its Mute button or slider.
+      if (list.children[index] !== row)
+        list.insertBefore(row, list.children[index] ?? null);
+    });
     $("no-layers").hidden = state.layers.length > 0;
     // Nothing to keep time with: the click stops with the loop.
     if (

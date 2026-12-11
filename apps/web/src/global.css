@@ -865,7 +865,7 @@ a.button.disabled {
    past its bottom edge. */
 @media (max-height: 500px) {
   dialog:modal {
-    max-height: calc(100dvh - 16px);
+    max-height: calc(100dvh - max(16px, env(safe-area-inset-top) + 8px));
     overflow: auto;
   }
 }
@@ -874,7 +874,9 @@ a.button.disabled {
     width: 100%;
     max-width: 100%;
     margin: auto 0 0;
-    max-height: calc(100dvh - 16px);
+    /* Below the status bar: in the iPhone app the page runs under it (viewport-fit=cover), so a sheet as
+       tall as the screen hid its heading and Close button behind the clock (Bryan, 10 December). */
+    max-height: calc(100dvh - max(16px, env(safe-area-inset-top) + 12px));
     border-radius: 18px 18px 0 0;
     padding-bottom: max(24px, env(safe-area-inset-bottom));
   }

@@ -627,7 +627,7 @@ export class LooperHost {
     bpm?: number;
     beatsPerBar?: number;
     quantize?: "beat" | "bar" | "none";
-    passes?: number;
+    passes?: number | null;
     startOn?: "sound";
     quietFrom?: number;
     playAfter?: boolean;
@@ -743,7 +743,11 @@ export class LooperHost {
       recording.anchorFrame = Math.round(this.#anchorTime() * rate);
       // Its count-in has the click alone: the loop drops out until the layer begins, then is heard
       // where it would have been (below).
-      recording.endFrame = startFrame + (options.passes ?? 1) * this.#frames;
+      // `passes: null` records sound on sound until finish() (the pedal's "until I press again").
+      recording.endFrame =
+        options.passes === null
+          ? null
+          : startFrame + (options.passes ?? 1) * this.#frames;
       // On a speaker the loop is played louder while the layer records, so it can be heard over the
       // playing (Bryan, 10 December), soft-clipped at the output.
       this.#lift = Math.min(4, Math.max(1, options.louder ?? 1));

@@ -1,0 +1,729 @@
+# Template reduction (10 December 2026)
+
+Status: **planned, not started.** Written for a session on a cheaper model. Do the tasks in order, one
+at a time, on one branch. Each task says what to change, where, and how to check it. Tick the task's box
+in [Progress](#progress) when its commit is made.
+
+- **Branch:** `claude/templates-chat-reduction-5e1661`
+- **Worktree:** `/Users/bryan/Documents/Music Tool/.claude/worktrees/admin-template-hide-b28871`
+  (`npm ci` has been run; `.env` and `apps/web/.env.local` are copied in. Never open those two files.)
+- **In flight line:** already in the handoff. Leave it until the last task.
+
+## What Bryan asked for
+
+His words, 10 December, tidied only for spelling:
+
+1. Cut **Metric Modulation Metronome**.
+2. Cut **Improv Jam Tracks in 12 Keys**. "This functionality should still be possible but we don't need
+   it as a template."
+3. **Score Player** stays, but its text should say you can click a stave to select just that one.
+4. **Rhythm Reading** should give a better way of knowing when to start. It should not tell you not to
+   tap along with the trial where you hear the rhythm. You should already be tapping when the quiz part
+   starts.
+5. **Trade Fours** should let you tap the rhythm, and also have a mode where it listens to the notes
+   you play and scores how you played them back. Scoring should be pretty liberal. In this mode it
+   always starts on the same note, so you know where to start.
+6. Cut **Echo a Phrase**, **Functional Ear Trainer** and **Note Ear Trainer**.
+7. **Transcribe by Ear** is mostly meant to take a recording of you playing and give an accurate chord
+   progression back. Make it airtight: it must succeed on decent-length recordings and give a chord
+   chart. Use the most accurate open source library for detailed transcription you can find.
+8. Delete **Focused Practice Timer**.
+9. **Intonation Drone** should be able to play instrument sounds, not just sine or sawtooth.
+10. On a phone, **Tab Riff Trainer** must keep the bar being played focused and centered.
+11. Get rid of **Vibrato and Range Coach**.
+12. Combine **Chord Reader, Interval Reader and Note Reader** into one tool with a mode for each. The
+    mode must not be hidden in settings.
+13. Get rid of **Sight-Reading Placement Test** and **Accidental Helper**.
+14. Combine **Key Signature Reader and Key Signature Writer** into one tool with a mode switch that is
+    not hidden in settings.
+15. Delete **Keyboard Note Finder**.
+16. **Random Chord Progression and Rhythm:** the progressions must still sound good by following the
+    rules of harmony, even when they include chords from outside the key.
+17. Get rid of **Roman Numeral Decoder**.
+18. Rename **Staff Paper** to **Print Blank Staff Paper**.
+
+## Rules for whoever does this
+
+Read [rules.md](../rules.md) first. The ones that matter most here:
+
+- Work only in the worktree above. Never `cd` to the main checkout to edit. Never switch branches.
+- Commit after every task. Stage files **by name** (`git add path/one path/two`). Never `git add -A`,
+  `git add .` or `git commit -a`. Don't push.
+- Commit messages end with a `Co-Authored-By:` line for the model that did the work.
+- Tests must make no sound. Use the existing Playwright config (it mutes audio). Never run a headed
+  browser.
+- Heavy runs go through `scripts/heavy.sh` (full vitest, full Playwright, `npm run build`). One spec
+  file or `npm run typecheck` doesn't need it. Never run more than one subagent at a time.
+- Don't spend money. `npm run bench -- --dry` is free; plain `npm run bench` is not. Don't run it.
+- Don't change live data, secrets, or `firestore.rules`.
+- **A template's `version` goes up by 1 whenever its file changes.** It is the number in the manifest
+  at the top of the `.html` file.
+- **If a step doesn't match what you find in the code, stop and write what you found under
+  [Notes from the work](#notes-from-the-work). Don't guess.** Then go on to the next task.
+- Writing for musicians: plain words, short sentences, no em dashes, no "simply" or "just".
+
+### Checks to run before every commit
+
+```bash
+npm run typecheck
+npx vitest run templates apps/web/src/library apps/web/src/services apps/web/src/sandbox packages/generator
+```
+
+Plus the Playwright specs named in the task, on spare ports so another session's server isn't reused:
+
+```bash
+E2E_APP_PORT=5391 E2E_SANDBOX_PORT=5392 npx playwright test tests/e2e/<spec>.ts --output /tmp/tr-e2e
+```
+
+A spec that fails: run it alone again. Passing alone twice means it was a flake. Anything else is a
+real failure; fix it or write it under Notes.
+
+## Words used below
+
+- **File:** a template's file name without `.html`, e.g. `note-reader`. It is also the manifest `id`.
+- **Slug:** the public practice address, `/practice/<slug>`. The file → slug table is
+  `apps/web/src/library/practice-routes.ts`.
+- **Removed:** the template is gone and nothing replaces it. Its file goes in `REMOVED_TEMPLATES`.
+- **Retired:** the template is gone and another one (the **survivor**) does its job. Its file goes in
+  `RETIRED_TEMPLATES`, pointing at the survivor. Saved routines and old links then open the survivor.
+- Both lists are in `apps/web/src/library/templates.ts`.
+
+## The checklist for taking one template out
+
+Every cut, removal or merge below uses this same checklist. `<file>` is the template leaving,
+`<slug>` its slug, `<dest>` the address old links go to (given per template in each task).
+
+1. `git rm templates/<file>.html` (and `templates/<file>.test.ts` if there is one).
+2. `apps/web/src/library/templates.ts`: add `"<file>"` to `REMOVED_TEMPLATES` (with a
+   `// 10 December 2026, Bryan` comment), **or** add `"<file>": "<survivor>"` to `RETIRED_TEMPLATES`.
+   The task says which.
+3. `apps/web/src/library/practice-routes.ts`: delete the `"<file>": "<slug>"` line.
+4. `apps/web/src/library/seo.ts`: delete the whole `{ ...practiceRoute("<file>"), … }` object.
+5. `apps/web/src/library/search-details.ts`: delete the `"<file>":` entry.
+6. `apps/web/src/library/template-match.ts`: delete the `"<file>": [ … ]` entry if there is one. When
+   the template is **retired**, move its search words into the survivor's list instead of dropping them.
+7. `scripts/template-images.ts`: delete every entry keyed `"<file>"` (there can be two: the crop near
+   the top and a "prepare" function lower down).
+8. Pictures: `git rm apps/web/public/social/<slug>.jpg apps/web/public/social/thumbs/<slug>.webp`
+   (skip one that doesn't exist).
+9. `firebase.json`, in the `redirects` list, next to the other template redirects, add three entries:
+
+   ```json
+   { "source": "/practice/<slug>", "destination": "<dest>", "type": 301 },
+   { "source": "/templates/<file>", "destination": "<dest>", "type": 301 },
+   { "source": "/templates/<file>/edit", "destination": "<dest-edit>", "type": 301 },
+   ```
+
+   `<dest-edit>` is `/templates/<survivor>/edit` for a retired template and `/templates` for a removed one.
+10. `templates/README.md`: delete the template's table row.
+11. Search for anything left: `grep -rn "<file>" apps packages scripts tests templates firebase.json
+    --exclude-dir=node_modules --exclude-dir=dist`. The only hits allowed are the two lists in
+    `templates.ts`, the new `firebase.json` redirects, and tests that deliberately check a retired
+    file. Fix every other hit. The known ones are listed in each task.
+12. Tests that open the template: delete that test (or that row of a table of templates). If a test is
+    about shared behaviour and only used this template as its example, point it at another template
+    that has the same feature instead of deleting it.
+
+Don't touch `docs/history/`, `docs/archive/` or old dated plans: they record the past.
+
+---
+
+## Task 1: remove ten templates that nothing replaces
+
+Model: cheap is fine. Mechanical.
+
+Run [the checklist](#the-checklist-for-taking-one-template-out) for each row. All ten go in
+`REMOVED_TEMPLATES`. For all ten, `<dest-edit>` is `/templates`.
+
+| File | Slug | `<dest>` for old links |
+| --- | --- | --- |
+| `metric-modulation-metronome` | `metric-modulation-metronome` | `/practice/online-metronome` |
+| `echo-phrase` | `echo-a-phrase-by-ear` | `/practice/sing-back-intervals-melodies` |
+| `functional-ear` | `functional-ear-training` | `/practice/interval-ear-training` |
+| `note-ear` | `note-ear-training` | `/practice/interval-ear-training` |
+| `practice-timer` | `music-practice-timer` | `/templates` |
+| `vibrato-range-coach` | `vibrato-and-vocal-range-test` | `/practice/vocal-warm-ups-in-your-range` |
+| `sight-reading-placement` | `sight-reading-level-test` | `/practice/sight-reading-practice` |
+| `accidental-helper` | `accidental-practice` | `/templates` |
+| `keyboard-note-finder` | `piano-keyboard-notes` | `/practice/piano-interval-chord-identification` |
+| `roman-numeral-decoder` | `roman-numeral-practice` | `/templates` |
+
+Known places besides the checklist's files:
+
+- `apps/web/src/sandbox/tuner-offer.ts`: remove `"vibrato-range-coach"` from `NO_TUNER`.
+  `tuner-offer.test.ts` uses `sight-reading-placement` as an example: change it to another template
+  that asks for the microphone (e.g. `sing-back`) and check the expected value still holds.
+- `templates/mic-audio-session.test.ts`: delete the rows for `sight-reading-placement` and
+  `vibrato-range-coach`.
+- `packages/generator/src/prompt-variants.ts`, `CURATED_EXAMPLES_V1`: replace `"functional-ear.html"`
+  with `"interval-ear.html"` and keep the list in alphabetical order. Update the comment above the
+  list to say it was changed on 10 December 2026 and why. Fix `prompt-variants.test.ts` if it names
+  the old file.
+- `packages/generator/src/example-picker.test.ts` expects `sight-reading-placement.html` for some
+  request: read the test, and change the expected file to the template that now matches best
+  (probably `sight-reading-listen.html`); run it to confirm.
+- `tests/acceptance/corpus.json` has `{ "case": "numerals-memory", "template": "roman-numeral-decoder",
+  "verdict": "pass" }`. Before deleting the template, copy it to
+  `tests/acceptance/fixtures/numerals-good.html` and change that line to
+  `"file": "fixtures/numerals-good.html"` (the same shape as the lines around it).
+- e2e specs with rows or tests for these files: `friction-timing.spec.ts`, `metronomes.spec.ts`,
+  `friction-ear.spec.ts`, `friction-intonation.spec.ts`, `friction-reading.spec.ts`,
+  `friction-theory.spec.ts`, `phone-fit.spec.ts`, `shapes-and-ear.spec.ts`, `theory-hints.spec.ts`,
+  `ux-batch-2.spec.ts`, `competitor-templates.spec.ts`, `writing-and-analysis.spec.ts`. In each one
+  remove only the parts about these ten files.
+- `templates/standard-metronome.html` mentions other metronomes in its instructions. If it names
+  Metric Modulation, remove that mention (and raise its `version`).
+- Any other template whose text points the musician to one of the ten by name: grep the titles
+  ("Echo a Phrase", "Functional Ear", "Note Ear", "Practice Timer", "Vibrato", "Placement",
+  "Accidental Helper", "Keyboard Note Finder", "Roman Numeral Decoder", "Metric Modulation") in
+  `templates/` and `apps/web/src/`, and remove or reword each mention.
+
+**Saved routines.** A routine can have a step that opens one of these ten. Find out what happens
+when that step's template no longer exists: in `apps/web/src/services/routines.ts` and the routine
+player under `apps/web/src/practice/`, follow a drill whose `source.kind` is `"template"` and whose
+file is not in `TEMPLATES`. The Tone Row Matrix removal (commit `c289bd6f`) left this as it was, so
+there may be no special handling. If the step shows a blank or broken page, make it show "This tool
+was removed from Practice Lab." with the routine's usual Next button, and add a test. If it already
+copes, write what it does under Notes.
+
+Add a unit test in `apps/web/src/library/templates.test.ts` (create it beside `templates.ts` if there
+is none; otherwise add to the closest existing test) that every one of the ten is in `TEMPLATE_IDS`
+and none is in `TEMPLATES`.
+
+Check: the standard checks, then the e2e specs you edited.
+
+Commit: `Remove ten templates: Metric Modulation, Echo a Phrase, Functional Ear, Note Ear, Practice
+Timer, Vibrato and Range Coach, Sight-Reading Placement, Accidental Helper, Keyboard Note Finder,
+Roman Numeral Decoder (Bryan, 10 December)`.
+
+**Note for Bryan (already decided here, say so in the final report):** metric modulation is no longer
+in any template. Someone who wants it asks the AI builder. If Bryan wants it kept inside Standard
+Metronome instead, that is a follow-up.
+
+## Task 2: Improv Jam Tracks → Chord Play-Along
+
+Model: mid. Read both files fully first.
+
+Bryan wants the jam-track practice to stay possible. Chord Play-Along (`templates/chord-play-along.html`)
+uses the same band and already has grooves and "Through the keys". It is missing three things. Add
+them, **then** retire `improv-jam-tracks`. Do the adding first, while `templates/improv-jam-tracks.html`
+is still there to copy from.
+
+Add to Chord Play-Along:
+
+1. **The scale to improvise with.** A new setting `scale`, label "Show the scale on", options
+   `none` ("Nothing"), `keyboard` ("Keyboard"), `fretboard` ("Guitar fretboard"), default `none`. And a
+   boolean setting `pentatonic`, label "Simpler scale (pentatonic)", default `false`. When `scale` is
+   not `none`, show the scale that fits the **current chord** (and follows the key as "Through the
+   keys" moves) with the root marked, under the chord display. Copy how Jam Tracks works out and draws
+   its scale (search that file for `show`, `pentatonic`, `lab-keyboard`, `lab-fretboard`). Put the two
+   controls in Chord Play-Along's Advanced section, with the other options.
+2. **Random key order.** Add an option to the existing `keys` setting: `{ "value": "random", "label":
+   "A random key each time" }`. Each time through, pick a key that isn't the current one (use
+   `lab.random.pickNew` as other templates do).
+3. **The vamps as Examples.** In the `<select id="examples">`, add an `<optgroup label="Vamps to
+   improvise over">` with one option for each Jam Tracks vamp that isn't already an example. Take the
+   chords from the `vamp` table in `improv-jam-tracks.html` (written in C), and give each the
+   `data-groove` and `data-bass` that suit it: Dorian vamp (i7–IV7), Rock (I–♭VII–IV–I), Minor
+   (i–♭VI–♭VII–i), Fusion (i9–IV13), ii–V–I in C. If a Jam Tracks feel has no matching option in the
+   `drums` setting, use the closest one that exists. Don't add new grooves.
+
+Then:
+
+- Raise Chord Play-Along's `version` by 1. Add one sentence to its `description` and `instructions`
+  saying you can show the scale to improvise with and take a vamp through all twelve keys.
+- Run [the checklist](#the-checklist-for-taking-one-template-out) for `improv-jam-tracks` (slug
+  `jam-tracks-all-12-keys`) as **retired** to `chord-play-along`. `<dest>` is
+  `/practice/chord-progression-play-along`, `<dest-edit>` is `/templates/chord-play-along/edit`.
+- In `templates.ts`, add to `RETIRED_PRESETS`:
+  `"improv-jam-tracks": { progression: "Dm7 G7 Cmaj7 Cmaj7", drums: "swing", bass: "walking", keys: "5", scale: "keyboard" }`
+  and to `RETIRED_KEYS`: `"improv-jam-tracks": { show: "scale" }` (Jam Tracks' `show` used the same
+  three values).
+- Add a case to `apps/web/src/services/routines.test.ts`, copying the `song-chord-map` case, that a
+  drill from `improv-jam-tracks` with `{ show: "fretboard", bpm: 120 }` gets
+  `{ …the presets, scale: "fretboard", bpm: 120 }`.
+- In `seo.ts`, update the `chord-play-along` page's `description`, `trains` and `example` so someone
+  searching "jam tracks in all 12 keys" still finds what they need. Add Jam Tracks' search words to
+  Chord Play-Along's entry in `template-match.ts` and one sentence to its `search-details.ts` entry.
+- Tests that open `improv-jam-tracks`: `generate.spec.ts:208`, `jam-clicks.spec.ts`,
+  `clock-start-webkit.spec.ts`, `friction-playalong.spec.ts`. Each tests shared behaviour (the band,
+  the clock, editing a template). Point them at `chord-play-along`, changing selectors as needed.
+  If one can't be moved because it tests a Jam Tracks-only control, delete that one test and say so in
+  Notes.
+- Add an e2e test to `friction-playalong.spec.ts`: open Chord Play-Along, set "Show the scale on" to
+  Keyboard, press Play, and expect the keyboard to be visible with at least one highlighted key.
+
+Check: standard checks; `friction-playalong`, `jam-clicks`, `clock-start-webkit`, `generate` specs.
+
+Commit: `Chord Play-Along shows the scale, random keys and vamp examples; Improv Jam Tracks retired
+into it (Bryan, 10 December)`.
+
+## Task 3: one reader for notes, intervals and chords
+
+Model: **strong** recommended. Three files of 700–1,150 lines become one.
+
+- **Survivor:** `note-reader` (keeps its file, id and slug `note-reading-practice`).
+- **Retired into it:** `interval-reader` (slug `interval-identification-practice`) and `chord-reader`
+  (slug `chord-identification-practice`).
+- **Leave `scale-reader` alone.** Bryan didn't name it.
+- New title: **"Note, Interval and Chord Reader"**.
+
+How:
+
+1. Read all three files. List each one's settings (key, type, default, options) in Notes before
+   changing anything.
+2. Add a setting `read`, label "Read", options `notes` (default), `intervals`, `chords`. Note Reader
+   already has a `mode` setting (it includes `race`), so don't reuse that key.
+3. **The mode must be on screen, not in Settings or Advanced.** Put a three-button switch at the very
+   top of the tool, above the staff: "Notes", "Intervals", "Chords". Use the same markup other
+   templates use for an on-screen choice (look for `lab-segmented`, `role="radiogroup"` or a
+   `.lab-tabs` row in `templates/`, and copy that pattern). Pressing a button sets `read` with
+   `lab.settings.set` and starts a fresh question. The chosen button must show as selected
+   (`aria-pressed` or `aria-checked`).
+4. Keep each mode's behaviour as it is today: the question, the answer buttons, typing answers, MIDI
+   or microphone answers, hints, the review of missed items, challenge or race, and stats. The
+   simplest safe structure is three sections in one file, each holding one old tool's markup and
+   script almost unchanged, with only the chosen one shown and running. Wrap each old script in its
+   own function (`function notesMode() { … }`) so their variables don't collide, and give ids a prefix
+   where two tools used the same id. Share only the clef and other settings that mean the same thing
+   in all three.
+5. Settings that only apply to one mode: keep them. The manifest has no way to hide a setting by
+   mode, so prefix the label with the mode ("Intervals: largest interval"). If two tools used the
+   same key for different things, rename one and record it in `RETIRED_KEYS` (step 9).
+6. Stats and "review" data are stored per tool. Check how each file names what it stores
+   (`lab.storage`, `lab.memory`, `lab.spaced`) and make sure the three modes don't overwrite each
+   other: use a separate key per mode.
+7. Raise `note-reader`'s `version` by 1. Rewrite `description` and `instructions` to cover the three
+   modes in a few sentences.
+8. Run [the checklist](#the-checklist-for-taking-one-template-out) for `interval-reader` and
+   `chord-reader` as **retired** to `note-reader`. `<dest>` is `/practice/note-reading-practice`,
+   `<dest-edit>` is `/templates/note-reader/edit`.
+9. `templates.ts`: `RETIRED_PRESETS` gets `"interval-reader": { read: "intervals" }` and
+   `"chord-reader": { read: "chords" }`. If either old tool had a setting whose key now has a prefix
+   or new name, add it to `RETIRED_KEYS`. Add `routines.test.ts` cases for both.
+10. `seo.ts`: update the `note-reader` page (title "Note, Interval and Chord Reading Practice",
+    description, trains, example) to cover all three. Merge the search words and details.
+11. Tests: `staff-reading.spec.ts`, `theory-hints.spec.ts`, `merge-note-reader.spec.ts`,
+    `settings.spec.ts`, `packages/sdk/src/hints.test.ts` (it names `chord-reader`). Move the interval
+    and chord tests to open `note-reader`, press the mode button, then do what they did. Add one new
+    test: all three mode buttons are visible without opening Settings, and pressing each shows that
+    mode's question.
+12. Check at phone width (375 px): the three buttons fit on one row.
+
+Check: standard checks; `staff-reading`, `theory-hints`, `merge-note-reader`, `settings`, `phone-fit`.
+
+Commit: `Note, Interval and Chord Reader: three readers in one tool with the mode on screen (Bryan,
+10 December)`.
+
+## Task 4: one tool for key signatures
+
+Model: mid.
+
+- **Survivor:** `key-signature-reader` (slug `key-signature-identification`).
+- **Retired into it:** `key-signature-writer` (slug `key-signature-practice`), which is only 334 lines.
+- New title: **"Key Signatures: Read and Write"**.
+
+How: the same method as Task 3, with two modes.
+
+1. Setting `task`, label "Practise", options `read` (default, "Name the key") and `write` ("Write the
+   signature"). An on-screen two-button switch at the top, same pattern as Task 3.
+2. Write mode is Key Signature Writer's markup and script (it uses `<lab-staff-input>`), in its own
+   function. Share the clef setting.
+3. Separate stored stats and review data per mode.
+4. Raise the version, rewrite description and instructions.
+5. Checklist for `key-signature-writer`, **retired** to `key-signature-reader`. `<dest>` is
+   `/practice/key-signature-identification`, `<dest-edit>` `/templates/key-signature-reader/edit`.
+   `RETIRED_PRESETS`: `"key-signature-writer": { task: "write" }`. Add a `routines.test.ts` case.
+6. `packages/generator/src/prompt-variants.ts`, `CURATED_EXAMPLES_V1`: replace
+   `"key-signature-writer.html"` with `"key-signature-reader.html"` (it now shows `<lab-staff-input>`).
+   Keep alphabetical order; update the comment.
+7. `key-signature-reader.html` mentions `key-signature-writer` somewhere (a link or a note): remove it.
+8. Tests: `friction-theory.spec.ts` (four mentions of the writer), `theory-hints.spec.ts`,
+   `staff-reading.spec.ts`, `phone-fit.spec.ts`. Move the writer's tests to the survivor with the mode
+   button pressed. Add a test that both buttons are visible without opening Settings.
+
+Check: standard checks; those four specs.
+
+Commit: `Key Signatures: Read and Write in one tool with the mode on screen (Bryan, 10 December)`.
+
+## Task 5: Score Player hint and the Staff Paper name
+
+Model: cheap.
+
+**Score Player** (`templates/score-player.html`). The instructions already explain tapping a stave,
+but instructions are behind a button. Add a line the musician sees:
+
+- Under the score, shown only when the open score has **two or more staves** and none is shown alone:
+  "Click a stave to show just that one. Every part still plays."
+- When one stave is shown alone, the line reads: "Showing one stave. Click it again, or Show all
+  staves, to bring the rest back."
+- Use a `<p class="lab-muted">`. Find where the file knows how many parts there are (`info.parts`) and
+  where it shows a stave alone (search "stave shown alone") and update the line in both places.
+- Raise `version`. Add a test to the existing Score Player spec (`grep -ln score-player tests/e2e`):
+  open the sample score and expect the first sentence to be visible.
+
+**Staff Paper** (`templates/staff-paper.html`): change the manifest `title` to
+`"Print Blank Staff Paper"` and raise `version`. Keep the file, id and slug. Then
+`grep -rn "Staff Paper" apps/web/src templates tests scripts packages` and update every place that
+shows or expects the old title, **except** "Staff Paper" inside other words' meaning (e.g. the
+`seo.ts` page title may keep "Printable Staff Paper" since people search for that; only make sure the
+card title and the tool's own heading say "Print Blank Staff Paper").
+
+Check: standard checks; the Score Player spec; `print-and-rows.spec.ts` if it names Staff Paper.
+
+Commit: `Score Player says a stave can be shown alone; Staff Paper is now Print Blank Staff Paper
+(Bryan, 10 December)`.
+
+## Task 6: Rhythm Reading, tap along from the start
+
+Model: mid.
+
+File: `templates/rhythm-reading.html`. Today a round is: one bar of count-in, one bar where the rhythm
+plays ("Listen…", `LISTEN_BAR`), then four bars you tap (`TAP_BARS`). Taps during the listening bar
+are ignored and the tool says "Not yet: listen to this bar first." (around line 965). The on-screen
+text says "Press play, listen once, then tap."
+
+Change it to:
+
+1. **Tapping during the listening bar is welcome.** Remove the "Not yet: listen to this bar first."
+   message. Taps in that bar still don't count toward the score (keep the comment near line 738 true),
+   but they get the same pad flash and sound as any tap, and no telling-off.
+2. **Say when scoring starts.** During the listening bar the phase line reads
+   "Listen and tap along. Scoring starts in 4…" and counts down each beat ("…3", "…2", "…1"). Use the
+   bar's real number of beats, not a fixed 4. On the first scored beat it changes to the existing
+   "Your turn: bar 1 of 4".
+3. **Show it as well as say it.** The rhythm's bar on screen gets a visible state for "warm-up" (a
+   muted outline) and "counting" (the accent colour) so the change is seen at a glance. Use existing
+   `--lab-*` colours. Announce the change once with `lab.announce("Scoring now")`.
+4. Change the idle text from "Press play, listen once, then tap." to
+   "Press play and tap along. The first bar is a warm-up." (two places, around lines 486 and 848).
+5. Update the manifest `instructions` to match: "Press Play: after a bar of count-in the rhythm plays
+   once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored." Keep the
+   rest of that text.
+6. One-take sight-reading mode (`oneTake()`) and imported passages are **not** changed.
+7. Raise `version`.
+
+Tests: find the spec (`grep -ln rhythm-reading tests/e2e`). Add: press Play, tap during the listening
+bar, expect no "Not yet" text and expect the phase text to contain "Scoring starts in". Fix any test
+that expected the old wording.
+
+Commit: `Rhythm Reading: tap along through the warm-up bar, with a countdown to scoring (Bryan,
+10 December)`.
+
+## Task 7: Trade Fours, a mode that hears your notes
+
+Model: **strong** recommended (new scoring logic).
+
+File: `templates/trade-fours.html`. Today: the bandmate plays a rhythm phrase, you tap or clap it
+back, and timing is scored. Modes are `echo` and `answer`. Keep both exactly as they are.
+
+Add a third option to the `mode` setting: `{ "value": "notes", "label": "Echo the notes (it listens)" }`.
+
+In `notes` mode:
+
+1. The bandmate plays a short **melody** (pitches and rhythm) instead of a rhythm on one sound. Build
+   it with `lab.randomizer.seeded(seed).melody({ key, mode, range, motion: "step", rhythm,
+   endOnTonic: false })` (see "lab.randomizer" in `packages/sdk/REFERENCE.md`), using the rhythm the
+   tool already rolls for the level.
+2. **Every phrase starts on the same note.** Add a setting `startNote`, label "Starting note",
+   options C, D, E, F, G, A, B♭ (default C). The first note of every phrase is that note (in the
+   octave nearest the middle of the range). The key is that note's major key. Show "Starts on C" on
+   screen beside the phrase counter the whole time. If the rolled melody doesn't start there, replace
+   its first note.
+3. The musician plays it back on their instrument. Listen with the microphone as Sing-Back does
+   (`templates/sing-back.html`: `lab.mic.start()`, `lab.mic.onPitch`) and also accept a MIDI keyboard
+   if the template that Sing-Back copies does. Turn pitch readings into played notes: a new note is a
+   pitch that stays within 60 cents of one semitone for at least 80 ms.
+4. **Liberal scoring.** For each note of the phrase, in order, find a played note that matches:
+   - pitch: same note name **in any octave**, or within one semitone of it;
+   - timing: within **a quarter of a beat plus 120 ms** of where it was in the phrase (shifted by the
+     trade length), after the tool's latency offset.
+   Extra notes cost nothing. The score for the trade is matched notes ÷ phrase notes. Words:
+   80% or more "Got it", 50–79% "Close", under 50% "Have another go". Never show a red "wrong".
+   After a trade, show the phrase's note names with a tick on each matched one.
+5. Mode switch on screen: Trade Fours has its mode in Settings today. Leave `echo`/`answer` where
+   they are, and add a visible two-button row at the top: "Tap the rhythm" and "Play the notes".
+   "Tap the rhythm" uses whichever of echo or answer is set; "Play the notes" sets `mode: notes`.
+6. The bandmate's sound in notes mode: use the `call` setting's instrument, but not `drums` (fall back
+   to vibraphone).
+7. Put the matching in a small pure function at the top of the script
+   (`matchPhrase(phrase, played, { beat })` returning `{ matched: boolean[], score }`), and unit-test
+   it in a new `templates/trade-fours.test.ts`, the way `templates/polyrhythm-trainer.test.ts` tests
+   its template's function. Cases: exact; all an octave low; one semitone off; late by a quarter
+   beat; half the notes missing; extra notes ignored.
+8. Raise `version`; update description and instructions (one sentence each for the new mode).
+9. `apps/web/src/sandbox/tuner-offer.ts` lists `trade-fours` in `NO_TUNER` because it only heard
+   rhythm. Now it hears pitch: remove it from that set and fix the test.
+
+Tests: the unit test above, and an e2e test that the two mode buttons are visible, pressing "Play the
+notes" shows "Starts on C", and Start runs without an error in the console.
+
+Commit: `Trade Fours: play the notes back, scored generously, always from the same starting note
+(Bryan, 10 December)`.
+
+## Task 8: Intonation Drone with instrument sounds
+
+Model: mid.
+
+File: `templates/intonation-drone.html`. The **Tone** select (`<select id="wave">`, around line 314)
+offers sine, triangle and sawtooth, played by `lab.sound.drone(pitch, { waveform, volume, fade })`.
+
+1. Find what sustained instrument sounds the SDK has. Read "lab.sound" in `packages/sdk/REFERENCE.md`
+   and `packages/sdk/src/sound-catalog.ts`. Chord Play-Along's "Chord sound" setting lists some
+   (`organ`, `strings`, `electric-piano`). You want sounds that can hold a note for a long time:
+   organ, strings, cello, and any wind or voice pad the catalog has.
+2. **First choice:** if `lab.sound.drone` (in `packages/sdk/src/sound.ts`, around line 961) can take
+   an instrument, use it. **If it can't**, add an `instrument` option to `drone()`: when given, the
+   drone plays that instrument's sample for the pitch, looped with a short crossfade so it never runs
+   out, and `setPitch`, `setVolume` and `stop` keep working. Sounds that decay (piano, guitar, vibes)
+   are not offered. Add a unit test beside the SDK's other sound tests, and document the option in
+   `REFERENCE.md` (there is a test, `reference-coverage.test.ts`, that checks the reference lists
+   every call).
+   **An SDK change is a bigger step: if looping a sample cleanly takes more than about an hour, stop,
+   write what you found in Notes, and leave this task for a stronger model.**
+3. In the template, add the instruments to the Tone select under an `<optgroup label="Instruments">`,
+   keeping the three waveforms under `<optgroup label="Plain tones">`. Default stays triangle.
+4. The added notes (fifth, third, octave, chord) use the same sound as the root.
+5. The pure-interval tuning must still be exact: the instrument sample is re-pitched to the exact
+   frequency the tool asks for, not to the nearest equal-tempered note. Check by reading how the
+   sample's playback rate is set.
+6. Raise `version`; mention instrument sounds in the description.
+
+Tests: in `friction-intonation.spec.ts`, add: choose an instrument tone, press play, expect no console
+error and the play button to show it's playing. (Sound stays muted.)
+
+Commit: `Intonation Drone: organ, strings and other instrument sounds for the drone (Bryan,
+10 December)`.
+
+## Task 9: Tab Riff Trainer keeps the current bar centered on a phone
+
+Model: mid.
+
+File: `templates/tab-riff-trainer.html`. Around line 1534 the tab scrolls to the current note with
+`tab.noteElement(index)?.scrollIntoView({ block: "nearest" })`. `nearest` only scrolls when the note
+has left the box, so on a phone the bar being played sits at the edge or half hidden.
+
+1. Make the scroll follow the **bar**, not the note: when the bar being played changes, scroll so
+   that bar's line of tab is centered in the tab's scrolling box, vertically, and (if the tab scrolls
+   sideways) horizontally too. Use `scrollIntoView({ block: "center", inline: "center", behavior:
+   "smooth" })` on the element for the bar's first note, or set `scrollTop`/`scrollLeft` on the
+   scrolling box yourself if `scrollIntoView` also moves the whole page (it must not: the page itself
+   stays still, only the tab's box scrolls). Honour `prefers-reduced-motion` (no smooth scrolling).
+2. Mark the current bar so it stands out: a soft background band (`var(--lab-surface-2)`) behind the
+   bar being played. If `<lab-tab>` has an attribute or part for this, use it (check
+   `packages/sdk/REFERENCE.md`, "lab-tab"); otherwise position a highlight element behind it.
+3. On phones (`@media (max-width: 520px)`), make sure the tab box is tall enough to show the whole
+   current line plus part of the next one, and that Play and the tab are on screen together at
+   375 × 667.
+4. Don't scroll while the musician is dragging the tab themselves: skip auto-scroll for 3 seconds
+   after a touch or wheel on the tab box.
+5. Looping a section: when the loop jumps back, the first bar of the loop is centered again.
+6. Raise `version`.
+
+Tests: there is a Tab Riff spec (`grep -ln tab-riff-trainer tests/e2e`). Add a phone-sized test
+(375 × 667, `hasTouch: true`): load the built-in riff, press Play, wait for bar 3, and check the
+current note's bounding box is inside the tab box and its vertical centre is within 30% of the box's
+centre.
+
+Commit: `Tab Riff Trainer: the bar being played stays centered and highlighted on a phone (Bryan,
+10 December)`.
+
+## Task 10: random progressions that follow the rules of harmony
+
+Model: **strong** recommended (music theory judgement).
+
+Code: `packages/sdk/src/randomizer.ts` (893 lines) and its tests `randomizer.test.ts`. The template
+is `templates/practice-randomizer.html` ("Random Chord Progression and Rhythm"). Level `color`
+("A few from outside the key") swaps in secondary dominants and borrowed chords (`applyColor`, around
+line 639; chord functions around lines 300–450).
+
+Bryan's rule: a progression must sound good, with outside chords too. Make these rules true for
+**every** level, and prove each with a test that rolls 500 seeds:
+
+1. A **secondary dominant** (V/x or V7/x) is always followed by its target x (or by x's seventh
+   chord). Never by anything else, never at the very end of the progression, and never before a
+   locked chord that isn't its target.
+2. A **borrowed iv** (minor iv in major) goes to I or to V. A **borrowed ♭VII** goes to I or to IV.
+   A **borrowed ♭VI** (if used) goes to ♭VII or V. In minor, a borrowed major **IV** goes to V or i.
+3. **V** (or V7) goes to I, vi (deceptive), or stays dominant (V → V7). It doesn't go to ii or IV,
+   except the blues-style V–IV–I in the `simple` level, which stays allowed.
+4. **vii°** goes to I (or i). **ii** goes to V or vii°. **IV** goes to V, I, ii or vii°.
+5. The progression starts on the tonic (it does today) and the **last chord leads back to the
+   first**: it is V, V7, IV, ♭VII or a secondary dominant's target that is itself one of those.
+6. No more than **one outside chord in any two neighbouring chords**, and at most one outside chord
+   per four chords. Two outside chords never sit side by side unless the first is the secondary
+   dominant of the second.
+7. No chord twice in a row (true today). The same root with a different quality twice in a row
+   (IV then iv) is allowed only as IV → iv → I.
+8. Locked chords are never changed. When the locks make a rule impossible, the rule gives way to the
+   lock, and only at that spot.
+9. The same seed and options still give the same roll (it is "seeded"). Existing tests that pin exact
+   output for a seed may need new expected values **only** where a rule above changed the roll. Don't
+   loosen any other test.
+
+How: write the rules as one function `followsHarmony(chords, { mode, level, locked })` that returns
+the list of broken rules (empty when fine). Use it in the tests. In `applyColor` and wherever chords
+are picked, check a candidate swap with it before accepting; when no swap passes, keep the diatonic
+chord.
+
+Also in the template: under the chords, the "why" line (if there is one showing each chord's
+function) should name an outside chord's job in plain words: "V7 of ii: pulls to Dm", "borrowed from
+C minor". If there is no such line, add one small muted line. Raise the template's `version`.
+
+`packages/sdk/REFERENCE.md`, the `progression(…)` row: add one sentence listing the guarantees.
+
+Tests: `npx vitest run packages/sdk/src/randomizer.test.ts`, then the standard checks and the spec
+that opens `practice-randomizer`.
+
+Commit: `Random progressions: outside chords resolve the way harmony expects, checked over 500 rolls
+per level (Bryan, 10 December)`.
+
+## Task 11: Transcribe by Ear gives a dependable chord chart
+
+Model: **strong only.** This is research plus engineering. Don't give it to a cheap model. It can run
+after everything else has shipped; it must not hold up tasks 1–10.
+
+What Bryan wants: record yourself playing (or open a recording), and get an accurate chord chart
+back, on recordings of a decent length, every time.
+
+Today: `templates/transcribe-helper.html` has **Find the chords**. It sends up to 90 seconds to
+`lab.media.transcribe` (Spotify's Basic Pitch, in a Web Worker in `apps/web/src/sandbox/`), then
+`lab.theory.chordTimeline` (`packages/sdk/src/chord-timeline.ts`) scores chord shapes on the notes and
+smooths with Viterbi. An earlier plan for making this sturdier is
+[song-chord-map-robust.md](song-chord-map-robust.md): read it first, its steps 1–6 still apply.
+
+Limits that are already decided:
+
+- It runs **in the browser**. There is no audio server. No model over a few tens of MB (Bryan,
+  9 December: no multi-GB models in users' browsers): nothing in the hundreds of MB or GB.
+- **Licence must allow a paid product.** Essentia.js is AGPL: don't use it without Bryan's OK.
+  madmom's trained models are non-commercial: don't use them. Check the licence of the code **and**
+  of the trained weights for anything you pick, and write both in the plan.
+- The music engine fails soft: if analysis fails, the tool still works as a player and says why.
+
+Steps:
+
+1. **Research (write it up before coding)** in a new section at the end of
+   `song-chord-map-robust.md`: the open-source chord recognisers and transcribers that could run in a
+   browser (as ONNX or TF.js), with size, licence, published accuracy (MIREX-style weighted chord
+   symbol recall on majmin and sevenths), and whether it handles solo guitar or piano recorded on a
+   phone. Candidates to look at: Basic Pitch (what we have), the BTC chord transformer, crema's chord
+   model, Chordino/NNLS-Chroma (algorithmic, check licence), autochord, ChordMini's models, Omnizart.
+   Recommend one of: a small chord model run with onnxruntime-web, or a better feature front end
+   (chroma + bass + beats) feeding our own `chordTimeline`. Say what "most accurate that fits our
+   limits" is, with numbers.
+2. **Build a test set first:** at least 12 short recordings with the chords written by hand (solo
+   guitar strummed, fingerpicked, piano, guitar and voice; clean and phone-quality; one in a detuned
+   tuning; 30 s to 5 min). Use recordings we may keep in the repo (make them with the app's own
+   instruments via `lab.render`, plus Bryan's own if he gives some). Put them in
+   `tests/fixtures/chords/` with a JSON answer file each.
+3. **Measure today's accuracy** on the set (share of time with the right root and quality), in a
+   script under `scripts/`. This is the baseline.
+4. **Implement** the recommended approach behind `lab.media.transcribe` / `lab.theory.chordTimeline`
+   so the template's code barely changes. Requirements:
+   - Works on recordings up to **6 minutes**: analyse in windows with overlap, in the worker, with a
+     progress bar and a Cancel button. Memory stays flat (don't hold the whole analysis in one array).
+   - Beats found first; one chord per beat or half bar; changes land on beats.
+   - Tuning offset estimated, so a guitar tuned a little flat still names the right chords.
+   - Every failure has a plain message and a way forward: too quiet, too short (under 4 s), no clear
+     chords, unsupported file, ran out of memory, cancelled. No spinner that never ends: a time limit
+     with a message.
+   - The result is a **chord chart**: bars in rows of four, a chord per bar or half bar, the key
+     ("Key: G major, likely"), and tempo. "Copy chart" as text, and "Open in Chord Play-Along" (the
+     chart text goes into its `progression` setting through `lab.openLink` or the way templates link
+     to each other today).
+   - Low-confidence spots show the two best guesses ("C or Am7?") instead of a blank.
+5. **Record → chart in one go.** The tool's first screen offers "Record yourself" beside "Open a
+   recording". After you stop recording, it finds the chords without another press.
+6. **Measure again.** Ship only if accuracy on the set went up and every recording produced a chart.
+   Put the before and after numbers in the plan doc.
+7. Update the description, instructions, `seo.ts` page and `search-details.ts` so the tool's first
+   promise is "play it, get the chords". Raise `version`.
+8. e2e: a test that opens a fixture recording, finds the chords, and checks the chart has the right
+   number of bars and at least 80% of the hand-written chords. A second that a 4-minute file finishes
+   and can be cancelled.
+
+Commit in steps (research; test set and baseline; engine; template; tests).
+
+## Task 12: finish
+
+Model: cheap for the lists; the orchestrator reviews and deploys.
+
+1. **Pictures.** `scripts/template-images.ts` makes the practice-page pictures. For every template
+   whose screen changed (Chord Play-Along, Note Reader, Key Signature Reader, Trade Fours, Rhythm
+   Reading, Print Blank Staff Paper if its heading shows), update its entry if the selectors moved and
+   re-shoot only those (read the top of the script for how to run it for chosen files; run it through
+   `scripts/heavy.sh`). Commit the changed `.jpg` and `.webp` files by name.
+2. **AI builder examples.** Run `npm run bench -- --dry` (free, no AI calls). It prints which SDK
+   features the curated examples no longer show, and the prompt size. Paste the output under Notes. If
+   a feature that used to be covered is now missing, tell the orchestrator; don't add templates to the
+   list on your own.
+3. **Docs.**
+   - `templates/README.md`: the table matches the files in `templates/` (rows removed, merged tools
+     described, new title).
+   - `docs/code-architecture/02-repository-map.md`: fix the template count if it gives one.
+   - `docs/plans/app-store-listing.md` and `docs/proposals/templates-and-tool-ideas.md`: if they name
+     a removed template as something the app has, fix the sentence.
+   - `docs/features/`: `grep -rln` each removed title; fix what describes the present.
+   - This file: set Status to done, tick the boxes, keep the Notes.
+   - `docs/README.md`: add this plan to the plans list.
+4. **Count.** `ls templates/*.html | wc -l` should be **37** after tasks 1–4
+   (51 before: 10 removed in Task 1, 1 in Task 2, 2 in Task 3, 1 in Task 4). If it isn't, say so in
+   Notes and give the real numbers.
+5. **Full checks**, each through `scripts/heavy.sh`: `npm run typecheck`, `npx vitest run
+   --maxWorkers=4`, `cd apps/worker && npx vitest run`, `npx playwright test --workers=2`.
+6. **Handoff.** In `docs/session-handoff.md`: remove the In flight line, add a Log entry (what
+   changed, commits, what wasn't checked), update Current state's template facts, and list Task 11 in
+   Open tasks if it isn't done.
+7. Tell the orchestrator the branch is ready. The orchestrator reviews
+   `git diff main...claude/templates-chat-reduction-5e1661`, merges, tests and deploys per
+   [rules.md](../rules.md#deploying). **Parts to deploy:** app (templates, redirects, pages),
+   **Worker** (its AI builder bundles the templates and the curated list), and **sandbox** if
+   `packages/sdk` changed (tasks 8, 10, 11 change it). Remind Bryan about the paid-key limit when
+   deploying the Worker, as CLAUDE.md asks.
+
+## Progress
+
+- [ ] Task 1: remove ten templates
+- [ ] Task 2: Jam Tracks into Chord Play-Along
+- [ ] Task 3: one reader (notes, intervals, chords)
+- [ ] Task 4: one key signature tool
+- [ ] Task 5: Score Player hint, Staff Paper name
+- [ ] Task 6: Rhythm Reading warm-up bar
+- [ ] Task 7: Trade Fours notes mode
+- [ ] Task 8: Intonation Drone instruments
+- [ ] Task 9: Tab Riff Trainer phone centering
+- [ ] Task 10: harmony rules for random progressions
+- [ ] Task 11: Transcribe by Ear chord chart (strong model; may ship later)
+- [ ] Task 12: pictures, docs, full checks, handoff
+
+## Who should do which task
+
+| Tasks | Model | Why |
+| --- | --- | --- |
+| 1, 5, 12 | cheapest | Mechanical: a checklist and text changes. |
+| 2, 4, 6, 8, 9 | mid | One template each, clear steps, some judgement. |
+| 3, 7, 10 | strong, or mid with a strong review | Big merge, new scoring logic, music theory. |
+| 11 | strong only | Research, model choice, licences, accuracy measured. |
+
+All tasks touch shared files (`templates.ts`, `seo.ts`, `practice-routes.ts`, `firebase.json`,
+`template-images.ts`), so **one worker at a time, in the order above, on this one branch.** Don't
+run two of them in parallel. Tasks 1–10 and 12 can ship without Task 11.
+
+## Decisions made while planning (Bryan can overrule)
+
+- **Metric modulation** is not kept in any template (he named Jam Tracks' function as the one to
+  keep; the AI builder can make a metric modulation tool on request).
+- **Removed, not merged:** the ten in Task 1. Their old addresses go to the nearest remaining tool,
+  or to `/templates`. Saved copies people made keep working. What a saved routine step does when
+  its template is gone is checked in Task 1.
+- **Scale Reader** stays its own tool (not named in the request).
+- **Survivors:** `note-reader` and `key-signature-reader` keep their addresses; the others redirect.
+- **Keyboard note naming** no longer has a template once Keyboard Note Finder goes (Keyboard Shapes
+  covers intervals and chords only).
+- **Staff Paper** keeps its file, id and address; only the title changes.
+
+## Notes from the work
+
+_Write here: anything that didn't match the plan, tests deleted and why, the settings lists from
+Tasks 3 and 4, the `bench --dry` output, and what wasn't checked._
