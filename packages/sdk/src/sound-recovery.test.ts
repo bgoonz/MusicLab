@@ -143,6 +143,24 @@ describe("lab.sound after the phone paused it", () => {
     expect(w.contexts).toHaveLength(1);
   });
 
+  it("before sound ever ran, a later press asks again and ends the waiting start (a finger going down on an iPhone)", async () => {
+    const w = world();
+    w.pause();
+    let first = false;
+    void w.sound.unlock().then(() => (first = true));
+    await vi.advanceTimersByTimeAsync(500);
+    expect(first).toBe(false);
+    // The press: this time the context answers.
+    w.current().stuck = false;
+    let second = false;
+    void w.sound.unlock().then(() => (second = true));
+    await vi.advanceTimersByTimeAsync(10);
+    expect(w.current().state).toBe("running");
+    expect(first).toBe(true);
+    expect(second).toBe(true);
+    expect(w.contexts).toHaveLength(1);
+  });
+
   it("a context that played before and won't resume is replaced, carrying volume, effects, samples and drones", async () => {
     const w = world();
     await w.sound.unlock();
