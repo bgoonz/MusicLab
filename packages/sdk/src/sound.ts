@@ -13,6 +13,7 @@ import {
   type EffectsInput,
   type FxFactory,
 } from "./effects";
+import { loopPlan, sampleFor } from "./drone-loop";
 import { createSampleLibrary } from "./samples";
 import {
   DRUM_KIT,
@@ -96,6 +97,11 @@ const DRUM_STAND_IN: Record<SampledDrum, SynthDrum> = {
   "woodblock-low": "rim",
 };
 
+/** Sampled instruments that hold a note, so a drone can loop them: bowed, blown, organ and voices. */
+export const DRONE_INSTRUMENTS = SAMPLED_INSTRUMENTS.filter(
+  (instrument) => instrument.sustain,
+).map((instrument) => instrument.id);
+
 const isSynthInstrument = (name: string): name is SynthInstrument =>
   (SYNTH_INSTRUMENTS as readonly string[]).includes(name);
 const isSampledInstrument = (name: string): name is SampledInstrumentId =>
@@ -140,6 +146,12 @@ export interface SequenceOptions extends NoteOptions {
 
 export interface DroneOptions {
   waveform?: "sine" | "triangle" | "sawtooth" | "square";
+  /**
+   * A sustaining sampled instrument (organ, strings, cello, choir, flute, …: see DRONE_INSTRUMENTS)
+   * instead of a waveform. Its sample loops with a crossfade so it never runs out, re-pitched to the
+   * exact frequency. Until the samples load (or if they can't) the waveform plays.
+   */
+  instrument?: SampledInstrumentId;
   /** 0–1, default 0.4. */
   volume?: number;
   /** Fade-in seconds, default 0.15. */
@@ -959,20 +971,82 @@ export function createSound(
 
     /** A sustained reference tone. Returns a handle to change or stop it. */
     drone(pitch: Pitch, options: DroneOptions = {}): Drone {
-      const fade = options.fade ?? 0.15;
-      const gain = new Tone.Gain(0).connect(master());
-      const oscillator = new Tone.Oscillator(
-        toFrequency(pitch),
-        options.waveform ?? "sine",
+      const instrument = options.instrument;
+      if (
+        instrument !== undefined &&
+        !(DRONE_INSTRUMENTS as readonly string[]).includes(instrument)
       )
-        .connect(gain)
+        throw new RangeError(
+          `A drone can't hold "${instrument}". Use one of: ${DRONE_INSTRUMENTS.join(", ")}`,
+        );
+      const fade = options.fade ?? 0.15;
+      let frequency = toFrequency(pitch);
+      const gain = new Tone.Gain(0).connect(master());
+      // The waveform plays through its own gain, so it can fade out when an instrument's samples arrive.
+      const toneGain = new Tone.Gain(1).connect(gain);
+      const oscillator = new Tone.Oscillator(
+        frequency,
+        options.waveform ?? (instrument ? "triangle" : "sine"),
+      )
+        .connect(toneGain)
         .start();
       const level = (volume: number | undefined) => clamp01(volume, 0.4) * 0.6;
       gain.gain.rampTo(level(options.volume), fade);
       let stopped = false;
+      let oscillatorOn = true;
+
+      // An instrument: copies of its sample's steady middle, each fading in as the last fades out.
+      // Each copy, with its sample's own frequency and when it starts.
+      const playing = new Map<
+        Tone.ToneBufferSource,
+        { base: number; at: number }
+      >();
+      let loopTimer: number | null = null;
+      const startLoop = (id: SampledInstrumentId) => {
+        const samples = library.samples(id);
+        if (!samples || stopped) return;
+        const context = Tone.getContext();
+        let next = Tone.now() + 0.05;
+        const schedule = () => {
+          while (!stopped && next < Tone.now() + 1.5) {
+            const { note, rate } = sampleFor(samples.notes, frequency);
+            const buffer = samples.buffer(note);
+            const plan = loopPlan(buffer.duration);
+            // Offsets are sample seconds; start, length and fades are heard seconds.
+            const source = new Tone.ToneBufferSource({
+              url: buffer,
+              playbackRate: rate,
+              fadeIn: plan.overlap / rate,
+              fadeOut: plan.overlap / rate,
+              curve: "linear",
+            }).connect(gain);
+            source.onended = () => {
+              playing.delete(source);
+              source.dispose();
+            };
+            playing.set(source, { base: frequency / rate, at: next });
+            source.start(next, plan.from, plan.length / rate);
+            next += plan.every / rate;
+          }
+        };
+        schedule();
+        loopTimer = context.setInterval(schedule, 0.4);
+        toneGain.gain.rampTo(0, 0.3);
+        oscillator.stop("+0.4");
+        oscillatorOn = false;
+      };
+      if (instrument)
+        void library.load(instrument).then((ok) => {
+          if (ok) startLoop(instrument);
+        });
+
       const handle: Drone = {
         setPitch(next, glide = 0.05) {
-          if (!stopped) oscillator.frequency.rampTo(toFrequency(next), glide);
+          if (stopped) return;
+          frequency = toFrequency(next);
+          if (oscillatorOn) oscillator.frequency.rampTo(frequency, glide);
+          for (const [source, { base }] of playing)
+            source.playbackRate.rampTo(frequency / base, glide);
         },
         setVolume(volume) {
           if (!stopped) gain.gain.rampTo(level(volume), 0.05);
@@ -982,10 +1056,15 @@ export function createSound(
           stopped = true;
           drones.delete(handle);
           gain.gain.rampTo(0, fadeOut);
-          oscillator.stop(`+${fadeOut + 0.05}`);
+          if (oscillatorOn) oscillator.stop(`+${fadeOut + 0.05}`);
+          if (loopTimer !== null) Tone.getContext().clearInterval(loopTimer);
+          const end = Tone.now() + fadeOut + 0.05;
+          for (const [source, { at }] of playing)
+            source.stop(Math.max(end, at + 0.01));
           window.setTimeout(
             () => {
               oscillator.dispose();
+              toneGain.dispose();
               gain.dispose();
             },
             (fadeOut + 0.2) * 1000,

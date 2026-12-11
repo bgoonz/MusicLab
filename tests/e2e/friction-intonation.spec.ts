@@ -202,6 +202,45 @@ test("the drone starts, paces long tones and stops", async ({ page }) => {
   await expect(frame.locator("#phase")).toHaveText(/Press play/);
 });
 
+test("the drone plays an instrument's sound, root and fifth alike, without an error (Bryan, 10 December)", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    // Requests to the app's API fail in tests (no Worker runs); only the tool's own errors count.
+    if (
+      message.type() === "error" &&
+      !message.text().startsWith("Failed to load resource")
+    )
+      errors.push(message.text());
+  });
+  page.on("pageerror", (error) => errors.push(error.message));
+  const frame = await openTool(page, "intonation-drone");
+  await openAdvanced(frame);
+  const tone = frame.locator("#wave");
+  await expect(tone.locator("optgroup")).toHaveCount(2);
+  await tone.selectOption("cello");
+  await frame.locator("#add").selectOption("fifth");
+  const play = frame.locator("lab-play-button button");
+  await play.click();
+  await expect(frame.locator("#orb")).toHaveClass(/playing/);
+  await expect(frame.locator("#phase")).toHaveText(/^Drone playing/);
+  // The cello's samples arrive and take over from the stand-in tone.
+  await expect
+    .poll(() => sandboxFrame(page).evaluate("lab.sound.isLoaded('cello')"), {
+      timeout: 15_000,
+    })
+    .toBe(true);
+  await page.waitForTimeout(1500);
+  // A new sound while it plays restarts the drone with it.
+  await tone.selectOption("organ");
+  await expect(frame.locator("#orb")).toHaveClass(/playing/);
+  await page.waitForTimeout(500);
+  await play.click();
+  await expect(frame.locator("#phase")).toHaveText(/Press play/);
+  expect(errors).toEqual([]);
+});
+
 test("the drone fits a 390-pixel phone without sideways scrolling, Advanced open or closed", async ({
   page,
 }) => {

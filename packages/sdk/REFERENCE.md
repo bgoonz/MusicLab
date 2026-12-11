@@ -592,7 +592,7 @@ Durations are Tone times (`"8n"`, `"2n"`) or seconds. `time` defaults to now.
 | `await load(...names)` | Load sampled instruments and/or `"drums"` ahead of time. Call it when the tool starts or when the user picks an instrument. |
 | `isLoaded(name)` | Whether a sampled instrument or `"drums"` is ready. |
 | `instruments` / `drums` | The available names. |
-| `drone(pitch, { waveform, volume, fade })` | A synthesized sustained tone that never runs out. Returns `{ setPitch, setVolume, stop }`. |
+| `drone(pitch, { waveform, instrument, volume, fade })` | A sustained tone that never runs out. Returns `{ setPitch, setVolume, stop }`. With `instrument` (one that holds a note: `organ`, `strings`, `violin`, `viola`, `cello`, `contrabass`, `choir`, a wind or a brass instrument) it loops that instrument's sample with a crossfade, re-pitched to the exact frequency asked for (pure intervals stay pure); the waveform plays until the samples load. |
 | `volume` | Master volume 0–1. |
 | `cancelScheduled()` | Silence the music now: drop notes queued ahead, release playing ones, fade tails and echoes. Drones carry on. `lab.clock`'s stop and pause call it. |
 | `stopAll()` | Silence everything: `cancelScheduled()` and stop every drone. |

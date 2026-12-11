@@ -691,7 +691,7 @@ Model: cheap for the lists; the orchestrator reviews and deploys.
 - [x] Task 5: Score Player hint, Staff Paper name
 - [x] Task 6: Rhythm Reading warm-up bar
 - [x] Task 7: Trade Fours notes mode
-- [ ] Task 8: Intonation Drone instruments
+- [x] Task 8: Intonation Drone instruments
 - [ ] Task 9: Tab Riff Trainer phone centering
 - [ ] Task 10: harmony rules for random progressions
 - [ ] Task 11: Transcribe by Ear chord chart (strong model; may ship later)
@@ -928,3 +928,24 @@ What was done, and what differs from the plan:
 - `tuner-offer.ts`: Trade Fours left `NO_TUNER`, so the app now offers a tuner there.
 - Checks: the unit test; `friction-timing` (new test: both buttons, "Starts on C", a phrase played
   back an octave low scores "Got it", no console errors from the tool) and `phone-fit` passed.
+
+### Task 8
+
+- `lab.sound.drone` could not take an instrument, so it now has an `instrument` option. Only
+  instruments rendered as sustaining (`sustain: true` in `sound-catalog.ts`: organ, the strings, choir,
+  winds and brass) are allowed; any other name throws, as an unknown instrument does for `note`.
+- How it loops (`packages/sdk/src/drone-loop.ts`, pure, with `drone-loop.test.ts`): copies of the
+  sample's steady middle (from 0.6 s, stopping 1 s before the end, so no attack or release), each
+  fading in over 0.5 s while the one before fades out. A timer on Tone's context schedules copies
+  1.5 s ahead. The waveform plays until the samples load, then fades out (and stays if they can't
+  load: the drone never goes silent).
+- Exact tuning: the nearest rendered note is played at `playbackRate = frequency ÷ that note's
+  frequency`, so 330 Hz is 330 Hz, not E4. `setPitch` ramps every copy's rate the same way.
+- Intonation Drone (version 5): Tone has "Plain tones" (default triangle) and "Instruments": organ,
+  strings, cello, viola, double bass, choir, flute, clarinet, French horn. The added notes use the
+  same sound. The description lost "and let it step through the keys" to stay under 300 characters.
+- **Not heard by anyone yet** (tests are muted). **For Bryan:** listen once for a seam every ~2.7 s
+  where the copies cross; if one is audible, a longer overlap is a one-number change in `loopPlan`.
+- Checks: typecheck; vitest `packages/sdk` and `templates` (821 passed); `friction-intonation` with the
+  new test (16 of 16 over two runs; it failed once on the first run after the SDK change, then not
+  again in 20 runs).
