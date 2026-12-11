@@ -602,6 +602,18 @@ builder reads REFERENCE.md), and `apps/worker/src/admin-chat.test.ts` checks the
 No SDK code change is needed. Check `score-player`'s `<lab-sheet>` controls by hand first and add it to
 step 1 or 3.
 
+**Checked 11 December:** `<lab-sheet>` (`packages/sdk/src/ui/elements/sheet.ts`, the `restart` listener)
+stops and restarts playback from the start of the range when from, to, loop, ramp, count, click, speed
+or wait change. Nothing is locked and nothing is scored, so it's a step 2 item (speed, click and wait
+at the next bar without going back to the start; from/to/loop at the next pass), and an SDK change:
+sandbox + Worker + app deploy.
+
+**Step 1 done 11 December** (all nine templates; each has a Playwright check that fails on the old
+template). `note-ear` also locks Reference during a challenge: the best is filed under answer-by and
+reference, and reference could change mid-challenge. `wait-mode-play-along` locks Passage too (the same
+half-apply). `offbeat-click-ladder` no longer disables its whole fieldset: Bars, Click position and
+Reference beat lock individually; Tempo stays live.
+
 Checks: each changed template's Playwright spec; the template tests (`npx vitest run templates`);
 manifest versions as in batch 4.
 

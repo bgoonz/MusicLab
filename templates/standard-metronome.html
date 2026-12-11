@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "standard-metronome",
-    "version": 1,
+    "version": 2,
     "sdkVersion": "0",
     "title": "Standard Metronome",
     "description": "A plain, everyday metronome. Pick a tempo and a time signature from 1/4 to 12/8 (with 5/8 and 7/8 groupings), add eighths, triplets or sixteenths, tap a beat to accent or silence it, and load a groove pattern or save your own.",
@@ -743,11 +743,20 @@
   });
 
   // ---------- Controls ----------
-  for (const field of [signature, subdivision, grouping, swing])
+  // Swing only moves the off-steps within their beat: it applies from the next beat, playing on.
+  swing.addEventListener("change", () => {
+    steps = barSteps(
+      plan,
+      subdivision.value,
+      swing.disabled ? 0 : Number(swing.value),
+    );
+    save();
+  });
+  for (const field of [signature, subdivision, grouping])
     field.addEventListener("change", () => {
       // A new bar starts from the next Play, so the one playing isn't cut short.
       if (lab.clock.running) lab.clock.stop();
-      if (field !== swing) pattern.value = "standard";
+      pattern.value = "standard";
       rebuild({ keep: field !== signature });
       save();
     });

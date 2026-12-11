@@ -148,6 +148,42 @@ test("fretboard intervals go to two octaves, ask only the ticked ones, and ask a
   await noErrors(page);
 });
 
+test("note ear trainer: a challenge keeps going when the instrument or range changes, and locks what its best is filed under (batch 9)", async ({
+  page,
+}) => {
+  const { frame, sandbox } = await open(page, "note-ear", "Note Ear Trainer");
+  await frame.locator("#challenge").press("Enter");
+  await expect(frame.locator("#challenge")).toHaveText("Stop");
+  const answer = async () =>
+    frame
+      .locator(`#choices [data-pc="${await sandbox.evaluate("current.pc")}"]`)
+      .press("Enter");
+  await answer();
+  await expect
+    .poll(() => sandbox.evaluate("challenge && challenge.score"))
+    .toBe(1);
+  await expect(frame.locator("#reference")).toBeDisabled();
+  await expect(frame.locator('[data-answer="find"]')).toBeDisabled();
+  const before = await sandbox.evaluate("current");
+  await frame.locator("#instrument").selectOption({ index: 1 });
+  await frame.locator("#advanced summary").press("Enter");
+  await frame.locator("#range").selectOption("two");
+  // Still the same challenge, with its score, and a question to answer.
+  await expect(frame.locator("#challenge")).toHaveText("Stop");
+  expect(await sandbox.evaluate("challenge.score")).toBe(1);
+  expect(await sandbox.evaluate("current")).not.toBeNull();
+  expect(await sandbox.evaluate("answered")).toBe(false);
+  expect(before).not.toBeNull();
+  await answer();
+  await expect
+    .poll(() => sandbox.evaluate("challenge && challenge.score"))
+    .toBe(2);
+  // Stopping unlocks them.
+  await frame.locator("#challenge").press("Enter");
+  await expect(frame.locator("#reference")).toBeEnabled();
+  await expect(frame.locator('[data-answer="find"]')).toBeEnabled();
+});
+
 test("note ear trainer names the note heard, and finds it on the keyboard", async ({
   page,
 }) => {

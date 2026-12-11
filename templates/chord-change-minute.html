@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-change-minute",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Chord-Change Minute",
     "permissions": ["microphone"],
@@ -571,11 +571,19 @@
       showShapes();
       lab.save(preferences());
     });
-  for (const element of [...Object.values(select), $("click")])
+  for (const element of Object.values(select))
     element.addEventListener("change", () => {
       showShapes();
       lab.save(preferences());
     });
+  // The pace click can come and go while the minute runs.
+  $("click").addEventListener("change", () => {
+    if (running) {
+      if ($("click").checked) lab.clock.start();
+      else lab.clock.stop();
+    }
+    lab.save(preferences());
+  });
   $("pairs").addEventListener("change", () => {
     if (!$("pairs").value) return;
     [inputs.chordA.value, inputs.chordB.value] = $("pairs").value.split(" ");

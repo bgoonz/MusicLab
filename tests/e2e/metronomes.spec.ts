@@ -32,9 +32,46 @@ async function openMetronome(page: Page, slug: string) {
   });
   return {
     view,
+    frame,
     clicks: () => frame.evaluate<Click[]>("window.metronomeClicks"),
   };
 }
+
+test("the offbeat ladder's tempo changes while it plays, on the next downbeat (batch 9)", async ({
+  page,
+}) => {
+  const { view, frame, clicks } = await openMetronome(
+    page,
+    "offbeat-click-metronome",
+  );
+  await view.getByLabel("Tempo (BPM)").fill("200");
+  await view.getByLabel("Tempo (BPM)").press("Tab");
+  await view.getByRole("button", { name: "Play" }).press("Enter");
+  await expect(view.locator("#phase")).toHaveText("Quarter-note check");
+  await expect(view.getByLabel("Click position")).toBeDisabled();
+  await expect(view.getByLabel("Tempo (BPM)")).toBeEnabled();
+  await view.getByLabel("Tempo (BPM)").fill("120");
+  await view.getByLabel("Tempo (BPM)").press("Tab");
+  await expect
+    .poll(() => frame.evaluate(() => window.lab.clock.bpm), { timeout: 5_000 })
+    .toBe(120);
+  const changedAt = (await clicks()).length;
+  await expect
+    .poll(async () => (await clicks()).length, { timeout: 8_000 })
+    .toBeGreaterThan(changedAt + 8);
+  await expect(view.getByRole("button", { name: "Stop" })).toBeVisible();
+  await view.getByRole("button", { name: "Stop" }).press("Enter");
+  // After the change the clicks are a 120 BPM sixteenth grid (0.125 s), never the old one (0.075 s).
+  const later = (await clicks()).slice(changedAt);
+  const gaps = later
+    .slice(1)
+    .map((click, i) => click.time - later[i]!.time)
+    .filter((gap) => gap > 0.01);
+  expect(gaps.length).toBeGreaterThan(2);
+  for (const gap of gaps)
+    expect(Math.abs(gap / 0.125 - Math.round(gap / 0.125))).toBeLessThan(0.01);
+  await expect(view.getByLabel("Click position")).toBeEnabled();
+});
 
 test("offbeat click places the guide and offbeat on different subdivisions, then removes the guide", async ({
   page,
@@ -74,6 +111,29 @@ test("offbeat click places the guide and offbeat on different subdivisions, then
   expect(independent[0]!.time - guided[1]!.time).toBeCloseTo(1.2, 3);
   expect(heard[guideStart + 12]).toMatchObject({ accent: true, sound: "beep" });
   await expect(view.getByLabel("Tempo (BPM)")).toBeEnabled();
+});
+
+test("metric modulation's guide clicks change while it plays (batch 9)", async ({
+  page,
+}) => {
+  const { view } = await openMetronome(page, "metric-modulation-metronome");
+  await view.getByLabel("Starting tempo (BPM)").fill("180");
+  await view.getByLabel("Bars per tempo").fill("1");
+  await view.getByLabel("Bars per tempo").press("Tab");
+  await view.locator("#advanced summary").click();
+  await view.locator("#guide").selectOption("off");
+  await view.getByRole("button", { name: "Play" }).press("Enter");
+  await expect(view.locator("#hint")).toHaveText(
+    "Find the new beat without a guide.",
+  );
+  await view.locator("#guide").selectOption("full");
+  await expect(view.locator("#hint")).toHaveText(
+    "Follow the wood clicks into the new beat.",
+  );
+  // The tempo settings that define the round stay locked; it never stopped.
+  await expect(view.getByLabel("Starting tempo (BPM)")).toBeDisabled();
+  await expect(view.getByRole("button", { name: "Stop" })).toBeVisible();
+  await view.getByRole("button", { name: "Stop" }).press("Enter");
 });
 
 test("metric modulation keeps the new pulse through the tempo boundary and fades the cue", async ({
