@@ -41,7 +41,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 <a id="a26"></a>
 
-- [ ] **A26. Get the AI build tests ready to run** (~5 min, about $20 of test money, which you approved on 11 December; [plan](plans/ai-build-cost-and-speed.md#status-11-december)).
+- [x] **A26. Get the AI build tests ready to run** (done 11 December: the key check matched and run 1 started) (~5 min, about $20 of test money, which you approved on 11 December; [plan](plans/ai-build-cost-and-speed.md#status-11-december)).
   1. OpenRouter › Keys: raise the **10 December test key's** total limit so about $20 is left on it.
   2. In your Terminal: `scripts/add-paid-key.sh "/Users/bryan/Documents/Music Tool/.claude/worktrees/ai-build-cost"` and paste that test key (the prompt says "MusicLabPaidAutoTopUp"; paste the test key instead). It checks the key before anything is spent, and no session sees it.
   3. Tell a session it's done. Each of the three runs still asks you first, with its cap.
@@ -443,6 +443,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 The original setup instructions and decisions are in [completed owner tasks](history/completed-owner-tasks-2026-12-10.md).
 
+- **Intonation Drone instruments heard (11 Dec):** the real cello, double bass and clarinet recordings. Bryan: "This is working properly."
 - <a id="a1"></a>**A1.** Admin alert delivery enabled.
 - <a id="a8"></a>**A8.** OpenRouter balance reporting configured.
 - <a id="a15"></a>**A15.** December worktree cleanup completed.
