@@ -27,6 +27,9 @@ export interface BuildUsageSummary {
     completionTokens: number;
     writes: number;
   }[];
+  /** Absent from a Worker older than 11 December. */
+  problemKinds?: Record<string, number>;
+  errorKinds?: Record<string, number>;
   medianGapMinutes: number | null;
   within5m: number | null;
   within1h: number | null;
@@ -37,6 +40,16 @@ const pct = (share: number | null) =>
   share === null ? "–" : `${Math.round(share * 100)}%`;
 const tokens = (n: number) =>
   n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1000)}k`;
+
+/** "unknown-sdk-name 3, lint 1", most first; null when there's nothing to count. */
+export function labelCounts(counts: Record<string, number> | undefined) {
+  const entries = Object.entries(counts ?? {}).sort(
+    ([a, x], [b, y]) => y - x || a.localeCompare(b),
+  );
+  return entries.length
+    ? entries.map(([label, n]) => `${label} ${n}`).join(", ")
+    : null;
+}
 
 /** One line on what the cache numbers mean, for Bryan. */
 export function cacheVerdict(summary: BuildUsageSummary): string {
@@ -133,6 +146,11 @@ export function BuildUsage() {
               : `${Math.round(data.medianGapMinutes)} min`}
             ; within 5 min: {pct(data.within5m)}; within 1 hour:{" "}
             {pct(data.within1h)}.
+          </p>
+          <p className={c("muted small")} data-testid="build-usage-problems">
+            Answers sent back for a correction, by problem:{" "}
+            {labelCounts(data.problemKinds) ?? "none"}. Fixes, by the error the
+            tool reported: {labelCounts(data.errorKinds) ?? "none"}.
           </p>
           {data.byVariant.length > 0 && (
             <table className={c("small")}>

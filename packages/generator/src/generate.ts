@@ -6,7 +6,8 @@ import type {
   RunCost,
   Tool,
 } from "@practice-lab/protocol";
-import { extractToolFile, finalizeTool } from "./extract";
+import { runtimeErrorKinds, type RuntimeErrorKind } from "./error-kinds";
+import { extractToolFile, finalizeTool, type ProblemKind } from "./extract";
 import type {
   CallUsage,
   ChatMessage,
@@ -31,6 +32,12 @@ import {
   pickedExamplesFor,
   type GeneratorSources,
 } from "./prompt";
+import {
+  describeUnknown,
+  referenceFor,
+  SDK_NAME_CHECK,
+  unknownSdkNames,
+} from "./sdk-check";
 import {
   buildSessionId,
   DEFAULT_PROMPT_VARIANT,
@@ -69,6 +76,12 @@ export interface GenerateOptions {
   auto?: AutoOptions;
   /** Which examples the system prompt carries (prompt-variants.ts). Default "full", today's prompt. */
   promptVariant?: PromptVariant;
+  /**
+   * Check every lab.* name and <lab-*> element against the SDK before accepting a tool (sdk-check.ts).
+   * Default SDK_NAME_CHECK (on). An unknown name costs one correction call; on the last attempt the tool
+   * is accepted anyway, as it would have been without the check.
+   */
+  nameCheck?: boolean;
   /**
    * Called once per model call when its record is complete (after validation for a call that
    * answered), failed calls included. For measurement; it never changes what the build does.
@@ -138,6 +151,10 @@ export interface AttemptRecord {
   finishReason: string | null;
   durationMs: number;
   usage: CallUsage;
+  /** What was wrong with this call's answer, as labels (a valid answer kept with unknown names too). */
+  problems?: ProblemKind[];
+  /** A repair's first call: what kind of errors the tool reported when it ran. Labels only. */
+  errorKinds?: RuntimeErrorKind[];
 }
 
 /** A call's full usage, from `detail` when the chat model gives it, else from `usage`. */
@@ -238,13 +255,23 @@ export interface GenerateResult {
   cost?: RunCost;
 }
 
-/** The model's unusable reply and the request to correct it. */
-function correctionMessages(text: string, problems: string[]): ChatMessage[] {
+/**
+ * The model's unusable reply and the request to correct it. `reference`: the parts of the SDK reference
+ * that cover names it made up (the SDK-name check), so it can see what exists.
+ */
+function correctionMessages(
+  text: string,
+  problems: string[],
+  reference?: string,
+): ChatMessage[] {
+  const excerpt = reference
+    ? `\n\nThe SDK reference for these:\n<sdk_reference_excerpt>\n${reference}\n</sdk_reference_excerpt>`
+    : "";
   return [
     { role: "assistant", content: text || "(empty reply)" },
     {
       role: "user",
-      content: `The file you returned can't be used yet:\n${problems.map((p) => `- ${p}`).join("\n")}\n\nReturn the complete corrected file in one \`\`\`html block.`,
+      content: `The file you returned can't be used yet:\n${problems.map((p) => `- ${p}`).join("\n")}${excerpt}\n\nReturn the complete corrected file in one \`\`\`html block.`,
     },
   ];
 }
@@ -329,6 +356,10 @@ export async function generateTool(
   const sessionId = buildSessionId(version, variant);
   const attempts: AttemptRecord[] = [];
   const report = (record: AttemptRecord) => options.onAttempt?.(record);
+  const nameCheck = options.nameCheck ?? SDK_NAME_CHECK;
+  // What kind of errors sent a tool back for a fix (labels only), kept on the repair's first call.
+  const errorKinds =
+    request.mode === "repair" ? runtimeErrorKinds(request.errors) : undefined;
   // Who the next call is for; set before each call (and by completeWithRetry's onRetry).
   let role: AttemptRole = "picker";
   let attemptNo: number | null = null;
@@ -347,6 +378,7 @@ export async function generateTool(
         finishReason: null,
         durationMs: 0,
         usage: unknownUsage(),
+        ...(role === "repair" && errorKinds ? { errorKinds } : {}),
       };
       attempts.push(record);
       try {
@@ -385,6 +417,17 @@ export async function generateTool(
   let usage: GenerateUsage | undefined = chosen.usage;
   let lastProblems: string[] = [];
   let firstAttempt = 1;
+  // A tool that was usable except for made-up SDK names: what this request returned before the
+  // name check, so a correction that goes wrong never leaves the musician with less.
+  let kept: { tool: Tool; summary: string } | undefined;
+  const finish = (tool: Tool, summary: string): GenerateResult => ({
+    tool,
+    summary,
+    usage,
+    model,
+    attempts,
+    ...(prompt ? { prompt } : {}),
+  });
   if (resume) {
     // Picks up where the stopped request was: its draft and the correction it was about to ask for.
     lastProblems = resume.problems;
@@ -408,33 +451,43 @@ export async function generateTool(
           : "first";
     attemptNo = attempt;
     fallback = false;
-    const result = await completeWithRetry(
-      recorded,
-      {
-        model,
-        effort,
-        messages,
-        sessionId,
-        signal: options.signal,
-        ...progressCallbacks((chars) => emit({ type: "progress", chars })),
-      },
-      {
-        retries: options.transientRetries,
-        fallbackModel: options.fallbackModel,
-        sleep: options.sleep,
-        onRetry: (message, info) => {
-          role = "retry";
-          fallback = info.fallback;
-          emit({ type: "status", message });
+    let result: Awaited<ReturnType<typeof completeWithRetry>>;
+    try {
+      result = await completeWithRetry(
+        recorded,
+        {
+          model,
+          effort,
+          messages,
+          sessionId,
+          signal: options.signal,
+          ...progressCallbacks((chars) => emit({ type: "progress", chars })),
         },
-      },
-    );
+        {
+          retries: options.transientRetries,
+          fallbackModel: options.fallbackModel,
+          sleep: options.sleep,
+          onRetry: (message, info) => {
+            role = "retry";
+            fallback = info.fallback;
+            emit({ type: "status", message });
+          },
+        },
+      );
+    } catch (error) {
+      // The correction of made-up names failed: hand over the tool as it was.
+      if (kept && !options.signal?.aborted)
+        return finish(kept.tool, kept.summary);
+      throw error;
+    }
     usage = addUsage(usage, result.usage);
     const answered = attempts.at(-1)!;
 
     if (result.finishReason === "length") {
       answered.outcome = "truncated";
+      answered.problems = ["truncated"];
       report(answered);
+      if (kept) return finish(kept.tool, kept.summary);
       // Cut off at the output limit: ask once more for a tighter file, without sending the long
       // reply back (that would only cost more and leave less room).
       if (attempt === maxAttempts) {
@@ -467,24 +520,47 @@ export async function generateTool(
           problems: [
             "The reply did not contain a tool file. Reply with the complete file in one ```html block.",
           ],
+          kinds: ["no-file" as const],
         };
+    // Made-up lab.* names and <lab-*> elements (sdk-check.ts), checked in the same pass so one
+    // correction fixes everything.
+    const unknown =
+      extracted && nameCheck
+        ? unknownSdkNames(finalized.ok ? finalized.tool.html : extracted.file)
+        : [];
+    const summary = extracted?.summary ?? "";
 
-    answered.outcome = finalized.ok ? "valid" : "invalid";
+    if (finalized.ok && (!unknown.length || attempt === maxAttempts)) {
+      answered.outcome = "valid";
+      // On the last attempt the tool is accepted as it would have been without the check.
+      if (unknown.length) answered.problems = ["unknown-sdk-name"];
+      report(answered);
+      return finish(finalized.tool, summary);
+    }
+    if (finalized.ok) kept = { tool: finalized.tool, summary };
+
+    answered.outcome = "invalid";
+    answered.problems = [
+      ...(finalized.ok ? [] : finalized.kinds),
+      ...(unknown.length ? (["unknown-sdk-name"] as const) : []),
+    ];
     report(answered);
-    if (finalized.ok)
-      return {
-        tool: finalized.tool,
-        summary: extracted?.summary ?? "",
-        usage,
-        model,
-        attempts,
-        ...(prompt ? { prompt } : {}),
-      };
-
-    lastProblems = finalized.problems;
+    lastProblems = [
+      ...(finalized.ok ? [] : finalized.problems),
+      ...unknown.map(describeUnknown),
+    ];
     options.onDraft?.({ text: result.text, problems: lastProblems, model });
-    messages.push(...correctionMessages(result.text, lastProblems));
+    messages.push(
+      ...correctionMessages(
+        result.text,
+        lastProblems,
+        unknown.length
+          ? referenceFor(options.sources.reference, unknown)
+          : undefined,
+      ),
+    );
   }
+  if (kept) return finish(kept.tool, kept.summary);
   throw new GenerationError(
     `The model's tool still had problems after ${maxAttempts} attempts: ${lastProblems.join(" ")}`,
   );

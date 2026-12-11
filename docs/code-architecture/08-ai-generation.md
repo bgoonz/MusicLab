@@ -129,6 +129,18 @@ Guards around that loop (see [build reliability](../plans/build-reliability.md))
 - **`structureProblems`** (`structure.ts`) rejects a file cut off inside `<script>`, or a script with
   unbalanced brackets or an unterminated string, template literal, comment or regex. It is a bracket scanner,
   not a parser, because Workers can't run `new Function`. It is checked against every template for false alarms.
+- **The SDK-name check** (`sdk-check.ts`, on since 11 December, `SDK_NAME_CHECK`): every `lab.x` / `lab.x.y`
+  in a tool's code (not its strings or comments) and every `<lab-*>` element in it is looked up in
+  `sdk-names.ts`, a list generated from the SDK itself; `reference-coverage.test.ts` fails when the SDK
+  changes until it's regenerated (`UPDATE_SDK_NAMES=1`). A made-up name (`lab.mic.onNote`, `<lab-metronome>`)
+  goes back in the same correction as any other problem, with "did you mean" and the reference sections
+  that cover it. On the last attempt, or if the correction fails, the tool is accepted as it would have
+  been without the check, so it never fails a build. No template trips it (`sdk-check.test.ts`).
+- **Problems and errors are counted by kind**, as labels only: each build call records why its answer
+  needed a correction (`truncated`, `no-file`, `manifest`, `lint`, `structure`, `unknown-sdk-name`) and a
+  repair's first call what kind of errors the tool reported (`sdk-not-a-function`, `not-defined`,
+  `sandbox-blocked`…, `error-kinds.ts`), in D1 `build_calls.problems` / `error_kinds` (migration 0019),
+  shown on Admin → System → Build usage.
 - **The Worker keeps the whole run in `waitUntil`**, so a browser that goes away no longer strands the run
   unsettled (the user's slot or credit held for 15 minutes).
 

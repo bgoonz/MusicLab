@@ -9,3 +9,5 @@ export * from "./errors";
 export * from "./help";
 export * from "./structure";
 export * from "./pick-model";
+export * from "./sdk-check";
+export * from "./error-kinds";
