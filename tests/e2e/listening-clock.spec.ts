@@ -12,6 +12,7 @@ import {
   type Page,
 } from "@playwright/test";
 import {
+  onsetTime,
   scoreClock,
   type Beat,
   type Requested,
@@ -329,6 +330,24 @@ for (const tool of TOOLS)
             })
           : null,
         when: new Date().toISOString().slice(0, 16).replace("T", " "),
+        // Enough to score the run again, and the sound around each problem, to look at.
+        raw: {
+          requested: requested.map((r) => [
+            r.t,
+            r.audio,
+            r.accent ? 1 : 0,
+            r.volume ?? 1,
+          ]),
+          attacks: onsets.map((o) => [onsetTime(o), o.peak, o.context]),
+        },
+        snippets: onsets
+          .filter((o) =>
+            whole.problems.some(
+              (p) =>
+                p.what !== "missing" && Math.abs(onsetTime(o) - p.t) < 0.06,
+            ),
+          )
+          .slice(0, 20),
       };
       mkdirSync(OUT, { recursive: true });
       writeFileSync(

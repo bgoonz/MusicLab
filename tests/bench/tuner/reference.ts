@@ -37,8 +37,9 @@ export interface Reference {
   /** RMS of the steady part (the level conditions are set against). */
   level: number;
   /**
-   * The sound also repeats an octave lower: partials at ½ and 1½ times the note, each within 20 dB
-   * of it (an organ's 16-foot rank). The key played and the waveform's period then disagree by an
+   * The sound also repeats an octave lower: lines halfway between its partials (½, 1½… times the
+   * note) carry at least 3% of the power of the first eight partials (an organ's 16-foot or quint
+   * rank). The key played and the waveform's period then disagree by an
    * octave, and either reading can be defended.
    */
   subOctave: boolean;
@@ -47,7 +48,7 @@ export interface Reference {
 /** A note whose pitch holds within this (standard deviation, cents) is steady: the detector's own error. */
 export const STEADY_CENTS = 3;
 /** Bump when the measurement changes, so cached references are measured again. */
-export const REFERENCE_VERSION = 2;
+export const REFERENCE_VERSION = 3;
 
 const midiOf = (hz: number) => 69 + 12 * Math.log2(hz / 440);
 const hzOf = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
@@ -343,9 +344,30 @@ export function measureReference(
     for (let i = lo; i <= hi; i++) best = Math.max(best, db[i]!);
     return best;
   };
-  const main = peakNear(pitch);
-  const subOctave =
-    peakNear(pitch / 2) > main - 20 && peakNear(pitch * 1.5) > main - 20;
+  // Lines halfway between the partials (½, 1½, 2½… times the note: an organ's 16-foot or quint rank)
+  // make the waveform repeat an octave lower. Counted only where they stand 10 dB above the spectrum
+  // around them, so a hammer's or a bow's noise doesn't count.
+  const binHz = rate / size;
+  const isLine = (target: number) => {
+    const around = Array.from(
+      db.subarray(
+        Math.max(1, Math.floor((target * 0.8) / binHz)),
+        Math.min(db.length, Math.ceil((target * 1.2) / binHz)),
+      ),
+    ).sort((a, b) => a - b);
+    return peakNear(target) - around[around.length >> 1]! > 10;
+  };
+  let harmonic = 0;
+  let between = 0;
+  for (let k = 1; k <= 8; k++) {
+    if (k * pitch < rate * 0.45) harmonic += 10 ** (peakNear(k * pitch) / 10);
+    const half = (k - 0.5) * pitch;
+    if (half < rate * 0.45 && isLine(half))
+      between += 10 ** (peakNear(half) / 10);
+  }
+  // Every organ sample carries 5% or more (up to more than the partials themselves); the other
+  // instruments none, except the piano's top C8.
+  const subOctave = between > 0.03 * harmonic;
   return {
     hz: pitch,
     midi: Math.round(midiOf(pitch)),

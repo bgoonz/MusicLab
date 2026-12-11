@@ -1,7 +1,7 @@
 /** Tables for the clock bench (docs/features/listening-bench.md), from one JSON file per tool and condition. */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ClockScore } from "./analyse";
+import type { ClockScore, TapOnset } from "./analyse";
 
 export interface ClockRun {
   tool: string;
@@ -19,6 +19,10 @@ export interface ClockRun {
   /** Only the clicks due while the tab was hidden. */
   whileHidden: ClockScore | null;
   when: string;
+  /** Every click asked for ([time, audio clock when asked, accent, volume]) and attack heard ([time, peak, context]). */
+  raw?: { requested: number[][]; attacks: number[][] };
+  /** The tap's snippets of the attacks next to each problem (at most 20). */
+  snippets?: TapOnset[];
 }
 
 export const TOOLS: Record<string, string> = {
@@ -33,11 +37,11 @@ const fmt = (v: number, digits = 1) =>
 
 function row(label: string, condition: string, s: ClockScore) {
   const bad = (n: number) => (n ? `**${n}**` : "0");
-  return `| ${label} | ${condition} | ${s.requested} | ${bad(s.missing)} | ${bad(s.doubled)} | ${bad(s.stacked)} | ${bad(s.extra)} | ${s.late2} / ${s.late10} / ${s.late50} | ${fmt(s.offsetMedian, 2)} | ${fmt(s.offsetWorst)} | ${fmt(s.gapsWithin2)}% | ${fmt(s.gapP95, 2)} | ${fmt(s.gapWorst)} | ${s.askedLate} | ${s.pass ? "pass" : "**miss**"} |`;
+  return `| ${label} | ${condition} | ${s.requested} | ${bad(s.missing)} | ${bad(s.doubled)} | ${bad(s.stacked)} | ${bad(s.extra)} | ${s.early1 ?? "–"} | ${s.late2} / ${s.late10} / ${s.late50} | ${fmt(s.offsetMedian, 2)} | ${fmt(s.offsetWorst)} | ${fmt(s.gapsWithin2)}% | ${fmt(s.gapP95, 2)} | ${fmt(s.gapWorst)} | ${s.askedLate} | ${s.pass ? "pass" : "**miss**"} |`;
 }
 
 const HEADER =
-  "| Tool | Run | Clicks | Missing | Doubled | Stacked | Extra | Late >2 / >10 / >50 ms | Median offset ms | Worst offset ms | Gaps within 2 ms | 95th gap error ms | Worst gap error ms | Asked late | Bar |\n| --- | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --- |";
+  "| Tool | Run | Clicks | Missing | Doubled | Stacked | Extra | Early >1 ms | Late >2 / >10 / >50 ms | Median offset ms | Worst offset ms | Gaps within 2 ms | 95th gap error ms | Worst gap error ms | Asked late | Bar |\n| --- | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --- |";
 
 export function readRuns(dir: string): ClockRun[] {
   if (!existsSync(dir)) return [];
@@ -67,9 +71,11 @@ export function clockMarkdown(runs: ClockRun[]) {
   ];
   for (const run of sorted) {
     const measured =
-      run.slowdown && run.condition.includes("slowed")
+      (run.slowdown && run.condition.includes("slowed")
         ? ` (${run.slowdown.toFixed(1)}× measured)`
-        : "";
+        : "") +
+      // Onsets are scored on the first context only; a second one (sound recovery) would show as missing.
+      (run.contexts > 1 ? `, ${run.contexts} audio contexts` : "");
     lines.push(
       row(TOOLS[run.tool] ?? run.tool, run.condition + measured, run.whole),
     );

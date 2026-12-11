@@ -223,6 +223,10 @@ export function worstCases(cases: Case[], count = 10) {
     .slice(0, count);
 }
 
+/** Cents of the true pitch from its own nearest note (not from the note in the file name). */
+const ownCents = (c: Case) =>
+  1200 * Math.log2(c.trueHz / (440 * 2 ** ((c.trueMidi - 69) / 12)));
+
 function describeCase(c: Case, rank: number) {
   const wrong = Object.entries(c.wrong)
     .sort((a, b) => b[1] - a[1])
@@ -233,14 +237,52 @@ function describeCase(c: Case, rank: number) {
     (c.steadyErrors.length ? c.steadyErrors : c.errors).map(Math.abs),
     0.5,
   );
-  return `| ${rank} | ${c.label}${c.subOctave ? " (sub-octave)" : ""} | ${c.condition} | ${noteName(c.trueMidi)} ${c.centsFromNamed >= 0 ? "+" : ""}${fmt(c.centsFromNamed)}¢ | ${c.readings} | ${c.readings ? fmt((100 * c.right) / c.readings) : "–"} | ${wrong || "–"} | ${fmt(median, 2)} | ${fmt(c.wobble)} |`;
+  return `| ${rank} | ${c.label}${c.subOctave ? " (sub-octave)" : ""} | ${c.condition} | ${noteName(c.trueMidi)} ${ownCents(c) >= 0 ? "+" : ""}${fmt(ownCents(c))}¢ | ${c.readings} | ${c.readings ? fmt((100 * c.right) / c.readings) : "–"} | ${wrong || "–"} | ${fmt(median, 2)} | ${fmt(c.wobble)} |`;
 }
 
-export function worstTable(cases: Case[], count = 10) {
+/** The worst notes, each once (in its worst condition). */
+export function worstTable(cases: Case[], count = 10, oncePerNote = false) {
+  let worst = worstCases(cases, oncePerNote ? cases.length : count);
+  if (oncePerNote) {
+    const seen = new Set<string>();
+    worst = worst
+      .filter((c) => !seen.has(c.label) && !!seen.add(c.label))
+      .slice(0, count);
+  }
   return [
     "| # | Note | Condition | True pitch | Readings | Right % | Wrong readings (semitones off ×count) | Median ¢ | Wobble ¢ |",
     "| --: | --- | --- | --- | --: | --: | --- | --: | --: |",
-    ...worstCases(cases, count).map((c, i) => describeCase(c, i + 1)),
+    ...worst.map((c, i) => describeCase(c, i + 1)),
+  ].join("\n");
+}
+
+/** Right note % / octave slips % by register, one column per condition. */
+function registerGrid(cases: Case[]) {
+  const conditions = [...new Set(cases.map((c) => c.condition))];
+  const octaves = [...new Set(cases.map((c) => octaveOf(c.trueMidi)))].sort(
+    (a, b) => a - b,
+  );
+  const cell = (group: Case[]) => {
+    const s = summarize(group);
+    return s.readings
+      ? `${fmt(s.rightPct, 1)}${mark(s.rightPct >= TARGET.right)} / ${fmt(s.octavePct, 1)}${mark(s.octavePct < TARGET.octave)}`
+      : "–";
+  };
+  return [
+    `| Octave | ${conditions.join(" | ")} |`,
+    `| --- | ${conditions.map(() => "---").join(" | ")} |`,
+    ...octaves.map(
+      (o) =>
+        `| ${o} | ${conditions
+          .map((k) =>
+            cell(
+              cases.filter(
+                (c) => c.condition === k && octaveOf(c.trueMidi) === o,
+              ),
+            ),
+          )
+          .join(" | ")} |`,
+    ),
   ].join("\n");
 }
 
@@ -280,6 +322,14 @@ export function markdown(
           "Condition",
           groupBy(plain, (c) => c.condition),
         ),
+        "",
+        "The same without them, by register: right note % / octave slips %.",
+        "",
+        registerGrid(plain),
+        "",
+        "The same without them: the ten worst notes, each in its worst condition.",
+        "",
+        worstTable(plain, 10, true),
         "",
       );
     for (const [condition, group] of groupBy(recorded, (c) => c.condition)) {

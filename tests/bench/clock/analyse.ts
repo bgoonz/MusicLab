@@ -79,6 +79,8 @@ export interface ClockScore {
   doubled: number;
   stacked: number;
   extra: number;
+  /** Attacks earlier than asked by more than 1 ms. */
+  early1: number;
   /** Attacks later than asked by more than 2, 10 and 50 ms. */
   late2: number;
   late10: number;
@@ -192,8 +194,10 @@ export function scoreClock(input: {
     else {
       const offset = (slot.attacks[0]!.t - slot.t) * 1000;
       offsets.push(offset);
-      if (offset > 10)
+      if (offset > 2)
         problems.push({ t: slot.t, what: `late ${offset.toFixed(1)} ms` });
+      else if (offset < -1)
+        problems.push({ t: slot.t, what: `early ${(-offset).toFixed(1)} ms` });
       const usual = typical.get(kind(slot)) ?? Number.NaN;
       if (Number.isFinite(usual) && slot.attacks[0]!.peak > usual * 1.6) {
         stacked++;
@@ -260,6 +264,7 @@ export function scoreClock(input: {
     doubled,
     stacked,
     extra: extra.length,
+    early1: offsets.filter((o) => o < -1).length,
     late2: offsets.filter((o) => o > 2).length,
     late10: offsets.filter((o) => o > 10).length,
     late50: offsets.filter((o) => o > 50).length,
