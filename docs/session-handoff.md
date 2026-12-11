@@ -41,7 +41,7 @@ Local branch inventory checked against `main` on 10 December. Use `git branch --
 
 | Branch or checkout | Next step |
 | --- | --- |
-| `claude/mobile-app-improvements-235617` | Mobile polish in progress. Recheck the previously failing phone full-screen test with its owner. Coordinate with its owner before editing native or mobile UI files. |
+| `claude/mobile-app-improvements-235617` (worktree `music-engine-34b074`) | Done: merged (`b19a3193`), live, and in iPhone 1.0 (12). Nothing is left on it; remove the worktree and branch once Bryan says so. |
 | `claude/bug-hunt-cbb5c4` | Two committed fixes shipped. The worktree still has local edits and an audit spec. Its owner should finish reviewing them. |
 | `claude/looper-echo-cancel-experiment`, `claude/overdub-test-hardening`, `claude/zen-shannon-e63314` | Compare these experimental and test commits with the shipped Looper before resuming. |
 | `claude/music-gen-c13cb4` | Parked proposal. Bryan turned down the separate generated-track trial. See the 10 December log. |
