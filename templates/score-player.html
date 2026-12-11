@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "score-player",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Score Player",
     "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: a cursor follows the notes, and you can loop bars, slow it down, count in and mute parts, or show one stave on its own while every part plays.",
@@ -59,6 +59,7 @@
 
 <div class="player">
   <lab-sheet id="sheet" controls picker wait></lab-sheet>
+  <p class="lab-muted" id="staveHint" hidden></p>
   <div class="lab-row" id="starter">
     <span class="lab-muted">No file to hand?</span>
     <button id="sample" type="button">Try a sample score</button>
@@ -233,6 +234,15 @@
       "C3:4 G2:4 | B2:4 G2:4 | C3:4 C3:4 | G2:4 G2:4 | C3:4 G2:4 | B2:4 G2:4 | C3:4 G2:4 | G2:4 C3:4";
     return `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0"><work><work-title>Ode to Joy (sample)</work-title></work><part-list><score-part id="P1"><part-name>Melody</part-name></score-part><score-part id="P2"><part-name>Bass</part-name></score-part></part-list>${part("P1", "G", melody)}${part("P2", "F", bass)}</score-partwise>`;
   }
+  // Under a score with two or more staves: what a click on a stave does, or how to bring the rest back.
+  let staves = 0;
+  function showStaveHint() {
+    const hint = document.getElementById("staveHint");
+    hint.hidden = staves < 2;
+    hint.textContent = sheet.isolated
+      ? "Showing one stave. Click it again, or Show all staves, to bring the rest back."
+      : "Click a stave to show just that one. Every part still plays.";
+  }
   document.getElementById("sample").addEventListener("click", () => {
     sheet.load(sampleScore()).catch((error) => {
       note.textContent = error.message;
@@ -243,6 +253,8 @@
     const info = event.detail;
     document.getElementById("starter").hidden = true;
     note.textContent = `${info.title || sheet.fileName || "Score"}: ${info.bars} bars, ${info.parts.length} part${info.parts.length === 1 ? "" : "s"}, marked ♩ = ${info.bpm}.`;
+    staves = info.staves.length;
+    showStaveHint();
     if (opening) return;
     current = null;
     list.current = "";
@@ -290,8 +302,11 @@
     }
   });
   sheet.addEventListener("layout", () => persist());
-  // A stave shown alone (or all of them again): kept with this score.
-  sheet.addEventListener("isolate", () => persist());
+  // A stave shown alone (or all of them again): kept with this score, and the line under the score says so.
+  sheet.addEventListener("isolate", () => {
+    showStaveHint();
+    persist();
+  });
   // Speed, loop and speed trainer changed in the practice options: kept with this score.
   sheet.addEventListener("change", (event) => {
     if (event.target.type !== "file") persist();

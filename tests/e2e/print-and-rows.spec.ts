@@ -24,7 +24,7 @@ async function saveFile(page: Page, press: () => Promise<void>) {
 test("staff paper previews the page and saves it as a PDF", async ({
   page,
 }) => {
-  const frame = await open(page, "staff-paper", "Staff Paper");
+  const frame = await open(page, "staff-paper", "Print Blank Staff Paper");
   await expect(frame.locator("#sheet svg line").first()).toBeAttached();
   await frame.locator("#paper").selectOption("grand");
   await frame.locator("#staves").selectOption("3");
@@ -46,7 +46,7 @@ test("staff paper previews the page and saves it as a PDF", async ({
 });
 
 test("staff paper offers tab staves with a TAB clef", async ({ page }) => {
-  const frame = await open(page, "staff-paper", "Staff Paper");
+  const frame = await open(page, "staff-paper", "Print Blank Staff Paper");
   await frame.locator("#paper").selectOption("guitar");
   await expect(frame.locator("#clef-field")).toBeHidden();
   await expect(frame.locator("#summary")).toHaveText(/staves with tab a page/);

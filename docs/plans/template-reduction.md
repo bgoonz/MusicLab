@@ -688,7 +688,7 @@ Model: cheap for the lists; the orchestrator reviews and deploys.
 - [x] Task 2: Jam Tracks into Chord Play-Along
 - [x] Task 3: one reader (notes, intervals, chords)
 - [x] Task 4: one key signature tool
-- [ ] Task 5: Score Player hint, Staff Paper name
+- [x] Task 5: Score Player hint, Staff Paper name
 - [ ] Task 6: Rhythm Reading warm-up bar
 - [ ] Task 7: Trade Fours notes mode
 - [ ] Task 8: Intonation Drone instruments
@@ -885,3 +885,16 @@ What was done, and what differs from the plan:
   `protocol`, SDK hints); `friction-theory`, `theory-hints`, `staff-reading`, `phone-fit` and
   `templates.spec` rows for key signatures: 22 passed, and the grand-staff phone test passed three
   runs in a row.
+
+### Task 5
+
+- Score Player (version 6): the line is `#staveHint` under `<lab-sheet>`. It counts staves from
+  `info.staves` (a piano part has two staves, so "two or more staves" is staves, not parts) and
+  reads `sheet.isolated` on load and on the isolate event.
+- The new check sits in the sample-score test in `friction-media.spec.ts` (where the sample score is
+  opened), not a separate Score Player test.
+- Staff Paper (version 2): only its card and heading say "Print Blank Staff Paper". `seo.ts` keeps
+  "Printable Staff Paper". `print-and-rows.spec.ts` and `tests/live/template-admin.spec.ts` expect the
+  new title.
+- Checks: `friction-media`, `print-and-rows`, `score-player` and `phone-fit` passed in one run of 152
+  tests (with Tasks 6 and 7).
