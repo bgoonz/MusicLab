@@ -133,7 +133,10 @@ function UserDetail({ db, profile }: { db: Firestore; profile: Profile }) {
         <>
           <span>
             {Object.entries(detail.counts)
-              .map(([name, n]) => `${n} ${name}`)
+              .map(
+                ([name, n]) =>
+                  `${n} ${name === "sessions" ? "sessions (routines and free play)" : name}`,
+              )
               .join(" · ") || "No data"}
           </span>
           {detail.tools.length > 0 && (

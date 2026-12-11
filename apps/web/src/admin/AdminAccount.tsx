@@ -484,7 +484,11 @@ export function AccountView({
         {["tools", "lessons", "routines", "sessions"].map((k) => (
           <Fact
             key={k}
-            label={k[0]!.toUpperCase() + k.slice(1)}
+            label={
+              k === "sessions"
+                ? "Sessions (routines and free play)"
+                : k[0]!.toUpperCase() + k.slice(1)
+            }
             value={
               store
                 ? (store.counts[k] ?? -1) < 0
