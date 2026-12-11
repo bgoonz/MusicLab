@@ -211,14 +211,14 @@ that the app must never execute third-party or user-provided script outside the 
 Configured in `wrangler.toml`:
 
 ```toml
-FREE_TIERS   = "anthropic/claude-opus-5.5:high:2"
+FREE_TIERS   = "anthropic/claude-opus-5.5:medium:2"
 FREE_ASSISTS = "deepseek/deepseek-v4.1-flash:medium:10"
 FREE_REPAIRS_PER_BUILD = "2"
 LAUNCH_CAP_USD = "15"   LAUNCH_ENDS = "2026-12-31"   MONTHLY_CAP_USD = "15"
 RESERVE_USD = "1"       ASSIST_RESERVE_USD = "0.05"
 ```
 
-Each signed-in account gets two builds, up to two free repairs per build and ten separate assists for lesson notes or planning. Free builds run on `FREE_TIERS`'s model (Opus 5.5 at high effort, Bryan, 11 December); Auto can select from `FREE_AUTO_MODELS` for lesson notes and the planner. The shared free budget is $15 for the launch period and $15 per calendar month afterward.
+Each signed-in account gets two builds, up to two free repairs per build and ten separate assists for lesson notes or planning. Free builds run on `FREE_TIERS`'s model (Opus 5.5 at medium effort; Bryan, 11 December); Auto can select from `FREE_AUTO_MODELS` for lesson notes and the planner. The shared free budget is $15 for the launch period and $15 per calendar month afterward.
 
 `budgetPeriod()` decides which counter a moment falls in: everything up to the end of `LAUNCH_ENDS`
 shares one `"launch"` row, and each UTC calendar month after that has its own `"YYYY-MM"`. Keeping
@@ -325,7 +325,7 @@ the browser; the Worker only files the issue.
   lesson notes and the planner; empty = Auto ignored; `freeGenerator` always sends `autoModel` unless paying
   with credits), a `{"type":"model","pick":{…}}` event, then the real request on the picked model. A tool
   build, change or fix only ever gets Sonnet 5.5 or Opus 5.5 (`TOOL_AUTO_MODELS`, 11 December), and a free
-  build skips Auto and runs on its tier's model, Opus 5.5 at high effort.
+  build skips Auto and runs on its tier's model, Opus 5.5 at medium effort.
   The pick's usage is added to the request's. A failed or invalid pick uses the fallback (`fellBack: true`).
   Rules and costs: [credits](../features/credits.md#auto-model-choice-9-december-2026).
 - `DEFAULT_MODEL = "anthropic/claude-opus-5.5"`, `DEFAULT_EFFORT = "medium"`.

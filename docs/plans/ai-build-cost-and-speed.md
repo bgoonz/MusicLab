@@ -30,8 +30,9 @@ or fixes per run; the test requests are new ones drawn from research, and he can
 - `free_runs` since 3 December: 10 free builds (4 on the 3rd, 3 on the 4th, 1 on the 6th, 2 on the 8th, the
   last two $5.10 together), none since. `run_results`: 3 paid runs on 9 and 10 December.
 - So builds are hours or days apart and every one pays the cold price. The 1-hour cache's double-price
-  write was never read: the cache is 5 minutes now (step 1.3). A free Opus build at high effort costs about
-  $2.70, so the $15 a month covers about five; that question is [E21](../human-tasks.md#e21).
+  write was never read: the cache is 5 minutes now (step 1.3). A free Opus build at high effort cost about
+  $2.70 and took over four minutes, so the $15 a month covered about five; Bryan moved free builds to medium
+  effort ([E21](../human-tasks.md#e21)).
 
 **What's built** (branch `claude/ai-build-cost-speed`):
 
@@ -39,7 +40,7 @@ or fixes per run; the test requests are new ones drawn from research, and he can
 | --- | --- | --- |
 | 1.1 `session_id` from the prompt's version on every build call | On | `buildSessionId` |
 | 1.2 Auto for tool builds: Sonnet 5.5 or Opus 5.5 | On | `TOOL_AUTO_MODELS` |
-| Free builds always Opus 5.5 at high effort, no pick first | On | Worker `run()` |
+| Free builds always Opus 5.5 at medium effort, no pick first (medium: Bryan, [E21](../human-tasks.md#e21)) | On | Worker `run()`, `FREE_TIERS` |
 | 1.3 Prompt cache 5 minutes instead of an hour | On | `PROMPT_CACHE_TTL` |
 | SDK-name check (no template trips it) | On | `SDK_NAME_CHECK` |
 | Corrections and fixes counted by kind, D1 migration 0019 | On | — |
@@ -56,7 +57,7 @@ selection coverage each, `npm run bench -- --dry`).
 
 1. Bryan: [A26](../human-tasks.md#a26), the test key.
 2. Run 1, step 2 (cap $9): `npm run bench -- --model anthropic/claude-sonnet-5.5 --set novel+changes --arms curated-v1-picked,lean-v1 --cap-usd 9`,
-   then the first-run check (`FIRST_RUN_BENCH=bench/results/prompt/<run>.json scripts/heavy.sh npx playwright test -c playwright.acceptance.config.ts first-run --workers=2`),
+   then the first-run check (`FIRST_RUN_BENCH=bench/results/prompt/<run>.json scripts/heavy.sh npx playwright test -c playwright.acceptance.config.ts first-run --workers=2`; its summary goes to `bench/results/first-run/`),
    then Bryan's blind rating ([C9](../human-tasks.md#c9)).
 3. Run 2, step 3 (cap $6): `--set novel --arms lean-v1,lean-v1+brief`.
 4. Run 3, step 4 (cap $4): `--set changes --arms lean-v1,lean-v1+edits`.
@@ -299,9 +300,9 @@ write). Three runs, one for each of steps 2 to 4, come to about $40 from a separ
 
 ## Decisions for Bryan
 
-Answered on 11 December ([status](#status-11-december)): 1 yes; 2 yes; 3 Opus for free builds; 4 under
-$20, Sonnet only, on the 10 December test key; 5 yes, a close match only, never in the way. New:
-[E21](../human-tasks.md#e21), Opus at high or medium effort for free builds.
+Answered on 11 December ([status](#status-11-december)): 1 yes; 2 yes; 3 Opus for free builds, at medium
+effort ([E21](../human-tasks.md#e21)); 4 under $20, Sonnet only, on the 10 December test key; 5 yes, a close
+match only, never in the way.
 
 ## Order and size
 

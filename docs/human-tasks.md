@@ -254,7 +254,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e21"></a>
 
-- [ ] **E21. Free builds: Opus at high or medium effort?** (5 min.) You chose Opus for free builds on 11 December. The one free-tier-style build in the records took 4 min 17 s at high effort (16.7k of its 30k output tokens were reasoning) and cost $2.74 with a cold cache, so the $15 a month covers about five free builds today, and about fifteen once the smaller prompt is live. Opus at medium effort took about 67 s a tool when it was last measured (30 November, four tools), and writes less reasoning, which is most of the output cost. The test runs don't cover Opus (Sonnet only, your budget), so this is a judgment call: how fast a new person's first tool arrives against the last bit of quality. [Plan](plans/ai-build-cost-and-speed.md#status-11-december)
+- [x] **E21. Free builds: Opus at high or medium effort?** Done 11 December: **medium** (Bryan). (5 min.) You chose Opus for free builds on 11 December. The one free-tier-style build in the records took 4 min 17 s at high effort (16.7k of its 30k output tokens were reasoning) and cost $2.74 with a cold cache, so the $15 a month covers about five free builds today, and about fifteen once the smaller prompt is live. Opus at medium effort took about 67 s a tool when it was last measured (30 November, four tools), and writes less reasoning, which is most of the output cost. The test runs don't cover Opus (Sonnet only, your budget), so this is a judgment call: how fast a new person's first tool arrives against the last bit of quality. [Plan](plans/ai-build-cost-and-speed.md#status-11-december)
 
 <a id="e1"></a>
 

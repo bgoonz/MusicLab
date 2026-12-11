@@ -19,9 +19,11 @@ FIREBASE_PROJECT_ID = "practice-lab-dev-9d0aa3"
 APP_ORIGINS = "https://practicelabmusic.com,https://practice-lab-dev-9d0aa3.web.app,https://practice-lab-dev-9d0aa3.firebaseapp.com,capacitor://localhost,https://localhost"
 # Messages from the feedback form become issues here, labelled "feedback".
 FEEDBACK_REPO = "bgoonz/MusicLab"
-# Free builds per user, in order, as model:effort:count. 2 on Claude Opus 5.5 at high effort (Bryan, 7 December;
-# was 2 Opus low + 10 GPT-6.2 Sol). Accounts only: signed-out visitors get no free build (8 December).
-FREE_TIERS = "anthropic/claude-opus-5.5:high:2"
+# Free builds per user, in order, as model:effort:count. 2 on Claude Opus 5.5 at medium effort (Bryan, 11 December:
+# high effort took over four minutes for a new person's first tool, $2.74 with a cold cache; was high since
+# 7 December, and before that 2 Opus low + 10 GPT-6.2 Sol). Accounts only: signed-out visitors get no free build
+# (8 December).
+FREE_TIERS = "anthropic/claude-opus-5.5:medium:2"
 FREE_REPAIRS_PER_BUILD = "2"
 # Free requests for everything else (lesson notes, the planner), as model:effort:count.
 FREE_ASSISTS = "deepseek/deepseek-v4.1-flash:medium:10"
