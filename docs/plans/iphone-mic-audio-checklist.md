@@ -1,4 +1,6 @@
-# iPhone microphone and sound: the fixes and the checks for 1.0 (3) to 1.0 (5) (10 December 2026)
+# iPhone microphone and sound: the checks before submission
+
+The fixes for builds 1.0 (2) through 1.0 (5) shipped. This file is the checks, run on the latest TestFlight build ([A24](../human-tasks.md#a24)), not a list of bugs to fix again. The original write-up was for 1.0 (3) to 1.0 (5) (10 December 2026).
 
 On TestFlight 1.0 (2), Bryan found two problems:
 

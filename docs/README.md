@@ -26,25 +26,22 @@ with a line saying how it ended.
 
 | Plan | Where it stands |
 |---|---|
-| [Band players](plans/band-players.md) | Eight proposed steps for generating bass and chord parts. Two musical decisions remain for Bryan. Being worked on, on an unmerged branch. The recorded instruments and drummer grooves are already [live](features/band-sound.md). |
-| [Template reduction, round 2](plans/template-reduction-2.md) | Planned 11 December, not started, waiting for Bryan's review: merges that take 37 templates to 28 with nothing lost (one Ear Trainer, Fretboard Finder into Shapes, one Timing Trainer, Wait-Mode into Play It as Written, video and recording loops together, Scale Reader into the Reader). Six decisions for Bryan are listed at its end. |
-| [Template reduction](plans/template-reduction.md) | Done 10 December, merged and live 11 December (`85a64405`): ten templates removed, Jam Tracks into Chord Play-Along, the readers and key signature tools merged, changes to eight tools; 37 templates. Task 11 (Transcribe by Ear chord chart) is still open. Notes from the work list what Bryan may want to change. |
-| [Template dedupe](plans/template-dedupe.md) | Two consolidations shipped in `8b72c006`. The inventory explains the redirects and the remaining Fretboard Finder/Shapes decision. |
+| [Band players](plans/band-players.md) | Live (`c1781ca2`). Only recording our own parts is left, and Bryan parked it. |
+| [Template reduction, round 2](plans/template-reduction-2.md) | In flight on `claude/template-reduction-2` (see the handoff). Don't start a second copy. |
+| [Template reduction](plans/template-reduction.md) | Tasks 1–10 and 12 are live (`85a64405`). The plan is only Task 11, Transcribe by Ear's chord chart. |
 | [AI build failures](plans/build-reliability.md) | Guards shipped on 7 December. Compare production failures with the original 29% baseline and investigate paid calls with missing cost. |
-| [Capacitor app](plans/capacitor-app.md) | iOS and Android implementation and release plan. The iPhone app is on TestFlight (build in the [handoff](session-handoff.md#current-state)). See [submission tasks](human-tasks.md#a24), [offline checks](plans/mobile-offline.md) and the [platform comparison](plans/mobile-app.md). |
+| [Capacitor app](plans/capacitor-app.md) | How the shipped app works, plus what's left: submit the iPhone app ([A24](human-tasks.md#a24)) and Android. The build phases are [archived](archive/archive-capacitor-phases.md). The comparison that chose Capacitor is in [history](history/plans/mobile-app.md). |
 | [App Review risks](plans/app-review-risks.md) | The final pass before submitting the iPhone app (10 December): what was fixed, each guideline's risk, and the checks only a real iPhone can do. |
 | [iPhone mic and sound checklist](plans/iphone-mic-audio-checklist.md) | Real-device checks arising from builds 2–5. Use the latest TestFlight build and the [Looper flow](features/looper-flow.md) for later overdub changes. |
 | [App Store listing](plans/app-store-listing.md) | Listing text as entered in App Store Connect, age rating, App Privacy answers, screenshots and review notes for the first iOS submission, and what's left before submitting. Terms and Privacy changes for the app: [legal draft](history/plans/app-store-legal-draft.md) (published in the pages 10 December). Age labels for Community tools (4.7.5): [decision](plans/app-store-age-labels.md). |
 | [iPhone review](plans/iphone-review.md) | How every page and tool looks in iPhone Safari (WebKit, 3 iPhones, light/dark, landscape): 26 findings, 16 fixed and live with the release in its rollback row; the rest explained. |
-| [Template competitor research](plans/template-competitor-research.md) | The SDK and template changes are merged. The report ends with real-instrument checks and possible follow-ups. |
+| [Template competitor research](plans/template-competitor-research.md) | The SDK and template changes are merged. Left: real-instrument checks and four follow-ups. |
 | [Friction review](plans/friction-review.md) | Ranked fixes for Library, Community, Templates and all tools. Page shell and the 33-template pass are live (`a8be41b`, `d5a60e5`); first screens, shared "More options" and per-tool items are left. |
 | [Score library](plans/score-library.md) | 107 bundled scores and tabs shipped in `8b72c006`. Open items include real-device offline checks, guitar fingerings and lesson-score integration. |
 | [Sight-reading by ear](plans/sight-reading-listen.md) | Play It as Written is live. Remaining checks cover real instruments, speakers and headphones. |
 | [Score Player](plans/score-player.md) | The template and bundled repertoire are live. The proposed personal score library, dedicated host page, recording sync and sharing are separate phases. |
 | [Tab Riff Trainer](plans/tab-riff-trainer.md) | Remaining checks and follow-ups for the public template. |
-| [Bug hunt follow-ups](plans/bug-hunt-2026-12-06.md) | Dated findings and fixes. The [handoff](session-handoff.md#open-tasks) identifies open decisions. |
-| [Improvement round, 10 December](plans/bug-hunt-2026-12-10.md) | Bugs, usability and wrong wording across the app: 14 fixes are on `main`; 21 findings (A–U) are for Bryan to decide ([E20](human-tasks.md#e20)). |
-| [Bug hunt decisions, 10 December](plans/bug-hunt-decisions-2026-12-10.md) | Bryan's answers to findings A–U and a step-by-step plan for each, in eight batches. Not built yet. |
+| [Bug hunt follow-ups](plans/bug-hunt-2026-12-06.md) | Five decisions still open ([E1](human-tasks.md#e1)). The fixes are [archived](archive/archive-bug-hunt-2026-12-06.md). |
 | [Mobile performance](plans/mobile-performance.md) | The performance changes shipped. Real-phone sign-in and PageSpeed checks remain. |
 | [Page help](plans/page-help-chat.md) | The "?" chat is built and deployed behind the `help` flag, off until Bryan approves the privacy sentence. |
 | [Faster loading](plans/performance-next.md) | Items 1–4 live (`4cd2d3f`); item 5 (`zod/mini`, Tone in the sandbox bundle) open. |
@@ -55,7 +52,7 @@ with a line saying how it ended.
 
 | Plan | What it is |
 |---|---|
-| [Cheaper and faster AI builds](plans/ai-build-cost-and-speed.md) | Written 11 December, for Bryan to review: a prompt about a third the size chosen per request, a brief call that plans before a cheaper model writes, small changes returned as edits, and the tests that guard quality. Five decisions for Bryan. |
+| [Cheaper and faster AI builds](plans/ai-build-cost-and-speed.md) | In flight on `claude/ai-build-cost-speed` (see the handoff). Don't start a second copy. |
 | [Routine editor and lesson context](plans/routine-editor-and-lesson-context.md) | A cleaner routine editor, and the lesson's notes beside a routine started from it. |
 | [Song Chord Map, more robust](plans/song-chord-map-robust.md) | Improve beat, key and tempo detection in Transcribe by Ear’s Find the chords mode. The two modes shipped together in the template dedupe. |
 | [Home page simplification](plans/home-page-simplification.md) | A friction pass over the Library without losing anything. |
@@ -66,7 +63,6 @@ with a line saying how it ended.
 
 | Doc | What it is |
 |---|---|
-| [Mobile platform research](plans/mobile-app-research.md) | Original platform comparison behind the Capacitor decision. |
 | [Outreach posting log](plans/outreach-posting-log.md) | Published outreach and its URLs. The [Reddit draft](plans/reddit-post.md) is available for a future post. |
 | [Competition and monetization](plans/competition-and-monetization.md) | Similar products, proposed Pro and Teacher prices, margins. Billing status is in the [billing proposal](proposals/billing-and-plans.md). |
 

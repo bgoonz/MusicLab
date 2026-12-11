@@ -1,5 +1,8 @@
 # Open-source projects to learn from
 
+> **11 December 2026.** alphaTab is the Guitar Pro importer. Basic Pitch, on-device chord detection and live mic chords are built. FSRS lives in `packages/sdk/src/spaced.ts`, not only in `services/review.ts`. Don't treat "alphaTab when Guitar Pro is next" or "live chords not yet" as open work.
+
+
 Open-source projects that do something close to Practice Lab, and what each could teach us or give us.
 Researched on 5 December 2026 from READMEs, project pages and GitHub stats. **Nobody has opened these
 codebases or run them yet**, so every item here is a lead, not a finding. Star counts and last-push dates
@@ -78,7 +81,7 @@ turns a recording into notes, several at once, in the browser through TensorFlow
   only the notes: `lab.takes.transcribe(take, { from, to })` and `lab.looper.transcribe(layer?)`, up to
   90 s a call. `lab.theory.chordsIn(notes)` names chords. The Looper Pedal (v2) has Show the notes.
   `lab.media.transcribe({ from, to })` hears the musician's own file (the looped passage by default), and
-  Transcribe by Ear (v3) has Guess the notes. Not yet: live chords from the microphone.
+  Transcribe by Ear (v3) has Guess the notes. Live chords from the microphone are built (`lab.mic` chord mode, `lab.takes.listen`).
 
 ### 5. pitchy to check our pitch detection
 

@@ -1,11 +1,13 @@
 # SDK: media and recording
 
+> **11 December 2026.** Built and live: takes (`lab.takes`), the looper, markers, on-device chord detection and `lab.media.transcribe`, effects on parts and the band. Still open: one saved-audio library, bars on a recording, beat/tempo/key of the musician's file, effects on `lab.media`, video takes. A line below that says "not merged" or "not deployed" is out of date; this note wins.
+
+
 Proposals for recordings, videos and the musician's own takes. Today `lab.video` shows YouTube,
 TikTok, Facebook and Instagram videos with passage looping where the site allows it, and `lab.media`
 plays the musician's own audio or video in a host player with pitch-kept speed, transpose, a low, mid
 or high band focus, one A–B loop, markers and named loops, a gap, a speed trainer, mirroring and waveform peaks. The host's
-hidden `/audio` page (roadmap phase 16) already records takes and saves named sections, but tools
-can't use either yet.
+hidden `/audio` page (roadmap phase 16) already records takes and saves named sections. Tools record with `lab.takes` and `lab.looper` (live). They still can't pick a file from `/audio`.
 
 As with the microphone, **the file and any recording stay with the host**: tools get control and
 derived data, never the audio itself.
@@ -35,7 +37,7 @@ back. This is also X10 and C11, and phase 16's host page already does it.
   feature ([billing and plans](billing-and-plans.md)). Takes belong to the musician, not the tool, so
   another tool can open them.
 - **Layer:** host (recording exists in `/audio`) plus SDK.
-- **Built 4 December** on branch `claude/take-recording-d2fb0f` (not merged or deployed): `lab.takes`
+- **Built 4 December and live** (merged `f01720d`): `lab.takes`
   with `record({ countIn, at, withReference, … })`, `stop`, `play(id, { from, at, withReference })`,
   `list({ all })`, `get`, `peaks`, `rename`, `note`, `setData`, `remove` and `save` (both asked in the
   app), behind `"record"`. The app records only after a press in the tool, shows a red Recording sign
@@ -115,7 +117,7 @@ Theta's EQ-matching games and Guitar Pro's amp effects need EQ, reverb, delay an
 - **Proposal:** an `effects` setting on `lab.parts` and `lab.media` (`{ eq: [low, mid, high], reverb,
 delay, drive }`) applied in the host or SDK audio graph. Allows ear-training games on frequency and
   effect recognition with the SDK's own sounds.
-- **Parts and band built 6 December** (SDK wave 1, `e4d987e`, not deployed): `part.effects({ eq:
+- **Parts and band built 6 December** (SDK wave 1, `e4d987e`, live 6 December, app `07a2013`): `part.effects({ eq:
 { low, mid, high }, reverb, delay, drive })`, `band.effects(...)`, `lab.sound.effects(bus, ...)`
   and `effectsReady()`, through Tone.js: one chain per part or bus, one shared reverb, nodes built
   only when an effect is on, notes dry until the reverb's impulse is ready. Not yet listened to or

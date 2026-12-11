@@ -1,3 +1,5 @@
+> Archived 11 December 2026 from `docs/plans/`. Store-rule research behind the Capacitor decision, which was made. Not a task list.
+
 # Mobile apps: research notes
 
 The findings behind the [mobile app plan](mobile-app.md), gathered 3 December 2026. Store rules are
@@ -134,10 +136,10 @@ Apple shows EU trader details (address or P.O. box, phone, email) to EU users on
 - **In-app events** and featuring requests three weeks ahead: [Appfollow recap](https://appfollow.io/blog/webinar-recap-advanced-aso-strategies-for-2026),
   [AppTweak benchmarks](https://www.apptweak.com/en/aso-blog/aso-app-store-trends-benchmarks-report?lang=en-US).
 - **Competitors** (Yousician, Simply Piano, GuitarTuna, flowkey, Melodics, Moises) are native apps with
-  subscriptions; their prices are in [competition and monetization](competition-and-monetization.md).
+  subscriptions; their prices are in [competition and monetization](../../plans/competition-and-monetization.md).
   No independent 2026 download figures were found; market size needs Sensor Tower or similar.
-- The audiences, user language and first destinations are in the [exposure plan](exposure-plan.md) and
-  [its research](exposure-research.md).
+- The audiences, user language and first destinations are in the [exposure plan](../../plans/exposure-plan.md) and
+  [its research](../../plans/exposure-research.md).
 
 ## Not researched yet
 

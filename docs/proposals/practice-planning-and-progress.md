@@ -1,5 +1,8 @@
 # Practice planning and progress
 
+> **11 December 2026.** Review is FSRS (`lab.spaced`), not Leitner boxes. Downloading a practice as `.ics` is built. Reminders beyond that file, and forgiving streaks, are still open.
+
+
 Proposals for how musicians plan practice and see progress in the app: routines, the calendar and
 planner, recaps, streaks, statistics and reminders. Shipped so far: routines with preset settings and
 time targets, recaps, `lab.review` of misses with Leitner boxes and due dates (3 December, deployed in

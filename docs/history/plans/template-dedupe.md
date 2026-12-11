@@ -1,3 +1,5 @@
+> Archived 11 December 2026 from `docs/plans/`. Both merges shipped. The Fretboard Finder question is now template reduction round 2, not this file. Not a task list.
+
 # Template dedupe (10 December 2026)
 
 Bryan: "take redundant templates and merge the best of them and get rid of the duplicates or near
@@ -62,7 +64,7 @@ notes box.
   practice recap.
 - **Routines:** `RETIRED_PRESETS` adds `speed: 100` (Song Chord Map's default). Its `transpose` key is
   the same; `loop` is dropped (Transcribe always loops).
-- **Judgment call:** [song-chord-map-robust.md](song-chord-map-robust.md) (6 December, not started) had
+- **Judgment call:** [song-chord-map-robust.md](../../plans/song-chord-map-robust.md) (6 December, not started) had
   planned the opposite: keep both, move "Guess the notes" into Song Chord Map. Transcribe by Ear is the
   stronger tool and already had the notes, so the chart moved there instead. That plan's robustness steps
   (chroma, beats, key, confidence) still apply, now to Transcribe by Ear's chart.

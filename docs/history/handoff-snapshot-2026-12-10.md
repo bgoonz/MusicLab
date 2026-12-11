@@ -216,7 +216,7 @@ id=<udid> DEVELOPMENT_TEAM=<team> -allowProvisioningUpdates -allowProvisioningDe
     and `xcrun devicectl device install app`. The team isn't set in the project file yet. Still to do: create the App Store Connect record, and send a TestFlight build first. Open the Google Play account and recruit
     12+ Android testers. **Before store review:** native sign-in (Google sign-in doesn't work in the app),
     app wording for the "This website…" and "$5 of credits" banners, then the plan's
-    [spike](../plans/capacitor-app.md#the-spike-what-to-prove-first) on real phones.
+    [spike](../archive/archive-capacitor-phases.md#the-spike-what-to-prove-first) on real phones.
 13. **GitHub feedback:** [issue #15](https://github.com/bgoonz/MusicLab/issues/15) and the playlist follow-up are
     in the live release `b0f26df` and on `main`. Issue #12 (the $5 pack charging $5.33) is the tax-inclusive price
     already live since `f82dc53`; the GitHub issue is still open.

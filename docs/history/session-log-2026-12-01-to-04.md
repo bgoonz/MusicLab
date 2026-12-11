@@ -820,8 +820,8 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 ### 3 December 2026 · Bryan / Mac, desktop app (mobile app plan)
 
-- Research and plan only, at the person's request (no code): [mobile app plan](../plans/mobile-app.md) and
-  [research notes](../plans/mobile-app-research.md); roadmap phase 23; docs index row; open task 13.
+- Research and plan only, at the person's request (no code): [mobile app plan](plans/mobile-app.md) and
+  [research notes](plans/mobile-app-research.md); roadmap phase 23; docs index row; open task 13.
 - Recommends Capacitor for iOS and Android over a React Native rewrite (the person suggested React Native for
   Android; tools need a web view either way). Main store risk: Apple froze AI app builders under 2.5.2 in March
   2026; the plan builds around 4.7 (HTML5 mini apps: filter, report, block, age labels, index with universal

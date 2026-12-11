@@ -1,5 +1,8 @@
 # SDK: timing, sound and devices
 
+> **11 December 2026.** Built and live: the backing-style extras (merged `b5ac5f3`) and effects on parts and the band. The bass and comping players shipped later ([band sound](../features/band-sound.md)). Still open: a clock that follows the player, more comping voicings, fills and endings, MIDI output, a haptic or visual pulse, pedals. A line below that says "not merged" or "not deployed" is out of date; this note wins.
+
+
 Proposals for the clock, the instruments and backing parts, and the devices a tool plays to. Today the
 SDK has a sample-accurate clock (tempo, meter, swing, count-ins, tempo maps with meter changes,
 practice speed, looped bar ranges with per-pass tempo plans), sampled instruments and drums, drones, patterns, named backing
@@ -33,7 +36,7 @@ named styles (`lab.patterns.styles`, `lab.band({ style })`); `lab.charts.parse` 
 sections, repeats and endings, played by `lab.band({ chart })`, with per-section styles
 (`lab.band({ sections: { B: { style: "bossa" } } })`); `bass: "walking"` walking through chord tones,
 the chord's scale and chromatic steps, approaching the next chord from a half step or its fifth.
-**Extras on branch `claude/backing-styles-extras` (4 December, not merged):** styles written in the chart
+**Extras merged** (`b5ac5f3`, live): styles written in the chart
 (`[B: bossa]`, `lab.patterns.readStyle`), time signatures in charts (`| 3/4 C |`, `chart.meterMap`),
 `bass: "two-beat"` (bossa and country now use it), `country` groove and comping, `funk` comping, and a part
 turned off on the band staying off in every section.
@@ -52,7 +55,7 @@ bass, piano and guitar comping and style changes per section.
 
 See [media and recording, proposal 7](sdk-media-and-recording.md#7-effects-on-media-and-backing-theta-music-trainer-guitar-pro):
 EQ, reverb, delay and distortion on parts and the band. **Built 6 December** for parts and the band
-(SDK wave 1, `e4d987e`, not deployed); media effects stay open there.
+(SDK wave 1, `e4d987e`, live 6 December); media effects stay open there.
 
 ### 4. MIDI output (Flowkey lighting Clavinova keys; external synths)
 

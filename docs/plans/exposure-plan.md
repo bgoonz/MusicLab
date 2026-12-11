@@ -2,9 +2,11 @@
 
 The first campaign should help adult musicians finish one silent-bar drill on the free web tool. Build exposure first through the existing exercise and guide, teacher and creator demos, and a small Google Search pilot. The first paid test is a proposed **$150 USD in media over 14 days**, with another $150 held for a follow-up decision. The learning target is **30 attributed first practices at $5 or less each**. These are proposed test limits, with no assumed search volume, click cost, or revenue. [Research and sources](exposure-research.md)
 
-> **Budget, 5 December 2026:** the owner has about **$50 for the next month**, so the $150 pilot below is not funded for now. Keep it as the plan for when there is budget; each spend still needs the owner's OK.
+> **Paused 10 December.** Bryan paused the Google Ads campaign until the product is better. No new spend or posting is approved. The $150 pilot below is not funded. Don't turn the campaign back on from this file; the runbook is [google-ads.md](../features/google-ads.md).
 
-> **Account review, 5 December 2026:** **Practice Lab Campaign** is now published and enabled in account `541-016-8637`, with a confirmed **$50 campaign total, Dec 5–30**. After the owner updated payment methods, the billing blocker cleared on recheck; the ad remains under review. Billing shows a $10 manual payment, $0 balance and no upcoming payment; backup assignment remains unconfirmed. Search partners, Display and AI Max are on; bidding is Target ROAS 200% for Page views. These differ from the original plan. See the [current review and management runbook](../features/google-ads.md); earlier draft/save-error notes are superseded.
+> **Budget, 5 December 2026:** the owner had about **$50 for the next month**, so the $150 pilot below was not funded. Each spend still needs the owner's OK.
+
+> **Account review, 5 December 2026 (historical):** **Practice Lab Campaign** was published and enabled in account `541-016-8637`, with a confirmed **$50 campaign total, Dec 5–30**. After the owner updated payment methods, the billing blocker cleared on recheck; the ad remains under review. Billing shows a $10 manual payment, $0 balance and no upcoming payment; backup assignment remains unconfirmed. Search partners, Display and AI Max are on; bidding is Target ROAS 200% for Page views. These differ from the original plan. See the [current review and management runbook](../features/google-ads.md); earlier draft/save-error notes are superseded.
 
 ## Reach and sales priorities · 7 December 2026
 

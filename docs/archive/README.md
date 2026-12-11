@@ -16,4 +16,11 @@ earlier are in [history/plans](../history/README.md#finished-plans).
 | [Score Player](archive-score-player.md)                | `<lab-sheet>` and the Score Player template, live.              | [plans/score-player.md](../plans/score-player.md)             |
 | [Tab Riff Trainer](archive-tab-riff-trainer.md)        | Public again, behind `ENABLE_TAB_RIFF_TRAINER` (on).            | [plans/tab-riff-trainer.md](../plans/tab-riff-trainer.md)     |
 | [Tables on AG Grid Community](ag-grid-tables.md)       | Every Admin table and list on AG Grid, live 7 December.         | Finished                                                      |
+| [Template reduction](archive-template-reduction.md) | Tasks 1–10 and 12, live 11 December (`85a64405`). | [plans/template-reduction.md](../plans/template-reduction.md) (Task 11) |
+| [Band players](archive-band-players.md) | Research and the steps that shipped. | [plans/band-players.md](../plans/band-players.md) (step 5, parked) |
+| [Bug hunt, 6 December](archive-bug-hunt-2026-12-06.md) | The fixes. | [plans/bug-hunt-2026-12-06.md](../plans/bug-hunt-2026-12-06.md) (five decisions) |
+| [Sight reading by ear](archive-sight-reading-listen.md) | Play It as Written, as built. | [plans/sight-reading-listen.md](../plans/sight-reading-listen.md) |
+| [Score library](archive-score-library.md) | The 107 bundled scores, sources and deploy. | [plans/score-library.md](../plans/score-library.md) |
+| [Template competitor research](archive-template-competitor-research.md) | The research and the SDK and template changes. | [plans/template-competitor-research.md](../plans/template-competitor-research.md) |
+| [Capacitor build phases](archive-capacitor-phases.md) | The spike and phases 0–4. | [plans/capacitor-app.md](../plans/capacitor-app.md) |
 | [UX decisions, 7 December](ux-decisions-2026-12-07.md) | Bryan's six answers, built and live 7 December.                 | Finished                                                      |

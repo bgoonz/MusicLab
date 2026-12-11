@@ -42,7 +42,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 <a id="a24"></a>
 
 - [ ] **A24. Submit the iPhone app for App Review** (~20 min, free; submit by about 17 December, because Apple's review slows from 18 to 25 December).
-  - **Latest upload recorded on 10 December:** 1.0 (21), built from `8407f2e6`. The listing, screenshots, age rating, App Privacy, free price and review contact were entered on 9 December. Availability and submission remain Bryan’s steps.
+  - **Latest upload recorded on 10 December:** 1.0 (22), built from `5cf8fbb6`. The listing, screenshots, age rating, App Privacy, free price and review contact were entered on 9 December. Availability and submission remain Bryan’s steps.
   1. Install the latest available build in TestFlight. Check audio, microphone permissions, calibration, app switching, headphones and overdubbing on the phone. Also check sign-in, universal links, Report and Block, and export. [Audio checks](plans/iphone-mic-audio-checklist.md) · [App Review checks](plans/app-review-risks.md#checks-only-a-real-iphone-can-do) · [Looper changes](features/looper-flow.md)
   2. Confirm the countries under Pricing and Availability, then select the tested build on the version page. The listing plan records the availability decisions and prerequisites. [App Store listing](plans/app-store-listing.md#before-submitting-whats-left)
   3. Before submitting, ask a session to put back the Terms' first sentence ("a music practice service: a website and an iPhone and iPad app"; it was changed to the website-only wording on 10 December, bug hunt C) and deploy it, so App Review reads terms that name the app.
@@ -280,7 +280,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 - [ ] **E10. Find the chords (was Song Chord Map):** is a paid server-side model worth it? Check Essentia.js's AGPL licence before using it.
   - Source: [song-chord-map-robust.md](plans/song-chord-map-robust.md).
 - [ ] **E11. One template merge left.** Keep Fretboard Finder and Fretboard Shapes' Notes mode apart, or merge them? The other overlaps were merged on 6 and 10 December.
-  - Source: [template-dedupe.md](plans/template-dedupe.md).
+  - Source: [template-dedupe.md](history/plans/template-dedupe.md).
 - [ ] **E12. iPhone review proposals not built yet:**
   - a Templates "Recently opened" strip;
   - Community cards two across;
@@ -315,8 +315,8 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e20"></a>
 
-- [x] **E20. Decide the 10 December improvement round's findings A–U.** Done 10 December: act on all of them; the answers and the plan are in [bug-hunt-decisions-2026-12-10.md](plans/bug-hunt-decisions-2026-12-10.md). Still his: read the legal wording (C–F) before it ships.
-  - Source: [bug-hunt-2026-12-10.md](plans/bug-hunt-2026-12-10.md).
+- [x] **E20. Decide the 10 December improvement round's findings A–U.** Done 10 December: act on all of them. The batches, including the legal wording, were built and merged by 11 December. The write-up is in [history](history/plans/bug-hunt-decisions-2026-12-10.md).
+  - Source: [bug-hunt-2026-12-10.md](history/plans/bug-hunt-2026-12-10.md).
 
 ## F. Bigger pieces (hours to days): high impact, more effort
 
@@ -362,7 +362,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
     - Apple's free-apps agreement;
     - Terms and Privacy changes, store listings, privacy labels and Data safety;
     - age ratings, a demo account, screenshots, TestFlight and Play closed test reviews, and launch posts.
-  - Sources: [capacitor-app.md](plans/capacitor-app.md), [mobile-app.md](plans/mobile-app.md).
+  - Sources: [capacitor-app.md](plans/capacitor-app.md), [mobile-app.md](history/plans/mobile-app.md).
 - [ ] **F7. Content to publish:**
   - two 15–25 s vertical clips (silent click, four-second lick) and a YouTube Short;
   - a DEV article on the metronome with intentional silence (needs your sign-in);

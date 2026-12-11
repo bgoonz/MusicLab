@@ -1,3 +1,5 @@
+> Archived 11 December 2026 from `docs/plans/`. Every batch (A–U, the usability notes, and settings that change while a tool runs) was built and merged by 11 December. Not a task list.
+
 # Bug hunt decisions, 10 December 2026: how to do each one
 
 Bryan answered the 21 findings (A–U) and five usability notes in
@@ -6,9 +8,9 @@ written so a session that has not seen the bug hunt can do the work. Nothing her
 
 ## Read first
 
-- [docs/rules.md](../rules.md) and [docs/session-handoff.md](../session-handoff.md). Add an In flight line
+- [docs/rules.md](../../rules.md) and [docs/session-handoff.md](../../session-handoff.md). Add an In flight line
   before editing. Stage files by name. Never push. Merging and deploying follow
-  [rules.md](../rules.md#deploying).
+  [rules.md](../../rules.md#deploying).
 - Tests must be silent: headless Playwright with `tests/mute.ts`, through `scripts/heavy.sh`, on spare
   ports (`E2E_APP_PORT=5273 E2E_SANDBOX_PORT=5274`). No Browser pane, no Simulator.
 - Do **not** run `prettier --write` on `apps/worker/src/app.ts`, `apps/worker/src/app.test.ts`,
@@ -63,7 +65,7 @@ Decision: "Do not count credit pauses or spending-limit failures."
   with `ok: false, reason: "credits_short"`, one with `reason: "spending_limit: status 402"`, and one
   plain failure; expect `unchargedToday` to be 1. Check `l.settle` accepts `reason` (it does:
   `ledger.settle({ …, reason })` is called from `app.ts`).
-- Docs: the limit is described in [credits.md](../features/credits.md); search for "uncharged" and add
+- Docs: the limit is described in [credits.md](../../features/credits.md); search for "uncharged" and add
   the exception.
 
 ### L. A failed settle no longer loses the tool
@@ -280,8 +282,8 @@ Batch 3 checks: root vitest; Playwright `generate`, `credits-resume`, `library`,
 ## Batch 4: SDK, templates and the reference
 
 Template and SDK changes ship the sandbox and the Worker as well as the app (see
-[rules.md](../rules.md#deploying), "SDK changes"). When a template changes, follow the template rules in
-[docs/README.md](../README.md) (search "template"): the manifest `version` and any catalog or
+[rules.md](../../rules.md#deploying), "SDK changes"). When a template changes, follow the template rules in
+[docs/README.md](../../README.md) (search "template"): the manifest `version` and any catalog or
 "what's new" entry that the repo's tests check (`npx vitest run templates` will say).
 
 ### R. Interval Ear Trainer: a review question no longer shows the answer
@@ -456,8 +458,8 @@ Draft wording. Bryan reads it (in the PR or pasted in chat) and says yes before 
   Keep the section "The iPhone and iPad app" as it is: it already begins "If you got Practice Lab from
   Apple's App Store" and App Review needs those terms there on the day the app is submitted. Keep the
   privacy policy's app sentences for the same reason. **On the day the app goes to App Review, put the
-  original first sentence back** (add this to [human-tasks.md](../human-tasks.md) or the App Store
-  checklist in [app-store-listing.md](app-store-listing.md)).
+  original first sentence back** (add this to [human-tasks.md](../../human-tasks.md) or the App Store
+  checklist in [app-store-listing.md](../../plans/app-store-listing.md)).
 
 - **D. Privacy, "Who else sees it"**, a new list item after Formspree/Resend/GitHub:
 
@@ -556,7 +558,7 @@ still going and the score is unchanged after the change.
 | `staff-writer`                | Challenge length (can file a best under the wrong key) | Lock it during a challenge.                                                                                  |
 
 **Template reduction (11 December, from the orchestrator):** Bryan is cutting or merging templates
-([template-reduction.md](template-reduction.md) on main). Skip, as they'll be deleted:
+([template-reduction.md](../../plans/template-reduction.md) on main). Skip, as they'll be deleted:
 metric-modulation-metronome, echo-phrase, functional-ear, note-ear, practice-timer, vibrato-range-coach,
 sight-reading-placement, accidental-helper, keyboard-note-finder, roman-numeral-decoder, improv-jam-tracks,
 interval-reader, chord-reader, key-signature-writer. Keep changes small to these four, which will be
@@ -652,4 +654,4 @@ manifest versions as in batch 4.
 - Update the "Not fixed: Bryan decides" section of [bug-hunt-2026-12-10.md](bug-hunt-2026-12-10.md):
   move the item to its Fixed table with the commit.
 - Handoff: remove the In flight line, add a Log entry, and a rollback row before any deploy
-  ([rollback.md](../rollback.md)).
+  ([rollback.md](../../rollback.md)).

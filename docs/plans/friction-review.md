@@ -1,6 +1,12 @@
-# Friction review: Library, Community, Templates and every tool
+# Friction review: what's left
 
-[Completed work](../archive/archive-friction-review.md)
+[Completed work](../archive/archive-friction-review.md). The page shell and the 33-template pass are live (`a8be41b`, `d5a60e5`). The archive's per-tool list is that pass, not a new queue. This file is only what was not done.
+
+Page-shell items that were never marked done:
+
+- **S5.** The page and the tool still duplicate some controls (two Resets, Stop mic next to the tool's Stop). If the host provides it, the tool doesn't, or the host hides its copy.
+- **S9.** Full screen is still labelled "Exit full page" in places, with a doubled bar. One name ("Full screen" / "Exit full screen"), one bar.
+- **S10.** On load the tool can sit half off-screen. Scroll it into view if the shorter page shell didn't already.
 
 ## The rules we're designing to
 
@@ -19,10 +25,8 @@ From the research (sources at the end). Use them as the checklist for every page
 
 | #   | Problem                                                                                                                                                                                                                                                                                                 | Fix                                                                                                          | Severity |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------- |
-| L1  | Signed out, a build is the visitor's one free trial build (one per network), but the page says "Building tools needs an OpenRouter API key" under "Designing your tool…". (The first review called this a dead end; it was a slow build in progress: the browser pane doesn't list streaming requests.) | **Done** (`572c927`): the line says "One free build to try, no account needed. Sign in for more."            | Med      |
-| L2  | ~70 words of intro, plus a second button ("Try a two-minute timing drill") competing with Build tool.                                                                                                                                                                                                   | Headline + the input box. Move the paragraph and the lesson-notes link under "How it works".                 | Med      |
-| L3  | The pre-rendered page says "needs an OpenRouter key. Add a key"; after load it changes to "Sign in to get 12 free AI tool builds". First-time visitors see jargon flash.                                                                                                                                | **Done** (`572c927`) where sign-in is available: "Sign in to get free AI tool builds" until the count loads. | Med      |
-| L4  | Template cards are inconsistent: "Use template" on one, "Use" on others; each has two buttons.                                                                                                                                                                                                          | One label ("Open"), Customize as a quiet link.                                                               | Low      |
+| L2  | ~70 words of intro, plus a second button ("Try a two-minute timing drill") competing with Build tool. | Headline + the input box. Move the paragraph and the lesson-notes link under "How it works". | Med      |
+| L4  | Template cards are inconsistent: "Use template" on one, "Use" on others; each has two buttons. | One label ("Open"), Customize as a quiet link. | Low      |
 | L5  | "Your tools 0 tools" with search and Import showing for someone who has none.                                                                                                                                                                                                                           | Empty state: one line + one button ("Open a template"). Show search/import once there's something.           | Low      |
 | L6  | For returning users, their own tools aren't first.                                                                                                                                                                                                                                                      | When signed in with tools, show "Continue practising" (recent tools) at the top, then the build box.         | Med      |
 
