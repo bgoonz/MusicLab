@@ -1754,6 +1754,11 @@ that belongs on screen `data-lab-inline`. Keep on screen only what a round needs
 asked, the answers, the feedback), scores in one row, answers three or four to a row, and room kept for
 feedback so nothing grows while it runs.
 
+**Settings stay live while the tool runs.** A setting changed mid-run applies at the next question, bar
+or cycle, without stopping the clock or clearing the score: don't call `lab.clock.stop()` from a setting's
+listener. Only a setting that defines the run (a timed challenge's length, a seeded passage being scored,
+what a best is filed under) is disabled while it runs, with a muted "Stop to change these." beside it.
+
 - `.lab-settings`: a grid of `<label>`s, each the label text then its `select`/`input` (checkbox labels sit inline; `.lab-wide` spans the row; `--lab-settings-min` sets the column width).
 - `<details class="lab-card" id="advanced"><summary>Advanced</summary>…</details>`: the folded settings card; the summary is styled and spaced for you. On a phone it goes into the Settings panel, open.
 - `.lab-feedback`: the line that says right or wrong, centred and bold, keeping its height while empty (add `lab-good`/`lab-bad` for colour; `lab-feedback-start` aligns it left inside a left-aligned card; `lab-quiet` makes it a plain muted status line).
