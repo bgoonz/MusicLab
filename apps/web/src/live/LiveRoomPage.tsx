@@ -65,9 +65,9 @@ import {
   type CallStats,
   type CallStatus,
 } from "./useCall";
-import { closeLiveAudio, liveAudio, resumeLiveAudio } from "./audio";
+import { closeLiveAudio, resumeLiveAudio } from "./audio";
 import { createScreenAwake } from "../sandbox/wake-lock";
-import { DevicePicker, LevelMeter } from "./MicLevel";
+import { DevicePicker } from "./MicLevel";
 import { PreCallCheck } from "./PreCallCheck";
 import { useTranscriber } from "./useTranscriber";
 import { useIceServers, type RelayOffer } from "./useIceServers";

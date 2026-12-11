@@ -35,7 +35,6 @@ import {
   serverGenerator,
   type ToolGenerator,
 } from "../services/generation";
-import { modelName } from "./free-ai";
 import { lazyChunk } from "./chunk-recovery";
 import { ChunkBoundary } from "./PageErrorBoundary";
 
