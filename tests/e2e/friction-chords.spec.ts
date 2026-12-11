@@ -116,6 +116,36 @@ test("the chord-change minute starts and stops from one button, in the count-in 
   await expect(frame.locator("#pad")).toBeDisabled();
 });
 
+test("the chord-change minute's pace click turns on and off mid-minute without stopping it (batch 9)", async ({
+  page,
+}) => {
+  const frame = await openTool(
+    page,
+    "chord-change-minute",
+    "Chord-Change Minute",
+  );
+  const sandbox = sandboxFrame(page);
+  const toggle = (on: boolean) =>
+    frame.locator("#click").evaluate((element, on) => {
+      (element as HTMLInputElement).checked = on;
+      element.dispatchEvent(new Event("change", { bubbles: true }));
+    }, on);
+  await frame.locator("#start").click();
+  await expect(frame.locator("#prompt")).toHaveText("Change, then tap", {
+    timeout: 4_000,
+  });
+  await frame.locator("#pad").dispatchEvent("pointerdown");
+  expect(await sandbox.evaluate("lab.clock.running")).toBe(false);
+  await toggle(true);
+  await expect.poll(() => sandbox.evaluate("lab.clock.running")).toBe(true);
+  await toggle(false);
+  await expect.poll(() => sandbox.evaluate("lab.clock.running")).toBe(false);
+  // Still the same minute, with its count.
+  await expect(frame.locator("#start")).toHaveText("Stop");
+  await expect(frame.locator("#count")).toHaveText("1");
+  await expect(frame.locator("#pad")).toBeEnabled();
+});
+
 // Replaces templates.spec.ts "the chord-change minute shows both shapes, counts changes and keeps a best per pair":
 // the common pairs moved under Advanced.
 test("the chord-change minute shows both shapes, counts changes and keeps a best per pair", async ({

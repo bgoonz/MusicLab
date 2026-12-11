@@ -151,6 +151,63 @@ describe("export and import", () => {
     expect(await target.progress.load("drill")).toEqual({ best: 3 });
   });
 
+  it("exports lesson scores and brings them back with their lesson (bug hunt B)", async () => {
+    const score = (owner: string) =>
+      new IndexedDbRecords<ScoreRecord>(
+        owner,
+        "scores",
+        `data-scores-${n}-${owner}`,
+      );
+    const from = { ...source, scores: score("a") };
+    const lesson = (await source.lessons.list())[0]!;
+    await from.scores.save({
+      id: "score-1",
+      ownerId: "a",
+      updatedAt: 0,
+      createdAt: 5,
+      lessonId: lesson.id,
+      title: "Etude",
+      fileName: "etude.musicxml",
+      xml: "<score-partwise/>",
+    });
+    const data = parseExport(JSON.stringify(await exportAll(from)));
+    expect(data.scores).toEqual([
+      expect.objectContaining({
+        id: "score-1",
+        lessonId: lesson.id,
+        xml: "<score-partwise/>",
+      }),
+    ]);
+    expect(data.scores![0]).not.toHaveProperty("ownerId");
+    const target = { ...stores("b"), scores: score("b") };
+    await importAll(target, data);
+    expect(await target.scores.get("score-1")).toMatchObject({
+      ownerId: "b",
+      lessonId: lesson.id,
+      title: "Etude",
+    });
+    // Again: nothing is doubled.
+    await importAll(target, data);
+    expect(await target.scores.list()).toHaveLength(1);
+    // A score whose lesson isn't in the account stays out.
+    const stray = {
+      ...data,
+      scores: [{ ...data.scores![0]!, id: "score-2", lessonId: "gone" }],
+    };
+    await importAll(target, stray);
+    expect(await target.scores.get("score-2")).toBeNull();
+    // A damaged score is refused, before anything is written.
+    const { xml: _xml, ...noText } = data.scores![0]!;
+    expect(() =>
+      parseExport(JSON.stringify({ ...data, scores: [noText] })),
+    ).toThrow(/lesson score/);
+    // An older export, without scores, still imports.
+    const { scores: _none, ...older } = data;
+    await expect(
+      importAll(stores("c"), parseExport(JSON.stringify(older))),
+    ).resolves.toBeTruthy();
+  });
+
   it("imports a tool whose id is taken as a copy, and skips what's already there", async () => {
     const data = parseExport(JSON.stringify(await exportAll(source)));
     const counts = await importAll(source, data);

@@ -239,6 +239,34 @@ test("swing moves every second eighth to the last triplet", async ({
   expect(heard[2]!.time - heard[0]!.time).toBeCloseTo(0.5, 3);
 });
 
+test("swing changes while it plays, from the next beat, without stopping (batch 9)", async ({
+  page,
+}) => {
+  const { view, frame, clicks, setTempo } = await openMetronome(page);
+  await view.locator("#subdivision").selectOption("2");
+  await openSettings(page);
+  await setTempo(120);
+  await view.getByRole("button", { name: "Play" }).press("Enter");
+  await expect(view.locator("#status")).toContainText("Bar 2", {
+    timeout: 10_000,
+  });
+  const before = (await clicks()).length;
+  await view.locator("#swing").selectOption("1");
+  // Still playing: the next bar comes.
+  await expect(view.locator("#status")).toContainText("Bar 4", {
+    timeout: 10_000,
+  });
+  expect(await frame.evaluate(() => window.lab.clock.running)).toBe(true);
+  await view.getByRole("button", { name: "Stop" }).press("Enter");
+  // Clicks scheduled after the change are swung: an off-eighth lands 1/3 of a beat after its beat.
+  const after = (await clicks()).slice(before + 4);
+  const gaps = after
+    .slice(1)
+    .map((click, i) => Math.round((click.time - after[i]!.time) * 1000) / 1000);
+  expect(gaps).toContain(0.167);
+  expect(gaps).toContain(0.333);
+});
+
 test("the speed trainer speeds up on the downbeat and puts the tempo back after", async ({
   page,
 }) => {

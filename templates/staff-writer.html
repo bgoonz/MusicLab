@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "staff-writer",
-    "version": 1,
+    "version": 2,
     "sdkVersion": "0",
     "title": "Staff Writer",
     "description": "Write notes, intervals, scales and chords on the staff, spelled the way they're written: D♯ is not E♭. A wrong answer shows the right one beside yours, and you can hear both.",
@@ -1245,6 +1245,8 @@
     $("practice-stats").hidden = true;
     $("challenge-stats").hidden = false;
     for (const button of $("modes").children) button.disabled = true;
+    // The challenge length is what the best is filed under: it stays put until the challenge ends.
+    $("challenge").disabled = true;
     next();
     renderChallenge();
     entry.querySelector(".lab-staff-input-staff")?.focus();
@@ -1262,6 +1264,7 @@
     $("practice-stats").hidden = false;
     $("challenge-stats").hidden = true;
     for (const button of $("modes").children) button.disabled = false;
+    $("challenge").disabled = false;
     if (!completed) {
       $("feedback").textContent = "Challenge stopped. Back to practice.";
       $("feedback").className = "lab-feedback lab-feedback-start lab-quiet";

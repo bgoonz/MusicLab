@@ -18,6 +18,7 @@ import type { ProgressRepository } from "./progress";
 import type { RecordRepository } from "./records";
 import type { RoutineRecord, SessionRecord } from "./routines";
 import type { ScoreRecord } from "./scores";
+import { SCORE_FILE_LIMITS } from "../excerpts/musicxml";
 import {
   newToolId,
   type ToolRecord,
@@ -55,7 +56,7 @@ export interface DataStores {
   excerpts?: RecordRepository<ExcerptRecord>;
   videos?: RecordRepository<SavedVideo>;
   playlists?: RecordRepository<VideoPlaylist>;
-  /** Score files attached to lessons (this device only; not exported). */
+  /** Score files attached to lessons (kept on this device; exported with the lessons). */
   scores?: RecordRepository<ScoreRecord>;
   /** What tools keep with lab.memory (names and data are exported; files aren't). */
   memory?: MemoryRepository;
@@ -83,6 +84,8 @@ export interface DataExport {
   playlists?: VideoPlaylist[];
   /** What tools kept with lab.memory, without files (older exports don't have them). */
   memory?: MemoryRecord[];
+  /** Score files attached to lessons, without their owner (older exports don't have them). */
+  scores?: Omit<ScoreRecord, "ownerId">[];
   settings: UserSettings | null;
 }
 
@@ -121,6 +124,9 @@ export async function exportAll(stores: DataStores): Promise<DataExport> {
   const memory = ((await stores.memory?.list()) ?? [])
     .filter((item) => !deleted.has(item.tool))
     .map(({ ownerId: _owner, ...record }) => record);
+  const scores = ((await stores.scores?.list()) ?? []).map(
+    ({ ownerId: _owner, ...record }) => record,
+  );
   return {
     format: EXPORT_FORMAT,
     version: 1,
@@ -135,6 +141,7 @@ export async function exportAll(stores: DataStores): Promise<DataExport> {
     videos,
     playlists,
     memory,
+    scores,
     settings,
   };
 }
@@ -171,6 +178,7 @@ export const RESTORE_LIMITS = {
   playlists: 1_000,
   progress: 2_000,
   memory: 20_000,
+  scores: 5_000,
 };
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -308,6 +316,29 @@ function validateExport(data: DataExport) {
     ).every(isMemoryRecord)
   )
     fail("an item kept by a tool is incomplete");
+  if (
+    !list(data.scores ?? [], "lesson scores", RESTORE_LIMITS.scores).every(
+      isScoreRecord,
+    )
+  )
+    fail("a lesson score is incomplete");
+}
+
+/** A lesson score as exported: MusicXML text within the size an upload may have. */
+function isScoreRecord(value: unknown): value is Omit<ScoreRecord, "ownerId"> {
+  if (!isObject(value)) return false;
+  const { id, lessonId, title, fileName, xml, createdAt } = value;
+  return (
+    isId(id) &&
+    isId(lessonId) &&
+    typeof title === "string" &&
+    title.length <= 500 &&
+    typeof fileName === "string" &&
+    fileName.length <= 500 &&
+    typeof xml === "string" &&
+    xml.length <= SCORE_FILE_LIMITS.textChars &&
+    typeof createdAt === "number"
+  );
 }
 
 /** A lab.memory item as exported: the shape the app stores, within the limits a tool's request has. */
@@ -361,6 +392,7 @@ export function parseExport(text: string): DataExport {
     videos: data.videos ?? [],
     playlists: data.playlists ?? [],
     memory: Array.isArray(data.memory) ? data.memory : [],
+    scores: Array.isArray(data.scores) ? data.scores : [],
     settings: data.settings ? parseUserSettings(data.settings) : null,
   };
   validateExport(parsed);
@@ -521,6 +553,29 @@ export async function importAll(
         updatedAt,
       });
       counts.videos += 1;
+    }
+  }
+  // Lesson scores, under the lesson they belong to (lessons keep their ids); one already here is kept,
+  // and one whose lesson isn't here is left out.
+  if (stores.scores) {
+    for (const score of data.scores ?? []) {
+      if (await stores.scores.get(score.id)) {
+        counts.skipped += 1;
+        continue;
+      }
+      // A score without its lesson would have nowhere to show.
+      if (!(await stores.lessons.get(score.lessonId))) continue;
+      const { id, lessonId, title, fileName, xml, createdAt } = score;
+      await stores.scores.save({
+        id,
+        ownerId: "",
+        updatedAt: createdAt,
+        lessonId,
+        title,
+        fileName,
+        xml,
+        createdAt,
+      });
     }
   }
   // Items tools kept come back without their files (an export doesn't carry files); one already here is kept.

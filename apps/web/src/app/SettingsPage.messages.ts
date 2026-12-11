@@ -158,10 +158,16 @@ export const SETTINGS = {
     title: "Your data",
     exportTitle: "Export everything",
     exportBody:
-      "One JSON file with every tool and version, saved progress, lessons, YouTube videos and playlists, routines, practice history and settings.",
+      "One JSON file with every tool and version, saved progress, lessons and their scores, YouTube videos and playlists, routines, practice history and settings.",
     exportButton: "Export",
     exporting: "Exporting…",
     exported: "Your export is downloading.",
+    filesTitle: "Download your files",
+    filesBody: (count: number, size: string) =>
+      `The ${count === 1 ? "file" : `${count} files`} Practice Lab keeps in this browser, which the export can't hold (${size}): files tools kept, takes and lesson recordings, as one zip. Import doesn't read the zip back; keep it as a copy.`,
+    filesButton: "Download files (.zip)",
+    zipping: "Gathering your files…",
+    zipped: "Your files are downloading.",
     importTitle: "Import an export",
     importBody:
       "Adds what's in the file. Tools whose id you already use come in as copies; lessons and routines you already have are skipped.",

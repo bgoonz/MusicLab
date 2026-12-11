@@ -100,6 +100,13 @@ export async function recordingsForRoom(
     .sort((a, b) => b.startedAt - a.startedAt);
 }
 
+/** Every lesson recording on this device that stopped normally (Settings → Your data). */
+export async function finishedRecordings(): Promise<RecordingInfo[]> {
+  return (await (await db()).getAll("recordings"))
+    .filter((r) => r.finishedAt !== null && r.bytes > 0)
+    .sort((a, b) => a.startedAt - b.startedAt);
+}
+
 export async function deleteRecording(recordingId: string) {
   const store = await db();
   const tx = store.transaction(["chunks", "recordings"], "readwrite");

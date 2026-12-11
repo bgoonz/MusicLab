@@ -85,6 +85,12 @@ export async function listTakes(key: string) {
     (a, b) => a.createdAt - b.createdAt,
   );
 }
+/** Every take on this device, for every file (Settings → Your data downloads them). */
+export async function allTakes() {
+  return (await (await db()).getAll("takes")).sort(
+    (a, b) => a.createdAt - b.createdAt,
+  );
+}
 export async function saveTake(take: Take) {
   await (await db()).put("takes", take);
 }

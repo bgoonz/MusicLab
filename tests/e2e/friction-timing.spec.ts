@@ -66,11 +66,13 @@ test("metric modulation explains the change in plain words and keeps the guide c
     frame.getByLabel("Guide clicks before the change"),
   ).toBeEnabled();
   await frame.getByLabel("Guide clicks before the change").selectOption("off");
-  // Nothing changes under you while it plays. (Enter, not a click: the frame is still growing after Advanced opened.)
+  // While it plays the tempo settings are locked, and the guide stays open to change (batch 9).
+  // (Enter, not a click: the frame is still growing after Advanced opened.)
   await frame.getByRole("button", { name: "Play" }).press("Enter");
+  await expect(frame.getByLabel("New beat length")).toBeDisabled();
   await expect(
     frame.getByLabel("Guide clicks before the change"),
-  ).toBeDisabled();
+  ).toBeEnabled();
   await frame.getByRole("button", { name: "Stop" }).press("Enter");
   await expect(
     frame.getByLabel("Guide clicks before the change"),
@@ -189,6 +191,33 @@ test("trade fours: Start in words, three settings in view, and one trade counted
   await expect(frame.locator(".trades")).toBeVisible();
   await play.click();
   await expect(frame.locator("#detail")).toHaveText("1 trade so far");
+  await expect(play).toHaveAccessibleName("Start");
+});
+
+test("trade fours: the rhythms' level changes from the next call, playing on (batch 9)", async ({
+  page,
+}) => {
+  const frame = await openTemplate(page, "trade-fours");
+  const play = frame.locator("#play button");
+  await frame.locator("#advanced summary").press("Enter");
+  await frame.locator("#level").selectOption("1");
+  await frame.locator("lab-tempo input[type=range]").fill("200");
+  await play.click();
+  await expect(frame.locator("#what")).toHaveText("Echo it", {
+    timeout: 10_000,
+  });
+  await frame.locator("#level").selectOption("3");
+  await expect(play).toHaveAccessibleName("Stop");
+  expect(await sandboxFrame(page).evaluate("lab.clock.running")).toBe(true);
+  // The next call comes, from the new level's cells (makePhrase reads it each time).
+  await expect(frame.locator("#what")).not.toHaveText("Echo it", {
+    timeout: 10_000,
+  });
+  await expect(frame.locator("#what")).toHaveText("Echo it", {
+    timeout: 10_000,
+  });
+  expect(await sandboxFrame(page).evaluate("lab.clock.running")).toBe(true);
+  await play.click();
   await expect(play).toHaveAccessibleName("Start");
 });
 

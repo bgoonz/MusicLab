@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "offbeat-click-ladder",
-    "version": 2,
+    "version": 3,
     "sdkVersion": "0",
     "title": "Offbeat Click Ladder",
     "description": "Hold the quarter-note pulse while the click moves to the &, e, and a. Hear a quiet guide first, then keep the beat on your own.",
@@ -121,7 +121,9 @@
   const offsets = { and: 2, e: 1, a: 3 };
   const syllables = ["the beat", "e", "&", "a"];
   let config,
-    reps = 0;
+    reps = 0,
+    // A tempo typed while it plays, waiting for the next downbeat.
+    pendingBpm = null;
 
   function readNumber(input, fallback) {
     const value = Number.isFinite(input.valueAsNumber)
@@ -139,7 +141,8 @@
     };
     bpmInput.value = config.bpm;
     barsInput.value = config.bars;
-    lab.clock.bpm = config.bpm;
+    if (lab.clock.running) pendingBpm = config.bpm;
+    else lab.clock.bpm = config.bpm;
   }
 
   const play = document.querySelector("lab-play-button");
@@ -157,11 +160,15 @@
     apply();
     lab.save(config);
   });
+  // While it plays, the tempo stays live (from the next downbeat); the round's shape is locked.
+  const roundControls = [barsInput, position, guide];
   lab.clock.on("start", () => {
-    settings.disabled = true;
+    for (const control of roundControls) control.disabled = true;
   });
   lab.clock.on("stop", () => {
-    settings.disabled = false;
+    for (const control of roundControls) control.disabled = false;
+    if (pendingBpm !== null) lab.clock.bpm = pendingBpm;
+    pendingBpm = null;
     phase.textContent = "Ready for count-in";
     hint.textContent =
       "Play quarter notes. The highlighted syllable shows where the click goes.";
@@ -177,6 +184,10 @@
             phase.textContent = "Count-in";
           });
         return;
+      }
+      if (step === 0 && pendingBpm !== null) {
+        lab.clock.setBpm(pendingBpm, time);
+        pendingBpm = null;
       }
       const route =
         config.position === "ladder" ? [2, 1, 3] : [offsets[config.position]];

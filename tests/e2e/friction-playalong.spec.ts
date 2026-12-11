@@ -535,11 +535,16 @@ test("the wait-mode play-along's Start becomes Stop, and Resume carries on from 
   await expect(frame.locator("#go")).toBeHidden();
   await expect(frame.locator("#stop")).toBeVisible();
   await expect(frame.locator("#phase")).toHaveText("Play E4");
+  // What's being scored is locked while it runs (it used to half-apply: batch 9).
+  for (const id of ["#passage", "#hand", "#mode"])
+    await expect(frame.locator(id)).toBeDisabled();
   await playMidi(page, melody.slice(0, 3));
   await expect(frame.locator("#step")).toHaveText("4 / 15");
 
   await frame.locator("#stop").click();
   await expect(frame.locator("#phase")).toHaveText("Stopped at step 4 of 15.");
+  for (const id of ["#passage", "#hand", "#mode"])
+    await expect(frame.locator(id)).toBeEnabled();
   await expect(frame.locator("#go")).toHaveText("Resume");
   await expect(frame.getByRole("button", { name: "Start over" })).toBeVisible();
   // Notes played while stopped don't count.
