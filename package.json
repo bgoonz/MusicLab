@@ -32,6 +32,8 @@
     "band:measure": "tsx scripts/band-measure.ts",
     "band:render": "node scripts/band-render/render.mjs",
     "bench": "tsx scripts/benchmark.ts",
+    "speed:ready": "tsx scripts/measure-ready.ts",
+    "speed:home": "node scripts/measure-home-js.mjs",
     "social-images": "tsx scripts/social-images.ts",
     "card-thumbs": "tsx scripts/card-thumbs.ts",
     "tool": "tsx scripts/tool.ts"
