@@ -320,7 +320,7 @@ export function useCall({
     watchEnded(track);
     await swapTrack(track);
     refreshDevices();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- watchEnded is rebuilt each render and only reaches refs and reopen functions
   }, [swapTrack, refreshDevices]);
 
   const reopenCamera = useCallback(async () => {
@@ -342,7 +342,7 @@ export function useCall({
     // While sharing the screen, the new camera waits until the sharing stops.
     if (!sharingRef.current) await swapTrack(track);
     refreshDevices();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- watchEnded is rebuilt each render and only reaches refs and reopen functions
   }, [swapTrack, refreshDevices]);
 
   const sharingRef = useRef(false);
@@ -416,7 +416,7 @@ export function useCall({
       stopMedia();
     };
     // Music mode and device changes swap a track below instead of restarting the call.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- music and device changes swap a track below instead of restarting the call
   }, [active, closePeer, stopMedia]);
 
   // Switching between music and talk mode: a new microphone track with the other processing.
@@ -579,9 +579,8 @@ export function useCall({
       );
       setStatus("connecting");
       return peer;
-      // restartIce is defined below and only reads refs.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- restartIce is defined below and only reads refs
     [closePeer, db, room, uid, tuneVideo],
   );
 

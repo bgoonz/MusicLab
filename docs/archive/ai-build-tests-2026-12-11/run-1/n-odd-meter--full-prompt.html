@@ -1,0 +1,375 @@
+<script type="application/lab-manifest">
+{
+  "id": "odd-meter-counting-12f243",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Odd-Meter Counting",
+  "description": "Learn 7/8 and 5/8 groupings (2+2+3, 3+2+2, 2+3+2, 3+2) with accented clicks on each group, then the accents are hidden and you tap the group starts. The grouping changes every few bars.",
+  "category": "Rhythm",
+  "instructions": "Press Start. After a bar of count-in you get learn bars: listen and count along, the first beat of each group is accented and the groups are shown. Then the test bars hide the groupings: tap (pad or Space) on every group start. You see how early or late each tap was, then a new grouping comes. The tempo counts eighth notes. Start slow; turn the test-bar click to silent when the pulse feels solid.",
+  "permissions": [],
+  "settings": [
+    {
+      "key": "meters",
+      "label": "Meters",
+      "type": "select",
+      "default": "both",
+      "options": [
+        {
+          "value": "both",
+          "label": "7/8 and 5/8 mixed"
+        },
+        {
+          "value": "7",
+          "label": "7/8 only"
+        },
+        {
+          "value": "5",
+          "label": "5/8 only"
+        }
+      ]
+    },
+    {
+      "key": "bpm",
+      "label": "Tempo (eighth notes)",
+      "type": "number",
+      "default": 110,
+      "min": 40,
+      "max": 240,
+      "unit": "BPM"
+    },
+    {
+      "key": "learn",
+      "label": "Learn bars per grouping",
+      "type": "number",
+      "default": 2,
+      "min": 1,
+      "max": 4
+    },
+    {
+      "key": "test",
+      "label": "Test bars per grouping",
+      "type": "number",
+      "default": 2,
+      "min": 1,
+      "max": 4
+    },
+    {
+      "key": "testClick",
+      "label": "Click in test bars",
+      "type": "select",
+      "default": "pulse",
+      "options": [
+        {
+          "value": "pulse",
+          "label": "Quiet even pulse"
+        },
+        {
+          "value": "silent",
+          "label": "Silent"
+        }
+      ]
+    },
+    {
+      "key": "clickSound",
+      "label": "Click sound",
+      "type": "select",
+      "default": "woodblock",
+      "options": [
+        {
+          "value": "beep",
+          "label": "Beep"
+        },
+        {
+          "value": "woodblock",
+          "label": "Woodblock"
+        },
+        {
+          "value": "claves",
+          "label": "Claves"
+        },
+        {
+          "value": "rim",
+          "label": "Rim click"
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+<style>
+  .odd { display: grid; gap: var(--lab-space-4); max-width: 640px; margin: 0 auto; }
+  .odd > * { min-width: 0; }
+  .head { text-align: center; display: grid; gap: var(--lab-space-1); }
+  .phase { font: 700 var(--lab-text-xl) var(--lab-display); margin: 0; }
+  .cells { display: flex; justify-content: center; gap: var(--lab-space-4); min-height: 56px; }
+  .group { display: flex; gap: var(--lab-space-1h); flex: 0 1 auto; }
+  .cell {
+    width: 42px; height: 48px; min-width: 0; flex: 1 1 0; max-width: 46px;
+    display: grid; place-items: center; border-radius: var(--lab-radius-sm);
+    background: var(--lab-surface-2); font-weight: 600; font-variant-numeric: tabular-nums;
+    border: 2px solid transparent;
+  }
+  .cell.start { border-color: var(--lab-accent); font-weight: 800; }
+  .cell.now { background: var(--lab-accent); color: var(--lab-accent-ink); }
+  .lab-feedback { min-height: 2.8em; }
+  .controls { display: grid; grid-template-columns: auto 1fr; gap: var(--lab-space-4); align-items: center; }
+  .pad { min-height: 84px; font-size: var(--lab-text-lg); }
+  .lab-settings { --lab-settings-min: 150px; }
+  @media (max-width: 520px) {
+    .odd { gap: 8px; }
+    .cells { gap: 8px; }
+    .group { gap: 3px; }
+    .cell { height: 44px; }
+    .pad { min-height: 64px; }
+    .controls { grid-template-columns: 1fr; justify-items: center; }
+  }
+</style>
+
+<div class="odd">
+  <div class="head">
+    <p class="phase" id="phase">Press Start</p>
+    <span class="lab-muted" id="sub">7/8 · 2+2+3 to begin</span>
+  </div>
+  <div class="cells" id="cells" aria-hidden="true"></div>
+  <div class="lab-feedback" id="feedback" role="status">Listen and count the groups, then tap them when the accents disappear.</div>
+  <button type="button" class="lab-pad pad" id="pad" disabled>Tap the group starts (Space)</button>
+  <div class="controls">
+    <button type="button" class="lab-primary" id="start">Start</button>
+    <lab-tempo clock min="40" max="240" value="110"></lab-tempo>
+  </div>
+  <div class="lab-stats lab-num">
+    <div><span class="lab-label">Group starts hit</span><strong id="hits">0 / 0</strong></div>
+    <div><span class="lab-label">Rounds</span><strong id="rounds">0</strong></div>
+  </div>
+
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="lab-settings">
+      <label><span class="lab-label">Meters</span>
+        <select id="meters">
+          <option value="both">7/8 and 5/8 mixed</option>
+          <option value="7">7/8 only</option>
+          <option value="5">5/8 only</option>
+        </select></label>
+      <label><span class="lab-label">Learn bars</span><input id="learn" type="number" min="1" max="4" value="2" /></label>
+      <label><span class="lab-label">Test bars</span><input id="test" type="number" min="1" max="4" value="2" /></label>
+      <label><span class="lab-label">Click in test bars</span>
+        <select id="testClick"><option value="pulse">Quiet even pulse</option><option value="silent">Silent</option></select></label>
+      <label><span class="lab-label">Click sound</span>
+        <select id="clickSound">
+          <option value="beep">Beep</option><option value="woodblock">Woodblock</option>
+          <option value="claves">Claves</option><option value="rim">Rim click</option>
+        </select></label>
+      <p class="lab-muted lab-wide" id="locked" hidden>Stop to change meters and bar counts.</p>
+    </div>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const GROUPINGS = { 7: [[2, 2, 3], [3, 2, 2], [2, 3, 2]], 5: [[2, 3], [3, 2]] };
+  const LOCKED = ["meters", "learn", "test"];
+  let plan = null;       // the cycles of this run: { g, n, starts, label, expected }
+  let taps = [];
+  let shownKey = "";
+  let totalStarts = 0, hitStarts = 0, rounds = 0;
+
+  const intValue = (id, min, max, fallback) => {
+    const n = Math.round(Number($(id).value));
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+  };
+  const learnBars = () => intValue("learn", 1, 4, 2);
+  const testBars = () => intValue("test", 1, 4, 2);
+
+  const makeCycle = (g) => {
+    const starts = [];
+    let at = 0;
+    for (const size of g) { starts.push(at); at += size; }
+    return { g, n: at, starts, label: g.join("+"), expected: [] };
+  };
+  function pool() {
+    const m = $("meters").value;
+    return (m === "7" ? GROUPINGS[7] : m === "5" ? GROUPINGS[5] : [...GROUPINGS[7], ...GROUPINGS[5]]);
+  }
+  function buildPlan() {
+    const list = pool();
+    const cycles = [];
+    let previous = null;
+    for (let i = 0; i < 60; i++) {
+      previous = lab.random.pickNew(list, previous);
+      cycles.push(makeCycle(previous));
+    }
+    return cycles;
+  }
+
+  function renderCells(cycle, learn) {
+    const key = `${cycle.label}:${cycle.n}:${learn}`;
+    if (key === shownKey) return;
+    shownKey = key;
+    const cell = (text, start) => {
+      const c = document.createElement("span");
+      c.className = "cell" + (start ? " start" : "");
+      c.textContent = text;
+      return c;
+    };
+    const groups = learn
+      ? cycle.g.map((size) => Array.from({ length: size }, (_, k) => cell(String(k + 1), k === 0)))
+      : [Array.from({ length: cycle.n }, () => cell("•", false))];
+    $("cells").replaceChildren(
+      ...groups.map((cells) => {
+        const div = document.createElement("div");
+        div.className = "group";
+        div.append(...cells);
+        return div;
+      }),
+    );
+  }
+
+  function evaluate(cycle, bpm) {
+    if (!cycle.expected.length) return;
+    const beat = 60 / bpm;
+    const from = cycle.expected[0].time - beat * 0.5;
+    const to = cycle.expected.at(-1).time + beat * 0.5;
+    const mine = taps.filter((t) => t >= from && t <= to);
+    const res = lab.score.match(cycle.expected, mine, { missMs: Math.min(180, beat * 800) });
+    const hit = res.good + res.ok;
+    totalStarts += res.notes;
+    hitStarts += hit;
+    rounds += 1;
+    const per = res.results
+      .map((r) => (r.rating === "missed" ? "missed" : `${r.offsetMs > 0 ? "+" : "−"}${Math.abs(Math.round(r.offsetMs))}`))
+      .join(" · ");
+    const text = `${cycle.n}/8 ${cycle.label}: ${hit} of ${res.notes} group starts${res.extra ? `, ${res.extra} extra tap${res.extra > 1 ? "s" : ""}` : ""}. Offsets (ms): ${per}.`;
+    $("feedback").textContent = text;
+    $("feedback").className = "lab-feedback " + (hit === res.notes && !res.extra ? "lab-good" : "");
+    lab.announce(text);
+    $("hits").textContent = `${hitStarts} / ${totalStarts}`;
+    $("rounds").textContent = String(rounds);
+    taps = taps.filter((t) => t > to);
+    lab.result({
+      summary: `${hitStarts} of ${totalStarts} group starts tapped in ${rounds} rounds of 7/8 and 5/8`,
+      attempts: totalStarts, correct: hitStarts, reps: rounds,
+      measurements: { "last round hits": hit },
+    });
+  }
+
+  lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, ui }) => {
+    if (!plan) return;
+    if (countingIn) {
+      ui(() => {
+        $("phase").textContent = `Count-in ${beat + 1}`;
+        $("sub").textContent = `${plan[0].n}/8 · ${plan[0].label} first`;
+        renderCells(plan[0], true);
+      });
+      return;
+    }
+    const per = learnBars() + testBars();
+    const ci = Math.floor(bar / per);
+    const inC = bar % per;
+    const cycle = plan[ci];
+    if (!cycle) { ui(() => lab.clock.stop()); return; }
+    const learn = inC < cycleLearn;
+    const isStart = cycle.starts.includes(beat);
+    const sound = $("clickSound").value;
+    if (learn) lab.sound.click(time, { accent: isStart, volume: isStart ? 1 : 0.35, sound });
+    else {
+      if ($("testClick").value === "pulse") lab.sound.click(time, { volume: 0.25, sound });
+      if (isStart) cycle.expected.push({ time, bar, id: cycle.expected.length });
+    }
+    // One beat into a new round, score the test bars just finished.
+    const finished = beat === 1 && inC === 0 && ci > 0 ? plan[ci - 1] : null;
+    ui(() => {
+      if (finished) evaluate(finished, bpm);
+      renderCells(cycle, learn);
+      [...$("cells").querySelectorAll(".cell")].forEach((c, i) => c.classList.toggle("now", i === beat));
+      $("phase").textContent = learn ? "Listen and count" : "Your turn: tap each group start";
+      $("sub").textContent = learn
+        ? `${cycle.n}/8 · ${cycle.label} · bar ${inC + 1} of ${per}`
+        : `${cycle.n}/8 · grouping hidden · bar ${inC + 1} of ${per}`;
+      if (!learn && inC === cycleLearn && beat === 0) {
+        $("feedback").textContent = "Tap where each group starts.";
+        $("feedback").className = "lab-feedback";
+      }
+    });
+  });
+
+  // Bar counts are fixed for a run, so the callback reads these copies.
+  let cycleLearn = 2;
+
+  async function start() {
+    cycleLearn = learnBars();
+    const per = cycleLearn + testBars();
+    plan = buildPlan();
+    const marks = [];
+    let last = 0;
+    plan.forEach((c, i) => {
+      if (c.n !== last) { marks.push({ bar: i * per, meter: [c.n, 4] }); last = c.n; }
+    });
+    lab.clock.setTempoMap(marks);
+    lab.clock.setMeter(plan[0].n);
+    taps = [];
+    shownKey = "";
+    for (const id of LOCKED) $(id).disabled = true;
+    $("locked").hidden = false;
+    $("start").textContent = "Stop";
+    $("pad").disabled = false;
+    $("feedback").textContent = "Count along: the accented beat starts each group.";
+    $("feedback").className = "lab-feedback";
+    await lab.clock.start({ countIn: 1 });
+  }
+
+  lab.clock.on("stop", () => {
+    plan = null;
+    lab.clock.setTempoMap(null);
+    for (const id of LOCKED) $(id).disabled = false;
+    $("locked").hidden = true;
+    $("start").textContent = "Start";
+    $("pad").disabled = true;
+    $("phase").textContent = "Press Start";
+    [...$("cells").querySelectorAll(".cell")].forEach((c) => c.classList.remove("now"));
+    persist();
+  });
+
+  $("start").addEventListener("click", () => (lab.clock.running ? lab.clock.stop() : start()));
+
+  function tap() {
+    if (!lab.clock.running) return;
+    taps.push(lab.clock.inputTime());
+    if (taps.length > 200) taps = taps.slice(-100);
+    $("pad").animate([{ transform: "scale(0.97)" }, { transform: "none" }], 120);
+  }
+  $("pad").addEventListener("pointerdown", (e) => { e.preventDefault(); tap(); });
+  document.addEventListener("keydown", (event) => {
+    if (event.code !== "Space" || event.repeat || !lab.clock.running) return;
+    if (event.target instanceof Element && event.target.closest("input, select, textarea")) return;
+    event.preventDefault();
+    tap();
+  });
+
+  const persist = () =>
+    lab.save({
+      meters: $("meters").value, bpm: Math.round(lab.clock.bpm), learn: learnBars(), test: testBars(),
+      testClick: $("testClick").value, clickSound: $("clickSound").value,
+    });
+  for (const id of ["meters", "learn", "test", "testClick", "clickSound"])
+    $(id).addEventListener("change", () => {
+      if (id === "clickSound" && $(id).value !== "beep") lab.sound.load("drums");
+      persist();
+    });
+  document.querySelector("lab-tempo").addEventListener("change", persist);
+
+  lab.load().then((saved) => {
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    $("meters").value = String(start.meters);
+    $("learn").value = start.learn;
+    $("test").value = start.test;
+    $("testClick").value = start.testClick;
+    $("clickSound").value = start.clickSound;
+    lab.clock.bpm = Number(start.bpm);
+    if (start.clickSound !== "beep") lab.sound.load("drums");
+    cycleLearn = learnBars();
+    renderCells(makeCycle([2, 2, 3]), true);
+  });
+</script>

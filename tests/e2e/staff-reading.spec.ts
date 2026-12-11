@@ -3,7 +3,7 @@ import { consolePanel, openCode, status, toolFrame } from "./helpers";
 
 /**
  * Opens a template, waits for its first question, and gives the tool frame and the sandbox frame (for its state).
- * `read` presses one of the reader's mode buttons first (Intervals, Chords).
+ * `read` presses one of the reader's mode buttons first (Intervals, Scales, Chords).
  */
 async function open(page: Page, id: string, read?: string) {
   await page.goto(`/templates/${id}/edit`);
@@ -92,14 +92,14 @@ test("note reader, chords: root and quality; a wrong root says how to find it", 
   await noConsoleErrors(page);
 });
 
-test("note reader: the three modes are on screen, and each shows its own question", async ({
+test("staff reader: the four modes are on screen, and each shows its own question", async ({
   page,
 }) => {
   await page.goto("/templates/note-reader/edit");
   await expect(status(page)).toHaveText("running");
   const frame = toolFrame(page);
   const buttons = frame.locator("#read-switch button");
-  await expect(buttons).toHaveText(["Notes", "Intervals", "Chords"]);
+  await expect(buttons).toHaveText(["Notes", "Intervals", "Scales", "Chords"]);
   await expect(buttons.first()).toHaveAttribute("aria-pressed", "true");
   await expect(frame.locator("lab-keyboard")).toBeVisible();
   await buttons.nth(1).press("Enter");
@@ -107,9 +107,13 @@ test("note reader: the three modes are on screen, and each shows its own questio
   await expect(buttons.first()).toHaveAttribute("aria-pressed", "false");
   await expect(frame.locator("#rowSingle button").first()).toBeVisible();
   await expect(frame.locator("lab-keyboard")).toHaveCount(0);
+  // Scales (Scale Reader until 11 December 2026).
   await buttons.nth(2).press("Enter");
-  await expect(frame.locator("#rowRoot button").first()).toBeVisible();
+  await expect(frame.locator("#rowType button").first()).toBeVisible();
   await expect(frame.locator("#rowSingle")).toHaveCount(0);
+  await buttons.nth(3).press("Enter");
+  await expect(frame.locator("#rowRoot button").first()).toBeVisible();
+  await expect(frame.locator("#rowType")).toHaveCount(0);
   await buttons.first().press("Enter");
   await expect(frame.locator("lab-keyboard")).toBeVisible();
   await expect(frame.locator("#rowRoot")).toHaveCount(0);
@@ -138,7 +142,8 @@ test("note reader: the mode buttons fit one row on a phone", async ({
 test("scale reader: tonic by letter keys, type by number key", async ({
   page,
 }) => {
-  const { frame, sandbox } = await open(page, "scale-reader");
+  // The Staff Reader's Scales (Scale Reader until 11 December 2026).
+  const { frame, sandbox } = await open(page, "note-reader", "scales");
   const [tonic, scale] = (await sandbox.evaluate(
     "[current.tonic, current.type.scale]",
   )) as [string, string];
@@ -188,11 +193,13 @@ test("key signature reader: names the key, and explains a miss", async ({
   await noConsoleErrors(page);
 });
 
-for (const id of ["scale-reader", "key-signature-reader"])
-  test(`${id}: a challenge locks its options and says why (batch 9)`, async ({
+// note-reader:scales is the Staff Reader's Scales (Scale Reader until 11 December 2026).
+for (const entry of ["note-reader:scales", "key-signature-reader"])
+  test(`${entry}: a challenge locks its options and says why (batch 9)`, async ({
     page,
   }) => {
-    const { frame } = await open(page, id);
+    const [id, read] = entry.split(":") as [string, string | undefined];
+    const { frame } = await open(page, id, read);
     const note = frame.getByText("Stop to change these.");
     await expect(note).toBeHidden();
     await press(frame.locator("#challenge"));

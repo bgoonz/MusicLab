@@ -3,7 +3,8 @@
 // the public site's files. Refreshed on every Worker deploy. Markdown as text (through scrubSecrets);
 // pictures and PDFs as data: URLs, served back as files. Also the repository's top-level Markdown
 // (README, REFERENCE.md…), and the names (never contents) of the files git tracks, so the viewer links
-// a doc's mention of a code file to GitHub only when that file exists.
+// a doc's mention of a code file to GitHub only when that file exists. The App Store screenshots are
+// listed by name only: bundled, they were half of the deployed script.
 
 import tracked from "virtual:practice-lab-repo-files";
 import { scrubSecrets } from "./admin-context";
@@ -25,8 +26,13 @@ const repoTexts = import.meta.glob<string>(
   ],
   { query: "?raw", import: "default", eager: true },
 );
+// Keep NOT_BUNDLED and the glob's "!" pattern in step (import.meta.glob takes only literals).
+const NOT_BUNDLED = "docs/app-store/screenshots/";
 const binaries = import.meta.glob<string>(
-  "../../../docs/**/*.{png,jpg,jpeg,gif,webp,svg,pdf}",
+  [
+    "../../../docs/**/*.{png,jpg,jpeg,gif,webp,svg,pdf}",
+    "!../../../docs/app-store/screenshots/**",
+  ],
   { query: "?inline", import: "default", eager: true },
 );
 
@@ -42,6 +48,8 @@ export interface DocEntry {
   /** A Markdown file's links to other files ("setup.md", "../rules.md#deploying"), as written: the app
    * resolves them, for each doc's "Links here" list. Web addresses and "#section" links are left out. */
   links?: string[];
+  /** False for a picture or PDF that is only named: the Worker doesn't hold its bytes. */
+  bundled?: false;
 }
 
 export interface DocsLibrary {
@@ -111,6 +119,8 @@ export function createDocsLibrary(
   markdown: Record<string, string>,
   files: Record<string, string>,
   repo: readonly string[] = [],
+  /** Pictures and PDFs to list by name, without their bytes. */
+  unbundled: readonly string[] = [],
 ): DocsLibrary {
   const md = new Map(
     Object.entries(markdown).map(([p, t]) => [repoPath(p), t]),
@@ -132,6 +142,13 @@ export function createDocsLibrary(
         title: fileName(path),
         kind: path.endsWith(".pdf") ? "pdf" : "image",
         bytes: decodedBytes(url),
+      })),
+      ...unbundled.map((path): DocEntry => ({
+        path,
+        title: fileName(path),
+        kind: path.endsWith(".pdf") ? "pdf" : "image",
+        bytes: 0,
+        bundled: false,
       })),
     ].sort((a, b) => a.path.localeCompare(b.path)));
   return {
@@ -164,4 +181,9 @@ export const docsLibrary = createDocsLibrary(
   { ...texts, ...trackedOnly(repoTexts, tracked) },
   binaries,
   tracked,
+  tracked.filter(
+    (path) =>
+      path.startsWith(NOT_BUNDLED) &&
+      /\.(png|jpe?g|gif|webp|svg|pdf)$/.test(path),
+  ),
 );

@@ -41,7 +41,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 <a id="a26"></a>
 
-- [ ] **A26. Get the AI build tests ready to run** (~5 min, about $20 of test money, which you approved on 11 December; [plan](plans/ai-build-cost-and-speed.md#status-11-december)).
+- [x] **A26. Get the AI build tests ready to run** (done 11 December: the key check matched and run 1 started) (~5 min, about $20 of test money, which you approved on 11 December; [plan](plans/ai-build-cost-and-speed.md#status-11-december)).
   1. OpenRouter › Keys: raise the **10 December test key's** total limit so about $20 is left on it.
   2. In your Terminal: `scripts/add-paid-key.sh "/Users/bryan/Documents/Music Tool/.claude/worktrees/ai-build-cost"` and paste that test key (the prompt says "MusicLabPaidAutoTopUp"; paste the test key instead). It checks the key before anything is spent, and no session sees it.
   3. Tell a session it's done. Each of the three runs still asks you first, with its cap.
@@ -49,7 +49,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 <a id="a24"></a>
 
 - [ ] **A24. Submit the iPhone app for App Review** (~20 min, free; submit by about 17 December, because Apple's review slows from 18 to 25 December).
-  - **Latest upload recorded on 10 December:** 1.0 (24), built from `ffcbb408`. The listing, screenshots, age rating, App Privacy, free price and review contact were entered on 9 December. Availability and submission remain Bryan’s steps.
+  - **Latest upload recorded on 10 December:** 1.0 (26), built from `d99cb9c3`. The listing, screenshots, age rating, App Privacy, free price and review contact were entered on 9 December. Availability and submission remain Bryan’s steps.
   1. Install the latest available build in TestFlight. Check audio, microphone permissions, calibration, app switching, headphones and overdubbing on the phone. Also check sign-in, universal links, Report and Block, and export. [Audio checks](plans/iphone-mic-audio-checklist.md) · [App Review checks](plans/app-review-risks.md#checks-only-a-real-iphone-can-do) · [Looper changes](features/looper-flow.md)
   2. Confirm the countries under Pricing and Availability, then select the tested build on the version page. The listing plan records the availability decisions and prerequisites. [App Store listing](plans/app-store-listing.md#before-submitting-whats-left)
   3. Before submitting, ask a session to put back the Terms' first sentence ("a music practice service: a website and an iPhone and iPad app"; it was changed to the website-only wording on 10 December, bug hunt C) and deploy it, so App Review reads terms that name the app.
@@ -294,8 +294,8 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Source: [score-player.md](plans/score-player.md).
 - [ ] **E10. Find the chords (was Song Chord Map):** is a paid server-side model worth it? Check Essentia.js's AGPL licence before using it.
   - Source: [song-chord-map-robust.md](plans/song-chord-map-robust.md).
-- [ ] **E11. One template merge left.** Keep Fretboard Finder and Fretboard Shapes' Notes mode apart, or merge them? The other overlaps were merged on 6 and 10 December.
-  - Source: [template-dedupe.md](history/plans/template-dedupe.md).
+- [ ] **E11. "Name it" twice in Fretboard Shapes.** Round 2 put Fretboard Finder in Fretboard Shapes as its Find notes mode, whole. So naming a note on the neck is in Find notes (Name it) and in Shapes (Notes). Once you've tried both, keep both or say which goes.
+  - Source: [template-reduction-2.md](plans/template-reduction-2.md), Task 4.
 - [ ] **E12. iPhone review proposals not built yet:**
   - a Templates "Recently opened" strip;
   - Community cards two across;
@@ -443,6 +443,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 The original setup instructions and decisions are in [completed owner tasks](history/completed-owner-tasks-2026-12-10.md).
 
+- **Intonation Drone instruments heard (11 Dec):** the real cello, double bass and clarinet recordings. Bryan: "This is working properly."
 - <a id="a1"></a>**A1.** Admin alert delivery enabled.
 - <a id="a8"></a>**A8.** OpenRouter balance reporting configured.
 - <a id="a15"></a>**A15.** December worktree cleanup completed.

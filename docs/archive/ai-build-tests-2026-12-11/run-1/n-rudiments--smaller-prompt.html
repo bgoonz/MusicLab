@@ -1,0 +1,387 @@
+<script type="application/lab-manifest">
+{
+  "id": "snare-rudiment-trainer-aeb6ad",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Snare Rudiment Trainer",
+  "description": "Paradiddles, double strokes, flam taps and more shown as R and L sticking over a click. Play them on F (left) and J (right) and see how even your strokes are and which hand rushes.",
+  "category": "Rhythm",
+  "instructions": "Pick a rudiment and press Play. After the count-in you hear one bar of the pattern, then you play it: F is your left hand, J your right (or tap the pads). Watch the tiles go green, amber or red and read which hand is early or late. Aim for a spread under 15 ms and matched hands, then raise the tempo a few BPM. For flams, play the small grace note with the other hand just before the main stroke; the grace notes are not scored.",
+  "permissions": [],
+  "settings": [
+    {
+      "key": "rudiment",
+      "label": "Rudiment",
+      "type": "select",
+      "default": "paradiddle",
+      "options": [
+        {
+          "value": "single",
+          "label": "Single stroke roll"
+        },
+        {
+          "value": "paradiddle",
+          "label": "Single paradiddle"
+        },
+        {
+          "value": "double-paradiddle",
+          "label": "Double paradiddle"
+        },
+        {
+          "value": "paradiddle-diddle",
+          "label": "Paradiddle-diddle"
+        },
+        {
+          "value": "double",
+          "label": "Double stroke roll"
+        },
+        {
+          "value": "flam",
+          "label": "Flam"
+        },
+        {
+          "value": "flam-tap",
+          "label": "Flam tap"
+        }
+      ]
+    },
+    {
+      "key": "bpm",
+      "label": "Tempo",
+      "type": "number",
+      "default": 70,
+      "min": 40,
+      "max": 200,
+      "unit": "BPM"
+    },
+    {
+      "key": "hearFirst",
+      "label": "Hear one bar first",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
+</script>
+
+<style>
+  .rud { display: grid; gap: var(--lab-space-4); }
+  .top { display: grid; grid-template-columns: auto 1fr; gap: var(--lab-space-4); align-items: end; }
+  .top label { display: grid; gap: var(--lab-space-1h); }
+  .top select { width: 100%; }
+  .tiles-wrap { min-height: 76px; }
+  .lab-tiles .tile { min-width: 40px; text-align: center; transition: background 0.1s; }
+  .lab-tiles .tile.good { background: var(--lab-good); color: var(--lab-good-ink); }
+  .lab-tiles .tile.ok { background: var(--lab-warn); color: var(--lab-warn-ink); }
+  .lab-tiles .tile.off, .lab-tiles .tile.missed { background: var(--lab-bad); color: var(--lab-bad-ink); }
+  .lab-tiles .tile.cur { outline: 3px solid var(--lab-accent); outline-offset: 1px; }
+  .state { text-align: center; min-height: 1.3em; }
+  .pads { display: grid; grid-template-columns: 1fr 1fr; gap: var(--lab-space-3); }
+  .pads .lab-pad { min-height: 64px; font-size: var(--lab-text-lg); }
+  .feedback { min-height: 3.6em; }
+  @media (max-width: 520px) {
+    .rud { gap: 8px; }
+    .top { grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+    .pads .lab-pad { min-height: 52px; }
+    .tiles-wrap { min-height: 64px; }
+    .lab-tiles .tile { min-width: 34px; }
+  }
+</style>
+
+<div class="rud">
+  <div class="lab-card top">
+    <lab-play-button clock count-in="1"></lab-play-button>
+    <label><span class="lab-label">Rudiment</span>
+      <select id="rudiment">
+        <option value="single">Single stroke roll</option>
+        <option value="paradiddle">Single paradiddle</option>
+        <option value="double-paradiddle">Double paradiddle</option>
+        <option value="paradiddle-diddle">Paradiddle-diddle</option>
+        <option value="double">Double stroke roll</option>
+        <option value="flam">Flam</option>
+        <option value="flam-tap">Flam tap</option>
+      </select>
+    </label>
+  </div>
+  <lab-tempo clock min="40" max="200" value="70"></lab-tempo>
+
+  <div class="tiles-wrap">
+    <div class="lab-tiles" id="tiles" aria-label="The sticking, one cycle"></div>
+  </div>
+  <div class="state lab-label" id="state">Press play. You get one bar of count-in.</div>
+
+  <div class="lab-stats">
+    <div><span class="lab-label">Right</span><strong class="lab-num" id="sR">–</strong></div>
+    <div><span class="lab-label">Left</span><strong class="lab-num" id="sL">–</strong></div>
+    <div><span class="lab-label">Spread</span><strong class="lab-num" id="sS">–</strong></div>
+    <div><span class="lab-label">Hit</span><strong class="lab-num" id="sH">–</strong></div>
+  </div>
+  <div class="lab-feedback feedback" id="verdict" role="status"></div>
+
+  <div class="pads">
+    <button class="lab-pad" id="padL">L · F</button>
+    <button class="lab-pad" id="padR">R · J</button>
+  </div>
+
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="lab-settings">
+      <label><input type="checkbox" id="hearFirst" checked /> Hear one bar first</label>
+    </div>
+    <p class="lab-muted" id="best"></p>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  // sub = strokes per beat; "^" marks a flam (grace note from the other hand just before).
+  const RUDS = {
+    single: { name: "Single stroke roll", sub: 4, strokes: "R L R L" },
+    paradiddle: { name: "Single paradiddle", sub: 4, strokes: "R L R R L R L L" },
+    "double-paradiddle": { name: "Double paradiddle", sub: 6, strokes: "R L R L R R L R L R L L" },
+    "paradiddle-diddle": { name: "Paradiddle-diddle", sub: 6, strokes: "R L R R L L" },
+    double: { name: "Double stroke roll", sub: 4, strokes: "R R L L" },
+    flam: { name: "Flam", sub: 2, strokes: "^R ^L" },
+    "flam-tap": { name: "Flam tap", sub: 4, strokes: "^R R ^L L" },
+  };
+  for (const r of Object.values(RUDS))
+    r.list = r.strokes.split(" ").map((t) => ({ hand: t.at(-1), grace: t[0] === "^" }));
+
+  lab.sound.load("drums");
+  lab.clock.setMeter(4);
+
+  let rudKey = "paradiddle", pendingRud = null;
+  let best = {};
+  let expected = { R: [], L: [] };
+  let played = { R: [], L: [] };
+  let graceWin = { R: [], L: [] }; // times the opposite hand's grace note may land, per hand
+  let scoring = false, firstScored = 1, curBar = -1, barStart = 0, barBpm = 70;
+  let lastStats = null;
+
+  const rud = () => RUDS[rudKey];
+  const stepSec = (bpm = lab.clock.bpm * lab.clock.speed) => 60 / bpm / rud().sub;
+  const missMs = () => Math.min(150, stepSec() * 500);
+
+  function drawTiles() {
+    $("tiles").replaceChildren(
+      ...rud().list.map((s, i) => {
+        const tile = document.createElement("div");
+        tile.className = "tile";
+        tile.innerHTML = `<strong>${s.hand}</strong><small>${s.grace ? "flam" : i + 1}</small>`;
+        return tile;
+      }),
+    );
+  }
+
+  const fmt = (ms) => (ms === null ? "–" : `${ms > 0 ? "+" : ""}${Math.round(ms)}`);
+  const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
+  const sd = (a) => {
+    if (a.length < 2) return null;
+    const m = mean(a);
+    return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / a.length);
+  };
+  const RANK = { good: 0, ok: 1, off: 2, missed: 3 };
+
+  function evaluate() {
+    const out = {};
+    const now = lab.clock.inputTime();
+    for (const h of ["R", "L"]) {
+      // Grace notes aren't scored: drop strokes of this hand that sit just before the other hand's flam.
+      const p = played[h].filter(
+        (t) => !graceWin[h].some((g) => t >= g.t - g.win && t <= g.t + 0.01),
+      );
+      out[h] = lab.score.match(expected[h], p, { missMs: missMs(), now });
+    }
+    return out;
+  }
+
+  function refresh() {
+    if (!expected.R.length && !expected.L.length) return;
+    const out = evaluate();
+    const offs = { R: [], L: [] };
+    let hit = 0, missed = 0, extra = 0;
+    for (const h of ["R", "L"]) {
+      for (const r of out[h].results) {
+        if (r.offsetMs !== null) { offs[h].push(r.offsetMs); hit++; }
+        else if (r.rating === "missed") missed++;
+      }
+      extra += out[h].extras.length;
+    }
+    const mR = mean(offs.R), mL = mean(offs.L);
+    const spread = sd([...offs.R, ...offs.L]);
+    lastStats = { mR, mL, spread, hit, missed, extra };
+    $("sR").textContent = mR === null ? "–" : `${fmt(mR)} ms`;
+    $("sL").textContent = mL === null ? "–" : `${fmt(mL)} ms`;
+    $("sS").textContent = spread === null ? "–" : `±${Math.round(spread)} ms`;
+    $("sH").textContent = `${hit}/${hit + missed}`;
+
+    // Colour the tiles from the last finished bar (worst of its repeats).
+    const done = curBar - 1;
+    const tiles = [...$("tiles").children];
+    tiles.forEach((t) => (t.className = "tile"));
+    if (done >= firstScored) {
+      const worst = new Array(tiles.length).fill(-1);
+      for (const h of ["R", "L"])
+        for (const r of out[h].results)
+          if (r.pass === done && RANK[r.rating] !== undefined) {
+            const i = r.id % tiles.length;
+            worst[i] = Math.max(worst[i], RANK[r.rating]);
+          }
+      const names = ["good", "ok", "off", "missed"];
+      worst.forEach((w, i) => { if (w >= 0) tiles[i].classList.add(names[w]); });
+    }
+
+    // What to say.
+    const parts = [];
+    if (offs.R.length >= 4 && offs.L.length >= 4) {
+      const diff = mL - mR;
+      if (diff > 8) parts.push(`Your right hand rushes: it lands ${Math.round(diff)} ms ahead of your left.`);
+      else if (diff < -8) parts.push(`Your left hand rushes: it lands ${Math.round(-diff)} ms ahead of your right.`);
+      else parts.push("Your hands are well matched.");
+    }
+    if (spread !== null && hit >= 8)
+      parts.push(spread < 15 ? "Very even strokes." : spread < 30 ? "Fairly even; keep listening to the click." : "Uneven: slow down until it's steady.");
+    if (hit >= 8) {
+      const all = mean([...offs.R, ...offs.L]);
+      if (all < -15) parts.push("Overall you're ahead of the click.");
+      else if (all > 15) parts.push("Overall you're behind the click.");
+    }
+    $("verdict").textContent = parts.join(" ");
+  }
+
+  function tap(hand) {
+    const time = lab.clock.inputTime();
+    lab.sound.drum("snare", undefined, { velocity: 0.8 });
+    const pad = $(hand === "R" ? "padR" : "padL");
+    pad.classList.add("hit");
+    setTimeout(() => pad.classList.remove("hit"), 80);
+    if (!lab.clock.running || !scoring) return;
+    played[hand].push(time);
+    refresh();
+  }
+  $("padR").addEventListener("pointerdown", (e) => { e.preventDefault(); tap("R"); });
+  $("padL").addEventListener("pointerdown", (e) => { e.preventDefault(); tap("L"); });
+  document.addEventListener("keydown", (e) => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return;
+    if (e.code === "KeyF") { e.preventDefault(); tap("L"); }
+    else if (e.code === "KeyJ") { e.preventDefault(); tap("R"); }
+  });
+
+  lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, ui }) => {
+    lab.sound.click(time, { accent: beat === 0 });
+    if (countingIn) {
+      ui(() => { $("state").textContent = `Count-in: ${beat + 1}`; });
+      return;
+    }
+    if (beat !== 0) return;
+    if (pendingRud) { rudKey = pendingRud; pendingRud = null; ui(drawTiles); }
+    const r = rud();
+    const step = 60 / bpm / r.sub;
+    const total = r.list.length * Math.round(4 / (r.list.length / r.sub));
+    const demo = bar < firstScored;
+    curBar = bar;
+    barStart = time;
+    barBpm = bpm;
+    scoring = !demo;
+    for (let k = 0; k < total; k++) {
+      const s = r.list[k % r.list.length];
+      const t = time + k * step;
+      if (demo) {
+        if (s.grace) lab.sound.drum("snare", t - 0.04, { velocity: 0.3 });
+        lab.sound.drum("snare", t, { velocity: s.hand === "R" ? 0.85 : 0.7 });
+      } else {
+        expected[s.hand].push({ time: t, pass: bar, id: k });
+        if (s.grace) {
+          const other = s.hand === "R" ? "L" : "R";
+          graceWin[other].push({ t, win: Math.min(0.09, step * 0.6) });
+        }
+      }
+    }
+    ui(() => {
+      $("state").textContent = demo
+        ? `Listen: ${r.name}. You play next bar.`
+        : `Bar ${bar - firstScored + 1}: play it (F left, J right)`;
+      refresh();
+    });
+  }, { duringCountIn: true });
+
+  function draw() {
+    if (!lab.clock.running) return;
+    if (scoring) {
+      const r = rud();
+      const pos = ((lab.clock.inputTime() - barStart) * barBpm) / 60;
+      const i = Math.floor(pos * r.sub) % r.list.length;
+      [...$("tiles").children].forEach((t, k) => t.classList.toggle("cur", pos >= 0 && k === i));
+    }
+    requestAnimationFrame(draw);
+  }
+
+  lab.clock.on("start", () => {
+    expected = { R: [], L: [] };
+    played = { R: [], L: [] };
+    graceWin = { R: [], L: [] };
+    firstScored = $("hearFirst").checked ? 1 : 0;
+    scoring = false;
+    curBar = -1;
+    lastStats = null;
+    $("verdict").textContent = "";
+    ["sR", "sL", "sS", "sH"].forEach((id) => ($(id).textContent = "–"));
+    drawTiles();
+    requestAnimationFrame(draw);
+  });
+
+  lab.clock.on("stop", () => {
+    scoring = false;
+    [...$("tiles").children].forEach((t) => t.classList.remove("cur"));
+    $("state").textContent = "Press play. You get one bar of count-in.";
+    refresh();
+    const s = lastStats;
+    if (s && s.hit >= 8) {
+      const bpm = Math.round(lab.clock.bpm * lab.clock.speed);
+      if (s.spread !== null && (!best[rudKey] || s.spread < best[rudKey].spread))
+        best[rudKey] = { spread: Math.round(s.spread), bpm };
+      lab.result({
+        summary: `${rud().name} at ${bpm} BPM: ${s.hit} strokes, spread ±${Math.round(s.spread ?? 0)} ms`.slice(0, 200),
+        attempts: s.hit + s.missed,
+        correct: s.hit,
+        measurements: {
+          "spread ms": Math.round(s.spread ?? 0),
+          "right avg ms": Math.round(s.mR ?? 0),
+          "left avg ms": Math.round(s.mL ?? 0),
+          BPM: bpm,
+        },
+      });
+    }
+    showBest();
+    persist();
+  });
+
+  function showBest() {
+    const b = best[rudKey];
+    $("best").textContent = b ? `Best ${rud().name}: ±${b.spread} ms at ${b.bpm} BPM.` : "";
+  }
+  function persist() {
+    lab.save({ rudiment: rudKey, bpm: Math.round(lab.clock.bpm), hearFirst: $("hearFirst").checked, best });
+  }
+
+  $("rudiment").addEventListener("change", () => {
+    if (lab.clock.running) pendingRud = $("rudiment").value;
+    else { rudKey = $("rudiment").value; drawTiles(); showBest(); }
+    persist();
+  });
+  $("hearFirst").addEventListener("change", persist);
+  document.querySelector("lab-tempo").addEventListener("change", () => persist());
+
+  lab.load().then((saved) => {
+    best = saved?.best ?? {};
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    rudKey = RUDS[start.rudiment] ? start.rudiment : "paradiddle";
+    $("rudiment").value = rudKey;
+    lab.clock.bpm = Number(start.bpm);
+    $("hearFirst").checked = start.hearFirst !== false;
+    drawTiles();
+    showBest();
+  });
+  drawTiles();
+</script>

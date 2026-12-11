@@ -245,3 +245,63 @@ test("the written octave and two ledger lines widen the keyboard; old saved data
     frame.locator('lab-keyboard .lab-key[data-midi="71"]'),
   ).toHaveCount(1);
 });
+
+test("progress saved by the old Interval Reader and Chord Reader comes into their modes once", async ({
+  page,
+}) => {
+  await page.goto("/");
+  // As the retired tools left it on this device, and a Reader with Notes progress of its own.
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "practice-lab:progress:interval-reader",
+      JSON.stringify({ best: 9 }),
+    );
+    localStorage.setItem(
+      "practice-lab:progress:chord-reader",
+      JSON.stringify({ best: 4 }),
+    );
+    localStorage.setItem(
+      "practice-lab:progress:note-reader",
+      JSON.stringify({ read: "notes", notes: { best: 3 } }),
+    );
+  });
+  const frame = await openReader(page);
+  await expect(frame.locator("#best")).toHaveText("3");
+  await frame.locator('#read-switch [data-read="intervals"]').click();
+  await expect(frame.locator("#best")).toHaveText("9");
+  await frame.locator('#read-switch [data-read="chords"]').click();
+  await expect(frame.locator("#best")).toHaveText("4");
+  // Copied into the Reader's own data; the old entries stay where they were.
+  const saved = await page.evaluate(() => ({
+    reader: JSON.parse(
+      localStorage.getItem("practice-lab:progress:note-reader") ?? "null",
+    ),
+    old: localStorage.getItem("practice-lab:progress:interval-reader"),
+  }));
+  expect(saved.reader.intervals.best).toBe(9);
+  expect(saved.reader.chords.best).toBe(4);
+  expect(saved.old).not.toBeNull();
+});
+
+test("the Reader's own progress wins over a retired tool's", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "practice-lab:progress:interval-reader",
+      JSON.stringify({ best: 9 }),
+    );
+    localStorage.setItem(
+      "practice-lab:progress:note-reader",
+      JSON.stringify({ read: "intervals", intervals: { best: 2 } }),
+    );
+  });
+  await page.goto("/templates/note-reader/edit");
+  await expect(status(page)).toHaveText("running", { timeout: 20_000 });
+  const frame = toolFrame(page);
+  await expect(
+    frame.locator('#read-switch [data-read="intervals"]'),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(frame.locator("#best")).toHaveText("2");
+});

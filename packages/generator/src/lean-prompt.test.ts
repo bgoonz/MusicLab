@@ -83,6 +83,9 @@ describe("lean-v1: the reference split", () => {
     for (const { file, source } of templates)
       for (const cap of templateCapabilities(source)) {
         if (cap.startsWith("perm:") || cap.startsWith("lab-")) continue;
+        // Host calls only built-in templates can use (false for a tool built with AI), left out of
+        // the reference on purpose (as prompt-variants.test.ts's LEFT_TO_THE_REFERENCE).
+        if (cap === "lab.openTool" || cap === "lab.canOpenTool") continue;
         const space = cap.split(".").slice(0, 2).join(".");
         if (core.has(space)) continue;
         if (!sectionsFor(reference, [cap]).length)

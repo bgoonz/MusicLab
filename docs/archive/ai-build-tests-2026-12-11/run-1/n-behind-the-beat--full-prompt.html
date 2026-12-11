@@ -1,0 +1,271 @@
+<script type="application/lab-manifest">
+{
+  "id": "laid-back-timing-50fa06",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Laid-Back Timing",
+  "description": "Play with the click at a steady tempo and see, in milliseconds, how far ahead of or behind the beat you sit on average and how steady you are. Set a target such as 20 ms behind and aim for it.",
+  "category": "Rhythm",
+  "instructions": "Press Start and tap the pad (or press Space), or clap or play into the microphone, on every click. The gauge shows your last taps: the centre line is the click, the shaded band is your target. Try to land your average inside the band while keeping the spread small. Use headphones with the microphone so it doesn't hear the click.",
+  "permissions": [
+    "microphone"
+  ],
+  "settings": [
+    {
+      "key": "bpm",
+      "label": "Tempo",
+      "type": "number",
+      "default": 80,
+      "min": 40,
+      "max": 200,
+      "unit": "BPM"
+    },
+    {
+      "key": "target",
+      "label": "Target (positive = behind the beat)",
+      "type": "number",
+      "default": 20,
+      "min": -50,
+      "max": 80,
+      "unit": "ms"
+    },
+    {
+      "key": "input",
+      "label": "How you play",
+      "type": "select",
+      "default": "tap",
+      "options": [
+        {
+          "value": "tap",
+          "label": "Tap the pad or Space"
+        },
+        {
+          "value": "mic",
+          "label": "Clap or play (microphone)"
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+<style>
+  .lb { display: grid; gap: var(--lab-space-4); max-width: 640px; margin: 0 auto; }
+  .transport { display: grid; grid-template-columns: auto 1fr; gap: var(--lab-space-5); align-items: center; }
+  .gauge { position: relative; height: 64px; border-radius: var(--lab-radius); background: var(--lab-surface-2); overflow: hidden; }
+  .gauge .centre { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: var(--lab-ink); opacity: 0.6; }
+  .gauge .band { position: absolute; top: 0; bottom: 0; background: var(--lab-accent); opacity: 0.25; }
+  .gauge .dot { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--lab-accent); }
+  .gauge .avg { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--lab-good); }
+  .scale { display: flex; justify-content: space-between; font-size: var(--lab-text-sm); }
+  .pad { min-height: 84px; }
+  .verdict { min-height: 2.8em; }
+  .lab-settings { --lab-settings-min: 160px; }
+  @media (max-width: 520px) {
+    .lb { gap: 8px; }
+    .transport { gap: 10px; }
+    .gauge { height: 48px; }
+    .pad { min-height: 68px; }
+  }
+</style>
+
+<div class="lb">
+  <div class="transport">
+    <lab-play-button clock count-in="1"></lab-play-button>
+    <lab-tempo clock min="40" max="200" value="80"></lab-tempo>
+  </div>
+
+  <div class="lab-stats lab-num">
+    <div><span class="lab-label">Average</span><strong id="avg">–</strong></div>
+    <div><span class="lab-label">Spread (±)</span><strong id="sd">–</strong></div>
+    <div><span class="lab-label">Target</span><strong id="tgt">–</strong></div>
+    <div><span class="lab-label">Taps</span><strong id="count">0</strong></div>
+  </div>
+
+  <div>
+    <div class="gauge" id="gauge" role="img" aria-label="Your recent taps against the click">
+      <div class="band" id="band"></div>
+      <div class="centre"></div>
+      <div class="avg" id="avgline" hidden></div>
+    </div>
+    <div class="scale lab-muted"><span>100 ms early</span><span>the click</span><span>100 ms late</span></div>
+  </div>
+
+  <div class="lab-feedback verdict" id="verdict" role="status">Press Start, then tap with the click.</div>
+
+  <button type="button" class="lab-pad pad" id="pad" disabled>Tap here (or Space)</button>
+
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="lab-settings">
+      <lab-slider id="target" label="Target (positive = behind)" min="-50" max="80" value="20" unit="ms"></lab-slider>
+      <label><span class="lab-label">How you play</span>
+        <select id="input">
+          <option value="tap">Tap the pad or Space</option>
+          <option value="mic">Clap or play (microphone)</option>
+        </select>
+        <span class="lab-muted" id="micHint" hidden>Wear headphones so the microphone doesn't hear the click.</span>
+      </label>
+    </div>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const WINDOW = 12;          // taps used for the average and the spread
+  const RANGE = 100;          // ms shown each side on the gauge
+  let expected = [];          // { time }
+  let played = [];            // audio times
+  let stats = null;
+  let sessionTaps = 0;
+  let bestDiff = null;
+
+  const target = () => Number($("target").value);
+  const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
+  const pct = (ms) => `${50 + (Math.max(-RANGE, Math.min(RANGE, ms)) / RANGE) * 50}%`;
+
+  function drawBand() {
+    const t = target();
+    $("band").style.left = pct(t - 10);
+    $("band").style.width = `${(20 / RANGE) * 50}%`;
+    $("tgt").textContent = `${signed(t)} ms`;
+  }
+
+  function persist() {
+    lab.save({ target: target(), input: $("input").value, bpm: Math.round(lab.clock.bpm) });
+  }
+
+  function showPad() {
+    const mic = $("input").value === "mic";
+    $("pad").disabled = !lab.clock.running || mic;
+    $("pad").textContent = mic
+      ? (lab.clock.running ? "Listening: clap or play on every click" : "Press Start, then clap or play")
+      : "Tap here (or Space)";
+    $("micHint").hidden = !mic;
+  }
+
+  function update() {
+    const beat = 60000 / (lab.clock.bpm * lab.clock.speed);
+    const recent = expected.slice(-48);
+    const from = recent.length ? recent[0].time - 0.3 : 0;
+    const inputs = played.filter((t) => t >= from);
+    const result = lab.score.match(recent, inputs, {
+      missMs: Math.min(300, beat * 0.4),
+      now: lab.clock.inputTime(),
+    });
+    const offsets = result.results.filter((r) => r.offsetMs !== null).map((r) => r.offsetMs).slice(-WINDOW);
+    $("count").textContent = String(offsets.length);
+    sessionTaps = Math.max(sessionTaps, offsets.length);
+    $("gauge").querySelectorAll(".dot").forEach((d) => d.remove());
+    offsets.forEach((ms, i) => {
+      const dot = document.createElement("div");
+      dot.className = "dot";
+      dot.style.left = pct(ms);
+      dot.style.opacity = String(0.35 + 0.65 * ((i + 1) / offsets.length));
+      $("gauge").append(dot);
+    });
+    if (offsets.length < 4) {
+      stats = null;
+      $("avgline").hidden = true;
+      $("avg").textContent = "–";
+      $("sd").textContent = "–";
+      return;
+    }
+    const mean = offsets.reduce((a, b) => a + b, 0) / offsets.length;
+    const sd = Math.sqrt(offsets.reduce((a, b) => a + (b - mean) ** 2, 0) / offsets.length);
+    stats = { mean: Math.round(mean), sd: Math.round(sd) };
+    $("avg").textContent = `${signed(stats.mean)} ms`;
+    $("sd").textContent = `${stats.sd} ms`;
+    $("avgline").hidden = false;
+    $("avgline").style.left = pct(mean);
+    const diff = stats.mean - target();
+    bestDiff = bestDiff === null ? Math.abs(diff) : Math.min(bestDiff, Math.abs(diff));
+    const where = stats.mean > 8 ? "behind" : stats.mean < -8 ? "ahead of" : "right on";
+    const advice = Math.abs(diff) <= 8
+      ? "On target."
+      : diff > 0
+      ? `${Math.abs(diff)} ms too far behind: play a touch earlier.`
+      : `${Math.abs(diff)} ms short of your target: sit back a little more.`;
+    const steady = stats.sd <= 15 ? "Very steady." : stats.sd <= 30 ? "Fairly steady." : "Loose: aim for a smaller spread.";
+    $("verdict").textContent = `You're ${where === "right on" ? "right on the click" : `${Math.abs(stats.mean)} ms ${where} the click`}. ${advice} ${steady}`;
+    $("verdict").className = `lab-feedback verdict ${Math.abs(diff) <= 8 && stats.sd <= 30 ? "lab-good" : ""}`;
+  }
+
+  function hit(time) {
+    if (!lab.clock.running) return;
+    played.push(time);
+    if (played.length > 400) played = played.slice(-200);
+    update();
+  }
+
+  $("pad").addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    hit(lab.clock.inputTime());
+    $("pad").animate([{ transform: "scale(0.97)" }, { transform: "none" }], 120);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.code !== "Space" || event.repeat || !lab.clock.running || $("input").value === "mic") return;
+    if (event.target instanceof HTMLSelectElement || (event.target instanceof HTMLInputElement && event.target.type !== "range")) return;
+    event.preventDefault();
+    hit(lab.clock.inputTime());
+  });
+  lab.mic.onOnset(({ time }) => { if ($("input").value === "mic") hit(time); });
+
+  lab.clock.onBeat(({ time, countingIn }) => {
+    if (countingIn) return;
+    lab.sound.click(time, { accent: false });
+    expected.push({ time });
+    if (expected.length > 400) expected = expected.slice(-200);
+  });
+
+  lab.clock.on("start", () => {
+    expected = [];
+    played = [];
+    stats = null;
+    $("verdict").textContent = "Tap along with the click.";
+    $("verdict").className = "lab-feedback verdict";
+    showPad();
+    if ($("input").value === "mic" && !lab.mic.active)
+      lab.mic.start().catch((error) => {
+        $("input").value = "tap";
+        showPad();
+        $("verdict").textContent = error.message;
+      });
+  });
+  lab.clock.on("stop", () => {
+    showPad();
+    if (!stats) return;
+    lab.result({
+      summary: `Average ${signed(stats.mean)} ms from the click (target ${signed(target())}), spread ±${stats.sd} ms`,
+      attempts: sessionTaps,
+      measurements: {
+        "average ms": stats.mean,
+        "spread ms": stats.sd,
+        "target ms": target(),
+        ...(bestDiff !== null ? { "closest to target ms": Math.round(bestDiff) } : {}),
+      },
+    });
+    lab.announce($("verdict").textContent);
+  });
+
+  $("target").addEventListener("input", () => { drawBand(); if (lab.clock.running) update(); });
+  $("target").addEventListener("change", persist);
+  $("input").addEventListener("change", () => {
+    showPad();
+    persist();
+    if ($("input").value === "mic" && lab.clock.running) lab.mic.start().catch(() => {});
+    else if ($("input").value !== "mic") lab.mic.stop();
+  });
+  document.querySelector("lab-tempo").addEventListener("change", persist);
+
+  lab.load().then((saved) => {
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    lab.clock.bpm = Number(start.bpm);
+    $("target").value = Number(start.target);
+    $("input").value = start.input === "mic" ? "mic" : "tap";
+    drawBand();
+    showPad();
+  });
+  drawBand();
+  showPad();
+</script>

@@ -1,0 +1,344 @@
+<script type="application/lab-manifest">
+{
+  "id": "interleaved-session-planner-4eef5c",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Interleaved Session Planner",
+  "description": "Name up to three things you're working on and get a session shuffled into short blocks, with a soft bell between them. Keeps a weekly log of minutes per item.",
+  "category": "Technique",
+  "instructions": "Under Settings, name your three items and choose the session and block lengths. Press Start: the plan is shuffled so the same item never comes twice in a row. When the bell rings, switch to the next item, even mid-thought. Short mixed blocks feel harder than one long block, and that is what makes them stick. Your minutes are added to this week's log as you go. Skip moves on early; Stop keeps the time already practiced.",
+  "permissions": [
+    "export"
+  ],
+  "settings": [
+    {
+      "key": "item1",
+      "label": "First item",
+      "type": "text",
+      "default": "Scale",
+      "maxLength": 40
+    },
+    {
+      "key": "item2",
+      "label": "Second item",
+      "type": "text",
+      "default": "Hard passage",
+      "maxLength": 40
+    },
+    {
+      "key": "item3",
+      "label": "Third item",
+      "type": "text",
+      "default": "Sight-reading",
+      "maxLength": 40
+    },
+    {
+      "key": "total",
+      "label": "Session length",
+      "type": "number",
+      "default": 18,
+      "min": 6,
+      "max": 120,
+      "unit": "min"
+    },
+    {
+      "key": "block",
+      "label": "Block length",
+      "type": "number",
+      "default": 3,
+      "min": 1,
+      "max": 15,
+      "unit": "min"
+    },
+    {
+      "key": "bell",
+      "label": "Bell between blocks",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
+</script>
+
+<style>
+  .planner { display: grid; gap: var(--lab-space-4); max-width: 640px; margin: 0 auto; }
+  .planner > * { min-width: 0; }
+  .now { display: grid; justify-items: center; gap: var(--lab-space-1); text-align: center; }
+  .now .item { font-family: var(--lab-display); font-size: var(--lab-text-3xl); font-weight: 700; min-height: 1.2em; overflow-wrap: anywhere; }
+  .lab-tiles { flex-wrap: wrap; justify-content: center; }
+  .lab-tiles .done { opacity: 0.45; }
+  .actions { justify-content: center; }
+  .log table { width: 100%; border-collapse: collapse; }
+  .log th, .log td { text-align: left; padding: var(--lab-space-1h) var(--lab-space-2); border-bottom: 1px solid var(--lab-line); }
+  .log td.bar { width: 40%; }
+  .log td.bar div { height: 8px; border-radius: var(--lab-radius-pill); background: var(--lab-accent); min-width: 2px; }
+  .log-actions { margin-top: var(--lab-space-3); justify-content: space-between; align-items: center; }
+  @media (max-width: 520px) {
+    .planner { gap: 8px; }
+    .now .item { font-size: var(--lab-text-2xl); }
+    .lab-tiles { max-height: 96px; overflow-y: auto; }
+    .log th, .log td { padding: 4px 6px; }
+  }
+</style>
+
+<div class="planner">
+  <div class="lab-card now">
+    <span class="lab-label" id="phase">Ready</span>
+    <div class="item" id="item">–</div>
+    <div class="lab-readout lab-readout-md lab-num" id="time">0:00</div>
+    <div class="lab-progress" style="width: 100%"><span id="bar" style="width: 0%"></span></div>
+    <small class="lab-muted" id="next">&nbsp;</small>
+  </div>
+
+  <div class="lab-row actions">
+    <button class="lab-primary" id="start">Start</button>
+    <button id="skip" disabled>Skip block</button>
+    <button id="stop" disabled>Stop</button>
+  </div>
+
+  <div class="lab-tiles" id="tiles" aria-label="The plan"></div>
+  <div class="lab-feedback lab-quiet" id="message" role="status"></div>
+
+  <div class="lab-settings" data-lab-settings>
+    <label><span class="lab-label">First item</span><input id="item1" type="text" maxlength="40" /></label>
+    <label><span class="lab-label">Second item</span><input id="item2" type="text" maxlength="40" /></label>
+    <label><span class="lab-label">Third item</span><input id="item3" type="text" maxlength="40" /></label>
+    <label><span class="lab-label">Session (min)</span><input id="total" type="number" min="6" max="120" /></label>
+    <label><span class="lab-label">Block (min)</span><input id="block" type="number" min="1" max="15" /></label>
+    <label><input type="checkbox" id="bell" /> Bell between blocks</label>
+    <p class="lab-muted lab-wide" id="locked" hidden>Stop to change these.</p>
+  </div>
+
+  <section class="lab-card log" aria-label="This week's log">
+    <h2 class="lab-label">This week (Mon–Sun), minutes</h2>
+    <table>
+      <thead><tr><th>Item</th><th>Today</th><th>Week</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="lab-row log-actions">
+      <span class="lab-muted" id="week-total"></span>
+      <button id="export" type="button">Save log (CSV)</button>
+    </div>
+  </section>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const fields = ["item1", "item2", "item3", "total", "block"];
+  let log = {}; // { "YYYY-MM-DD": { item: seconds } }
+  let plan = [], idx = -1, blockMs = 180000, elapsed = 0, last = 0;
+  let running = false, active = false, ticker = 0, sessionSecs = 0;
+
+  const dayKey = (d = new Date()) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const items = () => [...new Set(["item1", "item2", "item3"].map((id) => $(id).value.trim()).filter(Boolean))];
+  const clock = (ms) => {
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  };
+  const mins = (secs) => (Math.round(secs / 6) / 10).toString();
+
+  function weekDays() {
+    const now = new Date();
+    const mondayOffset = (now.getDay() + 6) % 7;
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayOffset + i);
+      return dayKey(d);
+    });
+  }
+
+  function persist() {
+    // Keep about four weeks of log.
+    const keep = Object.keys(log).sort().slice(-28);
+    log = Object.fromEntries(keep.map((k) => [k, log[k]]));
+    lab.save({
+      log,
+      item1: $("item1").value, item2: $("item2").value, item3: $("item3").value,
+      total: Number($("total").value), block: Number($("block").value), bell: $("bell").checked,
+    });
+  }
+
+  function drawLog() {
+    const days = weekDays();
+    const today = dayKey();
+    const names = new Set(items());
+    for (const d of days) for (const name of Object.keys(log[d] ?? {})) names.add(name);
+    const rows = [...names].map((name) => ({
+      name,
+      today: log[today]?.[name] ?? 0,
+      week: days.reduce((sum, d) => sum + (log[d]?.[name] ?? 0), 0),
+    }));
+    const max = Math.max(1, ...rows.map((r) => r.week));
+    $("rows").replaceChildren(...rows.map((r) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = "<td></td><td class='lab-num'></td><td class='lab-num'></td><td class='bar'><div></div></td>";
+      tr.children[0].textContent = r.name;
+      tr.children[1].textContent = mins(r.today);
+      tr.children[2].textContent = mins(r.week);
+      tr.querySelector("div").style.width = `${(r.week / max) * 100}%`;
+      return tr;
+    }));
+    const total = rows.reduce((s, r) => s + r.week, 0);
+    $("week-total").textContent = `${mins(total)} min this week`;
+  }
+
+  // ---- The plan: equal blocks per item, shuffled with no item twice in a row ----
+  function makePlan() {
+    const names = items();
+    const count = Math.max(names.length, Math.floor(Number($("total").value) / Number($("block").value)));
+    const pool = Array.from({ length: count }, (_, i) => names[i % names.length]);
+    let best = lab.random.shuffle(pool);
+    for (let tries = 0; tries < 60; tries++) {
+      const clash = best.some((n, i) => i > 0 && n === best[i - 1]);
+      if (!clash || names.length < 2) break;
+      best = lab.random.shuffle(pool);
+    }
+    return best;
+  }
+
+  function drawTiles() {
+    $("tiles").replaceChildren(...plan.map((name, i) => {
+      const tile = document.createElement("div");
+      tile.className = i < idx ? "done" : i === idx ? "now" : i === idx + 1 ? "next" : "";
+      tile.innerHTML = "<strong></strong><small></small>";
+      tile.querySelector("strong").textContent = name;
+      tile.querySelector("small").textContent = `${i + 1} · ${Number($("block").value)} min`;
+      return tile;
+    }));
+  }
+
+  // ---- The soft bell ----
+  function bell(final = false) {
+    if (!$("bell").checked) return;
+    const t = lab.clock.now() + 0.05;
+    const notes = final ? ["E5", "A5", "E6"] : ["A5", "E6"];
+    notes.forEach((n, i) =>
+      lab.sound.note(n, "2n", t + i * 0.18, { instrument: "vibraphone", velocity: 0.35 }));
+  }
+
+  function showBlock() {
+    $("item").textContent = plan[idx];
+    $("phase").textContent = `Block ${idx + 1} of ${plan.length}`;
+    $("next").textContent = plan[idx + 1] ? `Next: ${plan[idx + 1]}` : "Last block";
+    drawTiles();
+    lab.announce(`${plan[idx]}, block ${idx + 1} of ${plan.length}`);
+  }
+
+  function lock(on) {
+    for (const id of fields) $(id).disabled = on;
+    $("bell").disabled = on;
+    $("locked").hidden = !on;
+  }
+
+  async function start() {
+    if (!items().length) { $("message").textContent = "Name at least one item under Settings."; return; }
+    lab.sound.load("vibraphone");
+    plan = makePlan();
+    blockMs = Number($("block").value) * 60000;
+    idx = 0; elapsed = 0; sessionSecs = 0;
+    active = running = true;
+    last = performance.now();
+    lock(true);
+    $("start").textContent = "Pause";
+    $("skip").disabled = $("stop").disabled = false;
+    $("message").textContent = "";
+    bell();
+    showBlock();
+    clearInterval(ticker);
+    ticker = setInterval(tick, 250);
+  }
+
+  function tick() {
+    if (!running) return;
+    const now = performance.now();
+    const delta = now - last;
+    last = now;
+    elapsed += delta;
+    const name = plan[idx];
+    const d = dayKey();
+    log[d] ??= {};
+    log[d][name] = (log[d][name] ?? 0) + delta / 1000;
+    sessionSecs += delta / 1000;
+    $("time").textContent = clock(blockMs - elapsed);
+    $("bar").style.width = `${Math.min(100, (elapsed / blockMs) * 100)}%`;
+    if (Math.floor(now / 5000) !== Math.floor((now - delta) / 5000)) drawLog();
+    if (elapsed >= blockMs) nextBlock();
+  }
+
+  function nextBlock() {
+    persist();
+    if (idx + 1 >= plan.length) return finish(true);
+    idx += 1;
+    elapsed = 0;
+    bell();
+    showBlock();
+    drawLog();
+  }
+
+  function pauseToggle() {
+    if (!active) return start();
+    running = !running;
+    last = performance.now();
+    $("start").textContent = running ? "Pause" : "Resume";
+    $("phase").textContent = running ? `Block ${idx + 1} of ${plan.length}` : "Paused";
+    if (!running) persist();
+  }
+
+  function finish(done) {
+    clearInterval(ticker);
+    running = active = false;
+    lock(false);
+    $("start").textContent = "Start";
+    $("skip").disabled = $("stop").disabled = true;
+    $("phase").textContent = done ? "Session complete" : "Stopped";
+    $("item").textContent = done ? "Well done" : "–";
+    $("next").innerHTML = "&nbsp;";
+    $("time").textContent = "0:00";
+    $("bar").style.width = done ? "100%" : "0%";
+    if (done) bell(true);
+    const m = Math.round(sessionSecs / 60);
+    $("message").textContent = `${m} min practiced this session.`;
+    lab.announce($("message").textContent);
+    persist();
+    drawLog();
+    const per = {};
+    for (const name of plan.slice(0, idx + 1)) per[name] = true;
+    lab.result({
+      summary: `${m} min across ${Object.keys(per).length} items in interleaved blocks`,
+      reps: done ? plan.length : idx,
+      measurements: { minutes: m, blocks: done ? plan.length : idx },
+    });
+  }
+
+  $("start").addEventListener("click", pauseToggle);
+  $("skip").addEventListener("click", () => active && nextBlock());
+  $("stop").addEventListener("click", () => active && finish(false));
+  for (const id of [...fields, "bell"]) $(id).addEventListener("change", () => { persist(); drawLog(); });
+
+  $("export").addEventListener("click", async () => {
+    const rows = ["date,item,minutes"];
+    for (const d of Object.keys(log).sort())
+      for (const [name, secs] of Object.entries(log[d]))
+        rows.push(`${d},"${name.replace(/"/g, '""')}",${mins(secs)}`);
+    try {
+      const { saved, name } = await lab.export({ name: "Practice log", type: "csv", data: rows.join("\n") });
+      $("message").textContent = saved ? `Saved ${name}.` : "Not saved.";
+    } catch (error) {
+      $("message").textContent = error.message;
+    }
+  });
+
+  lab.load().then((saved) => {
+    log = saved?.log ?? {};
+    const start = lab.settings.preset
+      ? lab.settings.values
+      : { ...lab.settings.values, ...saved };
+    $("item1").value = start.item1;
+    $("item2").value = start.item2;
+    $("item3").value = start.item3;
+    $("total").value = start.total;
+    $("block").value = start.block;
+    $("bell").checked = start.bell !== false;
+    drawLog();
+  });
+</script>

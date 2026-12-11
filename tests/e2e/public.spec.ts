@@ -12,12 +12,14 @@ test("each built-in tool has a public practice page that plays without an accoun
     "href",
     /\/templates$/,
   );
-  await page.getByRole("link", { name: /Interval Ear Trainer/ }).click();
+  await page.getByRole("link", { name: /^Ear Trainer/ }).click();
   await expect(page).toHaveURL(/\/practice\/interval-ear-training$/);
-  await expect(page).toHaveTitle("Interval Ear Training · Practice Lab Music");
+  await expect(page).toHaveTitle(
+    "Interval and Chord Ear Training · Practice Lab Music",
+  );
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     "content",
-    /name the interval/,
+    /name intervals/,
   );
   await expect(
     toolFrame(page).getByRole("button", { name: "perfect 5th" }),
@@ -91,7 +93,7 @@ test("moving between pages in the app updates the canonical link and share tags"
   );
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
     "content",
-    /Interval Ear Training/,
+    /Interval and Chord Ear Training/,
   );
   // Public pages let search show a large thumbnail of the page's picture.
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute(

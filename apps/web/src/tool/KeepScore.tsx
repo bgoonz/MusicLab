@@ -55,7 +55,7 @@ export function useKeepScore(progressKey: string | null): {
     return () => {
       active = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- pendingHere is rebuilt each render and reads only what is listed
   }, [user.isGuest, progressKey, progress, device]);
 
   const canAsk = user.isGuest && auth.canSignIn && progressKey !== null;

@@ -1,0 +1,1378 @@
+<script type="application/lab-manifest">
+{
+  "id": "looper",
+  "version": 6,
+  "sdkVersion": "0",
+  "title": "Looper Pedal",
+  "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
+  "category": "Play-along",
+  "instructions": "Press Record, play after the count-in (one or two bars, set under Advanced), and the loop closes by itself and stops: press Play to hear it. Press Overdub to add a layer: it counts you in with the click alone, then records one pass over the loop. Or choose Free to loop from your first note, or By sound to start when you play and stop when you stop. Wear headphones so overdubs don't record the loop again. An audio interface, MIDI keyboard or audio file goes under Input.",
+  "permissions": [
+    "record"
+  ],
+  "settings": [
+    {
+      "key": "bpm",
+      "label": "Tempo",
+      "type": "number",
+      "default": 90,
+      "min": 40,
+      "max": 240,
+      "unit": "BPM"
+    },
+    {
+      "key": "bars",
+      "label": "Loop length",
+      "type": "select",
+      "default": "2",
+      "options": [
+        {
+          "value": "1",
+          "label": "1 bar"
+        },
+        {
+          "value": "2",
+          "label": "2 bars"
+        },
+        {
+          "value": "4",
+          "label": "4 bars"
+        },
+        {
+          "value": "8",
+          "label": "8 bars"
+        },
+        {
+          "value": "free",
+          "label": "Free (starts when I play, stops after 5 s of quiet)"
+        },
+        {
+          "value": "sound",
+          "label": "By sound (starts and stops when I do)"
+        }
+      ]
+    },
+    {
+      "key": "beats",
+      "label": "Beats in a bar",
+      "type": "number",
+      "default": 4,
+      "min": 2,
+      "max": 7
+    },
+    {
+      "key": "passes",
+      "label": "Overdub length",
+      "type": "select",
+      "default": "1",
+      "options": [
+        {
+          "value": "1",
+          "label": "1 pass"
+        },
+        {
+          "value": "2",
+          "label": "2 passes"
+        },
+        {
+          "value": "4",
+          "label": "4 passes"
+        },
+        {
+          "value": "8",
+          "label": "Until I press again"
+        }
+      ]
+    },
+    {
+      "key": "countIn",
+      "label": "Count in",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "countBars",
+      "label": "Count-in length before the first recording",
+      "type": "select",
+      "default": "1",
+      "options": [
+        {
+          "value": "1",
+          "label": "1 bar"
+        },
+        {
+          "value": "2",
+          "label": "2 bars"
+        }
+      ]
+    },
+    {
+      "key": "click",
+      "label": "Click while looping",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "headphones",
+      "label": "I'm wearing headphones",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "start",
+      "label": "Free loops start",
+      "type": "select",
+      "default": "sound",
+      "options": [
+        {
+          "value": "sound",
+          "label": "When I start playing"
+        },
+        {
+          "value": "now",
+          "label": "As soon as I press Record"
+        }
+      ]
+    },
+    {
+      "key": "louder",
+      "label": "Loop louder while overdubbing",
+      "type": "select",
+      "default": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "label": "On the speaker"
+        },
+        {
+          "value": "on",
+          "label": "Always"
+        },
+        {
+          "value": "off",
+          "label": "Never"
+        }
+      ]
+    },
+    {
+      "key": "unbleed",
+      "label": "Take the loop out of overdubs",
+      "type": "select",
+      "default": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "label": "On the speaker"
+        },
+        {
+          "value": "on",
+          "label": "Always"
+        },
+        {
+          "value": "off",
+          "label": "Never"
+        }
+      ]
+    },
+    {
+      "key": "system",
+      "label": "The phone's own echo cancelling while overdubbing",
+      "type": "select",
+      "default": "off",
+      "options": [
+        {
+          "value": "off",
+          "label": "Never"
+        },
+        {
+          "value": "auto",
+          "label": "On the speaker"
+        },
+        {
+          "value": "on",
+          "label": "Always"
+        }
+      ]
+    },
+    {
+      "key": "trim",
+      "label": "Silence the quiet at either end of a take",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
+</script>
+
+<style>
+  .looper { display: grid; gap: var(--lab-space-4); max-width: 860px; margin: 0 auto; }
+  .looper > * { min-width: 0; }
+  .deck { display: grid; gap: var(--lab-space-4); justify-items: center; text-align: center; }
+  .deck > * { max-width: 100%; }
+  .status-line { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: var(--lab-space-3); flex-wrap: wrap; text-align: left; }
+  .status-line strong { font: 700 var(--lab-text-2xl)/1.2 var(--lab-display); }
+  .modes, .lengths { border: 0; padding: 0; margin: 0; min-width: 0; }
+  .modes { justify-content: center; }
+  .chip { position: relative; }
+  .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .chip:has(> input:checked) { box-shadow: inset 0 0 0 1px var(--lab-accent); font-weight: 600; }
+  .chip:has(> input:focus-visible) { outline: 2px solid var(--lab-accent); outline-offset: 2px; }
+  .chip:has(> input:disabled) { opacity: 0.55; }
+  .lengths .other { display: inline-flex; align-items: center; gap: var(--lab-space-1); }
+  .lengths .other input { position: static; opacity: 1; width: 3.2em; padding: 2px 4px; font: inherit; }
+  .lengths .other:has(> input:not(:placeholder-shown)) { box-shadow: inset 0 0 0 1px var(--lab-accent); font-weight: 600; }
+  .modes .chip { padding: var(--lab-space-2) var(--lab-space-4); font-weight: 600; }
+  .quick { display: flex; flex-wrap: wrap; gap: var(--lab-space-2) var(--lab-space-4); justify-content: center; align-items: center; }
+  .tempo { display: flex; align-items: center; gap: var(--lab-space-1h); }
+  .tempo input { width: 5.5em; }
+  .check { display: inline-flex; align-items: center; gap: var(--lab-space-2); }
+  .pedal { position: relative; width: 190px; height: 190px; border-radius: 50%; padding: 0; display: grid; place-items: center; border: 0; background: var(--lab-surface-2); color: var(--lab-ink); cursor: pointer; --ring: var(--lab-accent); }
+  .pedal:focus-visible { outline: 3px solid var(--lab-accent); outline-offset: 4px; }
+  .pedal svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .pedal circle { fill: none; stroke-width: 6; }
+  .pedal .track { stroke: var(--lab-line); }
+  .pedal .ring { stroke: var(--ring); stroke-linecap: round; stroke-dasharray: 289.03; stroke-dashoffset: 289.03; }
+  .pedal .face { position: absolute; inset: 14px; border-radius: 50%; background: var(--ring); opacity: 0.14; }
+  .pedal .words { position: relative; display: grid; gap: var(--lab-space-1); padding: 0 var(--lab-space-5); }
+  .pedal .big { font: 700 var(--lab-text-2xl)/1.15 var(--lab-display); }
+  .pedal .big.count { font-size: 3.2rem; }
+  .pedal .small { font-size: var(--lab-text-sm); color: var(--lab-muted); }
+  .pedal[data-state="empty"] { background: var(--lab-accent); color: var(--lab-accent-ink); }
+  .pedal[data-state="empty"] .face { opacity: 0; }
+  .pedal[data-state="empty"] .small { color: inherit; opacity: 0.85; }
+  .pedal[data-state="empty"] .ring { stroke: var(--lab-accent-ink); }
+  .pedal[data-state="waiting"], .pedal[data-state="listening"] { --ring: var(--lab-warn); }
+  .pedal[data-state="recording"] { --ring: var(--lab-bad); }
+  .pedal[data-state="overdubbing"] { --ring: color-mix(in srgb, var(--lab-warn) 55%, var(--lab-bad)); }
+  .pedal[data-state="playing"] { --ring: var(--lab-good); }
+  .pedal[data-state="stopped"] { --ring: var(--lab-muted); }
+  .pedal[data-state="ready"] .face { opacity: 0.05; }
+  .pedal[data-state="listening"] .face { animation: breathe 1.4s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: 0.32; } }
+  @media (prefers-reduced-motion: reduce) { .pedal[data-state="listening"] .face { animation: none; opacity: 0.25; } }
+  .beats { display: flex; gap: var(--lab-space-2); min-height: 14px; }
+  .beats i { width: 12px; height: 12px; border-radius: 50%; background: var(--lab-line); }
+  .beats i.on { background: var(--lab-accent); }
+  .beats i.on.first { background: var(--lab-bad); }
+  .beats i.on.counting { background: var(--lab-warn); }
+  .hint { margin: 0; min-height: 2.9em; max-width: 46ch; }
+  meter { width: min(320px, 100%); height: 10px; }
+  .transport, .tools { display: flex; flex-wrap: wrap; gap: var(--lab-space-2); justify-content: center; align-items: center; }
+  .transport button { min-width: 92px; min-height: 48px; }
+  .transport #play { min-width: 7.5em; }
+  .tools button[aria-pressed="true"] { background: var(--lab-accent-soft); border-color: var(--lab-accent); }
+  #click { display: inline-flex; align-items: center; justify-content: center; gap: var(--lab-space-2); }
+  #click .led { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--lab-muted); }
+  #click[aria-pressed="true"] { border-color: var(--lab-accent); }
+  #click[aria-pressed="true"] .led { background: var(--lab-accent); border-color: var(--lab-accent); }
+  .keys { text-align: center; font-size: var(--lab-text-sm); margin: 0; }
+  kbd { font: inherit; font-size: var(--lab-text-xs); padding: 1px var(--lab-space-1h); border-radius: var(--lab-space-1); border: 1px solid var(--lab-line); }
+  @media (hover: none), (max-width: 640px) { .keys { display: none; } }
+  .message { min-height: 1.4em; text-align: center; margin: 0; }
+  .layers { display: grid; gap: var(--lab-space-2); margin: 0; padding: 0; list-style: none; }
+  .layers li { display: grid; grid-template-columns: auto 1fr auto; gap: var(--lab-space-1h) var(--lab-space-3); align-items: center; padding: var(--lab-space-2) var(--lab-space-3); border-radius: var(--lab-radius); background: var(--lab-surface-2); }
+  .layers li.muted canvas { opacity: 0.35; }
+  .layers canvas { width: 100%; height: 36px; display: block; }
+  .layer-tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--lab-space-2); align-items: center; }
+  .layer-tools label { display: flex; align-items: center; gap: var(--lab-space-1h); flex: 1 1 140px; }
+  .layers input[type="range"] { flex: 1; min-width: 80px; }
+  .heard p { margin: var(--lab-space-1h) 0 0; }
+  .input-card { display: grid; gap: var(--lab-space-3); }
+  .device-row, .check-row { display: flex; flex-wrap: wrap; gap: var(--lab-space-2) var(--lab-space-3); align-items: end; }
+  .device-row label { display: grid; gap: var(--lab-space-1h); flex: 1 1 180px; }
+  .device-row select { width: 100%; }
+  .check-row { margin-top: var(--lab-space-3); align-items: center; }
+  .check-row meter { flex: 1 1 160px; height: 16px; }
+  .check-row .lab-muted { flex-basis: 100%; }
+  @media (max-width: 520px) {
+    .looper { gap: 8px; }
+    .deck { gap: 8px; }
+    .deck.lab-card { padding: 0; border: 0; background: none; }
+    .pedal { width: 140px; height: 140px; }
+    .pedal .words { padding: 0 var(--lab-space-3); }
+    .pedal .big { font-size: var(--lab-text-xl); }
+    .pedal .big.count { font-size: 2.6rem; }
+    .status-line strong { font-size: var(--lab-text-xl); white-space: nowrap; }
+    .status-line #numbers { font-size: var(--lab-text-sm); }
+    .modes { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; gap: 6px; }
+    .modes .chip { padding: 4px 8px; min-height: 44px; font-size: var(--lab-text-md); line-height: 1.2; justify-content: center; text-align: center; }
+    .lengths { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; }
+    .lengths .chip { justify-content: center; padding: var(--lab-space-2) var(--lab-space-1); white-space: nowrap; }
+    .lengths .other input { width: 100%; min-width: 0; text-align: center; }
+    .transport button { flex: 1 1 40%; min-width: 0; min-height: 44px; }
+    .hint { min-height: 2.6em; max-width: none; font-size: var(--lab-text-sm); line-height: 1.3; }
+    .message:empty { display: none; }
+    section:has(> #no-layers:not([hidden])) { display: none; }
+    .layers { max-height: 112px; overflow-y: auto; overscroll-behavior: contain; }
+    .layers li { grid-template-columns: auto minmax(0, 1fr) auto; padding: 6px 8px; }
+    .layers canvas { height: 30px; }
+    .tools { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding: 0 32px 2px 0; mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+    .tools > * { flex: none; }
+  }
+</style>
+
+<div class="looper">
+  <section class="lab-card deck" aria-label="Looper">
+    <div class="status-line"><strong id="status">Ready to record</strong><span class="lab-muted lab-num" id="numbers">–</span></div>
+    <button class="pedal" id="pedal" data-state="empty" aria-label="Record">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="46" /><circle class="ring" id="ring" cx="50" cy="50" r="46" /></svg>
+      <span class="face" aria-hidden="true"></span>
+      <span class="words" aria-hidden="true"><span class="big" id="pedal-big">Record</span><span class="small" id="pedal-small">Space</span></span>
+    </button>
+    <div class="beats" id="beats" aria-hidden="true"></div>
+    <p class="lab-muted hint" id="hint"></p>
+    <fieldset class="modes lab-chips" id="modes"><legend class="lab-sr-only">How to loop</legend></fieldset>
+    <div class="quick" id="quick-click">
+      <span class="tempo"><label for="bpm">Tempo</label><input type="number" id="bpm" min="40" max="240" step="1" aria-label="Tempo (BPM)" /><button type="button" id="tap">Tap tempo</button></span>
+      <fieldset class="lengths lab-chips" id="lengths"><legend class="lab-sr-only">Loop length</legend></fieldset>
+      <label class="check" id="snap-row" hidden><input type="checkbox" id="snap" /> Round to whole bars</label>
+    </div>
+    <div class="transport" role="group" aria-label="Looper controls">
+      <button id="play" disabled></button>
+      <button id="stop" disabled><span aria-hidden="true">■</span> Stop</button>
+      <button id="undo" disabled>Undo</button>
+      <button id="redo" disabled>Redo</button>
+      <button id="click" aria-pressed="true" title="The click while the loop plays"><span class="led" aria-hidden="true"></span>Click</button>
+    </div>
+    <p class="lab-muted keys">Keys: <kbd>Space</kbd> the big button · <kbd>Enter</kbd> play / pause · <kbd>Z</kbd> undo · <kbd>Shift</kbd>+<kbd>Z</kbd> redo · <kbd>1</kbd>–<kbd>8</kbd> mute a layer · <kbd>C</kbd> click · <kbd>T</kbd> tap tempo</p>
+  </section>
+
+  <p class="message" id="message" role="status"></p>
+
+  <section aria-labelledby="layers-heading">
+    <h2 class="lab-label" id="layers-heading">Layers</h2>
+    <p class="lab-muted" id="no-layers">No layers yet. Your first recording sets the loop's length; after it, each press of Overdub adds one layer.</p>
+    <ol class="layers" id="layers"></ol>
+  </section>
+
+  <div class="tools" id="tools" hidden>
+    <button id="half" aria-pressed="false">Half speed</button>
+    <button id="reverse" aria-pressed="false">Reverse</button>
+    <button id="transcribe">Show the notes</button>
+    <label class="check">Loop volume <input type="range" id="volume" min="0" max="1" step="0.05" value="1" aria-label="Loop volume" /></label>
+    <button id="save">Save as WAV</button>
+    <button id="keep">Keep as takes</button>
+    <button id="clear">Clear</button>
+  </div>
+  <div class="lab-card heard" id="heard" hidden>
+    <span class="lab-label">Notes heard in the loop</span>
+    <p id="heard-chords"></p>
+    <p class="lab-muted" id="heard-notes"></p>
+  </div>
+
+  <details class="lab-card" id="input-details" data-lab-settings>
+    <summary>Input: <span id="input-summary">Microphone</span></summary>
+    <div class="input-card">
+      <div class="lab-segmented" role="group" aria-label="Input source" id="sources"></div>
+      <div id="mic-setup">
+        <p class="lab-muted" id="mic-help"></p>
+        <div class="device-row">
+          <button type="button" id="allow-mic">Allow microphone</button>
+          <label id="device-label" hidden><span class="lab-label">Audio input</span><select id="device" aria-label="Audio input"></select></label>
+          <label id="channel-label" hidden><span class="lab-label">Input channel</span><select id="channel" aria-label="Input channel"></select></label>
+        </div>
+        <div class="check-row" id="check-row" hidden>
+          <button type="button" id="check-input" aria-pressed="false">Check input</button>
+          <meter id="check-level" min="0" max="1" low="0.25" high="0.9" optimum="0.5" value="0" aria-label="Input level"></meter>
+          <span class="lab-muted" id="check-help"></span>
+        </div>
+      </div>
+      <p class="lab-muted" id="midi-help" hidden>Notes you play on a MIDI keyboard are recorded into the loop. Press Record, then play.</p>
+      <div id="file-setup" hidden>
+        <p class="lab-muted">Add a recording you already have as the next layer. The first file sets the loop; later ones join it.</p>
+        <button type="button" id="pick-file">Choose audio file</button>
+      </div>
+    </div>
+  </details>
+
+  <details class="lab-card" id="more-options" data-lab-settings>
+    <summary>Advanced</summary>
+    <div class="options lab-settings" id="options">
+      <label><input type="checkbox" id="countIn" /> Count in <span class="lab-muted">(before the first loop and each overdub)</span></label>
+      <label><input type="checkbox" id="headphones" /> I'm wearing headphones <span class="lab-muted" id="headphones-note"></span></label>
+      <label><span class="lab-label">Beats in a bar</span><input type="number" id="beats-per-bar" min="2" max="7" step="1" /></label>
+      <label><input type="checkbox" id="trim" /> Silence the quiet at either end of a take <span class="lab-muted">(it stays in time with the loop)</span></label>
+    </div>
+    <p class="lab-muted" id="bleed-report" hidden></p>
+    <button id="save-check" hidden>Save the last overdub for checking</button>
+    <p class="lab-muted" id="locked" hidden>The loop's tempo and length are set by its first layer. Clear the loop to change them.</p>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const RING = 289.03;
+  const LOUDER = 2;
+  const FREE_SILENCE_S = 5;
+  const LATE_PRESS_MS = 700;
+  const FIRST_BEAT_MS = 4000;
+  const SOUND_DIDNT_START = "The sound didn't start: the phone may still be pausing it after another app. Press Record again. If it keeps happening, reload the page.";
+  const START_CANCELLED = "The count-in was cancelled.";
+  let recorded = 0, best = 0, clickMode = "off", busy = false, pausedAt = null;
+  let overdub = null, closedAt = -Infinity, cancelledAt = -Infinity, first = null, countLeft = null, cancelStart = null;
+  let touched = false, transcribing = false, wasListening = false, recordingSince = null;
+  const rows = new Map(), unbled = new Set();
+
+  const make = (tag, attrs = {}, html = "") => Object.assign(document.createElement(tag), attrs, { innerHTML: html });
+  const AUTO = [["auto", "On the speaker (not with headphones)"], ["on", "Always"], ["off", "Never"]];
+  const SELECTS = [
+    ["countBars", "Count-in length before the first recording", [["1", "1 bar"], ["2", "2 bars"]]],
+    ["passes", "Overdub length", [["1", "1 pass, then it stops by itself"], ["2", "2 passes"], ["4", "4 passes"], ["8", "Until I press again"]]],
+    ["start", "Free loops start", [["sound", "When I start playing"], ["now", "As soon as I press Record"]]],
+    ["louder", "Loop louder while overdubbing", AUTO],
+    ["unbleed", "Take the loop out of overdubs", AUTO],
+    ["system", "The phone's own echo cancelling", [["off", "Never"], ["auto", "On the speaker (not with headphones)"], ["on", "Always"]]],
+  ];
+  const MODES = [["click", "With a click"], ["free", "Free: starts when I play, stops after 5 s of quiet"], ["sound", "By sound: starts and stops with me"]];
+  for (const [value, text] of MODES)
+    $("modes").append(make("label", { className: "chip" }, `<input type="radio" name="mode" value="${value}" id="mode-${value}" /><span>${text}</span>`));
+  for (const n of [1, 2, 4, 8])
+    $("lengths").append(make("label", { className: "chip" }, `<input type="radio" name="length" value="${n}" /><span>${n} ${n === 1 ? "bar" : "bars"}</span>`));
+  $("lengths").append(make("label", { className: "chip other" }, `<span aria-hidden="true">Other</span><input type="number" id="bars-other" min="1" max="32" step="1" placeholder="–" aria-label="Other loop length, in bars" />`));
+  for (const [id, label, list] of SELECTS) {
+    const select = make("select", { id });
+    for (const [value, text] of list) select.add(new Option(text, value));
+    const wrap = make("label", {}, `<span class="lab-label">${label}</span>`);
+    wrap.append(select);
+    $("options").append(wrap);
+  }
+  for (let i = 0; i <= 8; i++) $("channel").add(new Option(i ? `Input ${i}` : "All inputs, mixed", i));
+  for (const [id, text, pressed] of [["src-mic", "Microphone", true], ["src-midi", "MIDI", false], ["src-file", "Audio file", false]])
+    $("sources").append(make("button", { type: "button", id }, text)).setAttribute?.("aria-pressed", pressed);
+  for (const id of ["src-mic", "src-midi", "src-file"]) $(id).setAttribute("aria-pressed", String(id === "src-mic"));
+
+  const values = {
+    mode: "click", length: "2", bpm: 90, beats: 4, passes: "1", countIn: true, countBars: "1", click: true,
+    headphones: null, start: "sound", snap: true, louder: "auto", unbleed: "auto", system: "off", trim: true,
+  };
+  const CHOICES = ["auto", "on", "off"];
+  const barsOf = (value) => {
+    const n = Math.round(Number(value));
+    return Number.isFinite(n) && n >= 1 && n <= 32 ? String(n) : null;
+  };
+  const number = (value, min, max, fallback) => {
+    const n = Math.round(Number(value));
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+  };
+  const wearingHeadphones = () => values.headphones ?? lab.looper.state.route === "headphones";
+
+  function apply(saved, chosen = true) {
+    if (saved.bars !== undefined) {
+      const bars = String(saved.bars);
+      values.mode = bars === "free" || bars === "sound" ? bars : "click";
+      if (barsOf(bars)) values.length = barsOf(bars);
+    }
+    if (saved.length && barsOf(saved.length)) values.length = barsOf(saved.length);
+    for (const key of ["bpm", "beats", "countIn", "click", "start", "snap", "trim"]) if (saved[key] !== undefined) values[key] = saved[key];
+    for (const key of ["louder", "unbleed", "system"]) if (CHOICES.includes(saved[key])) values[key] = saved[key];
+    if (saved.countBars !== undefined) values.countBars = String(saved.countBars) === "2" ? "2" : "1";
+    if (chosen && saved.headphonesChosen !== false && typeof saved.headphones === "boolean") values.headphones = saved.headphones;
+    else if (saved.clickRecording === true) values.headphones = true;
+    if (saved.passes !== undefined) values.passes = String(saved.passes);
+    show();
+  }
+
+  function show() {
+    for (const [value] of MODES) $(`mode-${value}`).checked = values.mode === value;
+    let chip = false;
+    for (const radio of document.querySelectorAll('input[name="length"]')) {
+      radio.checked = radio.value === values.length;
+      chip ||= radio.checked;
+    }
+    $("bars-other").value = chip ? "" : values.length;
+    $("snap").checked = Boolean(values.snap);
+    $("trim").checked = Boolean(values.trim);
+    $("bpm").value = values.bpm;
+    $("beats-per-bar").value = values.beats;
+    $("countIn").checked = Boolean(values.countIn);
+    for (const id of ["countBars", "louder", "unbleed", "system", "start"]) $(id).value = values[id];
+    const passes = $("passes");
+    if (![...passes.options].some((o) => o.value === values.passes)) passes.add(new Option(`${values.passes} passes`, values.passes), passes.options[passes.options.length - 1]);
+    passes.value = values.passes;
+    showHeadphones();
+    tellHeadphones();
+  }
+
+  const options = () => ({
+    free: values.mode !== "click",
+    bySound: values.mode === "sound",
+    snap: Boolean(values.snap),
+    trim: values.trim !== false,
+    bars: Number(values.length) || 2,
+    bpm: number(values.bpm, 40, 240, 90),
+    beats: number(values.beats, 2, 7, 4),
+    passes: number(values.passes, 1, 8, 1),
+    countIn: Boolean(values.countIn),
+    countBars: values.countBars === "2" ? 2 : 1,
+    click: Boolean(values.click),
+    onSound: values.mode === "sound" || (values.mode === "free" && values.start !== "now"),
+  });
+  const firstCount = (o) => (o.countIn ? o.countBars : 0);
+  const barWord = (n) => (n === 1 ? "one bar" : "two bars");
+
+  const overdubCleaning = () => {
+    const speaker = !wearingHeadphones();
+    const on = (choice) => choice === "on" || (choice === "auto" && speaker);
+    return {
+      trim: options().trim,
+      ...(on(values.louder) ? { louder: LOUDER } : {}),
+      ...(on(values.unbleed) ? { cancelBleed: true } : {}),
+      ...(on(values.system) ? { systemCancel: true } : {}),
+    };
+  };
+
+  function showBleed(state) {
+    const layer = [...state.layers].reverse().find((each) => each.bleed);
+    $("save-check").hidden = !layer;
+    $("bleed-report").hidden = !layer;
+    if (!layer) return;
+    const b = layer.bleed;
+    const taken = (b.linearDb ?? 0) + (b.residualDb ?? 0);
+    const late = b.sure ? ` It reached the microphone ${Math.round(b.delayMs)} ms after the beat.` : "";
+    $("bleed-report").textContent =
+      b.outcome === "cancelled" ? `Layer ${layer.number}: the loop's sound was taken out (${taken.toFixed(1)} dB of the take).${late}`
+      : b.outcome === "unsure" ? `Layer ${layer.number}: the loop's sound couldn't be told from your playing, so the take was kept as recorded.${late}`
+      : `Layer ${layer.number}: no clear loop sound was found in the take.`;
+  }
+
+  const preferences = () => ({
+    bpm: options().bpm,
+    bars: values.mode === "click" ? values.length : values.mode,
+    length: values.length, snap: values.snap, louder: values.louder, unbleed: values.unbleed, system: values.system,
+    trim: values.trim, beats: options().beats, passes: String(options().passes), countIn: values.countIn,
+    countBars: values.countBars, click: values.click, headphones: values.headphones === true,
+    headphonesChosen: values.headphones !== null, start: values.start, best,
+  });
+
+  function changed() {
+    touched = true;
+    lab.save(preferences());
+    render(lab.looper.state);
+  }
+  for (const radio of document.querySelectorAll('input[name="mode"]'))
+    radio.addEventListener("change", () => { values.mode = radio.value; changed(); });
+  for (const radio of document.querySelectorAll('input[name="length"]'))
+    radio.addEventListener("change", () => { values.length = radio.value; $("bars-other").value = ""; changed(); });
+  $("bars-other").addEventListener("change", () => {
+    const bars = barsOf($("bars-other").value);
+    if (bars) values.length = bars;
+    show();
+    changed();
+  });
+  for (const [id, key] of [["snap", "snap"], ["trim", "trim"], ["countIn", "countIn"]])
+    $(id).addEventListener("change", () => { values[key] = $(id).checked; changed(); });
+  for (const id of ["countBars", "louder", "unbleed", "system", "passes", "start"])
+    $(id).addEventListener("change", () => { values[id] = $(id).value; changed(); });
+  $("bpm").addEventListener("change", () => { values.bpm = number($("bpm").value, 40, 240, 90); $("bpm").value = values.bpm; changed(); });
+  $("beats-per-bar").addEventListener("change", () => { values.beats = number($("beats-per-bar").value, 2, 7, 4); $("beats-per-bar").value = values.beats; changed(); });
+  $("headphones").addEventListener("change", () => { values.headphones = $("headphones").checked; changed(); showHeadphones(); tellHeadphones(); });
+
+  function showHeadphones() {
+    $("headphones").checked = wearingHeadphones();
+    const route = lab.looper.state.route;
+    $("headphones-note").textContent =
+      values.headphones === null && route === "headphones" ? "(the app found headphones: the click keeps playing while you record)"
+      : values.headphones === null && route === "speaker" ? "(the app found the speaker: the click counts you in, then stops)"
+      : "(the click keeps playing while you record; off, it counts you in, then stops, so the microphone doesn't record it)";
+  }
+  let toldHeadphones = null;
+  function tellHeadphones() {
+    const on = wearingHeadphones();
+    if (on === toldHeadphones || typeof lab.looper.headphones !== "function") return;
+    toldHeadphones = on;
+    lab.looper.headphones(on).catch(() => {});
+  }
+
+  apply(lab.settings.values, lab.settings.preset);
+  lab.load().then((saved) => {
+    if (saved && typeof saved.best === "number") best = Math.max(best, saved.best);
+    if (!lab.settings.preset && saved && !touched) apply({ ...lab.settings.values, ...saved }, saved.headphonesChosen === true);
+    render(lab.looper.state);
+  });
+
+  let source = "microphone", devices = [], refreshing = false, permission = "unknown", chosen = 0;
+  const MIC_HELP = "Record asks for the microphone the first time. The sound stays on this device. If your guitar is plugged into an audio interface, allow the microphone and choose that input.";
+
+  function showSource() {
+    for (const [id, name] of [["src-mic", "microphone"], ["src-midi", "midi"], ["src-file", "file"]]) $(id).setAttribute("aria-pressed", String(source === name));
+    $("mic-setup").hidden = source !== "microphone";
+    $("midi-help").hidden = source !== "midi";
+    $("file-setup").hidden = source !== "file";
+    const device = $("device").selectedOptions[0];
+    $("input-summary").textContent = source === "midi" ? "MIDI keyboard" : source === "file" ? "an audio file" : device && device.value ? device.textContent : "Microphone";
+  }
+
+  function showInputs(info, current = true) {
+    devices = info.devices || [];
+    permission = info.permission;
+    const granted = permission === "granted";
+    for (const id of ["device-label", "channel-label", "check-row"]) $(id).hidden = !granted;
+    $("allow-mic").hidden = granted;
+    $("mic-help").textContent = granted
+      ? devices.length ? "Choose the input your instrument is plugged into. Default is the device's usual microphone." : "No input was found. Plug in an audio interface, then open this menu again. Or use MIDI or an audio file."
+      : permission === "denied" ? "The microphone is blocked. Turn it back on in the settings, or use MIDI or an audio file."
+      : MIC_HELP;
+    if (granted) {
+      const select = $("device"), keep = info.deviceId || select.value;
+      select.replaceChildren(new Option("Default microphone", ""));
+      for (const device of devices) select.add(new Option(device.label, device.id));
+      select.value = [...select.options].some((o) => o.value === keep) ? keep : "";
+    }
+    if (current && info.source === "midi") source = "midi";
+    showSource();
+    render(lab.looper.state);
+  }
+
+  function loadSources(ask) {
+    const asked = chosen;
+    return lab.looper.sources({ ask: Boolean(ask) }).then((info) => { showInputs(info, asked === chosen); return info; });
+  }
+
+  async function useMic() {
+    chosen += 1;
+    source = "microphone";
+    showSource();
+    const select = $("device");
+    await lab.looper.setInput({
+      source: "microphone", deviceId: select.value,
+      label: select.selectedOptions[0] ? select.selectedOptions[0].textContent : "Microphone",
+      channel: Number($("channel").value),
+    });
+    render(lab.looper.state);
+  }
+
+  async function addFile() {
+    const added = await lab.looper.loadFile();
+    message(added ? (added.trimmed ? "Added the first minute of the file as a layer." : "Added the audio file as a layer.") : "No file chosen.");
+  }
+
+  async function press(action) {
+    message("");
+    try { await action(); } catch (error) { message(error.message); }
+  }
+
+  $("src-mic").addEventListener("click", () => press(useMic));
+  $("src-midi").addEventListener("click", () => press(async () => {
+    chosen += 1;
+    source = "midi";
+    showSource();
+    await lab.looper.setInput({ source: "midi", label: "MIDI keyboard" });
+    render(lab.looper.state);
+  }));
+  $("src-file").addEventListener("click", () => { chosen += 1; source = "file"; showSource(); render(lab.looper.state); });
+  $("allow-mic").addEventListener("click", () => press(async () => {
+    await loadSources(true);
+    message($("device-label").hidden ? "" : "Microphone allowed. Choose the input your instrument is plugged into.");
+  }));
+  $("device").addEventListener("change", () => press(useMic));
+  $("channel").addEventListener("change", () => press(useMic));
+  $("check-input").addEventListener("click", () => press(async () => {
+    if (lab.looper.state.monitoring) return lab.looper.monitor(false);
+    if (source !== "microphone") await useMic();
+    await lab.looper.monitor(true);
+  }));
+  $("device").addEventListener("focus", () => { loadSources(false).catch(() => {}); });
+  $("pick-file").addEventListener("click", () => press(addFile));
+  loadSources(false).catch(() => {});
+
+  function drawBeats(count) {
+    const row = $("beats");
+    if (row.children.length !== count) row.replaceChildren(...Array.from({ length: count }, () => document.createElement("i")));
+  }
+  function lightBeat(beat, counting) {
+    [...$("beats").children].forEach((dot, i) => {
+      dot.className = i === beat ? `on${i === 0 ? " first" : ""}${counting ? " counting" : ""}` : "";
+    });
+  }
+
+  const recordingNow = (state) => ["recording", "overdubbing", "waiting"].includes(state.status);
+  function micOpen(time) {
+    if (overdub) return time >= overdub.at - 0.02;
+    return recordingNow(lab.looper.state);
+  }
+  function clickSounds(bar, time) {
+    if (overdub && !overdub.clock && time >= overdub.countFrom - overdub.guard && time < overdub.at - 0.02) return false;
+    if (bar < 0 || clickMode !== "on") return false;
+    return wearingHeadphones() || !micOpen(time);
+  }
+
+  lab.clock.onBeat(({ time, bar, beat, meter, ui }) => {
+    if (clickSounds(bar, time)) lab.sound.click(time, { accent: beat === 0 });
+    ui(() => {
+      lightBeat(beat, bar < 0);
+      countLeft = bar < 0 ? -bar * meter.beats - beat : null;
+      if (overdub && overdub.clock && bar < 0) { overdub.left = meter.beats - beat; render(lab.looper.state); }
+      else if (bar < 0) renderPedal(lab.looper.state);
+    });
+  }, { duringCountIn: true });
+
+  function startClock(countBars) {
+    return new Promise((resolve, reject) => {
+      let done = false;
+      const finish = (callback) => {
+        if (done) return;
+        done = true;
+        if (cancelStart === cancel) cancelStart = null;
+        stopListening();
+        clearTimeout(timer);
+        callback();
+      };
+      const cancel = () => finish(() => reject(new Error(START_CANCELLED)));
+      cancelStart = cancel;
+      const fail = () => finish(() => { stopClock(); reject(new Error(SOUND_DIDNT_START)); });
+      const stopListening = lab.clock.onBeat(
+        ({ time, bar, beat, bpm }) => finish(() => resolve(time + (-bar * lab.clock.meter.beats - beat) * (60 / bpm))),
+        { duringCountIn: true },
+      );
+      const timer = setTimeout(fail, FIRST_BEAT_MS);
+      Promise.resolve(lab.clock.start({ countIn: countBars })).catch(fail);
+    });
+  }
+
+  function stopClock() {
+    cancelStart?.();
+    clickMode = "off";
+    countLeft = null;
+    if (lab.clock.running) lab.clock.stop();
+    lightBeat(-1, false);
+  }
+
+  function syncClick() {
+    const state = lab.looper.state;
+    clickMode = values.click && state.speed === 1 && !state.reverse && lab.clock.running ? "on" : "off";
+  }
+  const clickRested = () => values.click && clickMode !== "on" && lab.clock.running && lab.looper.state.status === "playing" && !overdub;
+
+  function toggleClick() {
+    if (!clickRested()) values.click = !values.click;
+    lab.save(preferences());
+    const before = lab.clock.running;
+    syncClick();
+    if (values.click && !before && lab.looper.state.status === "playing") message("The click comes in the next time the loop starts from the top (Stop, then Play).");
+    render(lab.looper.state);
+  }
+
+  async function pedal() {
+    if (busy) {
+      if (overdub && lab.looper.state.status !== "overdubbing") cancelArmedOverdub();
+      return;
+    }
+    const state = lab.looper.state;
+    message("");
+    try {
+      busy = true;
+      if (state.status === "waiting" || (overdub && state.status !== "overdubbing")) {
+        const counting = overdub;
+        cancelOverdub();
+        if (lab.looper.state.status === "waiting") await lab.looper.undo();
+        if (counting) { cancelledAt = performance.now(); message("Overdub cancelled."); }
+        if (!counting || counting.stopped) stopClock();
+        return;
+      }
+      if (state.status === "recording" || state.status === "overdubbing") return await lab.looper.finish();
+      if (source === "file") return await addFile();
+      if (state.status === "empty") return await recordFirst();
+      if (performance.now() - closedAt < LATE_PRESS_MS) return;
+      await armOverdub();
+    } catch (error) {
+      message(error.message);
+    } finally {
+      busy = false;
+      render(lab.looper.state);
+    }
+  }
+
+  const tempoOf = (state) => (state.bars && state.bpm ? state.bpm : null);
+  const listening = (state) => state.status === "waiting" && Boolean(state.recording && state.recording.sound);
+
+  function overdubCount(state) {
+    if (!values.countIn) return null;
+    const tempo = tempoOf(state);
+    if (tempo) return { beats: state.beatsPerBar || 4, beat: 60 / tempo };
+    return { beats: 4, beat: state.length / (4 * Math.max(1, Math.ceil(state.length / 4))) };
+  }
+
+  async function armOverdub() {
+    const state = lab.looper.state;
+    pausedAt = null;
+    if (state.status === "stopped" && tempoOf(state) && state.speed === 1 && !state.reverse) return await armStoppedOverdub(state);
+    const count = overdubCount(state);
+    const now = lab.clock.now();
+    const lead = (count ? count.beats * count.beat : 0) + 0.15;
+    const pass = state.length / state.speed;
+    const next = lab.looper.nextLoopStart();
+    let at = next ?? now + lead;
+    if (next !== null) while (at - now < lead) at += pass;
+    if (at - now > 25) at = now + lead;
+    const plan = { at, countFrom: count ? at - count.beats * count.beat : at, guard: count ? count.beat / 2 : 0.02, timers: [], left: null, seen: false, cancelled: false, undone: false };
+    overdub = plan;
+    Promise.resolve(lab.sound.unlock?.()).catch(() => {});
+    const later = (time, run) =>
+      plan.timers.push(setTimeout(() => { if (overdub === plan) run(); }, Math.max(0, (time - lab.clock.now()) * 1000)));
+    if (count) {
+      if (!lab.clock.running) drawBeats(count.beats);
+      for (let k = 0; k < count.beats; k++) {
+        const time = plan.countFrom + k * count.beat;
+        later(time - 0.15, () => lab.sound.click(time, { accent: k === 0 }));
+        later(time, () => {
+          plan.left = count.beats - k;
+          if (!lab.clock.running) lightBeat(k, true);
+          render(lab.looper.state);
+        });
+      }
+      later(at, () => { if (!lab.clock.running) lightBeat(-1, false); });
+    }
+    plan.stopped = state.status === "stopped";
+    try {
+      await lab.looper.record({ at, passes: overdubPasses(), ...(count ? { quietFrom: plan.countFrom } : {}), ...overdubCleaning() });
+    } catch (error) {
+      if (overdub === plan) cancelOverdub();
+      throw error;
+    }
+    if (plan.cancelled && !plan.undone) await lab.looper.undo();
+    if (plan.cancelled && plan.stopAfter) await lab.looper.stop();
+  }
+
+  async function armStoppedOverdub(state) {
+    const beats = state.beatsPerBar || 4;
+    const beat = 60 / state.bpm;
+    lab.clock.bpm = state.bpm;
+    lab.clock.setMeter(beats);
+    const plan = { at: Infinity, countFrom: Infinity, guard: 0, timers: [], left: null, seen: false, cancelled: false, undone: false, clock: true, stopped: true };
+    overdub = plan;
+    clickMode = values.click && wearingHeadphones() ? "on" : "countIn";
+    drawBeats(beats);
+    render(lab.looper.state);
+    let at;
+    try {
+      at = await startClock(values.countIn ? 1 : 0);
+    } catch (error) {
+      if (plan.cancelled) return;
+      if (overdub === plan) cancelOverdub();
+      throw error;
+    }
+    if (plan.cancelled || overdub !== plan) { stopClock(); return; }
+    plan.at = at;
+    plan.countFrom = values.countIn ? at - beats * beat : at;
+    try {
+      await lab.looper.record({ at, passes: overdubPasses(), ...overdubCleaning() });
+    } catch (error) {
+      if (overdub === plan) cancelOverdub();
+      stopClock();
+      throw error;
+    }
+    if (plan.cancelled && !plan.undone) await lab.looper.undo();
+    if (plan.cancelled && plan.stopAfter) await lab.looper.stop();
+  }
+
+  const overdubPasses = () => (options().passes >= 8 ? null : options().passes);
+
+  function cancelArmedOverdub() {
+    const plan = overdub;
+    cancelOverdub();
+    plan.cancelled = true;
+    if (plan.stopped) stopClock();
+    cancelledAt = performance.now();
+    message("Overdub cancelled.");
+    render(lab.looper.state);
+    if (lab.looper.state.status === "waiting") {
+      plan.undone = true;
+      lab.looper.undo().catch((error) => message(error.message));
+    }
+  }
+
+  function cancelOverdub() {
+    if (!overdub) return;
+    for (const timer of overdub.timers) clearTimeout(timer);
+    overdub = null;
+    if (!lab.clock.running) lightBeat(-1, false);
+  }
+
+  async function recordFirst() {
+    if (source === "microphone" && permission === "prompt") {
+      const info = await loadSources(true);
+      if (info.permission !== "granted") throw new Error("The microphone wasn't allowed. Allow it in the browser, or choose MIDI or an audio file under Input.");
+      try {
+        await startFirst();
+      } catch (error) {
+        stopClock();
+        if (error.message !== SOUND_DIDNT_START && /press/i.test(error.message)) {
+          message("Microphone allowed. Press Record again to start.");
+          return;
+        }
+        throw error;
+      }
+      return;
+    }
+    await startFirst();
+  }
+
+  const lengthOf = (bars, o) => (bars ? (bars * o.beats * 60) / o.bpm : null);
+
+  async function startFirst() {
+    const o = options();
+    lab.clock.bpm = o.bpm;
+    lab.clock.setMeter(o.beats);
+    stopClock();
+    if (o.bySound) {
+      const take = await lab.looper.record({ at: "sound", bars: null, bpm: o.bpm, beatsPerBar: o.beats, quantize: o.snap ? "bar" : "none", stopOn: "silence", trim: o.trim });
+      first = { at: take.at, seconds: null };
+      return;
+    }
+    if (o.onSound) {
+      const take = await lab.looper.record({ at: "sound", bars: null, quantize: "none", playAfter: false, stopOn: "silence", silenceSeconds: FREE_SILENCE_S, trim: o.trim });
+      first = { at: take.at, seconds: null };
+      return;
+    }
+    const bars = o.free ? null : o.bars;
+    if (o.click || o.countIn) {
+      clickMode = o.click ? "on" : "countIn";
+      drawBeats(o.beats);
+      const at = await startClock(firstCount(o));
+      const take = await lab.looper.record({ bars, at, bpm: o.bpm, beatsPerBar: o.beats, quantize: "beat", playAfter: false, trim: o.trim });
+      first = { at: take.at, seconds: lengthOf(bars, o) };
+    } else {
+      const take = await lab.looper.record({ bars, bpm: o.bpm, beatsPerBar: o.beats, quantize: o.free ? "none" : "beat", playAfter: false, trim: o.trim });
+      first = { at: take.at, seconds: lengthOf(bars, o) };
+    }
+  }
+
+  async function play() {
+    const state = lab.looper.state;
+    if (state.status !== "stopped" || overdub) return;
+    const tempo = tempoOf(state);
+    const straight = state.speed === 1 && !state.reverse;
+    let from = 0;
+    if (pausedAt !== null && straight) {
+      const bar = tempo ? ((state.beatsPerBar || 4) * 60) / tempo : 0;
+      from = bar ? Math.floor((pausedAt + 0.001) / bar) * bar : pausedAt;
+      if (from >= state.length - 0.001) from = 0;
+    }
+    pausedAt = null;
+    if (state.bpm) lab.clock.bpm = state.bpm;
+    if (state.beatsPerBar) lab.clock.setMeter(state.beatsPerBar);
+    if (values.click && tempo && straight) {
+      clickMode = "on";
+      drawBeats(state.beatsPerBar || 4);
+      await lab.looper.play({ at: await startClock(0), from });
+    } else {
+      await lab.looper.play({ from });
+    }
+  }
+
+  async function pause() {
+    const state = lab.looper.state;
+    if (state.status !== "playing" || overdub) return;
+    const position = lab.looper.position();
+    await lab.looper.stop();
+    stopClock();
+    pausedAt = position;
+    render(lab.looper.state);
+  }
+
+  async function stop() {
+    pausedAt = null;
+    if (overdub && lab.looper.state.status !== "overdubbing" && busy) {
+      const plan = overdub;
+      cancelArmedOverdub();
+      plan.stopAfter = true;
+    }
+    cancelOverdub();
+    if (lab.looper.state.status === "waiting") await lab.looper.undo();
+    const now = lab.looper.state.status;
+    if (now !== "empty" && now !== "stopped") await lab.looper.stop();
+    stopClock();
+    render(lab.looper.state);
+  }
+
+  function playOrPause() {
+    const status = lab.looper.state.status;
+    return status === "stopped" ? play() : status === "playing" ? pause() : Promise.resolve();
+  }
+
+  let taps = [];
+  function tap() {
+    if (lab.looper.state.length || values.mode !== "click") return;
+    const now = performance.now();
+    taps = taps.filter((t) => now - t < 2000).concat(now).slice(-6);
+    if (taps.length < 2) { message("Keep tapping…"); return; }
+    const gap = (taps[taps.length - 1] - taps[0]) / (taps.length - 1);
+    values.bpm = Math.min(240, Math.max(40, Math.round(60000 / gap)));
+    $("bpm").value = values.bpm;
+    message(`Tempo ${values.bpm} BPM.`);
+    changed();
+  }
+
+  function toggleMute(n) {
+    const layer = lab.looper.state.layers.find((l) => l.number === n) ?? lab.looper.state.layers[n - 1];
+    if (!layer) return;
+    press(() => lab.looper.mute(layer.id, !layer.muted));
+    lab.announce(`Layer ${layer.number} ${layer.muted ? "on" : "muted"}.`);
+  }
+
+  async function undo() {
+    if (overdub && lab.looper.state.status !== "overdubbing") return pedal();
+    await lab.looper.undo();
+    if (lab.looper.state.status === "empty") stopClock();
+  }
+
+  $("pedal").addEventListener("click", pedal);
+  $("play").addEventListener("click", () => press(playOrPause));
+  $("stop").addEventListener("click", () => press(stop));
+  $("tap").addEventListener("click", tap);
+  $("click").addEventListener("click", toggleClick);
+  $("undo").addEventListener("click", () => press(undo));
+  $("redo").addEventListener("click", () => press(() => lab.looper.redo()));
+  $("clear").addEventListener("click", () => press(async () => { await lab.looper.clear(); stopClock(); $("heard").hidden = true; }));
+  $("half").addEventListener("click", () => press(async () => { await lab.looper.setSpeed(lab.looper.state.speed === 1 ? 0.5 : 1); syncClick(); }));
+  $("reverse").addEventListener("click", () => press(async () => { await lab.looper.setReverse(!lab.looper.state.reverse); syncClick(); }));
+  $("volume").addEventListener("input", () => press(() => lab.looper.setVolume(Number($("volume").value))));
+  const saveAs = (opts) => press(async () => {
+    const { saved, name } = await lab.looper.save(opts);
+    message(saved ? `Saved ${name}.` : "Not saved.");
+  });
+  $("save").addEventListener("click", () => {
+    const tempo = tempoOf(lab.looper.state);
+    saveAs({ name: `Loop at ${tempo ? Math.round(tempo) + " BPM" : "free tempo"}`, passes: 4 });
+  });
+  $("save-check").addEventListener("click", () => saveAs({ check: true }));
+  $("keep").addEventListener("click", () => press(async () => {
+    const { ids } = await lab.looper.keep({ layers: true });
+    message(`Kept the mix and ${ids.length - 1} ${ids.length === 2 ? "layer" : "layers"} as takes, listed under the tool.`);
+  }));
+
+  const NOT_TYPING = ["checkbox", "radio", "range", "button", "submit", "reset"];
+  const typingIn = (target) =>
+    target.closest && (target.closest("select, textarea, [contenteditable]") || (target.closest("input") && !NOT_TYPING.includes(target.closest("input").type)));
+  let pressedOn = null, focusedBy = "key";
+  const pressedInside = (target) =>
+    Boolean(target) && pressedOn !== null && (target.contains(pressedOn) || (pressedOn.closest && pressedOn.closest("label")?.control === target));
+  document.addEventListener("pointerdown", (event) => {
+    pressedOn = event.target;
+    if (pressedInside(document.activeElement)) focusedBy = "pointer";
+  }, true);
+  document.addEventListener("keydown", () => (pressedOn = null), true);
+  document.addEventListener("focusin", (event) => (focusedBy = pressedInside(event.target) ? "pointer" : "key"), true);
+  document.addEventListener("keydown", (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey || typingIn(event.target)) return;
+    const control = event.target.closest && event.target.closest("button, summary, input");
+    const enterOrSpace = event.code === "Space" || event.key === "Enter";
+    if (control && enterOrSpace && control === document.activeElement && focusedBy === "key") return;
+    if (event.repeat) { if (enterOrSpace) event.preventDefault(); return; }
+    const key = event.key.toLowerCase();
+    if (event.code === "Space") { event.preventDefault(); pedal(); }
+    else if (event.key === "Enter") { event.preventDefault(); press(playOrPause); }
+    else if (key === "z") { event.preventDefault(); press(() => (event.shiftKey ? lab.looper.redo() : undo())); }
+    else if (key === "t") { event.preventDefault(); tap(); }
+    else if (key === "c") { event.preventDefault(); toggleClick(); }
+    else if (/^[1-8]$/.test(event.key)) { event.preventDefault(); toggleMute(Number(event.key)); }
+  });
+
+  function layerRow(layer) {
+    let row = rows.get(layer.id);
+    if (row) return row;
+    const name = `Layer ${layer.number}`;
+    const li = make("li", {}, `<strong></strong><canvas width="480" height="72" role="img"></canvas><button class="mute" aria-pressed="false">Mute</button>
+      <div class="layer-tools"><label>Volume <input type="range" min="0" max="1" step="0.05" /></label><button class="delete">Delete</button></div>`);
+    li.querySelector("strong").textContent = name;
+    li.querySelector("canvas").setAttribute("aria-label", `${name} waveform`);
+    li.querySelector(".mute").setAttribute("aria-label", `Mute ${name}`);
+    if (layer.number <= 8) li.querySelector(".mute").title = `Key ${layer.number}`;
+    li.querySelector("input").setAttribute("aria-label", `${name} volume`);
+    li.querySelector(".delete").setAttribute("aria-label", `Delete ${name}`);
+    li.querySelector(".mute").addEventListener("click", () =>
+      press(() => lab.looper.mute(layer.id, !lab.looper.state.layers.find((l) => l.id === layer.id).muted)));
+    li.querySelector("input").addEventListener("input", (event) => press(() => lab.looper.volume(layer.id, Number(event.target.value))));
+    li.querySelector(".delete").addEventListener("click", () => press(() => lab.looper.remove(layer.id)));
+    lab.looper.peaks(layer.id).then((peaks) => draw(li.querySelector("canvas"), peaks), () => {});
+    rows.set(layer.id, li);
+    return li;
+  }
+
+  function draw(canvas, peaks) {
+    const context = canvas.getContext("2d");
+    const { width, height } = canvas;
+    context.clearRect(0, 0, width, height);
+    context.fillStyle = getComputedStyle(document.body).getPropertyValue("--lab-accent") || "#16181d";
+    const step = width / Math.max(1, peaks.length);
+    peaks.forEach((peak, i) => {
+      const h = Math.max(2, peak * height);
+      context.fillRect(i * step, (height - h) / 2, Math.max(1, step - 1), h);
+    });
+  }
+
+  const KEYBOARD = matchMedia("(hover: none), (max-width: 640px)");
+  const keyboard = () => !KEYBOARD.matches;
+  KEYBOARD.addEventListener("change", () => render(lab.looper.state));
+
+  function hint(state, o) {
+    const rounded = o.snap ? `, rounded to whole bars at ${o.bpm} BPM` : "";
+    const count = o.countIn ? `: after ${barWord(o.countBars)} of count-in` : ":";
+    if (listening(state))
+      return o.bySound
+        ? "Listening to the room. Start playing whenever you're ready: the loop begins on your first note and closes when you stop. Press the button again to cancel."
+        : "Listening. Start playing whenever you're ready: the loop begins on your first note. Press the button again to cancel.";
+    if (overdub && state.status !== "overdubbing") return "Counting in: the overdub starts at the top of the loop. Press the button to cancel.";
+    if (state.status === "waiting") return "Counting in. Play from the next downbeat. Press the button to cancel.";
+    const open = !(state.recording && state.recording.endsAt !== null);
+    if (state.status === "recording" && o.bySound && open)
+      return `Recording. Stop playing and it closes by itself after a moment of quiet${rounded}, then plays. Or press the button at the end of your phrase.`;
+    if (state.status === "recording" && o.onSound && open)
+      return "Recording. Press the button (or Space) at the end of your phrase, or stop playing: after 5 seconds of quiet it ends where you stopped.";
+    if (state.status === "recording")
+      return open ? "Recording. Press the button (or Space) at the end of your phrase: the loop closes and stops. Press Play to hear it." : "Recording the first layer. It closes by itself at the end and stops: press Play to hear it.";
+    if (state.status === "overdubbing")
+      return o.passes >= 8 ? "Overdubbing. Press the button again to finish the layer." : `Overdubbing. It finishes by itself after ${o.passes === 1 ? "one pass" : `${o.passes} passes`}, or press the button.`;
+    if (state.status === "playing")
+      return `Looping. Press Overdub (or Space) to add a layer: ${o.countIn ? "a bar of count-in with the click alone, then it records" : "it records"} one pass from the top of the loop, and the loop plays on with every layer. Undo takes the last one away.`;
+    if (state.status === "stopped" && pausedAt !== null) return "Paused. Play carries on from the start of the bar; Stop goes back to the top; Overdub counts in and records from the top.";
+    if (state.status === "stopped")
+      return `The loop is ready. Play to hear it, or press Overdub (or Space) to add a layer: ${o.countIn ? "a bar of count-in with the click alone, then the loop plays from the top while you record one pass" : "the loop plays from the top while you record one pass"}.`;
+    if (source === "file") return "Press the button to choose an audio file: the first one sets the loop.";
+    if (o.bySound) return `Press Record, then just play: the loop begins on your first note and closes when you stop${rounded}.`;
+    if (o.onSound) return "Press Record, then just start playing: the loop begins on your first note. Press again at the end of your phrase, or stop playing: after 5 seconds of quiet it ends where you stopped. Then press Play to hear it.";
+    if (o.free) return `Press Record${o.countIn ? `: after ${barWord(o.countBars)} of count-in, play your phrase` : " and play your phrase"}, then press again at its end. The loop stops there: press Play to hear it.`;
+    return `Press Record (or Space)${count} it records ${o.bars} ${o.bars === 1 ? "bar" : "bars"} at ${o.bpm} BPM, then stops. Press Play to hear it.`;
+  }
+
+  const STATUS = { empty: "Ready to record", waiting: "Get ready…", recording: "Recording the loop", overdubbing: "Overdubbing", playing: "Playing", stopped: "Stopped" };
+  const message = (text) => { $("message").textContent = text; };
+
+  function renderPedal(state) {
+    const o = options();
+    const recording = state.status === "recording" || state.status === "overdubbing";
+    let big = "Record", small = keyboard() ? "Space" : "", name = "Record", look = state.status;
+    const counting = overdub && state.status !== "overdubbing";
+    if (listening(state)) {
+      big = "Listening…";
+      small = o.bySound ? "Play · stops when you stop" : "Start playing · press to cancel";
+      name = "Cancel";
+      look = "listening";
+    } else if (counting) {
+      big = overdub.left ? String(overdub.left) : "Get ready";
+      small = "Overdub · press to cancel";
+      name = "Cancel overdub";
+      look = "waiting";
+    } else if (state.status === "waiting") {
+      big = countLeft ? String(countLeft) : "Get ready";
+      small = "Press to cancel";
+      name = "Cancel";
+    } else if (state.status === "recording") {
+      const free = !state.recording || state.recording.endsAt === null;
+      big = free ? "Finish loop" : "Recording";
+      small = free ? (o.bySound ? "Or just stop playing" : "Press at the end of the phrase") : "Press to stop early";
+      name = free ? "Finish loop" : "Stop early";
+    } else if (state.status === "overdubbing") {
+      big = "Finish overdub";
+      small = o.passes >= 8 ? "Press when you're done" : "Or let it finish";
+      name = "Finish overdub";
+    } else if (state.status === "playing" || state.status === "stopped") {
+      big = "Overdub";
+      const what = o.countIn ? "Count in, add a layer" : "Add a layer";
+      small = keyboard() ? `${what} · Space` : what;
+      name = "Overdub";
+      look = "ready";
+    } else if (source === "file") {
+      big = "Add audio file";
+      small = "The first file sets the loop";
+      name = "Add audio file";
+      look = "empty";
+    }
+    $("pedal-big").textContent = big;
+    $("pedal-big").classList.toggle("count", counting ? Boolean(overdub.left) : state.status === "waiting" && !listening(state) && Boolean(countLeft));
+    $("pedal-small").textContent = small;
+    $("pedal").setAttribute("aria-label", name);
+    $("pedal").dataset.state = look;
+    if (!recording && state.status !== "playing") $("ring").style.strokeDashoffset = String(RING);
+  }
+
+  const plural = (n, word) => `${n} ${n === 1 ? word : word + "s"}`;
+
+  function render(state) {
+    const o = options();
+    const recording = state.status === "recording" || state.status === "overdubbing";
+    const hasLoop = state.length > 0;
+    $("status").textContent = listening(state) ? "Waiting for you to play"
+      : overdub && state.status !== "overdubbing" ? (overdub.left ? `Overdub in ${overdub.left}` : "Overdub at the top of the loop")
+      : state.status === "stopped" && pausedAt !== null ? "Paused"
+      : STATUS[state.status];
+    $("hint").textContent = keyboard() ? hint(state, o) : hint(state, o).replace(/ \(or Space\)/g, "");
+    renderPedal(state);
+    const input = state.input || { source: "microphone", permission: "unknown" };
+    if (input.permission && input.permission !== "unknown") permission = input.permission;
+
+    const locked = hasLoop || state.status !== "empty";
+    for (const radio of document.querySelectorAll('input[name="mode"], input[name="length"]')) radio.disabled = locked;
+    for (const id of ["bpm", "beats-per-bar", "tap", "countIn", "countBars", "start", "bars-other", "snap"]) $(id).disabled = locked;
+    $("modes").hidden = hasLoop;
+    $("quick-click").hidden = hasLoop || (o.free && !o.bySound);
+    $("lengths").hidden = o.bySound;
+    $("snap-row").hidden = !o.bySound;
+    $("locked").hidden = !hasLoop;
+    const clickUsable = !(o.onSound && !hasLoop) && !(hasLoop && !state.bars);
+    $("click").disabled = !clickUsable;
+    $("click").setAttribute("aria-pressed", String(values.click && clickUsable && !clickRested()));
+    $("click").title = clickUsable ? "The click while the loop plays (C)" : "A free loop has no tempo to click to";
+    if (!lab.clock.running) drawBeats(hasLoop ? state.beatsPerBar || 0 : o.onSound ? 0 : o.beats);
+    $("beats").hidden = (hasLoop && !state.bars) || (!hasLoop && o.onSound);
+
+    const monitoring = Boolean(state.monitoring);
+    $("check-input").textContent = monitoring ? "Stop checking" : "Check input";
+    $("check-input").setAttribute("aria-pressed", String(monitoring));
+    $("check-input").disabled = recording || state.status === "waiting";
+    $("check-level").value = monitoring || recording ? state.level : 0;
+    const channel = input.channel || 0;
+    if (Number($("channel").value) !== channel && document.activeElement !== $("channel")) $("channel").value = String(channel);
+    $("check-help").textContent =
+      channel > 0 && input.channels && channel > input.channels ? `This input has ${plural(input.channels, "channel")}, so Input ${channel} isn't there: all inputs are mixed instead.`
+      : state.level >= 0.95 && monitoring ? "Too loud: turn down the gain on the interface."
+      : "Play a few notes: set the interface's gain so the bar moves well but doesn't reach the end.";
+
+    const has = state.layers.length > 0;
+    const pausable = state.status === "playing" && !overdub;
+    $("play").disabled = !((state.status === "stopped" && !overdub) || pausable);
+    $("play").innerHTML = pausable ? '<span aria-hidden="true">❚❚</span> Pause' : '<span aria-hidden="true">▶</span> Play';
+    $("stop").disabled = state.status === "empty" || (state.status === "stopped" && pausedAt === null && !overdub);
+    $("undo").disabled = !has && state.status !== "waiting" && !recording;
+    $("redo").disabled = !state.redo || recording;
+    const fresh = state.status === "empty" && !state.redo;
+    for (const id of ["play", "stop", "undo", "redo"]) $(id).hidden = fresh;
+    $("tools").hidden = !has && !state.redo;
+    $("clear").disabled = state.status === "empty" && !state.redo;
+    for (const id of ["half", "reverse", "save", "keep"]) $(id).disabled = !has || recording;
+    $("transcribe").disabled = !has || recording || transcribing;
+    $("half").setAttribute("aria-pressed", String(state.speed === 0.5));
+    $("reverse").setAttribute("aria-pressed", String(state.reverse));
+    $("volume").value = state.volume;
+    if (state.status === "empty" && !hasLoop && !state.redo)
+      $("numbers").textContent = o.onSound ? "Free length · starts when you play, stops after 5 s of quiet"
+        : o.free ? `Free length · ${o.bpm} BPM`
+        : `${plural(o.bars, "bar")} of ${o.beats} · ${o.bpm} BPM`;
+
+    const list = $("layers");
+    const ids = new Set(state.layers.map((layer) => layer.id));
+    for (const [id, row] of rows) if (!ids.has(id)) { row.remove(); rows.delete(id); }
+    state.layers.forEach((layer, index) => {
+      const row = layerRow(layer);
+      row.classList.toggle("muted", layer.muted);
+      const mute = row.querySelector(".mute");
+      mute.setAttribute("aria-pressed", String(layer.muted));
+      mute.textContent = layer.muted ? "Unmute" : "Mute";
+      const volume = row.querySelector("input");
+      if (document.activeElement !== volume) volume.value = layer.volume;
+      if (list.children[index] !== row) list.insertBefore(row, list.children[index] ?? null);
+    });
+    $("no-layers").hidden = state.layers.length > 0;
+    if ((state.status === "stopped" || state.status === "empty") && lab.clock.running && !busy) stopClock();
+  }
+
+  function tick() {
+    const state = lab.looper.state;
+    const recording = state.status === "recording" || state.status === "overdubbing";
+    let progress = null;
+    const now = lab.clock.now();
+    const passes = options().passes;
+    const bars = state.bars ? `${plural(state.bars, "bar")} · ` : "";
+    const bpm = tempoOf(state) ? ` · ${Math.round(tempoOf(state) * (state.speed || 1))} BPM` : "";
+    if (state.status !== "recording" && state.status !== "waiting") first = null;
+    if (state.status === "recording" && first && first.seconds) {
+      const elapsed = Math.max(0, now - first.at);
+      progress = elapsed / first.seconds;
+      $("numbers").textContent = `Recording · ${Math.min(elapsed, first.seconds).toFixed(1)} / ${first.seconds.toFixed(1)} s`;
+    } else if (state.status === "overdubbing" && overdub && Number.isFinite(overdub.at) && passes < 8 && state.length) {
+      const total = (passes * state.length) / (state.speed || 1);
+      const elapsed = Math.max(0, now - overdub.at);
+      progress = elapsed / total;
+      $("numbers").textContent = `${lab.looper.position().toFixed(1)} / ${state.length.toFixed(1)} s · pass ${Math.min(passes, Math.floor(elapsed / (total / passes)) + 1)} of ${passes}`;
+    } else if (state.length && (state.status === "playing" || recording)) {
+      const position = lab.looper.position();
+      progress = position / state.length;
+      $("numbers").textContent = `${bars}${position.toFixed(1)} / ${state.length.toFixed(1)} s · pass ${state.pass + 1}${bpm}`;
+    } else if (state.status === "recording") {
+      recordingSince ??= performance.now();
+      const seconds = (performance.now() - recordingSince) / 1000;
+      const o = options();
+      const lap = o.bySound && o.snap ? (o.beats * 60) / o.bpm : 4;
+      progress = (seconds % lap) / lap;
+      $("numbers").textContent = `Recording · ${seconds.toFixed(1)} s`;
+    } else if (state.length) {
+      $("numbers").textContent = `${bars}${state.length.toFixed(1)} s${tempoOf(state) ? ` · ${Math.round(tempoOf(state))} BPM` : ""}`;
+    }
+    if (state.status !== "recording") recordingSince = null;
+    if (progress !== null) $("ring").style.strokeDashoffset = String(RING * (1 - Math.max(0, Math.min(1, progress))));
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  $("transcribe").addEventListener("click", async () => {
+    transcribing = true;
+    render(lab.looper.state);
+    $("heard").hidden = false;
+    $("heard-chords").textContent = "Listening to the loop… the first time takes a few seconds.";
+    $("heard-notes").textContent = "";
+    try {
+      const { notes } = await lab.looper.transcribe();
+      const groups = lab.theory.chordsIn(notes);
+      if (!groups.length) {
+        $("heard-chords").textContent = "No clear notes in the loop. Try a layer with less noise, or louder.";
+      } else {
+        const name = (g) => g.names[0] ?? lab.theory.noteName(g.midi[0]);
+        const midis = notes.map((n) => n.midi);
+        $("heard-chords").textContent = groups.map((g) => `${g.time.toFixed(1)}s ${name(g)}`).join(" · ");
+        $("heard-notes").textContent = `${notes.length} notes, lowest ${lab.theory.noteName(Math.min(...midis))}, highest ${lab.theory.noteName(Math.max(...midis))}. Chord names are a guess from the notes that start together.`;
+        lab.announce(`Heard ${groups.length} ${groups.length === 1 ? "chord or note" : "chords and notes"}.`);
+      }
+    } catch (error) {
+      $("heard-chords").textContent = error.message;
+    } finally {
+      transcribing = false;
+      render(lab.looper.state);
+    }
+  });
+
+  lab.looper.onChange((state) => {
+    if (overdub) {
+      if (state.status === "waiting" || state.status === "overdubbing") overdub.seen = true;
+      else if (overdub.seen) {
+        cancelOverdub();
+        if (clickMode === "on") clickMode = "off";
+      }
+    }
+    if (state.finished) closedAt = performance.now();
+    for (const layer of state.layers)
+      if (typeof layer.bleedDb === "number" && !unbled.has(layer.id)) {
+        unbled.add(layer.id);
+        if (!state.stopped) message(`Layer ${layer.number}: the loop's sound from the speaker was taken out of it.`);
+      }
+    showBleed(state);
+    if (values.headphones === null) showHeadphones();
+    tellHeadphones();
+    render(state);
+    if (state.input && state.input.permission === "granted" && $("device-label").hidden && !refreshing) {
+      refreshing = true;
+      loadSources(false).then(() => { refreshing = false; }, () => { refreshing = false; });
+    }
+    if (wasListening && state.status === "recording") lab.announce("Recording.");
+    wasListening = listening(state);
+    if (state.stopped && performance.now() - cancelledAt > 3000) message(state.stopped);
+    if (state.finished) {
+      recorded += 1;
+      best = Math.max(best, state.layers.length);
+      lab.save(preferences());
+      lab.announce(`Layer ${state.finished.number} recorded. ${plural(state.layers.length, "layer")} playing.`);
+      report(state);
+    }
+  });
+
+  function report(state) {
+    const loop = state.bars ? `${state.bars}-bar loop` : `${state.length.toFixed(1)}-second loop`;
+    lab.result({
+      summary: `${plural(state.layers.length, "layer")} in a ${loop}${tempoOf(state) ? ` at ${Math.round(tempoOf(state))} BPM` : ""}, ${recorded} recorded`,
+      attempts: recorded,
+      measurements: { layers: state.layers.length, "loop seconds": Math.round(state.length * 10) / 10, "most layers": best },
+    });
+  }
+
+  show();
+  render(lab.looper.state);
+</script>

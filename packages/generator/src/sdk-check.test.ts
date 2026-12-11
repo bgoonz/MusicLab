@@ -35,7 +35,8 @@ const names = (html: string) => unknownSdkNames(html).map((u) => u.name);
 
 describe("the SDK-name check", () => {
   it("finds nothing wrong in any template (no false alarms)", () => {
-    expect(templates.length).toBeGreaterThanOrEqual(30);
+    // 29 after template reduction round 2; a floor, so the glob can't silently find none.
+    expect(templates.length).toBeGreaterThanOrEqual(25);
     const flagged = templates.flatMap(({ file, source }) =>
       unknownSdkNames(parseToolFile(source).html).map(
         (u) => `${file}: ${u.name}`,

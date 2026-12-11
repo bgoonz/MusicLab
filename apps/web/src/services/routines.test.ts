@@ -32,7 +32,10 @@ describe("routines", () => {
       );
       const fields = template?.tool?.manifest.settings;
       expect(fields, drill.title).toBeTruthy();
-      expect(resolveSettings(fields!, drill.settings)).toEqual(drill.settings);
+      // Every value given is kept as given (a merged tool fills in its other modes' defaults).
+      expect(resolveSettings(fields!, drill.settings)).toMatchObject(
+        drill.settings!,
+      );
     }
   });
 
@@ -246,6 +249,109 @@ describe("routines", () => {
         newDrill({ kind: "template", file: "pitch-match" }, "Pitch", 5, null),
       ),
     ).toBeNull();
+  });
+
+  // Template reduction round 2, 11 December 2026: a retired tool's drill opens its mode of the merged
+  // tool, with its own settings renamed where the merged tool names them differently.
+  it("opens a template retired on 11 December in its own mode, with its settings", () => {
+    const drill = (file: string, settings: Record<string, unknown> | null) =>
+      drillSettings(
+        newDrill(
+          { kind: "template", file },
+          "Drill",
+          5,
+          settings as Parameters<typeof newDrill>[3],
+        ),
+      );
+    expect(
+      drill("fretboard-finder", { mode: "find", maxFret: 9, play: false }),
+    ).toEqual({
+      tool: "finder",
+      finderMode: "find",
+      finderFrets: 9,
+      finderPlay: false,
+    });
+    expect(drill("fretboard-finder", null)).toEqual({ tool: "finder" });
+    // Scale Reader: its 60-second challenge stays the default; a routine's "20q" falls back to "20".
+    expect(
+      drill("scale-reader", {
+        types: "modes",
+        direction: "down",
+        challenge: "20q",
+        clef: "bass",
+      }),
+    ).toEqual({
+      read: "scales",
+      race: "20q",
+      scaleTypes: "modes",
+      scaleDirection: "down",
+      clef: "bass",
+    });
+    expect(drill("scale-reader", null)).toEqual({
+      read: "scales",
+      race: "60s",
+    });
+    // The Ear Trainer: Chord Quality's "mode" (how the chord is played) is "chordPlay" now.
+    expect(
+      drill("chord-quality-ear", {
+        types: "sevenths",
+        mode: "block",
+        voicing: "inversions",
+      }),
+    ).toEqual({
+      hear: "chords",
+      types: "sevenths",
+      chordPlay: "block",
+      voicing: "inversions",
+    });
+    expect(drill("scale-ear", { scales: "modes", drone: false })).toEqual({
+      hear: "scales",
+      scales: "modes",
+      drone: false,
+    });
+    expect(drill("pop-schema-ear", { set: "jazz", bpm: 90 })).toEqual({
+      hear: "progressions",
+      set: "jazz",
+      bpm: 90,
+    });
+    // The Timing Trainer: each drill keeps its own tempo and bar counts.
+    expect(
+      drill("offbeat-click-ladder", { bpm: 100, bars: 4, position: "e" }),
+    ).toEqual({
+      drill: "offbeats",
+      offbeatBpm: 100,
+      offbeatBars: 4,
+      position: "e",
+    });
+    expect(
+      drill("tempo-switch-practice", {
+        target: 120,
+        bars: 3,
+        click: "count-in",
+      }),
+    ).toEqual({
+      drill: "switch",
+      target: 120,
+      switchBars: 3,
+      click: "count-in",
+    });
+    // Play It as Written's Wait for me: its own mode and octave settings.
+    expect(
+      drill("wait-mode-play-along", {
+        passage: "ode",
+        hand: "left",
+        mode: "time",
+        octaves: false,
+        input: "keys",
+      }),
+    ).toEqual({
+      play: "wait",
+      passage: "ode",
+      hand: "left",
+      waitMode: "time",
+      waitOctaves: false,
+      input: "keys",
+    });
   });
 });
 

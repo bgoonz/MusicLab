@@ -8,6 +8,8 @@ export interface DocEntry {
   bytes: number;
   /** A Markdown file's links to other files, as written (from a Worker deployed since 8 December). */
   links?: string[];
+  /** False for a picture or PDF the Worker only names (the App Store screenshots). */
+  bundled?: false;
 }
 
 /** Where Admin → Docs gets the docs: the Worker (staff only), or fixtures on /dev/admin. */

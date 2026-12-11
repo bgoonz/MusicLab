@@ -1,0 +1,266 @@
+<script type="application/lab-manifest">
+{
+  "id": "vibrato-speed-and-width-trainer-88e398",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Vibrato Speed and Width Trainer",
+  "description": "Hold a note and see your vibrato rate and width live against a target band, with your best steady stretch kept for violin or voice.",
+  "category": "Technique",
+  "instructions": "Press Start and hold one long note. Aim to keep both bars inside the green bands: about 5 to 6 waves a second and about a quarter tone (50 cents) wide. The steady timer runs while both are in the band and the note isn't drifting. Use headphones if you turn the drone on.",
+  "permissions": [
+    "microphone"
+  ],
+  "settings": [
+    {
+      "key": "instrument",
+      "label": "Instrument",
+      "type": "select",
+      "default": "violin",
+      "options": [
+        {
+          "value": "violin",
+          "label": "Violin"
+        },
+        {
+          "value": "voice",
+          "label": "Voice"
+        }
+      ]
+    },
+    {
+      "key": "rateTol",
+      "label": "Rate tolerance",
+      "type": "number",
+      "default": 0.5,
+      "min": 0.2,
+      "max": 1.5,
+      "step": 0.1,
+      "unit": "Hz"
+    },
+    {
+      "key": "widthTol",
+      "label": "Width tolerance",
+      "type": "number",
+      "default": 15,
+      "min": 5,
+      "max": 30,
+      "unit": "cents"
+    },
+    {
+      "key": "drone",
+      "label": "Soft drone",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "note",
+      "label": "Drone note",
+      "type": "text",
+      "default": "A3",
+      "maxLength": 4
+    }
+  ]
+}
+</script>
+
+<style>
+  .vib { display: grid; gap: var(--lab-space-3); max-width: 640px; margin: 0 auto; }
+  .meters { display: grid; grid-template-columns: 1fr 1fr; gap: var(--lab-space-3); }
+  .meter { display: grid; gap: var(--lab-space-1); text-align: center; }
+  .track { position: relative; height: 18px; background: var(--lab-surface-2); border-radius: var(--lab-radius-pill); overflow: hidden; }
+  .band { position: absolute; top: 0; bottom: 0; background: var(--lab-good); opacity: 0.45; }
+  .marker { position: absolute; top: 0; bottom: 0; width: 6px; margin-left: -3px; background: var(--lab-ink); border-radius: 3px; transition: left 0.1s; }
+  .meter.ok .lab-readout { color: var(--lab-good); }
+  .scale { display: flex; justify-content: space-between; font-size: var(--lab-text-xs); }
+  lab-pitch-trace { height: 130px; }
+  #advanced .lab-settings { --lab-settings-min: 160px; }
+  @media (max-width: 520px) {
+    .vib { gap: 8px; }
+    lab-pitch-trace { height: 80px; }
+    .lab-readout { --lab-readout-size: var(--lab-text-3xl); }
+  }
+</style>
+
+<div class="vib">
+  <div class="lab-row" style="justify-content:center">
+    <button class="lab-primary" id="go">Start</button>
+    <label data-lab-settings><span class="lab-label">Instrument</span>
+      <select id="instrument"><option value="violin">Violin</option><option value="voice">Voice</option></select>
+    </label>
+  </div>
+  <div class="meters">
+    <div class="lab-card meter" id="rate-card">
+      <span class="lab-label">Rate</span>
+      <strong class="lab-readout lab-readout-md lab-num" id="rate">–</strong>
+      <div class="track"><div class="band" id="rate-band"></div><div class="marker" id="rate-mark" hidden></div></div>
+      <div class="scale lab-muted"><span>2</span><span>Hz</span><span>9</span></div>
+    </div>
+    <div class="lab-card meter" id="width-card">
+      <span class="lab-label">Width</span>
+      <strong class="lab-readout lab-readout-md lab-num" id="width">–</strong>
+      <div class="track"><div class="band" id="width-band"></div><div class="marker" id="width-mark" hidden></div></div>
+      <div class="scale lab-muted"><span>0</span><span>cents</span><span>120</span></div>
+    </div>
+  </div>
+  <div class="lab-stats">
+    <div><span class="lab-label">Note</span><strong id="note">–</strong></div>
+    <div><span class="lab-label">Steady now</span><strong class="lab-num" id="cur">0.0 s</strong></div>
+    <div><span class="lab-label">Best steady</span><strong class="lab-num" id="best">0.0 s</strong></div>
+  </div>
+  <div class="lab-feedback lab-quiet" id="msg" role="status">Press Start, then hold one long note.</div>
+  <lab-pitch-trace live seconds="4"></lab-pitch-trace>
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="lab-settings">
+      <lab-slider id="rateTol" label="Rate tolerance ±" min="0.2" max="1.5" step="0.1" value="0.5" unit="Hz"></lab-slider>
+      <lab-slider id="widthTol" label="Width tolerance ±" min="5" max="30" step="1" value="15" unit="¢"></lab-slider>
+      <label><input type="checkbox" id="drone" /> Soft drone (wear headphones)</label>
+      <label><span class="lab-label">Drone note</span><select id="note-pick"></select></label>
+    </div>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const PRESETS = { violin: { rate: 5.5, width: 50 }, voice: { rate: 5.5, width: 60 } };
+  const RATE_MIN = 2, RATE_MAX = 9, WIDTH_MAX = 120, GRACE = 300;
+  for (let m = 48; m <= 88; m++) $("note-pick").add(new Option(lab.theory.noteName(m).replace("#", "♯"), lab.theory.noteName(m)));
+  $("note-pick").value = "A3";
+
+  let bests = { violin: 0, voice: 0 };
+  let running = false, trace = null, timer = 0, drone = null;
+  let lastHeard = 0, start = null, lastGood = 0, current = 0, sessionBest = 0;
+
+  const target = () => PRESETS[$("instrument").value];
+  const pct = (v, lo, hi) => Math.max(0, Math.min(100, ((v - lo) / (hi - lo)) * 100));
+
+  function drawBands() {
+    const t = target(), rt = Number($("rateTol").value), wt = Number($("widthTol").value);
+    const set = (el, lo, hi, a, b) => { el.style.left = pct(lo, a, b) + "%"; el.style.width = pct(hi, a, b) - pct(lo, a, b) + "%"; };
+    set($("rate-band"), t.rate - rt, t.rate + rt, RATE_MIN, RATE_MAX);
+    set($("width-band"), t.width - wt, t.width + wt, 0, WIDTH_MAX);
+    $("best").textContent = bests[$("instrument").value].toFixed(1) + " s";
+  }
+
+  /** Width (5th to 95th percentile of the pitch, in cents) and drift (cents per second) after fitting a line. */
+  function shape(points) {
+    const n = points.length, t0 = points[0].time;
+    const xs = points.map((p) => p.time - t0), ys = points.map((p) => p.pitch * 100);
+    const mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
+    let sxy = 0, sxx = 0;
+    for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; }
+    const slope = sxx ? sxy / sxx : 0;
+    const flat = ys.map((y, i) => y - slope * (xs[i] - mx)).sort((a, b) => a - b);
+    return { width: flat[Math.floor(n * 0.95)] - flat[Math.floor(n * 0.05)], drift: slope, mean: my / 100 };
+  }
+
+  function tick() {
+    const now = performance.now();
+    const voiced = now - lastHeard < 300;
+    const points = voiced ? trace.points(1.2) : [];
+    let good = false;
+    if (points.length >= 25) {
+      const vib = lab.analysis.vibrato(points, { minExtentCents: 10 });
+      const s = shape(points);
+      $("note").textContent = lab.theory.noteName(Math.round(s.mean)).replace("#", "♯");
+      const t = target(), rt = Number($("rateTol").value), wt = Number($("widthTol").value);
+      const rate = vib ? vib.rateHz : null;
+      $("rate").textContent = rate ? rate.toFixed(1) : "0";
+      $("width").textContent = Math.round(vib ? s.width : Math.min(s.width, 10));
+      for (const [mark, v, lo, hi] of [["rate-mark", rate ?? RATE_MIN, RATE_MIN, RATE_MAX], ["width-mark", s.width, 0, WIDTH_MAX]]) {
+        $(mark).hidden = false; $(mark).style.left = pct(v, lo, hi) + "%";
+      }
+      const rOk = rate !== null && Math.abs(rate - t.rate) <= rt;
+      const wOk = vib && Math.abs(s.width - t.width) <= wt;
+      const steadyNote = Math.abs(s.drift) < 30;
+      $("rate-card").classList.toggle("ok", rOk);
+      $("width-card").classList.toggle("ok", !!wOk);
+      good = rOk && wOk && steadyNote;
+      $("msg").textContent = !vib ? "Straight tone: add some vibrato."
+        : !rOk ? (rate < t.rate ? "Too slow: speed up the waves." : "Too fast: slow the waves.")
+        : !wOk ? (s.width < t.width ? "Too narrow: widen the motion." : "Too wide: narrow the motion.")
+        : !steadyNote ? "Vibrato is good but the note is drifting: keep its centre still."
+        : "In the band. Keep it going!";
+    } else if (!voiced) {
+      $("msg").textContent = running ? "Hold a note…" : "";
+      $("rate-mark").hidden = $("width-mark").hidden = true;
+      $("rate-card").classList.remove("ok"); $("width-card").classList.remove("ok");
+    }
+    if (good) {
+      if (start === null) start = now;
+      lastGood = now;
+    } else if (start !== null && now - lastGood > GRACE) endStretch();
+    current = start === null ? 0 : (lastGood - start) / 1000;
+    $("cur").textContent = current.toFixed(1) + " s";
+    const inst = $("instrument").value;
+    if (current > bests[inst]) { bests[inst] = current; $("best").textContent = current.toFixed(1) + " s"; }
+  }
+
+  function endStretch() {
+    if (start !== null && current > sessionBest) sessionBest = current;
+    start = null; current = 0;
+    persist(); report();
+  }
+
+  function report() {
+    const inst = $("instrument").value;
+    lab.result({
+      summary: `Best steady vibrato stretch ${sessionBest.toFixed(1)} s on ${inst}`,
+      measurements: { "best steady seconds": Math.round(sessionBest * 10) / 10 },
+    });
+  }
+
+  function persist() {
+    lab.save({ instrument: $("instrument").value, rateTol: $("rateTol").value, widthTol: $("widthTol").value, drone: $("drone").checked, note: $("note-pick").value, bests });
+  }
+
+  function droneSync() {
+    if (drone) { drone.stop(); drone = null; }
+    if (running && $("drone").checked)
+      drone = lab.sound.drone($("note-pick").value, { instrument: "strings", volume: 0.2 });
+  }
+
+  async function begin() {
+    try { await lab.mic.start(); } catch (e) { $("msg").textContent = e.message; lab.announce(e.message); return; }
+    running = true; sessionBest = 0; start = null;
+    trace = lab.analysis.pitchTrace({ seconds: 4 });
+    timer = setInterval(tick, 100);
+    $("go").textContent = "Stop";
+    $("msg").textContent = "Hold a note…";
+    droneSync();
+  }
+
+  function end() {
+    endStretch();
+    running = false;
+    clearInterval(timer);
+    if (trace) trace.stop();
+    lab.mic.stop();
+    droneSync();
+    $("go").textContent = "Start";
+    $("rate-mark").hidden = $("width-mark").hidden = true;
+    $("msg").textContent = `Best steady stretch this session: ${sessionBest.toFixed(1)} s.`;
+    lab.announce($("msg").textContent);
+  }
+
+  lab.mic.onPitch(() => { lastHeard = performance.now(); });
+  lab.mic.onChange((on) => { if (!on && running) end(); });
+  $("go").addEventListener("click", () => (running ? end() : begin()));
+  $("instrument").addEventListener("change", () => { drawBands(); persist(); });
+  for (const id of ["rateTol", "widthTol"]) $(id).addEventListener("input", () => { drawBands(); });
+  for (const id of ["rateTol", "widthTol", "drone", "note-pick"]) $(id).addEventListener("change", () => { persist(); if (id === "drone" || id === "note-pick") droneSync(); });
+
+  lab.load().then((saved) => {
+    if (saved?.bests) bests = { ...bests, ...saved.bests };
+    const s = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    if (PRESETS[s.instrument]) $("instrument").value = s.instrument;
+    $("rateTol").value = Number(s.rateTol) || 0.5;
+    $("widthTol").value = Number(s.widthTol) || 15;
+    $("drone").checked = Boolean(s.drone);
+    const n = [...$("note-pick").options].find((o) => lab.theory.Note.midi(o.value) === lab.theory.Note.midi(String(s.note || "A3")));
+    if (n) $("note-pick").value = n.value;
+    drawBands();
+  });
+  lab.sound.load("strings");
+  drawBands();
+</script>

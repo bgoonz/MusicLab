@@ -82,6 +82,15 @@ export const RETIRED_TEMPLATES: Readonly<Record<string, string>> = {
   "interval-reader": "note-reader",
   "chord-reader": "note-reader",
   "key-signature-writer": "key-signature-reader",
+  // 11 December 2026, Bryan (docs/plans/template-reduction-2.md)
+  "fretboard-finder": "fretboard-shapes",
+  "scale-reader": "note-reader",
+  "chord-quality-ear": "interval-ear",
+  "scale-ear": "interval-ear",
+  "pop-schema-ear": "interval-ear",
+  "offbeat-click-ladder": "gap-click-ramp",
+  "tempo-switch-practice": "gap-click-ramp",
+  "wait-mode-play-along": "sight-reading-listen",
 };
 
 /**
@@ -123,6 +132,15 @@ export const RETIRED_PRESETS: Readonly<
   "interval-reader": { read: "intervals" },
   "chord-reader": { read: "chords" },
   "key-signature-writer": { task: "write" },
+  // 11 December 2026, Bryan (docs/plans/template-reduction-2.md)
+  "fretboard-finder": { tool: "finder" },
+  "scale-reader": { read: "scales", race: "60s" },
+  "chord-quality-ear": { hear: "chords" },
+  "scale-ear": { hear: "scales" },
+  "pop-schema-ear": { hear: "progressions" },
+  "offbeat-click-ladder": { drill: "offbeats" },
+  "tempo-switch-practice": { drill: "switch" },
+  "wait-mode-play-along": { play: "wait" },
 };
 
 /** Settings a retired template named differently from the one it was merged into: old key to new key. */
@@ -137,6 +155,21 @@ export const RETIRED_KEYS: Readonly<
   "interval-reader": { challenge: "race" },
   "chord-reader": { challenge: "race" },
   "key-signature-writer": { most: "writeMost" },
+  // 11 December 2026, Bryan (docs/plans/template-reduction-2.md)
+  "fretboard-finder": {
+    mode: "finderMode",
+    maxFret: "finderFrets",
+    play: "finderPlay",
+  },
+  "scale-reader": {
+    types: "scaleTypes",
+    direction: "scaleDirection",
+    challenge: "race",
+  },
+  "chord-quality-ear": { mode: "chordPlay" },
+  "offbeat-click-ladder": { bpm: "offbeatBpm", bars: "offbeatBars" },
+  "tempo-switch-practice": { bars: "switchBars" },
+  "wait-mode-play-along": { mode: "waitMode", octaves: "waitOctaves" },
 };
 
 /**
@@ -148,6 +181,20 @@ export const TEMPLATE_IDS: ReadonlySet<string> = new Set([
   ...Object.keys(RETIRED_TEMPLATES),
   ...REMOVED_TEMPLATES,
 ]);
+
+/**
+ * The templates retired into `file`, following a template retired into one that was retired in turn:
+ * their saved progress is what the merged tool can read with lab.carried(). [] for most templates.
+ */
+export function retiredInto(file: string): string[] {
+  const into = (from: string): string => {
+    const next = RETIRED_TEMPLATES[from];
+    return next === undefined || next === from ? from : into(next);
+  };
+  return Object.keys(RETIRED_TEMPLATES).filter(
+    (from) => from !== file && into(from) === file,
+  );
+}
 
 /** The template a file name means now: itself, or the one it was merged into. */
 export const currentTemplate = (file: string) =>

@@ -16,7 +16,7 @@ describe("matchTemplate", () => {
       match(
         "Ear training for hearing the difference between major 7 and dominant 7 chords",
       ),
-    ).toBe("chord-quality-ear");
+    ).toBe("interval-ear");
     expect(match("a tuner with long tones for my trumpet")).toBe(
       "chromatic-tuner",
     );
@@ -26,7 +26,7 @@ describe("matchTemplate", () => {
     ).toBe("practice-randomizer");
     expect(
       match("hear the doo-wop progression versus other pop four chord loops"),
-    ).toBe("pop-schema-ear");
+    ).toBe("interval-ear");
     expect(match("sight reading flashcards in bass clef")).toBe("note-reader");
     expect(match("make a twelve-tone matrix for my tone row")).toBeNull();
   });

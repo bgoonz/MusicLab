@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { SANDBOX_ORIGIN } from "../config";
 
+/** What the score page posts back. */
+type ScoreMessage = {
+  type?: unknown;
+  status?: unknown;
+  height?: unknown;
+  cursor?: { top?: unknown; bottom?: unknown };
+};
+
 /**
  * A MusicXML score drawn by the sandbox's score page (OpenSheetMusicDisplay). The file is outside
  * data, so it's drawn and played on the sandbox site, not here: this frame only sends the text and
@@ -27,12 +35,7 @@ export function ScoreFrame({
         event.origin !== SANDBOX_ORIGIN
       )
         return;
-      const data = event.data as {
-        type?: unknown;
-        status?: unknown;
-        height?: unknown;
-        cursor?: { top?: unknown; bottom?: unknown };
-      };
+      const data = event.data as ScoreMessage;
       if (data?.type === "lab-score-ready") {
         frame.current?.contentWindow?.postMessage(
           { type: "lab-score", xml },

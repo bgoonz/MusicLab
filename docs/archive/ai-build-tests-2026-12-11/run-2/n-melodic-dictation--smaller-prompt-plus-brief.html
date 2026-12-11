@@ -1,0 +1,474 @@
+<script type="application/lab-manifest">
+{
+  "id": "melodic-dictation-f1466d",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Melodic Dictation",
+  "description": "Hear a four-bar melody in C major, write it on the staff, and see which notes you got right. Replay it one bar at a time. Starts stepwise; leaps come in at higher levels.",
+  "category": "Ear training",
+  "instructions": "Press Play melody (one bar of clicks, then the tune). The first note is given. Write the rest on the staff, using the Bar buttons to loop one bar as often as you like, then press Check. Green notes are right, amber have the right pitch but the wrong length, red are wrong. Start at level 1 (steps only); move up when you score 80% or more a few times in a row.",
+  "permissions": [],
+  "settings": [
+    {
+      "key": "level",
+      "label": "Level",
+      "type": "select",
+      "default": "1",
+      "options": [
+        {
+          "value": "1",
+          "label": "1: steps"
+        },
+        {
+          "value": "2",
+          "label": "2: steps and thirds"
+        },
+        {
+          "value": "3",
+          "label": "3: up to fifths"
+        },
+        {
+          "value": "4",
+          "label": "4: any leap"
+        }
+      ]
+    },
+    {
+      "key": "bpm",
+      "label": "Tempo",
+      "type": "number",
+      "default": 60,
+      "min": 40,
+      "max": 120,
+      "unit": "BPM"
+    },
+    {
+      "key": "plays",
+      "label": "Full plays allowed",
+      "type": "select",
+      "default": "0",
+      "options": [
+        {
+          "value": "0",
+          "label": "Unlimited"
+        },
+        {
+          "value": "3",
+          "label": "3"
+        },
+        {
+          "value": "1",
+          "label": "1"
+        }
+      ]
+    },
+    {
+      "key": "rhythm",
+      "label": "Rhythm",
+      "type": "select",
+      "default": "quarters",
+      "options": [
+        {
+          "value": "quarters",
+          "label": "Quarter notes"
+        },
+        {
+          "value": "mixed",
+          "label": "Quarters and halves"
+        }
+      ]
+    },
+    {
+      "key": "given",
+      "label": "Give the first note",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
+</script>
+
+<style>
+  .dict { display: grid; gap: var(--lab-space-3); }
+  .dict > * { min-width: 0; }
+  .bars button { flex: 1; min-height: 44px; }
+  .result { display: grid; gap: var(--lab-space-1); }
+  .result .lab-label { margin-top: var(--lab-space-1); }
+  .lab-feedback { min-height: 3em; }
+  @media (max-width: 520px) {
+    .dict { gap: 8px; }
+    .result { gap: 0; }
+  }
+</style>
+
+<div class="dict">
+  <div class="lab-stats">
+    <div><span class="lab-label">Level</span><strong class="lab-num" id="lvl">1</strong></div>
+    <div><span class="lab-label">Last</span><strong class="lab-num" id="last">–</strong></div>
+    <div><span class="lab-label">Best</span><strong class="lab-num" id="best">–</strong></div>
+    <div><span class="lab-label">Plays</span><strong class="lab-num" id="plays-left">∞</strong></div>
+  </div>
+
+  <div class="lab-row">
+    <button class="lab-primary" id="play">Play melody</button>
+    <button id="stop">Stop</button>
+  </div>
+  <div class="lab-row bars" id="bars" role="group" aria-label="Play one bar">
+    <button data-bar="0">Bar 1</button>
+    <button data-bar="1">Bar 2</button>
+    <button data-bar="2">Bar 3</button>
+    <button data-bar="3">Bar 4</button>
+  </div>
+
+  <div id="write">
+    <lab-staff-input id="entry" clef="treble" key="C" meter="4/4"></lab-staff-input>
+  </div>
+  <div class="result" id="result" hidden>
+    <span class="lab-label">Yours</span>
+    <lab-score id="mine" clef="treble" key="C" meter="4/4"></lab-score>
+    <span class="lab-label">The answer</span>
+    <lab-staff id="ans" clef="treble" key="C" meter="4/4"></lab-staff>
+  </div>
+
+  <div class="lab-feedback" id="feedback" role="status"></div>
+
+  <div class="lab-row">
+    <button class="lab-primary" id="check">Check</button>
+    <button id="hear-mine" hidden>Hear mine</button>
+    <button id="hear-ans" hidden>Hear answer</button>
+    <button id="next">New melody</button>
+  </div>
+
+  <details class="lab-card" id="progress" data-lab-settings>
+    <summary>Accuracy by interval</summary>
+    <lab-accuracy id="accuracy" empty="Check a few melodies to see how each interval is going."></lab-accuracy>
+  </details>
+
+  <details class="lab-card" id="advanced">
+    <summary>Settings</summary>
+    <div class="lab-settings">
+      <label><span class="lab-label">Level</span>
+        <select id="level">
+          <option value="1">1: steps</option>
+          <option value="2">2: steps and thirds</option>
+          <option value="3">3: up to fifths</option>
+          <option value="4">4: any leap</option>
+        </select></label>
+      <label><span class="lab-label">Tempo (BPM)</span>
+        <input type="number" id="bpm" min="40" max="120" value="60"></label>
+      <label><span class="lab-label">Full plays</span>
+        <select id="plays">
+          <option value="0">Unlimited</option>
+          <option value="3">3</option>
+          <option value="1">1</option>
+        </select></label>
+      <label><span class="lab-label">Rhythm</span>
+        <select id="rhythm">
+          <option value="quarters">Quarter notes</option>
+          <option value="mixed">Quarters and halves</option>
+        </select></label>
+      <label><input type="checkbox" id="given" checked> Give the first note</label>
+    </div>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const { Note } = lab.theory;
+  const SCALE = ["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5", "D5"];
+  const MIDI = SCALE.map((n) => Note.midi(n));
+  const PATTERNS = {
+    quarters: [[1, 1, 1, 1]],
+    mixed: [[1, 1, 1, 1], [2, 1, 1], [1, 1, 2], [2, 2], [1, 2, 1]],
+  };
+  const MAX_STEP = { 1: 1, 2: 2, 3: 4, 4: 7 };
+  const IVL_NAMES = ["repeat", "step", "third", "fourth", "fifth", "sixth or more"];
+  const ivlName = (d) => IVL_NAMES[Math.min(Math.abs(d), 5)];
+
+  lab.sound.load("piano");
+
+  let current = null;        // { notes: [{ midi, name, beats, start, deg }] }
+  let written = [];          // notes written at Check: { midi, beats, start, rest, idx }
+  let checked = false;
+  let playsUsed = 0;
+  let starting = true;
+  let best = {};             // level → best score
+  let recent = {};           // level → last few scores
+  let levelTally = lab.tally();
+  let ivlTally = lab.tally();
+  let sessionN = 0, sessionGood = 0;
+  const missed = new Set(), right = new Set();
+
+  const level = () => Number($("level").value);
+  const bpm = () => Math.max(40, Math.min(120, Number($("bpm").value) || 60));
+  const maxPlays = () => Number($("plays").value);
+
+  // ---- making a melody -----------------------------------------------------------------------
+  function makeMelody() {
+    const lv = level();
+    const pool = PATTERNS[$("rhythm").value] ?? PATTERNS.quarters;
+    const lengths = [];
+    for (let b = 0; b < 4; b++) lengths.push(...lab.random.pick(pool));
+    const n = lengths.length;
+    const limit = MAX_STEP[lv];
+    const pickStep = () => {
+      const r = lab.random.float(0, 1);
+      if (lv >= 4 && r < 0.2) return lab.random.pick([-1, 1]) * lab.random.int(5, 7);
+      if (lv >= 3 && r < 0.3) return lab.random.pick([-1, 1]) * lab.random.int(3, 4);
+      if (lv >= 2 && r < 0.45) return lab.random.pick([-1, 1]) * 2;
+      return lab.random.pick([-1, -1, 1, 1, 0]);
+    };
+    let degs = null;
+    for (let attempt = 0; attempt < 500 && !degs; attempt++) {
+      const d = [lab.random.pick([0, 2, 4])];
+      for (let i = 1; i < n - 1; i++) {
+        let next, tries = 0;
+        do { next = d[i - 1] + pickStep(); tries++; } while ((next < 0 || next > 8) && tries < 12);
+        if (next < 0 || next > 8) next = d[i - 1] + (d[i - 1] > 4 ? -1 : 1);
+        d.push(next);
+      }
+      if (Math.abs(d[n - 2]) <= limit) { d.push(0); degs = d; }
+    }
+    if (!degs) {                              // fallback: walk straight home
+      degs = [4];
+      for (let i = 1; i < n; i++) degs.push(Math.max(0, degs[i - 1] - 1));
+      degs[n - 1] = 0;
+    }
+    let start = 0;
+    return degs.map((deg, i) => {
+      const note = { deg, midi: MIDI[deg], name: SCALE[deg], beats: lengths[i], start };
+      start += lengths[i];
+      return note;
+    });
+  }
+
+  const token = (name, beats) => (beats === 1 ? name : `${name}:${beats}`);
+  /** Staff text with a bar line after every four beats. items: { name | rest, beats } */
+  function staffText(items) {
+    const out = [];
+    let total = 0;
+    for (const it of items) {
+      out.push(it.rest ? token("z", it.beats) : token(it.name, it.beats));
+      total += it.beats;
+      if (total % 4 === 0 && total < 16) out.push("|");
+    }
+    return out.join(" ");
+  }
+
+  // ---- hearing it ----------------------------------------------------------------------------
+  function playItems(items, { countIn = 0 } = {}) {
+    lab.sound.cancelScheduled();
+    const spb = 60 / bpm();
+    const t0 = lab.clock.now() + 0.1;
+    for (let i = 0; i < countIn; i++) lab.sound.click(t0 + i * spb, { accent: i === 0 });
+    const offset = items.length ? items[0].start : 0;
+    for (const it of items)
+      lab.sound.note(it.midi, it.beats * spb * 0.95, t0 + (countIn + it.start - offset) * spb, { instrument: "piano" });
+  }
+  const barItems = (list, bar) => list.filter((n) => n.start >= bar * 4 && n.start < bar * 4 + 4);
+
+  function updatePlays() {
+    const max = maxPlays();
+    const left = max ? Math.max(0, max - playsUsed) : null;
+    $("plays-left").textContent = left === null ? "∞" : left;
+    $("play").disabled = left === 0 && !checked;
+  }
+
+  $("play").addEventListener("click", () => {
+    if (!current) return;
+    if (!checked) playsUsed += 1;
+    playItems(current.notes, { countIn: 4 });
+    updatePlays();
+  });
+  $("stop").addEventListener("click", () => lab.sound.cancelScheduled());
+  $("bars").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-bar]");
+    if (b && current) playItems(barItems(current.notes, Number(b.dataset.bar)));
+  });
+  $("hear-ans").addEventListener("click", () => current && playItems(current.notes, { countIn: 1 }));
+  $("hear-mine").addEventListener("click", () => {
+    const heard = written.filter((w) => !w.rest);
+    if (heard.length) playItems(heard, { countIn: 1 });
+  });
+
+  // ---- a new question ------------------------------------------------------------------------
+  function next() {
+    lab.sound.cancelScheduled();
+    current = { notes: makeMelody() };
+    checked = false;
+    playsUsed = 0;
+    const entry = $("entry");
+    const first = current.notes[0];
+    entry.value = $("given").checked ? token(first.name, first.beats) : "";
+    $("write").hidden = false;
+    $("result").hidden = true;
+    $("feedback").textContent = "Press Play melody, then write what you hear.";
+    $("feedback").className = "lab-feedback lab-quiet";
+    $("check").hidden = false;
+    $("hear-mine").hidden = true;
+    $("hear-ans").hidden = true;
+    for (const b of $("bars").children) b.classList.remove("lab-correct", "lab-wrong");
+    $("lvl").textContent = level();
+    showBest();
+    updatePlays();
+    showAccuracy();
+  }
+
+  function showBest() {
+    const b = best[level()];
+    $("best").textContent = b === undefined ? "–" : `${b}%`;
+  }
+  function showAccuracy() {
+    $("accuracy").show(ivlTally.entries(IVL_NAMES));
+  }
+
+  // ---- checking ------------------------------------------------------------------------------
+  function check() {
+    if (checked || !current) return;
+    const entry = $("entry");
+    let beat = 0, idx = 0;
+    written = entry.notes.map((n) => {
+      const w = { midi: n.midi ?? [], beats: n.beats, start: beat, rest: !!n.rest, idx: n.rest ? -1 : idx++, name: n.rest ? "z" : Note.fromMidi(n.midi[0]) };
+      beat += n.beats;
+      w.pitch = n.rest ? null : n.midi[0];
+      return w;
+    });
+    const real = written.filter((w) => !w.rest);
+    const startAt = $("given").checked ? 1 : 0;
+    if (real.length <= startAt) {
+      $("feedback").textContent = "Write some notes on the staff first.";
+      $("feedback").className = "lab-feedback";
+      return;
+    }
+    checked = true;
+
+    const good = [], partial = [], bad = [];
+    const matchedIdx = new Set();
+    let scored = 0, full = 0, pitchRight = 0;
+    const barOk = [true, true, true, true];
+    const mapped = current.notes.map((t, i) => {
+      const w = real.find((x) => Math.abs(x.start - t.start) < 0.01);
+      const pitchOk = !!w && w.midi.includes(t.midi);
+      const rhythmOk = !!w && w.beats === t.beats;
+      if (w) matchedIdx.add(w.idx);
+      return { t, w, pitchOk, rhythmOk };
+    });
+    mapped.forEach(({ t, w, pitchOk, rhythmOk }, i) => {
+      if (w) (pitchOk && rhythmOk ? good : pitchOk ? partial : bad).push(w.idx);
+      if (i < startAt) return;
+      scored += 1;
+      if (pitchOk) pitchRight += 1;
+      if (pitchOk && rhythmOk) full += 1;
+      else barOk[Math.floor(t.start / 4)] = false;
+      // accuracy by the interval leading into this note
+      const name = ivlName(t.deg - current.notes[i - 1]?.deg);
+      if (i > 0) {
+        ivlTally.add(name, pitchOk);
+        (pitchOk ? right : missed).add(name);
+      }
+    });
+    const extras = real.filter((w) => !matchedIdx.has(w.idx)).map((w) => w.idx);
+    bad.push(...extras);
+    const score = Math.max(0, Math.round((100 * Math.max(0, full - extras.length * 0.5)) / Math.max(1, scored)));
+
+    // results on screen
+    $("write").hidden = true;
+    $("result").hidden = false;
+    const mine = $("mine");
+    marks = { good, partial, bad };
+    mine.setAttribute("notes", staffText(written.map((w) => ({ name: w.name, rest: w.rest, beats: w.beats }))));
+    $("ans").setAttribute("notes", staffText(current.notes));
+    applyMarks();
+    barOk.forEach((ok, i) => $("bars").children[i].classList.add(ok ? "lab-correct" : "lab-wrong"));
+
+    $("feedback").textContent = `${full} of ${scored} notes right (pitch and rhythm), ${pitchRight} right by pitch alone${extras.length ? `, ${extras.length} extra` : ""}. Score ${score}%. Green is right, amber has the wrong length, red is wrong.`;
+    $("feedback").className = `lab-feedback ${score >= 80 ? "lab-good" : "lab-bad"}`;
+    lab.announce(`Score ${score} percent. ${full} of ${scored} notes right.`);
+    $("check").hidden = true;
+    $("hear-mine").hidden = false;
+    $("hear-ans").hidden = false;
+    updatePlays();
+
+    // progress
+    levelTally.add(`Level ${level()}`, score >= 80);
+    $("last").textContent = `${score}%`;
+    const lv = level();
+    best[lv] = Math.max(best[lv] ?? 0, score);
+    recent[lv] = [...(recent[lv] ?? []), score].slice(-5);
+    showBest();
+    sessionN += 1;
+    if (score >= 80) sessionGood += 1;
+    const r = recent[lv];
+    if (lv < 4 && r.length >= 3 && r.slice(-3).every((s) => s >= 80))
+      $("feedback").textContent += ` You've scored 80% or more three times at level ${lv}: try level ${lv + 1}.`;
+    showAccuracy();
+    report(score);
+    persist();
+  }
+
+  let marks = { good: [], partial: [], bad: [] };
+  function applyMarks() {
+    const mine = $("mine");
+    try {
+      mine.clear?.();
+      if (marks.good.length) mine.highlight(marks.good, "good");
+      if (marks.partial.length) mine.highlight(marks.partial, "ok", "Right pitch, wrong length");
+      if (marks.bad.length) mine.highlight(marks.bad, "bad");
+    } catch { /* the score is still drawing; render fires again */ }
+  }
+  $("mine").addEventListener("render", applyMarks);
+
+  function report(score) {
+    lab.result({
+      summary: `${sessionGood} of ${sessionN} melodies at 80% or better, last ${score}%, level ${level()}`,
+      attempts: sessionN,
+      correct: sessionGood,
+      measurements: { "last score": score, level: level(), "best score": best[level()] ?? score },
+      missed: [...missed].slice(0, 30),
+      correctItems: [...right].filter((i) => !missed.has(i)).slice(0, 60),
+    });
+  }
+
+  function persist() {
+    if (starting) return;
+    lab.save({
+      level: $("level").value,
+      bpm: bpm(),
+      plays: $("plays").value,
+      rhythm: $("rhythm").value,
+      given: $("given").checked,
+      best,
+      recent,
+      levelTally: levelTally.toJSON(),
+      ivlTally: ivlTally.toJSON(),
+    });
+  }
+
+  // ---- wiring --------------------------------------------------------------------------------
+  $("check").addEventListener("click", check);
+  $("next").addEventListener("click", next);
+  // A setting changed mid-question waits for the next melody; level and rhythm shape the next one.
+  for (const id of ["level", "rhythm", "given"])
+    $(id).addEventListener("change", () => {
+      persist();
+      if (id === "level") $("lvl").textContent = level();
+      showBest();
+    });
+  for (const id of ["bpm", "plays"])
+    $(id).addEventListener("change", () => { persist(); updatePlays(); });
+
+  lab.load().then((saved) => {
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...(saved ?? {}) };
+    $("level").value = String(start.level);
+    $("bpm").value = start.bpm;
+    $("plays").value = String(start.plays);
+    $("rhythm").value = String(start.rhythm);
+    $("given").checked = Boolean(start.given);
+    best = saved?.best ?? {};
+    recent = saved?.recent ?? {};
+    levelTally = lab.tally(saved?.levelTally);
+    ivlTally = lab.tally(saved?.ivlTally);
+    starting = false;
+    next();
+  });
+</script>

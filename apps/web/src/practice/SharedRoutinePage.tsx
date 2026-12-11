@@ -113,7 +113,7 @@ export function SharedRoutinePage() {
         }
       })
       .catch((e: unknown) => setError((e as Error).message));
-  }, [db, mine, shareId]);
+  }, [db, mine, shareId, auth]);
 
   if (shared === undefined) return <main className={c("page")} />;
   if (!shared) {

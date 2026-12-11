@@ -87,12 +87,66 @@ const toolPage = (page: Page) =>
     .frames()
     .find((f) => f !== page.mainFrame() && f.url().includes("/run"))!;
 
+/**
+ * Template reduction round 2 (docs/plans/template-reduction-2.md): a merged tool's other modes fit too, not
+ * only the one it opens in. The mode is chosen as a person would, with its button (on a phone some modes keep
+ * the switch in the Settings panel: the button is pressed there all the same). Until 11 December a mode
+ * opened later kept its settings on the screen until the panel was first opened (ui/panel.ts).
+ */
+const MERGED_MODES: [string, string][] = [
+  ["interval-ear", "chords"],
+  ["interval-ear", "scales"],
+  ["interval-ear", "progressions"],
+  ["fretboard-shapes", "finder"],
+  ["note-reader", "scales"],
+  ["note-reader", "intervals"],
+  ["note-reader", "chords"],
+  ["gap-click-ramp", "offbeats"],
+  ["gap-click-ramp", "switch"],
+  ["sight-reading-listen", "wait"],
+];
+/**
+ * Modes that don't fit yet, as STILL_TOO_TALL above: each number only goes down. The Reader's Chords (round 1,
+ * 10 December) runs 12 to 22px past, depending on the chord: "Hear it" is cut at the bottom.
+ */
+const MODES_STILL_TOO_TALL: Record<string, number> = {
+  "note-reader:chords": 24,
+};
+for (const [id, mode] of MERGED_MODES) {
+  test(`${id} in ${mode} fits one phone screen`, async ({ page }) => {
+    await page.goto(`/templates/${id}`);
+    await overflowBelow(page);
+    await toolPage(page).evaluate((mode) => {
+      const button = document.querySelector<HTMLElement>(
+        `[data-switch="${mode}"], #read-switch [data-read="${mode}"]`,
+      )!;
+      button.click();
+    }, mode);
+    await expect(
+      page
+        .frameLocator('iframe[data-testid="tool-iframe"]')
+        .locator(`[data-switch="${mode}"], #read-switch [data-read="${mode}"]`),
+    ).toHaveAttribute("aria-pressed", "true");
+    const below = await overflowBelow(page);
+    expect(
+      await innerScroll(page),
+      "the tool scrolls inside its frame",
+    ).toBeLessThanOrEqual(1);
+    const allowed = MODES_STILL_TOO_TALL[`${id}:${mode}`] ?? 0;
+    expect(
+      below,
+      `${id} in ${mode} runs ${below}px past the first screen (allowed ${allowed})`,
+    ).toBeLessThanOrEqual(allowed);
+  });
+}
+
 /** Sets one of the tool's selects (or inputs) as a person would, wherever it waits (on screen or in the panel). */
 async function choose(page: Page, id: string, value: string) {
   await toolPage(page).evaluate(
     ([id, value]) => {
       const field = document.getElementById(id!) as
-        HTMLSelectElement | HTMLInputElement;
+        | HTMLSelectElement
+        | HTMLInputElement;
       field.value = value!;
       field.dispatchEvent(new Event("input", { bubbles: true }));
       field.dispatchEvent(new Event("change", { bubbles: true }));

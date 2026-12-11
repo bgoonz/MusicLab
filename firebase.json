@@ -395,6 +395,126 @@
         "source": "/templates/key-signature-writer/edit",
         "destination": "/templates/key-signature-reader/edit",
         "type": 301
+      },
+      {
+        "source": "/practice/guitar-fretboard-notes",
+        "destination": "/practice/guitar-fretboard-intervals-chords?settings=eyJ0b29sIjoiZmluZGVyIn0",
+        "type": 301
+      },
+      {
+        "source": "/templates/fretboard-finder",
+        "destination": "/templates/fretboard-shapes?settings=eyJ0b29sIjoiZmluZGVyIn0",
+        "type": 301
+      },
+      {
+        "source": "/templates/fretboard-finder/edit",
+        "destination": "/templates/fretboard-shapes/edit",
+        "type": 301
+      },
+      {
+        "source": "/practice/scale-identification-practice",
+        "destination": "/practice/note-reading-practice?settings=eyJyZWFkIjoic2NhbGVzIiwicmFjZSI6IjYwcyJ9",
+        "type": 301
+      },
+      {
+        "source": "/templates/scale-reader",
+        "destination": "/templates/note-reader?settings=eyJyZWFkIjoic2NhbGVzIiwicmFjZSI6IjYwcyJ9",
+        "type": 301
+      },
+      {
+        "source": "/templates/scale-reader/edit",
+        "destination": "/templates/note-reader/edit",
+        "type": 301
+      },
+      {
+        "source": "/practice/chord-ear-training",
+        "destination": "/practice/interval-ear-training?settings=eyJoZWFyIjoiY2hvcmRzIn0",
+        "type": 301
+      },
+      {
+        "source": "/templates/chord-quality-ear",
+        "destination": "/templates/interval-ear?settings=eyJoZWFyIjoiY2hvcmRzIn0",
+        "type": 301
+      },
+      {
+        "source": "/templates/chord-quality-ear/edit",
+        "destination": "/templates/interval-ear/edit",
+        "type": 301
+      },
+      {
+        "source": "/practice/scale-and-mode-ear-training",
+        "destination": "/practice/interval-ear-training?settings=eyJoZWFyIjoic2NhbGVzIn0",
+        "type": 301
+      },
+      {
+        "source": "/templates/scale-ear",
+        "destination": "/templates/interval-ear?settings=eyJoZWFyIjoic2NhbGVzIn0",
+        "type": 301
+      },
+      {
+        "source": "/templates/scale-ear/edit",
+        "destination": "/templates/interval-ear/edit",
+        "type": 301
+      },
+      {
+        "source": "/practice/pop-chord-progression-ear-training",
+        "destination": "/practice/interval-ear-training?settings=eyJoZWFyIjoicHJvZ3Jlc3Npb25zIn0",
+        "type": 301
+      },
+      {
+        "source": "/templates/pop-schema-ear",
+        "destination": "/templates/interval-ear?settings=eyJoZWFyIjoicHJvZ3Jlc3Npb25zIn0",
+        "type": 301
+      },
+      {
+        "source": "/templates/pop-schema-ear/edit",
+        "destination": "/templates/interval-ear/edit",
+        "type": 301
+      },
+      {
+        "source": "/practice/offbeat-click-metronome",
+        "destination": "/practice/metronome-with-silent-bars?settings=eyJkcmlsbCI6Im9mZmJlYXRzIn0",
+        "type": 301
+      },
+      {
+        "source": "/templates/offbeat-click-ladder",
+        "destination": "/templates/gap-click-ramp?settings=eyJkcmlsbCI6Im9mZmJlYXRzIn0",
+        "type": 301
+      },
+      {
+        "source": "/templates/offbeat-click-ladder/edit",
+        "destination": "/templates/gap-click-ramp/edit",
+        "type": 301
+      },
+      {
+        "source": "/practice/tempo-switch-practice",
+        "destination": "/practice/metronome-with-silent-bars?settings=eyJkcmlsbCI6InN3aXRjaCJ9",
+        "type": 301
+      },
+      {
+        "source": "/templates/tempo-switch-practice",
+        "destination": "/templates/gap-click-ramp?settings=eyJkcmlsbCI6InN3aXRjaCJ9",
+        "type": 301
+      },
+      {
+        "source": "/templates/tempo-switch-practice/edit",
+        "destination": "/templates/gap-click-ramp/edit",
+        "type": 301
+      },
+      {
+        "source": "/practice/piano-wait-mode-play-along",
+        "destination": "/practice/sight-reading-practice?settings=eyJwbGF5Ijoid2FpdCJ9",
+        "type": 301
+      },
+      {
+        "source": "/templates/wait-mode-play-along",
+        "destination": "/templates/sight-reading-listen?settings=eyJwbGF5Ijoid2FpdCJ9",
+        "type": 301
+      },
+      {
+        "source": "/templates/wait-mode-play-along/edit",
+        "destination": "/templates/sight-reading-listen/edit",
+        "type": 301
       }
     ],
     "rewrites": [

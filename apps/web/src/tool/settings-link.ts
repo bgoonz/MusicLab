@@ -14,8 +14,8 @@ import {
 
 export const SETTINGS_PARAM = "settings";
 
-/** Longer than any link this page makes (16 settings of at most 200 characters each). */
-const MAX_PARAM = 6000;
+/** Longer than any link this page makes (24 settings of at most 200 characters each, in base64). */
+const MAX_PARAM = 9000;
 
 function toBase64Url(text: string): string {
   let binary = "";
@@ -95,6 +95,18 @@ export function decodeSettings(
   if (Object.keys(input).length > 0 && Object.keys(kept).length === 0)
     return null;
   return resolveSettings(fields, kept);
+}
+
+/**
+ * The `?settings=` value for values chosen by a tool itself (lab.openTool), not yet checked against the
+ * tool that opens them: decodeSettings checks them there. Null when there are none.
+ */
+export function rawSettingsParam(
+  values: SettingValues | undefined,
+): string | null {
+  return values && Object.keys(values).length
+    ? toBase64Url(JSON.stringify(values))
+    : null;
 }
 
 /** `path` (with its query) with the settings parameter set to `param`, or removed when `param` is null. */

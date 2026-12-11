@@ -1,0 +1,505 @@
+<script type="application/lab-manifest">
+  {
+    "id": "interval-ear",
+    "version": 6,
+    "sdkVersion": "0",
+    "title": "Interval Ear Trainer",
+    "description": "Hear two notes and name the distance between them, up to two octaves. Choose ascending, descending, mixed or both notes together; it keeps your accuracy per interval and asks the weak ones more often.",
+    "category": "Ear training",
+    "instructions": "Press Start, listen, and pick the interval (keys 1–9 work too). Replay as often as you like. Your intervals shows how you're doing on each one; the ones you miss come up more often.",
+    "review": true,
+    "settings": [
+      { "key": "direction", "label": "Direction", "type": "select", "default": "up",
+        "options": [{ "value": "up", "label": "Ascending" }, { "value": "down", "label": "Descending" }, { "value": "mixed", "label": "Mixed (up or down)" }, { "value": "together", "label": "Together" }] },
+      { "key": "focus", "label": "Intervals", "type": "select", "default": "perfect",
+        "options": [{ "value": "all", "label": "All, up to an octave" }, { "value": "small", "label": "Seconds and thirds" }, { "value": "perfect", "label": "Fourths, fifths and the octave" }, { "value": "large", "label": "Sixths and sevenths" }, { "value": "compound", "label": "Compound: 9ths to 2 octaves" }] },
+      { "key": "sound", "label": "Instrument", "type": "select", "default": "piano",
+        "options": [{ "value": "piano", "label": "Piano" }, { "value": "nylon-guitar", "label": "Guitar" }, { "value": "violin", "label": "Violin" }, { "value": "flute", "label": "Flute" }, { "value": "alto-sax", "label": "Alto sax" }] }
+    ]
+  }
+</script>
+
+<style>
+  .ear {
+    display: grid;
+    gap: var(--lab-space-5);
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  .pick {
+    border: 1px solid var(--lab-line);
+    border-radius: var(--lab-radius);
+    padding: var(--lab-space-2) var(--lab-space-3);
+  }
+  .pick > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: var(--lab-space-1h) var(--lab-space-3);
+  }
+  .pick label {
+    display: flex;
+    gap: var(--lab-space-1h);
+    align-items: center;
+  }
+  .options {
+    display: grid;
+    gap: var(--lab-space-2);
+  }
+  .options label {
+    display: flex;
+    gap: var(--lab-space-1h);
+    align-items: center;
+  }
+  #progress summary .lab-muted {
+    font-weight: 400;
+  }
+  #progress lab-accuracy {
+    margin-top: var(--lab-space-3);
+  }
+  .weighting {
+    display: flex;
+    gap: var(--lab-space-1h);
+    align-items: center;
+    margin-top: var(--lab-space-3);
+    font-size: var(--lab-text-sm);
+  }
+  /* Phones: Start (and Replay) get their own row above the settings. */
+  @media (max-width: 520px) {
+    .ear {
+      gap: 8px;
+    }
+    .lab-stats strong {
+      font-size: var(--lab-text-2xl);
+    }
+    #feedback {
+      min-height: 2.9em;
+      line-height: 1.45;
+    }
+    #start,
+    #replay {
+      flex: 0 1 auto;
+      min-width: 8.5em;
+    }
+    .ear > .lab-row {
+      row-gap: var(--lab-space-2);
+    }
+    .ear > .lab-row select {
+      flex: 1 1 40%;
+      min-width: 0;
+    }
+    #focus {
+      flex-basis: 100%;
+      order: 1;
+    }
+    #direction,
+    #sound {
+      order: 2;
+    }
+  }
+</style>
+
+<div class="ear">
+  <div class="lab-stats">
+    <div>
+      <span class="lab-label">Score</span><strong id="score">0 / 0</strong>
+    </div>
+    <div>
+      <span class="lab-label">Streak</span><strong id="streak">0</strong>
+    </div>
+    <div>
+      <span class="lab-label">Best streak</span><strong id="best">0</strong>
+    </div>
+  </div>
+  <div class="lab-row" style="justify-content: center">
+    <button class="lab-primary" id="start">Start</button>
+    <button id="replay" hidden>Replay</button>
+    <select id="focus" aria-label="Intervals" data-lab-settings>
+      <option value="all">All intervals</option>
+      <option value="small">Seconds and thirds</option>
+      <option value="perfect">4ths, 5ths, octave</option>
+      <option value="large">6ths and 7ths</option>
+      <option value="compound">9ths to 2 octaves</option>
+      <option value="custom">Choose your own…</option>
+    </select>
+    <select id="direction" aria-label="Direction" data-lab-settings>
+      <option value="up">Ascending</option>
+      <option value="down">Descending</option>
+      <option value="mixed">Mixed</option>
+      <option value="together">Together</option>
+    </select>
+    <select id="sound" aria-label="Instrument" data-lab-settings>
+      <option value="piano">Piano</option>
+      <option value="nylon-guitar">Guitar</option>
+      <option value="violin">Violin</option>
+      <option value="flute">Flute</option>
+      <option value="alto-sax">Alto sax</option>
+    </select>
+  </div>
+  <fieldset class="pick" id="pick" hidden data-lab-settings>
+    <legend class="lab-label">Practice these intervals (at least two)</legend>
+    <div id="pick-list"></div>
+  </fieldset>
+  <div class="lab-feedback" id="feedback" role="status"></div>
+  <div class="lab-choices" id="choices"></div>
+  <p class="lab-hint" id="pairHint" role="status"></p>
+  <details class="lab-card" id="progress">
+    <summary>Your intervals <span class="lab-muted" id="weak"></span></summary>
+    <lab-accuracy id="accuracy"></lab-accuracy>
+    <label class="weighting"
+      ><input type="checkbox" id="weighted" checked /> Ask the ones I miss more
+      often</label
+    >
+  </details>
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="options">
+      <label><input type="checkbox" id="fixed" /> Always start from C</label>
+      <label
+        ><input type="checkbox" id="auto" /> Go on to the next one after a right
+        answer</label
+      >
+    </div>
+  </details>
+</div>
+
+<script>
+  // The line after the quiz's last control (so no button moves) after a wrong answer: what separates the pick from the right answer
+  // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
+  // (the next question). A hint that can't be made is left out.
+  let pairHintFor = null;
+  function showPairHint(make) {
+    let text = "";
+    try {
+      text = make() || "";
+    } catch {
+      text = "";
+    }
+    document.getElementById("pairHint").textContent = text;
+    pairHintFor = text ? document.getElementById("feedback").textContent : null;
+  }
+  new MutationObserver(() => {
+    if (
+      pairHintFor !== null &&
+      document.getElementById("feedback").textContent !== pairHintFor
+    )
+      showPairHint(() => "");
+  }).observe(document.getElementById("feedback"), {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
+  // Past the octave, the names musicians use (a minor 9th, not "minor 2nd + 1 octave").
+  const COMPOUND_NAMES = {
+    13: "minor 9th",
+    14: "major 9th",
+    15: "minor 10th",
+    16: "major 10th",
+    17: "perfect 11th",
+    18: "augmented 11th",
+    19: "perfect 12th",
+    20: "minor 13th",
+    21: "major 13th",
+    22: "minor 14th",
+    23: "major 14th",
+    24: "two octaves",
+  };
+  const INTERVALS = Array.from({ length: 24 }, (_, i) => i + 1).map(
+    (semitones) => ({
+      semitones,
+      name: COMPOUND_NAMES[semitones] ?? lab.theory.intervalName(semitones),
+    }),
+  );
+
+  // Which intervals each focus practices, in semitones.
+  const FOCUS = {
+    all: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    small: [1, 2, 3, 4],
+    perfect: [5, 7, 12],
+    large: [8, 9, 10, 11],
+    compound: [13, 14, 15, 16, 17, 19, 20, 21, 24],
+  };
+  const EVERY = INTERVALS.map((interval) => interval.semitones);
+
+  const DIRECTION_NAMES = {
+    up: "ascending",
+    down: "descending",
+    together: "together",
+  };
+  // How each interval has gone, kept across sessions (the last 20 answers each).
+  let tally = lab.tally();
+  const $ = (id) => document.getElementById(id);
+  let current = null;
+  let answered = true;
+  let correct = 0,
+    total = 0,
+    streak = 0,
+    best = 0,
+    sessionBest = 0;
+  const missed = new Map();
+  const right = new Set();
+
+  // The intervals picked under "Choose your own…", in semitones.
+  let custom = [3, 4, 7];
+  const allowed = () =>
+    $("focus").value === "custom"
+      ? custom
+      : (FOCUS[$("focus").value] ?? FOCUS.all);
+  const preferences = () => ({
+    best,
+    sound: $("sound").value,
+    direction: $("direction").value,
+    focus: $("focus").value,
+    custom,
+    weighted: $("weighted").checked,
+    fixed: $("fixed").checked,
+    auto: $("auto").checked,
+    tally: tally.toJSON(),
+  });
+  // Go on by itself after a right answer (a wrong one waits for Next, so the answer can be compared).
+  // Tapping an answer to compare, or Next, cancels it.
+  let autoNext = 0;
+  const cancelAuto = () => window.clearTimeout(autoNext);
+
+  // A routine opens the trainer with its own settings; otherwise use the player's last choices.
+  lab.load().then((saved) => {
+    best = saved?.best ?? 0;
+    tally = lab.tally(saved?.tally);
+    if (saved?.weighted === false) $("weighted").checked = false;
+    $("fixed").checked = saved?.fixed === true;
+    $("auto").checked = saved?.auto === true;
+    const start = lab.settings.preset
+      ? lab.settings.values
+      : { ...lab.settings.values, ...saved };
+    $("sound").value = start.sound;
+    $("direction").value = start.direction;
+    if (Array.isArray(saved?.custom))
+      custom = saved.custom.filter((n) => EVERY.includes(n));
+    if (custom.length < 2) custom = [3, 4, 7];
+    $("focus").value = start.focus;
+    if (!$("focus").value) $("focus").value = "perfect";
+    buildPicker();
+    applyFocus();
+    // Hearing intervals on different instruments trains the ear beyond one timbre.
+    lab.sound.load($("sound").value);
+    render();
+  });
+  for (const id of [
+    "sound",
+    "direction",
+    "focus",
+    "weighted",
+    "fixed",
+    "auto",
+  ]) {
+    $(id).addEventListener("change", () => {
+      if (id === "sound") lab.sound.load($("sound").value);
+      if (id === "focus") applyFocus();
+      lab.save(preferences());
+    });
+  }
+
+  // Intervals missed in recent sessions, as reported ("minor 6th ascending"), come back more often.
+  const REVIEW = lab.review.flatMap((label) => {
+    const direction = Object.keys(DIRECTION_NAMES).find((key) =>
+      label.endsWith(` ${DIRECTION_NAMES[key]}`),
+    );
+    const interval =
+      direction &&
+      INTERVALS.find(
+        (i) => `${i.name} ${DIRECTION_NAMES[direction]}` === label,
+      );
+    return interval ? [{ interval, direction }] : [];
+  });
+
+  function applyFocus() {
+    const pool = allowed();
+    for (const button of $("choices").children)
+      button.hidden = !pool.includes(Number(button.dataset.semitones));
+    $("pick").hidden = $("focus").value !== "custom";
+    showProgress();
+  }
+
+  /** The accuracy per interval in the current set, and the weakest named in the summary. */
+  function showProgress() {
+    const pool = INTERVALS.filter((i) => allowed().includes(i.semitones)).map(
+      (i) => i.name,
+    );
+    $("accuracy").show(tally.entries(pool));
+    const weak = tally.weakest(2, pool);
+    $("weak").textContent = weak.length
+      ? `· work on ${weak.join(" and ")}`
+      : "";
+  }
+
+  function buildPicker() {
+    $("pick-list").replaceChildren(
+      ...INTERVALS.map((interval) => {
+        const label = document.createElement("label");
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.checked = custom.includes(interval.semitones);
+        box.addEventListener("change", () => {
+          const next = EVERY.filter((n) =>
+            n === interval.semitones ? box.checked : custom.includes(n),
+          );
+          // Keep at least two, so there's always a choice to make.
+          if (next.length < 2) {
+            box.checked = true;
+            return;
+          }
+          custom = next;
+          applyFocus();
+          lab.save(preferences());
+        });
+        label.append(box, interval.name);
+        return label;
+      }),
+    );
+  }
+
+  function report() {
+    lab.result({
+      summary: `${correct} of ${total} intervals, best streak ${sessionBest}`,
+      attempts: total,
+      correct,
+      measurements: { "best streak": sessionBest },
+      missed: [...missed.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 30)
+        .map(([name]) => name),
+      // Right every time this session: these move up a review box (lab.review).
+      correctItems: [...right].filter((name) => !missed.has(name)).slice(-60),
+    });
+  }
+
+  for (const interval of INTERVALS) {
+    const button = document.createElement("button");
+    button.textContent = interval.name;
+    button.dataset.semitones = interval.semitones;
+    button.disabled = true;
+    button.addEventListener("click", () => answer(interval, button));
+    $("choices").append(button);
+  }
+
+  function render() {
+    $("score").textContent = `${correct} / ${total}`;
+    $("streak").textContent = streak;
+    $("best").textContent = best;
+  }
+
+  /** Play the question; after an answer, any choice plays from the same note so you can compare. */
+  function play(interval = current.interval) {
+    const { root } = current;
+    const top = root + interval.semitones;
+    const mode = current.direction;
+    const instrument = $("sound").value;
+    if (mode === "together")
+      lab.sound.notes([root, top], "2n", undefined, { instrument });
+    else
+      lab.sound.sequence(mode === "down" ? [top, root] : [root, top], {
+        gap: 0.65,
+        duration: 0.6,
+        instrument,
+      });
+  }
+
+  function next() {
+    cancelAuto();
+    const pool = INTERVALS.filter((i) => allowed().includes(i.semitones));
+    const chosen = $("direction").value;
+    // Brought back only when it fits what's chosen: one outside the set would be the one extra
+    // answer button, and so give itself away (bug hunt R).
+    const due = REVIEW.filter(
+      (item) =>
+        pool.includes(item.interval) &&
+        (item.direction === chosen ||
+          (chosen === "mixed" && ["up", "down"].includes(item.direction))),
+    );
+    const review =
+      due.length && lab.random.chance(0.5) ? lab.random.pick(due) : null;
+    // The ones missed lately come up more often, unless the player turned that off.
+    const interval =
+      review?.interval ??
+      ($("weighted").checked
+        ? tally.pick(pool, (i) => i.name, current?.interval)
+        : lab.random.pickNew(pool, current?.interval));
+    const direction =
+      review?.direction ??
+      (chosen === "mixed" ? lab.random.pick(["up", "down"]) : chosen);
+    // Keep both notes in a comfortable range: lower roots for intervals past the octave.
+    // A fixed root (C, as some trainers offer) makes the top note the only thing that changes.
+    const root = $("fixed").checked
+      ? interval.semitones > 12
+        ? 48
+        : 60
+      : interval.semitones > 12
+        ? lab.random.int(45, 57)
+        : lab.random.int(52, 67);
+    current = { root, interval, direction };
+    applyFocus();
+    answered = false;
+    $("feedback").textContent =
+      chosen === "mixed" && !review
+        ? `Which interval was that (${DIRECTION_NAMES[direction]})?`
+        : "Which interval was that?";
+    $("feedback").className = "lab-feedback";
+    showPairHint(() => "");
+    for (const button of $("choices").children) {
+      button.disabled = false;
+      button.classList.remove("lab-correct", "lab-wrong");
+    }
+    $("start").textContent = "Next";
+    $("start").disabled = true;
+    $("replay").hidden = false;
+    play();
+  }
+
+  function answer(interval, button) {
+    if (answered) {
+      cancelAuto();
+      return play(interval);
+    }
+    answered = true;
+    total += 1;
+    const isRight = interval === current.interval;
+    const label = `${current.interval.name} ${DIRECTION_NAMES[current.direction]}`;
+    tally.add(current.interval.name, isRight);
+    if (isRight) {
+      right.add(label);
+      correct += 1;
+      streak += 1;
+      sessionBest = Math.max(sessionBest, streak);
+      if (streak > best) best = streak;
+    } else {
+      streak = 0;
+      button.classList.add("lab-wrong");
+      missed.set(label, (missed.get(label) ?? 0) + 1);
+    }
+    report();
+    lab.save(preferences());
+    showProgress();
+    $("choices")
+      .querySelector(`[data-semitones="${current.interval.semitones}"]`)
+      .classList.add("lab-correct");
+    $("feedback").textContent = isRight
+      ? "Correct!"
+      : `That was ${/^[aeiou]/i.test(current.interval.name) ? "an" : "a"} ${current.interval.name}. Tap your answer to hear the difference.`;
+    $("feedback").className =
+      `lab-feedback ${isRight ? "lab-good" : "lab-bad"}`;
+    showPairHint(() =>
+      isRight
+        ? ""
+        : lab.theory.hint.interval(
+            current.interval.semitones,
+            interval.semitones,
+          ),
+    );
+    // The choices stay live: each now plays its own interval from the same note.
+    $("start").disabled = false;
+    render();
+    if (isRight && $("auto").checked) autoNext = window.setTimeout(next, 1500);
+  }
+
+  $("start").addEventListener("click", next);
+  $("replay").addEventListener("click", () => current && play());
+</script>

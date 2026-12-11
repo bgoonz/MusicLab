@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "key-signature-reader",
-    "version": 4,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Key Signatures: Read and Write",
     "description": "Name the key a signature on the staff stands for, or write the signature for a key with sharps and flats in the right order and place. Major, minor or both, any clef, untimed or as a challenge.",
@@ -1535,19 +1535,49 @@
 
   // Saved data: { task, read, write }. Key Signature Reader's data from before 10 December is the read slot.
   let store = {};
-  const loaded = realLab.load().then((saved) => {
+  const CARRIED = { write: "key-signature-writer" };
+  const loaded = realLab.load().then(async (saved) => {
     if (saved && typeof saved === "object") {
       store =
         "task" in saved || "read" in saved || "write" in saved
           ? { ...saved }
           : { read: saved };
     }
+    // Progress saved by the Key Signature Writer before it joined: Write starts from it if it has none
+    // of its own. Fails soft: without it, Write starts fresh.
+    try {
+      const carried = (await realLab.carried?.()) ?? {};
+      let changed = false;
+      for (const [task, from] of Object.entries(CARRIED))
+        if (store[task] === undefined && carried[from] != null) {
+          store[task] = carried[from];
+          changed = true;
+        }
+      if (changed) writeStore();
+    } catch {}
   });
   const writeStore = () => realLab.save(store);
 
+  // A mode is preset (its saved preferences set aside) only when a setting it reads, other than the
+  // mode picker, differs from the default: an old tool's address or an old routine names only the mode.
+  const SETTING_DEFAULTS = {
+    task: "read",
+    clef: "treble",
+    kinds: "both",
+    modes: "major",
+    most: 7,
+    writeMost: 4,
+    none: true,
+    names: "letter",
+    mode: "practice",
+    challenge: "60s",
+  };
   /** The settings one mode understands, from the shared ones. */
   function settingsFor(read) {
-    const v = realLab.settings.values;
+    const used = new Set();
+    const v = new Proxy(realLab.settings.values, {
+      get: (shared, key) => (used.add(key), shared[key]),
+    });
     const values =
       read === "read"
         ? {
@@ -1571,7 +1601,13 @@
     const frozen = Object.freeze(values);
     return Object.freeze({
       values: frozen,
-      preset: realLab.settings.preset,
+      preset:
+        realLab.settings.preset &&
+        [...used].some(
+          (key) =>
+            key !== "task" &&
+            realLab.settings.values[key] !== SETTING_DEFAULTS[key],
+        ),
       get: (key) => frozen[key],
     });
   }

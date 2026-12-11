@@ -1,0 +1,400 @@
+<script type="application/lab-manifest">
+{
+  "id": "strumming-pattern-trainer-1413b1",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Strumming Pattern Trainer",
+  "description": "See a one-bar strumming pattern of downs, ups, accents and rests, hear it on guitar, then strum along while the microphone tells you whether each strum was early or late. Harder patterns unlock as you play clean bars.",
+  "category": "Rhythm",
+  "instructions": "Press Hear it to learn the pattern (with a bar of count-in). Then press Strum along: the pattern plays once on guitar, then the guitar drops out and you strum it for four bars over the click. Use headphones so the microphone doesn't hear the click or the guitar. Each strum shows how many ms early (\u2212) or late (+) it was. The microphone hears when you strum, not whether it was a down or an up, so watch the arrows yourself. Three clean bars out of four unlock the next pattern.",
+  "permissions": [
+    "microphone"
+  ],
+  "settings": [
+    {
+      "key": "bpm",
+      "label": "Tempo",
+      "type": "number",
+      "default": 60,
+      "min": 40,
+      "max": 140,
+      "unit": "BPM"
+    },
+    {
+      "key": "level",
+      "label": "Pattern (1-8)",
+      "type": "number",
+      "default": 1,
+      "min": 1,
+      "max": 8
+    },
+    {
+      "key": "click",
+      "label": "Click while you strum",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
+</script>
+
+<style>
+  .strum { display: grid; gap: var(--lab-space-4); }
+  .top { display: flex; flex-wrap: wrap; gap: var(--lab-space-3); align-items: center; justify-content: center; }
+  .patrow { display: flex; gap: var(--lab-space-2); align-items: center; justify-content: center; flex-wrap: wrap; }
+  .cells { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--lab-space-1h); }
+  .cell {
+    display: grid; justify-items: center; gap: 2px;
+    padding: var(--lab-space-2) 0; border-radius: var(--lab-radius-sm);
+    background: var(--lab-surface-2); border: 2px solid transparent;
+  }
+  .cell.now { border-color: var(--lab-accent); background: var(--lab-accent-soft); }
+  .cell .cnt { font-size: var(--lab-text-xs); color: var(--lab-muted); font-family: var(--lab-mono); }
+  .cell .arrow { font-size: 1.7rem; line-height: 1; }
+  .cell.rest .arrow { color: var(--lab-muted); }
+  .cell.accent .arrow { color: var(--lab-accent); font-weight: 900; }
+  .cell .acc { font-size: var(--lab-text-xs); height: 1em; color: var(--lab-accent); font-weight: 700; }
+  .cell .ms { font-family: var(--lab-mono); font-size: var(--lab-text-xs); min-height: 1.2em; }
+  .cell .ms.good { color: var(--lab-good); }
+  .cell .ms.ok { color: var(--lab-accent); }
+  .cell .ms.off, .cell .ms.miss { color: var(--lab-bad); }
+  .tip { text-align: center; margin: 0; min-height: 1.3em; }
+  .result { min-height: 3.2em; }
+  .bumprow { display: flex; justify-content: center; min-height: 44px; }
+  @media (max-width: 520px) {
+    .strum { gap: 8px; }
+    .cell .arrow { font-size: 1.4rem; }
+    .cell .ms { font-size: 10px; }
+    .tip { font-size: var(--lab-text-sm); }
+    .result { min-height: 4.2em; }
+  }
+</style>
+
+<div class="strum">
+  <div class="top">
+    <button id="hear" type="button">Hear it</button>
+    <button id="go" type="button" class="lab-primary">Strum along</button>
+    <lab-tempo clock min="40" max="140" value="60"></lab-tempo>
+  </div>
+  <div class="patrow">
+    <span class="lab-label">Pattern</span>
+    <select id="level" aria-label="Pattern"></select>
+  </div>
+  <p class="tip lab-muted" id="tip"></p>
+  <div class="lab-card"><div class="cells" id="cells"></div></div>
+  <div class="lab-feedback lab-feedback-start result" id="result" role="status">Press Hear it, then Strum along.</div>
+  <div class="bumprow"><button id="bump" type="button" hidden></button></div>
+  <div class="lab-stats lab-card">
+    <div><span class="lab-label">Unlocked</span><strong id="st-unlocked">1/8</strong></div>
+    <div><span class="lab-label">Clean bars</span><strong id="st-clean">–</strong></div>
+    <div><span class="lab-label">Best BPM</span><strong id="st-best">–</strong></div>
+  </div>
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="lab-settings">
+      <label><input type="checkbox" id="click" checked> Click while you strum</label>
+      <div class="lab-stack">
+        <span id="latency" class="lab-muted"></span>
+        <button id="calibrate" type="button">Measure mic timing</button>
+        <span class="lab-muted">Speakers on, no headphones, quiet room, for the measurement only.</span>
+      </div>
+    </div>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  // D down, U up, - rest, ">" accent. Slot 0,2,4,6 are on the beat; 1,3,5,7 the "&".
+  const PATTERNS = [
+    { name: "Quarter downs", tip: "Four steady downstrokes on the beat.", slots: "D - D - D - D -" },
+    { name: "Down-up eighths", tip: "Keep your hand moving down-up all the time.", slots: "D U D U D U D U" },
+    { name: "Folk strum", tip: "Down, down-up, (miss), up-down-up: keep the hand moving through the rests.", slots: "D - D U - U D U" },
+    { name: "Accents on the beat", tip: "Dig in on 1 and 3.", slots: "D> U D U D> U D U" },
+    { name: "Backbeat accents", tip: "Accent 2 and 4, lighter on 1 and 3.", slots: "D U D> U D U D> U" },
+    { name: "Gaps", tip: "The hand still swings on the rests: don't strum there.", slots: "D - - U - U D U" },
+    { name: "Syncopated", tip: "Ups carry the pattern. Accent the last down.", slots: "D - D U - U D> U" },
+    { name: "Off-beat chop", tip: "Down on 1 and 3, ups on the 2-and and 4-and.", slots: "D - - U D> - - U" },
+  ].map((p) => ({
+    ...p,
+    slots: p.slots.split(" ").map((tok, i) => ({
+      rest: tok === "-",
+      accent: tok.endsWith(">"),
+      down: i % 2 === 0,
+    })),
+  }));
+  const COUNTS = ["1", "&", "2", "&", "3", "&", "4", "&"];
+  const SCORED_BARS = [1, 2, 3, 4];
+  const CHORD_LOW = ["A2", "E3", "A3", "C4", "E4"];
+
+  let unlocked = 1, level = 0, best = {}, mode = null, finished = false;
+  let expected = [], played = [], scoreStart = 0, spb = 1, lastPassed = false;
+  const session = { runs: 0, bars: 0, clean: 0, offsets: [], matched: 0, notes: 0, missed: [] };
+
+  lab.sound.load("steel-guitar", "drums");
+
+  // ---- Pattern display ----
+  PATTERNS.forEach((p, i) => {
+    const o = document.createElement("option");
+    o.value = i;
+    $("level").append(o);
+  });
+  function fillSelect() {
+    [...$("level").options].forEach((o, i) => {
+      o.textContent = `${i + 1}. ${PATTERNS[i].name}${i < unlocked ? "" : " 🔒"}`;
+      o.disabled = i >= unlocked;
+    });
+    $("level").value = level;
+    $("st-unlocked").textContent = `${unlocked}/${PATTERNS.length}`;
+    $("st-best").textContent = best[level] ? best[level] : "–";
+  }
+  function drawCells() {
+    const pat = PATTERNS[level];
+    $("tip").textContent = pat.tip;
+    $("cells").replaceChildren(...pat.slots.map((s, i) => {
+      const c = document.createElement("div");
+      c.className = `cell${s.rest ? " rest" : ""}${s.accent ? " accent" : ""}`;
+      c.setAttribute("aria-label", s.rest ? "rest" : `${s.down ? "down" : "up"}${s.accent ? " accent" : ""}`);
+      c.innerHTML = `<span class="cnt">${COUNTS[i]}</span><span class="arrow">${s.rest ? "–" : s.down ? "↓" : "↑"}</span><span class="acc">${s.accent ? "&gt;" : ""}</span><span class="ms"></span>`;
+      return c;
+    }));
+  }
+  const cellEls = () => [...$("cells").children];
+  function playhead(step) {
+    cellEls().forEach((c, i) => c.classList.toggle("now", i === step));
+  }
+
+  // ---- Guitar sound ----
+  function strum(slot, time, down, accent) {
+    const notes = down ? CHORD_LOW : CHORD_LOW.slice(1).reverse();
+    const velocity = accent ? 0.95 : down ? 0.65 : 0.5;
+    notes.forEach((n, i) =>
+      lab.sound.note(n, "4n", time + i * 0.012, { instrument: "steel-guitar", velocity: velocity * (down ? 1 : 0.9) }));
+  }
+
+  // ---- Scoring ----
+  function match(live) {
+    const gap = (spb / 2) * 1000;
+    return lab.score.match(expected, played.filter((t) => t >= scoreStart - 0.15), {
+      goodMs: 30,
+      okMs: 70,
+      missMs: Math.min(150, gap * 0.4),
+      ...(live ? { now: lab.clock.inputTime() } : {}),
+    });
+  }
+  function showMs(result) {
+    const perSlot = cellEls().map(() => ({ offs: [], miss: false }));
+    for (const r of result?.results ?? []) {
+      if (r.rating === "pending") continue;
+      if (r.offsetMs === null) perSlot[r.id].miss = true;
+      else perSlot[r.id].offs.push(r.offsetMs);
+    }
+    cellEls().forEach((c, i) => {
+      const el = c.querySelector(".ms");
+      const { offs, miss } = perSlot[i];
+      el.className = "ms";
+      if (offs.length) {
+        const mean = Math.round(offs.reduce((a, b) => a + b, 0) / offs.length);
+        const abs = Math.abs(mean);
+        el.textContent = `${mean > 0 ? "+" : mean < 0 ? "−" : ""}${abs}`;
+        el.classList.add(abs <= 30 ? "good" : abs <= 70 ? "ok" : "off");
+      } else if (miss) {
+        el.textContent = "miss";
+        el.classList.add("miss");
+      } else el.textContent = "";
+    });
+  }
+  function barStats(result) {
+    return SCORED_BARS.map((b) => {
+      const rs = result.results.filter((r) => r.bar === b);
+      const miss = rs.filter((r) => r.rating === "missed").length;
+      const extra = result.extras.filter((e) => e.bar === b).length;
+      const offs = rs.filter((r) => r.offsetMs !== null).map((r) => Math.abs(r.offsetMs));
+      const avg = offs.length ? offs.reduce((a, b2) => a + b2, 0) / offs.length : null;
+      return { miss, extra, avg, clean: miss === 0 && extra === 0 && avg !== null && avg <= 50 };
+    });
+  }
+
+  // ---- Clock ----
+  lab.clock.onBeat(({ time, beat, bar, bpm, countingIn }) => {
+    spb = 60 / bpm;
+    const scoring = mode === "strum" && bar >= 1;
+    if (scoring && !$("click").checked) return;
+    lab.sound.click(time, { accent: beat === 0, volume: scoring ? 0.35 : 0.5, sound: "woodblock" });
+  }, { duringCountIn: true });
+
+  lab.clock.every("8n", ({ time, bar, step, bpm, countingIn, ui }) => {
+    if (countingIn || bar < 0 || !mode) return;
+    spb = 60 / bpm;
+    const slots = PATTERNS[level].slots;
+    const slot = slots[step];
+    if (mode === "hear") {
+      if (bar >= 2) { if (step === 0) ui(() => lab.clock.stop()); return; }
+      if (!slot.rest) strum(slot, time, slot.down, slot.accent);
+      ui(() => playhead(step));
+      return;
+    }
+    // strum mode: bar 0 is the demo, bars 1-4 are scored, bar 5 ends it
+    if (bar === 0) {
+      if (!slot.rest) strum(slot, time, slot.down, slot.accent);
+    } else if (SCORED_BARS.includes(bar)) {
+      if (bar === 1 && step === 0) scoreStart = time;
+      if (!slot.rest) expected.push({ time, bar, id: step });
+    } else if (step === 0) {
+      finished = true;
+      ui(() => lab.clock.stop());
+      return;
+    }
+    ui(() => {
+      playhead(step);
+      if (step === 0) {
+        $("result").textContent = bar === 0 ? "Listen: the guitar plays it once." : `Your turn: bar ${bar} of ${SCORED_BARS.length}`;
+        if (bar === 1) { lab.announce("Your turn"); showMs(null); }
+      }
+    });
+  });
+
+  function onset(time) {
+    if (mode !== "strum" || !lab.clock.running) return;
+    played.push(time);
+    if (expected.length && time >= scoreStart - 0.15) showMs(match(true));
+  }
+  lab.mic.onOnset((o) => onset(o.time));
+
+  // ---- Run control ----
+  function setButtons() {
+    $("hear").textContent = mode === "hear" ? "Stop" : "Hear it";
+    $("go").textContent = mode === "strum" ? "Stop" : "Strum along";
+    $("hear").disabled = mode === "strum";
+    $("go").disabled = mode === "hear";
+  }
+  async function begin(next) {
+    if (lab.clock.running) { lab.clock.stop(); return; }
+    expected = []; played = []; finished = false; scoreStart = Infinity;
+    $("bump").hidden = true;
+    showMs(null);
+    if (next === "strum") {
+      try { await lab.mic.start(); }
+      catch (e) { $("result").textContent = e.message; lab.announce(e.message); return; }
+      $("result").textContent = "Headphones on? One bar of count-in, then the guitar shows it.";
+    } else $("result").textContent = "Listen to the pattern twice.";
+    mode = next;
+    setButtons();
+    await lab.clock.start({ countIn: 1 });
+  }
+  $("hear").addEventListener("click", () => begin("hear"));
+  $("go").addEventListener("click", () => begin("strum"));
+
+  lab.clock.on("stop", () => {
+    const was = mode;
+    mode = null;
+    playhead(-1);
+    setButtons();
+    if (was === "strum") lab.mic.stop();
+    if (was !== "strum") return;
+    if (!finished || !expected.length) {
+      $("result").textContent = "Stopped early, so that run wasn't scored.";
+      return;
+    }
+    const result = match(false);
+    showMs(result);
+    const bars = barStats(result);
+    const clean = bars.filter((b) => b.clean).length;
+    const lean = result.meanOffsetMs ?? 0;
+    const way = Math.abs(lean) < 8 ? "right in the middle of the beat" : lean < 0 ? `rushing by ${Math.abs(lean)} ms` : `dragging by ${lean} ms`;
+    const extras = result.extra;
+    let text = `${clean} of ${bars.length} bars clean. Average ${result.meanAbsOffsetMs ?? "–"} ms off, ${way}.` +
+      (result.missed ? ` ${result.missed} missed strum${result.missed > 1 ? "s" : ""}.` : "") +
+      (extras ? ` ${extras} extra strum${extras > 1 ? "s" : ""}: remember the rests.` : "");
+    $("st-clean").textContent = `${clean}/${bars.length}`;
+    const bpm = Math.round(lab.clock.bpm);
+    if (clean >= 3) {
+      if (!best[level] || bpm > best[level]) best[level] = bpm;
+      if (level + 1 === unlocked && unlocked < PATTERNS.length) {
+        unlocked += 1;
+        text += ` Pattern ${unlocked} unlocked!`;
+      }
+      $("bump").textContent = `Try ${Math.min(140, bpm + 5)} BPM`;
+      $("bump").hidden = bpm >= 140;
+    } else text += " Three clean bars unlock the next pattern.";
+    $("result").textContent = text;
+    lab.announce(text);
+    fillSelect();
+
+    session.runs += 1;
+    session.bars += bars.length;
+    session.clean += clean;
+    session.matched += result.matched;
+    session.notes += result.notes;
+    session.offsets.push(...result.results.filter((r) => r.offsetMs !== null).map((r) => r.offsetMs));
+    if (clean < 3 && !session.missed.includes(PATTERNS[level].name)) session.missed.push(PATTERNS[level].name);
+    const avg = session.offsets.length ? Math.round(session.offsets.reduce((a, b) => a + Math.abs(b), 0) / session.offsets.length) : null;
+    lab.result({
+      summary: `${session.clean} of ${session.bars} bars clean, pattern ${level + 1} at ${bpm} BPM${avg !== null ? `, ${avg} ms average` : ""}`,
+      attempts: session.notes,
+      correct: session.matched,
+      reps: session.clean,
+      measurements: { "average ms off": avg ?? 0, "tempo BPM": bpm, "patterns unlocked": unlocked },
+      missed: session.missed,
+    });
+    persist();
+  });
+
+  $("bump").addEventListener("click", () => {
+    lab.clock.bpm = Math.min(140, Math.round(lab.clock.bpm) + 5);
+    $("bump").hidden = true;
+    persist();
+  });
+  $("level").addEventListener("change", () => {
+    if (lab.clock.running) lab.clock.stop();
+    level = Number($("level").value);
+    drawCells();
+    fillSelect();
+    $("st-clean").textContent = "–";
+    $("result").textContent = "Press Hear it, then Strum along.";
+    persist();
+  });
+  $("click").addEventListener("change", persist);
+  document.querySelector("lab-tempo").addEventListener("change", () => setTimeout(persist, 400));
+
+  // ---- Mic timing ----
+  function showLatency() {
+    const ms = Math.round(lab.mic.latency * 1000);
+    $("latency").textContent = ms ? `Mic timing corrected by ${ms} ms.` : "Mic timing not measured on this device.";
+    $("calibrate").textContent = ms ? "Measure again" : "Measure mic timing";
+  }
+  $("calibrate").addEventListener("click", async () => {
+    lab.clock.stop();
+    $("calibrate").disabled = true;
+    $("latency").textContent = "Speakers on, no headphones, stay quiet: listening for 8 clicks…";
+    try {
+      const r = await lab.mic.calibrate();
+      showLatency();
+      if (!r.ok) $("latency").textContent = r.message;
+    } catch (e) {
+      $("latency").textContent = e.message;
+    } finally {
+      $("calibrate").disabled = false;
+    }
+  });
+
+  function persist() {
+    lab.save({ unlocked, level, best, bpm: Math.round(lab.clock.bpm), click: $("click").checked });
+  }
+
+  lab.load().then((saved) => {
+    unlocked = Math.min(PATTERNS.length, Math.max(1, saved?.unlocked ?? 1));
+    best = saved?.best ?? {};
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    // A routine may ask for a pattern that isn't unlocked yet; it opens it anyway.
+    level = Math.min(PATTERNS.length, Math.max(1, Number(start.level) || 1)) - 1;
+    if (lab.settings.preset) unlocked = Math.max(unlocked, level + 1);
+    lab.clock.bpm = Number(start.bpm) || 60;
+    $("click").checked = start.click !== false;
+    fillSelect();
+    drawCells();
+    showLatency();
+  });
+  fillSelect();
+  drawCells();
+  setButtons();
+</script>

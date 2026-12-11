@@ -81,7 +81,8 @@ export function ModelLab({ db }: { db: Firestore | null }) {
   }
   useEffect(() => {
     void refreshRuns();
-  }, [db]); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refreshRuns is rebuilt each render; load the runs only when db changes
+  }, [db]);
 
   useEffect(() => {
     if (!selected) return;

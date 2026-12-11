@@ -660,6 +660,42 @@ function createLab(host: LabHost) {
     async load<T = unknown>(): Promise<T | null> {
       return ((await host.request("storage.load")) ?? null) as T | null;
     },
+
+    /**
+     * What the tools merged into this one saved before the merge, by their old ids
+     * ({ "scale-reader": { … } }); {} for every other tool. The app decides which ids, from its
+     * list of retired templates, so a tool can't read another's progress. Read only: save as usual.
+     */
+    async carried(): Promise<Record<string, unknown>> {
+      const found = await host.request("storage.carried");
+      return found && typeof found === "object"
+        ? (found as Record<string, unknown>)
+        : {};
+    },
+
+    /**
+     * Whether this page can open the built-in template `file` (lab.openTool). False in the workshop, a
+     * routine, the community and for tools built with AI: show the button only when true.
+     */
+    async canOpenTool(file: string): Promise<boolean> {
+      return (await host.request("tool.open", { file, check: true })) === true;
+    },
+
+    /**
+     * After a press: leaves this tool for the built-in template `file`, opened with `settings` (as a
+     * shared settings link). Resolves false when the page can't.
+     */
+    async openTool(
+      file: string,
+      settings?: Record<string, string | number | boolean>,
+    ): Promise<boolean> {
+      return (
+        (await host.request("tool.open", {
+          file,
+          ...(settings ? { settings } : {}),
+        })) === true
+      );
+    },
   };
   pageShownFor.set(lab, recovery.pageShown);
   return lab;

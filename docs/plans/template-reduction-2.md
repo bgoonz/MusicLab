@@ -1,6 +1,6 @@
 # Template reduction, round 2 (11 December 2026)
 
-Status: **planned, not started.** Nothing here is built. Bryan reviews this plan first.
+Status: **Tasks 1 to 6 and 8 to 10 done** on `claude/template-reduction-2` (worktree `.claude/worktrees/template-reduction-2`), started 11 December at Bryan's request; 29 templates. Task 7 waits for round 1's Task 11. Decisions below were taken at the plan's recommendations; see Notes.
 
 Round 1 ([template-reduction.md](template-reduction.md)) took the templates from 51 to 37. This round
 merges tools that do the same job, from 37 to **28** (or 27, see Task 9). Do the tasks in order, one at
@@ -344,16 +344,16 @@ Commit for A: `Staff Reader and Staff Writer link to each other on the same subj
 
 ## Progress
 
-- [ ] Task 1: saved progress follows a retired tool
-- [ ] Task 2: AI builder examples outside the template list
-- [ ] Task 3: Ear Trainer
-- [ ] Task 4: Fretboard Finder into Fretboard Shapes
-- [ ] Task 5: Timing Trainer
-- [ ] Task 6: Wait-Mode into Play It as Written
-- [ ] Task 7: Loop a Passage (after round 1's Task 11)
-- [ ] Task 8: settings limit to 24, Scale Reader into the Reader
-- [ ] Task 9: Staff Writer (A or B, Bryan decides)
-- [ ] Task 10: pictures, docs, full checks, handoff
+- [x] Task 1: saved progress follows a retired tool
+- [x] Task 2: AI builder examples outside the template list
+- [x] Task 3: Ear Trainer
+- [x] Task 4: Fretboard Finder into Fretboard Shapes
+- [x] Task 5: Timing Trainer
+- [x] Task 6: Wait-Mode into Play It as Written
+- [ ] Task 7: Loop a Passage (after round 1's Task 11; nobody has Task 11 yet)
+- [x] Task 8: settings limit to 24, Scale Reader into the Reader
+- [x] Task 9: Staff Writer (A or B, Bryan decides)
+- [x] Task 10: pictures, docs, full checks, handoff
 
 ## Who should do which task
 
@@ -374,3 +374,295 @@ Each merge takes longer than it looks: round 1's two merges were most of that ro
 
 _Whoever does a task writes here: the "nothing is lost" list for that task, anything that didn't match
 this plan, and what wasn't checked._
+
+### Task 1 (done)
+
+- Saved progress is one entry per storage key (`practice-lab:progress:<id>` on the device, the same id
+  in Firestore when signed in). A template opened as itself uses its file name as the key.
+- New `lab.carried()` (SDK) and `storage.carried` (protocol): the app answers with the saved progress
+  of every template `retiredInto(file)` lists (`apps/web/src/library/templates.ts`, follows chains), and
+  only for a template opened as itself (no `storageKey`). A tool can't name ids. Not in REFERENCE.md
+  (listed in `UNDOCUMENTED`): AI-built tools never have retired templates, and the prompt stays the same.
+- A merge wrapper copies an old tool's data into a mode that has none of its own, then saves; its own
+  data wins after that. The old entry is never deleted, except by the tool bar's Reset, which now also
+  clears the retired ids (otherwise a reset would bring the old scores back).
+- Done for round 1 too: Note Reader (`interval-reader`, `chord-reader`) and Key Signatures
+  (`key-signature-writer`). Two e2e tests in `merge-note-reader.spec.ts`; Key Signatures has none of its
+  own (same code).
+- `lab.memory` shelves are also keyed by tool id, but none of the tools retired in this round uses
+  them (only the survivors `interval-ear` and `sight-reading-listen` do), so nothing to carry.
+- Needs the sandbox deployed with the app (SDK change). On an older sandbox `lab.carried` is missing
+  and the wrappers skip it.
+
+### The merge scripts (for Tasks 3 to 8)
+
+- `scripts/merges/merge_template.py` builds a merged template from the old files as they were at a
+  commit (`git show`), so a spec can be run again after the old files are gone. One spec per merged
+  template in `scripts/merges/` (`fretboard_shapes.py` first). Its docstring says what the wrapper does.
+  Differences from round 1's throwaway scripts: the harness parameter is `__mode` (an old script may
+  declare its own `mode`), `lab.clock`/`video`/`media`/`audio` listeners and `lab.clock.every` are tracked
+  too, leaving a mode stops the clock and all sound, and MutationObservers an old script makes are
+  disconnected with it. Saved data is `{ <attr>, slots: { mode: data } }`.
+- `scripts/merges/retire.py` does the checklist for one retired file, including moving its search words to
+  the survivor, pointing templates retired into it at the survivor, and redirects that carry the old
+  tool's preset as `?settings=` (tool/settings-link.ts), so an old address opens the right mode.
+- Mode buttons carry `data-switch="<mode>"` for tests.
+
+### Task 3 (done)
+
+- Built by `scripts/merges/ear_trainer.py` (`merge_template.py`). Title "Ear Trainer" (decision 6).
+  Switch **Intervals · Chords · Scales · Progressions**, setting `hear`, default `intervals`. Each
+  mode is the old tool whole, with its own saved slot. Intervals' slot is what `interval-ear` saved
+  before; Chords, Scales and Progressions start from what their old tools saved (`lab.carried`).
+- Settings (14) as planned, labels starting with the mode. `RETIRED_PRESETS` and `RETIRED_KEYS` as
+  planned (routines.test.ts). The starter routine's Ear Trainer drill names `hear: "intervals"`.
+- Size: 89,000 bytes, not the 73,000 the plan guessed (the four scripts plus the switch). Under the
+  256,000 limit.
+- Redirects: the three old `/practice/…` addresses and `/templates/…` open the right mode.
+- Public page: title "Ear Training: Intervals, Chords, Scales and Progressions"; its search title is
+  "Interval and Chord Ear Training", so the tab title stays under 60 characters. Every search word
+  of the three moved to `interval-ear`'s list.
+- The plan was wrong about `lab.memory`: none of the four uses it. Each mode keeps its own
+  `lab.tally` in its own slot, so accuracy tables and weighting stay per mode.
+- **The one small change.** The review list (`lab.review`, names missed in recent routines) is kept
+  per tool, and the four now share one tool. A name two modes both use comes back in both: "Major"
+  (a chord and a scale), "Phrygian" and "Mixolydian" (a scale and a progression). That only makes
+  those come up a little more often in the other mode. Scores are not shared.
+- `PopularTools.tsx`: the home page's "chord ear training" card now shows Staff Reader
+  (`note-reading-practice`), so the Ear Trainer isn't listed twice. **For Bryan**: swap it for
+  another tool if you prefer. The Fretboard card now points at Shapes' page (Task 4 missed it).
+- Nothing lost: every control of the three (types and custom set, how to play, voicing, weighted,
+  fixed root, auto next, drone, genre, start, substitutions, band, tempo, Stop) is the same markup in
+  its mode. Tests moved to their modes: competitor-templates, friction-ear, theory-hints,
+  templates.spec, hints.test, template-match.test. New in merge-round-2.spec.ts: all four buttons on
+  the first screen on a laptop and a phone, each mode asks its own question, leaving Progressions
+  while it plays stops the band, carried progress, the old addresses.
+
+### Task 2 (done, because Task 3 needed it)
+
+- `interval-ear` is one of the AI builder's curated examples, and the merge made it five times
+  longer, so the curated prompt grew past its size checks. The curated arms now show its one-tool
+  version from before the merge, kept in `packages/generator/examples/interval-ear.html` (never in
+  the Library, not a template). `GeneratorSources.examples` carries the folder; `examplesFor` swaps
+  it in for the curated arms only (the "full" arm shows templates as shipped). The Worker, the local
+  server, the in-browser builder and the bench all load it. A test checks each file there is a
+  curated example whose template still exists.
+- If a later merge makes another curated example longer, put its old version in the same folder.
+
+### Task 10 (done)
+
+- Count: 29 templates. 28 once Task 7 is done (Task 9 was option A).
+- Pictures re-shot: Ear Trainer (new headline), Timing Trainer, Play It as Written, Staff Reader and
+  Fretboard Shapes; their thumbnails made again. Crops unchanged: each is the tool's own area, without
+  the switch.
+- `npm run bench -- --dry`: 24 calls, all fixtures built, $0.00. `p-chord-load` and `p-offbeat-save`
+  now start from the merged files (`interval-ear.html`, `gap-click-ramp.html`).
+- Checks: typecheck clean; `npx vitest run --maxWorkers=4` 2,330 passed; the Worker's vitest 283
+  passed; `npx playwright test --workers=2` 783 passed, 5 skipped, 3 failed. Run alone, the Ear
+  Trainer's "scale ear: accuracy per scale" and public.spec's canonical link pass. looper-overdub's
+  "Pause stops the loop where it is" fails 2 of 5 alone too: nothing on this branch runs in the Looper
+  (no tool was retired into it, the phone panel change returns at once on a laptop), and the Looper,
+  its SDK code and the test are the same on main. Not run on main to confirm.
+- `docs/plans/app-store-listing.md`: the App Store's screen 3 shows Gap Click Ramp by its old name until
+  it is re-taken (it needs the iPhone build). Nothing else in `docs/features/` or the listing names a
+  retired tool.
+- `apps/mobile` names Gap Click Ramp only in comments about the iPhone audio-session fix of 10 December: left as
+  history.
+- The starter routine's first drill is titled "Ear Trainer" (was "Interval Ear Trainer"), and the About
+  page's demo says "the Ear Trainer, on intervals".
+- **Merging with main:** T3 is on main now. A trial merge (`git merge-tree`, nothing changed) conflicts in
+  `apps/web/src/library/PracticePage.tsx`, `packages/generator/src/prompt.ts`, `scripts/bench-plan.ts`
+  and four docs. T3's `sdk-names.ts` is generated from the SDK and checked by
+  `reference-coverage.test.ts`, so after the merge it must be regenerated (it gains `openTool` and
+  `canOpenTool`): `UPDATE_SDK_NAMES=1 npx vitest run packages/sdk/src/reference-coverage.test.ts`, then
+  `npx prettier --write packages/generator/src/sdk-names.ts`. Listing them there only lets an AI-built
+  tool's call pass the made-up-name check; the app still refuses it outside built-in templates.
+- **Also at the merge: T3's lean prompt.** Its `LEAN_DEFAULT_EXAMPLES` are `gap-click-ramp.html` and
+  `interval-ear.html`, read from the template folder, which now holds the merged files (57,700 and
+  89,400 bytes; the one-tool versions are 23,500 and 17,100). With its 100,000-character cap it would
+  send the Timing Trainer alone. In `lean-prompt.ts`, give `leanExamples` the one-tool versions, as
+  `examplesFor` does for the curated arm:
+  `leanExamples(text, caps, sources.templates.map((t) => sources.examples?.find((e) => e.file === t.file) ?? t), brief?.examples)`.
+
+### Review fixes (11 December)
+
+The orchestrator's review before the merge found three things. Each was checked, then fixed.
+
+- **An address that names only the mode set aside saved settings in every mode.** The SDK sets
+  `lab.settings.preset` whenever the app sends settings, and the app fills in every key. Each merged
+  tool's `settingsFor` gave that to every mode. So an old address or old routine drill that names only
+  the mode (`{"drill":"offbeats"}`) opened every mode on its defaults, not on the musician's saved or
+  carried settings, and Silent bars dropped its saved accents. Now a mode is preset only when a setting
+  it reads, other than the mode picker, differs from the default (`PRESET_*` in `merge_template.py`;
+  the same in `staff_reader.py`, and by hand in round 1's Key Signature Reader, now version 6). A shared
+  link carries only the keys it changed, so for links this is exact. A routine stores every key, so a
+  routine drill whose mode settings are all at their defaults now starts from the musician's own
+  settings, not the defaults. The five round-2 files keep their version: they are already one above
+  main's, and the branch was never live.
+- **Old copies piled up in the phone Settings panel** (`packages/sdk/src/ui/panel.ts`). A tool that draws
+  its settings again with innerHTML left the old copy in the panel, with the same ids. The panel now
+  forgets an entry whose place in the tool is gone, and removes the copy if it is still in the panel.
+  Merged tools were not affected: their switch takes a mode's settings out itself.
+- **`lab.openTool` could open any template id**, retired ones too, which leads to a page that's gone. It
+  now opens only the partner: Staff Reader and Staff Writer open each other (`PARTNERS` in
+  `apps/web/src/tool/open-template.ts`).
+- Tests: merge-round-2.spec has the Timing Trainer opened from an address that names only the drill,
+  and merge-round-2-phone.spec a tool that draws its settings again. Both fail on the old code (bpm 80
+  for 104; three copies for one). open-template.test refuses anything but the partner.
+- Checks: typecheck clean; vitest 2,331 passed; `npx playwright test --workers=2` 784 passed, 5 skipped,
+  4 failed. Run alone, 3 times each, all four pass: chord quality ear and the tab riff trainer (a click
+  that didn't land), looper-overdub's Pause, and polyrhythm-clap's microphone scoring.
+
+### Task 6 (done)
+
+- Built by `scripts/merges/play_as_written.py`. Switch **Tunes · Wait for me**, setting `play`, default
+  `tunes`. 16 settings as planned; Wait for me's labels start "Wait for me:", Tunes' "Tunes:".
+- The shared `input`: Wait for me listens to a MIDI keyboard only when it isn't using the microphone,
+  so Tunes' `midi` and `keys` both become its `keys` (a MIDI keyboard or the keys on screen), as before.
+- Switching stops what the mode left running: both listen through `lab.reading.listen`, which the
+  harness doesn't track, so each mode stops its listener when left. Wait for me's phone check (smaller
+  staves on a phone) is dropped with its mode too.
+- **On a phone the switch is at the top of the Settings panel**, as Fretboard Shapes' is: both old tools
+  filled a phone screen exactly, and a switch row of its own put Tunes 9 px and Wait for me 27 px past
+  it. Putting the switch at the start of a row they already have was tried and dropped: it squeezed
+  the tune's name out of sight in Tunes and pushed Hear it onto a second row in Wait for me. Wider
+  screens keep the switch on its own row. **For Bryan:** on a phone, Wait for me is one tap further
+  (Settings, then Wait for me); the old address still opens it directly.
+- Inside Wait for me, its own Mode setting still reads "Wait for me · Play in time", the old tool's
+  words. Left as it was; a rename is a small follow-up if it reads oddly next to the switch.
+- Size: 104,300 bytes (the plan guessed 86,000), under the 256,000 limit. The AI builder's curated
+  example is the one-tool `sight-reading-listen.html` in `packages/generator/examples/`.
+- Wait-Mode's unit test is now `templates/wait-for-me.test.ts`, reading the merged file. Prettier
+  wraps the built-in tunes over several lines in the merged file, so `sight-reading-listen.test.ts`
+  and `sight-reading-live.test.ts` read them either way; the first now checks the tune setting's
+  options by parsing the manifest.
+- Its public page text moved into Play It as Written's (search details 1,164 characters; its
+  `trains` line names Wait for me). Redirects: `/practice/piano-wait-mode-play-along` and the old
+  `/templates/…` addresses open Wait for me.
+- Nothing lost: every control of Wait-Mode Play-Along (Passage, Hand, Mode, Tempo, Play the other hand
+  for me, Show the keys, Play on, the MIDI sound, another octave counts; Start, Stop, Start over, Hear
+  it; Step, Wrong notes, Best and the per-passage bests it saves) is the same markup in Wait for me.
+  Shown by: friction-playalong (first screen, Start/Stop/Resume/Start over), templates.spec (waits for
+  each note and chord, then scores playing in time), wait-mode-mic (the microphone, bleed, octaves),
+  merge-round-2 (its saved bests and hand come across).
+- Tests moved: friction-playalong, wait-mode-mic, templates.spec, mic-audio-session (Play It as Written
+  was already listed). New in merge-round-2.spec.ts: both one press away, leaving Tunes while it plays
+  stops the metronome, Wait-Mode's saved progress, the old address; phone-fit checks Wait for me, and
+  merge-round-2-phone.spec.ts switches both ways from the phone's Settings panel.
+
+### Task 5 (done)
+
+- Built by `scripts/merges/timing_trainer.py`. Title "Timing Trainer" (decision 6). Switch **Silent
+  bars · Offbeats · Tempo switch**, setting `drill`, default `gaps`. Each drill is the old tool whole,
+  with its own saved slot; Offbeats and Tempo switch start from what their old tools saved. Standard
+  Metronome stays apart; its Advanced card now names the Timing Trainer (version 4).
+- **Built differently from the plan, nothing lost: 19 settings, not 16.** The plan shared Offbeats'
+  tempo and Tempo switch's target with `bpm`, and the two `bars`, only to fit the old limit of 16. With
+  24 (Task 8) each drill keeps its own, so no value is clamped and each keeps its default: Offbeats'
+  tempo (40–200) is `offbeatBpm` and its bars per offbeat `offbeatBars`; Tempo switch keeps `target`
+  (55–185, default 90) and its phrase length is `switchBars`. Labels start with the drill.
+  `RETIRED_KEYS`: `offbeat-click-ladder` `{ bpm: "offbeatBpm", bars: "offbeatBars" }`,
+  `tempo-switch-practice` `{ bars: "switchBars" }`. `RETIRED_PRESETS`: `{ drill: "offbeats" }`,
+  `{ drill: "switch" }` (no `bpm: 90`: Tempo switch's own default is kept).
+- Each drill keeps its own tempo: each sets the clock from its own slot when opened. Silent bars can set
+  2 to 7 beats a bar; Offbeats and Tempo switch set the clock back to 4 when opened (the old tools
+  assumed it).
+- Size: 57,700 bytes (the plan guessed 43,000), under the 256,000 limit. The AI builder's curated
+  example is the one-tool `gap-click-ramp.html` in `packages/generator/examples/` (Task 2's folder).
+- The measured landing page stays `/practice/metronome-with-silent-bars`. Its title is now "Metronome
+  with Silent Bars – Timing Trainer"; its text adds a line on the other two drills; its search words
+  include both old tools'. The pilot's `practice_start`/`practice_activated` and
+  `practice_begin`/`practice_qualified` read only Silent bars' "silent-bar cycle", so the other drills
+  can't trigger them. **For Bryan:** the Ear Trainer's milestone (five answers) now counts answers in
+  any of its modes; `template_version` 7 tells old from new.
+- Redirects: `/practice/offbeat-click-metronome`, `/practice/tempo-switch-practice` and the old
+  `/templates/…` addresses open the right drill.
+- Nothing lost: every control of the two (tempo, bars, click position, reference beat; target, how far
+  apart, phrase length, clicks, Clean / Needs work, Repeat) is the same markup in its drill. Tests moved:
+  friction-timing (first screens, Tempo switch), metronomes (Offbeats), offline (opens Offbeats the way
+  the old address does), templates.spec, library, mic-audio-session. New in merge-round-2.spec.ts: the
+  three drills, leaving a drill while it plays stops the click, each keeps its own tempo and meter,
+  carried settings, the old addresses; phone-fit checks both other drills.
+- `packages/generator/src/structure.test.ts` checked "more than 30 templates" to know the folder was
+  read; now "more than 20".
+- The merge harness now passes an assignment such as `lab.clock.bpm = 90` on to the real clock. Before,
+  a mode's assignment was lost, so Offbeats and Tempo switch never set their tempo. None of the tools
+  merged earlier assigns one (checked), so they are unchanged.
+
+### Task 4 (done)
+
+- Built differently from the plan, nothing lost: the top switch is **Shapes · Find notes**, each a whole
+  tool. Find notes is Fretboard Finder unchanged, with its own Name it / Find it switch. Shapes keeps its
+  Notes / Intervals / Chords. So "Name it" exists twice (Find notes, and Shapes' Notes). **For Bryan**:
+  once tried, one of them could go; nothing was dropped here.
+- Settings (16): `tool`; Shapes' 12 (labels start "Shapes:", instrument and note names shared);
+  `finderMode`, `finderFrets` (Finder's own 3–12, default 5) and `finderPlay`. Instrument is shared; Find
+  notes has no banjo, so banjo means guitar there.
+- `RETIRED_PRESETS`: `{ tool: "finder" }`. `RETIRED_KEYS`: `{ mode: "finderMode", maxFret: "finderFrets",
+play: "finderPlay" }` (routines.test.ts).
+- Phone: the switch row cost 57 px and Shapes had none to spare (phone-fit). On a phone, in Shapes, the
+  switch is in the Settings panel beside Shapes' own "What to practise" (which was already there); in
+  Find notes it's on screen. `merge-round-2-phone.spec.ts` covers it.
+- Title kept ("Fretboard Shapes", decision 6 didn't list it). Its public page now reads "Learn the Guitar
+  Fretboard – Notes, Intervals, Chords"; the old `guitar-fretboard-notes` address redirects to it in Find
+  notes. Decision 2 (which address survives) was taken as the plan's default: Shapes' address.
+- Manifest gains `microphone` (asked only when Find it listens). The tuner offer follows the permission,
+  as Finder had it.
+- Nothing is lost list: every Finder control (`#mode-name`, `#mode-find`, `#listen`, `#reveal`, `#next`,
+  `#names`, `#accuracy`, `#weighted`, `#instrument`, `#strings`, `#maxFret`, `#play`, `#pairHint`) is the
+  same markup in Find notes; its saved fields (`best`, `tally`, `weighted`, `strings`, settings) are its
+  slot, carried from `fretboard-finder`. Tests moved: competitor-templates (Find it, strings, bass and
+  ukulele), friction-reading (opens on the question; fits a phone; waits for Next), theory-hints (hint
+  line), templates.spec (strings numbered, inlays, keys), mic-audio-session. New: merge-round-2.spec.ts
+  (switching, carried progress, old address) and the phone spec.
+
+### Task 8 (done)
+
+- Settings limit 24 (`MAX_SETTINGS` in `packages/protocol/src/settings.ts`, with a test). For every
+  tool, AI-built ones too (decision 4 at its default). REFERENCE.md says "up to 24". The share link's
+  length cap grew to match (`settings-link.ts`, 9,000 characters). The Worker checks manifests with the
+  same package: **deploy the Worker with the app**, or an AI-built tool with 17 to 24 settings is
+  refused by the old Worker.
+- Built by `scripts/merges/staff_reader.py`: it adds Scales to the round 1 Reader (its own harness,
+  `#read-switch`, `data-read`) instead of rebuilding with `merge_template.py`. Scales is Scale Reader
+  whole, with its own slot, carried from `scale-reader`.
+- Title "Staff Reader" (decision 6). Switch **Notes · Intervals · Scales · Chords**. The buttons are a
+  little narrower so the switch, the buttons and the stats keep one row at 1280 px (the "keys on the
+  first screen" test was 1.4 px over) and the switch fits one row at 375 px.
+- Settings (22): the Reader's 16, `scaleTypes`, `scaleDirection`, and back from round 1 `keyMost`
+  (Scales can use 0, the others start at 1), `names` (Scales and Chords), `answer` (Intervals),
+  `voicing` (Chords). Labels start with the mode they belong to. On a phone the form is long but
+  reads in order.
+- `RETIRED_PRESETS`: `{ read: "scales", race: "60s" }`. `RETIRED_KEYS`: `{ types: "scaleTypes",
+direction: "scaleDirection", challenge: "race" }`. A routine's `20q` is not a Reader value and falls
+  back to `20` (20 questions), as round 1 did for the other two readers.
+- Redirects: `/practice/scale-identification-practice` and `/templates/scale-reader` open the Reader
+  in Scales.
+- Nothing lost: every Scale Reader control (tonic and type rows, keys, Hear it, Challenge, degrees,
+  more clefs, hear after, auto next, weighted, custom set) is the same markup in Scales; its saved
+  fields are its slot. Tests moved to Scales: staff-reading (letter keys; batch 9's challenge lock),
+  theory-hints, hints.test (scale names read from the Reader). New in merge-round-2.spec.ts: carried
+  progress and settings, switching all four with no errors, the old address.
+
+### Task 9 (done, option A)
+
+- Option A (decision 5 at the plan's recommendation): the two stay apart, 28 templates. Each has a
+  button under the tool, "Write scales instead" in the Reader and "Read chords instead" in the Writer
+  (the word follows the subject chosen), that opens the other on the same subject and clef.
+- No tool could open another before, so this adds `lab.openTool(file, settings)` and
+  `lab.canOpenTool(file)` (request `tool.open`). Left out of REFERENCE.md, so the AI builder's prompt
+  doesn't grow and AI-built tools don't use it. The app answers only for a built-in template opened as
+  itself (not a community copy), only on its own pages (`/practice/…` and `/templates/…`, through
+  `tool/open-template.ts`), only to another built-in template, and opens it only after a press in the
+  tool. In the workshop, a routine or the community the button stays hidden.
+- The other tool opens with a shared settings link, so its page says "Opened with shared settings"
+  with "Use my own settings" beside it. On a phone the button sits in the Settings panel, so the
+  screen fit is unchanged (phone-fit passes for both).
+- **Deploy**: the sandbox (SDK and protocol changed) with the app. The Worker too, for Task 8.
+- Tests: `open-template.test.ts`; `merge-round-2.spec.ts` (Reader to Writer from the practice page,
+  Writer to Reader from the template page, hidden in the workshop).
+- `packages/generator/src/prompt-variants.test.ts`: `lab.canOpenTool` and `lab.openTool` joined its
+  `LEFT_TO_THE_REFERENCE` list (the Writer calls them; the curated examples rightly don't). The
+  orchestrator OK'd the edit; T3 changes the same file, so the second branch to merge resolves. If T3's
+  `sdk-names.ts` (the builder's made-up-name check) is on main by then, check whether these two need
+  adding there.

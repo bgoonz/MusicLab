@@ -101,12 +101,12 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
   },
   {
     ...practiceRoute("gap-click-ramp"),
-    title: "Metronome with Silent Bars – Gap Click Trainer",
+    title: "Metronome with Silent Bars – Timing Trainer",
     searchTitle: "Metronome with Silent Bars",
     description:
-      "Keep time through two bars of silence and see where you land when the click comes back. Tap along to see if you rush or drag. Free, no account needed.",
+      "Keep time through two bars of silence and see where you land when the click comes back. Offbeat and three-tempo drills too. Free, no account needed.",
     trains:
-      "Steady internal time. When the click drops out, keep playing and listen for whether you arrive early, late or in time when it returns. An optional tempo ramp helps you work up to a target speed.",
+      "Steady internal time. When the click drops out, keep playing and listen for whether you arrive early, late or in time when it returns. An optional tempo ramp helps you work up to a target speed. Two more drills: hold the beat while the click moves to the offbeats, and play one phrase at three shuffled tempos.",
     example:
       "Start at 80 BPM with two bars of clicks and two silent bars. Tap quarter notes through the silence and listen for where you land when the click returns. Once you land with it three times, add a silent bar or try a 2 BPM speed increase.",
     guide: {
@@ -114,30 +114,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       label: "How to practice with a metronome that drops out",
     },
     skills: ["timing", "rhythm"],
-  },
-  {
-    ...practiceRoute("offbeat-click-ladder"),
-    title: "Offbeat Click Ladder – Displaced Click Metronome",
-    searchTitle: "Offbeat Click Metronome",
-    description:
-      "Keep playing on the beat while the click moves to the &, e, and a. Hear a quiet reference beat, then hold your pulse without it.",
-    trains:
-      "Steady quarter notes against a displaced click. A quiet wood click shows where your notes go for the first bar at each position. When the regular click returns, hear whether you stayed on the beat.",
-    example:
-      "Play quarter notes at 80 BPM with the click on & only. Keep tapping when the quiet reference drops out. Once you can land with the returning quarter-note click, try the full ladder.",
-    skills: ["timing", "rhythm"],
-  },
-  {
-    ...practiceRoute("tempo-switch-practice"),
-    title: "Tempo Switch Practice – Three-Tempo Metronome",
-    searchTitle: "Three-Tempo Practice Metronome",
-    description:
-      "Rehearse one phrase at three shuffled speeds, mark clean takes, and see which tempo needs another pass.",
-    trains:
-      "Starting a phrase in time at several speeds. Each take gets a fresh count-in. Rate its timing and accuracy to find out which tempo needs more work.",
-    example:
-      "Set a two-bar phrase at 90 BPM with a 12 BPM difference. Try it at 78, 90, and 102 BPM in shuffled order. Repeat an uneven take, or use Count-in only to see if you can finish without the click.",
-    skills: ["timing", "focus"],
   },
   {
     ...practiceRoute("chord-play-along"),
@@ -177,39 +153,15 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
   },
   {
     ...practiceRoute("interval-ear"),
-    title: "Interval Ear Training – Name the Distance Between Notes",
-    searchTitle: "Interval Ear Training",
+    title: "Ear Training: Intervals, Chords, Scales and Progressions",
+    searchTitle: "Interval and Chord Ear Training",
     description:
-      "Free interval ear training: hear two notes, ascending, descending or together, and name the interval. Track your best streak.",
+      "Free ear training: name intervals, chord qualities, scales and modes, or a chord progression a band loops. Each tracks your accuracy.",
     trains:
-      "Hearing the distance between two notes, the foundation for playing by ear, transcribing and singing in tune.",
+      "Hearing intervals, chord qualities, scales and progressions, the foundation for playing by ear, transcribing and singing in tune.",
     example:
-      "Start with just perfect fourths and fifths, ascending. When you can name ten in a row, add thirds, then switch to descending.",
-    skills: ["ear", "pitch"],
-  },
-  {
-    ...practiceRoute("chord-quality-ear"),
-    title: "Chord Ear Training – Major, Minor, Diminished, Sevenths",
-    searchTitle: "Chord Quality Ear Training",
-    description:
-      "Hear a chord and name its quality: major, minor, diminished, augmented and the common seventh chords. Broken mode plays notes one by one.",
-    trains:
-      "Recognizing chord colors by ear, so you can follow harmony when you listen, comp and transcribe.",
-    example:
-      "Begin with major and minor only, in broken mode. Add diminished and augmented, then major 7 against dominant 7, the pair most people mix up.",
-    skills: ["ear", "harmony"],
-  },
-  {
-    ...practiceRoute("scale-ear"),
-    title: "Scale and Mode Ear Training – Hear Major, Minor, Modes",
-    searchTitle: "Scale and Mode Ear Training",
-    description:
-      "Hear a scale from a random root and name it: major, minor, the modes, pentatonics and the blues scale, with an optional drone.",
-    trains:
-      "Hearing the character of each scale and mode, which helps when improvising, composing and recognizing tonality in songs.",
-    example:
-      "Pick Ionian, Dorian and Mixolydian, turn on the root drone and listen for the one note that changes the color of each.",
-    skills: ["ear", "harmony"],
+      "Start with perfect fourths and fifths, ascending. When you can name ten in a row, try Chords with major and minor, then Scales and Progressions.",
+    skills: ["ear", "pitch", "harmony"],
   },
   {
     ...practiceRoute("vocal-warm-ups"),
@@ -248,27 +200,15 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
   },
   {
     ...practiceRoute("note-reader"),
-    title: "Note, Interval and Chord Reading Practice",
-    searchTitle: "Note, Interval and Chord Reading",
+    title: "Staff Reader – Notes, Intervals, Scales and Chords",
+    searchTitle: "Note, Interval, Scale and Chord Reading",
     description:
-      "Read the staff three ways: find a note on the keyboard, name the interval between two notes, or name a chord and its inversion. Any clef.",
+      "Read the staff four ways: find a note on the keyboard, name an interval, name a written scale, or name a chord and its inversion. Any clef.",
     trains:
-      "Reading notes, intervals and chords on the staff quickly, the base of sight-reading and of harmony on the page.",
+      "Reading notes, intervals, scales and chords on the staff quickly, the base of sight-reading and of harmony on the page.",
     example:
-      "Start with Notes in treble clef and watch your average time. When it's steady, switch to Intervals, then Chords with inversions.",
-    skills: ["reading", "piano"],
-  },
-  {
-    ...practiceRoute("fretboard-finder"),
-    title: "Learn the Guitar Fretboard Notes – Fretboard Trainer",
-    searchTitle: "Guitar Fretboard Note Trainer",
-    description:
-      "Name the marked note on the guitar neck, then see every place that note appears. Focus on a range of frets.",
-    trains:
-      "Knowing the notes on every string and fret, which makes scales, chord shapes and soloing positions make sense.",
-    example:
-      "Limit the trainer to frets 0–5 on all strings. When you can answer quickly, raise Up to fret to 9, then 12.",
-    skills: ["guitar", "reading"],
+      "Start with Notes in treble clef and watch your average time. When it's steady, try Intervals, then Scales, then Chords with inversions.",
+    skills: ["reading", "piano", "harmony"],
   },
   {
     ...practiceRoute("tab-riff-trainer"),
@@ -336,7 +276,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     description:
       "Play a tune from the music on any instrument or your voice. It listens, marks each note right or wrong, and plays the passage for you after a miss.",
     trains:
-      "Turning written notes into the right sounds on your own instrument, with feedback on every note and the music played back when you slip.",
+      "Turning written notes into the right sounds on your own instrument, with feedback on every note and the music played back when you slip. Wait for me holds each note until you find it, one hand or both, before you play it in time.",
     example:
       "Pick Lightly Row, read it through, and play it with the count-in. Below 85% it plays the tune for you; listen, then try again until it's green.",
     skills: ["reading", "ear"],
@@ -352,18 +292,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example:
       "Do the key signature deck for five minutes a day with five new cards each time. In a couple of weeks most cards sit in box 4 or 5.",
     skills: ["harmony", "reading"],
-  },
-  {
-    ...practiceRoute("wait-mode-play-along"),
-    title: "Wait-Mode Piano Play-Along – Learn Note by Note",
-    searchTitle: "Wait-Mode Piano Play-Along",
-    description:
-      "Play on your own instrument: the microphone listens and the music waits for the right note. Learn each hand, then both, then play in time for a score.",
-    trains:
-      "Learning a new passage accurately before speed: the notes stay put until you find them, so you learn the right notes and fingers first, then the timing.",
-    example:
-      "Learn Ode to Joy with the right hand in wait mode until every step is clean, then the left, then both. Finish with Play in time at 60 BPM and raise it as your score passes 90.",
-    skills: ["piano", "reading"],
   },
   {
     ...practiceRoute("sing-back"),
@@ -390,18 +318,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     skills: ["timing", "rhythm"],
   },
   {
-    ...practiceRoute("pop-schema-ear"),
-    title: "Chord Progression Ear Training – Pop, Jazz, Blues, Classical, Rock",
-    searchTitle: "Chord Progression Ear Training",
-    description:
-      "Hear a progression in a random key and name it: pop, jazz, blues, classical, rock, country, Latin, gospel, film, and more.",
-    trains:
-      "Hearing the progression itself: a ii–V–I against a twelve-bar blues, a lament against a canon, a plagal vamp against a train beat.",
-    example:
-      "Pick one genre, Jazz or Blues, until you name ten in a row. Then switch to All genres. Turn on Substitutions once the plain forms are easy.",
-    skills: ["ear", "harmony"],
-  },
-  {
     ...practiceRoute("score-player"),
     title: "MusicXML Score Player – Loop, Slow Down and Play Along",
     searchTitle: "MusicXML Score Player",
@@ -423,18 +339,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example:
       "Set three-chord songs in G at 80 BPM and roll until one sits well under your fingers. Lock the IV, roll the other chords again, then play it four times. Move on to every chord in the key once the changes are clean.",
     skills: ["harmony", "rhythm", "guitar", "piano"],
-  },
-  {
-    ...practiceRoute("scale-reader"),
-    title: "Scale Identification – Name Scales on the Staff",
-    searchTitle: "Scale Identification Practice",
-    description:
-      "Name a written scale by tonic and type: major, the three minors, the modes and pentatonics. With or without a key signature, in any clef.",
-    trains:
-      "Spotting where the half steps fall and which notes are raised or lowered, so you can tell major, minor and the modes apart from the page.",
-    example:
-      "Start with major and natural minor with no key signature. Add harmonic and melodic minor, then the modes, then turn the key signature on.",
-    skills: ["reading", "harmony"],
   },
   {
     ...practiceRoute("key-signature-reader"),
@@ -462,15 +366,15 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
   },
   {
     ...practiceRoute("fretboard-shapes"),
-    title: "Fretboard Intervals and Chords – Name the Shape",
-    searchTitle: "Fretboard Interval and Chord Shapes",
+    title: "Learn the Guitar Fretboard – Notes, Intervals, Chords",
+    searchTitle: "Guitar Fretboard Notes and Shapes",
     description:
-      "Name the note, interval or chord marked on a guitar, bass, ukulele or banjo neck. Intervals up to two octaves; pick which ones, and misses come back.",
+      "Name the note, interval or chord marked on a guitar, bass, ukulele or banjo neck, or find a named note string by string. Misses come back.",
     trains:
-      "Turning the shapes under your fingers into intervals and chords you can name, on the instrument you actually play.",
+      "Knowing the notes on every string and fret, and turning the shapes under your fingers into intervals and chords you can name.",
     example:
-      "On guitar, name interval shapes on neighbouring strings up to the 7th fret. Then switch to chord shapes and name the root and quality.",
-    skills: ["guitar", "harmony"],
+      "In Find notes, learn frets 0–5 on two strings, then add strings. In Shapes, name interval shapes on neighbouring strings, then chord shapes.",
+    skills: ["guitar", "harmony", "reading"],
   },
   {
     ...practiceRoute("staff-paper"),

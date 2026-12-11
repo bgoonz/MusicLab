@@ -64,7 +64,8 @@ export function Sidebar() {
   // Arriving on one of More's pages opens it; the button can still close it there.
   useEffect(() => {
     if (onMorePage) setMoreOpen(true);
-  }, [location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only arriving on a page opens More, so the button can still close it there
+  }, [location.pathname]);
   const toggleMore = () => {
     const next = !moreOpen;
     setMoreOpen(next);

@@ -21,6 +21,8 @@ export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =
       "state",
     ],
     band: ["length", "name", "prototype"],
+    canOpenTool: ["length", "name"],
+    carried: ["length", "name"],
     charts: ["parse"],
     clock: [
       "bpm",
@@ -164,6 +166,7 @@ export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =
       "toMidi",
     ],
     openLink: ["length", "name"],
+    openTool: ["length", "name"],
     parts: ["all", "create", "get", "muteAll", "unsolo"],
     patterns: [
       "comping",

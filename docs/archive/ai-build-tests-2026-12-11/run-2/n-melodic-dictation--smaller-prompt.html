@@ -1,0 +1,296 @@
+<script type="application/lab-manifest">
+{
+  "id": "melodic-dictation-c-major-4ee141",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Melodic Dictation (C major)",
+  "description": "Hear a four-bar melody in C major, write it on the staff, then see which notes you got right. Replay any bar on its own.",
+  "category": "Ear training",
+  "instructions": "Press Play melody: you hear the C chord, then the tune. The first note is named for you. Write the melody on the staff (pitch and length, four beats a bar), then press Check. Replay one bar at a time with the bar buttons. Start with Steps only, then add thirds and wider leaps.",
+  "permissions": [],
+  "settings": [
+    {
+      "key": "level",
+      "label": "Melody",
+      "type": "select",
+      "default": "0",
+      "options": [
+        {
+          "value": "0",
+          "label": "Steps only"
+        },
+        {
+          "value": "1",
+          "label": "Steps and thirds"
+        },
+        {
+          "value": "2",
+          "label": "Leaps up to a fifth"
+        }
+      ]
+    },
+    {
+      "key": "rhythm",
+      "label": "Rhythm",
+      "type": "select",
+      "default": "quarters",
+      "options": [
+        {
+          "value": "quarters",
+          "label": "Quarter notes"
+        },
+        {
+          "value": "halves",
+          "label": "Quarters and halves"
+        }
+      ]
+    },
+    {
+      "key": "bpm",
+      "label": "Tempo",
+      "type": "number",
+      "default": 72,
+      "min": 40,
+      "max": 140,
+      "unit": "BPM"
+    }
+  ]
+}
+</script>
+
+<style>
+  .dictation { display: grid; gap: var(--lab-space-3); }
+  .actions { display: flex; flex-wrap: wrap; gap: var(--lab-space-2); align-items: center; }
+  .bars { display: flex; gap: var(--lab-space-2); }
+  .bars button { min-width: 44px; min-height: 44px; }
+  .answer { padding: var(--lab-space-2) var(--lab-space-3); }
+  .answer[hidden] { display: none; }
+  .bar-marks { display: flex; flex-wrap: wrap; gap: var(--lab-space-1) var(--lab-space-4); }
+  .bar-marks span { white-space: nowrap; }
+  @media (max-width: 520px) {
+    .dictation { gap: 6px; }
+    .actions { gap: 6px; }
+    .actions > button { padding-inline: 10px; font-size: 14px; }
+  }
+</style>
+
+<div class="dictation">
+  <div class="lab-stats">
+    <div><span class="lab-label">Melodies</span><strong class="lab-num" id="count">0</strong></div>
+    <div><span class="lab-label">Notes right</span><strong class="lab-num" id="right">0 / 0</strong></div>
+  </div>
+
+  <div class="actions">
+    <button class="lab-primary" id="play">Play melody</button>
+    <div class="bars" role="group" aria-label="Replay one bar">
+      <button data-bar="0" aria-label="Replay bar 1">1</button>
+      <button data-bar="1" aria-label="Replay bar 2">2</button>
+      <button data-bar="2" aria-label="Replay bar 3">3</button>
+      <button data-bar="3" aria-label="Replay bar 4">4</button>
+    </div>
+  </div>
+  <span class="lab-muted" id="start">&nbsp;</span>
+
+  <lab-staff-input id="entry" clef="treble" key="C" meter="4/4"></lab-staff-input>
+
+  <div class="lab-feedback lab-feedback-start" id="feedback" role="status"></div>
+
+  <div class="lab-card answer" id="answer-card" hidden>
+    <span class="lab-label">The melody</span>
+    <lab-staff id="answer" clef="treble" key="C" meter="4/4"></lab-staff>
+    <div class="bar-marks" id="marks"></div>
+  </div>
+
+  <div class="actions">
+    <button class="lab-primary" id="check">Check</button>
+    <button id="next">New melody</button>
+    <button id="clear">Clear</button>
+  </div>
+
+  <div class="lab-settings">
+    <label><span class="lab-label">Melody</span>
+      <select id="level">
+        <option value="0">Steps only</option>
+        <option value="1">Steps and thirds</option>
+        <option value="2">Leaps up to a fifth</option>
+      </select></label>
+    <label><span class="lab-label">Rhythm</span>
+      <select id="rhythm">
+        <option value="quarters">Quarter notes</option>
+        <option value="halves">Quarters and halves</option>
+      </select></label>
+    <label><span class="lab-label">Tempo (BPM)</span>
+      <input type="number" id="bpm" min="40" max="140" step="2" value="72"></label>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const entry = $("entry");
+  const LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
+  const degreeNote = (d) => LETTERS[d % 7] + (4 + Math.floor(d / 7));
+  const midiOf = (name) => lab.theory.Note.midi(name);
+  lab.sound.load("piano");
+
+  let melody = [];        // { note, midi, beats, start, bar }
+  let answered = false;
+  let melodies = 0, notesRight = 0, notesTotal = 0;
+  const missedBars = new Map();
+
+  /** A four-bar melody: each bar is four beats; the walk must end on C. */
+  function makeMelody() {
+    const level = Number($("level").value);
+    const halves = $("rhythm").value === "halves";
+    const bars = [];
+    for (let b = 0; b < 4; b++) {
+      if (!halves) bars.push([1, 1, 1, 1]);
+      else if (b === 3) bars.push([1, 1, 2]);
+      else bars.push(lab.random.pick([[1, 1, 1, 1], [1, 1, 1, 1], [2, 1, 1], [1, 1, 2], [2, 2]]));
+    }
+    const durations = bars.flat();
+    const n = durations.length;
+    let degrees = null;
+    for (let tries = 0; tries < 3000 && !degrees; tries++) {
+      const walk = [lab.random.pick([0, 1, 2, 3, 4])];
+      let leaps = 0;
+      for (let i = 1; i < n; i++) {
+        let move;
+        if (level > 0 && lab.random.chance(level === 1 ? 0.25 : 0.4)) {
+          move = lab.random.pick(level === 1 ? [2, -2] : [2, -2, 3, -3, 4, -4]);
+          leaps++;
+        } else move = lab.random.pick([1, -1]);
+        let d = walk[i - 1] + move;
+        if (d < 0 || d > 8) d = walk[i - 1] - move;
+        if (d < 0 || d > 8) d = walk[i - 1] + 1;
+        walk.push(d);
+      }
+      if (walk[n - 1] !== 0) continue;
+      if (level > 0 && leaps === 0) continue;
+      if (level === 0 && walk.some((d, i) => i && Math.abs(d - walk[i - 1]) !== 1)) continue;
+      degrees = walk;
+    }
+    degrees ??= Array.from({ length: n }, (_, i) => (i < n - 1 ? (i % 2 ? 1 : 0) : 0));
+    let start = 0, bar = 0, inBar = 0;
+    return durations.map((beats, i) => {
+      const note = degreeNote(degrees[i]);
+      const item = { note, midi: midiOf(note), beats, start, bar };
+      start += beats;
+      inBar += beats;
+      if (inBar >= 4) { bar++; inBar = 0; }
+      return item;
+    });
+  }
+
+  function play(fromBar, toBar, withTonic) {
+    if (!melody.length) return;
+    lab.sound.cancelScheduled();
+    const spb = 60 / Number($("bpm").value);
+    let t = lab.clock.now() + 0.15;
+    if (withTonic) {
+      lab.sound.chord("C", spb * 2, t, { octave: 4 });
+      t += spb * 2.5;
+    }
+    for (const n of melody) {
+      if (n.bar < fromBar || n.bar > toBar) continue;
+      lab.sound.note(n.note, n.beats * spb * 0.95, t + (n.start - fromBar * 4) * spb, { instrument: "piano" });
+    }
+  }
+
+  function next() {
+    melody = makeMelody();
+    answered = false;
+    entry.clear();
+    $("answer-card").hidden = true;
+    $("feedback").textContent = "";
+    $("feedback").className = "lab-feedback lab-feedback-start";
+    $("start").textContent = `The melody starts on ${melody[0].note.replace(/\d/, "")}.`;
+    $("check").disabled = false;
+    play(0, 3, true);
+  }
+
+  const written = () => {
+    const out = [];
+    let pos = 0;
+    for (const n of entry.notes) {
+      if (!n.rest) out.push({ start: pos, midi: n.midi[0], beats: n.beats });
+      pos += n.beats;
+    }
+    return out;
+  };
+
+  function check() {
+    if (answered || !melody.length) return;
+    const mine = written();
+    if (!mine.length) {
+      $("feedback").textContent = "Write what you heard on the staff first.";
+      return;
+    }
+    answered = true;
+    const marks = melody.map((e) => {
+      const hit = mine.find((w) => Math.abs(w.start - e.start) < 0.01);
+      return hit && hit.midi === e.midi && Math.abs(hit.beats - e.beats) < 0.01;
+    });
+    const right = marks.filter(Boolean).length;
+    melodies++;
+    notesRight += right;
+    notesTotal += melody.length;
+    const barsHtml = [];
+    for (let b = 0; b < 4; b++) {
+      const parts = melody
+        .map((n, i) => ({ n, ok: marks[i] }))
+        .filter((x) => x.n.bar === b);
+      if (parts.some((x) => !x.ok)) missedBars.set(`bar ${b + 1}`, (missedBars.get(`bar ${b + 1}`) ?? 0) + 1);
+      barsHtml.push(`<span><span class="lab-label">Bar ${b + 1}</span> ${parts
+        .map((x) => `${x.ok ? "✓" : "✗"} ${x.n.note.replace(/\d/, "")}`)
+        .join(" ")}</span>`);
+    }
+    $("marks").innerHTML = barsHtml.join("");
+    const bars = [0, 1, 2, 3].map((b) => melody.filter((n) => n.bar === b).map((n) => n.note + (n.beats !== 1 ? `:${n.beats}` : "")).join(" "));
+    $("answer").show(bars.join(" | "), melody.map((n, i) => (marks[i] ? "✓" : "✗")));
+    $("answer-card").hidden = false;
+    const perfect = right === melody.length;
+    $("feedback").textContent = perfect
+      ? `All ${right} notes right!`
+      : `${right} of ${melody.length} notes right. Replay a bar to hear what you missed.`;
+    $("feedback").className = `lab-feedback lab-feedback-start ${perfect ? "lab-good" : "lab-bad"}`;
+    lab.announce($("feedback").textContent);
+    $("check").disabled = true;
+    render();
+    lab.result({
+      summary: `${notesRight} of ${notesTotal} notes right over ${melodies} melod${melodies === 1 ? "y" : "ies"}`,
+      attempts: notesTotal,
+      correct: notesRight,
+      reps: melodies,
+      missed: [...missedBars.keys()].slice(0, 30),
+    });
+    persist();
+  }
+
+  function render() {
+    $("count").textContent = melodies;
+    $("right").textContent = `${notesRight} / ${notesTotal}`;
+  }
+
+  const persist = () => lab.save({
+    level: $("level").value, rhythm: $("rhythm").value, bpm: Number($("bpm").value),
+  });
+
+  $("play").addEventListener("click", () => play(0, 3, true));
+  for (const b of document.querySelectorAll(".bars button"))
+    b.addEventListener("click", () => play(Number(b.dataset.bar), Number(b.dataset.bar), false));
+  $("check").addEventListener("click", check);
+  $("next").addEventListener("click", next);
+  $("clear").addEventListener("click", () => { if (!answered) entry.clear(); });
+  for (const id of ["level", "rhythm"]) $(id).addEventListener("change", () => { persist(); });
+  $("bpm").addEventListener("change", persist);
+
+  lab.load().then((saved) => {
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    $("level").value = String(start.level);
+    $("rhythm").value = String(start.rhythm);
+    $("bpm").value = String(start.bpm);
+    render();
+    melody = makeMelody();
+    $("start").textContent = `The melody starts on ${melody[0].note.replace(/\d/, "")}. Press Play melody.`;
+  });
+</script>

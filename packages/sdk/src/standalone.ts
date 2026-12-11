@@ -97,6 +97,8 @@ export function bootDownloadedTool() {
           return null;
         }
       }
+      if (method === "storage.carried") return {};
+      if (method === "tool.open") return false;
       if (method === "storage.save") {
         const value = params ?? null;
         if (jsonByteLength(value) > LIMITS.stateBytes) {

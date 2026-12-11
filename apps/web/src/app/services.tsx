@@ -305,7 +305,7 @@ export function ServicesProvider({
       memoryFiles: cloud ? new MemoryFileStore(user.id) : device.memoryFiles,
     };
     // Rebuild repositories when the account or its storage changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new user object for the same account must not rebuild every repository
   }, [user.id, platform, device, account]);
 
   useEffect(() => platform.analytics.visit(), [platform]);

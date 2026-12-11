@@ -5,7 +5,7 @@ import { dueReview, reviewSchedule } from "./review";
 import { recentMissed, type DrillSource, type SessionRecord } from "./routines";
 
 const QUIZ: DrillSource = { kind: "template", file: "interval-ear" };
-const OTHER: DrillSource = { kind: "template", file: "scale-ear" };
+const OTHER: DrillSource = { kind: "template", file: "spaced-repetition-quiz" };
 const DAY = 86_400_000;
 const start = new Date(2026, 11, 1, 9, 0).getTime();
 

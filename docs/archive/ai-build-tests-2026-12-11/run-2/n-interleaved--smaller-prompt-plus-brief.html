@@ -1,0 +1,390 @@
+<script type="application/lab-manifest">
+{
+  "id": "interleaved-practice-planner-7dd132",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Interleaved Practice Planner",
+  "description": "Shuffle three things you're working on into short blocks with a soft bell between them, and keep a weekly log of minutes per item.",
+  "category": "Technique",
+  "instructions": "Name your three items, choose a session and block length, and press Start. Work on whatever is shown until the soft bell, then switch. Pause or skip any time; only time actually spent is logged. Check the week table to see where your minutes went.",
+  "permissions": [],
+  "settings": [
+    {
+      "key": "item1",
+      "label": "Item 1",
+      "type": "text",
+      "default": "Scale",
+      "maxLength": 40
+    },
+    {
+      "key": "item2",
+      "label": "Item 2",
+      "type": "text",
+      "default": "Hard passage",
+      "maxLength": 40
+    },
+    {
+      "key": "item3",
+      "label": "Item 3",
+      "type": "text",
+      "default": "Sight-reading",
+      "maxLength": 40
+    },
+    {
+      "key": "total",
+      "label": "Session length",
+      "type": "number",
+      "default": 20,
+      "min": 6,
+      "max": 120,
+      "unit": "min"
+    },
+    {
+      "key": "block",
+      "label": "Block length",
+      "type": "number",
+      "default": 4,
+      "min": 1,
+      "max": 20,
+      "unit": "min"
+    }
+  ]
+}
+</script>
+
+<style>
+  .planner { display: grid; gap: var(--lab-space-3); max-width: 640px; margin: 0 auto; }
+  .stage { text-align: center; display: grid; gap: var(--lab-space-2); }
+  .stage .lab-readout { margin: 0; }
+  .item-name { font-size: var(--lab-text-2xl); font-weight: 700; min-height: 1.4em; overflow-wrap: anywhere; }
+  .next-up { min-height: 1.4em; margin: 0; }
+  .actions { display: flex; justify-content: center; gap: var(--lab-space-2); flex-wrap: wrap; }
+  .week { width: 100%; border-collapse: collapse; font-size: var(--lab-text-sm); }
+  .week th, .week td { padding: var(--lab-space-1); text-align: left; }
+  .week td.num, .week th.num { text-align: right; width: 3.5em; }
+  .week .day { text-align: center; width: 2.4em; }
+  .bar { height: 10px; border-radius: var(--lab-radius-pill); background: var(--lab-accent); min-width: 0; }
+  .bar-cell { width: 35%; }
+  .today { font-weight: 700; }
+  @media (max-width: 520px) {
+    .item-name { font-size: var(--lab-text-xl); }
+    .planner { gap: 8px; }
+    .stage.lab-card { padding: 8px; }
+    .week th, .week td { padding: 2px; }
+  }
+</style>
+
+<div class="planner">
+  <div class="lab-card stage">
+    <span class="lab-label" id="progress">Ready</span>
+    <div class="item-name" id="current" role="status">Press Start</div>
+    <div class="lab-readout lab-readout-md lab-num" id="clock">4:00</div>
+    <div class="lab-progress"><span id="bar" style="width:0%"></span></div>
+    <p class="lab-muted next-up" id="next"></p>
+    <div class="actions">
+      <button type="button" class="lab-primary" id="start">Start</button>
+      <button type="button" id="pause" disabled>Pause</button>
+      <button type="button" id="skip" disabled>Skip</button>
+      <button type="button" id="end" disabled>End</button>
+    </div>
+  </div>
+
+  <div class="lab-card">
+    <span class="lab-label">This week (minutes)</span>
+    <table class="week lab-num" id="week" aria-label="Minutes per item this week"></table>
+    <div class="actions" style="margin-top: var(--lab-space-2)">
+      <button type="button" id="reset">Reset log</button>
+      <span class="lab-muted" id="resetnote" role="status"></span>
+    </div>
+  </div>
+
+  <details class="lab-card" id="advanced">
+    <summary>Settings</summary>
+    <div class="lab-settings">
+      <label><span class="lab-label">Item 1</span><input id="item1" type="text" maxlength="40" value="Scale" /></label>
+      <label><span class="lab-label">Item 2</span><input id="item2" type="text" maxlength="40" value="Hard passage" /></label>
+      <label><span class="lab-label">Item 3</span><input id="item3" type="text" maxlength="40" value="Sight-reading" /></label>
+      <label><span class="lab-label">Session (min)</span><input id="total" type="number" min="6" max="120" value="20" /></label>
+      <label><span class="lab-label">Block (min)</span><input id="block" type="number" min="1" max="20" value="4" /></label>
+      <p class="lab-muted lab-wide" id="locked" hidden>Stop to change these.</p>
+    </div>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const fields = ["item1", "item2", "item3", "total", "block"];
+  const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  let log = {}; // { "YYYY-MM-DD": { "Item name": seconds } }
+  let saveTimer = 0;
+
+  // ---- dates and weeks (local time, week starts Monday) ----
+  const pad = (n) => String(n).padStart(2, "0");
+  const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  function weekDays() {
+    const now = new Date();
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+    return DAYS.map((name, i) => {
+      const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+      return { name, key: keyOf(d) };
+    });
+  }
+
+  // ---- settings ----
+  const names = () => [1, 2, 3].map((i) => $(`item${i}`).value.trim() || `Item ${i}`);
+  const clampNum = (el, fallback) => {
+    const v = Number.isFinite(el.valueAsNumber) ? el.valueAsNumber : fallback;
+    return Math.min(+el.max, Math.max(+el.min, Math.round(v)));
+  };
+
+  // ---- saving ----
+  function saveNow() {
+    clearTimeout(saveTimer);
+    lab.save({ log, prefs: Object.fromEntries(fields.map((f) => [f, $(f).value])) });
+  }
+  function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 800); }
+
+  // ---- the plan: blocks shuffled so an item never repeats back to back ----
+  function buildPlan(items, totalMin, blockMin) {
+    const count = Math.max(3, Math.round(totalMin / blockMin));
+    const plan = [];
+    while (plan.length < count) {
+      let round = lab.random.shuffle(items);
+      // Avoid the same item across a round boundary.
+      if (plan.length && round[0] === plan.at(-1)) round.push(round.shift());
+      plan.push(...round);
+    }
+    return plan.slice(0, count);
+  }
+
+  // ---- a soft bell: two quiet sine-ish notes ----
+  function bell() {
+    lab.sound.note("E6", "8n", undefined, { instrument: "vibraphone", velocity: 0.25 });
+    lab.sound.note("B5", "4n", lab.clock.now() + 0.12, { instrument: "vibraphone", velocity: 0.18 });
+  }
+
+  // ---- session state: timestamps, not ticks ----
+  let s = null; // { plan, index, blockMs, blockStart, spentBefore, paused, pausedAt, counted }
+  let raf = 0;
+
+  function elapsedInBlock(now = performance.now()) {
+    if (!s) return 0;
+    const end = s.paused ? s.pausedAt : now;
+    return Math.max(0, end - s.blockStart);
+  }
+
+  // Add the block's actually-worked time to the log, once per slice.
+  function logTime(ms) {
+    if (!s || ms <= 0) return;
+    const day = keyOf(new Date());
+    const item = s.plan[s.index];
+    log[day] = log[day] || {};
+    log[day][item] = (log[day][item] || 0) + ms / 1000;
+    saveSoon();
+  }
+  function flushBlock() {
+    if (!s) return;
+    const worked = elapsedInBlock();
+    logTime(Math.min(worked, s.blockMs) - s.counted);
+    s.counted = Math.min(worked, s.blockMs);
+  }
+
+  function showBlock() {
+    $("current").textContent = s.plan[s.index];
+    const nextItem = s.plan[s.index + 1];
+    $("next").textContent = nextItem ? `Next up: ${nextItem}` : "Last block";
+    $("progress").textContent = `Block ${s.index + 1} of ${s.plan.length}`;
+  }
+
+  function tick() {
+    if (!s) return;
+    const worked = elapsedInBlock();
+    const left = Math.max(0, s.blockMs - worked);
+    const sec = Math.ceil(left / 1000);
+    $("clock").textContent = `${Math.floor(sec / 60)}:${pad(sec % 60)}`;
+    $("bar").style.width = `${Math.min(100, (100 * worked) / s.blockMs)}%`;
+    if (!s.paused && worked >= s.blockMs) return advance(true);
+    raf = requestAnimationFrame(tick);
+  }
+
+  function advance(ring) {
+    flushBlock();
+    if (s.index + 1 >= s.plan.length) return finish(true);
+    s.index += 1;
+    s.blockStart = performance.now();
+    s.counted = 0;
+    if (s.paused) s.pausedAt = s.blockStart;
+    showBlock();
+    if (ring) bell();
+    lab.announce(`Switch to ${s.plan[s.index]}.`);
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(tick);
+  }
+
+  function finish(completed) {
+    cancelAnimationFrame(raf);
+    if (s) flushBlock();
+    const total = s ? s.plan.length : 0;
+    const done = s ? s.index + (completed ? 1 : 0) : 0;
+    if (completed) bell();
+    s = null;
+    saveNow();
+    setRunning(false);
+    $("current").textContent = completed ? "Session complete" : "Session ended";
+    $("next").textContent = "";
+    $("clock").textContent = "0:00";
+    $("progress").textContent = "Ready";
+    $("start").textContent = "Start";
+    renderWeek();
+    lab.announce(completed ? "Session complete." : "Session ended.");
+    reportResult(done, total);
+  }
+
+  function reportResult(blocks) {
+    const today = log[keyOf(new Date())] || {};
+    const mins = Object.values(today).reduce((a, b) => a + b, 0) / 60;
+    lab.result({
+      summary: `${Math.round(mins)} min practised today across ${Object.keys(today).length} items`,
+      reps: blocks,
+      measurements: { "minutes today": Math.round(mins) },
+    });
+  }
+
+  function setRunning(on) {
+    $("start").disabled = on;
+    for (const id of ["pause", "skip", "end"]) $(id).disabled = !on;
+    for (const f of fields) $(f).disabled = on;
+    $("locked").hidden = !on;
+  }
+
+  $("start").addEventListener("click", async () => {
+    await lab.sound.load("vibraphone").catch(() => {});
+    const total = clampNum($("total"), 20);
+    const block = clampNum($("block"), 4);
+    $("total").value = total;
+    $("block").value = block;
+    const items = names();
+    s = {
+      plan: buildPlan(items, total, block),
+      index: 0,
+      blockMs: block * 60000,
+      blockStart: performance.now(),
+      counted: 0,
+      paused: false,
+      pausedAt: 0,
+    };
+    saveNow();
+    setRunning(true);
+    $("pause").textContent = "Pause";
+    showBlock();
+    bell();
+    lab.announce(`Start with ${s.plan[0]}.`);
+    raf = requestAnimationFrame(tick);
+  });
+
+  $("pause").addEventListener("click", () => {
+    if (!s) return;
+    if (s.paused) {
+      // Shift the block start by the paused span so paused time isn't counted.
+      s.blockStart += performance.now() - s.pausedAt;
+      s.paused = false;
+      $("pause").textContent = "Pause";
+      raf = requestAnimationFrame(tick);
+    } else {
+      flushBlock();
+      s.paused = true;
+      s.pausedAt = performance.now();
+      $("pause").textContent = "Resume";
+    }
+  });
+  $("skip").addEventListener("click", () => { if (s) advance(false); });
+  $("end").addEventListener("click", () => { if (s) finish(false); });
+
+  // ---- week table ----
+  function renderWeek() {
+    const days = weekDays();
+    const items = new Set(names());
+    for (const d of days) for (const k of Object.keys(log[d.key] || {})) items.add(k);
+    const rows = [...items].map((name) => {
+      const perDay = days.map((d) => (log[d.key]?.[name] || 0) / 60);
+      return { name, perDay, total: perDay.reduce((a, b) => a + b, 0) };
+    });
+    const max = Math.max(1, ...rows.map((r) => r.total));
+    const table = $("week");
+    table.replaceChildren();
+    const head = table.insertRow();
+    head.append(...["Item", ...days.map((d) => d.name), "Total", ""].map((t, i) => {
+      const th = document.createElement("th");
+      th.textContent = t;
+      th.scope = "col";
+      if (i > 0 && i <= 7) th.className = "day";
+      if (i === 8) th.className = "num";
+      if (i >= 1 && i <= 7 && days[i - 1].key === keyOf(new Date())) th.classList.add("today");
+      return th;
+    }));
+    for (const r of rows) {
+      const tr = table.insertRow();
+      const name = tr.insertCell();
+      name.textContent = r.name;
+      for (const m of r.perDay) {
+        const c = tr.insertCell();
+        c.className = "day";
+        c.textContent = m >= 0.5 ? String(Math.round(m)) : "·";
+      }
+      const tot = tr.insertCell();
+      tot.className = "num";
+      tot.textContent = `${Math.round(r.total)}`;
+      const barCell = tr.insertCell();
+      barCell.className = "bar-cell";
+      const bar = document.createElement("div");
+      bar.className = "bar";
+      bar.style.width = `${(100 * r.total) / max}%`;
+      barCell.append(bar);
+    }
+    const sum = rows.reduce((a, r) => a + r.total, 0);
+    const foot = table.insertRow();
+    const label = foot.insertCell();
+    label.colSpan = 8;
+    label.innerHTML = "<strong>All items</strong>";
+    const all = foot.insertCell();
+    all.className = "num";
+    all.innerHTML = `<strong>${Math.round(sum)}</strong>`;
+    foot.insertCell();
+  }
+
+  // Reset asks twice: the first press arms it.
+  let armed = 0;
+  $("reset").addEventListener("click", () => {
+    if (!armed) {
+      $("reset").textContent = "Press again to erase the log";
+      $("resetnote").textContent = "";
+      armed = setTimeout(disarm, 4000);
+      return;
+    }
+    disarm();
+    log = {};
+    saveNow();
+    renderWeek();
+    $("resetnote").textContent = "Log cleared.";
+  });
+  function disarm() {
+    clearTimeout(armed);
+    armed = 0;
+    $("reset").textContent = "Reset log";
+  }
+
+  for (const id of ["item1", "item2", "item3"]) $(id).addEventListener("change", () => { renderWeek(); saveSoon(); });
+  for (const id of ["total", "block"]) $(id).addEventListener("change", () => {
+    $(id).value = clampNum($(id), id === "total" ? 20 : 4);
+    $("clock").textContent = `${$("block").value}:00`;
+    saveSoon();
+  });
+
+  lab.load().then((saved) => {
+    log = saved?.log && typeof saved.log === "object" ? saved.log : {};
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...(saved?.prefs || {}) };
+    for (const f of fields) if (start[f] !== undefined) $(f).value = start[f];
+    $("clock").textContent = `${clampNum($("block"), 4)}:00`;
+    renderWeek();
+  });
+</script>

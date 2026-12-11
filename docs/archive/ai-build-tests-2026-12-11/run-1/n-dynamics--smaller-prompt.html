@@ -1,0 +1,320 @@
+<script type="application/lab-manifest">
+{
+  "id": "dynamics-ladder-37f656",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Dynamics Ladder",
+  "description": "Play the same phrase at different dynamics (pp, mf, ff\u2026) and see whether each level was clearly quieter or louder than the last, and how steadily you held it.",
+  "category": "Technique",
+  "instructions": "Keep your instrument at the same distance from the microphone. Press Start and stay quiet for a second while the room is measured. Then play your phrase (a scale, a melody, a long tone) at the dynamic shown, repeating it as needed until the time runs out. A tick on the meter marks each level you've finished, so the next one should land clearly beyond it. Steadiness scores how little your volume wobbled inside a level. Phone and laptop microphones sometimes level out loudness automatically; if the differences look small, move a little further back for fortissimo.",
+  "permissions": [
+    "microphone"
+  ],
+  "settings": [
+    {
+      "key": "set",
+      "label": "Levels",
+      "type": "select",
+      "default": "three",
+      "options": [
+        {
+          "value": "three",
+          "label": "pp, mf, ff"
+        },
+        {
+          "value": "four",
+          "label": "pp, p, f, ff"
+        },
+        {
+          "value": "six",
+          "label": "pp, p, mp, mf, f, ff"
+        }
+      ]
+    },
+    {
+      "key": "order",
+      "label": "Order",
+      "type": "select",
+      "default": "rising",
+      "options": [
+        {
+          "value": "rising",
+          "label": "Soft to loud"
+        },
+        {
+          "value": "falling",
+          "label": "Loud to soft"
+        },
+        {
+          "value": "random",
+          "label": "Mixed up"
+        }
+      ]
+    },
+    {
+      "key": "seconds",
+      "label": "Time per level",
+      "type": "number",
+      "default": 6,
+      "min": 3,
+      "max": 15,
+      "unit": "s"
+    },
+    {
+      "key": "gap",
+      "label": "Clear difference",
+      "type": "number",
+      "default": 4,
+      "min": 2,
+      "max": 10,
+      "unit": "dB"
+    }
+  ]
+}
+</script>
+
+<style>
+  .dyn { display: grid; gap: var(--lab-space-3); }
+  .prompt { text-align: center; min-height: 92px; }
+  .prompt small { display: block; }
+  .meter {
+    position: relative; height: 28px; border-radius: var(--lab-radius-pill);
+    background: var(--lab-sunken); overflow: hidden; border: 1px solid var(--lab-line);
+  }
+  .meter .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--lab-accent); transition: width 0.06s; }
+  .meter .floor { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--lab-warn); display: none; }
+  .meter .tick { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--lab-ink); opacity: 0.8; }
+  .lab-tiles small { white-space: nowrap; }
+  .actions button { width: 100%; min-height: 48px; }
+  @media (max-width: 520px) { .prompt { min-height: 80px; } }
+</style>
+
+<div class="dyn">
+  <div class="lab-card prompt">
+    <strong class="lab-readout lab-readout-md" id="mark">–</strong>
+    <small class="lab-muted" id="word">Press Start</small>
+    <div class="lab-feedback lab-quiet" id="phase" role="status"></div>
+  </div>
+  <div class="meter" id="meter" aria-label="Input level">
+    <div class="fill" id="fill"></div><div class="floor" id="floor"></div>
+  </div>
+  <div class="lab-tiles" id="tiles"></div>
+  <div class="lab-feedback" id="feedback" role="status">Read the settings, then press Start.</div>
+  <div class="lab-stats">
+    <div><span class="lab-label">Clear steps</span><strong id="s-clear">–</strong></div>
+    <div><span class="lab-label">Steadiness</span><strong id="s-steady">–</strong></div>
+    <div><span class="lab-label">Best</span><strong id="s-best">–</strong></div>
+  </div>
+  <div class="actions"><button class="lab-primary" id="start">Start</button></div>
+  <details class="lab-card" id="advanced">
+    <summary>Settings</summary>
+    <div class="lab-settings">
+      <label><span class="lab-label">Levels</span>
+        <select id="set"><option value="three">pp, mf, ff</option><option value="four">pp, p, f, ff</option><option value="six">pp, p, mp, mf, f, ff</option></select></label>
+      <label><span class="lab-label">Order</span>
+        <select id="order"><option value="rising">Soft to loud</option><option value="falling">Loud to soft</option><option value="random">Mixed up</option></select></label>
+      <lab-slider id="seconds" label="Time per level" min="3" max="15" value="6" unit="s"></lab-slider>
+      <lab-slider id="gap" label="Clear difference" min="2" max="10" value="4" unit="dB"></lab-slider>
+    </div>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const LEVELS = {
+    pp: { rank: 0, word: "pianissimo, very soft" }, p: { rank: 1, word: "piano, soft" },
+    mp: { rank: 2, word: "mezzo-piano, medium soft" }, mf: { rank: 3, word: "mezzo-forte, medium loud" },
+    f: { rank: 4, word: "forte, loud" }, ff: { rank: 5, word: "fortissimo, very loud" },
+  };
+  const SETS = { three: ["pp", "mf", "ff"], four: ["pp", "p", "f", "ff"], six: ["pp", "p", "mp", "mf", "f", "ff"] };
+  const MIN_DB = -60, READY = 1.8, AMBIENT = 1.2, TRIM = 0.4;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const pos = (db) => clamp((db - MIN_DB) / -MIN_DB, 0, 1) * 100;
+
+  let run = null; // { steps, i, phase, phaseStart, floorDb, ambient[], samples[], results[], smooth }
+  let frame = 0, best = null;
+
+  const setting = () => ({
+    set: $("set").value, order: $("order").value,
+    seconds: Number($("seconds").value), gap: Number($("gap").value),
+  });
+
+  function plan() {
+    const { set, order } = setting();
+    const names = [...SETS[set]];
+    if (order === "falling") names.reverse();
+    if (order === "random") return lab.random.shuffle(names);
+    return names;
+  }
+
+  function drawTiles() {
+    $("tiles").replaceChildren(...run.steps.map((name, i) => {
+      const tile = document.createElement("div");
+      const r = run.results[i];
+      tile.innerHTML = "<strong></strong><small></small>";
+      tile.children[0].textContent = name;
+      tile.children[1].textContent = r ? (r.ok === null ? "start" : r.ok ? "✓ clear" : "✗ too close") : "";
+      if (i === run.i) tile.className = "now";
+      else if (i === run.i + 1) tile.className = "next";
+      return tile;
+    }));
+  }
+
+  function showStep() {
+    const name = run.steps[run.i];
+    $("mark").textContent = name;
+    $("word").textContent = LEVELS[name].word;
+    drawTiles();
+  }
+
+  async function start() {
+    if (run) return abort("Stopped.");
+    try { await lab.mic.start(); } catch (e) { $("feedback").textContent = e.message; $("feedback").className = "lab-feedback lab-bad"; return; }
+    document.querySelectorAll(".tick").forEach((t) => t.remove());
+    run = { steps: plan(), i: 0, phase: "ambient", phaseStart: performance.now(), ambient: [], samples: [], results: [], smooth: MIN_DB, floorDb: -55 };
+    $("start").textContent = "Stop";
+    $("feedback").className = "lab-feedback";
+    $("feedback").textContent = "Stay quiet for a moment…";
+    $("mark").textContent = "…"; $("word").textContent = "Measuring the room";
+    $("s-clear").textContent = $("s-steady").textContent = "–";
+    drawTiles();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function abort(message) {
+    cancelAnimationFrame(frame);
+    run = null;
+    lab.mic.stop();
+    $("start").textContent = "Start";
+    $("fill").style.width = "0";
+    $("floor").style.display = "none";
+    $("phase").textContent = "";
+    if (message) $("feedback").textContent = message;
+  }
+
+  function tick(now) {
+    if (!run) return;
+    frame = requestAnimationFrame(tick);
+    const level = lab.mic.level || 0;
+    const db = level > 0 ? 20 * Math.log10(level) : -90;
+    run.smooth = run.smooth + (Math.max(db, MIN_DB) - run.smooth) * 0.25;
+    $("fill").style.width = pos(run.smooth) + "%";
+    const t = (now - run.phaseStart) / 1000;
+    const { seconds } = setting();
+
+    if (run.phase === "ambient") {
+      run.ambient.push(db);
+      $("phase").textContent = "Stay quiet…";
+      if (t >= AMBIENT) {
+        run.floorDb = Math.max(Math.max(...run.ambient) + 6, -55);
+        $("floor").style.left = pos(run.floorDb) + "%";
+        $("floor").style.display = "block";
+        enter("ready", now);
+        showStep();
+      }
+    } else if (run.phase === "ready") {
+      $("phase").textContent = `Get ready… ${Math.ceil(READY - t)}`;
+      if (t >= READY) { run.samples = []; enter("record", now); }
+    } else if (run.phase === "record") {
+      $("phase").textContent = `Play ${run.steps[run.i]}: ${Math.ceil(seconds - t)} s`;
+      if (run.smooth > run.floorDb) run.samples.push({ t, db: run.smooth });
+      if (t >= seconds) finishStep(now);
+    }
+  }
+
+  function enter(phase, now) { run.phase = phase; run.phaseStart = now; }
+
+  function finishStep(now) {
+    const { gap } = setting();
+    const name = run.steps[run.i];
+    const active = run.samples;
+    const from = active.length ? active[0].t + TRIM : 0;
+    const body = active.filter((s) => s.t >= from).map((s) => s.db);
+    if (body.length < 30) {
+      abort(`Hardly anything heard for ${name}. Play a little louder, or closer to the microphone, then try again.`);
+      $("feedback").className = "lab-feedback lab-bad";
+      return;
+    }
+    const sorted = [...body].sort((a, b) => a - b);
+    const med = sorted[Math.floor(sorted.length / 2)];
+    const mean = body.reduce((a, b) => a + b, 0) / body.length;
+    const sd = Math.sqrt(body.reduce((a, b) => a + (b - mean) ** 2, 0) / body.length);
+    const steady = Math.round(clamp(100 - sd * 12, 0, 100));
+    let ok = null, diff = null;
+    const prev = run.results[run.i - 1];
+    if (prev) {
+      const dir = Math.sign(LEVELS[name].rank - LEVELS[run.steps[run.i - 1]].rank);
+      diff = (med - prev.med) * dir;
+      ok = diff >= gap;
+    }
+    run.results.push({ name, med, sd, steady, ok, diff });
+    const tick = document.createElement("div");
+    tick.className = "tick";
+    tick.style.left = pos(med) + "%";
+    tick.title = name;
+    $("meter").append(tick);
+
+    const msg = prev
+      ? ok ? `${name}: ${Math.round(diff)} dB ${LEVELS[name].rank > LEVELS[run.steps[run.i - 1]].rank ? "louder" : "quieter"}, clearly different. Steadiness ${steady}.`
+           : `${name}: only ${Math.max(0, Math.round(diff))} dB ${LEVELS[name].rank > LEVELS[run.steps[run.i - 1]].rank ? "louder" : "quieter"} than ${run.steps[run.i - 1]}; aim for ${gap}+. Steadiness ${steady}.`
+      : `${name}: level set. Steadiness ${steady}.`;
+    $("feedback").textContent = msg;
+    $("feedback").className = "lab-feedback " + (ok === false ? "lab-bad" : "lab-good");
+    lab.announce(msg);
+
+    if (run.i + 1 < run.steps.length) {
+      run.i += 1;
+      enter("ready", now);
+      showStep();
+    } else {
+      complete();
+    }
+  }
+
+  function complete() {
+    const results = run.results;
+    const steps = results.filter((r) => r.ok !== null);
+    const clear = steps.filter((r) => r.ok).length;
+    const steady = Math.round(results.reduce((a, r) => a + r.steady, 0) / results.length);
+    const missed = results.filter((r) => r.ok === false).map((r, _i) => {
+      const idx = results.indexOf(r);
+      return `${results[idx - 1].name} to ${r.name}`;
+    });
+    drawTiles();
+    $("s-clear").textContent = `${clear}/${steps.length}`;
+    $("s-steady").textContent = steady;
+    const total = Math.round((steps.length ? (clear / steps.length) * 60 : 60) + steady * 0.4);
+    if (best === null || total > best) { best = total; lab.save({ best, prefs: setting() }); }
+    $("s-best").textContent = best;
+    const wobbly = results.reduce((a, b) => (b.steady < a.steady ? b : a));
+    $("feedback").textContent = `${clear} of ${steps.length} steps clearly different, steadiness ${steady}. ` +
+      (missed.length ? `Widen ${missed[0]}. ` : "") + (wobbly.steady < 70 ? `${wobbly.name} wobbled most.` : "");
+    $("feedback").className = "lab-feedback " + (clear === steps.length ? "lab-good" : "lab-bad");
+    lab.announce($("feedback").textContent);
+    lab.result({
+      summary: `${clear} of ${steps.length} dynamic steps clear, steadiness ${steady}`,
+      attempts: steps.length, correct: clear,
+      measurements: { steadiness: steady, score: total },
+      missed,
+    });
+    abort();
+    $("start").textContent = "Again";
+    $("mark").textContent = "✓";
+    $("word").textContent = "Done";
+  }
+
+  $("start").addEventListener("click", start);
+  for (const id of ["set", "order", "seconds", "gap"]) {
+    $(id).addEventListener("change", () => {
+      lab.save({ best, prefs: setting() });
+    });
+  }
+  lab.mic.onChange((active) => { if (!active && run) abort("The microphone stopped."); });
+
+  lab.load().then((saved) => {
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...(saved?.prefs || {}) };
+    $("set").value = start.set; $("order").value = start.order;
+    $("seconds").value = start.seconds; $("gap").value = start.gap;
+    if (saved?.best) { best = saved.best; $("s-best").textContent = best; }
+  });
+</script>

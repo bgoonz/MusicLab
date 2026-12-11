@@ -357,7 +357,7 @@ function ScrollToTop() {
   const navigationType = useNavigationType();
   useEffect(() => {
     if (navigationType !== "POP" && !hash) window.scrollTo(0, 0);
-    // Only a new page counts, not a new hash or query on the same one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new page counts, not a new hash or query on the same one
   }, [pathname]);
   return null;
 }

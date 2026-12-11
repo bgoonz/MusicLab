@@ -25,9 +25,7 @@ test("a routine opens each drill with its settings, collects results and ends wi
   await page.getByTestId("starter-routine").click();
 
   // Drill 1: the interval trainer, opened with the routine's settings.
-  await expect(page.getByTestId("drill-title")).toHaveText(
-    "Interval Ear Trainer",
-  );
+  await expect(page.getByTestId("drill-title")).toHaveText("Ear Trainer");
   const frame = toolFrame(page);
   await expect(frame.locator("#direction")).toHaveValue("up", {
     timeout: 15_000,
@@ -73,13 +71,11 @@ test("routine settings reach the tool, and edits are saved", async ({
   await page.getByTestId("new-routine-name").fill("Fifths only");
   await page.getByTestId("create-routine").click();
   await expect(page.getByTestId("routine-title")).toHaveValue("Fifths only");
-  await page
-    .getByTestId("add-drill")
-    .selectOption({ label: "Interval Ear Trainer" });
+  await page.getByTestId("add-drill").selectOption({ label: "Ear Trainer" });
   await page.getByLabel("Open with these settings").check();
   await page.locator('select[id$="-focus"]').selectOption("perfect");
   await page.getByLabel("Direction").selectOption("down");
-  await page.getByLabel("Minutes for Interval Ear Trainer").fill("3");
+  await page.getByLabel("Minutes for Ear Trainer").fill("3");
   await expect(page.getByTestId("save-state")).toHaveText("Saved");
 
   await page.reload();
@@ -146,9 +142,7 @@ test("a lesson's practice plan becomes a routine", async ({ page }) => {
   await expect(page.getByTestId("routine-title")).toHaveValue(
     "Practice: Ear lesson",
   );
-  await expect(page.getByTestId("drills")).toContainText(
-    "Interval Ear Trainer",
-  );
+  await expect(page.getByTestId("drills")).toContainText("Ear Trainer");
   await expect(page.getByLabel("Minutes for Fifths by ear")).toHaveValue("4");
   await expect(page.getByTestId("drills").getByTestId("drill")).toHaveCount(1);
 });

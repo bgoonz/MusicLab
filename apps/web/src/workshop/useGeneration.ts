@@ -503,7 +503,6 @@ export function useGeneration(deps: GenerationDeps) {
       if (newest?.run)
         void latest.current.collect({ ...newest, run: newest.run });
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ai.ready, ai.toolSource, user.id]);
 
   function repair(

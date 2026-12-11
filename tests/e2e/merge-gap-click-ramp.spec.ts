@@ -46,7 +46,7 @@ async function collectResults(page: Page) {
 async function openGapClick(page: Page) {
   await page.goto("/templates/gap-click-ramp/edit");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Gap Click Ramp",
+    "Timing Trainer",
   );
   await expect(status(page)).toHaveText("running");
   return toolFrame(page);

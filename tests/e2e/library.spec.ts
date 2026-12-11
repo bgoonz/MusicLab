@@ -80,13 +80,11 @@ test("a picture of a tool is sent with the build", async ({ page }) => {
   });
   await page.goto("/");
   await expect(page.getByTestId("add-picture")).toBeVisible();
-  await page
-    .getByTestId("picture-file")
-    .setInputFiles({
-      name: "tool.png",
-      mimeType: "image/png",
-      buffer: ONE_PIXEL_PNG,
-    });
+  await page.getByTestId("picture-file").setInputFiles({
+    name: "tool.png",
+    mimeType: "image/png",
+    buffer: ONE_PIXEL_PNG,
+  });
   await expect(
     page.getByRole("img", { name: "Picture 1 for the AI" }),
   ).toBeVisible();
@@ -158,7 +156,7 @@ test("a request a template already covers offers the template first, and buildin
       "A metronome that drops out every four bars so I can check my timing",
     );
   const card = page.getByTestId("template-suggestion");
-  await expect(card).toContainText("Gap Click Ramp already does this");
+  await expect(card).toContainText("Timing Trainer already does this");
   await expect(page.getByTestId("template-suggestion-open")).toHaveAttribute(
     "href",
     /gap-click-ramp|\/practice\//,
@@ -185,7 +183,7 @@ test("customizing a template by hand saves a copy and leaves the template alone"
   const source = page.getByTestId("source");
   await source.fill(
     (await source.inputValue()).replace(
-      '"title": "Gap Click Ramp"',
+      '"title": "Timing Trainer"',
       '"title": "My Gap Click"',
     ),
   );
@@ -197,7 +195,7 @@ test("customizing a template by hand saves a copy and leaves the template alone"
   await expect(page.getByTestId("my-tools").getByRole("link")).toHaveCount(1);
   await expect(page.getByTestId("my-tools")).toContainText("My Gap Click");
   await page.goto("/templates/gap-click-ramp");
-  await expect(page.getByTestId("tool-title")).toHaveText("Gap Click Ramp");
+  await expect(page.getByTestId("tool-title")).toHaveText("Timing Trainer");
 });
 
 test("tools export to a file, import back as a new version, and can be deleted", async ({
@@ -205,14 +203,12 @@ test("tools export to a file, import back as a new version, and can be deleted",
 }) => {
   await page.goto("/new");
   await openCode(page);
-  await page
-    .getByTestId("source")
-    .fill(
-      toolFile("shareable-drill", `<p id="ok">shared</p>`, {
-        title: "Shareable Drill",
-        category: "Rhythm",
-      }),
-    );
+  await page.getByTestId("source").fill(
+    toolFile("shareable-drill", `<p id="ok">shared</p>`, {
+      title: "Shareable Drill",
+      category: "Rhythm",
+    }),
+  );
   await page.getByTestId("run").click();
   await expect(status(page)).toHaveText("running");
 
@@ -241,17 +237,15 @@ test("tools export to a file, import back as a new version, and can be deleted",
     mimeType: "text/html",
     buffer: readFileSync("templates/gap-click-ramp.html"),
   });
-  await expect(page).toHaveURL(/\/t\/gap-click-ramp-[0-9a-f]{6}$/);
+  await expect(page).toHaveURL(/\/t\/timing-trainer-[0-9a-f]{6}$/);
 
   // A file that isn't a tool is refused with a reason.
   await page.goto("/tools");
-  await page
-    .getByTestId("import-file")
-    .setInputFiles({
-      name: "notes.html",
-      mimeType: "text/html",
-      buffer: Buffer.from("<p>just notes</p>"),
-    });
+  await page.getByTestId("import-file").setInputFiles({
+    name: "notes.html",
+    mimeType: "text/html",
+    buffer: Buffer.from("<p>just notes</p>"),
+  });
   await expect(page.getByRole("alert")).toContainText(
     "isn't a valid tool file",
   );
@@ -290,13 +284,11 @@ test("the Workshop gives the tool the page; code and console open on demand", as
   await page.goto("/new");
   await expect(page.getByTestId("source")).toHaveCount(0);
   await page.getByTestId("show-code").click();
-  await page
-    .getByTestId("source")
-    .fill(
-      toolFile("broken-drill", `<p>hi</p><script>lab.nope();</script>`, {
-        title: "Broken Drill",
-      }),
-    );
+  await page.getByTestId("source").fill(
+    toolFile("broken-drill", `<p>hi</p><script>lab.nope();</script>`, {
+      title: "Broken Drill",
+    }),
+  );
   await page.getByTestId("run").click();
   await expect(status(page)).toHaveText("running");
 
@@ -388,18 +380,16 @@ test("Your tools lists the most recently edited or created first", async ({
     .toEqual(["Order Tool B", "Order Tool A"]);
 
   // Editing A (importing a new version of it) puts A first.
-  await page
-    .getByTestId("import-file")
-    .setInputFiles({
-      name: "a.html",
-      mimeType: "text/html",
-      buffer: Buffer.from(
-        toolFile("order-a-aa0001", `<p>a2</p>`, {
-          title: "Order Tool A",
-          category: "Technique",
-        }),
-      ),
-    });
+  await page.getByTestId("import-file").setInputFiles({
+    name: "a.html",
+    mimeType: "text/html",
+    buffer: Buffer.from(
+      toolFile("order-a-aa0001", `<p>a2</p>`, {
+        title: "Order Tool A",
+        category: "Technique",
+      }),
+    ),
+  });
   await expect(page).toHaveURL(/\/t\/order-a-aa0001$/);
   await page.goto("/tools");
   await expect

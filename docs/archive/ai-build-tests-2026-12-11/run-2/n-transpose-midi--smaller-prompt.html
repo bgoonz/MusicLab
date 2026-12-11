@@ -1,0 +1,337 @@
+<script type="application/lab-manifest">
+{
+  "id": "transpose-at-sight-f27aa5",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Transpose at Sight",
+  "description": "A short melody is written in C. You are given a new key and play it there on your MIDI keyboard, checked note by note.",
+  "category": "Sight-reading",
+  "instructions": "Read the melody in C as scale degrees, then play the same degrees in the new key. Keep the hint on at first; turn it off when you can think the key signature yourself. A wrong note lights the right key and shows the correct answer on a second staff; play the right note to go on. Connect a MIDI keyboard or use the on-screen keys (your computer keys work too).",
+  "permissions": [
+    "midi"
+  ],
+  "settings": [
+    {
+      "key": "keys",
+      "label": "Keys",
+      "type": "select",
+      "default": "easy",
+      "options": [
+        {
+          "value": "easy",
+          "label": "Up to 2 accidentals"
+        },
+        {
+          "value": "more",
+          "label": "Up to 4 accidentals"
+        },
+        {
+          "value": "all",
+          "label": "All keys"
+        }
+      ]
+    },
+    {
+      "key": "length",
+      "label": "Notes in the melody",
+      "type": "number",
+      "default": 5,
+      "min": 3,
+      "max": 8
+    },
+    {
+      "key": "octave",
+      "label": "Octave",
+      "type": "select",
+      "default": "any",
+      "options": [
+        {
+          "value": "any",
+          "label": "Any octave counts"
+        },
+        {
+          "value": "exact",
+          "label": "The written octave"
+        }
+      ]
+    },
+    {
+      "key": "hint",
+      "label": "Show the new key's accidentals",
+      "type": "boolean",
+      "default": true
+    }
+  ],
+  "review": true
+}
+</script>
+
+<style>
+  .tool { display: grid; gap: var(--lab-space-3); max-width: 720px; margin: 0 auto; }
+  .tool > * { min-width: 0; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: var(--lab-space-2) var(--lab-space-4); flex-wrap: wrap; }
+  .staff-card { display: grid; place-items: center; padding: var(--lab-space-1) var(--lab-space-3); gap: var(--lab-space-1); }
+  .ask { text-align: center; }
+  .ask strong { font-family: var(--lab-display); font-size: var(--lab-text-2xl); }
+  .answer-staff { width: 100%; display: grid; place-items: center; }
+  .answer-staff[hidden] { display: none; }
+  .answer-staff .lab-label { text-align: center; }
+  .actions { justify-content: center; }
+  @media (max-width: 520px) {
+    .tool { gap: 6px; }
+    .ask strong { font-size: var(--lab-text-xl); }
+    lab-keyboard .lab-keys { height: 110px; }
+  }
+</style>
+
+<div class="tool">
+  <div class="top">
+    <div class="lab-stats lab-num">
+      <div><span class="lab-label">Notes</span><strong id="score">0 / 0</strong></div>
+      <div><span class="lab-label">Streak</span><strong id="streak">0</strong></div>
+      <div><span class="lab-label">Best</span><strong id="best">0</strong></div>
+    </div>
+    <button id="connect">Connect MIDI keyboard</button>
+  </div>
+
+  <div class="lab-card staff-card">
+    <div class="ask">Play this in <strong id="key">–</strong></div>
+    <lab-staff id="staff" clef="treble" key="C" scale="1.4"></lab-staff>
+    <div class="answer-staff" id="answerWrap" hidden>
+      <span class="lab-label" id="answerLabel">In the new key</span>
+      <lab-staff id="answer" clef="treble" scale="1.4"></lab-staff>
+    </div>
+  </div>
+
+  <div class="lab-feedback" id="feedback" role="status">Play the first note.</div>
+
+  <lab-keyboard id="keys" from="C3" to="B5" sound labels="c" midi></lab-keyboard>
+
+  <div class="lab-row actions">
+    <button id="hearC">Hear it in C</button>
+    <button id="hearAnswer" hidden>Hear the answer</button>
+    <button class="lab-primary" id="next" hidden>Next</button>
+  </div>
+  <p class="lab-hint" id="hintLine" role="status"></p>
+
+  <details class="lab-card" id="advanced">
+    <summary>Settings</summary>
+    <div class="lab-settings">
+      <label><span class="lab-label">Keys</span>
+        <select id="keysSel">
+          <option value="easy">Up to 2 accidentals</option>
+          <option value="more">Up to 4 accidentals</option>
+          <option value="all">All keys</option>
+        </select></label>
+      <label><span class="lab-label">Notes</span>
+        <select id="lengthSel">
+          <option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option>
+        </select></label>
+      <label><span class="lab-label">Octave</span>
+        <select id="octaveSel">
+          <option value="any">Any octave counts</option>
+          <option value="exact">The written octave</option>
+        </select></label>
+      <label><input type="checkbox" id="hintBox" checked /> Show the new key's accidentals</label>
+    </div>
+    <lab-accuracy id="accuracy" empty="Play a few to see how each key is going."></lab-accuracy>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const { Note, Interval, Key } = lab.theory;
+  const keys = $("keys");
+  lab.sound.load("piano");
+
+  const KEY_SETS = {
+    easy: ["G", "D", "F", "Bb"],
+    more: ["G", "D", "F", "Bb", "A", "Eb", "E", "Ab"],
+    all: ["G", "D", "F", "Bb", "A", "Eb", "E", "Ab", "B", "Db", "F#", "Gb"],
+  };
+  const C_SCALE = ["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5"];
+  const pretty = (n) => n.replace(/##/g, "𝄪").replace(/#/g, "♯").replace(/^([A-G])bb/, "$1𝄫").replace(/^([A-G])b/, "$1♭");
+
+  let tally = lab.tally();
+  let q = null, index = 0, missedNote = false, finished = false, cleanRun = true;
+  let streak = 0, best = 0, notesRight = 0, notesTotal = 0;
+  let sessionBest = 0;
+  const missed = new Map(), rightKeys = new Set();
+
+  const pool = () => KEY_SETS[$("keysSel").value];
+
+  function persist() {
+    lab.save({ best, tally: tally.toJSON(), keys: $("keysSel").value, length: $("lengthSel").value,
+      octave: $("octaveSel").value, hint: $("hintBox").checked });
+  }
+
+  function melody(length) {
+    let i = lab.random.pick([0, 2, 4]);
+    const out = [i];
+    while (out.length < length - 1) {
+      let step = lab.random.pick([-2, -1, -1, 1, 1, 2]);
+      let n = Math.min(7, Math.max(0, i + step));
+      if (n === i) n = Math.min(7, i + 1);
+      i = n;
+      out.push(i);
+    }
+    out.push(i < 4 ? 0 : 7);
+    return out.map((d) => C_SCALE[d]);
+  }
+
+  function transposed(source, tonic) {
+    let shift = (Note.midi(`${tonic}4`) - 60 + 12) % 12;
+    if (shift > 6) shift -= 12;
+    const up = Interval.distance("C", tonic);
+    return source.map((n) => {
+      let t = Note.transpose(n, up);
+      if (shift < 0) t = Note.transpose(t, "-8P");
+      return t;
+    });
+  }
+
+  function next() {
+    const tonic = tally.pick(pool(), (k) => k, q?.tonic);
+    const source = melody(Number($("lengthSel").value));
+    const target = transposed(source, tonic);
+    q = { tonic, source, target, midis: target.map((n) => Note.midi(n)) };
+    index = 0; missedNote = false; finished = false; cleanRun = true;
+    $("staff").show(source);
+    $("answerWrap").hidden = true;
+    $("key").textContent = `${pretty(tonic)} major`;
+    const accidentals = Key.majorKey(tonic).scale.filter((n) => /[#b]/.test(n)).map(pretty);
+    $("hintLine").textContent = $("hintBox").checked
+      ? `${pretty(tonic)} major: ${accidentals.length ? accidentals.join(" ") : "no accidentals"}`
+      : "";
+    keys.clear();
+    $("feedback").textContent = `Play note 1 of ${source.length}.`;
+    $("feedback").className = "lab-feedback";
+    $("next").hidden = true;
+    $("hearAnswer").hidden = true;
+  }
+
+  function revealAnswer() {
+    const a = $("answer");
+    a.setAttribute("key", q.tonic);
+    a.show(q.target);
+    $("answerLabel").textContent = `In ${pretty(q.tonic)} major`;
+    $("answerWrap").hidden = false;
+  }
+
+  function report() {
+    lab.result({
+      summary: `${notesRight} of ${notesTotal} notes right first time, best streak ${sessionBest}`,
+      attempts: notesTotal, correct: notesRight,
+      measurements: { "best streak": sessionBest },
+      missed: [...missed.keys()].slice(0, 30),
+      correctItems: [...rightKeys].filter((k) => !missed.has(k)).slice(-60),
+    });
+  }
+
+  function showStats() {
+    $("score").textContent = `${notesRight} / ${notesTotal}`;
+    $("streak").textContent = streak;
+    $("best").textContent = best;
+  }
+
+  function matches(midi) {
+    const want = q.midis[index];
+    return $("octaveSel").value === "exact" ? midi === want : (((midi - want) % 12) + 12) % 12 === 0;
+  }
+
+  keys.addEventListener("note", (event) => {
+    if (!q || finished) return;
+    const midi = event.detail.midi;
+    const want = q.target[index];
+    if (matches(midi)) {
+      keys.clear();
+      if (!missedNote) notesRight += 1;
+      notesTotal += !missedNote ? 1 : 0;
+      keys.highlight(midi, "good");
+      index += 1;
+      missedNote = false;
+      if (index >= q.target.length) return finish();
+      $("feedback").textContent = `Yes. Note ${index + 1} of ${q.target.length}.`;
+      $("feedback").className = "lab-feedback lab-good";
+    } else {
+      if (!missedNote) {
+        missedNote = true;
+        cleanRun = false;
+        notesTotal += 1;
+        streak = 0;
+        missed.set(`${q.tonic} major`, 1);
+        revealAnswer();
+        report();
+      }
+      keys.clear();
+      keys.highlight(midi, "bad");
+      keys.highlight(q.midis[index], "hint");
+      const playedName = Note.pitchClass(Note.fromMidiSharps(midi));
+      $("feedback").textContent = `That was ${pretty(playedName)}; you need ${pretty(Note.pitchClass(want))}.`;
+      $("feedback").className = "lab-feedback lab-bad";
+    }
+    showStats();
+  });
+
+  function finish() {
+    finished = true;
+    tally.add(q.tonic, cleanRun);
+    if (cleanRun) {
+      streak += 1;
+      rightKeys.add(`${q.tonic} major`);
+      sessionBest = Math.max(sessionBest, streak);
+      best = Math.max(best, streak);
+    }
+    if (cleanRun) revealAnswer();
+    $("feedback").textContent = cleanRun
+      ? `Clean: the melody in ${pretty(q.tonic)} major.`
+      : `Done. Compare with the answer in ${pretty(q.tonic)} major.`;
+    $("feedback").className = `lab-feedback ${cleanRun ? "lab-good" : "lab-bad"}`;
+    $("next").hidden = false;
+    $("hearAnswer").hidden = false;
+    $("accuracy").show(tally.entries(pool()).map((e) => ({ ...e, label: `${pretty(e.item)} major` })));
+    showStats();
+    report();
+    persist();
+    lab.announce($("feedback").textContent);
+  }
+
+  $("hearC").addEventListener("click", () => q && lab.sound.sequence(q.source, { gap: 0.5, duration: 0.45 }));
+  $("hearAnswer").addEventListener("click", () => q && lab.sound.sequence(q.target, { gap: 0.5, duration: 0.45 }));
+  $("next").addEventListener("click", next);
+
+  $("connect").addEventListener("click", async () => {
+    try {
+      await lab.midi.start();
+      $("connect").textContent = lab.midi.inputs.length ? `MIDI: ${lab.midi.inputs[0]}` : "MIDI on: plug in a keyboard";
+    } catch (error) {
+      $("feedback").textContent = error.message;
+      $("feedback").className = "lab-feedback lab-bad";
+    }
+  });
+  lab.midi.onChange(() => {
+    if (lab.midi.active)
+      $("connect").textContent = lab.midi.inputs.length ? `MIDI: ${lab.midi.inputs[0]}` : "MIDI on: plug in a keyboard";
+  });
+
+  for (const id of ["keysSel", "lengthSel", "octaveSel", "hintBox"])
+    $(id).addEventListener("change", () => {
+      persist();
+      if (id === "keysSel" || id === "lengthSel") next();
+      else if (id === "hintBox") $("hintLine").textContent = "", q && $("hintBox").checked &&
+        ($("hintLine").textContent = `${pretty(q.tonic)} major: ${Key.majorKey(q.tonic).scale.filter((n) => /[#b]/.test(n)).map(pretty).join(" ") || "no accidentals"}`);
+    });
+
+  lab.load().then((saved) => {
+    best = saved?.best ?? 0;
+    tally = lab.tally(saved?.tally);
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    $("keysSel").value = start.keys;
+    $("lengthSel").value = String(start.length);
+    $("octaveSel").value = start.octave;
+    $("hintBox").checked = Boolean(start.hint);
+    if (!$("lengthSel").value) $("lengthSel").value = "5";
+    showStats();
+    next();
+  });
+</script>

@@ -119,7 +119,7 @@ test("a pasted transcript becomes saved notes and a plan, and a plan item become
     "index finger",
   );
   await expect(page.getByTestId("open-plan-template")).toHaveText(
-    "Use Interval Ear Trainer",
+    "Use Ear Trainer",
   );
 
   // It's saved: it survives a reload and shows in the list.

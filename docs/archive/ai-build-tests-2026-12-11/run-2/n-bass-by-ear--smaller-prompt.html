@@ -1,0 +1,319 @@
+<script type="application/lab-manifest">
+{
+  "id": "bass-line-echo-010a4c",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Bass Line Echo",
+  "description": "A two-chord vamp with a band and a bass line. Then the bass drops out and you sing or play the line back while the microphone shows which notes you matched.",
+  "category": "Play-along",
+  "instructions": "Wear headphones so the microphone hears only you. Press Start: two bars with the bass, then two bars without it where you sing or play the bass line back (any octave counts). Each note turns green when you hit it at the right time. Start with Roots at a slow tempo, then try Root-fifth and Walking, and hide the notes to work purely by ear.",
+  "permissions": [
+    "microphone"
+  ],
+  "settings": [
+    {
+      "key": "vamp",
+      "label": "Vamp",
+      "type": "select",
+      "default": "Dm7 G7",
+      "options": [
+        "Dm7 G7",
+        "C F",
+        "Am7 D7",
+        "Em A",
+        "Gm7 C7"
+      ]
+    },
+    {
+      "key": "line",
+      "label": "Bass line",
+      "type": "select",
+      "default": "roots",
+      "options": [
+        {
+          "value": "roots",
+          "label": "Roots (beats 1 and 3)"
+        },
+        {
+          "value": "fifth",
+          "label": "Root and fifth"
+        },
+        {
+          "value": "walk",
+          "label": "Walking"
+        }
+      ]
+    },
+    {
+      "key": "bpm",
+      "label": "Tempo",
+      "type": "number",
+      "default": 72,
+      "min": 40,
+      "max": 140,
+      "unit": "BPM"
+    },
+    {
+      "key": "groove",
+      "label": "Band",
+      "type": "select",
+      "default": "rock",
+      "options": [
+        {
+          "value": "rock",
+          "label": "Rock"
+        },
+        {
+          "value": "swing",
+          "label": "Swing"
+        },
+        {
+          "value": "funk",
+          "label": "Funk"
+        },
+        {
+          "value": "bossa",
+          "label": "Bossa nova"
+        }
+      ]
+    },
+    {
+      "key": "hide",
+      "label": "Hide the note names",
+      "type": "boolean",
+      "default": false
+    }
+  ]
+}
+</script>
+
+<style>
+  .echo { display: grid; gap: var(--lab-space-3); max-width: 640px; margin: 0 auto; }
+  .top { display: grid; grid-template-columns: auto 1fr; gap: var(--lab-space-4); align-items: center; }
+  .phase { text-align: center; font-weight: 600; min-height: 1.5em; }
+  .phase.you { color: var(--lab-accent); }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--lab-space-2); margin: 0; padding: 0; list-style: none; min-height: 64px; }
+  .chips li { display: grid; justify-items: center; min-width: 54px; padding: var(--lab-space-2); border-radius: var(--lab-radius-sm); background: var(--lab-surface-2); border: 2px solid transparent; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .chips li small { font-weight: 400; min-height: 1.2em; }
+  .chips li.good { border-color: var(--lab-good); }
+  .chips li.good small::after { content: "✓"; }
+  .chips li.bad { border-color: var(--lab-bad); }
+  .chips li.bad small::after { content: "✗"; }
+  .chips li.bar2 { margin-left: var(--lab-space-3); }
+  @media (max-width: 520px) {
+    .echo { gap: 8px; }
+    .top { gap: 8px; }
+    .chips { gap: 4px; min-height: 56px; flex-wrap: nowrap; }
+    .chips li { min-width: 0; flex: 1 1 0; padding: 4px 0; }
+    .chips li.bar2 { margin-left: 6px; }
+  }
+</style>
+
+<div class="echo">
+  <div class="top">
+    <button class="lab-primary" id="go">Start</button>
+    <lab-tempo clock min="40" max="140" value="72"></lab-tempo>
+  </div>
+  <ol class="lab-tiles" id="tiles" aria-label="Bars"></ol>
+  <p class="lab-feedback phase" id="phase" role="status">Press Start. Headphones recommended.</p>
+  <ol class="chips" id="chips" aria-label="Bass line notes"></ol>
+  <div class="lab-stats">
+    <div><span class="lab-label">Matched</span><strong id="hit">0 / 0</strong></div>
+    <div><span class="lab-label">Last round</span><strong id="last">–</strong></div>
+    <div><span class="lab-label">Best round</span><strong id="best">–</strong></div>
+  </div>
+  <details class="lab-card" id="advanced">
+    <summary>Settings</summary>
+    <div class="lab-settings">
+      <label><span class="lab-label">Vamp</span>
+        <select id="vamp"><option>Dm7 G7</option><option>C F</option><option>Am7 D7</option><option>Em A</option><option>Gm7 C7</option></select></label>
+      <label><span class="lab-label">Bass line</span>
+        <select id="line"><option value="roots">Roots (beats 1 and 3)</option><option value="fifth">Root and fifth</option><option value="walk">Walking</option></select></label>
+      <label><span class="lab-label">Band</span>
+        <select id="groove"><option value="rock">Rock</option><option value="swing">Swing</option><option value="funk">Funk</option><option value="bossa">Bossa nova</option></select></label>
+      <label><input type="checkbox" id="hide"> Hide the note names</label>
+    </div>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const pretty = (n) => n.replace("#", "♯").replace(/^([A-G])b/, "$1♭");
+  const chords = () => $("vamp").value.split(" ");
+  const band = lab.band({ chords: ["Dm7", "G7"], barsPerChord: 1, groove: "rock", bass: false, instrument: "electric-piano" });
+  const bassPart = lab.parts.create("bassline", { instrument: "electric-bass" });
+  const LINES = {
+    roots: [{ beat: 0, k: "r" }, { beat: 2, k: "r" }],
+    fifth: [{ beat: 0, k: "r" }, { beat: 1, k: "5" }, { beat: 2, k: "r" }, { beat: 3, k: "5" }],
+    walk: [{ beat: 0, k: "r" }, { beat: 1, k: "3" }, { beat: 2, k: "5" }, { beat: 3, k: "a" }],
+  };
+  const rootMidi = (sym) => 40 + ((lab.theory.Note.chroma(lab.theory.Chord.get(sym).tonic) - 4 + 12) % 12);
+
+  /** The bass notes of one bar over chord `idx`: [{ beat, midi }]. */
+  function barLine(idx) {
+    const list = chords();
+    const sym = list[idx], next = list[1 - idx];
+    const r = rootMidi(sym);
+    const third = lab.theory.Chord.get(sym).intervals.includes("3m") ? 3 : 4;
+    return LINES[$("line").value].map(({ beat, k }) => ({
+      beat,
+      midi: k === "r" ? r : k === "5" ? r + 7 : k === "3" ? r + third : rootMidi(next) - 1,
+    }));
+  }
+
+  let cycles = [], expected = [], played = [], windows = [], view = 0, bests = 0, lastScore = null;
+  let round = { hits: 0, total: 0 };
+
+  function buildTiles() {
+    $("tiles").replaceChildren(...[0, 1, 2, 3].map((i) => {
+      const li = document.createElement("li");
+      li.innerHTML = `<strong>${chords()[i % 2]}</strong><small>${i < 2 ? "Hear" : "You"}</small>`;
+      return li;
+    }));
+  }
+  function markTile(pos) {
+    [...$("tiles").children].forEach((t, i) => t.classList.toggle("now", i === pos));
+  }
+
+  function evaluate() {
+    const inWin = played.filter((p) => windows.some(([a, b]) => p.time >= a && p.time <= b));
+    const spb = 60 / (lab.clock.bpm * lab.clock.speed);
+    return lab.score.match(expected, inWin, {
+      pitch: "pitch-class", goodMs: 90, okMs: 170, missMs: Math.min(300, spb * 400),
+      now: lab.clock.running ? lab.clock.inputTime() : undefined,
+    });
+  }
+  const isHit = (r) => (r.rating === "good" || r.rating === "ok" || r.rating === "off") && r.pitchOk !== false;
+
+  function render() {
+    const result = expected.length ? evaluate() : null;
+    const byId = new Map((result?.results ?? []).map((r) => [r.id, r]));
+    const cycle = cycles[view];
+    $("chips").replaceChildren(...(cycle?.names ?? []).map((name, i) => {
+      const li = document.createElement("li");
+      const r = byId.get(`${view}:${i}`);
+      if (cycle.perBar && i === cycle.perBar) li.classList.add("bar2");
+      if (r && r.rating !== "pending") li.classList.add(isHit(r) ? "good" : "bad");
+      li.innerHTML = `<span></span><small></small>`;
+      li.firstChild.textContent = $("hide").checked && !(r && r.rating !== "pending") ? "?" : pretty(name);
+      return li;
+    }));
+    if (result) {
+      const done = result.results.filter((r) => r.rating !== "pending");
+      const hits = done.filter(isHit).length;
+      round = { hits, total: done.length };
+      $("hit").textContent = `${hits} / ${done.length}`;
+    }
+  }
+
+  lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, ui }) => {
+    if (countingIn) { ui(() => setPhase(`Count-in ${beat + 1}`, false)); return; }
+    const pos = bar % 4, cycle = Math.floor(bar / 4);
+    ui(() => markTile(pos));
+    if (beat !== 0) return;
+    const spb = 60 / bpm;
+    const line = barLine(bar % 2);
+    if (pos === 0) {
+      const names = [...barLine(0), ...barLine(1)].map((n) => lab.theory.Note.fromMidi(n.midi).replace(/-?\d+$/, ""));
+      cycles[cycle] = { names, perBar: line.length };
+      ui(() => { view = cycle; if (cycle > 0) finishRound(); render(); });
+    }
+    if (pos < 2) {
+      for (const n of line) bassPart.note(n.midi, spb * 0.9, time + n.beat * spb, { velocity: 0.85 });
+      ui(() => setPhase("Listen: the bass is playing", false));
+    } else {
+      if (pos === 2) windows.push([time - 0.25, time + 8 * spb + 0.25]);
+      line.forEach((n, k) => expected.push({ time: time + n.beat * spb, pitch: n.midi, id: `${cycle}:${(pos - 2) * line.length + k}` }));
+      if (pos === 2) ui(() => setPhase("Your turn: sing or play the bass line", true));
+    }
+  });
+
+  function setPhase(text, you) { $("phase").textContent = text; $("phase").classList.toggle("you", you); }
+
+  function finishRound() {
+    const prev = cycles.length - 2;
+    if (prev < 0 || !cycles[prev]) return;
+    const result = evaluate();
+    const mine = result.results.filter((r) => String(r.id).startsWith(`${prev}:`));
+    if (!mine.length) return;
+    const pct = Math.round((100 * mine.filter(isHit).length) / mine.length);
+    lastScore = pct;
+    $("last").textContent = `${pct}%`;
+    if (pct > bests) { bests = pct; $("best").textContent = `${pct}%`; persist(); }
+    report();
+  }
+
+  // Cut the pitch stream into notes: three steady readings start one, a gap or jump ends it.
+  let cand = null, cur = null, lastT = 0;
+  lab.mic.onPitch((r) => {
+    if (!lab.clock.running) return;
+    const exact = r.midi + r.cents / 100;
+    if (cur && (r.time - lastT > 0.15 || Math.abs(exact - cur.exact) > 0.7)) cur = null;
+    lastT = r.time;
+    if (cur) return;
+    if (cand && Math.abs(exact - cand.exact) < 0.6) {
+      cand.n += 1;
+      if (cand.n >= 3) {
+        cur = { exact: cand.exact, since: cand.time };
+        played.push({ time: cand.time, midi: r.midi });
+        cand = null;
+        render();
+      }
+    } else cand = { exact, time: r.time, n: 1 };
+  });
+  lab.mic.onOnset((o) => { if (cur && o.time - cur.since > 0.25) cur = null; });
+
+  setInterval(() => { if (lab.clock.running) render(); }, 250);
+
+  function report() {
+    const result = expected.length ? evaluate() : null;
+    if (!result) return;
+    const done = result.results.filter((r) => r.rating !== "pending");
+    const hits = done.filter(isHit).length;
+    const missed = [...new Set(done.filter((r) => !isHit(r)).map((r) => pretty(lab.theory.Note.fromMidi(r.pitch ?? 0).replace(/-?\d+$/, ""))))].slice(0, 30);
+    lab.result({
+      summary: `${hits} of ${done.length} bass notes matched over ${$("vamp").value}, ${$("line").value} line at ${Math.round(lab.clock.bpm)} BPM`,
+      attempts: done.length, correct: hits,
+      measurements: { "best round %": bests, "tempo BPM": Math.round(lab.clock.bpm) },
+      missed,
+    });
+  }
+
+  async function start() {
+    played = []; expected = []; windows = []; cycles = []; cand = cur = null; view = 0;
+    $("hit").textContent = "0 / 0"; $("chips").replaceChildren();
+    try { await lab.mic.start(); } catch (e) { setPhase(`${e.message} You can still hear the line.`, false); lab.announce(e.message); }
+    band.set({ chords: chords(), groove: $("groove").value });
+    buildTiles();
+    $("go").textContent = "Stop";
+    await lab.clock.start({ countIn: 1 });
+  }
+  $("go").addEventListener("click", () => { lab.clock.running ? lab.clock.stop() : start(); });
+  lab.clock.on("stop", () => {
+    $("go").textContent = "Start";
+    markTile(-1);
+    if (expected.length) { render(); report(); }
+    setPhase("Stopped. Press Start to go again.", false);
+    lab.mic.stop();
+  });
+
+  function persist() {
+    lab.save({ vamp: $("vamp").value, line: $("line").value, groove: $("groove").value, hide: $("hide").checked, bpm: Math.round(lab.clock.bpm), bests });
+  }
+  $("vamp").addEventListener("change", () => { if (!lab.clock.running) buildTiles(); band.set({ chords: chords() }); persist(); });
+  $("groove").addEventListener("change", () => { band.set({ groove: $("groove").value }); persist(); });
+  for (const id of ["line", "hide"]) $(id).addEventListener("change", () => { persist(); render(); });
+  document.querySelector("lab-tempo").addEventListener("change", persist);
+
+  lab.sound.load("electric-bass", "electric-piano", "drums");
+  lab.load().then((saved) => {
+    const s = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    $("vamp").value = s.vamp; $("line").value = s.line; $("groove").value = s.groove;
+    $("hide").checked = Boolean(s.hide);
+    lab.clock.bpm = Number(s.bpm);
+    bests = saved?.bests ?? 0;
+    if (bests) $("best").textContent = `${bests}%`;
+    band.set({ chords: chords(), groove: s.groove });
+    buildTiles();
+  });
+</script>

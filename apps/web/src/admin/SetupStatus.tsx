@@ -30,8 +30,9 @@ export function SetupStatus({ db }: { db: Firestore }) {
           setChecks((snapshot.data()?.checks as Checks | undefined) ?? {}),
         () => setChecks({}),
       ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ref is rebuilt each render but names the same document
     [db],
-  ); // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   async function tick(id: string, label: string) {
     const by = user.email ?? user.id;

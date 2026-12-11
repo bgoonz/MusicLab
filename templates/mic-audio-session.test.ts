@@ -1,6 +1,6 @@
 /**
  * The tools that play sound while the microphone listens (docs/investigations/
- * ios-mic-audio-inventory-2026-12-10.md, and Wait-Mode Play-Along since it listens by default). On TestFlight 1.0 (2) Gap Click Ramp played no count-in in
+ * ios-mic-audio-inventory-2026-12-10.md, and Wait-Mode Play-Along since it listens by default, now Play It as Written's Wait for me). On TestFlight 1.0 (2) Gap Click Ramp played no count-in in
  * microphone mode and calibration heard 2 of 8 clicks: every tap in the tool set the iPhone's shared
  * audio session to "playback", which turns the app page's microphone off, and nothing resumed the
  * tool's sound after the microphone opened.
@@ -25,7 +25,7 @@ import { createMic } from "../packages/sdk/src/input/mic";
 
 /** Inventory order; Play It as Written is sight-reading-listen. */
 const AT_RISK = [
-  ["gap-click-ramp", "Gap Click Ramp"],
+  ["gap-click-ramp", "Timing Trainer"],
   ["rhythm-reading", "Rhythm Reading"],
   ["polyrhythm-trainer", "Polyrhythm Trainer"],
   ["trade-fours", "Trade Fours"],
@@ -36,9 +36,9 @@ const AT_RISK = [
   ["looper", "Looper Pedal"],
   ["chord-change-minute", "Chord-Change Minute"],
   ["chromatic-tuner", "Chromatic Tuner"],
-  ["fretboard-finder", "Fretboard Finder"],
-  ["note-reader", "Note, Interval and Chord Reader"],
-  ["wait-mode-play-along", "Wait-Mode Play-Along"],
+  // Find notes (Fretboard Finder until 11 December 2026).
+  ["fretboard-shapes", "Fretboard Shapes"],
+  ["note-reader", "Staff Reader"],
 ] as const;
 
 const read = (id: string) =>

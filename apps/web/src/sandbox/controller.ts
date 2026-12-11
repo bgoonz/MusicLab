@@ -14,6 +14,7 @@ import {
   MemoryRequestSchema,
   ViewRequestSchema,
   LinkOpenRequestSchema,
+  ToolOpenRequestSchema,
   mayOpenLink,
   openableLink,
   handleMemoryRequest,
@@ -133,6 +134,11 @@ export interface SandboxOptions {
    * Defaults to the manifest id (your own tools and templates, whose ids the app assigns).
    */
   storageKey?: string;
+  /**
+   * Storage keys of templates retired into this one (library/templates.ts, retiredInto), whose saved
+   * progress the tool may read with lab.carried(). Only for a template opened as itself.
+   */
+  carriedFrom?: readonly string[];
   /** Preset values for the tool's declared settings (e.g. from a routine). */
   settings?: SettingValues | null;
   /**
@@ -150,6 +156,14 @@ export interface SandboxOptions {
    * page. Without it, tools here can't go full page.
    */
   fullPage?: (on: boolean) => boolean;
+  /**
+   * lab.openTool: a built-in template opens its partner template, on its own page, with these settings.
+   * `can` says whether `file` may be opened from here. Without it, tools here can't open others.
+   */
+  openTool?: {
+    can: (file: string) => boolean;
+    open: (file: string, settings: SettingValues | undefined) => void;
+  };
   /**
    * The app draws a Settings button above the tool, so on a phone the tool's settings and "How to use" may
    * move into a panel it opens (sendPanel). Off where there is no bar (the tuner popup).
@@ -1037,6 +1051,18 @@ export class SandboxController {
         }
         return respond(true, true);
       }
+      if (method === "tool.open") {
+        const parsed = ToolOpenRequestSchema.safeParse(params);
+        if (!parsed.success)
+          return respond(false, undefined, "Invalid lab.openTool request.");
+        const opener = this.#options.openTool;
+        const can = opener?.can(parsed.data.file) ?? false;
+        if (parsed.data.check || !can) return respond(true, can);
+        // Only after a press in the tool, so a tool can't leave the page by itself.
+        if (!this.#pressedInTool()) return respond(true, false);
+        opener!.open(parsed.data.file, parsed.data.settings);
+        return respond(true, true);
+      }
       if (method === "view") {
         const parsed = ViewRequestSchema.safeParse(params);
         if (!parsed.success)
@@ -1118,6 +1144,14 @@ export class SandboxController {
             parsed.data,
           ),
         );
+      }
+      if (method === "storage.carried") {
+        const carried: Record<string, unknown> = {};
+        for (const id of this.#options.carriedFrom ?? []) {
+          const saved = await this.#options.progress.load(id);
+          if (saved !== null) carried[id] = saved;
+        }
+        return respond(true, carried);
       }
       if (method === "storage.load") {
         respond(true, await this.#options.progress.load(storageKey));

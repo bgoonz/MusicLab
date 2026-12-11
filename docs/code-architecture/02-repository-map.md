@@ -279,7 +279,7 @@ Runs **unchanged in three environments**: the browser (user's key), Node (`apps/
 Cloudflare Workers (`apps/worker`). That is why it only uses `fetch` and takes its documents as
 arguments rather than reading them from disk.
 
-## `templates/` — 40 starter tools
+## `templates/` — 29 starter tools
 
 Each is a complete tool file. They are simultaneously library starters, AI few-shot examples and
 integration tests for the SDK. `templates.test.ts` enforces the manifest, the sandbox lint rules,
@@ -288,13 +288,13 @@ says what each one shows, and `templates.spec.ts` loads every one in a real brow
 
 | Category | Templates |
 |---|---|
-| Metronome | `gap-click-ramp` |
-| Play-along | `chord-play-along`, `chart-play-along`, `groove-pads`, `improv-jam-tracks`, `looper`, `video-loop-practice`, `wait-mode-play-along`, `youtube-practice` |
-| Rhythm | `rhythm-reading`, `silent-bar-drift`, `trade-fours`, `polyrhythm-trainer` |
-| Ear training | `interval-ear`, `chord-quality-ear`, `scale-ear`, `functional-ear`, `pitch-match`, `sing-back`, `transcribe-helper` |
-| Technique | `practice-timer`, `intonation-drone`, `chromatic-tuner`, `vibrato-range-coach`, `vocal-warm-ups`, `media-speed-trainer`, `chord-change-minute` |
-| Sight-reading | `note-reader`, `note-reading-race`, `sight-reading-placement` |
-| Theory | `fretboard-finder`, `keyboard-note-finder`, `chord-voicing-lab`, `roman-numeral-decoder`, `spaced-repetition-quiz` |
+| Metronome | `gap-click-ramp`, `standard-metronome` |
+| Play-along | `chord-play-along`, `groove-pads`, `looper`, `score-player`, `video-loop-practice` |
+| Rhythm | `polyrhythm-trainer`, `rhythm-reading`, `trade-fours` |
+| Ear training | `interval-ear`, `sing-back`, `transcribe-helper` |
+| Technique | `chord-change-minute`, `chromatic-tuner`, `intonation-drone`, `tab-riff-trainer`, `vocal-warm-ups` |
+| Sight-reading | `note-reader`, `sight-reading-listen` |
+| Theory | `chord-voicing-lab`, `fretboard-shapes`, `key-signature-reader`, `keyboard-shapes`, `practice-randomizer`, `spaced-repetition-quiz`, `staff-paper`, `staff-writer`, `theory-calculator` |
 
 ## `scripts/`
 
