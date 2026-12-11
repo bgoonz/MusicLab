@@ -15,6 +15,7 @@ import { encodeWav } from "../../packages/sdk/src/wav";
 import { STYLES } from "../../packages/sdk/src/patterns";
 import {
   LayeredSampler,
+  loadBassPhrases,
   loadRecordedComp,
   loadRecordedGroove,
 } from "../../packages/sdk/src/samples";
@@ -73,6 +74,10 @@ async function renderBand(job: RenderJob) {
         ? job.band.groove
         : STYLES[job.band.style ?? ""]?.groove;
     if (groove) recorded = Boolean(await loadRecordedGroove(groove));
+    if (job.band.players !== "written") {
+      await loadBassPhrases("walking");
+      await loadBassPhrases("two-feel");
+    }
     const compName = compNameFor(groove, job.band.instrument ?? "piano");
     if (compName && job.band.players !== "written")
       comp = Boolean(await loadRecordedComp(compName));

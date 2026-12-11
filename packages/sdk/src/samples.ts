@@ -6,6 +6,7 @@ import {
 } from "./sound-catalog";
 import { parseRecordedGroove, type RecordedGroove } from "./music/recorded";
 import { parseRecordedComp, type RecordedComp } from "./music/recorded-comp";
+import { parseBassPhrases, type BassPhrases } from "./music/walking-phrases";
 
 /** One velocity layer of an instrument: MIDI note → the paths of its takes. */
 interface InstrumentLayer {
@@ -31,6 +32,8 @@ interface Manifest {
   grooves?: Record<string, string>;
   /** Recorded comping by name (see music/recorded-comp.ts). */
   comping?: Record<string, string>;
+  /** Walking-bass phrases by style, "walking" and "two-feel" (see music/walking-phrases.ts). */
+  bassPhrases?: Record<string, string>;
 }
 
 /**
@@ -173,6 +176,37 @@ export function loadRecordedGroove(
 }
 
 const comps = new Map<string, Promise<RecordedComp | null>>();
+const phrases = new Map<string, Promise<BassPhrases | null>>();
+
+/**
+ * Real walking-bass phrases ("walking" or "two-feel"), or null when there are none or they can't be
+ * fetched: the bass then walks by rule. Never rejects.
+ */
+export function loadBassPhrases(
+  name: string,
+  base = new URL(SOUND_LIBRARY_PATH, import.meta.url),
+): Promise<BassPhrases | null> {
+  let key: string;
+  try {
+    key = new URL(`bass-phrases/#${name}`, base).href;
+  } catch {
+    return Promise.resolve(null);
+  }
+  let found = phrases.get(key);
+  if (!found) {
+    found = (async () => {
+      const path = (await fetchManifest(base))?.bassPhrases?.[name];
+      if (!path) return null;
+      const response = await fetch(new URL(path, base).href);
+      return response.ok ? parseBassPhrases(await response.json()) : null;
+    })().catch(() => null);
+    phrases.set(key, found);
+    void found.then((result) => {
+      if (!result) phrases.delete(key);
+    });
+  }
+  return found;
+}
 
 /**
  * A real guitarist's comping by name ("rock", "bossa", "jazz"...; see compNameFor), or null when there

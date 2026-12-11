@@ -24,6 +24,7 @@ import {
   parseRecordedComp,
 } from "../packages/sdk/src/music/recorded-comp";
 import { COMPING, GROOVES, STYLES } from "../packages/sdk/src/patterns";
+import { parseBassPhrases } from "../packages/sdk/src/music/walking-phrases";
 import { Chord, Note } from "tonal";
 
 const SOUNDS = resolve("apps/sandbox/public/sounds/ms-basic");
@@ -98,6 +99,17 @@ function play(job: (typeof JOBS)[number], players: boolean) {
           ),
         )
       : null;
+  const phrases =
+    players && feel.bass === "walking"
+      ? {
+          walking: parseBassPhrases(
+            json(resolve(SOUNDS, "bass-phrases", "walking.json")),
+          ),
+          twoFeel: parseBassPhrases(
+            json(resolve(SOUNDS, "bass-phrases", "two-feel.json")),
+          ),
+        }
+      : undefined;
   let state = initialArrangeState();
   const bars: ArrangedEvent[][] = [];
   job.chords.forEach((symbol, bar) => {
@@ -116,6 +128,14 @@ function play(job: (typeof JOBS)[number], players: boolean) {
         compingName: style.comping as string,
         bass: feel.bass,
         bpm: job.bpm,
+        bassPhrases: phrases,
+        upcoming: [1, 2, 3].map((k) => [
+          {
+            symbol: job.chords[(bar + k) % job.chords.length]!,
+            beat: 0,
+            beats: 4,
+          },
+        ]),
         form: { index: bar % 12, length: 12, pass: Math.floor(bar / 12) },
         players,
         seed: "measure",
@@ -206,6 +226,9 @@ function measure(job: (typeof JOBS)[number], players: boolean) {
   );
 }
 
+/** First bar --tab prints (FROM=12 npx tsx ... to see the second pass). */
+const FROM = Number(process.env.FROM ?? 0);
+
 function tab(style: string) {
   const job = JOBS.find((j) => j.style === style);
   if (!job) return;
@@ -214,7 +237,7 @@ function tab(style: string) {
       `\n${style}, ${players ? "live" : "written"}: K kick, bass note names, c chord`,
     );
     play(job, players)
-      .bars.slice(0, 8)
+      .bars.slice(FROM, FROM + 8)
       .forEach((events, bar) => {
         const row = (pick: (e: ArrangedEvent) => string | null) => {
           const cells = Array.from({ length: 16 }, () => "  .");
@@ -226,7 +249,7 @@ function tab(style: string) {
           return cells.join("");
         };
         console.log(
-          `${String(bar + 1).padStart(2)} ${job.chords[bar]!.padEnd(6)} K ${row((e) => (e.drum === "kick" ? "K" : null))}`,
+          `${String(bar + 1).padStart(2)} ${job.chords[FROM + bar]!.padEnd(6)} K ${row((e) => (e.drum === "kick" ? "K" : null))}`,
         );
         console.log(
           `          B ${row((e) => (e.role === "bass" ? (e.muted ? "x" : Note.fromMidi(e.notes![0]!)) : null))}`,

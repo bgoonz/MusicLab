@@ -22,6 +22,7 @@ import {
 } from "./players";
 import { recordedBar, recordedFillAt, type RecordedGroove } from "./recorded";
 import { compBar, type RecordedComp } from "./recorded-comp";
+import { findPhrase, type BassPhrases } from "./walking-phrases";
 import { voiceFor } from "./voicing";
 
 /**
@@ -63,6 +64,10 @@ export interface ArrangeState {
   recentComp?: number[];
   /** The chord the last bar ended on. */
   lastChord?: string;
+  /** The rest of a recorded bass phrase chosen earlier, by bar, with the chords it was chosen for. */
+  walkPlan?: { bar: number; chords: string; notes: BassNote[] }[];
+  /** Recorded bass bars heard lately, so a phrase doesn't come round again soon. */
+  recentPhrases?: string[];
 }
 
 export const initialArrangeState = (): ArrangeState => ({
@@ -112,6 +117,13 @@ export interface ArrangeBarInput {
   humanize?: number;
   /** Seed for the bar's variations (default: the bar number). */
   seed?: string | number;
+  /**
+   * Real walking-bass phrases (see walking-phrases.ts): a walking bass plays them, matched to the
+   * chart, when the players are live in 4/4. Missing or no fit: the bass walks by rule.
+   */
+  bassPhrases?: { walking?: BassPhrases | null; twoFeel?: BassPhrases | null };
+  /** The next bars' chords (up to three), so a recorded phrase can span several bars. */
+  upcoming?: Segment[][];
   /** The tempo, for timing that depends on it (swing evens out as it rises). */
   bpm?: number;
   /** Where the bar sits in the chart, so the band can build over a pass and from pass to pass. */
@@ -407,6 +419,83 @@ export function arrangeBar(
             next: random,
           })
         : [];
+    // A walking bass in 4/4: a real player's phrase that fits the chart, when there is one.
+    let phrased: BassNote[] | null = null;
+    if (
+      lively &&
+      style === "walking" &&
+      beats === 4 &&
+      !locked.length &&
+      input.bassPhrases
+    ) {
+      const form = input.form;
+      const twoFeel = Boolean(
+        feel.fills === "jazz" &&
+        form &&
+        form.pass === 0 &&
+        form.length >= 8 &&
+        form.index < form.length - 2,
+      );
+      const library = twoFeel
+        ? input.bassPhrases.twoFeel
+        : input.bassPhrases.walking;
+      const key = (list: { symbol: string; beat: number }[]) =>
+        list.map((s) => `${s.beat}:${s.symbol}`).join(" ");
+      const planned = state.walkPlan?.find((p) => p.bar === bar);
+      if (planned && planned.chords === key(named)) {
+        phrased = planned.notes;
+        next.walkPlan = state.walkPlan!.filter((p) => p.bar > bar);
+      } else if (library) {
+        next.walkPlan = undefined;
+        // The chart's next bars, as far as they are plain 4/4 bars with chords.
+        const bars: { symbol: string; beat: number }[][] = [named];
+        for (const upcoming of input.upcoming ?? []) {
+          const known = upcoming.filter((s) => s.symbol);
+          if (!known.length || known[0]!.beat > EPS || bars.length >= 4) break;
+          // A two-feel phrase stops where the band starts walking.
+          if (twoFeel && form && form.index + bars.length >= form.length - 2)
+            break;
+          bars.push(known);
+        }
+        const chords = bars.flatMap((list, i) =>
+          list.map((s) => ({ beat: i * 4 + s.beat, symbol: s.symbol })),
+        );
+        // One entry per chord change: a chord held over a bar line is one chord.
+        const changes = chords.filter(
+          (c, i) => i === 0 || c.symbol !== chords[i - 1]!.symbol,
+        );
+        const choice = findPhrase(library, {
+          chords: changes,
+          bars: bars.length,
+          // The chord the phrase leads into: the first one of the bar after it.
+          after: (length) =>
+            input.upcoming?.[length - 1]?.find((s) => s.symbol)?.symbol ??
+            input.next ??
+            "",
+          previous: next.bass,
+          recent: state.recentPhrases,
+          bpm: input.bpm,
+          next: random,
+        });
+        if (choice) {
+          next.recentPhrases = [
+            ...(state.recentPhrases ?? []),
+            ...choice.bars,
+          ].slice(-32);
+          phrased = choice.notes.filter((n) => n.beat < 3.8);
+          next.walkPlan = Array.from({ length: choice.length - 1 }, (_, i) => ({
+            bar: bar + i + 1,
+            chords: key(bars[i + 1]!),
+            notes: choice.notes
+              .filter(
+                (n) =>
+                  n.beat >= (i + 1) * 4 - 0.2 && n.beat < (i + 2) * 4 - 0.2,
+              )
+              .map((n) => ({ ...n, beat: n.beat - (i + 1) * 4 })),
+          }));
+        }
+      }
+    }
     if (locked.length) {
       for (const note of locked)
         pushBass(note, note.beat, note.chord, Boolean(note.played));
@@ -414,21 +503,29 @@ export function arrangeBar(
     } else {
       for (const segment of named) {
         let line: BassNote[];
+        const form = input.form;
+        // A swing band's first time round is in two, walking from the last two bars on.
+        const twoFeel = Boolean(
+          feel.fills === "jazz" &&
+          form &&
+          form.pass === 0 &&
+          form.length >= 8 &&
+          form.index < form.length - 2,
+        );
+        if (phrased) {
+          // A recorded phrase covers the whole bar: played as the bassist played it.
+          for (const note of phrased)
+            pushBass(note, note.beat, segment.symbol, true);
+          next.bass = phrased.at(-1)?.midi ?? next.bass;
+          break;
+        }
         if (lively && style === "walking") {
-          const form = input.form;
           line = walkingLine(segment.symbol, segment.next, {
             beats: segment.beats,
             previous: next.bass,
             held: segment.beat < EPS && state.lastChord === segment.symbol,
             energy,
-            // A swing band's first time round is in two, walking from the last two bars on.
-            twoFeel: Boolean(
-              feel.fills === "jazz" &&
-              form &&
-              form.pass === 0 &&
-              form.length >= 8 &&
-              form.index < form.length - 2,
-            ),
+            twoFeel,
             bpm: input.bpm,
             next: random,
           });

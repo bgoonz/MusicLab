@@ -564,3 +564,12 @@ take per style, timing centred on the beat, pitches left out (the band plays its
 - comping/bossa.json: bossa
 - comping/jazz.json: jazz
 - comping/funk.json: funk
+
+
+---
+
+# Walking-bass phrases: JJazzLab
+
+The walking-bass and two-feel phrases in bass-phrases/*.json come from **JJazzLab** by Jerome
+Lelasseux (https://github.com/jjazzboss/JJazzLab) and are licensed under the GNU Lesser General Public
+License 2.1, not the licences above. See bass-phrases/README.md and bass-phrases/LICENSE-LGPL-2.1.txt.

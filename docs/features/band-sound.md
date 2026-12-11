@@ -49,7 +49,17 @@ or more, and is turned off by `players: "written"` (one written pattern per bar,
   dead notes on ghosted snares and an octave or seventh answering a backbeat. Under a drum fill the bass
   leaves the second half of the bar open. Rock, disco, boogie and Latin lines keep their written
   rhythm and lean on the notes the kick lands with.
-- **Walking bass.** Each bar draws its approach note and its path by weight, set from the FiloBass
+- **Walking bass from real phrases.** A walking bass plays JJazzLab's recorded walking and two-feel
+  lines (1,155 and 336 bars; `bass-phrases/*.json`, 139 KB, about 35 KB gzipped; LGPL 2.1, so they ship
+  as their own replaceable file with the licence and a README beside them, and are credited on /about).
+  `music/walking-phrases.ts` cuts them into every 1 to 4 bar window and, for the chart's next bars,
+  finds windows whose chords change on the same beats and move by the same intervals, of the same
+  family (major, dominant, minor, half-diminished...), with every note on a beat in the chart chord's
+  scale and a chord tone where each chord arrives. Longest first, the one that led into the chord the
+  chart goes to next, never one heard in the last 32 bars; moved to the chart's key, an octave near the
+  last note, played with the bassist's own time and loudness. A phrase planned over several bars is
+  dropped if the chart changes under it. In common jazz charts every bar finds one.
+- **Walking bass by rule** (where no phrase fits, or the phrases can't load). Each bar draws its approach note and its path by weight, set from the FiloBass
   measurements of real lines: a half step into the next root far more often than its fifth, mostly
   steps, about six bars in ten plain quarter notes and the rest with a soft pick-up. A swing band's
   first time through a chart of eight bars or more is in two (root and fifth in half notes).
@@ -81,6 +91,9 @@ Sources are not committed. Put them under `~/.cache/practice-lab-band-sound/`:
 - `src/growlybass/`, `src/doublebass/`, `src/gretsch/`: the WAV files the three repositories above
   name in `scripts/render-band-samples.ts` (`sustain/`, `pizz/`, `Samples/green/ord/`), about 110 MB.
 
+- `jjazzlab/db/`: the three MIDI files from JJazzLab's
+  `plugins/JJSwing/src/main/resources/org/jjazz/jjswing/bass/db/` (84 KB), and `jjazzlab/LICENSE`;
+  then `npx tsx scripts/build-bass-phrases.ts`.
 - `guitarset/jams/`: GuitarSet's [annotation.zip](https://zenodo.org/records/3371780) (39 MB), unpacked.
 
 Then `npm run sounds:band`. Order matters when rendering everything: `render-sounds.ts` rewrites the
@@ -100,9 +113,9 @@ notes came from layered samples. `--written` renders the parts as they were befo
 
 ## Not done, and why
 
-- **Real bass and keyboard performances.** No free, commercially usable set exists. The bass is rules on
-  top of a real drummer's kick, and keys comping is written rhythms; see the
-  [plan](../plans/band-players.md) for the two routes (JJazzLab's phrases under LGPL, or recording our own).
+- **Real electric bass and keyboard performances.** No free, commercially usable set exists. The
+  non-walking bass is rules on top of a real drummer's kick, and keys comping is written rhythms;
+  recording our own parts is "maybe later" ([plan](../plans/band-players.md)).
 - **Rhodes.** No free Rhodes sample set allows commercial use (jRhodes3c/3d are non-commercial). The
   one free electric piano that does, Greg Sullivan's Wurlitzer EP200 (CC BY 3.0), has few notes and
   short recordings, so held chords would cut off. The electric piano and organ are still MS Basic.

@@ -706,7 +706,9 @@ groove exactly as written instead). The players choose as they go: where a real 
 ballad, funk, hip-hop and Motown bass plays on the drummer's kick; walking lines, bass patterns and
 comping rhythms are picked bar by bar and not twice running; a swing band's first time through a chart
 of 8 bars or more is in two; a guitar strums a real guitarist's rhythm (rock, pop, ballad, bossa,
-swing, funk; keys take the bossa one); and the band opens up each time round. `players: "written"`
+swing, funk; keys take the bossa one); a walking bass plays real recorded walking and two-feel
+phrases (JJazzLab's, LGPL 2.1) matched to the chart's chords, walking by rule where none fits; and the
+band opens up each time round. `players: "written"`
 plays one written pattern per bar instead. Off-beats swing in swing styles (or by `lab.clock.setSwing`), each player sits a
 little ahead of or behind the beat, and the band gets a little room reverb. It's repeatable: the same
 bar always plays the same way.

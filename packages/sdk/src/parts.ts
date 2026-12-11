@@ -23,7 +23,12 @@ import {
 import { feelFor, type BassStyle, type Feel } from "./music/feel";
 import type { RecordedGroove } from "./music/recorded";
 import { compNameFor, type RecordedComp } from "./music/recorded-comp";
-import { loadRecordedComp, loadRecordedGroove } from "./samples";
+import type { BassPhrases } from "./music/walking-phrases";
+import {
+  loadBassPhrases,
+  loadRecordedComp,
+  loadRecordedGroove,
+} from "./samples";
 
 /**
  * Backing parts: named layers (chords, bass, drums, click, or any a tool makes) that play on the
@@ -467,6 +472,19 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
     /** Real guitarists' comping by name (see compNameFor), as it arrives. */
     const recordedComps = new Map<string, RecordedComp>();
     const requestedComps = new Set<string>();
+    /** Real walking-bass phrases, fetched the first time a walking bass plays. */
+    const bassPhrases: { walking?: BassPhrases; twoFeel?: BassPhrases } = {};
+    let phrasesRequested = false;
+    const requestPhrases = () => {
+      if (phrasesRequested) return;
+      phrasesRequested = true;
+      void loadBassPhrases("walking").then((found) => {
+        if (found) bassPhrases.walking = found;
+      });
+      void loadBassPhrases("two-feel").then((found) => {
+        if (found) bassPhrases.twoFeel = found;
+      });
+    };
     const named = {
       chords: parts.create("chords"),
       bass: parts.create("bass"),
@@ -745,6 +763,12 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
             sectionAt(bar) !== sectionAt(bar - 1),
           );
           const clockSwing = (clock as { swing?: number }).swing;
+          const bass =
+            symbol || segments(bar, beats).some((s) => s.symbol)
+              ? bassStyleOf(settings.bass, feel)
+              : false;
+          if (bass === "walking" && options.players !== "written")
+            requestPhrases();
           const result = arrangeBar(
             {
               bar,
@@ -774,10 +798,12 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
                 typeof settings.comping === "string"
                   ? settings.comping
                   : undefined,
-              bass:
-                symbol || segments(bar, beats).some((s) => s.symbol)
-                  ? bassStyleOf(settings.bass, feel)
-                  : false,
+              bass,
+              bassPhrases:
+                options.players !== "written" ? bassPhrases : undefined,
+              upcoming: [1, 2, 3].map((k) =>
+                segments(bar + k, beats).filter((s) => s.symbol),
+              ),
               crash: Boolean(
                 options.crash &&
                 groove &&

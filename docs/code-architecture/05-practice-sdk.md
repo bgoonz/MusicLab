@@ -173,7 +173,9 @@ and eleven grooves have a real drummer's recorded bars (`grooves/*.json`, `music
 fall back to the plain samples and the programmed patterns ([band sound](../features/band-sound.md)).
 What the bass and chords play is chosen in `music/players.ts` (bass on the drummer's kick, walking lines,
 weighted pattern choice, energy by place in the form) and, for a guitar, from a real guitarist's strums
-(`comping/*.json`, `music/recorded-comp.ts`); `players: "written"` or any failure plays the written parts.
+(`comping/*.json`, `music/recorded-comp.ts`); a walking bass plays real phrases matched to the chart
+(`bass-phrases/*.json`, LGPL 2.1, `music/walking-phrases.ts`); `players: "written"` or any failure plays the
+written parts.
 Until samples arrive, a synth stand-in
 plays (`STAND_IN` / `DRUM_STAND_IN` in `sound.ts`), so a tool is never silent on first click.
 `samples.ts` trims the ~25 ms of leading silence MP3 encoders add, otherwise every sampled note

@@ -54,8 +54,8 @@ No free, commercially usable set of real **electric bass** or **keyboard comping
 
 **Built on 10 December (branch `claude/band-sound-97355c`, not merged):** steps 0, 1, 2, 4, 6 and 7, and the
 rules-only half of step 3 (walking lines tuned to the FiloBass numbers, plus a two feel). How it works now:
-[band sound](../features/band-sound.md#what-the-players-play). **Not built:** real walking phrases (step 3) and
-step 5; both wait on the decisions below. Step 5(a) turned out weaker than hoped: GuitarSet's pop, rock, jazz
+[band sound](../features/band-sound.md#what-the-players-play). **Step 3** (real walking phrases from JJazzLab, LGPL) was built on 11 December after Bryan's decision.
+**Not built:** step 5 (recording our own parts; Bryan: maybe later). Step 5(a) turned out weaker than hoped: GuitarSet's pop, rock, jazz
 and funk takes are strumming (9 to 12 strums a bar, or four to the bar), which is wrong on a keyboard, so keys
 take only the bossa rhythm.
 

@@ -286,6 +286,27 @@ export function AboutPage() {
             ); the rhythm and strum only, on the band's own chords.
           </li>
           <li>
+            Walking bass and two-feel phrases: the phrase database of{" "}
+            <a
+              href="https://github.com/jjazzboss/JJazzLab"
+              target="_blank"
+              rel="noreferrer"
+            >
+              JJazzLab
+            </a>{" "}
+            by Jerome Lelasseux, licensed under the{" "}
+            <a
+              href="https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html"
+              target="_blank"
+              rel="noreferrer"
+            >
+              GNU LGPL 2.1
+            </a>
+            . It ships as its own file (sounds/ms-basic/bass-phrases/), which
+            you may replace with your own; the original is in the JJazzLab
+            repository.
+          </li>
+          <li>
             Electric bass:{" "}
             <a
               href="https://github.com/sfzinstruments/karoryfer.growlybass"
