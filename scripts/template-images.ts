@@ -48,7 +48,7 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "chromatic-tuner": ["Tune any instrument", "#tuner, .controls"],
   "intonation-drone": ["Tune against a steady drone", "#orb, #phase, #play"],
   "note-reader": [
-    "Find the written note on the keys",
+    "Read notes, intervals and chords",
     ".staff-card, lab-keyboard",
   ],
   "fretboard-finder": [
@@ -91,7 +91,7 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "pop-schema-ear": ["Name the chord progression by ear", "#bars, #choices"],
   "scale-reader": ["Name the scale on the staff", ".staff-card, .answers"],
   "key-signature-reader": [
-    "Name the key from its signature",
+    "Read and write key signatures",
     ".staff-card, .answers",
   ],
   "keyboard-shapes": [
