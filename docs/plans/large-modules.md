@@ -1,5 +1,8 @@
 # Splitting the large modules
 
+**The order and line counts here are replaced by the [refactor plan](refactor-plan.md) (11 December).** The
+proposed pieces for each module below still stand.
+
 Written 5 December 2026. Line counts are from `c5fbbf0`. Splitting buys easier review and fewer clashes
 between parallel sessions, not speed (unless a split piece also loads on demand).
 
