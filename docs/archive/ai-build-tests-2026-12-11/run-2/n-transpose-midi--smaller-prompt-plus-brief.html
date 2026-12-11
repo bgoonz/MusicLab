@@ -1,0 +1,427 @@
+<script type="application/lab-manifest">
+{
+  "id": "sight-transposition-drill-14b33e",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Sight Transposition Drill",
+  "description": "A short melody is written in C. You get a new key and play it transposed on your MIDI keyboard, checked note by note, with the right note shown and played when you miss.",
+  "category": "Sight-reading",
+  "instructions": "Read the melody in C, find the new key's tonic, and play the whole melody in that key. Each note is checked as you play it. After a miss the correct note appears on the lower staff, spelled for the key, and sounds; play it to go on. Use Hear original to check the tune, and Show answer if you are stuck. Start with the easy keys (G, F, D, B\u266d), then add more. Turn on the key hint until the signatures are familiar. No MIDI keyboard? Use the keys on screen or your computer keyboard.",
+  "permissions": [
+    "midi"
+  ],
+  "settings": [
+    {
+      "key": "len",
+      "label": "Notes in the melody",
+      "type": "number",
+      "default": 4,
+      "min": 3,
+      "max": 8
+    },
+    {
+      "key": "motion",
+      "label": "Melody",
+      "type": "select",
+      "default": "step",
+      "options": [
+        {
+          "value": "step",
+          "label": "Stepwise"
+        },
+        {
+          "value": "mixed",
+          "label": "Steps and leaps"
+        }
+      ]
+    },
+    {
+      "key": "level",
+      "label": "Keys",
+      "type": "select",
+      "default": "easy",
+      "options": [
+        {
+          "value": "easy",
+          "label": "G, F, D, B\u266d"
+        },
+        {
+          "value": "medium",
+          "label": "Add A and E\u266d"
+        },
+        {
+          "value": "all",
+          "label": "All keys"
+        }
+      ]
+    },
+    {
+      "key": "octave",
+      "label": "Octave",
+      "type": "select",
+      "default": "any",
+      "options": [
+        {
+          "value": "any",
+          "label": "Any octave counts"
+        },
+        {
+          "value": "exact",
+          "label": "The written octave"
+        }
+      ]
+    },
+    {
+      "key": "hint",
+      "label": "Show the key's sharps or flats",
+      "type": "boolean",
+      "default": false
+    }
+  ],
+  "review": true
+}
+</script>
+
+<style>
+  .drill { display: grid; gap: var(--lab-space-3); max-width: 640px; margin: 0 auto; }
+  .drill > * { min-width: 0; }
+  .target { text-align: center; }
+  .target .lab-readout { margin: 0; }
+  .staves { display: grid; gap: var(--lab-space-1); padding: var(--lab-space-1) var(--lab-space-3); }
+  .staves lab-staff { width: min(360px, 100%); justify-self: center; }
+  .chips { justify-content: center; min-height: 1.6em; font-family: var(--lab-mono); gap: var(--lab-space-3); }
+  .actions { justify-content: center; }
+  #sig { min-height: 1.3em; text-align: center; margin: 0; }
+  @media (max-width: 520px) {
+    .drill { gap: var(--lab-space-2); }
+    .staves { padding: 0 var(--lab-space-2); }
+    .target .lab-readout { --lab-readout-size: 30px; }
+    .actions button { padding-inline: var(--lab-space-2); }
+    #sig { display: none; }
+    #sig.on { display: block; }
+  }
+</style>
+
+<div class="drill">
+  <div class="lab-stats lab-num">
+    <div><span class="lab-label">Clean</span><strong id="score">0 / 0</strong></div>
+    <div><span class="lab-label">Streak</span><strong id="streak">0</strong></div>
+    <div><span class="lab-label">Best</span><strong id="best">0</strong></div>
+  </div>
+
+  <div class="target">
+    <div class="lab-readout lab-readout-md" id="target">…</div>
+    <p id="sig" class="lab-muted" role="status"></p>
+  </div>
+
+  <div class="lab-card staves">
+    <lab-staff id="orig" clef="treble" key="C" scale="1.3"></lab-staff>
+    <lab-staff id="ans" clef="treble" key="C" scale="1.3"></lab-staff>
+  </div>
+
+  <div class="lab-row chips lab-num" id="chips" aria-label="Progress"></div>
+  <div class="lab-feedback" id="feedback" role="status">Play the melody in the new key.</div>
+
+  <lab-keyboard id="keys" from="C3" to="B5" sound labels="c"></lab-keyboard>
+
+  <div class="lab-row actions">
+    <button id="hear">Hear original</button>
+    <button id="show">Show answer</button>
+    <button class="lab-primary" id="next">Next melody</button>
+  </div>
+
+  <div class="lab-row actions">
+    <button id="connect">Use a MIDI keyboard</button>
+    <span class="lab-muted" id="midiStatus">No MIDI? Use the keys above.</span>
+  </div>
+
+  <details class="lab-card" id="progress" data-lab-settings>
+    <summary>Your keys <span class="lab-muted" id="weak"></span></summary>
+    <lab-accuracy id="accuracy" empty="Finish a few melodies to see how each key is going."></lab-accuracy>
+  </details>
+
+  <details class="lab-card" id="advanced">
+    <summary>Settings</summary>
+    <div class="lab-settings">
+      <label><span class="lab-label">Notes</span>
+        <select id="len">
+          <option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option>
+        </select>
+      </label>
+      <label><span class="lab-label">Melody</span>
+        <select id="motion"><option value="step">Stepwise</option><option value="mixed">Steps and leaps</option></select>
+      </label>
+      <label><span class="lab-label">Keys</span>
+        <select id="level">
+          <option value="easy">G, F, D, B♭</option>
+          <option value="medium">Add A and E♭</option>
+          <option value="all">All keys</option>
+        </select>
+      </label>
+      <label><span class="lab-label">Octave</span>
+        <select id="octave"><option value="any">Any octave counts</option><option value="exact">The written octave</option></select>
+      </label>
+      <label><input type="checkbox" id="hint" /> Show the key's sharps or flats</label>
+    </div>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const { Note, Interval, Key } = lab.theory;
+  lab.sound.load("piano");
+
+  // Key name -> interval up from C (spelling comes from tonal, never guessed).
+  const KEYS = {
+    G: "5P", F: "4P", D: "2M", Bb: "7m", A: "6M", Eb: "3m",
+    E: "3M", Ab: "6m", B: "7M", Db: "2m", "F#": "4A",
+  };
+  const LEVELS = {
+    easy: ["G", "F", "D", "Bb"],
+    medium: ["G", "F", "D", "Bb", "A", "Eb"],
+    all: Object.keys(KEYS),
+  };
+  const SCALE = ["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5", "D5", "E5"];
+
+  const pretty = (name) =>
+    name.replace(/##/g, "𝄪").replace(/#/g, "♯").replace(/^([A-G])bb/, "$1𝄫").replace(/^([A-G])b/, "$1♭");
+  const pc = (note) => pretty(Note.pitchClass(note));
+  const keyName = (k) => `${pretty(k)} major`;
+
+  let tally = lab.tally();
+  let best = 0, streak = 0, clean = 0, melodies = 0;
+  let attempts = 0, firstTry = 0;
+  const missedKeys = new Map();
+  const rightKeys = new Set();
+
+  // The current melody.
+  let key = null, orig = [], answer = [], idx = 0, status = [];
+  let missedHere = false, misses = 0, finished = true, recorded = false;
+  const down = new Set();
+
+  function prefs() {
+    return {
+      len: Number($("len").value), motion: $("motion").value, level: $("level").value,
+      octave: $("octave").value, hint: $("hint").checked,
+    };
+  }
+  const persist = () => lab.save({ best, tally: tally.toJSON(), prefs: prefs() });
+
+  function makeMelody(len, motion) {
+    const steps = motion === "step" ? [-1, 1] : [-3, -2, -1, 1, 2, 3];
+    let i = lab.random.pick([0, 2, 4]);
+    const out = [i];
+    while (out.length < len) {
+      let s = lab.random.pick(steps);
+      if (i + s < 0 || i + s >= SCALE.length) s = -s;
+      i = Math.max(0, Math.min(SCALE.length - 1, i + s));
+      out.push(i);
+    }
+    return out.map((n) => SCALE[n]);
+  }
+
+  function transpose(note, interval) {
+    let n = Note.transpose(note, interval);
+    if (Note.midi(n) - Note.midi(note) > 6) n = Note.transpose(n, "-8P");
+    return n;
+  }
+
+  function drawAnswer(count, useKey) {
+    $("ans").setAttribute("key", useKey ? key : "C");
+    if (count === 0) $("ans").show(["z"]);
+    else $("ans").show(answer.slice(0, count), answer.slice(0, count).map(pc));
+  }
+
+  function showSig() {
+    const on = $("hint").checked && key;
+    $("sig").classList.toggle("on", Boolean(on));
+    if (!on) { $("sig").textContent = ""; return; }
+    const marks = Key.majorKey(key).scale.filter((n) => n.length > 1).map(pretty);
+    $("sig").textContent = `${keyName(key)}: ${marks.length ? marks.join(" ") : "no sharps or flats"}`;
+  }
+
+  function drawChips() {
+    $("chips").replaceChildren(
+      ...answer.map((note, i) => {
+        const s = document.createElement("span");
+        const st = status[i];
+        if (st === "right") { s.className = "lab-good"; s.textContent = `✓ ${pc(note)}`; }
+        else if (st === "fixed") { s.className = "lab-bad"; s.textContent = `✗ ${pc(note)}`; }
+        else if (i === idx && !finished) s.textContent = "▸ ?";
+        else s.textContent = "·";
+        return s;
+      }),
+    );
+  }
+
+  function showStats() {
+    $("score").textContent = `${clean} / ${melodies}`;
+    $("streak").textContent = streak;
+    $("best").textContent = best;
+  }
+  function showProgress() {
+    const names = Object.keys(KEYS).map(keyName);
+    $("accuracy").show(tally.entries(names));
+    const weak = tally.weakest(2, names);
+    $("weak").textContent = weak.length ? `· work on ${weak.join(" and ")}` : "";
+  }
+
+  function report() {
+    lab.result({
+      summary: `${clean} of ${melodies} melodies clean, ${firstTry} of ${attempts} notes right first time`,
+      attempts, correct: firstTry,
+      measurements: { "best streak": best },
+      missed: [...missedKeys.keys()].slice(0, 30),
+      correctItems: [...rightKeys].filter((k) => !missedKeys.has(k)).slice(-60),
+    });
+  }
+
+  function newMelody() {
+    const p = prefs();
+    const pool = LEVELS[p.level].map(keyName);
+    const review = lab.review.filter((k) => pool.includes(k));
+    const name = review.length && lab.random.chance(0.5)
+      ? lab.random.pick(review)
+      : tally.pick(pool, (k) => k, key ? keyName(key) : null);
+    key = LEVELS[p.level].find((k) => keyName(k) === name);
+    orig = makeMelody(p.len, p.motion);
+    answer = orig.map((n) => transpose(n, KEYS[key]));
+    idx = 0; status = []; misses = 0; missedHere = false; finished = false; recorded = false;
+    $("keys").clear();
+    $("target").textContent = `Play it in ${keyName(key)}`;
+    $("orig").show(orig);
+    drawAnswer(0, p.hint);
+    showSig();
+    drawChips();
+    $("feedback").textContent = `Up a ${Interval.get(KEYS[key]).name}${Note.midi(answer[0]) < Note.midi(orig[0]) ? " (or down an octave)" : ""}. Play the whole melody.`;
+    $("feedback").className = "lab-feedback";
+    $("show").disabled = false;
+  }
+
+  function record(isClean) {
+    if (recorded) return;
+    recorded = true;
+    const name = keyName(key);
+    melodies += 1;
+    tally.add(name, isClean);
+    if (isClean) {
+      clean += 1; streak += 1; rightKeys.add(name);
+      if (streak > best) best = streak;
+    } else {
+      streak = 0;
+      missedKeys.set(name, (missedKeys.get(name) ?? 0) + 1);
+    }
+    showStats(); showProgress(); report(); persist();
+  }
+
+  function matches(midi, expected) {
+    if ($("octave").value === "exact") return midi === expected;
+    return (((midi - expected) % 12) + 12) % 12 === 0;
+  }
+
+  function handle(midi) {
+    if (finished || !key) return;
+    const expected = Note.midi(answer[idx]);
+    if (matches(midi, expected)) {
+      if (!missedHere) { attempts += 1; firstTry += 1; }
+      status[idx] = missedHere ? "fixed" : "right";
+      idx += 1;
+      missedHere = false;
+      drawAnswer(idx, $("hint").checked || misses > 0);
+      if (idx >= answer.length) {
+        finished = true;
+        $("show").disabled = true;
+        record(misses === 0);
+        const msg = misses === 0
+          ? `All ${answer.length} notes right: clean in ${keyName(key)}.`
+          : `Finished with ${misses} ${misses === 1 ? "miss" : "misses"}. Try ${keyName(key)} again later.`;
+        $("feedback").textContent = msg;
+        $("feedback").className = `lab-feedback ${misses === 0 ? "lab-good" : ""}`;
+        lab.announce(msg);
+        $("next").focus({ preventScroll: true });
+      } else {
+        $("feedback").textContent = "Yes. Keep going.";
+        $("feedback").className = "lab-feedback lab-good";
+      }
+      drawChips();
+    } else {
+      if (!missedHere) {
+        missedHere = true; misses += 1; attempts += 1;
+      }
+      const played = pretty(Note.pitchClass(Note.fromMidiSharps(midi)));
+      $("feedback").textContent = `That was ${played}. In ${keyName(key)} it's ${pc(answer[idx])}: play it.`;
+      $("feedback").className = "lab-feedback lab-bad";
+      drawAnswer(idx + 1, true);
+      lab.sound.note(answer[idx], "2n");
+      drawChips();
+    }
+  }
+
+  // Input: MIDI note-ons (no note-offs, no repeats while a key is held), and the on-screen keys.
+  lab.midi.onNote((e) => {
+    if (e.type === "note-off" || e.velocity === 0) { down.delete(e.midi); return; }
+    if (down.has(e.midi)) return;
+    down.add(e.midi);
+    lab.sound.note(e.midi, "4n");
+    handle(e.midi);
+  });
+  $("keys").addEventListener("note", (e) => handle(e.detail.midi));
+
+  $("connect").addEventListener("click", async () => {
+    try {
+      await lab.midi.start();
+      $("midiStatus").textContent = lab.midi.inputs.length
+        ? `MIDI: ${lab.midi.inputs[0]}` : "MIDI on: plug in a keyboard.";
+      $("connect").disabled = true;
+    } catch (error) {
+      $("midiStatus").textContent = `${error.message} Use the keys above.`;
+    }
+  });
+  lab.midi.onChange(() => {
+    if (lab.midi.active)
+      $("midiStatus").textContent = lab.midi.inputs.length
+        ? `MIDI: ${lab.midi.inputs[0]}` : "MIDI on: plug in a keyboard.";
+  });
+
+  $("hear").addEventListener("click", () => {
+    if (orig.length) lab.sound.sequence(orig, { gap: 0.55, duration: 0.5 });
+  });
+  $("show").addEventListener("click", () => {
+    if (finished || !key) return;
+    finished = true;
+    misses += 1;
+    for (let i = idx; i < answer.length; i++) status[i] = "fixed";
+    drawAnswer(answer.length, true);
+    drawChips();
+    lab.sound.sequence(answer, { gap: 0.55, duration: 0.5 });
+    $("feedback").textContent = `In ${keyName(key)}: ${answer.map(pc).join(" ")}.`;
+    $("feedback").className = "lab-feedback lab-bad";
+    $("show").disabled = true;
+    record(false);
+  });
+  $("next").addEventListener("click", newMelody);
+
+  for (const id of ["len", "motion", "level", "octave"])
+    $(id).addEventListener("change", persist);
+  $("hint").addEventListener("change", () => {
+    persist(); showSig();
+    if (key) drawAnswer(idx, $("hint").checked || misses > 0);
+  });
+
+  lab.load().then((saved) => {
+    best = saved?.best ?? 0;
+    tally = lab.tally(saved?.tally);
+    const start = lab.settings.preset
+      ? lab.settings.values
+      : { ...lab.settings.values, ...(saved?.prefs ?? {}) };
+    $("len").value = String(start.len);
+    $("motion").value = start.motion;
+    $("level").value = start.level;
+    $("octave").value = start.octave;
+    $("hint").checked = Boolean(start.hint);
+    if (!$("len").value) $("len").value = "4";
+    showStats();
+    showProgress();
+    newMelody();
+  });
+</script>

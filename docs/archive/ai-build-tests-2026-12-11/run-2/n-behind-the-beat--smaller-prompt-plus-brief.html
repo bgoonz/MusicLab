@@ -1,0 +1,314 @@
+<script type="application/lab-manifest">
+{
+  "id": "behind-the-beat-trainer-31fe15",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Behind the Beat Trainer",
+  "description": "Practise playing slightly behind the click for a laid-back feel. Clap or tap along, set a target like 20 ms behind, and see your average offset, how steady it is, and where each hit landed.",
+  "category": "Rhythm",
+  "instructions": "Set a target (for example 20 ms behind) and press Play. After a bar of count-in, tap the pad or Space, or clap or play into the microphone, on every click, placing each hit slightly after it. The strip shows each hit against your shaded target zone: right of the centre line is behind the click, left is ahead. After each round, aim for an average near your target and a small steadiness number. Turn on the reference tick to hear where your target sits. With the microphone, wear headphones so it doesn't hear the click.",
+  "permissions": [
+    "microphone"
+  ],
+  "settings": [
+    {
+      "key": "bpm",
+      "label": "Tempo",
+      "type": "number",
+      "default": 80,
+      "min": 40,
+      "max": 160,
+      "unit": "BPM"
+    },
+    {
+      "key": "target",
+      "label": "Target (positive = behind the click)",
+      "type": "number",
+      "default": 20,
+      "min": -40,
+      "max": 80,
+      "unit": "ms"
+    },
+    {
+      "key": "tolerance",
+      "label": "Tolerance around the target",
+      "type": "number",
+      "default": 15,
+      "min": 5,
+      "max": 40,
+      "unit": "ms"
+    },
+    {
+      "key": "round",
+      "label": "Hits per round",
+      "type": "select",
+      "default": "16",
+      "options": [
+        "8",
+        "16",
+        "32"
+      ]
+    },
+    {
+      "key": "input",
+      "label": "How you play",
+      "type": "select",
+      "default": "tap",
+      "options": [
+        {
+          "value": "tap",
+          "label": "Tap the pad or Space"
+        },
+        {
+          "value": "mic",
+          "label": "Clap or play (microphone)"
+        }
+      ]
+    },
+    {
+      "key": "reference",
+      "label": "Reference tick at the target",
+      "type": "boolean",
+      "default": false
+    }
+  ]
+}
+</script>
+
+<style>
+  .bt { display: grid; gap: var(--lab-space-3); }
+  .top { display: grid; gap: var(--lab-space-2); justify-items: center; }
+  .strip { position: relative; height: 64px; border-radius: var(--lab-radius-sm); background: var(--lab-surface-2); overflow: hidden; }
+  .zone { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--lab-good) 28%, transparent); border-inline: 1px solid var(--lab-good); }
+  .zero { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--lab-ink); opacity: .55; }
+  .dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; top: 50%; border-radius: 50%; background: var(--lab-muted); opacity: .55; }
+  .dot.in { background: var(--lab-good); }
+  .dot.last { opacity: 1; width: 14px; height: 14px; margin: -7px 0 0 -7px; background: var(--lab-accent); }
+  .ends { display: flex; justify-content: space-between; font-size: var(--lab-text-xs); color: var(--lab-muted); }
+  .stats { grid-template-columns: repeat(4, 1fr); display: grid; }
+  .verdict { min-height: 2.8em; }
+  .row-settings { --lab-settings-min: 170px; }
+  @media (max-width: 520px) {
+    .bt { gap: 8px; }
+    .strip { height: 48px; }
+    .lab-pad.pad { min-height: 64px; }
+  }
+</style>
+
+<div class="bt">
+  <div class="top">
+    <lab-beats id="beats"></lab-beats>
+    <lab-play-button clock count-in="1"></lab-play-button>
+    <lab-tempo clock min="40" max="160" value="80"></lab-tempo>
+  </div>
+
+  <div class="lab-feedback verdict" id="verdict" role="status">Target: 20 ms behind the click. Press Play.</div>
+
+  <div>
+    <div class="strip" id="strip" aria-hidden="true"><div class="zone" id="zone"></div><div class="zero"></div></div>
+    <div class="ends"><span>← ahead</span><span>click</span><span>behind →</span></div>
+  </div>
+
+  <button type="button" class="pad lab-pad" id="pad" disabled>Tap on the click, a little late (Space)</button>
+
+  <div class="lab-stats lab-card stats">
+    <div><span class="lab-label">Average</span><strong id="avg">–</strong></div>
+    <div><span class="lab-label">Steadiness</span><strong id="sd">–</strong></div>
+    <div><span class="lab-label">In zone</span><strong id="zonepct">–</strong></div>
+    <div><span class="lab-label">Hits</span><strong id="count">0</strong></div>
+  </div>
+
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="lab-settings row-settings">
+      <lab-slider id="target" label="Target (+ behind, − ahead)" min="-40" max="80" step="1" value="20" unit="ms"></lab-slider>
+      <lab-slider id="tolerance" label="Tolerance ±" min="5" max="40" step="1" value="15" unit="ms"></lab-slider>
+      <label><span class="lab-label">Hits per round</span>
+        <select id="round"><option>8</option><option selected>16</option><option>32</option></select></label>
+      <label><span class="lab-label">How you play</span>
+        <select id="input"><option value="tap">Tap the pad or Space</option><option value="mic">Clap or play (microphone)</option></select></label>
+      <label><span class="lab-label"><input type="checkbox" id="reference"> Reference tick at the target</span></label>
+      <label><span class="lab-label">Tap delay correction (ms)</span><input type="number" id="nudge" min="-100" max="100" value="0"></label>
+      <div class="lab-wide lab-row"><button id="calibrate">Measure mic timing</button><span class="lab-muted" id="latency"></span></div>
+    </div>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const MIN = -60, MAX = 120; // strip range in ms
+  let beatTimes = [];
+  let offsets = [];      // ms, positive = behind the click
+  let lastClick = null;  // click time of the last hit, to refuse doubles
+  let lastHitAt = -1;
+  let best = null;
+  let sessionRounds = 0, sessionSteady = [];
+
+  const target = () => Number($("target").value);
+  const tol = () => Number($("tolerance").value);
+  const roundSize = () => Number($("round").value);
+  const behindText = (ms) => ms === 0 ? "on the click" : `${Math.abs(Math.round(ms))} ms ${ms > 0 ? "behind" : "ahead"}`;
+  const pos = (ms) => `${Math.max(0, Math.min(100, ((ms - MIN) / (MAX - MIN)) * 100))}%`;
+
+  function drawStrip() {
+    const strip = $("strip");
+    strip.querySelectorAll(".dot").forEach((d) => d.remove());
+    $("zone").style.left = pos(target() - tol());
+    $("zone").style.width = `${(Math.min(MAX, target() + tol()) - Math.max(MIN, target() - tol())) / (MAX - MIN) * 100}%`;
+    offsets.forEach((o, i) => {
+      const dot = document.createElement("div");
+      dot.className = "dot" + (Math.abs(o - target()) <= tol() ? " in" : "") + (i === offsets.length - 1 ? " last" : "");
+      dot.style.left = pos(o);
+      strip.append(dot);
+    });
+  }
+
+  function stats() {
+    const n = offsets.length;
+    if (!n) return null;
+    const mean = offsets.reduce((a, b) => a + b, 0) / n;
+    const sd = n > 1 ? Math.sqrt(offsets.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1)) : 0;
+    const inZone = offsets.filter((o) => Math.abs(o - target()) <= tol()).length;
+    return { n, mean, sd, inZone };
+  }
+
+  function showStats() {
+    const s = stats();
+    $("count").textContent = `${offsets.length}/${roundSize()}`;
+    if (!s) { $("avg").textContent = $("sd").textContent = $("zonepct").textContent = "–"; return; }
+    $("avg").textContent = `${s.mean > 0 ? "+" : s.mean < 0 ? "−" : ""}${Math.abs(Math.round(s.mean))} ms`;
+    $("sd").textContent = s.n > 1 ? `±${Math.round(s.sd)} ms` : "–";
+    $("zonepct").textContent = `${Math.round((s.inZone / s.n) * 100)}%`;
+  }
+
+  function advice(s) {
+    const gap = Math.round(s.mean - target());
+    const where = Math.abs(gap) <= tol() / 2 ? "right on your target"
+      : gap > 0 ? `${gap} ms later than your target: play a touch earlier`
+      : `${-gap} ms earlier than your target: wait a little longer`;
+    const steady = s.sd <= 12 ? "very steady" : s.sd <= 22 ? "fairly steady" : "wobbly, so slow down or focus on consistency";
+    return `Average ${behindText(s.mean)}, ${where}. ${steady} (±${Math.round(s.sd)} ms).`;
+  }
+
+  function hit(time) {
+    if (!lab.clock.running || !beatTimes.length) return;
+    if (time - lastHitAt < 0.12) return; // a double trigger from one clap or tap
+    const nudge = Number($("nudge").value) / 1000;
+    const played = time - (nudge && $("input").value === "tap" ? nudge : 0);
+    const m = lab.score.timing(beatTimes, [played], 0.3);
+    const h = m.hits[0];
+    if (!h) { $("verdict").textContent = "That was too far from any click."; return; }
+    if (lastClick === h.expected) return; // this click already has a hit
+    lastClick = h.expected;
+    lastHitAt = time;
+    offsets.push(h.error * 1000);
+    $("pad").animate([{ transform: "scale(.97)" }, { transform: "none" }], 120);
+    const o = offsets.at(-1);
+    $("verdict").textContent = `${behindText(o)} (target ${behindText(target())})`;
+    showStats();
+    drawStrip();
+    if (offsets.length >= roundSize()) lab.clock.stop();
+  }
+
+  $("pad").addEventListener("pointerdown", (e) => { e.preventDefault(); if ($("input").value === "tap") hit(lab.clock.inputTime()); });
+  document.addEventListener("keydown", (e) => {
+    if (e.code !== "Space" || e.repeat || !lab.clock.running || $("input").value !== "tap") return;
+    if (e.target instanceof HTMLSelectElement || (e.target instanceof HTMLInputElement && e.target.type !== "range")) return;
+    e.preventDefault();
+    hit(lab.clock.inputTime());
+  });
+  lab.mic.onOnset((o) => { if ($("input").value === "mic") hit(o.time); });
+
+  lab.sound.load("drums");
+
+  lab.clock.onBeat(({ time, beat, bpm, countingIn, ui }) => {
+    lab.sound.click(time, { accent: beat === 0, volume: 0.6 });
+    if (countingIn) { ui(() => { $("beats").highlight(beat); $("verdict").textContent = "Count-in…"; }); return; }
+    beatTimes.push(time);
+    if ($("reference").checked)
+      lab.sound.click(time + target() / 1000, { sound: "woodblock", volume: 0.35 });
+    ui(() => {
+      $("beats").highlight(beat);
+      if (!offsets.length) $("verdict").textContent = `Play a little ${target() >= 0 ? "after" : "before"} each click: target ${behindText(target())}.`;
+    });
+  });
+
+  lab.clock.on("start", () => {
+    beatTimes = []; offsets = []; lastClick = null; lastHitAt = -1;
+    showStats(); drawStrip(); showPad();
+    if ($("input").value === "mic" && !lab.mic.active) listen();
+  });
+
+  lab.clock.on("stop", () => {
+    $("beats").clear();
+    showPad();
+    const s = stats();
+    if (!s || s.n < 4) { if (s) $("verdict").textContent = "Too few hits to judge. Play a full round."; return; }
+    $("verdict").textContent = advice(s);
+    lab.announce($("verdict").textContent);
+    sessionRounds += 1;
+    sessionSteady.push(s.sd);
+    if (s.n >= 8 && (best === null || s.sd < best)) best = s.sd;
+    const avgSd = Math.round(sessionSteady.reduce((a, b) => a + b, 0) / sessionSteady.length);
+    lab.result({
+      summary: `${sessionRounds} round${sessionRounds === 1 ? "" : "s"}; last: ${behindText(s.mean)} (target ${behindText(target())}), ±${Math.round(s.sd)} ms, ${Math.round(s.inZone / s.n * 100)}% in zone`,
+      attempts: s.n, correct: s.inZone, reps: sessionRounds,
+      measurements: { "average offset ms": Math.round(s.mean), "steadiness ms": Math.round(s.sd), "target ms": target(), "avg steadiness ms": avgSd, BPM: Math.round(lab.clock.bpm) },
+    });
+    persist();
+  });
+
+  function showPad() {
+    const mic = $("input").value === "mic";
+    $("pad").disabled = mic || !lab.clock.running;
+    $("pad").textContent = mic
+      ? (lab.clock.running ? "Listening: clap or play on every click" : "Press Play, then clap or play")
+      : lab.clock.running ? "Tap just after the click (Space)" : "Press Play first";
+  }
+
+  const listen = () => lab.mic.start().catch((err) => {
+    $("input").value = "tap"; showPad(); $("verdict").textContent = err.message;
+  });
+  $("input").addEventListener("change", () => {
+    showPad(); persist();
+    if ($("input").value === "mic") listen(); else lab.mic.stop();
+  });
+
+  function showLatency() {
+    const ms = Math.round(lab.mic.latency * 1000);
+    $("latency").textContent = ms ? `Mic timing corrected by ${ms} ms.` : "Mic timing not measured yet.";
+  }
+  $("calibrate").addEventListener("click", async () => {
+    lab.clock.stop();
+    $("latency").textContent = "Speakers on, no headphones, stay quiet: listening for 8 clicks…";
+    try {
+      const r = await lab.mic.calibrate();
+      showLatency();
+      if (!r.ok) $("latency").textContent = r.message;
+    } catch (e) { $("latency").textContent = e.message; }
+  });
+
+  function refresh() { drawStrip(); showStats(); if (!lab.clock.running) $("verdict").textContent = `Target: ${behindText(target())} the click. Press Play.`; }
+  for (const id of ["target", "tolerance"]) $(id).addEventListener("change", () => { refresh(); persist(); });
+  for (const id of ["round", "reference", "nudge"]) $(id).addEventListener("change", () => { showStats(); persist(); });
+  document.querySelector("lab-tempo").addEventListener("change", () => setTimeout(persist, 300));
+
+  function persist() {
+    lab.save({ bpm: lab.clock.bpm, target: target(), tolerance: tol(), round: $("round").value,
+      input: $("input").value, reference: $("reference").checked, nudge: Number($("nudge").value), best });
+  }
+
+  lab.load().then((saved) => {
+    const s = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    lab.clock.bpm = Number(s.bpm) || 80;
+    $("target").value = s.target ?? 20;
+    $("tolerance").value = s.tolerance ?? 15;
+    $("round").value = String(s.round ?? 16);
+    $("input").value = s.input === "mic" ? "mic" : "tap";
+    $("reference").checked = Boolean(s.reference);
+    $("nudge").value = Number(saved?.nudge ?? 0);
+    best = saved?.best ?? null;
+    showLatency(); showPad(); refresh();
+    if (best !== null) $("verdict").textContent += ` Best steadiness: ±${Math.round(best)} ms.`;
+  });
+</script>

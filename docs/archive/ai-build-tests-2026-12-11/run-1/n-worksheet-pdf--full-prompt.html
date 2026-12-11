@@ -1,0 +1,229 @@
+<script type="application/lab-manifest">
+{
+  "id": "interval-worksheet-6cef60",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Interval Worksheet",
+  "description": "A printable worksheet of 12 random intervals on the treble staff to name, with an answer key on a second page. The same worksheet number always gives the same worksheet.",
+  "category": "Theory",
+  "instructions": "Press New worksheet until you like the set, then Save as PDF and print it. Page 1 is the worksheet, page 2 the answer key. Under Advanced, choose melodic or harmonic intervals and how wide a range of intervals to include. Enter a worksheet number to get the same sheet again.",
+  "permissions": [
+    "export"
+  ],
+  "settings": [
+    {
+      "key": "sheet",
+      "label": "Worksheet number",
+      "type": "number",
+      "default": 1,
+      "min": 1,
+      "max": 99999
+    },
+    {
+      "key": "kinds",
+      "label": "Intervals",
+      "type": "select",
+      "default": "basic",
+      "options": [
+        {
+          "value": "basic",
+          "label": "Basic (2nds to octave, no augmented or diminished)"
+        },
+        {
+          "value": "all",
+          "label": "All, including 6ths, 7ths, tritones"
+        }
+      ]
+    },
+    {
+      "key": "style",
+      "label": "Notes",
+      "type": "select",
+      "default": "melodic",
+      "options": [
+        {
+          "value": "melodic",
+          "label": "Melodic (one after the other)"
+        },
+        {
+          "value": "harmonic",
+          "label": "Harmonic (together)"
+        },
+        {
+          "value": "mixed",
+          "label": "Mixed"
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+<style>
+  .ws { display: grid; gap: var(--lab-space-4); max-width: 760px; margin: 0 auto; }
+  .sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lab-space-2) var(--lab-space-5); }
+  .item { display: grid; grid-template-columns: auto 1fr; gap: var(--lab-space-2); align-items: end; padding: var(--lab-space-1) 0; border-bottom: 1px solid var(--lab-line); }
+  .item strong { font-family: var(--lab-display); }
+  .item svg { width: 100%; height: auto; max-height: 90px; }
+  .item svg * { fill: currentColor; }
+  .item svg path[fill="none"], .item svg line { stroke: currentColor; }
+  .key { display: none; }
+  .show-key .key { display: block; grid-column: 1 / -1; font-size: var(--lab-text-sm); color: var(--lab-good); font-weight: 600; }
+  #rend { position: absolute; left: -9999px; top: 0; width: 300px; }
+  @media (max-width: 520px) {
+    .ws { gap: 8px; }
+    .sheet { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 10px; max-height: 330px; overflow-y: auto; }
+    .item svg { max-height: 54px; }
+  }
+</style>
+
+<div class="ws">
+  <div class="lab-row" style="justify-content:center">
+    <button class="lab-primary" id="new">New worksheet</button>
+    <button id="save">Save as PDF</button>
+    <button id="toggle" aria-pressed="false">Show answers</button>
+  </div>
+  <div class="lab-stats"><div><span class="lab-label">Worksheet</span><strong id="num">1</strong></div></div>
+  <div class="sheet" id="sheet" aria-label="The 12 intervals"></div>
+  <p class="lab-feedback lab-quiet" id="status" role="status"></p>
+
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="lab-settings">
+      <label><span class="lab-label">Worksheet number</span><input id="sheet-n" type="number" min="1" max="99999" value="1"></label>
+      <label><span class="lab-label">Intervals</span>
+        <select id="kinds"><option value="basic">Basic</option><option value="all">All, with 6ths, 7ths, tritones</option></select></label>
+      <label><span class="lab-label">Notes</span>
+        <select id="style"><option value="melodic">Melodic</option><option value="harmonic">Harmonic</option><option value="mixed">Mixed</option></select></label>
+    </div>
+  </details>
+  <div id="rend" aria-hidden="true"></div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const { Note } = lab.theory;
+  const QUALITY = { M: "major", m: "minor", P: "perfect", A: "augmented", d: "diminished" };
+  const ORD = { 2: "2nd", 3: "3rd", 4: "4th", 5: "5th", 6: "6th", 7: "7th", 8: "octave" };
+  const POOLS = {
+    basic: ["2m", "2M", "3m", "3M", "4P", "5P", "8P"],
+    all: ["2m", "2M", "3m", "3M", "4P", "4A", "5d", "5P", "6m", "6M", "7m", "7M", "8P"],
+  };
+  const nameOf = (i) => `${QUALITY[i[1]]} ${ORD[i[0]]}`;
+  let items = [];       // { low, high, interval, harmonic, svg }
+  let sheet = 1;
+  let busy = false;
+
+  function makeItems() {
+    const rng = lab.random.seeded(`worksheet-${sheet}-${$("kinds").value}-${$("style").value}`);
+    const pool = POOLS[$("kinds").value];
+    const out = [];
+    const seen = new Set();
+    let guard = 0;
+    while (out.length < 12 && guard++ < 500) {
+      const interval = rng.pick(pool);
+      const low = rng.pick(["C", "D", "E", "F", "G", "A", "B"]) + rng.pick(["", "", "", "#", "b"]) + rng.pick([4, 4, 5]);
+      const high = Note.transpose(low, interval);
+      if (!/^[A-G][#b]?\d$/.test(high) || !/^[A-G][#b]?\d$/.test(low)) continue;
+      const lo = Note.midi(low), hi = Note.midi(high);
+      if (lo === null || hi === null || lo < 58 || hi > 83) continue;
+      const id = low + interval;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const style = $("style").value;
+      const harmonic = style === "harmonic" || (style === "mixed" && rng.chance(0.5));
+      out.push({ low, high, interval, harmonic });
+    }
+    return out;
+  }
+
+  async function build() {
+    if (busy) return;
+    busy = true;
+    $("status").textContent = "Drawing the staves…";
+    items = makeItems();
+    $("rend").replaceChildren();
+    for (const item of items) {
+      const holder = document.createElement("div");
+      $("rend").append(holder);
+      const notes = item.harmonic ? [[item.low, `${item.high}:4`]] : [`${item.low}:2`, `${item.high}:2`];
+      await lab.notation.staff(holder, notes, { clef: "treble" });
+      item.svg = holder.querySelector("svg");
+    }
+    $("sheet").replaceChildren(...items.map((item, i) => {
+      const cell = document.createElement("div");
+      cell.className = "item";
+      const n = document.createElement("strong");
+      n.textContent = `${i + 1}.`;
+      const wrap = document.createElement("div");
+      if (item.svg) {
+        const copy = item.svg.cloneNode(true);
+        copy.removeAttribute("width");
+        copy.removeAttribute("height");
+        wrap.append(copy);
+      }
+      const key = document.createElement("span");
+      key.className = "key";
+      key.textContent = `${item.low} to ${item.high}: ${nameOf(item.interval)}`;
+      cell.append(n, wrap, key);
+      return cell;
+    }));
+    $("num").textContent = sheet;
+    $("sheet-n").value = sheet;
+    $("status").textContent = "";
+    busy = false;
+    lab.save({ sheet, kinds: $("kinds").value, style: $("style").value });
+  }
+
+  async function savePdf() {
+    if (!items.length || busy) return;
+    const doc = lab.pdf({ size: "letter", title: `Interval worksheet ${sheet}` });
+    doc.text(doc.width / 2, 54, "Name the Interval", { size: 20, bold: true, align: "center" });
+    doc.text(54, 82, "Name: ______________________", { size: 11 });
+    doc.text(doc.width - 54, 82, "Date: ______________", { size: 11, align: "right" });
+    doc.text(doc.width / 2, 104, `Worksheet ${sheet}. Name each interval, for example "major 3rd".`, { size: 10, align: "center", color: "gray" });
+    items.forEach((item, i) => {
+      const x = 54 + (i % 2) * 252;
+      const y = 124 + Math.floor(i / 2) * 100;
+      doc.text(x, y + 40, `${i + 1}.`, { size: 12, bold: true });
+      if (item.svg) doc.svg(item.svg, { x: x + 20, y, width: 190 });
+      doc.line(x + 20, y + 90, x + 220, y + 90, { width: 0.6 });
+    });
+    doc.page();
+    doc.text(doc.width / 2, 54, "Answer Key", { size: 20, bold: true, align: "center" });
+    doc.text(doc.width / 2, 76, `Worksheet ${sheet}`, { size: 10, align: "center", color: "gray" });
+    items.forEach((item, i) => {
+      const style = item.harmonic ? "harmonic" : "melodic";
+      doc.text(72, 120 + i * 30, `${i + 1}.  ${item.low} to ${item.high}: ${nameOf(item.interval)} (${style})`, { size: 13 });
+    });
+    try {
+      const { saved, name } = await lab.export({ name: `Interval worksheet ${sheet}`, type: "pdf", data: doc.bytes() });
+      $("status").textContent = saved ? `Saved ${name}.` : "Not saved.";
+      if (saved) lab.result({ summary: `Saved interval worksheet ${sheet}`, reps: 1 });
+    } catch (error) {
+      $("status").textContent = `Couldn't save: ${error.message}`;
+    }
+  }
+
+  $("new").addEventListener("click", () => { sheet = Math.min(99999, sheet + 1); build(); });
+  $("save").addEventListener("click", savePdf);
+  $("toggle").addEventListener("click", () => {
+    const on = $("toggle").getAttribute("aria-pressed") !== "true";
+    $("toggle").setAttribute("aria-pressed", String(on));
+    $("toggle").textContent = on ? "Hide answers" : "Show answers";
+    $("sheet").classList.toggle("show-key", on);
+  });
+  $("sheet-n").addEventListener("change", () => {
+    sheet = Math.min(99999, Math.max(1, Math.trunc(Number($("sheet-n").value) || 1)));
+    build();
+  });
+  for (const id of ["kinds", "style"]) $(id).addEventListener("change", build);
+
+  lab.load().then((saved) => {
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    sheet = Math.min(99999, Math.max(1, Math.trunc(Number(start.sheet) || 1)));
+    if (POOLS[start.kinds]) $("kinds").value = start.kinds;
+    if (["melodic", "harmonic", "mixed"].includes(start.style)) $("style").value = start.style;
+    build();
+  });
+</script>

@@ -1,0 +1,364 @@
+<script type="application/lab-manifest">
+{
+  "id": "bass-line-echo-b464ff",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Bass Line Echo",
+  "description": "A band plays a two-chord vamp with a simple bass line, then the bass drops out and you sing or play the line back. The microphone listens and shows which notes you matched.",
+  "category": "Ear training",
+  "instructions": "Wear headphones, then press Start. After a bar of count-in you hear two bars with the bass line (the current note lights up on the staff), then two bars where the bass is muted: sing or play the line back, one note at a time, holding each note a moment. When your turn ends, green notes matched, amber were in another octave or off the beat, red were wrong or missed. Start with Roots, then try Root and fifth, then the four-note line. Singers: leave Any octave on. Turn on From memory to hide the staff during your turn.",
+  "permissions": [
+    "microphone"
+  ],
+  "settings": [
+    {
+      "key": "vamp",
+      "label": "Vamp",
+      "type": "select",
+      "default": "dm7g7",
+      "options": [
+        {
+          "value": "dm7g7",
+          "label": "Dm7 \u2013 G7"
+        },
+        {
+          "value": "cf",
+          "label": "C \u2013 F"
+        },
+        {
+          "value": "amg",
+          "label": "Am \u2013 G"
+        },
+        {
+          "value": "ema",
+          "label": "Em \u2013 A"
+        }
+      ]
+    },
+    {
+      "key": "line",
+      "label": "Bass line",
+      "type": "select",
+      "default": "roots",
+      "options": [
+        {
+          "value": "roots",
+          "label": "Roots (half notes)"
+        },
+        {
+          "value": "fifth",
+          "label": "Root and fifth"
+        },
+        {
+          "value": "arp",
+          "label": "Root, third, fifth, third"
+        }
+      ]
+    },
+    {
+      "key": "bpm",
+      "label": "Tempo",
+      "type": "number",
+      "default": 80,
+      "min": 50,
+      "max": 140,
+      "unit": "BPM"
+    },
+    {
+      "key": "octaves",
+      "label": "Any octave counts",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "timing",
+      "label": "Judge",
+      "type": "select",
+      "default": "notes",
+      "options": [
+        {
+          "value": "notes",
+          "label": "The notes only"
+        },
+        {
+          "value": "time",
+          "label": "Notes and timing"
+        }
+      ]
+    },
+    {
+      "key": "memory",
+      "label": "From memory (hide the staff in my turn)",
+      "type": "boolean",
+      "default": false
+    }
+  ]
+}
+</script>
+
+<style>
+  .echo { display: grid; gap: var(--lab-space-4); max-width: 640px; margin: 0 auto; }
+  .echo > * { min-width: 0; }
+  .now { display: grid; justify-items: center; gap: var(--lab-space-1); }
+  .phase { font-weight: 700; font-size: var(--lab-text-xl); min-height: 1.3em; }
+  .phase.turn { color: var(--lab-accent); }
+  lab-score { display: block; min-height: 120px; }
+  .actions { display: flex; gap: var(--lab-space-2); justify-content: center; }
+  .actions button { min-height: 48px; }
+  .lab-settings { --lab-settings-min: 170px; }
+  #fb { min-height: 3em; }
+  @media (max-width: 520px) {
+    .echo { gap: 8px; }
+    .now .lab-readout { --lab-readout-size: 2.5rem; }
+    lab-score { min-height: 100px; }
+    #fb { min-height: 3.2em; font-size: var(--lab-text-md); }
+  }
+</style>
+
+<div class="echo">
+  <div class="lab-stats lab-num">
+    <div><span class="lab-label">Turns</span><strong id="turns">0</strong></div>
+    <div><span class="lab-label">Notes matched</span><strong id="matched">0 / 0</strong></div>
+    <div><span class="lab-label">Best turn</span><strong id="best">–</strong></div>
+  </div>
+
+  <div class="now" aria-live="off">
+    <span class="phase" id="phase">Press Start</span>
+    <strong class="lab-readout lab-readout-md" id="chord">–</strong>
+  </div>
+
+  <div class="lab-card">
+    <lab-score id="score" clef="bass" meter="4/4"></lab-score>
+  </div>
+
+  <div class="lab-feedback" id="fb" role="status">Listen to the bass line, then play it back when the bass drops out.</div>
+
+  <div class="actions">
+    <button class="lab-primary" id="start">Start</button>
+    <button id="hear">Hear the line</button>
+  </div>
+  <p class="lab-hint" id="hint">Headphones keep the band out of the microphone.</p>
+
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="lab-settings">
+      <label><span class="lab-label">Vamp</span>
+        <select id="vamp">
+          <option value="dm7g7">Dm7 – G7</option>
+          <option value="cf">C – F</option>
+          <option value="amg">Am – G</option>
+          <option value="ema">Em – A</option>
+        </select></label>
+      <label><span class="lab-label">Bass line</span>
+        <select id="line">
+          <option value="roots">Roots (half notes)</option>
+          <option value="fifth">Root and fifth</option>
+          <option value="arp">Root, third, fifth, third</option>
+        </select></label>
+      <lab-slider id="bpm" label="Tempo" min="50" max="140" value="80" unit="BPM"></lab-slider>
+      <label><span class="lab-label">Judge</span>
+        <select id="timing">
+          <option value="notes">The notes only</option>
+          <option value="time">Notes and timing</option>
+        </select></label>
+      <label><input type="checkbox" id="octaves" checked /> Any octave counts</label>
+      <label><input type="checkbox" id="memory" /> From memory (hide the staff in my turn)</label>
+      <p class="lab-muted lab-wide" id="locked" hidden>Stop to change the vamp or the line.</p>
+    </div>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const VAMPS = {
+    dm7g7: [{ sym: "Dm7", root: 38, minor: true }, { sym: "G7", root: 43, minor: false }],
+    cf: [{ sym: "C", root: 36, minor: false }, { sym: "F", root: 41, minor: false }],
+    amg: [{ sym: "Am", root: 45, minor: true }, { sym: "G", root: 43, minor: false }],
+    ema: [{ sym: "Em", root: 40, minor: true }, { sym: "A", root: 45, minor: false }],
+  };
+  const score = $("score");
+  const bassPart = lab.parts.create("bassline", { instrument: "electric-bass" });
+  const listener = lab.reading.listen();
+  const band = lab.band({ chords: ["Dm7", "G7"], style: "pop", bass: false, instrument: "piano" });
+  lab.sound.load("piano", "electric-bass", "drums");
+
+  let chords = VAMPS.dm7g7;
+  let line = [];
+  let running = false;
+  let playStart = 0, playBpm = 80;
+  let turns = 0, right = 0, total = 0, best = 0;
+  const missed = new Map();
+  const name = (midi) => lab.theory.noteName(midi);
+  const pc = (midi) => name(midi).replace(/-?\d+$/, "");
+
+  /** The line: { beat (0–7 over two bars), midi, dur } from the vamp and the chosen shape. */
+  function buildLine() {
+    chords = VAMPS[$("vamp").value];
+    band.set({ chords: chords.map((c) => c.sym) });
+    line = [];
+    chords.forEach((c, bar) => {
+      const b = bar * 4, third = c.root + (c.minor ? 3 : 4), fifth = c.root + 7;
+      const add = (beat, midi, dur) => line.push({ beat: b + beat, midi, dur });
+      if ($("line").value === "roots") { add(0, c.root, 2); add(2, c.root, 2); }
+      else if ($("line").value === "fifth") { add(0, c.root, 1); add(1, fifth, 1); add(2, c.root, 1); add(3, fifth, 1); }
+      else { add(0, c.root, 1); add(1, third, 1); add(2, fifth, 1); add(3, third, 1); }
+    });
+    const bars = [0, 1].map((bar) =>
+      line.filter((n) => Math.floor(n.beat / 4) === bar).map((n) => `${name(n.midi)}:${n.dur}`).join(" "));
+    score.setAttribute("notes", bars.join(" | "));
+    $("chord").textContent = chords.map((c) => c.sym).join("  ");
+  }
+
+  const preferences = () => ({
+    vamp: $("vamp").value, line: $("line").value, bpm: Number($("bpm").value),
+    octaves: $("octaves").checked, timing: $("timing").value, memory: $("memory").checked, best,
+  });
+  const persist = () => lab.save(preferences());
+
+  function lock(on) {
+    $("vamp").disabled = $("line").disabled = on;
+    $("locked").hidden = !on;
+  }
+
+  function setPhase(text, turn) {
+    $("phase").textContent = text;
+    $("phase").classList.toggle("turn", Boolean(turn));
+  }
+
+  lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, ui }) => {
+    if (countingIn) {
+      ui(() => { setPhase(`Count-in ${beat + 1}`); $("chord").textContent = chords[0].sym; });
+      return;
+    }
+    const cb = bar % 4;
+    const pos = (cb % 2) * 4 + beat;
+    const chord = chords[bar % 2].sym;
+    if (cb < 2) {
+      const note = line.find((n) => n.beat === pos);
+      if (note) bassPart.note(note.midi, (note.dur * 60 / bpm) * 0.92, time);
+      ui(() => {
+        setPhase("Listen: the bass line", false);
+        $("chord").textContent = chord;
+        score.style.visibility = "";
+        if (note) { score.clear(); score.highlight([line.indexOf(note)], "active"); }
+      });
+    } else {
+      if (cb === 2 && beat === 0) { playStart = time; playBpm = bpm; }
+      ui(() => {
+        if (cb === 2 && beat === 0) {
+          listener.clear();
+          score.clear();
+          $("fb").textContent = "";
+          $("fb").className = "lab-feedback";
+          if ($("memory").checked) score.style.visibility = "hidden";
+        }
+        setPhase("Your turn: play it back", true);
+        $("chord").textContent = chord;
+        if (cb === 3 && beat === 3) setTimeout(() => running && judge(), 700);
+      });
+    }
+  }, { duringCountIn: true });
+
+  const markOf = (v) => (v === "right" ? "good" : v === "wrong" || v === "missed" ? "bad" : "ok");
+  const tip = (r) =>
+    r.verdict === "missed" ? "Missed"
+    : r.verdict === "wrong" ? `Played ${name(Math.round(r.heard.pitch))}`
+    : r.verdict === "octave" ? "Right note, another octave"
+    : r.verdict === "early" || r.verdict === "late" ? `${r.verdict} by ${Math.abs(r.offset)} beat` : "Matched";
+
+  function judge() {
+    listener.flush();
+    const heard = listener.notes(lab.clock.inputTime());
+    score.style.visibility = "";
+    if (!heard.length) {
+      $("fb").textContent = "Nothing was heard. Check the microphone, sing or play a little louder and hold each note, then try the next turn.";
+      $("fb").className = "lab-feedback lab-bad";
+      return;
+    }
+    const written = line.map((n, i) => ({ pitch: n.midi, start: n.beat, id: i }));
+    const timed = $("timing").value === "time" && playStart;
+    const result = lab.reading.match(written, heard, {
+      octaves: $("octaves").checked,
+      ...(timed ? { start: playStart, bpm: playBpm } : {}),
+    });
+    score.clear();
+    for (const r of result.results) score.highlight([r.index], markOf(r.verdict), tip(r));
+    turns += 1; right += result.right; total += result.total;
+    best = Math.max(best, result.percent);
+    for (const r of result.results)
+      if (r.verdict === "missed" || r.verdict === "wrong") missed.set(pc(line[r.index].midi), 1);
+    const slips = result.results.filter((r) => r.verdict === "wrong" && r.heard);
+    const hint = slips.length
+      ? ` First slip: you played ${pc(Math.round(slips[0].heard.pitch))} for ${pc(line[slips[0].index].midi)}.` : "";
+    $("fb").textContent = `${result.right} of ${result.total} notes matched (${result.percent}%).${hint}`;
+    $("fb").className = `lab-feedback ${result.right === result.total ? "lab-good" : ""}`;
+    lab.announce($("fb").textContent);
+    $("turns").textContent = turns;
+    $("matched").textContent = `${right} / ${total}`;
+    $("best").textContent = `${best}%`;
+    lab.result({
+      summary: `${turns} turns, ${right} of ${total} bass notes matched, best ${best}%`,
+      attempts: total, correct: right,
+      measurements: { "best turn %": best },
+      missed: [...missed.keys()],
+    });
+    persist();
+  }
+
+  async function start() {
+    $("fb").textContent = "";
+    try { await lab.mic.start(); }
+    catch (error) {
+      $("fb").textContent = `${error.message} The microphone is needed to hear your answer.`;
+      $("fb").className = "lab-feedback lab-bad";
+      return;
+    }
+    buildLine();
+    lab.clock.setMeter(4);
+    lab.clock.bpm = Number($("bpm").value);
+    running = true;
+    lock(true);
+    $("start").textContent = "Stop";
+    $("hear").disabled = true;
+    await lab.clock.start({ countIn: 1 });
+  }
+
+  lab.clock.on("stop", () => {
+    running = false;
+    lock(false);
+    lab.mic.stop();
+    $("start").textContent = "Start";
+    $("hear").disabled = false;
+    score.style.visibility = "";
+    setPhase("Press Start", false);
+  });
+
+  $("start").addEventListener("click", () => (running ? lab.clock.stop() : start()));
+  $("hear").addEventListener("click", () => {
+    if (running) return;
+    buildLine();
+    const t0 = lab.clock.now() + 0.1;
+    const beat = 60 / Number($("bpm").value);
+    for (const n of line)
+      lab.sound.note(n.midi, n.dur * beat * 0.92, t0 + n.beat * beat, { instrument: "electric-bass" });
+  });
+
+  $("bpm").addEventListener("input", () => { lab.clock.bpm = Number($("bpm").value); });
+  for (const id of ["bpm", "octaves", "timing", "memory"]) $(id).addEventListener("change", persist);
+  for (const id of ["vamp", "line"]) $(id).addEventListener("change", () => { buildLine(); persist(); });
+
+  lab.load().then((saved) => {
+    const s = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    $("vamp").value = VAMPS[s.vamp] ? s.vamp : "dm7g7";
+    $("line").value = ["roots", "fifth", "arp"].includes(s.line) ? s.line : "roots";
+    $("bpm").value = Number(s.bpm) || 80;
+    $("octaves").checked = s.octaves !== false;
+    $("timing").value = s.timing === "time" ? "time" : "notes";
+    $("memory").checked = Boolean(s.memory);
+    best = saved?.best ?? 0;
+    if (best) $("best").textContent = `${best}%`;
+    lab.clock.bpm = Number($("bpm").value);
+    buildLine();
+  });
+  buildLine();
+</script>

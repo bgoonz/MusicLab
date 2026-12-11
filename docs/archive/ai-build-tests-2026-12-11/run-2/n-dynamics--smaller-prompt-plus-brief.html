@@ -1,0 +1,274 @@
+<script type="application/lab-manifest">
+{
+  "id": "dynamics-ladder-aeb43b",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Dynamics Ladder",
+  "description": "Play a phrase pianissimo, then mezzo-forte, then fortissimo. The microphone checks that each step is clearly louder than the last and how steadily you held each level.",
+  "category": "Technique",
+  "instructions": "Wear headphones so the click isn't picked up. Press Start and stay quiet for a moment while the room is measured. After a count-in, play the shown phrase (or any steady note or phrase) at the dynamic shown for one bar, rest for a bar, then do the next. Each step should be clearly louder than the one before (6 dB by default, adjustable under Advanced). Steadiness scores how little your level wobbles inside a take. Levels are judged relative to each other, so mic distance doesn't matter: keep it the same for all three.",
+  "permissions": [
+    "microphone"
+  ],
+  "settings": [
+    {
+      "key": "bpm",
+      "label": "Tempo",
+      "type": "number",
+      "default": 60,
+      "min": 40,
+      "max": 120,
+      "unit": "BPM"
+    },
+    {
+      "key": "gap",
+      "label": "Clearly louder by",
+      "type": "number",
+      "default": 6,
+      "min": 2,
+      "max": 15,
+      "unit": "dB"
+    }
+  ]
+}
+</script>
+
+<style>
+  .dyn { display: grid; gap: var(--lab-space-3); }
+  .marking { text-align: center; }
+  .marking .lab-readout { font-style: italic; }
+  .meter { position: relative; height: 26px; border-radius: var(--lab-radius-pill); background: var(--lab-surface-2); overflow: hidden; }
+  .meter .fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--lab-accent); }
+  .meter .tick { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--lab-ink); opacity: .55; }
+  .meter .floor { background: var(--lab-bad); opacity: .8; }
+  .meter .aim { background: var(--lab-good); opacity: .9; width: 4px; }
+  .phrase { display: grid; place-items: center; padding: var(--lab-space-1); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: var(--lab-space-1) var(--lab-space-2); border-bottom: 1px solid var(--lab-line); }
+  td.good { color: var(--lab-good-ink, var(--lab-good)); font-weight: 700; }
+  td.bad { color: var(--lab-bad); font-weight: 700; }
+  .status { min-height: 2.6em; }
+  @media (max-width: 520px) {
+    .dyn { gap: 6px; }
+    .meter { height: 20px; }
+    th, td { padding: 3px 4px; font-size: 14px; }
+    .phrase { display: none; }
+  }
+</style>
+
+<div class="dyn">
+  <div class="marking">
+    <div class="lab-readout lab-readout-md" id="mark">pp</div>
+    <div class="lab-feedback status" id="status" role="status">Press Start, then stay quiet while the room is measured.</div>
+  </div>
+  <div class="meter" id="meter" aria-label="Level meter">
+    <div class="fill" id="fill"></div>
+    <div class="tick floor" id="floor" hidden title="Room noise"></div>
+    <div class="tick aim" id="aim" hidden title="Aim above here"></div>
+  </div>
+  <div class="lab-row" style="justify-content:center">
+    <button class="lab-primary" id="go">Start</button>
+  </div>
+  <div class="lab-card phrase">
+    <lab-staff notes="E4 G4 F4 D4" clef="treble" meter="4/4" scale="1.1"></lab-staff>
+  </div>
+  <div class="lab-card">
+    <table class="lab-num">
+      <thead><tr><th>Level</th><th>Steady</th><th>Louder than last</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <div class="lab-stats lab-card">
+    <div><span class="lab-label">Last steadiness</span><strong id="avg">–</strong></div>
+    <div><span class="lab-label">Best steadiness</span><strong id="best">–</strong></div>
+    <div><span class="lab-label">Runs</span><strong id="runs">0</strong></div>
+  </div>
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="lab-settings">
+      <lab-slider id="gap" label="Clearly louder by" min="2" max="15" value="6" unit="dB"></lab-slider>
+      <lab-tempo clock min="40" max="120" value="60"></lab-tempo>
+    </div>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const MARKS = ["pp", "mf", "ff"];
+  const MIN_DB = -60;
+  let best = null, history = [], runs = 0;
+  let floorDb = MIN_DB;
+  let windows = [];   // { start, end, samples: [db] }
+  let phase = "idle"; // idle | floor | play
+  let floorSamples = [];
+  let frame = 0;
+  let aimDb = null;
+
+  const toDb = (level) => 20 * Math.log10(Math.max(level, 1e-4));
+  const pct = (db) => `${Math.max(0, Math.min(100, ((db - MIN_DB) / -MIN_DB) * 100))}%`;
+  const gapNeeded = () => Number($("gap").value) || 6;
+
+  function loop() {
+    frame = requestAnimationFrame(loop);
+    if (!lab.mic.active) return;
+    const db = toDb(lab.mic.level);
+    $("fill").style.width = pct(db);
+    if (phase === "floor") floorSamples.push(db);
+    else if (phase === "play" && lab.clock.running) {
+      const t = lab.clock.inputTime();
+      const w = windows.find((x) => t >= x.start && t <= x.end);
+      if (w) w.samples.push(db);
+    }
+  }
+
+  function placeTicks() {
+    $("floor").hidden = floorDb <= MIN_DB;
+    $("floor").style.left = pct(floorDb);
+    $("aim").hidden = aimDb === null;
+    if (aimDb !== null) $("aim").style.left = pct(aimDb);
+  }
+
+  async function start() {
+    $("go").disabled = true;
+    try { await lab.mic.start(); }
+    catch (e) { $("status").textContent = e.message; lab.announce(e.message); $("go").disabled = false; return; }
+    $("rows").replaceChildren();
+    windows = []; aimDb = null;
+    cancelAnimationFrame(frame); frame = requestAnimationFrame(loop);
+    $("go").textContent = "Stop"; $("go").disabled = false;
+    $("mark").textContent = "…";
+    $("status").textContent = "Stay quiet: measuring the room…";
+    floorSamples = []; phase = "floor";
+    await new Promise((r) => setTimeout(r, 1500));
+    if (phase !== "floor") return; // stopped meanwhile
+    const sorted = [...floorSamples].sort((a, b) => a - b);
+    floorDb = sorted.length ? sorted[Math.floor(sorted.length * 0.9)] : MIN_DB;
+    placeTicks();
+    phase = "play";
+    await lab.clock.start({ countIn: 1 });
+  }
+
+  function stop() {
+    phase = "idle";
+    lab.clock.stop();
+    lab.mic.stop();
+    cancelAnimationFrame(frame);
+    $("fill").style.width = "0";
+    $("go").textContent = "Start";
+  }
+
+  lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, ui }) => {
+    if (phase !== "play") return;
+    const spb = 60 / bpm;
+    if (countingIn) {
+      ui(() => { $("mark").textContent = "pp"; $("status").textContent = `Get ready: pianissimo… ${beat + 1}`; });
+      return;
+    }
+    lab.sound.click(time, { accent: beat === 0, volume: 0.3 });
+    if (bar >= 6) { if (beat === 0) ui(stopRun); return; }
+    const i = Math.floor(bar / 2);
+    if (bar % 2 === 0) {
+      if (beat === 0) windows[i] = { start: time + 0.3, end: time + 4 * spb, samples: [] };
+      ui(() => {
+        $("mark").textContent = MARKS[i];
+        $("status").textContent = `Play ${["pianissimo (very soft)", "mezzo-forte (medium loud)", "fortissimo (very loud)"][i]}, steady.`;
+      });
+    } else if (beat === 0) {
+      ui(() => {
+        const next = MARKS[i + 1];
+        $("status").textContent = next ? `Rest. Next: ${next}` : "Rest.";
+        if (next) $("mark").textContent = next;
+      });
+    }
+  });
+
+  function analyse(w) {
+    const s = w.samples;
+    if (s.length < 5) return null;
+    // Smooth over 5 readings so attack spikes don't count.
+    const sm = s.map((_, k) => {
+      const part = s.slice(Math.max(0, k - 2), k + 3);
+      return part.reduce((a, b) => a + b, 0) / part.length;
+    });
+    const voiced = sm.filter((d) => d > floorDb + 4);
+    if (voiced.length < Math.max(5, s.length * 0.4)) return null;
+    const mean = voiced.reduce((a, b) => a + b, 0) / voiced.length;
+    const sd = Math.sqrt(voiced.reduce((a, b) => a + (b - mean) ** 2, 0) / voiced.length);
+    return { mean, sd, steady: Math.max(0, Math.round(100 - sd * 10)) };
+  }
+
+  function stopRun() {
+    phase = "idle";
+    lab.clock.stop();
+    lab.mic.stop();
+    cancelAnimationFrame(frame);
+    $("fill").style.width = "0";
+    $("go").textContent = "Start";
+    const takes = MARKS.map((_, i) => (windows[i] ? analyse(windows[i]) : null));
+    const gaps = [];
+    const tbody = $("rows");
+    tbody.replaceChildren();
+    let goodGaps = 0, heard = 0;
+    takes.forEach((t, i) => {
+      const tr = document.createElement("tr");
+      const name = document.createElement("td"); name.textContent = MARKS[i];
+      const st = document.createElement("td");
+      const gp = document.createElement("td");
+      if (!t) { st.textContent = "not heard"; gp.textContent = "–"; st.className = "bad"; }
+      else {
+        heard += 1;
+        st.textContent = `${t.steady} (±${t.sd.toFixed(1)} dB)`;
+        const prev = i > 0 ? takes[i - 1] : null;
+        if (i === 0) gp.textContent = "first level";
+        else if (!prev) gp.textContent = "no earlier take";
+        else {
+          const gap = t.mean - prev.mean;
+          gaps.push(Math.round(gap * 10) / 10);
+          const ok = gap >= gapNeeded();
+          if (ok) goodGaps += 1;
+          gp.textContent = ok ? `✓ +${gap.toFixed(1)} dB, clearly louder` : gap > 0 ? `✗ only +${gap.toFixed(1)} dB` : `✗ ${gap.toFixed(1)} dB, not louder`;
+          gp.className = ok ? "good" : "bad";
+        }
+      }
+      tr.append(name, st, gp);
+      tbody.append(tr);
+    });
+    const steadies = takes.filter(Boolean).map((t) => t.steady);
+    const avg = steadies.length ? Math.round(steadies.reduce((a, b) => a + b, 0) / steadies.length) : null;
+    runs += 1;
+    $("runs").textContent = runs;
+    $("avg").textContent = avg ?? "–";
+    if (avg !== null && (best === null || avg > best)) best = avg;
+    $("best").textContent = best ?? "–";
+    history.push(...gaps); history = history.slice(-20);
+    const last = takes[1] ? takes[1].mean : null;
+    aimDb = takes[0] ? takes[0].mean + gapNeeded() : null;
+    placeTicks();
+    const msg = heard < 3
+      ? "Some levels weren't heard: play closer to the microphone and a little louder, keeping the distance the same."
+      : goodGaps === 2 ? `Clear steps, steadiness ${avg}. Try a bigger gap or a longer phrase.`
+      : "The steps weren't all clear: make pp really soft and ff really loud.";
+    $("status").textContent = msg;
+    lab.announce(msg);
+    $("mark").textContent = "pp";
+    lab.save({ best, history, gap: gapNeeded(), bpm: Math.round(lab.clock.bpm) });
+    lab.result({
+      summary: `${goodGaps} of 2 steps clearly louder, average steadiness ${avg ?? "–"}`,
+      attempts: 2, correct: goodGaps, reps: runs,
+      measurements: { ...(avg !== null ? { steadiness: avg } : {}), "required gap dB": gapNeeded(), ...(gaps[0] !== undefined ? { "pp to mf dB": gaps[0] } : {}), ...(gaps[1] !== undefined ? { "mf to ff dB": gaps[1] } : {}) },
+      missed: MARKS.filter((m, i) => !takes[i]),
+    });
+    void last;
+  }
+
+  $("go").addEventListener("click", () => (phase === "idle" ? start() : stop()));
+  $("gap").addEventListener("change", () => lab.save({ best, history, gap: gapNeeded(), bpm: Math.round(lab.clock.bpm) }));
+
+  lab.load().then((saved) => {
+    const s = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    lab.clock.bpm = Number(s.bpm) || 60;
+    $("gap").value = Number(s.gap) || 6;
+    if (saved?.best != null) { best = saved.best; $("best").textContent = best; }
+    if (Array.isArray(saved?.history)) history = saved.history;
+  });
+</script>

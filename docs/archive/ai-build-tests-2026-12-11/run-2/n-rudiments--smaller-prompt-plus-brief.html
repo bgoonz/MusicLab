@@ -1,0 +1,241 @@
+<script type="application/lab-manifest">
+{
+  "id": "rudiment-sticking-trainer-021b05",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Rudiment Sticking Trainer",
+  "description": "Play paradiddles, double strokes and flam taps as R and L sticking over a click, using F and J on your computer keyboard. See how even your strokes are and which hand rushes.",
+  "category": "Rhythm",
+  "instructions": "Pick a rudiment and press Play. After a two-beat count-in the sticking loops: play it with F (left hand) and J (right hand) in time with the click. Evenness is the spread of your strokes around the grid in milliseconds: lower is steadier. The hand readout shows which hand is ahead of or behind the beat. When you play clean and even, offer to raise the tempo. If your keyboard feels late, set Keyboard latency under Advanced.",
+  "permissions": [],
+  "settings": [
+    {
+      "key": "rudiment",
+      "label": "Rudiment",
+      "type": "select",
+      "default": "paradiddle",
+      "options": [
+        {
+          "value": "paradiddle",
+          "label": "Single paradiddle"
+        },
+        {
+          "value": "double-paradiddle",
+          "label": "Double paradiddle"
+        },
+        {
+          "value": "doubles",
+          "label": "Double strokes"
+        },
+        {
+          "value": "flam-tap",
+          "label": "Flam tap"
+        }
+      ]
+    },
+    {
+      "key": "bpm",
+      "label": "Tempo",
+      "type": "number",
+      "default": 60,
+      "min": 40,
+      "max": 160,
+      "unit": "BPM"
+    },
+    {
+      "key": "subdivision",
+      "label": "Notes",
+      "type": "select",
+      "default": "2",
+      "options": [
+        {
+          "value": "2",
+          "label": "Eighth notes"
+        },
+        {
+          "value": "4",
+          "label": "Sixteenth notes"
+        }
+      ]
+    },
+    {
+      "key": "click",
+      "label": "Click",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "latency",
+      "label": "Keyboard latency",
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 200,
+      "unit": "ms"
+    }
+  ]
+}
+</script>
+
+<style>
+  .rud { display: grid; gap: var(--lab-space-3); }
+  .top { display: flex; flex-wrap: wrap; gap: var(--lab-space-3); align-items: center; justify-content: center; }
+  .top select { min-height: 44px; }
+  .tiles { display: flex; flex-wrap: wrap; gap: var(--lab-space-2); justify-content: center; min-height: 64px; }
+  .tile {
+    min-width: 48px; padding: var(--lab-space-1) var(--lab-space-2); text-align: center;
+    border: 2px solid var(--lab-line); border-radius: var(--lab-radius-sm); background: var(--lab-surface);
+  }
+  .tile strong { display: block; font-size: var(--lab-text-2xl); font-family: var(--lab-display); line-height: 1.1; }
+  .tile small { display: block; font-size: var(--lab-text-xs); color: var(--lab-muted); }
+  .tile.grace { min-width: 32px; opacity: 0.8; }
+  .tile.grace strong { font-size: var(--lab-text-lg); }
+  .tile.R strong { color: var(--lab-accent); }
+  .tile.now { background: var(--lab-accent); border-color: var(--lab-accent); }
+  .tile.now strong, .tile.now small { color: #fff; }
+  .tile.good { background: var(--lab-good-soft); border-color: var(--lab-good); }
+  .tile.ok { background: var(--lab-accent-soft); border-color: var(--lab-accent); }
+  .tile.off, .tile.missed { background: var(--lab-bad-soft); border-color: var(--lab-bad); }
+  .pads { display: grid; grid-template-columns: 1fr 1fr; gap: var(--lab-space-3); }
+  .pads .lab-pad { min-height: 64px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .verdict { min-height: 2.8em; }
+  #raise { justify-self: center; }
+  @media (max-width: 520px) {
+    .rud { gap: var(--lab-space-2); }
+    .tiles { min-height: 56px; gap: 4px; }
+    .tile { min-width: 36px; padding: 2px 4px; }
+    .tile strong { font-size: var(--lab-text-xl); }
+    .pads .lab-pad { min-height: 52px; }
+  }
+</style>
+
+<div class="rud">
+  <div class="top">
+    <lab-play-button clock count-in="1"></lab-play-button>
+    <lab-tempo clock min="40" max="160" value="60"></lab-tempo>
+    <select id="rudiment" aria-label="Rudiment">
+      <option value="paradiddle">Single paradiddle</option>
+      <option value="double-paradiddle">Double paradiddle</option>
+      <option value="doubles">Double strokes</option>
+      <option value="flam-tap">Flam tap</option>
+    </select>
+  </div>
+
+  <div class="tiles" id="tiles" aria-label="Sticking"></div>
+
+  <div class="pads">
+    <button class="lab-pad" id="padL">L · F</button>
+    <button class="lab-pad" id="padR">R · J</button>
+  </div>
+
+  <div class="lab-feedback" id="phase">Press Play, then play along with F (left) and J (right).</div>
+
+  <div class="lab-stats lab-card stats">
+    <div><span class="lab-label">Evenness</span><strong class="lab-num" id="sd">–</strong></div>
+    <div><span class="lab-label">Right</span><strong class="lab-num" id="avgR">–</strong></div>
+    <div><span class="lab-label">Left</span><strong class="lab-num" id="avgL">–</strong></div>
+    <div><span class="lab-label">Missed</span><strong class="lab-num" id="missed">–</strong></div>
+  </div>
+  <div class="lab-muted lab-center verdict" id="verdict" role="status"></div>
+  <button id="raise" hidden>Even and clean: raise tempo 4 BPM</button>
+
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="lab-settings">
+      <label><span class="lab-label">Notes</span>
+        <select id="subdivision"><option value="2">Eighth notes</option><option value="4">Sixteenth notes</option></select>
+      </label>
+      <label><span class="lab-label">Keyboard latency (ms)</span>
+        <input type="number" id="latency" min="0" max="200" value="0">
+      </label>
+      <label><input type="checkbox" id="click" checked> Click</label>
+      <label><input type="checkbox" id="hear" checked> Hear my strokes</label>
+      <p class="lab-muted lab-wide" id="best">Best evenness at this tempo: –</p>
+    </div>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const STICKINGS = {
+    paradiddle: "R L R R L R L L",
+    "double-paradiddle": "R L R L R R L R L R L L",
+    doubles: "R R L L",
+    "flam-tap": "lR R rL L",
+  };
+  const NAMES = {
+    paradiddle: "single paradiddle", "double-paradiddle": "double paradiddle",
+    doubles: "double strokes", "flam-tap": "flam tap",
+  };
+  const PITCH = { R: "E4", L: "C4" };
+  const EVEN_MS = 15; // spread at or under this counts as even
+
+  lab.sound.load("drums");
+  lab.clock.setMeter(2); // a count-in is two beats
+
+  let unit = 2; // steps per beat
+  let cycle = null; // { steps, tiles: [{ hand, grace, step, tile index }] }
+  let expected = [], played = [];
+  let bests = {};
+  let tileEls = [];
+  let evenNow = false;
+
+  /** Turn a sticking string ("lR R rL L") into tiles; one main stroke per step, a lowercase letter is a grace note. */
+  function buildCycle(name) {
+    const tiles = [];
+    let step = 0;
+    for (const token of STICKINGS[name].split(" ")) {
+      if (token.length === 2) tiles.push({ hand: token[0].toUpperCase(), grace: true, step });
+      tiles.push({ hand: token.at(-1), grace: false, step });
+      step += 1;
+    }
+    return { steps: step, tiles };
+  }
+
+  function countLabel(step) {
+    const sub = step % unit;
+    const names = unit === 2 ? ["", "&"] : ["", "e", "&", "a"];
+    return sub === 0 ? String(Math.floor(step / unit) % 4 + 1) : names[sub];
+  }
+
+  function drawTiles() {
+    $("tiles").replaceChildren();
+    tileEls = cycle.tiles.map((t) => {
+      const el = document.createElement("div");
+      el.className = `tile ${t.hand}${t.grace ? " grace" : ""}`;
+      el.innerHTML = `<strong>${t.grace ? t.hand.toLowerCase() : t.hand}</strong><small>${t.grace ? "flam" : countLabel(t.step)}</small>`;
+      $("tiles").append(el);
+      return el;
+    });
+  }
+
+  function chooseRudiment() {
+    cycle = buildCycle($("rudiment").value);
+    drawTiles();
+    resetRun();
+    showBest();
+  }
+
+  const bestKey = () => `${$("rudiment").value}@${Math.round(lab.clock.bpm)}@${unit}`;
+  function showBest() {
+    const b = bests[bestKey()];
+    $("best").textContent = `Best evenness at this tempo: ${b === undefined ? "–" : `${b} ms`}`;
+  }
+
+  function resetRun() {
+    expected = []; played = [];
+    for (const id of ["sd", "avgR", "avgL", "missed"]) $(id).textContent = "–";
+    $("verdict").textContent = "";
+    $("raise").hidden = true;
+    evenNow = false;
+    tileEls.forEach((el) => el.classList.remove("good", "ok", "off", "missed", "now"));
+  }
+
+  // ---- The clock: click, the sticking grid, the highlighted tile ----
+  lab.clock.onBeat(({ time, beat }) => {
+    if ($("click").checked) lab.sound.click(time, { accent: beat === 0, volume: 0.5 });
+  });
+
+  lab.clock.every(() => (unit === 2 ? "8n" : "16n"), null);
+</script>

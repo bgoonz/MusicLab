@@ -1,0 +1,262 @@
+<script type="application/lab-manifest">
+{
+  "id": "timing-trainer-f0834e",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Timing Trainer",
+  "description": "Tap or clap along to a click and see exactly how early or late every hit is. Optional silent bars show whether you rush or drag without the click.",
+  "category": "Rhythm",
+  "instructions": "Start at a slow tempo and tap on every beat (the big pad, Space, or clap into the microphone with headphones on). Aim for an average under 30 ms. Then turn on silent bars: the click drops out, you keep the beat, and the tool tells you whether you rushed or dragged. Raise the tempo only when the score stays above 90.",
+  "permissions": [
+    "microphone"
+  ],
+  "settings": [
+    {
+      "key": "bpm",
+      "label": "Tempo",
+      "type": "number",
+      "default": 70,
+      "min": 40,
+      "max": 180,
+      "unit": "BPM"
+    },
+    {
+      "key": "beats",
+      "label": "Beats per bar",
+      "type": "number",
+      "default": 4,
+      "min": 2,
+      "max": 7
+    },
+    {
+      "key": "clickBars",
+      "label": "Bars with click",
+      "type": "number",
+      "default": 2,
+      "min": 1,
+      "max": 8
+    },
+    {
+      "key": "silentBars",
+      "label": "Silent bars (0 = never)",
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 4
+    },
+    {
+      "key": "input",
+      "label": "Input",
+      "type": "select",
+      "default": "tap",
+      "options": [
+        {
+          "value": "tap",
+          "label": "Tap pad or Space"
+        },
+        {
+          "value": "mic",
+          "label": "Clap or play (microphone)"
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+<style>
+  .wrap { display: grid; gap: var(--lab-space-4); }
+  .top { display: grid; grid-template-columns: auto 1fr; gap: var(--lab-space-5); align-items: center; }
+  .pad-big { min-height: 96px; font-size: var(--lab-text-xl); }
+  .chart {
+    position: relative; height: 90px; display: flex; align-items: center; gap: 3px;
+    padding: 0 var(--lab-space-2); background: var(--lab-surface-2); border-radius: var(--lab-radius-sm);
+  }
+  .chart::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--lab-line-strong); }
+  .chart .slot { flex: 1; height: 100%; position: relative; }
+  .chart i { position: absolute; left: 10%; right: 10%; border-radius: 2px; background: var(--lab-good); }
+  .chart i.ok { background: var(--lab-warn); }
+  .chart i.off { background: var(--lab-bad); }
+  .axis { display: flex; justify-content: space-between; font-size: var(--lab-text-xs); }
+  .state { text-align: center; min-height: 1.4em; font-weight: 600; }
+  .state.silent { color: var(--lab-warn-ink, var(--lab-ink)); }
+  @media (max-width: 520px) {
+    .wrap { gap: 8px; }
+    .top { grid-template-columns: 1fr; }
+    .pad-big { min-height: 72px; }
+    .chart { height: 70px; }
+  }
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <lab-play-button clock count-in="1"></lab-play-button>
+    <lab-tempo clock min="40" max="180" value="70"></lab-tempo>
+  </div>
+
+  <div class="state" id="state" role="status">Press play. One bar of count-in.</div>
+
+  <button class="lab-pad pad-big" id="pad">Tap on the beat (Space)</button>
+
+  <div class="lab-stats">
+    <div><span class="lab-label">Score</span><strong class="lab-num" id="score">–</strong></div>
+    <div><span class="lab-label">Avg off</span><strong class="lab-num" id="avg">–</strong></div>
+    <div><span class="lab-label">Tendency</span><strong id="tend">–</strong></div>
+  </div>
+
+  <div>
+    <div class="chart" id="chart" aria-label="Your last taps: above the line late, below early"></div>
+    <div class="axis lab-muted"><span>▲ late</span><span>▼ early</span></div>
+  </div>
+
+  <div class="lab-feedback lab-num" id="last" role="status"></div>
+
+  <details class="lab-card" id="advanced">
+    <summary>Settings</summary>
+    <div class="lab-settings">
+      <label><span class="lab-label">Beats per bar</span><input type="number" id="beats" min="2" max="7" value="4"></label>
+      <label><span class="lab-label">Bars with click</span><input type="number" id="clickBars" min="1" max="8" value="2"></label>
+      <label><span class="lab-label">Silent bars (0 = never)</span><input type="number" id="silentBars" min="0" max="4" value="0"></label>
+      <label><span class="lab-label">Input</span>
+        <select id="input">
+          <option value="tap">Tap pad or Space</option>
+          <option value="mic">Clap or play (microphone, use headphones)</option>
+        </select>
+      </label>
+    </div>
+    <p class="lab-muted" id="drift"></p>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const beatsIn = $("beats"), clickIn = $("clickBars"), silentIn = $("silentBars"), inputSel = $("input");
+
+  let expected = [], played = [], beatList = [];
+  let best = null;
+
+  const num = (el, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(el.value) || lo)));
+  const spb = () => 60 / lab.clock.bpm;
+  const missMs = () => Math.min(150, spb() * 400);
+  const signed = (ms) => (ms > 0 ? `${ms} ms late` : ms < 0 ? `${-ms} ms early` : "dead on");
+  const prefs = () => ({
+    bpm: lab.clock.bpm, beats: beatsIn.value, clickBars: clickIn.value,
+    silentBars: silentIn.value, input: inputSel.value, best,
+  });
+
+  lab.load().then((saved) => {
+    const s = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    best = saved?.best ?? null;
+    lab.clock.bpm = s.bpm;
+    beatsIn.value = s.beats; clickIn.value = s.clickBars; silentIn.value = s.silentBars;
+    inputSel.value = s.input === "mic" ? "mic" : "tap";
+    lab.clock.setMeter(num(beatsIn, 2, 7));
+    if (inputSel.value === "mic") useInput();
+  });
+
+  beatsIn.addEventListener("change", () => { lab.clock.setMeter(num(beatsIn, 2, 7)); lab.save(prefs()); });
+  clickIn.addEventListener("change", () => lab.save(prefs()));
+  silentIn.addEventListener("change", () => lab.save(prefs()));
+  inputSel.addEventListener("change", () => { useInput(); lab.save(prefs()); });
+
+  async function useInput() {
+    $("pad").hidden = inputSel.value === "mic";
+    if (inputSel.value !== "mic") { lab.mic.stop(); return; }
+    try { await lab.mic.start(); }
+    catch (e) { inputSel.value = "tap"; $("pad").hidden = false; $("last").textContent = e.message; }
+  }
+
+  function isSilent(bar) {
+    const quiet = num(silentIn, 0, 4);
+    if (!quiet) return false;
+    return bar % (num(clickIn, 1, 8) + quiet) >= num(clickIn, 1, 8);
+  }
+
+  lab.clock.on("start", () => {
+    expected = []; played = []; beatList = [];
+    $("last").textContent = "";
+    $("chart").replaceChildren();
+    $("drift").textContent = "";
+  });
+
+  lab.clock.onBeat(({ time, bar, beat, countingIn, ui }) => {
+    if (countingIn) {
+      lab.sound.click(time, { accent: beat === 0 });
+      ui(() => { $("state").textContent = `Count-in: ${beat + 1}`; $("state").classList.remove("silent"); });
+      return;
+    }
+    const silent = isSilent(bar);
+    if (!silent) lab.sound.click(time, { accent: beat === 0 });
+    expected.push({ time, bar });
+    beatList.push({ time, silent });
+    if (beat === 0) ui(() => {
+      $("state").textContent = silent ? `Bar ${bar + 1}: click is silent, keep the beat` : `Bar ${bar + 1}: click on`;
+      $("state").classList.toggle("silent", silent);
+    });
+  }, { duringCountIn: true });
+
+  function tap(time = lab.clock.inputTime()) {
+    if (!lab.clock.running) return;
+    played.push(time);
+    const r = lab.score.match(expected, played, { missMs: missMs(), now: lab.clock.inputTime() });
+    const mine = r.results.find((x) => x.played?.index === played.length - 1);
+    $("last").textContent = mine ? signed(Math.round(mine.offsetMs)) : "Extra tap: no beat there";
+    $("last").className = "lab-feedback lab-num " + (mine && mine.rating === "good" ? "lab-good" : mine && mine.rating === "ok" ? "" : "lab-bad");
+    show(r);
+  }
+
+  function show(r) {
+    $("score").textContent = r.matched ? Math.round(r.score) : "–";
+    $("avg").textContent = r.matched ? `${Math.round(r.meanAbsOffsetMs)} ms` : "–";
+    $("tend").textContent = r.matched ? r.tendency : "–";
+    const hits = r.results.filter((x) => x.offsetMs !== null).slice(-24);
+    $("chart").replaceChildren(...hits.map((h) => {
+      const slot = document.createElement("div");
+      slot.className = "slot";
+      const bar = document.createElement("i");
+      bar.className = h.rating === "good" ? "" : h.rating === "ok" ? "ok" : "off";
+      const pct = Math.min(48, (Math.abs(h.offsetMs) / 100) * 48);
+      bar.style.height = `${Math.max(2, pct)}%`;
+      if (h.offsetMs >= 0) bar.style.bottom = "50%"; else bar.style.top = "50%";
+      slot.append(bar);
+      return slot;
+    }));
+  }
+
+  $("pad").addEventListener("pointerdown", (e) => { e.preventDefault(); tap(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.code !== "Space" || e.repeat || !lab.clock.running) return;
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+    e.preventDefault();
+    tap();
+  });
+  lab.mic.onOnset(({ time }) => { if (inputSel.value === "mic") tap(time); });
+
+  lab.clock.on("stop", () => {
+    $("state").textContent = "Press play. One bar of count-in.";
+    $("state").classList.remove("silent");
+    if (!played.length) return;
+    const r = lab.score.match(expected, played, { missMs: missMs() });
+    show(r);
+    const score = Math.round(r.score);
+    let driftNote = "";
+    if (beatList.some((b) => b.silent)) {
+      const d = lab.score.drift(beatList, played);
+      if (d.silent.played > 0) {
+        driftNote = `Without the click you were ${d.tendency}` +
+          (d.tendency === "steady" ? "." : ` (${Math.abs(Math.round(d.silent.msPerBeat))} ms ${d.silent.msPerBeat < 0 ? "faster" : "slower"} each beat).`) +
+          ` When the click returned you were ${signed(Math.round(d.returnMs))}.`;
+      } else driftNote = "You stopped tapping in the silent bars: try to keep going.";
+      $("drift").textContent = driftNote;
+      $("advanced").open = true;
+    }
+    if (!best || (score > best.score)) best = { score, bpm: lab.clock.bpm };
+    lab.save(prefs());
+    lab.result({
+      summary: `Timing at ${lab.clock.bpm} BPM: score ${score}, ${r.tendency}, ${Math.round(r.meanAbsOffsetMs)} ms off on average`,
+      attempts: r.notes, correct: r.good,
+      measurements: { score, "average ms off": Math.round(r.meanAbsOffsetMs), BPM: lab.clock.bpm },
+    });
+    lab.announce(`Score ${score}, ${r.tendency}.`);
+  });
+</script>

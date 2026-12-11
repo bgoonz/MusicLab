@@ -1,0 +1,349 @@
+<script type="application/lab-manifest">
+{
+  "id": "melodic-dictation-in-c-major-90a0be",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Melodic Dictation in C Major",
+  "description": "Hear a four-bar melody in C major and write it on the staff. Check marks every note, shows the answer, and lets you replay one bar at a time. Starts with steps; add leaps and rhythms when you're ready.",
+  "category": "Ear training",
+  "instructions": "Press Play melody: you hear a C chord, then the tune. It starts on C, E or G and ends on C. Tap the staff to write each note (letters A\u2013G also add notes, arrows move them). Use the bar buttons to replay one bar at a time, then press Check. Start with Steps only and quarter notes; under Settings add leaps and mixed rhythms. The answer is shown after checking.",
+  "permissions": [],
+  "settings": [
+    {
+      "key": "leaps",
+      "label": "Melody moves by",
+      "type": "select",
+      "default": "1",
+      "options": [
+        {
+          "value": "1",
+          "label": "Steps only"
+        },
+        {
+          "value": "2",
+          "label": "Steps and thirds"
+        },
+        {
+          "value": "4",
+          "label": "Up to a fifth"
+        },
+        {
+          "value": "7",
+          "label": "Any leap"
+        }
+      ]
+    },
+    {
+      "key": "rhythm",
+      "label": "Rhythm",
+      "type": "select",
+      "default": "quarters",
+      "options": [
+        {
+          "value": "quarters",
+          "label": "All quarter notes"
+        },
+        {
+          "value": "mixed",
+          "label": "Quarters and halves"
+        }
+      ]
+    },
+    {
+      "key": "bpm",
+      "label": "Tempo",
+      "type": "number",
+      "default": 72,
+      "min": 40,
+      "max": 140,
+      "unit": "BPM"
+    },
+    {
+      "key": "instrument",
+      "label": "Instrument",
+      "type": "select",
+      "default": "piano",
+      "options": [
+        {
+          "value": "piano",
+          "label": "Piano"
+        },
+        {
+          "value": "flute",
+          "label": "Flute"
+        },
+        {
+          "value": "violin",
+          "label": "Violin"
+        },
+        {
+          "value": "nylon-guitar",
+          "label": "Guitar"
+        }
+      ]
+    }
+  ],
+  "review": true
+}
+</script>
+
+<style>
+  .dict { display: grid; gap: var(--lab-space-3); max-width: 720px; margin: 0 auto; }
+  .dict > * { min-width: 0; }
+  .bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--lab-space-2); }
+  .bars button { min-height: 44px; padding-inline: var(--lab-space-1); }
+  .bars button[data-state="good"] { border-color: var(--lab-good); background: var(--lab-good-soft, transparent); }
+  .bars button[data-state="bad"] { border-color: var(--lab-bad); }
+  .view { justify-content: center; }
+  .staff-card { display: grid; place-items: center; padding: var(--lab-space-2); min-height: 150px; }
+  .staff-card > * { width: 100%; }
+  .notes-line { font-family: var(--lab-mono); font-size: var(--lab-text-sm); text-align: center; min-height: 1.4em; }
+  .ok { color: var(--lab-good); }
+  .no { color: var(--lab-bad); }
+  @media (max-width: 520px) {
+    .dict { gap: 6px; }
+    .staff-card { min-height: 130px; padding: 4px; }
+    .lab-stats strong { font-size: var(--lab-text-xl); }
+  }
+</style>
+
+<div class="dict">
+  <div class="lab-row" style="justify-content:center">
+    <button class="lab-primary" id="play">Play melody</button>
+    <button id="check">Check</button>
+    <button id="next">New melody</button>
+  </div>
+  <div class="bars" id="bars" role="group" aria-label="Replay one bar"></div>
+
+  <div class="lab-segmented lab-row view" id="view" role="group" aria-label="Show" hidden>
+    <button type="button" data-v="mine" aria-pressed="true">Your answer</button>
+    <button type="button" data-v="answer" aria-pressed="false">The answer</button>
+  </div>
+
+  <div class="lab-card staff-card">
+    <div id="mineWrap"><lab-staff-input id="entry" clef="treble" key="C" meter="4/4"></lab-staff-input></div>
+    <div id="answerWrap" hidden><lab-staff id="answer" clef="treble" key="C" meter="4/4"></lab-staff></div>
+  </div>
+
+  <div class="lab-feedback" id="feedback" role="status">Press Play melody, then write what you hear.</div>
+  <div class="notes-line" id="detail"></div>
+  <div class="lab-stats lab-num">
+    <div><span class="lab-label">Melodies</span><strong id="done">0</strong></div>
+    <div><span class="lab-label">Perfect</span><strong id="perfect">0</strong></div>
+    <div><span class="lab-label">Notes right</span><strong id="pct">–</strong></div>
+  </div>
+  <p class="lab-hint" id="hint" role="status"></p>
+
+  <details class="lab-card" id="advanced">
+    <summary>Settings</summary>
+    <div class="lab-settings">
+      <label><span class="lab-label">Melody moves by</span>
+        <select id="leaps">
+          <option value="1">Steps only</option>
+          <option value="2">Steps and thirds</option>
+          <option value="4">Up to a fifth</option>
+          <option value="7">Any leap</option>
+        </select></label>
+      <label><span class="lab-label">Rhythm</span>
+        <select id="rhythm">
+          <option value="quarters">All quarter notes</option>
+          <option value="mixed">Quarters and halves</option>
+        </select></label>
+      <label><span class="lab-label">Instrument</span>
+        <select id="instrument">
+          <option value="piano">Piano</option>
+          <option value="flute">Flute</option>
+          <option value="violin">Violin</option>
+          <option value="nylon-guitar">Guitar</option>
+        </select></label>
+      <lab-slider id="bpm" label="Tempo" min="40" max="140" value="72" unit="BPM"></lab-slider>
+    </div>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const SCALE = [60, 62, 64, 65, 67, 69, 71, 72]; // C4..C5 by degree
+  const BARS = 4;
+  let melody = [];      // { midi, beats, bar }
+  let checked = false;
+  let melodies = 0, perfect = 0, noteRight = 0, noteTotal = 0, rightSet = new Set(), missed = new Map();
+  const nameOf = (m) => lab.theory.noteName(m);
+  const pretty = (n) => n.replace("#", "♯").replace(/^([A-G])b/, "$1♭");
+
+  function makeMelody() {
+    const max = Number($("leaps").value);
+    const mixed = $("rhythm").value === "mixed";
+    // Rhythm: each bar is a list of beat lengths summing to 4.
+    const cells = mixed ? [[1,1,1,1], [2,1,1], [1,1,2], [2,2], [1,2,1]] : [[1,1,1,1]];
+    for (let tries = 0; tries < 80; tries++) {
+      const rhythm = Array.from({ length: BARS }, () => lab.random.pick(cells));
+      const count = rhythm.flat().length;
+      const degrees = [lab.random.pick([0, 2, 4])];
+      while (degrees.length < count - 1) {
+        const prev = degrees.at(-1);
+        const options = [];
+        for (let m = -max; m <= max; m++) {
+          const d = prev + m;
+          if (d < 0 || d > 7) continue;
+          const weight = m === 0 ? 1 : Math.abs(m) === 1 ? 6 : 2;
+          for (let w = 0; w < weight; w++) options.push(d);
+        }
+        degrees.push(lab.random.pick(options));
+      }
+      degrees.push(0);
+      const tooLong = Math.abs(degrees.at(-1) - degrees.at(-2)) > max;
+      const stuck = degrees.some((d, i) => i > 1 && d === degrees[i - 1] && d === degrees[i - 2]);
+      const varied = new Set(degrees).size >= 3;
+      if (tooLong || stuck || !varied) continue;
+      let i = 0;
+      return rhythm.flatMap((bar, b) => bar.map((beats) => ({ midi: SCALE[degrees[i++]], beats, bar: b })));
+    }
+    // Fallback: a simple scale fragment.
+    return [0,1,2,1,2,3,2,1,2,1,0,1,2,1,1,0].map((d, i) => ({ midi: SCALE[d], beats: 1, bar: Math.floor(i / 4) }));
+  }
+
+  function textOf(list) {
+    let out = [], bar = 0;
+    for (const n of list) {
+      if (n.bar !== bar) { out.push("|"); bar = n.bar; }
+      out.push(`${nameOf(n.midi)}${n.beats === 1 ? "" : ":" + n.beats}`);
+    }
+    return out.join(" ");
+  }
+
+  function schedule(notes, start, instrument) {
+    const beat = 60 / (Number($("bpm").value) * 1);
+    let t = start;
+    for (const n of notes) {
+      lab.sound.note(n.midi, n.beats * beat * 0.95, t, { instrument });
+      t += n.beats * beat;
+    }
+    return t;
+  }
+
+  function playFrom(notes, withChord) {
+    const instrument = $("instrument").value;
+    const beat = 60 / Number($("bpm").value);
+    let t = lab.clock.now() + 0.1;
+    if (withChord) {
+      lab.sound.chord("C", beat * 2, t, { instrument: "piano" });
+      t += beat * 2.5;
+    }
+    schedule(notes, t, instrument);
+  }
+
+  function newMelody() {
+    melody = makeMelody();
+    checked = false;
+    $("entry").clear();
+    $("answer").show(textOf(melody));
+    $("view").hidden = true;
+    showView("mine");
+    $("feedback").textContent = "Press Play melody, then write what you hear.";
+    $("feedback").className = "lab-feedback";
+    $("detail").innerHTML = "";
+    $("hint").textContent = "";
+    $("check").disabled = false;
+    for (const b of $("bars").children) { b.dataset.state = ""; b.textContent = `Bar ${Number(b.dataset.bar) + 1}`; }
+  }
+
+  function showView(v) {
+    $("mineWrap").hidden = v !== "mine";
+    $("answerWrap").hidden = v !== "answer";
+    for (const b of $("view").children) b.setAttribute("aria-pressed", String(b.dataset.v === v));
+  }
+  for (const b of $("view").children) b.addEventListener("click", () => showView(b.dataset.v));
+
+  for (let i = 0; i < BARS; i++) {
+    const b = document.createElement("button");
+    b.dataset.bar = i;
+    b.textContent = `Bar ${i + 1}`;
+    b.setAttribute("aria-label", `Replay bar ${i + 1}`);
+    b.addEventListener("click", () => playFrom(melody.filter((n) => n.bar === i), false));
+    $("bars").append(b);
+  }
+
+  function check() {
+    const mine = $("entry").notes;
+    if (!mine.length) {
+      $("feedback").textContent = "Write some notes on the staff first.";
+      return;
+    }
+    checked = true;
+    let right = 0, rhythmRight = 0, firstMiss = null;
+    const barRight = Array(BARS).fill(0), barTotal = Array(BARS).fill(0);
+    const marks = melody.map((target, i) => {
+      const got = mine[i];
+      const pitchOk = !!got && !got.rest && got.midi[0] === target.midi;
+      const rhythmOk = !!got && got.beats === target.beats;
+      barTotal[target.bar]++;
+      if (pitchOk) { right++; barRight[target.bar]++; }
+      if (rhythmOk) rhythmRight++;
+      if (!pitchOk && !firstMiss) firstMiss = { i, target, got };
+      return { pitchOk, target, got };
+    });
+    $("detail").innerHTML = "";
+    marks.forEach((m, i) => {
+      const s = document.createElement("span");
+      s.className = m.pitchOk ? "ok" : "no";
+      s.textContent = (m.pitchOk ? "✓" : "✗") + pretty(nameOf(m.target.midi).replace(/\d/, "")) + " ";
+      $("detail").append(s);
+    });
+    for (const b of $("bars").children) {
+      const i = Number(b.dataset.bar);
+      b.dataset.state = barRight[i] === barTotal[i] ? "good" : "bad";
+      b.textContent = `Bar ${i + 1} · ${barRight[i]}/${barTotal[i]}`;
+    }
+    const all = right === melody.length && mine.length === melody.length;
+    melodies++; noteRight += right; noteTotal += melody.length;
+    if (all && rhythmRight === melody.length) perfect++;
+    const label = `${$("leaps").selectedOptions[0].textContent}, ${$("rhythm").value}`;
+    if (all) rightSet.add(label); else missed.set(label, (missed.get(label) ?? 0) + 1);
+    const extra = mine.length !== melody.length ? ` You wrote ${mine.length} notes; it has ${melody.length}.` : "";
+    const rhythmNote = rhythmRight < melody.length ? ` Rhythm matched on ${rhythmRight} of ${melody.length}.` : "";
+    $("feedback").textContent = all
+      ? `Perfect: all ${melody.length} notes right.${rhythmNote}`
+      : `${right} of ${melody.length} notes right.${rhythmNote}${extra} Replay the red bars.`;
+    $("feedback").className = `lab-feedback ${all ? "lab-good" : "lab-bad"}`;
+    lab.announce($("feedback").textContent);
+    let hint = "";
+    if (firstMiss && firstMiss.got && !firstMiss.got.rest) {
+      try { hint = `Bar ${firstMiss.target.bar + 1}: ` + lab.theory.hint.note(nameOf(firstMiss.target.midi), nameOf(firstMiss.got.midi[0])); } catch { hint = ""; }
+    }
+    $("hint").textContent = hint;
+    $("view").hidden = false;
+    $("done").textContent = melodies;
+    $("perfect").textContent = perfect;
+    $("pct").textContent = `${Math.round((100 * noteRight) / noteTotal)}%`;
+    lab.result({
+      summary: `${melodies} melodies, ${perfect} perfect, ${Math.round((100 * noteRight) / noteTotal)}% of notes right`,
+      attempts: melodies,
+      correct: perfect,
+      measurements: { "notes right %": Math.round((100 * noteRight) / noteTotal) },
+      missed: [...missed.keys()],
+      correctItems: [...rightSet].filter((x) => !missed.has(x)),
+    });
+    lab.save({ leaps: $("leaps").value, rhythm: $("rhythm").value, bpm: Number($("bpm").value), instrument: $("instrument").value });
+    $("check").disabled = true;
+  }
+
+  $("play").addEventListener("click", () => { playFrom(melody, true); $("play").textContent = "Play again"; });
+  $("check").addEventListener("click", check);
+  $("next").addEventListener("click", newMelody);
+  for (const id of ["leaps", "rhythm"]) $(id).addEventListener("change", () => { newMelody(); $("play").textContent = "Play melody"; lab.save({ leaps: $("leaps").value, rhythm: $("rhythm").value, bpm: Number($("bpm").value), instrument: $("instrument").value }); });
+  $("instrument").addEventListener("change", () => lab.sound.load($("instrument").value));
+  $("bpm").addEventListener("change", () => lab.save({ leaps: $("leaps").value, rhythm: $("rhythm").value, bpm: Number($("bpm").value), instrument: $("instrument").value }));
+
+  lab.sound.load("piano");
+  lab.load().then((saved) => {
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    $("leaps").value = String(start.leaps);
+    $("rhythm").value = start.rhythm;
+    $("bpm").value = Number(start.bpm);
+    $("instrument").value = start.instrument;
+    lab.sound.load($("instrument").value);
+    newMelody();
+  });
+  newMelody();
+</script>

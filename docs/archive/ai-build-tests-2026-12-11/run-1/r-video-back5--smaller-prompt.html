@@ -1,0 +1,982 @@
+<script type="application/lab-manifest">
+{
+  "id": "video-loop-practice",
+  "version": 5,
+  "sdkVersion": "0",
+  "title": "Video Loop Practice",
+  "description": "Loop a passage of a YouTube, TikTok or Facebook video and count clean reps toward a goal. Find a video with a YouTube or TikTok search, climb a speed ladder on YouTube, and save passages for next time. Instagram reels can be shown alongside.",
+  "category": "Play-along",
+  "instructions": "Paste a YouTube, TikTok or Facebook link: the video loads above by itself. No link yet? Type a song or artist beside Search YouTube and press it: YouTube opens (in its app on a phone); copy a video's link there and paste it here. Search TikTok instead, and what kind of video to look for, are under Advanced. Set the passage with Mark start and Mark end under the video, play along, and press Clean rep (or Space) each time you get it right until you reach 10. Press Back 5 s to hear the last few seconds again. On YouTube, choose a starting speed under Advanced and the speed ladder moves you up after a few clean reps until you play it at 1\u00d7. Save passages to reopen them in one click.",
+  "permissions": [
+    "video"
+  ],
+  "settings": [
+    {
+      "key": "link",
+      "label": "Video link",
+      "type": "text",
+      "default": "",
+      "maxLength": 200
+    },
+    {
+      "key": "start",
+      "label": "Start",
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 86400,
+      "step": 0.1,
+      "unit": "s"
+    },
+    {
+      "key": "end",
+      "label": "End (0 = end of video)",
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 86400,
+      "step": 0.1,
+      "unit": "s"
+    },
+    {
+      "key": "gap",
+      "label": "Pause between repeats",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 10,
+      "step": 0.5,
+      "unit": "s"
+    },
+    {
+      "key": "goal",
+      "label": "Rep goal",
+      "type": "number",
+      "default": 10,
+      "min": 1,
+      "max": 100
+    },
+    {
+      "key": "rate",
+      "label": "Starting speed (YouTube)",
+      "type": "select",
+      "default": "1",
+      "options": [
+        {
+          "value": "1",
+          "label": "1\u00d7 (no speed ladder)"
+        },
+        {
+          "value": "0.85",
+          "label": "0.85\u00d7"
+        },
+        {
+          "value": "0.75",
+          "label": "0.75\u00d7"
+        },
+        {
+          "value": "0.5",
+          "label": "0.5\u00d7"
+        }
+      ]
+    },
+    {
+      "key": "repsPerStep",
+      "label": "Clean reps per speed step",
+      "type": "number",
+      "default": 3,
+      "min": 1,
+      "max": 10
+    }
+  ]
+}
+</script>
+
+<style>
+  [hidden] {
+    display: none !important;
+  }
+  .setup {
+    display: grid;
+    gap: var(--lab-space-3);
+  }
+  .setup label,
+  .find label {
+    display: grid;
+    gap: var(--lab-space-1);
+    min-width: 0;
+  }
+  .setup input,
+  .find input,
+  .find select {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .times {
+    --lab-settings-min: 150px;
+  }
+  .site {
+    display: inline-flex;
+    gap: var(--lab-space-1h);
+    flex-wrap: wrap;
+  }
+  .chip {
+    padding: var(--lab-space-0) var(--lab-space-2);
+    border-radius: var(--lab-radius-pill);
+    font-size: var(--lab-text-sm);
+    background: var(--lab-surface-2);
+    color: var(--lab-muted);
+  }
+  .chip.yes {
+    color: var(--lab-good);
+  }
+  .count {
+    display: grid;
+    justify-items: center;
+    gap: var(--lab-space-2);
+  }
+  .meter {
+    width: min(420px, 100%);
+  }
+  .ladder {
+    display: flex;
+    gap: var(--lab-space-1h);
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .rung {
+    padding: var(--lab-space-1) var(--lab-space-2);
+    border-radius: var(--lab-radius-pill);
+    background: var(--lab-surface-2);
+    font-weight: 600;
+    border: 2px solid transparent;
+  }
+  .rung.done {
+    color: var(--lab-good);
+  }
+  .rung.current {
+    border-color: var(--lab-accent);
+  }
+  #ladder-box {
+    display: grid;
+    justify-items: center;
+    gap: var(--lab-space-1);
+  }
+  .find-row,
+  .find-result {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--lab-space-2);
+    align-items: center;
+  }
+  #search-link {
+    font-family: var(--lab-mono);
+    font-size: var(--lab-text-sm);
+  }
+  .saved-add {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--lab-space-2);
+    margin-top: var(--lab-space-2);
+  }
+  .saved {
+    list-style: none;
+    margin: var(--lab-space-2) 0 0;
+    padding: 0;
+    display: grid;
+    gap: var(--lab-space-1);
+  }
+  .saved li {
+    display: flex;
+    gap: var(--lab-space-2);
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--lab-line);
+    padding: var(--lab-space-1) 0;
+  }
+  .saved li > span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #message {
+    margin: 0;
+  }
+  #message:empty,
+  #site:empty,
+  #why:empty {
+    display: none;
+  }
+  /* Phones: the setup card and the count card tighter, so Clean rep stays on screen under the video. */
+  @media (max-width: 520px) {
+    .setup {
+      gap: 8px;
+    }
+    .count {
+      gap: 6px;
+    }
+    .count small {
+      line-height: 1.3;
+    }
+    #keys {
+      display: none;
+    }
+  }
+</style>
+
+<div class="lab-stack">
+  <div class="lab-card setup">
+    <label
+      >Video link
+      <input
+        id="link"
+        type="text"
+        inputmode="url"
+        maxlength="2048"
+        placeholder="Paste a YouTube, TikTok or Facebook link"
+        autocomplete="off"
+        spellcheck="false"
+      />
+    </label>
+    <div class="site" id="site" aria-live="polite"></div>
+    <div class="find-row">
+      <input
+        id="search"
+        type="search"
+        maxlength="120"
+        placeholder="No link? Song or artist"
+        aria-label="Find a video: song, artist or technique"
+        spellcheck="false"
+        autocomplete="off"
+        enterkeyhint="search"
+      />
+      <button id="search-go" type="button">Search YouTube</button>
+    </div>
+    <div class="find-result" id="search-result" hidden>
+      <input id="search-link" type="text" readonly aria-label="Search link" />
+      <button id="copy-search" type="button">Copy</button>
+    </div>
+    <p id="message" role="status">Paste a video's link to start.</p>
+  </div>
+
+  <div class="lab-card count">
+    <span class="lab-label">Clean reps</span>
+    <div class="lab-readout lab-readout-md" id="reps">0 / 10</div>
+    <div class="meter lab-progress"><span id="progress"></span></div>
+    <div id="ladder-box" hidden>
+      <div class="ladder" id="ladder" aria-label="Speed ladder"></div>
+      <small id="speed-line"></small>
+    </div>
+    <div class="lab-row">
+      <button id="clean" type="button" aria-keyshortcuts="Space" disabled>
+        Clean rep (+1)
+      </button>
+      <button id="back" type="button" aria-label="Jump back 5 seconds" disabled>
+        ↺ Back 5 s
+      </button>
+      <button id="undo" type="button" disabled>Undo</button>
+      <button id="reset" type="button" disabled>Reset count</button>
+    </div>
+    <small id="why">Load a video to count reps.</small>
+    <small id="passes">Passes heard: 0</small>
+    <small id="keys" class="lab-muted">Space bar = clean rep</small>
+  </div>
+
+  <details class="lab-card" id="saved-card">
+    <summary>Saved passages</summary>
+    <div class="saved-add">
+      <input
+        id="name"
+        type="text"
+        maxlength="60"
+        placeholder="e.g. Chorus lick"
+        aria-label="Passage name"
+      />
+      <button id="save" type="button">Save passage</button>
+    </div>
+    <ul class="saved" id="saved"></ul>
+  </details>
+
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="times lab-settings">
+      <label
+        >Start (s)
+        <input
+          id="start"
+          type="number"
+          min="0"
+          max="86400"
+          step="0.1"
+          value="0"
+      /></label>
+      <label
+        >End (s)
+        <input
+          id="end"
+          type="number"
+          min="0"
+          max="86400"
+          step="0.1"
+          placeholder="End of video"
+      /></label>
+      <label
+        >Pause between repeats (s)
+        <input id="gap" type="number" min="0" max="10" step="0.5" value="1"
+      /></label>
+      <label
+        >Rep goal <input id="goal" type="number" min="1" max="100" value="10"
+      /></label>
+      <label
+        >Starting speed (YouTube)
+        <select id="rate">
+          <option value="1">1× (no speed ladder)</option>
+          <option value="0.85">0.85×</option>
+          <option value="0.75">0.75×</option>
+          <option value="0.5">0.5×</option>
+        </select></label
+      >
+      <label
+        >Clean reps per speed step
+        <input id="repsPerStep" type="number" min="1" max="10" value="3"
+      /></label>
+      <label
+        >Search on
+        <select id="search-site">
+          <option value="youtube">YouTube</option>
+          <option value="tiktok">TikTok</option>
+        </select></label
+      >
+      <label
+        >Looking for
+        <select id="kind">
+          <option value="lesson">A lesson</option>
+          <option value="slow">A slow tutorial</option>
+          <option value="playalong">A play-along</option>
+          <option value="cover">A cover</option>
+          <option value="backing">A backing track</option>
+          <option value="any">Anything</option>
+        </select></label
+      >
+    </div>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  // Speeds YouTube offers; the ladder climbs these from the starting speed to 1×.
+  const SPEEDS = [0.5, 0.6, 0.75, 0.85, 1];
+  let info = null;
+  let reps = 0;
+  let passesAtReset = 0;
+  let passes = 0;
+  let loaded = false;
+  let autoShow = 0;
+  let saveTimer = 0;
+  let rung = 0;
+  let repsAtRung = 0;
+  let topSpeed = 0;
+  let canUndo = false;
+  let passages = [];
+  let lastRange = "";
+  let playerState = null;
+
+  const seconds = (input) =>
+    input.value === "" ? undefined : Number(input.value);
+  const round = (s) => Math.round(s * 100) / 100;
+  const formatTime = (s) =>
+    `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
+
+  // ---- The speed ladder (YouTube only: other sites can't change speed) ----
+  const ladder = () => SPEEDS.filter((s) => s >= Number($("rate").value));
+  const repsPerStep = () =>
+    Math.max(1, Math.min(10, Math.round(Number($("repsPerStep").value) || 3)));
+  const currentSpeed = () => ladder()[Math.min(rung, ladder().length - 1)];
+  const canSpeed = (read) => Boolean(read?.ok && read.capabilities.rate);
+  const ladderOn = () => canSpeed(info) && ladder().length > 1;
+
+  function renderLadder() {
+    $("ladder-box").hidden = !ladderOn();
+    if (!ladderOn()) return;
+    const steps = ladder();
+    $("ladder").replaceChildren(
+      ...steps.map((speed, i) => {
+        const chip = document.createElement("span");
+        chip.className = `rung${i < rung ? " done" : ""}${
+          i === rung ? " current" : ""
+        }`;
+        chip.textContent = `${speed}×`;
+        return chip;
+      }),
+    );
+    $("speed-line").textContent =
+      rung < steps.length - 1
+        ? `${repsAtRung} of ${repsPerStep()} clean at ${currentSpeed()}× before ${
+            steps[rung + 1]
+          }×`
+        : `At full speed (${currentSpeed()}×)`;
+  }
+
+  // ---- Find a video: tools can't reach the sites, so build a search link for the browser ----
+  const KINDS = {
+    lesson: "lesson",
+    slow: "slow tutorial",
+    playalong: "play along",
+    cover: "cover",
+    backing: "backing track",
+    any: "",
+  };
+  const canOpen = typeof lab.openLink === "function";
+  const SITE_NAMES = { youtube: "YouTube", tiktok: "TikTok" };
+
+  function searchUrl() {
+    const words = $("search").value.trim().replace(/\s+/g, " ");
+    if (!words) return null;
+    const text = `${words} ${KINDS[$("kind").value] ?? ""}`.trim();
+    const query = encodeURIComponent(text).replace(/%20/g, "+");
+    return {
+      text,
+      url:
+        $("search-site").value === "tiktok"
+          ? `https://www.tiktok.com/search?q=${query}`
+          : `https://www.youtube.com/results?search_query=${query}`,
+    };
+  }
+
+  // The button says where it searches (Search on is under Advanced).
+  function searchLabel() {
+    $("search-go").textContent = `Search ${SITE_NAMES[$("search-site").value]}`;
+  }
+
+  async function openLink(url) {
+    if (!canOpen) return false;
+    try {
+      return await lab.openLink(url);
+    } catch {
+      return false;
+    }
+  }
+
+  // One press: the search opens in a new tab (in the site's app on a phone). Only if that can't happen
+  // here does the link show, to copy.
+  async function search() {
+    const made = searchUrl();
+    $("search-result").hidden = true;
+    if (!made) {
+      $("message").textContent =
+        "Type a song, artist or technique, then press Search.";
+      $("search").focus();
+      return;
+    }
+    saveSoon();
+    const site = SITE_NAMES[$("search-site").value];
+    if (await openLink(made.url)) {
+      $("message").textContent = `${site} is open. Pick a video, copy its link and paste it above.`;
+      return;
+    }
+    $("search-link").value = made.url;
+    $("search-result").hidden = false;
+    $("message").textContent = `Copy this ${site} search into your browser, pick a video and paste its link above.`;
+  }
+
+  async function copySearch() {
+    const field = $("search-link");
+    field.focus();
+    field.select();
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(field.value);
+      copied = true;
+    } catch {
+      try {
+        copied = document.execCommand("copy");
+      } catch {
+        copied = false;
+      }
+    }
+    $("message").textContent = copied
+      ? "Copied. Paste it into your browser, pick a video, then paste that video's link above."
+      : "Your browser didn't let the tool copy it: the link is selected, so press Ctrl+C (⌘C on a Mac).";
+  }
+
+  // A YouTube or TikTok search page pasted as the video link.
+  function searchSite(text) {
+    try {
+      const url = new URL(String(text).trim());
+      if (
+        /(^|\.)youtube\.com$/.test(url.hostname) &&
+        url.pathname === "/results"
+      )
+        return "YouTube";
+      if (/(^|\.)tiktok\.com$/.test(url.hostname) && url.pathname === "/search")
+        return "TikTok";
+    } catch {}
+    return null;
+  }
+
+  // ---- The video ----
+  function describe(link) {
+    const read = lab.video.read(link);
+    if (!read.ok) {
+      $("site").textContent = "";
+      return read;
+    }
+    const can = read.capabilities;
+    $("site").innerHTML = "";
+    for (const [label, ok] of [
+      [read.name, true],
+      ["loop", can.loop],
+      ["speed", can.rate],
+      ["counts passes", can.state],
+    ]) {
+      const chip = document.createElement("span");
+      chip.className = "chip" + (ok ? " yes" : "");
+      chip.textContent = ok ? label : "no " + label;
+      $("site").append(chip);
+    }
+    return read;
+  }
+
+  function options(read) {
+    const end = seconds($("end"));
+    return {
+      start: seconds($("start")) ?? 0,
+      end: end || undefined,
+      loop: true,
+      gap: Number($("gap").value) || 0,
+      // A speed only with the ladder on: otherwise the player keeps its own (1× unless changed there).
+      ...(canSpeed(read) && ladder().length > 1
+        ? { rate: currentSpeed() }
+        : {}),
+    };
+  }
+
+  const saveNow = () =>
+    lab.save({
+      link: $("link").value.trim(),
+      ...options(null),
+      goal: Number($("goal").value),
+      rate: $("rate").value,
+      repsPerStep: repsPerStep(),
+      passages,
+      search: $("search").value.trim().slice(0, 120),
+      searchSite: $("search-site").value,
+      kind: $("kind").value,
+    });
+  function saveSoon() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveNow, 600);
+  }
+
+  // The tool offers the video; the player the app draws under it has the passage, repeat, speed and marker
+  // controls. `load`: the musician just pasted or typed the link, so the app loads it with no Load press.
+  async function show(save, load = false) {
+    clearTimeout(autoShow);
+    const link = $("link").value.trim();
+    const site = searchSite(link);
+    if (site) {
+      const opened = await openLink(link);
+      $("message").textContent = opened
+        ? `That's a ${site} search, not a video: it's open in a new tab. Pick a video there and paste its link here.`
+        : `That's a ${site} search, not a video. Open it in your browser, pick a video and paste its link here.`;
+      return;
+    }
+    const read = describe(link);
+    if (!read.ok) throw new Error(read.error);
+    const passage = options(read);
+    // The player echoes this range back: that echo mustn't overwrite fields changed since.
+    lastRange = `${passage.start}|${passage.end ?? null}|${passage.gap}`;
+    info = await lab.video.show(link, { ...passage, load });
+    loaded = false;
+    if (canSpeed(info)) topSpeed = Math.max(topSpeed, currentSpeed());
+    render();
+    const can = info.capabilities;
+    $("message").textContent = !can.control
+      ? `${info.name} doesn't let tools loop its videos: use its own controls, and count reps with Clean rep.`
+      : info.loading
+      ? `Loading the ${info.name} video${
+          info.provider === "tiktok"
+            ? ": press ▶ in it once (TikTok asks for that)"
+            : "…"
+        }`
+      : `Press "Load ${info.name} video" above${
+          info.provider === "tiktok"
+            ? ", then ▶ in the video once (TikTok asks for that)"
+            : ""
+        }.`;
+    if (save) await saveNow();
+  }
+
+  // The video already offered (same site and id): a second paste of it changes nothing.
+  function offered(read) {
+    return Boolean(
+      read.ok &&
+        info &&
+        info.provider === read.provider &&
+        info.source.id === read.source.id,
+    );
+  }
+
+  function updateButtons() {
+    $("clean").disabled = !loaded;
+    $("back").disabled = !(loaded && info?.capabilities.control);
+    $("why").textContent = loaded
+      ? ""
+      : info
+      ? `Load the ${info.name} video above to count reps.`
+      : "Load a video to count reps.";
+    $("reset").disabled = reps === 0 && passes - passesAtReset <= 0;
+    $("undo").disabled = !canUndo;
+  }
+
+  function render() {
+    const goal = Number($("goal").value) || 10;
+    const heard = Math.max(0, passes - passesAtReset);
+    $("reps").textContent = `${reps} / ${goal}`;
+    $("progress").style.width = `${Math.min(100, (100 * reps) / goal)}%`;
+    $("passes").textContent = `Passes heard: ${heard}`;
+    renderLadder();
+    updateButtons();
+  }
+
+  function report() {
+    const goal = Number($("goal").value) || 10;
+    const heard = Math.max(0, passes - passesAtReset);
+    if (!reps && !heard) return;
+    const speed = ladderOn() ? `, up to ${topSpeed || currentSpeed()}×` : "";
+    lab.result({
+      summary: `${reps} clean of ${heard} passes${speed}${
+        reps >= goal ? ", goal reached" : ""
+      }`,
+      attempts: heard || reps,
+      correct: reps,
+      measurements: {
+        goal,
+        ...(ladderOn()
+          ? { "top speed %": Math.round((topSpeed || currentSpeed()) * 100) }
+          : {}),
+      },
+    });
+  }
+
+  async function applySpeed() {
+    if (!canSpeed(info)) return;
+    topSpeed = Math.max(topSpeed, currentSpeed());
+    if (loaded) await lab.video.setRate(currentSpeed());
+    else if ($("link").value.trim()) await show(false);
+  }
+
+  async function cleanRep() {
+    if (!loaded) return;
+    reps += 1;
+    canUndo = true;
+    const goal = Number($("goal").value) || 10;
+    if (reps === goal) lab.announce(`Goal reached: ${goal} clean reps.`);
+    if (ladderOn()) {
+      repsAtRung += 1;
+      if (repsAtRung >= repsPerStep() && rung < ladder().length - 1) {
+        rung += 1;
+        repsAtRung = 0;
+        $(
+          "message",
+        ).textContent = `Clean at that speed. Moving up to ${currentSpeed()}×.`;
+        lab.announce(`Speed up to ${currentSpeed()}×.`);
+        await applySpeed();
+      }
+    }
+    render();
+    report();
+  }
+
+  // Jump back five seconds; inside the passage, no further back than its start.
+  async function jumpBack() {
+    if (!loaded || !info?.capabilities.control) return;
+    const state = lab.video.state ?? playerState;
+    const time = state?.time ?? 0;
+    const start = state?.start ?? 0;
+    let target = Math.max(0, time - 5);
+    if (time >= start) target = Math.max(start, target);
+    await lab.video.seek(target);
+  }
+
+  lab.video.onChange((state) => {
+    playerState = state;
+    if (state.error) $("message").textContent = state.error;
+    if (state.loaded !== loaded) {
+      loaded = state.loaded;
+      if (loaded && !state.error) {
+        $("message").textContent = info?.capabilities.loop
+          ? "Set the passage with the controls under the video, then play along."
+          : "Play along with the video's own controls.";
+      }
+      updateButtons();
+    }
+    if (state.passes !== passes) {
+      passes = state.passes;
+      if (passes < passesAtReset) passesAtReset = 0;
+      render();
+      report();
+    }
+    // The passage set under the video is the one kept for next time. Only a change in the player
+    // counts, so the fields aren't overwritten while the musician types in them.
+    const range = `${state.start}|${state.end}|${state.gap}`;
+    if (loaded && info?.capabilities.loop && range !== lastRange) {
+      lastRange = range;
+      const end = state.end === null ? "" : String(round(state.end));
+      const editing = document.activeElement;
+      if (
+        ![$("start"), $("end"), $("gap")].includes(editing) &&
+        (Number($("start").value) !== round(state.start) ||
+          $("end").value !== end ||
+          Number($("gap").value) !== state.gap)
+      ) {
+        $("start").value = round(state.start);
+        $("end").value = end;
+        $("gap").value = state.gap;
+        saveSoon();
+      }
+    }
+  });
+
+  // A pasted link loads the video at once; typed, once typing stops. No Load button (Bryan, 10 December).
+  $("link").addEventListener("input", (event) => {
+    clearTimeout(autoShow);
+    const link = $("link").value.trim();
+    const site = searchSite(link);
+    if (site) {
+      $("site").textContent = "";
+      $(
+        "message",
+      ).textContent = `That's a ${site} search, not a video: press Enter to open it, then paste the link of the video you pick.`;
+      return;
+    }
+    const read = describe(link);
+    if (!read.ok) {
+      if (link) $("message").textContent = read.error;
+      return;
+    }
+    if (offered(read) && (loaded || info.loading)) return;
+    const pasted = event.inputType === "insertFromPaste";
+    autoShow = setTimeout(
+      () =>
+        show(true, true).catch((error) => {
+          $("message").textContent = error.message;
+        }),
+      pasted ? 0 : 350,
+    );
+  });
+  $("link").addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    show(true, true).catch((error) => {
+      $("message").textContent = error.message;
+    });
+  });
+  for (const id of ["start", "end", "gap"]) {
+    $(id).addEventListener("change", async () => {
+      const { start, end, gap } = options(null);
+      if (end !== undefined && end <= start) {
+        $("message").textContent = "The end must be after the start.";
+        return;
+      }
+      // The player drops changes sent before it loads, so offer the video again with the new passage.
+      if (info?.capabilities.loop) {
+        lastRange = `${start}|${end ?? null}|${gap}`;
+        if (loaded) await lab.video.set({ start, end: end ?? null, gap });
+        else await show(false);
+      }
+      saveSoon();
+    });
+  }
+  for (const id of ["rate", "repsPerStep"]) {
+    $(id).addEventListener("change", () => {
+      rung = 0;
+      repsAtRung = 0;
+      render();
+      applySpeed().catch((error) => {
+        $("message").textContent = error.message;
+      });
+      saveSoon();
+    });
+  }
+  $("clean").addEventListener("click", () =>
+    cleanRep().catch((error) => {
+      $("message").textContent = error.message;
+    }),
+  );
+  $("back").addEventListener("click", () =>
+    jumpBack().catch((error) => {
+      $("message").textContent = error.message;
+    }),
+  );
+  $("undo").addEventListener("click", () => {
+    if (!canUndo || reps === 0) return;
+    reps -= 1;
+    if (repsAtRung > 0) repsAtRung -= 1;
+    canUndo = false;
+    render();
+    report();
+  });
+  $("reset").addEventListener("click", () => {
+    const wasUp = rung > 0;
+    reps = 0;
+    passesAtReset = passes;
+    rung = 0;
+    repsAtRung = 0;
+    canUndo = false;
+    render();
+    if (wasUp)
+      applySpeed().catch((error) => {
+        $("message").textContent = error.message;
+      });
+  });
+  $("goal").addEventListener("change", () => {
+    render();
+    saveSoon();
+  });
+  // Space counts a clean rep, unless typing or on a button (where Space presses the button).
+  document.addEventListener("keydown", (event) => {
+    if (event.code !== "Space" || event.repeat || !loaded) return;
+    if (
+      event.target instanceof Element &&
+      event.target.closest("input, select, textarea, button, summary, a")
+    )
+      return;
+    event.preventDefault();
+    $("clean").click();
+  });
+
+  $("search-go").addEventListener("click", search);
+  $("search").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      search();
+    }
+  });
+  for (const id of ["search-site", "kind"])
+    $(id).addEventListener("change", () => {
+      searchLabel();
+      $("search-result").hidden = true;
+      saveSoon();
+    });
+  $("copy-search").addEventListener("click", copySearch);
+
+  // ---- Saved passages: name, link and times, reopened with one click ----
+  function renderSaved() {
+    $("saved-card").querySelector("summary").textContent = passages.length
+      ? `Saved passages (${passages.length})`
+      : "Saved passages";
+    $("saved").replaceChildren(
+      ...(passages.length ? passages : [null]).map((p, i) => {
+        const item = document.createElement("li");
+        if (!p) {
+          const empty = document.createElement("span");
+          empty.className = "lab-muted";
+          empty.textContent = "Passages you save show up here.";
+          item.append(empty);
+          return item;
+        }
+        const label = document.createElement("span");
+        label.textContent = `${p.name} · ${formatTime(p.start)}${
+          p.end ? `–${formatTime(p.end)}` : ""
+        }`;
+        const open = document.createElement("button");
+        open.type = "button";
+        open.textContent = "Open";
+        open.setAttribute("aria-label", `Open ${p.name}`);
+        open.addEventListener("click", () => {
+          $("link").value = p.link;
+          $("start").value = p.start;
+          $("end").value = p.end || "";
+          $("gap").value = p.gap ?? $("gap").value;
+          rung = 0;
+          repsAtRung = 0;
+          openPassage(p).catch((error) => {
+            $("message").textContent = error.message;
+          });
+        });
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "✕";
+        remove.setAttribute("aria-label", `Delete ${p.name}`);
+        remove.addEventListener("click", () => {
+          passages.splice(i, 1);
+          renderSaved();
+          saveSoon();
+        });
+        const buttons = document.createElement("span");
+        buttons.className = "lab-row";
+        buttons.append(open, remove);
+        item.append(label, buttons);
+        return item;
+      }),
+    );
+  }
+  // The same video already playing just moves to the passage; another one is offered (and loaded) again.
+  async function openPassage(p) {
+    const read = lab.video.read(p.link);
+    const same =
+      read.ok &&
+      info?.provider === read.provider &&
+      info.source.id === read.source.id;
+    if (loaded && same && info.capabilities.loop) {
+      const { start, end, gap } = options(null);
+      await lab.video.set({
+        start,
+        end: end ?? null,
+        gap,
+        ...(canSpeed(info) ? { rate: currentSpeed() } : {}),
+      });
+      $("message").textContent = `Looping "${p.name}".`;
+      render();
+      await saveNow();
+    } else await show(true, true);
+  }
+  $("save").addEventListener("click", () => {
+    const link = $("link").value.trim();
+    if (!lab.video.read(link).ok) {
+      $("message").textContent = "Paste a video link before saving a passage.";
+      return;
+    }
+    const { start, end, gap } = options(null);
+    const name = $("name").value.trim() || `Passage at ${formatTime(start)}`;
+    passages = [{ name, link, start, end: end || 0, gap }, ...passages].slice(
+      0,
+      30,
+    );
+    $("name").value = "";
+    renderSaved();
+    saveSoon();
+    $("message").textContent = `Saved "${name}".`;
+  });
+
+  (async () => {
+    const stored = await lab.load();
+    const saved = lab.settings.preset ? lab.settings.values : stored;
+    passages = Array.isArray(stored?.passages) ? stored.passages : [];
+    if (saved) {
+      $("link").value = saved.link ?? "";
+      $("start").value = saved.start ?? 0;
+      $("end").value = saved.end || "";
+      $("gap").value = saved.gap ?? 1;
+      $("goal").value = saved.goal ?? 10;
+      const rate = String(Number(saved.rate));
+      if ([...$("rate").options].some((o) => o.value === rate))
+        $("rate").value = rate;
+      $("repsPerStep").value = Number(saved.repsPerStep ?? 3);
+    }
+    $("search").value = stored?.search ?? "";
+    $("search-site").value =
+      stored?.searchSite === "tiktok" ? "tiktok" : "youtube";
+    $("kind").value =
+      KINDS[stored?.kind] !== undefined ? stored.kind : "lesson";
+    searchLabel();
+    renderSaved();
+    render();
+    if ($("link").value) await show(false);
+  })().catch((error) => {
+    $("message").textContent = error.message;
+  });
+</script>

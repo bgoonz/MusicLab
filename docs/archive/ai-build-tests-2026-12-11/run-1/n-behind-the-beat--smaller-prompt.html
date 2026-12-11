@@ -1,0 +1,262 @@
+<script type="application/lab-manifest">
+{
+  "id": "behind-the-beat-efd83a",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Behind the Beat",
+  "description": "Practise playing slightly behind the click for a laid-back feel. Tap or clap along and see your average offset in milliseconds and how steady it is against a target.",
+  "category": "Rhythm",
+  "instructions": "Set a target (for example 20 ms behind) and press Start. Tap the pad, press Space, or clap with the microphone (headphones on, so the mic hears you and not the click). The dots show where your last hits landed relative to the click; aim the average at the shaded target band and keep the spread small. Negative means ahead, positive means behind.",
+  "permissions": [
+    "microphone"
+  ],
+  "settings": [
+    {
+      "key": "bpm",
+      "label": "Tempo",
+      "type": "number",
+      "default": 80,
+      "min": 40,
+      "max": 160,
+      "unit": "BPM"
+    },
+    {
+      "key": "target",
+      "label": "Target (ms behind; negative = ahead)",
+      "type": "number",
+      "default": 20,
+      "min": -60,
+      "max": 100,
+      "unit": "ms"
+    },
+    {
+      "key": "tolerance",
+      "label": "On-target tolerance",
+      "type": "number",
+      "default": 10,
+      "min": 3,
+      "max": 40,
+      "unit": "ms"
+    },
+    {
+      "key": "input",
+      "label": "Input",
+      "type": "select",
+      "default": "tap",
+      "options": [
+        {
+          "value": "tap",
+          "label": "Tap / Space"
+        },
+        {
+          "value": "mic",
+          "label": "Clap (microphone)"
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+<style>
+  .wrap { display: grid; gap: var(--lab-space-3); justify-items: center; }
+  .wrap > * { width: 100%; }
+  .track {
+    position: relative; height: 56px; border-radius: var(--lab-radius);
+    background: var(--lab-sunken); overflow: hidden;
+  }
+  .track .zero { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--lab-ink); opacity: .6; }
+  .track .band { position: absolute; top: 0; bottom: 0; background: var(--lab-accent); opacity: .25; }
+  .track .dot {
+    position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px;
+    border-radius: 50%; background: var(--lab-accent);
+  }
+  .track .avg { position: absolute; top: 4px; bottom: 4px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--lab-good, var(--lab-accent)); }
+  .scale { display: flex; justify-content: space-between; font-size: var(--lab-text-xs); }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--lab-space-2); }
+  .lab-pad { min-height: 64px; }
+  .lab-feedback { min-height: 2.6em; }
+  @media (max-width: 520px) {
+    .track { height: 44px; }
+    .lab-pad { min-height: 52px; }
+  }
+</style>
+
+<div class="wrap">
+  <div class="actions">
+    <button class="lab-primary" id="go">Start</button>
+    <lab-tempo clock min="40" max="160" value="80"></lab-tempo>
+  </div>
+
+  <div class="lab-stats">
+    <div><span class="lab-label">Average</span><strong class="lab-num" id="avg">–</strong></div>
+    <div><span class="lab-label">Steadiness</span><strong class="lab-num" id="sd">–</strong></div>
+    <div><span class="lab-label">Target</span><strong class="lab-num" id="tgt">–</strong></div>
+    <div><span class="lab-label">On target</span><strong class="lab-num" id="hits">0</strong></div>
+  </div>
+
+  <div>
+    <div class="track" id="track" aria-hidden="true">
+      <div class="band" id="band"></div>
+      <div class="zero"></div>
+    </div>
+    <div class="scale lab-muted"><span>← ahead</span><span>click</span><span>behind →</span></div>
+  </div>
+
+  <div class="lab-feedback" id="msg" role="status">Press Start, then tap along.</div>
+
+  <button class="lab-pad" id="pad">Tap here or press Space</button>
+
+  <details class="lab-card" id="advanced">
+    <summary>Settings</summary>
+    <div class="lab-settings">
+      <lab-slider id="target" label="Target (ms behind, negative = ahead)" min="-60" max="100" step="5" value="20" unit="ms"></lab-slider>
+      <lab-slider id="tolerance" label="On-target tolerance" min="3" max="40" value="10" unit="ms"></lab-slider>
+      <label><span class="lab-label">Input</span>
+        <select id="input">
+          <option value="tap">Tap / Space</option>
+          <option value="mic">Clap (microphone)</option>
+        </select>
+      </label>
+    </div>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const RANGE = 100;       // ms shown each side of the click
+  const WINDOW = 16;       // hits in the rolling average
+  let beats = [];          // audio times of clicks
+  let offsets = [];        // ms, positive = behind, all hits this run
+  let onTarget = 0;
+  let running = false;
+
+  const target = () => Number($("target").value);
+  const tol = () => Number($("tolerance").value);
+  const sign = (n) => (n > 0 ? "+" : "") + Math.round(n);
+
+  function drawBand() {
+    const lo = Math.max(-RANGE, target() - tol()), hi = Math.min(RANGE, target() + tol());
+    const pct = (v) => ((v + RANGE) / (2 * RANGE)) * 100;
+    $("band").style.left = pct(lo) + "%";
+    $("band").style.width = Math.max(0, pct(hi) - pct(lo)) + "%";
+    $("tgt").textContent = sign(target()) + " ms";
+  }
+
+  function draw() {
+    const recent = offsets.slice(-WINDOW);
+    const track = $("track");
+    track.querySelectorAll(".dot, .avg").forEach((e) => e.remove());
+    const pos = (v) => ((Math.max(-RANGE, Math.min(RANGE, v)) + RANGE) / (2 * RANGE)) * 100 + "%";
+    recent.forEach((v, i) => {
+      const d = document.createElement("div");
+      d.className = "dot";
+      d.style.left = pos(v);
+      d.style.opacity = 0.3 + 0.7 * ((i + 1) / recent.length);
+      track.append(d);
+    });
+    if (!recent.length) return;
+    const mean = recent.reduce((a, b) => a + b, 0) / recent.length;
+    const sd = Math.sqrt(recent.reduce((a, b) => a + (b - mean) ** 2, 0) / recent.length);
+    const a = document.createElement("div");
+    a.className = "avg";
+    a.style.left = pos(mean);
+    track.append(a);
+    $("avg").textContent = sign(mean) + " ms";
+    $("sd").textContent = "±" + Math.round(sd) + " ms";
+    $("hits").textContent = `${onTarget}/${offsets.length}`;
+    if (recent.length < 4) { $("msg").textContent = "Keep going…"; return; }
+    const diff = mean - target();
+    const steady = sd > 25 ? " Your spread is wide: try to repeat the same distance each time." : "";
+    $("msg").textContent = Math.abs(diff) <= tol()
+      ? `On target: ${sign(mean)} ms.${steady}`
+      : `Average ${sign(mean)} ms: play about ${Math.round(Math.abs(diff))} ms ${diff > 0 ? "earlier" : "later"}.${steady}`;
+  }
+
+  function hit(time) {
+    if (!running || !beats.length) return;
+    const spb = 60 / lab.clock.bpm;
+    const res = lab.score.timing(beats, [time], spb * 0.4);
+    const h = res.hits[0];
+    if (!h) return;
+    const ms = h.error * 1000;
+    offsets.push(ms);
+    if (Math.abs(ms - target()) <= tol()) onTarget++;
+    draw();
+  }
+
+  lab.clock.onBeat(({ time }) => {
+    beats.push(time);
+    if (beats.length > 64) beats.shift();
+    lab.sound.click(time, { accent: false, sound: "woodblock" });
+  });
+
+  $("pad").addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    if ($("input").value === "tap") hit(lab.clock.inputTime());
+    $("pad").classList.add("hit");
+    setTimeout(() => $("pad").classList.remove("hit"), 80);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.code !== "Space" || e.repeat || $("input").value !== "tap") return;
+    e.preventDefault();
+    hit(lab.clock.inputTime());
+  });
+  lab.mic.onOnset(({ time }) => { if ($("input").value === "mic") hit(time); });
+
+  async function start() {
+    offsets = []; beats = []; onTarget = 0;
+    draw();
+    $("avg").textContent = $("sd").textContent = "–";
+    $("hits").textContent = "0";
+    if ($("input").value === "mic") {
+      try { await lab.mic.start(); }
+      catch (err) { $("msg").textContent = err.message; lab.announce(err.message); return; }
+    }
+    running = true;
+    $("go").textContent = "Stop";
+    $("msg").textContent = "Count-in… then play along.";
+    await lab.clock.start({ countIn: 1 });
+  }
+
+  function stop() {
+    lab.clock.stop();
+    if (lab.mic.active) lab.mic.stop();
+  }
+
+  lab.clock.on("stop", () => {
+    const was = running;
+    running = false;
+    $("go").textContent = "Start";
+    if (!was || !offsets.length) return;
+    const mean = offsets.reduce((a, b) => a + b, 0) / offsets.length;
+    const sd = Math.sqrt(offsets.reduce((a, b) => a + (b - mean) ** 2, 0) / offsets.length);
+    const summary = `${offsets.length} hits, average ${sign(mean)} ms (target ${sign(target())}), steady ±${Math.round(sd)} ms`;
+    $("msg").textContent = summary;
+    lab.announce(summary);
+    lab.result({
+      summary, attempts: offsets.length, correct: onTarget,
+      measurements: { "average ms": Math.round(mean), "spread ms": Math.round(sd), "target ms": target() },
+    });
+  });
+
+  $("go").addEventListener("click", () => (running ? stop() : start()));
+
+  function persist() {
+    lab.save({ bpm: lab.clock.bpm, target: target(), tolerance: tol(), input: $("input").value });
+  }
+  $("target").addEventListener("input", drawBand);
+  for (const id of ["target", "tolerance", "input"]) $(id).addEventListener("change", () => { drawBand(); persist(); });
+  lab.clock.on("tempo", () => { if (!running) persist(); });
+
+  lab.load().then((saved) => {
+    const s = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    lab.clock.bpm = Number(s.bpm) || 80;
+    $("target").value = s.target ?? 20;
+    $("tolerance").value = s.tolerance ?? 10;
+    $("input").value = s.input === "mic" ? "mic" : "tap";
+    drawBand();
+  });
+  lab.clock.bpm = 80;
+  drawBand();
+</script>

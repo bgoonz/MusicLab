@@ -1,0 +1,299 @@
+<script type="application/lab-manifest">
+{
+  "id": "interval-naming-worksheet-4996a6",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Interval Naming Worksheet",
+  "description": "Make a printable worksheet of 12 random intervals on the treble staff to name, with an answer key on a second page, saved as a PDF.",
+  "category": "Theory",
+  "instructions": "Pick the kind of intervals, then press New worksheet until you like it (the worksheet number repeats the same sheet). Check the answer key on screen, then Save PDF: page 1 is the worksheet, page 2 the key. Print at actual size.",
+  "permissions": [
+    "export"
+  ],
+  "settings": [
+    {
+      "key": "sheet",
+      "label": "Worksheet number",
+      "help": "The same number always gives the same worksheet",
+      "type": "number",
+      "default": 1,
+      "min": 1,
+      "max": 9999
+    },
+    {
+      "key": "range",
+      "label": "Intervals",
+      "type": "select",
+      "default": "octave",
+      "options": [
+        {
+          "value": "fifth",
+          "label": "Seconds to fifths"
+        },
+        {
+          "value": "octave",
+          "label": "Seconds to octave"
+        }
+      ]
+    },
+    {
+      "key": "direction",
+      "label": "Notes",
+      "type": "select",
+      "default": "melodic",
+      "options": [
+        {
+          "value": "melodic",
+          "label": "Melodic (one after the other)"
+        },
+        {
+          "value": "harmonic",
+          "label": "Harmonic (together)"
+        },
+        {
+          "value": "mixed",
+          "label": "Mixed"
+        }
+      ]
+    },
+    {
+      "key": "accidentals",
+      "label": "Sharps and flats",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "tritone",
+      "label": "Include tritones (A4, d5)",
+      "type": "boolean",
+      "default": false
+    }
+  ]
+}
+</script>
+
+<style>
+  .ws { display: grid; gap: var(--lab-space-3); }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--lab-space-2);
+    max-height: 420px;
+    overflow: auto;
+  }
+  .cell {
+    background: #fff;
+    color: #000;
+    border: 1px solid var(--lab-line);
+    border-radius: var(--lab-radius-xs);
+    padding: var(--lab-space-1) var(--lab-space-2);
+    min-width: 0;
+  }
+  .cell .num { font: 600 var(--lab-text-sm) var(--lab-mono); }
+  .cell .line { border-bottom: 1px solid #000; height: 18px; margin: 0 0 4px; font-size: var(--lab-text-sm); }
+  .cell svg { max-width: 100%; height: auto; }
+  .bar { justify-content: center; }
+  @media (max-width: 520px) {
+    .grid { max-height: 250px; }
+    .lab-settings { --lab-settings-min: 140px; }
+  }
+</style>
+
+<div class="ws">
+  <div class="lab-row bar">
+    <button class="lab-primary" id="save">Save PDF</button>
+    <button id="roll">New worksheet</button>
+    <div class="lab-segmented" role="group" aria-label="View">
+      <button type="button" id="v-sheet" aria-pressed="true">Worksheet</button>
+      <button type="button" id="v-key" aria-pressed="false">Answer key</button>
+    </div>
+  </div>
+  <div class="lab-feedback lab-quiet" id="status" role="status"></div>
+  <div class="grid" id="grid"></div>
+
+  <details class="lab-card" id="advanced">
+    <summary>Settings</summary>
+    <div class="lab-settings">
+      <label><span class="lab-label">Worksheet number</span><input id="sheet" type="number" min="1" max="9999" value="1"></label>
+      <label><span class="lab-label">Intervals</span>
+        <select id="range"><option value="fifth">Seconds to fifths</option><option value="octave">Seconds to octave</option></select></label>
+      <label><span class="lab-label">Notes</span>
+        <select id="direction"><option value="melodic">Melodic</option><option value="harmonic">Harmonic</option><option value="mixed">Mixed</option></select></label>
+      <label><input type="checkbox" id="accidentals"> Sharps and flats</label>
+      <label><input type="checkbox" id="tritone"> Include tritones</label>
+    </div>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const COUNT = 12;
+  const QUALITY = { M: "major", m: "minor", P: "perfect", A: "augmented", d: "diminished" };
+  const ORDINAL = { 2: "2nd", 3: "3rd", 4: "4th", 5: "5th", 6: "6th", 7: "7th", 8: "octave" };
+  const longName = (short) => `${QUALITY[short[0]]} ${ORDINAL[short.slice(1)]}`;
+  const pretty = (n) => n.replace("#", "♯").replace(/([A-G])b/, "$1♭");
+
+  let items = [];       // { low, high, harmonic, interval }
+  let svgs = [];        // rendered staff elements, same order
+  let showKey = false;
+  let token = 0;
+  let saved = 0;
+
+  const opts = () => ({
+    sheet: Math.min(9999, Math.max(1, Math.trunc(Number($("sheet").value) || 1))),
+    range: $("range").value,
+    direction: $("direction").value,
+    accidentals: $("accidentals").checked,
+    tritone: $("tritone").checked,
+  });
+
+  function generate(o) {
+    const { Note } = lab.theory;
+    const rng = lab.random.seeded(`iw-${o.sheet}-${o.range}-${o.direction}-${o.accidentals}-${o.tritone}`);
+    let pool = ["m2", "M2", "m3", "M3", "P4", "P5"];
+    if (o.range === "octave") pool = pool.concat(["m6", "M6", "m7", "M7", "P8"]);
+    if (o.tritone) pool = pool.concat(["A4", "d5"]);
+    const naturals = ["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5", "D5", "E5", "F5"];
+    const lows = o.accidentals
+      ? naturals.concat(["F#4", "Bb4", "Eb4", "Ab4", "C#5", "Bb3", "G#4", "D#5"].filter((n) => n !== "Bb3"))
+      : naturals;
+    const limit = Note.get("A5").midi;
+    const out = [];
+    let prev = null;
+    while (out.length < COUNT) {
+      const interval = rng.pickNew(pool, prev);
+      const low = rng.pick(lows);
+      const high = Note.transpose(low, interval);
+      const h = Note.get(high);
+      if (h.empty || Math.abs(h.alt) > 1 || h.midi > limit) continue;
+      prev = interval;
+      const harmonic = o.direction === "harmonic" || (o.direction === "mixed" && rng.chance(0.5));
+      out.push({ low, high, harmonic, interval });
+    }
+    return out;
+  }
+
+  async function render() {
+    const mine = ++token;
+    const o = opts();
+    items = generate(o);
+    const grid = $("grid");
+    grid.replaceChildren();
+    svgs = [];
+    const cells = items.map((item, i) => {
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      const num = document.createElement("div");
+      num.className = "num";
+      num.textContent = `${i + 1}.`;
+      const staff = document.createElement("div");
+      const line = document.createElement("div");
+      line.className = "line";
+      cell.append(num, staff, line);
+      grid.append(cell);
+      return { staff, line };
+    });
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      const music = it.harmonic ? [[it.low, it.high]] : [it.low, it.high];
+      await lab.notation.staff(cells[i].staff, music, { clef: "treble" });
+      if (mine !== token) return;
+      svgs[i] = cells[i].staff.querySelector("svg");
+    }
+    showAnswers();
+    $("status").textContent = `Worksheet ${o.sheet}: ${COUNT} intervals.`;
+  }
+
+  function showAnswers() {
+    [...$("grid").children].forEach((cell, i) => {
+      const line = cell.querySelector(".line");
+      line.textContent = showKey && items[i] ? `${longName(items[i].interval)} (${items[i].interval})` : "";
+    });
+  }
+
+  function setView(key) {
+    showKey = key;
+    $("v-sheet").setAttribute("aria-pressed", String(!key));
+    $("v-key").setAttribute("aria-pressed", String(key));
+    showAnswers();
+  }
+
+  function drawPage(doc, key, o) {
+    const W = doc.width, side = 48, colGap = 24;
+    const colW = (W - 2 * side - colGap) / 2;
+    doc.text(W / 2, 54, key ? "Answer Key" : "Name the Intervals", { size: 20, bold: true, align: "center" });
+    if (!key) {
+      doc.text(side, 84, "Name", { size: 10 });
+      doc.line(side + 30, 85.5, W / 2 + 20, 85.5, { width: 0.6 });
+      doc.text(W / 2 + 50, 84, "Date", { size: 10 });
+      doc.line(W / 2 + 80, 85.5, W - side, 85.5, { width: 0.6 });
+    } else {
+      doc.text(W / 2, 78, `Worksheet ${o.sheet}`, { size: 10, align: "center" });
+    }
+    const rowH = 100, top = 110;
+    items.forEach((it, i) => {
+      const x = side + (i % 2) * (colW + colGap);
+      const y = top + Math.floor(i / 2) * rowH;
+      doc.text(x, y + 10, `${i + 1}.`, { size: 11, bold: true });
+      if (svgs[i]) doc.svg(svgs[i], { x: x + 16, y: y + 4, width: Math.min(colW - 20, 200) });
+      if (key) {
+        doc.text(x + 16, y + 84, `${longName(it.interval)} (${it.interval})`, { size: 11 });
+      } else {
+        doc.line(x + 16, y + 84, x + colW - 8, y + 84, { width: 0.6 });
+      }
+    });
+  }
+
+  $("save").addEventListener("click", async () => {
+    if (svgs.length < COUNT || svgs.some((s) => !s)) {
+      $("status").textContent = "Still drawing the staves: try again in a moment.";
+      return;
+    }
+    const o = opts();
+    const doc = lab.pdf({ size: "letter", title: `Interval worksheet ${o.sheet}` });
+    drawPage(doc, false, o);
+    doc.page();
+    drawPage(doc, true, o);
+    $("save").disabled = true;
+    try {
+      const res = await lab.export({ name: `Interval worksheet ${o.sheet}`, type: "pdf", data: doc.bytes() });
+      if (res.saved) {
+        saved++;
+        $("status").textContent = `Saved ${res.name}. Page 1 is the worksheet, page 2 the key.`;
+        lab.result({
+          summary: `Saved interval worksheet ${o.sheet} (${COUNT} intervals, with key)`,
+          reps: saved,
+          measurements: { worksheets: saved },
+        });
+        lab.announce("Worksheet saved.");
+      } else {
+        $("status").textContent = "Not saved.";
+      }
+    } catch (e) {
+      $("status").textContent = `Couldn't save: ${e.message}`;
+    } finally {
+      $("save").disabled = false;
+    }
+  });
+
+  const persist = () => lab.save(opts());
+  $("roll").addEventListener("click", () => {
+    $("sheet").value = Math.min(9999, opts().sheet + 1);
+    persist();
+    render();
+  });
+  for (const id of ["sheet", "range", "direction", "accidentals", "tritone"])
+    $(id).addEventListener("change", () => { persist(); render(); });
+  $("v-sheet").addEventListener("click", () => setView(false));
+  $("v-key").addEventListener("click", () => setView(true));
+
+  lab.load().then((s) => {
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...(s ?? {}) };
+    $("sheet").value = start.sheet;
+    $("range").value = start.range;
+    $("direction").value = start.direction;
+    $("accidentals").checked = !!start.accidentals;
+    $("tritone").checked = !!start.tritone;
+    render();
+  });
+</script>

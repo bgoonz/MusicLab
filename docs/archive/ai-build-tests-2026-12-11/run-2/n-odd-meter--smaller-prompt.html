@@ -1,0 +1,329 @@
+<script type="application/lab-manifest">
+{
+  "id": "odd-meter-counting-62029d",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Odd-Meter Counting",
+  "description": "Learn to feel 7/8, 5/8 and 8/8 in groups: hear the groupings accented, then the accents disappear and you tap the group starts.",
+  "category": "Rhythm",
+  "instructions": "Press Start. For the first bars of each block you see and hear the grouping (for example 2+2+3) with an accent on each group. Then the accents are hidden: count the groups in your head and tap (pad or Space) on each group start. You get a score for each block, then a different grouping begins. Start slow; the tempo is the eighth-note speed.",
+  "permissions": [],
+  "settings": [
+    {
+      "key": "meter",
+      "label": "Meter",
+      "type": "select",
+      "default": "7",
+      "options": [
+        {
+          "value": "7",
+          "label": "7/8"
+        },
+        {
+          "value": "5",
+          "label": "5/8"
+        },
+        {
+          "value": "8",
+          "label": "8/8 (3+3+2\u2026)"
+        }
+      ]
+    },
+    {
+      "key": "bpm",
+      "label": "Eighth-note tempo",
+      "type": "number",
+      "default": 100,
+      "min": 40,
+      "max": 260,
+      "unit": "BPM"
+    },
+    {
+      "key": "listen",
+      "label": "Bars with accents",
+      "type": "number",
+      "default": 2,
+      "min": 1,
+      "max": 8
+    },
+    {
+      "key": "hidden",
+      "label": "Bars with accents hidden",
+      "type": "number",
+      "default": 2,
+      "min": 1,
+      "max": 8
+    },
+    {
+      "key": "hiddenClick",
+      "label": "While hidden",
+      "type": "select",
+      "default": "eighths",
+      "options": [
+        {
+          "value": "eighths",
+          "label": "Plain eighth clicks"
+        },
+        {
+          "value": "silent",
+          "label": "Silent"
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+<style>
+  .odd { display: grid; gap: var(--lab-space-3); }
+  .stage { text-align: center; gap: var(--lab-space-2); }
+  .stage h2, .stage p { margin: 0; }
+  .cells { display: flex; justify-content: center; gap: var(--lab-space-2); flex-wrap: wrap; min-height: 56px; }
+  .grp { display: flex; gap: 4px; padding: 5px; border: 1px solid var(--lab-line-strong); border-radius: var(--lab-radius-sm); }
+  .cell { min-width: 32px; height: 44px; display: grid; place-items: center; border-radius: var(--lab-radius-xs);
+    font-family: var(--lab-display); font-size: var(--lab-text-lg); color: var(--lab-muted); background: var(--lab-sunken); }
+  .cell.start { font-weight: 800; color: var(--lab-ink); border-bottom: 3px solid var(--lab-accent); }
+  .cell.on { background: var(--lab-accent); color: #fff; }
+  #tap { min-height: 64px; font-size: var(--lab-text-lg); width: 100%; }
+  #tap.hit { background: var(--lab-good-soft); }
+  .controls { display: grid; grid-template-columns: auto 1fr; gap: var(--lab-space-4); align-items: center; }
+  #fb { min-height: 2.8em; }
+  #groups { display: flex; flex-wrap: wrap; gap: var(--lab-space-2); }
+  @media (max-width: 520px) {
+    .odd { gap: 8px; }
+    .stage.lab-card { padding: 0; border: 0; background: none; }
+    .cell { min-width: 28px; height: 40px; }
+    #tap { min-height: 56px; }
+  }
+</style>
+
+<div class="odd">
+  <div class="controls">
+    <lab-play-button clock count-in="1"></lab-play-button>
+    <lab-tempo clock min="40" max="260" value="100"></lab-tempo>
+  </div>
+  <div class="stage lab-card lab-stack">
+    <h2 id="phase" role="status">Ready</h2>
+    <div class="cells" id="cells" aria-label="The bar in eighth notes"></div>
+    <p class="lab-muted" id="cue">Each box is an eighth note; the underlined ones start a group.</p>
+  </div>
+  <button type="button" class="lab-pad" id="tap">Tap group start (Space)</button>
+  <div class="lab-stats lab-num">
+    <div><span class="lab-label">Hit</span><strong id="s-hit">–</strong></div>
+    <div><span class="lab-label">Off by</span><strong id="s-ms">–</strong></div>
+    <div><span class="lab-label">Blocks</span><strong id="s-blocks">0</strong></div>
+  </div>
+  <p class="lab-feedback lab-feedback-start" id="fb" role="status"></p>
+  <details class="lab-card" id="advanced">
+    <summary>Settings</summary>
+    <div class="lab-settings">
+      <label><span class="lab-label">Meter</span>
+        <select id="meter"><option value="7">7/8</option><option value="5">5/8</option><option value="8">8/8 (3+3+2…)</option></select></label>
+      <label><span class="lab-label">Bars with accents</span><input id="listen" type="number" min="1" max="8" value="2"></label>
+      <label><span class="lab-label">Bars hidden</span><input id="hidden" type="number" min="1" max="8" value="2"></label>
+      <label><span class="lab-label">While hidden</span>
+        <select id="hiddenClick"><option value="eighths">Plain eighth clicks</option><option value="silent">Silent</option></select></label>
+      <div class="lab-wide"><span class="lab-label">Groupings to practise</span><div id="groups" class="lab-chips"></div></div>
+      <span class="lab-muted lab-wide" id="lockNote" hidden>Stop to change meter and bar counts.</span>
+    </div>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const GROUPINGS = {
+    7: [[2, 2, 3], [3, 2, 2], [2, 3, 2]],
+    5: [[3, 2], [2, 3]],
+    8: [[3, 3, 2], [2, 3, 3], [3, 2, 3]],
+  };
+  const name = (g) => g.join("+");
+  const startsOf = (g) => g.reduce((acc, size, i) => (acc.push(i ? acc[i - 1] + g[i - 1] : 0), acc), []);
+
+  let enabled = {}; // meter -> array of grouping names
+  let runL = 2, runH = 2, plan = [], blocks = {}, taps = [], lastBpm = 100;
+  const total = { hit: 0, notes: 0, extra: 0, absMs: 0, blocks: 0 };
+  const weak = new Set();
+
+  const meterN = () => Number($("meter").value);
+  const readInt = (el, d) => Math.min(8, Math.max(1, Math.round(el.valueAsNumber || d)));
+
+  function drawGroups() {
+    const box = $("groups");
+    box.replaceChildren();
+    const on = enabled[meterN()] ?? GROUPINGS[meterN()].map(name);
+    enabled[meterN()] = on;
+    for (const g of GROUPINGS[meterN()]) {
+      const label = document.createElement("label");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = on.includes(name(g));
+      cb.addEventListener("change", () => {
+        const next = GROUPINGS[meterN()].map(name).filter((n) => (n === name(g) ? cb.checked : enabled[meterN()].includes(n)));
+        if (!next.length) { cb.checked = true; return; }
+        enabled[meterN()] = next;
+        persist();
+      });
+      label.append(cb, " ", name(g));
+      box.append(label);
+    }
+  }
+  function applyMeter() {
+    lab.clock.setMeter(meterN());
+    drawGroups();
+    drawCells(GROUPINGS[meterN()][0], true);
+  }
+
+  let saveTimer;
+  function persist() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => lab.save({
+      enabled, meter: $("meter").value, listen: $("listen").value, hidden: $("hidden").value,
+      hiddenClick: $("hiddenClick").value, bpm: Math.round(lab.clock.bpm),
+    }), 400);
+  }
+
+  lab.load().then((saved) => {
+    const v = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    if (saved?.enabled && !lab.settings.preset) enabled = saved.enabled;
+    $("meter").value = String(v.meter);
+    $("listen").value = v.listen;
+    $("hidden").value = v.hidden;
+    $("hiddenClick").value = v.hiddenClick;
+    lab.clock.bpm = Number(v.bpm);
+    applyMeter();
+  });
+  for (const id of ["meter", "listen", "hidden", "hiddenClick"]) {
+    $(id).addEventListener("change", () => { if (id === "meter") applyMeter(); persist(); });
+  }
+  document.querySelector("lab-tempo").addEventListener("change", persist);
+
+  // ---- Drawing the bar ----
+  function drawCells(g, show) {
+    const cells = $("cells");
+    cells.replaceChildren();
+    for (const size of g) {
+      const grp = document.createElement("div");
+      grp.className = "grp";
+      for (let k = 0; k < size; k++) {
+        const c = document.createElement("span");
+        c.className = "cell" + (k === 0 && show ? " start" : "");
+        c.textContent = show ? String(k + 1) : "·";
+        grp.append(c);
+      }
+      cells.append(grp);
+    }
+    // While hidden the bar is drawn as even eighths so the grouping isn't given away.
+    if (!show) {
+      cells.querySelectorAll(".grp").forEach((el) => (el.style.borderColor = "transparent"));
+    }
+  }
+  function litCell(beat) {
+    document.querySelectorAll("#cells .cell").forEach((c, i) => c.classList.toggle("on", i === beat));
+  }
+
+  // ---- The plan: a different grouping each block ----
+  function groupFor(block) {
+    while (plan.length <= block) {
+      const pool = GROUPINGS[meterN()].filter((g) => (enabled[meterN()] ?? []).includes(name(g)));
+      const prev = plan.at(-1);
+      const options = pool.length > 1 ? pool.filter((g) => g !== prev) : pool;
+      plan.push(lab.random.pick(options));
+    }
+    return plan[block];
+  }
+
+  lab.clock.on("start", () => {
+    runL = readInt($("listen"), 2);
+    runH = readInt($("hidden"), 2);
+    plan = []; blocks = {}; taps = [];
+    for (const id of ["meter", "listen", "hidden"]) $(id).disabled = true;
+    $("lockNote").hidden = false;
+  });
+  lab.clock.on("stop", () => {
+    for (const id of ["meter", "listen", "hidden"]) $(id).disabled = false;
+    $("lockNote").hidden = true;
+    $("phase").textContent = "Stopped";
+    litCell(-1);
+  });
+
+  lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, ui }) => {
+    lastBpm = bpm;
+    if (countingIn) {
+      lab.sound.click(time, { accent: beat === 0, volume: 0.6 });
+      ui(() => { $("phase").textContent = "Count-in…"; litCell(beat); });
+      return;
+    }
+    const len = runL + runH;
+    const block = Math.floor(bar / len), inBlock = bar % len;
+    const g = groupFor(block);
+    const listening = inBlock < runL;
+    const isStart = startsOf(g).includes(beat);
+
+    if (beat === 0 && inBlock === 0 && block > 0) finishBlock(block - 1);
+
+    if (listening) {
+      lab.sound.click(time, { accent: isStart, volume: isStart ? 1 : 0.3 });
+    } else {
+      if ($("hiddenClick").value === "eighths") lab.sound.click(time, { volume: 0.4 });
+      const info = (blocks[block] ??= { g, expected: [] });
+      if (isStart) info.expected.push({ time, bar, id: block });
+    }
+    ui(() => {
+      if (beat === 0) {
+        drawCells(g, listening);
+        if (bar % len === 0 || inBlock === runL) {
+          $("phase").textContent = listening ? `Listen · ${name(g)}` : "Tap the group starts";
+          $("cue").textContent = listening
+            ? "Feel where each group begins."
+            : "Accents are gone. Count the groups and tap each start.";
+        }
+      }
+      litCell(beat);
+    });
+  }, { duringCountIn: true });
+
+  // ---- Scoring each hidden block ----
+  function finishBlock(block) {
+    const info = blocks[block];
+    if (!info || !info.expected.length) return;
+    const first = info.expected[0].time - 0.3, last = info.expected.at(-1).time + 0.4;
+    const played = taps.filter((t) => t > first && t < last);
+    const secondsPerEighth = 60 / lastBpm;
+    const r = lab.score.match(info.expected, played, { missMs: Math.min(150, secondsPerEighth * 900) });
+    total.hit += r.matched; total.notes += r.notes; total.extra += r.extra; total.blocks += 1;
+    total.absMs += r.meanAbsOffsetMs * r.matched;
+    const label = name(info.g);
+    if (r.missed + r.extra > r.notes * 0.3) weak.add(label); else weak.delete(label);
+    const ms = Math.round(r.meanOffsetMs ?? 0);
+    const how = r.matched ? (Math.abs(ms) < 10 ? "right on it" : `${Math.abs(ms)} ms ${ms < 0 ? "early" : "late"} on average`) : "no taps heard";
+    const fb = $("fb");
+    fb.textContent = `${label}: ${r.matched} of ${r.notes} group starts, ${how}${r.extra ? `, ${r.extra} extra tap${r.extra > 1 ? "s" : ""}` : ""}.`;
+    fb.classList.toggle("lab-good", r.missed + r.extra === 0);
+    fb.classList.toggle("lab-bad", r.missed + r.extra > 0);
+    const avg = total.hit ? Math.round(total.absMs / total.hit) : null;
+    $("s-hit").textContent = `${total.hit}/${total.notes}`;
+    $("s-ms").textContent = avg === null ? "–" : `${avg} ms`;
+    $("s-blocks").textContent = total.blocks;
+    lab.result({
+      summary: `${total.hit} of ${total.notes} group starts over ${total.blocks} blocks`,
+      attempts: total.notes, correct: total.hit,
+      measurements: avg === null ? {} : { "average ms off": avg },
+      missed: [...weak],
+    });
+  }
+
+  // ---- Tapping ----
+  function tap() {
+    if (!lab.clock.running) return;
+    taps.push(lab.clock.inputTime());
+    if (taps.length > 400) taps = taps.slice(-200);
+    const b = $("tap");
+    b.classList.remove("hit"); void b.offsetWidth; b.classList.add("hit");
+  }
+  $("tap").addEventListener("pointerdown", (e) => { e.preventDefault(); tap(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.code !== "Space" || e.repeat || e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return;
+    e.preventDefault();
+    tap();
+  });
+</script>

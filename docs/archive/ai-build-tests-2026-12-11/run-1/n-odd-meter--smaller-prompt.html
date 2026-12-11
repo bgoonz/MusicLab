@@ -1,0 +1,342 @@
+<script type="application/lab-manifest">
+{
+  "id": "odd-meter-counting-610f15",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Odd-Meter Counting",
+  "description": "Learn 7/8 and 5/8 by their groupings (2+2+3, 3+2+2, 3+2\u2026): hear accented groups, then the accents vanish and you tap where each group starts.",
+  "category": "Rhythm",
+  "instructions": "Press Start. In Listen bars the groupings are shown and the first beat of each group is accented: count along out loud (1 2 \u00b7 1 2 \u00b7 1 2 3). In Tap bars the accents and numbers are hidden: tap (Space or the pad) on the start of every group. After each round you see how many starts you hit and how early or late you were, then the grouping changes. Start slow; make the tap bars longer or turn the soft pulse off when it feels easy.",
+  "permissions": [],
+  "settings": [
+    {
+      "key": "meter",
+      "label": "Meter",
+      "type": "select",
+      "default": "7",
+      "options": [
+        {
+          "value": "7",
+          "label": "7/8"
+        },
+        {
+          "value": "5",
+          "label": "5/8"
+        }
+      ]
+    },
+    {
+      "key": "grouping",
+      "label": "Grouping",
+      "type": "select",
+      "default": "rotate",
+      "options": [
+        {
+          "value": "rotate",
+          "label": "Switch every round"
+        },
+        "2+2+3",
+        "3+2+2",
+        "2+3+2",
+        "3+2",
+        "2+3"
+      ]
+    },
+    {
+      "key": "bpm",
+      "label": "Tempo (eighth notes)",
+      "type": "number",
+      "default": 90,
+      "min": 40,
+      "max": 240,
+      "unit": "BPM"
+    },
+    {
+      "key": "listen",
+      "label": "Listen bars",
+      "type": "number",
+      "default": 2,
+      "min": 1,
+      "max": 8,
+      "unit": "bars"
+    },
+    {
+      "key": "tap",
+      "label": "Tap bars",
+      "type": "number",
+      "default": 2,
+      "min": 1,
+      "max": 8,
+      "unit": "bars"
+    },
+    {
+      "key": "pulse",
+      "label": "Tap bars: eighth pulse",
+      "type": "select",
+      "default": "soft",
+      "options": [
+        {
+          "value": "soft",
+          "label": "Soft eighth clicks"
+        },
+        {
+          "value": "none",
+          "label": "Silent"
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+<style>
+  .odd { display: grid; gap: var(--lab-space-4); }
+  .top { display: grid; grid-template-columns: auto 1fr; gap: var(--lab-space-4); align-items: center; }
+  .stage { text-align: center; gap: var(--lab-space-3); }
+  .stage p { margin: 0; }
+  .phase { font-size: var(--lab-text-lg); font-weight: 700; }
+  .phase.tap { color: var(--lab-accent); }
+  #cells { display: flex; justify-content: center; gap: 6px; flex-wrap: nowrap; }
+  .cell {
+    width: 40px; height: 48px; border-radius: var(--lab-radius-sm);
+    border: 1px solid var(--lab-line-strong); display: grid; place-items: center;
+    font-family: var(--lab-display); font-weight: 600; background: var(--lab-surface);
+  }
+  .cell.start { background: var(--lab-sunken); border-width: 2px; border-color: var(--lab-accent); font-weight: 800; }
+  .cell.start:not(:first-child) { margin-left: 10px; }
+  .cell.on { background: var(--lab-accent); color: var(--lab-surface); }
+  #tap { min-height: 72px; font-size: var(--lab-text-lg); }
+  .fb { min-height: 3em; }
+  @media (max-width: 520px) {
+    .odd { gap: 10px; }
+    .stage.lab-card { padding: 8px; }
+    .cell { width: 34px; height: 42px; }
+    .cell.start:not(:first-child) { margin-left: 6px; }
+    #cells { gap: 4px; }
+  }
+</style>
+
+<div class="odd">
+  <div class="top">
+    <lab-play-button clock count-in="1"></lab-play-button>
+    <lab-tempo clock min="40" max="240" value="90"></lab-tempo>
+  </div>
+  <div class="lab-card lab-stack stage">
+    <div class="phase" id="phase" role="status">Ready</div>
+    <div class="lab-readout lab-readout-md" id="group">2 + 2 + 3</div>
+    <div id="cells" aria-hidden="true"></div>
+  </div>
+  <button type="button" class="lab-pad" id="tap">Tap group starts (Space)</button>
+  <div class="lab-feedback fb" id="fb">Listen first, then tap where each group starts.</div>
+  <div class="lab-stats lab-num">
+    <div><span class="lab-label">Rounds</span><strong id="s-rounds">0</strong></div>
+    <div><span class="lab-label">Last score</span><strong id="s-last">–</strong></div>
+    <div><span class="lab-label">Top clean BPM</span><strong id="s-top">–</strong></div>
+  </div>
+  <details class="lab-card" id="advanced" open>
+    <summary>Settings</summary>
+    <div class="lab-settings">
+      <label><span class="lab-label">Meter</span>
+        <select id="meter"><option value="7">7/8</option><option value="5">5/8</option></select></label>
+      <label><span class="lab-label">Grouping</span><select id="grouping"></select></label>
+      <label><span class="lab-label">Listen bars</span><input id="listen" type="number" min="1" max="8" value="2"></label>
+      <label><span class="lab-label">Tap bars</span><input id="tap-bars" type="number" min="1" max="8" value="2"></label>
+      <label class="lab-wide"><span class="lab-label">Tap bars: eighth pulse</span>
+        <select id="pulse"><option value="soft">Soft eighth clicks</option><option value="none">Silent</option></select></label>
+    </div>
+    <p class="lab-muted" id="lock" hidden>Stop to change the meter.</p>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const GROUPS = { 7: ["2+2+3", "3+2+2", "2+3+2"], 5: ["3+2", "2+3"] };
+  const parse = (g) => g.split("+").map(Number);
+  /** Beat indices (0-based eighths) where each group starts. */
+  const startsOf = (g) => { let n = 0; return parse(g).map((len) => { const s = n; n += len; return s; }); };
+  const pretty = (g) => parse(g).join(" + ");
+  const num = (id, min, max, fallback) => {
+    const v = Math.round($(id).valueAsNumber);
+    return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
+  };
+
+  let state = null;           // the run in progress
+  let taps = [];
+  let rounds = 0, lastScore = null, topClean = null, scoreSum = 0;
+  const perGroup = {};        // grouping -> { notes, hits }
+  let cellEls = [];
+
+  function fillGroupings(keep) {
+    const meter = $("meter").value;
+    const sel = $("grouping");
+    sel.replaceChildren(new Option("Switch every round", "rotate"), ...GROUPS[meter].map((g) => new Option(pretty(g), g)));
+    sel.value = [...sel.options].some((o) => o.value === keep) ? keep : "rotate";
+  }
+
+  function pick(previous) {
+    const choice = $("grouping").value;
+    if (choice !== "rotate") return choice;
+    return lab.random.pickNew(GROUPS[$("meter").value], previous);
+  }
+
+  /** Draw the beat cells: counted and grouped when revealed, plain dots when hidden. */
+  function drawCells(g, reveal) {
+    const total = $("meter").value;
+    const startSet = new Set(startsOf(g));
+    cellEls = [];
+    let k = 0;
+    for (let i = 0; i < Number(total); i++) {
+      const cell = document.createElement("div");
+      if (startSet.has(i)) k = 0;
+      k++;
+      cell.className = "cell" + (reveal && startSet.has(i) ? " start" : "");
+      cell.textContent = reveal ? String(k) : "·";
+      cellEls.push(cell);
+    }
+    $("cells").replaceChildren(...cellEls);
+  }
+  const light = (beat) => cellEls.forEach((c, i) => c.classList.toggle("on", i === beat));
+
+  function showPhase(kind) {
+    const el = $("phase");
+    el.classList.toggle("tap", kind === "tap");
+    if (kind === "tap") {
+      el.textContent = "Tap the start of every group";
+      $("group").textContent = "?";
+      drawCells(state.group, false);
+    } else {
+      el.textContent = kind === "count" ? "Count-in" : "Listen and count along";
+      $("group").textContent = pretty(state.group);
+      drawCells(state.group, true);
+    }
+  }
+
+  function tap() {
+    if (!lab.clock.running) return;
+    taps.push(lab.clock.inputTime());
+    if (taps.length > 100) taps = taps.slice(-60);
+    const b = $("tap");
+    b.classList.remove("hit"); void b.offsetWidth; b.classList.add("hit");
+  }
+  $("tap").addEventListener("pointerdown", (e) => { e.preventDefault(); tap(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.code !== "Space" || e.repeat || /^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    e.preventDefault();
+    tap();
+  });
+
+  function finishRound(bpm, ui) {
+    const g = state.group;
+    const expected = state.expected;
+    if (!expected.length) return;
+    const played = taps.filter((t) => t > expected[0].time - 0.3);
+    const res = lab.score.match(expected, played, { missMs: Math.min(150, 50000 / bpm) });
+    const hits = res.good + res.ok;
+    rounds++; lastScore = res.score; scoreSum += res.score;
+    const p = (perGroup[g] ??= { notes: 0, hits: 0 });
+    p.notes += res.notes; p.hits += hits;
+    if (res.score >= 85 && (topClean === null || bpm > topClean)) { topClean = Math.round(bpm); lab.save({ topClean }); }
+    const ms = Math.round(res.meanOffsetMs ?? 0);
+    const where = res.matched === 0 ? "" : Math.abs(ms) < 10 ? ", right on the beat" : `, on average ${Math.abs(ms)} ms ${ms < 0 ? "early" : "late"}`;
+    const text = `${pretty(g)}: ${res.matched} of ${res.notes} group starts${where}${res.extra ? `, ${res.extra} extra tap${res.extra > 1 ? "s" : ""}` : ""}.`;
+    ui(() => {
+      $("fb").textContent = text;
+      $("fb").classList.toggle("lab-good", res.score >= 85);
+      $("fb").classList.toggle("lab-bad", res.score < 50);
+      $("s-rounds").textContent = rounds;
+      $("s-last").textContent = Math.round(res.score);
+      $("s-top").textContent = topClean ?? "–";
+      lab.announce(text);
+    });
+    const names = Object.keys(perGroup);
+    lab.result({
+      summary: `${rounds} rounds, average score ${Math.round(scoreSum / rounds)}`,
+      attempts: Object.values(perGroup).reduce((a, x) => a + x.notes, 0),
+      correct: Object.values(perGroup).reduce((a, x) => a + x.hits, 0),
+      reps: rounds,
+      measurements: { "average score": Math.round(scoreSum / rounds), ...(topClean ? { "top clean BPM": topClean } : {}) },
+      missed: names.filter((n) => perGroup[n].hits / perGroup[n].notes < 0.7),
+      correctItems: names.filter((n) => perGroup[n].hits / perGroup[n].notes >= 0.7),
+    });
+  }
+
+  lab.clock.on("start", () => {
+    taps = [];
+    state = { phase: "count", group: pick(null), left: 0, expected: [] };
+    $("meter").disabled = true; $("lock").hidden = false;
+    ui0(() => showPhase("count"));
+  });
+  const ui0 = (fn) => fn();
+  lab.clock.on("stop", () => {
+    state = null;
+    $("meter").disabled = false; $("lock").hidden = true;
+    $("phase").textContent = "Ready"; $("phase").classList.remove("tap");
+    light(-1);
+  });
+
+  lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, ui }) => {
+    if (!state) return;
+    const accent = startsOf(state.group).includes(beat);
+    if (countingIn) {
+      lab.sound.click(time, { accent, sound: "wood", volume: accent ? 1 : 0.4 });
+      ui(() => light(beat));
+      return;
+    }
+    if (beat === 0) {
+      if (state.left === 0) {
+        if (state.phase === "count") {
+          state.phase = "listen"; state.left = num("listen", 1, 8, 2);
+        } else if (state.phase === "listen") {
+          state.phase = "tap"; state.left = num("tap-bars", 1, 8, 2); state.expected = [];
+        } else {
+          finishRound(bpm, ui);
+          state.group = pick(state.group); state.phase = "listen"; state.left = num("listen", 1, 8, 2);
+        }
+        const phase = state.phase;
+        ui(() => showPhase(phase));
+      }
+      state.left--;
+    }
+    const isStart = startsOf(state.group).includes(beat);
+    if (state.phase === "listen") {
+      lab.sound.click(time, { accent: isStart, sound: "wood", volume: isStart ? 1 : 0.35 });
+      ui(() => light(beat));
+    } else {
+      if (isStart) state.expected.push({ time, bar, id: state.group });
+      if ($("pulse").value === "soft") lab.sound.click(time, { sound: "wood", volume: 0.3 });
+      ui(() => light(-1));
+    }
+  });
+
+  // Settings
+  function persist() {
+    lab.save({ settings: { meter: $("meter").value, grouping: $("grouping").value, listen: $("listen").value, tap: $("tap-bars").value, pulse: $("pulse").value }, topClean });
+  }
+  $("meter").addEventListener("change", () => {
+    fillGroupings("rotate");
+    lab.clock.setMeter(Number($("meter").value));
+    persist();
+  });
+  ["grouping", "listen", "tap-bars", "pulse"].forEach((id) => $(id).addEventListener("change", persist));
+
+  lab.load().then((saved) => {
+    const s = saved?.settings ?? {};
+    const v = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...s };
+    $("meter").value = String(v.meter);
+    fillGroupings(v.grouping);
+    $("listen").value = v.listen;
+    $("tap-bars").value = v.tap ?? v.tap;
+    $("pulse").value = v.pulse;
+    if (lab.settings.preset) $("tap-bars").value = lab.settings.values.tap;
+    lab.clock.bpm = Number(lab.settings.preset ? v.bpm : (s.bpm ?? v.bpm));
+    lab.clock.setMeter(Number($("meter").value));
+    if (saved?.topClean) { topClean = saved.topClean; $("s-top").textContent = topClean; }
+    const g = $("grouping").value === "rotate" ? GROUPS[$("meter").value][0] : $("grouping").value;
+    state = { group: g };
+    showPhase("listen");
+    $("phase").textContent = "Ready";
+    state = null;
+  });
+  lab.sound.load?.();
+  document.querySelector("lab-tempo").addEventListener("change", () => lab.save({ settings: { meter: $("meter").value, grouping: $("grouping").value, listen: $("listen").value, tap: $("tap-bars").value, pulse: $("pulse").value, bpm: Math.round(lab.clock.bpm) }, topClean }));
+</script>

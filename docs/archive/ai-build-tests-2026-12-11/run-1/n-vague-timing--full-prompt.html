@@ -1,0 +1,283 @@
+<script type="application/lab-manifest">
+{
+  "id": "timing-check-b058a9",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Timing Check",
+  "description": "Tap or clap along with a click and see exactly how early or late each beat was, whether you rush or drag, and a score you can try to beat. Make it harder with off-beats or a click that drops out.",
+  "category": "Rhythm",
+  "instructions": "Press Start. After a bar of count-in, tap the pad (or press Space) on the beat. When the round ends you see every beat as early or late, your average and whether you rush or drag. Once it feels easy, try beats 2 and 4, off-beats, or turn on Click drops out to keep time on your own for the second half. Clap or play into the microphone instead of tapping under Advanced (headphones help).",
+  "permissions": [
+    "microphone"
+  ],
+  "settings": [
+    {
+      "key": "bpm",
+      "label": "Tempo",
+      "type": "number",
+      "default": 80,
+      "min": 40,
+      "max": 200,
+      "unit": "BPM"
+    },
+    {
+      "key": "pattern",
+      "label": "Play on",
+      "type": "select",
+      "default": "beats",
+      "options": [
+        {
+          "value": "beats",
+          "label": "Every beat"
+        },
+        {
+          "value": "twofour",
+          "label": "Beats 2 and 4"
+        },
+        {
+          "value": "offbeats",
+          "label": "The off-beats (the 'and')"
+        }
+      ]
+    },
+    {
+      "key": "bars",
+      "label": "Bars per round",
+      "type": "select",
+      "default": "4",
+      "options": [
+        "2",
+        "4",
+        "8"
+      ]
+    },
+    {
+      "key": "dropout",
+      "label": "Click drops out in the second half",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "input",
+      "label": "How you play",
+      "type": "select",
+      "default": "tap",
+      "options": [
+        {
+          "value": "tap",
+          "label": "Tap the pad or Space"
+        },
+        {
+          "value": "mic",
+          "label": "Clap or play (microphone)"
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+<style>
+  .tc { display: grid; gap: var(--lab-space-4); max-width: 640px; margin: 0 auto; }
+  .tc > * { min-width: 0; }
+  .top { display: grid; grid-template-columns: auto 1fr; gap: var(--lab-space-4); align-items: center; }
+  .pad { min-height: 96px; font-size: var(--lab-text-xl); }
+  .live { min-height: 2.6em; }
+  .chart { display: flex; align-items: center; gap: 2px; height: 110px; border-block: 1px solid var(--lab-line); position: relative; }
+  .chart::after { content: ""; position: absolute; inset-inline: 0; top: 50%; border-top: 1px dashed var(--lab-muted); }
+  .col { flex: 1; height: 100%; position: relative; }
+  .col.bar-start { border-left: 1px solid var(--lab-line); }
+  .col i { position: absolute; left: 15%; right: 15%; background: var(--lab-accent); border-radius: 2px; }
+  .col.missed i { background: var(--lab-bad); height: 4px; top: calc(50% - 2px); }
+  .col.good i { background: var(--lab-good); }
+  .legend { display: flex; justify-content: space-between; font-size: var(--lab-text-sm); }
+  #results[hidden] { display: none; }
+  .lab-settings { --lab-settings-min: 160px; }
+  @media (max-width: 520px) {
+    .tc { gap: 8px; }
+    .top { grid-template-columns: 1fr; justify-items: center; gap: 6px; }
+    .pad { min-height: 72px; }
+    .chart { height: 70px; }
+    .live { min-height: 3em; }
+  }
+</style>
+
+<div class="tc">
+  <div class="top">
+    <button class="lab-primary" id="start">Start</button>
+    <lab-tempo clock min="40" max="200" value="80"></lab-tempo>
+  </div>
+  <button class="lab-pad pad" id="pad" disabled>Tap the beat (Space)</button>
+  <div class="lab-feedback live" id="live" role="status">Press Start. You get one bar of count-in.</div>
+
+  <div id="results" hidden>
+    <div class="lab-stats lab-num">
+      <div><span class="lab-label">Score</span><strong id="score">–</strong></div>
+      <div><span class="lab-label">Average off</span><strong id="avg">–</strong></div>
+      <div><span class="lab-label">Best</span><strong id="best">–</strong></div>
+    </div>
+    <div class="chart" id="chart" aria-hidden="true"></div>
+    <div class="legend lab-muted"><span>Above the line: late</span><span>Below: early</span></div>
+    <p class="lab-feedback" id="verdict"></p>
+  </div>
+
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="lab-settings">
+      <label><span class="lab-label">Play on</span>
+        <select id="pattern">
+          <option value="beats">Every beat</option>
+          <option value="twofour">Beats 2 and 4</option>
+          <option value="offbeats">The off-beats (the 'and')</option>
+        </select></label>
+      <label><span class="lab-label">Bars per round</span>
+        <select id="bars"><option>2</option><option selected>4</option><option>8</option></select></label>
+      <label><span class="lab-label">How you play</span>
+        <select id="input">
+          <option value="tap">Tap the pad or Space</option>
+          <option value="mic">Clap or play (microphone)</option>
+        </select></label>
+      <label><input type="checkbox" id="dropout" /> Click drops out in the second half</label>
+    </div>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const BEATS = 4;
+  let expected = [], played = [];
+  let running = false, userStopped = false;
+  let bests = {};
+  let rounds = 0, totalScore = 0, topScore = 0;
+
+  const key = () => `${$("pattern").value}|${$("bars").value}|${$("dropout").checked}`;
+  const prefs = () => ({
+    bpm: Math.round(lab.clock.bpm), pattern: $("pattern").value, bars: $("bars").value,
+    dropout: $("dropout").checked, input: $("input").value, bests,
+  });
+
+  lab.clock.setMeter(BEATS);
+
+  lab.load().then((saved) => {
+    const s = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    lab.clock.bpm = Number(s.bpm);
+    $("pattern").value = s.pattern;
+    $("bars").value = String(s.bars);
+    $("dropout").checked = Boolean(s.dropout);
+    $("input").value = s.input === "mic" ? "mic" : "tap";
+    bests = saved?.bests ?? {};
+    showBest();
+  });
+  for (const id of ["pattern", "bars", "dropout", "input"])
+    $(id).addEventListener("change", () => { showBest(); lab.save(prefs()); });
+  document.querySelector("lab-tempo").addEventListener("change", () => { if (!running) lab.save(prefs()); });
+
+  function showBest() { $("best").textContent = bests[key()] ?? "–"; }
+
+  function tap(time = lab.clock.inputTime()) {
+    if (!running) return;
+    played.push(time);
+    $("pad").animate([{ transform: "scale(0.97)" }, { transform: "none" }], 120);
+    // Live: how far off from the nearest beat to play.
+    let near = null;
+    for (const e of expected) if (!near || Math.abs(e.time - time) < Math.abs(near.time - time)) near = e;
+    if (near && Math.abs(near.time - time) < 0.25) {
+      const ms = Math.round((time - near.time) * 1000);
+      $("live").textContent = Math.abs(ms) < 10 ? "Dead on!" : `${Math.abs(ms)} ms ${ms < 0 ? "early" : "late"}`;
+    }
+  }
+  $("pad").addEventListener("pointerdown", (e) => { e.preventDefault(); tap(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.code !== "Space" || e.repeat || !running || $("input").value === "mic") return;
+    if (e.target instanceof HTMLSelectElement || (e.target instanceof HTMLInputElement && e.target.type !== "range")) return;
+    e.preventDefault();
+    tap();
+  });
+  lab.mic.onOnset((o) => { if ($("input").value === "mic") tap(o.time); });
+
+  async function start() {
+    if (running) { userStopped = true; lab.clock.stop(); return; }
+    const mic = $("input").value === "mic";
+    if (mic) {
+      try { await lab.mic.start(); }
+      catch (error) { $("live").textContent = `${error.message} Switch to tapping under Advanced.`; return; }
+    }
+    expected = []; played = []; userStopped = false; running = true;
+    $("start").textContent = "Stop";
+    $("pad").disabled = mic;
+    $("pad").textContent = mic ? "Listening: clap or play on the beat" : "Tap the beat (Space)";
+    $("results").hidden = true;
+    lab.clock.setRange({ from: 0, bars: Number($("bars").value), repeat: 1 });
+    await lab.clock.start({ countIn: 1 });
+  }
+  $("start").addEventListener("click", start);
+
+  lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, ui }) => {
+    if (!running) return;
+    if (countingIn) { ui(() => ($("live").textContent = `Count-in: ${beat + 1}`)); return; }
+    const bars = Number($("bars").value);
+    const silent = $("dropout").checked && bar >= bars / 2;
+    if (!silent) lab.sound.click(time, { accent: beat === 0 });
+    const p = $("pattern").value;
+    if (p === "beats") expected.push({ time, bar, id: bar * BEATS + beat });
+    else if (p === "twofour" && beat % 2 === 1) expected.push({ time, bar, id: bar * BEATS + beat });
+    else if (p === "offbeats") expected.push({ time: time + 30 / bpm, bar, id: bar * BEATS + beat });
+    ui(() => {
+      if (beat === 0) $("live").textContent = silent ? `Bar ${bar + 1}: click is out, keep going` : `Bar ${bar + 1} of ${bars}`;
+    });
+  });
+
+  lab.clock.on("stop", () => {
+    if (!running) return;
+    running = false;
+    $("start").textContent = "Start";
+    $("pad").disabled = true;
+    if ($("input").value === "mic") lab.mic.stop();
+    if (userStopped) { $("live").textContent = "Stopped. Press Start for a full round."; return; }
+    setTimeout(finish, 400);
+  });
+
+  function finish() {
+    const spb = 60 / (lab.clock.bpm * lab.clock.speed);
+    const r = lab.score.match(expected, played, { missMs: Math.min(150, spb * 200) });
+    $("results").hidden = false;
+    $("score").textContent = r.score;
+    $("avg").textContent = r.matched ? `${Math.round(r.meanAbsOffsetMs)} ms` : "–";
+    $("chart").replaceChildren(...r.results.map((res, i) => {
+      const col = document.createElement("div");
+      col.className = "col";
+      if (i > 0 && res.bar !== r.results[i - 1].bar) col.classList.add("bar-start");
+      const bar = document.createElement("i");
+      if (res.offsetMs === null) { col.classList.add("missed"); col.title = "missed"; }
+      else {
+        const h = Math.max(2, Math.min(50, Math.abs(res.offsetMs) / 100 * 50));
+        bar.style.height = `${h}%`;
+        bar.style[res.offsetMs > 0 ? "top" : "bottom"] = "50%";
+        if (res.rating === "good") col.classList.add("good");
+        col.title = `${Math.abs(Math.round(res.offsetMs))} ms ${res.offsetMs < 0 ? "early" : "late"}`;
+      }
+      col.append(bar);
+      return col;
+    }));
+    let text;
+    if (!r.matched) text = "No taps were heard. Try again, or check the input under Advanced.";
+    else {
+      const lean = r.tendency === "centered" ? "You were right in the middle of the beat." : `You tend to be ${r.tendency} (about ${Math.abs(Math.round(r.meanOffsetMs))} ms on average).`;
+      text = `${r.good} of ${r.notes} spot on, ${r.missed} missed, ${r.extra} extra. ${lean}`;
+    }
+    $("verdict").textContent = text;
+    lab.announce(`Score ${r.score}. ${text}`);
+    $("live").textContent = "Press Start for another round.";
+    if (r.matched) {
+      rounds += 1; totalScore += r.score; topScore = Math.max(topScore, r.score);
+      if (r.score > (bests[key()] ?? 0)) bests[key()] = r.score;
+      showBest();
+      lab.save(prefs());
+      lab.result({
+        summary: `${rounds} rounds, average score ${Math.round(totalScore / rounds)}, best ${topScore}`,
+        attempts: rounds,
+        measurements: { "best score": topScore, "average ms off": Math.round(r.meanAbsOffsetMs), "BPM": Math.round(lab.clock.bpm) },
+      });
+    }
+  }
+</script>

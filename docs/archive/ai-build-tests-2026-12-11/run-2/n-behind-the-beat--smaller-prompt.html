@@ -1,0 +1,261 @@
+<script type="application/lab-manifest">
+{
+  "id": "behind-the-beat-ce589c",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Behind the Beat",
+  "description": "Practise playing slightly behind the click for a laid-back feel. Tap or clap along and see your average offset in milliseconds, how steady you are, and how close you are to your target.",
+  "category": "Rhythm",
+  "instructions": "Set how far behind the beat you want to sit (for example 20 ms). Press Start, listen to the one-bar count-in, then tap the pad (or press Space) or clap with the microphone on, using headphones so the mic does not hear the click. The big number is your average offset over the last 16 hits: positive is behind the click, negative is ahead. Steadiness is how much your hits scatter around your own average. Aim to land inside the shaded target zone and keep the scatter small. Try 'Beats 2 and 4' to feel it like a backbeat.",
+  "permissions": [
+    "microphone"
+  ],
+  "settings": [
+    {
+      "key": "bpm",
+      "label": "Tempo",
+      "type": "number",
+      "default": 80,
+      "min": 40,
+      "max": 200,
+      "unit": "BPM"
+    },
+    {
+      "key": "target",
+      "label": "Target (ms behind; negative = ahead)",
+      "type": "number",
+      "default": 20,
+      "min": -40,
+      "max": 100,
+      "unit": "ms"
+    },
+    {
+      "key": "window",
+      "label": "Target zone \u00b1",
+      "type": "number",
+      "default": 10,
+      "min": 3,
+      "max": 40,
+      "unit": "ms"
+    },
+    {
+      "key": "beats",
+      "label": "Play on",
+      "type": "select",
+      "default": "all",
+      "options": [
+        {
+          "value": "all",
+          "label": "Every beat"
+        },
+        {
+          "value": "backbeat",
+          "label": "Beats 2 and 4"
+        }
+      ]
+    },
+    {
+      "key": "mic",
+      "label": "Clap with the microphone",
+      "type": "boolean",
+      "default": false
+    }
+  ]
+}
+</script>
+
+<style>
+  .tool { display: grid; gap: var(--lab-space-3); justify-items: center; }
+  .tool > * { width: 100%; }
+  .top { display: grid; gap: var(--lab-space-1); justify-items: center; }
+  .readout-wrap { text-align: center; }
+  .unit { font-size: var(--lab-text-sm); }
+  .track {
+    position: relative; height: 44px; border-radius: var(--lab-radius-sm);
+    background: var(--lab-sunken); border: 1px solid var(--lab-line); overflow: hidden;
+  }
+  .track .zero { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--lab-line-strong); }
+  .track .zone { position: absolute; top: 0; bottom: 0; background: var(--lab-accent); opacity: 0.22; }
+  .track .dot {
+    position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px;
+    border-radius: 50%; background: var(--lab-ink); opacity: 0.35;
+  }
+  .track .dot.new { opacity: 1; background: var(--lab-accent); }
+  .scale { display: flex; justify-content: space-between; font-size: var(--lab-text-xs); }
+  .pad { min-height: 84px; font-size: var(--lab-text-xl, 1.25rem); }
+  .lab-settings { --lab-settings-min: 160px; }
+  @media (max-width: 520px) {
+    .tool { gap: 8px; }
+    .pad { min-height: 72px; }
+    .track { height: 36px; }
+  }
+</style>
+
+<div class="tool">
+  <div class="top">
+    <lab-play-button clock count-in="1"></lab-play-button>
+    <div class="lab-feedback" id="feedback" role="status">Press Start. Tap or clap just after each click.</div>
+  </div>
+
+  <div class="readout-wrap">
+    <span class="lab-label">Average offset (last 16)</span>
+    <div class="lab-readout lab-readout-md lab-num" id="avg">–</div>
+    <span class="lab-muted unit" id="side">ms behind (+) / ahead (−)</span>
+  </div>
+
+  <div>
+    <div class="track" id="track" aria-hidden="true">
+      <div class="zone" id="zone"></div><div class="zero"></div>
+    </div>
+    <div class="scale lab-muted"><span>−100 ahead</span><span>click</span><span>+100 behind</span></div>
+  </div>
+
+  <div class="lab-stats">
+    <div><span class="lab-label">Steadiness</span><strong class="lab-num" id="sd">–</strong></div>
+    <div><span class="lab-label">Vs target</span><strong class="lab-num" id="vs">–</strong></div>
+    <div><span class="lab-label">Hits</span><strong class="lab-num" id="hits">0</strong></div>
+    <div><span class="lab-label">In zone</span><strong class="lab-num" id="zonepct">–</strong></div>
+  </div>
+
+  <button class="lab-pad pad" id="pad">Tap here (or Space)</button>
+
+  <div class="lab-card lab-settings">
+    <lab-tempo id="tempo" clock min="40" max="200" value="80"></lab-tempo>
+    <label><span class="lab-label">Target (ms behind)</span><input type="number" id="target" min="-40" max="100" step="5" value="20"></label>
+    <label><span class="lab-label">Target zone ±ms</span><input type="number" id="window" min="3" max="40" step="1" value="10"></label>
+    <label><span class="lab-label">Play on</span>
+      <select id="beats"><option value="all">Every beat</option><option value="backbeat">Beats 2 and 4</option></select>
+    </label>
+    <label><input type="checkbox" id="mic"> Clap with the microphone (use headphones)</label>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const RANGE = 100;       // ms shown each side of the click
+  const RECENT = 16;
+  let expected = [];
+  let played = [];
+  let latest = null;
+
+  const num = (id, fallback) => { const v = Number($(id).value); return Number.isFinite(v) ? v : fallback; };
+  const target = () => num("target", 20);
+  const zoneMs = () => Math.max(1, num("window", 10));
+  const pos = (ms) => 50 + (Math.max(-RANGE, Math.min(RANGE, ms)) / RANGE) * 50;
+  const signed = (n) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(Math.round(n))}`;
+
+  function drawZone() {
+    const lo = pos(target() - zoneMs()), hi = pos(target() + zoneMs());
+    $("zone").style.left = `${lo}%`;
+    $("zone").style.width = `${hi - lo}%`;
+  }
+
+  function persist() {
+    lab.save({ target: $("target").value, window: $("window").value, beats: $("beats").value, mic: $("mic").checked });
+  }
+
+  // Beats that count: every beat, or just 2 and 4.
+  lab.clock.onBeat(({ time, bar, beat, isDownbeat, ui }) => {
+    lab.sound.click(time, { accent: isDownbeat });
+    const counts = $("beats").value === "all" || beat === 1 || beat === 3;
+    if (counts) expected.push({ time, bar });
+    ui(() => {});
+  });
+
+  function update() {
+    const result = lab.score.match(expected, played, {
+      missMs: Math.min(200, (60 / lab.clock.bpm) * 400),
+      pitch: "ignore",
+      now: lab.clock.inputTime(),
+    });
+    const hits = result.results.filter((r) => r.offsetMs != null && r.rating !== "missed" && r.rating !== "pending");
+    const offsets = hits.map((r) => r.offsetMs);
+    const recent = offsets.slice(-RECENT);
+    $("hits").textContent = offsets.length;
+    $("track").querySelectorAll(".dot").forEach((d) => d.remove());
+    recent.forEach((ms, i) => {
+      const dot = document.createElement("div");
+      dot.className = "dot" + (i === recent.length - 1 ? " new" : "");
+      dot.style.left = `${pos(ms)}%`;
+      $("track").append(dot);
+    });
+    if (!recent.length) return;
+
+    const mean = recent.reduce((a, b) => a + b, 0) / recent.length;
+    const sd = Math.sqrt(recent.reduce((a, b) => a + (b - mean) ** 2, 0) / recent.length);
+    const diff = mean - target();
+    const inZone = offsets.filter((ms) => Math.abs(ms - target()) <= zoneMs()).length;
+    $("avg").textContent = signed(mean);
+    $("side").textContent = `ms ${mean >= 0 ? "behind" : "ahead of"} the click`;
+    $("sd").textContent = `±${Math.round(sd)} ms`;
+    $("vs").textContent = `${signed(diff)} ms`;
+    $("zonepct").textContent = `${Math.round((inZone / offsets.length) * 100)}%`;
+
+    const fb = $("feedback");
+    fb.classList.remove("lab-good", "lab-bad");
+    if (recent.length < 4) fb.textContent = "Keep going…";
+    else if (Math.abs(diff) <= zoneMs()) {
+      fb.textContent = sd > zoneMs() * 1.5 ? "Right place, but wobbly: aim for the same spot every time." : "In the pocket!";
+      fb.classList.add("lab-good");
+    } else if (diff > 0) { fb.textContent = `Too far behind: come forward about ${Math.round(diff)} ms.`; fb.classList.add("lab-bad"); }
+    else { fb.textContent = `Too early: lay back about ${Math.round(-diff)} ms.`; fb.classList.add("lab-bad"); }
+
+    latest = { mean: Math.round(mean), sd: Math.round(sd), count: offsets.length, inZone, missed: result.missed, extra: result.extra };
+    lab.result({
+      summary: `Averaged ${signed(mean)} ms (target ${signed(target())}), steady ±${Math.round(sd)} ms over ${offsets.length} hits`,
+      attempts: offsets.length,
+      correct: inZone,
+      measurements: { "average ms behind": Math.round(mean), "steadiness ms": Math.round(sd), "target ms": target() },
+    });
+  }
+
+  function onInput(time) {
+    if (!lab.clock.running) return;
+    played.push(time);
+    update();
+  }
+
+  const press = (event) => { event.preventDefault(); $("pad").classList.add("hit"); setTimeout(() => $("pad").classList.remove("hit"), 80); onInput(lab.clock.inputTime()); };
+  $("pad").addEventListener("pointerdown", press);
+  document.addEventListener("keydown", (event) => {
+    if (event.code === "Space" && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) press(event);
+  });
+
+  lab.mic.onOnset(({ time }) => { if ($("mic").checked) onInput(time); });
+  $("mic").addEventListener("change", async () => {
+    persist();
+    if ($("mic").checked) {
+      try { await lab.mic.start(); }
+      catch (error) { $("mic").checked = false; $("feedback").textContent = error.message; lab.announce(error.message); persist(); }
+    } else lab.mic.stop();
+  });
+
+  lab.clock.on("start", () => {
+    expected = []; played = []; latest = null;
+    $("avg").textContent = "–"; $("sd").textContent = "–"; $("vs").textContent = "–"; $("zonepct").textContent = "–"; $("hits").textContent = "0";
+    $("track").querySelectorAll(".dot").forEach((d) => d.remove());
+    $("feedback").classList.remove("lab-good", "lab-bad");
+    $("feedback").textContent = "Count-in, then play just after each click.";
+  });
+  lab.clock.on("stop", () => {
+    if (latest) {
+      update();
+      lab.announce(`Average ${signed(latest.mean)} milliseconds, steady within ${latest.sd}.`);
+    }
+  });
+
+  for (const id of ["target", "window"]) $(id).addEventListener("change", () => { drawZone(); persist(); if (played.length) update(); });
+  $("beats").addEventListener("change", persist);
+
+  lab.load().then((saved) => {
+    const s = lab.settings.preset ? { ...saved, ...lab.settings.values } : { ...lab.settings.values, ...saved };
+    lab.clock.bpm = Number(lab.settings.values.bpm) || 80;
+    $("target").value = s.target ?? 20;
+    $("window").value = s.window ?? 10;
+    $("beats").value = s.beats === "backbeat" ? "backbeat" : "all";
+    $("mic").checked = false; // the microphone needs a click each visit
+    if (s.mic === true && lab.settings.preset) $("feedback").textContent = "Tick “Clap with the microphone” to listen.";
+    drawZone();
+  });
+  drawZone();
+</script>

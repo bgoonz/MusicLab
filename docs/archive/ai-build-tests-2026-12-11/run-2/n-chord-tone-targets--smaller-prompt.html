@@ -1,0 +1,259 @@
+<script type="application/lab-manifest">
+{
+  "id": "guide-tone-landing-5eb587",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Guide-Tone Landing",
+  "description": "Improvise over a ii\u2013V\u2013I loop. Each chord's 3rd or 7th is shown a bar ahead, and the microphone checks whether you land on it on beat 1.",
+  "category": "Ear training",
+  "instructions": "Wear headphones. Press Play, and play freely over the band. In the bar before each chord, the target note appears: land on it on beat 1 of the new chord. The last bar of each loop is free, and the new targets show up in it. Start with 3rds only at a slow tempo, then try 7ths or a mix.",
+  "permissions": [
+    "microphone"
+  ],
+  "settings": [
+    {
+      "key": "key",
+      "label": "Key",
+      "type": "select",
+      "default": "C",
+      "options": [
+        "C",
+        "F",
+        "Bb",
+        "Eb",
+        "Ab",
+        "Db",
+        "Gb",
+        "B",
+        "E",
+        "A",
+        "D",
+        "G"
+      ]
+    },
+    {
+      "key": "target",
+      "label": "Target",
+      "type": "select",
+      "default": "3rd",
+      "options": [
+        {
+          "value": "3rd",
+          "label": "3rds"
+        },
+        {
+          "value": "7th",
+          "label": "7ths"
+        },
+        {
+          "value": "mix",
+          "label": "Mix of 3rds and 7ths"
+        }
+      ]
+    },
+    {
+      "key": "bpm",
+      "label": "Tempo",
+      "type": "number",
+      "default": 80,
+      "min": 50,
+      "max": 200,
+      "unit": "BPM"
+    }
+  ]
+}
+</script>
+
+<style>
+  .drill { display: grid; gap: var(--lab-space-4); }
+  .now { display: grid; justify-items: center; gap: var(--lab-space-1); min-height: 150px; align-content: center; }
+  .target { font-family: var(--lab-display); font-size: var(--lab-text-2xl); color: var(--lab-accent); min-height: 1.3em; }
+  .transport { display: grid; grid-template-columns: auto 1fr; gap: var(--lab-space-5); align-items: center; }
+  .bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--lab-space-1h); }
+  .bars div { padding: var(--lab-space-2); border-radius: var(--lab-radius-sm); background: var(--lab-surface-2); text-align: center; font-weight: 600; border: 2px solid transparent; }
+  .bars div.current { background: var(--lab-accent); color: var(--lab-accent-ink); }
+  .bars div.next { border-color: var(--lab-accent); }
+  .bars small { display: block; font-weight: 400; }
+  @media (max-width: 520px) {
+    .drill { gap: 8px; }
+    .now { min-height: 120px; }
+    .transport { grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
+  }
+</style>
+
+<div class="drill">
+  <div class="lab-card now">
+    <span class="lab-label" id="bar">Ready</span>
+    <strong class="lab-readout lab-readout-md" id="chord">–</strong>
+    <span class="target" id="target">Press Play</span>
+    <span class="lab-muted" id="next">&nbsp;</span>
+  </div>
+  <div class="bars" id="bars" aria-hidden="true"></div>
+  <div class="lab-feedback lab-quiet" id="feedback" role="status">&nbsp;</div>
+  <div class="lab-stats">
+    <div><span class="lab-label">Landed</span><strong class="lab-num" id="hits">0 / 0</strong></div>
+    <div><span class="lab-label">Streak</span><strong class="lab-num" id="streak">0</strong></div>
+    <div><span class="lab-label">Best</span><strong class="lab-num" id="best">0</strong></div>
+  </div>
+  <div class="lab-card transport">
+    <lab-play-button clock count-in="1"></lab-play-button>
+    <lab-tempo clock min="50" max="200" value="80"></lab-tempo>
+  </div>
+  <div class="lab-card lab-settings">
+    <label><span class="lab-label">Key</span>
+      <select id="key"></select></label>
+    <label><span class="lab-label">Target</span>
+      <select id="targetKind">
+        <option value="3rd">3rds</option>
+        <option value="7th">7ths</option>
+        <option value="mix">Mix</option>
+      </select></label>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const KEYS = ["C","F","Bb","Eb","Ab","Db","Gb","B","E","A","D","G"];
+  const NUMERALS = ["ii7", "V7", "I7"];
+  const pretty = (n) => n.replace(/b/g, "♭").replace(/#/g, "♯");
+  for (const k of KEYS) $("key").add(new Option(pretty(k), k));
+
+  let chords = []; // { symbol, notes }
+  let targets = []; // per chord: { kind, note, pc }
+  let pending = {}; // bar → { time, target, chord }
+  let readings = []; // { time, pc }
+  let hits = 0, tries = 0, streak = 0, best = 0;
+  let missed = new Set(), good = new Set();
+
+  const band = lab.band({ chords: ["Dm7", "G7", "Cmaj7", "Cmaj7"], style: "medium swing", bass: "walking",
+    instrument: "electric-piano", bassInstrument: "acoustic-bass" });
+  lab.sound.load("electric-piano", "acoustic-bass", "drums");
+
+  function buildChords() {
+    const key = $("key").value;
+    chords = NUMERALS.map((n) => {
+      const r = lab.theory.numeral(n, key);
+      return { symbol: r.chord, notes: r.notes };
+    });
+    band.set({ chords: [chords[0].symbol, chords[1].symbol, chords[2].symbol, chords[2].symbol] });
+    $("bars").replaceChildren(...[0, 1, 2, 3].map((i) => {
+      const d = document.createElement("div");
+      d.innerHTML = `${pretty(chords[Math.min(i, 2)].symbol)}<small>${i === 3 ? "free" : ""}</small>`;
+      return d;
+    }));
+  }
+
+  function rollTargets() {
+    const kind = $("targetKind").value;
+    targets = chords.map((c) => {
+      const k = kind === "mix" ? lab.random.pick(["3rd", "7th"]) : kind;
+      const note = k === "3rd" ? c.notes[1] : c.notes[3];
+      return { kind: k, note, pc: lab.theory.Note.chroma(note) };
+    });
+  }
+
+  lab.mic.onPitch((r) => {
+    if (r.clarity !== undefined && r.clarity < 0.8) return;
+    readings.push({ time: r.time, pc: ((r.midi % 12) + 12) % 12, name: lab.theory.Note.pitchClass(r.note) });
+    if (readings.length > 400) readings.splice(0, 200);
+  });
+
+  function judge(item) {
+    const beat = 60 / (lab.clock.bpm * lab.clock.speed);
+    const inWin = readings.filter((r) => r.time >= item.time - 0.12 && r.time <= item.time + beat * 0.45);
+    const counts = new Map();
+    for (const r of inWin) counts.set(r.pc, (counts.get(r.pc) || 0) + 1);
+    let top = null;
+    for (const [pc, n] of counts) if (!top || n > top.n) top = { pc, n, name: inWin.find((r) => r.pc === pc).name };
+    const label = `${item.target.kind} of ${item.chord}`;
+    tries++;
+    let text, ok = false;
+    if (!top || top.n < 2) text = `Nothing clear heard on beat 1 (${label}).`;
+    else if (top.pc === item.target.pc) { ok = true; text = `✓ Landed ${pretty(item.target.note)}, the ${label}.`; }
+    else text = `✗ You played ${pretty(top.name)}; the ${label} is ${pretty(item.target.note)}.`;
+    if (ok) { hits++; streak++; best = Math.max(best, streak); good.add(label); }
+    else { streak = 0; missed.add(label); }
+    $("feedback").textContent = text;
+    $("feedback").classList.toggle("lab-good", ok);
+    $("feedback").classList.toggle("lab-bad", !ok);
+    lab.announce(text);
+    $("hits").textContent = `${hits} / ${tries}`;
+    $("streak").textContent = streak;
+    $("best").textContent = best;
+    lab.result({
+      summary: `Landed ${hits} of ${tries} guide tones, best streak ${best}`,
+      attempts: tries, correct: hits,
+      measurements: { "best streak": best, "tempo BPM": Math.round(lab.clock.bpm) },
+      missed: [...missed].slice(0, 30), correctItems: [...good].slice(0, 60),
+    });
+    lab.save({ key: $("key").value, target: $("targetKind").value, bpm: Math.round(lab.clock.bpm), best });
+  }
+
+  function showTarget(i, isNext) {
+    const t = targets[i], c = chords[i];
+    $("target").textContent = `${isNext ? "Next: land on" : "Land on"} ${pretty(t.note)} (${t.kind})`;
+    $("next").textContent = isNext ? `on beat 1 of ${pretty(c.symbol)}` : "";
+  }
+
+  lab.clock.onBeat(({ time, bar, beat, countingIn, ui }) => {
+    if (countingIn) {
+      if (!targets.length) rollTargets();
+      ui(() => { $("bar").textContent = "Count-in"; $("chord").textContent = String(beat + 1); showTarget(0, true); });
+      return;
+    }
+    const idx = ((bar % 4) + 4) % 4;
+    if (beat === 0) {
+      if (idx === 0 && bar > 0 && bar % 4 === 0) { /* targets were rolled in the free bar */ }
+      if (idx === 3) rollTargets();
+      if (idx < 3) pending[bar] = { time, target: targets[idx], chord: chords[idx].symbol };
+      ui(() => {
+        [...$("bars").children].forEach((d, i) => {
+          d.classList.toggle("current", i === idx);
+          d.classList.toggle("next", i === (idx + 1) % 4);
+        });
+        $("bar").textContent = `Bar ${idx + 1} of 4`;
+        $("chord").textContent = pretty(chords[Math.min(idx, 2)].symbol);
+        if (idx === 3) { showTarget(0, true); $("bar").textContent = "Free bar: next chorus targets"; }
+        else if (idx === 0) showTarget(0, false);
+      });
+    }
+    if (beat === 2 && idx < 2) ui(() => showTarget(idx + 1, true));
+    if (beat === 2 && idx === 2) ui(() => { $("target").textContent = "Free bar next"; $("next").textContent = " "; });
+    if (beat === 2 && pending[bar]) {
+      const item = pending[bar]; delete pending[bar];
+      ui(() => judge(item));
+    }
+  }, { duringCountIn: true });
+
+  lab.clock.on("start", () => {
+    pending = {}; readings = [];
+    buildChords(); rollTargets();
+  });
+  lab.clock.on("stop", () => {
+    pending = {};
+    $("bar").textContent = "Ready"; $("chord").textContent = "–";
+    $("target").textContent = "Press Play"; $("next").textContent = " ";
+    [...$("bars").children].forEach((d) => d.classList.remove("current", "next"));
+  });
+
+  document.querySelector("lab-play-button").addEventListener("click", async () => {
+    if (lab.mic.active) return;
+    try { await lab.mic.start(); }
+    catch (e) { $("feedback").textContent = e.message; lab.announce(e.message); }
+  });
+  for (const id of ["key", "targetKind"]) $(id).addEventListener("change", () => {
+    buildChords(); rollTargets();
+    lab.save({ key: $("key").value, target: $("targetKind").value, bpm: Math.round(lab.clock.bpm), best });
+  });
+
+  lab.load().then((saved) => {
+    const s = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    $("key").value = s.key;
+    $("targetKind").value = s.target;
+    lab.clock.bpm = Number(s.bpm);
+    best = saved?.best || 0;
+    $("best").textContent = best;
+    buildChords(); rollTargets();
+  });
+  buildChords(); rollTargets();
+</script>

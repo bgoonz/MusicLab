@@ -1,0 +1,433 @@
+<script type="application/lab-manifest">
+{
+  "id": "interval-naming-worksheet-49dcda",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Interval Naming Worksheet",
+  "description": "Make a printable worksheet of 12 random intervals on the treble staff to name, with an answer key on a second page. Save it as a PDF.",
+  "category": "Theory",
+  "instructions": "Press New worksheet for a fresh set of 12 intervals, or type a worksheet number to get the same one again. Switch to Answer key to check it on screen, then Save PDF: page 1 is the worksheet, page 2 is the key. Print at actual size (100%).",
+  "permissions": [
+    "export"
+  ],
+  "settings": [
+    {
+      "key": "size",
+      "label": "Largest interval",
+      "type": "select",
+      "default": "octave",
+      "options": [
+        {
+          "value": "fifth",
+          "label": "Up to a 5th"
+        },
+        {
+          "value": "octave",
+          "label": "Up to an octave"
+        }
+      ]
+    },
+    {
+      "key": "quality",
+      "label": "Qualities",
+      "type": "select",
+      "default": "basic",
+      "options": [
+        {
+          "value": "basic",
+          "label": "Major, minor and perfect"
+        },
+        {
+          "value": "altered",
+          "label": "Also augmented and diminished"
+        }
+      ]
+    },
+    {
+      "key": "accidentals",
+      "label": "Sharps and flats",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "format",
+      "label": "Notes",
+      "type": "select",
+      "default": "harmonic",
+      "options": [
+        {
+          "value": "harmonic",
+          "label": "Together (harmonic)"
+        },
+        {
+          "value": "melodic",
+          "label": "One after another (melodic)"
+        },
+        {
+          "value": "mixed",
+          "label": "Mixed"
+        }
+      ]
+    },
+    {
+      "key": "page",
+      "label": "Page size",
+      "type": "select",
+      "default": "letter",
+      "options": [
+        {
+          "value": "letter",
+          "label": "Letter"
+        },
+        {
+          "value": "a4",
+          "label": "A4"
+        }
+      ]
+    },
+    {
+      "key": "title",
+      "label": "Title",
+      "type": "text",
+      "default": "Name the Intervals",
+      "maxLength": 60
+    },
+    {
+      "key": "seed",
+      "label": "Worksheet number",
+      "type": "number",
+      "default": 1,
+      "min": 1,
+      "max": 99999
+    }
+  ]
+}
+</script>
+
+<style>
+  .ws { display: grid; gap: var(--lab-space-3); max-width: 560px; margin: 0 auto; }
+  .ws .lab-settings { --lab-settings-min: 150px; }
+  .actions { display: flex; flex-wrap: wrap; gap: var(--lab-space-2); justify-content: center; align-items: center; }
+  .sheet { display: flex; justify-content: center; }
+  .sheet svg {
+    display: block; width: 100%; max-width: 420px; height: auto;
+    background: var(--lab-surface); color: var(--lab-ink);
+    border: 1px solid var(--lab-line); border-radius: var(--lab-radius-xs);
+    box-shadow: var(--lab-shadow);
+  }
+  .sheet svg .nh { fill: var(--lab-surface); }
+  .summary { margin: 0; text-align: center; font-size: var(--lab-text-sm); }
+  .glyph-source { position: absolute; left: -10000px; top: 0; width: 320px; visibility: hidden; }
+  @media (max-width: 520px) {
+    .ws { gap: 6px; }
+    .sheet svg { max-width: 250px; }
+    .actions > button { padding-inline: 10px; font-size: 14px; }
+  }
+</style>
+
+<div class="ws">
+  <div class="lab-settings">
+    <label><span class="lab-label">Largest interval</span>
+      <select id="size"><option value="fifth">Up to a 5th</option><option value="octave">Up to an octave</option></select></label>
+    <label><span class="lab-label">Qualities</span>
+      <select id="quality"><option value="basic">Major, minor, perfect</option><option value="altered">Also augmented, diminished</option></select></label>
+    <label><span class="lab-label">Notes</span>
+      <select id="format"><option value="harmonic">Together</option><option value="melodic">One after another</option><option value="mixed">Mixed</option></select></label>
+    <label><span class="lab-label">Page size</span>
+      <select id="page"><option value="letter">Letter</option><option value="a4">A4</option></select></label>
+    <label><span class="lab-label">Worksheet number</span>
+      <input type="number" id="seed" min="1" max="99999" value="1" inputmode="numeric" /></label>
+    <label class="lab-wide"><span class="lab-label">Title</span>
+      <input type="text" id="title" maxlength="60" value="Name the Intervals" /></label>
+    <label class="lab-wide"><input type="checkbox" id="accidentals" /> Allow sharps and flats</label>
+  </div>
+
+  <div class="actions">
+    <div class="lab-segmented" role="group" aria-label="Page to show" id="views">
+      <button type="button" data-view="sheet" aria-pressed="true">Worksheet</button>
+      <button type="button" data-view="key" aria-pressed="false">Answer key</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="sheet" role="img" aria-label="Preview of the worksheet"></div>
+  <p class="summary lab-muted" id="summary"></p>
+
+  <div class="actions">
+    <button id="new">New worksheet</button>
+    <button class="lab-primary" id="save">Save PDF</button>
+  </div>
+  <div class="lab-feedback lab-quiet" id="status" role="status"></div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const { Note } = lab.theory;
+  const LETTERS = "CDEFGAB";
+  const stepOf = (name) => { const n = Note.get(name); return n.oct * 7 + LETTERS.indexOf(n.letter); };
+  const metrics = lab.pdf();
+
+  const BASIC = ["2m", "2M", "3m", "3M", "4P", "5P", "6m", "6M", "7m", "7M", "8P"];
+  const ALTERED = ["2A", "3d", "4d", "4A", "5d", "5A", "6A", "7d"];
+  const NATURALS = ["C", "D", "E", "F", "G", "A", "B"];
+  const WITH_ACC = [...NATURALS, "C#", "Db", "D#", "Eb", "F#", "Gb", "G#", "Ab", "A#", "Bb"];
+  const QUALITY = { M: "major", m: "minor", P: "perfect", A: "augmented", d: "diminished" };
+  const ORD = { 2: "2nd", 3: "3rd", 4: "4th", 5: "5th", 6: "6th", 7: "7th", 8: "octave" };
+  const shortName = (ivl) => ivl[1] + ivl[0];                     // "3M" -> "M3"
+  const fullName = (ivl) => `${QUALITY[ivl[1]]} ${ORD[ivl[0]]}`;  // "major 3rd"
+
+  let items = [];
+  let view = "sheet";
+  let seed = 1;
+  let savedCount = 0;
+
+  const opts = () => ({
+    size: $("size").value, quality: $("quality").value, acc: $("accidentals").checked,
+    format: $("format").value, page: $("page").value,
+    title: $("title").value.trim().slice(0, 60) || "Name the Intervals",
+  });
+
+  // ---- Making the 12 questions ---------------------------------------------------------------
+  function buildPool(o) {
+    const ivls = [...BASIC, ...(o.quality === "altered" ? ALTERED : [])]
+      .filter((i) => Number(i[0]) <= (o.size === "fifth" ? 5 : 8));
+    const roots = o.acc ? WITH_ACC : NATURALS;
+    const top = stepOf("C6");
+    const pool = [];
+    for (const ivl of ivls)
+      for (const pc of roots)
+        for (const oct of [4, 5]) {
+          const lower = pc + oct;
+          const upper = Note.transpose(lower, ivl);
+          const u = Note.get(upper), l = Note.get(lower);
+          if (u.empty || Math.abs(u.alt) > 1) continue;
+          if (!o.acc && (u.alt || l.alt)) continue;
+          if (stepOf(lower) < stepOf("C4") || stepOf(upper) > top) continue;
+          pool.push({ ivl, lower, upper });
+        }
+    return pool;
+  }
+
+  function generate() {
+    const o = opts();
+    const byKind = new Map();
+    for (const p of buildPool(o)) {
+      if (!byKind.has(p.ivl)) byKind.set(p.ivl, []);
+      byKind.get(p.ivl).push(p);
+    }
+    const kinds = [...byKind.keys()];
+    const rng = lab.random.seeded(String(seed));
+    const counts = Object.fromEntries(kinds.map((k) => [k, 0]));
+    const used = new Set();
+    let last = null;
+    items = [];
+    for (let n = 1; n <= 12; n++) {
+      const min = Math.min(...kinds.map((k) => counts[k]));
+      let cands = kinds.filter((k) => counts[k] === min && k !== last);
+      if (!cands.length) cands = kinds.filter((k) => counts[k] === min);
+      const kind = rng.pick(cands);
+      const fresh = byKind.get(kind).filter((e) => !used.has(e.lower + e.upper));
+      const e = rng.pick(fresh.length ? fresh : byKind.get(kind));
+      counts[kind]++; last = kind; used.add(e.lower + e.upper);
+      const harmonic = o.format === "harmonic" || (o.format === "mixed" && rng.chance(0.5));
+      items.push({ n, ivl: kind, short: shortName(kind), full: fullName(kind), lower: e.lower, upper: e.upper, harmonic });
+    }
+  }
+
+  // ---- Clef drawing, copied from notation rendered off screen ----------------------------------
+  let clef = null;
+  async function loadClef() {
+    const box = document.createElement("div");
+    box.className = "glyph-source";
+    box.setAttribute("aria-hidden", "true");
+    document.body.append(box);
+    try {
+      await lab.notation.render(box, "X:1\nL:1/4\nK:C clef=treble\nx4|\n");
+      const top = box.querySelector(".abcjs-top-line");
+      const second = top?.nextElementSibling;
+      const group = box.querySelector(".abcjs-clef");
+      if (top && second && group) {
+        const a = top.getBBox(), b = second.getBBox();
+        clef = {
+          paths: [...group.querySelectorAll("path")].map((p) => p.getAttribute("d")).filter(Boolean),
+          left: a.x, top: a.y + a.height / 2, space: b.y + b.height / 2 - (a.y + a.height / 2),
+        };
+      }
+    } catch { /* the staves still work without a clef drawing */ }
+    box.remove();
+  }
+
+  // ---- One page as SVG markup in points, used for the preview and the PDF --------------------
+  const f = (n) => String(Math.round(n * 100) / 100);
+  const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+  function sheetMarkup(isKey, ink, min) {
+    const o = opts();
+    const [W, H] = o.page === "a4" ? [595.28, 841.89] : [612, 792];
+    const out = [];
+    const mw = (w) => f(Math.max(w, min));
+    const line = (x1, y1, x2, y2, w) =>
+      out.push(`<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${ink}" stroke-width="${mw(w)}"/>`);
+    const text = (x, y, t, size, { bold = false, anchor = "start" } = {}) =>
+      out.push(`<text x="${f(x)}" y="${f(y)}" font-family="Helvetica, Arial, sans-serif" font-size="${f(size)}"${bold ? ' font-weight="bold"' : ""} text-anchor="${anchor}" fill="${ink}">${esc(t)}</text>`);
+
+    // Header
+    text(W / 2, 52, isKey ? `${o.title}: Answer key` : o.title, 20, { bold: true, anchor: "middle" });
+    if (isKey) {
+      text(W / 2, 78, "Intervals are named by quality and size: M3 = major 3rd, P5 = perfect 5th.", 10, { anchor: "middle" });
+    } else {
+      const nameW = metrics.textWidth("Name", { size: 10 }), dateW = metrics.textWidth("Date", { size: 10 });
+      const split = 48 + (W - 96) * 0.64;
+      text(48, 78, "Name", 10); line(48 + nameW + 6, 79.5, split - 18, 79.5, 0.6);
+      text(split, 78, "Date", 10); line(split + dateW + 6, 79.5, W - 48, 79.5, 0.6);
+      text(W / 2, 98, "Name each interval (for example M3 or P5). M major, m minor, P perfect, A augmented, d diminished.", 8.5, { anchor: "middle" });
+    }
+
+    const s = 6.5, cw = (W - 96) / 2, top0 = 112, rowH = (H - top0 - 40) / 6;
+    const rx = 0.7 * s, ry = 0.5 * s;
+
+    function accidental(kind, cx, cy) {
+      if (kind === 1) {
+        for (const dx of [-0.22, 0.22]) line(cx + dx * s, cy - 1.2 * s, cx + dx * s, cy + 1.2 * s, 0.1 * s);
+        line(cx - 0.55 * s, cy + 0.15 * s, cx + 0.55 * s, cy - 0.25 * s, 0.28 * s);
+        line(cx - 0.55 * s, cy + 0.65 * s, cx + 0.55 * s, cy + 0.25 * s, 0.28 * s);
+      } else {
+        line(cx - 0.2 * s, cy - 1.7 * s, cx - 0.2 * s, cy + 0.55 * s, 0.12 * s);
+        out.push(`<path d="M${f(cx - 0.2 * s)} ${f(cy + 0.55 * s)} C${f(cx + 0.9 * s)} ${f(cy - 0.05 * s)} ${f(cx + 0.8 * s)} ${f(cy - 0.85 * s)} ${f(cx - 0.2 * s)} ${f(cy - 0.3 * s)}" fill="none" stroke="${ink}" stroke-width="${mw(0.16 * s)}"/>`);
+      }
+    }
+
+    items.forEach((item, i) => {
+      const x0 = 48 + (i % 2) * cw, y0 = top0 + Math.floor(i / 2) * rowH;
+      const lx = x0 + 16, rxEnd = x0 + cw - 14;
+      const staffTop = y0 + 34, staffBottom = staffTop + 4 * s;
+      const yOf = (step) => staffBottom - (step - 30) * s / 2;
+      text(x0, y0 + 16, `${item.n}.`, 11, { bold: true });
+      for (let k = 0; k < 5; k++) line(lx, staffTop + k * s, rxEnd, staffTop + k * s, 0.6);
+      if (clef) {
+        const k = s / clef.space;
+        out.push(`<g fill="${ink}" transform="translate(${f(lx)} ${f(staffTop)}) scale(${f(k * 1000) / 1000}) translate(${f(-clef.left)} ${f(-clef.top)})">${clef.paths.map((d) => `<path d="${d}"/>`).join("")}</g>`);
+      }
+      // Notes: [{ name, x }]
+      const lo = Note.get(item.lower), up = Note.get(item.upper);
+      const sl = stepOf(item.lower), su = stepOf(item.upper);
+      let notes;
+      if (item.harmonic) {
+        const cx = lx + 17 * s;
+        notes = [{ n: lo, step: sl, x: cx }, { n: up, step: su, x: cx + (su - sl === 1 ? 1.96 * rx : 0) }];
+      } else {
+        notes = [{ n: lo, step: sl, x: lx + 11 * s }, { n: up, step: su, x: lx + 24 * s }];
+      }
+      for (const nt of notes) {
+        for (let st = 28; st >= nt.step; st -= 2) line(nt.x - 1.2 * s, yOf(st), nt.x + 1.2 * s, yOf(st), 0.6);
+        for (let st = 40; st <= nt.step; st += 2) line(nt.x - 1.2 * s, yOf(st), nt.x + 1.2 * s, yOf(st), 0.6);
+      }
+      for (const nt of notes)
+        out.push(`<ellipse class="nh" cx="${f(nt.x)}" cy="${f(yOf(nt.step))}" rx="${f(rx)}" ry="${f(ry)}" fill="#ffffff" stroke="${ink}" stroke-width="${mw(0.2 * s)}"/>`);
+      const both = lo.alt && up.alt && su - sl < 6;
+      const baseX = item.harmonic ? notes[0].x : null;
+      notes.forEach((nt, idx) => {
+        if (!nt.n.alt) return;
+        const ref = baseX ?? nt.x;
+        const extra = item.harmonic && both && idx === 1 ? 1.3 * s : 0;
+        accidental(nt.n.alt, ref - rx - 0.9 * s - extra, yOf(nt.step));
+      });
+      // Answer line, with the answer written on it in the key
+      const lineY = staffBottom + 4.4 * s;
+      line(lx, lineY, rxEnd - 40, lineY, 0.6);
+      if (isKey) {
+        text(lx + 4, lineY - 3, item.short, 13, { bold: true });
+        text(lx + 4 + metrics.textWidth(item.short, { size: 13, bold: true }) + 8, lineY - 3, item.full, 9);
+      }
+    });
+
+    text(W / 2, H - 22, `Worksheet ${seed}`, 8, { anchor: "middle" });
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(W)} ${f(H)}" width="${f(W)}" height="${f(H)}">${out.join("")}</svg>`;
+  }
+
+  // ---- Screen ------------------------------------------------------------------------------
+  function render() {
+    const o = opts();
+    const [W] = o.page === "a4" ? [595.28] : [612];
+    const shown = Math.min($("sheet").clientWidth || 300, 420);
+    $("sheet").innerHTML = sheetMarkup(view === "key", "currentColor", 0.8 * (W / shown));
+    $("sheet").setAttribute("aria-label", view === "key" ? "Preview of the answer key" : "Preview of the worksheet");
+    $("summary").textContent = `12 intervals · worksheet ${seed} · ${view === "key" ? "answer key" : "worksheet"}`;
+  }
+
+  const persist = () => lab.save({ ...opts(), accidentals: opts().acc, seed });
+  let timer = 0;
+  function changed(regen = true) {
+    if (regen) generate();
+    render();
+    $("status").textContent = "";
+    clearTimeout(timer);
+    timer = setTimeout(persist, 500);
+  }
+
+  for (const id of ["size", "quality", "format", "page", "accidentals"])
+    $(id).addEventListener("change", () => changed());
+  $("title").addEventListener("input", () => changed(false));
+  $("seed").addEventListener("change", () => {
+    seed = Math.min(99999, Math.max(1, Math.round(Number($("seed").value) || 1)));
+    $("seed").value = seed;
+    changed();
+  });
+  $("new").addEventListener("click", () => {
+    seed = lab.random.int(1, 99999);
+    $("seed").value = seed;
+    changed();
+    lab.announce(`New worksheet ${seed}`);
+  });
+  for (const b of $("views").children)
+    b.addEventListener("click", () => {
+      view = b.dataset.view;
+      for (const x of $("views").children) x.setAttribute("aria-pressed", String(x === b));
+      render();
+    });
+  new ResizeObserver(() => render()).observe($("sheet"));
+
+  // ---- Saving: page 1 the worksheet, page 2 the key, from the same list ------------------------
+  $("save").addEventListener("click", async () => {
+    const o = opts();
+    const doc = lab.pdf({ size: o.page, title: o.title });
+    doc.svg(sheetMarkup(false, "black", 0), { x: 0, y: 0, width: doc.width });
+    doc.page();
+    doc.svg(sheetMarkup(true, "black", 0), { x: 0, y: 0, width: doc.width });
+    $("save").disabled = true;
+    try {
+      const { saved, name } = await lab.export({ name: `${o.title} ${seed}`, type: "pdf", data: doc.bytes() });
+      if (saved) {
+        savedCount += 1;
+        $("status").textContent = `Saved ${name}. Print it at actual size (100%).`;
+        lab.result({
+          summary: `Saved worksheet ${seed} with its answer key`,
+          reps: savedCount,
+          measurements: { worksheets: savedCount },
+        });
+      } else {
+        $("status").textContent = "Not saved.";
+      }
+    } catch (error) {
+      $("status").textContent = `Couldn't save: ${error.message}`;
+    } finally {
+      $("save").disabled = false;
+    }
+  });
+
+  // ---- Start --------------------------------------------------------------------------------
+  lab.load().then(async (saved) => {
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...(saved ?? {}) };
+    $("size").value = start.size;
+    $("quality").value = start.quality;
+    $("format").value = start.format;
+    $("page").value = start.page;
+    $("accidentals").checked = !!start.accidentals;
+    $("title").value = start.title || "Name the Intervals";
+    seed = lab.settings.preset || saved?.seed ? Number(start.seed) || 1 : lab.random.int(1, 99999);
+    $("seed").value = seed;
+    generate();
+    render();
+    await loadClef();
+    render();
+  });
+</script>

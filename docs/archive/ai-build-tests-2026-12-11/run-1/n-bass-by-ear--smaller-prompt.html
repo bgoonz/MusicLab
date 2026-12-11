@@ -1,0 +1,409 @@
+<script type="application/lab-manifest">
+{
+  "id": "bass-line-echo-a04a31",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Bass Line Echo",
+  "description": "A band plays a two-chord vamp with a simple bass line. Then the bass drops out and you sing or play the line back while the microphone shows which notes you matched.",
+  "category": "Play-along",
+  "instructions": "Wear headphones so the microphone hears only you. Press Start: for two bars you hear the band with its bass line, then the bass mutes for two bars and you sing or play that line back (any octave counts, so singers can go up an octave). Each note turns green when you match it and red if it was wrong or missed. Start with Roots at a slow tempo, then try the fuller lines.",
+  "permissions": [
+    "microphone"
+  ],
+  "settings": [
+    {
+      "key": "vamp",
+      "label": "Vamp",
+      "type": "select",
+      "default": "dm-g",
+      "options": [
+        {
+          "value": "dm-g",
+          "label": "Dm7 \u2013 G7"
+        },
+        {
+          "value": "am-d",
+          "label": "Am7 \u2013 D7"
+        },
+        {
+          "value": "c-f",
+          "label": "C \u2013 F"
+        },
+        {
+          "value": "em-a",
+          "label": "Em7 \u2013 A7"
+        },
+        {
+          "value": "cm-f",
+          "label": "Cm7 \u2013 F7"
+        }
+      ]
+    },
+    {
+      "key": "line",
+      "label": "Bass line",
+      "type": "select",
+      "default": "roots",
+      "options": [
+        {
+          "value": "roots",
+          "label": "Roots (1 and 3)"
+        },
+        {
+          "value": "fifth",
+          "label": "Root, fifth, octave"
+        },
+        {
+          "value": "walk",
+          "label": "Walking (four a bar)"
+        }
+      ]
+    },
+    {
+      "key": "bpm",
+      "label": "Tempo",
+      "type": "number",
+      "default": 80,
+      "min": 50,
+      "max": 140,
+      "unit": "BPM"
+    },
+    {
+      "key": "groove",
+      "label": "Band",
+      "type": "select",
+      "default": "rock",
+      "options": [
+        {
+          "value": "rock",
+          "label": "Rock"
+        },
+        {
+          "value": "funk",
+          "label": "Funk"
+        },
+        {
+          "value": "bossa",
+          "label": "Bossa nova"
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+<style>
+  .echo { display: grid; gap: var(--lab-space-3); max-width: 760px; margin: 0 auto; }
+  .controls { display: grid; grid-template-columns: auto 1fr; gap: var(--lab-space-6); align-items: center; }
+  .phase { text-align: center; display: grid; gap: var(--lab-space-1); min-height: 84px; align-content: center;
+    border: 3px solid transparent; }
+  .phase[data-phase="listen"] { background: var(--lab-surface-2); }
+  .phase[data-phase="you"] { border-color: var(--lab-accent); background: var(--lab-accent-soft); }
+  .phase[data-phase="count"] { border-style: dashed; border-color: var(--lab-line); }
+  .bars { display: grid; grid-template-columns: 1fr 1fr; gap: var(--lab-space-2); }
+  .bar { display: grid; gap: var(--lab-space-1h); padding: var(--lab-space-2); border-radius: var(--lab-radius);
+    background: var(--lab-surface-2); }
+  .bar ol { display: flex; gap: var(--lab-space-1h); margin: 0; padding: 0; list-style: none; flex-wrap: wrap; }
+  .bar li { flex: 1 1 52px; display: grid; justify-items: center; min-height: 58px; align-content: center;
+    padding: var(--lab-space-1); border-radius: var(--lab-radius-sm); border: 2px solid transparent;
+    background: var(--lab-surface); }
+  .bar li strong { font-family: var(--lab-display); font-size: var(--lab-text-lg); }
+  .bar li small { font-size: var(--lab-text-xs); min-height: 1.2em; font-variant-numeric: tabular-nums; }
+  .bar li.now { border-color: var(--lab-accent); }
+  .bar li.next { border-color: var(--lab-line-strong); border-style: dashed; }
+  .bar li.good { border-color: var(--lab-good); }
+  .bar li.ok { border-color: var(--lab-warn); }
+  .bar li.bad { border-color: var(--lab-bad); }
+  .verdict { min-height: 2.6em; }
+  .lab-settings { --lab-settings-min: 150px; }
+  @media (max-width: 520px) {
+    .echo { gap: 8px; }
+    .controls { grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
+    .phase { min-height: 70px; }
+    .bar li { flex-basis: 40px; min-height: 52px; }
+  }
+</style>
+
+<div class="echo">
+  <div class="controls">
+    <lab-play-button id="play" clock count-in="1" play-label="Start" stop-label="Stop"></lab-play-button>
+    <lab-tempo clock min="50" max="140" value="80"></lab-tempo>
+  </div>
+  <div class="lab-card phase" id="phase" data-phase="ready">
+    <span class="lab-label" id="who">Ready</span>
+    <strong class="lab-readout lab-readout-sm" id="what">Press Start</strong>
+    <span class="lab-muted" id="detail">&nbsp;</span>
+  </div>
+  <div class="bars" id="bars" aria-label="The bass line"></div>
+  <div class="lab-feedback verdict" id="verdict" role="status"></div>
+  <div class="lab-stats">
+    <div><span class="lab-label">Rounds</span><strong id="rounds">0</strong></div>
+    <div><span class="lab-label">Last</span><strong id="last">–</strong></div>
+    <div><span class="lab-label">Best</span><strong id="best">–</strong></div>
+  </div>
+  <div class="lab-card lab-settings">
+    <label><span class="lab-label">Vamp</span>
+      <select id="vamp">
+        <option value="dm-g">Dm7 – G7</option>
+        <option value="am-d">Am7 – D7</option>
+        <option value="c-f">C – F</option>
+        <option value="em-a">Em7 – A7</option>
+        <option value="cm-f">Cm7 – F7</option>
+      </select></label>
+    <label><span class="lab-label">Bass line</span>
+      <select id="line">
+        <option value="roots">Roots (1 and 3)</option>
+        <option value="fifth">Root, fifth, octave</option>
+        <option value="walk">Walking (four a bar)</option>
+      </select></label>
+    <label><span class="lab-label">Band</span>
+      <select id="groove">
+        <option value="rock">Rock</option>
+        <option value="funk">Funk</option>
+        <option value="bossa">Bossa nova</option>
+      </select></label>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  // Chord roots are bass MIDI numbers; `third` is the semitones up to that chord's third.
+  const VAMPS = {
+    "dm-g": [{ sym: "Dm7", root: 38, third: 3 }, { sym: "G7", root: 43, third: 4 }],
+    "am-d": [{ sym: "Am7", root: 33, third: 3 }, { sym: "D7", root: 38, third: 4 }],
+    "c-f": [{ sym: "C", root: 36, third: 4 }, { sym: "F", root: 41, third: 4 }],
+    "em-a": [{ sym: "Em7", root: 40, third: 3 }, { sym: "A7", root: 45, third: 4 }],
+    "cm-f": [{ sym: "Cm7", root: 36, third: 3 }, { sym: "F7", root: 41, third: 4 }],
+  };
+  // [beat, offset in semitones (or "third"), length in beats]
+  const LINES = {
+    roots: [[0, 0, 1.5], [2, 0, 1.5]],
+    fifth: [[0, 0, 2], [2, 7, 1], [3, 12, 1]],
+    walk: [[0, 0, 1], [1, "third", 1], [2, 7, 1], [3, 9, 1]],
+  };
+  const pretty = (midi) =>
+    lab.theory.noteName(midi, { flats: true, octave: false }).replace(/^([A-G])b/, "$1♭").replace("#", "♯");
+  const median = (v) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)];
+
+  const band = lab.band({ chords: VAMPS["dm-g"].map((c) => c.sym), groove: "rock", bass: false,
+    instrument: "electric-piano" });
+  const bassPart = lab.parts.create("bassline", { instrument: "electric-bass" });
+  lab.sound.load("electric-bass", "electric-piano", "drums");
+
+  const wanted = () => ({ vamp: VAMPS[$("vamp").value], line: LINES[$("line").value] });
+  const noteMidi = (chord, n) => chord.root + (n[1] === "third" ? chord.third : n[1]);
+  let staged = wanted(), live = staged, state = null, mode = "ready";
+  let played = [], chips = [];
+  let rounds = 0, bestPct = null, matchedAll = 0, totalAll = 0, offsets = [];
+  const missedNames = new Set();
+
+  function showLine(target = live) {
+    $("bars").replaceChildren(...target.vamp.map((chord) => {
+      const bar = document.createElement("div");
+      bar.className = "bar";
+      const label = document.createElement("span");
+      label.className = "lab-label";
+      label.textContent = chord.sym;
+      const list = document.createElement("ol");
+      for (const n of target.line) {
+        const li = document.createElement("li");
+        li.innerHTML = "<strong></strong><small>&nbsp;</small>";
+        li.querySelector("strong").textContent = pretty(noteMidi(chord, n));
+        list.append(li);
+      }
+      bar.append(label, list);
+      return bar;
+    }));
+    chips = [...document.querySelectorAll(".bar li")];
+  }
+
+  function setPhase(who, what, detail, phase) {
+    $("who").textContent = who;
+    $("what").textContent = what;
+    $("detail").textContent = detail || " ";
+    $("phase").dataset.phase = phase;
+    mode = phase;
+  }
+
+  lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, ui }) => {
+    if (countingIn) { ui(() => setPhase("Count-in", String(beat + 1), "", "count")); return; }
+    if (beat !== 0) return;
+    const spb = 60 / bpm, slot = bar % 4;
+    if (slot === 0) {
+      finalize(state);
+      live = staged;
+      state = { expected: [], listen: [], spb, total: live.vamp.length * live.line.length };
+      played = [];
+      ui(() => { showLine(); });
+    }
+    if (slot === 3) {
+      staged = wanted();
+      band.set({ chords: staged.vamp.map((c) => c.sym) });
+    }
+    const chord = live.vamp[slot % 2];
+    if (slot < 2) {
+      for (const n of live.line) {
+        const t = time + n[0] * spb;
+        bassPart.note(noteMidi(chord, n), n[2] * spb * 0.9, t, { velocity: 0.9 });
+        state.listen.push({ time: t, end: t + n[2] * spb });
+      }
+      ui(() => setPhase("Listen", chord.sym, `Bass is playing · bar ${slot + 1} of 2`, "listen"));
+    } else {
+      if (slot === 2) {
+        live.vamp.forEach((c, b) => {
+          for (const n of live.line)
+            state.expected.push({ time: time + (b * 4 + n[0]) * spb, pitch: noteMidi(c, n) });
+        });
+      }
+      ui(() => setPhase("You", "Play the bass line", `${chord.sym} · bar ${slot - 1} of 2, bass is muted`, "you"));
+    }
+  });
+
+  // --- Hearing the player: pitch readings and attacks become notes ---
+  let cur = null, lastRead = 0, drift = 0;
+  lab.mic.onOnset(({ time }) => {
+    if (lab.clock.running) cur = { time, samples: [], done: false };
+  });
+  lab.mic.onPitch((r) => {
+    if (!lab.clock.running) return;
+    const exact = r.midi + r.cents / 100;
+    if (cur && r.time - lastRead > 0.25) cur = null;
+    lastRead = r.time;
+    if (!cur) cur = { time: r.time, samples: [], done: false };
+    if (!cur.done) {
+      cur.samples.push(exact);
+      if (cur.samples.length >= 3) {
+        cur.midi = Math.round(median(cur.samples));
+        cur.done = true;
+        played.push({ time: cur.time, midi: cur.midi });
+        drift = 0;
+      }
+      return;
+    }
+    // A sung or slurred change of note, without a new attack.
+    if (Math.abs(exact - cur.midi) > 0.8) {
+      if (++drift >= 4) { cur = { time: r.time, samples: [exact], done: false }; drift = 0; }
+    } else drift = 0;
+  });
+
+  function matchOptions(c, now) {
+    const gaps = c.expected.slice(1).map((e, i) => e.time - c.expected[i].time).filter((g) => g > 0);
+    const minGap = gaps.length ? Math.min(...gaps) : c.spb;
+    return { pitch: "pitch-class", missMs: Math.min(220, minGap * 450), ...(now ? { now } : {}) };
+  }
+  function windowed(c) {
+    const from = c.expected[0].time - 0.25, to = c.expected.at(-1).time + 0.35;
+    return played.filter((p) => p.time >= from && p.time <= to);
+  }
+
+  function tick() {
+    if (!lab.clock.running || !state) return;
+    const now = lab.clock.inputTime();
+    if (mode === "listen") {
+      chips.forEach((chip, i) => {
+        const l = state.listen[i];
+        chip.className = l && now >= l.time && now < l.end ? "now" : "";
+        chip.querySelector("small").innerHTML = "&nbsp;";
+      });
+    } else if (mode === "you" && state.expected.length === state.total) {
+      const win = windowed(state);
+      const result = lab.score.match(state.expected, win, matchOptions(state, now));
+      let nextMarked = false;
+      chips.forEach((chip, i) => {
+        const r = result.results[i], small = chip.querySelector("small");
+        if (r.rating === "pending") {
+          chip.className = nextMarked ? "" : "next";
+          nextMarked = true;
+          small.innerHTML = "&nbsp;";
+        } else if (r.rating === "missed") {
+          chip.className = "bad"; small.textContent = "✗ missed";
+        } else if (r.pitchOk === false) {
+          const got = win[r.played?.index];
+          chip.className = "bad"; small.textContent = `✗ ${got ? pretty(got.midi) : "wrong"}`;
+        } else {
+          chip.className = r.rating === "off" ? "ok" : "good";
+          small.textContent = r.rating === "off" ? (r.offsetMs < 0 ? "✓ early" : "✓ late") : "✓";
+        }
+      });
+    }
+  }
+  setInterval(tick, 80);
+
+  function finalize(c) {
+    if (!c || c.done || c.expected.length < c.total) return;
+    c.done = true;
+    const r = lab.score.match(c.expected, windowed(c), matchOptions(c));
+    const hit = r.results.filter((x) => x.rating !== "missed" && x.pitchOk !== false).length;
+    const wrong = r.results.filter((x) => x.rating !== "missed" && x.pitchOk === false).length;
+    const missed = r.results.filter((x) => x.rating === "missed").length;
+    const pct = Math.round((hit / c.total) * 100);
+    rounds += 1; matchedAll += hit; totalAll += c.total;
+    if (r.meanAbsOffsetMs != null) offsets.push(r.meanAbsOffsetMs);
+    if (bestPct === null || pct > bestPct) { bestPct = pct; lab.save({ bestPct, vamp: $("vamp").value, line: $("line").value, groove: $("groove").value }); }
+    r.results.forEach((x, i) => {
+      if (x.rating === "missed" || x.pitchOk === false) {
+        const ci = Math.floor(i / live.line.length);
+        missedNames.add(`${live.vamp[ci].sym} bass ${pretty(c.expected[i].pitch)}`);
+      }
+    });
+    const parts = [`${hit} of ${c.total} bass notes matched`];
+    if (wrong) parts.push(`${wrong} wrong note${wrong > 1 ? "s" : ""}`);
+    if (missed) parts.push(`${missed} not heard`);
+    if (r.tendency && r.tendency !== "centered" && hit) parts.push(`a little ${r.tendency}`);
+    $("verdict").textContent = parts.join(" · ") + ".";
+    $("rounds").textContent = rounds;
+    $("last").textContent = `${pct}%`;
+    $("best").textContent = `${bestPct}%`;
+    lab.announce($("verdict").textContent);
+    lab.result({
+      summary: `${matchedAll} of ${totalAll} bass notes matched over ${rounds} round${rounds > 1 ? "s" : ""}`,
+      attempts: totalAll, correct: matchedAll, reps: rounds,
+      measurements: { "best round %": bestPct, ...(offsets.length ? { "average ms off": Math.round(offsets.reduce((a, b) => a + b, 0) / offsets.length) } : {}), "tempo BPM": Math.round(lab.clock.bpm) },
+      missed: [...missedNames].slice(0, 30),
+    });
+  }
+
+  lab.clock.on("start", () => {
+    staged = live = wanted();
+    band.set({ chords: live.vamp.map((c) => c.sym), groove: $("groove").value });
+    state = null; played = []; cur = null;
+    $("verdict").textContent = "";
+    showLine(live);
+  });
+  lab.clock.on("stop", () => {
+    if (state && state.expected.length === state.total && state.expected.at(-1).time + 0.4 < lab.clock.inputTime()) finalize(state);
+    state = null;
+    setPhase("Ready", "Press Start", rounds ? `${rounds} round${rounds > 1 ? "s" : ""} so far` : "", "ready");
+    chips.forEach((chip) => { chip.className = ""; chip.querySelector("small").innerHTML = "&nbsp;"; });
+    lab.mic.stop();
+  });
+
+  $("play").addEventListener("click", async () => {
+    if (lab.clock.running || lab.mic.active) return;
+    try { await lab.mic.start(); }
+    catch (error) { $("verdict").textContent = `${error.message} You can still listen, but notes can't be checked.`; lab.announce(error.message); }
+  });
+
+  function persist() {
+    lab.save({ bestPct, vamp: $("vamp").value, line: $("line").value, groove: $("groove").value, bpm: Math.round(lab.clock.bpm) });
+  }
+  $("groove").addEventListener("change", () => { band.set({ groove: $("groove").value }); persist(); });
+  for (const id of ["vamp", "line"]) $(id).addEventListener("change", () => {
+    // While running, the change starts with the next round; stopped, show it now.
+    if (!lab.clock.running) { staged = live = wanted(); showLine(live); }
+    persist();
+  });
+  document.querySelector("lab-tempo").addEventListener("change", persist);
+
+  lab.load().then((saved) => {
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    for (const key of ["vamp", "line", "groove"]) $(key).value = String(start[key] ?? lab.settings.values[key]);
+    if (!VAMPS[$("vamp").value]) $("vamp").value = "dm-g";
+    lab.clock.bpm = Number(start.bpm) || 80;
+    bestPct = saved?.bestPct ?? null;
+    if (bestPct !== null) $("best").textContent = `${bestPct}%`;
+    band.set({ groove: $("groove").value });
+    staged = live = wanted();
+    showLine(live);
+  });
+</script>

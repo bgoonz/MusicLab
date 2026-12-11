@@ -1,0 +1,247 @@
+<script type="application/lab-manifest">
+{
+  "id": "vibrato-trainer-736030",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Vibrato Trainer",
+  "description": "Hold a note and see your vibrato speed and width live against a target band, with your longest steady stretch kept.",
+  "category": "Technique",
+  "instructions": "Wear headphones if you play with a backing sound. Press Start, then hold a long note on violin or voice and add vibrato. The two gauges show waves per second and width in cents; the shaded zone is the target (about 5\u20136 waves a second and a quarter tone, 50 cents, wide). Keep both markers in their zones: the timer counts your steady stretch and your best is saved. Adjust the target zone under Advanced.",
+  "permissions": [
+    "microphone"
+  ],
+  "settings": [
+    {
+      "key": "rateLow",
+      "label": "Slowest wanted",
+      "type": "number",
+      "default": 5,
+      "min": 3,
+      "max": 8,
+      "step": 0.1,
+      "unit": "Hz"
+    },
+    {
+      "key": "rateHigh",
+      "label": "Fastest wanted",
+      "type": "number",
+      "default": 6,
+      "min": 4,
+      "max": 9,
+      "step": 0.1,
+      "unit": "Hz"
+    },
+    {
+      "key": "widthLow",
+      "label": "Narrowest wanted",
+      "type": "number",
+      "default": 35,
+      "min": 10,
+      "max": 100,
+      "unit": "cents"
+    },
+    {
+      "key": "widthHigh",
+      "label": "Widest wanted",
+      "type": "number",
+      "default": 65,
+      "min": 20,
+      "max": 120,
+      "unit": "cents"
+    }
+  ]
+}
+</script>
+
+<style>
+  .vib { display: grid; gap: var(--lab-space-4); max-width: 640px; margin: 0 auto; }
+  .gauge-row { display: grid; gap: var(--lab-space-1); }
+  .gauge-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .gauge { position: relative; height: 22px; border-radius: var(--lab-radius-pill); background: var(--lab-surface-2); overflow: hidden; }
+  .band { position: absolute; top: 0; bottom: 0; background: var(--lab-good-soft, rgba(60,170,90,.3)); border-inline: 2px solid var(--lab-good); }
+  .mark { position: absolute; top: 2px; bottom: 2px; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--lab-accent); opacity: 0; transition: left .12s linear; }
+  .mark.on { opacity: 1; }
+  .mark.in { background: var(--lab-good); }
+  .scale { display: flex; justify-content: space-between; font-size: var(--lab-text-xs); }
+  lab-pitch-trace { height: 120px; }
+  .advanced-grid { --lab-settings-min: 140px; }
+  @media (max-width: 520px) {
+    .vib { gap: 8px; }
+    lab-pitch-trace { height: 84px; }
+    .lab-feedback { min-height: 2.6em; }
+  }
+</style>
+
+<div class="vib">
+  <div class="lab-row" style="justify-content:center">
+    <button class="lab-primary" id="go">Start</button>
+  </div>
+
+  <div class="lab-stats lab-num">
+    <div><span class="lab-label">Steady now</span><strong id="now">0.0 s</strong></div>
+    <div><span class="lab-label">Best stretch</span><strong id="best">0.0 s</strong></div>
+  </div>
+
+  <div class="lab-feedback" id="fb" role="status">Press Start, then hold a note.</div>
+
+  <div class="gauge-row">
+    <div class="gauge-head"><span class="lab-label">Speed</span><strong id="rateText" class="lab-num">–</strong></div>
+    <div class="gauge" aria-hidden="true"><div class="band" id="rateBand"></div><div class="mark" id="rateMark"></div></div>
+    <div class="scale lab-muted"><span>2</span><span>waves per second</span><span>9</span></div>
+  </div>
+
+  <div class="gauge-row">
+    <div class="gauge-head"><span class="lab-label">Width</span><strong id="widthText" class="lab-num">–</strong></div>
+    <div class="gauge" aria-hidden="true"><div class="band" id="widthBand"></div><div class="mark" id="widthMark"></div></div>
+    <div class="scale lab-muted"><span>0</span><span>cents, wave to wave</span><span>120</span></div>
+  </div>
+
+  <lab-pitch-trace id="trace" live seconds="6"></lab-pitch-trace>
+
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="lab-settings advanced-grid">
+      <lab-slider id="rateLow" label="Slowest wanted" min="3" max="8" step="0.1" value="5" unit="Hz"></lab-slider>
+      <lab-slider id="rateHigh" label="Fastest wanted" min="4" max="9" step="0.1" value="6" unit="Hz"></lab-slider>
+      <lab-slider id="widthLow" label="Narrowest wanted" min="10" max="100" value="35" unit="¢"></lab-slider>
+      <lab-slider id="widthHigh" label="Widest wanted" min="20" max="120" value="65" unit="¢"></lab-slider>
+    </div>
+    <p class="lab-muted">A quarter tone is 50 cents. Teachers often ask for narrower, faster vibrato in high passages.</p>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const RATE = [2, 9], WIDTH = [0, 120];
+  const trace = lab.analysis.pitchTrace({ seconds: 4 });
+  let running = false, timer = 0, best = 0, current = 0, outFor = 0, lastTick = 0;
+  let sessionBest = 0, stretches = 0;
+  let rateSum = 0, widthSum = 0, samples = 0;
+
+  const val = (id) => Number($(id).value);
+  const pct = (v, [lo, hi]) => Math.max(0, Math.min(100, ((v - lo) / (hi - lo)) * 100));
+
+  function drawBands() {
+    const [a, b] = [val("rateLow"), val("rateHigh")].sort((x, y) => x - y);
+    const [c, d] = [val("widthLow"), val("widthHigh")].sort((x, y) => x - y);
+    $("rateBand").style.left = pct(a, RATE) + "%";
+    $("rateBand").style.width = pct(b, RATE) - pct(a, RATE) + "%";
+    $("widthBand").style.left = pct(c, WIDTH) + "%";
+    $("widthBand").style.width = pct(d, WIDTH) - pct(c, WIDTH) + "%";
+  }
+
+  const save = () => lab.save({
+    best, rateLow: val("rateLow"), rateHigh: val("rateHigh"),
+    widthLow: val("widthLow"), widthHigh: val("widthHigh"),
+  });
+
+  function setMark(id, value, range, inside) {
+    const el = $(id);
+    el.classList.toggle("on", value !== null);
+    el.classList.toggle("in", Boolean(inside));
+    if (value !== null) el.style.left = pct(value, range) + "%";
+  }
+
+  function finishStretch() {
+    if (current >= 1) {
+      stretches += 1;
+      sessionBest = Math.max(sessionBest, current);
+      if (current > best) { best = current; save(); }
+      report();
+    }
+    current = 0;
+  }
+
+  function report() {
+    if (!samples && !stretches) return;
+    lab.result({
+      summary: `Best steady vibrato ${sessionBest.toFixed(1)} s in the target zone, ${stretches} stretches of a second or more`,
+      reps: stretches,
+      measurements: {
+        "best stretch s": Math.round(sessionBest * 10) / 10,
+        "average Hz": samples ? Math.round((rateSum / samples) * 10) / 10 : 0,
+        "average width cents": samples ? Math.round(widthSum / samples) : 0,
+      },
+    });
+  }
+
+  function tick() {
+    const now = performance.now();
+    const dt = lastTick ? (now - lastTick) / 1000 : 0;
+    lastTick = now;
+    const v = lab.analysis.vibrato(trace.points(1.5));
+    if (!v) {
+      setMark("rateMark", null); setMark("widthMark", null);
+      $("rateText").textContent = $("widthText").textContent = "–";
+      outFor += dt;
+      if (outFor > 0.5) finishStretch();
+      $("fb").textContent = lab.mic.pitch ? "I hear a steady note: add vibrato." : "Hold a long note…";
+      $("fb").className = "lab-feedback";
+      $("now").textContent = current.toFixed(1) + " s";
+      return;
+    }
+    const rate = v.rateHz, width = v.extentCents;
+    samples += 1; rateSum += rate; widthSum += width;
+    const [a, b] = [val("rateLow"), val("rateHigh")].sort((x, y) => x - y);
+    const [c, d] = [val("widthLow"), val("widthHigh")].sort((x, y) => x - y);
+    const rateOk = rate >= a && rate <= b, widthOk = width >= c && width <= d;
+    setMark("rateMark", rate, RATE, rateOk);
+    setMark("widthMark", width, WIDTH, widthOk);
+    $("rateText").textContent = rate.toFixed(1) + " Hz";
+    $("widthText").textContent = Math.round(width) + " ¢";
+    if (rateOk && widthOk) {
+      outFor = 0; current += dt;
+      $("fb").textContent = "In the zone. Keep it going!";
+      $("fb").className = "lab-feedback lab-good";
+    } else {
+      outFor += dt;
+      if (outFor > 0.5) finishStretch();
+      const tips = [];
+      if (rate < a) tips.push("faster"); else if (rate > b) tips.push("slower");
+      if (width < c) tips.push("wider"); else if (width > d) tips.push("narrower");
+      $("fb").textContent = `Try ${tips.join(" and ")}.`;
+      $("fb").className = "lab-feedback";
+    }
+    $("now").textContent = current.toFixed(1) + " s";
+    $("best").textContent = Math.max(best, current).toFixed(1) + " s";
+  }
+
+  async function start() {
+    try {
+      await lab.mic.start();
+    } catch (error) {
+      $("fb").textContent = error.message;
+      return;
+    }
+    running = true; lastTick = 0; outFor = 0; current = 0;
+    $("go").textContent = "Stop";
+    $("fb").textContent = "Hold a long note…";
+    timer = setInterval(tick, 100);
+  }
+  function stop() {
+    running = false;
+    clearInterval(timer);
+    finishStretch();
+    lab.mic.stop();
+    $("go").textContent = "Start";
+    setMark("rateMark", null); setMark("widthMark", null);
+    $("fb").textContent = best ? `Best steady stretch: ${best.toFixed(1)} s.` : "Press Start, then hold a note.";
+    $("fb").className = "lab-feedback";
+    $("now").textContent = "0.0 s";
+    $("best").textContent = best.toFixed(1) + " s";
+  }
+  $("go").addEventListener("click", () => (running ? stop() : start()));
+  lab.mic.onChange((on) => { if (!on && running) stop(); });
+
+  for (const id of ["rateLow", "rateHigh", "widthLow", "widthHigh"])
+    $(id).addEventListener("change", () => { drawBands(); save(); });
+
+  lab.load().then((saved) => {
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    for (const id of ["rateLow", "rateHigh", "widthLow", "widthHigh"]) $(id).value = Number(start[id]);
+    best = saved?.best ?? 0;
+    $("best").textContent = best.toFixed(1) + " s";
+    drawBands();
+  });
+  drawBands();
+</script>
