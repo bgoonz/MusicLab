@@ -32,6 +32,8 @@
     "band:measure": "tsx scripts/band-measure.ts",
     "band:render": "node scripts/band-render/render.mjs",
     "bench": "tsx scripts/benchmark.ts",
+    "listen:tuner": "LISTEN_FULL=1 vitest run tests/bench/tuner.test.ts",
+    "listen:clock": "LISTEN_SECONDS=600 scripts/heavy.sh npx playwright test tests/e2e/listening-clock.spec.ts --workers=1 --reporter=line",
     "social-images": "tsx scripts/social-images.ts",
     "card-thumbs": "tsx scripts/card-thumbs.ts",
     "tool": "tsx scripts/tool.ts"
