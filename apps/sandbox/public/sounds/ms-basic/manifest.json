@@ -1,6 +1,6 @@
 {
-  "source": "MuseScore \"MS Basic\" SoundFont (MuseScore_General by S. Christian Collins), rendered dry and mono; acoustic kit from FreePats' MuldjordKit (Lars Muldjord), three velocity layers; grand piano from the Salamander Grand Piano (Alexander Holm); drum grooves played by the drummers of Google Magenta's Groove MIDI Dataset; electric bass from Karoryfer's Growlybass, upright bass from D. Smolken's double bass, clean electric guitar from Karoryfer's Black And Green Guitars, each with velocity layers and two takes",
-  "license": "MIT — see LICENSE.md; MuldjordKit CC-BY 4.0; Salamander Grand Piano CC-BY 3.0; Groove MIDI Dataset CC-BY 4.0; Growlybass, D. Smolken double bass and Black And Green Guitars CC0; comping rhythms played by the guitarists of GuitarSet (CC BY 4.0); walking-bass phrases from JJazzLab (LGPL 2.1, see bass-phrases/)",
+  "source": "MuseScore \"MS Basic\" SoundFont (MuseScore_General by S. Christian Collins), rendered dry and mono; acoustic kit from FreePats' MuldjordKit (Lars Muldjord), three velocity layers; grand piano from the Salamander Grand Piano (Alexander Holm); drum grooves played by the drummers of Google Magenta's Groove MIDI Dataset; electric bass from Karoryfer's Growlybass, upright bass from D. Smolken's double bass, clean electric guitar from Karoryfer's Black And Green Guitars, each with velocity layers and two takes; cello, double bass and clarinet from the Versilian Community Sample Library (VSCO 2 CE)",
+  "license": "MIT — see LICENSE.md; MuldjordKit CC-BY 4.0; Salamander Grand Piano CC-BY 3.0; Groove MIDI Dataset CC-BY 4.0; Growlybass, D. Smolken double bass and Black And Green Guitars CC0; comping rhythms played by the guitarists of GuitarSet (CC BY 4.0); walking-bass phrases from JJazzLab (LGPL 2.1, see bass-phrases/); VSCO 2 CE CC0",
   "instruments": {
     "piano": {
       "name": "Grand piano",
@@ -605,20 +605,18 @@
       "release": 0.4,
       "notes": [
         36,
-        39,
-        42,
-        45,
-        48,
-        51,
-        54,
+        40,
+        43,
+        47,
+        50,
+        53,
         57,
         60,
-        63,
-        66,
-        69,
-        72,
-        75,
-        76
+        64,
+        67,
+        71,
+        74,
+        77
       ]
     },
     "strings": {
@@ -729,20 +727,14 @@
       "notes": [
         50,
         53,
-        56,
-        59,
+        58,
         62,
         65,
-        68,
-        71,
+        70,
         74,
         77,
-        80,
-        83,
-        86,
-        89,
-        92,
-        94
+        82,
+        86
       ]
     },
     "flute": {
@@ -943,20 +935,19 @@
       "name": "Double bass (bowed)",
       "release": 0.4,
       "notes": [
-        28,
+        30,
         31,
         34,
-        37,
+        36,
+        38,
         40,
-        43,
-        46,
+        42,
+        44,
+        45,
         49,
         52,
-        55,
-        58,
-        61,
-        64,
-        67
+        56,
+        59
       ]
     },
     "banjo": {

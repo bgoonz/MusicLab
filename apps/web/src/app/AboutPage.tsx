@@ -331,7 +331,15 @@ export function AboutPage() {
             >
               Black And Green Guitars
             </a>{" "}
-            by Karoryfer Samples. All three are public domain (
+            by Karoryfer Samples. Cello, bowed double bass and clarinet: the{" "}
+            <a
+              href="https://github.com/sgossner/VSCO-2-CE"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Versilian Community Sample Library
+            </a>{" "}
+            by Versilian Studios. All are public domain (
             <a
               href="https://creativecommons.org/publicdomain/zero/1.0/"
               target="_blank"
