@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-change-minute",
-    "version": 6,
+    "version": 7,
     "sdkVersion": "0",
     "title": "Chord-Change Minute",
     "permissions": ["microphone"],
@@ -310,6 +310,7 @@
         <option value="120">2 minutes</option>
       </select>
     </label>
+    <p class="lab-muted lab-wide" id="locked" hidden>Stop to change these.</p>
   </div>
 
   <div class="shapes">
@@ -399,7 +400,7 @@
   const placeChoices = () => {
     const choices = document.querySelectorAll(".choice");
     if (phone.matches) $("click-field").before(...choices);
-    else $("choices").append(...choices);
+    else $("choices").prepend(...choices);
     $("choices").hidden = phone.matches;
   };
   placeChoices();
@@ -629,6 +630,7 @@
     $("start").textContent = on ? "Stop" : "Start";
     $("start").setAttribute("aria-pressed", String(on));
     for (const element of settingControls()) element.disabled = on;
+    $("locked").hidden = !on;
   }
 
   async function start() {

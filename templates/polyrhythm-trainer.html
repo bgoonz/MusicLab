@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "polyrhythm-trainer",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Polyrhythm Trainer",
     "description": "Two voices play a polyrhythm such as 3 against 2 or 4 against 3. Mute one and play it yourself, or play both with two hands, tapping or clapping into the microphone, and every note is scored early or late.",
@@ -544,10 +544,17 @@
   // The voices: A (high) plays `a` evenly spaced notes in the time the low voice (B) plays `b`
   // beats. The clock's bar is one cycle: B beats at the pulse tempo.
   let a = 3,
-    b = 2;
+    b = 2,
+    ratio = "3:2";
   const readRatio = () => {
-    [a, b] = ratioSelect.value.split(":").map(Number);
+    ratio = ratioSelect.value;
+    [a, b] = ratio.split(":").map(Number);
   };
+  // A polyrhythm chosen while it plays waits for the next downbeat, so the cycle being heard isn't cut.
+  // A new cycle length goes in as a tempo-map meter mark on that downbeat, so the cycles count on from
+  // there (setMeter would re-count every bar from the start).
+  let pendingRatio = null;
+  let meterMarks = [];
   const yours = () =>
     playSelect.value === "both"
       ? ["a", "b"]
@@ -620,6 +627,15 @@
   function applyRatio() {
     readRatio();
     lab.clock.setMeter(b);
+    showRatio();
+    const record = best[ratio];
+    $("session").textContent = record
+      ? `Best ${ratio} cycle: ${record.score} at ${record.bpm} BPM.`
+      : "";
+  }
+
+  /** The voices' tracks, the shared grid and the counting line for the ratio being played. */
+  function showRatio() {
     $("name-a").textContent = `High: ${a}`;
     $("name-b").textContent = `Low: ${b}`;
     for (const voice of ["a", "b"]) {
@@ -657,10 +673,6 @@
     );
     $("counting").textContent =
       `Count ${steps} even steps: ${pattern.join(" ")}.`;
-    const record = best[ratioSelect.value];
-    $("session").textContent = record
-      ? `Best ${ratioSelect.value} cycle: ${record.score} at ${record.bpm} BPM.`
-      : "";
   }
 
   function showPads() {
@@ -694,9 +706,9 @@
   }
 
   ratioSelect.addEventListener("change", () => {
-    // A new polyrhythm changes the bar, so start again from the count-in.
-    if (lab.clock.running) lab.clock.stop();
-    applyRatio();
+    // While it plays, the new polyrhythm starts on the next downbeat, playing on.
+    if (lab.clock.running) pendingRatio = ratioSelect.value;
+    else applyRatio();
     lab.save(preferences());
   });
   async function changeInput() {
@@ -890,13 +902,15 @@
     );
     $("cycle").textContent =
       `Cycle ${pass + 1}: score ${score} (${words.join("; ")})`;
-    const record = best[ratioSelect.value];
+    // Filed under the polyrhythm that cycle was played in (it may have changed since).
+    const cycleRatio = starts.get(pass)?.ratio ?? ratio;
+    const record = best[cycleRatio];
     if (
       !record ||
       score > record.score ||
       (score === record.score && lab.clock.bpm > record.bpm)
     )
-      best[ratioSelect.value] = { score, bpm: lab.clock.bpm };
+      best[cycleRatio] = { score, bpm: lab.clock.bpm };
     summarise();
   }
 
@@ -909,7 +923,7 @@
     $("session").textContent =
       `${scores.length} ${scores.length === 1 ? "cycle" : "cycles"}, average ${average}, ${clean} at 90 or more.`;
     lab.result({
-      summary: `${ratioSelect.value} polyrhythm, ${playSelect.value === "both" ? "both voices" : playSelect.value === "a" ? "high voice" : "low voice"}: ${scores.length} cycles, average ${average} at ${lab.clock.bpm} BPM`,
+      summary: `${ratio} polyrhythm, ${playSelect.value === "both" ? "both voices" : playSelect.value === "a" ? "high voice" : "low voice"}: ${scores.length} cycles, average ${average} at ${lab.clock.bpm} BPM`,
       attempts: scores.length,
       correct: clean,
       reps: clean,
@@ -953,12 +967,26 @@
         });
         return;
       }
+      // A polyrhythm chosen while it plays starts here. A new cycle length waits past the first cycle:
+      // the count-in was counted in the old one, and a meter mark on the first cycle would re-count it.
+      if (beat === 0 && pendingRatio !== null) {
+        const [nextA, nextB] = pendingRatio.split(":").map(Number);
+        if (bar > 0 || nextB === b) {
+          if (nextB !== b) {
+            meterMarks.push({ bar, meter: [nextB, 4] });
+            lab.clock.setTempoMap(meterMarks);
+          }
+          [a, b, ratio] = [nextA, nextB, pendingRatio];
+          pendingRatio = null;
+          ui(showRatio);
+        }
+      }
       if (beat === 0) {
         // Schedule the whole cycle at its downbeat: both voices, evenly spaced over the bar.
         const length = (b * 60) / bpm;
         cycle = bar;
         previous = current;
-        current = { start: time, length };
+        current = { start: time, length, a, b, ratio };
         starts.set(bar, current);
         // For the microphone: this cycle's notes in both voices, and the next one's as far as it can be
         // known now (a clap a little early for the next downbeat arrives before its beat does).
@@ -1036,7 +1064,7 @@
       for (const voice of ["a", "b"]) {
         const track = $(`track-${voice}`);
         track.querySelector(".cursor").style.left = `${4 + phase * 92}%`;
-        const n = count(voice);
+        const n = heard[voice];
         track
           .querySelectorAll(".dot")
           .forEach((dot, k) =>
@@ -1048,6 +1076,17 @@
   }
 
   lab.clock.on("stop", () => {
+    // Back to the chosen polyrhythm in one meter, for the next Play.
+    if (meterMarks.length) {
+      meterMarks = [];
+      lab.clock.setTempoMap(null);
+    }
+    if (pendingRatio !== null || ratio !== ratioSelect.value) {
+      readRatio();
+      showRatio();
+    }
+    pendingRatio = null;
+    if (lab.clock.meter.beats !== b) lab.clock.setMeter(b);
     $("poly").classList.remove("running");
     document.querySelectorAll(".mark").forEach((mark) => mark.remove());
     document

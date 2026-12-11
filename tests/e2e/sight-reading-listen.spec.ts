@@ -91,12 +91,14 @@ test("played right at your own pace: every note green and a pass", async ({ page
   // The bars being scored can't change under the take (batch 9).
   await expect(frame.locator("#from")).toBeDisabled();
   await expect(frame.locator("#to")).toBeDisabled();
+  await expect(frame.locator("#locked")).toHaveJSProperty("hidden", false);
   // In tune but 20 cents sharp throughout (an instrument tuned high): still right.
   await play(page, ODE.map((m) => [m + 0.2, 0.2]));
   await expect(frame.locator("#feedback")).toHaveText(/^Well played: 100%\. 30 of 30 right\./, { timeout: 8_000 });
   await expect(frame.locator("#feedback")).toHaveClass(/lab-good/);
   await expect(frame.locator("#start")).toHaveText("Try again");
   await expect(frame.locator("#from")).toBeEnabled();
+  await expect(frame.locator("#locked")).toHaveJSProperty("hidden", true);
 });
 
 test("wrong and missed notes are marked, the passage plays for you, and you can try again", async ({ page }) => {

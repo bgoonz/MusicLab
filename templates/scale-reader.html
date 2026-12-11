@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "scale-reader",
-    "version": 2,
+    "version": 3,
     "sdkVersion": "0",
     "title": "Scale Reader",
     "description": "A scale is written on the staff and you name it: its tonic and its type, from major and the three minors to the modes and pentatonics. Any clef or the grand staff, with or without a key signature, untimed or as a challenge.",
@@ -253,6 +253,7 @@
       <legend class="lab-label">Practice these scales</legend>
       <div class="lab-chips" id="pickList"></div>
     </fieldset>
+    <p class="lab-muted lab-wide" id="locked" hidden>Stop to change these.</p>
   </div>
 
   <details class="lab-card" id="progress" data-lab-settings>
@@ -995,6 +996,7 @@
       ".lab-settings select, .lab-settings input, #pickList input, .options input",
     ))
       el.disabled = locked;
+    $("locked").hidden = !locked;
   };
   function startChallenge() {
     const kind = $("challengeKind").value;

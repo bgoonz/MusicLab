@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "fretboard-shapes",
-    "version": 1,
+    "version": 2,
     "sdkVersion": "0",
     "title": "Fretboard Shapes",
     "description": "Frets light up on a guitar, bass, ukulele or banjo neck and you name what they make: a note, an interval or a chord. Learn the shapes under your fingers, spelled the right way from the root.",
@@ -178,6 +178,9 @@
       <option value="one">Up to an octave</option>
       <option value="two">Up to two octaves</option>
     </select>
+    <span class="lab-muted" id="locked" hidden data-lab-settings
+      >Stop to change these.</span
+    >
   </div>
   <div class="pick" id="pick" data-lab-settings>
     <span class="lab-label">Practise these (at least two)</span>
@@ -1194,6 +1197,7 @@
   // ---------- Challenge ----------
   function startChallenge() {
     challenge = { endsAt: performance.now() + 60_000, score: 0 };
+    lockChallengeOptions(true);
     $("challenge").textContent = "Stop";
     $("challenge").setAttribute("aria-pressed", "true");
     $("clock-box").hidden = false;
@@ -1215,6 +1219,7 @@
     window.clearTimeout(autoNext);
     const score = challenge.score;
     challenge = null;
+    lockChallengeOptions(false);
     $("challenge").textContent = "60-second challenge";
     $("challenge").setAttribute("aria-pressed", "false");
     $("clock-box").hidden = true;
@@ -1243,6 +1248,16 @@
   }
 
   // ---------- Modes and options ----------
+  /**
+   * During a challenge, what the best is filed under (mode, instrument, range) is locked; any other
+   * change applies from the next question, keeping the clock and the score.
+   */
+  function lockChallengeOptions(on) {
+    for (const button of document.querySelectorAll("[data-mode]"))
+      button.disabled = on;
+    $("instrument").disabled = $("range").disabled = on;
+    $("locked").hidden = !on;
+  }
   function setMode(next_) {
     if (challenge) endChallenge(true);
     mode = next_;
@@ -1260,7 +1275,6 @@
 
   const changed = (fn) => () => {
     configured = true;
-    if (challenge) endChallenge(true);
     fn();
     persist();
   };

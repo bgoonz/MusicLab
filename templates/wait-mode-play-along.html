@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "wait-mode-play-along",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Wait-Mode Play-Along",
     "description": "Learn a short passage note by note on your own instrument: the microphone listens and the music waits until you play the right note, one hand at a time or both. Then play it in time at your tempo and get a score for your reading.",
@@ -393,6 +393,7 @@
           <option value="time">Play in time</option>
         </select>
       </label>
+      <p class="lab-muted lab-wide" id="locked" hidden>Stop to change these.</p>
       <div class="tempo lab-wide">
         <span class="lab-label">Tempo</span
         ><lab-tempo clock min="40" max="160" value="72"></lab-tempo>
@@ -961,6 +962,7 @@
   function transport(on) {
     for (const control of [select.passage, select.hand, select.mode])
       control.disabled = on;
+    $("locked").hidden = !on;
     $("go").hidden = on;
     $("stop").hidden = !on;
     if (on) $("restart").hidden = true;

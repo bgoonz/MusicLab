@@ -278,6 +278,8 @@ test("the flashcards wait for Next after a miss, and a session can be ended earl
   await expect(frame.locator("#end")).toBeVisible();
   // The deck can't change mid-session.
   await expect(frame.locator("#deck")).toBeDisabled();
+  // With a note, under Advanced, saying why (batch 9).
+  await expect(frame.locator("#locked")).toHaveJSProperty("hidden", false);
   const right = (await sandbox.evaluate("card.answer")) as string;
   await frame
     .locator("#choices button:not(.placeholder)")
@@ -297,6 +299,7 @@ test("the flashcards wait for Next after a miss, and a session can be ended earl
   await expect(frame.locator("#start")).toHaveText("Start session");
   await expect(frame.locator("#end")).toBeHidden();
   await expect(frame.locator("#deck")).toBeEnabled();
+  await expect(frame.locator("#locked")).toHaveJSProperty("hidden", true);
   await expect(frame.locator("#box-1 strong")).toHaveText("1");
 });
 
