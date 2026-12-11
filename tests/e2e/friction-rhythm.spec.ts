@@ -426,6 +426,37 @@ test("rhythm reading at a practice speed plays slower and still scores in millis
   await frame.locator("lab-play-button button").press("Enter"); // a click can miss while the frame grows
 });
 
+test("rhythm reading: tap along through the warm-up bar, with a countdown to scoring", async ({
+  page,
+}) => {
+  const frame = await openTemplate(page, "rhythm-reading", "Rhythm Reading");
+  await expect(frame.locator("#phase")).toHaveText(
+    "Press play and tap along. The first bar is a warm-up.",
+  );
+  const play = frame.locator("lab-play-button button");
+  await expect(async () => {
+    if ((await play.getAttribute("data-playing")) !== "true")
+      await play.press("Enter");
+    await expect(play).toHaveAttribute("data-playing", "true", {
+      timeout: 1_000,
+    });
+  }).toPass();
+  await expect(frame.locator("#phase")).toContainText("Scoring starts in", {
+    timeout: 8_000,
+  });
+  await expect(frame.locator(".score-card")).toHaveClass(/warmup/);
+  // A tap in the warm-up flashes the pad and says nothing.
+  await frame.locator("#pad").dispatchEvent("pointerdown");
+  await expect(frame.locator("#pad")).toHaveClass(/tap/);
+  await expect(frame.locator("#last")).not.toContainText("Not yet");
+  await expect(frame.locator("#phase")).toHaveText(/Your turn: bar 1/, {
+    timeout: 12_000,
+  });
+  await expect(frame.locator(".score-card")).toHaveClass(/counting/);
+  await play.press("Enter");
+  await expect(frame.locator(".score-card")).not.toHaveClass(/counting/);
+});
+
 test("rhythm reading offers to measure the microphone's timing and explains a failed measurement", async ({
   page,
 }) => {

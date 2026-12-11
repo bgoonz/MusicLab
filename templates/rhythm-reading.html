@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
   {
     "id": "rhythm-reading",
-    "version": 2,
+    "version": 3,
     "sdkVersion": "0",
     "title": "Rhythm Reading",
     "description": "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.",
     "category": "Rhythm",
-    "instructions": "Press Play: after a bar of count-in the rhythm plays once, then tap it for four bars on the pad or Space. Each dot shows where your note landed (left is early, right is late); aim for under 30 ms average, then raise the tempo. Advanced has harder levels, slower practice speeds, the microphone and one-take sight-reading, which also reads a passage you import from MusicXML above the tool.",
+    "instructions": "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap on the pad or Space. Each dot shows where your note landed (left is early, right is late); aim for under 30 ms average, then raise the tempo. Advanced has harder levels, slower practice speeds, the microphone and one-take sight-reading, which also reads a passage you import from MusicXML above the tool.",
     "permissions": ["microphone"],
     "excerpt": true,
     "settings": [
@@ -51,6 +51,20 @@
   #pad.miss {
     background: var(--lab-bad-soft);
     border-color: var(--lab-bad);
+  }
+  /* A tap in the warm-up bar: seen, not scored. */
+  #pad.tap {
+    background: var(--lab-accent-soft);
+    border-color: var(--lab-accent);
+  }
+  /* The rhythm's bar: a muted outline while it plays as a warm-up, the accent once taps are scored. */
+  .score-card.warmup {
+    outline: 2px dashed var(--lab-line);
+    outline-offset: -2px;
+  }
+  .score-card.counting {
+    outline: 2px solid var(--lab-accent);
+    outline-offset: -2px;
   }
   /* lab-stats, four across (two on phones). */
   .stats {
@@ -483,7 +497,7 @@
     <lab-score id="passage-score" clock start-bar="0" scale="1.2"></lab-score>
   </div>
   <div class="phase lab-feedback" id="phase">
-    Press play, listen once, then tap.
+    Press play and tap along. The first bar is a warm-up.
   </div>
   <button class="pad lab-pad" id="pad">Tap the rhythm (Space)</button>
   <div class="last" id="last"></div>
@@ -713,7 +727,15 @@
     if (barIndex === LISTEN_BAR) {
       for (const onset of cell.onsets)
         lab.sound.drum("rim", time + onset * secondsPerBeat);
-      if (beat === 0) ui(() => ($("phase").textContent = "Listen…"));
+      // A warm-up: tap along if you like; it counts down the bar's beats to the first scored one.
+      const left = bar.length - beat;
+      ui(() => {
+        $("phase").textContent =
+          beat === 0
+            ? `Listen and tap along. Scoring starts in ${left}…`
+            : `Listen and tap along. Scoring starts in …${left}`;
+        if (beat === 0) barState("warmup");
+      });
     } else if (TAP_BARS.includes(barIndex)) {
       for (const onset of cell.onsets)
         expected.push({
@@ -725,6 +747,10 @@
         if (beat === 0)
           $("phase").textContent =
             `Your turn: bar ${barIndex} of ${TAP_BARS.length}`;
+        if (beat === 0 && barIndex === TAP_BARS[0]) {
+          barState("counting");
+          lab.announce("Scoring now");
+        }
         drawTimeline(match(true)); // notes nobody played turn into misses as the bar goes by
       });
     } else if (beat === 0) {
@@ -732,6 +758,13 @@
       ui(() => lab.clock.stop());
     }
   });
+
+  /** The rhythm's bar on screen: "warmup", "counting", or neither. */
+  function barState(state) {
+    const card = $("staff").closest(".score-card");
+    card.classList.toggle("warmup", state === "warmup");
+    card.classList.toggle("counting", state === "counting");
+  }
 
   /** Score one played note. `now` is its audio-clock time: from a tap, or from the microphone. */
   function tap(now = lab.clock.inputTime()) {
@@ -742,7 +775,7 @@
     const mine = played.length - 1;
     const note = result.results.find((r) => r.played?.index === mine);
     const pad = $("pad");
-    pad.classList.remove("hit", "miss");
+    pad.classList.remove("hit", "miss", "tap");
     void pad.offsetWidth; // restart the flash
     if (note) {
       const ms = Math.round(note.offsetMs);
@@ -841,11 +874,13 @@
   }
 
   lab.clock.on("start", resetStats);
+  lab.clock.on("stop", () => barState(null));
   // While a run's summary shows (phones give it the whole feedback line).
   lab.clock.on("start", () => $("root").classList.remove("summed"));
   lab.clock.on("stop", () => {
     if (!expected.length) {
-      $("phase").textContent = "Press play, listen once, then tap.";
+      $("phase").textContent =
+        "Press play and tap along. The first bar is a warm-up.";
       return;
     }
     const result = match(false);
@@ -960,9 +995,15 @@
       return;
     }
     if (!expected.length) {
-      $("last").textContent = oneTake()
-        ? "Not yet: wait for bar 1."
-        : "Not yet: listen to this bar first.";
+      if (oneTake()) {
+        $("last").textContent = "Not yet: wait for bar 1.";
+        return;
+      }
+      // The count-in and the warm-up bar: tapping along is welcome; it shows but isn't scored.
+      const pad = $("pad");
+      pad.classList.remove("hit", "miss", "tap");
+      void pad.offsetWidth; // restart the flash
+      pad.classList.add("tap");
       return;
     }
     tap();

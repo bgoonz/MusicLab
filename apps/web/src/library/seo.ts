@@ -172,7 +172,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     trains:
       "Reading rhythms and placing every note accurately. The millisecond feedback shows whether you rush or drag, and on which notes.",
     example:
-      "At 70 BPM, read the bar, listen once, then tap it four times on the space bar. Aim for an average under 30 ms before raising the tempo.",
+      "At 70 BPM, read the bar, tap along through the warm-up, then tap it four times on the space bar. Aim for an average under 30 ms before raising the tempo.",
     skills: ["rhythm", "reading", "timing"],
   },
   {

@@ -689,7 +689,7 @@ Model: cheap for the lists; the orchestrator reviews and deploys.
 - [x] Task 3: one reader (notes, intervals, chords)
 - [x] Task 4: one key signature tool
 - [x] Task 5: Score Player hint, Staff Paper name
-- [ ] Task 6: Rhythm Reading warm-up bar
+- [x] Task 6: Rhythm Reading warm-up bar
 - [ ] Task 7: Trade Fours notes mode
 - [ ] Task 8: Intonation Drone instruments
 - [ ] Task 9: Tab Riff Trainer phone centering
@@ -898,3 +898,15 @@ What was done, and what differs from the plan:
   new title.
 - Checks: `friction-media`, `print-and-rows`, `score-player` and `phone-fit` passed in one run of 152
   tests (with Tasks 6 and 7).
+
+### Task 6
+
+- Rhythm Reading (version 3). Warm-up taps flash the pad and sound, and still don't count. The
+  phase line counts down from the bar's real beats. The rhythm card gets `.warmup` (a dashed
+  `--lab-line` outline) in the listening bar and `.counting` (an accent outline) from the first
+  scored bar, with `lab.announce("Scoring now")` once.
+- One-take mode keeps "Not yet: wait for bar 1." as the plan says (it has no warm-up bar).
+- `seo.ts` example and `search-details.ts` said "listen once": both now say tap along through the
+  warm-up.
+- Checks: `friction-rhythm` (with the new test), `ux-batch-2`, `phone-fit` passed. The polyrhythm
+  trainer test in `friction-rhythm` failed once under load and passed alone (not this task's file).
