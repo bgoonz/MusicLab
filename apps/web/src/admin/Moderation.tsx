@@ -116,7 +116,8 @@ export function Moderation({ db }: { db: Firestore }) {
   }
   useEffect(() => {
     void refresh().catch((e: unknown) => setMessage((e as Error).message));
-  }, [db]); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh is rebuilt each render; load only when db changes
+  }, [db]);
 
   async function unpublish(
     publishedId: string,

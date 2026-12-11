@@ -52,7 +52,8 @@ export function Users({ db }: { db: Firestore }) {
   }
   useEffect(() => {
     void load(null);
-  }, [db]); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- load is rebuilt each render; fetch the first page only when db changes
+  }, [db]);
   const toggle = useCallback(
     (uid: string) => setOpen((current) => (current === uid ? null : uid)),
     [],

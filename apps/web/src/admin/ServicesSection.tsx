@@ -41,7 +41,8 @@ export function Services() {
         )
         .catch(() => setReach((r) => ({ ...r, [service.name]: false })));
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ping once on opening; the service list never changes
+  }, []);
 
   const status = useCallback(
     (s: Service) => {

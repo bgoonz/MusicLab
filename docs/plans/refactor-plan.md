@@ -119,6 +119,11 @@ already do that. The first run will report more than the 29 suppressed effects. 
 give every remaining suppression a reason in its comment. New dev dependencies need `npm install` in the
 main checkout afterwards. Adding it to "Check before committing" changes a working rule (decision 2).
 
+**A3 built (11 December).** `eslint.config.mjs`, `npm run lint`, part of `npm run check`. Babel parses the
+TypeScript because `@typescript-eslint/parser` doesn't support TypeScript 7; one quirk is that it can read a
+property name in an inline type as a variable (name the type outside the effect). One real stale closure
+was fixed: leaving a routine page could save to the device store after the account had loaded.
+
 **A4. `AdminPage.tsx`.** One file per section under `admin/`: admins and staff list, usage, analytics,
 users, moderation (285 lines), announcements, flags, health, services. `AdminPage` stays as the shell.
 The sections keep calling Firestore directly. I would not move Admin onto repositories: there is no

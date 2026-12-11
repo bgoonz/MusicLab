@@ -37,7 +37,8 @@ export function Admins({ db }: { db: Firestore }) {
         ),
       )
       .catch((e: unknown) => setMessage((e as Error).message));
-  }, [db]); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- config is rebuilt each render but names the same document; reload only when db changes
+  }, [db]);
 
   async function save(next: string[], done: string) {
     try {
@@ -173,7 +174,8 @@ function StaffList({ db }: { db: Firestore }) {
     return () => {
       live = false;
     };
-  }, [db, staff?.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the joined ids: staff is a new array on every render
+  }, [db, staff?.join(",")]);
   return (
     <div data-testid="staff-list">
       <h3>Staff accounts (Worker)</h3>

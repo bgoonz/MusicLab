@@ -63,7 +63,8 @@ export function useBannerDoc<T>(
       cancel();
       stop?.();
     };
-  }, [loadDb, cacheKey]); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- pick is a new function on each render; cacheKey says which document it is
+  }, [loadDb, cacheKey]);
   return value;
 }
 

@@ -32,7 +32,7 @@ function Stat({ label, load }: { label: string; load: () => Promise<number> }) {
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- count once; load is a new function on every render
   }, []);
   return (
     <div

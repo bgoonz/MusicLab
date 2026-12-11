@@ -325,6 +325,7 @@ export function MediaPanel({
   // Tell the tool when anything changes, and the position about ten times a second while playing.
   useEffect(() => {
     report();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- report the state when it changes; report is rebuilt each render
   }, [
     file,
     duration,
@@ -340,7 +341,7 @@ export function MediaPanel({
     mirror,
     passes,
     markers,
-  ]); // eslint-disable-line react-hooks/exhaustive-deps
+  ]);
   useEffect(() => {
     if (!playing) return;
     const timer = setInterval(() => {
@@ -351,7 +352,8 @@ export function MediaPanel({
       report();
     }, 100);
     return () => clearInterval(timer);
-  }, [playing]); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one timer per play; finishPass and report read the latest state from refs
+  }, [playing]);
 
   // Commands from the tool.
   useEffect(() => {
@@ -441,7 +443,8 @@ export function MediaPanel({
       }
     }
     if (marks !== latest.current.markers) changeMarkers(marks);
-  }, [commands, file]); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run each command once, when it arrives or the file changes
+  }, [commands, file]);
 
   function mark(edge: "start" | "end") {
     const el = media.current;

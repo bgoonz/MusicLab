@@ -386,8 +386,8 @@ export function AiProvider({ children }: { children: ReactNode }) {
       assistMessage,
       about: aboutTheMusician(settings),
       key: { saved: apiKey, server, save: saveKey, remove: removeKey },
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the functions left out only read values that are listed
     [
       user.isGuest,
       auth,
