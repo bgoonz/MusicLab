@@ -32,6 +32,7 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Claude bug hunt (`claude/bug-hunt-cbb5c4`, worktree `claude-tool-edit-6be938`): batch 9 step 2 for the last four tools, `templates/chord-play-along.html`, `rhythm-reading.html`, `trade-fours.html`, `tab-riff-trainer.html`, their specs.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
