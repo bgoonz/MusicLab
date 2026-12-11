@@ -78,9 +78,9 @@ Output format: at most two sentences, then the whole file in one ```html block
 <examples>           ← 13 curated templates in the default variant
 ```
 
-All three hosts default to `curated-v1-picked`. A create request can add up to two matching templates in a separate system content block after the cached prefix. The extra block has a five-minute cache lifetime. Refine and repair use the curated core and the current tool. Hosted builds record prompt and usage details in D1 `build_calls`, visible under Admin → System → Build usage. When writing a batch, the Worker deletes records older than 90 days (`BUILD_CALLS_KEEP_MS` in `build-calls.ts`).
+All three hosts default to `lean-v1` since 11 December (below); before that, `curated-v1-picked`, where a create request can add up to two matching templates in a separate system content block after the cached prefix. The extra block has a five-minute cache lifetime. Refine and repair use the curated core and the current tool. Hosted builds record prompt and usage details in D1 `build_calls`, visible under Admin → System → Build usage. When writing a batch, the Worker deletes records older than 90 days (`BUILD_CALLS_KEEP_MS` in `build-calls.ts`).
 
-**The smaller prompt, `lean-v1`** (`lean-prompt.ts`, built 11 December, off until tested; step 2 of the
+**The smaller prompt, `lean-v1`** (`lean-prompt.ts`, built 11 December, the default since run 1 that day, Bryan's call; step 2 of the
 [build cost plan](../plans/ai-build-cost-and-speed.md)): the cached core is the instructions, the template
 guide and the reference sections every tool needs (`CORE_SECTIONS`); a second block, for this request only,
 adds the sections its features need (`WORD_CAPABILITIES` for a new tool's words, the tool's own
