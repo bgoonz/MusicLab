@@ -52,6 +52,7 @@ import {
   PageHeader,
 } from "../ui";
 import styles from "./CalendarPage.module.css";
+import { label, TOUCH, monthFocus } from "./shared";
 
 const c = classes(styles);
 
@@ -60,13 +61,6 @@ type View = "week" | "month" | "agenda";
 /** Narrow screens open on the agenda: one column in date order reads better than seven cards. */
 const NARROW =
   typeof matchMedia === "function" && matchMedia("(max-width: 640px)").matches;
-
-const label = (key: string, options: Intl.DateTimeFormatOptions) =>
-  fromDateKey(key).toLocaleDateString(undefined, options);
-
-/** Touch screens can't drag and drop, so the calendar talks about + Add there instead. */
-const TOUCH =
-  typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 
 const PAST_NOTICE =
   "Past days can't be planned. Drop on today or a later day, or use → for next week.";
@@ -1196,12 +1190,6 @@ function RoutinePicker({
       )}
     </>
   );
-}
-
-/** The month a week belongs to: the one holding its Thursday, so Nov 30 – Dec 6 is December. Moving by
- * month goes to the week holding the 4th, whose Thursday is always in that month. */
-function monthFocus(weekStartKey: string): Date {
-  return fromDateKey(addDays(weekStartKey, 3));
 }
 
 function MonthView({
