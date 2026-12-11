@@ -66,19 +66,15 @@ queue or charge). Keep bounces under 4% and spam complaints under 0.08% or Resen
 
 ## Bryan's setup (once, ~20 minutes)
 
-Until this is done the feature does nothing (the Worker logs `welcome email skipped (not_configured)`).
+**Done 9 December 2026** (steps 1–5; Resend region us-east-1). Until this is done the feature does nothing (the Worker logs `welcome email skipped (not_configured)`).
 
 1. **Make a Resend account** at resend.com on the free plan. Don't add a card.
-2. **Add the domain:** Resend › Domains › Add domain › `practicelabmusic.com`. Resend shows the DNS records.
-   Use **Auto configure** with Cloudflare if offered, or add them by hand in Cloudflare › practicelabmusic.com
-   › DNS. They're typically:
-   - `MX send` → `feedback-smtp.<region>.amazonses.com`, priority 10;
-   - `TXT send` → `v=spf1 include:amazonses.com ~all`;
+2. **Add the domain** (done 9 December, records added by a session): Resend › Domains › `practicelabmusic.com`,
+   region us-east-1, manual setup. Records in Cloudflare DNS, all **DNS only**:
    - `TXT resend._domainkey` → the DKIM key Resend shows;
-   - `TXT _dmarc` → `v=DMARC1; p=none;`, only if there's no `_dmarc` record yet.
-     Copy the exact values from Resend. Set each record to **DNS only** (grey cloud). They sit on the `send.`
-     subdomain, so they don't clash with Email Routing's records for the alert email (A1). Wait for Resend to
-     say **Verified** (minutes to a few hours).
+   - `CNAME send` → `send.forge.rmta.net` and `CNAME rsend` → `rsend.forge.rmta.net` (sending / SPF);
+   - `TXT _dmarc` → `v=DMARC1; p=none;` (there was none before).
+   None touch the root, so they don't clash with Email Routing's records for the alert email (A1).
 3. **Make an API key:** Resend › API Keys › Create, permission **Sending access**, domain
    `practicelabmusic.com`.
 4. **Choose the reply-to address** you'll read: your own address, or an `@practicelabmusic.com` one
