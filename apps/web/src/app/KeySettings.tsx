@@ -184,9 +184,9 @@ export function KeySettings({
           </li>
         </ol>
         <p className={c("muted small")}>
-          Each build shows what it cost under the prompt box. Cheaper models in
-          the model picker cost less per build; the default writes the best
-          tools.
+          Each build shows what it cost under the prompt box. Auto, the default,
+          picks a model for each request; cheaper models in the model picker
+          cost less per build.
         </p>
       </details>
 

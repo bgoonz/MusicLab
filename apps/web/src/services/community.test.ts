@@ -16,6 +16,7 @@ import {
   searchIndexable,
   templateKey,
   unpublishOrphans,
+  addedFromCommunityLabel,
   unpublishTool,
   validPublished,
 } from "./community";
@@ -105,6 +106,26 @@ describe("community", () => {
       orphanedEntries(list, "me", ["kept-one"]).map((e) => e.toolId),
     ).toEqual(["gone-one"]);
     expect(orphanedEntries(list, "me", ["kept-one", "gone-one"])).toEqual([]);
+  });
+
+  it("names who a community copy came from only when there is a name", () => {
+    const base = { title: "Drone", ownerId: "u1" };
+    expect(addedFromCommunityLabel({ ...base, ownerName: "Sam" })).toBe(
+      "Added from the community (Drone by Sam)",
+    );
+    expect(addedFromCommunityLabel({ ...base, ownerName: "(unknown)" })).toBe(
+      "Added from the community (Drone)",
+    );
+    expect(addedFromCommunityLabel({ ...base, ownerName: "" })).toBe(
+      "Added from the community (Drone)",
+    );
+    expect(
+      addedFromCommunityLabel({
+        ...base,
+        ownerId: FORMER_OWNER_ID,
+        ownerName: FORMER_OWNER_NAME,
+      }),
+    ).toBe("Added from the community (Drone by a former member)");
   });
 
   describe("unpublishOrphans", () => {

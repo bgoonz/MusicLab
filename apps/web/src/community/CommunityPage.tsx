@@ -13,6 +13,7 @@ import {
   LEVELS,
   RATING_MAX,
   communityKey,
+  addedFromCommunityLabel,
   isFormerMember,
   formatRating,
   rankScore,
@@ -233,7 +234,7 @@ export function CommunityPage() {
   async function addToLibrary(entry: PublishedTool) {
     const { record } = await myTools.addVersion({
       tool: asNewTool(entry.tool),
-      label: `Added from the community (${entry.title} by ${entry.ownerName})`,
+      label: addedFromCommunityLabel(entry),
       kind: "copied",
       basedOn: entry.id,
     });

@@ -217,6 +217,19 @@ export const FORMER_OWNER_NAME = "Former member";
 export const isFormerMember = (entry: Pick<PublishedTool, "ownerId">) =>
   entry.ownerId === FORMER_OWNER_ID;
 
+/** The version label of a copy added from the community, without "by (unknown)" when there's no name. */
+export function addedFromCommunityLabel(
+  entry: Pick<PublishedTool, "title" | "ownerId" | "ownerName">,
+): string {
+  const name = entry.ownerName?.trim();
+  const by = isFormerMember(entry)
+    ? " by a former member"
+    : name && name !== "(unknown)"
+      ? ` by ${name}`
+      : "";
+  return `Added from the community (${entry.title}${by})`;
+}
+
 /** The same entry without its publisher's name or uid (its id, and so its link, stays as it was). */
 export function anonymized<T extends PublishedTool>(entry: T): T {
   return { ...entry, ownerId: FORMER_OWNER_ID, ownerName: FORMER_OWNER_NAME };
