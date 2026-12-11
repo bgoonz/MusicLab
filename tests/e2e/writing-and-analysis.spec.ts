@@ -98,31 +98,3 @@ test("theory calculator: typed notes are named as a chord and a Roman numeral in
   );
   await noConsoleErrors(page);
 });
-
-test("roman numeral decoder: saved settings from version 2 still load; the chromatic level spells its chords", async ({
-  page,
-}) => {
-  let { frame, sandbox } = await open(page, "roman-numeral-decoder");
-  await expect.poll(() => sandbox.evaluate("Boolean(current)")).toBe(true);
-  // Version 2 saved this shape, with no level.
-  await sandbox.evaluate(
-    "lab.save({ best: 7, direction: 'chord', keys: 'minor', sevenths: true, accidentalKeys: false })",
-  );
-  await page.waitForTimeout(1_000);
-  ({ frame, sandbox } = await open(page, "roman-numeral-decoder"));
-  await expect(frame.locator("#best")).toHaveText("7");
-  await expect(frame.locator("#direction")).toHaveValue("chord");
-  await expect(frame.locator("#keys")).toHaveValue("minor");
-  await expect(frame.locator("#level")).toHaveValue("diatonic");
-  await expect(frame.locator("#answers button")).toHaveCount(7);
-
-  await frame.locator("#direction").selectOption("numeral");
-  await frame.locator("#level").selectOption("chromatic");
-  await expect.poll(() => sandbox.evaluate("current.level")).toBe("chromatic");
-  const notes = (await sandbox.evaluate("current.notes")) as string;
-  await frame.locator(`#answers button[data-value="${notes}"]`).click();
-  await expect(frame.locator("#feedback")).toHaveText(/^✓ .+ is .+\.$/);
-  await expect(frame.locator("#why")).not.toHaveText("");
-  await expect(frame.locator("#staff")).toBeVisible();
-  await noConsoleErrors(page);
-});

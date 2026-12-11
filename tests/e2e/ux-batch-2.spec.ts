@@ -40,7 +40,7 @@ test("the count-in shows on the play button and the beat dots, then gives way to
 for (const slug of [
   "metronome-with-silent-bars",
   "rhythm-reading-practice",
-  "jam-tracks-all-12-keys",
+  "chord-progression-play-along",
   "polyrhythm-trainer",
 ]) {
   test(`a tempo typed into ${slug} is still there after a reload`, async ({
@@ -74,12 +74,6 @@ const phoneCases: {
     slug: "music-theory-flashcards",
     start: "#start",
     keep: ["#start", "#choices"],
-    answer: "#choices button",
-  },
-  {
-    slug: "functional-ear-training",
-    start: "#start",
-    keep: ["#start", "#replay", "#choices"],
     answer: "#choices button",
   },
   {

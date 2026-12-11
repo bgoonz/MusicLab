@@ -392,6 +392,17 @@ export function createSampleLibrary(
     sampler(id: SampledInstrumentId) {
       return samplers.get(id);
     },
+    /** A loaded instrument's rendered notes and their decoded samples (a drone plays them), or undefined. */
+    samples(id: SampledInstrumentId) {
+      const source = made.get(id);
+      if (!source) return undefined;
+      return {
+        notes: Object.keys(source.urls)
+          .map(Number)
+          .sort((a, b) => a - b),
+        buffer: (note: number) => source.urls[note]!,
+      };
+    },
     /** A new sampler for a loaded instrument (sharing its decoded samples), or undefined if not loaded. */
     copy(id: SampledInstrumentId, destination: Tone.InputNode) {
       return made.has(id) ? make(id, destination) : undefined;

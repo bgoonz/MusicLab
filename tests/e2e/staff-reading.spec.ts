@@ -1,12 +1,21 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { consolePanel, openCode, status, toolFrame } from "./helpers";
 
-/** Opens a template, waits for its first question, and gives the tool frame and the sandbox frame (for its state). */
-async function open(page: Page, id: string) {
+/**
+ * Opens a template, waits for its first question, and gives the tool frame and the sandbox frame (for its state).
+ * `read` presses one of the reader's mode buttons first (Intervals, Chords).
+ */
+async function open(page: Page, id: string, read?: string) {
   await page.goto(`/templates/${id}/edit`);
   await expect(status(page)).toHaveText("running");
   const frame = toolFrame(page);
   await expect(frame.locator("#feedback, #prompt").first()).not.toHaveText("");
+  if (read) {
+    const button = frame.locator(`#read-switch button[data-read="${read}"]`);
+    await button.press("Enter");
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await expect(frame.locator("#feedback")).not.toHaveText("");
+  }
   // The frame behind the tool's iframe (the page may hold other sandbox frames).
   const sandbox = (await (await page
     .locator('iframe[data-testid="tool-iframe"]')
@@ -47,10 +56,10 @@ async function noConsoleErrors(page: Page) {
   await expect(consolePanel(page).locator("li.error, li.warn")).toHaveCount(0);
 }
 
-test("interval reader: the right interval is marked right and counted", async ({
+test("note reader, intervals: the right interval is marked right and counted", async ({
   page,
 }) => {
-  const { frame, sandbox } = await open(page, "interval-reader");
+  const { frame, sandbox } = await open(page, "note-reader", "intervals");
   const id = (await sandbox.evaluate("current.interval.id")) as string;
   await press(frame.locator(`#rowSingle button[data-value="${id}"]`));
   await expect(frame.locator("#feedback")).toHaveText(
@@ -62,10 +71,10 @@ test("interval reader: the right interval is marked right and counted", async ({
   await noConsoleErrors(page);
 });
 
-test("chord reader: root and quality; a wrong root says how to find it", async ({
+test("note reader, chords: root and quality; a wrong root says how to find it", async ({
   page,
 }) => {
-  const { frame, sandbox } = await open(page, "chord-reader");
+  const { frame, sandbox } = await open(page, "note-reader", "chords");
   const [root, symbol] = (await sandbox.evaluate(
     "[current.root, current.type.symbol]",
   )) as [string, string];
@@ -81,6 +90,49 @@ test("chord reader: root and quality; a wrong root says how to find it", async (
   await expect(frame.locator("#feedback")).toHaveText(/^It's /);
   await expect(frame.locator("#rowRoot button.lab-correct")).toHaveCount(1);
   await noConsoleErrors(page);
+});
+
+test("note reader: the three modes are on screen, and each shows its own question", async ({
+  page,
+}) => {
+  await page.goto("/templates/note-reader/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  const buttons = frame.locator("#read-switch button");
+  await expect(buttons).toHaveText(["Notes", "Intervals", "Chords"]);
+  await expect(buttons.first()).toHaveAttribute("aria-pressed", "true");
+  await expect(frame.locator("lab-keyboard")).toBeVisible();
+  await buttons.nth(1).press("Enter");
+  await expect(buttons.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(buttons.first()).toHaveAttribute("aria-pressed", "false");
+  await expect(frame.locator("#rowSingle button").first()).toBeVisible();
+  await expect(frame.locator("lab-keyboard")).toHaveCount(0);
+  await buttons.nth(2).press("Enter");
+  await expect(frame.locator("#rowRoot button").first()).toBeVisible();
+  await expect(frame.locator("#rowSingle")).toHaveCount(0);
+  await buttons.first().press("Enter");
+  await expect(frame.locator("lab-keyboard")).toBeVisible();
+  await expect(frame.locator("#rowRoot")).toHaveCount(0);
+  await noConsoleErrors(page);
+});
+
+test("note reader: the mode buttons fit one row on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/templates/note-reader/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  const buttons = frame.locator("#read-switch button");
+  await expect(buttons.first()).toBeVisible();
+  const tops = await buttons.evaluateAll((els) =>
+    els.map((el) => Math.round(el.getBoundingClientRect().top)),
+  );
+  expect(new Set(tops).size).toBe(1);
+  const fits = await frame
+    .locator("#read-switch")
+    .evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
+  expect(fits).toBe(true);
 });
 
 test("scale reader: tonic by letter keys, type by number key", async ({

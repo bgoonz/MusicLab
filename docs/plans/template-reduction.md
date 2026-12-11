@@ -1,10 +1,10 @@
 # Template reduction (10 December 2026)
 
-Status: **planned, not started.** Written for a session on a cheaper model. Do the tasks in order, one
+Status: **done except Task 11** (tasks 1–10 and 12 committed on `claude/objective-bhabha-0a7bc8`, 11 December, not yet merged; Task 11 later). Written for a session on a cheaper model. Do the tasks in order, one
 at a time, on one branch. Each task says what to change, where, and how to check it. Tick the task's box
 in [Progress](#progress) when its commit is made.
 
-- **Branch:** `claude/templates-chat-reduction-5e1661`
+- **Branch:** planned on `claude/templates-chat-reduction-5e1661`; the work is on `claude/objective-bhabha-0a7bc8` (same worktree)
 - **Worktree:** `/Users/bryan/Documents/Music Tool/.claude/worktrees/admin-template-hide-b28871`
   (`npm ci` has been run; `.env` and `apps/web/.env.local` are copied in. Never open those two files.)
 - **In flight line:** already in the handoff. Leave it until the last task.
@@ -684,18 +684,18 @@ Model: cheap for the lists; the orchestrator reviews and deploys.
 
 ## Progress
 
-- [ ] Task 1: remove ten templates
-- [ ] Task 2: Jam Tracks into Chord Play-Along
-- [ ] Task 3: one reader (notes, intervals, chords)
-- [ ] Task 4: one key signature tool
-- [ ] Task 5: Score Player hint, Staff Paper name
-- [ ] Task 6: Rhythm Reading warm-up bar
-- [ ] Task 7: Trade Fours notes mode
-- [ ] Task 8: Intonation Drone instruments
-- [ ] Task 9: Tab Riff Trainer phone centering
-- [ ] Task 10: harmony rules for random progressions
+- [x] Task 1: remove ten templates
+- [x] Task 2: Jam Tracks into Chord Play-Along
+- [x] Task 3: one reader (notes, intervals, chords)
+- [x] Task 4: one key signature tool
+- [x] Task 5: Score Player hint, Staff Paper name
+- [x] Task 6: Rhythm Reading warm-up bar
+- [x] Task 7: Trade Fours notes mode
+- [x] Task 8: Intonation Drone instruments
+- [x] Task 9: Tab Riff Trainer phone centering
+- [x] Task 10: harmony rules for random progressions
 - [ ] Task 11: Transcribe by Ear chord chart (strong model; may ship later)
-- [ ] Task 12: pictures, docs, full checks, handoff
+- [x] Task 12: pictures, docs, full checks, handoff
 
 ## Who should do which task
 
@@ -727,3 +727,306 @@ run two of them in parallel. Tasks 1–10 and 12 can ship without Task 11.
 
 _Write here: anything that didn't match the plan, tests deleted and why, the settings lists from
 Tasks 3 and 4, the `bench --dry` output, and what wasn't checked._
+
+Worked on branch `claude/objective-bhabha-0a7bc8` (worktree `admin-template-hide-b28871`), not the
+branch named at the top; it started from `claude/templates-chat-reduction-5e1661` merged into `main`.
+
+### Task 1
+
+- **Saved routines already coped.** A drill whose template is gone loaded `null`, and the player showed
+  "This drill's tool couldn't be found. Skip it, or fix the routine." with the usual Skip and Next drill
+  buttons. Now `missingDrillMessage` (`services/routines.ts`) says "This tool was removed from Practice
+  Lab. Skip it, or take it out of the routine." when the file is in `REMOVED_TEMPLATES`; unit-tested in
+  `routines.test.ts`.
+- **`lab.voicings` is no longer in any curated example.** `functional-ear.html` was the only curated
+  template using it; `interval-ear.html` (its replacement in `CURATED_EXAMPLES_V1`) doesn't.
+  `prompt-variants.test.ts` now lists it with the ones left to the reference. **For the orchestrator:**
+  decide whether a template that shows it (`chord-change-minute`, `chord-voicing-lab` or
+  `fretboard-shapes`) should join the list.
+- `example-picker.test.ts`: the sight-reading request now picks `practice-randomizer.html` (run, not
+  guessed), not `sight-reading-listen.html` as the plan expected.
+- Tests deleted beyond the plan's list: in `templates.spec.ts` seven tests that open tools **by title**
+  (Keyboard Note Finder ×2, Accidental Helper, Echo a Phrase ×2, Focused Practice Timer, Functional Ear
+  Trainer), and in `friction-reading.spec.ts` "the sight-reading level test opens on Start…" (by slug).
+  `ux-batch-2.spec.ts` lost its Functional Ear phone row. `friction-intonation`'s phone-fit loop keeps
+  Intonation Drone only.
+- e2e: port 5391 was another session's Python server here; ran on 5487/5488. 12 edited specs plus
+  `templates.spec.ts`: everything passed except tests of Jam Tracks (Task 2 was underway) and the
+  placement test above (deleted). Five failed only under load and passed alone (two offbeat metronome
+  tests, two theory-hints 1280 px rows, ux-batch-2 count-in).
+
+### Task 2
+
+- **The manifest allows at most 16 settings, and Chord Play-Along already had 16** (and a description
+  of at most 300 characters). So `scale` is a setting (it has to be, for `RETIRED_PRESETS` and
+  `RETIRED_KEYS`), but **"Simpler scale (pentatonic)" is not**: it is on screen under Advanced and saved
+  by the tool, not presettable. To make room for `scale`, **"Chord sound" (`sound`) left the manifest**:
+  it is still on screen and still saved, but a routine or lesson can no longer preset it (the starter
+  routine's `sound: "piano"` was dropped; piano is the default). **For Bryan:** fine, or would he rather
+  another setting gave way?
+- The scale follows **each chord** (the plan's words), not the key: m7 → Dorian, 7 → Mixolydian, maj →
+  major, m → Aeolian, m7♭5 → Locrian, dim → diminished, aug → whole tone, mMaj7 → melodic minor; the
+  pentatonic swaps major-type scales for major pentatonic and minor-type for minor pentatonic. So over
+  the Rock vamp's B♭ it shows B♭ major, and over the Minor vamp's A♭ it shows A♭ major. That is a common
+  chord-scale reading but not the only one (B♭ Lydian would match the key's E).
+- Not carried over from Jam Tracks: its fourteen feels (Chord Play-Along's own nine grooves stay), the
+  cycle of fifths and Starting key orders, and "Each key: once, twice, four times" (one time around the
+  progression per key; type the vamp twice for two). Vamp grooves: Dorian and Fusion use Funk, Minor
+  uses Pop (Jam Tracks' hip-hop has no match), Fusion's bass is Roots.
+- Tests: `generate.spec.ts`, `jam-clicks.spec.ts` and `clock-start-webkit.spec.ts` point at
+  `chord-play-along` with no other change; `ux-batch-2`'s tempo-after-reload row uses its slug. In
+  `friction-playalong.spec.ts` the Jam first-screen test was deleted (it checked Jam-only controls:
+  vamp, feel, order, times); the keys test became a Chord Play-Along test (vamp example, up a 4th,
+  scale line per chord, fretboard, random keys never repeat), plus the plan's keyboard test.
+- Checks: typecheck, the standard vitest set (820), and friction-playalong, jam-clicks,
+  clock-start-webkit, generate, ux-batch-2, phone-fit: 116 passed (the pentatonic tick missed once as
+  the frame grew; it now presses Space, two runs clean).
+
+
+### Task 3
+
+Settings of the three readers before the merge (key: type, default; options):
+
+- **note-reader** (version 3): `clef` select, treble (treble, bass, alto); `accidentals` boolean, false;
+  `mode` select, practice (practice, race); `range` select, one (staff, one, ledger); `race` select, 20
+  (20, 60s); `input` select, keys (keys, midi, mic); `octave` select, any (any, exact).
+- **interval-reader** (version 2): `clef` select, treble (12 clefs); `numbers` text, "2 3 4 5 6 7 8";
+  `compound` boolean, false; `qualities` select, basic (basic, all); `direction` select, up (up, down,
+  melodic, harmonic, any); `keysig` boolean, false; `keyMost` number, 4 (1 to 7); `answer` select, auto
+  (auto, single, split); `mode` select, practice (practice, challenge); `challenge` select, 60s (60s, 20q).
+- **chord-reader** (version 2): `clef` select, treble (12 clefs); `types` select, triads (triads,
+  major-minor, sevenths, common, suspended, all; the screen also offers custom); `inversions` boolean,
+  false; `figures` boolean, false; `keysig` boolean, false; `keyMost` number, 4; `voicing` select, close
+  (close, spread, mixed); `names` select, letter (letter, german, solfege, solfege-ti); `mode` select,
+  practice (practice, challenge); `challenge` select, 60s (60s, 20q).
+
+What was done, and what differs from the plan:
+
+- **There is no `lab.settings.set`.** The mode buttons start the chosen mode and remember it in the
+  tool's saved data (`read`), so the tool opens where you left it. A routine or lesson opens the mode its
+  `read` setting names.
+- **16 settings at most, 21 wanted.** The manifest has `read`, `clef`, `mode`, `race`, four `Notes:`
+  settings (`accidentals`, `range`, `input`, `octave`), four `Intervals:` ones (`numbers`, `compound`,
+  `qualities`, `direction`), three `Chords:` ones (`types`, `inversions`, `figures`) and `keysig`.
+  **Left the manifest** (still on screen under Advanced and saved per mode): "Most sharps or flats in
+  the key" (`keyMost`), interval "Answer with" (`answer`), chord "Grand staff voicing" (`voicing`) and
+  "Note names" (`names`). A routine that set them for the old tools now gets the defaults.
+- **One timed-length setting.** The readers' `challenge` (60s, 20q) and Notes' `race` (20, 60s) are one
+  setting, `race` ("Race or challenge": 20 questions or 60 seconds, default 20). `RETIRED_KEYS` maps
+  the old tools' `challenge` to `race`; "20q" isn't an option, so it falls back to the default "20",
+  which means the same. **Change:** Intervals and Chords now start at 20 questions, not 60 seconds,
+  for someone with no saved choice. `mode` keeps practice, race and challenge; anything but practice
+  starts timed.
+- **Clefs.** `clef` has the 12 clefs; Notes has only treble, bass and alto, so it uses alto for tenor
+  and baritone C, bass for baritone F and sub-bass, and treble for the rest.
+- **Structure.** Each old tool's markup is in a `<template>` and is put on the page only while its mode
+  runs, so ids stay as they were (no prefixes needed, and the tests' selectors still work). Each old
+  script runs in its own function with a `lab` of its own: saved data in its own slot
+  (`{ read, notes, intervals, chords }`), the settings it understands, and its listeners, timers and
+  microphone dropped when another mode starts. Each mode's CSS applies only while it shows. Note
+  Reader's saved data from before (no `read`/`notes` keys) is read as the Notes slot.
+- **Saved progress of Interval Reader and Chord Reader is not carried over** (best streaks, challenge
+  bests, per-interval accuracy, custom chord set): it is stored under the old tool ids, and a tool can
+  read only its own. Review items from recent sessions are per tool too.
+- The session result (`lab.result`) is the current mode's: switching modes starts a new count.
+- `seo.ts`: title "Note, Interval and Chord Reading Practice", description, trains and example rewritten.
+  Search details gained the intervals and chords sentence; template-match gained interval and chord words.
+- **Where the switch sits.** On a phone it is a row of its own at the top. On a wider screen it sits at the
+  start of each mode's own top row (beside Race or Challenge and the counts): as a row of its own it
+  pushed Note Reader's keyboard 28 px below the first screen at 1280 × 800 (`merge-note-reader` checks
+  that the keys are on the first screen).
+- Tests: `staff-reading`'s interval and chord tests open Note Reader and press the mode button; two new
+  tests (the three buttons on screen, each shows its own question; the buttons fit one row at 375 px).
+  `theory-hints` checks Note Reader's Intervals and Chords in place of the old tools.
+  `merge-note-reader` reads the Notes slot of the saved data. `hints.test.ts` reads chord symbols from
+  `note-reader.html`.
+- Checks: typecheck; the standard vitest set (713 in the run of `templates`, `library`, `services`, the
+  SDK hints and the protocol); `staff-reading`, `theory-hints`, `merge-note-reader`, `settings` and
+  `phone-fit`: 126 passed (after the switch moved into the top row; `staff-reading`, `merge-note-reader`
+  and the Note Reader rows of the others run again after that change).
+
+### Task 4
+
+Settings before the merge:
+
+- **key-signature-reader** (version 2): `clef` select, treble (treble, bass, alto, tenor, grand,
+  treble-8); `kinds` select, both (sharps, flats, both); `modes` select, major (major, minor, both,
+  pair); `most` number, 7 (1 to 7); `none` boolean, true; `names` select, letter (letter, german,
+  solfege, solfege-ti); `mode` select, practice (practice, challenge); `challenge` select, 60s (60s, 20q).
+- **key-signature-writer** (version 3): `clef` select, treble (treble, bass, alto, tenor); `kinds`
+  select, both; `modes` select, major (major, minor, both); `most` number, 4 (1 to 7).
+
+What was done, and what differs from the plan:
+
+- Same structure as Task 3 (the builder was reused): Read and Write are `<template>`s, each script in
+  its own function with its own saved slot (`{ task, read, write }`; the reader's earlier data is the
+  Read slot). The switch ("Name the key", "Write the signature") is a row of its own above the mode,
+  in both modes and on every screen size: Write has no top row to put it in.
+- Settings: `task` added; `clef`, `kinds` and `modes` are shared. Write has no grand staff or guitar
+  clef (it writes in treble then) and no "pair" (it asks major or minor then). The two tools' `most`
+  had different defaults (7 to read, 4 to write), so Write has its own **`writeMost`**, and
+  `RETIRED_KEYS` maps the writer's `most` to it. Read's own settings got a "Read:" prefix.
+- **The writer's saved best streak and choices are not carried over** (stored under its old id).
+- `prompt-variants.ts`: `key-signature-reader.html` replaces the writer in `CURATED_EXAMPLES_V1`.
+  **For the orchestrator:** the writer was 334 lines; the merged file is about 1,700, so the AI
+  builder's prompt grows (see the `bench --dry` output under Task 12).
+- `seo.ts`: the page is now "Key Signature Practice – Read and Write Them"; search details no longer
+  call the writer a separate tool.
+- Tests: the writer's two `friction-theory` tests and its `templates.spec.ts` test open the merged tool
+  and press "Write the signature"; the first-screen check runs in Write; `theory-hints` checks Write.
+  New test: both buttons visible without opening Settings, and each shows its own question.
+  `window.current` can be set as well as read, as the old writer's tests did.
+- **Phones.** The switch's row pushed Read's hardest screen (grand staff, both keys named, a wrong answer's
+  four-line explanation) up to 26 px past one iPhone screen in `phone-fit`. To pay for it, on phones only:
+  Read's parts sit 4 px apart (was 8), the grand staff is drawn at 0.95 (was 1.1), the switch's buttons
+  are 36 px tall with 2 px under them. **For Bryan:** a slightly smaller grand staff on phones; say if
+  he'd rather the switch went somewhere else there.
+- Checks: typecheck; the standard vitest set (787 in `templates`, `library`, `services`, `generator`,
+  `protocol`, SDK hints); `friction-theory`, `theory-hints`, `staff-reading`, `phone-fit` and
+  `templates.spec` rows for key signatures: 22 passed, and the grand-staff phone test passed three
+  runs in a row.
+
+### Task 5
+
+- Score Player (version 6): the line is `#staveHint` under `<lab-sheet>`. It counts staves from
+  `info.staves` (a piano part has two staves, so "two or more staves" is staves, not parts) and
+  reads `sheet.isolated` on load and on the isolate event.
+- The new check sits in the sample-score test in `friction-media.spec.ts` (where the sample score is
+  opened), not a separate Score Player test.
+- Staff Paper (version 2): only its card and heading say "Print Blank Staff Paper". `seo.ts` keeps
+  "Printable Staff Paper". `print-and-rows.spec.ts` and `tests/live/template-admin.spec.ts` expect the
+  new title.
+- Checks: `friction-media`, `print-and-rows`, `score-player` and `phone-fit` passed in one run of 152
+  tests (with Tasks 6 and 7).
+
+### Task 6
+
+- Rhythm Reading (version 3). Warm-up taps flash the pad and sound, and still don't count. The
+  phase line counts down from the bar's real beats. The rhythm card gets `.warmup` (a dashed
+  `--lab-line` outline) in the listening bar and `.counting` (an accent outline) from the first
+  scored bar, with `lab.announce("Scoring now")` once.
+- One-take mode keeps "Not yet: wait for bar 1." as the plan says (it has no warm-up bar).
+- `seo.ts` example and `search-details.ts` said "listen once": both now say tap along through the
+  warm-up.
+- Checks: `friction-rhythm` (with the new test), `ux-batch-2`, `phone-fit` passed. The polyrhythm
+  trainer test in `friction-rhythm` failed once under load and passed alone (not this task's file).
+
+### Task 7
+
+- Trade Fours (version 4): mode `notes` "Echo the notes (it listens)", setting `startNote` (C D E F G
+  A B♭, default C), and an on-screen "Tap the rhythm" / "Play the notes" row. "Starts on C" sits in
+  the turn card the whole time in notes mode.
+- The melody comes from `lab.randomizer.seeded(seed).melody(...)` with the level's rolled rhythm, in
+  MIDI 57–74; its first note is moved to the starting note nearest the middle of that range.
+- Notes are heard with `lab.mic.onPitch`: a new note is a pitch held within 60 cents for 80 ms (the
+  same note again after 150 ms of silence).
+- `matchPhrase` is pure, between `/* phrase-math:start */` and `/* phrase-math:end */`;
+  `templates/trade-fours.test.ts` runs it (8 cases, the plan's six plus "a beat late scores 0" and
+  "one played note counts once").
+- **No MIDI input:** Sing-Back has none, so per the plan none was added. The manifest asks only for
+  the microphone.
+- `tuner-offer.ts`: Trade Fours left `NO_TUNER`, so the app now offers a tuner there.
+- Checks: the unit test; `friction-timing` (new test: both buttons, "Starts on C", a phrase played
+  back an octave low scores "Got it", no console errors from the tool) and `phone-fit` passed.
+
+### Task 8
+
+- `lab.sound.drone` could not take an instrument, so it now has an `instrument` option. Only
+  instruments rendered as sustaining (`sustain: true` in `sound-catalog.ts`: organ, the strings, choir,
+  winds and brass) are allowed; any other name throws, as an unknown instrument does for `note`.
+- How it loops (`packages/sdk/src/drone-loop.ts`, pure, with `drone-loop.test.ts`): copies of the
+  sample's steady middle (from 0.6 s, stopping 1 s before the end, so no attack or release), each
+  fading in over 0.5 s while the one before fades out. A timer on Tone's context schedules copies
+  1.5 s ahead. The waveform plays until the samples load, then fades out (and stays if they can't
+  load: the drone never goes silent).
+- Exact tuning: the nearest rendered note is played at `playbackRate = frequency ÷ that note's
+  frequency`, so 330 Hz is 330 Hz, not E4. `setPitch` ramps every copy's rate the same way.
+- Intonation Drone (version 5): Tone has "Plain tones" (default triangle) and "Instruments": organ,
+  strings, cello, viola, double bass, choir, flute, clarinet, French horn. The added notes use the
+  same sound. The description lost "and let it step through the keys" to stay under 300 characters.
+- **Not heard by anyone yet** (tests are muted). **For Bryan:** listen once for a seam every ~2.7 s
+  where the copies cross; if one is audible, a longer overlap is a one-number change in `loopPlan`.
+- Checks: typecheck; vitest `packages/sdk` and `templates` (821 passed); `friction-intonation` with the
+  new test (it failed once on the first run after the SDK change, then passed 7 times in a row,
+  alone and with the whole spec).
+
+### Task 9
+
+- `<lab-tab>` had no way to mark a bar, so it gained `.playing(bar)` (a soft `--lab-surface-2` band
+  drawn under the loop's shading) and `.barElement(bar)` (that band). Documented in `REFERENCE.md`.
+- Tab Riff Trainer (version 6) follows the bar, not the note. When the tab scrolls in its own box (a
+  phone), the bar's band is centered with `scrollTo` on the box (not `scrollIntoView`, so the page
+  never moves), smooth unless reduced motion is on. Wider screens, where the tab doesn't scroll in
+  a box, keep the old "nearest" behaviour. A touch, wheel or press on the tab pauses this for 3 s.
+  A loop jumping back changes the bar, so its first bar is centered again.
+- The phone box stays 180 px: at 375 × 667 Start and the tab are both on screen and the current
+  line shows whole.
+- **Mismatch:** the plan's test waits for bar 3, but the built-in riff has two bars (one per line on a
+  phone). The new `tests/e2e/tab-riff-phone.spec.ts` waits for bar 2, on the second line.
+- Checks: typecheck; reference coverage; the new test 5 runs in a row; Tab Riff rows of
+  `friction-chords`, `excerpts`, `excerpts-mobile`, `quick-wins`, `phone-fit` (11 passed).
+
+### Task 10
+
+- The rules are `followsHarmony(chords, { mode, level, locked })` in a new
+  `packages/sdk/src/harmony-rules.ts` (not in `randomizer.ts`, to keep that file readable). It returns
+  each broken rule with the chords it is about.
+- How the roll keeps them: common patterns whose own steps break a rule in this level are skipped;
+  the fill-in for locked phrases weighs only chords that flow; then a mending pass (no random draws,
+  so seeds still repeat) swaps unlocked chords, never the first, for the diatonic chord that breaks
+  the fewest rules; color's swaps go in only if they add no broken rule.
+- Readings the plan left open, decided here:
+  - Rule 4's "IV" is major's IV. Minor's own iv has no rule (i–iv–VI–V stays).
+  - Rule 3's "vi" includes minor's VI (i–V–VI–iv stays).
+  - Rule 6: "at most one outside chord in any four in a row"; a secondary dominant's target is
+    diatonic, so "two outside chords side by side" never happens.
+  - Rule 5: the last chord is V, V7, IV, IVmaj7, iv, iv7 or ♭VII. vii° no longer ends a progression
+    (it must go home, so it can't be last).
+  - Rules apply inside the progression; the loop back to the first chord is only rule 5.
+- Four common major patterns now roll only where they fit: I–IV–V–IV and I–V–IV–V (V–IV, "simple"
+  only), I–ii–IV–V (ii–IV) and I–IV–vi–V (IV–vi). Two were added to keep the variety:
+  I–vi–iii–IV and I–iii–ii–V. **For Bryan:** say if he'd rather those four stayed.
+- No pinned-seed test needed new values.
+- When locks leave no way to follow every rule (I, locked ii, then two chords), the roll breaks the
+  fewest it can: one, next to the lock.
+- Template (version 3): an outside chord's small line says "Pulls to Dm" (secondary dominant) or
+  "From C minor" (borrowed) instead of "Secondary dominant" / "Borrowed". No new e2e test for it:
+  which chords come out depends on the roll.
+- Checks: typecheck; `randomizer.test.ts` and the new `harmony-rules.test.ts` (31: one test per rule
+  over 500 rolls per level and mode, lock cases, and the checker catching each wrong turn); reference
+  coverage; `friction-reading`, `computer-keys`, `phone-fit` rows for the randomizer (4 passed).
+
+### Task 12
+
+- **Pictures** re-shot (headless, muted) for Chord Play-Along, Note Reader, Key Signatures, Trade
+  Fours, Rhythm Reading, Score Player and Tab Riff Trainer, with their thumbnails. Staff Paper's
+  picture came out the same (its heading isn't in the crop). New headlines: "Read notes, intervals and
+  chords" and "Read and write key signatures".
+- **`npm run bench -- --dry`** (at `0ec90ec0`):
+
+  ```
+  full        37 examples  1,514,335 UTF-16 units  ~379k–505k tokens
+  curated-v1  13 examples    712,991 UTF-16 units  ~178k–238k tokens  52.9% smaller
+  full        recall 100.0%  fully covered 12/12
+  curated-v1  recall 97.0%   fully covered 11/12  missing: lab.randomizer (c-randomizer)
+  ```
+
+  At the branch's start (`3a286faa`) curated-v1 was 657,506 units: **+55,485 (+8.4%, about 14k
+  tokens)**, mostly the merged key signature tool replacing the 334-line writer. **For the
+  orchestrator:** `lab.randomizer` is missing from curated-v1, but it was before this branch too
+  (neither swapped example used it). `lab.voicings` has no curated example since Functional Ear went.
+- **Count:** `ls templates/*.html | wc -l` is 37, as planned.
+- **Docs:** `templates/README.md` matches the 37 files; `docs/code-architecture` gives no count;
+  `app-store-listing.md` and `docs/features/` name no removed template; the tool ideas proposal now
+  says what the reduction removed; `docs/README.md` lists this plan as done except Task 11.
+- **Full checks** (each through `heavy.sh`): typecheck clean. Vitest: 2,339 passed, 1 failed:
+  `scripts/bench-plan.test.ts` expects curated-v1 under 40% of the full prompt. It is about 47% now:
+  the full arm lost 14 templates and two curated examples grew (Key Signatures +21k characters, Chord
+  Play-Along +7k). I raised the line to 50% with a comment. **For the orchestrator:** keep that, or
+  revert it and trim the curated list. Worker vitest passed. Playwright: 774 passed, 5 skipped,
+  3 failed under load (Polyrhythm 3 against 2, spaced-repetition quiz, Looper Pause/Play). All three
+  are templates this branch didn't change and pass when re-run alone; the Looper spec passed 22 of 22
+  after. The Looper test also passed with main's `sound.ts` and `samples.ts` swapped in, so the drone
+  change isn't the cause.
+- **Handoff:** In flight line removed, Work in progress row and Open tasks updated (Task 11 open),
+  Log entry added.

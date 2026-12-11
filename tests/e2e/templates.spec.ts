@@ -110,105 +110,6 @@ for (const title of ["Chord Quality Ear Trainer", "Scale & Mode Ear Trainer"]) {
   });
 }
 
-test("the keyboard note finder accepts the right key in any octave", async ({
-  page,
-}) => {
-  const frame = await openTemplate(page, "Keyboard Note Finder");
-  const CHROMA: Record<string, number> = {
-    C: 0,
-    D: 2,
-    E: 4,
-    F: 5,
-    G: 7,
-    A: 9,
-    B: 11,
-  };
-  const target = (await frame.locator("#note").textContent()) ?? "C";
-  const chroma =
-    CHROMA[target[0]!]! +
-    (target.includes("♯") ? 1 : target.includes("♭") ? -1 : 0);
-  const midi = 60 + ((chroma + 12) % 12);
-  await frame
-    .locator(`lab-keyboard .lab-key[data-midi="${midi}"]`)
-    .dispatchEvent("pointerdown");
-  await expect(frame.locator("#feedback")).toHaveText(/^Yes/);
-  await expect(frame.locator("#streak")).toHaveText("1");
-});
-
-test("the keyboard note finder names the lit key", async ({ page }) => {
-  const frame = await openTemplate(page, "Keyboard Note Finder");
-  await frame.locator("#direction").selectOption("name");
-  await expect(frame.locator("#note")).toHaveText("?");
-  const midi = Number(
-    await frame
-      .locator("lab-keyboard .lab-key.active")
-      .getAttribute("data-midi"),
-  );
-  // The name buttons appear as the frame grows to fit them, so a click can miss: press Enter on it instead.
-  await frame
-    .locator(`#names button[data-chroma="${midi % 12}"]`)
-    .press("Enter");
-  await expect(frame.locator("#feedback")).toHaveText(/^Yes/);
-  await expect(frame.locator("#streak")).toHaveText("1");
-});
-
-test("the accidental helper grades the sign and shows it on the staff", async ({
-  page,
-}) => {
-  const frame = await openTemplate(page, "Accidental Helper");
-  await expect(frame.locator("#answers button")).toHaveCount(4);
-  await frame.locator("#answers button").first().click();
-  await expect(frame.locator("#feedback")).toHaveText(/^[✓✗]/);
-  await expect(frame.locator("#answers .lab-correct")).toHaveCount(1);
-  await expect(frame.locator("lab-staff svg")).toBeVisible();
-});
-
-test("echo a phrase plays the pitches back on the keyboard", async ({
-  page,
-}) => {
-  const frame = await openTemplate(page, "Echo a Phrase");
-  await frame.locator("#step").selectOption("pitches");
-  await frame.locator("#start").press("Enter");
-  const LETTER: Record<string, number> = {
-    C: 0,
-    D: 2,
-    E: 4,
-    F: 5,
-    G: 7,
-    A: 9,
-    B: 11,
-  };
-  const pitches = ((await frame.locator("#answer").textContent()) ?? "")
-    .trim()
-    .split(/\s+/);
-  for (const pitch of pitches) {
-    const match = /^([A-G])(#|b)?(\d)$/.exec(pitch);
-    const chroma =
-      LETTER[match![1]!]! +
-      (match![2] === "#" ? 1 : match![2] === "b" ? -1 : 0);
-    const midi = (Number(match![3]) + 1) * 12 + chroma;
-    await frame
-      .locator(`lab-keyboard .lab-key[data-midi="${midi}"]`)
-      .dispatchEvent("pointerdown");
-  }
-  await expect(frame.locator("#feedback")).toHaveText("That's the phrase.");
-  await expect(frame.locator("#done")).toHaveText("1");
-});
-
-test("echo a phrase plays a rhythm and then scores the taps", async ({
-  page,
-}) => {
-  const frame = await openTemplate(page, "Echo a Phrase");
-  await frame.locator("#step").selectOption("rhythm");
-  await frame.locator("#start").press("Enter");
-  await expect(frame.locator("#phase")).toHaveText(/Your turn/, {
-    timeout: 12_000,
-  });
-  await expect(frame.locator("#feedback")).toHaveText(/Rhythm:/, {
-    timeout: 12_000,
-  });
-});
-
 test("rhythm reading renders the bar, plays it, and scores taps", async ({
   page,
 }) => {
@@ -335,18 +236,6 @@ test("the chord voicing lab voices a progression smoothly and shows each shape",
   await expect(frame.locator(".card").first().locator(".shape")).toHaveText(
     "0 0 0 3",
   );
-});
-
-test("the practice timer counts down and counts reps", async ({ page }) => {
-  const frame = await openTemplate(page, "Focused Practice Timer");
-  await expect(frame.locator("#time")).toHaveText("10:00");
-  await frame.locator("#start").click();
-  await expect(frame.locator("#time")).toHaveText(/9:5\d/, { timeout: 4_000 });
-  await frame.locator("#plus").click();
-  await frame.locator("body").press("Space");
-  await expect(frame.locator("#reps")).toHaveText("2");
-  await frame.locator("#start").click();
-  await expect(frame.locator("#start")).toHaveText("Resume");
 });
 
 test("the fretboard numbers strings like players do, draws inlays, and plays from the keyboard", async ({
@@ -659,52 +548,6 @@ test("polyrhythm keyboard hits work immediately after choosing a voice", async (
   expect(await sandbox.evaluate("lab.clock.running")).toBe(true);
 });
 
-test("the functional ear trainer sets the key, asks a degree and resolves it to the tonic", async ({
-  page,
-}) => {
-  const frame = await openTemplate(page, "Functional Ear Trainer");
-  const sandbox = sandboxFrame(page);
-  await frame.locator("#key").selectOption("D");
-  await frame.locator("#degrees").selectOption("triad");
-  await expect(frame.locator("#choices button")).toHaveCount(3);
-  await frame.locator("#start").click();
-  await expect(frame.locator("#key-name")).toHaveText("Key: D major");
-  const name = (await sandbox.evaluate(
-    "current.degrees[current.step].name",
-  )) as string;
-  await frame.locator(`#choices button[data-name="${name}"]`).click();
-  await expect(frame.locator("#feedback")).toHaveText(
-    new RegExp(`^Correct: ${name} \\((do|mi|sol)\\)\\. It( resolves|'s home)`),
-  );
-  await expect(frame.locator("#score")).toHaveText("1 / 1");
-  // A wrong answer marks both buttons and names the degree.
-  await frame.locator("#start").click();
-  const right = (await sandbox.evaluate(
-    "current.degrees[current.step].name",
-  )) as string;
-  await frame
-    .locator(`#choices button:not([data-name="${right}"])`)
-    .first()
-    .click();
-  await expect(frame.locator("#feedback")).toHaveText(
-    new RegExp(`^That was ${right} `),
-  );
-  await expect(frame.locator("#choices .lab-wrong")).toHaveCount(1);
-  await expect(frame.locator("#choices .lab-correct")).toHaveCount(1);
-  await expect(frame.locator("#streak")).toHaveText("0");
-  // 5 walks up to the octave; 3 walks down.
-  expect(
-    await sandbox.evaluate(
-      "current = { degrees: [DEGREES[7]], midis: [tonicMidi + 7], step: 0 }; resolution()",
-    ),
-  ).toEqual([7, 9, 11, 12]);
-  expect(
-    await sandbox.evaluate(
-      "current = { degrees: [DEGREES[4]], midis: [tonicMidi + 4], step: 0 }; resolution()",
-    ),
-  ).toEqual([4, 2, 0]);
-});
-
 test("the live chord checker distinguishes strummed C and Cm on one open microphone", async ({
   page,
 }) => {
@@ -966,7 +809,11 @@ test("the wait-mode play-along waits for each note and chord, then scores playin
 test("the key signature writer checks the signature written, names the key written instead, and shows the answer", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "Key Signature Writer");
+  const frame = await openTemplate(page, "Key Signatures: Read and Write");
+  // Write the signature (Key Signature Writer until 10 December 2026).
+  await frame
+    .getByRole("button", { name: "Write the signature" })
+    .press("Enter");
   const sandbox = page
     .frames()
     .find((f) => f.url().startsWith(SANDBOX_ORIGIN))!;

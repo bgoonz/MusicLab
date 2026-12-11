@@ -179,8 +179,8 @@ test("a race takes keys on screen, can be stopped, and keeps a best", async ({
   await expect(frame.locator("#race-best")).not.toHaveText("–");
   await expect(frame.locator("#stars")).toHaveText(/^[★☆]{3}$/);
   await expect(race).toHaveText("Race");
-  // Bests per clef and race are kept with the old saved data.
-  const saved = (await sandbox.evaluate("lab.load()")) as {
+  // Bests per clef and race are kept with the old saved data, in the Notes mode's own slot.
+  const saved = (await sandbox.evaluate("lab.load().then((s) => s.notes)")) as {
     bests: Record<string, { stars: number }>;
     best: number;
   };

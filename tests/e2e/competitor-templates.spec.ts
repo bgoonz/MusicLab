@@ -97,32 +97,6 @@ test("chord quality ear: inversions, the extra chord colours and accuracy per ch
   await expect(frame.locator("#accuracy .good").first()).toBeVisible();
 });
 
-test("functional ear: two-note questions are named in order, then resolve", async ({
-  page,
-}) => {
-  const frame = await openTemplate(page, "functional-ear");
-  const sandbox = sandboxFrame(page);
-  // By keyboard: opening Advanced grows the frame and scrolls the page, and a click can land where Start was a moment ago.
-  await frame.locator("details#advanced > summary").press("Enter");
-  await frame.locator("#length").selectOption("2");
-  await frame.locator("#start").press("Enter");
-  await expect(frame.locator("#feedback")).toHaveText(/Name each in order\.$/);
-  const [first, second] = (await sandbox.evaluate(
-    "current.degrees.map((d) => d.name)",
-  )) as string[];
-  await frame.locator(`#choices button[data-name="${first}"]`).click();
-  await expect(frame.locator("#feedback")).toHaveText(
-    `Yes: ${first}. Now note 2 of 2.`,
-  );
-  await frame.locator(`#choices button[data-name="${second}"]`).click();
-  await expect(frame.locator("#feedback")).toHaveText(
-    new RegExp(`^Correct: ${first} \\(\\w+\\), ${second} \\(\\w+\\)\\.`),
-  );
-  await expect(frame.locator("#score")).toHaveText("1 / 1");
-  await frame.locator("details#progress > summary").click();
-  await expect(frame.locator("#accuracy [role=listitem]")).toHaveCount(3);
-});
-
 test("scale ear: accuracy per scale", async ({ page }) => {
   const frame = await openTemplate(page, "scale-ear");
   const sandbox = sandboxFrame(page);

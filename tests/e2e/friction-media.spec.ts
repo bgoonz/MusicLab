@@ -79,6 +79,10 @@ test("Score Player: Try a sample score plays without a file of your own", async 
     "Ode to Joy (sample): 8 bars, 2 parts",
   );
   await expect(sample).toBeHidden();
+  // Two staves: the line under the score says a click shows one alone.
+  await expect(frame.locator("#staveHint")).toHaveText(
+    "Click a stave to show just that one. Every part still plays.",
+  );
   // Two parts, so either can be muted.
   await expect(
     sheet.locator('[aria-label="Parts that play"] input'),
@@ -123,7 +127,9 @@ test("Video Loop Practice: the first screen is the link and Search YouTube; reps
   await aboveTheFold(frame.getByLabel("Video link"));
   await aboveTheFold(frame.getByRole("button", { name: "Search YouTube" }));
   // No Load or Show button: a pasted link loads by itself.
-  await expect(frame.getByRole("button", { name: "Show video" })).toHaveCount(0);
+  await expect(frame.getByRole("button", { name: "Show video" })).toHaveCount(
+    0,
+  );
   await expect(frame.locator("#advanced")).not.toHaveAttribute("open", "");
   await expect(frame.getByLabel("Start (s)")).toBeHidden();
   await expect(frame.getByRole("button", { name: "Play passage" })).toHaveCount(

@@ -84,28 +84,36 @@ const ALL = [
   "interval-ear",
   "chord-quality-ear",
   "scale-ear",
-  "functional-ear",
   "pop-schema-ear",
-  "note-ear",
   "spaced-repetition-quiz",
   "fretboard-finder",
-  "keyboard-note-finder",
   "note-reader",
-  "accidental-helper",
-  "roman-numeral-decoder",
-  "key-signature-writer",
-  "interval-reader",
-  "chord-reader",
+  // Key Signatures in Write (Key Signature Writer until 10 December 2026).
+  "key-signature-reader:write",
+  // Note Reader's other modes (Interval Reader and Chord Reader until 10 December 2026).
+  "note-reader:intervals",
+  "note-reader:chords",
   "scale-reader",
   "key-signature-reader",
 ];
+/** Presses one of a merged tool's mode buttons (Note Reader, Key Signatures) and waits for that mode's question. */
+async function chooseRead(frame: FrameLocator, read: string) {
+  const button = frame.locator(
+    `#read-switch button[data-read="${read}"], #task-switch button[data-task="${read}"]`,
+  );
+  await button.press("Enter");
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await expect(frame.locator("#feedback")).not.toHaveText("");
+}
+
 // A long hint: two lines at phone width.
 const LONG_HINT =
   "The root is F♯, not B♭. Only the 3rd differs: minor has a minor 3rd, major a major 3rd.";
 
 for (const width of [375, 1280]) {
-  for (const file of ALL) {
-    test(`${file}: no control moves when the hint line appears (${width}px)`, async ({
+  for (const entry of ALL) {
+    const [file, read] = entry.split(":");
+    test(`${entry}: no control moves when the hint line appears (${width}px)`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
@@ -114,6 +122,7 @@ for (const width of [375, 1280]) {
       await expect(frame.locator("#pairHint")).toBeAttached({
         timeout: 15_000,
       });
+      if (read) await chooseRead(frame, read);
       // Start a question where the quiz has a Start (or Play): its answers are then on screen.
       for (const id of ["#start", "#next"]) {
         const button = frame.locator(`${id}.lab-primary:visible`);
@@ -132,6 +141,8 @@ for (const width of [375, 1280]) {
 
 const QUIZZES: {
   file: string;
+  /** Note Reader's mode to press first. */
+  read?: string;
   /** Start a question (if the quiz needs a button for it). */
   start?: (frame: FrameLocator) => Promise<void>;
   /** Pick an answer; the hint shows if it was wrong. */
@@ -156,19 +167,8 @@ const QUIZZES: {
     next: async () => {},
   },
   {
-    file: "roman-numeral-decoder",
-    pick: async (frame, attempt) => {
-      const choice = frame.locator("#answers > button").nth(attempt % 2);
-      await expect(choice).toBeEnabled();
-      await choice.press("Enter");
-    },
-    next: async (frame) => {
-      const next = frame.locator("#next");
-      if (await next.isVisible()) await next.press("Enter");
-    },
-  },
-  {
-    file: "chord-reader",
+    file: "note-reader",
+    read: "chords",
     pick: async (frame, attempt) => {
       for (const row of ["#rowRoot", "#rowQuality", "#rowInversion"]) {
         const buttons = frame.locator(`${row}:visible .lab-choices > button`);
@@ -186,13 +186,14 @@ const QUIZZES: {
 ];
 
 for (const quiz of QUIZZES) {
-  test(`${quiz.file}: a wrong answer gets a hint line that fits a phone`, async ({
+  test(`${quiz.file}${quiz.read ? `:${quiz.read}` : ""}: a wrong answer gets a hint line that fits a phone`, async ({
     page,
   }, info) => {
     await page.setViewportSize(PHONE);
     await page.goto(`/templates/${quiz.file}`);
     const frame = toolFrame(page);
     await expect(frame.locator("#feedback")).toBeAttached({ timeout: 15_000 });
+    if (quiz.read) await chooseRead(frame, quiz.read);
     const hint = frame.locator("#pairHint");
     await expect(hint).toBeHidden();
     let shown = false;

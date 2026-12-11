@@ -68,6 +68,7 @@ export function tab() {
     #barOf: number[] = [];
     #cursor: { index: number; string: number } | null = null;
     #loop: { from: number; to: number } | null = null;
+    #playing: number | null = null;
     #width = 0;
     #notesKey = "";
     #notesCache:
@@ -159,6 +160,21 @@ export function tab() {
           ? null
           : { from: Math.min(from, to), to: Math.max(from, to) };
       this.#drawOverlays();
+    }
+    /**
+     * Shade bar `bar` (from 0) softly as the one being played, under the loop's shading; null clears
+     * it. `.barElement(bar)` is the shading, to scroll the bar into view.
+     */
+    playing(bar: number | null) {
+      if (bar === this.#playing) return;
+      this.#playing = bar;
+      this.#drawOverlays();
+    }
+    /** The playing bar's shading (see `.playing`), or null. */
+    barElement(bar: number) {
+      return this.querySelector<SVGRectElement>(
+        `.lab-tab-playing[data-bar="${bar}"]`,
+      );
     }
     /** Show an editing cursor on note `index` (in .notes) and `string`; null hides it. */
     cursor(index: number | null, string?: number) {
@@ -512,6 +528,19 @@ export function tab() {
       const strings = tabTuning(this.#tuning()).length;
       const top = this.#top;
       const shapes: string[] = [];
+      if (this.#playing !== null) {
+        for (const line of this.#lines) {
+          let x = LEFT;
+          for (const bar of line.bars) {
+            const width = bar.width * line.stretch;
+            if (bar.index === this.#playing)
+              shapes.push(
+                `<rect class="lab-tab-playing" data-bar="${bar.index}" x="${x}" y="${line.y + top - 10}" width="${width}" height="${(strings - 1) * LINE_GAP + 20}" rx="3"/>`,
+              );
+            x += width;
+          }
+        }
+      }
       if (this.#loop) {
         for (const line of this.#lines) {
           let x = LEFT;

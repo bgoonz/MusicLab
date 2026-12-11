@@ -128,18 +128,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     skills: ["timing", "rhythm"],
   },
   {
-    ...practiceRoute("metric-modulation-metronome"),
-    title: "Metric Modulation Metronome – Practice Tempo Changes",
-    searchTitle: "Metric Modulation Metronome",
-    description:
-      "Turn an old note value into the new beat. Hear the tempo change with a full guide, then fewer cues, then no guide.",
-    trains:
-      "Hearing a new pulse inside the old one. The click previews the exact spacing of the new quarter notes before the change, then removes cues on later rounds.",
-    example:
-      "Start at 90 BPM and choose Dotted quarter. Tap the starting beat, then follow the quiet wood clicks as they become the 60 BPM quarter notes. Repeat the change after the cues fade.",
-    skills: ["timing", "rhythm"],
-  },
-  {
     ...practiceRoute("tempo-switch-practice"),
     title: "Tempo Switch Practice – Three-Tempo Metronome",
     searchTitle: "Three-Tempo Practice Metronome",
@@ -156,11 +144,11 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     title: "Chord Progression Play-Along with Bass and Drums",
     searchTitle: "Chord Progression Play-Along",
     description:
-      "Type any chord progression and play along with a band: chords, bass and drums in rock, pop, ballad, swing or bossa grooves, at your tempo.",
+      "Type any chord progression and play along with a band, or improvise over jam tracks in all 12 keys with the scale shown on a keyboard or fretboard.",
     trains:
-      "Clean chord changes in time. Seeing the next chord ahead and hearing a band keeps you changing on the downbeat instead of stopping to find the shape.",
+      "Clean chord changes in time, and improvising in every key. Seeing the next chord ahead and hearing a band keeps you changing on the downbeat; the scale for each chord shows which notes to solo with.",
     example:
-      "Enter Am F C G, choose the pop groove at 70 BPM and strum along. Once the changes are clean for two minutes, raise the tempo by 5 BPM.",
+      "Enter Am F C G, choose the pop groove at 70 BPM and strum along. To improvise, pick the ii–V–I vamp, show the scale on a keyboard, and take it up a 4th each time through all 12 keys.",
     skills: ["harmony", "timing", "guitar", "piano"],
   },
   {
@@ -184,7 +172,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     trains:
       "Reading rhythms and placing every note accurately. The millisecond feedback shows whether you rush or drag, and on which notes.",
     example:
-      "At 70 BPM, read the bar, listen once, then tap it four times on the space bar. Aim for an average under 30 ms before raising the tempo.",
+      "At 70 BPM, read the bar, tap along through the warm-up, then tap it four times on the space bar. Aim for an average under 30 ms before raising the tempo.",
     skills: ["rhythm", "reading", "timing"],
   },
   {
@@ -212,18 +200,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     skills: ["ear", "harmony"],
   },
   {
-    ...practiceRoute("roman-numeral-decoder"),
-    title: "Roman Numeral Practice – Chords in Any Key",
-    searchTitle: "Roman Numeral Chord Practice",
-    description:
-      "Turn Roman numerals into chords in any key, or name the numeral for a chord: triads, sevenths, secondary dominants, N6 and augmented sixths.",
-    trains:
-      "Reading chord progressions as numbers, so you can transpose songs, follow charts and spot the same progression in any key.",
-    example:
-      "Start in C and G with triads only. Once I, IV, V and vi come instantly, add sevenths, then the Chromatic level for V/V, ♭VI and N6.",
-    skills: ["harmony", "reading"],
-  },
-  {
     ...practiceRoute("scale-ear"),
     title: "Scale and Mode Ear Training – Hear Major, Minor, Modes",
     searchTitle: "Scale and Mode Ear Training",
@@ -234,18 +210,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example:
       "Pick Ionian, Dorian and Mixolydian, turn on the root drone and listen for the one note that changes the color of each.",
     skills: ["ear", "harmony"],
-  },
-  {
-    ...practiceRoute("vibrato-range-coach"),
-    title: "Vibrato Trainer and Vocal Range Test for Singers",
-    searchTitle: "Vibrato Trainer and Vocal Range Test",
-    description:
-      "Hear a note, sing it back and hold it: see if your vibrato is slow, even or fast, narrow or wide, and if you're on the note. Find your vocal range too.",
-    trains:
-      "An even, relaxed vibrato (or a clean straight tone) on pitch, a half step at a time through a range measured from your own voice.",
-    example:
-      "Press Find my range and slide down, then up. Play your first note, sing it on 'ah' until the bar fills, then take Next note up a half step. If the vibrato reads fast, relax the jaw and sing it again.",
-    skills: ["pitch", "intonation"],
   },
   {
     ...practiceRoute("vocal-warm-ups"),
@@ -284,27 +248,15 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
   },
   {
     ...practiceRoute("note-reader"),
-    title: "Note Reading Practice – Treble and Bass Clef",
-    searchTitle: "Treble and Bass Clef Note Reading",
+    title: "Note, Interval and Chord Reading Practice",
+    searchTitle: "Note, Interval and Chord Reading",
     description:
-      "A note appears on the staff and you find it on the keyboard. Treble or bass clef, sharps and flats, and MIDI keyboard support.",
+      "Read the staff three ways: find a note on the keyboard, name the interval between two notes, or name a chord and its inversion. Any clef.",
     trains:
-      "Reading notes on the staff quickly and connecting them to the keyboard, the base of sight-reading.",
+      "Reading notes, intervals and chords on the staff quickly, the base of sight-reading and of harmony on the page.",
     example:
-      "Start in treble clef without accidentals and watch your average time. When it's steady, switch to bass clef or add sharps and flats.",
+      "Start with Notes in treble clef and watch your average time. When it's steady, switch to Intervals, then Chords with inversions.",
     skills: ["reading", "piano"],
-  },
-  {
-    ...practiceRoute("keyboard-note-finder"),
-    title: "Learn the Piano Keyboard Notes – Note Finder Game",
-    searchTitle: "Piano Keyboard Note Finder",
-    description:
-      "Find named notes on an unlabeled piano keyboard, untimed or as a 60-second sprint. Free and no sign-up.",
-    trains:
-      "Knowing every key's name without counting up from C, so reading and theory connect to the keyboard instantly.",
-    example:
-      "Practice untimed until you rarely miss, then run a 60-second sprint and try to beat your best score each day.",
-    skills: ["piano", "reading"],
   },
   {
     ...practiceRoute("fretboard-finder"),
@@ -354,18 +306,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     skills: ["harmony", "guitar", "piano"],
   },
   {
-    ...practiceRoute("practice-timer"),
-    title: "Music Practice Timer with Goals and Rep Counter",
-    searchTitle: "Music Practice Timer and Rep Counter",
-    description:
-      "Timed practice blocks with a goal, a rep counter and check-in chimes. Keeps a log of your practice sessions.",
-    trains:
-      "Focused, deliberate practice: a clear goal for each block, counted clean repetitions and a record of what you did.",
-    example:
-      "Write 'bars 9–12, clean at 90 BPM', set 10 minutes and count each clean repetition with the space bar.",
-    skills: ["focus"],
-  },
-  {
     ...practiceRoute("polyrhythm-trainer"),
     title: "Polyrhythm Trainer – 3 Against 2, 4 Against 3",
     searchTitle: "Polyrhythm Trainer: 3:2, 4:3, 5:4",
@@ -378,18 +318,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     skills: ["rhythm", "timing"],
   },
   {
-    ...practiceRoute("functional-ear"),
-    title: "Functional Ear Training – Hear Scale Degrees in a Key",
-    searchTitle: "Functional Ear Training",
-    description:
-      "Chords set the key, then one note plays: name its scale degree and hear it resolve to the tonic. Major or minor, diatonic or chromatic, in any key.",
-    trains:
-      "Hearing every note by its role in the key rather than its distance from the last one, the skill behind playing melodies by ear, transcribing and improvising.",
-    example:
-      "Start with 1, 3 and 5 in a new key every ten questions. Sing along as each note walks home. Add the whole scale once you rarely miss, then the chromatic notes.",
-    skills: ["ear", "harmony"],
-  },
-  {
     ...practiceRoute("chord-change-minute"),
     title: "One-Minute Chord Changes – Count Your Switches",
     searchTitle: "One-Minute Chord Changes Trainer",
@@ -400,30 +328,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example:
       "Pick C and G on guitar, hold C through the count-down, then change and tap Space each time G rings clean. Beat yesterday's count tomorrow.",
     skills: ["guitar", "harmony", "focus"],
-  },
-  {
-    ...practiceRoute("improv-jam-tracks"),
-    title: "Jam Tracks in All 12 Keys with the Scale Shown",
-    searchTitle: "Jam Tracks in All 12 Keys",
-    description:
-      "Improvise over a blues, ii–V–I, Dorian or rock vamp that moves through all twelve keys, with the scale shown on a keyboard or guitar fretboard.",
-    trains:
-      "Improvising in every key, not just the comfortable ones, and hearing a key change coming so your first note in the new key lands.",
-    example:
-      "Choose the 12-bar blues at 100 BPM, twice through each key in the cycle of fourths, and solo with the pentatonic. Aim for the new root on the first beat of each key.",
-    skills: ["harmony", "ear", "guitar", "piano"],
-  },
-  {
-    ...practiceRoute("sight-reading-placement"),
-    title: "Sight-Reading Level Test – Find Your Reading Level",
-    searchTitle: "Sight-Reading Level Test",
-    description:
-      "Play short passages at sight that get harder level by level. The test stops when your accuracy drops and tells you your sight-reading level.",
-    trains:
-      "Knowing where your reading really is, so you practice music that's just hard enough. Each passage is played once, as at an audition.",
-    example:
-      "Take the test in treble clef with a MIDI keyboard. If you place at level 4, read level 4 and 5 material daily and retake the test in a month.",
-    skills: ["reading", "rhythm", "piano"],
   },
   {
     ...practiceRoute("sight-reading-listen"),
@@ -447,18 +351,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Theory facts you can recall instantly. Spacing the reviews out means you spend time on the cards you don't know yet, not the ones you do.",
     example:
       "Do the key signature deck for five minutes a day with five new cards each time. In a couple of weeks most cards sit in box 4 or 5.",
-    skills: ["harmony", "reading"],
-  },
-  {
-    ...practiceRoute("key-signature-writer"),
-    title: "Key Signature Practice – Write Sharps and Flats",
-    searchTitle: "Key Signature Writing Practice",
-    description:
-      "Write the key signature for a major or minor key on the staff, sharps and flats in order, in treble, bass, alto or tenor clef.",
-    trains:
-      "Knowing every key signature cold: which sharps or flats, in what order, and where they sit on the staff in your clef.",
-    example:
-      "Start with sharp keys up to four sharps in treble clef. When you get ten in a row, add the flat keys, then the minor keys.",
     skills: ["harmony", "reading"],
   },
   {
@@ -498,30 +390,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     skills: ["timing", "rhythm"],
   },
   {
-    ...practiceRoute("accidental-helper"),
-    title: "Accidental Practice – Sharp, Flat, Natural or None",
-    searchTitle: "Accidental Practice in Any Key",
-    description:
-      "See a note and a key, then say whether the staff needs a sharp, a flat, a natural, or no sign. The staff shows the answer.",
-    trains:
-      "Spelling notes in a key: when the key signature already has the sign, and when you have to write a sharp, flat, or natural yourself.",
-    example:
-      "Work major keys up to three sharps or flats for five minutes. When no-sign and natural stop getting mixed up, add the minor keys.",
-    skills: ["harmony", "reading"],
-  },
-  {
-    ...practiceRoute("echo-phrase"),
-    title: "Echo a Phrase by Ear – Rhythm, then Notes",
-    searchTitle: "Echo a Phrase by Ear",
-    description:
-      "Hear three or four notes, tap the rhythm back, then find those notes on the keyboard. Practice the rhythm, the pitches, or both.",
-    trains:
-      "Hearing a short phrase well enough to keep its rhythm and play its notes, which is the start of playing by ear.",
-    example:
-      "Echo three-note phrases in C major, rhythm then pitches, until most rhythms score over 70. Then switch to four notes.",
-    skills: ["ear", "rhythm", "piano"],
-  },
-  {
     ...practiceRoute("pop-schema-ear"),
     title: "Chord Progression Ear Training – Pop, Jazz, Blues, Classical, Rock",
     searchTitle: "Chord Progression Ear Training",
@@ -557,30 +425,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     skills: ["harmony", "rhythm", "guitar", "piano"],
   },
   {
-    ...practiceRoute("interval-reader"),
-    title: "Interval Identification – Name Intervals on the Staff",
-    searchTitle: "Interval Identification Practice",
-    description:
-      "Name the interval between two written notes: quality and number, melodic or harmonic, in any clef including the grand staff. Missed intervals come back.",
-    trains:
-      "Reading intervals at sight: counting letter names for the number and half steps for the quality, with accidentals and key signatures in play.",
-    example:
-      "Start with perfect, major and minor intervals up to an octave in treble clef. When you get ten right in a row, add augmented and diminished, then your second clef.",
-    skills: ["reading", "harmony"],
-  },
-  {
-    ...practiceRoute("chord-reader"),
-    title: "Chord Identification – Name Chords on the Staff",
-    searchTitle: "Chord Identification Practice",
-    description:
-      "Name a written chord's root and quality, and its inversion at harder settings. Triads and seventh chords, one staff or spread over the grand staff.",
-    trains:
-      "Finding a chord's root by stacking it in thirds, telling the triad and seventh-chord qualities apart, and reading inversions and figured bass.",
-    example:
-      "Start with major and minor triads in root position. Add diminished and augmented, then turn on inversions, then seventh chords spread over the grand staff.",
-    skills: ["reading", "harmony"],
-  },
-  {
     ...practiceRoute("scale-reader"),
     title: "Scale Identification – Name Scales on the Staff",
     searchTitle: "Scale Identification Practice",
@@ -594,14 +438,14 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
   },
   {
     ...practiceRoute("key-signature-reader"),
-    title: "Key Signature Identification – Name the Key",
-    searchTitle: "Key Signature Identification",
+    title: "Key Signature Practice – Read and Write Them",
+    searchTitle: "Key Signature Reading and Writing",
     description:
-      "Read a key signature and name the major key, the minor key, or both. Sharps, flats or both, in treble, bass, alto, tenor or the grand staff.",
+      "Name the key a signature stands for, or write the signature for a key: sharps and flats in order, in treble, bass, alto, tenor or the grand staff.",
     trains:
-      "Naming any key signature at a glance, the counterpart to writing them: which major key, which relative minor, in the clef you read.",
+      "Knowing every key signature both ways: which major key and relative minor it means, and which sharps or flats to write, in what order.",
     example:
-      "Name the major key for sharp keys up to four sharps. Then add flats, then switch to naming both the major key and its relative minor.",
+      "Name the major key for sharp keys up to four sharps, then write them. Then add flats, then name both the major key and its relative minor.",
     skills: ["reading", "harmony"],
   },
   {
@@ -627,18 +471,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example:
       "On guitar, name interval shapes on neighbouring strings up to the 7th fret. Then switch to chord shapes and name the root and quality.",
     skills: ["guitar", "harmony"],
-  },
-  {
-    ...practiceRoute("note-ear"),
-    title: "Note Ear Training – Name a Note by Ear",
-    searchTitle: "Note Ear Training",
-    description:
-      "Hear one note and name it, or find it on the keyboard. Thirty instruments, the key's note or chord as a reference or none, any naming system.",
-    trains:
-      "Hearing where a single note sits in a key, and with practice naming notes with no reference at all, on the instrument you play.",
-    example:
-      "In C major with the key's chord as a reference, name the chord notes for five minutes. Then add the scale, then all twelve notes.",
-    skills: ["ear"],
   },
   {
     ...practiceRoute("staff-paper"),

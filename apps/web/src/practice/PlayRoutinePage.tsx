@@ -12,6 +12,7 @@ import {
   drillSettings,
   formatSeconds,
   loadDrillTool,
+  missingDrillMessage,
   newSession,
   suggestPickUp,
   type DrillOutcome,
@@ -568,8 +569,8 @@ export function PlayRoutinePage() {
           />
         ) : drillTools.length ? (
           <div className={c("pg-stopped")}>
-            <p>
-              This drill's tool couldn't be found. Skip it, or fix the routine.
+            <p data-testid="missing-drill">
+              {missingDrillMessage(drill!.source)}
             </p>
           </div>
         ) : null}

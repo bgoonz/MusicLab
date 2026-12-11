@@ -13,6 +13,7 @@ import { newLesson } from "./lessons";
 import { IndexedDbRecords, moveRecords } from "./records";
 import {
   drillSettings,
+  missingDrillMessage,
   newDrill,
   routineFromLesson,
   starterRoutine,
@@ -187,6 +188,54 @@ describe("routines", () => {
         newDrill({ kind: "template", file: "song-chord-map" }, "Chords"),
       ),
     ).toEqual({ speed: 100 });
+    // Merged 10 December 2026: Jam Tracks opens Chord Play-Along on a ii–V–I through the keys, scale shown.
+    expect(
+      drillSettings(
+        newDrill({ kind: "template", file: "improv-jam-tracks" }, "Jam", 5, {
+          show: "fretboard",
+          bpm: 120,
+        }),
+      ),
+    ).toEqual({
+      progression: "Dm7 G7 Cmaj7 Cmaj7",
+      drums: "swing",
+      bass: "walking",
+      keys: "5",
+      scale: "fretboard",
+      bpm: 120,
+    });
+    // Merged 10 December 2026: the two readers open Note Reader in their own mode.
+    expect(
+      drillSettings(
+        newDrill(
+          { kind: "template", file: "interval-reader" },
+          "Intervals",
+          5,
+          {
+            challenge: "20q",
+            clef: "bass",
+          },
+        ),
+      ),
+    ).toEqual({ read: "intervals", race: "20q", clef: "bass" });
+    expect(
+      drillSettings(
+        newDrill({ kind: "template", file: "chord-reader" }, "Chords", 5, null),
+      ),
+    ).toEqual({ read: "chords" });
+    expect(
+      drillSettings(
+        newDrill(
+          { kind: "template", file: "key-signature-writer" },
+          "Write",
+          5,
+          {
+            most: 3,
+            clef: "bass",
+          },
+        ),
+      ),
+    ).toEqual({ task: "write", writeMost: 3, clef: "bass" });
     expect(
       drillSettings(
         newDrill({ kind: "template", file: "note-reader" }, "Notes", 5, null),
@@ -197,5 +246,23 @@ describe("routines", () => {
         newDrill({ kind: "template", file: "pitch-match" }, "Pitch", 5, null),
       ),
     ).toBeNull();
+  });
+});
+
+describe("a drill whose template was removed", () => {
+  it("says the tool was removed, and still opens nothing", async () => {
+    const source = { kind: "template", file: "practice-timer" } as const;
+    expect(missingDrillMessage(source)).toBe(
+      "This tool was removed from Practice Lab. Skip it, or take it out of the routine.",
+    );
+    expect(drillSettings({ source, settings: { minutes: 10 } })).toEqual({
+      minutes: 10,
+    });
+    expect(
+      missingDrillMessage({ kind: "template", file: "no-such-template" }),
+    ).toBe("This drill's tool couldn't be found. Skip it, or fix the routine.");
+    expect(missingDrillMessage({ kind: "tool", id: "gone" })).toBe(
+      "This drill's tool couldn't be found. Skip it, or fix the routine.",
+    );
   });
 });

@@ -31,10 +31,6 @@ const previews: Record<string, [headline: string, crop: string]> = {
     ".ramp > .lab-center, #pad",
   ],
   "offbeat-click-ladder": ["Hold the beat against an offbeat click", ".stage"],
-  "metric-modulation-metronome": [
-    "Hear the next tempo before it starts",
-    ".stage",
-  ],
   "tempo-switch-practice": ["Find your cleanest tempo", ".stage, #summary"],
   "chord-play-along": ["Play along with a chord progression", ".now, #grid"],
   "groove-pads": ["Build a beat on a 16-step grid", ".controls, #pads"],
@@ -47,25 +43,13 @@ const previews: Record<string, [headline: string, crop: string]> = {
     "Hear a chord and name its quality",
     "#feedback, #choices",
   ],
-  "roman-numeral-decoder": [
-    "Turn Roman numerals into chords",
-    ".question, .answers",
-  ],
   "scale-ear": ["Tell a scale or mode by ear", "#feedback, #notes, #choices"],
-  "vibrato-range-coach": [
-    "Hear a note, hold it, see your vibrato",
-    "#round, .meters",
-  ],
   "vocal-warm-ups": ["Warm up in your own range", ".now"],
   "chromatic-tuner": ["Tune any instrument", "#tuner, .controls"],
   "intonation-drone": ["Tune against a steady drone", "#orb, #phase, #play"],
   "note-reader": [
-    "Find the written note on the keys",
+    "Read notes, intervals and chords",
     ".staff-card, lab-keyboard",
-  ],
-  "keyboard-note-finder": [
-    "Find a named note on the keyboard",
-    ".target, lab-keyboard",
   ],
   "fretboard-finder": [
     "Name the marked note on the fretboard",
@@ -74,26 +58,13 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "tab-riff-trainer": ["Read a riff in guitar tab", "#tab, #neck"],
   "trade-fours": ["Hear a rhythm and play your answer", "#turn, #pad"],
   "chord-voicing-lab": ["Try different fingerings for a chord", ".detail"],
-  "practice-timer": ["Time a practice goal and count reps", ".clock, .reps"],
   "polyrhythm-trainer": [
     "Play two rhythms over the same pulse",
     ".rows, #pads",
   ],
-  "functional-ear": [
-    "Hear where a note fits in the key",
-    "#key-name, #choices",
-  ],
   "chord-change-minute": [
     "Switch between two chord shapes",
     ".shapes, .status",
-  ],
-  "improv-jam-tracks": [
-    "Improvise as the backing changes key",
-    ".now, #view, #order-row",
-  ],
-  "sight-reading-placement": [
-    "Test your sight-reading level",
-    ".head, #score, #phase",
   ],
   "sight-reading-listen": [
     "Play it as written: every note checked",
@@ -102,10 +73,6 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "spaced-repetition-quiz": [
     "Review the music theory cards due today",
     "#boxes, .card",
-  ],
-  "key-signature-writer": [
-    "Put sharps or flats on the staff",
-    "#prompt, #entry, #feedback",
   ],
   "wait-mode-play-along": [
     "Play the next note when you’re ready",
@@ -119,22 +86,12 @@ const previews: Record<string, [headline: string, crop: string]> = {
     "Stack layers on a looping phrase",
     "section[aria-labelledby=layers-heading]",
   ],
-  "accidental-helper": [
-    "Choose the accidental a note needs",
-    ".question, #answers, .staff-card",
-  ],
-  "echo-phrase": ["Listen, then echo the phrase", "#phase, #keys"],
   "practice-randomizer": ["Roll a progression and play it", ".shot"],
   "score-player": ["Play your own score, bar by bar", "lab-sheet"],
   "pop-schema-ear": ["Name the chord progression by ear", "#bars, #choices"],
-  "interval-reader": [
-    "Name the interval on the staff",
-    ".staff-card, .answers",
-  ],
-  "chord-reader": ["Name the chord on the staff", ".staff-card, .answers"],
   "scale-reader": ["Name the scale on the staff", ".staff-card, .answers"],
   "key-signature-reader": [
-    "Name the key from its signature",
+    "Read and write key signatures",
     ".staff-card, .answers",
   ],
   "keyboard-shapes": [
@@ -144,10 +101,6 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "fretboard-shapes": [
     "Name the shape on the neck",
     "#kind, #neck-host, #roots, #qualities",
-  ],
-  "note-ear": [
-    "Hear a note and name it",
-    ".ear > .top, .ask, #choices, .ear > .actions",
   ],
   "staff-paper": ["Print blank staff paper", ".paper"],
   "staff-writer": ["Write it on the staff", "#modes, #prompt, #work"],
@@ -258,13 +211,7 @@ const prepare: Partial<
     );
   },
   "chord-play-along": startBacking("#current"),
-  "improv-jam-tracks": startBacking("#chord"),
   "interval-ear": click("#start"),
-  "note-ear": async (_, frame) => {
-    await frame.locator("#noteSet").selectOption("key");
-    await frame.locator("#start").press("Enter");
-    await expect(frame.locator("#choices button").first()).toBeVisible();
-  },
   "staff-writer": async (_, frame) => {
     await frame.locator('#modes [data-mode="chord"]').press("Enter");
     await frame.locator("#show").press("Enter");
@@ -280,7 +227,6 @@ const prepare: Partial<
   },
   "chord-quality-ear": click("#start"),
   "scale-ear": click("#start"),
-  "functional-ear": click("#start"),
   "spaced-repetition-quiz": click("#start"),
   "intonation-drone": click("#play button"),
   "trade-fours": async (_, frame) => {
@@ -295,18 +241,6 @@ const prepare: Partial<
     await expect(frame.locator("#status")).toHaveText(/^Loop 1 at/, {
       timeout: 8000,
     });
-  },
-  "practice-timer": async (_, frame) => {
-    await frame.locator("#goal").fill("Bars 12–16, steady at 80 BPM");
-    await frame.locator("#plus").press("Enter");
-    await frame.locator("#plus").press("Enter");
-  },
-  "echo-phrase": async (_, frame) => {
-    await frame.locator("#start").press("Enter");
-    await expect(frame.locator("#phase")).toHaveText(
-      "Your turn: tap the rhythm",
-      { timeout: 9000 },
-    );
   },
   "score-player": async (_, frame) => {
     await frame
@@ -328,12 +262,6 @@ const prepare: Partial<
   "practice-randomizer": async (_, frame) => {
     await expect(frame.locator("#status")).toHaveText(/^Roll \d+$/);
     await expect(frame.locator("#chords button")).toHaveCount(4);
-  },
-  "vibrato-range-coach": async (_, frame) => {
-    await frame.locator("#go").press("Enter");
-    await expect(frame.locator("#prompt")).toHaveText(/^Now sing/, {
-      timeout: 10000,
-    });
   },
   "vocal-warm-ups": async (_, frame) => {
     await frame.locator("#voice").selectOption("alto");
@@ -379,17 +307,6 @@ const prepare: Partial<
       });
       await expect(frame.locator("#layers li")).toHaveCount(index + 1);
     }
-  },
-  "key-signature-writer": click("#show"),
-  "accidental-helper": async (_, frame) => {
-    const label = await frame.evaluate<string>(
-      "CHOICES.find(([value]) => value === current.answer)[1]",
-    );
-    await frame
-      .locator("#answers")
-      .getByRole("button", { name: label, exact: true })
-      .press("Enter");
-    await expect(frame.locator("#staff")).toBeVisible();
   },
   "sight-reading-listen": async (page, frame) => {
     // A real result on the music: Ode to Joy played at its own pace with five slips (so it plays back), the notes posted as

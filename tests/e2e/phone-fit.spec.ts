@@ -102,52 +102,6 @@ async function choose(page: Page, id: string, value: string) {
 }
 
 /**
- * Sight-Reading Placement's longest passage (Bryan, 9 December: eight bars were drawn on one tiny line on a phone).
- * <lab-score> puts crowded music on two or three lines there, and the test still fits one screen; with the keys
- * on screen there's room for one line, which scrolls along. The passages are the ones that came out tallest.
- */
-test("sight-reading placement: eight bars go on two or three readable lines, and fit one phone screen", async ({
-  page,
-}) => {
-  await page.goto("/templates/sight-reading-placement");
-  await overflowBelow(page);
-  await choose(page, "bars", "8");
-  const score = toolPage(page).locator("#score");
-  for (const [clef, level, test] of [
-    ["treble", "1", "7"],
-    ["treble", "8", "7"],
-    ["bass", "6", "13"],
-    ["bass", "3", "65"],
-    ["treble", "3", "52"],
-  ] as const) {
-    await choose(page, "clef", clef);
-    await choose(page, "test", test);
-    await choose(page, "startLevel", level);
-    // abcjs marks each line of music abcjs-l0, -l1, …: two or three lines, never one squeezed line or four.
-    await expect(
-      score.locator("svg .abcjs-l1").first(),
-      `level ${level}, ${clef}`,
-    ).toBeAttached();
-    await expect(score.locator("svg .abcjs-l3")).toHaveCount(0);
-    const below = await overflowBelow(page);
-    expect(
-      below,
-      `level ${level}, ${clef}, test ${test}: ${below}px past the first screen`,
-    ).toBeLessThanOrEqual(0);
-    expect(await innerScroll(page)).toBeLessThanOrEqual(1);
-  }
-  await choose(page, "input", "keys");
-  await expect(score).toHaveAttribute("layout", "line");
-  await expect(score.locator("svg .abcjs-l1")).toHaveCount(0);
-  expect(
-    await overflowBelow(page),
-    "with the keys on screen",
-  ).toBeLessThanOrEqual(0);
-  await choose(page, "input", "tap");
-  await expect(score).not.toHaveAttribute("layout");
-});
-
-/**
  * Key Signature Reader on the grand staff (9 December: after an answer it ran 12–32px past the screen). Every way
  * of asking, right and wrong (a wrong answer explains itself in up to four lines), fits, nothing hidden: Hear the
  * key and Next stand beside the staff, or share the Major/Minor switch's row when both keys are named.

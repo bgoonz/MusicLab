@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "tab-riff-trainer",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Tab Riff Trainer",
     "description": "Learn a guitar or bass riff from tab: write it, import it, or pick one, loop the bars you need, and let the speed trainer raise the tempo as it gets clean.",
@@ -1510,6 +1510,41 @@
   );
   const strings = () => tuningOf(current()).split(" ").length;
 
+  // The bar being played is shaded and kept in the middle of the tab's box (on a phone the tab
+  // scrolls in its own box; the page itself never moves). A touch or wheel on the tab pauses this for
+  // 3 seconds, so the musician can look around.
+  let litBar = -1,
+    handScrolled = 0;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  for (const type of ["touchstart", "wheel", "pointerdown"])
+    tab.addEventListener(type, () => (handScrolled = performance.now()), {
+      passive: true,
+    });
+  function followBar(bar) {
+    if (bar === litBar) return;
+    litBar = bar;
+    tab.playing(bar < 0 ? null : bar);
+    if (bar < 0 || performance.now() - handScrolled < 3000) return;
+    const band = tab.barElement(bar);
+    if (!band) return;
+    const scrolls =
+      tab.scrollHeight > tab.clientHeight + 1 ||
+      tab.scrollWidth > tab.clientWidth + 1;
+    if (!scrolls) {
+      // A tab that doesn't scroll in its own box (wider screens): keep the line in view as before.
+      if (tab.lines > 1) band.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    const box = tab.getBoundingClientRect();
+    const at = band.getBoundingClientRect();
+    tab.scrollTo({
+      top: tab.scrollTop + at.top + at.height / 2 - (box.top + box.height / 2),
+      left:
+        tab.scrollLeft + at.left + at.width / 2 - (box.left + box.width / 2),
+      behavior: calm.matches ? "auto" : "smooth",
+    });
+  }
+
   // The note sounding now lights up on the tab and the neck, from the time the listener hears.
   let frame = 0,
     lit = -1;
@@ -1529,9 +1564,7 @@
     neck.clear("active");
     if (note) {
       tab.highlight(index);
-      // Keep the playing line in view when the tab runs over several lines.
-      if (tab.lines > 1)
-        tab.noteElement(index)?.scrollIntoView({ block: "nearest" });
+      followBar(note.bar);
       neck.mark(
         note.positions.map((p) => ({
           string: strings() - p.string,
@@ -1566,6 +1599,7 @@
     passes = [];
     pendingBpm = null;
     lit = -1;
+    litBar = -1;
     if (mode === "edit") setMode("practice");
     await lab.clock.start({ countIn: $("countin").checked ? 1 : 0 });
     cancelAnimationFrame(frame);
@@ -1597,6 +1631,7 @@
     showRunning(false);
     $("start").disabled = !notes.some((n) => !n.rest);
     tab.clear();
+    followBar(-1);
     neck.clear();
     highway.clear();
     $("status").textContent = loops

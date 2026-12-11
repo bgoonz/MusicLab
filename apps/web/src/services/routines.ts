@@ -6,6 +6,7 @@ import type {
 import {
   RETIRED_KEYS,
   RETIRED_PRESETS,
+  REMOVED_TEMPLATES,
   TEMPLATES,
   loadTemplate,
 } from "../library/templates";
@@ -111,6 +112,13 @@ export function drillSettings(
   return extra || drill.settings ? { ...(extra ?? {}), ...renamed } : null;
 }
 
+/** What a routine's player says when a drill's tool can't be opened. */
+export function missingDrillMessage(source: DrillSource): string {
+  return source.kind === "template" && REMOVED_TEMPLATES.has(source.file)
+    ? "This tool was removed from Practice Lab. Skip it, or take it out of the routine."
+    : "This drill's tool couldn't be found. Skip it, or fix the routine.";
+}
+
 export function newDrill(
   source: DrillSource,
   title: string,
@@ -187,7 +195,6 @@ export function starterRoutine(ownerId: string): RoutineRecord {
         barsPerChord: 1,
         drums: "pop",
         style: "sustain",
-        sound: "piano",
         loop: false,
         loopFrom: 1,
         loopTo: 2,
@@ -198,6 +205,7 @@ export function starterRoutine(ownerId: string): RoutineRecord {
         keys: "off",
         bass: "roots",
         chords: true,
+        scale: "none",
       },
       "Change on the downbeat without stopping",
     ),

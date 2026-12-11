@@ -1,10 +1,10 @@
 <script type="application/lab-manifest">
   {
     "id": "intonation-drone",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Intonation Drone",
-    "description": "A steady drone, optionally with a fifth, third, octave or chord tuned pure, for long tones, scales and tuning. Turn on Measure my notes to map how sharp or flat, and how steady, you hold each note. Set A to 442 or any reference, and let it step through the keys.",
+    "description": "A steady drone, optionally with a fifth, third, octave or chord tuned pure, for long tones, scales and tuning. Turn on Measure my notes to map how sharp or flat, and how steady, you hold each note. Organ, strings, cello or a plain tone. Set A to 442 or any reference.",
     "category": "Technique",
     "permissions": ["microphone"],
     "instructions": "Start the drone and play long notes against it. When you're slightly out of tune you'll hear a slow pulsing (beating); adjust until it disappears. Added notes are tuned pure, so the drone itself never beats: match your thirds to it. To pace long tones, turn on the long-tone timer: hold while the ring fills, breathe when it says so. Turn on Measure my notes (with headphones, so the microphone hears you and not the drone) and each note you hold for the long-tone time is measured: the table shows, note by note, whether you tend to sit sharp or flat and how steady you are. Transposing players: pick your instrument under Advanced so notes are named as you read them.",
@@ -313,9 +313,22 @@
       <label
         ><span class="lab-label">Tone</span>
         <select id="wave">
-          <option value="sine">Pure (sine)</option>
-          <option value="triangle" selected>Soft (triangle)</option>
-          <option value="sawtooth">Bright (sawtooth)</option>
+          <optgroup label="Plain tones">
+            <option value="sine">Pure (sine)</option>
+            <option value="triangle" selected>Soft (triangle)</option>
+            <option value="sawtooth">Bright (sawtooth)</option>
+          </optgroup>
+          <optgroup label="Instruments">
+            <option value="organ">Organ</option>
+            <option value="strings">Strings</option>
+            <option value="cello">Cello</option>
+            <option value="viola">Viola</option>
+            <option value="contrabass">Double bass (bowed)</option>
+            <option value="choir">Choir</option>
+            <option value="flute">Flute</option>
+            <option value="clarinet">Clarinet</option>
+            <option value="french-horn">French horn</option>
+          </optgroup>
         </select>
       </label>
       <lab-slider
@@ -526,9 +539,12 @@
     if (on && !drones.length) {
       const volume = $("volume").value / 100;
       // The root is loudest; added intervals sit underneath it.
+      // A plain tone, or an instrument (the added notes use the same sound as the root).
+      const tone = $("wave").value;
+      const plain = ["sine", "triangle", "sawtooth"].includes(tone);
       drones = pitches().map((pitch, i) =>
         lab.sound.drone(pitch, {
-          waveform: $("wave").value,
+          ...(plain ? { waveform: tone } : { instrument: tone }),
           volume: i === 0 ? volume : volume * 0.6,
         }),
       );

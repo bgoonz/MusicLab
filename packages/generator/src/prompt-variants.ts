@@ -35,14 +35,18 @@ export function isPromptVariant(value: unknown): value is PromptVariant {
  * drill. Re-check with `npm run bench -- --dry` after templates change; it prints what the arm misses.
  * The list is fixed so the prefix stays byte-stable; a template hidden at runtime simply drops out,
  * and the prompt version records which examples were actually sent.
+ * Changed on 10 December 2026: the template reduction removed functional-ear.html, so
+ * interval-ear.html is the ear quiz now. No curated example shows lab.voicings since then.
+ * Key Signature Writer was merged into key-signature-reader.html the same day, which shows
+ * <lab-staff-input> in its Write mode.
  */
 export const CURATED_EXAMPLES_V1: readonly string[] = [
   "chord-play-along.html", // lab.band + lab.charts + patterns: backing tracks
-  "functional-ear.html", // ear quiz with tally/accuracy/review, and lab.voicings
   "gap-click-ramp.html", // audio clock, mic onsets, score, <lab-beats>, <lab-tempo>
   "groove-pads.html", // lab.export after a click, lab.render, notation to MIDI, lab.parts, <lab-pads>
+  "interval-ear.html", // ear quiz with tally/accuracy/review
   "intonation-drone.html", // lab.tuning, lab.analysis, <lab-tuner>, drone over mic pitch
-  "key-signature-writer.html", // <lab-staff-input>: writing answers on a staff
+  "key-signature-reader.html", // <lab-staff-input>: writing answers on a staff (Write mode)
   "looper.html", // lab.looper (record permission)
   "sight-reading-listen.html", // lab.reading, lab.excerpt, score library, memory/shelf, MIDI + mic
   "sing-back.html", // lab.takes recording, <lab-pitch-trace>, call and response

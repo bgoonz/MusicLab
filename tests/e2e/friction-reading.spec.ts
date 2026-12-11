@@ -37,25 +37,6 @@ async function openAdvanced(frame: Frame) {
 test.describe("first screens at 1280x800", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test("the sight-reading level test opens on Start, clef and how you play, with the rest under Advanced", async ({
-    page,
-  }) => {
-    const frame = await openPractice(page, "sight-reading-level-test");
-    const start = frame.locator("#play");
-    await expect(start).toHaveText("Start");
-    await expect(start).toBeInViewport({ ratio: 1 });
-    await expect(frame.getByLabel("Clef")).toBeVisible();
-    await expect(frame.getByLabel("How you play")).toBeVisible();
-    await expect(frame.locator("#advanced")).not.toHaveAttribute("open", "");
-    for (const id of ["#startLevel", "#pass", "#bars", "#speed", "#test"])
-      await expect(frame.locator(id)).toBeHidden();
-    // Nothing to restart yet; the levels sit on one line.
-    await expect(frame.locator("#restart")).toBeHidden();
-    const levels = await frame.locator("#levels").boundingBox();
-    expect(levels!.height).toBeLessThan(40);
-    await expect(frame.locator(".lab-primary:visible")).toHaveCount(1);
-  });
-
   test("the flashcards open with Start session near the top and the boxes on one line", async ({
     page,
   }) => {
@@ -162,98 +143,6 @@ test("the fretboard finder waits for Next after a wrong answer", async ({
   // The fret range is under Advanced and still asks only within it.
   await openAdvanced(frame);
   await expect(frame.locator("#maxFret")).toBeVisible();
-});
-
-test("the sight-reading placement test moves up on a pass and places you after two misses", async ({
-  page,
-}) => {
-  const frame = await openTemplate(
-    page,
-    "sight-reading-placement",
-    "Sight-Reading Placement Test",
-  );
-  const sandbox = sandboxFrame(page);
-  await openAdvanced(frame);
-  await frame.locator("#bars").selectOption("2");
-  await expect(frame.locator("#level-name")).toHaveText(
-    "Level 1: Five-note melodies",
-  );
-  await expect(frame.locator("#score svg")).toBeVisible();
-  // The same test number gives the same passage.
-  await frame.locator("#test").fill("7");
-  await frame.locator("#test").dispatchEvent("change");
-  const abc = await frame.locator("#score").getAttribute("abc");
-  await sandbox.evaluate("restart()");
-  await expect(frame.locator("#score")).toHaveAttribute("abc", abc!);
-  // Faster levels keep the test short.
-  await sandbox.evaluate(
-    "LEVELS.forEach((level) => { level.bpm = 200; }); preparePassage()",
-  );
-  await frame.locator("#play").click();
-  await expect(frame.locator("#play")).toHaveText("Stop");
-  await expect
-    .poll(() => sandbox.evaluate("expected.length"), {
-      timeout: 6_000,
-      intervals: [20],
-    })
-    .toBeGreaterThan(0);
-  await sandbox.evaluate("for (const e of expected) tap(e.time + 0.01)");
-  await expect(frame.locator("#verdict")).toHaveText(
-    /^Score 100: passed level 1 \(\d+ of \d+ notes, 10 ms off on average\)\.$/,
-    { timeout: 8_000 },
-  );
-  // The marks stay on the music until the next passage is asked for.
-  await expect(frame.locator("#score .lab-score-good")).not.toHaveCount(0);
-  await expect(frame.locator("#levels li.passed")).toHaveCount(1);
-  await expect(frame.locator("#play")).toHaveText("Next passage (level 2)");
-  await expect(frame.locator("#restart")).toBeVisible();
-  await frame.locator("#play").click();
-  await expect(frame.locator("#level-name")).toHaveText(
-    "Level 2: Whole notes and rests",
-  );
-  await expect(frame.locator("#score .lab-score-good")).toHaveCount(0);
-  await expect(frame.locator("#play")).toHaveText("Start");
-  // Nothing played, twice: the test ends at level 1.
-  await frame.locator("#play").click();
-  await expect(frame.locator("#verdict")).toHaveText(
-    /^Score 0: below 80 .* One more try at level 2/,
-    { timeout: 8_000 },
-  );
-  await frame.locator("#play").click();
-  await frame.locator("#play").click();
-  await expect(frame.locator("#verdict")).toHaveText(
-    /Below 80 twice at level 2\.$/,
-    { timeout: 8_000 },
-  );
-  await expect(frame.locator("#placement")).toHaveText(
-    "Your sight-reading level: 1 of 8 (five-note melodies)",
-  );
-  await expect(frame.locator("#history")).toContainText("level 1 (");
-  await expect(frame.locator("#play")).toHaveText("Take the test again");
-  await expect(frame.locator("#restart")).toBeHidden();
-});
-
-test("the sight-reading test's Start becomes Stop, and stopping doesn't score the passage", async ({
-  page,
-}) => {
-  const frame = await openTemplate(
-    page,
-    "sight-reading-placement",
-    "Sight-Reading Placement Test",
-  );
-  const sandbox = sandboxFrame(page);
-  const play = frame.locator("#play");
-  await expect(async () => {
-    if (!(await sandbox.evaluate("lab.clock.running"))) await play.click();
-    await expect(play).toHaveText("Stop", { timeout: 1_500 });
-  }).toPass();
-  await play.click();
-  await expect(play).toHaveText("Start");
-  await expect(frame.locator("#phase")).toHaveText(
-    "Stopped before the end, so it isn't scored. Press Start to try it again.",
-  );
-  await expect(frame.locator("#verdict")).toHaveText("");
-  expect(await sandbox.evaluate("passages")).toBe(0);
 });
 
 test("the flashcards wait for Next after a miss, and a session can be ended early", async ({

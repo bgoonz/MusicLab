@@ -3,6 +3,7 @@ import { practiceFile, practiceSlug } from "./practice-routes";
 import { pageBySlug } from "./seo";
 import { describe, expect, it } from "vitest";
 import {
+  TEMPLATE_IDS,
   TEMPLATES,
   loadTemplate,
   loadTemplateSources,
@@ -53,5 +54,28 @@ describe("templates: manifests up front, HTML on demand", () => {
     expect(sources.map((s) => s.file)).toEqual(TEMPLATES.map((t) => t.file));
     for (const { source } of sources)
       expect(source).toContain('type="application/lab-manifest"');
+  });
+});
+
+describe("templates removed on 10 December 2026", () => {
+  const removed = [
+    "metric-modulation-metronome",
+    "echo-phrase",
+    "functional-ear",
+    "note-ear",
+    "practice-timer",
+    "vibrato-range-coach",
+    "sight-reading-placement",
+    "accidental-helper",
+    "keyboard-note-finder",
+    "roman-numeral-decoder",
+  ];
+
+  it("are out of the catalog but still known ids, so saved copies keep their card", () => {
+    const files = TEMPLATES.map((template) => template.file);
+    for (const file of removed) {
+      expect(TEMPLATE_IDS.has(file), file).toBe(true);
+      expect(files, file).not.toContain(file);
+    }
   });
 });

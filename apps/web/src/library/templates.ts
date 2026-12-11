@@ -77,6 +77,11 @@ export const RETIRED_TEMPLATES: Readonly<Record<string, string>> = {
   // 10 December 2026 (docs/plans/template-dedupe.md)
   "intonation-long-tones": "intonation-drone",
   "song-chord-map": "transcribe-helper",
+  // 10 December 2026, Bryan (docs/plans/template-reduction.md)
+  "improv-jam-tracks": "chord-play-along",
+  "interval-reader": "note-reader",
+  "chord-reader": "note-reader",
+  "key-signature-writer": "key-signature-reader",
 };
 
 /**
@@ -86,6 +91,17 @@ export const RETIRED_TEMPLATES: Readonly<Record<string, string>> = {
 export const REMOVED_TEMPLATES: ReadonlySet<string> = new Set([
   "twelve-tone-matrix", // 5 December 2026
   "tone-row-matrix", // 8 December 2026, Bryan
+  // 10 December 2026, Bryan
+  "metric-modulation-metronome",
+  "echo-phrase",
+  "functional-ear",
+  "note-ear",
+  "practice-timer",
+  "vibrato-range-coach",
+  "sight-reading-placement",
+  "accidental-helper",
+  "keyboard-note-finder",
+  "roman-numeral-decoder",
 ]);
 
 /** Settings that make a merged template open the way the retired one did (added under a routine's own values). */
@@ -97,6 +113,16 @@ export const RETIRED_PRESETS: Readonly<
   "chart-play-along": { drums: "swing", bass: "walking" },
   "intonation-long-tones": { measure: true, root: "Bb", hold: 4 },
   "song-chord-map": { speed: 100 },
+  "improv-jam-tracks": {
+    progression: "Dm7 G7 Cmaj7 Cmaj7",
+    drums: "swing",
+    bass: "walking",
+    keys: "5",
+    scale: "keyboard",
+  },
+  "interval-reader": { read: "intervals" },
+  "chord-reader": { read: "chords" },
+  "key-signature-writer": { task: "write" },
 };
 
 /** Settings a retired template named differently from the one it was merged into: old key to new key. */
@@ -106,6 +132,11 @@ export const RETIRED_KEYS: Readonly<
   "chart-play-along": { chart: "progression", groove: "drums" },
   "youtube-practice": { video: "link" },
   "intonation-long-tones": { key: "root", temperament: "tuning" },
+  "improv-jam-tracks": { show: "scale" },
+  // The two readers' challenge length is the reader's race setting now ("20q" falls back to "20").
+  "interval-reader": { challenge: "race" },
+  "chord-reader": { challenge: "race" },
+  "key-signature-writer": { most: "writeMost" },
 };
 
 /**

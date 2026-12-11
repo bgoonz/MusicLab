@@ -1,16 +1,16 @@
 <script type="application/lab-manifest">
   {
     "id": "trade-fours",
-    "version": 3,
+    "version": 4,
     "sdkVersion": "0",
     "title": "Trade Fours",
-    "description": "Trade phrases with a virtual bandmate over a backing band: echo its rhythm back exactly, or answer with your own, and see how each trade lines up with the beat.",
+    "description": "Trade phrases with a virtual bandmate over a backing band: echo its rhythm back exactly, or answer with your own, and see how each trade lines up with the beat. Or play its melody back on your instrument, always from the same starting note.",
     "category": "Rhythm",
-    "instructions": "Press Start: the bandmate plays a phrase over the band, then you tap, clap or play for the same number of bars, and each trade is scored. Echo copies its rhythm exactly; Answer is your own idea, kept on the grid. Start with 1-bar echoes at an easy tempo, then lengthen the phrases.",
+    "instructions": "Press Start: the bandmate plays a phrase over the band, then you tap, clap or play for the same number of bars, and each trade is scored. Echo copies its rhythm exactly; Answer is your own idea, kept on the grid. Start with 1-bar echoes at an easy tempo, then lengthen the phrases. Play the notes: the bandmate plays a short melody that always starts on the same note, and you play it back on your instrument while the microphone listens; any octave counts, and close is good enough.",
     "permissions": ["microphone"],
     "settings": [
       { "key": "mode", "label": "Mode", "type": "select", "default": "echo",
-        "options": [{ "value": "echo", "label": "Echo the phrase" }, { "value": "answer", "label": "Answer with your own" }] },
+        "options": [{ "value": "echo", "label": "Echo the phrase" }, { "value": "answer", "label": "Answer with your own" }, { "value": "notes", "label": "Echo the notes (it listens)" }] },
       { "key": "bars", "label": "Bars each", "type": "select", "default": "1",
         "options": [{ "value": "1", "label": "1 bar" }, { "value": "2", "label": "2 bars" }, { "value": "4", "label": "4 bars (real fours)" }] },
       { "key": "level", "label": "Rhythms", "type": "select", "default": "1",
@@ -19,7 +19,9 @@
       { "key": "groove", "label": "Band", "type": "select", "default": "swing",
         "options": [{ "value": "swing", "label": "Swing" }, { "value": "funk", "label": "Funk" }, { "value": "bossa", "label": "Bossa nova" }, { "value": "rock", "label": "Rock" }] },
       { "key": "call", "label": "Bandmate plays", "type": "select", "default": "vibraphone",
-        "options": [{ "value": "vibraphone", "label": "Vibraphone" }, { "value": "alto-sax", "label": "Alto sax" }, { "value": "drums", "label": "Snare" }] }
+        "options": [{ "value": "vibraphone", "label": "Vibraphone" }, { "value": "alto-sax", "label": "Alto sax" }, { "value": "drums", "label": "Snare" }] },
+      { "key": "startNote", "label": "Starting note", "type": "select", "default": "C",
+        "options": [{ "value": "C", "label": "C" }, { "value": "D", "label": "D" }, { "value": "E", "label": "E" }, { "value": "F", "label": "F" }, { "value": "G", "label": "G" }, { "value": "A", "label": "A" }, { "value": "Bb", "label": "B♭" }] }
     ]
   }
 </script>
@@ -123,6 +125,19 @@
     font-weight: 700;
     text-align: right;
   }
+  .kind {
+    justify-self: center;
+  }
+  /* Playing the notes: the microphone listens, so no pad; the turn takes its place. */
+  .trade.notes #pad,
+  .trade:not(.notes) .notes-only,
+  .trade.notes .rhythm-only {
+    display: none;
+  }
+  .phrase-notes .got {
+    color: var(--lab-good);
+    font-weight: 700;
+  }
   @media (max-width: 640px) {
     .controls {
       grid-template-columns: 1fr;
@@ -209,6 +224,9 @@
     .turn #detail {
       font-size: var(--lab-text-sm);
     }
+    .trade.notes > .turn {
+      grid-column: 1 / -1;
+    }
     .trade > #pad {
       grid-column: 2;
       min-height: 84px;
@@ -244,6 +262,19 @@
 </style>
 
 <div class="trade">
+  <div
+    class="lab-segmented kind"
+    role="group"
+    aria-label="What you play back"
+    id="kind"
+  >
+    <button type="button" data-kind="rhythm" aria-pressed="true">
+      Tap the rhythm
+    </button>
+    <button type="button" data-kind="notes" aria-pressed="false">
+      Play the notes
+    </button>
+  </div>
   <div class="lab-card controls">
     <lab-play-button
       id="play"
@@ -257,7 +288,8 @@
   <div class="lab-card turn" id="turn" data-phase="ready">
     <span class="lab-label" id="who">Ready</span
     ><strong class="lab-readout lab-readout-sm" id="what">Press Start</strong
-    ><span class="lab-muted" id="detail">&nbsp;</span>
+    ><span class="lab-muted" id="detail">&nbsp;</span
+    ><span class="lab-muted notes-only" id="startsOn">Starts on C</span>
   </div>
   <button class="pad lab-pad" id="pad">Tap (space)</button>
   <div class="lab-card options lab-settings">
@@ -266,6 +298,7 @@
       <select id="mode">
         <option value="echo">Echo the phrase</option>
         <option value="answer">Answer with your own</option>
+        <option value="notes">Echo the notes (it listens)</option>
       </select></label
     >
     <label
@@ -276,7 +309,19 @@
         <option value="4">4 bars (real fours)</option>
       </select></label
     >
-    <label
+    <label class="notes-only"
+      ><span class="lab-label">Starting note</span>
+      <select id="startNote">
+        <option value="C">C</option>
+        <option value="D">D</option>
+        <option value="E">E</option>
+        <option value="F">F</option>
+        <option value="G">G</option>
+        <option value="A">A</option>
+        <option value="Bb">B♭</option>
+      </select></label
+    >
+    <label class="rhythm-only"
       ><span class="lab-label">You play</span>
       <select id="input">
         <option value="tap">Tap (space or pad)</option>
@@ -321,6 +366,58 @@
 </div>
 
 <script>
+  /* phrase-math:start */
+  /**
+   * Playing the notes back, scored generously. `phrase` and `played` are { midi, time } (seconds, the
+   * phrase already shifted to where the answer should be); `beat` is seconds a beat. Each phrase note, in
+   * order, takes the first played note after the last one taken that is the same note in any octave, or a
+   * semitone either side, within a quarter of a beat plus 120 ms. Extra notes cost nothing. Starting
+   * up to a beat early or late is fine: the phrase is also tried from where a played note near its
+   * first note began, and the best fit counts (Bryan: "scoring should be pretty liberal").
+   */
+  function matchPhrase(phrase, played, { beat }) {
+    const window = beat / 4 + 0.12;
+    const heard = [...played].sort((a, b) => a.time - b.time);
+    const near = (a, b) => {
+      const apart = (((Math.round(a) - Math.round(b)) % 12) + 12) % 12;
+      return Math.min(apart, 12 - apart) <= 1;
+    };
+    const tryFrom = (offset) => {
+      let from = 0;
+      return phrase.map((note) => {
+        const at = note.time + offset;
+        for (let i = from; i < heard.length; i++) {
+          const take = heard[i];
+          if (take.time > at + window) break;
+          if (take.time < at - window || !near(take.midi, note.midi)) continue;
+          from = i + 1;
+          return true;
+        }
+        return false;
+      });
+    };
+    const offsets = [0];
+    if (phrase.length)
+      for (const take of heard) {
+        const shift = take.time - phrase[0].time;
+        if (Math.abs(shift) <= beat && near(take.midi, phrase[0].midi))
+          offsets.push(shift);
+      }
+    let matched = [];
+    let best = -1;
+    for (const offset of offsets) {
+      const fit = tryFrom(offset);
+      const count = fit.filter(Boolean).length;
+      if (count > best) {
+        best = count;
+        matched = fit;
+      }
+    }
+    const score = phrase.length ? Math.max(0, best) / phrase.length : 0;
+    return { matched, score };
+  }
+  /* phrase-math:end */
+
   const $ = (id) => document.getElementById(id);
   // One-beat cells as rhythm grids in sixteenths, by level.
   const CELLS = {
@@ -330,6 +427,18 @@
   };
   const SCALE = ["C4", "Eb4", "F4", "G4", "Bb4", "C5", "D5"]; // C minor pentatonic and a 9th
   const CHORDS = ["Cm7", "Cm7", "F7", "F7"];
+  // Playing the notes: the melody is in the starting note's major key, so the band plays I, I, ii, V
+  // there (the C minor vamp would clash with it).
+  const NOTES_CHORDS = ["Cmaj7", "Cmaj7", "Dm7", "G7"];
+  const bandChords = () =>
+    notesMode()
+      ? NOTES_CHORDS.map((chord) =>
+          lab.patterns.transposeChord(
+            chord,
+            lab.theory.Note.chroma(startNote()),
+          ),
+        )
+      : CHORDS;
   const band = lab.band({
     chords: CHORDS,
     groove: "swing",
@@ -344,6 +453,75 @@
   let played = [];
   let trades = []; // { trade, score, ms, notes }
   let current = -1;
+  // Playing the notes: each trade's melody and where its notes should land, and the notes heard.
+  let melodies = {}; // trade → [{ note, midi, time }]
+  let heardNotes = []; // { midi, time }
+  let rhythmMode = "echo"; // what Tap the rhythm goes back to
+  const notesMode = () => $("mode").value === "notes";
+  const pretty = (name) => name.replace(/^([A-G])b/, "$1♭").replace("#", "♯");
+  const startNote = () => $("startNote").value;
+  // The phrase's range: A3 to D5. Its first note is the starting note in the octave nearest the middle.
+  const RANGE = [57, 74];
+  function firstMidi() {
+    const pc = lab.theory.Note.chroma(startNote());
+    const middle = (RANGE[0] + RANGE[1]) / 2;
+    let best = null;
+    for (let midi = RANGE[0]; midi <= RANGE[1]; midi++)
+      if (
+        midi % 12 === pc &&
+        (best === null || Math.abs(midi - middle) < Math.abs(best - middle))
+      )
+        best = midi;
+    return best;
+  }
+
+  /** A melody of `bars` bars in the starting note's major key, on a rhythm rolled for the level. */
+  function makeMelody(bars) {
+    const pool = Array.from(
+      { length: Number($("level").value) },
+      (_, i) => CELLS[i + 1],
+    ).flat();
+    let grid;
+    do
+      grid = Array.from({ length: bars * 4 }, () => lab.random.pick(pool)).join(
+        "",
+      );
+    while (!grid.includes("x") || grid.split("x").length < 3);
+    const cells = [];
+    for (let i = 0; i < grid.length; i++) {
+      if (grid[i] !== "x") continue;
+      let next = grid.indexOf("x", i + 1);
+      if (next < 0) next = grid.length;
+      cells.push({
+        beat: i * 0.25,
+        duration: Math.min((next - i) * 0.25, 0.5),
+        rest: false,
+      });
+    }
+    const melody = lab.randomizer.seeded(lab.random.int(0, 1e9)).melody({
+      key: startNote(),
+      mode: "major",
+      range: RANGE,
+      motion: "step",
+      rhythm: { beats: bars * 4, step: 0.25, cells, grid },
+      endOnTonic: false,
+    });
+    const notes = melody.notes
+      .filter((n) => n.note)
+      .map((n) => ({
+        note: n.note,
+        midi: lab.theory.Note.midi(n.note),
+        beat: n.beat,
+        duration: n.duration,
+      }));
+    // Every phrase starts on the same note.
+    const first = firstMidi();
+    if (notes.length && notes[0].midi !== first) {
+      notes[0].midi = first;
+      notes[0].note = lab.theory.Note.fromMidi(first);
+    }
+    return notes;
+  }
 
   /** A fresh phrase of `bars` bars: random cells, never an empty bar, a pitch on each note. */
   function makePhrase(bars) {
@@ -388,6 +566,35 @@
     const inTrade = bar % (bars * 2);
     const yourTurn = inTrade >= bars;
     if (beat !== 0) return;
+    if (inTrade === 0 && notesMode()) {
+      // Playing the notes: the bandmate plays a melody; you'll play it back a turn later. The last
+      // trade is scored half a second on, so a last note on the final sixteenth has been heard.
+      if (trade > 0) ui(() => setTimeout(() => scoreTrade(trade - 1), 500));
+      current = trade;
+      const secondsPerBeat = 60 / bpm;
+      const notes = makeMelody(bars);
+      const instrument =
+        $("call").value === "drums" ? "vibraphone" : $("call").value;
+      for (const n of notes)
+        bandmate.note(
+          n.midi,
+          n.duration * secondsPerBeat,
+          time + n.beat * secondsPerBeat,
+          { instrument, velocity: 0.8 },
+        );
+      const answerStart = time + bars * 4 * secondsPerBeat;
+      melodies[trade] = notes.map((n) => ({
+        note: n.note,
+        midi: n.midi,
+        time: answerStart + n.beat * secondsPerBeat,
+      }));
+      ui(() => setTurn("Bandmate", "Listen…", `Trade ${trade + 1}`));
+      return;
+    }
+    if (inTrade === bars && notesMode()) {
+      ui(() => setTurn("You", "Play it back", `Trade ${trade + 1}`));
+      return;
+    }
     if (inTrade === 0) {
       // A new trade: score the last one when its answer is done, then the bandmate plays.
       if (trade > 0) ui(() => scoreTrade(trade - 1));
@@ -434,8 +641,48 @@
       { "Count-in": "count", Bandmate: "band", You: "you" }[who] ?? "ready";
   }
 
+  /** Playing the notes: how close the trade came, in words; the phrase's notes, ticked where they were heard. */
+  function scoreMelody(trade) {
+    const phrase = melodies[trade];
+    if (!phrase?.length || trades.some((t) => t.trade === trade)) return;
+    const beat = 60 / (lab.clock.bpm * lab.clock.speed);
+    const slack = beat + beat / 4 + 0.12;
+    const from = phrase[0].time - slack;
+    const to = phrase.at(-1).time + slack;
+    const result = matchPhrase(
+      phrase,
+      heardNotes.filter((n) => n.time >= from && n.time <= to),
+      { beat },
+    );
+    const score = Math.round(result.score * 100);
+    const words =
+      result.score >= 0.8
+        ? "Got it"
+        : result.score >= 0.5
+          ? "Close"
+          : "Have another go";
+    trades.push({ trade, score, ms: null, text: words });
+    const item = document.createElement("li");
+    const names = document.createElement("span");
+    names.className = "phrase-notes";
+    phrase.forEach((note, i) => {
+      const name = document.createElement("span");
+      name.textContent = `${pretty(lab.theory.Note.pitchClass(note.note))}${result.matched[i] ? "✓" : ""} `;
+      if (result.matched[i]) name.className = "got";
+      names.append(name);
+    });
+    item.innerHTML = `<span class="lab-muted">Trade ${trade + 1}</span><span class="bar-score">${score}</span>`;
+    const text = document.createElement("span");
+    text.append(`${words}: `, names);
+    item.append(text);
+    $("trades").prepend(item);
+    lab.announce(`Trade ${trade + 1}: ${words}.`);
+    report();
+  }
+
   /** Score one trade from what was played during its answer. */
   function scoreTrade(trade) {
+    if (notesMode()) return scoreMelody(trade);
     const mine = expected.filter((e) => e.pass === trade);
     if (!mine.length) return;
     const from = mine[0].time - 0.15;
@@ -484,7 +731,7 @@
   }
 
   function tap(time = lab.clock.inputTime()) {
-    if (!lab.clock.running) return;
+    if (!lab.clock.running || notesMode()) return;
     played.push(time);
     const pad = $("pad");
     pad.classList.remove("hit");
@@ -507,8 +754,42 @@
   });
   // Echoing by microphone: wear headphones so it hears you, not the band.
   lab.mic.onOnset((onset) => {
-    if ($("input").value === "mic") tap(onset.time);
+    if ($("input").value === "mic" && !notesMode()) tap(onset.time);
+    // Playing the notes: a new attack is a new note, even on the same pitch.
+    if (notesMode()) {
+      lastHeard = null;
+      held = null;
+    }
   });
+  // Playing the notes: a new note is a pitch held within 60 cents of one semitone for 80 ms. The same
+  // note again counts after a new attack (an onset), or once the sound has stopped (no reading for
+  // 150 ms) or moved to another note.
+  let held = null; // { midi, since }
+  let lastHeard = null,
+    lastReading = 0;
+  lab.mic.onPitch((reading) => {
+    if (!notesMode() || !lab.clock.running) return;
+    const exact = reading.midi + reading.cents / 100;
+    if (reading.time - lastReading > 0.15) lastHeard = null;
+    lastReading = reading.time;
+    if (!held || Math.abs(exact - held.midi) > 0.6)
+      held = { midi: reading.midi, since: reading.time };
+    if (reading.time - held.since >= 0.08 && lastHeard !== held.midi) {
+      lastHeard = held.midi;
+      heardNotes.push({ midi: held.midi, time: held.since });
+    }
+  });
+  async function startListening() {
+    if (lab.mic.active) return true;
+    try {
+      await lab.mic.start();
+      return true;
+    } catch (error) {
+      $("detail").textContent = error.message;
+      lab.announce(error.message);
+      return false;
+    }
+  }
   $("input").addEventListener("change", async () => {
     if ($("input").value === "mic") {
       try {
@@ -524,11 +805,23 @@
   lab.clock.on("start", () => {
     expected = [];
     played = [];
+    melodies = {};
+    heardNotes = [];
     current = -1;
   });
   lab.clock.on("stop", () => {
     // A trade whose answer finished before stopping still counts.
-    if (current >= 0 && !trades.some((t) => t.trade === current)) {
+    if (
+      notesMode() &&
+      current >= 0 &&
+      melodies[current]?.at(-1)?.time < lab.clock.inputTime()
+    )
+      scoreMelody(current);
+    else if (
+      !notesMode() &&
+      current >= 0 &&
+      !trades.some((t) => t.trade === current)
+    ) {
       const mine = expected.filter((e) => e.pass === current);
       if (mine.length && mine.at(-1).time < lab.clock.inputTime())
         scoreTrade(current);
@@ -552,7 +845,7 @@
       ? Math.round(timed.reduce((sum, t) => sum + t.ms, 0) / timed.length)
       : null;
     lab.result({
-      summary: `${trades.length} ${$("bars").value}-bar ${$("mode").value === "echo" ? (trades.length === 1 ? "echo" : "echoes") : trades.length === 1 ? "answer" : "answers"} at ${Math.round(lab.clock.bpm)} BPM, average score ${average}`,
+      summary: `${trades.length} ${$("bars").value}-bar ${notesMode() ? (trades.length === 1 ? "melody" : "melodies") : $("mode").value === "echo" ? (trades.length === 1 ? "echo" : "echoes") : trades.length === 1 ? "answer" : "answers"} at ${Math.round(lab.clock.bpm)} BPM, average score ${average}`,
       reps: trades.length,
       attempts: trades.length,
       correct: trades.filter((t) => t.score >= 80).length,
@@ -571,6 +864,7 @@
       level: $("level").value,
       groove: $("groove").value,
       call: $("call").value,
+      startNote: $("startNote").value,
       bpm: Math.round(lab.clock.bpm),
     });
   }
@@ -584,11 +878,42 @@
   });
   // The rhythms' level applies from the bandmate's next call, playing on.
   $("level").addEventListener("change", persist);
-  for (const id of ["mode", "bars"])
+  for (const id of ["mode", "bars", "startNote"])
     $(id).addEventListener("change", () => {
       lab.clock.stop();
+      showKind();
       persist();
     });
+
+  // The two ways to trade, on screen: Tap the rhythm (Echo or Answer, as set) or Play the notes.
+  function showKind() {
+    const notes = notesMode();
+    band.set({ chords: bandChords() });
+    if (!notes) rhythmMode = $("mode").value;
+    $("startsOn").textContent = `Starts on ${pretty(startNote())}`;
+    document.querySelector(".trade").classList.toggle("notes", notes);
+    for (const button of $("kind").children)
+      button.setAttribute(
+        "aria-pressed",
+        String((button.dataset.kind === "notes") === notes),
+      );
+    if (notes && $("call").value === "drums") lab.sound.load("vibraphone");
+  }
+  for (const button of $("kind").children)
+    button.addEventListener("click", async () => {
+      const notes = button.dataset.kind === "notes";
+      if (notes === notesMode()) return;
+      lab.clock.stop();
+      $("mode").value = notes ? "notes" : rhythmMode;
+      showKind();
+      persist();
+      if (notes && (await startListening()))
+        $("detail").textContent = "The microphone is listening.";
+    });
+  // Pressing Start in Play the notes turns the microphone on if it isn't yet.
+  $("play").addEventListener("click", () => {
+    if (notesMode()) startListening();
+  });
   document.querySelector("lab-tempo").addEventListener("change", persist);
 
   // A routine opens it with its own mode, length and tempo; otherwise the last ones.
@@ -596,8 +921,10 @@
     const start = lab.settings.preset
       ? lab.settings.values
       : { ...lab.settings.values, ...saved };
-    for (const id of ["mode", "bars", "level", "groove", "call"])
-      $(id).value = String(start[id]);
+    for (const id of ["mode", "bars", "level", "groove", "call", "startNote"])
+      $(id).value = String(start[id] ?? lab.settings.values[id]);
+    if (!$("startNote").value) $("startNote").value = "C";
+    showKind();
     lab.clock.bpm = Number(start.bpm);
     band.set({ groove: $("groove").value });
     if ($("call").value !== "drums") lab.sound.load($("call").value);

@@ -30,16 +30,14 @@ const AT_RISK = [
   ["polyrhythm-trainer", "Polyrhythm Trainer"],
   ["trade-fours", "Trade Fours"],
   ["sight-reading-listen", "Play It as Written"],
-  ["sight-reading-placement", "Sight-Reading Placement Test"],
   ["intonation-drone", "Intonation Drone"],
-  ["vibrato-range-coach", "Vibrato and Range Coach"],
   ["vocal-warm-ups", "Vocal Warm-Ups"],
   ["sing-back", "Sing-Back"],
   ["looper", "Looper Pedal"],
   ["chord-change-minute", "Chord-Change Minute"],
   ["chromatic-tuner", "Chromatic Tuner"],
   ["fretboard-finder", "Fretboard Finder"],
-  ["note-reader", "Note Reader"],
+  ["note-reader", "Note, Interval and Chord Reader"],
   ["wait-mode-play-along", "Wait-Mode Play-Along"],
 ] as const;
 

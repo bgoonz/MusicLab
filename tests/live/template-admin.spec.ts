@@ -151,5 +151,7 @@ test("an admin hides, deletes and restores templates; a signed-out visitor follo
   await expect(card(visitor, LOOPER)).toHaveCount(1);
   await expect(card(visitor, STAFF_PAPER)).toHaveCount(1);
   await visitor.goto(STAFF_PAPER);
-  await expect(visitor.getByTestId("practice-title")).toHaveText("Staff Paper");
+  await expect(visitor.getByTestId("practice-title")).toHaveText(
+    "Print Blank Staff Paper",
+  );
 });

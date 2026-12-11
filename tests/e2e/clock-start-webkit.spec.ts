@@ -38,8 +38,10 @@ test("the Polyrhythm Trainer counts in and plays in WebKit", async ({
 const realm = (page: Page) =>
   page.frames().find((frame) => frame.url().includes("/run"))!;
 
-test("Improv Jam's band starts and keeps time in WebKit", async ({ page }) => {
-  await page.goto("/templates/improv-jam-tracks");
+test("Chord Play-Along's band starts and keeps time in WebKit", async ({
+  page,
+}) => {
+  await page.goto("/templates/chord-play-along");
   const view = toolFrame(page);
   await expect(view.locator("lab-play-button button")).toBeVisible();
   await realm(page).evaluate(() => {
