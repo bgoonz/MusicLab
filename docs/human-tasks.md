@@ -314,7 +314,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e20"></a>
 
-- [ ] **E20. Decide the 10 December improvement round's findings A–U** (~30 min). Among them: the homepage sells lessons and the calendar, which are hidden; two gaps in the privacy policy; the Looper's hints. A session can bring them as a form.
+- [x] **E20. Decide the 10 December improvement round's findings A–U.** Done 10 December: act on all of them; the answers and the plan are in [bug-hunt-decisions-2026-12-10.md](plans/bug-hunt-decisions-2026-12-10.md). Still his: read the legal wording (C–F) before it ships.
   - Source: [bug-hunt-2026-12-10.md](plans/bug-hunt-2026-12-10.md).
 
 ## F. Bigger pieces (hours to days): high impact, more effort

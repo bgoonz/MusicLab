@@ -42,6 +42,7 @@ with a line saying how it ended.
 | [Tab Riff Trainer](plans/tab-riff-trainer.md) | Remaining checks and follow-ups for the public template. |
 | [Bug hunt follow-ups](plans/bug-hunt-2026-12-06.md) | Dated findings and fixes. The [handoff](session-handoff.md#open-tasks) identifies open decisions. |
 | [Improvement round, 10 December](plans/bug-hunt-2026-12-10.md) | Bugs, usability and wrong wording across the app: 14 fixes are on `main`; 21 findings (A–U) are for Bryan to decide ([E20](human-tasks.md#e20)). |
+| [Bug hunt decisions, 10 December](plans/bug-hunt-decisions-2026-12-10.md) | Bryan's answers to findings A–U and a step-by-step plan for each, in eight batches. Not built yet. |
 | [Mobile performance](plans/mobile-performance.md) | The performance changes shipped. Real-phone sign-in and PageSpeed checks remain. |
 | [Page help](plans/page-help-chat.md) | The "?" chat is built and deployed behind the `help` flag, off until Bryan approves the privacy sentence. |
 | [Faster loading](plans/performance-next.md) | Items 1–4 live (`4cd2d3f`); item 5 (`zod/mini`, Tone in the sandbox bundle) open. |
