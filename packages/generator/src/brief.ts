@@ -12,7 +12,7 @@ import { SDK_ELEMENTS, SDK_NAMESPACES } from "./sdk-names";
 
 /**
  * The brief (step 3 of docs/plans/ai-build-cost-and-speed.md; Bryan's plan-then-write idea, built
- * 11 December, off until its test run and his blind rating). Before a new tool is written, one short
+ * 11 December; on since run 2 that day: Bryan rated it 9 wins to 3, for about 30 s more per build). Before a new tool is written, one short
  * call reads only the request, the SDK's capability list and a line about each template, and answers
  * with a fixed plan: a title and one line for the musician, the SDK parts and two or three example
  * templates the tool needs (which the smaller prompt then carries), a short design for the model that
@@ -22,7 +22,7 @@ import { SDK_ELEMENTS, SDK_NAMESPACES } from "./sdk-names";
  */
 
 /** Turn the brief on here (and for the bench with --brief). */
-export const BRIEF_ENABLED = false;
+export const BRIEF_ENABLED = true;
 /** A strong model that answers quickly; Opus is kept for writing hard tools. */
 export const BRIEF_MODEL = "anthropic/claude-sonnet-5.5";
 export const BRIEF_EFFORT: Effort = "low";

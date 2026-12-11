@@ -127,8 +127,8 @@ describe("the brief", () => {
     expect(user!.content).not.toContain("base64");
   });
 
-  it("is off until tested", () => {
-    expect(BRIEF_ENABLED).toBe(false);
+  it("is on (switched on after run 2, 11 December)", () => {
+    expect(BRIEF_ENABLED).toBe(true);
   });
 
   it("plans first on Auto, picks the writer from it, and hands the plan to the writer", async () => {
