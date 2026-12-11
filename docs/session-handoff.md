@@ -57,7 +57,7 @@ Checked 10 December with `git branch --no-merged main` and `git worktree list`; 
 | Detached native build checkout (`ux-decisions-893fcf`) | Has a local Swift package change. Check with the release owner before reuse. |
 
 - **Detached release checkout** `ux-decisions-893fcf` (iPhone uploads) has a local `CapApp-SPM/Package.swift` change that `cap sync` makes; don't commit it.
-- **Merged and clean, waiting for Bryan's OK to remove:** worktrees `ai-options-default`, `build-cost-line`, `claude-tool-edit-6be938`, `music-engine-34b074`, `orchestrator-chores`, `qwerty-piano-1d0e5d`, `standard-metronome`, the two under `~/.codex/worktrees/`, and the merged local branches (`git branch --merged main`).
+- **Merged and clean, waiting for Bryan's OK to remove:** worktrees `ai-options-default`, `build-cost-line`, `claude-tool-edit-6be938`, `music-engine-34b074`, `orchestrator-chores`, `qwerty-piano-1d0e5d`, `standard-metronome`, `docs-archive` (this archive, once merged), the two under `~/.codex/worktrees/`, and the merged local branches (`git branch --merged main`).
 
 ## Open tasks
 
