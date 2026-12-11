@@ -266,6 +266,47 @@ export function AboutPage() {
             ); a few bars of each, moved onto the click.
           </li>
           <li>
+            Guitar strumming in the band: twelve bars a style from{" "}
+            <a
+              href="https://zenodo.org/records/3371780"
+              target="_blank"
+              rel="noreferrer"
+            >
+              GuitarSet
+            </a>{" "}
+            by Qingyang Xi, Rachel M. Bittner, Johan Pauwels, Xuzhou Ye and Juan
+            P. Bello (
+            <a
+              href="https://creativecommons.org/licenses/by/4.0/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              CC BY 4.0
+            </a>
+            ); the rhythm and strum only, on the band's own chords.
+          </li>
+          <li>
+            Walking bass and two-feel phrases: the phrase database of{" "}
+            <a
+              href="https://github.com/jjazzboss/JJazzLab"
+              target="_blank"
+              rel="noreferrer"
+            >
+              JJazzLab
+            </a>{" "}
+            by Jerome Lelasseux, licensed under the{" "}
+            <a
+              href="https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html"
+              target="_blank"
+              rel="noreferrer"
+            >
+              GNU LGPL 2.1
+            </a>
+            . It ships as its own file (sounds/ms-basic/bass-phrases/), which
+            you may replace with your own; the original is in the JJazzLab
+            repository.
+          </li>
+          <li>
             Electric bass:{" "}
             <a
               href="https://github.com/sfzinstruments/karoryfer.growlybass"

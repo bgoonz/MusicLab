@@ -436,8 +436,11 @@ test("the human band plays a style's bass line, voiced chords and a fill in real
   await expect(frame.locator("#out")).not.toHaveText("…", { timeout: 10_000 });
   const out = JSON.parse((await frame.locator("#out").textContent())!);
   expect(out.errors).toEqual([]);
-  // Funk bass: a busy sixteenth-note line, not roots on 1 and 3.
-  for (const count of out.bass) expect(count).toBeGreaterThanOrEqual(6);
+  // Funk bass: a line on the drummer's kick, busier than roots on 1 and 3. Under the fill in the
+  // fourth bar it leaves the drummer room.
+  for (const count of out.bass.slice(0, 3))
+    expect(count).toBeGreaterThanOrEqual(4);
+  expect(out.bass[3]).toBeGreaterThanOrEqual(2);
   // The fourth bar ends the phrase with a snare fill.
   expect(out.fill).toBeGreaterThanOrEqual(4);
   // The drummer is human: not every hit sits exactly on the sixteenth grid.

@@ -233,10 +233,15 @@ test("the play-along reads a chart with sections and repeats, walks the bass, an
   await expect(frame.locator("#current")).toHaveText("Dm7", { timeout: 6_000 });
   await expect(frame.locator("#bar")).toContainText("A · Bar 1 of 5");
   await expect(frame.locator("#grid .cell.current")).toHaveText("ADm7");
-  // A walking line: D, F, A, then a half step below G.
+  // A walking line over Dm7: the root on beat 1, notes of D minor, then a half step into G (the bass
+  // plays recorded phrases now, so the exact line varies; it walks by rule where none fits).
   await expect
-    .poll(() => sandbox.evaluate("bassNotes.slice(0, 4)"), { timeout: 6_000 })
-    .toEqual([2, 5, 9, 6]);
+    .poll(() => sandbox.evaluate("bassNotes.length"), { timeout: 6_000 })
+    .toBeGreaterThanOrEqual(4);
+  const line = (await sandbox.evaluate("bassNotes.slice(0, 4)")) as number[];
+  expect(line[0]).toBe(2);
+  for (const pitch of line.slice(1, 3)) expect([0, 2, 4, 5, 7, 9, 11]).toContain(pitch);
+  expect([6, 8]).toContain(line[3]);
   // The bassist takes the bass; a pianist takes the chords.
   await frame.locator("#bass").selectOption("off");
   await frame.locator("#chords").uncheck();

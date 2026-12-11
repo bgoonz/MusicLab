@@ -1,6 +1,6 @@
 import type { Pattern } from "../patterns";
 import { mulberry32, seedNumber } from "../random";
-import { bassLine } from "./bass-lines";
+import { bassLine, type BassNote } from "./bass-lines";
 import { drumBar } from "./drummer";
 import {
   shapeVelocity,
@@ -10,7 +10,19 @@ import {
   type Feel,
   type Role,
 } from "./feel";
-import { recordedBar, type RecordedGroove } from "./recorded";
+import {
+  energyAt,
+  kickBass,
+  KICK_STYLES,
+  pickWeighted,
+  swingForTempo,
+  variantWeights,
+  walkingLine,
+  type Form,
+} from "./players";
+import { recordedBar, recordedFillAt, type RecordedGroove } from "./recorded";
+import { compBar, type RecordedComp } from "./recorded-comp";
+import { findPhrase, type BassPhrases } from "./walking-phrases";
 import { voiceFor } from "./voicing";
 
 /**
@@ -33,7 +45,7 @@ export interface ArrangedEvent {
   drum?: string;
   /** MIDI notes (one for bass, several for a chord). */
   notes?: number[];
-  /** Spread the chord's notes over this many seconds, low to high. */
+  /** Spread the chord's notes over this many seconds, low to high (negative: high to low, an up strum). */
   strum?: number;
   muted?: boolean;
   /** The chord symbol this event plays (comping and bass). */
@@ -47,6 +59,15 @@ export interface ArrangeState {
   bass: number | undefined;
   /** The last bar pushed (anticipated) the next chord: skip this bar's downbeat chord. */
   pushed: boolean;
+  /** The last bass and comping patterns chosen, newest last, so none comes round twice running. */
+  recentBass?: number[];
+  recentComp?: number[];
+  /** The chord the last bar ended on. */
+  lastChord?: string;
+  /** The rest of a recorded bass phrase chosen earlier, by bar, with the chords it was chosen for. */
+  walkPlan?: { bar: number; chords: string; notes: BassNote[] }[];
+  /** Recorded bass bars heard lately, so a phrase doesn't come round again soon. */
+  recentPhrases?: string[];
 }
 
 export const initialArrangeState = (): ArrangeState => ({
@@ -79,6 +100,13 @@ export interface ArrangeBarInput {
    */
   recorded?: RecordedGroove | null;
   comping: Pattern | null;
+  /**
+   * A real guitarist's strumming for this style (see recorded-comp.ts): played instead of `comping`
+   * in 4/4 when the players are live. The notes are still the band's voicing of each chord.
+   */
+  recordedComp?: RecordedComp | null;
+  /** The comping instrument is a guitar: strums go down and up, and may take only some strings. */
+  compGuitar?: boolean;
   /** The comping rhythm's name, so the arranger can vary it (see COMP_VARIANTS). */
   compingName?: string;
   /** The bass style, or false for none. */
@@ -89,6 +117,22 @@ export interface ArrangeBarInput {
   humanize?: number;
   /** Seed for the bar's variations (default: the bar number). */
   seed?: string | number;
+  /**
+   * Real walking-bass phrases (see walking-phrases.ts): a walking bass plays them, matched to the
+   * chart, when the players are live in 4/4. Missing or no fit: the bass walks by rule.
+   */
+  bassPhrases?: { walking?: BassPhrases | null; twoFeel?: BassPhrases | null };
+  /** The next bars' chords (up to three), so a recorded phrase can span several bars. */
+  upcoming?: Segment[][];
+  /** The tempo, for timing that depends on it (swing evens out as it rises). */
+  bpm?: number;
+  /** Where the bar sits in the chart, so the band can build over a pass and from pass to pass. */
+  form?: Form;
+  /**
+   * false = the written parts only: one pattern by bar number, no bass on the kick (as before
+   * December 2026). Default: the players choose (see players.ts), when the feel is on (humanize ≥ 0.5).
+   */
+  players?: boolean;
 }
 
 type CompCell = [beat: number, duration: number, velocity: number];
@@ -253,7 +297,12 @@ export function arrangeBar(
     input.swing === undefined
       ? input.recorded
       : null;
-  const swing = (input.swing ?? recorded?.swing ?? feel.swing) * amount;
+  const lively = amount >= 0.5 && input.players !== false;
+  const energy = lively ? energyAt(input.form) : 0.6;
+  const swing =
+    (input.swing ??
+      recorded?.swing ??
+      (lively ? swingForTempo(feel.swing, input.bpm) : feel.swing)) * amount;
   const random = mulberry32(seedNumber(`${input.seed ?? ""}:${bar}`));
   const events: ArrangedEvent[] = [];
   const place = (beat: number) => swingBeat(beat, swing, feel.swingStep);
@@ -262,14 +311,22 @@ export function arrangeBar(
   const velocity = (v: number, beat: number) =>
     amount > 0 ? shapeVelocity(v, beat, beats, feel, random, amount) : v;
   const next = { ...state };
+  // Louder as the band opens up; a small range, so a tool's own volumes still decide the mix.
+  const lift = lively ? 0.93 + 0.12 * energy : 1;
+  const remember = (list: number[] | undefined, value: number) => [
+    ...(list ?? []).slice(-2),
+    value,
+  ];
+  let drumHits: ReturnType<typeof recordedBar> | null = null;
 
   // Drums: the recorded drummer as played (their own time and dynamics), else the pattern with a feel.
   if (recorded) {
-    for (const hit of recordedBar(recorded, {
+    drumHits = recordedBar(recorded, {
       bar,
       next: random,
       crash: input.crash,
-    })) {
+    });
+    for (const hit of drumHits) {
       // A touch of spread so a bar never comes round exactly the same.
       const spread = (random() * 2 - 1) * (hit.velocity <= 0.35 ? 0.015 : 0.03);
       events.push({
@@ -305,41 +362,286 @@ export function arrangeBar(
     }
   }
 
-  // Bass, segment by segment.
+  // Bass: on the drummer's kick where the style does that, else a line in the style, chord by chord.
   if (input.bass) {
-    segments.forEach((segment, i) => {
-      if (!segment.symbol) return;
-      const after = segments[i + 1]?.symbol || input.next || segment.symbol;
-      const line = bassLine(input.bass as BassStyle, segment.symbol, after, {
-        beats: segment.beats,
-        bar,
-        previous: next.bass,
+    const style = input.bass as BassStyle;
+    // A written line still leans on the notes the drummer's kick lands with.
+    const withKick = (beat: number) =>
+      lively && drumHits
+        ? drumHits.some(
+            (hit) =>
+              hit.drum === "kick" &&
+              hit.velocity >= 0.4 &&
+              Math.abs(hit.beat - beat) < 0.13,
+          )
+          ? 0.07
+          : -0.02
+        : 0;
+    const pushBass = (
+      note: BassNote,
+      beat: number,
+      chord: string,
+      played: boolean,
+    ) => {
+      events.push({
+        role: "bass",
+        beat: played ? (bar === 0 ? Math.max(0, beat) : beat) : place(beat),
+        // With the kick: only a hair of spread, the drummer's time is already in the beat.
+        nudge: played
+          ? (random() * 2 - 1) * 0.003
+          : nudge("bass") -
+            (lively && style === "walking" && (input.bpm ?? 0) > 160
+              ? Math.min(0.008, (input.bpm! - 160) / 15000)
+              : 0),
+        duration: note.duration,
+        velocity: Math.min(
+          1,
+          velocity(note.velocity, beat) * lift + (played ? 0 : withKick(beat)),
+        ),
+        notes: [note.midi],
+        chord,
+        ...(note.muted ? { muted: true } : {}),
       });
-      for (const note of line) {
-        const beat = segment.beat + note.beat;
-        events.push({
-          role: "bass",
-          beat: place(beat),
-          nudge: nudge("bass"),
-          duration: note.duration,
-          velocity: velocity(note.velocity, beat),
-          notes: [note.midi],
-          chord: segment.symbol,
-          ...(note.muted ? { muted: true } : {}),
+    };
+    const named = segments
+      .map((segment, i) => ({
+        ...segment,
+        next: segments[i + 1]?.symbol || input.next || segment.symbol,
+      }))
+      .filter((segment) => segment.symbol);
+    const locked =
+      lively && drumHits && beats === 4 && KICK_STYLES.has(style)
+        ? kickBass(drumHits, named, {
+            style,
+            previous: next.bass,
+            energy,
+            fill: Boolean(recorded && recordedFillAt(recorded, bar)),
+            next: random,
+          })
+        : [];
+    // A walking bass in 4/4: a real player's phrase that fits the chart, when there is one.
+    let phrased: BassNote[] | null = null;
+    if (
+      lively &&
+      style === "walking" &&
+      beats === 4 &&
+      !locked.length &&
+      input.bassPhrases
+    ) {
+      const form = input.form;
+      const twoFeel = Boolean(
+        feel.fills === "jazz" &&
+        form &&
+        form.pass === 0 &&
+        form.length >= 8 &&
+        form.index < form.length - 2,
+      );
+      const library = twoFeel
+        ? input.bassPhrases.twoFeel
+        : input.bassPhrases.walking;
+      const key = (list: { symbol: string; beat: number }[]) =>
+        list.map((s) => `${s.beat}:${s.symbol}`).join(" ");
+      const planned = state.walkPlan?.find((p) => p.bar === bar);
+      if (planned && planned.chords === key(named)) {
+        phrased = planned.notes;
+        next.walkPlan = state.walkPlan!.filter((p) => p.bar > bar);
+      } else if (library) {
+        next.walkPlan = undefined;
+        // The chart's next bars, as far as they are plain 4/4 bars with chords.
+        const bars: { symbol: string; beat: number }[][] = [named];
+        for (const upcoming of input.upcoming ?? []) {
+          const known = upcoming.filter((s) => s.symbol);
+          if (!known.length || known[0]!.beat > EPS || bars.length >= 4) break;
+          // A two-feel phrase stops where the band starts walking.
+          if (twoFeel && form && form.index + bars.length >= form.length - 2)
+            break;
+          bars.push(known);
+        }
+        const chords = bars.flatMap((list, i) =>
+          list.map((s) => ({ beat: i * 4 + s.beat, symbol: s.symbol })),
+        );
+        // One entry per chord change: a chord held over a bar line is one chord.
+        const changes = chords.filter(
+          (c, i) => i === 0 || c.symbol !== chords[i - 1]!.symbol,
+        );
+        const choice = findPhrase(library, {
+          chords: changes,
+          bars: bars.length,
+          // The chord the phrase leads into: the first one of the bar after it.
+          after: (length) =>
+            input.upcoming?.[length - 1]?.find((s) => s.symbol)?.symbol ??
+            input.next ??
+            "",
+          previous: next.bass,
+          recent: state.recentPhrases,
+          bpm: input.bpm,
+          next: random,
         });
+        if (choice) {
+          next.recentPhrases = [
+            ...(state.recentPhrases ?? []),
+            ...choice.bars,
+          ].slice(-32);
+          phrased = choice.notes.filter((n) => n.beat < 3.8);
+          next.walkPlan = Array.from({ length: choice.length - 1 }, (_, i) => ({
+            bar: bar + i + 1,
+            chords: key(bars[i + 1]!),
+            notes: choice.notes
+              .filter(
+                (n) =>
+                  n.beat >= (i + 1) * 4 - 0.2 && n.beat < (i + 2) * 4 - 0.2,
+              )
+              .map((n) => ({ ...n, beat: n.beat - (i + 1) * 4 })),
+          }));
+        }
       }
-      if (line.length) next.bass = line.at(-1)!.midi;
-    });
+    }
+    if (locked.length) {
+      for (const note of locked)
+        pushBass(note, note.beat, note.chord, Boolean(note.played));
+      next.bass = locked.findLast((note) => !note.muted)?.midi ?? next.bass;
+    } else {
+      for (const segment of named) {
+        let line: BassNote[];
+        const form = input.form;
+        // A swing band's first time round is in two, walking from the last two bars on.
+        const twoFeel = Boolean(
+          feel.fills === "jazz" &&
+          form &&
+          form.pass === 0 &&
+          form.length >= 8 &&
+          form.index < form.length - 2,
+        );
+        if (phrased) {
+          // A recorded phrase covers the whole bar: played as the bassist played it.
+          for (const note of phrased)
+            pushBass(note, note.beat, segment.symbol, true);
+          next.bass = phrased.at(-1)?.midi ?? next.bass;
+          break;
+        }
+        if (lively && style === "walking") {
+          line = walkingLine(segment.symbol, segment.next, {
+            beats: segment.beats,
+            previous: next.bass,
+            held: segment.beat < EPS && state.lastChord === segment.symbol,
+            energy,
+            twoFeel,
+            bpm: input.bpm,
+            next: random,
+          });
+        } else {
+          line = bassLine(style, segment.symbol, segment.next, {
+            beats: segment.beats,
+            bar,
+            previous: next.bass,
+            ...(lively
+              ? {
+                  choose: (cells) => {
+                    const chosen = pickWeighted(
+                      variantWeights(
+                        cells.map((cell) => ({
+                          notes: cell.length,
+                          leads: cell.some(([, degree]) => degree === "A"),
+                        })),
+                        { bar, energy, recent: next.recentBass ?? [] },
+                      ),
+                      random,
+                    );
+                    next.recentBass = remember(next.recentBass, chosen);
+                    return chosen;
+                  },
+                }
+              : {}),
+          });
+        }
+        for (const note of line)
+          pushBass(note, segment.beat + note.beat, segment.symbol, false);
+        const last = line.findLast((note) => !note.muted);
+        if (last) next.bass = last.midi;
+      }
+    }
   }
 
   // Comping: a rhythm (varied bar to bar when the feel asks), voiced and voice-led.
-  if (input.comping) {
+  const strums =
+    lively && input.comping && input.recordedComp && beats === 4
+      ? compBar(input.recordedComp, bar)
+      : null;
+  if (strums?.length) {
+    // A real player's bar: their rhythm, strum and time, on our voicing of the chart's chords.
+    const guitar = input.compGuitar === true;
+    let pushedOut = false;
+    for (const strum of strums) {
+      // A thumbed bass note or a low chug belongs to a guitar; keys leave it to the bass player.
+      if (!guitar && (strum.part === "low" || strum.part === "low-pair"))
+        continue;
+      if (Math.abs(strum.beat) < 0.13 && state.pushed) continue;
+      const at = Math.max(0, strum.beat);
+      const anticipates = Boolean(
+        strum.beat >= beats - 0.6 &&
+        strum.duration > 0.6 &&
+        input.next &&
+        input.next !== chordAt(segments, at),
+      );
+      const symbol = anticipates ? input.next : chordAt(segments, at);
+      if (!symbol) continue;
+      const voicing = voiceFor(symbol, {
+        style: feel.voicing,
+        range: feel.compRange,
+        previous: next.voicing,
+      });
+      if (!voicing.length) continue;
+      next.voicing = voicing;
+      if (anticipates) pushedOut = true;
+      const notes =
+        strum.part === "low"
+          ? voicing.slice(0, 1)
+          : strum.part === "low-pair"
+            ? voicing.slice(0, 2)
+            : strum.part === "high"
+              ? voicing.slice(-3)
+              : voicing;
+      events.push({
+        role: "comp",
+        beat: bar === 0 ? at : strum.beat,
+        nudge: (random() * 2 - 1) * 0.004,
+        duration: anticipates ? Math.max(strum.duration, 1) : strum.duration,
+        velocity: Math.min(
+          0.85,
+          Math.max(
+            0.2,
+            strum.weight * (strum.spread < 0 ? 0.9 : 1) * lift +
+              (random() * 2 - 1) * 0.04,
+          ),
+        ),
+        notes,
+        chord: symbol,
+        strum: guitar ? strum.spread || 0.008 : (feel.strum * amount) / 1000,
+      });
+    }
+    next.pushed = pushedOut;
+  } else if (input.comping) {
     const variants =
       feel.varyComping && beats === 4 && input.compingName
         ? COMP_VARIANTS[input.compingName]
         : undefined;
     let cells: CompCell[];
-    if (variants && amount > 0) {
+    if (variants && lively) {
+      // Chosen as a style engine does: the written rhythm leads each phrase, busier ones as the band
+      // opens up, never the same twice running.
+      const chosen = pickWeighted(
+        variantWeights(
+          variants.map((cell) => ({
+            notes: cell.length,
+            leads: cell.some(([beat]) => beat >= beats - 0.5 - EPS),
+          })),
+          { bar, energy, recent: next.recentComp ?? [] },
+        ),
+        random,
+      );
+      next.recentComp = remember(next.recentComp, chosen);
+      cells = variants[chosen]!;
+    } else if (variants && amount > 0) {
       // Play the written rhythm two bars in three, so the style stays recognisable.
       const pick = random();
       cells =
@@ -380,7 +682,7 @@ export function arrangeBar(
         beat: place(beat),
         nudge: nudge("comp"),
         duration: anticipates ? Math.max(duration, 1) : duration,
-        velocity: Math.min(0.85, velocity(v, beat)),
+        velocity: Math.min(0.85, velocity(v, beat) * lift),
         notes: voicing,
         chord: symbol,
         strum: (feel.strum * amount) / 1000,
@@ -388,5 +690,7 @@ export function arrangeBar(
     }
     next.pushed = pushedOut;
   }
+  next.lastChord =
+    segments.findLast((s) => s.symbol)?.symbol ?? state.lastChord;
   return { events: events.sort((a, b) => a.beat - b.beat), state: next };
 }
