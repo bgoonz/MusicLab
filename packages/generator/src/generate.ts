@@ -32,6 +32,7 @@ import {
   pickedExamplesFor,
   type GeneratorSources,
 } from "./prompt";
+import { leanSelection } from "./lean-prompt";
 import {
   describeUnknown,
   referenceFor,
@@ -347,11 +348,18 @@ export async function generateTool(
     variant,
   );
   const picked = pickedExamplesFor(options.sources, request, variant);
+  const sections =
+    variant === "lean-v1"
+      ? leanSelection(options.sources, request).sections.map((s) => s.heading)
+      : [];
   const version = await versionOf(messages, variant, options.sources);
-  const prompt =
-    version && picked.length
-      ? { ...version, picked: picked.map((t) => t.file) }
-      : version;
+  const prompt = version
+    ? {
+        ...version,
+        ...(picked.length ? { picked: picked.map((t) => t.file) } : {}),
+        ...(sections.length ? { sections } : {}),
+      }
+    : version;
   // Keeps every build sent this prompt on the provider that holds its cache (step 1.1).
   const sessionId = buildSessionId(version, variant);
   const attempts: AttemptRecord[] = [];

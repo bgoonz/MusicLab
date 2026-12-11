@@ -1,0 +1,202 @@
+// The smaller prompt, lean-v1 (lean-prompt.ts), against the real reference and templates: every part of
+// the reference can reach a request, every capability a template uses has a home, and the result is
+// about a third of today's prompt.
+import { readFileSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { parseToolFile } from "@practice-lab/protocol";
+import {
+  leanExamples,
+  leanSelection,
+  requestCapabilities,
+  sectionsFor,
+  splitReference,
+} from "./lean-prompt";
+import { buildMessages, buildSystemPrompt } from "./prompt";
+import {
+  DEFAULT_PROMPT_VARIANT,
+  templateCapabilities,
+} from "./prompt-variants";
+
+const root = fileURLToPath(new URL("../../../", import.meta.url));
+const reference = readFileSync(`${root}packages/sdk/REFERENCE.md`, "utf8");
+const conventions = readFileSync(`${root}templates/README.md`, "utf8");
+const templates = readdirSync(`${root}templates`)
+  .filter((file) => file.endsWith(".html"))
+  .map((file) => ({
+    file,
+    source: readFileSync(`${root}templates/${file}`, "utf8"),
+  }));
+const sources = { reference, conventions, templates };
+
+/** The whole request as the model gets it: system blocks and the user turn. */
+function size(messages: ReturnType<typeof buildMessages>) {
+  return messages.reduce(
+    (n, m) =>
+      n +
+      (typeof m.content === "string"
+        ? m.content.length
+        : m.content.reduce(
+            (k, part) => k + (part.type === "text" ? part.text.length : 0),
+            0,
+          )),
+    0,
+  );
+}
+const create = (prompt: string) => ({ mode: "create" as const, prompt });
+const headings = (prompt: string) =>
+  leanSelection(sources, create(prompt)).sections.map((s) => s.heading);
+
+describe("lean-v1: the reference split", () => {
+  const sections = splitReference(reference);
+
+  it("loses nothing: core and chosen sections together are the whole reference", () => {
+    const joined = sections.map((s) => s.text).join("");
+    expect(joined.replace(/\s/g, "")).toBe(reference.replace(/\s/g, ""));
+  });
+
+  it("can choose every section outside the core", () => {
+    const orphans = sections
+      .filter((s) => !s.core && !s.capabilities.length)
+      .map((s) => s.heading);
+    expect(orphans).toEqual([]);
+  });
+
+  it("has a home for every capability any template uses", () => {
+    const core = new Set(
+      [
+        "clock",
+        "sound",
+        "random",
+        "score",
+        "save",
+        "load",
+        "settings",
+        "result",
+        "announce",
+        "view",
+        "tool",
+      ].map((n) => `lab.${n}`),
+    );
+    const homeless: string[] = [];
+    for (const { file, source } of templates)
+      for (const cap of templateCapabilities(source)) {
+        if (cap.startsWith("perm:") || cap.startsWith("lab-")) continue;
+        const space = cap.split(".").slice(0, 2).join(".");
+        if (core.has(space)) continue;
+        if (!sectionsFor(reference, [cap]).length)
+          homeless.push(`${file}: ${cap}`);
+      }
+    expect([...new Set(homeless)]).toEqual([]);
+  });
+
+  it("keeps a core of about 50k characters, shared byte for byte by every request", () => {
+    const core = sections.filter((s) => s.core);
+    const chars = core.reduce((n, s) => n + s.text.length, 0);
+    expect(chars).toBeGreaterThan(35_000);
+    expect(chars).toBeLessThan(60_000);
+    for (const heading of [
+      "What the SDK gives you",
+      "Combining capabilities",
+      "`lab.clock`",
+      "`lab.score`",
+      "UI components",
+    ])
+      expect(core.some((s) => s.heading.startsWith(heading))).toBe(true);
+    const a = buildMessages(sources, create("a metronome"), "lean-v1");
+    const b = buildMessages(
+      sources,
+      {
+        mode: "refine",
+        prompt: "slower",
+        base: parseToolFile(templates[0]!.source),
+      },
+      "lean-v1",
+    );
+    const text = (m: ReturnType<typeof buildMessages>) =>
+      (m[0]!.content as { text: string }[])[0]!.text;
+    expect(text(a)).toBe(text(b));
+    expect(text(a)).toBe(buildSystemPrompt(sources, "lean-v1"));
+    expect(text(a)).not.toContain("<template file=");
+  });
+});
+
+describe("lean-v1: what a request gets", () => {
+  it("reads what a request asks for, forms of words included", () => {
+    const caps = requestCapabilities(
+      "Strumming patterns over a backing band, tuning my ukulele, recording takes and singing",
+    );
+    for (const cap of [
+      "lab.patterns",
+      "lab.band",
+      "lab.tuning",
+      "lab.takes",
+      "lab.mic",
+    ])
+      expect(caps.has(cap)).toBe(true);
+  });
+
+  it("gives a new tool the sections its words call for and two or three examples", () => {
+    expect(
+      headings("A MIDI keyboard sight-reading drill on the grand staff"),
+    ).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^`lab\.midi`/),
+        expect.stringMatching(/^`lab\.notation`/),
+        expect.stringMatching(/^`lab\.reading`/),
+        expect.stringMatching(/^`<lab-score>`/),
+      ]),
+    );
+    expect(headings("a looper with overdubs")).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^`lab\.looper`/)]),
+    );
+    const { examples } = leanSelection(
+      sources,
+      create("a tuner for my violin"),
+    );
+    expect(examples.length).toBeGreaterThanOrEqual(1);
+    expect(examples.length).toBeLessThanOrEqual(3);
+    expect(examples.map((t) => t.file)).toContain("chromatic-tuner.html");
+  });
+
+  it("never leaves a new tool without examples, and follows a brief's choice first", () => {
+    const vague = leanSelection(sources, create("help me get better"));
+    expect(vague.examples.length).toBeGreaterThan(0);
+    const briefed = leanExamples("anything", new Set(), templates, [
+      "groove-pads.html",
+    ]);
+    expect(briefed[0]!.file).toBe("groove-pads.html");
+  });
+
+  it("gives a change or fix the sections its tool uses and no examples", () => {
+    const looper = templates.find((t) => t.file === "looper.html")!;
+    const selection = leanSelection(sources, {
+      mode: "refine",
+      prompt: "make the pedal bigger",
+      base: parseToolFile(looper.source),
+    });
+    expect(selection.examples).toEqual([]);
+    expect(selection.sections.map((s) => s.heading)).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^`lab\.looper`/)]),
+    );
+  });
+
+  it("comes to about a third of today's prompt or less, for typical requests", () => {
+    const today = size(
+      buildMessages(sources, create("a metronome"), "curated-v1-picked"),
+    );
+    for (const prompt of [
+      "A metronome that drops out for two bars so I can check my time",
+      "Ear training for intervals that remembers which ones I miss",
+      "Play along with a ii-V-I backing in all keys and record myself",
+      "A MIDI keyboard sight-reading drill",
+    ]) {
+      const lean = size(buildMessages(sources, create(prompt), "lean-v1"));
+      expect(lean, prompt).toBeLessThan(today * 0.4);
+    }
+  });
+
+  it("stays switched off: today's prompt is still the default", () => {
+    expect(DEFAULT_PROMPT_VARIANT).toBe("curated-v1-picked");
+  });
+});

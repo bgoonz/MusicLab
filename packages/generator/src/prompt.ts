@@ -12,6 +12,7 @@ import {
   type PromptVariant,
 } from "./prompt-variants";
 import { pickExamples } from "./example-picker";
+import { leanBlock, leanCore, leanSelection } from "./lean-prompt";
 
 /** The documents the generator teaches the model with. Loaded from disk on the server, bundled in the browser. */
 export interface GeneratorSources {
@@ -32,16 +33,25 @@ export function buildSystemPrompt(
   sources: GeneratorSources,
   variant: PromptVariant = DEFAULT_PROMPT_VARIANT,
 ): string {
+  const lean = variant === "lean-v1";
   const templates = examplesFor(sources.templates, variant)
     .map((t) => `<template file="${t.file}">\n${t.source.trim()}\n</template>`)
     .join("\n\n");
+  // lean-v1 (lean-prompt.ts): the reference's core here; the sections and examples a request needs
+  // follow in a block of their own, after this cached prefix.
+  const reference = lean
+    ? leanCore(sources.reference)
+    : sources.reference.trim();
+  const scope = lean
+    ? "The reference below is the core of the API, and the parts this tool is likely to need follow it in <more_reference>. Nothing outside the reference and the standard browser DOM is available, so use only what it documents."
+    : "The reference below is the complete API, and nothing outside it and the standard browser DOM is available.";
 
   return `You write music-practice tools for Practice Lab. Musicians describe what they want to practice, paste notes from a lesson, or attach a picture of a tool, and you build a focused, interactive tool for it.
 
-A tool is a single HTML file that runs in a sandboxed iframe. The Practice SDK is preloaded as the global \`lab\`. The reference below is the complete API, and nothing outside it and the standard browser DOM is available. Its first section, "What the SDK gives you", lists every capability and the permission each needs: check it before writing anything yourself. The next, "Combining capabilities", shows how they fit together (sing-back, sight-reading, play-alongs, quizzes that remember, call and response); most good tools join two or three.
+A tool is a single HTML file that runs in a sandboxed iframe. The Practice SDK is preloaded as the global \`lab\`. ${scope} Its first section, "What the SDK gives you", lists every capability and the permission each needs: check it before writing anything yourself. The next, "Combining capabilities", shows how they fit together (sing-back, sight-reading, play-alongs, quizzes that remember, call and response); most good tools join two or three.
 
 <sdk_reference>
-${sources.reference.trim()}
+${reference}
 </sdk_reference>
 
 <template_guide>
@@ -76,13 +86,17 @@ Output format: at most two short sentences saying what you built or changed, the
 Permissions are any of: ${PERMISSIONS.filter((p) => p !== "youtube" && p !== "audio").join(", ")} (only the ones the tool uses).
 </script>
 
-The category is one of: ${CATEGORIES.join(", ")}. The description is one or two sentences for the library; instructions say how to practice with the tool. Always return the whole file, never a diff or an excerpt.
+The category is one of: ${CATEGORIES.join(", ")}. The description is one or two sentences for the library; instructions say how to practice with the tool. Always return the whole file, never a diff or an excerpt.${
+    lean
+      ? ""
+      : `
 
 <examples>
 ${variant === "full" ? "These are the current templates." : "These are some of the current templates, chosen to show each kind of capability."} Follow their patterns and their quality bar.
 
 ${templates}
-</examples>`;
+</examples>`
+  }`;
 }
 
 /** What the musician told us about themselves (settings), for requests that build or change a tool. */
@@ -157,19 +171,29 @@ export function buildUserContent(
 
 /**
  * The templates "curated-v1-picked" adds for this request: only for a new tool (a refine or repair
- * already carries the tool it changes), matched on the request and any lesson notes.
+ * already carries the tool it changes), matched on the request and any lesson notes. For "lean-v1",
+ * the examples its per-request block carries.
  */
 export function pickedExamplesFor(
   sources: GeneratorSources,
   request: GenerateRequest,
   variant: PromptVariant = DEFAULT_PROMPT_VARIANT,
+  brief?: LeanHints,
 ): { file: string; source: string }[] {
+  if (variant === "lean-v1")
+    return leanSelection(sources, request, brief).examples;
   if (variant !== "curated-v1-picked" || request.mode !== "create") return [];
   return pickExamples(
     `${request.prompt}\n${request.lesson ?? ""}`,
     sources.templates,
     CURATED_EXAMPLES_V1,
   );
+}
+
+/** What a brief (step 3) tells the lean prompt to include: capability ids and template files. */
+export interface LeanHints {
+  capabilities?: readonly string[];
+  examples?: readonly string[];
 }
 
 /**
@@ -183,9 +207,9 @@ export function pickedExamplesFor(
 export const PROMPT_CACHE_TTL: "5m" | "1h" = "5m";
 
 /** An OpenRouter cache breakpoint with this lifetime (the documented 5-minute form has no `ttl`). */
-export function cacheControl(ttl: "5m" | "1h"): NonNullable<
-  TextPart["cache_control"]
-> {
+export function cacheControl(
+  ttl: "5m" | "1h",
+): NonNullable<TextPart["cache_control"]> {
   return ttl === "1h"
     ? { type: "ephemeral", ttl: "1h" }
     : { type: "ephemeral" };
@@ -195,7 +219,34 @@ export function buildMessages(
   sources: GeneratorSources,
   request: GenerateRequest,
   variant: PromptVariant = DEFAULT_PROMPT_VARIANT,
+  brief?: LeanHints,
 ): ChatMessage[] {
+  if (variant === "lean-v1") {
+    const extra = leanBlock(leanSelection(sources, request, brief));
+    return [
+      {
+        role: "system",
+        content: [
+          {
+            type: "text",
+            text: buildSystemPrompt(sources, variant),
+            cache_control: cacheControl(PROMPT_CACHE_TTL),
+          },
+          // This request's sections and examples: billed once, then read by its own correction.
+          ...(extra
+            ? [
+                {
+                  type: "text" as const,
+                  text: extra,
+                  cache_control: cacheControl("5m"),
+                },
+              ]
+            : []),
+        ],
+      },
+      { role: "user", content: buildUserContent(request) },
+    ];
+  }
   const picked = pickedExamplesFor(sources, request, variant);
   return [
     // A cache breakpoint on the large, stable prefix (PROMPT_CACHE_TTL). Examples picked for this
