@@ -316,7 +316,7 @@ test("the tab riff trainer's Speed up and its settings change from the next loop
     ["#step", "20"],
     ["#every", "1"],
     ["#top", "200"],
-  ]) {
+  ] as const) {
     await frame.locator(id).fill(value);
     await frame.locator(id).dispatchEvent("change");
   }
