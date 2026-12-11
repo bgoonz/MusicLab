@@ -79,7 +79,7 @@ const realm = (page: Page) =>
 
 async function record(page: Page, seconds: number) {
   await page.addInitScript(TAP);
-  await page.goto("/templates/improv-jam-tracks/edit");
+  await page.goto("/templates/chord-play-along/edit");
   await expect(status(page)).toHaveText("running", { timeout: 20_000 });
   const frame = toolFrame(page);
   // What the tool asks to play, to find where the band starts after the count-in.
@@ -151,7 +151,7 @@ function scan(rate: number, x: number[], from: number) {
   return { peak, clicks };
 }
 
-test("Improv Jam: the band never reaches full scale, and nothing clicks", async ({
+test("Chord Play-Along (once Improv Jam): the band never reaches full scale, and nothing clicks", async ({
   page,
 }) => {
   test.setTimeout(90_000);

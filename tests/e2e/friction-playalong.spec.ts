@@ -8,7 +8,7 @@ import {
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
 import { status, toolFrame } from "./helpers";
 
-// Friction pass, play-along group: Improv Jam Tracks, Looper Pedal and Wait-Mode Play-Along open on one
+// Friction pass, play-along group: Chord Play-Along (once Improv Jam Tracks), Looper Pedal and Wait-Mode Play-Along open on one
 // obvious primary action near the top, with the rest of their settings under one closed section.
 
 /** The tool's own frame (where its scripts run), to read and call its globals. */
@@ -116,115 +116,90 @@ async function playMidi(page: Page, notes: number[], gapMs = 30) {
   );
 }
 
-// ---- Improv Jam Tracks ------------------------------------------------------------------------------
+// ---- Chord Play-Along as jam tracks (Improv Jam Tracks was merged into it, 10 December 2026) --------
 
-test("the jam tracks open on Play, tempo and the vamp, with the rest under Advanced", async ({
+test("chord play-along shows the scale for each chord on a keyboard while it plays", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
   const frame = await openTemplate(
     page,
-    "improv-jam-tracks",
-    "Improv Jam Tracks in 12 Keys",
+    "chord-play-along",
+    "Chord Play-Along",
   );
-  await expectAboveFold(page, frame.locator("lab-play-button button"));
-  await expect(frame.locator("#vamp")).toBeVisible();
-  await expect(frame.locator("#advanced")).not.toHaveAttribute("open", "");
-  for (const id of [
-    "#feel",
-    "#order",
-    "#times",
-    "#start",
-    "#show",
-    "#pentatonic",
-  ])
-    await expect(frame.locator(id)).toBeHidden();
-  await expect(frame.locator("#coming")).toHaveText(
-    "Press play: one bar of count-in, then the band.",
-  );
-  // The defaults match the instructions: the cycle of fourths.
-  await expect(frame.locator("#order-row span").nth(1)).toHaveText("F");
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(frame.locator("lab-play-button button")).toBeVisible();
-  await expectNoSidewaysScroll(page);
+  await openDetails(frame, "#advanced");
+  await frame.getByLabel("Show the scale on").selectOption("keyboard");
+  await frame.locator("lab-play-button button").press("Enter");
+  await expect(frame.locator("#scale-view lab-keyboard")).toBeVisible();
+  await expect(
+    frame.locator("#scale-view lab-keyboard .lab-key.hint").first(),
+  ).toBeVisible();
+  await expect(
+    frame.locator("#scale-view lab-keyboard .lab-key.active"),
+  ).not.toHaveCount(0);
+  await frame.locator("lab-play-button button").press("Enter");
 });
 
-test("the jam tracks move through the keys on the bar and show each key's scale", async ({
+test("chord play-along takes a vamp through the keys, showing each chord's scale, or a new random key each time", async ({
   page,
 }) => {
   const frame = await openTemplate(
     page,
-    "improv-jam-tracks",
-    "Improv Jam Tracks in 12 Keys",
+    "chord-play-along",
+    "Chord Play-Along",
   );
   const sandbox = sandboxFrame(page);
-  await frame.locator("#vamp").selectOption("dorian");
-  // Everything but the vamp and the tempo is under Advanced now.
+  await frame.locator("#examples").selectOption("Cm7 F7");
+  await expect(frame.locator("#progression")).toHaveValue("Cm7 F7");
   await openDetails(frame, "#advanced");
-  await frame.locator("#times").selectOption("1");
-  await frame.locator("#order").selectOption("fourths");
-  await frame.locator("#start").selectOption("C");
-  await expect(frame.locator("#scale")).toHaveText("C dorian: C D E♭ F G A B♭");
-  await expect(frame.locator("#order-row span")).toHaveText([
-    "C",
-    "F",
-    "B♭",
-    "E♭",
-    "G♯",
-    "C♯",
-    "F♯",
-    "B",
-    "E",
-    "A",
-    "D",
-    "G",
-  ]);
-  // The whole jam is one chord list: two bars of i7–IV7 in each key, spelled in that key.
-  expect(await sandbox.evaluate("band.options.chords.slice(0, 6)")).toEqual([
-    "Cm7",
-    "F7",
-    "Fm7",
-    "Bb7",
-    "Bbm7",
-    "Eb7",
-  ]);
-  expect(await sandbox.evaluate("band.options.chords.length")).toBe(24);
-  // A feel from lab.patterns.styles replaces the vamp's own groove, comping and bass.
-  await frame.locator("#feel").selectOption("gospel");
-  expect(
-    await sandbox.evaluate(
-      "[band.options.groove, band.options.comping, band.options.bass]",
-    ),
-  ).toEqual(["gospel", "gospel", "roots"]);
-  await frame.locator("#feel").selectOption("vamp");
-  expect(
-    await sandbox.evaluate("[band.options.groove, band.options.comping]"),
-  ).toEqual(["funk", "funk"]);
-  await expect(frame.locator("lab-keyboard .lab-key.active")).not.toHaveCount(
-    0,
+  await frame.locator("#keys").selectOption("5");
+  await frame.locator("#scale").selectOption("keyboard");
+  await expect(frame.locator("#scale-line")).toHaveText(
+    "C dorian: C D E♭ F G A B♭",
   );
   expect(
-    await frame.locator("lab-keyboard .lab-key.hint").count(),
+    await frame.locator("#scale-view lab-keyboard .lab-key.hint").count(),
   ).toBeGreaterThanOrEqual(7);
-  await frame.locator("lab-tempo input[type=range]").fill("240");
-  await frame.locator("lab-play-button button").click();
-  await expect(frame.locator("#chord")).toHaveText("Cm7", { timeout: 6_000 });
-  await expect(frame.locator("#coming")).toHaveText(
-    /^(F in 2 bars|Next bar: F)$/,
+  // By keyboard: the frame grows as the keyboard appears, and a click can miss (see the handoff).
+  await frame.locator("#pentatonic").press("Space");
+  await expect(frame.locator("#pentatonic")).toBeChecked();
+  await expect(frame.locator("#scale-line")).toHaveText(
+    "C minor pentatonic: C E♭ F G B♭",
   );
-  await expect(frame.locator("#key")).toHaveText("Fm", { timeout: 6_000 });
-  await expect(frame.locator("#scale")).toHaveText(
+  await frame.locator("#pentatonic").press("Space");
+  await expect(frame.locator("#pentatonic")).not.toBeChecked();
+  await frame.locator("lab-tempo input[type=range]").fill("240");
+  await frame.locator("lab-play-button button").press("Enter");
+  await expect(frame.locator("#current")).toHaveText("Cm7", { timeout: 6_000 });
+  await expect(frame.locator("#scale-line")).toHaveText(
+    "C dorian: C D E♭ F G A B♭",
+  );
+  await expect(frame.locator("#current")).toHaveText("F7", { timeout: 6_000 });
+  await expect(frame.locator("#scale-line")).toHaveText(
+    "F mixolydian: F G A B♭ C D E♭",
+  );
+  // The second time around is up a 4th: F minor.
+  await expect(frame.locator("#current")).toHaveText("Fm7", {
+    timeout: 6_000,
+  });
+  await expect(frame.locator("#scale-line")).toHaveText(
     "F dorian: F G A♭ B♭ C D E♭",
   );
-  await expect(frame.locator("#order-row .current")).toHaveText("F");
-  await expect(frame.locator("#key")).toHaveText("B♭m", { timeout: 6_000 });
-  await frame.locator("#show").selectOption("fretboard");
-  await expect(frame.locator("lab-fretboard .lab-fret.active")).not.toHaveCount(
-    0,
-  );
-  await frame.locator("lab-play-button button").click();
-  await expect(frame.locator("#key")).toHaveText("Cm");
+  await frame.locator("#scale").selectOption("fretboard");
+  await expect(
+    frame.locator("#scale-view lab-fretboard .lab-fret.active"),
+  ).not.toHaveCount(0);
+  await frame.locator("lab-play-button button").press("Enter");
+  await expect(frame.locator("#current")).toHaveText("–");
+
+  // A random key each time: never the same key twice in a row, starting in the written key.
+  await frame.locator("#keys").selectOption("random");
+  const shifts = (await sandbox.evaluate(
+    "Array.from({ length: 40 }, (_, i) => keyShift(i * 2, 0))",
+  )) as number[];
+  expect(shifts[0]).toBe(0);
+  for (let i = 1; i < shifts.length; i++)
+    expect(shifts[i]).not.toBe(shifts[i - 1]);
+  expect(new Set(shifts).size).toBeGreaterThan(4);
 });
 
 // ---- Looper Pedal -----------------------------------------------------------------------------------

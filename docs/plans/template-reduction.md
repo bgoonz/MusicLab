@@ -685,7 +685,7 @@ Model: cheap for the lists; the orchestrator reviews and deploys.
 ## Progress
 
 - [x] Task 1: remove ten templates
-- [ ] Task 2: Jam Tracks into Chord Play-Along
+- [x] Task 2: Jam Tracks into Chord Play-Along
 - [ ] Task 3: one reader (notes, intervals, chords)
 - [ ] Task 4: one key signature tool
 - [ ] Task 5: Score Player hint, Staff Paper name
@@ -754,3 +754,31 @@ branch named at the top; it started from `claude/templates-chat-reduction-5e1661
   `templates.spec.ts`: everything passed except tests of Jam Tracks (Task 2 was underway) and the
   placement test above (deleted). Five failed only under load and passed alone (two offbeat metronome
   tests, two theory-hints 1280 px rows, ux-batch-2 count-in).
+
+### Task 2
+
+- **The manifest allows at most 16 settings, and Chord Play-Along already had 16** (and a description
+  of at most 300 characters). So `scale` is a setting (it has to be, for `RETIRED_PRESETS` and
+  `RETIRED_KEYS`), but **"Simpler scale (pentatonic)" is not**: it is on screen under Advanced and saved
+  by the tool, not presettable. To make room for `scale`, **"Chord sound" (`sound`) left the manifest**:
+  it is still on screen and still saved, but a routine or lesson can no longer preset it (the starter
+  routine's `sound: "piano"` was dropped; piano is the default). **For Bryan:** fine, or would he rather
+  another setting gave way?
+- The scale follows **each chord** (the plan's words), not the key: m7 → Dorian, 7 → Mixolydian, maj →
+  major, m → Aeolian, m7♭5 → Locrian, dim → diminished, aug → whole tone, mMaj7 → melodic minor; the
+  pentatonic swaps major-type scales for major pentatonic and minor-type for minor pentatonic. So over
+  the Rock vamp's B♭ it shows B♭ major, and over the Minor vamp's A♭ it shows A♭ major. That is a common
+  chord-scale reading but not the only one (B♭ Lydian would match the key's E).
+- Not carried over from Jam Tracks: its fourteen feels (Chord Play-Along's own nine grooves stay), the
+  cycle of fifths and Starting key orders, and "Each key: once, twice, four times" (one time around the
+  progression per key; type the vamp twice for two). Vamp grooves: Dorian and Fusion use Funk, Minor
+  uses Pop (Jam Tracks' hip-hop has no match), Fusion's bass is Roots.
+- Tests: `generate.spec.ts`, `jam-clicks.spec.ts` and `clock-start-webkit.spec.ts` point at
+  `chord-play-along` with no other change; `ux-batch-2`'s tempo-after-reload row uses its slug. In
+  `friction-playalong.spec.ts` the Jam first-screen test was deleted (it checked Jam-only controls:
+  vamp, feel, order, times); the keys test became a Chord Play-Along test (vamp example, up a 4th,
+  scale line per chord, fretboard, random keys never repeat), plus the plan's keyboard test.
+- Checks: typecheck, the standard vitest set (820), and friction-playalong, jam-clicks,
+  clock-start-webkit, generate, ux-batch-2, phone-fit: 116 passed (the pentatonic tick missed once as
+  the frame grew; it now presses Space, two runs clean).
+

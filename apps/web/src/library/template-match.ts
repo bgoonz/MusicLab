@@ -148,6 +148,11 @@ const SYNONYMS: Record<string, string[]> = {
     "chord chart",
     "walking bass",
     "lead sheet",
+    "jam track",
+    "all 12 keys",
+    "improvise",
+    "improvisation",
+    "solo over",
   ],
   "chord-voicing-lab": [
     "voicings",

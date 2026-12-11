@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-play-along",
-    "version": 2,
+    "version": 3,
     "sdkVersion": "0",
     "title": "Chord Play-Along",
-    "description": "Type a chord progression or a full chord chart with sections, repeats and endings, and a band plays it with you: loop the hard bars, take it through the keys, or drop out the bass or chords to play that part yourself.",
+    "description": "Type a chord progression or a full chord chart with sections, repeats and endings, and a band plays it with you: loop the hard bars, take it through the keys, or drop out the bass or chords to play that part yourself. Show the scale to improvise over, through all twelve keys.",
     "category": "Play-along",
-    "instructions": "Press Play and change on the downbeat as the next chord comes up. Type your own chords (C G Am F) or a chart with bars (| Dm7 | G7 | Cmaj7 |), or pick one from Examples. Click the first and last bar of a hard spot to loop it; Advanced has the groove, practice speed, through the keys and turning off the part you play.",
+    "instructions": "Press Play and change on the downbeat as the next chord comes up. Type your own chords (C G Am F) or a chart with bars (| Dm7 | G7 | Cmaj7 |), or pick one from Examples. Click the first and last bar of a hard spot to loop it; Advanced has the groove, practice speed, through the keys and turning off the part you play. To improvise, pick a vamp from Examples, show the scale on a keyboard or fretboard under Advanced, and take it through all twelve keys or a random key each time.",
     "settings": [
       { "key": "progression", "label": "Chords or chart", "type": "text", "default": "C G Am F", "maxLength": 200, "help": "Chord symbols separated by spaces, or a chart: bars between |, [A] sections, |: repeats :|, 3/4" },
       { "key": "bpm", "label": "Tempo", "type": "number", "default": 90, "min": 40, "max": 280, "unit": "BPM" },
@@ -15,8 +15,6 @@
         "options": [{ "value": "off", "label": "No drums" }, { "value": "rock", "label": "Rock" }, { "value": "pop", "label": "Pop" }, { "value": "ballad", "label": "Ballad" }, { "value": "swing", "label": "Swing" }, { "value": "bossa", "label": "Bossa nova" }, { "value": "shuffle", "label": "Shuffle" }, { "value": "funk", "label": "Funk" }, { "value": "waltz", "label": "Jazz waltz (3/4)" }] },
       { "key": "style", "label": "Comping", "type": "select", "default": "sustain",
         "options": [{ "value": "sustain", "label": "Sustained" }, { "value": "pulse", "label": "On every beat" }, { "value": "charleston", "label": "Charleston" }, { "value": "anticipation", "label": "Anticipations" }, { "value": "bossa", "label": "Bossa nova" }, { "value": "shuffle", "label": "Shuffle" }, { "value": "waltz", "label": "Waltz (2 and 3)" }] },
-      { "key": "sound", "label": "Chord sound", "type": "select", "default": "piano",
-        "options": [{ "value": "piano", "label": "Piano" }, { "value": "electric-piano", "label": "Electric piano" }, { "value": "organ", "label": "Organ" }, { "value": "nylon-guitar", "label": "Nylon guitar" }, { "value": "strings", "label": "Strings" }] },
       { "key": "loop", "label": "Loop the hard part", "type": "boolean", "default": false },
       { "key": "loopFrom", "label": "Loop from bar", "type": "number", "default": 1, "min": 1, "max": 64 },
       { "key": "loopTo", "label": "Loop to bar", "type": "number", "default": 2, "min": 1, "max": 64 },
@@ -27,10 +25,12 @@
       { "key": "speed", "label": "Practice speed", "type": "select", "default": "100", "help": "Plays everything slower without changing the written tempo",
         "options": [{ "value": "50", "label": "50%" }, { "value": "60", "label": "60%" }, { "value": "70", "label": "70%" }, { "value": "80", "label": "80%" }, { "value": "85", "label": "85%" }, { "value": "90", "label": "90%" }, { "value": "100", "label": "100%" }] },
       { "key": "keys", "label": "Through the keys", "type": "select", "default": "off",
-        "options": [{ "value": "off", "label": "Stay in one key" }, { "value": "5", "label": "Up a 4th each time (all 12)" }, { "value": "1", "label": "Up a half step each time" }, { "value": "2", "label": "Up a whole step each time" }, { "value": "3", "label": "Up a minor 3rd each time" }] },
+        "options": [{ "value": "off", "label": "Stay in one key" }, { "value": "5", "label": "Up a 4th each time (all 12)" }, { "value": "1", "label": "Up a half step each time" }, { "value": "2", "label": "Up a whole step each time" }, { "value": "3", "label": "Up a minor 3rd each time" }, { "value": "random", "label": "A random key each time" }] },
       { "key": "bass", "label": "Bass line", "type": "select", "default": "roots",
         "options": [{ "value": "roots", "label": "Roots" }, { "value": "walking", "label": "Walking" }, { "value": "off", "label": "No bass (I'm the bassist)" }] },
-      { "key": "chords", "label": "Band plays the chords", "type": "boolean", "default": true, "help": "Turn off to comp the chords yourself" }
+      { "key": "chords", "label": "Band plays the chords", "type": "boolean", "default": true, "help": "Turn off to comp the chords yourself" },
+      { "key": "scale", "label": "Show the scale on", "type": "select", "default": "none",
+        "options": [{ "value": "none", "label": "Nothing" }, { "value": "keyboard", "label": "Keyboard" }, { "value": "fretboard", "label": "Guitar fretboard" }] }
     ]
   }
 </script>
@@ -124,6 +124,13 @@
   }
   .grid .cell.current .section {
     color: inherit;
+  }
+  .scale-line {
+    text-align: center;
+    font: 600 var(--lab-text-md) var(--lab-mono);
+  }
+  .scale-line:empty {
+    display: none;
   }
   .loop-summary:not([hidden]) {
     display: flex;
@@ -294,6 +301,9 @@
       overflow-y: auto;
       overscroll-behavior: contain;
     }
+    #scale-view lab-keyboard .lab-keys {
+      height: 78px;
+    }
     .grid .cell {
       min-height: 48px;
       padding: 10px 2px 4px;
@@ -311,6 +321,8 @@
     <strong class="lab-readout" id="current">–</strong>
     <span class="lab-muted" id="next">&nbsp;</span>
   </div>
+  <div class="scale-line" id="scale-line" aria-live="off"></div>
+  <div id="scale-view" hidden></div>
 
   <div class="lab-card lab-stack">
     <div class="transport">
@@ -424,6 +436,27 @@ C G Am F</textarea>
               Changing meter: fours and threes
             </option>
           </optgroup>
+          <optgroup label="Vamps to improvise over">
+            <option
+              value="Dm7 G7 Cmaj7 Cmaj7"
+              data-groove="swing"
+              data-bass="walking"
+            >
+              ii–V–I in C
+            </option>
+            <option value="Cm7 F7" data-groove="funk" data-bass="roots">
+              Dorian vamp (i7–IV7) in C
+            </option>
+            <option value="C Bb F C" data-groove="rock" data-bass="roots">
+              Rock (I–♭VII–IV–I) in C
+            </option>
+            <option value="Cm Ab Bb Cm" data-groove="pop" data-bass="roots">
+              Minor (i–♭VI–♭VII–i) in C
+            </option>
+            <option value="Cm9 F13" data-groove="funk" data-bass="roots">
+              Fusion (i9–IV13) in C
+            </option>
+          </optgroup>
         </select>
       </label>
     </div>
@@ -509,6 +542,7 @@ C G Am F</textarea>
               <option value="1">Up a half step each time</option>
               <option value="2">Up a whole step each time</option>
               <option value="3">Up a minor 3rd each time</option>
+              <option value="random">A random key each time</option>
             </select>
           </label>
           <lab-slider
@@ -523,6 +557,26 @@ C G Am F</textarea>
           >Bars per chord is for chords typed without bars; in a chart each |
           starts a bar.</span
         >
+      </div>
+
+      <div class="group">
+        <h3>Improvise</h3>
+        <div class="options lab-settings">
+          <label
+            ><span class="lab-label">Show the scale on</span>
+            <select id="scale">
+              <option value="none">Nothing</option>
+              <option value="keyboard">Keyboard</option>
+              <option value="fretboard">Guitar fretboard</option>
+            </select>
+          </label>
+        </div>
+        <div class="toggles">
+          <label
+            ><input type="checkbox" id="pentatonic" /> Simpler scale
+            (pentatonic)</label
+          >
+        </div>
       </div>
 
       <div class="group">
@@ -644,14 +698,25 @@ C G Am F</textarea>
     return charts.get(shift);
   }
 
+  // A random key each time around: drawn when first needed, never the key just played, and kept
+  // until play starts again (so looking ahead to the next chord gives the key that will come).
+  let randomShifts = [0];
+  function randomShift(time) {
+    const all = Array.from({ length: 12 }, (_, i) => i);
+    while (randomShifts.length <= time)
+      randomShifts.push(lab.random.pickNew(all, randomShifts.at(-1)));
+    return randomShifts[time];
+  }
+
   /** Each time around (or each pass of a loop), everything moves up by the chosen interval. */
   function keyShift(bar, pass) {
-    const step = Number($("keys").value);
-    if (!step || !chart) return 0;
+    const value = $("keys").value;
+    if (value === "off" || !chart) return 0;
     const time = lab.clock.range?.bars
       ? pass
       : Math.floor(Math.max(0, bar) / chart.bars.length);
-    return (step * time) % 12;
+    if (value === "random") return randomShift(time);
+    return (Number(value) * time) % 12;
   }
 
   // The key changes on the downbeat of a new time around, before the band plays that beat.
@@ -727,9 +792,93 @@ C G Am F</textarea>
     lab.clock.setTempoMap(chart.meterMap.length ? chart.meterMap : null);
     band.set({ chart: chartFor(shift) });
     renderGrid(chartFor(shift));
+    if (!lab.clock.running) restingScale();
     $("barsPerChord").style.display = isChart ? "none" : "";
     $("bars-note").hidden = !isChart;
   }
+
+  // The scale to improvise with over a chord, from its third, fifth and seventh. The simpler
+  // (pentatonic) scale keeps the major or minor sound; diminished and whole-tone chords keep their own.
+  function scaleFor(symbol) {
+    const chord = lab.theory.Chord.get(symbol);
+    if (chord.empty || !chord.tonic) return null;
+    const has = (interval) => chord.intervals.includes(interval);
+    let name;
+    if (has("3m")) {
+      if (has("5d"))
+        name = has("7m") ? "locrian" : "diminished";
+      else if (has("7M")) name = "melodic minor";
+      else if (has("7m") || has("6M") || has("9M")) name = "dorian";
+      else name = "aeolian";
+    } else if (has("5A") && !has("7M")) name = "whole tone";
+    else name = has("7m") ? "mixolydian" : "major";
+    if ($("pentatonic").checked) {
+      if (["major", "mixolydian"].includes(name)) name = "major pentatonic";
+      else if (["dorian", "aeolian", "melodic minor"].includes(name))
+        name = "minor pentatonic";
+    }
+    const notes = lab.theory.Scale.get(`${chord.tonic} ${name}`).notes.map(
+      (n) => lab.theory.Note.simplify(n),
+    );
+    return notes.length ? { root: chord.tonic, name, notes } : null;
+  }
+
+  let scaleView = null,
+    shownScale = "";
+  function drawScaleView() {
+    const kind = $("scale").value;
+    const holder = $("scale-view");
+    holder.hidden = kind === "none";
+    shownScale = "";
+    if (kind === "none") {
+      holder.replaceChildren();
+      scaleView = null;
+      $("scale-line").textContent = "";
+      return;
+    }
+    scaleView = document.createElement(
+      kind === "keyboard" ? "lab-keyboard" : "lab-fretboard",
+    );
+    // Phones: one octave (every octave shows the same scale), so the keys are big enough.
+    const narrow = matchMedia("(max-width: 520px)").matches;
+    if (kind === "keyboard") {
+      scaleView.setAttribute("from", narrow ? "C4" : "C3");
+      scaleView.setAttribute("to", narrow ? "B4" : "B5");
+      scaleView.setAttribute("labels", "all");
+      scaleView.setAttribute("computer-keys", "off");
+    } else scaleView.setAttribute("frets", "12");
+    holder.replaceChildren(scaleView);
+  }
+  const SHOW = (name) => name.replace(/b/g, "♭").replace(/#/g, "♯");
+  /** Show the scale that fits `symbol` (the chord being played, or the first one). */
+  function showScale(symbol) {
+    if ($("scale").value === "none") return;
+    const scale = symbol ? scaleFor(symbol) : null;
+    const id = scale ? `${scale.root} ${scale.name}` : "";
+    if (id === shownScale) return;
+    shownScale = id;
+    $("scale-line").textContent = scale
+      ? `${SHOW(scale.root)} ${scale.name}: ${scale.notes.map(SHOW).join(" ")}`
+      : "";
+    const view = scaleView;
+    if (!view) return;
+    // The element may still be drawing itself; mark it on the next frame.
+    requestAnimationFrame(() => {
+      if (view !== scaleView) return;
+      view.clear();
+      if (!scale) return;
+      if (view.tagName === "LAB-KEYBOARD") {
+        view.highlight(scale.notes, "hint");
+        view.highlight(scale.root, "active");
+      } else {
+        view.mark(scale.notes, "hint");
+        view.mark(scale.root, "active");
+      }
+    });
+  }
+  const restingScale = () => {
+    if (chart) showScale(firstChord(chartFor(shift)));
+  };
 
   /** Phones: a long chart scrolls inside its box; keep the bar being played in it (not the page). */
   function keepInView(cell) {
@@ -917,12 +1066,15 @@ C G Am F</textarea>
     shownShift = 0;
   lab.clock.on("start", () => {
     topBpm = Math.max(topBpm, Math.round(lab.clock.bpm * lab.clock.speed));
+    // A random key order is new every time play starts; it begins in the written key.
+    randomShifts = [0];
   });
   lab.clock.onBeat(
     ({ bar, beat, bpm, pass, passStart, countingIn, ui }) => {
       if (countingIn) {
         // The count-in is big where the chord will be, so you see it coming as well as hear it.
         ui(() => {
+          restingScale();
           $("bar").textContent = "Count-in";
           $("current").textContent = String(beat + 1);
           $("current").classList.add("count");
@@ -990,6 +1142,7 @@ C G Am F</textarea>
         keepInView($("grid").children[index]);
         $("current").classList.remove("count");
         $("current").textContent = now || "N.C.";
+        showScale(now);
         $("next").textContent = upcoming ? `Next: ${upcoming}` : " ";
         $("bar").textContent =
           `${section ? `${section.name} · ` : ""}Bar ${index + 1} of ${length} · beat ${beat + 1}${passText}${keyText}`;
@@ -1010,6 +1163,7 @@ C G Am F</textarea>
     $("current").textContent = "–";
     $("next").textContent = " ";
     $("bar").textContent = "Ready";
+    restingScale();
     persist();
     if (!barsPlayed) return;
     const { from, to } = loopBars();
@@ -1067,6 +1221,8 @@ C G Am F</textarea>
       rampTo: Number($("rampTo").value),
       speed: $("speed").value,
       keys: $("keys").value,
+      scale: $("scale").value,
+      pentatonic: $("pentatonic").checked,
     });
   }
 
@@ -1111,6 +1267,20 @@ C G Am F</textarea>
     });
   }
   $("keys").addEventListener("change", persist);
+  $("scale").addEventListener("change", () => {
+    drawScaleView();
+    showScale(
+      lab.clock.running ? $("current").textContent : firstChord(chartFor(shift)),
+    );
+    persist();
+  });
+  $("pentatonic").addEventListener("change", () => {
+    shownScale = "";
+    showScale(
+      lab.clock.running ? $("current").textContent : firstChord(chartFor(shift)),
+    );
+    persist();
+  });
   for (const id of [
     "loop",
     "loopFrom",
@@ -1139,7 +1309,8 @@ C G Am F</textarea>
     $("barsPerChord").value = Number(start.barsPerChord);
     $("drums").value = FEEL[start.drums] ? start.drums : "pop";
     $("style").value = start.style;
-    $("sound").value = start.sound;
+    // Not presettable (the manifest holds 16 settings): the chord sound and pentatonic are this tool's own.
+    if (saved?.sound) $("sound").value = saved.sound;
     // Version 1 saved the bass as on/off (roots).
     $("bass").value =
       start.bass === true
@@ -1173,7 +1344,16 @@ C G Am F</textarea>
     )
       ? String(start.speed)
       : "100";
-    $("keys").value = String(start.keys ?? "off");
+    $("keys").value = [...$("keys").options].some(
+      (o) => o.value === String(start.keys),
+    )
+      ? String(start.keys)
+      : "off";
+    $("scale").value = ["none", "keyboard", "fretboard"].includes(start.scale)
+      ? start.scale
+      : "none";
+    $("pentatonic").checked = Boolean(saved?.pentatonic);
+    drawScaleView();
     lab.clock.speed = Number($("speed").value) / 100;
     showSpeed();
     applyFeel();

@@ -205,7 +205,7 @@ test("a tall Workshop preview scrolls with the desktop page", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 850 });
-  await page.goto("/templates/improv-jam-tracks/edit");
+  await page.goto("/templates/chord-play-along/edit");
   const tool = toolFrame(page);
   // The frame is still growing to the tool's height just after load, so a click can land where the
   // summary was a moment ago: retry until Advanced is open (it fails as often without the retry on

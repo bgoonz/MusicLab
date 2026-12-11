@@ -144,11 +144,11 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     title: "Chord Progression Play-Along with Bass and Drums",
     searchTitle: "Chord Progression Play-Along",
     description:
-      "Type any chord progression and play along with a band: chords, bass and drums in rock, pop, ballad, swing or bossa grooves, at your tempo.",
+      "Type any chord progression and play along with a band, or improvise over jam tracks in all 12 keys with the scale shown on a keyboard or fretboard.",
     trains:
-      "Clean chord changes in time. Seeing the next chord ahead and hearing a band keeps you changing on the downbeat instead of stopping to find the shape.",
+      "Clean chord changes in time, and improvising in every key. Seeing the next chord ahead and hearing a band keeps you changing on the downbeat; the scale for each chord shows which notes to solo with.",
     example:
-      "Enter Am F C G, choose the pop groove at 70 BPM and strum along. Once the changes are clean for two minutes, raise the tempo by 5 BPM.",
+      "Enter Am F C G, choose the pop groove at 70 BPM and strum along. To improvise, pick the ii–V–I vamp, show the scale on a keyboard, and take it up a 4th each time through all 12 keys.",
     skills: ["harmony", "timing", "guitar", "piano"],
   },
   {
@@ -328,18 +328,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example:
       "Pick C and G on guitar, hold C through the count-down, then change and tap Space each time G rings clean. Beat yesterday's count tomorrow.",
     skills: ["guitar", "harmony", "focus"],
-  },
-  {
-    ...practiceRoute("improv-jam-tracks"),
-    title: "Jam Tracks in All 12 Keys with the Scale Shown",
-    searchTitle: "Jam Tracks in All 12 Keys",
-    description:
-      "Improvise over a blues, ii–V–I, Dorian or rock vamp that moves through all twelve keys, with the scale shown on a keyboard or guitar fretboard.",
-    trains:
-      "Improvising in every key, not just the comfortable ones, and hearing a key change coming so your first note in the new key lands.",
-    example:
-      "Choose the 12-bar blues at 100 BPM, twice through each key in the cycle of fourths, and solo with the pentatonic. Aim for the new root on the first beat of each key.",
-    skills: ["harmony", "ear", "guitar", "piano"],
   },
   {
     ...practiceRoute("sight-reading-listen"),

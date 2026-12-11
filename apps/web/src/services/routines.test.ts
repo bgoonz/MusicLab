@@ -188,6 +188,22 @@ describe("routines", () => {
         newDrill({ kind: "template", file: "song-chord-map" }, "Chords"),
       ),
     ).toEqual({ speed: 100 });
+    // Merged 10 December 2026: Jam Tracks opens Chord Play-Along on a ii–V–I through the keys, scale shown.
+    expect(
+      drillSettings(
+        newDrill({ kind: "template", file: "improv-jam-tracks" }, "Jam", 5, {
+          show: "fretboard",
+          bpm: 120,
+        }),
+      ),
+    ).toEqual({
+      progression: "Dm7 G7 Cmaj7 Cmaj7",
+      drums: "swing",
+      bass: "walking",
+      keys: "5",
+      scale: "fretboard",
+      bpm: 120,
+    });
     expect(
       drillSettings(
         newDrill({ kind: "template", file: "note-reader" }, "Notes", 5, null),

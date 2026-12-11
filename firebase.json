@@ -335,6 +335,21 @@
         "source": "/templates/roman-numeral-decoder/edit",
         "destination": "/templates",
         "type": 301
+      },
+      {
+        "source": "/practice/jam-tracks-all-12-keys",
+        "destination": "/practice/chord-progression-play-along",
+        "type": 301
+      },
+      {
+        "source": "/templates/improv-jam-tracks",
+        "destination": "/practice/chord-progression-play-along",
+        "type": 301
+      },
+      {
+        "source": "/templates/improv-jam-tracks/edit",
+        "destination": "/templates/chord-play-along/edit",
+        "type": 301
       }
     ],
     "rewrites": [

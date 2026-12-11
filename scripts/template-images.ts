@@ -66,10 +66,6 @@ const previews: Record<string, [headline: string, crop: string]> = {
     "Switch between two chord shapes",
     ".shapes, .status",
   ],
-  "improv-jam-tracks": [
-    "Improvise as the backing changes key",
-    ".now, #view, #order-row",
-  ],
   "sight-reading-listen": [
     "Play it as written: every note checked",
     ".top, #score, .result-row",
@@ -224,7 +220,6 @@ const prepare: Partial<
     );
   },
   "chord-play-along": startBacking("#current"),
-  "improv-jam-tracks": startBacking("#chord"),
   "interval-ear": click("#start"),
   "staff-writer": async (_, frame) => {
     await frame.locator('#modes [data-mode="chord"]').press("Enter");

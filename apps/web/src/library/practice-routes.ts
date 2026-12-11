@@ -23,7 +23,6 @@ const slugs = {
   "chord-voicing-lab": "chord-voicings-guitar-ukulele-piano",
   "polyrhythm-trainer": "polyrhythm-trainer",
   "chord-change-minute": "one-minute-chord-changes",
-  "improv-jam-tracks": "jam-tracks-all-12-keys",
   "sight-reading-listen": "sight-reading-practice",
   "spaced-repetition-quiz": "music-theory-flashcards",
   "wait-mode-play-along": "piano-wait-mode-play-along",
