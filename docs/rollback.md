@@ -45,6 +45,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 11 Dec ~02:10 | Phone sheets stay below the status bar (About this tool's Close button was hidden), `7b9a3b14`; iPhone build number 14. Built from `main` (this row's commit) | app | this row's commit | app `738ae5a5` | Roll back the app. No data change. |
 | 11 Dec ~01:50 | Docs refresh (Admin Docs and the builder's REFERENCE.md copy), no code change (`c078f111`). Built from `main` (this row's commit) | Worker | this row's commit | Worker `738ae5a5` (`f44b5aa3`) | Roll back the Worker. No data change. |
 | 11 Dec ~02:00 | Bug hunt round 2: same-millisecond saves kept, delete for good clears kept memory, paused paid builds continue after leaving the page, SDK music fixes (`0eefc831`); iPhone build number 13. Built from `main` (this row's commit) | sandbox, Worker, then app | this row's commit | sandbox `e76a9725`, Worker `e76a9725` (`999dd95c`), app `e76a9725` | Roll back the app, Worker, then sandbox. No data change. |
 | 11 Dec ~00:30 | Mobile app polish: tabs are the phone app's whole navigation, tool page with About this tool, beta pages open from Settings, native share sheet, Looper lengths on one row (`b19a3193`); docs refresh; iPhone build number 12. Built from `main` (this row's commit) | sandbox, Worker, then app | this row's commit | sandbox `d7a76ac5`, Worker `d7a76ac5` (`e20e9967`), app `d7a76ac5` | Roll back the app, Worker, then sandbox. No data change. |
