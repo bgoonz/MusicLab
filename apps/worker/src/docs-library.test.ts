@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { trackedFiles } from "../repo-files-plugin";
-import { createDocsLibrary, trackedOnly } from "./docs-library";
+import {
+  createDocsLibrary,
+  docsLibrary,
+  trackedOnly,
+} from "./docs-library";
 
 describe("the docs library's repository files", () => {
   it("lists tracked files by name, never env, Wrangler vars or key files", () => {
@@ -31,5 +35,29 @@ describe("the docs library's repository files", () => {
     );
     expect(library.text("docs/a.md")).not.toContain("ghp_abcdef");
     expect(library.repoFiles()).toEqual(["docs/a.md"]);
+  });
+});
+
+describe("the pictures and PDFs bundled into the Worker", () => {
+  const pictures = () =>
+    docsLibrary.list().filter((doc) => doc.kind !== "markdown");
+
+  // Every byte here ships in the Worker script. If this fails, leave the new folder out of the glob in
+  // docs-library.ts (or shrink the pictures) rather than raising the limit.
+  it("stay under 2 MB in all", () => {
+    const total = pictures().reduce((sum, doc) => sum + doc.bytes, 0);
+    expect(total).toBeGreaterThan(0);
+    expect(total).toBeLessThan(2 * 1024 * 1024);
+  });
+
+  it("name the App Store screenshots without holding them", () => {
+    const shots = pictures().filter((doc) =>
+      doc.path.startsWith("docs/app-store/screenshots/"),
+    );
+    expect(shots.length).toBeGreaterThan(0);
+    for (const shot of shots) {
+      expect(shot.bundled).toBe(false);
+      expect(docsLibrary.file(shot.path)).toBeNull();
+    }
   });
 });

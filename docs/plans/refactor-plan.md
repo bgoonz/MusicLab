@@ -105,6 +105,10 @@ pictures pass a set total, so the next folder of screenshots can't do this again
 to what staff see, so it is Bryan's call (decision 1). Whoever starts it reminds Bryan about the paid AI
 key first, as the rules ask for Worker work.
 
+**A1 built (11 December).** `vite build` in `apps/worker`, `dist/index.js`: 14,501,691 bytes
+(6,685,502 gzip -9) before, 7,302,570 (2,568,779) after. The cap test allows 2 MB of bundled pictures
+and PDFs.
+
 **A2. Compiler hygiene.** Turn on `noUnusedLocals` in `tsconfig.json` and fix the six: two unused imports
 each in `AdminPage.tsx` and `LiveRoomPage.tsx`, one in `ai.tsx`, and an unused local in `text-tab.test.ts`. Delete the
 `rules-of-hooks` comment in `ToolPage.tsx`. Do this before A4 and A6 so the moves start clean.
