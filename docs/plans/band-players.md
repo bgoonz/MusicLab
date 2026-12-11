@@ -52,6 +52,13 @@ No free, commercially usable set of real **electric bass** or **keyboard comping
 
 ## Plan
 
+**Built on 10 December (branch `claude/band-sound-97355c`, not merged):** steps 0, 1, 2, 4, 6 and 7, and the
+rules-only half of step 3 (walking lines tuned to the FiloBass numbers, plus a two feel). How it works now:
+[band sound](../features/band-sound.md#what-the-players-play). **Not built:** real walking phrases (step 3) and
+step 5; both wait on the decisions below. Step 5(a) turned out weaker than hoped: GuitarSet's pop, rock, jazz
+and funk takes are strumming (9 to 12 strums a bar, or four to the bar), which is wrong on a keyboard, so keys
+take only the bossa rhythm.
+
 Each step is its own commit, fails soft to what plays today, and gets a before/after render with
 `npm run band:render`. Sizes: S is a day or two, M about a week.
 

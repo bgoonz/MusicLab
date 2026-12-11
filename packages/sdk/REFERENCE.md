@@ -702,7 +702,12 @@ notes, bossa, Motown, boogie, reggae, disco, walking…) with approach notes int
 drummer plays dynamics, ghost notes and a fill at the end of every 4- and 8-bar phrase, with a crash
 on the next downbeat (in 4/4 the rock, pop, ballad, funk, fusion, hip-hop, shuffle, 12/8 blues, gospel,
 disco and samba grooves are a real drummer's recorded bars and fills; `drummer: "pattern"` plays the
-groove exactly as written instead). Off-beats swing in swing styles (or by `lab.clock.setSwing`), each player sits a
+groove exactly as written instead). The players choose as they go: where a real drummer plays, the pop,
+ballad, funk, hip-hop and Motown bass plays on the drummer's kick; walking lines, bass patterns and
+comping rhythms are picked bar by bar and not twice running; a swing band's first time through a chart
+of 8 bars or more is in two; a guitar strums a real guitarist's rhythm (rock, pop, ballad, bossa,
+swing, funk; keys take the bossa one); and the band opens up each time round. `players: "written"`
+plays one written pattern per bar instead. Off-beats swing in swing styles (or by `lab.clock.setSwing`), each player sits a
 little ahead of or behind the beat, and the band gets a little room reverb. It's repeatable: the same
 bar always plays the same way.
 

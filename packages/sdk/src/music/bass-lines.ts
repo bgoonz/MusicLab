@@ -28,8 +28,8 @@ const HIGH = 55;
  * A degree in a rhythm cell: R root, 5 fifth, 8 octave, 3 third, 7 seventh, 6 sixth, b7 flat seventh
  * whatever the chord, A an approach into the next chord (or the fifth when the chord doesn't change).
  */
-type Degree = "R" | "5" | "8" | "3" | "7" | "6" | "b7" | "A" | "-8";
-type Cell = [
+export type Degree = "R" | "5" | "8" | "3" | "7" | "6" | "b7" | "A" | "-8";
+export type BassCell = [
   beat: number,
   degree: Degree,
   duration: number,
@@ -38,7 +38,7 @@ type Cell = [
 ];
 
 /** Rhythm cells per style, one bar of 4/4. Several per style; the bar number picks one. */
-const CELLS: Partial<Record<BassStyle, Cell[][]>> = {
+const CELLS: Partial<Record<BassStyle, BassCell[][]>> = {
   pop: [
     [
       [0, "R", 0.9, 0.85],
@@ -190,6 +190,16 @@ const CELLS: Partial<Record<BassStyle, Cell[][]>> = {
       [3, "R", 0.4, 0.75],
       [3.5, "8", 0.4, 0.7],
     ],
+    [
+      [0, "R", 0.4, 0.85],
+      [0.5, "8", 0.4, 0.7],
+      [1, "R", 0.4, 0.75],
+      [1.5, "8", 0.4, 0.7],
+      [2, "5", 0.4, 0.8],
+      [2.5, "8", 0.4, 0.7],
+      [3, "b7", 0.4, 0.72],
+      [3.5, "A", 0.4, 0.7],
+    ],
   ],
   boogie: [
     [
@@ -202,6 +212,26 @@ const CELLS: Partial<Record<BassStyle, Cell[][]>> = {
       [3, "5", 0.45, 0.7],
       [3.5, "3", 0.45, 0.6],
     ],
+    [
+      [0, "R", 0.45, 0.85],
+      [0.5, "R", 0.45, 0.55],
+      [1, "3", 0.45, 0.7],
+      [1.5, "3", 0.45, 0.55],
+      [2, "5", 0.45, 0.75],
+      [2.5, "5", 0.45, 0.55],
+      [3, "6", 0.45, 0.7],
+      [3.5, "5", 0.45, 0.6],
+    ],
+    [
+      [0, "R", 0.45, 0.85],
+      [0.5, "3", 0.45, 0.6],
+      [1, "5", 0.45, 0.7],
+      [1.5, "6", 0.45, 0.6],
+      [2, "8", 0.45, 0.75],
+      [2.5, "6", 0.45, 0.6],
+      [3, "5", 0.45, 0.7],
+      [3.5, "A", 0.45, 0.62],
+    ],
   ],
   "hip-hop": [
     [
@@ -209,6 +239,18 @@ const CELLS: Partial<Record<BassStyle, Cell[][]>> = {
       [1.75, "R", 0.2, 0.55],
       [2.5, "R", 0.9, 0.7],
       [3.5, "-8", 0.45, 0.6],
+    ],
+    [
+      [0, "R", 2.2, 0.85],
+      [2.5, "R", 0.4, 0.6],
+      [3, "b7", 0.45, 0.6],
+      [3.5, "A", 0.45, 0.6],
+    ],
+    [
+      [0, "R", 0.9, 0.85],
+      [1.5, "R", 0.9, 0.65],
+      [2.75, "8", 0.2, 0.55],
+      [3, "R", 0.9, 0.7],
     ],
   ],
 };
@@ -220,7 +262,7 @@ function chroma(name: string | undefined) {
 }
 
 /** Root (or slash bass) pitch class, and the chord's tones as semitones above its root. */
-function parts(symbol: string) {
+export function chordParts(symbol: string) {
   const [main, slash] = splitSlash(symbol);
   const chord = Chord.get(main!);
   if (chord.empty || !chord.tonic) return null;
@@ -232,7 +274,7 @@ function parts(symbol: string) {
 }
 
 /** The octave of `pc` nearest `near`, inside the bass register. */
-function nearestIn(pc: number, near: number) {
+export function nearestInBass(pc: number, near: number) {
   let best = LOW + ((((pc - LOW) % 12) + 12) % 12);
   for (let m = best; m <= HIGH; m += 12)
     if (Math.abs(m - near) < Math.abs(best - near)) best = m;
@@ -246,6 +288,8 @@ export interface BassBarOptions {
   bar?: number;
   /** The last bass note played (MIDI), so lines stay in one place. */
   previous?: number;
+  /** Picks the rhythm cell (an index into the style's cells) instead of the bar number. */
+  choose?: (cells: readonly BassCell[][]) => number;
 }
 
 /**
@@ -260,10 +304,10 @@ export function bassLine(
 ): BassNote[] {
   const beats = Math.max(1, options.beats ?? 4);
   const bar = Math.max(0, Math.floor(options.bar ?? 0));
-  const p = parts(symbol);
+  const p = chordParts(symbol);
   if (!p) return [];
   // Near the last note, but pulled toward the middle of the bass (D2) so lines don't drift up or down.
-  const root = nearestIn(
+  const root = nearestInBass(
     p.bass,
     options.previous === undefined ? 38 : (options.previous + 38) / 2,
   );
@@ -302,9 +346,9 @@ export function bassLine(
     return notes;
   }
 
-  const n = parts(next) ?? p;
+  const n = chordParts(next) ?? p;
   const changes = n.bass !== p.bass || next !== symbol;
-  const target = nearestIn(n.bass, root);
+  const target = nearestInBass(n.bass, root);
   const third = p.semis.has(4) ? 4 : p.semis.has(3) ? 3 : 4;
   const fifth = p.semis.has(7)
     ? 7
@@ -366,7 +410,9 @@ export function bassLine(
     }
   };
   const cells = CELLS[style]!;
-  const cell = cells[bar % cells.length]!;
+  const chosen = options.choose ? options.choose(cells) : bar;
+  const cell =
+    cells[((Math.floor(chosen) % cells.length) + cells.length) % cells.length]!;
   const fitted = beats >= 4 ? cell : cell.filter(([b]) => b < beats - 1e-6);
   const notes = fitted.map(([beat, degree, duration, velocity, muted]) => ({
     beat,

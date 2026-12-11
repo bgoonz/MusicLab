@@ -114,6 +114,13 @@ export interface WalkingOptions {
   bar?: number;
   /** Only chord tones between the root and the approach (the simpler, older line). */
   chordTonesOnly?: boolean;
+  /**
+   * How the last note leads into the next chord's root: a half step "below" or "above", a whole
+   * "step" from this chord's side, or the next chord's "fifth". Default: turns with `bar`.
+   */
+  approach?: "below" | "above" | "step" | "fifth";
+  /** Which way through the chord to try first (any whole number). Default: turns with `bar`. */
+  shape?: number;
 }
 
 /**
@@ -153,20 +160,25 @@ export function walkingBass(
   const nextChroma = rootOf(next) ?? rootChroma;
   const target = nearest(nextChroma, root);
   const kind =
-    bar % 4 === 3 && !options.chordTonesOnly
+    options.approach ??
+    (bar % 4 === 3 && !options.chordTonesOnly
       ? "fifth"
       : bar % 2 === 0
         ? "below"
-        : "above";
+        : "above");
   let approach =
     kind === "below"
       ? target - 1
       : kind === "above"
         ? target + 1
-        : target + 7 <= HIGH &&
-            Math.abs(target + 7 - root) < Math.abs(target - 5 - root)
-          ? target + 7
-          : target - 5;
+        : kind === "step"
+          ? target > root
+            ? target - 2
+            : target + 2
+          : target + 7 <= HIGH &&
+              Math.abs(target + 7 - root) < Math.abs(target - 5 - root)
+            ? target + 7
+            : target - 5;
   if (approach < LOW) approach += 12;
   if (approach > HIGH) approach -= 12;
   if (beats === 2) return [root, approach];
@@ -215,7 +227,8 @@ export function walkingBass(
     return worst;
   };
   // Turn the order with the bar, and take the first shape that moves no more than a fourth at a time.
-  const start = bar % shapes.length;
+  const turn = Math.abs(Math.floor(options.shape ?? bar));
+  const start = turn % shapes.length;
   const ordered = [...shapes.slice(start), ...shapes.slice(0, start)];
   const chosen =
     ordered.find((shape) => cost(shape.notes) <= 5) ??

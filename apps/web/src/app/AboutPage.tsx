@@ -266,6 +266,26 @@ export function AboutPage() {
             ); a few bars of each, moved onto the click.
           </li>
           <li>
+            Guitar strumming in the band: twelve bars a style from{" "}
+            <a
+              href="https://zenodo.org/records/3371780"
+              target="_blank"
+              rel="noreferrer"
+            >
+              GuitarSet
+            </a>{" "}
+            by Qingyang Xi, Rachel M. Bittner, Johan Pauwels, Xuzhou Ye and Juan
+            P. Bello (
+            <a
+              href="https://creativecommons.org/licenses/by/4.0/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              CC BY 4.0
+            </a>
+            ); the rhythm and strum only, on the band's own chords.
+          </li>
+          <li>
             Electric bass:{" "}
             <a
               href="https://github.com/sfzinstruments/karoryfer.growlybass"

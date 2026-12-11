@@ -171,6 +171,9 @@ stay with the samples. The electric bass, upright bass and clean electric guitar
 a soft and a loud layer and two takes per note (the manifest's `layers`, played by `LayeredSampler`),
 and eleven grooves have a real drummer's recorded bars (`grooves/*.json`, `music/recorded.ts`); both
 fall back to the plain samples and the programmed patterns ([band sound](../features/band-sound.md)).
+What the bass and chords play is chosen in `music/players.ts` (bass on the drummer's kick, walking lines,
+weighted pattern choice, energy by place in the form) and, for a guitar, from a real guitarist's strums
+(`comping/*.json`, `music/recorded-comp.ts`); `players: "written"` or any failure plays the written parts.
 Until samples arrive, a synth stand-in
 plays (`STAND_IN` / `DRUM_STAND_IN` in `sound.ts`), so a tool is never silent on first click.
 `samples.ts` trims the ~25 ms of leading silence MP3 encoders add, otherwise every sampled note

@@ -546,3 +546,21 @@ Green Guitars** by **Karoryfer Samples**, recorded by Brian Wood
 (https://github.com/sfzinstruments/karoryfer.black-and-green-guitars), released under **CC0 1.0**
 (public domain; no credit required, given anyway). Changes: two layers of every minor third (two takes
 of the softer one), shortened with a fade, levelled, encoded as mono MP3.
+
+
+---
+
+# Comping rhythms: GuitarSet
+
+The strumming in comping/*.json (twelve bars a style: when each strum falls, how long it rings, how
+many strings, down or up) is taken from the note annotations of **GuitarSet** by Qingyang Xi, Rachel
+M. Bittner, Johan Pauwels, Xuzhou Ye and Juan P. Bello ("GuitarSet: A Dataset for Guitar
+Transcription", ISMIR 2018), https://zenodo.org/records/3371780, licensed under the Creative Commons
+Attribution 4.0 International licence (https://creativecommons.org/licenses/by/4.0/). Changes: one
+take per style, timing centred on the beat, pitches left out (the band plays its own chord voicings).
+
+- comping/rock.json: rock
+- comping/singer-songwriter.json: singer-songwriter
+- comping/bossa.json: bossa
+- comping/jazz.json: jazz
+- comping/funk.json: funk

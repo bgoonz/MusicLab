@@ -1,6 +1,6 @@
 {
   "source": "MuseScore \"MS Basic\" SoundFont (MuseScore_General by S. Christian Collins), rendered dry and mono; acoustic kit from FreePats' MuldjordKit (Lars Muldjord), three velocity layers; grand piano from the Salamander Grand Piano (Alexander Holm); drum grooves played by the drummers of Google Magenta's Groove MIDI Dataset; electric bass from Karoryfer's Growlybass, upright bass from D. Smolken's double bass, clean electric guitar from Karoryfer's Black And Green Guitars, each with velocity layers and two takes",
-  "license": "MIT — see LICENSE.md; MuldjordKit CC-BY 4.0; Salamander Grand Piano CC-BY 3.0; Groove MIDI Dataset CC-BY 4.0; Growlybass, D. Smolken double bass and Black And Green Guitars CC0",
+  "license": "MIT — see LICENSE.md; MuldjordKit CC-BY 4.0; Salamander Grand Piano CC-BY 3.0; Groove MIDI Dataset CC-BY 4.0; Growlybass, D. Smolken double bass and Black And Green Guitars CC0; comping rhythms played by the guitarists of GuitarSet (CC BY 4.0)",
   "instruments": {
     "piano": {
       "name": "Grand piano",
@@ -1154,5 +1154,12 @@
     "gospel": "grooves/gospel.json",
     "disco": "grooves/disco.json",
     "samba": "grooves/samba.json"
+  },
+  "comping": {
+    "rock": "comping/rock.json",
+    "singer-songwriter": "comping/singer-songwriter.json",
+    "bossa": "comping/bossa.json",
+    "jazz": "comping/jazz.json",
+    "funk": "comping/funk.json"
   }
 }

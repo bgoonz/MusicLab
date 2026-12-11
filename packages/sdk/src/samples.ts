@@ -5,6 +5,7 @@ import {
   type SampledInstrumentId,
 } from "./sound-catalog";
 import { parseRecordedGroove, type RecordedGroove } from "./music/recorded";
+import { parseRecordedComp, type RecordedComp } from "./music/recorded-comp";
 
 /** One velocity layer of an instrument: MIDI note → the paths of its takes. */
 interface InstrumentLayer {
@@ -28,6 +29,8 @@ interface Manifest {
   drumLayers?: Record<string, { velocity: number; path: string }[]>;
   /** Recorded drum grooves by lab.patterns groove name (see music/recorded.ts). */
   grooves?: Record<string, string>;
+  /** Recorded comping by name (see music/recorded-comp.ts). */
+  comping?: Record<string, string>;
 }
 
 /**
@@ -167,6 +170,38 @@ export function loadRecordedGroove(
     });
   }
   return groove;
+}
+
+const comps = new Map<string, Promise<RecordedComp | null>>();
+
+/**
+ * A real guitarist's comping by name ("rock", "bossa", "jazz"...; see compNameFor), or null when there
+ * is none or it can't be fetched: the band then plays its written rhythms. Never rejects.
+ */
+export function loadRecordedComp(
+  name: string,
+  base = new URL(SOUND_LIBRARY_PATH, import.meta.url),
+): Promise<RecordedComp | null> {
+  let key: string;
+  try {
+    key = new URL(`comping/#${name}`, base).href;
+  } catch {
+    return Promise.resolve(null);
+  }
+  let comp = comps.get(key);
+  if (!comp) {
+    comp = (async () => {
+      const path = (await fetchManifest(base))?.comping?.[name];
+      if (!path) return null;
+      const response = await fetch(new URL(path, base).href);
+      return response.ok ? parseRecordedComp(await response.json()) : null;
+    })().catch(() => null);
+    comps.set(key, comp);
+    void comp.then((found) => {
+      if (!found) comps.delete(key);
+    });
+  }
+  return comp;
 }
 
 export function createSampleLibrary(
