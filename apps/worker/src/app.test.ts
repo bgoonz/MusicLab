@@ -180,8 +180,9 @@ function setup(
     ...(options.waitUntil ? { waitUntil: options.waitUntil } : {}),
     ...(options.upstream ? { upstream: options.upstream } : {}),
     retrySleep: async () => {},
-    // The scripted replies don't include a brief (brief.ts has its own tests).
+    // The scripted replies are whole files with no brief (brief.ts and edits.ts have their own tests).
     brief: false,
+    edits: false,
     now: () => clock,
   });
   const request = (

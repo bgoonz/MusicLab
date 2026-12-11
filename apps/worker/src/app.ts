@@ -154,6 +154,8 @@ export interface FreeAppDeps {
   waitUntil?: (promise: Promise<unknown>) => void;
   /** Plan new tools with a brief first (brief.ts); unset means BRIEF_ENABLED. Tests turn it off. */
   brief?: boolean;
+  /** Changes and fixes come back as edits (edits.ts); unset means EDITS_ENABLED. Tests turn it off. */
+  edits?: boolean;
   /** The pause between retries of a provider error (tests make it instant). */
   retrySleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   /**
@@ -2069,6 +2071,7 @@ export function createFreeApp(deps: FreeAppDeps) {
               auto,
               ...(deps.retrySleep ? { sleep: deps.retrySleep } : {}),
               ...(deps.brief !== undefined ? { brief: deps.brief } : {}),
+              ...(deps.edits !== undefined ? { edits: deps.edits } : {}),
               onEvent: (event) => void send(event),
               onAttempt: (attempt) => void attempts.push(attempt),
               onDraft: (next) => {
