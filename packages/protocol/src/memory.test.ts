@@ -278,6 +278,31 @@ describe("lab.memory requests", () => {
     ).resolves.toBeTruthy();
   });
 
+  it("counts a replaced file as freed only when it is on this device (bug hunt U)", async () => {
+    const { ask, backend } = setup(true);
+    const big = new Uint8Array(MEMORY_LIMITS.fileBytes);
+    const add = (name: string) =>
+      ask("files", {
+        action: "add",
+        shelf: "f",
+        name,
+        file: { name: "f", type: "", bytes: big },
+      }) as Promise<MemoryItem>;
+    const elsewhere = await add("kept on another device");
+    // Its file lives on the other device: this one has the record, not the bytes.
+    await backend.removeFile(elsewhere.id);
+    const perTool = MEMORY_LIMITS.fileBytesPerTool / MEMORY_LIMITS.fileBytes;
+    for (let i = 0; i < perTool; i += 1) await add(`here ${i}`);
+    await expect(
+      ask("files", {
+        action: "update",
+        shelf: "f",
+        id: elsewhere.id,
+        file: { name: "f", type: "", bytes: big },
+      }),
+    ).rejects.toThrow(/at most 50 MB/);
+  });
+
   it("refuses files past a tool's space", async () => {
     const { ask } = setup();
     const big = new Uint8Array(MEMORY_LIMITS.fileBytes);

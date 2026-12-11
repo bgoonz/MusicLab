@@ -274,7 +274,13 @@ const INVERSIONS = [
 
 /** "Dm7", "G7/B", "C" or { root, quality, inversion } → a chord answer. */
 export function parseChord(value: string | ChordAnswer): ChordAnswer {
-  if (typeof value !== "string") return { inversion: 0, ...value };
+  // An object's root may be written with ♯/♭ too: read it as a symbol's would be (bug hunt U).
+  if (typeof value !== "string")
+    return {
+      inversion: 0,
+      ...value,
+      root: asciiAccidentals(String(value.root ?? "").trim()),
+    };
   // Only a note name after the last "/" is a bass: "C6/9" is one chord, not C6 over "9".
   const [main, bass] = splitSlash(asciiAccidentals(value.trim()));
   const [tonic, suffix] = Chord.tokenize(main);

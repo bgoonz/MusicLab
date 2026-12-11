@@ -681,3 +681,14 @@ describe("hint basics", () => {
     expect(theory.hint.interval("tritone", "perfect 5th")).not.toBe("");
   });
 });
+
+describe("chord answers written with ♯ and ♭ (bug hunt U)", () => {
+  it("reads the signs in an object answer as it does in a symbol", () => {
+    expect(
+      hint.chord({ root: "F♯", quality: "m" }, { root: "F", quality: "m" }),
+    ).toMatch(/root/i);
+    expect(
+      hint.chord({ root: "B♭", quality: "7" }, { root: "Bb", quality: "7" }),
+    ).toBe("");
+  });
+});

@@ -299,7 +299,13 @@ async function runMemoryRequest(
     if (data > MEMORY_LIMITS.dataBytesPerTool)
       throw new Error("This tool's memory is full. Remove some items first.");
     if (adding.fileSize) {
-      const kept = replacing?.file ? replacing.file.size : 0;
+      // The replaced file frees space only if it is on this device: synced items can have
+      // their file on another one (bug hunt U).
+      const kept =
+        replacing?.file &&
+        (await backend.filesHere([replacing.id])).has(replacing.id)
+          ? replacing.file.size
+          : 0;
       const toolFiles =
         (await backend.fileBytes(tool)) - kept + adding.fileSize;
       if (toolFiles > MEMORY_LIMITS.fileBytesPerTool)

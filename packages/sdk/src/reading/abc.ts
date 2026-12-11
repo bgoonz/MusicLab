@@ -162,6 +162,8 @@ export function parseAbc(source: string): AbcMelody {
   let broken: number | null = null; // multiplier for the next note
   let skipping = false; // inside an ending after the first
   let lastNote: MelodyNote | null = null;
+  // The last pitch read, as written: a note tied over a bar line keeps its accidental (bug hunt U).
+  let lastPitch: { where: string; alter: number } | null = null;
   const all = body.join("\n");
   let i = 0;
 
@@ -225,7 +227,9 @@ export function parseAbc(source: string): AbcMelody {
     if (m[1]) {
       alter = { "^^": 2, "^": 1, "=": 0, _: -1, __: -2 }[m[1]]!;
       barAcc[where] = alter;
-    } else alter = barAcc[where] ?? sig[letter]!;
+    } else if (tieNext && lastPitch?.where === where) alter = lastPitch.alter;
+    else alter = barAcc[where] ?? sig[letter]!;
+    lastPitch = { where, alter };
     return (octave + 1) * 12 + LETTER_SEMITONE[letter]! + alter;
   };
 

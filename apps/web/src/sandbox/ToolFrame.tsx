@@ -347,6 +347,9 @@ export function ToolFrame({
     if (!container.current) return;
     setFailure(null);
     setListening({ microphone: false, midi: false });
+    // The last tool's microphone notices aren't this one's (bug hunt U).
+    setMicBlocked(false);
+    setAskingMic(false);
     setContentHeight(null);
     setVideo(null);
     setVideoCommands([]);

@@ -211,6 +211,12 @@ D2 | G2 B2 d2 | c2 A2 F2 | G6 |]`);
     expect(tune.notes[3]!.start).toBe(4);
   });
 
+  it("holds a tied note's accidental across the bar line (bug hunt U)", () => {
+    const tune = parseAbc(`X:1\nM:4/4\nL:1/4\nK:C\nz3 ^F- | F2 _B2- | B4 |]`);
+    expect(tune.notes.map((n) => n.midi)).toEqual([66, 70]);
+    expect(tune.notes.map((n) => n.length)).toEqual([3, 6]);
+  });
+
   it("reads modes, clefs, chords, triplets and skips decorations", () => {
     expect(parseAbcKey("A dor").key).toBe("G");
     expect(parseAbcKey("Em").key).toBe("Em");

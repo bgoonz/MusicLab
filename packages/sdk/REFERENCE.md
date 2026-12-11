@@ -400,7 +400,8 @@ lab.looper.onChange((state) => {
   microphone prompt so the input names can be shown. `devices` are the microphones and audio interfaces.
 - `pedal(options)` is one footswitch, as on a pedal: from a press it records the first layer when the
   looper is empty (`options` as for `record()`), finishes a recording or overdub, cancels a count-in,
-  and otherwise overdubs (playing a stopped loop first). Resolves to `"recorded"`, `"finished"`,
+  and otherwise overdubs (playing a stopped loop first; of `options`, an overdub uses only `passes`
+  and `at`). Resolves to `"recorded"`, `"finished"`,
   `"cancelled"` or `"overdubbed"`. Pair it with `play()` and `stop()` buttons for a full transport.
 - `setInput({ source, deviceId, label, channel })` chooses the next recording: `"microphone"` (leave
   `deviceId` out, or `""`, for the browser's default) or `"midi"` (notes are rendered into the layer).
@@ -423,7 +424,7 @@ lab.looper.onChange((state) => {
   `finished` carries a layer that just finished recording; `stopped` says why something stopped by
   itself.
 
-Limits: 8 layers (undone ones count), loops of 0.25–60 seconds (32 bars at most), 30 recordings a
+Limits: 8 layers (undone ones don't count), loops of 0.25–60 seconds (32 bars at most), 30 recordings a
 minute. A loop lives only while the tool is open; `keep()` or `save()` it to hold on to it.
 
 ## `lab.youtube` (older: use `lab.video`)
@@ -663,7 +664,8 @@ part (one chain for all its notes, built only when an effect is first turned on)
 high }` in dB (−24 to +12); `reverb` 0–1 (send to one shared short room); `delay: { time, feedback,
 wet }` (`time` a Tone time like `"8n"` or seconds up to 1.5, set from the tempo when given; `feedback`
 0–0.9) or just a wet level 0–1 (`"8n"`, feedback 0.3); `drive` 0–1. Anything left out stays as it
-was; `null` or `0` turns that effect off. Returns the part's effects; `part.effects()` reads them.
+was; `null` turns an effect off (`0` too for `reverb`, `delay` and `drive`; for `eq`, `null` or all
+three bands at 0). Returns the part's effects; `part.effects()` reads them.
 `band.effects(...)` does the same for the band's chords, bass and drums together (a band part given
 its own effects uses those). Clicks stay dry. The reverb takes a moment to build: until then notes
 play dry, and `await part.effectsReady()` waits for it.
@@ -689,7 +691,7 @@ const band = lab.band({
   comping: "charleston",      // a name from lab.patterns.comping, a pattern, or "off"
   bass: true, click: false, instrument: "piano", bassInstrument: "acoustic-bass", crash: true,
 });
-band.set({ groove: "bossa" });            // change anything; applies from the next beat
+band.set({ groove: "bossa" });            // change anything; applies from the next bar (next beat with feel: "strict")
 band.parts.drums.mute();                  // the drums drop out at the next downbeat
 band.chordAt(bar, beat);                  // the chord at a bar (and beat)
 band.sectionAt(bar); band.styleAt(bar);   // the chart section, and what plays there
