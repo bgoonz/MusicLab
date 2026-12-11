@@ -25,16 +25,17 @@ written so a session that has not seen the bug hunt can do the work. Nothing her
 
 Each batch is one commit (or a few), independent of the others, and can be merged on its own.
 
-| Batch | Items                                       | Where                     | Deploys                                | Size   |
-| ----- | ------------------------------------------- | ------------------------- | -------------------------------------- | ------ |
-| 1     | K, L, M, N                                  | Worker                    | Worker                                 | small  |
-| 2     | A                                           | app sidebar, Settings     | app                                    | small  |
-| 3     | O, P, Q, usability (title, Settings, label) | app                       | app                                    | medium |
-| 4     | R, T, U, usability (two templates)          | SDK, templates, REFERENCE | sandbox + Worker + app                 | medium |
-| 5     | S                                           | SDK `excerpt.ts`          | sandbox + Worker + app                 | medium |
-| 6     | B                                           | app export and import     | app                                    | large  |
-| 7     | C, D, E, F                                  | legal text                | app, **after Bryan reads the wording** | small  |
-| 8     | G, H, I, J                                  | Looper                    | sent to the Looper chat, not done here | –      |
+| Batch | Items                                       | Where                     | Deploys                                | Size                  |
+| ----- | ------------------------------------------- | ------------------------- | -------------------------------------- | --------------------- |
+| 1     | K, L, M, N                                  | Worker                    | Worker                                 | small                 |
+| 2     | A                                           | app sidebar, Settings     | app                                    | small                 |
+| 3     | O, P, Q, usability (title, Settings, label) | app                       | app                                    | medium                |
+| 4     | R, T, U, usability (two templates)          | SDK, templates, REFERENCE | sandbox + Worker + app                 | medium                |
+| 5     | S                                           | SDK `excerpt.ts`          | sandbox + Worker + app                 | medium                |
+| 6     | B                                           | app export and import     | app                                    | large                 |
+| 7     | C, D, E, F                                  | legal text                | app, **after Bryan reads the wording** | small                 |
+| 8     | G, H, I, J                                  | Looper                    | sent to the Looper chat, not done here | –                     |
+| 9     | Settings editable while a tool runs         | 23 templates, REFERENCE   | sandbox + Worker + app                 | large, in three steps |
 
 Batches 1 and 7 touch money and legal text. Bryan chose them, so they go ahead, but batch 7's wording
 needs his yes before it ships, and nothing in batch 1 changes live data.
@@ -509,6 +510,100 @@ with the details in [bug-hunt-2026-12-10.md](bug-hunt-2026-12-10.md#looper-the-l
   not run: reproduce first.
 - **J.** On a phone (393px) the "Other" bars choice is a clipped circle on its own row, and Play
   overlaps Stop by about 8px after pressing Record.
+
+## Batch 9: settings editable while a tool runs
+
+Bryan asked on 10 December whether a tool's settings can be changed while it runs. Assessed the same
+day by reading every change listener and every `disabled` line in the 51 templates (read, not run).
+
+**It is feasible, and mostly a template job.** The platform puts no lock on settings: each tool decides.
+The phone Settings panel already opens while a tool runs (`packages/sdk/src/ui/panel.ts`). Today:
+
+- 20 templates are already fully live (a change applies at once or at the next question).
+- 30 have at least one setting that isn't: 12 disable controls while running, 18 stop or restart the
+  run when a setting changes, and 4 leave a control enabled that does nothing until the next Start.
+  Nearly all of them have other controls that are already live.
+- 1 is unknown: `score-player`, whose controls are inside the SDK's `<lab-sheet>`.
+
+**The rule to build to.** A setting changed mid-run applies at the next natural boundary (next question,
+next bar, next cycle, next key) without stopping and without losing the score. A setting that defines
+the run itself stays locked, and says why beside it ("Stop to change this"). Those are: the length of a
+timed challenge or race, the recorded loop's tempo, bars and mode (Looper), a seeded passage or tune
+being scored, the deck of a review session, and anything a best score is filed under.
+
+That last one is a product choice, taken here as the default: **in a timed challenge the options that
+the best score is keyed by stay locked**, because a best set with easier options for half the minute
+isn't comparable. In practice mode the same options are already live. If Bryan wants them unlocked
+too, the challenge would have to end, or the result not count as a best.
+
+Do it in three steps, each its own commit; stop after any step.
+
+### Step 1: easy, no design question (about 8 templates)
+
+Each: remove the stop or the lock, apply at the next boundary, add a Playwright check that the run is
+still going and the score is unchanged after the change.
+
+| Template                      | Setting                                                | Change                                                                                                       |
+| ----------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `chord-change-minute`         | Click checkbox (ignored today)                         | Start or stop the clock in its listener; take it out of `settingControls()`.                                 |
+| `standard-metronome`          | Swing                                                  | `lab.clock.setSwing(…)` live, as `groove-pads` does (search `setSwing`).                                     |
+| `metric-modulation-metronome` | Guide select                                           | Move it out of the fieldset that `lab.clock.on("start")` disables.                                           |
+| `offbeat-click-ladder`        | BPM                                                    | Take it out of the locked fieldset; `lab.clock.setBpm` at the next downbeat.                                 |
+| `note-ear`                    | Answer-by, instrument, range                           | Keep the challenge and ask a new question instead of `reset()` ending it.                                    |
+| `trade-fours`                 | Level                                                  | Apply at the next call instead of `lab.clock.stop()`.                                                        |
+| `wait-mode-play-along`        | Hand, mode (half-applied today)                        | This is a bug: `reset()` bails while running but other code reads the selects live. Lock both while running. |
+| `sight-reading-listen`        | From/to bars (redraws under a running take today)      | Also a bug: lock both while a take is running.                                                               |
+| `staff-writer`                | Challenge length (can file a best under the wrong key) | Lock it during a challenge.                                                                                  |
+
+### Step 2: apply at the next boundary (about 10 templates, medium)
+
+The setting needs something recomputed. Keep the clock running, recompute, and swap at the boundary
+named. Use `lab.clock`'s scheduling to land on a downbeat (see how `practice-randomizer` applies BPM:
+search `lab.clock.setBpm(options.bpm, at)`).
+
+| Template                                                                       | Setting                                   | Boundary                                                                                          |
+| ------------------------------------------------------------------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `standard-metronome`                                                           | Signature, subdivision, grouping, pattern | Next downbeat (`rebuild()` then swap).                                                            |
+| `chord-play-along`                                                             | A groove with a different meter           | Next bar, instead of stopping.                                                                    |
+| `echo-phrase`                                                                  | Step, notes                               | Next phrase.                                                                                      |
+| `improv-jam-tracks`                                                            | Vamp, key order                           | Next key change (`build()`).                                                                      |
+| `polyrhythm-trainer`                                                           | Ratio                                     | Next downbeat (`setMeter`). Medium to hard: try it, and keep the stop if the bar glitches.        |
+| `vocal-warm-ups`                                                               | Exercise, range                           | Next key (`plan()`), keeping the place in the list where it can.                                  |
+| `rhythm-reading`                                                               | Level, in practice mode only              | Next rhythm.                                                                                      |
+| `trade-fours`                                                                  | Bars, mode                                | Next cycle.                                                                                       |
+| `tab-riff-trainer`                                                             | Trainer step, every, top (ignored today)  | Rebuild the tempo schedule at the next loop.                                                      |
+| `metric-modulation-metronome`, `offbeat-click-ladder`, `tempo-switch-practice` | The rest of the locked fieldset           | Next cycle or next take. Leave locked if the swap can't be made clean.                            |
+| `gap-click-ramp`                                                               | Meter                                     | Leave as it is: the stop is deliberate so the measured bar isn't cut (comment near `useMeter()`). |
+
+### Step 3: say why what stays locked is locked
+
+For every control that stays locked (the readers' and `note-reader`'s challenge options, `staff-writer`
+mode chips, `fretboard-shapes` / `keyboard-shapes` / `keyboard-note-finder` in a challenge, the Looper's
+loop settings, `spaced-repetition-quiz` deck and size, `chord-change-minute` chords and seconds,
+`practice-randomizer` and `sight-reading-placement` seeds, `tab-riff-trainer` riff, a scored passage or
+tune):
+
+- One muted line under the settings while locked: "Stop to change these." (the Looper already shows a
+  `#locked` note; copy its wording). Three of these tools end the challenge when a setting changes
+  rather than locking: make them lock, so a slip of the finger doesn't end a run.
+- The five copies of `lockOptions(locked)` (the four readers and `note-reader`) can show the note from
+  that one function.
+- The Looper's controls belong to the Looper chat: send it this step, don't edit `looper.html` here.
+
+### The reference, so new tools do the same
+
+`packages/sdk/REFERENCE.md`, in the settings part (search "Settings don't take that screen"): add the
+rule in three sentences. A change to a setting while the tool runs applies at the next question, bar or
+cycle without stopping or clearing the score; only a setting that defines the run (a timed length, a
+seeded passage, what a best is filed under) is disabled while running, with "Stop to change these."
+beside it; don't stop the clock from a settings listener. This ships with a Worker deploy (the AI
+builder reads REFERENCE.md), and `apps/worker/src/admin-chat.test.ts` checks the docs bundle size.
+
+No SDK code change is needed. Check `score-player`'s `<lab-sheet>` controls by hand first and add it to
+step 1 or 3.
+
+Checks: each changed template's Playwright spec; the template tests (`npx vitest run templates`);
+manifest versions as in batch 4.
 
 ## When a batch is done
 
