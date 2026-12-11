@@ -596,6 +596,12 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
         )
       )
         void sound.load("drums");
+      // Fetch the walking-bass phrases up front for a style that walks, so its first bar has them.
+      if (
+        options.players !== "written" &&
+        (options.style ? STYLES[options.style]?.bass === "walking" : false)
+      )
+        requestPhrases();
       for (const settings of all) {
         const name = settings.groove;
         if (typeof name !== "string" || name === "off") continue;
