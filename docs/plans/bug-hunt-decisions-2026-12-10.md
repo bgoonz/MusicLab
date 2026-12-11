@@ -598,6 +598,14 @@ tune):
   that one function.
 - The Looper's controls belong to the Looper chat: send it this step, don't edit `looper.html` here.
 
+**Step 3 done 11 December** in 11 templates (the note is `id="locked"`): scale-reader,
+key-signature-reader, note-reader (note toggle only), wait-mode-play-along, sight-reading-listen,
+staff-writer, offbeat-click-ladder, spaced-repetition-quiz, chord-change-minute, fretboard-shapes,
+keyboard-shapes. The tools that ended a challenge on a change were fretboard-shapes, keyboard-shapes and
+keyboard-note-finder: the first two now lock what the best is filed under (fretboard-shapes' other options
+apply from the next question, keeping the score); keyboard-note-finder is being cut. practice-randomizer
+and tab-riff-trainer lock nothing (a change re-rolls or loads a new riff), so they were left.
+
 ### The reference, so new tools do the same
 
 `packages/sdk/REFERENCE.md`, in the settings part (search "Settings don't take that screen"): add the

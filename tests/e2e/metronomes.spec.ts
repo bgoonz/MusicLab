@@ -49,6 +49,7 @@ test("the offbeat ladder's tempo changes while it plays, on the next downbeat (b
   await view.getByRole("button", { name: "Play" }).press("Enter");
   await expect(view.locator("#phase")).toHaveText("Quarter-note check");
   await expect(view.getByLabel("Click position")).toBeDisabled();
+  await expect(view.getByText("Stop to change these.")).toBeVisible();
   await expect(view.getByLabel("Tempo (BPM)")).toBeEnabled();
   await view.getByLabel("Tempo (BPM)").fill("120");
   await view.getByLabel("Tempo (BPM)").press("Tab");
@@ -71,6 +72,7 @@ test("the offbeat ladder's tempo changes while it plays, on the next downbeat (b
   for (const gap of gaps)
     expect(Math.abs(gap / 0.125 - Math.round(gap / 0.125))).toBeLessThan(0.01);
   await expect(view.getByLabel("Click position")).toBeEnabled();
+  await expect(view.getByText("Stop to change these.")).toBeHidden();
 });
 
 test("offbeat click places the guide and offbeat on different subdivisions, then removes the guide", async ({

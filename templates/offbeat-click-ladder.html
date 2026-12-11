@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "offbeat-click-ladder",
-    "version": 3,
+    "version": 4,
     "sdkVersion": "0",
     "title": "Offbeat Click Ladder",
     "description": "Hold the quarter-note pulse while the click moves to the &, e, and a. Hear a quiet guide first, then keep the beat on your own.",
@@ -105,6 +105,7 @@
         <option value="off">Off</option>
       </select></label
     >
+    <p class="lab-muted lab-wide" id="locked" hidden>Stop to change these.</p>
   </fieldset>
 </div>
 
@@ -164,9 +165,11 @@
   const roundControls = [barsInput, position, guide];
   lab.clock.on("start", () => {
     for (const control of roundControls) control.disabled = true;
+    $("locked").hidden = false;
   });
   lab.clock.on("stop", () => {
     for (const control of roundControls) control.disabled = false;
+    $("locked").hidden = true;
     if (pendingBpm !== null) lab.clock.bpm = pendingBpm;
     pendingBpm = null;
     phase.textContent = "Ready for count-in";

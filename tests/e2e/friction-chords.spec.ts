@@ -144,6 +144,12 @@ test("the chord-change minute's pace click turns on and off mid-minute without s
   await expect(frame.locator("#start")).toHaveText("Stop");
   await expect(frame.locator("#count")).toHaveText("1");
   await expect(frame.locator("#pad")).toBeEnabled();
+  // The pair and the length stay locked, with a note saying why; Stop unlocks them.
+  await expect(frame.locator("#seconds")).toBeDisabled();
+  await expect(frame.getByText("Stop to change these.")).toBeVisible();
+  await frame.locator("#start").click();
+  await expect(frame.locator("#seconds")).toBeEnabled();
+  await expect(frame.getByText("Stop to change these.")).toBeHidden();
 });
 
 // Replaces templates.spec.ts "the chord-change minute shows both shapes, counts changes and keeps a best per pair":
@@ -170,7 +176,8 @@ test("the chord-change minute shows both shapes, counts changes and keeps a best
     frame.locator("#view-a lab-fretboard .lab-fret.active"),
   ).toHaveCount(5);
   await frame.locator("#seconds").selectOption("30");
-  await frame.locator("#start").click();
+  // Enter, not a click: the frame may still be growing after Advanced opened.
+  await frame.locator("#start").press("Enter");
   await expect(frame.locator("#prompt")).toHaveText("Change, then tap", {
     timeout: 4_000,
   });

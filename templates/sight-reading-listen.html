@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sight-reading-listen",
-    "version": 3,
+    "version": 4,
     "sdkVersion": "0",
     "title": "Play It as Written",
     "description": "Play a short tune from the music on your instrument or voice, with a metronome. Each note turns green as you play it right; after a slip it plays the passage for you, then you try again. Twenty public-domain tunes, or your own MusicXML, MIDI or ABC file.",
@@ -229,6 +229,7 @@
         ><span class="lab-label">To bar</span><input id="to" type="number" min="1" step="1"
       /></label>
       <span class="lab-muted" id="bars-info"></span>
+      <span class="lab-muted" id="locked" hidden>Stop to change these.</span>
     </div>
     <h2 class="lab-label">Your own scores</h2>
     <p class="lab-muted">
@@ -627,6 +628,7 @@
     listening = true;
     // The bars being scored stay put until the take ends (a change would redraw under it).
     $("from").disabled = $("to").disabled = true;
+    $("locked").hidden = false;
     reachedEnd = false;
     $("feedback").className = "lab-feedback";
     liveTimer = setInterval(showLive, 100);
@@ -734,6 +736,7 @@
     const was = listening;
     listening = false;
     $("from").disabled = $("to").disabled = false;
+    $("locked").hidden = true;
     if (lab.clock.running) lab.clock.stop();
     $("start").disabled = false;
     $("start").textContent = "Start";

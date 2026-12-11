@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "key-signature-reader",
-    "version": 2,
+    "version": 3,
     "sdkVersion": "0",
     "title": "Key Signature Reader",
     "description": "A key signature appears on the staff and you name its key: the major key, the minor key, or both. Any clef or the grand staff, sharps, flats or both, untimed or as a challenge.",
@@ -362,6 +362,7 @@
       max="7"
       value="7"
     ></lab-slider>
+    <p class="lab-muted lab-wide" id="locked" hidden>Stop to change these.</p>
   </div>
 
   <details class="lab-card" id="progress" data-lab-settings>
@@ -968,6 +969,7 @@
       ".lab-settings select, .lab-settings input, .options input",
     ))
       el.disabled = locked;
+    $("locked").hidden = !locked;
   };
   function startChallenge() {
     const kind = $("challengeKind").value;
