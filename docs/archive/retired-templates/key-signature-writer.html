@@ -1,0 +1,334 @@
+<script type="application/lab-manifest">
+  {
+    "id": "key-signature-writer",
+    "version": 3,
+    "sdkVersion": "0",
+    "title": "Key Signature Writer",
+    "description": "Write the key signature for a major or minor key on the staff, sharps and flats in the right order and place.",
+    "category": "Theory",
+    "instructions": "Read the key, tap the staff to place each sharp or flat in the order you'd write it (or type its letter), then press Check. Keys you miss come back until you know them; set the clef to the one your instrument reads.",
+    "review": true,
+    "settings": [
+      { "key": "clef", "label": "Clef", "type": "select", "default": "treble",
+        "options": [{ "value": "treble", "label": "Treble" }, { "value": "bass", "label": "Bass" }, { "value": "alto", "label": "Alto" }, { "value": "tenor", "label": "Tenor" }] },
+      { "key": "kinds", "label": "Keys", "type": "select", "default": "both",
+        "options": [{ "value": "sharps", "label": "Sharp keys" }, { "value": "flats", "label": "Flat keys" }, { "value": "both", "label": "Sharps and flats" }] },
+      { "key": "modes", "label": "Major or minor", "type": "select", "default": "major",
+        "options": [{ "value": "major", "label": "Major" }, { "value": "minor", "label": "Minor" }, { "value": "both", "label": "Both" }] },
+      { "key": "most", "label": "Most sharps or flats", "type": "number", "default": 4, "min": 1, "max": 7 }
+    ]
+  }
+</script>
+
+<style>
+  .writer {
+    display: grid;
+    gap: var(--lab-space-4);
+  }
+  .prompt {
+    font-family: var(--lab-display);
+    font-size: var(--lab-text-3xl);
+    font-weight: 700;
+    margin: 0;
+  }
+  /* Phones: the key, the staff, Check and the settings on one screen. The settings two to a row; the
+     answer line keeps room for two lines, so Check doesn't move when it's marked. */
+  @media (max-width: 520px) {
+    .writer {
+      gap: 10px;
+    }
+    .lab-settings {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 10px;
+    }
+    .lab-settings > :last-child:nth-child(odd) {
+      grid-column: auto;
+    }
+    #feedback {
+      min-height: 2.7em;
+      display: grid;
+      place-items: center;
+      line-height: 1.35;
+    }
+    #feedback:empty {
+      min-height: 0;
+    }
+  }
+  /* The staff's keyboard shortcuts stay for screen readers (aria-describedby) but not on screen:
+     the How to practice line says letters work. */
+  #entry .lab-staff-input-help {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+</style>
+
+<div class="writer">
+  <div class="lab-row" style="justify-content: space-between">
+    <p class="prompt" id="prompt" aria-live="polite">…</p>
+    <span class="lab-num"
+      ><span class="lab-label">Streak</span> <strong id="streak">0</strong> ·
+      <span class="lab-label">Best</span> <strong id="best">0</strong></span
+    >
+  </div>
+  <lab-staff-input id="entry" key-signature clef="treble"></lab-staff-input>
+  <div class="lab-feedback" id="feedback" role="status"></div>
+  <div class="lab-row">
+    <button class="lab-primary" id="check">Check</button>
+    <button id="show">Show me</button>
+    <button id="next" hidden>Next key</button>
+  </div>
+  <p class="lab-hint" id="pairHint" role="status"></p>
+  <div class="lab-settings">
+    <label
+      ><span class="lab-label">Clef</span>
+      <select id="clef">
+        <option value="treble">Treble</option>
+        <option value="bass">Bass</option>
+        <option value="alto">Alto</option>
+        <option value="tenor">Tenor</option>
+      </select>
+    </label>
+    <label
+      ><span class="lab-label">Keys</span>
+      <select id="kinds">
+        <option value="sharps">Sharp keys</option>
+        <option value="flats">Flat keys</option>
+        <option value="both">Sharps and flats</option>
+      </select>
+    </label>
+    <label
+      ><span class="lab-label">Major or minor</span>
+      <select id="modes">
+        <option value="major">Major</option>
+        <option value="minor">Minor</option>
+        <option value="both">Both</option>
+      </select>
+    </label>
+    <lab-slider
+      id="most"
+      label="Most sharps or flats"
+      min="1"
+      max="7"
+      value="4"
+    ></lab-slider>
+  </div>
+</div>
+
+<script>
+  // The line after the quiz's last control (so no button moves) after a wrong answer: what separates the pick from the right answer
+  // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
+  // (the next question). A hint that can't be made is left out.
+  let pairHintFor = null;
+  function showPairHint(make) {
+    let text = "";
+    try {
+      text = make() || "";
+    } catch {
+      text = "";
+    }
+    document.getElementById("pairHint").textContent = text;
+    pairHintFor = text ? document.getElementById("feedback").textContent : null;
+  }
+  new MutationObserver(() => {
+    if (
+      pairHintFor !== null &&
+      document.getElementById("feedback").textContent !== pairHintFor
+    )
+      showPairHint(() => "");
+  }).observe(document.getElementById("feedback"), {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
+  const $ = (id) => document.getElementById(id);
+  const entry = $("entry");
+  const SHARPS = "FCGDAEB",
+    FLATS = "BEADGCF";
+  // Every key with its signature: major keys by count, each with its relative minor.
+  const MAJOR = {
+    sharps: ["C", "G", "D", "A", "E", "B", "F#", "C#"],
+    flats: ["C", "F", "Bb", "Eb", "Ab", "Db", "Gb", "Cb"],
+  };
+  const MINOR = {
+    sharps: ["A", "E", "B", "F#", "C#", "G#", "D#", "A#"],
+    flats: ["A", "D", "G", "C", "F", "Bb", "Eb", "Ab"],
+  };
+  const spoken = (name) =>
+    name
+      .replace("#", "♯")
+      .replace(/b$/, "♭")
+      .replace(/^([A-G])b/, "$1♭");
+  const keyName = ({ tonic, minor }) =>
+    `${spoken(tonic)} ${minor ? "minor" : "major"}`;
+  const signatureOf = ({ kind, count }) =>
+    [...(kind === "sharps" ? SHARPS : FLATS)]
+      .slice(0, count)
+      .map((l) => l + (kind === "sharps" ? "#" : "b"));
+
+  function pool() {
+    const most = Number($("most").value);
+    const kinds =
+      $("kinds").value === "both" ? ["sharps", "flats"] : [$("kinds").value];
+    const modes =
+      $("modes").value === "both"
+        ? [false, true]
+        : [$("modes").value === "minor"];
+    const keys = [];
+    for (const kind of kinds)
+      for (const minor of modes)
+        for (let count = 1; count <= most; count++) {
+          keys.push({
+            tonic: (minor ? MINOR : MAJOR)[kind][count],
+            minor,
+            kind,
+            count,
+          });
+        }
+    return keys;
+  }
+
+  let current = null,
+    answered = false,
+    streak = 0,
+    best = 0;
+  // This session, for the practice recap.
+  let attempts = 0,
+    correct = 0,
+    sessionBest = 0;
+  const missed = new Map();
+
+  function report() {
+    lab.result({
+      summary: `${correct} of ${attempts} key signatures right, best streak ${sessionBest}`,
+      attempts,
+      correct,
+      measurements: { "best streak": sessionBest },
+      missed: [...missed.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([item]) => item),
+    });
+  }
+  const persist = () =>
+    lab.save({
+      best,
+      clef: $("clef").value,
+      kinds: $("kinds").value,
+      modes: $("modes").value,
+      most: $("most").value,
+    });
+
+  function next() {
+    const keys = pool();
+    // Keys missed in recent sessions ("E♭ major") come back about half the time.
+    const review = keys.filter((key) => lab.review.includes(keyName(key)));
+    let key;
+    if (review.length && lab.random.chance(0.5)) key = lab.random.pick(review);
+    else
+      do {
+        key = lab.random.pick(keys);
+      } while (keys.length > 1 && current && keyName(key) === keyName(current));
+    current = key;
+    answered = false;
+    entry.clear();
+    $("prompt").textContent = keyName(key);
+    $("feedback").textContent = "Write its key signature.";
+    $("feedback").className = "lab-feedback";
+    $("next").hidden = true;
+    $("check").disabled = false;
+    $("show").disabled = false;
+  }
+
+  function finish(right, message) {
+    answered = true;
+    attempts += 1;
+    if (right) correct += 1;
+    else missed.set(keyName(current), (missed.get(keyName(current)) ?? 0) + 1);
+    streak = right ? streak + 1 : 0;
+    sessionBest = Math.max(sessionBest, streak);
+    if (streak > best) {
+      best = streak;
+      persist();
+    }
+    report();
+    $("feedback").textContent = message;
+    $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
+    $("streak").textContent = streak;
+    $("best").textContent = best;
+    $("check").disabled = true;
+    $("show").disabled = true;
+    $("next").hidden = false;
+    $("next").focus();
+  }
+
+  $("check").addEventListener("click", () => {
+    if (answered) return;
+    const want = signatureOf(current);
+    const wrote = entry.signature;
+    // An empty staff is an answer only when the key has no sharps or flats (C major, A minor).
+    if (want.length && !wrote.accidentals.length) {
+      $("feedback").textContent = "Add sharps or flats first.";
+      $("feedback").className = "lab-feedback";
+      entry.querySelector(".lab-staff-input-staff")?.focus();
+      return;
+    }
+    if (want.join(" ") === wrote.accidentals.join(" "))
+      return finish(
+        true,
+        want.length
+          ? `Right: ${keyName(current)} has ${want.length} ${current.kind === "sharps" ? "sharp" : "flat"}${want.length === 1 ? "" : "s"}.`
+          : `Right: ${keyName(current)} has no sharps or flats.`,
+      );
+    // Say what was off: the signs, or only their order.
+    const sameSigns =
+      [...want].sort().join() === [...wrote.accidentals].sort().join();
+    const what = sameSigns
+      ? "The right signs, in the wrong order."
+      : wrote.key
+        ? `That's the signature of ${spoken(wrote.key)} major (${spoken(wrote.minor.replace("m", ""))} minor).`
+        : "Not quite.";
+    entry.value = want.join(" ");
+    finish(false, `${what} ${keyName(current)} is written like this.`);
+    // A real signature of another key: which signs and key that was.
+    if (!sameSigns && wrote.key)
+      showPairHint(() =>
+        lab.theory.hint.signature(
+          (current.kind === "sharps" ? 1 : -1) * current.count,
+          wrote.sharps ? wrote.sharps : -wrote.flats,
+        ),
+      );
+  });
+  $("show").addEventListener("click", () => {
+    if (answered) return;
+    entry.value = signatureOf(current).join(" ");
+    finish(false, `${keyName(current)} is written like this.`);
+  });
+  $("next").addEventListener("click", next);
+  $("clef").addEventListener("change", () => {
+    entry.setAttribute("clef", $("clef").value);
+    persist();
+  });
+  for (const id of ["kinds", "modes", "most"])
+    $(id).addEventListener("change", () => {
+      persist();
+      next();
+    });
+
+  // A routine opens it with its own keys and clef; otherwise use the player's last ones.
+  lab.load().then((saved) => {
+    best = saved?.best ?? 0;
+    $("best").textContent = best;
+    const start = lab.settings.preset
+      ? lab.settings.values
+      : { ...lab.settings.values, ...saved };
+    $("clef").value = start.clef;
+    $("kinds").value = start.kinds;
+    $("modes").value = start.modes;
+    $("most").value = Number(start.most);
+    entry.setAttribute("clef", start.clef);
+    next();
+  });
+</script>

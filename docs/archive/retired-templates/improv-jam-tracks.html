@@ -1,0 +1,721 @@
+<script type="application/lab-manifest">
+  {
+    "id": "improv-jam-tracks",
+    "version": 3,
+    "sdkVersion": "0",
+    "title": "Improv Jam Tracks in 12 Keys",
+    "description": "A band plays a vamp (blues, ii–V–I, a Dorian or rock groove, in its own feel or swing, bossa, funk, gospel, 12/8 blues, country and more) and moves through all twelve keys on a schedule, with the scale to improvise with shown on a keyboard or fretboard.",
+    "category": "Play-along",
+    "instructions": "Pick a vamp, press play and improvise over the band with the highlighted scale (the root is marked). Watch the countdown and aim the first note of each new key at its root or third. It starts on the cycle of fourths; try random keys under Advanced once that feels easy.",
+    "settings": [
+      { "key": "vamp", "label": "Vamp", "type": "select", "default": "ii-V-I",
+        "options": [{ "value": "blues", "label": "12-bar blues" }, { "value": "ii-V-I", "label": "ii–V–I" }, { "value": "dorian", "label": "Dorian vamp (i7–IV7)" }, { "value": "rock", "label": "Rock (I–♭VII–IV–I)" }, { "value": "pop", "label": "Pop (I–V–vi–IV)" }, { "value": "minor", "label": "Minor (i–♭VI–♭VII–i)" }, { "value": "fusion", "label": "Fusion (i9–IV13)" }] },
+      { "key": "feel", "label": "Feel", "type": "select", "default": "vamp",
+        "options": [{ "value": "vamp", "label": "The vamp's own" }, { "value": "medium swing", "label": "Swing" }, { "value": "bossa", "label": "Bossa nova" }, { "value": "funk", "label": "Funk" }, { "value": "gospel", "label": "Gospel" }, { "value": "slow blues", "label": "12/8 slow blues" }, { "value": "country", "label": "Country two-beat" }, { "value": "shuffle", "label": "Shuffle" }, { "value": "reggae", "label": "Reggae" }, { "value": "rock", "label": "Rock" }, { "value": "cha-cha", "label": "Cha-cha" }, { "value": "motown", "label": "Motown" }, { "value": "fusion", "label": "Jazz fusion" }, { "value": "blues", "label": "Blues shuffle (boogie bass)" }] },
+      { "key": "bpm", "label": "Tempo", "type": "number", "default": 100, "min": 50, "max": 240, "unit": "BPM" },
+      { "key": "order", "label": "Key order", "type": "select", "default": "fourths",
+        "options": [{ "value": "fourths", "label": "Cycle of fourths (C F B♭…)" }, { "value": "fifths", "label": "Cycle of fifths (C G D…)" }, { "value": "chromatic", "label": "Up in half steps" }, { "value": "random", "label": "Random order" }, { "value": "stay", "label": "Stay in one key" }] },
+      { "key": "times", "label": "Each key", "type": "select", "default": "2",
+        "options": [{ "value": "1", "label": "Once through the vamp" }, { "value": "2", "label": "Twice through" }, { "value": "4", "label": "Four times through" }] },
+      { "key": "start", "label": "Starting key", "type": "select", "default": "C", "options": ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"] },
+      { "key": "show", "label": "Show the scale on", "type": "select", "default": "keyboard",
+        "options": [{ "value": "keyboard", "label": "Keyboard" }, { "value": "fretboard", "label": "Guitar fretboard" }, { "value": "none", "label": "Nothing (by ear)" }] },
+      { "key": "pentatonic", "label": "Simpler scale (pentatonic)", "type": "boolean", "default": false }
+    ]
+  }
+</script>
+
+<style>
+  .jam {
+    display: grid;
+    gap: var(--lab-space-4);
+  }
+  .jam > * {
+    min-width: 0;
+  }
+  .now {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--lab-space-3);
+    text-align: center;
+  }
+  .now strong {
+    display: block;
+  }
+  .coming.soon {
+    color: var(--lab-accent);
+  }
+  .scale {
+    grid-column: 1 / -1;
+    text-align: center;
+    font: 600 var(--lab-text-lg) var(--lab-mono);
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: auto 1fr minmax(150px, 220px);
+    gap: var(--lab-space-6);
+    align-items: center;
+  }
+  .controls > label {
+    display: grid;
+    gap: var(--lab-space-1h);
+  }
+  .controls select {
+    width: 100%;
+  }
+  .options {
+    --lab-settings-min: 160px;
+  }
+  .keys-row {
+    display: flex;
+    gap: var(--lab-space-1);
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .keys-row span {
+    padding: var(--lab-space-1) var(--lab-space-2);
+    border-radius: var(--lab-radius-sm);
+    background: var(--lab-surface-2);
+    font-size: var(--lab-text-sm);
+    font-weight: 600;
+  }
+  .keys-row span.done {
+    opacity: 0.5;
+  }
+  .keys-row span.current {
+    background: var(--lab-accent);
+    color: var(--lab-accent-ink);
+  }
+  .status {
+    font-size: var(--lab-text-md);
+  }
+  .status:empty {
+    display: none;
+  }
+  /* Phones: the twelve keys as two even rows of six instead of a ragged wrap. */
+  @media (max-width: 520px) {
+    .keys-row {
+      gap: var(--lab-space-1h);
+    }
+    .keys-row span {
+      flex: 0 0 calc((100% - 5 * var(--lab-space-1h)) / 6);
+      box-sizing: border-box;
+      text-align: center;
+      padding: var(--lab-space-1h) 0;
+      font-size: var(--lab-text-base);
+    }
+  }
+  @media (max-width: 640px) {
+    .controls {
+      grid-template-columns: 1fr;
+      justify-items: center;
+    }
+    .controls > label {
+      justify-self: stretch;
+    }
+    .now strong {
+      --lab-readout-size: 2.25rem;
+    }
+  }
+  /* Phones: the band, the key and the scale on one screen. Play sits beside a one-row tempo (its slider and
+     Tap under the number), the vamp's name beside its menu, the key and chord on one line with the scale
+     under them, one octave of keys (the scale is the same in each), and the twelve keys in one row. */
+  @media (max-width: 520px) {
+    .jam {
+      gap: 8px;
+    }
+    .controls {
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas: "play tempo" "vamp vamp";
+      gap: 10px 12px;
+      justify-items: stretch;
+    }
+    .controls lab-play-button {
+      grid-area: play;
+      align-self: center;
+    }
+    .controls lab-tempo {
+      grid-area: tempo;
+      max-width: none;
+      margin: 0;
+      display: grid;
+      gap: 4px 8px;
+      align-items: center;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: "minus value plus" "bottom bottom bottom";
+    }
+    .controls lab-tempo .lab-tempo-top {
+      display: contents;
+    }
+    .controls lab-tempo .lab-tempo-bottom {
+      grid-area: bottom;
+      margin: 0;
+    }
+    .controls lab-tempo .lab-tempo-step:first-child {
+      grid-area: minus;
+    }
+    .controls lab-tempo .lab-tempo-step:last-child {
+      grid-area: plus;
+    }
+    .controls lab-tempo .lab-tempo-value {
+      grid-area: value;
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 4px;
+    }
+    .controls lab-tempo .lab-tempo-number {
+      width: 3ch;
+      margin: 0;
+      font-size: 2rem;
+    }
+    .controls lab-tempo input[type="range"] {
+      min-width: 0;
+    }
+    .controls lab-tempo .lab-tempo-tap {
+      padding-inline: 10px;
+    }
+    #vamp-field {
+      grid-area: vamp;
+      display: grid !important;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: 10px;
+    }
+    .coming {
+      min-height: 0;
+      font-size: var(--lab-text-md);
+    }
+    .now {
+      grid-template-columns: auto auto;
+      justify-content: center;
+      column-gap: 28px;
+      row-gap: 2px;
+      padding-block: 8px;
+    }
+    .now > div:not(.scale) {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .now strong {
+      --lab-readout-size: 2rem;
+    }
+    .scale {
+      font-size: var(--lab-text-md);
+    }
+    #view lab-keyboard .lab-keys {
+      height: 78px;
+    }
+    #view lab-fretboard .lab-frets,
+    #view lab-fretboard .lab-inlays {
+      min-width: 0;
+    }
+    #view lab-fretboard .lab-fret {
+      height: 17px;
+      font-size: 0;
+    }
+    #view lab-fretboard .lab-fret span {
+      min-width: 14px;
+      height: 14px;
+    }
+    #view lab-fretboard .lab-inlay {
+      width: 8px;
+      height: 8px;
+      margin: -4px 0 0 -4px;
+      top: 50% !important;
+    }
+    .keys-row {
+      flex-wrap: nowrap;
+      gap: 3px;
+    }
+    .keys-row span {
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 4px 0;
+      font-size: var(--lab-text-sm);
+    }
+  }
+</style>
+
+<div class="jam">
+  <div class="lab-card controls">
+    <lab-play-button clock count-in="1"></lab-play-button>
+    <lab-tempo clock min="50" max="240" value="100"></lab-tempo>
+    <label id="vamp-field"
+      ><span class="lab-label">Vamp</span>
+      <select id="vamp">
+        <option value="blues">12-bar blues</option>
+        <option value="ii-V-I">ii–V–I</option>
+        <option value="dorian">Dorian vamp (i7–IV7)</option>
+        <option value="rock">Rock (I–♭VII–IV–I)</option>
+        <option value="pop">Pop (I–V–vi–IV)</option>
+        <option value="minor">Minor (i–♭VI–♭VII–i)</option>
+        <option value="fusion">Fusion (i9–IV13)</option>
+      </select>
+    </label>
+  </div>
+  <div class="coming lab-feedback" id="coming" role="status">
+    Press play: one bar of count-in, then the band.
+  </div>
+  <div class="status lab-bad" id="error" role="status"></div>
+  <div class="lab-card now">
+    <div>
+      <span class="lab-label">Key</span
+      ><strong class="lab-readout lab-readout-md" id="key">C</strong>
+    </div>
+    <div>
+      <span class="lab-label">Chord</span
+      ><strong class="lab-readout lab-readout-md" id="chord">–</strong>
+    </div>
+    <div class="scale" id="scale"></div>
+  </div>
+  <div id="view"></div>
+  <div
+    class="keys-row"
+    id="order-row"
+    aria-label="Keys in the order they come"
+  ></div>
+
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="options lab-settings">
+      <label
+        ><span class="lab-label">Feel</span>
+        <select id="feel">
+          <option value="vamp">The vamp's own</option>
+          <option value="medium swing">Swing</option>
+          <option value="bossa">Bossa nova</option>
+          <option value="funk">Funk</option>
+          <option value="gospel">Gospel</option>
+          <option value="slow blues">12/8 slow blues</option>
+          <option value="country">Country two-beat</option>
+          <option value="shuffle">Shuffle</option>
+          <option value="reggae">Reggae</option>
+          <option value="rock">Rock</option>
+          <option value="cha-cha">Cha-cha</option>
+          <option value="motown">Motown</option>
+          <option value="fusion">Jazz fusion</option>
+          <option value="blues">Blues shuffle (boogie bass)</option>
+        </select>
+      </label>
+      <label
+        ><span class="lab-label">Key order</span>
+        <select id="order">
+          <option value="fourths">Cycle of fourths</option>
+          <option value="fifths">Cycle of fifths</option>
+          <option value="chromatic">Up in half steps</option>
+          <option value="random">Random</option>
+          <option value="stay">Stay in one key</option>
+        </select>
+      </label>
+      <label
+        ><span class="lab-label">Each key</span>
+        <select id="times">
+          <option value="1">Once through</option>
+          <option value="2">Twice through</option>
+          <option value="4">Four times</option>
+        </select>
+      </label>
+      <label
+        ><span class="lab-label">Starting key</span>
+        <select id="start">
+          <option value="C">C</option>
+          <option value="Db">D♭</option>
+          <option value="D">D</option>
+          <option value="Eb">E♭</option>
+          <option value="E">E</option>
+          <option value="F">F</option>
+          <option value="Gb">G♭</option>
+          <option value="G">G</option>
+          <option value="Ab">A♭</option>
+          <option value="A">A</option>
+          <option value="Bb">B♭</option>
+          <option value="B">B</option>
+        </select>
+      </label>
+      <label
+        ><span class="lab-label">Show the scale on</span>
+        <select id="show">
+          <option value="keyboard">Keyboard</option>
+          <option value="fretboard">Guitar fretboard</option>
+          <option value="none">Nothing (by ear)</option>
+        </select>
+      </label>
+      <label
+        ><input type="checkbox" id="pentatonic" /> Simpler scale
+        (pentatonic)</label
+      >
+    </div>
+  </details>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  // Each vamp written in C, one chord a bar, with the scale it suggests, a pentatonic for
+  // beginners, and the groove the band plays.
+  const VAMPS = {
+    blues: {
+      chords: [
+        "C7",
+        "F7",
+        "C7",
+        "C7",
+        "F7",
+        "F7",
+        "C7",
+        "C7",
+        "G7",
+        "F7",
+        "C7",
+        "G7",
+      ],
+      scale: "blues",
+      simple: "minor pentatonic",
+      groove: "shuffle",
+      comping: "shuffle",
+      bass: "boogie",
+    },
+    "ii-V-I": {
+      chords: ["Dm7", "G7", "Cmaj7", "Cmaj7"],
+      scale: "major",
+      simple: "major pentatonic",
+      groove: "swing",
+      comping: "charleston",
+      bass: "walking",
+    },
+    dorian: {
+      chords: ["Cm7", "F7"],
+      scale: "dorian",
+      simple: "minor pentatonic",
+      groove: "funk",
+      comping: "funk",
+      bass: "funk",
+    },
+    rock: {
+      chords: ["C", "Bb", "F", "C"],
+      scale: "mixolydian",
+      simple: "major pentatonic",
+      groove: "rock",
+      comping: "pulse",
+      bass: "roots",
+    },
+    pop: {
+      chords: ["C", "G", "Am", "F"],
+      scale: "major",
+      simple: "major pentatonic",
+      groove: "pop",
+      comping: "anticipation",
+      bass: "roots",
+    },
+    minor: {
+      chords: ["Cm", "Ab", "Bb", "Cm"],
+      scale: "aeolian",
+      simple: "minor pentatonic",
+      groove: "hip-hop",
+      comping: "sustain",
+      bass: "roots",
+    },
+    fusion: {
+      chords: ["Cm9", "F13"],
+      scale: "dorian",
+      simple: "minor pentatonic",
+      groove: "fusion",
+      comping: "fusion",
+      bass: "funk",
+    },
+  };
+  const KEYS = [
+    "C",
+    "Db",
+    "D",
+    "Eb",
+    "E",
+    "F",
+    "Gb",
+    "G",
+    "Ab",
+    "A",
+    "Bb",
+    "B",
+  ];
+  // Minor keys are named the way musicians write them (C♯ minor, not D♭ minor).
+  const MINOR_KEYS = [
+    "C",
+    "C#",
+    "D",
+    "Eb",
+    "E",
+    "F",
+    "F#",
+    "G",
+    "G#",
+    "A",
+    "Bb",
+    "B",
+  ];
+  const SHOW = (name) => name.replace(/b/g, "♭").replace(/#/g, "♯");
+  const select = {
+    vamp: $("vamp"),
+    feel: $("feel"),
+    order: $("order"),
+    times: $("times"),
+    start: $("start"),
+    show: $("show"),
+  };
+
+  let keys = ["C"]; // the keys in playing order, from the starting key
+  let band = null,
+    view = null;
+  let shownKey = null,
+    currentIndex = 0;
+  // This session: how many keys were played through, and for how long.
+  const visited = new Set();
+  let barsPlayed = 0;
+
+  const vamp = () => VAMPS[select.vamp.value];
+  const barsPerKey = () => vamp().chords.length * Number(select.times.value);
+  const scaleName = () =>
+    $("pentatonic").checked ? vamp().simple : vamp().scale;
+  const isMinor = () =>
+    ["dorian", "minor", "fusion"].includes(select.vamp.value);
+  /** A key's name for this vamp: flats for major keys, the usual spelling for minor ones. */
+  const keyName = (key) =>
+    (isMinor() ? MINOR_KEYS : KEYS)[lab.theory.Note.chroma(key)];
+  const preferences = () => ({
+    ...Object.fromEntries(
+      Object.entries(select).map(([k, el]) => [k, el.value]),
+    ),
+    pentatonic: $("pentatonic").checked,
+    bpm: lab.clock.bpm,
+  });
+  // A tempo change is saved as it happens (once the − / + hold settles), so a reload keeps it.
+  let tempoSave = 0;
+  document.querySelector("lab-tempo").addEventListener("change", () => {
+    window.clearTimeout(tempoSave);
+    tempoSave = window.setTimeout(() => {
+      lab.save(preferences());
+    }, 400);
+  });
+
+  lab.load().then((saved) => {
+    const start = lab.settings.preset
+      ? lab.settings.values
+      : { ...lab.settings.values, ...saved };
+    for (const [key, element] of Object.entries(select)) {
+      element.value = start[key];
+      if (!element.value) element.value = lab.settings.values[key];
+    }
+    $("pentatonic").checked = Boolean(start.pentatonic);
+    lab.clock.bpm = start.bpm;
+    build();
+  });
+
+  /** The keys in order from the starting key. Random is shuffled once each time play starts. */
+  function keyOrder() {
+    const from = KEYS.indexOf(select.start.value);
+    const step = { fourths: 5, fifths: 7, chromatic: 1 }[select.order.value];
+    if (select.order.value === "stay") return [keyName(select.start.value)];
+    if (select.order.value === "random")
+      return [
+        select.start.value,
+        ...lab.random.shuffle(KEYS.filter((k) => k !== select.start.value)),
+      ].map(keyName);
+    return Array.from({ length: 12 }, (_, i) =>
+      keyName(KEYS[(from + i * step) % 12]),
+    );
+  }
+
+  /** The whole jam as one chord list: the vamp in each key, so the band changes key exactly on the bar. */
+  function chordList() {
+    return keys.flatMap((key) => {
+      // Move each root by the interval from C to the key, so chords are spelled in that key (B♭ → E♭ in F).
+      const interval = lab.theory.Interval.distance("C", key);
+      const once = vamp().chords.map((symbol) =>
+        symbol.replace(/^[A-G][b#]?/, (root) =>
+          lab.theory.Note.simplify(lab.theory.Note.transpose(root, interval)),
+        ),
+      );
+      return Array.from(
+        { length: Number(select.times.value) },
+        () => once,
+      ).flat();
+    });
+  }
+
+  function build() {
+    keys = keyOrder();
+    // The vamp's own groove, or a style from lab.patterns.styles (groove, comping and bass together).
+    const feel =
+      select.feel.value === "vamp"
+        ? { groove: vamp().groove, comping: vamp().comping, bass: vamp().bass }
+        : { style: select.feel.value };
+    const options = {
+      chords: chordList(),
+      barsPerChord: 1,
+      ...feel,
+      instrument: "electric-piano",
+    };
+    try {
+      if (band) band.set(options);
+      else band = lab.band(options);
+      $("error").textContent = "";
+    } catch (error) {
+      $("error").textContent = error.message;
+    }
+    drawView();
+    showKey(0);
+    drawOrder(0);
+    $("coming").textContent = "Press play: one bar of count-in, then the band.";
+    $("chord").textContent = "–";
+  }
+
+  function drawView() {
+    const kind = select.show.value;
+    if (kind === "none") {
+      $("view").replaceChildren();
+      view = null;
+      return;
+    }
+    view = document.createElement(
+      kind === "keyboard" ? "lab-keyboard" : "lab-fretboard",
+    );
+    // Phones: one octave (every octave shows the same scale), so the keys are big enough without octave buttons.
+    const narrow = matchMedia("(max-width: 520px)").matches;
+    if (kind === "keyboard") {
+      view.setAttribute("from", narrow ? "C4" : "C3");
+      view.setAttribute("to", narrow ? "B4" : "B5");
+      view.setAttribute("labels", "all");
+    } else view.setAttribute("frets", "12");
+    $("view").replaceChildren(view);
+    shownKey = null;
+  }
+
+  /** Show key number `index`: its name, scale notes, and the scale on the keyboard or neck. */
+  function showKey(index) {
+    currentIndex = index % keys.length;
+    const key = keys[currentIndex];
+    if (key === shownKey) return;
+    shownKey = key;
+    // Simplified, so a flat key's blues scale reads A rather than B𝄫.
+    const notes = lab.theory.Scale.get(`${key} ${scaleName()}`).notes.map((n) =>
+      lab.theory.Note.simplify(n),
+    );
+    $("key").textContent = `${SHOW(key)}${isMinor() ? "m" : ""}`;
+    $("scale").textContent =
+      `${SHOW(key)} ${scaleName()}: ${notes.map(SHOW).join(" ")}`;
+    if (view) {
+      // The element may still be drawing itself; mark it on the next frame.
+      requestAnimationFrame(() => {
+        view.clear();
+        if (view.tagName === "LAB-KEYBOARD") {
+          view.highlight(notes, "hint");
+          view.highlight(key, "active");
+        } else {
+          view.mark(notes, "hint");
+          view.mark(key, "active");
+        }
+      });
+    }
+  }
+
+  function drawOrder(index) {
+    $("order-row").replaceChildren(
+      ...keys.map((key, i) => {
+        const chip = document.createElement("span");
+        chip.textContent = SHOW(key);
+        chip.className =
+          i === index % keys.length
+            ? "current"
+            : i < index % keys.length
+              ? "done"
+              : "";
+        return chip;
+      }),
+    );
+  }
+
+  for (const [key, element] of Object.entries(select)) {
+    element.addEventListener("change", () => {
+      // A new vamp or key order rebuilds the jam; changing it while playing starts again from the count-in.
+      if (lab.clock.running && key !== "show") lab.clock.stop();
+      if (key === "show") {
+        drawView();
+        showKey(currentIndex);
+      } else build();
+      lab.save(preferences());
+    });
+  }
+  $("pentatonic").addEventListener("change", () => {
+    shownKey = null;
+    showKey(currentIndex);
+    lab.save(preferences());
+  });
+
+  function report() {
+    const minutes =
+      Math.round(
+        ((barsPlayed * lab.clock.meter.beats * 60) / lab.clock.bpm / 60) * 10,
+      ) / 10;
+    lab.result({
+      summary: `Improvised over the ${select.vamp.selectedOptions[0].textContent} in ${visited.size} ${visited.size === 1 ? "key" : "keys"}, ${minutes} minutes at ${lab.clock.bpm} BPM`,
+      reps: visited.size,
+      measurements: {
+        keys: visited.size,
+        minutes: minutes,
+        BPM: lab.clock.bpm,
+      },
+    });
+  }
+
+  lab.clock.on("start", () => {
+    // A random order is new every time.
+    if (select.order.value === "random") build();
+  });
+
+  // The count-in, beat by beat, so it's clear the band is about to come in.
+  lab.clock.onBeat(
+    ({ beat, countingIn, ui }) => {
+      if (countingIn)
+        ui(() => {
+          $("coming").textContent = `Count-in: ${beat + 1}`;
+        });
+    },
+    { duringCountIn: true },
+  );
+  lab.clock.onBeat(({ bar, beat, countingIn, ui }) => {
+    if (countingIn || beat !== 0) return;
+    const per = barsPerKey();
+    const index = Math.floor(bar / per) % keys.length;
+    const left = per - (bar % per);
+    const nextKey = keys[(index + 1) % keys.length];
+    barsPlayed += 1;
+    ui(() => {
+      showKey(index);
+      $("chord").textContent = SHOW(band.chordAt(bar));
+      if (bar % per === 0) {
+        drawOrder(index);
+        visited.add(keys[index]);
+        report();
+      }
+      const coming = $("coming");
+      if (keys.length === 1)
+        coming.textContent = `Bar ${(bar % per) + 1} of ${per}`;
+      else
+        coming.textContent =
+          left === 1
+            ? `Next bar: ${SHOW(nextKey)}`
+            : `${SHOW(nextKey)} in ${left} bars`;
+      coming.classList.toggle("soon", keys.length > 1 && left <= 2);
+    });
+  });
+
+  lab.clock.on("stop", () => {
+    $("coming").textContent = "Press play: one bar of count-in, then the band.";
+    $("coming").classList.remove("soon");
+    $("chord").textContent = "–";
+    showKey(0);
+    drawOrder(0);
+    lab.save(preferences());
+  });
+</script>

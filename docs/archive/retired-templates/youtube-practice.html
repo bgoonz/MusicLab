@@ -1,0 +1,75 @@
+<script type="application/lab-manifest">
+{
+  "id": "youtube-practice",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "YouTube Passage Practice",
+  "description": "Practice along with a YouTube video or focus on a passage. Set the start and end times and count your repetitions.",
+  "category": "Play-along",
+  "instructions": "Paste a video link and load it. Enter a start and end or mark them while watching. Use Play passage with Repeat to drill it at your chosen speed, and mark your finished reps.",
+  "permissions": ["youtube"],
+  "settings": [
+    { "key": "video", "label": "YouTube link or video ID", "type": "text", "default": "" },
+    { "key": "start", "label": "Start", "type": "number", "default": 0, "min": 0, "max": 86400, "step": 0.01, "unit": "s" },
+    { "key": "end", "label": "End (0 = whole remainder)", "type": "number", "default": 0, "min": 0, "max": 86400, "step": 0.01, "unit": "s" }
+  ]
+}
+</script>
+
+<style>
+  .video-link { display: grid; gap: 4px; }
+  input[type="number"] { width: 8ch; }
+  #message:empty { display: none; }
+</style>
+
+<div class="lab-card lab-stack">
+  <label class="video-link">YouTube link or video ID
+    <input id="video" type="text" maxlength="2048" placeholder="https://youtu.be/…" />
+  </label>
+  <div class="lab-row">
+    <label>Start (s) <input id="start" type="number" value="0" min="0" max="86400" step="any" /></label>
+    <label>End (s) <input id="end" type="number" min="0" max="86400" step="any" placeholder="Optional" /></label>
+  </div>
+  <div class="lab-row">
+    <button id="prepare" class="lab-primary" type="button">Prepare video</button>
+    <button id="rep" type="button" disabled>Mark rep</button>
+    <output id="reps" aria-live="polite">0 reps</output>
+  </div>
+  <p id="message" role="status"></p>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let reps = 0;
+
+  async function prepare(save) {
+    const video = lab.youtube.videoId($("video").value);
+    const start = Number($("start").value);
+    const end = Number($("end").value);
+    await lab.youtube.show(video ?? "", { start: start || undefined, end: end || undefined });
+    $("rep").disabled = false;
+    $("message").textContent = "";
+    if (save) await lab.save({ video, start, end });
+  }
+
+  function showError(error) {
+    $("message").textContent = error.message;
+  }
+
+  $("prepare").addEventListener("click", () => prepare(true).catch(showError));
+  $("rep").addEventListener("click", () => {
+    reps += 1;
+    const summary = reps === 1 ? "1 rep" : reps + " reps";
+    $("reps").textContent = summary;
+    lab.result({ reps, summary });
+  });
+
+  (async () => {
+    const values = lab.settings.preset ? lab.settings.values : await lab.load();
+    if (!values?.video || $("video").value) return;
+    $("video").value = values.video;
+    $("start").value = values.start ?? 0;
+    $("end").value = values.end || "";
+    await prepare(false);
+  })().catch(showError);
+</script>

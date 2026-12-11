@@ -1,0 +1,370 @@
+<script type="application/lab-manifest">
+  {
+    "id": "accidental-helper",
+    "version": 3,
+    "sdkVersion": "0",
+    "title": "Accidental Helper",
+    "description": "Given a note and a key, say whether you write a sharp, a flat, a natural, or no sign at all.",
+    "category": "Theory",
+    "instructions": "Read the key and the note, then pick the sign the staff needs: sharp, flat, natural, or no sign when the key signature already spells it that way. Look at the staff and play the note; after a miss, press Next when you're ready.",
+    "review": true,
+    "settings": [
+      { "key": "keys", "label": "Keys", "type": "select", "default": "major", "options": [{ "value": "major", "label": "Major" }, { "value": "minor", "label": "Minor" }, { "value": "both", "label": "Major and minor" }] }
+    ]
+  }
+</script>
+
+<style>
+  .helper {
+    display: grid;
+    gap: var(--lab-space-4);
+  }
+  .question {
+    display: grid;
+    justify-items: center;
+    gap: var(--lab-space-1);
+    text-align: center;
+  }
+  #answers {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #answers > button {
+    font-size: var(--lab-text-lg);
+  }
+  .staff-card {
+    display: grid;
+    place-items: center;
+    min-height: 120px;
+  }
+  lab-staff {
+    width: min(280px, 100%);
+  }
+  @media (max-width: 560px) {
+    #answers {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  /* Phones: one screen, with room kept for the staff that shows the answer. */
+  @media (max-width: 520px) {
+    .helper {
+      gap: 8px;
+    }
+    .question {
+      gap: 0;
+    }
+    .question .lab-readout {
+      line-height: 1.05;
+    }
+    #answers {
+      gap: 8px;
+    }
+    /* Tall enough for the staff that shows the answer, so nothing moves when it appears. */
+    .staff-card {
+      min-height: 100px;
+      padding: 4px 8px;
+    }
+    /* Keys waits in the Settings panel; the streak stands alone on its line. */
+    .helper > .lab-row:first-child {
+      justify-content: center !important;
+    }
+  }
+</style>
+
+<div class="helper">
+  <div class="lab-row" style="justify-content: space-between; flex-wrap: wrap">
+    <label class="lab-row" style="gap: 6px" data-lab-settings
+      >Keys
+      <select id="keys">
+        <option value="major">Major</option>
+        <option value="minor">Minor</option>
+        <option value="both">Both</option>
+      </select>
+    </label>
+    <span class="tally lab-num"
+      ><span class="lab-label">Streak</span> <strong id="streak">0</strong> ·
+      <span class="lab-label">Best</span> <strong id="best">0</strong></span
+    >
+  </div>
+  <div class="question">
+    <span class="lab-label" id="key">In C major</span>
+    <span class="note lab-readout" id="prompt">F♯</span>
+    <span class="lab-muted" id="hint">What do you write in front of it?</span>
+  </div>
+  <div class="lab-choices" id="answers"></div>
+  <div class="lab-feedback" id="feedback" role="status"></div>
+  <div class="lab-card staff-card">
+    <lab-staff id="staff" clef="treble" scale="1.6" hidden></lab-staff>
+  </div>
+  <div class="lab-row" style="justify-content: center">
+    <button class="lab-primary" id="next" hidden>Next</button
+    ><button id="hear">Hear the note</button>
+  </div>
+  <p class="lab-hint" id="pairHint" role="status"></p>
+</div>
+
+<script>
+  // The line after the quiz's last control (so no button moves) after a wrong answer: what separates the pick from the right answer
+  // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
+  // (the next question). A hint that can't be made is left out.
+  let pairHintFor = null;
+  function showPairHint(make) {
+    let text = "";
+    try {
+      text = make() || "";
+    } catch {
+      text = "";
+    }
+    document.getElementById("pairHint").textContent = text;
+    pairHintFor = text ? document.getElementById("feedback").textContent : null;
+  }
+  new MutationObserver(() => {
+    if (
+      pairHintFor !== null &&
+      document.getElementById("feedback").textContent !== pairHintFor
+    )
+      showPairHint(() => "");
+  }).observe(document.getElementById("feedback"), {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
+  // Phones only: a smaller staff, so the answer fits under the buttons without scrolling.
+  {
+    const phone = matchMedia("(max-width: 520px)");
+    const size = () =>
+      document
+        .getElementById("staff")
+        .setAttribute("scale", phone.matches ? "1.1" : "1.6");
+    if (phone.matches) size();
+    phone.addEventListener("change", size);
+  }
+  const $ = (id) => document.getElementById(id);
+  const LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
+  const MAJOR = ["C", "G", "D", "A", "E", "B", "F", "Bb", "Eb", "Ab"];
+  const MINOR = ["A", "E", "B", "F#", "D", "G", "C", "F"];
+  const CHOICES = [
+    ["sharp", "Sharp"],
+    ["flat", "Flat"],
+    ["natural", "Natural"],
+    ["none", "No sign"],
+  ];
+  const WORDS = {
+    sharp: "a sharp",
+    flat: "a flat",
+    natural: "a natural",
+    none: "no sign",
+  };
+  lab.sound.load("piano");
+
+  const pretty = (name) => name.replace("#", "♯").replace(/b/g, "♭");
+  const keyLabel = (tonic, mode) => `${pretty(tonic)} ${mode}`;
+
+  let keys = "major";
+  let configured = false;
+  let current = null,
+    streak = 0,
+    best = 0,
+    answered = false;
+  let attempts = 0,
+    correct = 0;
+  const missed = new Map();
+  let lastItem = null;
+  const REVIEW = lab.review;
+
+  function itemLabel(q) {
+    return `${pretty(q.written)} in ${q.label}`;
+  }
+
+  // The sign on the staff, not the note's name: F♯ in G major needs no sign, F in G major needs a natural.
+  function signFor(keyAbc, letter, acc) {
+    const signature = lab.notation.keySignature(keyAbc)[letter] ?? "";
+    if (acc === signature) return "none";
+    if (acc === "#") return "sharp";
+    if (acc === "b") return "flat";
+    return "natural";
+  }
+
+  function makeQuestion(tonic, mode) {
+    const keyAbc = mode === "minor" ? `${tonic}m` : tonic;
+    const letter = lab.random.pick(LETTERS);
+    const signature = lab.notation.keySignature(keyAbc)[letter] ?? "";
+    const kinds = ["none"];
+    if (signature !== "") kinds.push("natural");
+    if (signature !== "#") kinds.push("sharp");
+    if (signature !== "b") kinds.push("flat");
+    const answer = lab.random.pick(kinds);
+    const acc =
+      answer === "none"
+        ? signature
+        : answer === "sharp"
+          ? "#"
+          : answer === "flat"
+            ? "b"
+            : "";
+    const written = `${letter}${acc}`;
+    return {
+      tonic,
+      mode,
+      keyAbc,
+      label: keyLabel(tonic, mode),
+      written,
+      pitch: `${written}4`,
+      answer,
+    };
+  }
+
+  function pool() {
+    const modes = keys === "both" ? ["major", "minor"] : [keys];
+    const items = [];
+    for (const mode of modes) {
+      for (const tonic of mode === "major" ? MAJOR : MINOR)
+        items.push({ tonic, mode });
+    }
+    return items;
+  }
+
+  function next() {
+    const review = REVIEW.filter((item) => item !== lastItem);
+    let made = null;
+    if (review.length && lab.random.chance(0.5)) {
+      const wanted = lab.random.pick(review);
+      for (
+        let tries = 0;
+        tries < 24 && (!made || itemLabel(made) !== wanted);
+        tries++
+      ) {
+        const place = lab.random.pick(pool());
+        made = makeQuestion(place.tonic, place.mode);
+      }
+    }
+    if (!made) {
+      const place = lab.random.pick(pool());
+      made = makeQuestion(place.tonic, place.mode);
+    }
+    for (
+      let tries = 0;
+      tries < 5 && lastItem && itemLabel(made) === lastItem;
+      tries++
+    ) {
+      const place = lab.random.pick(pool());
+      made = makeQuestion(place.tonic, place.mode);
+    }
+    current = made;
+    lastItem = itemLabel(made);
+    answered = false;
+    $("key").textContent = `In ${current.label}`;
+    $("prompt").textContent = pretty(current.written);
+    $("hint").textContent = "What do you write in front of it?";
+    $("feedback").textContent = "";
+    $("feedback").className = "lab-feedback";
+    $("staff").hidden = true;
+    $("next").hidden = true;
+    const host = $("answers");
+    host.replaceChildren(
+      ...CHOICES.map(([value, label]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.onclick = () => answer(button, value);
+        return button;
+      }),
+    );
+  }
+
+  function play() {
+    if (current) lab.sound.note(current.pitch, "4n");
+  }
+
+  function showStaff() {
+    const staff = $("staff");
+    staff.hidden = false;
+    staff.setAttribute("key", current.keyAbc);
+    staff.show(current.pitch);
+  }
+
+  function answer(button, value) {
+    if (answered || !current) return;
+    answered = true;
+    attempts++;
+    const ok = value === current.answer;
+    const rightLabel = CHOICES.find(([id]) => id === current.answer)[1];
+    if (ok) {
+      correct++;
+      streak++;
+      best = Math.max(best, streak);
+      button.classList.add("lab-correct");
+      button.setAttribute("aria-label", `${button.textContent}: Correct`);
+      $("feedback").textContent =
+        `✓ ${pretty(current.written)} in ${current.label}: ${WORDS[current.answer]}.`;
+      $("feedback").className = "lab-feedback lab-good";
+    } else {
+      streak = 0;
+      button.classList.add("lab-wrong");
+      button.setAttribute("aria-label", `${button.textContent}: Wrong`);
+      for (const other of $("answers").children)
+        if (other.textContent === rightLabel)
+          other.classList.add("lab-correct");
+      $("feedback").textContent =
+        `✗ ${pretty(current.written)} in ${current.label} takes ${WORDS[current.answer]}.`;
+      $("feedback").className = "lab-feedback lab-bad";
+      showPairHint(() =>
+        lab.theory.hint.accidental(current.answer, value, {
+          note: current.written,
+          key: `${current.tonic} ${current.mode}`,
+        }),
+      );
+      missed.set(itemLabel(current), (missed.get(itemLabel(current)) ?? 0) + 1);
+    }
+    lab.announce($("feedback").textContent);
+    $("streak").textContent = streak;
+    $("best").textContent = best;
+    showStaff();
+    play();
+    report();
+    persist();
+    // A right answer moves on; after a wrong one the explanation stays until Next.
+    if (ok) setTimeout(next, 1400);
+    else {
+      $("next").hidden = false;
+      $("next").focus();
+    }
+  }
+
+  function report() {
+    lab.result({
+      summary: `${correct} of ${attempts} accidentals, best streak ${best}`,
+      attempts,
+      correct,
+      measurements: { "best streak": best },
+      missed: [...missed.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([label]) => label)
+        .slice(0, 30),
+    });
+  }
+
+  const persist = () => lab.save({ best, keys });
+
+  $("hear").onclick = play;
+  $("next").onclick = next;
+  $("keys").addEventListener("change", () => {
+    configured = true;
+    keys = $("keys").value;
+    persist();
+    next();
+  });
+
+  lab.load().then((saved) => {
+    if (configured) return;
+    const start = lab.settings.preset
+      ? lab.settings.values
+      : { ...lab.settings.values, ...(saved ?? {}) };
+    keys = ["major", "minor", "both"].includes(start.keys)
+      ? start.keys
+      : "major";
+    best = Number(saved?.best ?? 0);
+    $("keys").value = keys;
+    $("best").textContent = best;
+    next();
+  });
+</script>

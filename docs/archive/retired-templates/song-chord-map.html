@@ -1,0 +1,264 @@
+<script type="application/lab-manifest">
+  {
+    "id": "song-chord-map",
+    "version": 3,
+    "sdkVersion": "0",
+    "title": "Song Chord Map",
+    "permissions": ["media"],
+    "category": "Ear training",
+    "description": "Build a playable chord chart from a passage in your own recording. Follow the changes as it plays or tap a chord to jump back.",
+    "instructions": "Open a recording from your device, choose a passage of up to 90 seconds in the player and press Find chords. Play to follow the estimated chords (blank where it isn't sure), or tap a chord to jump back to that change. Use the player's speed, loop and transpose as you practice: the chord names move with the key.",
+    "settings": [
+      { "key": "speed", "label": "Playback speed", "type": "number", "default": 100, "min": 25, "max": 200, "step": 5, "unit": "%" },
+      { "key": "transpose", "label": "Shift the key", "type": "number", "default": 0, "min": -12, "max": 12, "step": 1, "unit": "semitones", "help": "Moves the recording and the chord names together" },
+      { "key": "loop", "label": "Loop the passage", "type": "boolean", "default": true }
+    ]
+  }
+</script>
+<style>
+  .song-map {
+    display: grid;
+    gap: var(--lab-space-3);
+    min-width: 0;
+  }
+  .song-map p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .song-map lab-lanes {
+    min-width: 0;
+  }
+  #status:empty {
+    display: none;
+  }
+  #changes {
+    display: flex;
+    gap: var(--lab-space-1h);
+    flex-wrap: wrap;
+  }
+  #changes button {
+    display: grid;
+    gap: var(--lab-space-0);
+    min-width: 64px;
+  }
+  #changes small {
+    color: var(--lab-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  #changes [aria-current="true"] {
+    border-color: var(--lab-accent);
+  }
+  /* Phones: before a recording is open, its one action is a full-width button. */
+  @media (max-width: 520px) {
+    #open {
+      flex: 1 1 100%;
+    }
+  }
+  /* Phones, once there's a chart: Find chords beside Open, and the changes in one row that scrolls sideways
+     (following the one playing) instead of a wall of buttons pushing the page down under the player. */
+  @media (max-width: 520px) {
+    .song-map {
+      gap: 8px;
+    }
+    .lab-row:has(#find:not([hidden])) {
+      flex-wrap: nowrap;
+    }
+    .lab-row:has(#find:not([hidden])) > button {
+      flex: 1 1 0;
+      min-width: 0;
+      padding-inline: 8px;
+    }
+    #changes {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: thin;
+      padding-bottom: 2px;
+    }
+    #changes button {
+      flex: none;
+      min-width: 56px;
+      padding: 4px 10px;
+    }
+  }
+</style>
+<section class="lab-card song-map">
+  <div class="lab-row">
+    <button id="open" class="lab-primary">Open a recording</button>
+    <button id="find" hidden>Find chords</button>
+  </div>
+  <p id="file" class="lab-muted">Choose a recording from your device.</p>
+  <p id="status" role="status"></p>
+  <lab-lanes source="media" id="timeline" hidden></lab-lanes>
+  <div id="changes" aria-label="Chord changes"></div>
+</section>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let state = lab.media.state;
+  let chart = [];
+  let busy = false;
+  let revision = 0;
+  let current = -1;
+  // A routine's preset wins; otherwise the speed and key the musician last used.
+  let start = lab.settings.values;
+  lab.load().then((saved) => {
+    if (!lab.settings.preset && saved)
+      start = { ...lab.settings.values, ...saved };
+  });
+
+  const NAMES = [
+    "C",
+    "Db",
+    "D",
+    "Eb",
+    "E",
+    "F",
+    "F#",
+    "G",
+    "Ab",
+    "A",
+    "Bb",
+    "B",
+  ];
+  /** A chart item's symbol in the player's key: chordTimeline gives the root, quality and bass apart. */
+  function displayName(item) {
+    const shift = (pc) => NAMES[(((pc + state.transpose) % 12) + 12) % 12];
+    return (
+      shift(item.root) +
+      item.quality +
+      (item.bass === null ? "" : "/" + shift(item.bass))
+    );
+  }
+  function draw() {
+    current = -1;
+    const items = chart.map((item) => ({ ...item, text: displayName(item) }));
+    $("timeline").hidden = !items.length;
+    $("timeline").show([{ name: "Chords", items }]);
+    $("changes").replaceChildren(
+      ...items.map((item) => {
+        const button = document.createElement("button");
+        const time = document.createElement("small");
+        time.textContent =
+          Math.floor(item.time / 60) +
+          ":" +
+          (item.time % 60).toFixed(1).padStart(4, "0");
+        button.append(item.text, time);
+        button.onclick = () =>
+          lab.media.seek(item.time).catch((error) => {
+            $("status").textContent = error.message;
+          });
+        return button;
+      }),
+    );
+    follow();
+  }
+  function follow() {
+    const index = chart.findIndex(
+      (item) => item.time <= state.time && state.time < item.end,
+    );
+    if (index === current) return;
+    $("changes").children[current]?.removeAttribute("aria-current");
+    $("changes").children[index]?.setAttribute("aria-current", "true");
+    current = index;
+    // On a phone the changes are one sideways row: bring the one playing into it (the row only, not the page).
+    const row = $("changes"),
+      now = row.children[index];
+    if (now && row.scrollWidth > row.clientWidth) {
+      const left = now.offsetLeft - row.offsetLeft;
+      if (
+        left < row.scrollLeft ||
+        left + now.offsetWidth > row.scrollLeft + row.clientWidth
+      )
+        row.scrollTo({ left: Math.max(0, left - 8), behavior: "smooth" });
+    }
+  }
+  lab.media.onChange((next) => {
+    const changed =
+      next.loaded !== state.loaded ||
+      next.name !== state.name ||
+      next.duration !== state.duration;
+    const shifted = next.transpose !== state.transpose;
+    const rangeChanged = next.start !== state.start || next.end !== state.end;
+    if (
+      next.loaded &&
+      (next.rate !== state.rate || next.transpose !== state.transpose)
+    ) {
+      lab.save({
+        speed: Math.round(next.rate * 100),
+        transpose: next.transpose,
+        loop: next.loop,
+      });
+    }
+    state = next;
+    if (changed || rangeChanged) {
+      revision++;
+      busy = false;
+      chart = [];
+      $("status").textContent = state.loaded
+        ? "Choose a passage of up to 90 seconds, then find its chords."
+        : "";
+    }
+    if (changed || rangeChanged || shifted) draw();
+    else follow();
+    // Before a file: Open a recording is the one thing to press. Once it's open, Find chords takes over.
+    $("find").hidden = !state.loaded;
+    $("find").disabled = !state.loaded || busy;
+    $("find").classList.toggle("lab-primary", state.loaded);
+    $("open").classList.toggle("lab-primary", !state.loaded);
+    $("file").textContent = state.loaded
+      ? state.name
+      : "Choose a recording from your device.";
+  });
+  $("open").onclick = () =>
+    lab.media
+      .offer({
+        prompt: "Choose a recording for your chord map",
+        kind: "any",
+        rate: Number(start.speed) / 100,
+        transpose: Number(start.transpose),
+        loop: Boolean(start.loop),
+      })
+      .catch((error) => {
+        $("status").textContent = error.message;
+      });
+  $("find").onclick = async () => {
+    if (busy || !state.loaded) return;
+    if (state.end - state.start > 90) {
+      $("status").textContent =
+        "Shorten the passage in the player to 90 seconds or less.";
+      return;
+    }
+    const request = ++revision;
+    busy = true;
+    $("find").disabled = true;
+    $("status").textContent = "Finding chords in the passage…";
+    try {
+      const result = await lab.media.transcribe({
+        from: state.start,
+        to: state.end,
+      });
+      if (request !== revision) return;
+      chart = lab.theory.chordTimeline(result.notes);
+      draw();
+      $("status").textContent = chart.length
+        ? "Play to follow the chord estimates, or tap a change to jump there."
+        : "No clear chords here. Try a passage with sustained guitar or keys.";
+      if (chart.length) {
+        lab.result({
+          summary: `${chart.length} chord changes in ${state.name}: ${chart
+            .slice(0, 12)
+            .map((item) => displayName(item))
+            .join(" ")}`.slice(0, 200),
+          reps: chart.length,
+        });
+      }
+    } catch (error) {
+      if (request === revision) $("status").textContent = error.message;
+    } finally {
+      if (request === revision) {
+        busy = false;
+        $("find").disabled = !state.loaded;
+      }
+    }
+  };
+</script>

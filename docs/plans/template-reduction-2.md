@@ -64,6 +64,8 @@ brings that back too, where the old data still exists.
 - A template's manifest `version` goes up by 1 whenever its file changes.
 - Limits: 16 settings (Task 8 raises this), description ≤ 300 characters, instructions ≤ 1000,
   labels ≤ 60, file ≤ 256,000 bytes.
+- Each retired file is first copied to `docs/archive/retired-templates/` with a row in its README
+  ([rules.md](../rules.md#retiring-a-template)).
 - Each retired file goes through "The checklist for taking one template out" in
   [template-reduction.md](../archive/archive-template-reduction.md#the-checklist-for-taking-one-template-out), as
   **retired** (`RETIRED_TEMPLATES`), never removed.

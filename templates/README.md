@@ -104,6 +104,13 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
    with no errors or warnings. Add an interaction test to `tests/e2e/templates.spec.ts` if
    it has behaviour worth protecting.
 
+## Retiring a template
+
+Copy its last version to [docs/archive/retired-templates/](../docs/archive/retired-templates/README.md)
+and add a row there, in the same commit as the `git rm`. Nothing is thrown away
+([rules.md](../docs/rules.md#retiring-a-template)). The rest of the checklist is in
+[the template reduction archive](../docs/archive/archive-template-reduction.md#the-checklist-for-taking-one-template-out).
+
 ## Improving a template
 
 Raise the manifest's `"version"` when a change is worth offering to people who saved a copy (a fix,

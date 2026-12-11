@@ -95,6 +95,8 @@ real failure; fix it or write it under Notes.
 Every cut, removal or merge below uses this same checklist. `<file>` is the template leaving,
 `<slug>` its slug, `<dest>` the address old links go to (given per template in each task).
 
+0. Keep a copy first: `cp templates/<file>.html docs/archive/retired-templates/` and add its row to that
+   folder's README ([rules.md](../rules.md#retiring-a-template); added 11 December, Bryan).
 1. `git rm templates/<file>.html` (and `templates/<file>.test.ts` if there is one).
 2. `apps/web/src/library/templates.ts`: add `"<file>"` to `REMOVED_TEMPLATES` (with a
    `// 10 December 2026, Bryan` comment), **or** add `"<file>": "<survivor>"` to `RETIRED_TEMPLATES`.
@@ -126,7 +128,7 @@ Every cut, removal or merge below uses this same checklist. `<file>` is the temp
     about shared behaviour and only used this template as its example, point it at another template
     that has the same feature instead of deleting it.
 
-Don't touch `docs/history/`, `docs/archive/` or old dated plans: they record the past.
+Don't touch `docs/history/`, `docs/archive/` or old dated plans: they record the past. The one exception is adding the retired copy to `docs/archive/retired-templates/` (step 0).
 
 ---
 

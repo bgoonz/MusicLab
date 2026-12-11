@@ -140,6 +140,16 @@ Change a rule only when Bryan decides one, and say so in the handoff log.
 - **After a deploy,** check the live `/deploy-meta.json` (app), the Worker's `GET /deploy-meta` or the
   sandbox's `deploy-meta.json`, and record the commits and versions in the handoff's Current state and log.
 
+## Retiring a template
+
+**Nothing is thrown away (Bryan, 11 December).** A template that is retired, removed or merged into another is
+first copied, as its last version, to [docs/archive/retired-templates/](archive/retired-templates/README.md)
+(`git show <commit>:templates/<file>.html > docs/archive/retired-templates/<file>.html`), with a row in that
+folder's README: file, title, date, and why. Do it in the same commit as the `git rm`. The same goes for any
+other discarded tool worth a second look, such as AI test builds: put it in its own folder under
+[docs/archive](archive/README.md) as an importable tool file (**Your tools › Import tool file**). Never
+delete those folders without Bryan's OK.
+
 ## Code habits that bit someone
 
 Technical gotchas (Stripe's API version, Workers and `fetch`, `hidden` and `display`, lazy pages, App Check
