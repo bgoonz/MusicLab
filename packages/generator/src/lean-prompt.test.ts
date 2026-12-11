@@ -134,6 +134,12 @@ describe("lean-v1: what a request gets", () => {
       "lab.mic",
     ])
       expect(caps.has(cap)).toBe(true);
+    // Phrases that don't mean what their words do.
+    const typed = requestCapabilities(
+      "I play them with F and J on my computer keyboard, within a target band",
+    );
+    expect(typed.has("lab.midi")).toBe(false);
+    expect(typed.has("lab.band")).toBe(false);
   });
 
   it("gives a new tool the sections its words call for and two or three examples", () => {

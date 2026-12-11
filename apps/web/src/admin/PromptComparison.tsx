@@ -1,5 +1,6 @@
 import type { Firestore } from "firebase/firestore";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router";
 import { useConfirm } from "../app/ConfirmDialog";
 import { classes } from "../app/classes";
 import { useServices } from "../app/services";
@@ -811,9 +812,10 @@ function Score({
 }
 
 /**
- * Publish a tool from the comparison through the normal path: pressing Publish… adds it to your tools
- * (as a copy, so it has a library entry like any published tool), then the usual publish panel opens,
- * with the automatic check, tags and its own Publish button. Nothing is published until you press that.
+ * Keep a tool from the comparison (Bryan, 11 December: "the option to actually add them to my library if I
+ * like them"): Add to my tools saves it as a copy in Your tools. Publish… does the same after asking, then
+ * opens the usual publish panel, with the automatic check, tags and its own Publish button. Nothing is
+ * published until you press that.
  */
 function PublishFromComparison({
   run,
@@ -828,13 +830,34 @@ function PublishFromComparison({
     record: ToolRecord;
     version: ToolVersionRecord;
   } | null>(null);
+  const [publishing, setPublishing] = useState(false);
   const [state, setState] = useState<"idle" | "busy" | "error">("idle");
 
   if (user.isGuest || !result.tool) return null;
 
-  async function start() {
+  async function keep() {
+    if (saved) return saved;
+    setState("busy");
+    try {
+      const kept = await tools.addVersion({
+        tool: asNewTool(result.tool!),
+        label: `From the prompt comparison (${result.fixtureId}, ${result.arm}, ${modelLabel(run.settings.model)})`,
+        kind: "copied",
+        ...(result.usage ? { usage: result.usage } : {}),
+      });
+      setSaved(kept);
+      setState("idle");
+      return kept;
+    } catch {
+      setState("error");
+      return null;
+    }
+  }
+
+  async function publish() {
     const tool = result.tool!;
     if (
+      !saved &&
       !(await confirm({
         title: `Add "${tool.manifest.title}" to your tools?`,
         body: (
@@ -849,36 +872,40 @@ function PublishFromComparison({
       }))
     )
       return;
-    setState("busy");
-    try {
-      setSaved(
-        await tools.addVersion({
-          tool: asNewTool(tool),
-          label: `From the prompt comparison (${result.fixtureId}, ${result.arm}, ${modelLabel(run.settings.model)})`,
-          kind: "copied",
-          ...(result.usage ? { usage: result.usage } : {}),
-        }),
-      );
-      setState("idle");
-    } catch {
-      setState("error");
-    }
+    if (await keep()) setPublishing(true);
   }
 
   return (
     <div className={c("side-publish")}>
       {dialog}
-      {saved ? (
+      {saved && (
+        <span className={c("small")} data-testid="prompt-kept">
+          In your tools: <Link to={`/t/${saved.record.id}`}>open it</Link>.
+        </span>
+      )}
+      {saved && publishing ? (
         <PublishPanel record={saved.record} version={saved.version} />
       ) : (
-        <Button
-          size="sm"
-          data-testid="prompt-publish"
-          disabled={state === "busy"}
-          onClick={() => void start()}
-        >
-          Publish…
-        </Button>
+        <span className={c("row")}>
+          {!saved && (
+            <Button
+              size="sm"
+              data-testid="prompt-keep"
+              disabled={state === "busy"}
+              onClick={() => void keep()}
+            >
+              Add to my tools
+            </Button>
+          )}
+          <Button
+            size="sm"
+            data-testid="prompt-publish"
+            disabled={state === "busy"}
+            onClick={() => void publish()}
+          >
+            Publish…
+          </Button>
+        </span>
       )}
       {state === "error" && (
         <span className={c("error small")}>

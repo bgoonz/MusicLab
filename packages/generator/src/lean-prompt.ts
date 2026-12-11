@@ -71,6 +71,14 @@ export const WORD_CAPABILITIES: Record<string, readonly string[]> = {
   mic: ["lab.mic"],
   microphone: ["lab.mic"],
   sing: ["lab.mic", "lab.analysis", "lab-pitch-trace"],
+  tap: ["lab.score"],
+  timing: ["lab.score", "lab.clock"],
+  early: ["lab.score"],
+  late: ["lab.score"],
+  drift: ["lab.score"],
+  rush: ["lab.score"],
+  even: ["lab.score"],
+  evenness: ["lab.score"],
   singer: ["lab.mic", "lab.analysis"],
   vocal: ["lab.mic", "lab.analysis"],
   voice: ["lab.mic", "lab.analysis"],
@@ -80,7 +88,7 @@ export const WORD_CAPABILITIES: Record<string, readonly string[]> = {
   hum: ["lab.mic"],
   pitch: ["lab.mic", "lab.tuning"],
   intonation: ["lab.mic", "lab.tuning", "lab.analysis"],
-  vibrato: ["lab.mic", "lab.analysis"],
+  vibrato: ["lab.mic", "lab.analysis", "lab-pitch-trace"],
   steady: ["lab.analysis"],
   hold: ["lab.analysis"],
   steadiness: ["lab.analysis"],
@@ -187,7 +195,12 @@ export const WORD_CAPABILITIES: Record<string, readonly string[]> = {
   clef: ["lab.notation"],
   treble: ["lab.notation"],
   notate: ["lab.notation", "lab-staff-input"],
-  dictation: ["lab-staff-input", "lab.notation"],
+  dictation: ["lab-staff-input", "lab.notation", "lab.randomizer"],
+  melody: ["lab.randomizer", "lab.notation"],
+  meter: ["lab.patterns", "lab.clock"],
+  accent: ["lab.patterns"],
+  sticking: ["lab.patterns"],
+  snare: ["lab.patterns"],
   write: ["lab-staff-input"],
   read: ["lab.reading", "lab-score"],
   reading: ["lab.reading", "lab-score"],
@@ -221,9 +234,10 @@ export const WORD_CAPABILITIES: Record<string, readonly string[]> = {
   setlist: ["lab.memory"],
   export: ["lab.export"],
   download: ["lab.export"],
-  pdf: ["lab.export"],
-  print: ["lab.export"],
-  worksheet: ["lab.export"],
+  pdf: ["lab.export", "lab.pdf", "perm:export"],
+  print: ["lab.export", "lab.pdf", "perm:export"],
+  printable: ["lab.export", "lab.pdf", "perm:export"],
+  worksheet: ["lab.export", "lab.pdf", "perm:export"],
   quiz: ["lab.tally", "lab.review"],
   flashcard: ["lab.spaced", "lab.tally"],
   card: ["lab.spaced"],
@@ -256,10 +270,15 @@ function forms(token: string): string[] {
   return [...out];
 }
 
+/** Phrases whose words would mislead WORD_CAPABILITIES ("computer keyboard" isn't MIDI). */
+const NOT_WHAT_THEY_SAY =
+  /\b(?:computer|qwerty|laptop|typing) keyboard\b|\b(?:target|frequency|tolerance|safe|comfort) band\b|\bband of\b|\brubber band\b/g;
+
 /** The capability ids a text asks for, by WORD_CAPABILITIES. */
 export function requestCapabilities(text: string): Set<string> {
   const caps = new Set<string>();
-  for (const token of text.toLowerCase().match(/[a-z][a-z0-9]*/g) ?? [])
+  const plain = text.toLowerCase().replace(NOT_WHAT_THEY_SAY, " ");
+  for (const token of plain.match(/[a-z][a-z0-9]*/g) ?? [])
     for (const form of forms(token))
       for (const cap of WORD_CAPABILITIES[form] ?? []) caps.add(cap);
   return caps;
@@ -383,57 +402,72 @@ export function leanExamples(
   prefer: readonly string[] = [],
 ): TemplateSource[] {
   const request = words(text);
-  const wanted = [...capabilities].map((c) =>
-    c.split(".").slice(0, 2).join("."),
+  // Capabilities at the level templates show them: lab.x, lab-x, perm:x.
+  const wanted = new Set(
+    [...capabilities].map((c) =>
+      c.startsWith("lab.") ? c.split(".").slice(0, 2).join(".") : c,
+    ),
   );
-  const scored = templates.map((t) => {
-    const shows = templateCapabilities(t.source);
-    const covers = wanted.filter((c) => shows.has(c));
-    const match = request.size
+  const candidates = templates.map((t) => ({
+    t,
+    shows: templateCapabilities(t.source),
+    match: request.size
       ? pickScore(request, t, templates)
-      : { score: 0, strong: 0 };
-    return {
-      t,
-      covers,
-      score: covers.length * 3 + match.score,
-      strong: match.strong,
-    };
-  });
+      : { score: 0, strong: 0 },
+  }));
   const picked: TemplateSource[] = [];
+  const covered = new Set<string>();
   let chars = 0;
-  const take = (t: TemplateSource) => {
-    if (picked.includes(t) || picked.length >= LEAN_MAX_EXAMPLES) return;
-    if (chars + t.source.length > LEAN_EXAMPLE_CHARS && picked.length) return;
+  const take = (t: TemplateSource, shows: ReadonlySet<string>) => {
+    if (picked.includes(t) || picked.length >= LEAN_MAX_EXAMPLES) return false;
+    if (chars + t.source.length > LEAN_EXAMPLE_CHARS && picked.length)
+      return false;
     picked.push(t);
     chars += t.source.length;
+    for (const c of shows) covered.add(c);
+    return true;
   };
   for (const file of prefer) {
-    const t = templates.find((x) => x.file === file);
-    if (t) take(t);
+    const found = candidates.find((x) => x.t.file === file);
+    if (found) take(found.t, found.shows);
   }
-  const covered = new Set(
-    picked.flatMap((t) => [...templateCapabilities(t.source)]),
-  );
-  const ranked = scored
-    .filter((s) => s.score > 0)
-    .sort(
-      (a, b) =>
-        b.score - a.score ||
-        a.t.source.length - b.t.source.length ||
-        a.t.file.localeCompare(b.t.file),
-    );
-  for (const s of ranked) {
-    if (picked.length >= LEAN_MAX_EXAMPLES) break;
-    // After the first, only templates that add something not yet shown or match the words well.
-    const adds = s.covers.some((c) => !covered.has(c));
-    if (picked.length && !adds && s.strong < 4) continue;
-    take(s.t);
-    for (const c of templateCapabilities(s.t.source)) covered.add(c);
+  // Greedy: each time, the template that shows the most of what's still missing (three points a
+  // capability), plus how well its name matches the request's words (at most six); smaller files win
+  // ties.
+  while (picked.length < LEAN_MAX_EXAMPLES) {
+    let best: (typeof candidates)[number] | undefined;
+    let bestScore = 0;
+    for (const candidate of candidates) {
+      if (picked.includes(candidate.t)) continue;
+      if (
+        chars + candidate.t.source.length > LEAN_EXAMPLE_CHARS &&
+        picked.length
+      )
+        continue;
+      const adds = [...wanted].filter(
+        (c) => candidate.shows.has(c) && !covered.has(c),
+      ).length;
+      // After the first, a template must add something or match the request's words well.
+      if (picked.length && !adds && candidate.match.strong < 4) continue;
+      // Name matches help choose, but never outweigh showing what the request needs.
+      const score = adds * 3 + Math.min(candidate.match.score, 6);
+      if (
+        score > bestScore ||
+        (score === bestScore &&
+          best &&
+          candidate.t.source.length < best.t.source.length)
+      ) {
+        best = candidate;
+        bestScore = score;
+      }
+    }
+    if (!best || bestScore <= 0) break;
+    take(best.t, best.shows);
   }
   if (!picked.length)
     for (const file of LEAN_DEFAULT_EXAMPLES) {
-      const t = templates.find((x) => x.file === file);
-      if (t) take(t);
+      const found = candidates.find((x) => x.t.file === file);
+      if (found) take(found.t, found.shows);
     }
   return picked;
 }

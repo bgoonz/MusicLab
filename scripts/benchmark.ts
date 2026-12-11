@@ -9,8 +9,17 @@
 //                                             the paid pilot (12 fixtures × 2 arms). Spends OpenRouter
 //                                             credit: only with Bryan's OK for that cap. Stops before
 //                                             any call whose worst case would pass the cap.
-//   options: --model provider/id (default Opus 5.5)  --effort low|medium|high  --arms full,curated-v1
-//            --fixtures id,id | --all-fixtures  --reps 1  --parallel 1
+//   options: --model provider/id (default Opus 5.5)  --effort low|medium|high
+//            --arms curated-v1-picked,lean-v1 (default; a variant, optionally +brief or +edits:
+//                   lean-v1,lean-v1+brief for step 3, lean-v1,lean-v1+edits for step 4)
+//            --fixtures id,id | --set novel|changes|novel+changes | --all-fixtures  --reps 1  --parallel 1
+//   The 11 December runs (docs/plans/ai-build-cost-and-speed.md), Sonnet 5.5 only, under $20 in all:
+//     step 2: --model anthropic/claude-sonnet-5.5 --set novel+changes --arms curated-v1-picked,lean-v1
+//     step 3: --model anthropic/claude-sonnet-5.5 --set novel --arms lean-v1,lean-v1+brief
+//     step 4: --model anthropic/claude-sonnet-5.5 --set changes --arms lean-v1,lean-v1+edits
+//   Then the first-run check on a run's tools (tests/acceptance/first-run.spec.ts):
+//     FIRST_RUN_BENCH=bench/results/prompt/<run>.json scripts/heavy.sh npx playwright test \
+//       -c playwright.acceptance.config.ts first-run --workers=2
 //   The model's prices and context length come from OpenRouter's public model list (no key, no spend);
 //   a paid run refuses a model whose context can't hold every arm. Results show in Admin → System →
 //   Prompt comparison (on the dev server straight away; import the file on the live site).
@@ -24,14 +33,13 @@ import { execSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  changedLines,
   createOpenRouterModel,
   generateTool,
-  isPromptVariant,
   PROMPT_VARIANTS,
   type AttemptRecord,
   type ChatModel,
   type GenerateResult,
-  type PromptVariant,
 } from "@practice-lab/generator";
 import type { GenerateUsage } from "@practice-lab/protocol";
 import {
@@ -45,7 +53,13 @@ import type {
   PromptBenchFixture,
   PromptBenchRun as SharedPromptRun,
 } from "../apps/web/src/admin/prompt-bench";
-import { BENCH_FIXTURES, PILOT, type BenchFixture } from "./bench-fixtures";
+import {
+  BENCH_FIXTURES,
+  CHANGES,
+  NOVEL,
+  PILOT,
+  type BenchFixture,
+} from "./bench-fixtures";
 import {
   armSizes,
   armsThatDontFit,
@@ -58,11 +72,13 @@ import {
   keyInfoFrom,
   knownPrice,
   paidKeyProblem,
+  parseArm,
   PILOT_SETTINGS,
   ratesFor,
   readModelPrice,
   unknownCapabilities,
   type ArmSize,
+  type BenchArm,
   type CostPlan,
   type ModelPrice,
   type PilotSettings,
@@ -121,10 +137,10 @@ function apiKey(dry: boolean, preferPaid = false) {
     // no .env: the key may be in the environment
   }
   const key = // An empty OPENROUTER_PAID_KEY= counts as unset.
-  (
-    (preferPaid ? process.env.OPENROUTER_PAID_KEY?.trim() : undefined) ||
-    process.env.OPENROUTER_API_KEY
-  )?.trim();
+    (
+      (preferPaid ? process.env.OPENROUTER_PAID_KEY?.trim() : undefined) ||
+      process.env.OPENROUTER_API_KEY
+    )?.trim();
   if (!key)
     throw new Error(
       `Set ${preferPaid ? "OPENROUTER_PAID_KEY (or OPENROUTER_API_KEY)" : "OPENROUTER_API_KEY"} in .env (or the environment), or use --dry.`,
@@ -146,7 +162,8 @@ function commit() {
 
 export interface PromptBenchResult {
   fixtureId: string;
-  arm: PromptVariant;
+  /** The arm's label: a prompt variant, with "+brief" or "+edits" when those were on. */
+  arm: string;
   rep: number;
   ok: boolean;
   error?: string;
@@ -156,6 +173,8 @@ export interface PromptBenchResult {
   usage?: GenerateUsage;
   summary?: string;
   tool?: GenerateResult["tool"];
+  /** A change or fix: lines that differ from the tool it started from (how much moved). */
+  changedLines?: number;
 }
 
 export interface PromptBenchRun extends Omit<
@@ -303,22 +322,35 @@ async function promptSuite(dry: boolean) {
       `Key: limit $${keyBefore.limit} (no reset), $${keyBefore.usage.toFixed(2)} used, $${keyBefore.limitRemaining?.toFixed(2) ?? "?"} left.`,
     );
   }
-  const arms = (argument("arms")?.split(",") ?? ["full", "curated-v1"]).map(
-    (a) => a.trim(),
-  );
-  const badArm = arms.find((a) => !isPromptVariant(a));
-  if (badArm)
-    throw new Error(
-      `Unknown arm ${badArm}. Arms: ${PROMPT_VARIANTS.join(", ")}`,
-    );
+  // Arms: a prompt variant, optionally with +brief (step 3) or +edits (step 4).
+  const labels = argument("arms")?.split(",") ?? [
+    "curated-v1-picked",
+    "lean-v1",
+  ];
+  const arms: BenchArm[] = labels.map((label) => {
+    const arm = parseArm(label);
+    if (!arm)
+      throw new Error(
+        `Unknown arm ${label}. Arms: ${PROMPT_VARIANTS.join(", ")}, each optionally +brief or +edits.`,
+      );
+    return arm;
+  });
   const ids = argument("fixtures")
     ?.split(",")
     .map((s) => s.trim());
+  // --set novel | changes | novel+changes: the 11 December runs (bench-fixtures.ts).
+  const sets = argument("set")?.split("+") ?? [];
+  const fromSets = [
+    ...(sets.includes("novel") ? NOVEL : []),
+    ...(sets.includes("changes") ? CHANGES : []),
+  ];
   const fixtures = ids
     ? BENCH_FIXTURES.filter((f) => ids.includes(f.id))
-    : flag("all-fixtures")
-      ? BENCH_FIXTURES
-      : PILOT;
+    : sets.length
+      ? fromSets
+      : flag("all-fixtures")
+        ? BENCH_FIXTURES
+        : PILOT;
   if (!fixtures.length)
     throw new Error(
       `No fixtures. Ids: ${BENCH_FIXTURES.map((f) => f.id).join(", ")}`,
@@ -341,15 +373,14 @@ async function promptSuite(dry: boolean) {
     throw new Error(
       `Fixture capabilities no template shows: ${unknown.join("; ")}`,
     );
-  const variants = arms as PromptVariant[];
-  const sizes = await armSizes(sources, variants, settings);
+  const sizes = await armSizes(sources, arms, settings);
   const misfits = armsThatDontFit(sizes, price, settings);
   if (misfits.length)
     throw new Error(
       `${settings.model} holds ${price.contextLength.toLocaleString("en-US")} tokens; ${misfits.map((a) => `${a.variant} needs up to ${(a.worstTokens + settings.maxTokens).toLocaleString("en-US")}`).join(", ")}. Both arms must run on the same model, so this model can't be compared.`,
     );
   const plan = costPlan(fixtures, sizes, sources, settings, price.rates);
-  const coverage = coverageRows(fixtures, sources, variants);
+  const coverage = coverageRows(fixtures, sources, arms);
   printReport(
     sizes,
     plan,
@@ -407,7 +438,7 @@ async function promptSuite(dry: boolean) {
   // Counterbalanced: odd fixtures run the arms in reverse, so neither arm always goes first.
   const jobs = fixtures.flatMap((fixture, i) =>
     Array.from({ length: settings.repetitions }, (_, rep) =>
-      (i % 2 ? [...variants].reverse() : variants).map((arm) => ({
+      (i % 2 ? [...arms].reverse() : arms).map((arm) => ({
         fixture,
         arm,
         rep: rep + 1,
@@ -425,22 +456,22 @@ async function promptSuite(dry: boolean) {
       const { fixture, arm, rep } = jobs[next++]!;
       const attempts: AttemptRecord[] = [];
       const started = performance.now();
+      const request = fixtureRequest(fixture, sources.templates, settings);
       try {
-        const result = await generateTool(
-          fixtureRequest(fixture, sources.templates, settings),
-          {
-            chat: guarded.model,
-            sources,
-            promptVariant: arm,
-            maxAttempts: settings.maxAttempts,
-            transientRetries: settings.transientRetries,
-            auto: false,
-            onAttempt: (a) => attempts.push(a),
-          },
-        );
+        const result = await generateTool(request, {
+          chat: guarded.model,
+          sources,
+          promptVariant: arm.variant,
+          brief: arm.brief,
+          edits: arm.edits,
+          maxAttempts: settings.maxAttempts,
+          transientRetries: settings.transientRetries,
+          auto: false,
+          onAttempt: (a) => attempts.push(a),
+        });
         run.results.push({
           fixtureId: fixture.id,
-          arm,
+          arm: arm.label,
           rep,
           ok: true,
           seconds: (performance.now() - started) / 1000,
@@ -449,15 +480,20 @@ async function promptSuite(dry: boolean) {
           ...(result.usage ? { usage: result.usage } : {}),
           summary: result.summary,
           tool: result.tool,
+          ...(request.mode === "create"
+            ? {}
+            : {
+                changedLines: changedLines(request.base.html, result.tool.html),
+              }),
         });
         console.log(
-          `✓ ${arm.padEnd(11)} ${fixture.id.padEnd(22)} ${attempts.length} call(s)  ${usd(result.usage?.cost ?? 0)}`,
+          `✓ ${arm.label.padEnd(18)} ${fixture.id.padEnd(22)} ${attempts.length} call(s)  ${usd(result.usage?.cost ?? 0)}`,
         );
       } catch (error) {
         if (error instanceof CapReached) stop = error.message;
         run.results.push({
           fixtureId: fixture.id,
-          arm,
+          arm: arm.label,
           rep,
           ok: false,
           error: (error as Error).message,
@@ -465,7 +501,7 @@ async function promptSuite(dry: boolean) {
           attempts,
         });
         console.log(
-          `✗ ${arm.padEnd(11)} ${fixture.id.padEnd(22)} ${(error as Error).message.slice(0, 120)}`,
+          `✗ ${arm.label.padEnd(18)} ${fixture.id.padEnd(22)} ${(error as Error).message.slice(0, 120)}`,
         );
       }
       save();
