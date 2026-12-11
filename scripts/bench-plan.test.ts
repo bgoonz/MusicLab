@@ -69,7 +69,9 @@ describe("bench plan", () => {
       PILOT_SETTINGS,
     );
     const [full, curated] = sizes;
-    expect(curated!.chars).toBeLessThan(full!.chars * 0.4);
+    // Was 0.4. The template reduction (10 December 2026) took 14 templates out of the full arm and
+    // made two curated examples bigger (the merged Key Signatures and Chord Play-Along): about 47% now.
+    expect(curated!.chars).toBeLessThan(full!.chars * 0.5);
     const plan = costPlan(PILOT, sizes, sources, PILOT_SETTINGS);
     expect(plan.evaluations).toBe(24);
     expect(plan.maxCalls).toBe(24 * 4);

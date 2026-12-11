@@ -1,10 +1,10 @@
 # Template reduction (10 December 2026)
 
-Status: **in progress** (tasks 1–10 and 12 by one worker, 11 December; Task 11 later). Written for a session on a cheaper model. Do the tasks in order, one
+Status: **done except Task 11** (tasks 1–10 and 12 committed on `claude/objective-bhabha-0a7bc8`, 11 December, not yet merged; Task 11 later). Written for a session on a cheaper model. Do the tasks in order, one
 at a time, on one branch. Each task says what to change, where, and how to check it. Tick the task's box
 in [Progress](#progress) when its commit is made.
 
-- **Branch:** `claude/templates-chat-reduction-5e1661`
+- **Branch:** planned on `claude/templates-chat-reduction-5e1661`; the work is on `claude/objective-bhabha-0a7bc8` (same worktree)
 - **Worktree:** `/Users/bryan/Documents/Music Tool/.claude/worktrees/admin-template-hide-b28871`
   (`npm ci` has been run; `.env` and `apps/web/.env.local` are copied in. Never open those two files.)
 - **In flight line:** already in the handoff. Leave it until the last task.
@@ -695,7 +695,7 @@ Model: cheap for the lists; the orchestrator reviews and deploys.
 - [x] Task 9: Tab Riff Trainer phone centering
 - [x] Task 10: harmony rules for random progressions
 - [ ] Task 11: Transcribe by Ear chord chart (strong model; may ship later)
-- [ ] Task 12: pictures, docs, full checks, handoff
+- [x] Task 12: pictures, docs, full checks, handoff
 
 ## Who should do which task
 
@@ -995,3 +995,38 @@ What was done, and what differs from the plan:
 - Checks: typecheck; `randomizer.test.ts` and the new `harmony-rules.test.ts` (31: one test per rule
   over 500 rolls per level and mode, lock cases, and the checker catching each wrong turn); reference
   coverage; `friction-reading`, `computer-keys`, `phone-fit` rows for the randomizer (4 passed).
+
+### Task 12
+
+- **Pictures** re-shot (headless, muted) for Chord Play-Along, Note Reader, Key Signatures, Trade
+  Fours, Rhythm Reading, Score Player and Tab Riff Trainer, with their thumbnails. Staff Paper's
+  picture came out the same (its heading isn't in the crop). New headlines: "Read notes, intervals and
+  chords" and "Read and write key signatures".
+- **`npm run bench -- --dry`** (at `0ec90ec0`):
+
+  ```
+  full        37 examples  1,514,335 UTF-16 units  ~379k–505k tokens
+  curated-v1  13 examples    712,991 UTF-16 units  ~178k–238k tokens  52.9% smaller
+  full        recall 100.0%  fully covered 12/12
+  curated-v1  recall 97.0%   fully covered 11/12  missing: lab.randomizer (c-randomizer)
+  ```
+
+  At the branch's start (`3a286faa`) curated-v1 was 657,506 units: **+55,485 (+8.4%, about 14k
+  tokens)**, mostly the merged key signature tool replacing the 334-line writer. **For the
+  orchestrator:** `lab.randomizer` is missing from curated-v1, but it was before this branch too
+  (neither swapped example used it). `lab.voicings` has no curated example since Functional Ear went.
+- **Count:** `ls templates/*.html | wc -l` is 37, as planned.
+- **Docs:** `templates/README.md` matches the 37 files; `docs/code-architecture` gives no count;
+  `app-store-listing.md` and `docs/features/` name no removed template; the tool ideas proposal now
+  says what the reduction removed; `docs/README.md` lists this plan as done except Task 11.
+- **Full checks** (each through `heavy.sh`): typecheck clean. Vitest: 2,339 passed, 1 failed:
+  `scripts/bench-plan.test.ts` expects curated-v1 under 40% of the full prompt. It is about 47% now:
+  the full arm lost 14 templates and two curated examples grew (Key Signatures +21k characters, Chord
+  Play-Along +7k). I raised the line to 50% with a comment. **For the orchestrator:** keep that, or
+  revert it and trim the curated list. Worker vitest passed. Playwright: 774 passed, 5 skipped,
+  3 failed under load (Polyrhythm 3 against 2, spaced-repetition quiz, Looper Pause/Play). All three
+  are templates this branch didn't change and pass when re-run alone; the Looper spec passed 22 of 22
+  after. The Looper test also passed with main's `sound.ts` and `samples.ts` swapped in, so the drone
+  change isn't the cause.
+- **Handoff:** In flight line removed, Work in progress row and Open tasks updated (Task 11 open),
+  Log entry added.
