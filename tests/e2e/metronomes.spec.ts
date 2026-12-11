@@ -48,8 +48,9 @@ test("the offbeat ladder's tempo changes while it plays, on the next downbeat (b
   await view.getByLabel("Tempo (BPM)").press("Tab");
   await view.getByRole("button", { name: "Play" }).press("Enter");
   await expect(view.locator("#phase")).toHaveText("Quarter-note check");
-  await expect(view.getByLabel("Click position")).toBeDisabled();
-  await expect(view.getByText("Stop to change these.")).toBeVisible();
+  // Nothing is locked while it plays (batch 9 step 2).
+  await expect(view.getByLabel("Click position")).toBeEnabled();
+  await expect(view.getByText("Stop to change these.")).toHaveCount(0);
   await expect(view.getByLabel("Tempo (BPM)")).toBeEnabled();
   await view.getByLabel("Tempo (BPM)").fill("120");
   await view.getByLabel("Tempo (BPM)").press("Tab");
@@ -72,7 +73,53 @@ test("the offbeat ladder's tempo changes while it plays, on the next downbeat (b
   for (const gap of gaps)
     expect(Math.abs(gap / 0.125 - Math.round(gap / 0.125))).toBeLessThan(0.01);
   await expect(view.getByLabel("Click position")).toBeEnabled();
-  await expect(view.getByText("Stop to change these.")).toBeHidden();
+});
+
+test("the offbeat ladder's bars, position and reference beat change while it plays, from the next round (batch 9 step 2)", async ({
+  page,
+}) => {
+  const { view, clicks } = await openMetronome(page, "offbeat-click-metronome");
+  await view.getByLabel("Tempo (BPM)").fill("200"); // a sixteenth every 0.075 s, a bar every 1.2 s
+  await view.getByLabel("Click position").selectOption("and");
+  await view.getByLabel("Reference beat").selectOption("fade");
+  await view.getByLabel("Bars per offbeat").fill("2");
+  await view.getByLabel("Bars per offbeat").press("Tab");
+  await view.getByRole("button", { name: "Play" }).press("Enter");
+  await expect(view.locator("#phase")).toHaveText("Click on &");
+  // Mid-round: the round being played finishes as it was set.
+  await view.getByLabel("Click position").selectOption("e");
+  await view.getByLabel("Reference beat").selectOption("off");
+  await view.getByLabel("Bars per offbeat").fill("3");
+  await view.getByLabel("Bars per offbeat").press("Tab");
+  await expect(view.locator("#phase")).toHaveText("Quarter-note check");
+  await expect(view.locator("#phase")).toHaveText("Click on e");
+  await expect(view.locator("#phase")).toHaveText("Quarter-note check", {
+    timeout: 6_000,
+  });
+  await expect(view.getByRole("button", { name: "Stop" })).toBeVisible();
+  await view.getByRole("button", { name: "Stop" }).press("Enter");
+
+  // Each bar after the count-in as the sixteenth within the beat of each click ("w" a wood guide).
+  const heard = await clicks();
+  const bars: string[] = [];
+  for (const click of heard) {
+    const sixteenth = Math.round((click.time - heard[0]!.time) / 0.075);
+    const bar = Math.floor(sixteenth / 16) - 1;
+    if (bar < 0) continue;
+    bars[bar] =
+      (bars[bar] ?? "") + (click.sound === "wood" ? "w" : sixteenth % 4);
+  }
+  // The check bar, two bars on & (the first guided), the check bar, then three bars on e unguided.
+  expect(bars.slice(0, 7)).toEqual([
+    "0000",
+    "w2w2w2w2",
+    "2222",
+    "0000",
+    "1111",
+    "1111",
+    "1111",
+  ]);
+  expect(bars[7]).toMatch(/^0/);
 });
 
 test("offbeat click places the guide and offbeat on different subdivisions, then removes the guide", async ({

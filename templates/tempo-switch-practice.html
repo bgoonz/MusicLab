@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "tempo-switch-practice",
-    "version": 2,
+    "version": 3,
     "sdkVersion": "0",
     "title": "Tempo Switch Practice",
     "description": "Play the same phrase at three shuffled tempos. Rate each take to find the speed that needs the most work.",
@@ -196,7 +196,6 @@
   }
 
   function render() {
-    settings.disabled = take !== null;
     $("transport").hidden = awaitingRating;
     $("rating").hidden = !awaitingRating;
     next.disabled = starting;
@@ -230,7 +229,10 @@
     for (const input of [target, spread, bars, click])
       input.value = values[input.id];
     apply();
+    settings.disabled = false;
   });
+  // Settings stay open during a take: each take keeps the phrase length and clicks it started with, so
+  // a change applies from the next take (new tempos from the next draw).
   settings.addEventListener("change", () => {
     apply();
     lab.save(config);
@@ -250,7 +252,7 @@
 
   async function start(repeating) {
     const bpm = repeating ? lastBpm : drawTempo();
-    take = { bpm, repeating };
+    take = { bpm, repeating, bars: config.bars, click: config.click };
     starting = true;
     phase.textContent = `Count-in · ${bpm} BPM`;
     cue.textContent = "Enter on the next downbeat.";
@@ -281,8 +283,8 @@
         return ui(() => {
           phase.textContent = `Count-in: ${beat + 1} · ${take.bpm} BPM`;
         });
-      if (!take || countingIn || bar > config.bars) return;
-      if (bar === config.bars) {
+      if (!take || countingIn || bar > take.bars) return;
+      if (bar === take.bars) {
         if (beat === 0)
           ui(() => {
             awaitingRating = true;
@@ -294,13 +296,13 @@
           });
         return;
       }
-      if (config.click === "throughout")
+      if (take.click === "throughout")
         lab.sound.click(time, { accent: beat === 0 });
       if (bar === 0 && beat === 0)
         ui(() => {
           phase.textContent = `Play · ${take.bpm} BPM`;
           cue.textContent =
-            config.click === "count-in"
+            take.click === "count-in"
               ? "Keep the pulse going on your own."
               : "Play your phrase with the click.";
         });
@@ -319,7 +321,8 @@
   function rate(clean) {
     if (!awaitingRating || !take) return;
     const { bpm, repeating } = take;
-    lastBpm = bpm;
+    // A take at a tempo the settings have since moved away from is counted, but not offered again.
+    lastBpm = tempos.includes(bpm) ? bpm : null;
     if (!repeating) queue.shift();
     const previous = totals.get(bpm) ?? { clean: 0, attempts: 0 };
     totals.set(bpm, {

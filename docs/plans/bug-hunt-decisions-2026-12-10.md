@@ -25,17 +25,17 @@ written so a session that has not seen the bug hunt can do the work. Nothing her
 
 Each batch is one commit (or a few), independent of the others, and can be merged on its own.
 
-| Batch | Items                                       | Where                     | Deploys                                | Size                  | Done                                                          |
-| ----- | ------------------------------------------- | ------------------------- | -------------------------------------- | --------------------- | ------------------------------------------------------------- |
-| 1     | K, L, M, N                                  | Worker                    | Worker                                 | small                 | `bbc1ab59`                                                    |
-| 2     | A                                           | app sidebar, Settings     | app                                    | small                 | `73b6edbe`                                                    |
-| 3     | O, P, Q, usability (title, Settings, label) | app                       | app                                    | medium                | `aa9850fc`, `f331902a`                                        |
-| 4     | R, T, U, usability (two templates)          | SDK, templates, REFERENCE | sandbox + Worker + app                 | medium                | `cf39ca6a`, `4458e624`                                        |
-| 5     | S                                           | SDK `excerpt.ts`          | sandbox + Worker + app                 | medium                | `e01c2f43`                                                    |
-| 6     | B                                           | app export and import     | app                                    | large                 | `57c045ab`, `e3e493d7` (step 3 is wording: batch 7)           |
-| 7     | C, D, E, F                                  | legal text                | app, **after Bryan reads the wording** | small                 | not started: Bryan reads the wording first                    |
-| 8     | G, H, I, J                                  | Looper                    | sent to the Looper chat, not done here | –                     | sent to the Looper chat                                       |
-| 9     | Settings editable while a tool runs         | 23 templates, REFERENCE   | sandbox + Worker + app                 | large, in three steps | step 1 `9530febc`, rule `712ba152`; steps 2 and 3 in progress |
+| Batch | Items                                       | Where                     | Deploys                                | Size                  | Done                                                                              |
+| ----- | ------------------------------------------- | ------------------------- | -------------------------------------- | --------------------- | --------------------------------------------------------------------------------- |
+| 1     | K, L, M, N                                  | Worker                    | Worker                                 | small                 | `bbc1ab59`                                                                        |
+| 2     | A                                           | app sidebar, Settings     | app                                    | small                 | `73b6edbe`                                                                        |
+| 3     | O, P, Q, usability (title, Settings, label) | app                       | app                                    | medium                | `aa9850fc`, `f331902a`                                                            |
+| 4     | R, T, U, usability (two templates)          | SDK, templates, REFERENCE | sandbox + Worker + app                 | medium                | `cf39ca6a`, `4458e624`                                                            |
+| 5     | S                                           | SDK `excerpt.ts`          | sandbox + Worker + app                 | medium                | `e01c2f43`                                                                        |
+| 6     | B                                           | app export and import     | app                                    | large                 | `57c045ab`, `e3e493d7` (step 3 is wording: batch 7)                               |
+| 7     | C, D, E, F                                  | legal text                | app, **after Bryan reads the wording** | small                 | not started: Bryan reads the wording first                                        |
+| 8     | G, H, I, J                                  | Looper                    | sent to the Looper chat, not done here | –                     | sent to the Looper chat                                                           |
+| 9     | Settings editable while a tool runs         | 23 templates, REFERENCE   | sandbox + Worker + app                 | large, in three steps | steps 1–3 `9530febc`, `2ff54834`, `1d9701b7` and the next commit; rule `712ba152` |
 
 Batches 1 and 7 touch money and legal text. Bryan chose them, so they go ahead, but batch 7's wording
 needs his yes before it ships, and nothing in batch 1 changes live data.
@@ -582,6 +582,17 @@ search `lab.clock.setBpm(options.bpm, at)`).
 | `tab-riff-trainer`                                                             | Trainer step, every, top (ignored today)  | Rebuild the tempo schedule at the next loop.                                                      |
 | `metric-modulation-metronome`, `offbeat-click-ladder`, `tempo-switch-practice` | The rest of the locked fieldset           | Next cycle or next take. Leave locked if the swap can't be made clean.                            |
 | `gap-click-ramp`                                                               | Meter                                     | Leave as it is: the stop is deliberate so the measured bar isn't cut (comment near `useMeter()`). |
+
+**Step 2 done 11 December** for the templates not being cut or rewritten: standard-metronome
+(signature, subdivision, grouping, pattern at the next downbeat), polyrhythm-trainer (ratio at the next
+cycle), vocal-warm-ups (exercise and range at the next key, keeping the place), offbeat-click-ladder (bars,
+position, reference beat at the next round; its lock and note are gone), tempo-switch-practice (settings
+apply from the next take), and Score Player's `<lab-sheet>` (speed and click from the next bar line, loop
+and trainer at the end of the pass; SDK `Sheet.adjust`). Meter changes land through a meter-only
+`lab.clock.setTempoMap` mark on the downbeat (calling `setMeter` mid-run re-counts the bars); the map is
+cleared on Stop. A meter change made during the count-in starts at the second bar. Left for after the
+template reduction (another chat rewrites them): chord-play-along, rhythm-reading, trade-fours,
+tab-riff-trainer.
 
 ### Step 3: say why what stays locked is locked
 
