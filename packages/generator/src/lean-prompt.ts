@@ -400,6 +400,8 @@ export function leanExamples(
   capabilities: ReadonlySet<string>,
   templates: readonly TemplateSource[],
   prefer: readonly string[] = [],
+  /** Already choosing for nothing in particular: don't go round again. */
+  fallingBack = false,
 ): TemplateSource[] {
   const request = words(text);
   // Capabilities at the level templates show them: lab.x, lab-x, perm:x.
@@ -464,13 +466,31 @@ export function leanExamples(
     if (!best || bestScore <= 0) break;
     take(best.t, best.shows);
   }
-  if (!picked.length)
+  if (!picked.length) {
     for (const file of LEAN_DEFAULT_EXAMPLES) {
       const found = candidates.find((x) => x.t.file === file);
       if (found) take(found.t, found.shows);
     }
+    // The defaults were renamed or merged away: whatever best shows a timed, scored tool.
+    if (!picked.length && !fallingBack)
+      return leanExamples(
+        "",
+        new Set(DEFAULT_CAPABILITIES),
+        templates,
+        [],
+        true,
+      );
+  }
   return picked;
 }
+
+/** What a tool with nothing more specific to go on shows: time, a score, saved progress. */
+const DEFAULT_CAPABILITIES = [
+  "lab.clock",
+  "lab.score",
+  "lab.tally",
+  "lab.save",
+];
 
 /** What a request adds to the lean core: reference sections, and examples for a new tool. */
 export interface LeanSelection {

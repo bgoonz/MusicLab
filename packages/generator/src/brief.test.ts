@@ -33,16 +33,12 @@ const BRIEF = JSON.stringify({
     "lab.fake",
     "lab.clock.every",
   ],
-  examples: [
-    "gap-click-ramp",
-    "templates/standard-metronome.html",
-    "nope.html",
-  ],
+  examples: ["groove-pads", "templates/standard-metronome.html", "nope.html"],
   design:
     "Start at 70 BPM. Two bars on, two off. Score each tap early or late.",
   hard: false,
   reason: "A focused timing tool.",
-  template: "gap-click-ramp.html",
+  template: "standard-metronome.html",
 });
 const TOOL = `Done.\n\`\`\`html\n<script type="application/lab-manifest">{"id":"x","version":1,"sdkVersion":"0","title":"Drift","category":"Rhythm","description":"d","instructions":"i"}</script>\n<script>lab.clock.bpm = 70;</script>\n\`\`\``;
 
@@ -96,12 +92,12 @@ describe("the brief", () => {
       title: "Silent-bar timing drill",
       plan: "The click drops out for two bars, then says if you drifted.",
       capabilities: ["lab.clock", "lab.score", "lab-beats"],
-      examples: ["gap-click-ramp.html", "standard-metronome.html"],
+      examples: ["groove-pads.html", "standard-metronome.html"],
       design:
         "Start at 70 BPM. Two bars on, two off. Score each tap early or late.",
       hard: false,
       reason: "A focused timing tool.",
-      template: "gap-click-ramp.html",
+      template: "standard-metronome.html",
     });
     expect(parseBrief("no plan", templates)).toBeNull();
     expect(parseBrief('{"plan":"no title"}', templates)).toBeNull();
@@ -123,7 +119,9 @@ describe("the brief", () => {
       sources,
     );
     expect(system!.content).toContain("What the SDK gives you");
-    expect(system!.content).toContain("- gap-click-ramp.html: Gap Click Ramp.");
+    expect(system!.content).toContain(
+      "- standard-metronome.html: Standard Metronome.",
+    );
     expect(user!.content).toContain("<request>\na drone\n</request>");
     expect(user!.content).toContain("1 picture(s) attached");
     expect(user!.content).not.toContain("base64");
@@ -163,7 +161,7 @@ describe("the brief", () => {
       brief: {
         title: "Silent-bar timing drill",
         plan: "The click drops out for two bars, then says if you drifted.",
-        template: "gap-click-ramp.html",
+        template: "standard-metronome.html",
       },
     });
     expect(events).toContainEqual({
@@ -178,7 +176,7 @@ describe("the brief", () => {
     expect(writer).toContain("<brief>");
     expect(writer).toContain("Two bars on, two off.");
     // The brief's examples lead the lean block.
-    expect(result.prompt?.picked?.[0]).toBe("gap-click-ramp.html");
+    expect(result.prompt?.picked?.[0]).toBe("groove-pads.html");
     expect(result.usage?.cost).toBeCloseTo(0.211);
     expect(result.attempts?.map((a) => [a.role, a.outcome])).toEqual([
       ["brief", "valid"],

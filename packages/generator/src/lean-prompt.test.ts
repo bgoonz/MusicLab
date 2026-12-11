@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
 import {
+  LEAN_DEFAULT_EXAMPLES,
   leanExamples,
   leanSelection,
   requestCapabilities,
@@ -168,6 +169,20 @@ describe("lean-v1: what a request gets", () => {
   it("never leaves a new tool without examples, and follows a brief's choice first", () => {
     const vague = leanSelection(sources, create("help me get better"));
     expect(vague.examples.length).toBeGreaterThan(0);
+    // The usual defaults exist (a template merge that removes one should rename it here)…
+    for (const file of LEAN_DEFAULT_EXAMPLES)
+      expect(
+        templates.some((t) => t.file === file),
+        file,
+      ).toBe(true);
+    // …and without them a vague request still gets a timed, scored example.
+    const without = templates.filter(
+      (t) => !LEAN_DEFAULT_EXAMPLES.includes(t.file),
+    );
+    expect(leanExamples("help me", new Set(), without).length).toBeGreaterThan(
+      0,
+    );
+    expect(leanExamples("help me", new Set(), [])).toEqual([]);
     const briefed = leanExamples("anything", new Set(), templates, [
       "groove-pads.html",
     ]);
