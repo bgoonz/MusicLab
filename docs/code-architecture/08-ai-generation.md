@@ -96,6 +96,14 @@ writer (`<brief>` at the end of its request), whether the build is hard (Opus) o
 template that already does it. On Auto it replaces the model pick. If it fails or is slow, the build goes on
 without it, on the default model, with no second wait.
 
+**Edits for changes and fixes** (`edits.ts`, built 11 December, off until tested; step 4): with
+`EDITS_ENABLED`, a change or fix (and a correction of a whole file) answers with
+`<<<<<<< SEARCH` / `=======` / `>>>>>>> REPLACE` blocks. They are applied strictly, in order, each to
+exactly one place in the file as the blocks before left it; anything else (no match, two matches, a block cut
+off) changes nothing, and the model is asked once for the whole file. The edited file goes through every check
+a whole file does. The model may still answer with a whole file. Each call records `format` (`edits` or
+`file`) and `edit-failed` problems, so the apply rate can be read from the bench and Build usage.
+
 **While you wait** (`workshop/WhileYouWait.tsx`, live): during a new build the Workshop offers the closest
 template to play (`closestTemplate`, a keyword match, or the brief's template when it says one already does
 this). Opening it leaves the build running; the template's page says so (`BuildingElsewhereNotice`), the

@@ -13,6 +13,7 @@ import {
 } from "./prompt-variants";
 import { pickExamples } from "./example-picker";
 import { briefBlock, type Brief } from "./brief";
+import { EDIT_FORMAT } from "./edits";
 import { leanBlock, leanCore, leanSelection } from "./lean-prompt";
 
 /** The documents the generator teaches the model with. Loaded from disk on the server, bundled in the browser. */
@@ -141,6 +142,9 @@ export function buildUserMessage(
         `Change it as follows:\n<request>\n${request.prompt}\n</request>`,
         aboutBlock(request.about),
         pictureNote(request.images),
+        hints?.edits
+          ? `For this change, answer with edits rather than the whole file. ${EDIT_FORMAT}`
+          : null,
       ]
         .filter(Boolean)
         .join("\n\n");
@@ -153,6 +157,9 @@ export function buildUserMessage(
           : null,
         pictureNote(request.images),
         "Find and fix the cause. Otherwise keep the tool's behaviour the same.",
+        hints?.edits
+          ? `For this fix, answer with edits rather than the whole file. ${EDIT_FORMAT}`
+          : null,
       ]
         .filter(Boolean)
         .join("\n\n");
@@ -204,6 +211,8 @@ export interface BuildHints {
   capabilities?: readonly string[];
   examples?: readonly string[];
   brief?: Brief;
+  /** A change or fix answers with edits (edits.ts, step 4). */
+  edits?: boolean;
 }
 
 /**

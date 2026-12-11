@@ -1,12 +1,14 @@
-import type {
-  Effort,
-  GenerateEvent,
-  GenerateRequest,
-  GenerateUsage,
-  ModelPick,
-  RunCost,
-  Tool,
+import {
+  serializeToolFile,
+  type Effort,
+  type GenerateEvent,
+  type GenerateRequest,
+  type GenerateUsage,
+  type ModelPick,
+  type RunCost,
+  type Tool,
 } from "@practice-lab/protocol";
+import { applyEdits, EDIT_FORMAT, EDITS_ENABLED, parseEdits } from "./edits";
 import { runtimeErrorKinds, type RuntimeErrorKind } from "./error-kinds";
 import { extractToolFile, finalizeTool, type ProblemKind } from "./extract";
 import type {
@@ -95,6 +97,11 @@ export interface GenerateOptions {
   /** How long the brief may take (BRIEF_TIMEOUT_MS); tests pass a short one. */
   briefTimeoutMs?: number;
   /**
+   * Changes, fixes and corrections answer with edits instead of whole files (edits.ts). Default
+   * EDITS_ENABLED (off).
+   */
+  edits?: boolean;
+  /**
    * Check every lab.* name and <lab-*> element against the SDK before accepting a tool (sdk-check.ts).
    * Default SDK_NAME_CHECK (on). An unknown name costs one correction call; on the last attempt the tool
    * is accepted anyway, as it would have been without the check.
@@ -174,6 +181,8 @@ export interface AttemptRecord {
   problems?: ProblemKind[];
   /** A repair's first call: what kind of errors the tool reported when it ran. Labels only. */
   errorKinds?: RuntimeErrorKind[];
+  /** How the answer came: as edits to apply, or as a whole file. */
+  format?: "edits" | "file";
 }
 
 /** A call's full usage, from `detail` when the chat model gives it, else from `usage`. */
@@ -276,21 +285,26 @@ export interface GenerateResult {
 
 /**
  * The model's unusable reply and the request to correct it. `reference`: the parts of the SDK reference
- * that cover names it made up (the SDK-name check), so it can see what exists.
+ * that cover names it made up (the SDK-name check), so it can see what exists. `edits`: the fix may come
+ * as edits to the file it returned (step 4) instead of the whole file again.
  */
 function correctionMessages(
   text: string,
   problems: string[],
   reference?: string,
+  edits = false,
 ): ChatMessage[] {
   const excerpt = reference
     ? `\n\nThe SDK reference for these:\n<sdk_reference_excerpt>\n${reference}\n</sdk_reference_excerpt>`
     : "";
+  const ask = edits
+    ? `Fix them with edits to the file you returned rather than the whole file. ${EDIT_FORMAT}`
+    : "Return the complete corrected file in one ```html block.";
   return [
     { role: "assistant", content: text || "(empty reply)" },
     {
       role: "user",
-      content: `The file you returned can't be used yet:\n${problems.map((p) => `- ${p}`).join("\n")}${excerpt}\n\nReturn the complete corrected file in one \`\`\`html block.`,
+      content: `The file you returned can't be used yet:\n${problems.map((p) => `- ${p}`).join("\n")}${excerpt}\n\n${ask}`,
     },
   ];
 }
@@ -481,14 +495,28 @@ export async function generateTool(
     usage = addUsage(usage, chosen.usage);
   }
 
+  // Edits instead of whole files (edits.ts): what the next answer's edits apply to, when it may
+  // answer with edits. A change or fix starts from the tool as the model sees it.
+  const editsOn = options.edits ?? EDITS_ENABLED;
+  let editBase: string | undefined =
+    editsOn && request.mode !== "create" && !resume
+      ? serializeToolFile(request.base)
+      : undefined;
+
   // The request itself, now that the brief (if any) says what it needs.
-  const hints: BuildHints | undefined = brief
-    ? {
-        capabilities: brief.capabilities,
-        examples: brief.examples,
-        brief,
-      }
-    : undefined;
+  const hints: BuildHints | undefined =
+    brief || editBase !== undefined
+      ? {
+          ...(brief
+            ? {
+                capabilities: brief.capabilities,
+                examples: brief.examples,
+                brief,
+              }
+            : {}),
+          ...(editBase !== undefined ? { edits: true } : {}),
+        }
+      : undefined;
   const messages: ChatMessage[] = buildMessages(
     options.sources,
     request,
@@ -609,16 +637,46 @@ export async function generateTool(
       );
       continue;
     }
-    const extracted = extractToolFile(result.text);
+    // An answer in edits is applied, strictly, to the file it was written against; anything else is
+    // read as a whole file, as always.
+    const edited = editBase !== undefined ? parseEdits(result.text) : null;
+    let extracted: { file: string; summary: string } | null = null;
+    let editProblem: string | null = null;
+    if (edited) {
+      answered.format = "edits";
+      const applied = edited.complete
+        ? applyEdits(editBase!, edited.blocks)
+        : {
+            ok: false as const,
+            problem: "The edits were cut off before the last one ended.",
+          };
+      if (applied.ok)
+        extracted = { file: applied.text, summary: edited.summary };
+      else editProblem = applied.problem;
+    } else {
+      extracted = extractToolFile(result.text);
+      if (extracted) answered.format = "file";
+    }
+    // Edits that failed, or an edited file that fails a check, are followed by a whole file (once).
+    // A whole file that fails a check may be fixed with edits to it.
+    editBase = editsOn && !edited && extracted ? extracted.file : undefined;
     const finalized = extracted
       ? finalizeTool(extracted.file, base)
-      : {
-          ok: false as const,
-          problems: [
-            "The reply did not contain a tool file. Reply with the complete file in one ```html block.",
-          ],
-          kinds: ["no-file" as const],
-        };
+      : editProblem
+        ? {
+            ok: false as const,
+            problems: [
+              `${editProblem} Nothing was changed. Return the whole changed file in one \`\`\`html block instead.`,
+            ],
+            kinds: ["edit-failed" as const],
+          }
+        : {
+            ok: false as const,
+            problems: [
+              "The reply did not contain a tool file. Reply with the complete file in one ```html block.",
+            ],
+            kinds: ["no-file" as const],
+          };
     // Made-up lab.* names and <lab-*> elements (sdk-check.ts), checked in the same pass so one
     // correction fixes everything.
     const unknown =
@@ -654,6 +712,7 @@ export async function generateTool(
         unknown.length
           ? referenceFor(options.sources.reference, unknown)
           : undefined,
+        editBase !== undefined,
       ),
     );
   }
