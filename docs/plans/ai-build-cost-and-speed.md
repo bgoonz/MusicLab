@@ -45,7 +45,7 @@ or fixes per run; the test requests are new ones drawn from research, and he can
 | SDK-name check (no template trips it) | On | `SDK_NAME_CHECK` |
 | Corrections and fixes counted by kind, D1 migration 0019 | On | — |
 | While you wait: the closest template, and the notice on its page | On | — |
-| 2. `lean-v1`, the smaller prompt: 136k–204k characters against 716k–757k | Off | `DEFAULT_PROMPT_VARIANT` |
+| 2. `lean-v1`, the smaller prompt: 136k–204k characters against 716k–757k | On after run 1 (Bryan's call) | `DEFAULT_PROMPT_VARIANT` |
 | 3. The brief (Sonnet 5.5, low effort, 8 s at most) | Off | `BRIEF_ENABLED` |
 | 4. Edits for changes, fixes and corrections | Off | `EDITS_ENABLED` |
 | Bench: 13 new requests (`set: "novel"`), arms with `+brief` / `+edits`, first-run check, Add to my tools | Ready | — |
@@ -53,10 +53,32 @@ or fixes per run; the test requests are new ones drawn from research, and he can
 The smaller prompt's examples show as much of what the 21 test requests need as today's prompt does (96.4%
 selection coverage each, `npm run bench -- --dry`).
 
+**Run 1, step 2: lean-v1** (11 December, Sonnet 5.5, `bench/results/prompt/2026-12-11-15-07-14-prompt-claude-sonnet-5-5.json`;
+$7.18 from the test key, $12.73 left). The $9 cap stopped it before p-chord-load, p-spaced-random and
+p-transcribe-media, so 13 new tools and 5 changes or fixes were compared.
+
+| Gate | Today (`curated-v1-picked`) | `lean-v1` | |
+| --- | --- | --- | --- |
+| Valid on the first reply | 16 of 18 | 16 of 18 | Pass |
+| First run (started, no errors) | 12 of 18 | 12 of 18 (11 by the probe, plus Interleaved, below) | Pass |
+| Cost per working new tool, cold cache | $0.87 | $0.29 (−67%) | Pass |
+| Cost per working change or fix, cold cache | $1.09 | $0.35 (−68%) | Pass |
+| Middle time: new tool / change | 61 s / 46.2 s | 50 s / 46.4 s | Pass (0.2 s is noise) |
+| Bryan's blind rating | 6 wins | 5 wins, 7 the same | **Fails by one** |
+
+- The ratings (in the run's `-local.json` copy in the main checkout's `bench/results/prompt/`): today's
+  prompt won behind-the-beat, rudiments, chord-tone targets, odd meter, vibrato and transpose-MIDI (timing
+  and reference-heavy tools); lean-v1 won melodic dictation, dynamics, strumming, the worksheet PDF ("Tool
+  A doesn't even work") and the vague timing request; the 5 changes were all the same.
+- **Bryan switched lean-v1 on anyway** (11 December, taking 6–5 at one tool per request as a tie).
+- The first-run probe timed out on lean-v1's Interleaved Session Planner, but its trace shows the session
+  running (block 1 of 6, timer counting, Pause showing): the probe counts a start only by the shared clock
+  or a sound, and this tool keeps its own timer.
+
 **Next**, in order:
 
-1. Bryan: [A26](../human-tasks.md#a26), the test key.
-2. Run 1, step 2 (cap $9): `npm run bench -- --model anthropic/claude-sonnet-5.5 --set novel+changes --arms curated-v1-picked,lean-v1 --cap-usd 9`,
+1. ~~Bryan: [A26](../human-tasks.md#a26), the test key.~~ Done.
+2. ~~Run 1, step 2 (cap $9)~~ Done, above; lean-v1 on: `npm run bench -- --model anthropic/claude-sonnet-5.5 --set novel+changes --arms curated-v1-picked,lean-v1 --cap-usd 9`,
    then the first-run check (`FIRST_RUN_BENCH=bench/results/prompt/<run>.json scripts/heavy.sh npx playwright test -c playwright.acceptance.config.ts first-run --workers=2`; its summary goes to `bench/results/first-run/`),
    then Bryan's blind rating ([C9](../human-tasks.md#c9)).
 3. Run 2, step 3 (cap $6): `--set novel --arms lean-v1,lean-v1+brief`.

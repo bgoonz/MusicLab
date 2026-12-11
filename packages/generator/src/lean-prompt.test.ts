@@ -217,7 +217,7 @@ describe("lean-v1: what a request gets", () => {
     }
   });
 
-  it("stays switched off: today's prompt is still the default", () => {
-    expect(DEFAULT_PROMPT_VARIANT).toBe("curated-v1-picked");
+  it("is the default (switched on after run 1, 11 December)", () => {
+    expect(DEFAULT_PROMPT_VARIANT).toBe("lean-v1");
   });
 });
