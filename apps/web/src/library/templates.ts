@@ -88,6 +88,17 @@ export const REMOVED_TEMPLATES: ReadonlySet<string> = new Set([
   "tone-row-matrix", // 8 December 2026, Bryan
 ]);
 
+  // 10 December 2026, Bryan
+  "metric-modulation-metronome",
+  "echo-phrase",
+  "functional-ear",
+  "note-ear",
+  "practice-timer",
+  "vibrato-range-coach",
+  "sight-reading-placement",
+  "accidental-helper",
+  "keyboard-note-finder",
+  "roman-numeral-decoder",
 /** Settings that make a merged template open the way the retired one did (added under a routine's own values). */
 export const RETIRED_PRESETS: Readonly<
   Record<string, Readonly<Record<string, string | number | boolean>>>

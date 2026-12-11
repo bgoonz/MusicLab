@@ -84,15 +84,10 @@ const ALL = [
   "interval-ear",
   "chord-quality-ear",
   "scale-ear",
-  "functional-ear",
   "pop-schema-ear",
-  "note-ear",
   "spaced-repetition-quiz",
   "fretboard-finder",
-  "keyboard-note-finder",
   "note-reader",
-  "accidental-helper",
-  "roman-numeral-decoder",
   "key-signature-writer",
   "interval-reader",
   "chord-reader",
@@ -154,18 +149,6 @@ const QUIZZES: {
       await choice.press("Enter");
     },
     next: async () => {},
-  },
-  {
-    file: "roman-numeral-decoder",
-    pick: async (frame, attempt) => {
-      const choice = frame.locator("#answers > button").nth(attempt % 2);
-      await expect(choice).toBeEnabled();
-      await choice.press("Enter");
-    },
-    next: async (frame) => {
-      const next = frame.locator("#next");
-      if (await next.isVisible()) await next.press("Enter");
-    },
   },
   {
     file: "chord-reader",

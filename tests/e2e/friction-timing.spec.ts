@@ -13,10 +13,8 @@ async function openTemplate(page: Page, file: string) {
 
 /** The first screen of each tool: its Start must be visible without scrolling. */
 const FIRST_SCREENS: { file: string; primary: string }[] = [
-  { file: "metric-modulation-metronome", primary: "lab-play-button button" },
   { file: "tempo-switch-practice", primary: "#next" },
   { file: "trade-fours", primary: "#play button" },
-  { file: "practice-timer", primary: "#start" },
   { file: "offbeat-click-ladder", primary: "lab-play-button button" },
 ];
 
@@ -43,41 +41,6 @@ for (const { file, primary } of FIRST_SCREENS) {
       .toBeLessThanOrEqual(0);
   });
 }
-
-test("metric modulation explains the change in plain words and keeps the guide clicks under Advanced", async ({
-  page,
-}) => {
-  const frame = await openTemplate(page, "metric-modulation-metronome");
-  await expect(frame.locator("#relationship")).toHaveText(
-    "The new beat lasts 1½ old beats (a dotted quarter), so 90 BPM becomes 60.",
-  );
-  await frame.getByLabel("New beat length").selectOption("eighth");
-  await expect(frame.locator("#relationship")).toHaveText(
-    "The new beat lasts half an old beat (an eighth note), so 90 BPM becomes 180.",
-  );
-  // Three settings in view; the guide is under Advanced, closed.
-  await expect(frame.locator("#settings").getByRole("spinbutton")).toHaveCount(
-    2,
-  );
-  await expect(frame.locator("#settings").getByRole("combobox")).toHaveCount(1);
-  await expect(frame.locator("#guide")).toBeHidden();
-  await frame.locator("#advanced summary").press("Enter");
-  await expect(
-    frame.getByLabel("Guide clicks before the change"),
-  ).toBeEnabled();
-  await frame.getByLabel("Guide clicks before the change").selectOption("off");
-  // While it plays the tempo settings are locked, and the guide stays open to change (batch 9).
-  // (Enter, not a click: the frame is still growing after Advanced opened.)
-  await frame.getByRole("button", { name: "Play" }).press("Enter");
-  await expect(frame.getByLabel("New beat length")).toBeDisabled();
-  await expect(
-    frame.getByLabel("Guide clicks before the change"),
-  ).toBeEnabled();
-  await frame.getByRole("button", { name: "Stop" }).press("Enter");
-  await expect(
-    frame.getByLabel("Guide clicks before the change"),
-  ).toBeEnabled();
-});
 
 interface Click {
   time: number;
@@ -219,30 +182,4 @@ test("trade fours: the rhythms' level changes from the next call, playing on (ba
   expect(await sandboxFrame(page).evaluate("lab.clock.running")).toBe(true);
   await play.click();
   await expect(play).toHaveAccessibleName("Start");
-});
-
-test("the practice timer names its reset, shows it only when there's something to reset, and turns check-ins off by default", async ({
-  page,
-}) => {
-  const frame = await openTemplate(page, "practice-timer");
-  await expect(frame.locator("#reset")).toBeHidden();
-  await frame.locator("#advanced summary").press("Enter");
-  await expect(frame.getByLabel("Check-in chime")).toHaveValue("0");
-  await expect(
-    frame.getByLabel("Check-in chime").locator("option:checked"),
-  ).toHaveText("Off");
-  await frame.getByLabel("Check-in chime").selectOption("5");
-
-  // Presses by keyboard: the frame can move under a mouse click while the tool resizes.
-  await frame.locator("#start").press("Enter");
-  await expect(
-    frame.getByRole("button", { name: "Reset timer" }),
-  ).toBeVisible();
-  await expect(frame.locator("#time")).toHaveText(/9:5\d/, { timeout: 4_000 });
-  await frame.locator("#start").press("Enter");
-  await expect(frame.locator("#start")).toHaveText("Resume");
-  await frame.getByRole("button", { name: "Reset timer" }).press("Enter");
-  await expect(frame.locator("#time")).toHaveText("10:00");
-  await expect(frame.locator("#start")).toHaveText("Start");
-  await expect(frame.locator("#reset")).toBeHidden();
 });

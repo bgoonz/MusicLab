@@ -1,6 +1,6 @@
 # Template reduction (10 December 2026)
 
-Status: **planned, not started.** Written for a session on a cheaper model. Do the tasks in order, one
+Status: **in progress** (tasks 1–10 and 12 by one worker, 11 December; Task 11 later). Written for a session on a cheaper model. Do the tasks in order, one
 at a time, on one branch. Each task says what to change, where, and how to check it. Tick the task's box
 in [Progress](#progress) when its commit is made.
 
@@ -684,7 +684,7 @@ Model: cheap for the lists; the orchestrator reviews and deploys.
 
 ## Progress
 
-- [ ] Task 1: remove ten templates
+- [x] Task 1: remove ten templates
 - [ ] Task 2: Jam Tracks into Chord Play-Along
 - [ ] Task 3: one reader (notes, intervals, chords)
 - [ ] Task 4: one key signature tool
@@ -727,3 +727,30 @@ run two of them in parallel. Tasks 1–10 and 12 can ship without Task 11.
 
 _Write here: anything that didn't match the plan, tests deleted and why, the settings lists from
 Tasks 3 and 4, the `bench --dry` output, and what wasn't checked._
+
+Worked on branch `claude/objective-bhabha-0a7bc8` (worktree `admin-template-hide-b28871`), not the
+branch named at the top; it started from `claude/templates-chat-reduction-5e1661` merged into `main`.
+
+### Task 1
+
+- **Saved routines already coped.** A drill whose template is gone loaded `null`, and the player showed
+  "This drill's tool couldn't be found. Skip it, or fix the routine." with the usual Skip and Next drill
+  buttons. Now `missingDrillMessage` (`services/routines.ts`) says "This tool was removed from Practice
+  Lab. Skip it, or take it out of the routine." when the file is in `REMOVED_TEMPLATES`; unit-tested in
+  `routines.test.ts`.
+- **`lab.voicings` is no longer in any curated example.** `functional-ear.html` was the only curated
+  template using it; `interval-ear.html` (its replacement in `CURATED_EXAMPLES_V1`) doesn't.
+  `prompt-variants.test.ts` now lists it with the ones left to the reference. **For the orchestrator:**
+  decide whether a template that shows it (`chord-change-minute`, `chord-voicing-lab` or
+  `fretboard-shapes`) should join the list.
+- `example-picker.test.ts`: the sight-reading request now picks `practice-randomizer.html` (run, not
+  guessed), not `sight-reading-listen.html` as the plan expected.
+- Tests deleted beyond the plan's list: in `templates.spec.ts` seven tests that open tools **by title**
+  (Keyboard Note Finder ×2, Accidental Helper, Echo a Phrase ×2, Focused Practice Timer, Functional Ear
+  Trainer), and in `friction-reading.spec.ts` "the sight-reading level test opens on Start…" (by slug).
+  `ux-batch-2.spec.ts` lost its Functional Ear phone row. `friction-intonation`'s phone-fit loop keeps
+  Intonation Drone only.
+- e2e: port 5391 was another session's Python server here; ran on 5487/5488. 12 edited specs plus
+  `templates.spec.ts`: everything passed except tests of Jam Tracks (Task 2 was underway) and the
+  placement test above (deleted). Five failed only under load and passed alone (two offbeat metronome
+  tests, two theory-hints 1280 px rows, ux-batch-2 count-in).

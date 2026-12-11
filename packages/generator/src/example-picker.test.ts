@@ -30,7 +30,7 @@ describe("pickExamples", () => {
       pick(
         "Show me short random phrases on a staff to sight-read on my MIDI keyboard",
       )[0],
-    ).toBe("sight-reading-placement.html");
+    ).toBe("practice-randomizer.html");
     for (const file of pick("a looper, sight reading and a drone"))
       expect(CURATED_EXAMPLES_V1).not.toContain(file);
     expect(

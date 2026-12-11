@@ -21,8 +21,17 @@ const templates = readdirSync(`${root}templates`)
   }));
 const sources = { reference: "r", conventions: "c", templates };
 
-/** Shown by one template each and left to the reference (prompt-variants.ts says why). */
-const LEFT_TO_THE_REFERENCE = ["lab.randomizer", "lab-sheet", "lab.pdf"];
+/**
+ * Shown by one template each and left to the reference (prompt-variants.ts says why). lab.voicings
+ * joined them on 10 December 2026: the curated template that showed it (functional-ear) was removed.
+ * Whether to add one that does is open (docs/plans/template-reduction.md, Notes).
+ */
+const LEFT_TO_THE_REFERENCE = [
+  "lab.randomizer",
+  "lab-sheet",
+  "lab.pdf",
+  "lab.voicings",
+];
 
 describe("curated examples (arm B)", () => {
   it("names templates that exist", () => {
@@ -33,7 +42,7 @@ describe("curated examples (arm B)", () => {
     );
   });
 
-  it("shows every namespace, element and permission the templates use, but the three left out", () => {
+  it("shows every namespace, element and permission the templates use, but the ones left out", () => {
     const all = new Set(
       templates.flatMap((t) => [...templateCapabilities(t.source)]),
     );

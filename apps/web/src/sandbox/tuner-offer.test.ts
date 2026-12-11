@@ -25,9 +25,9 @@ describe("offersTuner", () => {
     expect(offersTuner(manifest("trade-fours", ["microphone"]))).toBe(false);
     expect(offersTuner(manifest("intonation-drone", []))).toBe(true);
     expect(offersTuner(manifest("looper", ["record"]))).toBe(true);
-    expect(
-      offersTuner(manifest("sight-reading-placement", ["microphone", "midi"])),
-    ).toBe(true);
+    expect(offersTuner(manifest("sing-back", ["microphone", "midi"]))).toBe(
+      true,
+    );
     expect(offersTuner(manifest("chromatic-tuner", ["microphone"]))).toBe(
       false,
     );

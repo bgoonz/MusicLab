@@ -93,7 +93,7 @@
     { "case": "gap-click", "file": "fixtures/refused.html", "verdict": { "fails": ["load"] } },
     { "case": "notation-midi", "template": "note-reader", "verdict": "pass" },
     { "case": "notation-midi", "file": "fixtures/notation-any-pitch.html", "verdict": { "fails": ["primary"] } },
-    { "case": "numerals-memory", "template": "roman-numeral-decoder", "verdict": "pass" },
+    { "case": "numerals-memory", "file": "fixtures/numerals-good.html", "verdict": "pass" },
     { "case": "numerals-memory", "file": "fixtures/numerals-forget.html", "verdict": { "fails": ["memory"] } },
     { "case": "count-in-loop", "file": "fixtures/countin-good.html", "verdict": "pass" },
     { "case": "count-in-loop", "file": "fixtures/countin-none.html", "verdict": { "fails": ["count-in", "primary", "key"] } },

@@ -13,6 +13,7 @@ import { newLesson } from "./lessons";
 import { IndexedDbRecords, moveRecords } from "./records";
 import {
   drillSettings,
+  missingDrillMessage,
   newDrill,
   routineFromLesson,
   starterRoutine,
@@ -197,5 +198,23 @@ describe("routines", () => {
         newDrill({ kind: "template", file: "pitch-match" }, "Pitch", 5, null),
       ),
     ).toBeNull();
+  });
+});
+
+describe("a drill whose template was removed", () => {
+  it("says the tool was removed, and still opens nothing", async () => {
+    const source = { kind: "template", file: "practice-timer" } as const;
+    expect(missingDrillMessage(source)).toBe(
+      "This tool was removed from Practice Lab. Skip it, or take it out of the routine.",
+    );
+    expect(drillSettings({ source, settings: { minutes: 10 } })).toEqual({
+      minutes: 10,
+    });
+    expect(
+      missingDrillMessage({ kind: "template", file: "no-such-template" }),
+    ).toBe("This drill's tool couldn't be found. Skip it, or fix the routine.");
+    expect(missingDrillMessage({ kind: "tool", id: "gone" })).toBe(
+      "This drill's tool couldn't be found. Skip it, or fix the routine.",
+    );
   });
 });

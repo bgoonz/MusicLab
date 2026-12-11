@@ -22,13 +22,6 @@ const FIRST_SCREENS: {
   { file: "interval-ear", primary: "#start", hidden: ["#replay"] },
   { file: "chord-quality-ear", primary: "#start", hidden: ["#replay"] },
   { file: "scale-ear", primary: "#start", hidden: ["#replay"] },
-  {
-    file: "functional-ear",
-    primary: "#start",
-    hidden: [],
-    disabled: ["#replay", "#cadence-again"],
-  },
-  { file: "echo-phrase", primary: "#start", hidden: ["#replay", "#pad"] },
   { file: "pop-schema-ear", primary: "#next", hidden: ["#stop"] },
 ];
 
@@ -140,111 +133,6 @@ test("the scale ear trainer starts on major, Dorian and Mixolydian over a drone,
   await expect(frame.locator("#choices button").first()).toBeEnabled();
   await frame.locator("#choices button").first().press("Enter"); // a click can miss while the frame grows
   await expect(frame.locator("#feedback")).toHaveText(/^(Correct|That was)/);
-});
-
-test("the functional ear trainer starts on 1, 3 and 5 and shows the key it will play", async ({
-  page,
-}) => {
-  const frame = await openTemplate(page, "functional-ear");
-  const sandbox = sandboxFrame(page);
-  await expect(frame.locator("#degrees")).toHaveValue("triad");
-  await expect(frame.locator("#choices button")).toHaveCount(3);
-  // Mode, cadence and instrument wait under Advanced.
-  for (const id of ["#mode", "#cadence", "#sound"])
-    await expect(frame.locator(id)).toBeHidden();
-  await expect(frame.locator("#key-name")).toHaveText(
-    /^Key: [A-G][♭♯]? major$/,
-  );
-  const before = await frame.locator("#key-name").textContent();
-  await frame.locator("#start").click();
-  await expect(frame.locator("#key-name")).toHaveText(before!);
-  await expect(frame.locator("#replay")).toBeVisible();
-  await expect(frame.locator("#cadence-again")).toBeVisible();
-  const name = (await sandbox.evaluate("current.degrees[0].name")) as string;
-  await frame.locator(`#choices button[data-name="${name}"]`).click();
-  await expect(frame.locator("#feedback")).toHaveText(
-    new RegExp(`^Correct: ${name} `),
-  );
-  // A fixed key shows at once.
-  await frame.locator("#key").selectOption("Eb");
-  await expect(frame.locator("#key-name")).toHaveText("Key: E♭ major");
-});
-
-test("echo a phrase: Start becomes Stop, the pad doesn't move the page, and the rhythm score stays up", async ({
-  page,
-}) => {
-  const frame = await openTemplate(page, "echo-phrase");
-  // Inside the tool, so a site banner arriving above the frame doesn't count as the tool moving.
-  const keysTop = () =>
-    frame
-      .locator("lab-keyboard")
-      .evaluate(
-        (el) =>
-          el.getBoundingClientRect().top + document.scrollingElement!.scrollTop,
-      );
-  const top = await keysTop();
-  await expect(frame.locator("#rhythm")).toHaveText("–");
-  // Presses by keyboard: the frame can move under a mouse click while the tool resizes.
-  await frame.locator("#start").press("Enter");
-  await expect(frame.locator("#start")).toHaveText("Stop");
-  await expect(frame.locator("#replay")).toBeHidden();
-  await expect(frame.locator("#phase")).toHaveText(/Your turn/, {
-    timeout: 12_000,
-  });
-  await expect(frame.locator("#pad")).toBeVisible();
-  expect(await keysTop()).toBe(top);
-  await frame.locator("#pad").dispatchEvent("pointerdown");
-  // Rhythm then pitches: the score shows and stays while you find the notes.
-  await expect(frame.locator("#phase")).toHaveText("Now the notes", {
-    timeout: 12_000,
-  });
-  await expect(frame.locator("#rhythm")).toHaveText(/^\d+$/);
-  await expect(frame.locator("#feedback")).toHaveText(
-    /^Rhythm: \d+ .*Now play the notes in order\.$/,
-  );
-  await expect(frame.locator("#pad")).toBeHidden();
-  expect(await keysTop()).toBe(top);
-  await expect(frame.locator("#start")).toHaveText("Next phrase");
-  await expect(frame.locator("#replay")).toHaveText("Hear it again");
-  // Hear it again replays the same phrase; Next phrase makes a new one.
-  const phrase = await frame.locator("#answer").textContent();
-  await frame.locator("#replay").press("Enter");
-  await expect(frame.locator("#answer")).toHaveText(phrase!);
-  await expect(frame.locator("#phase")).toHaveText("Now the notes");
-  await frame.locator("#start").press("Enter");
-  await expect(frame.locator("#start")).toHaveText("Stop");
-  await frame.locator("#start").press("Enter");
-  await expect(frame.locator("#phase")).toHaveText("Stopped.");
-  await expect(frame.locator("#start")).toHaveText("Next phrase");
-});
-
-test("echo a phrase keeps a wrong note's answer in words", async ({ page }) => {
-  const frame = await openTemplate(page, "echo-phrase");
-  await frame.locator("#step").selectOption("pitches");
-  await frame.locator("#start").click();
-  const first = ((await frame.locator("#answer").textContent()) ?? "")
-    .trim()
-    .split(/\s+/)[0]!;
-  const LETTER: Record<string, number> = {
-    C: 0,
-    D: 2,
-    E: 4,
-    F: 5,
-    G: 7,
-    A: 9,
-    B: 11,
-  };
-  const wrong = 60 + ((LETTER[first[0]!]! + 1) % 12);
-  await frame
-    .locator(`lab-keyboard .lab-key[data-midi="${wrong}"]`)
-    .dispatchEvent("pointerdown");
-  await expect(frame.locator("#feedback")).toHaveText(
-    /^That note was [A-G][♯♭]?\d\.$/,
-  );
-  await expect(frame.locator("#feedback")).toHaveText(
-    /^That note was [A-G][♯♭]?\d\. Now note 2 of 3\.$/,
-    { timeout: 3_000 },
-  );
 });
 
 test("the chord progression ear trainer starts on jazz with a labelled genre and its other settings under Advanced", async ({

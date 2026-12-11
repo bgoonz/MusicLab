@@ -2,8 +2,6 @@ import { expect, test, type Page } from "@playwright/test";
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
 import { status, toolFrame } from "./helpers";
 
-type Frame = ReturnType<typeof toolFrame>;
-
 const sandboxFrame = (page: Page) =>
   page.frames().find((f) => f.url().includes("/run"))!;
 
@@ -16,9 +14,6 @@ async function openTemplate(page: Page, file: string) {
 /** The first screen of each tool: what must be visible without scrolling, and what must not be primary. */
 const FIRST_SCREENS: { file: string; primary: string }[] = [
   { file: "key-signature-writer", primary: "#check" },
-  { file: "accidental-helper", primary: "#answers button >> nth=0" },
-  { file: "roman-numeral-decoder", primary: "#answers button >> nth=0" },
-  { file: "keyboard-note-finder", primary: "lab-keyboard" },
 ];
 
 for (const { file, primary } of FIRST_SCREENS) {
@@ -91,135 +86,4 @@ test("the key signature writer counts an empty staff right for a key with no sha
     "Right: C major has no sharps or flats.",
   );
   await expect(frame.locator("#streak")).toHaveText("1");
-});
-
-/** Answer the current question wrongly, then check the explanation stays until Next. */
-async function wrongStaysUntilNext(
-  page: Page,
-  frame: Frame,
-  rightLabel: string,
-) {
-  const wrong = frame
-    .locator("#answers button")
-    .filter({
-      hasNotText: new RegExp(
-        `^${rightLabel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
-      ),
-    })
-    .first();
-  // By keyboard: the frame can move under a mouse click while the tool resizes.
-  await wrong.press("Enter");
-  await expect(frame.locator("#feedback")).toHaveText(/^✗/);
-  const explanation = await frame.locator("#feedback").textContent();
-  await expect(
-    frame.getByRole("button", { name: "Next", exact: true }),
-  ).toBeVisible();
-  await page.waitForTimeout(3_000);
-  await expect(frame.locator("#feedback")).toHaveText(explanation!);
-  await expect(frame.locator("#answers .lab-wrong")).toHaveCount(1);
-  // Next has focus, so Enter moves on.
-  await expect(
-    frame.getByRole("button", { name: "Next", exact: true }),
-  ).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(frame.locator("#feedback")).toHaveText("");
-  await expect(frame.locator("#answers .lab-wrong")).toHaveCount(0);
-  await expect(
-    frame.getByRole("button", { name: "Next", exact: true }),
-  ).toBeHidden();
-}
-
-test("the accidental helper keeps the explanation after a wrong answer until Next, and moves on after a right one", async ({
-  page,
-}) => {
-  const frame = await openTemplate(page, "accidental-helper");
-  await expect(frame.locator("#answers button")).toHaveCount(4);
-  const label = () =>
-    sandboxFrame(page).evaluate<string>(
-      "CHOICES.find(([value]) => value === current.answer)[1]",
-    );
-  await wrongStaysUntilNext(page, frame, await label());
-
-  await frame
-    .locator("#answers")
-    .getByRole("button", { name: await label(), exact: true })
-    .press("Enter");
-  await expect(frame.locator("#feedback")).toHaveText(/^✓/);
-  await expect(
-    frame.getByRole("button", { name: "Next", exact: true }),
-  ).toBeHidden();
-  await expect(frame.locator("#feedback")).toHaveText("", { timeout: 3_000 });
-});
-
-test("the roman numeral decoder keeps the explanation after a wrong answer until Next, and moves on after a right one", async ({
-  page,
-}) => {
-  const frame = await openTemplate(page, "roman-numeral-decoder");
-  await expect(frame.locator("#answers button")).toHaveCount(7);
-  const label = () =>
-    sandboxFrame(page).evaluate<string>(
-      `options.direction === "numeral" ? pretty(current.chord) : current.numeral`,
-    );
-  await wrongStaysUntilNext(page, frame, await label());
-
-  await frame
-    .locator("#answers")
-    .getByRole("button", { name: await label(), exact: true })
-    .press("Enter");
-  await expect(frame.locator("#feedback")).toHaveText(/^✓/);
-  await expect(
-    frame.getByRole("button", { name: "Next", exact: true }),
-  ).toBeHidden();
-  await expect(frame.locator("#feedback")).toHaveText("", { timeout: 3_000 });
-});
-
-test("the keyboard note finder's sprint is secondary and can be stopped", async ({
-  page,
-}) => {
-  const frame = await openTemplate(page, "keyboard-note-finder");
-  const sprint = frame.locator("#sprint");
-  await expect(sprint).toHaveText("60-second sprint");
-  await expect(sprint).not.toHaveClass(/lab-primary/);
-  const best = await frame.locator("#best").textContent();
-  await sprint.click();
-  await expect(sprint).toHaveText("Stop");
-  await expect(sprint).toBeEnabled();
-  await expect(frame.locator("#clock")).toHaveText(/^\d+s$/);
-  await expect(frame.locator("#mode")).toHaveText(/^Sprint/);
-  await sprint.click();
-  await expect(sprint).toHaveText("60-second sprint");
-  await expect(frame.locator("#feedback")).toHaveText(
-    /^Sprint stopped: \d+ notes?\.$/,
-  );
-  await expect(frame.locator("#clock")).toHaveText("");
-  await expect(frame.locator("#mode")).toHaveText("Find");
-  // A stopped sprint isn't a best.
-  await expect(frame.locator("#best")).toHaveText(best!);
-});
-
-test("the keyboard note finder waits for Next after a wrong name when untimed", async ({
-  page,
-}) => {
-  const frame = await openTemplate(page, "keyboard-note-finder");
-  await frame.locator("#direction").selectOption("name");
-  await expect(frame.locator("#note")).toHaveText("?");
-  // The keyboard is rebuilt when the direction changes: wait for its one lit key before reading it.
-  const lit = frame.locator("lab-keyboard .lab-key.active");
-  await expect(lit).toHaveCount(1);
-  const midi = Number(await lit.getAttribute("data-midi"));
-  expect(midi).toBeGreaterThan(0);
-  await frame
-    .locator(`#names button:not([data-chroma="${midi % 12}"])`)
-    .first()
-    .press("Enter");
-  await expect(frame.locator("#feedback")).toHaveText(/^It's /);
-  const explanation = await frame.locator("#feedback").textContent();
-  await page.waitForTimeout(1_500);
-  await expect(frame.locator("#feedback")).toHaveText(explanation!);
-  await expect(frame.locator("#names .lab-correct")).toHaveCount(1);
-  await frame.getByRole("button", { name: "Next", exact: true }).click();
-  await expect(frame.locator("#feedback")).toHaveText("Name the lit key.");
-  await expect(
-    frame.getByRole("button", { name: "Next", exact: true }),
-  ).toBeHidden();
 });

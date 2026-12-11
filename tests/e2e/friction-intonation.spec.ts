@@ -202,110 +202,11 @@ test("the drone starts, paces long tones and stops", async ({ page }) => {
   await expect(frame.locator("#phase")).toHaveText(/Press play/);
 });
 
-test("the vibrato coach's first screen is Play my note with plain labels, and the settings wait under Advanced", async ({
-  page,
-}) => {
-  const frame = await openTool(page, "vibrato-range-coach");
-  const play = frame.getByRole("button", { name: "Play my note" });
-  await expect(play).toHaveClass(/lab-primary/);
-  await expectOnFirstScreen(frame, "#go");
-  await expect(frame.locator(".meters")).not.toContainText("Wobble");
-  await expect(frame.locator("#advanced")).not.toHaveAttribute("open");
-  await expect(frame.locator("#names option[value=solfege]")).not.toHaveText(
-    /Fixed do/,
-  );
-  await play.click();
-  await expect(page.getByTestId("listening")).toBeVisible();
-});
-
-test("the vibrato coach plays the note, then judges the held note's vibrato and tuning, and finds the singer's range", async ({
-  page,
-}) => {
-  test.setTimeout(60_000);
-  const frame = await openTool(page, "vibrato-range-coach");
-  await sandboxFrame(page).evaluate("lab.sound.unlock()");
-  // The fake microphone's own A4 bursts stay out of it: only sing() is heard.
-  await sandboxFrame(page).evaluate("lab.mic.start = async () => {}");
-  const prompt = frame.locator("#prompt");
-  // The first note is the middle voice's A3: the piano plays it, then the coach listens.
-  await expect(frame.locator("#target")).toHaveText("A3");
-  await frame.locator("#go").click();
-  await expect(prompt).toHaveText(/^Listen: A3/);
-  await expect(prompt).toHaveText(/^Now sing A3/, { timeout: 4_000 });
-  // A3 with a 6-a-second vibrato 40 cents wide, held past the 3 seconds.
-  await sing(page, [[220, 3.6, 6, 40]]);
-  await expect(frame.locator("#verdict")).toHaveText(
-    "A3: even vibrato, on the note.",
-    { timeout: 4_000 },
-  );
-  await expect(frame.locator("#m-rate strong")).toHaveText(
-    /^even: [56](\.\d)? a second$/,
-  );
-  await expect(frame.locator("#m-tune strong")).toHaveText(/^on it/);
-
-  // Next note goes up a half step; a short try says why it wasn't measured.
-  await expect(frame.locator("#go")).toHaveText("Next note: A#3");
-  await frame.locator("#go").click();
-  await expect(prompt).toHaveText(/^Now sing A#3/, { timeout: 4_000 });
-  await sing(page, [[233.08, 1.2]]);
-  await expect(prompt).toHaveText(/^That was 1\.\d seconds\. Hold A#3 for 3/);
-  // 30 cents sharp, with vibrato.
-  await sing(page, [[237.15, 3.6, 6, 40]]);
-  await expect(frame.locator("#verdict")).toHaveText(
-    /^A#3: even vibrato, 3\d¢ sharp\.$/,
-    { timeout: 4_000 },
-  );
-
-  // The wrong note is named, not scored.
-  await frame.locator("#again").click();
-  await expect(prompt).toHaveText(/^Now sing A#3/, { timeout: 4_000 });
-  await sing(page, [[261.63, 3.6]]);
-  await expect(frame.locator("#verdict")).toHaveText(
-    "You sang C4; the note was A#3.",
-    { timeout: 4_000 },
-  );
-
-  // Find my range: slide down, then up; the first note sits a third of the way up.
-  await frame.locator("#find").click();
-  await expect(prompt).toHaveText(/^Slide down/);
-  await sing(page, [[130.81, 0.8]]);
-  await frame.locator("#done").click();
-  await expect(prompt).toHaveText(/^Now slide up/);
-  await sing(page, [[523.25, 0.8]]);
-  await frame.locator("#done").click();
-  await expect(frame.locator("#range")).toHaveText("C3 – C5");
-  await expect(frame.locator("#span")).toHaveText("24 semitones");
-  await expect(frame.locator("#target")).toHaveText("G#3");
-  await openAdvanced(frame);
-  await frame.locator("#names").selectOption("solfege");
-  await expect(frame.locator("#range")).toHaveText("Do3 – Do5");
-  await frame.locator("#names").selectOption("letter");
-
-  // A straight-tone goal flags the vibrato, and calls a straight note steady in plain words.
-  await frame.getByText("Straight tone", { exact: true }).click();
-  await expect(frame.locator("#m-steady")).toBeVisible();
-  await expect(frame.locator("#m-rate")).toBeHidden();
-  await frame.locator("#go").click();
-  await expect(prompt).toHaveText(/^Now sing G#3/, { timeout: 4_000 });
-  await sing(page, [[207.65, 3.6, 6, 40]]);
-  await expect(frame.locator("#verdict")).toHaveText(
-    /^G#3: some vibrato crept in, on the note\.$/,
-    { timeout: 4_000 },
-  );
-  await frame.locator("#again").click();
-  await expect(prompt).toHaveText(/^Now sing G#3/, { timeout: 4_000 });
-  await sing(page, [[207.65, 3.6]]);
-  await expect(frame.locator("#verdict")).toHaveText(
-    "G#3: steady, straight tone, on the note.",
-    { timeout: 4_000 },
-  );
-});
-
-test("both fit a 390-pixel phone without sideways scrolling, Advanced open or closed", async ({
+test("the drone fits a 390-pixel phone without sideways scrolling, Advanced open or closed", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const file of ["intonation-drone", "vibrato-range-coach"]) {
+  for (const file of ["intonation-drone"]) {
     const frame = await openTool(page, file);
     await expect(
       frame.locator("button.lab-primary, lab-play-button button").first(),

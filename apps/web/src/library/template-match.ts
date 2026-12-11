@@ -40,12 +40,6 @@ const SYNONYMS: Record<string, string[]> = {
     "click on the and",
     "offbeat click metronome",
   ],
-  "metric-modulation-metronome": [
-    "metric modulation",
-    "tempo pivot",
-    "new quarter note",
-    "metric modulation metronome",
-  ],
   "tempo-switch-practice": [
     "random tempo",
     "shuffled tempos",
@@ -92,27 +86,6 @@ const SYNONYMS: Record<string, string[]> = {
     "flashcards",
     "note race",
     "against the clock",
-  ],
-  "keyboard-note-finder": [
-    "piano keys",
-    "find notes on the piano",
-    "keyboard notes",
-    "note names on the piano",
-    "name the key",
-    "name this key",
-  ],
-  "accidental-helper": [
-    "accidental",
-    "accidentals",
-    "what accidental",
-    "sharp or flat",
-    "no sign",
-  ],
-  "echo-phrase": [
-    "echo a phrase",
-    "hear a phrase",
-    "play it back by ear",
-    "short melody by ear",
   ],
   "pop-schema-ear": [
     "doo-wop",
@@ -181,20 +154,6 @@ const SYNONYMS: Record<string, string[]> = {
     "voice leading",
     "chord shapes",
     "ukulele chords",
-  ],
-  "roman-numeral-decoder": [
-    "roman numerals",
-    "numerals",
-    "ii v i",
-    "functional harmony",
-    "chords in a key",
-  ],
-  "practice-timer": [
-    "timer",
-    "practice blocks",
-    "pomodoro",
-    "reps",
-    "practice log",
   ],
   "vocal-warm-ups": [
     "vocal warm-up",

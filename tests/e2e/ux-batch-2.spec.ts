@@ -77,12 +77,6 @@ const phoneCases: {
     answer: "#choices button",
   },
   {
-    slug: "functional-ear-training",
-    start: "#start",
-    keep: ["#start", "#replay", "#choices"],
-    answer: "#choices button",
-  },
-  {
     slug: "sing-back-intervals-melodies",
     start: "#next",
     keep: ["#replay", "#skip", "#prompt"],

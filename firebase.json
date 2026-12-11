@@ -185,6 +185,156 @@
         "source": "/templates/media-speed-trainer/edit",
         "destination": "/templates/transcribe-helper/edit",
         "type": 301
+      },
+      {
+        "source": "/practice/metric-modulation-metronome",
+        "destination": "/practice/online-metronome",
+        "type": 301
+      },
+      {
+        "source": "/templates/metric-modulation-metronome",
+        "destination": "/practice/online-metronome",
+        "type": 301
+      },
+      {
+        "source": "/templates/metric-modulation-metronome/edit",
+        "destination": "/templates",
+        "type": 301
+      },
+      {
+        "source": "/practice/echo-a-phrase-by-ear",
+        "destination": "/practice/sing-back-intervals-melodies",
+        "type": 301
+      },
+      {
+        "source": "/templates/echo-phrase",
+        "destination": "/practice/sing-back-intervals-melodies",
+        "type": 301
+      },
+      {
+        "source": "/templates/echo-phrase/edit",
+        "destination": "/templates",
+        "type": 301
+      },
+      {
+        "source": "/practice/functional-ear-training",
+        "destination": "/practice/interval-ear-training",
+        "type": 301
+      },
+      {
+        "source": "/templates/functional-ear",
+        "destination": "/practice/interval-ear-training",
+        "type": 301
+      },
+      {
+        "source": "/templates/functional-ear/edit",
+        "destination": "/templates",
+        "type": 301
+      },
+      {
+        "source": "/practice/note-ear-training",
+        "destination": "/practice/interval-ear-training",
+        "type": 301
+      },
+      {
+        "source": "/templates/note-ear",
+        "destination": "/practice/interval-ear-training",
+        "type": 301
+      },
+      {
+        "source": "/templates/note-ear/edit",
+        "destination": "/templates",
+        "type": 301
+      },
+      {
+        "source": "/practice/music-practice-timer",
+        "destination": "/templates",
+        "type": 301
+      },
+      {
+        "source": "/templates/practice-timer",
+        "destination": "/templates",
+        "type": 301
+      },
+      {
+        "source": "/templates/practice-timer/edit",
+        "destination": "/templates",
+        "type": 301
+      },
+      {
+        "source": "/practice/vibrato-and-vocal-range-test",
+        "destination": "/practice/vocal-warm-ups-in-your-range",
+        "type": 301
+      },
+      {
+        "source": "/templates/vibrato-range-coach",
+        "destination": "/practice/vocal-warm-ups-in-your-range",
+        "type": 301
+      },
+      {
+        "source": "/templates/vibrato-range-coach/edit",
+        "destination": "/templates",
+        "type": 301
+      },
+      {
+        "source": "/practice/sight-reading-level-test",
+        "destination": "/practice/sight-reading-practice",
+        "type": 301
+      },
+      {
+        "source": "/templates/sight-reading-placement",
+        "destination": "/practice/sight-reading-practice",
+        "type": 301
+      },
+      {
+        "source": "/templates/sight-reading-placement/edit",
+        "destination": "/templates",
+        "type": 301
+      },
+      {
+        "source": "/practice/accidental-practice",
+        "destination": "/templates",
+        "type": 301
+      },
+      {
+        "source": "/templates/accidental-helper",
+        "destination": "/templates",
+        "type": 301
+      },
+      {
+        "source": "/templates/accidental-helper/edit",
+        "destination": "/templates",
+        "type": 301
+      },
+      {
+        "source": "/practice/piano-keyboard-notes",
+        "destination": "/practice/piano-interval-chord-identification",
+        "type": 301
+      },
+      {
+        "source": "/templates/keyboard-note-finder",
+        "destination": "/practice/piano-interval-chord-identification",
+        "type": 301
+      },
+      {
+        "source": "/templates/keyboard-note-finder/edit",
+        "destination": "/templates",
+        "type": 301
+      },
+      {
+        "source": "/practice/roman-numeral-practice",
+        "destination": "/templates",
+        "type": 301
+      },
+      {
+        "source": "/templates/roman-numeral-decoder",
+        "destination": "/templates",
+        "type": 301
+      },
+      {
+        "source": "/templates/roman-numeral-decoder/edit",
+        "destination": "/templates",
+        "type": 301
       }
     ],
     "rewrites": [
