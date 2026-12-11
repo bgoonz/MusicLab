@@ -1458,7 +1458,8 @@ export function createFreeApp(deps: FreeAppDeps) {
       return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
     // E17 (security audit finding 2): cancelled and failed paid builds aren't charged, but the paid
     // key still paid for them. After PAID_UNCHARGED_DAILY_LIMIT of those in a UTC day, paid builds
-    // pause until the next one. Page help (its own prefix, small fixed hold) isn't counted or paused.
+    // pause until the next one. Page help (its own prefix, small fixed hold) isn't counted or paused,
+    // nor are pauses for credits and OpenRouter money refusals (ledger.ts `unchargedToday`).
     if (!options.prefix) {
       const day = utcDay(now().getTime());
       if (
@@ -1877,7 +1878,6 @@ export function createFreeApp(deps: FreeAppDeps) {
             () => {},
           );
         }
-        if (settleFailure) throw settleFailure;
         if (runId) {
           // Kept for the app to collect if its stream broke. A paid request is charged only when it worked.
           await store
@@ -1893,12 +1893,16 @@ export function createFreeApp(deps: FreeAppDeps) {
                 ...(paused ? { result: JSON.stringify({ paused }) } : {}),
                 ...(outcome.error ? { error: outcome.error } : {}),
                 ...(errorCode ? { errorCode } : {}),
-                chargedMicro: paid && outcome.ok ? costMicro : 0,
+                // A failed settle charged nothing: the hold is released when it expires.
+                chargedMicro:
+                  paid && outcome.ok && !settleFailure ? costMicro : 0,
               },
               now().getTime(),
             )
             .catch(() => {});
         }
+        // After the run is kept, so a broken stream can still collect the tool (bug hunt L).
+        if (settleFailure) throw settleFailure;
       }
     }
   }
@@ -3018,8 +3022,8 @@ export function createFreeApp(deps: FreeAppDeps) {
         const what = dispute
           ? "Dispute"
           : `Refund of ${(backCents / 100).toFixed(2)}`;
-        if (take > 0)
-          await ledger.credit({
+        if (take > 0) {
+          const taken = await ledger.credit({
             uid: purchase.uid,
             kind: "refund",
             amountMicro: -take,
@@ -3027,6 +3031,11 @@ export function createFreeApp(deps: FreeAppDeps) {
             note: `${what}${take < owed ? " (credit partly used)" : ""}`,
             now: at,
           });
+          // A paid hold landed after the balance was read: try again rather than record nothing
+          // (bug hunt M). A duplicate means this refund is already taken; carry on.
+          if (!taken.ok && taken.reason === "insufficient")
+            return retry("The balance changed while taking back refunded credit.");
+        }
         if (take < owed)
           await payments.recordShortfall(
             {

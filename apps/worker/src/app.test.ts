@@ -1782,6 +1782,31 @@ describe("buying and spending credits", () => {
     expect((await ledger.balance("a")).balanceMicro).toBe(0);
   });
 
+  it("asks Stripe to retry a refund when the credit can't be taken back yet", async () => {
+    const { ledger, payments } = books();
+    const t = live(ledger, checkoutFetch, payments);
+    await t.request("/free/checkout", { user: "a", body: { pack: "small" } });
+    await webhook(t.app, paid());
+    const refund = {
+      id: "evt_r2",
+      type: "charge.refunded",
+      data: {
+        object: { payment_intent: "pi_1", amount: 500, amount_refunded: 500 },
+      },
+    };
+    // A paid hold landed between the balance read and the credit.
+    const credit = ledger.credit.bind(ledger);
+    let refusals = 1;
+    ledger.credit = async (entry) =>
+      entry.kind === "refund" && refusals-- > 0
+        ? { ok: false, reason: "insufficient" }
+        : credit(entry);
+    expect((await webhook(t.app, refund)).status).toBe(503);
+    expect((await ledger.balance("a")).balanceMicro).toBe(2_500_000);
+    expect((await webhook(t.app, refund)).status).toBe(200);
+    expect((await ledger.balance("a")).balanceMicro).toBe(0);
+  });
+
   describe("confirmed orders for Analytics (investigation 06)", () => {
     const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
     /** Stripe as checkoutFetch, remembering the return addresses the Worker asked for. */
@@ -2494,6 +2519,59 @@ describe("buying and spending credits", () => {
     const tool = paid?.events?.find((e) => e.type === "tool");
     expect(tool).toBeTruthy();
     expect(tool).not.toHaveProperty("cost");
+  });
+
+  it("keeps a run collectable when settling fails after its stream broke", async () => {
+    const ledger = new CreditLedger(d1());
+    await ledger.credit({ uid: "ann", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    ledger.settle = async () => {
+      throw new Error("D1 hiccup");
+    };
+    const pending: Promise<unknown>[] = [];
+    const runId = "run-settle-fails-1";
+    const t = setup({
+      ledger,
+      paidChat: {
+        complete: async (request) => {
+          await new Promise((resolve) => setTimeout(resolve, 30));
+          return {
+            text: TOOL_REPLY,
+            finishReason: "stop",
+            usage: {
+              model: request.model,
+              promptTokens: 10,
+              completionTokens: 20,
+              cachedTokens: 0,
+              cost: 0.1,
+            },
+          };
+        },
+      },
+      waitUntil: (p) => void pending.push(p.catch(() => {})),
+      config: {
+        billing: {
+          ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing,
+          live: true,
+          holdUsd: 1,
+          paidModels: ["openai/gpt-6.2-sol"],
+          paidMaxTokens: 32_000,
+        },
+      },
+    });
+    const response = await t.request("/free/generate", {
+      user: "ann",
+      body: { mode: "create", prompt: "a drone", payWith: "credits", runId },
+    });
+    await response.body!.cancel();
+    await Promise.all(pending);
+    const status = (await (
+      await t.request(`/free/run/${runId}`, { user: "ann" })
+    ).json()) as RunStatus;
+    expect(status).toMatchObject({ status: "done", charged: false });
+    expect(
+      (status.event as { tool: { manifest: { title: string } } }).tool.manifest
+        .title,
+    ).toBe("Drone Lab");
   });
 
   it("does not spend credits when the musician asked to use free AI and it is used up", async () => {

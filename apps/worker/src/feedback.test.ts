@@ -9,13 +9,13 @@ import {
 } from "./feedback";
 import { d1 } from "./test-d1";
 
-function setup(token = "t0ken") {
+function setup(token = "t0ken", db = d1()) {
   const calls: { url: string; init: RequestInit }[] = [];
   const app = createFeedbackApp({
     appOrigins: ["https://practicelabmusic.com"],
     repo: "owner/repo",
     token,
-    db: d1(),
+    db,
     now: () => new Date("2026-12-01T10:00:00Z"),
     fetch: (async (url: string, init: RequestInit) => {
       calls.push({ url, init });
@@ -87,6 +87,22 @@ describe("feedback issues", () => {
     );
     expect(results.filter((r) => r.status === 429)).toHaveLength(3);
     expect(calls).toHaveLength(FEEDBACK_LIMITS.perSenderPerHour);
+  });
+
+  it("doesn't count report alerts toward everyone's daily limit", async () => {
+    const db = d1();
+    const { post } = setup("t0ken", db);
+    // Report alerts share the table, as "report:<uid>" (report-alert.ts).
+    await post({ message: "make the table" });
+    const sentAt = "2026-12-01T09:00:00.000Z";
+    for (let i = 0; i < FEEDBACK_LIMITS.allPerDay; i++)
+      await db
+        .prepare("INSERT INTO feedback_sends (sender, sent_at) VALUES (?, ?)")
+        .bind(`report:u${i}`, sentAt)
+        .run();
+    expect((await post({ message: "still heard" }, "9.9.9.9")).status).toBe(
+      200,
+    );
   });
 
   it("shortens long titles", () => {

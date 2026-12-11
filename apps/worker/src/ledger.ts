@@ -20,6 +20,8 @@ import type { D1Database } from "./store";
  * - Uncharged failures are capped (security audit finding 2, E17): an account whose paid requests
  *   ended cancelled, failed or expired without a charge PAID_UNCHARGED_DAILY_LIMIT times in a UTC day
  *   gets no new paid build until the next UTC day (`unchargedToday`, checked in app.ts `paidRun`).
+ *   Not counted: a build that paused because the person ran short of credits, and one OpenRouter
+ *   refused for money (`spending_limit`): neither was the person's doing (Bryan, 10 December).
  */
 
 export const HOLD_TIMEOUT_MS = 15 * 60_000;
@@ -608,7 +610,8 @@ export class CreditLedger {
 
   /**
    * How many of this person's paid build holds made since `since` ended without a charge and without
-   * a result: cancelled, failed or expired. Open holds, successes and charged holds don't count. While
+   * a result: cancelled, failed or expired. Open holds, successes and charged holds don't count, nor
+   * do pauses for credits (`credits_short`) and OpenRouter money refusals (`spending_limit: …`). While
    * a hold is being settled its outcome carries a token, so outcomes are compared by prefix. One D1
    * read on the (uid, created_at) index.
    */
@@ -619,7 +622,10 @@ export class CreditLedger {
          WHERE uid = ? AND created_at >= ? AND settled_at IS NOT NULL
            AND substr(id, 1, 5) NOT IN ('turn:', 'help:')
            AND (outcome IS NULL OR substr(outcome, 1, 2) <> 'ok')
-           AND COALESCE(charged_micro, 0) = 0`,
+           AND COALESCE(charged_micro, 0) = 0
+           AND (failure_reason IS NULL
+                OR (failure_reason <> 'credits_short'
+                    AND substr(failure_reason, 1, 15) <> 'spending_limit:'))`,
       )
       .bind(uid, since)
       .first<{ n: number }>();
