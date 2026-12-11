@@ -28,7 +28,6 @@ import { usePageMeta } from "../app/page-meta";
 import { COUNTERS, dayKey, type Counter } from "../services/analytics";
 import {
   AccountsGrid,
-  AdminsGrid,
   DaysGrid,
   HealthGrid,
   HelpGrid,
@@ -104,6 +103,7 @@ import { GROUPS, groupOf, type GroupId } from "./home";
 import { AdminDocsSection } from "./AdminDocs";
 import styles from "./AdminPage.module.css";
 import { since } from "./since";
+import { Admins } from "./Admins";
 
 const c = classes(styles);
 
@@ -276,200 +276,6 @@ function AdminLog({ db }: { db: Firestore }) {
       </p>
       <AdminLogList log={log} />
     </Card>
-  );
-}
-
-// ---------- admins ----------
-
-/** Always an admin (firestore.rules says the same); others are listed in admin/config. */
-export const OWNER_EMAIL = "bryan.guner@gmail.com";
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function Admins({ db }: { db: Firestore }) {
-  const { confirm, dialog } = useConfirm();
-  const { user } = useServices();
-  const [emails, setEmails] = useState<string[] | null>(null);
-  const [draft, setDraft] = useState("");
-  const [message, setMessage] = useState("");
-  const config = doc(db, "admin", "config");
-
-  useEffect(() => {
-    getDoc(config)
-      .then((snapshot) =>
-        setEmails(
-          ((snapshot.data()?.adminEmails as string[] | undefined) ?? []).filter(
-            (e) => typeof e === "string",
-          ),
-        ),
-      )
-      .catch((e: unknown) => setMessage((e as Error).message));
-  }, [db]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  async function save(next: string[], done: string) {
-    try {
-      const before = emails ?? [];
-      await setDoc(config, { adminEmails: next }, { merge: true });
-      setEmails(next);
-      setMessage(done);
-      const added = next.filter((e) => !before.includes(e));
-      const removed = before.filter((e) => !next.includes(e));
-      for (const email of added)
-        void logAdminAction(db, user.email, {
-          action: "Added an admin",
-          target: email,
-        });
-      for (const email of removed)
-        void logAdminAction(db, user.email, {
-          action: "Removed an admin",
-          target: email,
-        });
-    } catch (e) {
-      setMessage(`Couldn't save: ${(e as Error).message}`);
-    }
-  }
-
-  const you = user.email?.toLowerCase();
-  const rows = useMemo(
-    () => [
-      { email: OWNER_EMAIL, role: "Owner" as const, you: you === OWNER_EMAIL },
-      ...(emails ?? []).map((email) => ({
-        email,
-        role: "Admin" as const,
-        you: email === you,
-      })),
-    ],
-    [emails, you],
-  );
-  const remove = (email: string) => {
-    void confirm({
-      title: `Remove ${email} as an admin?`,
-      body: <p>They won't be able to open this page.</p>,
-      action: "Remove admin",
-    }).then((ok) => {
-      if (ok)
-        void save(
-          (emails ?? []).filter((e) => e !== email),
-          `${email} is no longer an admin.`,
-        );
-    });
-  };
-
-  async function add() {
-    const email = draft.trim().toLowerCase();
-    if (!EMAIL.test(email))
-      return setMessage("That doesn't look like an email address.");
-    if (email === OWNER_EMAIL || emails?.includes(email))
-      return setMessage(`${email} is already an admin.`);
-    await save(
-      [...(emails ?? []), email],
-      `${email} is now an admin. They see the Admin link after signing in with that Google account.`,
-    );
-    setDraft("");
-  }
-
-  return (
-    <Card
-      as="section"
-      pad="lg"
-      id="admins"
-      className={c("admin-card")}
-      aria-labelledby="admins-title"
-    >
-      {dialog}
-      <h2 id="admins-title">Admins</h2>
-      <p className={c("muted small")}>
-        People who can open this page, by the email of the Google account they
-        sign in with.
-      </p>
-      <AdminsGrid rows={rows} onRemove={remove} />
-      <form
-        className={c("row")}
-        onSubmit={(event) => {
-          event.preventDefault();
-          void add();
-        }}
-      >
-        <input
-          type="email"
-          aria-label="Email to add as admin"
-          placeholder="name@example.com"
-          value={draft}
-          data-testid="admin-email-input"
-          onChange={(event) => setDraft(event.target.value)}
-        />
-        <button type="submit" disabled={!draft.trim() || emails === null}>
-          Add admin
-        </button>
-      </form>
-      {message && (
-        <p className={c("small")} role="status">
-          {message}
-        </p>
-      )}
-      <StaffList db={db} />
-    </Card>
-  );
-}
-
-/**
- * The Worker's staff list (STAFF_UIDS), read only (Bryan, 7 December: keep both lists, show this one
- * here). Staff see payments, Worker numbers and Award buttons; admins without it see "staff only".
- */
-function StaffList({ db }: { db: Firestore }) {
-  const overview = useOverview();
-  const staff =
-    typeof overview === "object" && overview ? (overview.staff ?? []) : null;
-  const [names, setNames] = useState<Record<string, string>>({});
-  useEffect(() => {
-    if (!staff?.length) return;
-    let live = true;
-    void Promise.all(
-      staff.map((id) =>
-        getDoc(doc(db, "users", id))
-          .then(
-            (s) =>
-              [
-                id,
-                String((s.data() as { name?: string } | undefined)?.name ?? ""),
-              ] as const,
-          )
-          .catch(() => [id, ""] as const),
-      ),
-    ).then((pairs) => live && setNames(Object.fromEntries(pairs)));
-    return () => {
-      live = false;
-    };
-  }, [db, staff?.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <div data-testid="staff-list">
-      <h3>Staff accounts (Worker)</h3>
-      <p className={c("muted small")}>
-        These accounts also see payments, Worker numbers and the Award buttons.
-        The list is the Worker's STAFF_UIDS secret; change it with{" "}
-        <code>wrangler secret put STAFF_UIDS</code> (account ids,
-        comma-separated).
-      </p>
-      {overview === "staff" ? (
-        <p className={c("muted small")}>Only staff can see this list.</p>
-      ) : overview === "none" ? (
-        <p className={c("muted small")}>No Worker configured here.</p>
-      ) : staff === null ? (
-        <LoadingStatus>Loading…</LoadingStatus>
-      ) : staff.length === 0 ? (
-        <p className={c("muted small")}>Nobody: STAFF_UIDS isn't set.</p>
-      ) : (
-        <ul className={c("admin-list")}>
-          {staff.map((id) => (
-            <li key={id}>
-              <Link to={`/admin/people/${id}`}>
-                {names[id] || "(no profile)"}
-              </Link>
-              <code className={c("muted small")}>{id.slice(0, 8)}</code>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   );
 }
 
