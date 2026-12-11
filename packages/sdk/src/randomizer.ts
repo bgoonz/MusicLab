@@ -37,7 +37,11 @@ const MOTIONS = ["step", "mixed", "leap"] as const;
 export type RandomizerMode = "major" | "minor";
 export type RandomizerLevel = (typeof LEVELS)[number];
 export type ChordFunction =
-  "tonic" | "predominant" | "dominant" | "secondary" | "borrowed";
+  | "tonic"
+  | "predominant"
+  | "dominant"
+  | "secondary"
+  | "borrowed";
 export type RhythmSubdivision = (typeof SUBDIVISIONS)[number];
 export type RhythmDensity = (typeof DENSITIES)[number];
 export type MelodyMotion = (typeof MOTIONS)[number];
@@ -124,7 +128,7 @@ export interface RhythmOptions {
   density?: RhythmDensity;
   /** Allow rests. Default true. */
   rests?: boolean;
-  /** Allow a note to spill across a beat. Default true. */
+  /** Allow a note to spill across a beat (up to two beats; a whole bar when sparse). Default true. */
   ties?: boolean;
   seed?: string | number;
 }
@@ -663,13 +667,21 @@ function buildRhythm(options: RhythmOptions, rng: Random): RandomRhythm {
   while (index < total) {
     const room = total - index;
     const withinBeat = perBeat - (index % perBeat);
-    const max = ties ? room : Math.min(room, withinBeat);
+    // Tied notes may cross the beat, up to two beats (a whole bar when sparse): with every longer
+    // length a choice of equal weight, they would otherwise win and a busy bar became one long note.
+    const longest = perBeat * (density === "sparse" ? 4 : 2);
+    const max = ties ? Math.min(room, longest) : Math.min(room, withinBeat);
     const choices: number[] = [];
     for (let steps = 1; steps <= max; steps++) choices.push(steps);
     const chosen = weighted(
       rng,
       choices,
-      choices.map((steps) => durationWeight(steps, density)),
+      // Past a beat each longer length is rarer, so together they don't outweigh the short ones.
+      choices.map(
+        (steps) =>
+          durationWeight(steps, density) /
+          Math.max(1, steps - Math.max(perBeat, 2) + 1),
+      ),
     );
     const rest = rests && rng.chance(REST_CHANCE[density]);
     cells.push({ beat: index * step, duration: chosen * step, rest });

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "interval-ear",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Interval Ear Trainer",
     "description": "Hear two notes and name the distance between them, up to two octaves. Choose ascending, descending, mixed or both notes together; it keeps your accuracy per interval and asks the weak ones more often.",
@@ -406,15 +406,23 @@
   function next() {
     cancelAuto();
     const pool = INTERVALS.filter((i) => allowed().includes(i.semitones));
+    const chosen = $("direction").value;
+    // Brought back only when it fits what's chosen: one outside the set would be the one extra
+    // answer button, and so give itself away (bug hunt R).
+    const due = REVIEW.filter(
+      (item) =>
+        pool.includes(item.interval) &&
+        (item.direction === chosen ||
+          (chosen === "mixed" && ["up", "down"].includes(item.direction))),
+    );
     const review =
-      REVIEW.length && lab.random.chance(0.5) ? lab.random.pick(REVIEW) : null;
+      due.length && lab.random.chance(0.5) ? lab.random.pick(due) : null;
     // The ones missed lately come up more often, unless the player turned that off.
     const interval =
       review?.interval ??
       ($("weighted").checked
         ? tally.pick(pool, (i) => i.name, current?.interval)
         : lab.random.pickNew(pool, current?.interval));
-    const chosen = $("direction").value;
     const direction =
       review?.direction ??
       (chosen === "mixed" ? lab.random.pick(["up", "down"]) : chosen);
@@ -429,10 +437,6 @@
         : lab.random.int(52, 67);
     current = { root, interval, direction };
     applyFocus();
-    // A reviewed interval outside the current focus still needs its answer button.
-    for (const button of $("choices").children)
-      if (Number(button.dataset.semitones) === current.interval.semitones)
-        button.hidden = false;
     answered = false;
     $("feedback").textContent =
       chosen === "mixed" && !review

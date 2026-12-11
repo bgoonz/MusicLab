@@ -203,15 +203,13 @@ describe("progression", () => {
         expect(roll.chords[index + 1]!.numeral).toBe(target);
       });
     }
-    const borrowed = randomizer
-      .seeded(3)
-      .progression({
-        key: "G",
-        mode: "major",
-        level: "color",
-        bars: 4,
-        locked: [null, "iv", null, null],
-      });
+    const borrowed = randomizer.seeded(3).progression({
+      key: "G",
+      mode: "major",
+      level: "color",
+      bars: 4,
+      locked: [null, "iv", null, null],
+    });
     expect(borrowed.chords[1]).toMatchObject({
       numeral: "iv",
       symbol: "Cm",
@@ -265,6 +263,20 @@ describe("rhythm", () => {
     }
   });
 
+  it("doesn't let ties turn a busy bar into one long note (bug hunt T)", () => {
+    let notes = 0;
+    const rolls = 200;
+    for (let seed = 0; seed < rolls; seed++) {
+      const rolled = randomizer
+        .seeded(`busy-${seed}`)
+        .rhythm({ beats: 4, subdivision: "sixteenth", density: "busy" });
+      notes += rolled.cells.length;
+      for (const cell of rolled.cells)
+        expect(cell.duration).toBeLessThanOrEqual(2 + 1e-6);
+    }
+    expect(notes / rolls).toBeGreaterThanOrEqual(9);
+  });
+
   it("repeats from a seed", () => {
     const options = {
       beats: 3,
@@ -285,15 +297,13 @@ describe("melody", () => {
       grid: "x-x-x-x-",
       cells: [0, 1, 2, 3].map((beat) => ({ beat, duration: 1, rest: false })),
     };
-    const lick = randomizer
-      .seeded(8)
-      .melody({
-        key: "Eb",
-        mode: "major",
-        range: [60, 72],
-        motion: "mixed",
-        rhythm: bar,
-      });
+    const lick = randomizer.seeded(8).melody({
+      key: "Eb",
+      mode: "major",
+      range: [60, 72],
+      motion: "mixed",
+      rhythm: bar,
+    });
     expect(lick.scale).toBe("Eb major");
     expect(lick.notes.map((note) => note.degree)).toHaveLength(4);
     expect(lick.notes[0]!.degree).toBe(0);
@@ -366,14 +376,12 @@ describe("prompt", () => {
         "sevenths",
         "color",
       ] as const) {
-        const roll = randomizer
-          .seeded(seed)
-          .prompt({
-            key: seed % 2 ? "Bb" : "F#",
-            mode: seed % 2 ? "major" : "minor",
-            level,
-            bars: 6,
-          });
+        const roll = randomizer.seeded(seed).prompt({
+          key: seed % 2 ? "Bb" : "F#",
+          mode: seed % 2 ? "major" : "minor",
+          level,
+          bars: 6,
+        });
         for (const chord of roll.progression.chords)
           expect(
             Chord.get(chord.symbol).empty,
