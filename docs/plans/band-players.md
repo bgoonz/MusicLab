@@ -101,12 +101,12 @@ Each step is its own commit, fails soft to what plays today, and gets a before/a
 Suggested order: 0, 1, 2, then 4 (data is free and checked), then 3 and 5 once Bryan decides about phrases, then 6
 and 7.
 
-## For Bryan to decide
+## Decided (Bryan, 11 December)
 
-1. **jjSwing's bass phrases under LGPL:** use them (fastest route to real walking bass), or keep everything in the
-   app permissive and record our own.
-2. **Recording our own:** whether he or someone he knows would play bass and keys parts for an hour, if the
-   capture page is built.
+1. **jjSwing's bass phrases under LGPL: yes.** Ship them as a separate, replaceable data file with the LGPL
+   notice and a link to their source, credited on /about. This unblocks step 3 (real walking phrases).
+2. **Recording our own parts: maybe later.** The capture page (step 5b) is not built for now; revisit after
+   listening to the clips.
 
 ## Not checked
 
