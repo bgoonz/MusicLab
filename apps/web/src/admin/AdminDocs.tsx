@@ -331,6 +331,7 @@ function DocLink({
       {doc.kind !== "markdown" && (
         <span className={c("item-kind")}>
           {doc.kind === "pdf" ? "PDF" : "Picture"}
+          {doc.bundled === false && ", not bundled"}
         </span>
       )}
       {children}
@@ -529,7 +530,7 @@ function DocView({
             }),
         )
         .catch(fail);
-    else
+    else if (entry.bundled !== false)
       source
         .file(entry.path)
         .then((blob) => {
@@ -835,7 +836,7 @@ function DocView({
           <span className={c("file")}>{fileName}</span>
         </p>
         <div className={c("doc-meta")}>
-          <span>{size(entry.bytes)}</span>
+          {entry.bundled !== false && <span>{size(entry.bytes)}</span>}
           {doc && <span>{doc.minutes} min read</span>}
           <Button
             size="sm"
@@ -879,6 +880,11 @@ function DocView({
             dangerouslySetInnerHTML={{ __html: doc.html }}
           />
         ))}
+      {entry.bundled === false && (
+        <p className={c("muted")} data-testid="doc-not-bundled">
+          {entry.title}: not bundled. The file is in the repository.
+        </p>
+      )}
       {entry.kind === "image" && fileUrl && (
         <img className={c("doc-picture")} src={fileUrl} alt={entry.title} />
       )}

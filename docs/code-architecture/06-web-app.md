@@ -294,7 +294,8 @@ Two more sections, at the top:
   Markdown file's links as written) and `GET /free/admin/docs/file?path=docs/…` (Markdown as JSON
   text, pictures and PDFs as files), both `no-store` and `X-Robots-Tag: noindex` (every
   `/free/admin/*` answer is). `apps/worker/src/docs-library.ts` bundles every `.md`, picture and PDF
-  in `docs/` at build time, so the docs are as of the last **Worker** deploy, and they are never in the
+  in `docs/` at build time (except `docs/app-store/screenshots/`, listed by name and shown as "not
+  bundled"; a test caps the bundled pictures and PDFs at 2 MB), so the docs are as of the last **Worker** deploy, and they are never in the
   public site's files (anyone can download those). It also holds the repository's own tracked Markdown
   (root `README.md`, `CLAUDE.md`, `packages/sdk/REFERENCE.md`, `templates/README.md`…; a **Repository**
   folder last in the contents), scrubs every text with `scrubSecrets` when serving it, and sends the

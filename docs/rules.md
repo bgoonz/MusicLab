@@ -87,7 +87,8 @@ Change a rule only when Bryan decides one, and say so in the handoff log.
 
 ## Committing
 
-- **Check before committing:** `npm run typecheck`, `npx vitest run`, the Worker tests
+- **Check before committing:** `npm run typecheck`, `npm run lint` (the two React hooks rules only; a
+  suppression needs `-- why` on its line), `npx vitest run`, the Worker tests
   (`cd apps/worker && npx vitest run`) and the `npx playwright test` files your change touches.
 - **Link the page.** The admin change log links a commit to the one page it changes. When a change is about
   one place but touches shared code, add a body line `Link: /path` (e.g. `Link: /settings#beta`); the log

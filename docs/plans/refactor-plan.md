@@ -105,6 +105,10 @@ pictures pass a set total, so the next folder of screenshots can't do this again
 to what staff see, so it is Bryan's call (decision 1). Whoever starts it reminds Bryan about the paid AI
 key first, as the rules ask for Worker work.
 
+**A1 built (11 December).** `vite build` in `apps/worker`, `dist/index.js`: 14,501,691 bytes
+(6,685,502 gzip -9) before, 7,302,570 (2,568,779) after. The cap test allows 2 MB of bundled pictures
+and PDFs.
+
 **A2. Compiler hygiene.** Turn on `noUnusedLocals` in `tsconfig.json` and fix the six: two unused imports
 each in `AdminPage.tsx` and `LiveRoomPage.tsx`, one in `ai.tsx`, and an unused local in `text-tab.test.ts`. Delete the
 `rules-of-hooks` comment in `ToolPage.tsx`. Do this before A4 and A6 so the moves start clean.
@@ -114,6 +118,11 @@ each in `AdminPage.tsx` and `LiveRoomPage.tsx`, one in `ai.tsx`, and an unused l
 already do that. The first run will report more than the 29 suppressed effects. Fix the real ones, and
 give every remaining suppression a reason in its comment. New dev dependencies need `npm install` in the
 main checkout afterwards. Adding it to "Check before committing" changes a working rule (decision 2).
+
+**A3 built (11 December).** `eslint.config.mjs`, `npm run lint`, part of `npm run check`. Babel parses the
+TypeScript because `@typescript-eslint/parser` doesn't support TypeScript 7; one quirk is that it can read a
+property name in an inline type as a variable (name the type outside the effect). One real stale closure
+was fixed: leaving a routine page could save to the device store after the account had loaded.
 
 **A4. `AdminPage.tsx`.** One file per section under `admin/`: admins and staff list, usage, analytics,
 users, moderation (285 lines), announcements, flags, health, services. `AdminPage` stays as the shell.

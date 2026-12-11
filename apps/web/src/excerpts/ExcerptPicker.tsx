@@ -128,7 +128,7 @@ export function ExcerptPicker({
       setError((e as Error).message);
       latest.current(null);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on id and update time: records are new objects on every reload
   }, [currentKey, records === null]);
 
   function choose(id: string) {

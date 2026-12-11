@@ -128,6 +128,7 @@ export function LibraryPage() {
         active = false;
       };
     } else setDeviceCount(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the other services are rebuilt together with the ones listed
   }, [tools, user.isGuest, device]);
 
   async function moveToAccount() {

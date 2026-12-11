@@ -127,7 +127,7 @@ export function Ratings({
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh is rebuilt each render; reload for another tool or account only
   }, [toolKey, community, user.id]);
 
   async function save() {
