@@ -27,6 +27,7 @@ with a line saying how it ended.
 | Plan | Where it stands |
 |---|---|
 | [Band players](plans/band-players.md) | Eight proposed steps for generating bass and chord parts. Two musical decisions remain for Bryan. Being worked on, on an unmerged branch. The recorded instruments and drummer grooves are already [live](features/band-sound.md). |
+| [Template reduction, round 2](plans/template-reduction-2.md) | Planned 11 December, not started, waiting for Bryan's review: merges that take 37 templates to 28 with nothing lost (one Ear Trainer, Fretboard Finder into Shapes, one Timing Trainer, Wait-Mode into Play It as Written, video and recording loops together, Scale Reader into the Reader). Six decisions for Bryan are listed at its end. |
 | [Template reduction](plans/template-reduction.md) | Done 10 December on `claude/objective-bhabha-0a7bc8` (not yet merged): ten templates removed, Jam Tracks into Chord Play-Along, the readers and key signature tools merged, changes to eight tools; 37 templates. Task 11 (Transcribe by Ear chord chart) is still open. Notes from the work list what Bryan may want to change. |
 | [Template dedupe](plans/template-dedupe.md) | Two consolidations shipped in `8b72c006`. The inventory explains the redirects and the remaining Fretboard Finder/Shapes decision. |
 | [AI build failures](plans/build-reliability.md) | Guards shipped on 7 December. Compare production failures with the original 29% baseline and investigate paid calls with missing cost. |
