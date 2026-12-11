@@ -167,6 +167,34 @@ describe("community", () => {
       );
       expect(await community.list()).toHaveLength(4);
     });
+
+    it("trusts only the server's list where there is one, not a cache missing a new tool (bug hunt P)", async () => {
+      const community = await seeded();
+      const cacheMissesNewTool = {
+        // The cache doesn't have "gone-one" yet; the server does.
+        ...library(["kept-one"], ["binned-one"]),
+        listAllFromServer: async () =>
+          ["kept-one", "gone-one"]
+            .map((id) => ({ id }) as ToolRecord)
+            .concat([{ id: "binned-one", deletedAt: 1 } as ToolRecord]),
+      };
+      expect(await unpublishOrphans(community, me, cacheMissesNewTool)).toEqual(
+        [publishedId("me", "binned-one")],
+      );
+      await expect(
+        unpublishOrphans(community, me, {
+          ...library(["kept-one"]),
+          listAllFromServer: async () => {
+            throw new Error("unreachable");
+          },
+        }),
+      ).rejects.toThrow("unreachable");
+      expect((await community.list()).map((e) => e.toolId).sort()).toEqual([
+        "gone-one",
+        "gone-two",
+        "kept-one",
+      ]);
+    });
   });
 
   it("averages ratings out of 10, one review per person, and rejects other numbers", async () => {
