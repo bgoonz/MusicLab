@@ -1,0 +1,157 @@
+import type { ZipBlobEntry } from "../library/zip";
+import type { MemoryFileStore, MemoryRepository } from "./memory";
+import { extensionFor, finishedRecordings, recordingBlob } from "./recordings";
+import { allTakes } from "./takes";
+import { deviceTakeStore, type TakeStore } from "./tool-takes";
+import type { ToolRepository } from "./tools";
+
+/**
+ * The files Practice Lab keeps on this device, which the JSON export can't carry: files tools kept
+ * with lab.memory (this person's), takes recorded in tools and on the Audio page, and finished
+ * lesson recordings. Settings → Your data downloads them as one zip; import doesn't read it back.
+ */
+export interface DeviceFile extends ZipBlobEntry {
+  size: number;
+}
+
+export interface DeviceFileSources {
+  memory?: MemoryRepository;
+  memoryFiles?: MemoryFileStore;
+  tools: Pick<ToolRepository, "get">;
+  toolTakes?: TakeStore;
+  audioTakes?: () => Promise<{ id: string; createdAt: number; blob: Blob }[]>;
+  recordings?: () => Promise<
+    { id: string; title: string; mimeType: string; bytes: number }[]
+  >;
+  recording?: (id: string) => Promise<Blob | null>;
+}
+
+const UNSAFE = /[\\/:*?"<>|\u0000-\u001f]+/g;
+
+/** A name that's safe as a file or folder name on Windows, macOS and Linux. */
+function safe(text: string, fallback: string) {
+  const name = text
+    .replace(UNSAFE, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^\.+/, "")
+    .slice(0, 80)
+    .trim();
+  return name || fallback;
+}
+
+/** "name.ext", "name (2).ext"… so no two files in the zip share a path. */
+function unique(used: Set<string>, folder: string, base: string, ext: string) {
+  const dot = ext ? `.${ext}` : "";
+  let path = `${folder}/${base}${dot}`;
+  for (let n = 2; used.has(path.toLowerCase()); n++)
+    path = `${folder}/${base} (${n})${dot}`;
+  used.add(path.toLowerCase());
+  return path;
+}
+
+/** The extension an audio or video type is saved with. */
+export function audioExtension(type: string) {
+  const t = type.toLowerCase();
+  if (t.includes("wav")) return "wav";
+  if (t.includes("ogg")) return "ogg";
+  if (t.includes("mpeg") || t.includes("mp3")) return "mp3";
+  if (t.includes("webm")) return "webm";
+  if (t.includes("mp4") || t.includes("aac"))
+    return t.startsWith("video") ? "mp4" : "m4a";
+  return "bin";
+}
+
+const day = (time: number) => new Date(time).toISOString().slice(0, 10);
+
+/** Every file to download, with its place in the zip; nothing is read until the zip asks for it. */
+export async function deviceFiles(
+  sources: DeviceFileSources,
+): Promise<DeviceFile[]> {
+  const files: DeviceFile[] = [];
+  const used = new Set<string>();
+  const {
+    memory,
+    memoryFiles,
+    tools,
+    toolTakes = deviceTakeStore,
+    audioTakes = allTakes,
+    recordings = finishedRecordings,
+    recording = recordingBlob,
+  } = sources;
+
+  if (memory && memoryFiles) {
+    const here = new Set((await memoryFiles.list()).map((info) => info.id));
+    const deleted = new Map<string, boolean>();
+    for (const item of await memory.list()) {
+      if (!item.file || !here.has(item.id)) continue;
+      if (!deleted.has(item.tool))
+        deleted.set(
+          item.tool,
+          Boolean(
+            (await tools.get(item.tool, { includeDeleted: true }))?.deletedAt,
+          ),
+        );
+      if (deleted.get(item.tool)) continue;
+      const { name, type, size } = item.file;
+      const dot = name.lastIndexOf(".");
+      const ext = dot > 0 ? safe(name.slice(dot + 1), "") : "";
+      const base = safe(dot > 0 ? name.slice(0, dot) : name, item.name);
+      const id = item.id;
+      files.push({
+        path: unique(
+          used,
+          `Kept by tools/${safe(item.tool, "Tool")}`,
+          base,
+          ext,
+        ),
+        size,
+        blob: async () => {
+          const bytes = await memoryFiles.read(id);
+          return new Blob(bytes ? [bytes as BlobPart] : [], { type });
+        },
+      });
+    }
+  }
+
+  for (const take of await toolTakes.all()) {
+    files.push({
+      path: unique(
+        used,
+        `Takes/${safe(take.tool, "Tool")}`,
+        safe(take.name, `Take ${day(take.createdAt)}`),
+        audioExtension(take.mime || take.blob.type),
+      ),
+      size: take.blob.size,
+      blob: take.blob,
+    });
+  }
+
+  for (const take of await audioTakes()) {
+    files.push({
+      path: unique(
+        used,
+        "Audio page takes",
+        `Take ${day(take.createdAt)}`,
+        audioExtension(take.blob.type),
+      ),
+      size: take.blob.size,
+      blob: take.blob,
+    });
+  }
+
+  for (const info of await recordings()) {
+    const id = info.id;
+    files.push({
+      path: unique(
+        used,
+        "Lesson recordings",
+        safe(info.title, "Lesson"),
+        extensionFor(info.mimeType),
+      ),
+      size: info.bytes,
+      blob: async () => (await recording(id)) ?? new Blob([]),
+    });
+  }
+  return files;
+}

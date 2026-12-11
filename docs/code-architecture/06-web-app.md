@@ -246,7 +246,10 @@ publishers cannot rate their own tools.
 Four sections — Practice, AI, Appearance, Your data — plus `KeySettings` (the OpenRouter key
 dialog, reused from the AI bar). Microphone calibration isn't here: it's the `MicTiming` bar above every
 tool that listens (`sandbox/MicTiming.tsx`). "Your data" wires
-up `services/data.ts`: export everything as one JSON file, import an export, bulk-delete an area,
+up `services/data.ts`: export everything as one JSON file (lesson scores included), import an export,
+download the files kept in this browser as one zip (`services/device-files.ts` lists lab.memory
+files, takes and finished lesson recordings; `library/zip.ts` `zipBlobs` builds the zip from their
+Blobs without copying them, up to 4 GB; shown only when there is a file; import doesn't read it), bulk-delete an area,
 and delete the account with everything in it; its Community tools stay up as a "Former member"'s
 ([data model](07-data-model.md#deleting-an-account-keeps-its-community-tools)).
 

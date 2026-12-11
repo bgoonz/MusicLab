@@ -79,7 +79,9 @@ How the rules keep things safe:
 - **What the musician sees.** Settings → Your data → _Kept by tools_ lists each tool's items and
   files, with a Delete for each. Delete all tools and Delete account remove memory too. The
   export file includes the items' names and data but not their files; importing an export
-  restores the items, without files. The tool bar's Reset leaves memory alone, and its message
+  restores the items, without files. _Download your files_ (same section) saves this device's files
+  as a zip, `Kept by tools/<tool>/<file name>`, beside takes and lesson recordings; it's a copy to
+  keep, not something import reads. The tool bar's Reset leaves memory alone, and its message
   says so.
 
 ## Code
