@@ -1413,9 +1413,35 @@
   });
   const writeStore = () => realLab.save(store);
 
+  // A mode is preset (its saved preferences set aside) only when a setting it reads, other than the
+  // mode picker, differs from the default: an old tool's address or an old routine names only the mode.
+  const SETTING_DEFAULTS = {
+    drill: "gaps",
+    bpm: 80,
+    on: 2,
+    off: 2,
+    step: 0,
+    top: 220,
+    meter: 4,
+    subdivide: "1",
+    countIn: 1,
+    clickSound: "beep",
+    input: "tap",
+    offbeatBpm: 80,
+    offbeatBars: 2,
+    position: "ladder",
+    guide: "fade",
+    target: 90,
+    spread: 12,
+    switchBars: 2,
+    click: "throughout",
+  };
   /** The settings one mode understands, from the shared ones. */
   function settingsFor(name) {
-    const v = realLab.settings.values;
+    const used = new Set();
+    const v = new Proxy(realLab.settings.values, {
+      get: (shared, key) => (used.add(key), shared[key]),
+    });
     let values = {};
     switch (name) {
       case "gaps":
@@ -1452,7 +1478,13 @@
     const frozen = Object.freeze(values);
     return Object.freeze({
       values: frozen,
-      preset: realLab.settings.preset,
+      preset:
+        realLab.settings.preset &&
+        [...used].some(
+          (key) =>
+            key !== "drill" &&
+            realLab.settings.values[key] !== SETTING_DEFAULTS[key],
+        ),
       get: (key) => frozen[key],
     });
   }

@@ -8,7 +8,9 @@ import { templateManifest } from "../library/templates";
 describe("templateOpener", () => {
   it("opens a template's practice page with the settings as a shared link", () => {
     const went: string[] = [];
-    const opener = templateOpener("practice", (path) => went.push(path));
+    const opener = templateOpener("practice", "note-reader", (path) =>
+      went.push(path),
+    );
     expect(opener.can("staff-writer")).toBe(true);
     expect(opener.can("no-such-template")).toBe(false);
     opener.open("staff-writer", { mode: "scale", clef: "bass" });
@@ -25,10 +27,33 @@ describe("templateOpener", () => {
 
   it("opens a template page from a template page, and leaves the link plain with no settings", () => {
     const went: string[] = [];
-    const opener = templateOpener("template", (path) => went.push(path));
+    const opener = templateOpener("template", "staff-writer", (path) =>
+      went.push(path),
+    );
     opener.open("note-reader", undefined);
     expect(went).toEqual(["/templates/note-reader"]);
     opener.open("no-such-template", { read: "scales" });
     expect(went).toHaveLength(1);
+  });
+
+  it("opens only the template's partner, never another template or a retired one", () => {
+    const went: string[] = [];
+    for (const kind of ["practice", "template"] as const) {
+      const reader = templateOpener(kind, "note-reader", (path) =>
+        went.push(path),
+      );
+      // A retired template is still a template id (TEMPLATE_IDS), but its page is gone.
+      for (const file of ["interval-ear", "scale-reader", "note-reader"]) {
+        expect(reader.can(file)).toBe(false);
+        reader.open(file, undefined);
+      }
+      // A template with no partner opens nothing.
+      const ear = templateOpener(kind, "interval-ear", (path) =>
+        went.push(path),
+      );
+      expect(ear.can("staff-writer")).toBe(false);
+      ear.open("staff-writer", undefined);
+    }
+    expect(went).toEqual([]);
   });
 });

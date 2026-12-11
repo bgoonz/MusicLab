@@ -10,7 +10,19 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from merge_template import ROOT, manifest_text, check_manifest, parts, scope_css, source, wrap_script  # noqa: E402
+from merge_template import (  # noqa: E402
+    PRESET_DEFAULTS,
+    PRESET_FIELD,
+    PRESET_READS,
+    ROOT,
+    check_manifest,
+    manifest_text,
+    parts,
+    scope_css,
+    setting_defaults,
+    source,
+    wrap_script,
+)
 
 READER_REV = "283d8bc1"  # Note Reader with lab.carried (Task 1)
 SCALE_REV = "5cf8fbb6"  # main before round 2
@@ -228,6 +240,17 @@ swap(
   }
   #read-switch > button {""",
 )
+
+# A mode is preset only when a setting it reads, other than the mode picker, differs from the default
+# (merge_template.PRESET_DEFAULTS says why).
+swap(
+    "  /** The settings one mode understands, from the shared ones. */\n  function settingsFor(read) {\n    const v = realLab.settings.values;",
+    PRESET_DEFAULTS.replace("__SETTING_DEFAULTS__", setting_defaults(settings))
+    + "  /** The settings one mode understands, from the shared ones. */\n  function settingsFor(read) {\n"
+    + PRESET_READS,
+)
+swap("preset: realLab.settings.preset,", PRESET_FIELD.replace("__ATTR__", "read"))
+assert "preset: realLab.settings.preset," not in doc
 
 path = ROOT / "templates" / "note-reader.html"
 path.write_text(doc)

@@ -534,6 +534,7 @@ def build(
         "__BAR_IN__": json.dumps({m["name"]: m["bar_in"] for m in modes if m.get("bar_in")}),
         "__PANEL_SWITCH__": json.dumps([m["name"] for m in modes if m.get("panel_switch")]),
         "__SETTINGS_FOR__": settings_for.rstrip() + "\n",
+        "__SETTING_DEFAULTS__": setting_defaults(settings),
         "__EXPOSE__": json.dumps(list(expose)),
         "__LEGACY_TITLE__": next(m["file"] for m in modes if m["name"] == legacy),
         "__LEGACY__": legacy,
@@ -573,12 +574,44 @@ def build(
     return doc
 
 
+# A merged tool's modes share one set of settings, and the app sends a routine's or a link's settings with
+# every key filled in (a link carries only the keys it changed). So a mode counts as preset (its saved
+# preferences set aside) only when a key it reads, other than the mode picker, differs from the default.
+# The mode picker alone, as an old tool's address or an old routine sends it, leaves every mode starting
+# from what it saved, or from what lab.carried() brought over.
+PRESET_DEFAULTS = """  // A mode is preset (its saved preferences set aside) only when a setting it reads, other than the
+  // mode picker, differs from the default: an old tool's address or an old routine names only the mode.
+  const SETTING_DEFAULTS = __SETTING_DEFAULTS__;
+"""
+# Replaces `const v = realLab.settings.values;` at the top of settingsFor: `v` notes which keys the mode reads.
+PRESET_READS = """    const used = new Set();
+    const v = new Proxy(realLab.settings.values, {
+      get: (shared, key) => (used.add(key), shared[key]),
+    });"""
+# Replaces `preset: realLab.settings.preset,` in what settingsFor returns.
+PRESET_FIELD = """preset:
+        realLab.settings.preset &&
+        [...used].some(
+          (key) =>
+            key !== "__ATTR__" &&
+            realLab.settings.values[key] !== SETTING_DEFAULTS[key],
+        ),"""
+
+
+def setting_defaults(settings: list[dict]) -> str:
+    return json.dumps({s["key"]: s["default"] for s in settings})
+
+
 def settings_block(cases: dict[str, str]) -> str:
     """settingsFor(name) from { mode name: JS object literal of its values, reading `v` (the shared values) }."""
     body = "\n".join(f"      case {json.dumps(name)}:\n        values = {js.strip()};\n        break;" for name, js in cases.items())
-    return f"""  /** The settings one mode understands, from the shared ones. */
-  function settingsFor(name) {{
-    const v = realLab.settings.values;
+    return (
+        PRESET_DEFAULTS
+        + """  /** The settings one mode understands, from the shared ones. */
+  function settingsFor(name) {
+"""
+        + PRESET_READS
+        + f"""
     let values = {{}};
     switch (name) {{
 {body}
@@ -586,8 +619,11 @@ def settings_block(cases: dict[str, str]) -> str:
     const frozen = Object.freeze(values);
     return Object.freeze({{
       values: frozen,
-      preset: realLab.settings.preset,
+      """
+        + PRESET_FIELD
+        + """
       get: (key) => frozen[key],
-    }});
-  }}
+    });
+  }
 """
+    )

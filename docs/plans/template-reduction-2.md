@@ -484,6 +484,35 @@ this plan, and what wasn't checked._
   `examplesFor` does for the curated arm:
   `leanExamples(text, caps, sources.templates.map((t) => sources.examples?.find((e) => e.file === t.file) ?? t), brief?.examples)`.
 
+### Review fixes (11 December)
+
+The orchestrator's review before the merge found three things. Each was checked, then fixed.
+
+- **An address that names only the mode set aside saved settings in every mode.** The SDK sets
+  `lab.settings.preset` whenever the app sends settings, and the app fills in every key. Each merged
+  tool's `settingsFor` gave that to every mode. So an old address or old routine drill that names only
+  the mode (`{"drill":"offbeats"}`) opened every mode on its defaults, not on the musician's saved or
+  carried settings, and Silent bars dropped its saved accents. Now a mode is preset only when a setting
+  it reads, other than the mode picker, differs from the default (`PRESET_*` in `merge_template.py`;
+  the same in `staff_reader.py`, and by hand in round 1's Key Signature Reader, now version 6). A shared
+  link carries only the keys it changed, so for links this is exact. A routine stores every key, so a
+  routine drill whose mode settings are all at their defaults now starts from the musician's own
+  settings, not the defaults. The five round-2 files keep their version: they are already one above
+  main's, and the branch was never live.
+- **Old copies piled up in the phone Settings panel** (`packages/sdk/src/ui/panel.ts`). A tool that draws
+  its settings again with innerHTML left the old copy in the panel, with the same ids. The panel now
+  forgets an entry whose place in the tool is gone, and removes the copy if it is still in the panel.
+  Merged tools were not affected: their switch takes a mode's settings out itself.
+- **`lab.openTool` could open any template id**, retired ones too, which leads to a page that's gone. It
+  now opens only the partner: Staff Reader and Staff Writer open each other (`PARTNERS` in
+  `apps/web/src/tool/open-template.ts`).
+- Tests: merge-round-2.spec has the Timing Trainer opened from an address that names only the drill,
+  and merge-round-2-phone.spec a tool that draws its settings again. Both fail on the old code (bpm 80
+  for 104; three copies for one). open-template.test refuses anything but the partner.
+- Checks: typecheck clean; vitest 2,331 passed; `npx playwright test --workers=2` 784 passed, 5 skipped,
+  4 failed. Run alone, 3 times each, all four pass: chord quality ear and the tab riff trainer (a click
+  that didn't land), looper-overdub's Pause, and polyrhythm-clap's microphone scoring.
+
 ### Task 6 (done)
 
 - Built by `scripts/merges/play_as_written.py`. Switch **Tunes · Wait for me**, setting `play`, default
