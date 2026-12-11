@@ -17,6 +17,8 @@
 //     step 2: --model anthropic/claude-sonnet-5.5 --set novel+changes --arms curated-v1-picked,lean-v1
 //     step 3: --model anthropic/claude-sonnet-5.5 --set novel --arms lean-v1,lean-v1+brief
 //     step 4: --model anthropic/claude-sonnet-5.5 --set changes --arms lean-v1,lean-v1+edits
+//   npm run bench -- --key-check [--cap-usd 19]   which key a paid run would use and whether it has
+//                                             room (asks OpenRouter for its limit and usage; spends nothing)
 //   Then the first-run check on a run's tools (tests/acceptance/first-run.spec.ts):
 //     FIRST_RUN_BENCH=bench/results/prompt/<run>.json scripts/heavy.sh npx playwright test \
 //       -c playwright.acceptance.config.ts first-run --workers=2
@@ -653,7 +655,34 @@ async function modelSuite(dry: boolean) {
   );
 }
 
+/**
+ * --key-check: which key a paid run would use, asked of OpenRouter (its limit, usage and what's left;
+ * GET /key costs nothing), and whether the runner would accept it for the planned runs. The key itself
+ * is never printed.
+ */
+async function keyCheck() {
+  // Not a dry run, so apiKey returns a key or throws.
+  const key = apiKey(false, true)!;
+  const info = await keyInfo(key);
+  const planned = Number(argument("cap-usd") ?? 19);
+  const limit =
+    info.limit === null ? "no limit" : `limit $${info.limit.toFixed(2)}`;
+  const reset = info.limitReset ? ` (resets ${info.limitReset})` : "";
+  const left =
+    info.limitRemaining === null
+      ? ""
+      : `, $${info.limitRemaining.toFixed(2)} left`;
+  console.log(`Key: ${limit}${reset}, $${info.usage.toFixed(2)} used${left}.`);
+  const problem = paidKeyProblem(info, planned);
+  console.log(
+    problem
+      ? `Not usable for $${planned} of runs: ${problem}.`
+      : `Usable: paid runs with caps up to $${planned} in all would go ahead.`,
+  );
+}
+
 async function main() {
+  if (flag("key-check")) return keyCheck();
   const dry = flag("dry");
   // The old flags (--only, --prompts, --prompt) still mean the model comparison.
   const legacy = ["only", "prompts", "prompt"].some((name) => flag(name));

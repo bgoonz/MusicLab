@@ -14,8 +14,9 @@ import { LoadError, loadTool, stubMidi } from "./probes";
  *   FIRST_RUN_BENCH=bench/results/prompt/<run>.json \
  *     scripts/heavy.sh npx playwright test -c playwright.acceptance.config.ts first-run --workers=2
  *
- * Writes bench/results/prompt/<run>.first-run.json: per result, whether it loaded, started (the clock ran
- * or a sound played) and how many error lines it logged.
+ * Writes bench/results/first-run/<run>.json (not beside the run: the comparison page reads every file in
+ * bench/results/prompt/ as a run): per result, whether it loaded, started (the clock ran or a sound
+ * played) and how many error lines it logged.
  */
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -105,8 +106,10 @@ test.afterAll(() => {
         return [];
       }
     });
+  const summaries = join(root, "bench", "results", "first-run");
+  mkdirSync(summaries, { recursive: true });
   writeFileSync(
-    join(root, benchFile!.replace(/\.json$/, ".first-run.json")),
+    join(summaries, basename(benchFile!)),
     JSON.stringify({ run: basename(benchFile!), results: rows }, null, 2),
   );
 });
