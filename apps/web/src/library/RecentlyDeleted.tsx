@@ -9,6 +9,7 @@ import {
   purgeExpired,
   type ToolRecord,
 } from "../services/tools";
+import { savedByTool } from "../services/memory";
 import { Button, Card } from "../ui";
 import { tagFor } from "./ToolCard";
 import { timeAgo } from "./files";
@@ -29,7 +30,7 @@ export function RecentlyDeleted({
   version?: number;
   onRestored?: (record: ToolRecord) => void;
 }) {
-  const { tools, progress } = useServices();
+  const { tools, progress, memory, memoryFiles } = useServices();
   const { confirm, dialog } = useConfirm();
   const [deleted, setDeleted] = useState<ToolRecord[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
@@ -48,7 +49,7 @@ export function RecentlyDeleted({
 
   useEffect(() => {
     let live = true;
-    void purgeExpired(tools, progress)
+    void purgeExpired(tools, savedByTool(progress, memory, memoryFiles))
       .catch(() => 0)
       .then(() => tools.listDeleted())
       .then(
@@ -98,7 +99,7 @@ export function RecentlyDeleted({
     setError("");
     try {
       await tools.remove(record.id);
-      await progress.clear(record.id).catch(() => {});
+      await savedByTool(progress, memory, memoryFiles).clear(record.id);
       setDeleted((list) => list.filter((t) => t.id !== record.id));
     } catch (e) {
       setError(`Couldn't delete "${record.title}": ${(e as Error).message}`);

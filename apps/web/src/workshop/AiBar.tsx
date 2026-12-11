@@ -122,6 +122,11 @@ export function AiBar(props: AiBarProps) {
       >
         <textarea
           data-testid="ai-prompt"
+          aria-label={
+            props.hasTool
+              ? "Describe a change to this tool"
+              : "Describe a practice tool to build"
+          }
           rows={2}
           value={prompt}
           placeholder={
@@ -185,6 +190,7 @@ export function AiBar(props: AiBarProps) {
           <textarea
             className={c("ai-lesson")}
             data-testid="ai-lesson"
+            aria-label="Lesson notes or a transcript"
             rows={4}
             value={lesson}
             placeholder="Paste lesson notes or a transcript. New tools will be built around what the lesson worked on."

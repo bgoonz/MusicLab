@@ -16,7 +16,7 @@ import {
 } from "../services/move";
 import { moveCalendarWeeks } from "../services/calendar";
 import { moveRecords } from "../services/records";
-import { moveDeviceMemory } from "../services/memory";
+import { moveDeviceMemory, savedByTool } from "../services/memory";
 import type { DrillSource } from "../services/routines";
 import { lastOpened } from "../services/recent";
 import { purgeExpired, type ToolRecord } from "../services/tools";
@@ -87,7 +87,10 @@ export function LibraryPage() {
   useEffect(() => {
     setMine(null);
     void tools.list().then(setMine);
-    void purgeExpired(tools, services.progress)
+    void purgeExpired(
+      tools,
+      savedByTool(services.progress, services.memory, services.memoryFiles),
+    )
       .catch(() => 0)
       .then(() => tools.listDeleted())
       .then(

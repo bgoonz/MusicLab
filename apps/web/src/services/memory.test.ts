@@ -9,6 +9,7 @@ import {
 import {
   DeviceMemoryRepository,
   forgetToolMemory,
+  savedByTool,
   MemoryFileStore,
   memoryBackend,
   moveDeviceMemory,
@@ -210,6 +211,35 @@ describe("tool memory on this device", () => {
 
     await forgetToolMemory(records, files, "score-player");
     expect((await records.list()).map((r) => r.tool)).toEqual(["my-tool"]);
+    expect(await files.list()).toEqual([]);
+  });
+
+  it("deleting a tool for good clears its progress and what it kept, files too", async () => {
+    const me = owner();
+    const records = new DeviceMemoryRepository(me),
+      files = new MemoryFileStore(me);
+    const backend = memoryBackend(records, files, false);
+    await ask(backend, "gone", {
+      action: "add",
+      shelf: "scores",
+      name: "A",
+      file: { name: "a", type: "", bytes: new Uint8Array(1_000) },
+    });
+    await ask(backend, "kept", { action: "add", shelf: "riffs", name: "B" });
+    const cleared: string[] = [];
+    const saved = savedByTool(
+      {
+        clear: async (id) => {
+          cleared.push(id);
+          throw new Error("offline");
+        },
+      },
+      records,
+      files,
+    );
+    await saved.clear("gone");
+    expect(cleared).toEqual(["gone"]);
+    expect((await records.list()).map((r) => r.tool)).toEqual(["kept"]);
     expect(await files.list()).toEqual([]);
   });
 });
