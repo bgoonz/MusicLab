@@ -788,7 +788,8 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
               form: {
                 index: bar % passBars(),
                 length: passBars(),
-                pass: Math.floor(bar / passBars()),
+                // A short vamp counts its passes in eight-bar blocks, so the band doesn't peak at once.
+                pass: Math.floor(bar / Math.max(8, passBars())),
               },
               players: options.players !== "written",
             },
