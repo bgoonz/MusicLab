@@ -25,17 +25,17 @@ written so a session that has not seen the bug hunt can do the work. Nothing her
 
 Each batch is one commit (or a few), independent of the others, and can be merged on its own.
 
-| Batch | Items                                       | Where                     | Deploys                                | Size                  |
-| ----- | ------------------------------------------- | ------------------------- | -------------------------------------- | --------------------- |
-| 1     | K, L, M, N                                  | Worker                    | Worker                                 | small                 |
-| 2     | A                                           | app sidebar, Settings     | app                                    | small                 |
-| 3     | O, P, Q, usability (title, Settings, label) | app                       | app                                    | medium                |
-| 4     | R, T, U, usability (two templates)          | SDK, templates, REFERENCE | sandbox + Worker + app                 | medium                |
-| 5     | S                                           | SDK `excerpt.ts`          | sandbox + Worker + app                 | medium                |
-| 6     | B                                           | app export and import     | app                                    | large                 |
-| 7     | C, D, E, F                                  | legal text                | app, **after Bryan reads the wording** | small                 |
-| 8     | G, H, I, J                                  | Looper                    | sent to the Looper chat, not done here | –                     |
-| 9     | Settings editable while a tool runs         | 23 templates, REFERENCE   | sandbox + Worker + app                 | large, in three steps |
+| Batch | Items                                       | Where                     | Deploys                                | Size                  | Done                                                          |
+| ----- | ------------------------------------------- | ------------------------- | -------------------------------------- | --------------------- | ------------------------------------------------------------- |
+| 1     | K, L, M, N                                  | Worker                    | Worker                                 | small                 | `bbc1ab59`                                                    |
+| 2     | A                                           | app sidebar, Settings     | app                                    | small                 | `73b6edbe`                                                    |
+| 3     | O, P, Q, usability (title, Settings, label) | app                       | app                                    | medium                | `aa9850fc`, `f331902a`                                        |
+| 4     | R, T, U, usability (two templates)          | SDK, templates, REFERENCE | sandbox + Worker + app                 | medium                | `cf39ca6a`, `4458e624`                                        |
+| 5     | S                                           | SDK `excerpt.ts`          | sandbox + Worker + app                 | medium                | `e01c2f43`                                                    |
+| 6     | B                                           | app export and import     | app                                    | large                 | `57c045ab`, `e3e493d7` (step 3 is wording: batch 7)           |
+| 7     | C, D, E, F                                  | legal text                | app, **after Bryan reads the wording** | small                 | not started: Bryan reads the wording first                    |
+| 8     | G, H, I, J                                  | Looper                    | sent to the Looper chat, not done here | –                     | sent to the Looper chat                                       |
+| 9     | Settings editable while a tool runs         | 23 templates, REFERENCE   | sandbox + Worker + app                 | large, in three steps | step 1 `9530febc`, rule `712ba152`; steps 2 and 3 in progress |
 
 Batches 1 and 7 touch money and legal text. Bryan chose them, so they go ahead, but batch 7's wording
 needs his yes before it ships, and nothing in batch 1 changes live data.
