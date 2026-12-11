@@ -869,7 +869,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
 
     return {
       parts: named,
-      /** Change chords, chart, style, sections, groove, comping, bass, click, feel or sounds; takes effect from the next beat. */
+      /** Change chords, chart, style, sections, groove, comping, bass, click, feel or sounds; takes effect from the next bar (the next beat with feel "strict"). */
       set(next: BandOptions) {
         update(next);
         if (

@@ -133,14 +133,61 @@ export function startBuild(
  */
 export const liveRuns = new Set<string>();
 
-/** Builds still marked running that the Worker may have finished (they have a run id), newest first. */
+const RUN_LOCK = "practice-lab:run:";
+
+/**
+ * While this page waits on `runId`, hold a Web Lock named after it, so another tab of this browser
+ * (which shares the "running" entry in localStorage, but not `liveRuns`) leaves it alone (bug hunt O).
+ * The browser lets go of the lock when the tab closes or reloads, so a reload can still collect.
+ * Returns the release. Without Web Locks it only marks `liveRuns`, as before.
+ */
+export function holdRun(runId: string): () => void {
+  liveRuns.add(runId);
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  try {
+    void navigator.locks
+      ?.request(`${RUN_LOCK}${runId}`, () => held)
+      .catch(() => {});
+  } catch {
+    // No Web Locks here.
+  }
+  return () => {
+    liveRuns.delete(runId);
+    release();
+  };
+}
+
+/** Run ids a page of this browser is waiting on (this one's too). Empty where Web Locks aren't there. */
+export async function heldRuns(): Promise<Set<string>> {
+  try {
+    const state = await navigator.locks?.query();
+    return new Set(
+      (state?.held ?? [])
+        .map((lock) => lock.name ?? "")
+        .filter((name) => name.startsWith(RUN_LOCK))
+        .map((name) => name.slice(RUN_LOCK.length)),
+    );
+  } catch {
+    return new Set();
+  }
+}
+
+/**
+ * Builds still marked running that the Worker may have finished (they have a run id), newest first.
+ * `elsewhere`: runs another tab is waiting on (`heldRuns`), left to it.
+ */
 export function collectableBuilds(
   owner: string,
   now = Date.now(),
+  elsewhere: ReadonlySet<string> = new Set(),
 ): BuildEntry[] {
   return normalize(read(owner), now).filter(
     (entry) =>
-      entry.status === "running" && entry.run && !liveRuns.has(entry.run.id),
+      entry.status === "running" &&
+      entry.run &&
+      !liveRuns.has(entry.run.id) &&
+      !elsewhere.has(entry.run.id),
   );
 }
 

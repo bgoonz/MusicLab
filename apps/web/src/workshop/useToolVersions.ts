@@ -68,6 +68,14 @@ export function useToolVersions({
   subjectRef.current = subject;
   /** Set when we navigate to a tool we just saved, so the route change doesn't reload it. */
   const selfNavigated = useRef<string | null>(null);
+  /** False once the Workshop is left: a build finishing later is saved, but doesn't pull you back. */
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (id && selfNavigated.current === id) {
@@ -182,8 +190,11 @@ export function useToolVersions({
       const saved = await tools.versions(record.id);
       setVersions(saved.map(toItem));
       setVersionRecords(saved);
-      selfNavigated.current = record.id;
-      navigate(`/t/${record.id}/edit`, { replace: current.kind === "new" });
+      // Left the Workshop meanwhile (bug hunt Q): saved, and the build history says it finished.
+      if (mounted.current) {
+        selfNavigated.current = record.id;
+        navigate(`/t/${record.id}/edit`, { replace: current.kind === "new" });
+      }
     }
     return version.tool;
   }

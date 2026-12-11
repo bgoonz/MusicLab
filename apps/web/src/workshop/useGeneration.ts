@@ -13,7 +13,8 @@ import type { VersionKind } from "../services/tools";
 import {
   collectableBuilds,
   finishBuild,
-  liveRuns,
+  heldRuns,
+  holdRun,
   startBuild,
   type BuildEntry,
 } from "../services/build-history";
@@ -166,8 +167,8 @@ export function useGeneration(deps: GenerationDeps) {
         ? { run: { id: runId, label, attempt, basedOn, review, step } }
         : {}),
     });
+    const releaseRun = runId ? holdRun(runId) : () => {};
     if (runId) {
-      liveRuns.add(runId);
       rememberRunningBuild(
         owner,
         pausedFrom(
@@ -288,7 +289,7 @@ export function useGeneration(deps: GenerationDeps) {
     } finally {
       if (abort.current === controller) abort.current = null;
       if (running.current?.runId === runId) running.current = null;
-      if (runId) liveRuns.delete(runId);
+      releaseRun();
       // Kept only while the run might still be collected after a reload (when this never runs).
       if (runId) forgetRunningBuild(owner);
       if (generator.kind === "free") ai.refreshFree();
@@ -377,7 +378,7 @@ export function useGeneration(deps: GenerationDeps) {
     if (!generator?.runStatus || abort.current) return;
     const controller = new AbortController();
     abort.current = controller;
-    liveRuns.add(entry.run.id);
+    const releaseRun = holdRun(entry.run.id);
     running.current = {
       runId: entry.run.id,
       ...(generator.cancelRun ? { cancel: generator.cancelRun } : {}),
@@ -428,7 +429,7 @@ export function useGeneration(deps: GenerationDeps) {
     } finally {
       if (abort.current === controller) abort.current = null;
       if (running.current?.runId === entry.run.id) running.current = null;
-      liveRuns.delete(entry.run.id);
+      releaseRun();
       forgetRunningBuild(user.id);
     }
   }
@@ -487,9 +488,12 @@ export function useGeneration(deps: GenerationDeps) {
   useEffect(() => {
     if (collected.current || !ai.ready || ai.toolSource === "none") return;
     collected.current = true;
-    const [newest] = collectableBuilds(user.id);
-    if (newest?.run)
-      void latest.current.collect({ ...newest, run: newest.run });
+    // Not a build another tab of this browser is still waiting on (bug hunt O).
+    void heldRuns().then((elsewhere) => {
+      const [newest] = collectableBuilds(user.id, Date.now(), elsewhere);
+      if (newest?.run)
+        void latest.current.collect({ ...newest, run: newest.run });
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ai.ready, ai.toolSource, user.id]);
 

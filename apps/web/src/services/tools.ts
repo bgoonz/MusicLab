@@ -136,6 +136,11 @@ export interface ToolRepository {
   list(): Promise<ToolRecord[]>;
   /** The deleted tools waiting in Recently deleted, most recently deleted first. */
   listDeleted(): Promise<ToolRecord[]>;
+  /**
+   * Every tool, deleted ones too, read from the server and never from a cache; rejects when the
+   * server can't be reached. Only synced libraries have it (the orphan sweep, bug hunt P).
+   */
+  listAllFromServer?(): Promise<ToolRecord[]>;
   /** A tool, or null; a deleted tool only with `includeDeleted` (to check an id is free, or to restore it). */
   get(
     id: string,

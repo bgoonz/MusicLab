@@ -138,12 +138,14 @@ export function createFeedbackApp(deps: FeedbackDeps) {
     const since = (ms: number) => new Date(at.getTime() - ms).toISOString();
     // One statement checks every limit and records the send, so messages sent at the same moment
     // can't all pass a count taken before any of them was recorded (security audit, task 32).
+    // Report alerts share the table ("report:<uid>") and have their own limits (report-alert.ts).
     const recorded = await deps.db
       .prepare(
         `INSERT INTO feedback_sends (sender, sent_at) SELECT ?1, ?2
          WHERE (SELECT COUNT(*) FROM feedback_sends WHERE sender = ?1 AND sent_at > ?3) < ?4
            AND (SELECT COUNT(*) FROM feedback_sends WHERE sender = ?1 AND sent_at > ?5) < ?6
-           AND (SELECT COUNT(*) FROM feedback_sends WHERE sent_at > ?5) < ?7`,
+           AND (SELECT COUNT(*) FROM feedback_sends
+                WHERE sender NOT LIKE 'report:%' AND sent_at > ?5) < ?7`,
       )
       .bind(
         sender,

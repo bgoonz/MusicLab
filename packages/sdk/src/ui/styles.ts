@@ -116,7 +116,7 @@ button.lab-correct::before { content: "✓ " / "Correct: "; }
 button.lab-wrong::before { content: "✗ " / "Wrong: "; }
 
 input, select, textarea { font: inherit; color: var(--lab-ink); }
-input[type="text"], input[type="number"], select, textarea {
+input[type="text"], input[type="search"], input[type="url"], input[type="number"], select, textarea {
   background: var(--lab-surface); border: 1px solid var(--lab-line-strong); border-radius: var(--lab-radius-sm); padding: 0.4em 0.6em;
 }
 select { max-width: 100%; }
@@ -589,12 +589,12 @@ select {
   input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; vertical-align: middle; }
   label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
   input[type="range"] { height: 32px; }
-  input[type="text"], input[type="number"], select { min-height: 44px; }
+  input[type="text"], input[type="search"], input[type="url"], input[type="number"], select { min-height: 44px; }
   /* 16px or more: iPhone Safari zooms the page in when a smaller field gets focus. */
   input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea { font-size: max(16px, 1em); }
   /* The same fields and arrow on every phone, instead of iOS's grey native ones. Only the fields this
      sheet styles: an unstyled one would lose its only border. */
-  input[type="text"], input[type="number"], textarea { -webkit-appearance: none; appearance: none; }
+  input[type="text"], input[type="search"], input[type="url"], input[type="number"], textarea { -webkit-appearance: none; appearance: none; }
   summary { padding-block: 10px; }
   /* About 44 px per target, with room between neighbours (transport, answer buttons). */
   button { min-height: 44px; min-width: 44px; }

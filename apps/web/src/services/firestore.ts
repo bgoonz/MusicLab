@@ -7,6 +7,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  getDocsFromServer,
   orderBy,
   query,
   runTransaction,
@@ -75,6 +76,13 @@ export class FirestoreToolRepository implements ToolRepository {
   // Firestore can't query for a missing field, so deleted tools are filtered here (an account has few).
   async list() {
     return (await this.#all()).filter((t) => t.deletedAt === undefined);
+  }
+
+  async listAllFromServer() {
+    const snapshot = await getDocsFromServer(
+      query(this.#tools(), orderBy("updatedAt", "desc")),
+    );
+    return snapshot.docs.map((d) => d.data() as ToolRecord);
   }
 
   async listDeleted() {

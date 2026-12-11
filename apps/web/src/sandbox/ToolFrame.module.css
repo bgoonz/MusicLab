@@ -44,10 +44,17 @@
 }
 @media (max-width: 720px) {
   :global(.tool-page) .tool-bar-title-phone {
-    display: block;
+    display: -webkit-box;
     flex: 1 1 0;
     font-family: var(--display);
     font-size: var(--text-lg);
+    line-height: 1.2;
+    /* A long name takes two lines beside the bar's buttons rather than being cut ("Chord-Change M…"). */
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
   :global(.tool-page) .tool-bar:has(.tool-bar-title-phone) .tool-bar-gap {
     display: none;

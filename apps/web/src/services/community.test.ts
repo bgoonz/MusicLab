@@ -16,6 +16,7 @@ import {
   searchIndexable,
   templateKey,
   unpublishOrphans,
+  addedFromCommunityLabel,
   unpublishTool,
   validPublished,
 } from "./community";
@@ -107,6 +108,26 @@ describe("community", () => {
     expect(orphanedEntries(list, "me", ["kept-one", "gone-one"])).toEqual([]);
   });
 
+  it("names who a community copy came from only when there is a name", () => {
+    const base = { title: "Drone", ownerId: "u1" };
+    expect(addedFromCommunityLabel({ ...base, ownerName: "Sam" })).toBe(
+      "Added from the community (Drone by Sam)",
+    );
+    expect(addedFromCommunityLabel({ ...base, ownerName: "(unknown)" })).toBe(
+      "Added from the community (Drone)",
+    );
+    expect(addedFromCommunityLabel({ ...base, ownerName: "" })).toBe(
+      "Added from the community (Drone)",
+    );
+    expect(
+      addedFromCommunityLabel({
+        ...base,
+        ownerId: FORMER_OWNER_ID,
+        ownerName: FORMER_OWNER_NAME,
+      }),
+    ).toBe("Added from the community (Drone by a former member)");
+  });
+
   describe("unpublishOrphans", () => {
     const me = { id: "me", name: "Me", isGuest: false } as AppUser;
     const entry = (ownerId: string, toolId: string) => ({
@@ -166,6 +187,34 @@ describe("community", () => {
         [],
       );
       expect(await community.list()).toHaveLength(4);
+    });
+
+    it("trusts only the server's list where there is one, not a cache missing a new tool (bug hunt P)", async () => {
+      const community = await seeded();
+      const cacheMissesNewTool = {
+        // The cache doesn't have "gone-one" yet; the server does.
+        ...library(["kept-one"], ["binned-one"]),
+        listAllFromServer: async () =>
+          ["kept-one", "gone-one"]
+            .map((id) => ({ id }) as ToolRecord)
+            .concat([{ id: "binned-one", deletedAt: 1 } as ToolRecord]),
+      };
+      expect(await unpublishOrphans(community, me, cacheMissesNewTool)).toEqual(
+        [publishedId("me", "binned-one")],
+      );
+      await expect(
+        unpublishOrphans(community, me, {
+          ...library(["kept-one"]),
+          listAllFromServer: async () => {
+            throw new Error("unreachable");
+          },
+        }),
+      ).rejects.toThrow("unreachable");
+      expect((await community.list()).map((e) => e.toolId).sort()).toEqual([
+        "gone-one",
+        "gone-two",
+        "kept-one",
+      ]);
     });
   });
 

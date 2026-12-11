@@ -14,6 +14,7 @@ import { useSettingsLink } from "../tool/SettingsLink";
 import {
   communityImageUrl,
   communityKey,
+  addedFromCommunityLabel,
   isFormerMember,
   searchIndexable,
   unpublishOrphans,
@@ -255,7 +256,7 @@ export function CommunityToolPage() {
     const copy = asNewTool(entry.tool);
     const { record } = await tools.addVersion({
       tool: copy,
-      label: `Added from the community (${entry.title} by ${entry.ownerName})`,
+      label: addedFromCommunityLabel(entry),
       kind: "copied",
       basedOn: entry.id,
     });

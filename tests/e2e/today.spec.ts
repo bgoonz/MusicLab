@@ -215,6 +215,41 @@ test("what a drill missed comes back the next time the routine runs", async ({
   );
 });
 
+test("a brought-back interval outside the chosen set isn't asked, so it can't give the answer away (bug hunt R)", async ({
+  page,
+}) => {
+  await page.goto("/calendar");
+  await page.getByTestId("starter-routine").click();
+  const frame = toolFrame(page);
+  await pressStart(frame, 15_000);
+  for (let i = 0; i < 12; i++) {
+    await answerFirst(frame);
+    if (
+      (await frame.locator("#feedback").textContent())?.startsWith("That was")
+    )
+      break;
+    await frame.getByRole("button", { name: "Next" }).press("Enter");
+  }
+  const missed = (await frame.locator("#feedback").textContent())!.match(
+    /That was an? (.+?)\./,
+  )![1]!;
+  await practiceOverASecond(page);
+  await page.getByText("End the session now").click();
+  await page.getByTestId("save-session").click();
+  await page.getByRole("link", { name: "Start", exact: true }).first().click();
+  await expect(page.getByTestId("review-note")).toContainText(missed);
+
+  // Choose a set that leaves the missed interval out: it must not come up, nor its button show.
+  const small = /^(minor|major) (2nd|3rd)$/i.test(missed);
+  await frame.locator("#focus").selectOption(small ? "large" : "small");
+  await pressStart(frame, 15_000);
+  for (let i = 0; i < 16; i++) {
+    await expect(frame.locator("#choices button:not([hidden])")).toHaveCount(4);
+    await answerFirst(frame);
+    await frame.getByRole("button", { name: "Next" }).press("Enter");
+  }
+});
+
 test("a drill's timer waits for the tool to play, and holds while the tool is stopped", async ({
   page,
 }) => {

@@ -217,6 +217,19 @@ export const FORMER_OWNER_NAME = "Former member";
 export const isFormerMember = (entry: Pick<PublishedTool, "ownerId">) =>
   entry.ownerId === FORMER_OWNER_ID;
 
+/** The version label of a copy added from the community, without "by (unknown)" when there's no name. */
+export function addedFromCommunityLabel(
+  entry: Pick<PublishedTool, "title" | "ownerId" | "ownerName">,
+): string {
+  const name = entry.ownerName?.trim();
+  const by = isFormerMember(entry)
+    ? " by a former member"
+    : name && name !== "(unknown)"
+      ? ` by ${name}`
+      : "";
+  return `Added from the community (${entry.title}${by})`;
+}
+
 /** The same entry without its publisher's name or uid (its id, and so its link, stays as it was). */
 export function anonymized<T extends PublishedTool>(entry: T): T {
   return { ...entry, ownerId: FORMER_OWNER_ID, ownerName: FORMER_OWNER_NAME };
@@ -574,7 +587,8 @@ export class DeviceCommunity implements CommunityRepository {
     checkRating(input.rating);
     const id = reviewId(input.toolKey, input.uid);
     const existing = (await (await this.#db).get("reviews", id)) as
-      Review | undefined;
+      | Review
+      | undefined;
     const now = Date.now();
     const review: Review = {
       ...input,
@@ -771,22 +785,32 @@ export function orphanedEntries(
  * asking: a tool you deleted must not stay public (Bryan, 8 December). Tools deleted before deleting
  * unpublished (before app 2200850d) left such entries behind. Returns the ids taken off.
  *
- * It only acts on a library it can trust: both lists (yours and Recently deleted) must load, the
- * device must be online (Firestore answers from its cache offline), and an account with published
+ * It only acts on a library it can trust: both lists (yours and Recently deleted) must load, from the
+ * server where the library is synced, the device must be online, and an account with published
  * tools but nothing at all in its library is left alone, since that looks like a load that failed
  * rather than a library emptied by hand. Any error leaves everything as it was.
  */
 export async function unpublishOrphans(
   community: CommunityRepository,
   user: AppUser,
-  tools: Pick<ToolRepository, "list" | "listDeleted">,
+  tools: Pick<ToolRepository, "list" | "listDeleted" | "listAllFromServer">,
 ): Promise<string[]> {
   if (!community.canWrite(user)) return [];
   if (typeof navigator !== "undefined" && navigator.onLine === false) return [];
-  const [mine, live, deleted] = await Promise.all([
+  // A synced library is read from the server: Firestore answers from its cache when it can't reach
+  // the server, and a cache that hasn't got a new tool yet would unpublish it (bug hunt P).
+  const library = async () => {
+    if (!tools.listAllFromServer)
+      return Promise.all([tools.list(), tools.listDeleted()]);
+    const all = await tools.listAllFromServer();
+    return [
+      all.filter((t) => t.deletedAt === undefined),
+      all.filter((t) => t.deletedAt !== undefined),
+    ] as const;
+  };
+  const [mine, [live, deleted]] = await Promise.all([
     community.listBy(user.id),
-    tools.list(),
-    tools.listDeleted(),
+    library(),
   ]);
   if (!mine.length || (!live.length && !deleted.length)) return [];
   const removed: string[] = [];
@@ -807,7 +831,7 @@ const sweeps = new Map<string, Promise<string[]>>();
 export function sweepOrphansOnce(
   community: CommunityRepository,
   user: AppUser,
-  tools: Pick<ToolRepository, "list" | "listDeleted">,
+  tools: Pick<ToolRepository, "list" | "listDeleted" | "listAllFromServer">,
 ): Promise<string[]> {
   const key = `${community.scope}:${user.id}`;
   let sweep = sweeps.get(key);

@@ -4,11 +4,12 @@ import { useIsAdmin } from "../admin/access";
 import { AccountButton } from "./Account";
 import { FEEDBACK_FORM } from "./ContactForm";
 import { classes } from "./classes";
-import { isHiddenPath, useHiddenPaths } from "./features";
+import { isHiddenPath, useHiddenPaths, WEB_ONLY_BETA } from "./features";
 import { Icon } from "./icons";
 import { MAIN_NAV, MORE_NAV, type NavItem } from "./nav";
 import { useUserSettings } from "./settings";
 import { useTheme } from "./theme";
+import { IS_NATIVE } from "../platform";
 import styles from "./Sidebar.module.css";
 
 const c = classes(styles);
@@ -37,15 +38,20 @@ export function Sidebar() {
 
   const { settings } = useUserSettings();
   const beta = settings.betaFeatures;
-  // More appears only once the musician turns on a beta feature in Settings.
-  const more =
-    beta.length === 0
-      ? []
-      : MORE_NAV.filter(
-          (item) =>
-            !isHiddenPath(item.to, hidden) &&
-            (!item.beta || beta.includes(item.beta)),
-        );
+  // More is always there (Bryan, 10 December): the pages that are on, then a way to Settings → Beta
+  // features while any beta page that this device can show is still off.
+  const more = MORE_NAV.filter(
+    (item) =>
+      !isHiddenPath(item.to, hidden) &&
+      (!item.beta || beta.includes(item.beta)),
+  );
+  const betaOff = MORE_NAV.some(
+    (item) =>
+      item.beta &&
+      !beta.includes(item.beta) &&
+      !isHiddenPath(item.to, hidden) &&
+      !(IS_NATIVE && (WEB_ONLY_BETA as readonly string[]).includes(item.beta)),
+  );
 
   const onMorePage = more.some(
     (item) =>
@@ -129,7 +135,7 @@ export function Sidebar() {
       <div className={c("menu")} id="main-menu">
         <nav className={c("nav")} aria-label="Main">
           {MAIN_NAV.map(link)}
-          {more.length > 0 && (
+          {(more.length > 0 || betaOff) && (
             <>
               <button
                 type="button"
@@ -149,6 +155,20 @@ export function Sidebar() {
                 data-testid="all-pages"
               >
                 {more.map(link)}
+                {betaOff && (
+                  <Link
+                    to={{ pathname: "/settings", hash: "beta" }}
+                    className={c("nav-link")}
+                    data-testid="more-beta-link"
+                  >
+                    <Icon name="settings" />
+                    <span>
+                      {more.some((item) => item.beta)
+                        ? "More beta features"
+                        : "Turn on Calendar, Lessons and more"}
+                    </span>
+                  </Link>
+                )}
               </div>
             </>
           )}

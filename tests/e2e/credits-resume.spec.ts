@@ -150,3 +150,100 @@ test("a build that runs out of credits after you left the Workshop is still offe
   });
   expect(bodies[1]).toMatchObject({ prompt: "a tapping game" });
 });
+
+test("a second tab leaves a build the first tab is still running alone (bug hunt O)", async ({
+  context,
+}) => {
+  const first = await context.newPage();
+  const second = await context.newPage();
+  for (const page of [first, second])
+    await page.route("**/api/status", (route) =>
+      route.fulfill({
+        json: {
+          configured: true,
+          defaultModel: "anthropic/claude-opus-5.5",
+          defaultEffort: "medium",
+        },
+      }),
+    );
+  for (const page of [first, second])
+    await page.route("**/api/models", (route) =>
+      route.fulfill({ json: MODELS }),
+    );
+  await first.route("**/api/generate", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+    return route.fulfill({
+      contentType: "application/x-ndjson",
+      body:
+        [
+          { type: "status", message: "Designing your tool…" },
+          { type: "tool", tool, summary: "Here is Tap Trainer." },
+        ]
+          .map((l) => JSON.stringify(l))
+          .join("\n") + "\n",
+    });
+  });
+  const looked: string[] = [];
+  await second.route("**/api/run/**", (route) => {
+    looked.push(route.request().url());
+    return route.fulfill({ json: { status: "running" } });
+  });
+
+  await first.goto("/new");
+  await first.getByTestId("ai-prompt").fill("a tapping game");
+  await first.getByTestId("ai-create").click();
+  await first.waitForTimeout(500);
+
+  // The second tab opens the Workshop while the first is still building.
+  await second.goto("/new");
+  await expect(second.getByTestId("ai-prompt")).toBeVisible();
+  await second.waitForTimeout(1500);
+  expect(looked).toEqual([]);
+  await expect(second.getByText(/Reconnecting/i)).toHaveCount(0);
+
+  // The first tab still gets its tool.
+  await expect(toolFrame(first).locator("#ok")).toHaveText(
+    "Tap Trainer works",
+    {
+      timeout: 15_000,
+    },
+  );
+});
+
+test("a build that finishes after you left the Workshop doesn't pull you back (bug hunt Q)", async ({
+  page,
+}) => {
+  await page.route("**/api/status", (route) =>
+    route.fulfill({
+      json: {
+        configured: true,
+        defaultModel: "anthropic/claude-opus-5.5",
+        defaultEffort: "medium",
+      },
+    }),
+  );
+  await page.route("**/api/models", (route) => route.fulfill({ json: MODELS }));
+  await page.route("**/api/generate", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    return route.fulfill({
+      contentType: "application/x-ndjson",
+      body:
+        [{ type: "tool", tool, summary: "Here is Tap Trainer." }]
+          .map((l) => JSON.stringify(l))
+          .join("\n") + "\n",
+    });
+  });
+  await page.goto("/new");
+  await page.getByTestId("ai-prompt").fill("a tapping game");
+  await page.getByTestId("ai-create").click();
+  await page
+    .getByRole("link", { name: "Templates", exact: true })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/templates$/);
+  await page.waitForTimeout(3500);
+  await expect(page).toHaveURL(/\/templates$/);
+  // Still saved to the library.
+  await page.goto("/");
+  await expect(page.getByText("Tap Trainer").first()).toBeVisible();
+});

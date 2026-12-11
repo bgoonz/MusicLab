@@ -175,3 +175,23 @@ test("No AI hides every AI feature and keeps practice working", async ({
   await page.goto("/");
   await expect(page.getByTestId("hero-prompt")).toBeVisible();
 });
+
+test("More is always in the sidebar and leads to Beta features while they're off", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const more = page.getByTestId("all-pages-button");
+  await expect(more).toBeVisible();
+  await more.click();
+  const toBeta = page.getByTestId("more-beta-link");
+  await expect(toBeta).toHaveText("Turn on Calendar, Lessons and more");
+  await toBeta.click();
+  await expect(page).toHaveURL(/\/settings#beta$/);
+  await expect(page.getByTestId("beta-features")).toBeInViewport();
+
+  await page.getByTestId("beta-calendar").check();
+  await expect(
+    page.getByRole("link", { name: "Calendar", exact: true }),
+  ).toBeVisible();
+  await expect(toBeta).toHaveText("More beta features");
+});

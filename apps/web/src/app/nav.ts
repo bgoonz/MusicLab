@@ -21,7 +21,7 @@ export const MAIN_NAV: readonly NavItem[] = [
   { to: "/templates", label: "Templates", icon: "templates" },
 ];
 
-/** The pages under More, which shows only once a beta feature is turned on in Settings. */
+/** The pages under More. Beta pages are listed once turned on in Settings; More links there while any are off. */
 export const MORE_NAV: readonly NavItem[] = [
   { to: "/calendar", label: "Calendar", icon: "calendar", beta: "calendar" },
   { to: "/lessons", label: "Lessons", icon: "lessons", beta: "lessons" },

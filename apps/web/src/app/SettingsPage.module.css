@@ -80,6 +80,7 @@
 }
 .settings-model > :global(.field) {
   flex: 1;
+  min-width: 0;
 }
 .settings-section.danger-zone {
   border-color: color-mix(in srgb, var(--bad) 45%, var(--line));
@@ -210,6 +211,13 @@
   .settings-grid > :global(.field),
   .settings-model {
     margin-bottom: var(--space-2);
+  }
+  /* The model guide goes under the menu, so "Auto: picks a model for each request" fits. */
+  .settings-model {
+    flex-wrap: wrap;
+  }
+  .settings-model > :global(.field) {
+    flex-basis: 100%;
   }
   .settings-grid input:not([type="checkbox"], [type="radio"]),
   .settings-grid select {

@@ -727,6 +727,28 @@ describe("uncharged paid builds per UTC day (E17, audit finding 2)", () => {
     expect(await l.unchargedToday("other", utcDay(noon).start)).toBe(1);
   });
 
+  it("leaves out builds that paused for credits or hit OpenRouter's spending limit", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "grant", amountMicro: 9_000_000, now: 1 });
+    const fail = async (id: string, reason?: string) => {
+      await l.hold({ id, uid: "u", amountMicro: 500_000, now: noon });
+      await l.settle({
+        id,
+        costMicro: 0,
+        ok: false,
+        now: noon + 1,
+        ...(reason ? { reason } : {}),
+      });
+    };
+    await fail("paused-1", "credits_short");
+    await fail("paused-2", "credits_short");
+    await fail("paused-3", "credits_short");
+    await fail("key-out", "spending_limit: status 402; out of credits");
+    await fail("plain");
+    await fail("refused", "content_refused: status 403; flagged");
+    expect(await l.unchargedToday("u", utcDay(noon).start)).toBe(2);
+  });
+
   it("starts again at midnight UTC", async () => {
     const l = ledger();
     await l.credit({ uid: "u", kind: "grant", amountMicro: 9_000_000, now: 1 });
