@@ -1,13 +1,15 @@
+> Archived 11 December 2026 from `docs/plans/`. The Capacitor decision was made and the iPhone app is on TestFlight. How the app works now is docs/plans/capacitor-app.md. Not a task list.
+
 # Practice Lab Music mobile apps: plan
 
 A plan for putting Practice Lab Music on the App Store and Google Play: what to build, whether the stores
 will accept it, how the app and the website share accounts, tools, AI and credits, and how to get people to
-install and keep it. Written on 3 December as the platform comparison. The iOS and Android projects are now in `apps/mobile`. See [current iOS submission tasks](../human-tasks.md#a24).
+install and keep it. Written on 3 December as the platform comparison. The iOS and Android projects are now in `apps/mobile`. See [current iOS submission tasks](../../human-tasks.md#a24).
 
 Store rules, quotes and sources are in [the research notes](mobile-app-research.md). Rules change often;
 re-check anything marked _verify_ before acting on it.
 
-> **6 December 2026: the build plan is [Capacitor app](capacitor-app.md).** It settles decision 1 (Capacitor,
+> **6 December 2026: the build plan is [Capacitor app](../../plans/capacitor-app.md).** It settles decision 1 (Capacitor,
 > bundled) and follows Bryan's scope of the same day: **no AI in the app**; Library, Community and Templates,
 > with Calendar, Lessons, YouTube library and Live lessons behind Settings → Beta features. Where the two
 > differ, the newer plan wins (AI builder, purchases, the spike list, accounts).
@@ -81,7 +83,7 @@ Android, so the question is which one fits this codebase.
 **What has to run on the phone:** a React 19 app (about 28,500 lines with CSS Modules, React Router,
 IndexedDB and the Firebase web SDK), Tone.js audio in the app itself (media player, mic analysis), abcjs
 notation, WebRTC live lessons, and above all **tools: untrusted HTML files that run in a sandboxed iframe**
-from a separate site ([04 — Sandbox and protocol](../code-architecture/04-sandbox-and-protocol.md)).
+from a separate site ([04 — Sandbox and protocol](../../code-architecture/04-sandbox-and-protocol.md)).
 Every tool, template and AI build is HTML, so every approach needs a web view for tools.
 
 |                                         | **Capacitor** (recommended)                                               | **React Native / Expo**                                                                                                                                                  |
@@ -191,7 +193,7 @@ purchase. The stores' rules give four options:
    both stores; free at small revenue, _verify_) or the stores' own server APIs. The Worker adds credit from
    a verified purchase event, exactly once by transaction id, like the Stripe webhook.
 
-What option C changes in the money rules ([credits.md](../features/credits.md)):
+What option C changes in the money rules ([credits.md](../../features/credits.md)):
 
 - **Margin.** Packs are AI cost + 40%. The store keeps 15% of the price (and pays its own card fees), so a
   pack earns about 19% over AI cost instead of 40% less Stripe's fee. Store prices come in fixed tiers per country; keep the credits per pack the same as the
@@ -269,7 +271,7 @@ practicelabmusic.com. Every allowlist that names the app's origin needs the app'
   app needs a bundled copy of `run.html` that keeps an opaque origin (the `sandbox` attribute without
   `allow-same-origin`) and the same CSP via a `<meta>` tag. Opaque origin is the security line; site
   isolation (a separate process) isn't available inside one web view anyway. This needs its own design
-  review against [04 — Sandbox](../code-architecture/04-sandbox-and-protocol.md) before building.
+  review against [04 — Sandbox](../../code-architecture/04-sandbox-and-protocol.md) before building.
 - Firestore's persistent cache already keeps account data offline. AI, Community and live lessons say
   plainly that they need a connection.
 
@@ -346,7 +348,7 @@ practicelabmusic.com. Every allowlist that names the app's origin needs the app'
 
 ## Getting it adopted
 
-The [exposure plan](exposure-plan.md) already chooses who to reach and how. The app adds these:
+The [exposure plan](../../plans/exposure-plan.md) already chooses who to reach and how. The app adds these:
 
 **Turn web visitors into installs.**
 
@@ -368,7 +370,7 @@ The [exposure plan](exposure-plan.md) already chooses who to reach and how. The 
 - Ask for a rating only after a completed routine, at most a few times a year (Apple's prompt limits it).
 
 **Teachers.** A teacher sends a routine link; it opens in the student's app; reminders do the nagging. This
-is the clearest reason to install, and the [teacher pilots](exposure-plan.md#distribution-without-ads) can
+is the clearest reason to install, and the [teacher pilots](../../plans/exposure-plan.md#distribution-without-ads) can
 test it.
 
 **Paid acquisition, later.** Apple Ads on "metronome" and "ear training" keywords once a week of organic
@@ -439,7 +441,7 @@ with React Native.
 
 ## Decisions to make
 
-1. **Capacitor (recommended) or React Native.** Settled: Capacitor, see the [Capacitor app plan](capacitor-app.md).
+1. **Capacitor (recommended) or React Native.** Settled: Capacitor, see the [Capacitor app plan](../../plans/capacitor-app.md).
 2. **Individual or company** developer accounts (public address; seller name).
 3. **Purchases at launch**: option A (recommended), or wait to launch until store purchases (C) are built.
 4. **Age rating and live lessons**: 13+ app with Community and lessons behind an age gate, or 16+/18+ overall.

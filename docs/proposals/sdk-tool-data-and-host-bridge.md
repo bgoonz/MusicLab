@@ -1,5 +1,8 @@
 # SDK: tool data and the bridge to the app
 
+> **11 December 2026.** `lab.spaced` (FSRS) and `lab.randomizer` exist, and whole-tool export shipped. Still open: sharing a tool's state by link, progress across tools, and a host-drawn knob strip. The intro below that lists only `lab.review` is out of date.
+
+
 Proposals for what passes between a tool and the app around it: saved data, settings, results,
 progress, files the musician takes away, and signals the app uses. Today a tool has `lab.save` /
 `lab.load` (100 KB of private JSON), `lab.settings` (presets from routines), `lab.result` (this

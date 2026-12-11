@@ -1,5 +1,8 @@
 # SDK: listening, analysis and scoring
 
+> **11 December 2026.** Built and live: chords from the mic (`onChordPitches`, `lab.takes.listen`, Check my chord) and the chromatic tuner with Open tuner. Still open: spectrum and tone features, a chord symbol with confidence, drum-hit classification, hearing yourself in headphones. A line below that calls section 2 open, or skips the tuner, is out of date; this note wins.
+
+
 Proposals for what a tool can learn from the musician's playing: the microphone, MIDI input, analysis
 of sound, and judging a performance. Today tools get monophonic pitch (about 40 a second), note
 attacks and level from the microphone, MIDI note input, latency calibration, and `lab.score`

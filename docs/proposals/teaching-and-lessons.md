@@ -1,5 +1,8 @@
 # Teaching and lessons
 
+> **11 December 2026.** Takes exist, so a student can attach one; assignments, submissions and grading are not built. Lessons can hold MusicXML scores (`2679d3a`).
+
+
 Proposals for teachers and students: lesson notes, sharing practice, assignments, checking work, and
 live lessons. Shipped so far: Lessons (notes or transcripts turned into a plan), teacher routine links
 at `/shared/:id` with recaps sent back, sharing one drill, completion codes signed by the Worker, and

@@ -373,7 +373,7 @@ AEC3):
 
 ## Bug hunt G–J, 10 December (branch `claude/frosty-sanderson-7e8c2b`)
 
-From the [improvement round](../plans/bug-hunt-2026-12-10.md#looper-the-looper-chat-owns-these-files-not-touched); Bryan chose all four.
+From the [improvement round](../history/plans/bug-hunt-2026-12-10.md#looper-the-looper-chat-owns-these-files-not-touched); Bryan chose all four.
 Tests: `tests/e2e/looper-bug-hunt.spec.ts` (each fails on the template before the fix) and
 `looper.test.ts` ("records an overdub of `passes: null` until finish").
 

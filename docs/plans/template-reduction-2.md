@@ -65,7 +65,7 @@ brings that back too, where the old data still exists.
 - Limits: 16 settings (Task 8 raises this), description ≤ 300 characters, instructions ≤ 1000,
   labels ≤ 60, file ≤ 256,000 bytes.
 - Each retired file goes through "The checklist for taking one template out" in
-  [template-reduction.md](template-reduction.md#the-checklist-for-taking-one-template-out), as
+  [template-reduction.md](../archive/archive-template-reduction.md#the-checklist-for-taking-one-template-out), as
   **retired** (`RETIRED_TEMPLATES`), never removed.
 - Checks before every commit: typecheck; `npx vitest run templates apps/web/src/library
 apps/web/src/services packages/generator packages/protocol packages/sdk`; the Playwright specs that

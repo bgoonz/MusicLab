@@ -1,5 +1,8 @@
 # Workshop and AI generation
 
+> **11 December 2026.** New tools starting easy, and "Add to my calendar", shipped (`165a495`). Still open: named build stages with Cancel, and Try another take.
+
+
 Proposals for building and changing tools with AI, and the AI features around practice. Shipped so
 far: the Workshop with validation and repair, versions, model and effort choice (medium by default),
 your own OpenRouter key or hosted free and paid AI, build history at `/history` with retry, builds that

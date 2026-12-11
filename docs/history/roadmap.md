@@ -315,11 +315,11 @@ A Google AI answer for "practice lab music" (checked by the person, 2 December) 
 
 ### Phase 23 — Mobile apps
 
-**Planned 3 December; research and plan only.** The [mobile app plan](../plans/mobile-app.md) (with its [research notes](../plans/mobile-app-research.md)) recommends wrapping the existing app with Capacitor for both stores rather than a React Native rewrite, building around App Store guideline 4.7 (HTML5 mini apps) because Apple froze AI app builders under 2.5.2 in March 2026, launching without in-app purchases and adding store billing in v1.1, and adding Sign in with Apple, an AI consent screen, user blocking and age labels on the website first.
+**Planned 3 December; research and plan only.** The [mobile app plan](plans/mobile-app.md) (with its [research notes](plans/mobile-app-research.md)) recommends wrapping the existing app with Capacitor for both stores rather than a React Native rewrite, building around App Store guideline 4.7 (HTML5 mini apps) because Apple froze AI app builders under 2.5.2 in March 2026, launching without in-app purchases and adding store billing in v1.1, and adding Sign in with Apple, an AI consent screen, user blocking and age labels on the website first.
 
-- [ ] The person decides the plan's [open questions](../plans/mobile-app.md#decisions-to-make) and opens the developer accounts.
-- [ ] Spike: the six questions in the plan's [technical design](../plans/mobile-app.md#the-sandbox-and-origins), on real devices.
-- [ ] Website groundwork, app v1, beta (Google's 12 testers for 14 days), submission, launch, then store purchases: the plan's [phases](../plans/mobile-app.md#phases).
+- [ ] The person decides the plan's [open questions](plans/mobile-app.md#decisions-to-make) and opens the developer accounts.
+- [ ] Spike: the six questions in the plan's [technical design](plans/mobile-app.md#the-sandbox-and-origins), on real devices.
+- [ ] Website groundwork, app v1, beta (Google's 12 testers for 14 days), submission, launch, then store purchases: the plan's [phases](plans/mobile-app.md#phases).
 
 **Done when** both stores have approved the app and the first week's installs and first practices are reviewed.
 

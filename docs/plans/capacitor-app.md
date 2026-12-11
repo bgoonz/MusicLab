@@ -1,11 +1,12 @@
 # Practice Lab Music on iOS and Android with Capacitor: build plan
 
-A detailed plan for shipping the Practice Lab website as iOS and Android apps with **Capacitor**. Written
-6 December 2026, and updated as it was built: the iOS and Android projects are in `apps/mobile`, and the iPhone
-app is on TestFlight, waiting to be submitted ([A24](../human-tasks.md#a24)). Android has not been released. Later
-sections still read as the plan; where they differ from the code, the code wins. It goes deeper than the
-[mobile app plan](mobile-app.md), which compared Capacitor with React Native, and settles that choice in
-favour of Capacitor. The store-rule background is in the [research notes](mobile-app-research.md). This
+How the iPhone app is built, and what is left before it is in the store. Written 6 December 2026
+and updated as it shipped: the iOS and Android projects are in `apps/mobile`, and the iPhone app is on
+TestFlight, waiting to be submitted ([A24](../human-tasks.md#a24)). Android has not been released. The
+sections below are the reference for the app that exists. Where they differ from the code, the code wins.
+The original phase-by-phase build list is archived. It goes deeper than the
+[mobile app plan](../history/plans/mobile-app.md), which compared Capacitor with React Native, and settles that choice in
+favour of Capacitor. The store-rule background is in the [research notes](../history/plans/mobile-app-research.md). This
 plan re-checks those rules as of today and grounds each technical claim in the code (`file:line`).
 
 > ⚠️ **Paid AI key.** Paid AI runs on its own OpenRouter key: a **$300 total** limit that **expires 31 May
@@ -28,7 +29,7 @@ plan re-checks those rules as of today and grounds each technical claim in the c
 11. [Offline and caching](#offline-and-caching)
 12. [Old app versions in the wild](#old-app-versions-in-the-wild)
 13. [Distribution](#distribution)
-14. [Delivery: phases, the spike, effort](#delivery-phases-the-spike-effort)
+14. [What's left](#whats-left)
 15. [Costs](#costs)
 16. [Risks](#risks)
 17. [Decisions for Bryan](#decisions-for-bryan)
@@ -90,7 +91,7 @@ plan re-checks those rules as of today and grounds each technical claim in the c
   - a daily practice reminder.
 - **Individual developer accounts** (Bryan, 6 December). Google Play therefore needs a closed test with
   **12+ testers for 14 days in a row** before release: recruit them now.
-- **Spike first, on real devices**, with ten pass/fail checks ([below](#the-spike-what-to-prove-first)).
+- **Spike first, on real devices**, with ten pass/fail checks ([below](../archive/archive-capacitor-phases.md#the-spike-what-to-prove-first)).
   The sandbox, the bridge and iOS audio decide whether this design holds.
 
 ## What the app ships (Bryan's scope, 6 December)
@@ -466,7 +467,7 @@ Sign in (native) → SignInChooser sheet: "Sign in with Apple" / "Sign in with G
   - **Still Bryan's: the key.**
     - On Apple's site, the key form is filled in: "Practice Lab Sign in with Apple", primary App ID `com.practicelabmusic.app`. He clicks Continue, Register, then Download. The `.p8` downloads only once, so he keeps an offline copy.
     - Then in Firebase › Authentication › Sign-in method › Apple › OAuth code flow configuration, he enters team ID `9DN5X6UGGU`, the Key ID and the `.p8` contents, and saves. Firebase won't save the team ID without the key.
-  - **Not done yet:** the Firebase iOS app registration (`GoogleService-Info.plist`, Google iOS client ID) and any sign-in code. Native sign-in waits on Bryan's go-ahead.
+  - **iOS sign-in code is built** (see [the native flow](#the-native-flow-built-9-december-2026-ios) above). The Apple provider key in Firebase is still Bryan's ([A17](../human-tasks.md#a17)). Android sign-in is not built.
 
 ### Guest mode stays
 
@@ -681,7 +682,7 @@ Add a speech purpose string only if the transcript stays in the app.
 - **4.7** permits "HTML5 and JavaScript mini apps … not embedded in the binary" if the developer meets
   4.7.1–4.7.5 ([guidelines](https://developer.apple.com/app-store/review/guidelines/)).
 - Apple froze Replit and Vibecode in March 2026 because they **generated** and ran apps in a web view
-  ([research notes](mobile-app-research.md#the-march-2026-freeze-on-ai-app-builders)).
+  ([research notes](../history/plans/mobile-app-research.md#the-march-2026-freeze-on-ai-app-builders)).
 - With the builder left out, the app generates nothing. It runs single-page practice exercises inside a
   fixed SDK, which is 4.7's case. The checklist:
 
@@ -946,7 +947,7 @@ for v1 as scoped (no AI, no ads, no tracking):
 
 - **State laws.** Texas SB 2420 is in force: the stores share an age range, and developers must use it.
   Apple serves it through the Declared Age Range API and Google through Play Age Signals. This is the same
-  signal the 4.7.5 gate uses ([research notes](mobile-app-research.md#age-ratings-and-state-laws)).
+  signal the 4.7.5 gate uses ([research notes](../history/plans/mobile-app-research.md#age-ratings-and-state-laws)).
 - **Not the Kids Category.**
 
 ### Review notes (2.3.1), drafted at submission
@@ -960,129 +961,14 @@ for v1 as scoped (no AI, no ads, no tracking):
 - **Demo account:** a staff Google or Apple account. Apple also accepts a test account with email
   sign-in, which Firebase can enable just for review; decide in phase 5.
 
-## Delivery: phases, the spike, effort
+## What's left
 
-Effort is in focused working days for a Claude session with Bryan doing the account steps. Calendar time is
-longer because of reviews and the 14-day test.
+The phases that built the app (the spike, website groundwork, v1, TestFlight) are in [the archive](../archive/archive-capacitor-phases.md). Don't start them again.
 
-### Phase 0: decide and register (Bryan; 1–30 days of waiting)
-
-- Take the [decisions](#decisions-for-bryan).
-- Open the developer accounts (D-U-N-S first if organization).
-- Install Xcode 27 and Android Studio.
-- Recruit 12+ Android testers if personal.
-- Have one iPhone and one mid-range Android phone available, plus wired and Bluetooth headphones and a USB
-  MIDI keyboard if possible.
-
-### Phase 1: the spike (3–5 days)
-
-A throwaway branch (`spike/capacitor`) with `apps/mobile` around the current build, run on a **real iPhone
-and Android phone**, not simulators: audio and the bridge behave differently there. Nothing is committed to
-`main` but the findings, written up in this plan.
-
-#### The spike: what to prove first
-
-| #   | Question                                                                                                 | Pass                                                                                                                                                             | Fail →                                                                                                      |
-| --- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| 1   | The app (`capacitor://localhost`, `https://localhost`) frames the sandbox, and `run.ts` accepts the host | A template plays sound on both phones, with no CSP error in Safari / Chrome remote inspector                                                                     | `frame-ancestors *` on a native-only sandbox deploy, keeping the `__APP_ORIGINS__` pin                      |
-| 2   | **A tool can't reach the native bridge**                                                                 | A test tool calling `webkit.messageHandlers.bridge.postMessage` and `androidBridge.postMessage` triggers nothing; the patched iOS handler logs the drop          | Must fix before going on. If the patch can't be made, the sandbox gets its own `WKWebView` with no bridge   |
-| 3   | **A tool can't open the mic or camera itself**                                                           | Direct `getUserMedia` in a tool is refused after the app holds the mic                                                                                           | Patch the media-capture delegate to the main frame only (planned anyway)                                    |
-| 4   | The microphone works from the app page                                                                   | Tuner reads A440 within ±2 cents; the system prompt shows the purpose string once, with no second WebKit prompt                                                  | Look at Capacitor's delegate and the Info.plist key                                                         |
-| 5   | **Sound through the mute switch, on the speaker, with the mic open**                                     | Metronome audible with the ringer off; still on the loudspeaker (not the earpiece) after the tuner opens                                                         | Native audio-session plugin; if WebKit keeps overriding it, document "turn the ringer on" for v1 (weak)     |
-| 6   | Timing                                                                                                   | Calibrated round trip within 10 ms of Safari on the same phone; the looper's overdub lines up within 5 ms; no audible clicks at 120 bpm sixteenths for 5 minutes | Raise the latency hint / buffer; profile                                                                    |
-| 7   | Native Google + Apple sign-in into the web SDK                                                           | Signed in, Firestore library loads, sign-out clears both; account deletion re-auth works                                                                         | Check plugin version vs Capacitor 9; fall back to Capacitor 8                                               |
-| 8   | App Check from App Attest / Play Integrity accepted by the Worker                                        | `/free/practice/start` returns a token from a TestFlight / internal-track build                                                                                  | Check registration and SHA-256; debug provider for the spike                                                |
-| 9   | Offline sandbox (option 2)                                                                               | A template runs in Airplane Mode with sound                                                                                                                      | Fall back to bundling and running the sandbox on one platform first; decide whether v1 can ship online-only |
-| 10  | Live lesson (beta) between the app and a desktop browser                                                 | Connected, both videos, music-mode audio both ways, full screen fills the phone                                                                                  | Ship v1 with Live lessons hidden on that platform                                                           |
-
-Also measure:
-
-- Basic Pitch time on the demo file;
-- whether `webkitSpeechRecognition` exists;
-- Web MIDI on Android WebView;
-- Wake Lock in both web views;
-- app download size with and without the sounds.
-
-**Spike output:** a "Spike results" section added to this plan, with each row marked pass or fail and the
-design changed where needed. If 1–3 fail with no fix, stop and rethink before phase 2.
-
-### Phase 2: website groundwork (5–8 days; ships to the website, benefits it too)
-
-1. `platform.ts`, the `native` build target, `siteUrl()` for shared links, and leaving out routes and AI
-   on native (no effect on the web).
-2. Sign in with Apple on the website (Firebase Apple provider) plus "Link another sign-in" in Settings.
-3. **Block a user** in the Community; the report queue reaching a person within 24 h.
-4. Age labels on published tools and the age gate.
-5. Public `/delete-account` page; privacy policy and terms updates.
-6. Universal-link files via Hosting rewrites; `app-versions.json`.
-7. App origins in `deploy.json` and `APP_ORIGINS`; the Worker refuses checkout from them; sandbox and
-   Worker redeployed (rollback rows as usual).
-
-Done when deployed, Playwright passes, and `protected-requests.test.ts` still covers every guarded call.
-
-### Phase 3: app v1 (10–15 days)
-
-1. `apps/mobile` for real.
-2. Native sign-in and App Check.
-3. Bridge and permission patches.
-4. Audio-session plugin.
-5. Keep-awake and background pause.
-6. Bundled sandbox (option 2).
-7. Files in and out, share sheet, document types.
-8. Universal links.
-9. Daily reminder.
-10. Haptics.
-11. Status bar and safe areas.
-12. External links to the Browser plugin.
-13. MIDI on iOS (if decision 7 says v1).
-14. Version gate.
-15. Icons, splash and store screenshots.
-
-Tests:
-
-- Playwright keeps covering the web app, with the native build's route list checked by a unit test.
-- A smoke suite on the iOS Simulator and Android emulator (Maestro, free) covers: start, sign in as a test
-  account, run a template, open the tuner, run a template offline, schedule the reminder, and open a
-  universal link.
-
-### Phase 4: beta (14+ days)
-
-- TestFlight external testing (Beta App Review first).
-- Play closed track for 14 days with 12+ testers.
-- Fix what they find.
-- Track crash-free sessions in App Store Connect and Play vitals; no third-party crash SDK in v1.
-
-Done when the 14 days are complete, there are no open crash or silent-audio reports, and both phones pass
-the spike checks again on the release build.
-
-### Phase 5: submit (2–10 days, mostly waiting)
-
-- Fill in the privacy labels, Data safety and age ratings.
-- Write the review notes and create the demo account.
-- Add screenshots for iPhone 6.9″, iPad 13″ and Android phone.
-- Do the store listing copy.
-
-Expect at least one round of questions on 4.2 or 4.7 and budget for it.
-
-### Phase 6: launch (1–2 days)
-
-- Smart App Banner and "Get the app" on the website.
-- Practice pages link to custom product pages.
-- Featuring nomination three weeks ahead.
-- Announcement.
-- Add the "old app versions" rule to the handoff.
-
-### Later
-
-- v1.1: MIDI on Android if needed, Calendar reminders for planned sessions, and the ratings prompt.
-- Then:
-  - store purchases (if Pro or AI come to the app);
-  - a native metronome for lock-screen play;
-  - a home-screen widget;
-  - Guitar Pro files.
-
-**Total:** roughly 20–30 working days of building, and 6–10 weeks of calendar time from decisions to both
-stores. The Play test and review rounds set the pace.
+- **Submit the iPhone app** ([A24](../human-tasks.md#a24)). Listing text is in [app-store-listing.md](app-store-listing.md). The real-phone checks are in [app-review-risks.md](app-review-risks.md).
+- **Android** has a project and has not been released. Sign-in there is not built (it needs Credential Manager; the iOS client can't be used). Play's 12-tester, 14-day closed test applies to a personal account ([F6](../human-tasks.md#f6)).
+- **Launch, after approval:** a Smart App Banner and "Get the app" on the website, and the old-app-versions rule in the handoff. Not started.
+- **Later, only if people ask:** MIDI on Android, Calendar reminders for planned sessions, a ratings prompt, store purchases, a native lock-screen metronome, a home-screen widget.
 
 ## Costs
 
@@ -1141,11 +1027,8 @@ required spend is $124 in the first year.
 | 12  | **Purchases**                                         | **None in v1.** If Pro or AI come to the app: RevenueCat on both stores, plus the US link-out while Apple charges nothing                                                                                                                                                                                                                                                               |
 | 13  | **Reminder**                                          | A daily practice reminder in v1 (Settings, off by default, asked after the first finished routine)                                                                                                                                                                                                                                                                                      |
 
-**Do now (in Bryan's hands):**
+**Decided and done since this table was written:** Capacitor, individual accounts, iOS project, native sign-in, TestFlight. The Apple key in Firebase is still [A17](../human-tasks.md#a17). Submitting the iPhone app is [A24](../human-tasks.md#a24). Android is not released.
 
-1. Open the **individual** Apple and Google accounts (decision 2), and recruit 15–20 Android testers now. Their 14 days is the longest wait.
-2. Install Xcode 27 (check macOS compatibility) and Android Studio.
-3. Make sure a real iPhone and Android phone are available for the spike.
 
 ## Sources
 

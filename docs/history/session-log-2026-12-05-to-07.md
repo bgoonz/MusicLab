@@ -219,7 +219,7 @@ Moved from [session-handoff.md](../session-handoff.md)'s Log on 9 December (entr
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, bug hunt 4)
 
-- Fixed the third pass AA–AL and the smaller items (Bryan: "Can you do this pass now?"); table in [bug-hunt-2026-12-06.md](../plans/bug-hunt-2026-12-06.md#third-pass-the-bigger-problems-same-day). Four fixers in their own worktrees, merged here. Rules change: community entries checked whole (AG), a share's owner may delete its recaps (AB). Worker: `VISITOR_DAILY_BUILDS = "100"` (new var), runs stop at 12 minutes. New app dependency: `zod` in `apps/web` (run `npm install` after merging).
+- Fixed the third pass AA–AL and the smaller items (Bryan: "Can you do this pass now?"); table in [bug-hunt-2026-12-06.md](../archive/archive-bug-hunt-2026-12-06.md#third-pass-the-bigger-problems-same-day). Four fixers in their own worktrees, merged here. Rules change: community entries checked whole (AG), a share's owner may delete its recaps (AB). Worker: `VISITOR_DAILY_BUILDS = "100"` (new var), runs stop at 12 minutes. New app dependency: `zod` in `apps/web` (run `npm install` after merging).
 - **Live** (Bryan's OK, 05:35–05:39 UTC): rules released (compiled first), Worker `3b4499a4-4ada-4bd3-a760-2720431c1896` (`VISITOR_DAILY_BUILDS` 100), sandbox `2de05180`, app `650599f`. Checked: the live preflight allows `X-Replace-Running`; `/community` loads.
 - Tests: typecheck, 1095 unit, 160 Worker; e2e 432 passed, 7 failed (two need `.env.local`; four passed alone; rhythm one-take is the known timing flake, 3 of 4 alone). Not checked in a browser: the re-sign-in popup before account deletion, Stop sharing (both need a real sign-in).
 
@@ -229,7 +229,7 @@ Bryan asked to hide rollback rows from the change log (`e74298b`) and to build t
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, bug hunt 3)
 
-- Fixed C, D, E, H, I, J, O, T from the first two passes (Bryan's OK), each with a test that fails before: guest weeks merge into the account's (C), month grid fits beside the planner (D), UTF-16 MusicXML (E), speed never changes the written tempo (H; the played tempo may now be 5–800), swing keeps x/8 beats (I), notes spelled as the key does (J, new `packages/sdk/src/spelling.ts`), community image cache ignores query strings (O), triplets as ABC tuplets (T). Third pass for bigger problems: AA–AL in [bug-hunt-2026-12-06.md](../plans/bug-hunt-2026-12-06.md#third-pass-the-bigger-problems-same-day).
+- Fixed C, D, E, H, I, J, O, T from the first two passes (Bryan's OK), each with a test that fails before: guest weeks merge into the account's (C), month grid fits beside the planner (D), UTF-16 MusicXML (E), speed never changes the written tempo (H; the played tempo may now be 5–800), swing keeps x/8 beats (I), notes spelled as the key does (J, new `packages/sdk/src/spelling.ts`), community image cache ignores query strings (O), triplets as ABC tuplets (T). Third pass for bigger problems: AA–AL in [bug-hunt-2026-12-06.md](../archive/archive-bug-hunt-2026-12-06.md#third-pass-the-bigger-problems-same-day).
 - **Deploy:** the app part went live in the AG Grid session's deploy of `b39de6b` (05:03 UTC); the sandbox (`4f9f1e77`) and Worker (`299b4ee4-0942-4b28-8170-e2a1cf73fad4`) went live at 05:10 UTC from `4c7546d` (Bryan's OK). Checked: the live sandbox bundle writes triplets as `(3:2:`; the Worker answers `/free/offer`. Pushed to GitHub with Bryan's OK.
 - Tests: typecheck, 1024 unit, 141 Worker; e2e 419 passed, 6 failed (two need `.env.local`; three passed alone; the tall Workshop preview is the known lost-click flake, 2 of 3 alone). After `git merge main` a worktree needs `npm install` (AG Grid arrived as a new dependency; `admin-grids.spec.ts` fails without it).
 
@@ -255,7 +255,7 @@ Bryan asked to hide rollback rows from the change log (`e74298b`) and to build t
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, bug hunt 2)
 
 - Second bug-hunt pass (Worker, SDK, app services) plus Bryan's report that audio played on after Stop or Reset.
-  Report: [bug-hunt-2026-12-06.md](../plans/bug-hunt-2026-12-06.md#second-pass-same-day). Merged as `c8387b2`; rollback
+  Report: [bug-hunt-2026-12-06.md](../archive/archive-bug-hunt-2026-12-06.md#second-pass-same-day). Merged as `c8387b2`; rollback
   row `e836d96`. Deployed sandbox, app (from the main checkout, which has `.env.local`) and Worker
   (`9d6aa8b2-d3b9-4339-b314-e988e4da5704`) from `e836d96`, ~03:15 UTC; the design-system session then redeployed the
   sandbox and app from later `main` commits that contain it. Live check: `tests/e2e/stop-silence.spec.ts` against
@@ -272,7 +272,7 @@ Bryan asked to hide rollback rows from the change log (`e74298b`) and to build t
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, bug hunt)
 
-- Bug hunt over the app, sandbox/SDK, Worker and Firestore rules; report in [bug-hunt-2026-12-06.md](../plans/bug-hunt-2026-12-06.md). Merged into `main` as `4b0a495`; **not deployed** (the orchestrator deploys app and Worker).
+- Bug hunt over the app, sandbox/SDK, Worker and Firestore rules; report in [bug-hunt-2026-12-06.md](../archive/archive-bug-hunt-2026-12-06.md). Merged into `main` as `4b0a495`; **not deployed** (the orchestrator deploys app and Worker).
 - Fixed: `cdd1114` (Worker) a paid build short of credit said "busy" while a page help question ran; `bc8572a` (app) text tab systems with `E` on top and bottom, written without a blank line, were read as one 5-string system. Each has a test that failed before.
 - Stale e2e fixed (no product change): calendar ×4 failed only on Sundays; the generate test pressed a button the AI Options popover covers; flashcards, phone tall tool and note finder lost their first click while the frame resized.
 - Written up, not fixed (Bryan to decide): reward credit refundable as cash; a won dispute leaves restored credit outside refund accounting; Move to account overwrites the account's calendar weeks; month grid cuts off Sunday at 1280px with the planner; UTF-16 MusicXML rejected; practice speed can change the written tempo; swing skips beats in x/8; chord/scale names spelled with flats in sharp keys; takes count-in ignores speed.
@@ -440,7 +440,7 @@ Four SDK and template tasks on branch `claude/sdk-wave-1-ef044c` (not merged to 
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude) (Capacitor plan)
 
-- New [Capacitor app plan](../plans/capacitor-app.md), linked from [mobile-app.md](../plans/mobile-app.md) (decision 1 settled) and the [docs index](../README.md). Planning only: no installs, no app code, no deploys. Bryan's scope of the day is in it: no AI in the app; Library, Community, Templates; the rest behind Beta features.
+- New [Capacitor app plan](../plans/capacitor-app.md), linked from [mobile-app.md](plans/mobile-app.md) (decision 1 settled) and the [docs index](../README.md). Planning only: no installs, no app code, no deploys. Bryan's scope of the day is in it: no AI in the app; Library, Community, Templates; the rest behind Beta features.
 - Findings worth knowing before anyone builds:
   - **iOS bridge isolation.** Capacitor's iOS bridge handler doesn't check which frame sent a message, and Capacitor grants mic and camera to every frame. The plan patches both and makes them spike checks 2 and 3.
   - **`.well-known` files.** `firebase.json` ignores `**/.*`, so `.well-known` link files must be served by rewrites.

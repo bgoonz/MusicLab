@@ -33,3 +33,8 @@ The finished parts of plans still in progress (and two plans finished 7 December
 | [musictheory.net gaps](plans/musictheory-net-gaps.md) | SDK gaps 1–11 shipped in December. Gap 12 was deliberately skipped. |
 | [Builder prompt capabilities](plans/builder-prompt-capabilities.md) | Capability audit and drift test: on `main` 10 December. The prompt itself was then settled by the paid pilot. |
 | [App Store legal wording](plans/app-store-legal-draft.md) | Approved Terms and Privacy copy published on 10 December, including the adjustments made at publication. |
+| [Bug hunt decisions, 10 December](plans/bug-hunt-decisions-2026-12-10.md) | Findings A–U and the settings-while-playing batches. All of them were built and merged by 11 December. |
+| [Improvement round, 10 December](plans/bug-hunt-2026-12-10.md) | The hunt write-up. The fixes shipped, and the decisions were carried out. |
+| [Template dedupe](plans/template-dedupe.md) | Long Tones into Intonation Drone, and Song Chord Map into Transcribe by Ear, shipped in `8b72c006`. |
+| [Mobile app comparison](plans/mobile-app.md) | Capacitor versus React Native. Capacitor was chosen; the iPhone app is on TestFlight. How it works now is [capacitor-app.md](../plans/capacitor-app.md). |
+| [Mobile platform research](plans/mobile-app-research.md) | Store-rule notes behind that decision. |

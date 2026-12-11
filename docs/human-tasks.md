@@ -280,7 +280,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 - [ ] **E10. Find the chords (was Song Chord Map):** is a paid server-side model worth it? Check Essentia.js's AGPL licence before using it.
   - Source: [song-chord-map-robust.md](plans/song-chord-map-robust.md).
 - [ ] **E11. One template merge left.** Keep Fretboard Finder and Fretboard Shapes' Notes mode apart, or merge them? The other overlaps were merged on 6 and 10 December.
-  - Source: [template-dedupe.md](plans/template-dedupe.md).
+  - Source: [template-dedupe.md](history/plans/template-dedupe.md).
 - [ ] **E12. iPhone review proposals not built yet:**
   - a Templates "Recently opened" strip;
   - Community cards two across;
@@ -315,8 +315,8 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e20"></a>
 
-- [x] **E20. Decide the 10 December improvement round's findings A–U.** Done 10 December: act on all of them; the answers and the plan are in [bug-hunt-decisions-2026-12-10.md](plans/bug-hunt-decisions-2026-12-10.md). Still his: read the legal wording (C–F) before it ships.
-  - Source: [bug-hunt-2026-12-10.md](plans/bug-hunt-2026-12-10.md).
+- [x] **E20. Decide the 10 December improvement round's findings A–U.** Done 10 December: act on all of them. The batches, including the legal wording, were built and merged by 11 December. The write-up is in [history](history/plans/bug-hunt-decisions-2026-12-10.md).
+  - Source: [bug-hunt-2026-12-10.md](history/plans/bug-hunt-2026-12-10.md).
 
 ## F. Bigger pieces (hours to days): high impact, more effort
 
@@ -362,7 +362,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
     - Apple's free-apps agreement;
     - Terms and Privacy changes, store listings, privacy labels and Data safety;
     - age ratings, a demo account, screenshots, TestFlight and Play closed test reviews, and launch posts.
-  - Sources: [capacitor-app.md](plans/capacitor-app.md), [mobile-app.md](plans/mobile-app.md).
+  - Sources: [capacitor-app.md](plans/capacitor-app.md), [mobile-app.md](history/plans/mobile-app.md).
 - [ ] **F7. Content to publish:**
   - two 15–25 s vertical clips (silent click, four-second lick) and a YouTube Short;
   - a DEV article on the metronome with intentional silence (needs your sign-in);
